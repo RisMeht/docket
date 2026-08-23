@@ -1,0 +1,72 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui/button";
+import { Input, Label } from "@/components/ui/input";
+import { DETECTED_TIMEZONE } from "@/lib/format";
+
+export default function SignupPage() {
+  const router = useRouter();
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setLoading(true);
+    try {
+      const res = await fetch("/api/auth/signup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, email, password, timezone: DETECTED_TIMEZONE }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Couldn't create your account");
+      router.push("/onboarding");
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="rounded-[var(--radius-xl)] border border-border bg-surface p-7 shadow-[var(--shadow-lg)]">
+      <h1 className="text-[19px] font-semibold tracking-tight">Create your account</h1>
+      <p className="mt-1 text-sm text-foreground-subtle">Free for students. Takes about a minute.</p>
+
+      <form onSubmit={submit} className="mt-6 flex flex-col gap-4">
+        <div>
+          <Label className="mb-1.5 block">Name</Label>
+          <Input value={name} onChange={(e) => setName(e.target.value)} required autoFocus />
+        </div>
+        <div>
+          <Label className="mb-1.5 block">Email</Label>
+          <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+        </div>
+        <div>
+          <Label className="mb-1.5 block">Password</Label>
+          <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} />
+          <p className="mt-1 text-[11px] text-foreground-subtle">At least 8 characters.</p>
+        </div>
+        {error && <p className="text-[13px] text-danger">{error}</p>}
+        <Button type="submit" size="lg" disabled={loading} className="mt-1">
+          {loading ? "Creating account…" : "Create account"}
+        </Button>
+      </form>
+
+      <p className="mt-6 text-center text-[13px] text-foreground-subtle">
+        Already have an account?{" "}
+        <Link href="/login" className="text-accent hover:text-accent-hover">
+          Log in
+        </Link>
+      </p>
+    </div>
+  );
+}

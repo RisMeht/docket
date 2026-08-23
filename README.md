@@ -1,36 +1,111 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Docket
 
-## Getting Started
+A premium student planner that connects to Canvas LMS and turns assignments
+into an accurate, intelligent, genuinely pleasant-to-use planner.
 
-First, run the development server:
+## Stack
+
+- **Next.js 16** (App Router, Turbopack, React 19)
+- **TypeScript**, **Tailwind CSS v4**
+- **Prisma 7** — SQLite locally (zero setup), Postgres in production (Neon / Vercel Postgres / Supabase all work)
+- **Radix UI** primitives + hand-built design system (no component library dependency)
+- Custom auth: httpOnly JWT session cookies (`jose`) + `bcryptjs` password hashing
+- Canvas API tokens encrypted at rest with AES-256-GCM, decrypted only server-side
+- **Vitest** for the accuracy-critical assignment-status classification and Canvas-sync logic
+
+## Local development
 
 ```bash
+npm install
+cp .env.example .env   # then fill in the three secrets below
+npm run db:migrate     # creates prisma/dev.db (SQLite)
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Generate the three required secrets:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"  # SESSION_SECRET
+node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"      # CANVAS_TOKEN_ENCRYPTION_KEY
+node -e "console.log(require('crypto').randomBytes(24).toString('hex'))"         # CRON_SECRET
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+`DATABASE_URL="file:./dev.db"` works out of the box for local dev — no database
+server to install.
 
-## Learn More
+### Seeing the app without a real Canvas account
 
-To learn more about Next.js, take a look at the following resources:
+Sign up in the app, then run:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+npm run db:seed
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+This seeds four demo courses and thirteen assignments (`prisma/seed.ts`) covering
+every status — missing, overdue, due today, completed, excused, upcoming, and
+no-due-date — against whichever account's email is set at the top of that file
+(defaults to `smoketest@example.com`).
 
-## Deploy on Vercel
+### Tests
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```bash
+npm test
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Covers the assignment status classifier (`src/lib/status.ts`) across timezone
+edge cases, submission-type edge cases, and the Canvas-sync upsert logic that
+guarantees Docket-only fields (stars, priority, notes) are never clobbered by
+a re-sync.
+
+## Architecture notes
+
+- **Status classification** (`src/lib/status.ts`) is the accuracy-critical
+  piece: it never marks something "overdue" just because a due date passed —
+  it checks completion, excusal, Canvas's own `missing` computation, and
+  submission type (an item nothing could ever be submitted for is never
+  overdue, no matter how old).
+- **Sync** (`src/lib/canvas/sync.ts`) paginates every Canvas list endpoint,
+  upserts on `(userId, canvasId)` to prevent duplicates, and only ever writes
+  Canvas-owned fields — `starred`, `priority`, `completedOverride`,
+  `personalNotes`, `listId` are never touched by a sync. Assignments Canvas
+  stops returning are soft-deleted (`deletedAt`), not hard-deleted, so notes
+  and history survive.
+- **Auth gating** happens in `src/proxy.ts` (Next 16's replacement for
+  `middleware.ts`), which verifies the session JWT before any page outside
+  `/`, `/login`, `/signup` is served.
+- **Canvas tokens** are encrypted with AES-256-GCM (`src/lib/crypto.ts`)
+  before being stored, decrypted only inside server-only sync/API code, and
+  never sent back to the browser after saving.
+
+## Deploying to Vercel
+
+1. Push this repo to GitHub.
+2. In Vercel: **New Project** → import the repo.
+3. Add a Postgres database: Vercel dashboard → **Storage** → **Create Database**
+   → Postgres (or connect a Neon/Supabase instance) → this sets `DATABASE_URL`
+   automatically for you.
+4. Add the remaining environment variables (Project → Settings →
+   Environment Variables):
+
+   | Variable | Value |
+   |---|---|
+   | `DATABASE_URL` | set automatically if you used Vercel's Postgres integration; otherwise your Postgres connection string |
+   | `SESSION_SECRET` | random 48+ byte string (see command above) |
+   | `CANVAS_TOKEN_ENCRYPTION_KEY` | random 32-byte base64 string (see command above) |
+   | `CRON_SECRET` | random string — protects `/api/cron/sync` |
+
+5. Deploy. The build runs `prisma generate && next build` automatically via
+   `package.json`.
+6. After the first deploy, run the initial migration against the production
+   database once:
+
+   ```bash
+   DATABASE_URL="<your production postgres url>" npx prisma migrate deploy
+   ```
+
+7. `vercel.json` already registers a cron job (`/api/cron/sync`, every 6
+   hours) that re-syncs every connected user — adjust the schedule for your
+   Vercel plan's cron limits if needed. Manual "Sync now" in Settings always
+   works regardless of the cron schedule.
+
+Docket is a from-scratch app, not affiliated with or endorsed by Instructure, Inc.

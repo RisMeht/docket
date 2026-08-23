@@ -1,0 +1,184 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useRouter, usePathname } from "next/navigation";
+import { toast } from "sonner";
+import { Search, Plus, Bell, RefreshCw, LogOut, Settings, AlertTriangle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuLabel,
+} from "@/components/ui/dropdown-menu";
+import { CommandPalette } from "@/components/app-shell/command-palette";
+import { QuickAddDialog } from "@/components/app-shell/quick-add-dialog";
+import { useMe, useAssignments } from "@/lib/hooks";
+import { relativeSyncLabel } from "@/lib/format";
+import { cn } from "@/lib/utils";
+
+const TITLES: Record<string, string> = {
+  "/today": "Today",
+  "/upcoming": "Upcoming",
+  "/calendar": "Calendar",
+  "/courses": "Courses",
+  "/starred": "Starred",
+  "/missing": "Missing",
+  "/completed": "Completed",
+  "/notes": "Notes",
+  "/analytics": "Analytics",
+  "/settings": "Settings",
+};
+
+function useTitle(): string {
+  const pathname = usePathname();
+  if (TITLES[pathname]) return TITLES[pathname];
+  if (pathname.startsWith("/courses/")) return "Course";
+  return "Docket";
+}
+
+export function TopBar() {
+  const title = useTitle();
+  const router = useRouter();
+  const { data: me, mutate: mutateMe } = useMe();
+  const { assignments, mutate: mutateAssignments } = useAssignments();
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [quickAddOpen, setQuickAddOpen] = useState(false);
+  const [syncing, setSyncing] = useState(false);
+
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPaletteOpen(true);
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  const missing = assignments.filter((a) => a.status === "missing");
+  const dueToday = assignments.filter((a) => a.status === "due_today");
+  const alertCount = missing.length + dueToday.length;
+
+  async function handleSync() {
+    setSyncing(true);
+    try {
+      const res = await fetch("/api/canvas/sync", { method: "POST" });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Sync failed");
+      await Promise.all([mutateAssignments(), mutateMe()]);
+      toast.success(`Synced — ${data.assignmentsFound ?? 0} assignments up to date`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Sync failed");
+    } finally {
+      setSyncing(false);
+    }
+  }
+
+  async function handleLogout() {
+    await fetch("/api/auth/logout", { method: "POST" });
+    router.push("/login");
+    router.refresh();
+  }
+
+  const initials = (me?.user?.name ?? "?")
+    .split(" ")
+    .map((n) => n[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+
+  return (
+    <>
+      <header className="flex h-16 shrink-0 items-center justify-between border-b border-border px-4 md:px-6">
+        <h1 className="text-[17px] font-semibold tracking-tight">{title}</h1>
+
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setPaletteOpen(true)}
+            className="flex h-9 items-center gap-2 rounded-[var(--radius-md)] border border-border-strong bg-surface-2 px-3 text-[13px] text-foreground-subtle transition-colors hover:border-border-strong hover:text-foreground-muted"
+          >
+            <Search className="size-3.5" />
+            <span className="hidden sm:inline">Search…</span>
+            <kbd className="hidden rounded border border-border-strong px-1 text-[10px] sm:inline">⌘K</kbd>
+          </button>
+
+          <Button size="icon" variant="ghost" onClick={() => setQuickAddOpen(true)} aria-label="Quick add">
+            <Plus />
+          </Button>
+
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button className="relative flex size-9 items-center justify-center rounded-[var(--radius-md)] text-foreground-muted transition-colors hover:bg-white/[0.06] hover:text-foreground">
+                <Bell className="size-4" />
+                {alertCount > 0 && (
+                  <span className="absolute right-1.5 top-1.5 flex size-[15px] items-center justify-center rounded-full bg-danger text-[9px] font-bold text-white">
+                    {alertCount > 9 ? "9+" : alertCount}
+                  </span>
+                )}
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-80">
+              <DropdownMenuLabel>Needs attention</DropdownMenuLabel>
+              {alertCount === 0 && (
+                <p className="px-2.5 py-4 text-center text-[13px] text-foreground-subtle">You&apos;re all caught up.</p>
+              )}
+              {missing.slice(0, 4).map((a) => (
+                <DropdownMenuItem key={a.id} onClick={() => router.push(`/missing`)} className="flex-col items-start gap-0.5">
+                  <span className="flex items-center gap-1.5 text-danger text-[11px] font-medium">
+                    <AlertTriangle className="size-3" /> Missing
+                  </span>
+                  <span className="truncate w-full">{a.name}</span>
+                </DropdownMenuItem>
+              ))}
+              {dueToday.slice(0, 4).map((a) => (
+                <DropdownMenuItem key={a.id} onClick={() => router.push(`/today`)} className="flex-col items-start gap-0.5">
+                  <span className="text-accent text-[11px] font-medium">Due today</span>
+                  <span className="truncate w-full">{a.name}</span>
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          <Button size="icon" variant="ghost" onClick={handleSync} disabled={syncing} aria-label="Sync with Canvas">
+            <RefreshCw className={cn(syncing && "animate-spin")} />
+          </Button>
+
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button className="ml-1">
+                <Avatar>
+                  <AvatarFallback>{initials}</AvatarFallback>
+                </Avatar>
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-64">
+              <DropdownMenuLabel className="flex flex-col gap-0.5 normal-case">
+                <span className="text-[13px] font-medium text-foreground">{me?.user?.name}</span>
+                <span className="text-[12px] font-normal text-foreground-subtle">{me?.user?.email}</span>
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <p className="px-2.5 pb-1.5 text-[11px] text-foreground-subtle">
+                {me?.canvasConnection ? relativeSyncLabel(me.canvasConnection.lastSyncedAt) : "Canvas not connected"}
+              </p>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={() => router.push("/settings")}>
+                <Settings className="size-3.5" /> Settings
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={handleLogout} className="text-danger">
+                <LogOut className="size-3.5" /> Log out
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      </header>
+
+      <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} onQuickAdd={() => setQuickAddOpen(true)} />
+      <QuickAddDialog open={quickAddOpen} onOpenChange={setQuickAddOpen} />
+    </>
+  );
+}

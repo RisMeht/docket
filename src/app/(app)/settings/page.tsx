@@ -1,0 +1,208 @@
+"use client";
+
+import { useState } from "react";
+import { toast } from "sonner";
+import { CheckCircle2, RefreshCw, Unplug, ShieldCheck } from "lucide-react";
+import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input, Label } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useMe } from "@/lib/hooks";
+import { relativeSyncLabel } from "@/lib/format";
+import { COMMON_TIMEZONES } from "@/lib/timezones";
+
+export default function SettingsPage() {
+  const { data: me, mutate } = useMe();
+  const [name, setName] = useState(me?.user?.name ?? "");
+  const [savingProfile, setSavingProfile] = useState(false);
+
+  const [baseUrl, setBaseUrl] = useState("");
+  const [token, setToken] = useState("");
+  const [connecting, setConnecting] = useState(false);
+  const [syncing, setSyncing] = useState(false);
+  const [disconnecting, setDisconnecting] = useState(false);
+
+  async function saveProfile() {
+    setSavingProfile(true);
+    try {
+      await fetch("/api/user", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name }),
+      });
+      await mutate();
+      toast.success("Profile updated");
+    } finally {
+      setSavingProfile(false);
+    }
+  }
+
+  async function updateTimezone(timezone: string) {
+    await fetch("/api/user", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ timezone }),
+    });
+    await mutate();
+    toast.success("Timezone updated — due dates will reflect it immediately");
+  }
+
+  async function connectCanvas() {
+    setConnecting(true);
+    try {
+      const res = await fetch("/api/canvas/connect", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ baseUrl, token }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Couldn't connect");
+      toast.success(`Connected as ${data.canvasName} — ${data.sync.assignmentsFound} assignments synced`);
+      setBaseUrl("");
+      setToken("");
+      await mutate();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Couldn't connect to Canvas");
+    } finally {
+      setConnecting(false);
+    }
+  }
+
+  async function sync() {
+    setSyncing(true);
+    try {
+      const res = await fetch("/api/canvas/sync", { method: "POST" });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      toast.success(`Synced — ${data.assignmentsFound} assignments up to date`);
+      await mutate();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Sync failed");
+    } finally {
+      setSyncing(false);
+    }
+  }
+
+  async function disconnect() {
+    if (!confirm("Disconnect Canvas? Your existing assignments and notes stay put, but nothing will sync anymore.")) return;
+    setDisconnecting(true);
+    try {
+      await fetch("/api/canvas/disconnect", { method: "POST" });
+      await mutate();
+      toast.success("Canvas disconnected");
+    } finally {
+      setDisconnecting(false);
+    }
+  }
+
+  return (
+    <div className="mx-auto flex max-w-2xl flex-col gap-6 p-4 md:p-8">
+      <Card>
+        <CardHeader>
+          <CardTitle>Profile</CardTitle>
+          <CardDescription>Your name and timezone — timezone controls how due dates are classified.</CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          <div>
+            <Label className="mb-1.5 block">Name</Label>
+            <Input value={name || me?.user?.name || ""} onChange={(e) => setName(e.target.value)} />
+          </div>
+          <div>
+            <Label className="mb-1.5 block">Email</Label>
+            <Input value={me?.user?.email ?? ""} disabled />
+          </div>
+          <div>
+            <Label className="mb-1.5 block">Timezone</Label>
+            <Select value={me?.user?.timezone ?? ""} onValueChange={updateTimezone}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {COMMON_TIMEZONES.map((tz) => (
+                  <SelectItem key={tz.value} value={tz.value}>
+                    {tz.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </CardContent>
+        <CardFooter>
+          <Button size="sm" onClick={saveProfile} disabled={savingProfile}>
+            {savingProfile ? "Saving…" : "Save changes"}
+          </Button>
+        </CardFooter>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Canvas</CardTitle>
+          <CardDescription>Connect your Canvas account to pull in courses and assignments automatically.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {me?.canvasConnection ? (
+            <div className="flex flex-col gap-4">
+              <div className="flex items-center gap-3 rounded-[var(--radius-md)] border border-success/20 bg-success-soft/40 p-3">
+                <CheckCircle2 className="size-5 shrink-0 text-success" />
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium text-foreground">
+                    Connected as {me.canvasConnection.canvasName}
+                  </p>
+                  <p className="truncate text-xs text-foreground-subtle">{me.canvasConnection.baseUrl}</p>
+                </div>
+              </div>
+              <p className="text-xs text-foreground-subtle">
+                {relativeSyncLabel(me.canvasConnection.lastSyncedAt)}
+                {me.canvasConnection.lastSyncStatus === "error" && me.canvasConnection.lastSyncError && (
+                  <span className="text-danger"> — {me.canvasConnection.lastSyncError}</span>
+                )}
+              </p>
+              <div className="flex gap-2">
+                <Button size="sm" variant="secondary" onClick={sync} disabled={syncing}>
+                  <RefreshCw className={syncing ? "animate-spin" : ""} /> {syncing ? "Syncing…" : "Sync now"}
+                </Button>
+                <Button size="sm" variant="outline" className="text-danger" onClick={disconnect} disabled={disconnecting}>
+                  <Unplug /> Disconnect
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-4">
+              <div>
+                <Label className="mb-1.5 block">Canvas URL</Label>
+                <Input
+                  placeholder="yourschool.instructure.com"
+                  value={baseUrl}
+                  onChange={(e) => setBaseUrl(e.target.value)}
+                />
+              </div>
+              <div>
+                <Label className="mb-1.5 block">Access token</Label>
+                <Input
+                  type="password"
+                  placeholder="Paste your Canvas API token"
+                  value={token}
+                  onChange={(e) => setToken(e.target.value)}
+                />
+                <p className="mt-1.5 flex items-start gap-1.5 text-[11px] text-foreground-subtle">
+                  <ShieldCheck className="mt-0.5 size-3 shrink-0" />
+                  Encrypted at rest, never shown again after saving, and never sent to the browser.
+                </p>
+              </div>
+              <details className="text-[12px] text-foreground-subtle">
+                <summary className="cursor-pointer text-foreground-muted">Where do I find my access token?</summary>
+                <p className="mt-2 leading-relaxed">
+                  In Canvas, go to <strong>Account → Settings</strong>, scroll to <strong>Approved Integrations</strong>,
+                  and click <strong>+ New Access Token</strong>. Paste the generated token here.
+                </p>
+              </details>
+              <Button onClick={connectCanvas} disabled={!baseUrl || !token || connecting}>
+                {connecting ? "Connecting…" : "Connect Canvas"}
+              </Button>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

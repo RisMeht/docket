@@ -1,0 +1,31 @@
+import { NextResponse } from "next/server";
+import type { User } from "@prisma/client";
+import { getCurrentUser } from "@/lib/auth";
+import { ZodError } from "zod";
+import { CanvasApiError } from "@/lib/canvas/client";
+
+export class UnauthorizedError extends Error {}
+
+/** Throws a recognizable error API routes catch and turn into a 401. */
+export async function requireUser(): Promise<User> {
+  const user = await getCurrentUser();
+  if (!user) throw new UnauthorizedError("Not signed in");
+  return user;
+}
+
+export function jsonError(message: string, status = 400) {
+  return NextResponse.json({ error: message }, { status });
+}
+
+/** Wraps a route handler body with consistent error -> HTTP status mapping. */
+export function handleApiError(err: unknown): NextResponse {
+  if (err instanceof UnauthorizedError) return jsonError("Unauthorized", 401);
+  if (err instanceof ZodError) {
+    return jsonError(err.issues.map((i) => i.message).join(", "), 422);
+  }
+  if (err instanceof CanvasApiError) {
+    return jsonError(err.message, err.status && err.status >= 500 ? 502 : 422);
+  }
+  console.error(err);
+  return jsonError("Something went wrong", 500);
+}

@@ -1,0 +1,17 @@
+import type { ReactNode } from "react";
+import { Sidebar } from "@/components/app-shell/sidebar";
+import { TopBar } from "@/components/app-shell/topbar";
+import { MobileNav } from "@/components/app-shell/mobile-nav";
+
+export default function AppLayout({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex h-dvh w-full overflow-hidden">
+      <Sidebar />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <TopBar />
+        <main className="flex-1 overflow-y-auto pb-20 md:pb-0">{children}</main>
+      </div>
+      <MobileNav />
+    </div>
+  );
+}

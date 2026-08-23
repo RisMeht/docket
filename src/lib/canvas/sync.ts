@@ -1,0 +1,181 @@
+import { prisma } from "@/lib/prisma";
+import { decryptSecret } from "@/lib/crypto";
+import {
+  fetchCanvasAssignments,
+  fetchCanvasCourses,
+  type CanvasAssignment,
+} from "@/lib/canvas/client";
+
+const COURSE_CONCURRENCY = 4;
+
+async function mapWithConcurrency<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
+  const results: R[] = new Array(items.length);
+  let cursor = 0;
+  async function worker() {
+    while (cursor < items.length) {
+      const i = cursor++;
+      results[i] = await fn(items[i]);
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return results;
+}
+
+export interface SyncResult {
+  status: "success" | "error";
+  coursesFound: number;
+  assignmentsFound: number;
+  created: number;
+  updated: number;
+  errorMessage?: string;
+}
+
+export async function syncCanvasForUser(userId: string): Promise<SyncResult> {
+  const connection = await prisma.canvasConnection.findUnique({ where: { userId } });
+  if (!connection) {
+    return { status: "error", coursesFound: 0, assignmentsFound: 0, created: 0, updated: 0, errorMessage: "No Canvas connection" };
+  }
+
+  const log = await prisma.syncLog.create({ data: { userId, status: "running" } });
+  await prisma.canvasConnection.update({
+    where: { userId },
+    data: { lastSyncStatus: "running", lastSyncError: null },
+  });
+
+  try {
+    const token = decryptSecret(connection.encryptedToken);
+    const canvasCourses = await fetchCanvasCourses(connection.baseUrl, token);
+
+    let created = 0;
+    let updated = 0;
+    let assignmentsFound = 0;
+
+    // courseId -> Docket Course.id, needed to scope assignment upserts
+    const courseIdMap = new Map<number, string>();
+
+    for (const cc of canvasCourses) {
+      const existing = await prisma.course.findUnique({
+        where: { userId_canvasId: { userId, canvasId: String(cc.id) } },
+      });
+      const course = await prisma.course.upsert({
+        where: { userId_canvasId: { userId, canvasId: String(cc.id) } },
+        create: {
+          userId,
+          canvasId: String(cc.id),
+          name: cc.name,
+          courseCode: cc.course_code,
+          term: cc.term?.name ?? null,
+          isActive: cc.workflow_state !== "completed",
+        },
+        update: {
+          name: cc.name,
+          courseCode: cc.course_code,
+          term: cc.term?.name ?? null,
+          isActive: cc.workflow_state !== "completed",
+        },
+      });
+      if (existing) updated++;
+      else created++;
+      courseIdMap.set(cc.id, course.id);
+    }
+
+    const assignmentResults = await mapWithConcurrency(canvasCourses, COURSE_CONCURRENCY, async (cc) => {
+      const assignments = await fetchCanvasAssignments(connection.baseUrl, token, cc.id);
+      return { courseCanvasId: cc.id, assignments };
+    });
+
+    const seenAssignmentCanvasIds = new Set<string>();
+
+    for (const { courseCanvasId, assignments } of assignmentResults) {
+      const courseId = courseIdMap.get(courseCanvasId);
+      if (!courseId) continue;
+
+      for (const a of assignments) {
+        if (a.workflow_state === "deleted") continue;
+        assignmentsFound++;
+        const canvasId = String(a.id);
+        seenAssignmentCanvasIds.add(canvasId);
+
+        const existing = await prisma.assignment.findUnique({
+          where: { userId_canvasId: { userId, canvasId } },
+        });
+
+        const data = canvasAssignmentToRow(a);
+
+        await prisma.assignment.upsert({
+          where: { userId_canvasId: { userId, canvasId } },
+          create: { userId, courseId, canvasId, ...data },
+          update: { courseId, ...data, deletedAt: null },
+        });
+
+        if (existing) updated++;
+        else created++;
+      }
+    }
+
+    // Anything previously synced for this user that we didn't see this pass
+    // has been removed/hidden on Canvas — soft delete so notes/history stay
+    // intact instead of hard-deleting.
+    await prisma.assignment.updateMany({
+      where: {
+        userId,
+        canvasId: { notIn: [...seenAssignmentCanvasIds] },
+        deletedAt: null,
+      },
+      data: { deletedAt: new Date() },
+    });
+
+    await prisma.canvasConnection.update({
+      where: { userId },
+      data: { lastSyncedAt: new Date(), lastSyncStatus: "success", lastSyncError: null },
+    });
+    await prisma.syncLog.update({
+      where: { id: log.id },
+      data: {
+        finishedAt: new Date(),
+        status: "success",
+        coursesFound: canvasCourses.length,
+        assignmentsFound,
+        created,
+        updated,
+      },
+    });
+
+    return { status: "success", coursesFound: canvasCourses.length, assignmentsFound, created, updated };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Unknown sync error";
+    await prisma.canvasConnection.update({
+      where: { userId },
+      data: { lastSyncStatus: "error", lastSyncError: message },
+    });
+    await prisma.syncLog.update({
+      where: { id: log.id },
+      data: { finishedAt: new Date(), status: "error", errorMessage: message },
+    });
+    return { status: "error", coursesFound: 0, assignmentsFound: 0, created: 0, updated: 0, errorMessage: message };
+  }
+}
+
+/** Maps a Canvas assignment (+ embedded submission) to the fields Docket owns from sync. */
+export function canvasAssignmentToRow(a: CanvasAssignment) {
+  const sub = a.submission;
+  return {
+    name: a.name,
+    description: a.description,
+    htmlUrl: a.html_url,
+    pointsPossible: a.points_possible,
+    submissionTypes: JSON.stringify(a.submission_types ?? []),
+    dueAt: a.due_at ? new Date(a.due_at) : null,
+    lockAt: a.lock_at ? new Date(a.lock_at) : null,
+    unlockAt: a.unlock_at ? new Date(a.unlock_at) : null,
+    workflowState: a.workflow_state,
+    canvasUpdatedAt: a.updated_at ? new Date(a.updated_at) : null,
+    submissionStatus: sub?.workflow_state ?? null,
+    submittedAt: sub?.submitted_at ? new Date(sub.submitted_at) : null,
+    grade: sub?.grade ?? null,
+    score: sub?.score ?? null,
+    excused: sub?.excused ?? false,
+    missingFlag: sub?.missing ?? false,
+    late: sub?.late ?? false,
+  };
+}

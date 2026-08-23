@@ -1,0 +1,83 @@
+import { z } from "zod";
+
+export const signupSchema = z.object({
+  name: z.string().trim().min(1, "Name is required").max(100),
+  email: z.string().trim().toLowerCase().email("Enter a valid email"),
+  password: z.string().min(8, "Password must be at least 8 characters").max(200),
+  timezone: z.string().min(1).max(100).default("America/New_York"),
+});
+
+export const loginSchema = z.object({
+  email: z.string().trim().toLowerCase().email(),
+  password: z.string().min(1),
+});
+
+export const canvasConnectSchema = z.object({
+  baseUrl: z.string().trim().min(4, "Enter your Canvas URL"),
+  token: z.string().trim().min(10, "That doesn't look like a valid access token"),
+});
+
+const priorityEnum = z.enum(["low", "medium", "high"]).nullable();
+
+export const assignmentUpdateSchema = z
+  .object({
+    starred: z.boolean().optional(),
+    priority: priorityEnum.optional(),
+    completedOverride: z.boolean().nullable().optional(),
+    personalNotes: z.string().max(10_000).nullable().optional(),
+    listId: z.string().nullable().optional(),
+    reminderAt: z.string().datetime().nullable().optional(),
+  })
+  .strict();
+
+export const taskCreateSchema = z.object({
+  title: z.string().trim().min(1).max(300),
+  description: z.string().max(10_000).nullable().optional(),
+  dueAt: z.string().datetime().nullable().optional(),
+  priority: priorityEnum.optional(),
+  listId: z.string().nullable().optional(),
+  starred: z.boolean().optional(),
+});
+
+export const taskUpdateSchema = z
+  .object({
+    title: z.string().trim().min(1).max(300).optional(),
+    description: z.string().max(10_000).nullable().optional(),
+    dueAt: z.string().datetime().nullable().optional(),
+    completed: z.boolean().optional(),
+    starred: z.boolean().optional(),
+    priority: priorityEnum.optional(),
+    listId: z.string().nullable().optional(),
+  })
+  .strict();
+
+export const listCreateSchema = z.object({
+  name: z.string().trim().min(1).max(80),
+  color: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+  icon: z.string().max(50).nullable().optional(),
+});
+
+export const listUpdateSchema = listCreateSchema.partial();
+
+export const noteCreateSchema = z.object({
+  title: z.string().trim().min(1).max(200),
+  body: z.string().max(50_000).optional(),
+  courseId: z.string().nullable().optional(),
+  pinned: z.boolean().optional(),
+});
+
+export const noteUpdateSchema = noteCreateSchema.partial();
+
+export const userUpdateSchema = z
+  .object({
+    name: z.string().trim().min(1).max(100).optional(),
+    timezone: z.string().min(1).max(100).optional(),
+  })
+  .strict();
+
+export const courseUpdateSchema = z
+  .object({
+    color: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+    archived: z.boolean().optional(),
+  })
+  .strict();

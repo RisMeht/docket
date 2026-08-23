@@ -1,0 +1,104 @@
+import { DateTime } from "luxon";
+
+export type AssignmentStatus =
+  | "completed"
+  | "excused"
+  | "missing"
+  | "overdue"
+  | "due_today"
+  | "upcoming"
+  | "no_due_date";
+
+/**
+ * The subset of Assignment fields the classifier needs. Kept narrow so it's
+ * trivial to unit test without constructing a full Prisma row.
+ */
+export interface ClassifiableAssignment {
+  dueAt: Date | null;
+  /**
+   * Plain array, not JSON-encoded. Callers holding a raw Prisma row (where
+   * this is stored as a JSON string) must `JSON.parse` it first — this
+   * keeps the classifier itself usable identically on the server (DB rows)
+   * and in the browser (already-parsed API responses).
+   */
+  submissionTypes: string[];
+  submissionStatus: string | null;
+  excused: boolean;
+  missingFlag: boolean;
+  completedOverride: boolean | null;
+}
+
+/**
+ * Submission types that mean "there is nothing a student can hand in" —
+ * Canvas will never consider these missing, and neither should Docket, no
+ * matter how far in the past the due date is.
+ */
+const NON_SUBMITTABLE_TYPES = new Set(["none", "not_graded"]);
+
+function hasSubmittableType(types: string[]): boolean {
+  if (!Array.isArray(types) || types.length === 0) return false;
+  return types.some((t) => !NON_SUBMITTABLE_TYPES.has(t));
+}
+
+const SUBMITTED_STATES = new Set(["submitted", "graded", "pending_review"]);
+
+/**
+ * Classifies an assignment into exactly one status, using the *student's*
+ * local timezone so "due today" / "overdue" match what they'd see on a
+ * calendar, not the server's UTC clock.
+ *
+ * Priority (first match wins), chosen deliberately so a passed due date
+ * alone never implies "overdue":
+ *   1. completedOverride === true  — user manually marked it done; wins outright
+ *   2. excused                     — teacher explicitly excused it
+ *   3. completed                   — Canvas shows it submitted/graded
+ *   4. missing                     — Canvas's own `missing` computation
+ *                                    (already accounts for submission type,
+ *                                    lock state, and grading policy)
+ *   5. overdue                     — our conservative fallback: past due,
+ *                                    genuinely submittable, still not
+ *                                    submitted, and Canvas hasn't already
+ *                                    called it missing
+ *   6. due_today
+ *   7. upcoming                    — also covers "past due, but nothing was
+ *                                    ever submittable" (e.g. an informational
+ *                                    item) — never counted as overdue
+ *   8. no_due_date                 — never "overdue", no matter how old
+ */
+export function classifyAssignment(
+  assignment: ClassifiableAssignment,
+  userTimezone: string,
+  now: Date = new Date()
+): AssignmentStatus {
+  if (assignment.completedOverride === true) return "completed";
+  if (assignment.excused) return "excused";
+  if (assignment.completedOverride === null && SUBMITTED_STATES.has(assignment.submissionStatus ?? "")) {
+    return "completed";
+  }
+
+  if (!assignment.dueAt) return "no_due_date";
+
+  const nowZ = DateTime.fromJSDate(now).setZone(userTimezone);
+  const dueZ = DateTime.fromJSDate(assignment.dueAt, { zone: "utc" }).setZone(userTimezone);
+  const isToday = dueZ.hasSame(nowZ, "day");
+  const isPast = dueZ < nowZ && !isToday;
+
+  if (isPast) {
+    if (assignment.missingFlag) return "missing";
+    if (hasSubmittableType(assignment.submissionTypes)) return "overdue";
+    return "upcoming";
+  }
+
+  if (isToday) return "due_today";
+  return "upcoming";
+}
+
+export const STATUS_LABEL: Record<AssignmentStatus, string> = {
+  completed: "Completed",
+  excused: "Excused",
+  missing: "Missing",
+  overdue: "Overdue",
+  due_today: "Due Today",
+  upcoming: "Upcoming",
+  no_due_date: "No Due Date",
+};

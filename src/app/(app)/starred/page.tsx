@@ -1,0 +1,82 @@
+"use client";
+
+import { Star } from "lucide-react";
+import { AssignmentRow } from "@/components/assignment/assignment-row";
+import { TaskRow } from "@/components/task/task-row";
+import { useAssignmentActions, useTasks } from "@/lib/hooks";
+
+export default function StarredPage() {
+  const { assignments, timezone, isLoading, toggleComplete, toggleStar, update } = useAssignmentActions();
+  const { tasks, mutate: mutateTasks } = useTasks();
+
+  const tz = timezone ?? "America/New_York";
+  const starredAssignments = assignments.filter((a) => a.starred);
+  const starredTasks = tasks.filter((t) => t.starred);
+  const isEmpty = starredAssignments.length === 0 && starredTasks.length === 0;
+
+  async function toggleTask(id: string, completed: boolean) {
+    await fetch(`/api/tasks/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ completed }),
+    });
+    mutateTasks();
+  }
+  async function toggleTaskStar(id: string, starred: boolean) {
+    await fetch(`/api/tasks/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ starred }),
+    });
+    mutateTasks();
+  }
+  async function deleteTask(id: string) {
+    await fetch(`/api/tasks/${id}`, { method: "DELETE" });
+    mutateTasks();
+  }
+
+  if (isLoading) {
+    return (
+      <div className="p-6">
+        <div className="h-24 animate-pulse rounded-[var(--radius-lg)] bg-surface" />
+      </div>
+    );
+  }
+
+  if (isEmpty) {
+    return (
+      <div className="flex flex-col items-center justify-center gap-3 px-6 py-24 text-center">
+        <Star className="size-8 text-foreground-subtle" />
+        <p className="text-[15px] font-medium text-foreground">Nothing starred</p>
+        <p className="max-w-sm text-sm text-foreground-subtle">
+          Star anything important — an assignment or a personal task — to pin it here for quick access.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-1 p-4 md:p-6">
+      {starredAssignments.map((a) => (
+        <AssignmentRow
+          key={a.id}
+          assignment={a}
+          timezone={tz}
+          onToggleComplete={toggleComplete}
+          onToggleStar={toggleStar}
+          onUpdated={(id, patch) => update(id, patch)}
+        />
+      ))}
+      {starredTasks.map((t) => (
+        <TaskRow
+          key={t.id}
+          task={t}
+          timezone={tz}
+          onToggleComplete={toggleTask}
+          onToggleStar={toggleTaskStar}
+          onDelete={deleteTask}
+        />
+      ))}
+    </div>
+  );
+}

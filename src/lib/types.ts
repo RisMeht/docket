@@ -1,0 +1,81 @@
+import type { AssignmentStatus } from "@/lib/status";
+
+export interface CourseDTO {
+  id: string;
+  canvasId: string;
+  name: string;
+  courseCode: string | null;
+  term: string | null;
+  isActive: boolean;
+  color: string;
+  archived: boolean;
+  _count?: { assignments: number };
+}
+
+export interface AssignmentDTO {
+  id: string;
+  courseId: string;
+  course: CourseDTO;
+  canvasId: string;
+  name: string;
+  description: string | null;
+  htmlUrl: string | null;
+  pointsPossible: number | null;
+  submissionTypes: string[];
+  dueAt: string | null;
+  lockAt: string | null;
+  unlockAt: string | null;
+  workflowState: string;
+  submissionStatus: string | null;
+  submittedAt: string | null;
+  grade: string | null;
+  score: number | null;
+  excused: boolean;
+  missingFlag: boolean;
+  late: boolean;
+  starred: boolean;
+  priority: "low" | "medium" | "high" | null;
+  completedOverride: boolean | null;
+  completedAt: string | null;
+  personalNotes: string | null;
+  listId: string | null;
+  reminderAt: string | null;
+  status: AssignmentStatus;
+}
+
+export interface TaskDTO {
+  id: string;
+  title: string;
+  description: string | null;
+  dueAt: string | null;
+  completed: boolean;
+  completedAt: string | null;
+  starred: boolean;
+  priority: "low" | "medium" | "high" | null;
+  listId: string | null;
+  createdAt: string;
+}
+
+export interface ListDTO {
+  id: string;
+  name: string;
+  color: string;
+  icon: string | null;
+}
+
+export interface NoteDTO {
+  id: string;
+  title: string;
+  body: string;
+  courseId: string | null;
+  course?: CourseDTO | null;
+  pinned: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export const fetcher = (url: string) =>
+  fetch(url).then((res) => {
+    if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+    return res.json();
+  });

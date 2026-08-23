@@ -1,0 +1,180 @@
+// Docket data model.
+//
+// Provider is SQLite for local development/testing (zero external deps).
+// For production, point `provider` to "postgresql" and DATABASE_URL to a
+// hosted Postgres instance (Neon / Vercel Postgres both work great). Every
+// field type used below is portable between SQLite and Postgres — no native
+// enums or scalar-list columns — so that swap is the only change required.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  timezone     String   @default("America/New_York")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  canvasConnection CanvasConnection?
+  courses          Course[]
+  assignments      Assignment[]
+  tasks            Task[]
+  lists            List[]
+  notes            Note[]
+  syncLogs         SyncLog[]
+}
+
+model CanvasConnection {
+  id             String    @id @default(cuid())
+  userId         String    @unique
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  baseUrl        String
+  encryptedToken String
+  canvasUserId   String?
+  canvasName     String?
+  lastSyncedAt   DateTime?
+  lastSyncStatus String? // "success" | "error" | "running"
+  lastSyncError  String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+}
+
+model Course {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  canvasId   String
+  name       String
+  courseCode String?
+  term       String?
+  isActive   Boolean  @default(true)
+  color      String   @default("#4C82FB")
+  archived   Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  assignments Assignment[]
+  notes       Note[]
+
+  @@unique([userId, canvasId])
+  @@index([userId])
+}
+
+model Assignment {
+  id        String  @id @default(cuid())
+  userId    String
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId  String
+  course    Course  @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  canvasId  String
+  name      String
+  description   String?
+  htmlUrl       String?
+  pointsPossible Float?
+  submissionTypes String @default("[]") // JSON-encoded string[]
+  dueAt          DateTime?
+  lockAt         DateTime?
+  unlockAt       DateTime?
+  workflowState  String  @default("published") // published | unpublished | deleted
+  canvasUpdatedAt DateTime?
+
+  // Submission state (from Canvas, for the connected user)
+  submissionStatus String?  // unsubmitted | submitted | graded | pending_review
+  submittedAt      DateTime?
+  grade            String?
+  score            Float?
+  excused          Boolean  @default(false)
+  missingFlag      Boolean  @default(false) // Canvas's own submission.missing
+  late             Boolean  @default(false)
+
+  // Docket-only fields — never overwritten by sync
+  starred          Boolean   @default(false)
+  priority         String?   // low | medium | high
+  completedOverride Boolean?
+  completedAt       DateTime?
+  personalNotes      String?
+  listId             String?
+  list               List?     @relation(fields: [listId], references: [id], onDelete: SetNull)
+  reminderAt         DateTime?
+
+  deletedAt DateTime? // set when Canvas stops returning this assignment
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@unique([userId, canvasId])
+  @@index([userId, dueAt])
+  @@index([userId, courseId])
+}
+
+model Task {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title       String
+  description String?
+  dueAt       DateTime?
+  completed   Boolean   @default(false)
+  completedAt DateTime?
+  starred     Boolean   @default(false)
+  priority    String?
+  listId      String?
+  list        List?     @relation(fields: [listId], references: [id], onDelete: SetNull)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([userId, dueAt])
+}
+
+model List {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  color     String   @default("#4C82FB")
+  icon      String?
+  createdAt DateTime @default(now())
+
+  tasks       Task[]
+  assignments Assignment[]
+
+  @@index([userId])
+}
+
+model Note {
+  id           String    @id @default(cuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title        String
+  body         String    @default("")
+  courseId     String?
+  course       Course?   @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  pinned       Boolean   @default(false)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([userId])
+}
+
+model SyncLog {
+  id               String    @id @default(cuid())
+  userId           String
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  startedAt        DateTime  @default(now())
+  finishedAt       DateTime?
+  status           String    @default("running") // running | success | error
+  coursesFound     Int?
+  assignmentsFound Int?
+  created          Int?
+  updated          Int?
+  errorMessage     String?
+
+  @@index([userId, startedAt])
+}
