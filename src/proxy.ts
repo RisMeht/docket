@@ -38,5 +38,10 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!api|_next/static|_next/image|favicon.ico).*)"],
+  // Metadata file conventions (icon.svg, apple-icon, opengraph-image, etc.)
+  // must stay reachable for logged-out visitors too — a favicon request
+  // getting redirected to /login is a bug, not an auth boundary.
+  matcher: [
+    "/((?!api|_next/static|_next/image|favicon.ico|icon.svg|apple-icon|opengraph-image|twitter-image|sitemap.xml|robots.txt).*)",
+  ],
 };

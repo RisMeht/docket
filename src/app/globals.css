@@ -4,8 +4,8 @@
   --background: #05070d;
   --background-elevated: #090c14;
   --surface: #0d1119;
-  --surface-hover: #12172224;
   --surface-2: #131826;
+  --surface-glass: rgba(9, 12, 20, 0.72);
   --border: rgba(255, 255, 255, 0.08);
   --border-strong: rgba(255, 255, 255, 0.14);
 
@@ -43,6 +43,7 @@
   --color-background-elevated: var(--background-elevated);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
+  --color-surface-glass: var(--surface-glass);
   --color-border: var(--border);
   --color-border-strong: var(--border-strong);
 
@@ -113,7 +114,10 @@ html {
 }
 
 body {
-  background: var(--background);
+  background-color: var(--background);
+  /* A very faint noise layer — this is the difference between a flat dark
+     fill and the tactile, premium depth of sites like Linear or Vercel. */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.025 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   color: var(--foreground);
   font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";

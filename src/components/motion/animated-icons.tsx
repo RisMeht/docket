@@ -65,9 +65,18 @@ export function AnimatedStarToggle({
       className={cn("shrink-0 text-foreground-subtle transition-colors hover:text-warning", className)}
       aria-label={starred ? "Unstar" : "Star"}
     >
+      {/*
+        Keyed on `starred` so the pop only plays once, right when the value
+        actually flips — remounting via `initial` is a one-shot animation,
+        unlike driving `animate` off the boolean directly, which can replay
+        on any unrelated parent re-render (e.g. SWR's background refresh)
+        because a fresh keyframe array is a new reference every render.
+      */}
       <motion.span
-        animate={starred ? { scale: [1, 1.35, 1], rotate: [0, -12, 0] } : { scale: 1, rotate: 0 }}
-        transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+        key={String(starred)}
+        initial={starred ? { scale: 0.6, rotate: -20 } : false}
+        animate={{ scale: 1, rotate: 0 }}
+        transition={{ type: "spring", stiffness: 500, damping: 20 }}
         className="block"
       >
         <Star className={cn("size-4", starred && "fill-warning text-warning")} />

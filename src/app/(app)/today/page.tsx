@@ -8,8 +8,9 @@ import { AssignmentRow } from "@/components/assignment/assignment-row";
 import { TaskRow } from "@/components/task/task-row";
 import { StaggerGroup, StaggerItem } from "@/components/motion/stagger";
 import { useAssignmentActions, useTasks, useMe } from "@/lib/hooks";
-import type { AssignmentDTO } from "@/lib/types";
-import type { TaskDTO } from "@/lib/types";
+import type { AssignmentDTO, TaskDTO } from "@/lib/types";
+
+const WINDOW_DAYS = 7;
 
 export default function TodayPage() {
   const { assignments, timezone, isLoading, toggleComplete, toggleStar, update } = useAssignmentActions();
@@ -21,17 +22,20 @@ export default function TodayPage() {
   const greeting = now.hour < 12 ? "Good morning" : now.hour < 18 ? "Good afternoon" : "Good evening";
   const firstName = me?.user?.name?.split(" ")[0];
 
-  const weekStart = now.startOf("week");
-  const weekEnd = weekStart.plus({ days: 7 });
+  const windowStart = now.startOf("day");
+  const windowEnd = windowStart.plus({ days: WINDOW_DAYS });
 
   const missing = useMemo(() => assignments.filter((a) => a.status === "missing"), [assignments]);
 
-  const weekDays = useMemo(() => {
-    const days: { key: string; dt: DateTime; assignments: AssignmentDTO[]; tasks: TaskDTO[] }[] = [];
-    for (let i = 0; i < 7; i++) {
-      const dt = weekStart.plus({ days: i });
+  const days = useMemo(() => {
+    const list: { key: string; dt: DateTime; assignments: AssignmentDTO[]; tasks: TaskDTO[] }[] = [];
+    for (let i = 0; i < WINDOW_DAYS; i++) {
+      const dt = windowStart.plus({ days: i });
+      // Never show anything dated before today here — missing items (which
+      // are always past-due by definition) live in their own banner above,
+      // regardless of how old they are.
       const dayAssignments = assignments.filter((a) => {
-        if (!a.dueAt || a.status === "completed") return false;
+        if (!a.dueAt || a.status === "completed" || a.status === "missing") return false;
         const due = DateTime.fromISO(a.dueAt, { zone: "utc" }).setZone(tz);
         return due.hasSame(dt, "day");
       });
@@ -40,14 +44,17 @@ export default function TodayPage() {
         const due = DateTime.fromISO(t.dueAt).setZone(tz);
         return due.hasSame(dt, "day");
       });
-      days.push({ key: dt.toISODate() ?? String(i), dt, assignments: dayAssignments, tasks: dayTasks });
+      list.push({ key: dt.toISODate() ?? String(i), dt, assignments: dayAssignments, tasks: dayTasks });
     }
-    return days;
-  }, [assignments, tasks, tz, weekStart]);
+    return list;
+  }, [assignments, tasks, tz, windowStart]);
 
-  const totalThisWeek = weekDays.reduce((sum, d) => sum + d.assignments.length + d.tasks.length, 0);
+  const totalInWindow = days.reduce((sum, d) => sum + d.assignments.length + d.tasks.length, 0);
 
   async function toggleTask(id: string, completed: boolean) {
+    function computeUpdated(current: { tasks: TaskDTO[] } | undefined) {
+      return current ? { tasks: current.tasks.map((t) => (t.id === id ? { ...t, completed } : t)) } : { tasks: [] };
+    }
     await mutateTasks(
       async (current) => {
         await fetch(`/api/tasks/${id}`, {
@@ -55,14 +62,9 @@ export default function TodayPage() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ completed }),
         });
-        return current;
+        return computeUpdated(current);
       },
-      {
-        optimisticData: (current) =>
-          current ? { tasks: current.tasks.map((t) => (t.id === id ? { ...t, completed } : t)) } : { tasks: [] },
-        rollbackOnError: true,
-        revalidate: true,
-      }
+      { optimisticData: computeUpdated, rollbackOnError: true, revalidate: true }
     );
   }
   async function toggleTaskStar(id: string, starred: boolean) {
@@ -94,14 +96,14 @@ export default function TodayPage() {
         transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
       >
         <p className="text-sm text-foreground-subtle">
-          {weekStart.toFormat("MMM d")} – {weekEnd.minus({ days: 1 }).toFormat("MMM d")}
+          Next 7 days · {now.toFormat("MMM d")} – {windowEnd.minus({ days: 1 }).toFormat("MMM d")}
         </p>
         <div className="mt-1 flex items-baseline justify-between">
           <h2 className="text-[26px] font-semibold tracking-tight">
             {greeting}
             {firstName ? `, ${firstName}` : ""}.
           </h2>
-          <span className="text-sm text-foreground-subtle">{totalThisWeek} this week</span>
+          <span className="text-sm text-foreground-subtle">{totalInWindow} upcoming</span>
         </div>
       </motion.div>
 
@@ -130,13 +132,13 @@ export default function TodayPage() {
         </motion.section>
       )}
 
-      {totalThisWeek === 0 ? (
+      {totalInWindow === 0 ? (
         <div className="rounded-[var(--radius-lg)] border border-dashed border-border p-10 text-center">
-          <p className="text-sm text-foreground-subtle">Nothing due this week. Enjoy the breathing room.</p>
+          <p className="text-sm text-foreground-subtle">Nothing due in the next 7 days. Enjoy the breathing room.</p>
         </div>
       ) : (
         <StaggerGroup className="flex flex-col gap-5">
-          {weekDays.map((day) => {
+          {days.map((day) => {
             if (day.assignments.length === 0 && day.tasks.length === 0) return null;
             const isToday = day.dt.hasSame(now, "day");
             return (

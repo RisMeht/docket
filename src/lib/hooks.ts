@@ -37,6 +37,27 @@ export function useAssignmentActions() {
   const { assignments, timezone, isLoading, mutate } = useAssignments();
 
   async function patch(id: string, body: Record<string, unknown>) {
+    // Shared by optimisticData *and* the updater's resolved value — if the
+    // updater returned stale `current` instead, SWR would briefly revert to
+    // the pre-update state the instant the request resolved (before the
+    // background revalidation re-applied it), producing a visible
+    // flash/flicker on every toggle.
+    function computeUpdated(current: { assignments: AssignmentDTO[]; timezone: string } | undefined) {
+      if (!current) return { assignments: [], timezone: "America/New_York" };
+      return {
+        ...current,
+        assignments: current.assignments.map((a) => {
+          if (a.id !== id) return a;
+          const merged = { ...a, ...body };
+          const status = classifyAssignment(
+            { ...merged, dueAt: merged.dueAt ? new Date(merged.dueAt) : null },
+            current.timezone
+          );
+          return { ...merged, status };
+        }),
+      };
+    }
+
     await mutate(
       async (current) => {
         const res = await fetch(`/api/assignments/${id}`, {
@@ -45,27 +66,10 @@ export function useAssignmentActions() {
           body: JSON.stringify(body),
         });
         if (!res.ok) throw new Error("Update failed");
-        return current;
+        return computeUpdated(current);
       },
       {
-        optimisticData: (current) => {
-          // No data loaded yet — nothing to optimistically merge into. Can't
-          // happen in practice (the UI that triggers this needs data to be
-          // rendered first), but the type requires a concrete fallback.
-          if (!current) return { assignments: [], timezone: "America/New_York" };
-          return {
-            ...current,
-            assignments: current.assignments.map((a) => {
-              if (a.id !== id) return a;
-              const merged = { ...a, ...body };
-              const status = classifyAssignment(
-                { ...merged, dueAt: merged.dueAt ? new Date(merged.dueAt) : null },
-                current.timezone
-              );
-              return { ...merged, status };
-            }),
-          };
-        },
+        optimisticData: computeUpdated,
         rollbackOnError: true,
         revalidate: true,
       }

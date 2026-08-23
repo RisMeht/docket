@@ -93,6 +93,11 @@ a re-sync.
    | `SESSION_SECRET` | random 48+ byte string (see command above) |
    | `CANVAS_TOKEN_ENCRYPTION_KEY` | random 32-byte base64 string (see command above) |
    | `CRON_SECRET` | random string — protects `/api/cron/sync` |
+   | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | optional — enables "Continue with Google" (see `.env.example` for setup) |
+   | `OPENROUTER_API_KEY` | optional — enables the AI "parse with sparkle" button in Quick Add ([openrouter.ai/keys](https://openrouter.ai/keys)) |
+
+   Every optional variable degrades gracefully when unset — the app works
+   fully without any of them, just without that one feature.
 
 5. Deploy. The build runs `prisma generate && next build` automatically via
    `package.json`.

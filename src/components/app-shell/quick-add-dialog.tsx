@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
+import { Sparkles, Loader2 } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
@@ -13,12 +14,43 @@ interface Props {
   onOpenChange: (open: boolean) => void;
 }
 
+function isoToLocalInput(iso: string | null): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
 export function QuickAddDialog({ open, onOpenChange }: Props) {
   const { mutate } = useTasks();
   const [title, setTitle] = useState("");
   const [dueAt, setDueAt] = useState("");
   const [priority, setPriority] = useState<string>("none");
   const [submitting, setSubmitting] = useState(false);
+  const [parsing, setParsing] = useState(false);
+
+  async function parseWithAi() {
+    if (!title.trim() || parsing) return;
+    setParsing(true);
+    try {
+      const res = await fetch("/api/ai/parse-task", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: title }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Couldn't parse that");
+      setTitle(data.title);
+      if (data.dueAt) setDueAt(isoToLocalInput(data.dueAt));
+      if (data.priority) setPriority(data.priority);
+      toast.success("Filled in the details — review and add");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Couldn't parse that");
+    } finally {
+      setParsing(false);
+    }
+  }
 
   async function submit() {
     if (!title.trim()) return;
@@ -62,12 +94,24 @@ export function QuickAddDialog({ open, onOpenChange }: Props) {
         >
           <div>
             <Label className="mb-1.5 block">What do you need to do?</Label>
-            <Input
-              autoFocus
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="Email professor about extension…"
-            />
+            <div className="relative">
+              <Input
+                autoFocus
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="Try: essay due friday at 5pm, high priority"
+                className="pr-10"
+              />
+              <button
+                type="button"
+                onClick={parseWithAi}
+                disabled={!title.trim() || parsing}
+                title="Fill in date & priority with AI"
+                className="absolute right-2 top-1/2 flex size-6 -translate-y-1/2 items-center justify-center rounded-md text-accent transition-colors hover:bg-accent-soft disabled:pointer-events-none disabled:opacity-30"
+              >
+                {parsing ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
+              </button>
+            </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
