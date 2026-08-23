@@ -103,9 +103,10 @@ a re-sync.
    DATABASE_URL="<your production postgres url>" npx prisma migrate deploy
    ```
 
-7. `vercel.json` already registers a cron job (`/api/cron/sync`, every 6
-   hours) that re-syncs every connected user — adjust the schedule for your
-   Vercel plan's cron limits if needed. Manual "Sync now" in Settings always
-   works regardless of the cron schedule.
+7. `vercel.json` already registers a cron job (`/api/cron/sync`, daily at
+   13:00 UTC) that re-syncs every connected user — Hobby plans are limited to
+   one run per day; on Pro you can tighten the schedule (e.g. every 6 hours)
+   for fresher auto-sync. Manual "Sync now" in Settings always works
+   regardless of the cron schedule.
 
 Docket is a from-scratch app, not affiliated with or endorsed by Instructure, Inc.
