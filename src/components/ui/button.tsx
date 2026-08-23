@@ -11,9 +11,9 @@ const buttonVariants = cva(
       variant: {
         primary:
           "bg-accent text-accent-foreground shadow-[0_1px_0_rgba(255,255,255,0.15)_inset,0_4px_12px_rgba(76,126,255,0.25)] hover:bg-accent-hover",
-        secondary: "bg-surface-2 text-foreground border border-border-strong hover:bg-white/[0.06]",
-        ghost: "text-foreground-muted hover:text-foreground hover:bg-white/[0.06]",
-        outline: "border border-border-strong text-foreground hover:bg-white/[0.06]",
+        secondary: "bg-surface-2 text-foreground border border-border-strong hover:bg-overlay-hover",
+        ghost: "text-foreground-muted hover:text-foreground hover:bg-overlay-hover",
+        outline: "border border-border-strong text-foreground hover:bg-overlay-hover",
         danger: "bg-danger/90 text-white hover:bg-danger",
         link: "text-accent hover:text-accent-hover underline-offset-4 hover:underline",
       },

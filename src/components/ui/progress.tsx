@@ -12,7 +12,7 @@ export function Progress({
 }: React.ComponentPropsWithoutRef<typeof ProgressPrimitive.Root> & { indicatorClassName?: string }) {
   return (
     <ProgressPrimitive.Root
-      className={cn("relative h-1.5 w-full overflow-hidden rounded-full bg-white/[0.08]", className)}
+      className={cn("relative h-1.5 w-full overflow-hidden rounded-full bg-overlay-hover-strong", className)}
       {...props}
     >
       <ProgressPrimitive.Indicator

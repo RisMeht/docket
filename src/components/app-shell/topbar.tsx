@@ -17,6 +17,7 @@ import {
 import { CommandPalette } from "@/components/app-shell/command-palette";
 import { QuickAddDialog } from "@/components/app-shell/quick-add-dialog";
 import { KeyboardShortcutsDialog } from "@/components/app-shell/keyboard-shortcuts";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { useMe, useAssignments } from "@/lib/hooks";
 import { relativeSyncLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -156,7 +157,7 @@ export function TopBar() {
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button className="relative flex size-9 items-center justify-center rounded-[var(--radius-md)] text-foreground-muted transition-colors hover:bg-white/[0.06] hover:text-foreground">
+              <button className="relative flex size-9 items-center justify-center rounded-[var(--radius-md)] text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground">
                 <Bell className="size-4" />
                 {alertCount > 0 && (
                   <span className="absolute right-1.5 top-1.5 flex size-[15px] items-center justify-center rounded-full bg-danger text-[9px] font-bold text-white">
@@ -190,6 +191,8 @@ export function TopBar() {
           <Button size="icon" variant="ghost" onClick={handleSync} disabled={syncing} aria-label="Sync with Canvas">
             <RefreshCw className={cn(syncing && "animate-spin")} />
           </Button>
+
+          <ThemeToggle />
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>

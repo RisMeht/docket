@@ -56,18 +56,18 @@ function NavLink({
       href={href}
       className={cn(
         "relative flex items-center gap-2.5 rounded-[var(--radius-md)] px-2.5 py-1.5 text-[13px] font-medium transition-colors duration-150",
-        active ? "text-accent" : "text-foreground-muted hover:text-foreground"
+        active ? "text-foreground" : "text-foreground-muted hover:text-foreground"
       )}
     >
       {active && (
         <motion.div
           layoutId={layoutId}
-          className="absolute inset-0 rounded-[var(--radius-md)] bg-accent-soft"
+          className="absolute inset-0 rounded-[var(--radius-md)] bg-overlay-hover-strong"
           transition={{ type: "spring", stiffness: 500, damping: 38 }}
         />
       )}
       {!active && (
-        <span className="absolute inset-0 rounded-[var(--radius-md)] bg-white/0 transition-colors duration-150 hover:bg-white/[0.05]" />
+        <span className="absolute inset-0 rounded-[var(--radius-md)] bg-transparent transition-colors duration-150 hover:bg-overlay-hover" />
       )}
       <Icon className="relative size-[15px] shrink-0" strokeWidth={2} />
       <span className="relative truncate">{label}</span>
@@ -123,8 +123,8 @@ export function Sidebar() {
                     className={cn(
                       "flex items-center gap-2.5 rounded-[var(--radius-md)] px-2.5 py-1.5 text-[13px] font-medium transition-colors",
                       pathname === `/courses/${c.id}`
-                        ? "bg-accent-soft text-accent"
-                        : "text-foreground-muted hover:bg-white/[0.05] hover:text-foreground"
+                        ? "bg-overlay-hover-strong text-foreground"
+                        : "text-foreground-muted hover:bg-overlay-hover hover:text-foreground"
                     )}
                   >
                     <span className="size-2 shrink-0 rounded-full" style={{ background: c.color }} />

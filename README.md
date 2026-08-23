@@ -22,6 +22,15 @@ npm run db:migrate     # creates prisma/dev.db (SQLite)
 npm run dev
 ```
 
+> **Careful with `vercel link` / `vercel env pull` in this directory.** They
+> write `.env.local`, which Next.js loads with *higher* priority than
+> `.env` — so it silently overrides your local SQLite `DATABASE_URL` with
+> production's Postgres one, and every local API request breaks (Prisma
+> correctly refuses to run rather than connect, since the client on disk is
+> generated against the SQLite schema — no data gets touched, but dev stops
+> working). If you need it for a one-off deploy/migration task, delete
+> `.env.local` again afterward.
+
 Generate the three required secrets:
 
 ```bash

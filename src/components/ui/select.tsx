@@ -62,7 +62,7 @@ export function SelectItem({
   return (
     <SelectPrimitive.Item
       className={cn(
-        "relative flex cursor-pointer select-none items-center gap-2 rounded-[var(--radius-sm)] py-2 pl-8 pr-3 text-[13px] text-foreground outline-none transition-colors focus:bg-white/[0.07]",
+        "relative flex cursor-pointer select-none items-center gap-2 rounded-[var(--radius-sm)] py-2 pl-8 pr-3 text-[13px] text-foreground outline-none transition-colors focus:bg-overlay-hover-strong",
         className
       )}
       {...props}

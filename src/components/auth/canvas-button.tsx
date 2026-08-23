@@ -46,7 +46,7 @@ export function CanvasButton() {
         whileTap={{ scale: 0.97 }}
         whileHover={{ scale: 1.01 }}
         transition={{ type: "spring", stiffness: 500, damping: 30 }}
-        className="flex h-11 w-full items-center justify-center gap-2.5 rounded-[var(--radius-md)] border border-border-strong bg-surface-2 text-[14px] font-medium text-foreground transition-colors hover:bg-white/[0.06]"
+        className="flex h-11 w-full items-center justify-center gap-2.5 rounded-[var(--radius-md)] border border-border-strong bg-surface-2 text-[14px] font-medium text-foreground transition-colors hover:bg-overlay-hover"
       >
         <GraduationCap className="size-[18px] text-accent" />
         Continue with Canvas

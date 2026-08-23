@@ -13,36 +13,34 @@ const fadeUp = {
 export function LandingHero() {
   return (
     <section className="relative overflow-hidden px-6 pb-20 pt-16 md:pt-24">
-      <div
-        className="pointer-events-none absolute inset-0 -z-10 opacity-70"
-        style={{
-          background: "radial-gradient(700px circle at 50% -10%, rgba(76,126,255,0.18), transparent 60%)",
-        }}
-      />
       <motion.div
         initial="hidden"
         animate="show"
         transition={{ staggerChildren: 0.08 }}
-        className="mx-auto max-w-3xl text-center"
+        className="mx-auto max-w-4xl text-center"
       >
         <motion.div
           variants={fadeUp}
           transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-          className="mx-auto mb-6 inline-flex items-center gap-1.5 rounded-full border border-border-strong bg-surface px-3 py-1 text-[12px] text-foreground-muted"
+          className="mx-auto mb-7 inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-2 px-3 py-1 text-[12px] font-medium text-foreground-muted"
         >
           <Sparkles className="size-3 text-accent" /> Built for students who use Canvas every day
         </motion.div>
         <motion.h1
           variants={fadeUp}
           transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-          className="text-balance text-[40px] font-semibold leading-[1.1] tracking-tight md:text-[56px]"
+          className="text-balance text-[44px] font-semibold leading-[1.05] tracking-tight text-foreground md:text-[68px]"
         >
-          Your Canvas, <span className="text-accent">actually organized.</span>
+          Your Canvas,{" "}
+          <span className="inline-flex items-center rounded-2xl bg-warning-soft px-3 text-warning md:px-4">
+            actually organized
+          </span>
+          .
         </motion.h1>
         <motion.p
           variants={fadeUp}
           transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-          className="mx-auto mt-5 max-w-xl text-balance text-[17px] leading-relaxed text-foreground-muted"
+          className="mx-auto mt-6 max-w-xl text-balance text-[18px] leading-relaxed text-foreground-muted"
         >
           Docket connects to Canvas and turns your assignments into a calm, intelligent planner —
           accurate due dates, real priorities, and a workload you can actually see coming.
@@ -71,9 +69,9 @@ export function LandingHero() {
       >
         <div className="overflow-hidden rounded-[var(--radius-xl)] border border-border-strong bg-surface shadow-[var(--shadow-lg)]">
           <div className="flex items-center gap-1.5 border-b border-border px-4 py-3">
-            <span className="size-2.5 rounded-full bg-white/10" />
-            <span className="size-2.5 rounded-full bg-white/10" />
-            <span className="size-2.5 rounded-full bg-white/10" />
+            <span className="size-2.5 rounded-full bg-overlay-hover-strong" />
+            <span className="size-2.5 rounded-full bg-overlay-hover-strong" />
+            <span className="size-2.5 rounded-full bg-overlay-hover-strong" />
           </div>
           <div className="grid grid-cols-1 gap-px bg-border md:grid-cols-[220px_1fr]">
             <div className="hidden flex-col gap-1 bg-background-elevated p-4 md:flex">
@@ -118,7 +116,7 @@ export function LandingHero() {
                     </p>
                     <p className="text-[11px] text-foreground-subtle">{item.course}</p>
                   </div>
-                  <span className="shrink-0 rounded-full bg-white/[0.06] px-2 py-0.5 text-[10px] text-foreground-muted">
+                  <span className="shrink-0 rounded-full bg-overlay-hover px-2 py-0.5 text-[10px] text-foreground-muted">
                     {item.tag}
                   </span>
                 </motion.div>

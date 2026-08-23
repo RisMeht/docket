@@ -75,7 +75,7 @@ export default function AnalyticsPage() {
                   <span className="w-24 shrink-0 text-[12px] text-foreground-muted">
                     {STATUS_LABEL[status as AssignmentStatus] ?? status}
                   </span>
-                  <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/[0.06]">
+                  <div className="h-2 flex-1 overflow-hidden rounded-full bg-overlay-hover">
                     <div
                       className="h-full rounded-full"
                       style={{

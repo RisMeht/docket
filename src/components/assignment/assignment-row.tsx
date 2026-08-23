@@ -44,7 +44,7 @@ export function AssignmentRow({ assignment, timezone, onToggleComplete, onToggle
         transition={{ type: "spring", stiffness: 500, damping: 30 }}
         className={cn(
           "group relative flex items-center gap-3 overflow-hidden rounded-[var(--radius-md)] border border-transparent px-3 py-3",
-          "hover:border-border hover:bg-white/[0.025] cursor-pointer"
+          "hover:border-border hover:bg-overlay-hover cursor-pointer"
         )}
         onClick={() => setOpen(true)}
       >

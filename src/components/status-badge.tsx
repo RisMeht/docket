@@ -1,22 +1,24 @@
-import { Badge } from "@/components/ui/badge";
 import { STATUS_LABEL, type AssignmentStatus } from "@/lib/status";
 import { cn } from "@/lib/utils";
 
-const VARIANT: Record<AssignmentStatus, "neutral" | "accent" | "success" | "warning" | "danger"> = {
-  completed: "success",
-  excused: "neutral",
-  missing: "danger",
-  overdue: "warning",
-  due_today: "accent",
-  upcoming: "neutral",
-  no_due_date: "neutral",
+// Notion's actual status-property language: a small colored dot next to
+// plain text, not a colored pill — color used sparingly, not everywhere.
+const DOT_COLOR: Record<AssignmentStatus, string> = {
+  completed: "var(--success)",
+  excused: "var(--foreground-subtle)",
+  missing: "var(--danger)",
+  overdue: "var(--warning)",
+  due_today: "var(--accent)",
+  upcoming: "var(--foreground-subtle)",
+  no_due_date: "var(--foreground-subtle)",
 };
 
 export function StatusBadge({ status, className }: { status: AssignmentStatus; className?: string }) {
   return (
-    <Badge variant={VARIANT[status]} dot className={cn(className)}>
+    <span className={cn("inline-flex items-center gap-1.5 text-[12px] font-medium text-foreground-muted", className)}>
+      <span className="size-1.5 shrink-0 rounded-full" style={{ background: DOT_COLOR[status] }} />
       {STATUS_LABEL[status]}
-    </Badge>
+    </span>
   );
 }
 

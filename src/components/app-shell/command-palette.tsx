@@ -121,7 +121,7 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
                   onOpenChange(false);
                   onQuickAdd();
                 }}
-                className="flex cursor-pointer items-center gap-2.5 rounded-[var(--radius-sm)] px-2.5 py-2 text-[13px] text-foreground aria-selected:bg-white/[0.07]"
+                className="flex cursor-pointer items-center gap-2.5 rounded-[var(--radius-sm)] px-2.5 py-2 text-[13px] text-foreground aria-selected:bg-overlay-hover-strong"
               >
                 <Plus className="size-4 text-foreground-subtle" /> Quick add task
               </Command.Item>
@@ -130,7 +130,7 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
                   onOpenChange(false);
                   fetch("/api/canvas/sync", { method: "POST" });
                 }}
-                className="flex cursor-pointer items-center gap-2.5 rounded-[var(--radius-sm)] px-2.5 py-2 text-[13px] text-foreground aria-selected:bg-white/[0.07]"
+                className="flex cursor-pointer items-center gap-2.5 rounded-[var(--radius-sm)] px-2.5 py-2 text-[13px] text-foreground aria-selected:bg-overlay-hover-strong"
               >
                 <RefreshCw className="size-4 text-foreground-subtle" /> Sync with Canvas
               </Command.Item>
@@ -140,7 +140,7 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
                 <Command.Item
                   key={p.href}
                   onSelect={() => go(p.href)}
-                  className="flex cursor-pointer items-center gap-2.5 rounded-[var(--radius-sm)] px-2.5 py-2 text-[13px] text-foreground aria-selected:bg-white/[0.07]"
+                  className="flex cursor-pointer items-center gap-2.5 rounded-[var(--radius-sm)] px-2.5 py-2 text-[13px] text-foreground aria-selected:bg-overlay-hover-strong"
                 >
                   <p.icon className="size-4 text-foreground-subtle" /> {p.label}
                 </Command.Item>
@@ -157,7 +157,7 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
                   <Command.Item
                     key={a.id}
                     onSelect={() => go(`/courses/${a.courseId}`)}
-                    className="flex cursor-pointer items-center gap-2.5 rounded-[var(--radius-sm)] px-2.5 py-2 text-[13px] text-foreground aria-selected:bg-white/[0.07]"
+                    className="flex cursor-pointer items-center gap-2.5 rounded-[var(--radius-sm)] px-2.5 py-2 text-[13px] text-foreground aria-selected:bg-overlay-hover-strong"
                   >
                     <span className="size-1.5 shrink-0 rounded-full" style={{ background: a.course.color }} />
                     <span className="truncate">{a.name}</span>
@@ -171,7 +171,7 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
                   <Command.Item
                     key={n.id}
                     onSelect={() => go("/notes")}
-                    className="flex cursor-pointer items-center gap-2.5 rounded-[var(--radius-sm)] px-2.5 py-2 text-[13px] text-foreground aria-selected:bg-white/[0.07]"
+                    className="flex cursor-pointer items-center gap-2.5 rounded-[var(--radius-sm)] px-2.5 py-2 text-[13px] text-foreground aria-selected:bg-overlay-hover-strong"
                   >
                     <FileText className="size-4 text-foreground-subtle" />
                     <span className="truncate">{n.title}</span>
@@ -185,7 +185,7 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
                   <Command.Item
                     key={c.id}
                     onSelect={() => go(`/courses/${c.id}`)}
-                    className="flex cursor-pointer items-center gap-2.5 rounded-[var(--radius-sm)] px-2.5 py-2 text-[13px] text-foreground aria-selected:bg-white/[0.07]"
+                    className="flex cursor-pointer items-center gap-2.5 rounded-[var(--radius-sm)] px-2.5 py-2 text-[13px] text-foreground aria-selected:bg-overlay-hover-strong"
                   >
                     <span className="size-1.5 shrink-0 rounded-full" style={{ background: c.color }} />
                     <span className="truncate">{c.name}</span>

@@ -35,7 +35,7 @@ export function DropdownMenuItem({
     <DropdownMenuPrimitive.Item
       className={cn(
         "flex cursor-pointer select-none items-center gap-2 rounded-[var(--radius-sm)] px-2.5 py-2 text-[13px] text-foreground outline-none transition-colors",
-        "focus:bg-white/[0.07] data-[disabled]:pointer-events-none data-[disabled]:opacity-40",
+        "focus:bg-overlay-hover-strong data-[disabled]:pointer-events-none data-[disabled]:opacity-40",
         inset && "pl-8",
         className
       )}
@@ -54,7 +54,7 @@ export function DropdownMenuCheckboxItem({
     <DropdownMenuPrimitive.CheckboxItem
       checked={checked}
       className={cn(
-        "relative flex cursor-pointer select-none items-center gap-2 rounded-[var(--radius-sm)] py-2 pl-8 pr-2.5 text-[13px] text-foreground outline-none transition-colors focus:bg-white/[0.07]",
+        "relative flex cursor-pointer select-none items-center gap-2 rounded-[var(--radius-sm)] py-2 pl-8 pr-2.5 text-[13px] text-foreground outline-none transition-colors focus:bg-overlay-hover-strong",
         className
       )}
       {...props}
@@ -77,7 +77,7 @@ export function DropdownMenuRadioItem({
   return (
     <DropdownMenuPrimitive.RadioItem
       className={cn(
-        "relative flex cursor-pointer select-none items-center gap-2 rounded-[var(--radius-sm)] py-2 pl-8 pr-2.5 text-[13px] text-foreground outline-none transition-colors focus:bg-white/[0.07]",
+        "relative flex cursor-pointer select-none items-center gap-2 rounded-[var(--radius-sm)] py-2 pl-8 pr-2.5 text-[13px] text-foreground outline-none transition-colors focus:bg-overlay-hover-strong",
         className
       )}
       {...props}
@@ -125,7 +125,7 @@ export function DropdownMenuSubTrigger({
   return (
     <DropdownMenuPrimitive.SubTrigger
       className={cn(
-        "flex cursor-pointer select-none items-center gap-2 rounded-[var(--radius-sm)] px-2.5 py-2 text-[13px] outline-none focus:bg-white/[0.07] data-[state=open]:bg-white/[0.07]",
+        "flex cursor-pointer select-none items-center gap-2 rounded-[var(--radius-sm)] px-2.5 py-2 text-[13px] outline-none focus:bg-overlay-hover-strong data-[state=open]:bg-overlay-hover-strong",
         inset && "pl-8",
         className
       )}
