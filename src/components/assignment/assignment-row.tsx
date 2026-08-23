@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { StatusBadge } from "@/components/status-badge";
 import { AnimatedCheckToggle, AnimatedStarToggle } from "@/components/motion/animated-icons";
+import { CompletionSweep } from "@/components/motion/completion-sweep";
 import { formatDueDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { AssignmentDTO } from "@/lib/types";
@@ -19,28 +20,39 @@ interface AssignmentRowProps {
 
 export function AssignmentRow({ assignment, timezone, onToggleComplete, onToggleStar, onUpdated }: AssignmentRowProps) {
   const [open, setOpen] = useState(false);
+  const [sweeping, setSweeping] = useState(false);
+  const sweepTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isDone = assignment.status === "completed";
+
+  function handleToggle(e: React.MouseEvent) {
+    e.stopPropagation();
+    const next = !isDone;
+    if (next) {
+      setSweeping(true);
+      if (sweepTimer.current) clearTimeout(sweepTimer.current);
+      sweepTimer.current = setTimeout(() => setSweeping(false), 550);
+    }
+    onToggleComplete(assignment.id, next);
+  }
 
   return (
     <>
       <motion.div
+        layout
         whileHover={{ x: 2 }}
+        exit={{ opacity: 0, height: 0, paddingTop: 0, paddingBottom: 0, marginBottom: 0 }}
         transition={{ type: "spring", stiffness: 500, damping: 30 }}
         className={cn(
-          "group flex items-center gap-3 rounded-[var(--radius-md)] border border-transparent px-3 py-3",
+          "group relative flex items-center gap-3 overflow-hidden rounded-[var(--radius-md)] border border-transparent px-3 py-3",
           "hover:border-border hover:bg-white/[0.025] cursor-pointer"
         )}
         onClick={() => setOpen(true)}
       >
-        <AnimatedCheckToggle
-          done={isDone}
-          onClick={(e) => {
-            e.stopPropagation();
-            onToggleComplete(assignment.id, !isDone);
-          }}
-        />
+        <CompletionSweep play={sweeping} />
 
-        <div className="min-w-0 flex-1">
+        <AnimatedCheckToggle done={isDone} onClick={handleToggle} className="relative z-10" />
+
+        <div className="relative z-10 min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <span className="size-1.5 shrink-0 rounded-full" style={{ background: assignment.course.color }} />
             <span className="truncate text-[13px] font-medium text-foreground-muted">
@@ -52,14 +64,14 @@ export function AssignmentRow({ assignment, timezone, onToggleComplete, onToggle
           </p>
         </div>
 
-        <div className="hidden shrink-0 text-xs text-foreground-muted sm:block">
+        <div className="relative z-10 hidden shrink-0 text-xs text-foreground-muted sm:block">
           {formatDueDate(assignment.dueAt, timezone)}
         </div>
 
-        <StatusBadge status={assignment.status} className="hidden shrink-0 md:inline-flex" />
+        <StatusBadge status={assignment.status} className="relative z-10 hidden shrink-0 md:inline-flex" />
 
         {assignment.pointsPossible != null && (
-          <span className="hidden shrink-0 text-xs text-foreground-subtle lg:block">
+          <span className="relative z-10 hidden shrink-0 text-xs text-foreground-subtle lg:block">
             {assignment.pointsPossible} pts
           </span>
         )}
@@ -70,6 +82,7 @@ export function AssignmentRow({ assignment, timezone, onToggleComplete, onToggle
             e.stopPropagation();
             onToggleStar(assignment.id, !assignment.starred);
           }}
+          className="relative z-10"
         />
       </motion.div>
 

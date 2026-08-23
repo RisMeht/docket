@@ -79,3 +79,64 @@ export async function parseTaskText(text: string, nowIso: string, timezone: stri
 
   return { title, dueAt, priority };
 }
+
+async function chat(systemPrompt: string, userPrompt: string, maxTokens = 300): Promise<string> {
+  if (!isAiConfigured()) throw new Error("AI is not configured");
+  const model = process.env.OPENROUTER_MODEL || DEFAULT_MODEL;
+
+  const res = await fetch(OPENROUTER_URL, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
+      "Content-Type": "application/json",
+      "HTTP-Referer": "https://docket.app",
+      "X-Title": "Docket",
+    },
+    body: JSON.stringify({
+      model,
+      temperature: 0.4,
+      max_tokens: maxTokens,
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: userPrompt },
+      ],
+    }),
+    signal: AbortSignal.timeout(20_000),
+  });
+
+  if (!res.ok) throw new Error(`OpenRouter request failed (${res.status})`);
+  const data = await res.json();
+  const content: string | undefined = data?.choices?.[0]?.message?.content;
+  if (!content) throw new Error("OpenRouter returned no content");
+  return content.trim();
+}
+
+export interface FocusItem {
+  name: string;
+  course: string;
+  dueAt: string | null;
+  status: string;
+  points: number | null;
+}
+
+/** A short, opinionated "here's what to prioritize" note for the day. */
+export async function generateFocusSummary(items: FocusItem[], nowIso: string, timezone: string): Promise<string> {
+  const system = [
+    "You are a calm, encouraging academic planning assistant embedded in a student's task app.",
+    `The current date/time is ${nowIso} in ${timezone}.`,
+    "Given a list of the student's upcoming/missing assignments and tasks, write a short, warm, specific note (2-4 sentences, plain text, no markdown, no bullet points) telling them what to prioritize and why.",
+    "Be concrete: name the 1-3 most urgent items by name. If something is missing, gently flag it first. If the list is light, say so briefly and encouragingly. Never invent items not in the list.",
+  ].join("\n");
+  const user = JSON.stringify(items);
+  return chat(system, user, 220);
+}
+
+/** A plain-language TL;DR of a (possibly long, HTML-formatted) assignment description. */
+export async function summarizeDescription(html: string, assignmentName: string): Promise<string> {
+  const system = [
+    "You summarize a course assignment's instructions for a student in 2-4 short sentences of plain text, no markdown.",
+    "Cover: what they actually need to submit, and any concrete requirements (length, format, deadline details) mentioned. Skip fluff and boilerplate. If it's already short, just clean it up rather than padding it.",
+  ].join("\n");
+  const user = `Assignment: ${assignmentName}\n\nInstructions (HTML):\n${html.slice(0, 6000)}`;
+  return chat(system, user, 200);
+}

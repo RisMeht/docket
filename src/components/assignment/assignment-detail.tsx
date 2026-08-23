@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ExternalLink, Star, CheckCircle2, Circle } from "lucide-react";
+import { ExternalLink, Star, CheckCircle2, Circle, Sparkles, Loader2 } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { toast } from "sonner";
 import {
   Dialog,
   DialogContent,
@@ -44,11 +46,32 @@ export function AssignmentDetail({
   onUpdated,
 }: Props) {
   const [notes, setNotes] = useState(assignment.personalNotes ?? "");
+  const [aiSummary, setAiSummary] = useState<string | null>(null);
+  const [summarizing, setSummarizing] = useState(false);
   const isDone = assignment.status === "completed";
 
   useEffect(() => {
     setNotes(assignment.personalNotes ?? "");
+    setAiSummary(null);
   }, [assignment.id, assignment.personalNotes]);
+
+  async function summarize() {
+    setSummarizing(true);
+    try {
+      const res = await fetch("/api/ai/summarize-description", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ assignmentId: assignment.id }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Couldn't summarize this");
+      setAiSummary(data.summary);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Couldn't summarize this");
+    } finally {
+      setSummarizing(false);
+    }
+  }
 
   async function saveNotes() {
     if (notes === (assignment.personalNotes ?? "")) return;
@@ -130,7 +153,33 @@ export function AssignmentDetail({
 
         {assignment.description && (
           <div>
-            <Label className="mb-2 block">Description</Label>
+            <div className="mb-2 flex items-center justify-between">
+              <Label>Description</Label>
+              <button
+                type="button"
+                onClick={summarize}
+                disabled={summarizing}
+                className="flex items-center gap-1.5 text-[12px] font-medium text-accent transition-colors hover:text-accent-hover disabled:opacity-50"
+              >
+                {summarizing ? <Loader2 className="size-3 animate-spin" /> : <Sparkles className="size-3" />}
+                {summarizing ? "Summarizing…" : "AI summary"}
+              </button>
+            </div>
+            <AnimatePresence>
+              {aiSummary && (
+                <motion.div
+                  initial={{ opacity: 0, height: 0, marginBottom: 0 }}
+                  animate={{ opacity: 1, height: "auto", marginBottom: 12 }}
+                  exit={{ opacity: 0, height: 0, marginBottom: 0 }}
+                  className="overflow-hidden"
+                >
+                  <div className="flex items-start gap-2 rounded-[var(--radius-md)] border border-accent/20 bg-accent-soft p-3 text-[13px] leading-relaxed text-foreground">
+                    <Sparkles className="mt-0.5 size-3.5 shrink-0 text-accent" />
+                    {aiSummary}
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
             <div
               className="canvas-content max-h-64 overflow-y-auto rounded-[var(--radius-md)] border border-border bg-surface-2 p-4 text-[13px] leading-relaxed text-foreground-muted"
               dangerouslySetInnerHTML={{ __html: sanitizeCanvasHtml(assignment.description) }}

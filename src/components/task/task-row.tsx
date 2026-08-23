@@ -1,10 +1,12 @@
 "use client";
 
+import { useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatDueDate } from "@/lib/format";
 import { AnimatedCheckToggle, AnimatedStarToggle } from "@/components/motion/animated-icons";
+import { CompletionSweep } from "@/components/motion/completion-sweep";
 import type { TaskDTO } from "@/lib/types";
 
 interface Props {
@@ -16,15 +18,32 @@ interface Props {
 }
 
 export function TaskRow({ task, timezone, onToggleComplete, onToggleStar, onDelete }: Props) {
+  const [sweeping, setSweeping] = useState(false);
+  const sweepTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  function handleToggle() {
+    const next = !task.completed;
+    if (next) {
+      setSweeping(true);
+      if (sweepTimer.current) clearTimeout(sweepTimer.current);
+      sweepTimer.current = setTimeout(() => setSweeping(false), 550);
+    }
+    onToggleComplete(task.id, next);
+  }
+
   return (
     <motion.div
+      layout
       whileHover={{ x: 2 }}
+      exit={{ opacity: 0, height: 0, paddingTop: 0, paddingBottom: 0, marginBottom: 0 }}
       transition={{ type: "spring", stiffness: 500, damping: 30 }}
-      className="group flex items-center gap-3 rounded-[var(--radius-md)] border border-transparent px-3 py-3 hover:border-border hover:bg-white/[0.025]"
+      className="group relative flex items-center gap-3 overflow-hidden rounded-[var(--radius-md)] border border-transparent px-3 py-3 hover:border-border hover:bg-white/[0.025]"
     >
-      <AnimatedCheckToggle done={task.completed} onClick={() => onToggleComplete(task.id, !task.completed)} />
+      <CompletionSweep play={sweeping} />
 
-      <div className="min-w-0 flex-1">
+      <AnimatedCheckToggle done={task.completed} onClick={handleToggle} className="relative z-10" />
+
+      <div className="relative z-10 min-w-0 flex-1">
         <p className={cn("truncate text-sm text-foreground", task.completed && "text-foreground-subtle line-through")}>
           {task.title}
         </p>
@@ -32,14 +51,16 @@ export function TaskRow({ task, timezone, onToggleComplete, onToggleStar, onDele
       </div>
 
       {task.dueAt && (
-        <div className="hidden shrink-0 text-xs text-foreground-muted sm:block">{formatDueDate(task.dueAt, timezone)}</div>
+        <div className="relative z-10 hidden shrink-0 text-xs text-foreground-muted sm:block">
+          {formatDueDate(task.dueAt, timezone)}
+        </div>
       )}
 
-      <AnimatedStarToggle starred={task.starred} onClick={() => onToggleStar(task.id, !task.starred)} />
+      <AnimatedStarToggle starred={task.starred} onClick={() => onToggleStar(task.id, !task.starred)} className="relative z-10" />
 
       <button
         onClick={() => onDelete(task.id)}
-        className="shrink-0 text-foreground-subtle opacity-0 transition-opacity hover:text-danger group-hover:opacity-100"
+        className="relative z-10 shrink-0 text-foreground-subtle opacity-0 transition-opacity hover:text-danger group-hover:opacity-100"
       >
         <Trash2 className="size-4" />
       </button>
