@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { toast } from "sonner";
 import { Search, Plus, Bell, RefreshCw, LogOut, Settings, AlertTriangle } from "lucide-react";
@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { CommandPalette } from "@/components/app-shell/command-palette";
 import { QuickAddDialog } from "@/components/app-shell/quick-add-dialog";
+import { KeyboardShortcutsDialog } from "@/components/app-shell/keyboard-shortcuts";
 import { useMe, useAssignments } from "@/lib/hooks";
 import { relativeSyncLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -49,16 +50,58 @@ export function TopBar() {
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [syncing, setSyncing] = useState(false);
 
+  const pendingG = useRef(false);
+  const pendingGTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
+      const target = e.target as HTMLElement | null;
+      const typing = target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable);
+
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setPaletteOpen(true);
+        return;
+      }
+      if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
+
+      const key = e.key.toLowerCase();
+
+      if (pendingG.current) {
+        pendingG.current = false;
+        if (pendingGTimer.current) clearTimeout(pendingGTimer.current);
+        const dest: Record<string, string> = { t: "/today", u: "/upcoming", c: "/calendar", k: "/courses" };
+        if (dest[key]) {
+          e.preventDefault();
+          router.push(dest[key]);
+        }
+        return;
+      }
+
+      if (key === "g") {
+        pendingG.current = true;
+        pendingGTimer.current = setTimeout(() => {
+          pendingG.current = false;
+        }, 800);
+        return;
+      }
+      if (key === "q") {
+        e.preventDefault();
+        setQuickAddOpen(true);
+        return;
+      }
+      if (key === "r") {
+        e.preventDefault();
+        handleSync();
       }
     }
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      if (pendingGTimer.current) clearTimeout(pendingGTimer.current);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [router]);
 
   const missing = assignments.filter((a) => a.status === "missing");
   const dueToday = assignments.filter((a) => a.status === "due_today");
@@ -179,6 +222,7 @@ export function TopBar() {
 
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} onQuickAdd={() => setQuickAddOpen(true)} />
       <QuickAddDialog open={quickAddOpen} onOpenChange={setQuickAddOpen} />
+      <KeyboardShortcutsDialog />
     </>
   );
 }
