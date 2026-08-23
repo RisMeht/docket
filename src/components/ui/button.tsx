@@ -1,20 +1,20 @@
 import * as React from "react";
 import { Slot } from "@radix-ui/react-slot";
 import { cva, type VariantProps } from "class-variance-authority";
+import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[var(--radius-md)] text-sm font-medium transition-all duration-150 ease-out disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background [&_svg]:size-4 [&_svg]:shrink-0",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[var(--radius-md)] text-sm font-medium transition-colors duration-150 ease-out disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
         primary:
-          "bg-accent text-accent-foreground shadow-[0_1px_0_rgba(255,255,255,0.15)_inset,0_4px_12px_rgba(76,126,255,0.25)] hover:bg-accent-hover active:scale-[0.98]",
-        secondary:
-          "bg-surface-2 text-foreground border border-border-strong hover:bg-white/[0.06] active:scale-[0.98]",
-        ghost: "text-foreground-muted hover:text-foreground hover:bg-white/[0.06] active:scale-[0.98]",
-        outline: "border border-border-strong text-foreground hover:bg-white/[0.06] active:scale-[0.98]",
-        danger: "bg-danger/90 text-white hover:bg-danger active:scale-[0.98]",
+          "bg-accent text-accent-foreground shadow-[0_1px_0_rgba(255,255,255,0.15)_inset,0_4px_12px_rgba(76,126,255,0.25)] hover:bg-accent-hover",
+        secondary: "bg-surface-2 text-foreground border border-border-strong hover:bg-white/[0.06]",
+        ghost: "text-foreground-muted hover:text-foreground hover:bg-white/[0.06]",
+        outline: "border border-border-strong text-foreground hover:bg-white/[0.06]",
+        danger: "bg-danger/90 text-white hover:bg-danger",
         link: "text-accent hover:text-accent-hover underline-offset-4 hover:underline",
       },
       size: {
@@ -35,9 +35,20 @@ export interface ButtonProps
 }
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, asChild, ...props }, ref) => {
-    const Comp = asChild ? Slot : "button";
-    return <Comp ref={ref} className={cn(buttonVariants({ variant, size }), className)} {...props} />;
+  ({ className, variant, size, asChild, onDrag, onDragStart, onDragEnd, onAnimationStart, ...props }, ref) => {
+    if (asChild) {
+      return <Slot ref={ref} className={cn(buttonVariants({ variant, size }), className)} {...props} />;
+    }
+    return (
+      <motion.button
+        ref={ref}
+        whileTap={{ scale: 0.96 }}
+        whileHover={{ scale: 1.015 }}
+        transition={{ type: "spring", stiffness: 500, damping: 30 }}
+        className={cn(buttonVariants({ variant, size }), className)}
+        {...props}
+      />
+    );
   }
 );
 Button.displayName = "Button";

@@ -6,7 +6,6 @@ import {
   Sun,
   CalendarDays,
   CalendarRange,
-  BookOpen,
   Star,
   AlertTriangle,
   CheckCircle2,
@@ -16,8 +15,10 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { useCourses } from "@/lib/hooks";
+import { DocketWordmark } from "@/components/logo";
 
 const NAV = [
   { href: "/today", label: "Today", icon: Sun },
@@ -37,19 +38,39 @@ const BOTTOM = [
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
-function NavLink({ href, label, icon: Icon, active }: { href: string; label: string; icon: typeof Sun; active: boolean }) {
+function NavLink({
+  href,
+  label,
+  icon: Icon,
+  active,
+  layoutId,
+}: {
+  href: string;
+  label: string;
+  icon: typeof Sun;
+  active: boolean;
+  layoutId: string;
+}) {
   return (
     <Link
       href={href}
       className={cn(
-        "flex items-center gap-2.5 rounded-[var(--radius-md)] px-2.5 py-1.5 text-[13px] font-medium transition-colors duration-150",
-        active
-          ? "bg-accent-soft text-accent"
-          : "text-foreground-muted hover:bg-white/[0.05] hover:text-foreground"
+        "relative flex items-center gap-2.5 rounded-[var(--radius-md)] px-2.5 py-1.5 text-[13px] font-medium transition-colors duration-150",
+        active ? "text-accent" : "text-foreground-muted hover:text-foreground"
       )}
     >
-      <Icon className="size-[15px] shrink-0" strokeWidth={2} />
-      <span className="truncate">{label}</span>
+      {active && (
+        <motion.div
+          layoutId={layoutId}
+          className="absolute inset-0 rounded-[var(--radius-md)] bg-accent-soft"
+          transition={{ type: "spring", stiffness: 500, damping: 38 }}
+        />
+      )}
+      {!active && (
+        <span className="absolute inset-0 rounded-[var(--radius-md)] bg-white/0 transition-colors duration-150 hover:bg-white/[0.05]" />
+      )}
+      <Icon className="relative size-[15px] shrink-0" strokeWidth={2} />
+      <span className="relative truncate">{label}</span>
     </Link>
   );
 }
@@ -62,55 +83,64 @@ export function Sidebar() {
 
   return (
     <aside className="hidden w-[248px] shrink-0 flex-col border-r border-border bg-background-elevated px-3 py-4 md:flex">
-      <div className="flex items-center gap-2 px-2 pb-5">
-        <div className="flex size-7 items-center justify-center rounded-[8px] bg-accent shadow-[0_2px_8px_rgba(76,126,255,0.4)]">
-          <span className="text-[13px] font-bold text-white">D</span>
-        </div>
-        <span className="text-[15px] font-semibold tracking-tight">Docket</span>
-      </div>
+      <Link href="/today" className="px-2 pb-5">
+        <DocketWordmark size={26} />
+      </Link>
 
       <nav className="flex flex-col gap-0.5">
         {NAV.map((item) => (
-          <NavLink key={item.href} {...item} active={pathname === item.href} />
+          <NavLink key={item.href} {...item} active={pathname === item.href} layoutId="sidebar-active" />
         ))}
       </nav>
 
       <div className="mt-5">
         <button
           onClick={() => setCoursesOpen((v) => !v)}
-          className="flex w-full items-center justify-between px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-foreground-subtle"
+          className="flex w-full items-center justify-between px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-foreground-subtle transition-colors hover:text-foreground-muted"
         >
           Courses
-          <ChevronDown className={cn("size-3 transition-transform", coursesOpen && "rotate-180")} />
+          <motion.span animate={{ rotate: coursesOpen ? 180 : 0 }} transition={{ duration: 0.2 }}>
+            <ChevronDown className="size-3" />
+          </motion.span>
         </button>
-        {coursesOpen && (
-          <div className="mt-1 flex flex-col gap-0.5">
-            {activeCourses.length === 0 && (
-              <p className="px-2.5 py-1 text-[12px] text-foreground-subtle">No courses yet</p>
-            )}
-            {activeCourses.map((c) => (
-              <Link
-                key={c.id}
-                href={`/courses/${c.id}`}
-                className={cn(
-                  "flex items-center gap-2.5 rounded-[var(--radius-md)] px-2.5 py-1.5 text-[13px] font-medium transition-colors",
-                  pathname === `/courses/${c.id}`
-                    ? "bg-accent-soft text-accent"
-                    : "text-foreground-muted hover:bg-white/[0.05] hover:text-foreground"
-                )}
-              >
-                <span className="size-2 shrink-0 rounded-full" style={{ background: c.color }} />
-                <span className="truncate">{c.courseCode ?? c.name}</span>
-              </Link>
-            ))}
-            <Link
-              href="/courses"
-              className="px-2.5 py-1.5 text-[12px] text-foreground-subtle hover:text-foreground-muted"
+        <AnimatePresence initial={false}>
+          {coursesOpen && (
+            <motion.div
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: "auto", opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+              className="overflow-hidden"
             >
-              View all courses →
-            </Link>
-          </div>
-        )}
+              <div className="mt-1 flex flex-col gap-0.5">
+                {activeCourses.length === 0 && (
+                  <p className="px-2.5 py-1 text-[12px] text-foreground-subtle">No courses yet</p>
+                )}
+                {activeCourses.map((c) => (
+                  <Link
+                    key={c.id}
+                    href={`/courses/${c.id}`}
+                    className={cn(
+                      "flex items-center gap-2.5 rounded-[var(--radius-md)] px-2.5 py-1.5 text-[13px] font-medium transition-colors",
+                      pathname === `/courses/${c.id}`
+                        ? "bg-accent-soft text-accent"
+                        : "text-foreground-muted hover:bg-white/[0.05] hover:text-foreground"
+                    )}
+                  >
+                    <span className="size-2 shrink-0 rounded-full" style={{ background: c.color }} />
+                    <span className="truncate">{c.courseCode ?? c.name}</span>
+                  </Link>
+                ))}
+                <Link
+                  href="/courses"
+                  className="px-2.5 py-1.5 text-[12px] text-foreground-subtle transition-colors hover:text-foreground-muted"
+                >
+                  View all courses →
+                </Link>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
 
       <div className="mt-5">
@@ -119,14 +149,14 @@ export function Sidebar() {
         </p>
         <nav className="mt-1 flex flex-col gap-0.5">
           {ORGANIZE.map((item) => (
-            <NavLink key={item.href} {...item} active={pathname === item.href} />
+            <NavLink key={item.href} {...item} active={pathname === item.href} layoutId="sidebar-active" />
           ))}
         </nav>
       </div>
 
       <div className="mt-auto flex flex-col gap-0.5 pt-4">
         {BOTTOM.map((item) => (
-          <NavLink key={item.href} {...item} active={pathname === item.href} />
+          <NavLink key={item.href} {...item} active={pathname === item.href} layoutId="sidebar-active" />
         ))}
       </div>
     </aside>

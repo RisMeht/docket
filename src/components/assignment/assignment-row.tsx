@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Star, Circle, CheckCircle2 } from "lucide-react";
+import { motion } from "framer-motion";
 import { StatusBadge } from "@/components/status-badge";
+import { AnimatedCheckToggle, AnimatedStarToggle } from "@/components/motion/animated-icons";
 import { formatDueDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { AssignmentDTO } from "@/lib/types";
@@ -22,27 +23,22 @@ export function AssignmentRow({ assignment, timezone, onToggleComplete, onToggle
 
   return (
     <>
-      <div
+      <motion.div
+        whileHover={{ x: 2 }}
+        transition={{ type: "spring", stiffness: 500, damping: 30 }}
         className={cn(
-          "group flex items-center gap-3 rounded-[var(--radius-md)] border border-transparent px-3 py-3 transition-all duration-150",
+          "group flex items-center gap-3 rounded-[var(--radius-md)] border border-transparent px-3 py-3",
           "hover:border-border hover:bg-white/[0.025] cursor-pointer"
         )}
         onClick={() => setOpen(true)}
       >
-        <button
+        <AnimatedCheckToggle
+          done={isDone}
           onClick={(e) => {
             e.stopPropagation();
             onToggleComplete(assignment.id, !isDone);
           }}
-          className="shrink-0 text-foreground-subtle transition-colors hover:text-accent"
-          aria-label={isDone ? "Mark as not done" : "Mark as done"}
-        >
-          {isDone ? (
-            <CheckCircle2 className="size-5 text-success" />
-          ) : (
-            <Circle className="size-5" />
-          )}
-        </button>
+        />
 
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
@@ -68,17 +64,14 @@ export function AssignmentRow({ assignment, timezone, onToggleComplete, onToggle
           </span>
         )}
 
-        <button
+        <AnimatedStarToggle
+          starred={assignment.starred}
           onClick={(e) => {
             e.stopPropagation();
             onToggleStar(assignment.id, !assignment.starred);
           }}
-          className="shrink-0 text-foreground-subtle transition-colors hover:text-warning"
-          aria-label={assignment.starred ? "Unstar" : "Star"}
-        >
-          <Star className={cn("size-4", assignment.starred && "fill-warning text-warning")} />
-        </button>
-      </div>
+        />
+      </motion.div>
 
       <AssignmentDetail
         assignment={assignment}

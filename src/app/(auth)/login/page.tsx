@@ -1,10 +1,13 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
+import { GoogleButton } from "@/components/auth/google-button";
+import { CanvasButton } from "@/components/auth/canvas-button";
+import { OrDivider } from "@/components/auth/or-divider";
 
 function LoginForm() {
   const router = useRouter();
@@ -13,6 +16,11 @@ function LoginForm() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const err = searchParams.get("error");
+    if (err) setError(err);
+  }, [searchParams]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -40,10 +48,19 @@ function LoginForm() {
       <h1 className="text-[19px] font-semibold tracking-tight">Welcome back</h1>
       <p className="mt-1 text-sm text-foreground-subtle">Log in to see what's due.</p>
 
-      <form onSubmit={submit} className="mt-6 flex flex-col gap-4">
+      <div className="mt-6 flex flex-col gap-2.5">
+        <GoogleButton />
+        <CanvasButton />
+      </div>
+
+      <div className="mt-5">
+        <OrDivider />
+      </div>
+
+      <form onSubmit={submit} className="mt-1 flex flex-col gap-4">
         <div>
           <Label className="mb-1.5 block">Email</Label>
-          <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus />
+          <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
         </div>
         <div>
           <Label className="mb-1.5 block">Password</Label>

@@ -1,11 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { motion } from "framer-motion";
 import { Plus, Pin, StickyNote, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input, Textarea, Label } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { StaggerGroup, StaggerItem } from "@/components/motion/stagger";
 import { useNotes, useCourses } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
 import { DateTime } from "luxon";
@@ -59,32 +61,35 @@ export default function NotesPage() {
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <StaggerGroup className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {notes.map((n) => (
-            <button
-              key={n.id}
-              onClick={() => setActive(n)}
-              className="flex h-40 flex-col gap-2 rounded-[var(--radius-lg)] border border-border bg-surface p-4 text-left transition-all duration-150 hover:border-border-strong hover:shadow-[var(--shadow-md)]"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <p className="line-clamp-1 text-[14px] font-semibold text-foreground">{n.title}</p>
-                {n.pinned && <Pin className="size-3.5 shrink-0 fill-warning text-warning" />}
-              </div>
-              <p className="line-clamp-4 flex-1 text-[13px] text-foreground-subtle">{n.body || "Empty note"}</p>
-              <div className="flex items-center justify-between">
-                {n.course && (
-                  <span className="flex items-center gap-1.5 text-[11px] text-foreground-subtle">
-                    <span className="size-1.5 rounded-full" style={{ background: n.course.color }} />
-                    {n.course.courseCode ?? n.course.name}
+            <StaggerItem key={n.id}>
+              <motion.button
+                onClick={() => setActive(n)}
+                whileHover={{ y: -3 }}
+                transition={{ type: "spring", stiffness: 400, damping: 28 }}
+                className="flex h-40 w-full flex-col gap-2 rounded-[var(--radius-lg)] border border-border bg-surface p-4 text-left hover:border-border-strong hover:shadow-[var(--shadow-md)]"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <p className="line-clamp-1 text-[14px] font-semibold text-foreground">{n.title}</p>
+                  {n.pinned && <Pin className="size-3.5 shrink-0 fill-warning text-warning" />}
+                </div>
+                <p className="line-clamp-4 flex-1 text-[13px] text-foreground-subtle">{n.body || "Empty note"}</p>
+                <div className="flex items-center justify-between">
+                  {n.course && (
+                    <span className="flex items-center gap-1.5 text-[11px] text-foreground-subtle">
+                      <span className="size-1.5 rounded-full" style={{ background: n.course.color }} />
+                      {n.course.courseCode ?? n.course.name}
+                    </span>
+                  )}
+                  <span className="ml-auto text-[11px] text-foreground-subtle">
+                    {DateTime.fromISO(n.updatedAt).toRelative()}
                   </span>
-                )}
-                <span className="ml-auto text-[11px] text-foreground-subtle">
-                  {DateTime.fromISO(n.updatedAt).toRelative()}
-                </span>
-              </div>
-            </button>
+                </div>
+              </motion.button>
+            </StaggerItem>
           ))}
-        </div>
+        </StaggerGroup>
       )}
 
       <NoteEditDialog note={active} onClose={() => setActive(null)} onSaved={mutate} onDelete={deleteNote} onTogglePin={togglePin} courses={courses} />

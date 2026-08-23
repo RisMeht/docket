@@ -1,7 +1,9 @@
 "use client";
 
 import { useMemo, type ReactNode } from "react";
+import { motion } from "framer-motion";
 import { AssignmentRow } from "@/components/assignment/assignment-row";
+import { StaggerGroup, StaggerItem } from "@/components/motion/stagger";
 import { useAssignmentActions } from "@/lib/hooks";
 import type { AssignmentDTO } from "@/lib/types";
 import type { AssignmentStatus } from "@/lib/status";
@@ -76,21 +78,24 @@ export function FilteredAssignmentView({ filter, sort, group = true, emptyTitle,
 
   if (filtered.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center gap-3 px-6 py-24 text-center">
+      <motion.div
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3 }}
+        className="flex flex-col items-center justify-center gap-3 px-6 py-24 text-center"
+      >
         {emptyIcon}
         <p className="text-[15px] font-medium text-foreground">{emptyTitle}</p>
         <p className="max-w-sm text-sm text-foreground-subtle">{emptyDescription}</p>
-      </div>
+      </motion.div>
     );
   }
 
   return (
-    <div className="flex flex-col gap-6 p-4 md:p-6">
+    <StaggerGroup className="flex flex-col gap-6 p-4 md:p-6">
       {groups.map((g) => (
-        <div key={g.key}>
-          {g.label && (
-            <h2 className="mb-2 px-2 text-[13px] font-semibold text-foreground-muted">{g.label}</h2>
-          )}
+        <StaggerItem key={g.key}>
+          {g.label && <h2 className="mb-2 px-2 text-[13px] font-semibold text-foreground-muted">{g.label}</h2>}
           <div className="flex flex-col gap-0.5">
             {g.items.map((a) => (
               <AssignmentRow
@@ -103,9 +108,9 @@ export function FilteredAssignmentView({ filter, sort, group = true, emptyTitle,
               />
             ))}
           </div>
-        </div>
+        </StaggerItem>
       ))}
-    </div>
+    </StaggerGroup>
   );
 }
 

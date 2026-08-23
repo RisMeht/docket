@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Sidebar } from "@/components/app-shell/sidebar";
 import { TopBar } from "@/components/app-shell/topbar";
 import { MobileNav } from "@/components/app-shell/mobile-nav";
+import { PageTransition } from "@/components/motion/page-transition";
 
 export default function AppLayout({ children }: { children: ReactNode }) {
   return (
@@ -9,7 +10,9 @@ export default function AppLayout({ children }: { children: ReactNode }) {
       <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar />
-        <main className="flex-1 overflow-y-auto pb-20 md:pb-0">{children}</main>
+        <main className="flex-1 overflow-y-auto pb-20 md:pb-0">
+          <PageTransition>{children}</PageTransition>
+        </main>
       </div>
       <MobileNav />
     </div>

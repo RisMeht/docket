@@ -1,8 +1,10 @@
 "use client";
 
-import { Circle, CheckCircle2, Star, Trash2 } from "lucide-react";
+import { motion } from "framer-motion";
+import { Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatDueDate } from "@/lib/format";
+import { AnimatedCheckToggle, AnimatedStarToggle } from "@/components/motion/animated-icons";
 import type { TaskDTO } from "@/lib/types";
 
 interface Props {
@@ -15,13 +17,12 @@ interface Props {
 
 export function TaskRow({ task, timezone, onToggleComplete, onToggleStar, onDelete }: Props) {
   return (
-    <div className="group flex items-center gap-3 rounded-[var(--radius-md)] border border-transparent px-3 py-3 transition-colors hover:border-border hover:bg-white/[0.025]">
-      <button
-        onClick={() => onToggleComplete(task.id, !task.completed)}
-        className="shrink-0 text-foreground-subtle transition-colors hover:text-accent"
-      >
-        {task.completed ? <CheckCircle2 className="size-5 text-success" /> : <Circle className="size-5" />}
-      </button>
+    <motion.div
+      whileHover={{ x: 2 }}
+      transition={{ type: "spring", stiffness: 500, damping: 30 }}
+      className="group flex items-center gap-3 rounded-[var(--radius-md)] border border-transparent px-3 py-3 hover:border-border hover:bg-white/[0.025]"
+    >
+      <AnimatedCheckToggle done={task.completed} onClick={() => onToggleComplete(task.id, !task.completed)} />
 
       <div className="min-w-0 flex-1">
         <p className={cn("truncate text-sm text-foreground", task.completed && "text-foreground-subtle line-through")}>
@@ -30,11 +31,11 @@ export function TaskRow({ task, timezone, onToggleComplete, onToggleStar, onDele
         {task.description && <p className="truncate text-xs text-foreground-subtle">{task.description}</p>}
       </div>
 
-      {task.dueAt && <div className="hidden shrink-0 text-xs text-foreground-muted sm:block">{formatDueDate(task.dueAt, timezone)}</div>}
+      {task.dueAt && (
+        <div className="hidden shrink-0 text-xs text-foreground-muted sm:block">{formatDueDate(task.dueAt, timezone)}</div>
+      )}
 
-      <button onClick={() => onToggleStar(task.id, !task.starred)} className="shrink-0 text-foreground-subtle transition-colors hover:text-warning">
-        <Star className={cn("size-4", task.starred && "fill-warning text-warning")} />
-      </button>
+      <AnimatedStarToggle starred={task.starred} onClick={() => onToggleStar(task.id, !task.starred)} />
 
       <button
         onClick={() => onDelete(task.id)}
@@ -42,6 +43,6 @@ export function TaskRow({ task, timezone, onToggleComplete, onToggleStar, onDele
       >
         <Trash2 className="size-4" />
       </button>
-    </div>
+    </motion.div>
   );
 }

@@ -6,6 +6,9 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { DETECTED_TIMEZONE } from "@/lib/format";
+import { GoogleButton } from "@/components/auth/google-button";
+import { CanvasButton } from "@/components/auth/canvas-button";
+import { OrDivider } from "@/components/auth/or-divider";
 
 export default function SignupPage() {
   const router = useRouter();
@@ -41,10 +44,19 @@ export default function SignupPage() {
       <h1 className="text-[19px] font-semibold tracking-tight">Create your account</h1>
       <p className="mt-1 text-sm text-foreground-subtle">Free for students. Takes about a minute.</p>
 
-      <form onSubmit={submit} className="mt-6 flex flex-col gap-4">
+      <div className="mt-6 flex flex-col gap-2.5">
+        <GoogleButton />
+        <CanvasButton />
+      </div>
+
+      <div className="mt-5">
+        <OrDivider />
+      </div>
+
+      <form onSubmit={submit} className="mt-1 flex flex-col gap-4">
         <div>
           <Label className="mb-1.5 block">Name</Label>
-          <Input value={name} onChange={(e) => setName(e.target.value)} required autoFocus />
+          <Input value={name} onChange={(e) => setName(e.target.value)} required />
         </div>
         <div>
           <Label className="mb-1.5 block">Email</Label>
