@@ -25,8 +25,23 @@ function createClient(): PrismaClient {
   return new PrismaClient({ adapter });
 }
 
-export const prisma = global.__prisma ?? createClient();
-
-if (process.env.NODE_ENV !== "production") {
-  global.__prisma = prisma;
+function getClient(): PrismaClient {
+  if (!global.__prisma) {
+    global.__prisma = createClient();
+  }
+  return global.__prisma;
 }
+
+/**
+ * Lazily instantiated: merely importing this module must not touch
+ * process.env or construct a client. Next.js's build-time "collecting page
+ * data" step imports every route module to inspect its exports, in an
+ * environment where DATABASE_URL isn't necessarily set yet — eager
+ * construction there crashed the build. Nothing here runs until a request
+ * handler actually touches `prisma.<model>`.
+ */
+export const prisma: PrismaClient = new Proxy({} as PrismaClient, {
+  get(_target, prop, receiver) {
+    return Reflect.get(getClient(), prop, receiver);
+  },
+});
