@@ -1,10 +1,14 @@
 // Docket data model.
 //
-// Provider is SQLite for local development/testing (zero external deps).
-// For production, point `provider` to "postgresql" and DATABASE_URL to a
-// hosted Postgres instance (Neon / Vercel Postgres both work great). Every
-// field type used below is portable between SQLite and Postgres — no native
-// enums or scalar-list columns — so that swap is the only change required.
+// This file's datasource is SQLite for local development/testing (zero
+// external deps). Every field type used below is portable to Postgres — no
+// native enums or scalar-list columns — but Prisma's generated client bakes
+// in provider-specific SQL dialect, so production doesn't just reuse this
+// file with a different DATABASE_URL: `npm run build` generates
+// prisma/schema.production.prisma (datasource swapped to postgresql) via
+// prisma/build-production-schema.mjs and generates the client from that
+// instead. See README.md's deploy section for the one-time production
+// migration step.
 
 generator client {
   provider = "prisma-client-js"

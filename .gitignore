@@ -37,6 +37,14 @@ yarn-error.log*
 *.db
 *.db-journal
 
+# generated at build time by prisma/build-production-schema.mjs
+/prisma/schema.production.prisma
+
+# vercel marketplace agent-skill artifacts
+/.agents
+/.claude
+skills-lock.json
+
 # vercel
 .vercel
 
