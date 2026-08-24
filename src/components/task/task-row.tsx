@@ -8,6 +8,7 @@ import { formatDueDate } from "@/lib/format";
 import { AnimatedCheckToggle, AnimatedStarToggle } from "@/components/motion/animated-icons";
 import { CompletionSweep } from "@/components/motion/completion-sweep";
 import { PriorityFlag } from "@/components/priority-flag";
+import { PRIORITY_META } from "@/components/status-badge";
 import type { TaskDTO } from "@/lib/types";
 
 interface Props {
@@ -39,8 +40,12 @@ export function TaskRow({ task, timezone, onToggleComplete, onToggleStar, onDele
       whileHover={{ x: 2 }}
       exit={{ opacity: 0, height: 0, paddingTop: 0, paddingBottom: 0, marginBottom: 0 }}
       transition={{ type: "spring", stiffness: 500, damping: 30 }}
-      className="group relative flex items-center gap-3 overflow-hidden rounded-[var(--radius-md)] border border-transparent px-3 py-3 hover:border-border hover:bg-overlay-hover"
+      className="group relative flex items-center gap-3 overflow-hidden rounded-[var(--radius-md)] border border-transparent py-3 pl-3.5 pr-3 hover:border-border hover:bg-overlay-hover"
     >
+      <span
+        className="absolute inset-y-2 left-1 w-[3px] rounded-full opacity-70 transition-opacity group-hover:opacity-100"
+        style={{ background: task.completed ? "var(--foreground-subtle)" : task.priority ? PRIORITY_META[task.priority].color : "var(--accent)" }}
+      />
       <CompletionSweep play={sweeping} />
 
       <AnimatedCheckToggle done={task.completed} onClick={handleToggle} className="relative z-10" />

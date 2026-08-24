@@ -25,25 +25,26 @@ function RotatingWord() {
   }, []);
   const current = ROTATING_WORDS[i];
   return (
-    <span
-      className="relative inline-flex h-[1.15em] items-center overflow-hidden rounded-2xl px-3 align-middle md:px-4"
-      style={{ background: current.bg }}
+    <motion.span
+      layout
+      transition={{ layout: { duration: 0.4, ease: [0.16, 1, 0.3, 1] } }}
+      className="relative inline-flex h-[1.15em] items-center overflow-hidden rounded-2xl align-middle"
     >
-      <AnimatePresence mode="wait">
+      <AnimatePresence mode="wait" initial={false}>
         <motion.span
           key={current.word}
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -14 }}
           transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-          className="inline-flex items-center gap-2"
-          style={{ color: current.fg }}
+          className="inline-flex items-center gap-2 whitespace-nowrap rounded-2xl px-3 py-[0.15em] md:px-4"
+          style={{ background: current.bg, color: current.fg }}
         >
           <span className="size-2.5 shrink-0 rounded-full" style={{ background: current.dot }} />
           {current.word}
         </motion.span>
       </AnimatePresence>
-    </span>
+    </motion.span>
   );
 }
 

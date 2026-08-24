@@ -50,12 +50,16 @@ export function AssignmentRow({ assignment, timezone, onToggleComplete, onToggle
         exit={{ opacity: 0, height: 0, paddingTop: 0, paddingBottom: 0, marginBottom: 0 }}
         transition={{ type: "spring", stiffness: 500, damping: 30 }}
         className={cn(
-          "group relative flex items-center gap-3 overflow-hidden rounded-[var(--radius-md)] border border-transparent px-3 py-3",
+          "group relative flex items-center gap-3 overflow-hidden rounded-[var(--radius-md)] border border-transparent py-3 pl-3.5 pr-3",
           "hover:border-border hover:bg-overlay-hover cursor-pointer",
           assignment.hidden && "opacity-45 hover:opacity-70"
         )}
         onClick={() => setOpen(true)}
       >
+        <span
+          className="absolute inset-y-2 left-1 w-[3px] rounded-full opacity-70 transition-opacity group-hover:opacity-100"
+          style={{ background: isDone ? "var(--foreground-subtle)" : assignment.course.color }}
+        />
         <CompletionSweep play={sweeping} />
 
         <AnimatedCheckToggle done={isDone} onClick={handleToggle} className="relative z-10" />
