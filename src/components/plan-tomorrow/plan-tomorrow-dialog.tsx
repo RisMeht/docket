@@ -41,6 +41,7 @@ function PlanTomorrowDialog({ open, onOpenChange }: { open: boolean; onOpenChang
   const tz = timezone ?? "America/New_York";
   const now = DateTime.now().setZone(tz);
   const tomorrow = now.plus({ days: 1 });
+  const dayAfter = now.plus({ days: 2 });
 
   const todayLeftover: Item[] = useMemo(() => {
     const a: Item[] = assignments
@@ -61,6 +62,16 @@ function PlanTomorrowDialog({ open, onOpenChange }: { open: boolean; onOpenChang
       .map((x) => ({ kind: "task", id: x.id, title: x.title, course: null, done: false, starred: x.starred }));
     return [...a, ...t];
   }, [assignments, tasks, tz, tomorrow]);
+
+  const dayAfterItems: Item[] = useMemo(() => {
+    const a: Item[] = assignments
+      .filter((x) => x.status !== "completed" && x.dueAt && DateTime.fromISO(x.dueAt, { zone: "utc" }).setZone(tz).hasSame(dayAfter, "day"))
+      .map((x) => ({ kind: "assignment", id: x.id, title: x.name, course: x.course.courseCode ?? x.course.name, done: false, starred: x.starred }));
+    const t: Item[] = tasks
+      .filter((x) => !x.completed && x.dueAt && DateTime.fromISO(x.dueAt).setZone(tz).hasSame(dayAfter, "day"))
+      .map((x) => ({ kind: "task", id: x.id, title: x.title, course: null, done: false, starred: x.starred }));
+    return [...a, ...t];
+  }, [assignments, tasks, tz, dayAfter]);
 
   const focusCandidates = useMemo(() => {
     const seen = new Set<string>();
@@ -172,7 +183,7 @@ function PlanTomorrowDialog({ open, onOpenChange }: { open: boolean; onOpenChang
                 ? "Nothing due tomorrow yet — a light day."
                 : `${tomorrowItems.length} item${tomorrowItems.length === 1 ? "" : "s"} due tomorrow.`}
             </p>
-            <div className="mt-4 flex max-h-72 flex-col gap-0.5 overflow-y-auto">
+            <div className="mt-4 flex max-h-44 flex-col gap-0.5 overflow-y-auto">
               {tomorrowItems.map((item) => (
                 <div key={`${item.kind}:${item.id}`} className="flex items-center gap-3 rounded-[var(--radius-md)] px-2 py-2">
                   <div className="size-1.5 shrink-0 rounded-full bg-foreground-subtle" />
@@ -183,6 +194,25 @@ function PlanTomorrowDialog({ open, onOpenChange }: { open: boolean; onOpenChang
                 </div>
               ))}
             </div>
+
+            {dayAfterItems.length > 0 && (
+              <div className="mt-4 border-t border-border pt-3">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-foreground-subtle">
+                  Looking further ahead — {dayAfter.toFormat("EEEE")}
+                </p>
+                <div className="mt-2 flex max-h-28 flex-col gap-0.5 overflow-y-auto">
+                  {dayAfterItems.map((item) => (
+                    <div key={`${item.kind}:${item.id}`} className="flex items-center gap-3 rounded-[var(--radius-md)] px-2 py-1.5">
+                      <div className="size-1.5 shrink-0 rounded-full bg-foreground-subtle/60" />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[12.5px] text-foreground-muted">{item.title}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             <div className="mt-5 flex justify-between">
               <Button variant="ghost" onClick={() => setStep("wrap-up")}>
                 <ArrowLeft /> Back

@@ -40,6 +40,7 @@ export interface AssignmentDTO {
   personalNotes: string | null;
   listId: string | null;
   reminderAt: string | null;
+  hidden: boolean;
   status: AssignmentStatus;
 }
 

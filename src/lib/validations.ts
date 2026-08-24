@@ -27,6 +27,7 @@ export const assignmentUpdateSchema = z
     personalNotes: z.string().max(10_000).nullable().optional(),
     listId: z.string().nullable().optional(),
     reminderAt: z.string().datetime().nullable().optional(),
+    hidden: z.boolean().optional(),
   })
   .strict();
 

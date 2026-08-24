@@ -53,6 +53,28 @@ export function TopBar() {
 
   const pendingG = useRef(false);
   const pendingGTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const autoSyncInFlight = useRef(false);
+
+  const AUTO_SYNC_INTERVAL_MS = 5 * 60 * 1000;
+  const hasCanvasConnection = Boolean(me?.canvasConnection);
+
+  useEffect(() => {
+    if (!hasCanvasConnection) return;
+    const id = setInterval(async () => {
+      if (autoSyncInFlight.current || document.hidden) return;
+      autoSyncInFlight.current = true;
+      try {
+        const res = await fetch("/api/canvas/sync", { method: "POST" });
+        if (res.ok) await Promise.all([mutateAssignments(), mutateMe()]);
+      } catch {
+        // silent — the manual sync button and lastSyncedAt/lastSyncError in Settings surface real failures
+      } finally {
+        autoSyncInFlight.current = false;
+      }
+    }, AUTO_SYNC_INTERVAL_MS);
+    return () => clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasCanvasConnection]);
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
@@ -104,7 +126,7 @@ export function TopBar() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router]);
 
-  const missing = assignments.filter((a) => a.status === "missing");
+  const missing = assignments.filter((a) => a.status === "missing" && !a.hidden);
   const dueToday = assignments.filter((a) => a.status === "due_today");
   const alertCount = missing.length + dueToday.length;
 

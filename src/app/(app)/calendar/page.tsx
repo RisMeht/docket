@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { AssignmentRow } from "@/components/assignment/assignment-row";
 import { priorityRank } from "@/components/priority-flag";
 import { StaggerGroup, StaggerItem } from "@/components/motion/stagger";
+import { GoogleCalendarWidget } from "@/components/calendar/google-calendar-widget";
 import { useAssignmentActions } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
 
@@ -145,6 +146,7 @@ export default function CalendarPage() {
             ))}
           </StaggerGroup>
         )}
+        <GoogleCalendarWidget timezone={tz} />
       </div>
     </motion.div>
   );

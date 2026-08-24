@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { motion } from "framer-motion";
+import { Eye, EyeOff } from "lucide-react";
 import { StatusBadge } from "@/components/status-badge";
 import { AnimatedCheckToggle, AnimatedStarToggle } from "@/components/motion/animated-icons";
 import { CompletionSweep } from "@/components/motion/completion-sweep";
@@ -50,7 +51,8 @@ export function AssignmentRow({ assignment, timezone, onToggleComplete, onToggle
         transition={{ type: "spring", stiffness: 500, damping: 30 }}
         className={cn(
           "group relative flex items-center gap-3 overflow-hidden rounded-[var(--radius-md)] border border-transparent px-3 py-3",
-          "hover:border-border hover:bg-overlay-hover cursor-pointer"
+          "hover:border-border hover:bg-overlay-hover cursor-pointer",
+          assignment.hidden && "opacity-45 hover:opacity-70"
         )}
         onClick={() => setOpen(true)}
       >
@@ -92,6 +94,24 @@ export function AssignmentRow({ assignment, timezone, onToggleComplete, onToggle
           onChange={(next) => onUpdated(assignment.id, { priority: next })}
           className="relative z-10"
         />
+
+        {assignment.status === "missing" && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onUpdated(assignment.id, { hidden: !assignment.hidden });
+            }}
+            title={assignment.hidden ? "Unhide — bring this back to Missing alerts" : "Hide from Missing alerts (stays in the Missing list, grayed out)"}
+            aria-label={assignment.hidden ? "Unhide" : "Hide"}
+            className={cn(
+              "relative z-10 flex size-6 shrink-0 items-center justify-center rounded-[var(--radius-sm)] text-foreground-subtle transition-colors hover:bg-overlay-hover hover:text-foreground",
+              !assignment.hidden && "opacity-0 group-hover:opacity-100"
+            )}
+          >
+            {assignment.hidden ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
+          </button>
+        )}
 
         <AnimatedStarToggle
           starred={assignment.starred}

@@ -15,6 +15,7 @@ export function useMe() {
       lastSyncError: string | null;
       createdAt: string;
     } | null;
+    googleCalendarConnection: { googleEmail: string; createdAt: string } | null;
   }>("/api/auth/me", fetcher);
   return { data, error, isLoading, mutate };
 }

@@ -27,13 +27,26 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  canvasConnection CanvasConnection?
+  canvasConnection        CanvasConnection?
+  googleCalendarConnection GoogleCalendarConnection?
   courses          Course[]
   assignments      Assignment[]
   tasks            Task[]
   lists            List[]
   notes            Note[]
   syncLogs         SyncLog[]
+}
+
+model GoogleCalendarConnection {
+  id                    String   @id @default(cuid())
+  userId                String   @unique
+  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  googleEmail           String
+  encryptedAccessToken  String
+  encryptedRefreshToken String
+  accessTokenExpiresAt  DateTime
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
 }
 
 model CanvasConnection {
@@ -108,6 +121,7 @@ model Assignment {
   listId             String?
   list               List?     @relation(fields: [listId], references: [id], onDelete: SetNull)
   reminderAt         DateTime?
+  hidden             Boolean   @default(false)
 
   deletedAt DateTime? // set when Canvas stops returning this assignment
   createdAt DateTime  @default(now())

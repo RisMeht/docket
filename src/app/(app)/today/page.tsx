@@ -43,7 +43,11 @@ export default function TodayPage() {
   const firstName = me?.user?.name?.split(" ")[0];
   const windowEnd = now.startOf("day").plus({ days: WINDOW_DAYS });
 
-  const missing = useMemo(() => assignments.filter((a) => a.status === "missing"), [assignments]);
+  // Missing tab keeps hidden items visible (grayed out, per AssignmentRow) so
+  // they can still be found and unhidden — only the alert banner and the
+  // notification count (topbar) should stop surfacing them.
+  const missingAll = useMemo(() => assignments.filter((a) => a.status === "missing"), [assignments]);
+  const missingAlerts = useMemo(() => missingAll.filter((a) => !a.hidden), [missingAll]);
 
   const isActive = (a: AssignmentDTO) => a.status !== "completed" && a.status !== "excused";
   const isTaskActive = (t: TaskDTO) => !t.completed;
@@ -233,7 +237,7 @@ export default function TodayPage() {
         <PlanTomorrowTrigger />
       </motion.div>
 
-      {missing.length > 0 && tab !== "missing" && (
+      {missingAlerts.length > 0 && tab !== "missing" && (
         <motion.section
           initial={{ opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
@@ -243,11 +247,11 @@ export default function TodayPage() {
           <div className="flex items-center gap-2 border-l-[3px] border-danger px-3.5 py-2.5">
             <AlertTriangle className="size-3.5 shrink-0 text-danger" />
             <h3 className="text-[13px] font-semibold text-danger">
-              Missing — needs attention · {missing.length}
+              Missing — needs attention · {missingAlerts.length}
             </h3>
           </div>
           <div className="flex flex-col gap-0.5 border-t border-border p-1">
-            {missing.map((a) => (
+            {missingAlerts.map((a) => (
               <AssignmentRow
                 key={a.id}
                 assignment={a}
@@ -334,13 +338,13 @@ export default function TodayPage() {
         </TabsContent>
 
         <TabsContent value="missing" className="mt-4">
-          {missing.length === 0 ? (
+          {missingAll.length === 0 ? (
             <div className="rounded-[var(--radius-lg)] border border-dashed border-border p-10 text-center">
               <p className="text-sm text-foreground-subtle">Nothing missing. Every submission-worthy item is either turned in, excused, or not due yet.</p>
             </div>
           ) : (
             <div className="flex flex-col gap-0.5 rounded-[var(--radius-lg)] border border-border bg-surface p-1">
-              {missing.map((a) => (
+              {missingAll.map((a) => (
                 <AssignmentRow
                   key={a.id}
                   assignment={a}

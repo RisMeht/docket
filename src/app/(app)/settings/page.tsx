@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { CheckCircle2, RefreshCw, Unplug, ShieldCheck, PlayCircle } from "lucide-react";
+import { CheckCircle2, RefreshCw, Unplug, ShieldCheck, PlayCircle, CalendarDays } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
@@ -13,9 +14,11 @@ import { COMMON_TIMEZONES } from "@/lib/timezones";
 import { useTour } from "@/components/onboarding/tour-context";
 import { StaggerGroup, StaggerItem } from "@/components/motion/stagger";
 
-export default function SettingsPage() {
+function SettingsForm() {
   const { data: me, mutate } = useMe();
   const { start: startTour } = useTour();
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const [name, setName] = useState(me?.user?.name ?? "");
   const [savingProfile, setSavingProfile] = useState(false);
 
@@ -24,6 +27,32 @@ export default function SettingsPage() {
   const [connecting, setConnecting] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [disconnecting, setDisconnecting] = useState(false);
+  const [gcalDisconnecting, setGcalDisconnecting] = useState(false);
+
+  useEffect(() => {
+    const connected = searchParams.get("gcal_connected");
+    const error = searchParams.get("gcal_error");
+    if (connected) {
+      toast.success("Google Calendar connected");
+      mutate();
+      router.replace("/settings");
+    } else if (error) {
+      toast.error(error);
+      router.replace("/settings");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams]);
+
+  async function disconnectGoogleCalendar() {
+    setGcalDisconnecting(true);
+    try {
+      await fetch("/api/google-calendar/disconnect", { method: "POST" });
+      await mutate();
+      toast.success("Google Calendar disconnected");
+    } finally {
+      setGcalDisconnecting(false);
+    }
+  }
 
   async function saveProfile() {
     setSavingProfile(true);
@@ -214,6 +243,48 @@ export default function SettingsPage() {
       <StaggerItem>
       <Card>
         <CardHeader>
+          <CardTitle>Google Calendar</CardTitle>
+          <CardDescription>Connect your Google Calendar to see your schedule alongside your assignments.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {me?.googleCalendarConnection ? (
+            <div className="flex flex-col gap-4">
+              <div className="flex items-center gap-3 rounded-[var(--radius-md)] border border-success/20 bg-success-soft/40 p-3">
+                <CheckCircle2 className="size-5 shrink-0 text-success" />
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium text-foreground">Connected</p>
+                  <p className="truncate text-xs text-foreground-subtle">{me.googleCalendarConnection.googleEmail}</p>
+                </div>
+              </div>
+              <Button
+                size="sm"
+                variant="outline"
+                className="self-start text-danger"
+                onClick={disconnectGoogleCalendar}
+                disabled={gcalDisconnecting}
+              >
+                <Unplug /> Disconnect
+              </Button>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-3">
+              <p className="text-[13px] text-foreground-muted">
+                Read-only access to your primary calendar — Docket never creates, edits, or deletes events.
+              </p>
+              <Button asChild className="self-start">
+                <a href="/api/google-calendar/connect">
+                  <CalendarDays /> Connect Google Calendar
+                </a>
+              </Button>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+      </StaggerItem>
+
+      <StaggerItem>
+      <Card>
+        <CardHeader>
           <CardTitle>Tour</CardTitle>
           <CardDescription>Walk through the sync button and every section of the sidebar again.</CardDescription>
         </CardHeader>
@@ -225,5 +296,13 @@ export default function SettingsPage() {
       </Card>
       </StaggerItem>
     </StaggerGroup>
+  );
+}
+
+export default function SettingsPage() {
+  return (
+    <Suspense>
+      <SettingsForm />
+    </Suspense>
   );
 }

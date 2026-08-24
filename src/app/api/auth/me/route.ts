@@ -18,8 +18,14 @@ export async function GET() {
     },
   });
 
+  const googleCalendarConnection = await prisma.googleCalendarConnection.findUnique({
+    where: { userId: user.id },
+    select: { googleEmail: true, createdAt: true },
+  });
+
   return NextResponse.json({
     user: { id: user.id, name: user.name, email: user.email, timezone: user.timezone },
     canvasConnection: connection,
+    googleCalendarConnection,
   });
 }
