@@ -17,7 +17,7 @@ import {
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
-import { useCourses } from "@/lib/hooks";
+import { useCourses, useAssignments, useTasks } from "@/lib/hooks";
 import { DocketWordmark } from "@/components/logo";
 
 const NAV = [
@@ -45,6 +45,7 @@ function NavLink({
   active,
   layoutId,
   tourId,
+  count,
 }: {
   href: string;
   label: string;
@@ -52,6 +53,7 @@ function NavLink({
   active: boolean;
   layoutId: string;
   tourId?: string;
+  count?: number;
 }) {
   return (
     <Link
@@ -73,7 +75,17 @@ function NavLink({
         <span className="absolute inset-0 rounded-[var(--radius-md)] bg-transparent transition-colors duration-150 hover:bg-overlay-hover" />
       )}
       <Icon className="relative size-[15px] shrink-0" strokeWidth={2} />
-      <span className="relative truncate">{label}</span>
+      <span className="relative min-w-0 flex-1 truncate">{label}</span>
+      {!!count && (
+        <span
+          className={cn(
+            "relative shrink-0 rounded-full px-1.5 py-px text-[10.5px] font-semibold tabular-nums",
+            href === "/missing" ? "bg-danger-soft text-danger" : "bg-overlay-hover-strong text-foreground-muted"
+          )}
+        >
+          {count > 99 ? "99+" : count}
+        </span>
+      )}
     </Link>
   );
 }
@@ -81,8 +93,16 @@ function NavLink({
 export function Sidebar() {
   const pathname = usePathname();
   const { courses } = useCourses();
+  const { assignments } = useAssignments();
+  const { tasks } = useTasks();
   const [coursesOpen, setCoursesOpen] = useState(true);
   const activeCourses = courses.filter((c) => c.isActive && !c.archived);
+
+  const dueToday = assignments.filter((a) => a.status === "due_today").length;
+  const missingCount = assignments.filter((a) => a.status === "missing" && !a.hidden).length;
+  const starredCount = assignments.filter((a) => a.starred).length + tasks.filter((t) => t.starred).length;
+  const NAV_COUNTS: Record<string, number> = { "/today": dueToday };
+  const ORGANIZE_COUNTS: Record<string, number> = { "/starred": starredCount, "/missing": missingCount };
 
   return (
     <aside className="hidden w-[264px] shrink-0 flex-col border-r border-border bg-background-elevated py-4 md:flex">
@@ -93,7 +113,7 @@ export function Sidebar() {
       <div className="min-h-0 flex-1 overflow-y-auto px-3">
       <nav className="flex flex-col gap-0.5">
         {NAV.map((item) => (
-          <NavLink key={item.href} {...item} active={pathname === item.href} layoutId="sidebar-active" />
+          <NavLink key={item.href} {...item} active={pathname === item.href} layoutId="sidebar-active" count={NAV_COUNTS[item.href]} />
         ))}
       </nav>
 
@@ -153,7 +173,7 @@ export function Sidebar() {
         </p>
         <nav className="mt-1 flex flex-col gap-0.5">
           {ORGANIZE.map((item) => (
-            <NavLink key={item.href} {...item} active={pathname === item.href} layoutId="sidebar-active" />
+            <NavLink key={item.href} {...item} active={pathname === item.href} layoutId="sidebar-active" count={ORGANIZE_COUNTS[item.href]} />
           ))}
         </nav>
       </div>

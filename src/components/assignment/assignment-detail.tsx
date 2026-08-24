@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Textarea, Label } from "@/components/ui/input";
-import { StatusBadge } from "@/components/status-badge";
+import { StatusBadge, PRIORITY_META } from "@/components/status-badge";
 import { formatDueDate } from "@/lib/format";
 import { sanitizeCanvasHtml } from "@/lib/sanitize";
 import { cn } from "@/lib/utils";
@@ -133,21 +133,29 @@ export function AssignmentDetail({
 
         <div>
           <Label className="mb-2 block">Priority</Label>
-          <div className="inline-flex rounded-[var(--radius-md)] bg-surface-2 p-1">
-            {PRIORITIES.map((p) => (
-              <button
-                key={p.label}
-                onClick={() => setPriority(p.key)}
-                className={cn(
-                  "rounded-[var(--radius-sm)] px-3 py-1.5 text-[13px] font-medium transition-all",
-                  assignment.priority === p.key
-                    ? "bg-surface text-foreground shadow-[var(--shadow-sm)]"
-                    : "text-foreground-muted hover:text-foreground"
-                )}
-              >
-                {p.label}
-              </button>
-            ))}
+          <div className="flex flex-wrap gap-1.5">
+            {PRIORITIES.map((p) => {
+              const meta = p.key ? PRIORITY_META[p.key] : null;
+              const selected = assignment.priority === p.key;
+              return (
+                <motion.button
+                  key={p.label}
+                  onClick={() => setPriority(p.key)}
+                  whileTap={{ scale: 0.95 }}
+                  className={cn(
+                    "rounded-full border px-3 py-1.5 text-[13px] font-medium transition-colors",
+                    selected ? "border-transparent" : "border-border text-foreground-muted hover:border-border-strong hover:text-foreground"
+                  )}
+                  style={
+                    selected
+                      ? { background: meta ? `color-mix(in srgb, ${meta.color} 16%, transparent)` : "var(--overlay-hover-strong)", color: meta ? meta.color : "var(--foreground)" }
+                      : undefined
+                  }
+                >
+                  {p.label}
+                </motion.button>
+              );
+            })}
           </div>
         </div>
 

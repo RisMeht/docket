@@ -1,7 +1,8 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import { ArrowRight, Sparkles, AlertTriangle, Circle, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -9,6 +10,42 @@ const fadeUp = {
   hidden: { opacity: 0, y: 16 },
   show: { opacity: 1, y: 0 },
 };
+
+const ROTATING_WORDS = [
+  { word: "organized", dot: "var(--accent)", bg: "var(--accent-soft)", fg: "var(--accent)" },
+  { word: "on track", dot: "var(--success)", bg: "var(--success-soft)", fg: "var(--success)" },
+  { word: "handled", dot: "var(--warning)", bg: "var(--warning-soft)", fg: "var(--warning)" },
+];
+
+function RotatingWord() {
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setI((v) => (v + 1) % ROTATING_WORDS.length), 2600);
+    return () => clearInterval(id);
+  }, []);
+  const current = ROTATING_WORDS[i];
+  return (
+    <span
+      className="relative inline-flex h-[1.15em] items-center overflow-hidden rounded-2xl px-3 align-middle md:px-4"
+      style={{ background: current.bg }}
+    >
+      <AnimatePresence mode="wait">
+        <motion.span
+          key={current.word}
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -14 }}
+          transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+          className="inline-flex items-center gap-2"
+          style={{ color: current.fg }}
+        >
+          <span className="size-2.5 shrink-0 rounded-full" style={{ background: current.dot }} />
+          {current.word}
+        </motion.span>
+      </AnimatePresence>
+    </span>
+  );
+}
 
 export function LandingHero() {
   return (
@@ -31,11 +68,7 @@ export function LandingHero() {
           transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
           className="text-balance text-[44px] font-semibold leading-[1.05] tracking-tight text-foreground md:text-[68px]"
         >
-          Your Canvas,{" "}
-          <span className="inline-flex items-center rounded-2xl bg-warning-soft px-3 text-warning md:px-4">
-            actually organized
-          </span>
-          .
+          Your Canvas, actually <RotatingWord />.
         </motion.h1>
         <motion.p
           variants={fadeUp}
