@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { DateTime } from "luxon";
 import { AssignmentRow } from "@/components/assignment/assignment-row";
 import { TaskRow } from "@/components/task/task-row";
+import { priorityRank } from "@/components/priority-flag";
 import { StaggerGroup, StaggerItem } from "@/components/motion/stagger";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { useAssignmentActions, useTasks, useMe } from "@/lib/hooks";
@@ -72,15 +73,23 @@ export default function TodayPage() {
       list.push({
         key: dt.toISODate() ?? String(i),
         dt,
-        assignments: todoAssignments.filter((a) => a.dueAt && DateTime.fromISO(a.dueAt, { zone: "utc" }).setZone(tz).hasSame(dt, "day")),
-        tasks: todoTasks.filter((t) => t.dueAt && DateTime.fromISO(t.dueAt).setZone(tz).hasSame(dt, "day")),
+        assignments: todoAssignments
+          .filter((a) => a.dueAt && DateTime.fromISO(a.dueAt, { zone: "utc" }).setZone(tz).hasSame(dt, "day"))
+          .sort((a, b) => priorityRank(a.priority) - priorityRank(b.priority)),
+        tasks: todoTasks
+          .filter((t) => t.dueAt && DateTime.fromISO(t.dueAt).setZone(tz).hasSame(dt, "day"))
+          .sort((a, b) => priorityRank(a.priority) - priorityRank(b.priority)),
       });
     }
     return list;
   }, [todoAssignments, todoTasks, tz, now]);
 
-  const anytimeAssignments = todoAssignments.filter((a) => !a.dueAt);
-  const anytimeTasks = todoTasks.filter((t) => !t.dueAt);
+  const anytimeAssignments = todoAssignments
+    .filter((a) => !a.dueAt)
+    .sort((a, b) => priorityRank(a.priority) - priorityRank(b.priority));
+  const anytimeTasks = todoTasks
+    .filter((t) => !t.dueAt)
+    .sort((a, b) => priorityRank(a.priority) - priorityRank(b.priority));
   const totalTodo = todoAssignments.length + todoTasks.length;
 
   // "All": everything active, no date ceiling at all.
@@ -95,6 +104,9 @@ export default function TodayPage() {
       const rankA = ra.kind === "assignment" ? (STATUS_RANK[ra.item.status] ?? 5) : 3.5;
       const rankB = rb.kind === "assignment" ? (STATUS_RANK[rb.item.status] ?? 5) : 3.5;
       if (rankA !== rankB) return rankA - rankB;
+      const priA = priorityRank(ra.item.priority);
+      const priB = priorityRank(rb.item.priority);
+      if (priA !== priB) return priA - priB;
       const dateA = ra.item.dueAt ?? "9999";
       const dateB = rb.item.dueAt ?? "9999";
       return dateA.localeCompare(dateB);
@@ -146,6 +158,22 @@ export default function TodayPage() {
     await fetch(`/api/tasks/${id}`, { method: "DELETE" });
     mutateTasks();
   }
+  async function updateTask(id: string, patch: Partial<TaskDTO>) {
+    function computeUpdated(current: { tasks: TaskDTO[] } | undefined) {
+      return current ? { tasks: current.tasks.map((t) => (t.id === id ? { ...t, ...patch } : t)) } : { tasks: [] };
+    }
+    await mutateTasks(
+      async (current) => {
+        await fetch(`/api/tasks/${id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(patch),
+        });
+        return computeUpdated(current);
+      },
+      { optimisticData: computeUpdated, rollbackOnError: true, revalidate: true }
+    );
+  }
 
   async function getFocusSummary() {
     setLoadingFocus(true);
@@ -180,6 +208,7 @@ export default function TodayPage() {
         onToggleComplete={toggleTask}
         onToggleStar={toggleTaskStar}
         onDelete={deleteTask}
+        onUpdated={updateTask}
       />
     );
   }

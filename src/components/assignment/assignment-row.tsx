@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { StatusBadge } from "@/components/status-badge";
 import { AnimatedCheckToggle, AnimatedStarToggle } from "@/components/motion/animated-icons";
 import { CompletionSweep } from "@/components/motion/completion-sweep";
+import { PriorityFlag } from "@/components/priority-flag";
 import { formatDueDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { AssignmentDTO } from "@/lib/types";
@@ -16,9 +17,14 @@ interface AssignmentRowProps {
   onToggleComplete: (id: string, next: boolean) => void;
   onToggleStar: (id: string, next: boolean) => void;
   onUpdated: (id: string, patch: Partial<AssignmentDTO>) => void;
+  /** Drops secondary metadata (due date, points) that would otherwise crowd
+   * out the name in a narrow container — viewport breakpoints alone can't
+   * catch this since the container can be narrow on a wide screen (e.g. the
+   * Calendar day sidebar). */
+  compact?: boolean;
 }
 
-export function AssignmentRow({ assignment, timezone, onToggleComplete, onToggleStar, onUpdated }: AssignmentRowProps) {
+export function AssignmentRow({ assignment, timezone, onToggleComplete, onToggleStar, onUpdated, compact }: AssignmentRowProps) {
   const [open, setOpen] = useState(false);
   const [sweeping, setSweeping] = useState(false);
   const sweepTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -64,17 +70,28 @@ export function AssignmentRow({ assignment, timezone, onToggleComplete, onToggle
           </p>
         </div>
 
-        <div className="relative z-10 hidden shrink-0 text-xs text-foreground-muted sm:block">
-          {formatDueDate(assignment.dueAt, timezone)}
-        </div>
+        {!compact && (
+          <div className="relative z-10 hidden shrink-0 text-xs text-foreground-muted sm:block">
+            {formatDueDate(assignment.dueAt, timezone)}
+          </div>
+        )}
 
-        <StatusBadge status={assignment.status} className="relative z-10 hidden shrink-0 md:inline-flex" />
+        <StatusBadge
+          status={assignment.status}
+          className={cn("relative z-10 hidden shrink-0", compact ? "sm:inline-flex" : "md:inline-flex")}
+        />
 
-        {assignment.pointsPossible != null && (
+        {!compact && assignment.pointsPossible != null && (
           <span className="relative z-10 hidden shrink-0 text-xs text-foreground-subtle lg:block">
             {assignment.pointsPossible} pts
           </span>
         )}
+
+        <PriorityFlag
+          priority={assignment.priority}
+          onChange={(next) => onUpdated(assignment.id, { priority: next })}
+          className="relative z-10"
+        />
 
         <AnimatedStarToggle
           starred={assignment.starred}

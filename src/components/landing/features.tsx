@@ -1,52 +1,105 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { RefreshCw, Sparkles, BarChart3, ShieldCheck } from "lucide-react";
+import { Flag, Lock, ShieldCheck } from "lucide-react";
 
-const FEATURES = [
-  {
-    icon: RefreshCw,
-    title: "Accurate Canvas sync",
-    description:
-      "Connects directly to your Canvas account and correctly distinguishes upcoming, due today, missing, excused, and actually overdue — never mislabels a passed due date as a failure.",
-  },
-  {
-    icon: Sparkles,
-    title: "Built for how you actually work",
-    description:
-      "Priorities, stars, personal notes, and custom lists live on top of Canvas — synced, but never overwritten when Canvas updates.",
-  },
-  {
-    icon: BarChart3,
-    title: "See your workload coming",
-    description: "A weekly workload view and completion analytics so you know a heavy week is coming before it arrives.",
-  },
-  {
-    icon: ShieldCheck,
-    title: "Your data, secured",
-    description: "Canvas tokens are encrypted at rest and never exposed to the browser, ever.",
-  },
+const SYNC_ROWS = [
+  { name: "Problem Set 4", course: "CS 101", dot: "var(--danger)", label: "Missing" },
+  { name: "Lab Report 3", course: "PHYS 140", dot: "var(--warning)", label: "Due today" },
+  { name: "Reading Response", course: "ENG 210", dot: "var(--foreground-subtle)", label: "Upcoming" },
+];
+
+const WORKLOAD_BARS = [3, 5, 2, 7, 4, 8, 3];
+
+function SyncMock() {
+  return (
+    <div className="flex flex-col gap-1 rounded-[var(--radius-lg)] border border-border bg-background p-3">
+      {SYNC_ROWS.map((r) => (
+        <div key={r.name} className="flex items-center gap-2.5 rounded-[var(--radius-sm)] px-2 py-1.5">
+          <span className="size-1.5 shrink-0 rounded-full" style={{ background: r.dot }} />
+          <span className="min-w-0 flex-1 truncate text-[12.5px] text-foreground">{r.name}</span>
+          <span className="shrink-0 text-[11px] text-foreground-subtle">{r.course}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function PriorityMock() {
+  return (
+    <div className="flex items-center gap-3 rounded-[var(--radius-lg)] border border-border bg-background p-4">
+      <div className="flex size-8 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-danger-soft">
+        <Flag className="size-3.5" style={{ color: "var(--danger)", fill: "var(--danger)" }} />
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-[13px] text-foreground">Group Project Proposal</p>
+        <p className="text-[11px] text-foreground-subtle">Marked high priority · note added</p>
+      </div>
+    </div>
+  );
+}
+
+function WorkloadMock() {
+  const max = Math.max(...WORKLOAD_BARS);
+  return (
+    <div className="flex h-20 items-end gap-1.5 rounded-[var(--radius-lg)] border border-border bg-background p-3">
+      {WORKLOAD_BARS.map((v, i) => (
+        <motion.div
+          key={i}
+          initial={{ height: 0 }}
+          whileInView={{ height: `${(v / max) * 100}%` }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.5, delay: 0.1 + i * 0.05, ease: [0.16, 1, 0.3, 1] }}
+          className="flex-1 rounded-[3px]"
+          style={{ background: i === 5 ? "var(--accent)" : "var(--overlay-hover-strong)" }}
+        />
+      ))}
+    </div>
+  );
+}
+
+function SecurityMock() {
+  return (
+    <div className="flex items-center gap-3 rounded-[var(--radius-lg)] border border-border bg-background p-4">
+      <div className="flex size-8 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-success-soft">
+        <Lock className="size-3.5 text-success" />
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="text-[13px] text-foreground">AES-256 encrypted</p>
+        <p className="text-[11px] text-foreground-subtle">Never sent back to the browser</p>
+      </div>
+      <ShieldCheck className="size-4 shrink-0 text-success" />
+    </div>
+  );
+}
+
+const TILES = [
+  { eyebrow: "Sync", headline: "Never mislabels a due date as a failure.", mock: SyncMock },
+  { eyebrow: "Your layer", headline: "Priorities and notes that live on top of Canvas.", mock: PriorityMock },
+  { eyebrow: "Analytics", headline: "See a heavy week coming before it arrives.", mock: WorkloadMock },
+  { eyebrow: "Security", headline: "Canvas tokens encrypted at rest, always.", mock: SecurityMock },
 ];
 
 export function LandingFeatures() {
   return (
-    <section className="mx-auto max-w-6xl px-6 pb-24">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {FEATURES.map((f, i) => (
+    <section className="mx-auto max-w-5xl px-6 pb-24">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        {TILES.map((t, i) => (
           <motion.div
-            key={f.title}
+            key={t.headline}
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: "-80px" }}
-            transition={{ duration: 0.4, delay: i * 0.08, ease: [0.16, 1, 0.3, 1] }}
-            whileHover={{ y: -3 }}
-            className="rounded-[var(--radius-lg)] border border-border bg-surface p-5 transition-colors hover:border-border-strong"
+            transition={{ duration: 0.45, delay: i * 0.08, ease: [0.16, 1, 0.3, 1] }}
+            className="flex flex-col gap-4 rounded-[var(--radius-xl)] border border-border bg-surface-2 p-6"
           >
-            <div className="mb-3 flex size-9 items-center justify-center rounded-[var(--radius-md)] bg-accent-soft text-accent">
-              <f.icon className="size-4" />
+            <div>
+              <p className="text-[12px] font-medium uppercase tracking-wide text-foreground-subtle">{t.eyebrow}</p>
+              <h3 className="mt-1 text-[19px] font-semibold leading-snug tracking-tight text-foreground">
+                {t.headline}
+              </h3>
             </div>
-            <h3 className="text-[14px] font-semibold text-foreground">{f.title}</h3>
-            <p className="mt-1.5 text-[13px] leading-relaxed text-foreground-subtle">{f.description}</p>
+            <t.mock />
           </motion.div>
         ))}
       </div>

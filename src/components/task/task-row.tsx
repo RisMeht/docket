@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { formatDueDate } from "@/lib/format";
 import { AnimatedCheckToggle, AnimatedStarToggle } from "@/components/motion/animated-icons";
 import { CompletionSweep } from "@/components/motion/completion-sweep";
+import { PriorityFlag } from "@/components/priority-flag";
 import type { TaskDTO } from "@/lib/types";
 
 interface Props {
@@ -15,9 +16,10 @@ interface Props {
   onToggleComplete: (id: string, next: boolean) => void;
   onToggleStar: (id: string, next: boolean) => void;
   onDelete: (id: string) => void;
+  onUpdated?: (id: string, patch: Partial<TaskDTO>) => void;
 }
 
-export function TaskRow({ task, timezone, onToggleComplete, onToggleStar, onDelete }: Props) {
+export function TaskRow({ task, timezone, onToggleComplete, onToggleStar, onDelete, onUpdated }: Props) {
   const [sweeping, setSweeping] = useState(false);
   const sweepTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -54,6 +56,14 @@ export function TaskRow({ task, timezone, onToggleComplete, onToggleStar, onDele
         <div className="relative z-10 hidden shrink-0 text-xs text-foreground-muted sm:block">
           {formatDueDate(task.dueAt, timezone)}
         </div>
+      )}
+
+      {onUpdated && (
+        <PriorityFlag
+          priority={task.priority}
+          onChange={(next) => onUpdated(task.id, { priority: next })}
+          className="relative z-10"
+        />
       )}
 
       <AnimatedStarToggle starred={task.starred} onClick={() => onToggleStar(task.id, !task.starred)} className="relative z-10" />

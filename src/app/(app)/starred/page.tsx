@@ -4,6 +4,7 @@ import { Star } from "lucide-react";
 import { AssignmentRow } from "@/components/assignment/assignment-row";
 import { TaskRow } from "@/components/task/task-row";
 import { useAssignmentActions, useTasks } from "@/lib/hooks";
+import type { TaskDTO } from "@/lib/types";
 
 export default function StarredPage() {
   const { assignments, timezone, isLoading, toggleComplete, toggleStar, update } = useAssignmentActions();
@@ -32,6 +33,14 @@ export default function StarredPage() {
   }
   async function deleteTask(id: string) {
     await fetch(`/api/tasks/${id}`, { method: "DELETE" });
+    mutateTasks();
+  }
+  async function updateTask(id: string, patch: Partial<TaskDTO>) {
+    await fetch(`/api/tasks/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(patch),
+    });
     mutateTasks();
   }
 
@@ -75,6 +84,7 @@ export default function StarredPage() {
           onToggleComplete={toggleTask}
           onToggleStar={toggleTaskStar}
           onDelete={deleteTask}
+          onUpdated={updateTask}
         />
       ))}
     </div>

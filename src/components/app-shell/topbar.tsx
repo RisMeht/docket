@@ -188,7 +188,14 @@ export function TopBar() {
             </DropdownMenuContent>
           </DropdownMenu>
 
-          <Button size="icon" variant="ghost" onClick={handleSync} disabled={syncing} aria-label="Sync with Canvas">
+          <Button
+            data-tour="sync"
+            size="icon"
+            variant="ghost"
+            onClick={handleSync}
+            disabled={syncing}
+            aria-label="Sync with Canvas"
+          >
             <RefreshCw className={cn(syncing && "animate-spin")} />
           </Button>
 

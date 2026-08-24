@@ -5,6 +5,7 @@ import { DateTime } from "luxon";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AssignmentRow } from "@/components/assignment/assignment-row";
+import { priorityRank } from "@/components/priority-flag";
 import { useAssignmentActions } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
 
@@ -30,7 +31,10 @@ export default function CalendarPage() {
   const gridStart = monthStart.startOf("week");
   const days = Array.from({ length: 42 }, (_, i) => gridStart.plus({ days: i }));
   const today = DateTime.now().setZone(tz).toISODate();
-  const selectedItems = selected ? (byDay.get(selected) ?? []) : [];
+  const selectedItems = useMemo(() => {
+    const items = selected ? (byDay.get(selected) ?? []) : [];
+    return [...items].sort((a, b) => priorityRank(a.priority) - priorityRank(b.priority));
+  }, [selected, byDay]);
 
   if (isLoading) {
     return (
@@ -122,6 +126,7 @@ export default function CalendarPage() {
                 key={a.id}
                 assignment={a}
                 timezone={tz}
+                compact
                 onToggleComplete={toggleComplete}
                 onToggleStar={toggleStar}
                 onUpdated={(id, patch) => update(id, patch)}

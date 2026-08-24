@@ -21,16 +21,16 @@ import { useCourses } from "@/lib/hooks";
 import { DocketWordmark } from "@/components/logo";
 
 const NAV = [
-  { href: "/today", label: "Today", icon: Sun },
-  { href: "/upcoming", label: "Upcoming", icon: CalendarDays },
-  { href: "/calendar", label: "Calendar", icon: CalendarRange },
+  { href: "/today", label: "Today", icon: Sun, tourId: "today-nav" },
+  { href: "/upcoming", label: "Upcoming", icon: CalendarDays, tourId: "upcoming-nav" },
+  { href: "/calendar", label: "Calendar", icon: CalendarRange, tourId: "calendar-nav" },
 ];
 
 const ORGANIZE = [
-  { href: "/starred", label: "Starred", icon: Star },
-  { href: "/missing", label: "Missing", icon: AlertTriangle },
-  { href: "/completed", label: "Completed", icon: CheckCircle2 },
-  { href: "/notes", label: "Notes", icon: StickyNote },
+  { href: "/starred", label: "Starred", icon: Star, tourId: "starred-nav" },
+  { href: "/missing", label: "Missing", icon: AlertTriangle, tourId: "missing-nav" },
+  { href: "/completed", label: "Completed", icon: CheckCircle2, tourId: "completed-nav" },
+  { href: "/notes", label: "Notes", icon: StickyNote, tourId: "notes-nav" },
 ];
 
 const BOTTOM = [
@@ -44,16 +44,19 @@ function NavLink({
   icon: Icon,
   active,
   layoutId,
+  tourId,
 }: {
   href: string;
   label: string;
   icon: typeof Sun;
   active: boolean;
   layoutId: string;
+  tourId?: string;
 }) {
   return (
     <Link
       href={href}
+      data-tour={tourId}
       className={cn(
         "relative flex items-center gap-2.5 rounded-[var(--radius-md)] px-2.5 py-1.5 text-[13px] font-medium transition-colors duration-150",
         active ? "text-foreground" : "text-foreground-muted hover:text-foreground"

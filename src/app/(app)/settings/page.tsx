@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { CheckCircle2, RefreshCw, Unplug, ShieldCheck } from "lucide-react";
+import { CheckCircle2, RefreshCw, Unplug, ShieldCheck, PlayCircle } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
@@ -10,9 +10,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useMe } from "@/lib/hooks";
 import { relativeSyncLabel } from "@/lib/format";
 import { COMMON_TIMEZONES } from "@/lib/timezones";
+import { useTour } from "@/components/onboarding/tour-context";
+import { StaggerGroup, StaggerItem } from "@/components/motion/stagger";
 
 export default function SettingsPage() {
   const { data: me, mutate } = useMe();
+  const { start: startTour } = useTour();
   const [name, setName] = useState(me?.user?.name ?? "");
   const [savingProfile, setSavingProfile] = useState(false);
 
@@ -96,7 +99,8 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-6 p-4 md:p-8">
+    <StaggerGroup className="mx-auto flex max-w-2xl flex-col gap-6 p-4 md:p-8">
+      <StaggerItem>
       <Card>
         <CardHeader>
           <CardTitle>Profile</CardTitle>
@@ -133,7 +137,9 @@ export default function SettingsPage() {
           </Button>
         </CardFooter>
       </Card>
+      </StaggerItem>
 
+      <StaggerItem>
       <Card>
         <CardHeader>
           <CardTitle>Canvas</CardTitle>
@@ -203,6 +209,21 @@ export default function SettingsPage() {
           )}
         </CardContent>
       </Card>
-    </div>
+      </StaggerItem>
+
+      <StaggerItem>
+      <Card>
+        <CardHeader>
+          <CardTitle>Tour</CardTitle>
+          <CardDescription>Walk through the sync button and every section of the sidebar again.</CardDescription>
+        </CardHeader>
+        <CardFooter>
+          <Button size="sm" variant="secondary" onClick={startTour}>
+            <PlayCircle /> Replay tutorial
+          </Button>
+        </CardFooter>
+      </Card>
+      </StaggerItem>
+    </StaggerGroup>
   );
 }
