@@ -85,7 +85,7 @@ export function Sidebar() {
   const activeCourses = courses.filter((c) => c.isActive && !c.archived);
 
   return (
-    <aside className="hidden w-[248px] shrink-0 flex-col border-r border-border bg-background-elevated py-4 md:flex">
+    <aside className="hidden w-[264px] shrink-0 flex-col border-r border-border bg-background-elevated py-4 md:flex">
       <Link href="/today" className="px-5 pb-5">
         <DocketWordmark size={26} />
       </Link>

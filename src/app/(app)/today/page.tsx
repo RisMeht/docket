@@ -2,13 +2,14 @@
 
 import { useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, Sunrise, Sun, MoonStar } from "lucide-react";
 import { DateTime } from "luxon";
 import { AssignmentRow } from "@/components/assignment/assignment-row";
 import { TaskRow } from "@/components/task/task-row";
 import { priorityRank } from "@/components/priority-flag";
 import { StaggerGroup, StaggerItem } from "@/components/motion/stagger";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { PlanTomorrowTrigger } from "@/components/plan-tomorrow/plan-tomorrow-dialog";
 import { useAssignmentActions, useTasks, useMe } from "@/lib/hooks";
 import { useAnimatedFilter } from "@/lib/use-animated-filter";
 import type { AssignmentDTO, TaskDTO } from "@/lib/types";
@@ -209,18 +210,27 @@ export default function TodayPage() {
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-        className="flex items-center gap-3"
+        className="flex items-center justify-between gap-3"
       >
-        <div className="flex size-11 shrink-0 items-center justify-center rounded-[var(--radius-lg)] bg-accent-soft text-[20px]">
-          {greeting === "Good morning" ? "☀️" : greeting === "Good afternoon" ? "🌤️" : "🌙"}
+        <div className="flex items-center gap-3">
+          <div className="flex size-11 shrink-0 items-center justify-center rounded-[var(--radius-lg)] bg-gradient-to-br from-accent-soft to-accent/15 text-accent">
+            {greeting === "Good morning" ? (
+              <Sunrise className="size-5" strokeWidth={1.75} />
+            ) : greeting === "Good afternoon" ? (
+              <Sun className="size-5" strokeWidth={1.75} />
+            ) : (
+              <MoonStar className="size-5" strokeWidth={1.75} />
+            )}
+          </div>
+          <div>
+            <p className="text-sm text-foreground-subtle">{now.toFormat("EEEE, MMMM d")}</p>
+            <h2 className="text-[26px] font-semibold tracking-tight">
+              {greeting}
+              {firstName ? `, ${firstName}` : ""}.
+            </h2>
+          </div>
         </div>
-        <div>
-          <p className="text-sm text-foreground-subtle">{now.toFormat("EEEE, MMMM d")}</p>
-          <h2 className="text-[26px] font-semibold tracking-tight">
-            {greeting}
-            {firstName ? `, ${firstName}` : ""}.
-          </h2>
-        </div>
+        <PlanTomorrowTrigger />
       </motion.div>
 
       {missing.length > 0 && tab !== "missing" && (
