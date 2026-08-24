@@ -46,36 +46,34 @@ export function SpotlightTour() {
 
   const viewportW = typeof window !== "undefined" ? window.innerWidth : 1200;
   const viewportH = typeof window !== "undefined" ? window.innerHeight : 800;
+  const TOOLTIP_HEIGHT_ESTIMATE = 190;
+  const GAP = 18;
+  const EDGE_MARGIN = 16;
   const spaceBelow = viewportH - (rect.top + rect.height);
-  const placeAbove = spaceBelow < 180 && rect.top > 180;
-  const tooltipTop = placeAbove ? rect.top - 12 : rect.top + rect.height + 12;
-  const tooltipLeft = Math.min(Math.max(rect.left, 16), viewportW - 336);
+  const placeAbove = spaceBelow < TOOLTIP_HEIGHT_ESTIMATE + GAP && rect.top > TOOLTIP_HEIGHT_ESTIMATE + GAP;
+  const rawTop = placeAbove ? rect.top - GAP - TOOLTIP_HEIGHT_ESTIMATE : rect.top + rect.height + GAP;
+  const tooltipTop = Math.min(Math.max(rawTop, EDGE_MARGIN), viewportH - TOOLTIP_HEIGHT_ESTIMATE - EDGE_MARGIN);
+  const tooltipLeft = Math.min(Math.max(rect.left, EDGE_MARGIN), viewportW - 336);
 
   const transitionStyle = "top 300ms cubic-bezier(0.16,1,0.3,1), left 300ms cubic-bezier(0.16,1,0.3,1), width 300ms cubic-bezier(0.16,1,0.3,1), height 300ms cubic-bezier(0.16,1,0.3,1)";
 
   return (
     <div className="fixed inset-0 z-[100]" aria-live="polite">
-      {/* four-rect backdrop with a cutout around the target */}
-      <div
-        className="absolute bg-black/60"
-        style={{ top: 0, left: 0, right: 0, height: Math.max(rect.top, 0), transition: transitionStyle }}
-      />
-      <div
-        className="absolute bg-black/60"
-        style={{ top: rect.top + rect.height, left: 0, right: 0, bottom: 0, transition: transitionStyle }}
-      />
-      <div
-        className="absolute bg-black/60"
-        style={{ top: rect.top, height: rect.height, left: 0, width: Math.max(rect.left, 0), transition: transitionStyle }}
-      />
-      <div
-        className="absolute bg-black/60"
-        style={{ top: rect.top, height: rect.height, left: rect.left + rect.width, right: 0, transition: transitionStyle }}
-      />
+      {/* blocks interaction with the rest of the app while the tour is active */}
+      <div className="absolute inset-0" />
 
+      {/* single rounded cutout via box-shadow spread — avoids the mismatch
+          between a sharp-cornered backdrop hole and a rounded ring border */}
       <div
         className="pointer-events-none absolute rounded-[var(--radius-md)] ring-2 ring-white/90"
-        style={{ top: rect.top, left: rect.left, width: rect.width, height: rect.height, transition: transitionStyle }}
+        style={{
+          top: rect.top,
+          left: rect.left,
+          width: rect.width,
+          height: rect.height,
+          boxShadow: "0 0 0 9999px rgba(0,0,0,0.6)",
+          transition: transitionStyle,
+        }}
       />
 
       <AnimatePresence mode="wait">
@@ -86,11 +84,7 @@ export function SpotlightTour() {
           exit={{ opacity: 0, y: placeAbove ? 8 : -8 }}
           transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
           className="absolute w-80 rounded-[var(--radius-lg)] border border-border bg-surface p-4 shadow-[var(--shadow-lg)]"
-          style={{
-            top: placeAbove ? undefined : tooltipTop,
-            bottom: placeAbove ? viewportH - tooltipTop : undefined,
-            left: tooltipLeft,
-          }}
+          style={{ top: tooltipTop, left: tooltipLeft }}
         >
           <button
             onClick={skip}

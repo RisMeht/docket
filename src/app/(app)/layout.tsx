@@ -5,6 +5,7 @@ import { MobileNav } from "@/components/app-shell/mobile-nav";
 import { PageTransition } from "@/components/motion/page-transition";
 import { TourProvider } from "@/components/onboarding/tour-context";
 import { SpotlightTour } from "@/components/onboarding/spotlight-tour";
+import { AgentLauncher } from "@/components/agent/agent-drawer";
 
 export default function AppLayout({ children }: { children: ReactNode }) {
   return (
@@ -20,6 +21,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         <MobileNav />
       </div>
       <SpotlightTour />
+      <AgentLauncher />
     </TourProvider>
   );
 }

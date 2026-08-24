@@ -10,21 +10,13 @@ export function DocketMark({ className, size = 28 }: { className?: string; size?
       xmlns="http://www.w3.org/2000/svg"
       className={cn("shrink-0", className)}
     >
-      <defs>
-        <linearGradient id="docket-mark-bg" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#6E93FF" />
-          <stop offset="100%" stopColor="#3D63DB" />
-        </linearGradient>
-      </defs>
-      <rect width="32" height="32" rx="9" fill="url(#docket-mark-bg)" />
-      <rect width="32" height="32" rx="9" fill="white" fillOpacity="0.04" />
-      <path
-        d="M9 16.6L13.6 21L23 10"
-        stroke="white"
-        strokeWidth="3"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+      <rect width="32" height="32" rx="9" fill="#2383E2" />
+      <rect x="10" y="4" width="3" height="7" rx="1.5" fill="white" />
+      <rect x="19" y="4" width="3" height="7" rx="1.5" fill="white" />
+      <rect x="7" y="9" width="18" height="17" rx="3" fill="white" fillOpacity="0.16" stroke="white" strokeWidth="1.6" />
+      <line x1="7" y1="14.2" x2="25" y2="14.2" stroke="white" strokeWidth="1.6" />
+      <rect x="12" y="17" width="8" height="6" rx="1.8" fill="white" />
+      <path d="M13.8 20.1L15.2 21.5L18.3 18.2" stroke="#2383E2" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }

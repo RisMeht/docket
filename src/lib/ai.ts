@@ -80,6 +80,55 @@ export async function parseTaskText(text: string, nowIso: string, timezone: stri
   return { title, dueAt, priority };
 }
 
+export interface ToolCall {
+  id: string;
+  type: "function";
+  function: { name: string; arguments: string };
+}
+
+export interface AgentMessage {
+  role: "system" | "user" | "assistant" | "tool";
+  content: string;
+  tool_calls?: ToolCall[];
+  tool_call_id?: string;
+}
+
+export interface ToolDef {
+  type: "function";
+  function: { name: string; description: string; parameters: Record<string, unknown> };
+}
+
+/** One turn of a tool-calling conversation — returns the raw assistant message, which may carry tool_calls instead of (or alongside) content. */
+export async function chatWithTools(messages: AgentMessage[], tools: ToolDef[]): Promise<AgentMessage> {
+  if (!isAiConfigured()) throw new Error("AI is not configured");
+  const model = process.env.OPENROUTER_MODEL || DEFAULT_MODEL;
+
+  const res = await fetch(OPENROUTER_URL, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
+      "Content-Type": "application/json",
+      "HTTP-Referer": "https://docket.app",
+      "X-Title": "Docket",
+    },
+    body: JSON.stringify({
+      model,
+      temperature: 0.3,
+      max_tokens: 700,
+      messages,
+      tools,
+      tool_choice: "auto",
+    }),
+    signal: AbortSignal.timeout(25_000),
+  });
+
+  if (!res.ok) throw new Error(`OpenRouter request failed (${res.status})`);
+  const data = await res.json();
+  const message = data?.choices?.[0]?.message;
+  if (!message) throw new Error("OpenRouter returned no message");
+  return { role: "assistant", content: message.content ?? "", tool_calls: message.tool_calls };
+}
+
 async function chat(systemPrompt: string, userPrompt: string, maxTokens = 300): Promise<string> {
   if (!isAiConfigured()) throw new Error("AI is not configured");
   const model = process.env.OPENROUTER_MODEL || DEFAULT_MODEL;
@@ -109,26 +158,6 @@ async function chat(systemPrompt: string, userPrompt: string, maxTokens = 300): 
   const content: string | undefined = data?.choices?.[0]?.message?.content;
   if (!content) throw new Error("OpenRouter returned no content");
   return content.trim();
-}
-
-export interface FocusItem {
-  name: string;
-  course: string;
-  dueAt: string | null;
-  status: string;
-  points: number | null;
-}
-
-/** A short, opinionated "here's what to prioritize" note for the day. */
-export async function generateFocusSummary(items: FocusItem[], nowIso: string, timezone: string): Promise<string> {
-  const system = [
-    "You are a calm, encouraging academic planning assistant embedded in a student's task app.",
-    `The current date/time is ${nowIso} in ${timezone}.`,
-    "Given a list of the student's upcoming/missing assignments and tasks, write a short, warm, specific note (2-4 sentences, plain text, no markdown, no bullet points) telling them what to prioritize and why.",
-    "Be concrete: name the 1-3 most urgent items by name. If something is missing, gently flag it first. If the list is light, say so briefly and encouragingly. Never invent items not in the list.",
-  ].join("\n");
-  const user = JSON.stringify(items);
-  return chat(system, user, 220);
 }
 
 /** A plain-language TL;DR of a (possibly long, HTML-formatted) assignment description. */

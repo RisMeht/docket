@@ -85,11 +85,12 @@ export function Sidebar() {
   const activeCourses = courses.filter((c) => c.isActive && !c.archived);
 
   return (
-    <aside className="hidden w-[248px] shrink-0 flex-col border-r border-border bg-background-elevated px-3 py-4 md:flex">
-      <Link href="/today" className="px-2 pb-5">
+    <aside className="hidden w-[248px] shrink-0 flex-col border-r border-border bg-background-elevated py-4 md:flex">
+      <Link href="/today" className="px-5 pb-5">
         <DocketWordmark size={26} />
       </Link>
 
+      <div className="min-h-0 flex-1 overflow-y-auto px-3">
       <nav className="flex flex-col gap-0.5">
         {NAV.map((item) => (
           <NavLink key={item.href} {...item} active={pathname === item.href} layoutId="sidebar-active" />
@@ -156,8 +157,9 @@ export function Sidebar() {
           ))}
         </nav>
       </div>
+      </div>
 
-      <div className="mt-auto flex flex-col gap-0.5 pt-4">
+      <div className="shrink-0 border-t border-border px-3 pt-3">
         {BOTTOM.map((item) => (
           <NavLink key={item.href} {...item} active={pathname === item.href} layoutId="sidebar-active" />
         ))}

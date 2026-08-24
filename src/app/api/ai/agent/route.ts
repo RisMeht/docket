@@ -1,0 +1,325 @@
+import { NextRequest, NextResponse } from "next/server";
+import { requireUser, handleApiError, jsonError } from "@/lib/api-helpers";
+import { prisma } from "@/lib/prisma";
+import { classifyAssignment } from "@/lib/status";
+import { isAiConfigured, chatWithTools, type AgentMessage, type ToolDef } from "@/lib/ai";
+import type { User } from "@prisma/client";
+
+const TOOLS: ToolDef[] = [
+  {
+    type: "function",
+    function: {
+      name: "list_assignments",
+      description:
+        "List the student's Canvas assignments, optionally filtered by status. Use this first whenever you need an assignment's id, or to answer 'what's due', 'what's missing', 'what should I focus on', etc. Always call this before mutating an assignment you don't already have the id for.",
+      parameters: {
+        type: "object",
+        properties: {
+          status: {
+            type: "string",
+            enum: ["missing", "overdue", "due_today", "upcoming", "completed", "no_due_date", "all"],
+            description: "Filter by status. 'all' returns every non-completed item plus recently completed ones.",
+          },
+          limit: { type: "number", description: "Max items to return, default 25." },
+        },
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "get_assignment",
+      description: "Get full details of one assignment, including its description text, to help the student understand or work through it.",
+      parameters: {
+        type: "object",
+        properties: { assignmentId: { type: "string" } },
+        required: ["assignmentId"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "toggle_assignment_complete",
+      description: "Mark an assignment as done or not done. Docket-side only — does not submit anything to Canvas.",
+      parameters: {
+        type: "object",
+        properties: {
+          assignmentId: { type: "string" },
+          completed: { type: "boolean" },
+        },
+        required: ["assignmentId", "completed"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "set_assignment_priority",
+      description: "Set or clear an assignment's priority.",
+      parameters: {
+        type: "object",
+        properties: {
+          assignmentId: { type: "string" },
+          priority: { type: ["string", "null"], enum: ["low", "medium", "high", null] },
+        },
+        required: ["assignmentId", "priority"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "star_assignment",
+      description: "Star or unstar an assignment for quick access.",
+      parameters: {
+        type: "object",
+        properties: { assignmentId: { type: "string" }, starred: { type: "boolean" } },
+        required: ["assignmentId", "starred"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "create_task",
+      description: "Create a new personal task (not from Canvas) — for things like 'buy a new backpack' or 'email professor'.",
+      parameters: {
+        type: "object",
+        properties: {
+          title: { type: "string" },
+          dueAt: { type: "string", description: "ISO 8601 UTC timestamp, or omit for no due date." },
+          priority: { type: ["string", "null"], enum: ["low", "medium", "high", null] },
+          description: { type: "string" },
+        },
+        required: ["title"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "list_tasks",
+      description: "List the student's personal (non-Canvas) tasks.",
+      parameters: {
+        type: "object",
+        properties: { includeCompleted: { type: "boolean" } },
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "toggle_task_complete",
+      description: "Mark a personal task as done or not done.",
+      parameters: {
+        type: "object",
+        properties: { taskId: { type: "string" }, completed: { type: "boolean" } },
+        required: ["taskId", "completed"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "create_note",
+      description: "Create a free-form note, optionally attached to a course.",
+      parameters: {
+        type: "object",
+        properties: {
+          title: { type: "string" },
+          body: { type: "string" },
+          courseId: { type: "string" },
+        },
+        required: ["title", "body"],
+      },
+    },
+  },
+];
+
+type ToolResult = { result: unknown; actionSummary?: string };
+
+async function runTool(user: User, name: string, args: Record<string, unknown>): Promise<ToolResult> {
+  switch (name) {
+    case "list_assignments": {
+      const status = typeof args.status === "string" ? args.status : "all";
+      const limit = typeof args.limit === "number" ? Math.min(args.limit, 50) : 25;
+      const assignments = await prisma.assignment.findMany({
+        where: { userId: user.id, deletedAt: null },
+        include: { course: true },
+        orderBy: [{ dueAt: "asc" }],
+      });
+      const withStatus = assignments.map((a) => {
+        const submissionTypes = JSON.parse(a.submissionTypes) as string[];
+        return { ...a, submissionTypes, status: classifyAssignment({ ...a, submissionTypes }, user.timezone) };
+      });
+      const filtered = status === "all" ? withStatus.filter((a) => a.status !== "excused") : withStatus.filter((a) => a.status === status);
+      const compact = filtered.slice(0, limit).map((a) => ({
+        id: a.id,
+        name: a.name,
+        course: a.course.courseCode ?? a.course.name,
+        dueAt: a.dueAt,
+        status: a.status,
+        priority: a.priority,
+        starred: a.starred,
+        points: a.pointsPossible,
+      }));
+      return { result: { assignments: compact, totalMatching: filtered.length } };
+    }
+    case "get_assignment": {
+      const id = String(args.assignmentId ?? "");
+      const a = await prisma.assignment.findUnique({ where: { id }, include: { course: true } });
+      if (!a || a.userId !== user.id) return { result: { error: "Assignment not found" } };
+      const submissionTypes = JSON.parse(a.submissionTypes) as string[];
+      return {
+        result: {
+          id: a.id,
+          name: a.name,
+          course: a.course.courseCode ?? a.course.name,
+          dueAt: a.dueAt,
+          status: classifyAssignment({ ...a, submissionTypes }, user.timezone),
+          pointsPossible: a.pointsPossible,
+          description: a.description?.slice(0, 4000) ?? null,
+          personalNotes: a.personalNotes,
+        },
+      };
+    }
+    case "toggle_assignment_complete": {
+      const id = String(args.assignmentId ?? "");
+      const completed = Boolean(args.completed);
+      const existing = await prisma.assignment.findUnique({ where: { id } });
+      if (!existing || existing.userId !== user.id) return { result: { error: "Assignment not found" } };
+      await prisma.assignment.update({
+        where: { id },
+        data: { completedOverride: completed, completedAt: completed ? new Date() : null },
+      });
+      return { result: { ok: true }, actionSummary: `${completed ? "Marked" : "Unmarked"} "${existing.name}" as ${completed ? "done" : "not done"}` };
+    }
+    case "set_assignment_priority": {
+      const id = String(args.assignmentId ?? "");
+      const priority = args.priority === "low" || args.priority === "medium" || args.priority === "high" ? args.priority : null;
+      const existing = await prisma.assignment.findUnique({ where: { id } });
+      if (!existing || existing.userId !== user.id) return { result: { error: "Assignment not found" } };
+      await prisma.assignment.update({ where: { id }, data: { priority } });
+      return { result: { ok: true }, actionSummary: `Set "${existing.name}" priority to ${priority ?? "none"}` };
+    }
+    case "star_assignment": {
+      const id = String(args.assignmentId ?? "");
+      const starred = Boolean(args.starred);
+      const existing = await prisma.assignment.findUnique({ where: { id } });
+      if (!existing || existing.userId !== user.id) return { result: { error: "Assignment not found" } };
+      await prisma.assignment.update({ where: { id }, data: { starred } });
+      return { result: { ok: true }, actionSummary: `${starred ? "Starred" : "Unstarred"} "${existing.name}"` };
+    }
+    case "create_task": {
+      const title = String(args.title ?? "").trim();
+      if (!title) return { result: { error: "title is required" } };
+      const dueAt = typeof args.dueAt === "string" && !Number.isNaN(Date.parse(args.dueAt)) ? new Date(args.dueAt) : null;
+      const priority = args.priority === "low" || args.priority === "medium" || args.priority === "high" ? args.priority : null;
+      const task = await prisma.task.create({
+        data: {
+          userId: user.id,
+          title,
+          description: typeof args.description === "string" ? args.description : null,
+          dueAt,
+          priority,
+        },
+      });
+      return { result: { id: task.id, ok: true }, actionSummary: `Created task "${title}"` };
+    }
+    case "list_tasks": {
+      const includeCompleted = Boolean(args.includeCompleted);
+      const tasks = await prisma.task.findMany({
+        where: { userId: user.id, ...(includeCompleted ? {} : { completed: false }) },
+        orderBy: [{ dueAt: "asc" }],
+        take: 30,
+      });
+      return { result: { tasks: tasks.map((t) => ({ id: t.id, title: t.title, dueAt: t.dueAt, completed: t.completed, priority: t.priority })) } };
+    }
+    case "toggle_task_complete": {
+      const id = String(args.taskId ?? "");
+      const completed = Boolean(args.completed);
+      const existing = await prisma.task.findUnique({ where: { id } });
+      if (!existing || existing.userId !== user.id) return { result: { error: "Task not found" } };
+      await prisma.task.update({ where: { id }, data: { completed, completedAt: completed ? new Date() : null } });
+      return { result: { ok: true }, actionSummary: `${completed ? "Marked" : "Unmarked"} "${existing.title}" as ${completed ? "done" : "not done"}` };
+    }
+    case "create_note": {
+      const title = String(args.title ?? "").trim();
+      const body = String(args.body ?? "");
+      if (!title) return { result: { error: "title is required" } };
+      const courseId = typeof args.courseId === "string" ? args.courseId : null;
+      if (courseId) {
+        const course = await prisma.course.findUnique({ where: { id: courseId } });
+        if (!course || course.userId !== user.id) return { result: { error: "Course not found" } };
+      }
+      const note = await prisma.note.create({ data: { userId: user.id, title, body, courseId } });
+      return { result: { id: note.id, ok: true }, actionSummary: `Created note "${title}"` };
+    }
+    default:
+      return { result: { error: `Unknown tool ${name}` } };
+  }
+}
+
+const MAX_TURNS = 5;
+
+export async function POST(request: NextRequest) {
+  try {
+    const user = await requireUser();
+    if (!isAiConfigured()) return jsonError("AI isn't configured for this deployment yet.", 501);
+
+    const body = await request.json();
+    const history: { role: "user" | "assistant"; content: string }[] = Array.isArray(body?.messages) ? body.messages : [];
+    if (history.length === 0) return jsonError("messages is required", 422);
+
+    const now = new Date().toISOString();
+    const system: AgentMessage = {
+      role: "system",
+      content: [
+        `You are Docket's in-app assistant, embedded in a student planner connected to Canvas. The student's name is ${user.name}, current time is ${now} in ${user.timezone}.`,
+        "You can read and modify the student's assignments, personal tasks, and notes using the provided tools. Always use tools to look up real data rather than guessing — never invent an assignment, id, or due date.",
+        "When the student refers to an assignment or task by name rather than id, call list_assignments or list_tasks first to resolve the id, then act. If more than one item plausibly matches, ask which one they mean instead of guessing.",
+        "Mutating an assignment (marking done, setting priority, starring) only affects Docket — it never submits anything to Canvas or changes grades, so it's always safe and reversible; don't ask for confirmation on those.",
+        "When asked what to focus on, ground your answer in list_assignments results — name specific items, lead with anything missing.",
+        "Keep replies short and conversational (2-5 sentences typically), plain text, no markdown headers or bullet lists unless listing several items by name.",
+      ].join("\n"),
+    };
+
+    const messages: AgentMessage[] = [system, ...history.slice(-16)];
+    const actions: string[] = [];
+
+    for (let turn = 0; turn < MAX_TURNS; turn++) {
+      const assistantMsg = await chatWithTools(messages, TOOLS);
+
+      if (!assistantMsg.tool_calls || assistantMsg.tool_calls.length === 0) {
+        return NextResponse.json({ reply: assistantMsg.content || "Done.", actions });
+      }
+
+      messages.push(assistantMsg);
+      for (const call of assistantMsg.tool_calls) {
+        let args: Record<string, unknown> = {};
+        try {
+          args = JSON.parse(call.function.arguments || "{}");
+        } catch {
+          // malformed args — let the tool handler's default branch report it
+        }
+        let toolResult: ToolResult;
+        try {
+          toolResult = await runTool(user, call.function.name, args);
+        } catch (err) {
+          toolResult = { result: { error: err instanceof Error ? err.message : "Tool failed" } };
+        }
+        if (toolResult.actionSummary) actions.push(toolResult.actionSummary);
+        messages.push({
+          role: "tool",
+          tool_call_id: call.id,
+          content: JSON.stringify(toolResult.result),
+        });
+      }
+    }
+
+    return NextResponse.json({ reply: "I did a few things but ran out of steps working through that — could you check and ask again if anything's left?", actions });
+  } catch (err) {
+    return handleApiError(err);
+  }
+}

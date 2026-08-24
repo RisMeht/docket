@@ -2,8 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { AlertTriangle, Sparkles, Loader2 } from "lucide-react";
-import { toast } from "sonner";
+import { AlertTriangle } from "lucide-react";
 import { DateTime } from "luxon";
 import { AssignmentRow } from "@/components/assignment/assignment-row";
 import { TaskRow } from "@/components/task/task-row";
@@ -36,8 +35,6 @@ export default function TodayPage() {
   const { tasks, mutate: mutateTasks } = useTasks();
   const { data: me } = useMe();
   const [tab, setTab] = useState("todo");
-  const [focusSummary, setFocusSummary] = useState<string | null>(null);
-  const [loadingFocus, setLoadingFocus] = useState(false);
 
   const tz = timezone ?? "America/New_York";
   const now = DateTime.now().setZone(tz);
@@ -175,21 +172,6 @@ export default function TodayPage() {
     );
   }
 
-  async function getFocusSummary() {
-    setLoadingFocus(true);
-    try {
-      const res = await fetch("/api/ai/focus-summary", { method: "POST" });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Couldn't generate that");
-      setFocusSummary(data.summary);
-    } catch (err) {
-      setFocusSummary(null);
-      toast.error(err instanceof Error ? err.message : "Couldn't generate that");
-    } finally {
-      setLoadingFocus(false);
-    }
-  }
-
   function renderRow(r: Row) {
     return r.kind === "assignment" ? (
       <AssignmentRow
@@ -236,35 +218,6 @@ export default function TodayPage() {
           {firstName ? `, ${firstName}` : ""}.
         </h2>
       </motion.div>
-
-      {!focusSummary && !loadingFocus && (
-        <button
-          onClick={getFocusSummary}
-          className="flex items-center gap-2 self-start rounded-full border border-accent/20 bg-accent-soft px-3.5 py-1.5 text-[13px] font-medium text-accent transition-colors hover:bg-accent-soft/80"
-        >
-          <Sparkles className="size-3.5" /> What should I focus on?
-        </button>
-      )}
-      {loadingFocus && (
-        <div className="flex items-center gap-2 self-start rounded-full border border-accent/20 bg-accent-soft px-3.5 py-1.5 text-[13px] font-medium text-accent">
-          <Loader2 className="size-3.5 animate-spin" /> Thinking…
-        </div>
-      )}
-      <AnimatePresence>
-        {focusSummary && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
-            className="overflow-hidden"
-          >
-            <div className="flex items-start gap-2.5 rounded-[var(--radius-lg)] border border-accent/20 bg-accent-soft p-4 text-[14px] leading-relaxed text-foreground">
-              <Sparkles className="mt-0.5 size-4 shrink-0 text-accent" />
-              {focusSummary}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
 
       {missing.length > 0 && tab !== "missing" && (
         <motion.section initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.3 }}>
