@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { mutate as globalMutate } from "swr";
 import { motion, AnimatePresence } from "framer-motion";
 import { Sparkles, X, ArrowUp, CheckCircle2, Loader2 } from "lucide-react";
+import { useTheme } from "@/components/theme-provider";
 import { cn } from "@/lib/utils";
 
 interface AgentChatMessage {
@@ -12,9 +14,13 @@ interface AgentChatMessage {
   actions?: string[];
 }
 
+type ClientAction = { type: "set_theme"; theme: "light" | "dark" } | { type: "navigate"; path: string };
+
 const SUGGESTIONS = ["What should I focus on today?", "Mark my oldest missing assignment done", "Add a task: buy new backpack"];
 
 export function AgentLauncher() {
+  const router = useRouter();
+  const { setTheme } = useTheme();
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<AgentChatMessage[]>([]);
   const [input, setInput] = useState("");
@@ -52,6 +58,12 @@ export function AgentLauncher() {
         globalMutate("/api/assignments");
         globalMutate("/api/tasks");
         globalMutate("/api/notes");
+        globalMutate("/api/auth/me");
+      }
+      const clientActions: ClientAction[] = data.clientActions ?? [];
+      for (const action of clientActions) {
+        if (action.type === "set_theme") setTheme(action.theme);
+        if (action.type === "navigate") router.push(action.path);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");

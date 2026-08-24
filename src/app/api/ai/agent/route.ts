@@ -2,8 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireUser, handleApiError, jsonError } from "@/lib/api-helpers";
 import { prisma } from "@/lib/prisma";
 import { classifyAssignment } from "@/lib/status";
+import { syncCanvasForUser } from "@/lib/canvas/sync";
 import { isAiConfigured, chatWithTools, type AgentMessage, type ToolDef } from "@/lib/ai";
 import type { User } from "@prisma/client";
+
+export const maxDuration = 60;
+
+type ClientAction = { type: "set_theme"; theme: "light" | "dark" } | { type: "navigate"; path: string };
 
 const TOOLS: ToolDef[] = [
   {
@@ -135,9 +140,49 @@ const TOOLS: ToolDef[] = [
       },
     },
   },
+  {
+    type: "function",
+    function: {
+      name: "sync_canvas",
+      description: "Trigger a real, immediate sync with the student's connected Canvas account, pulling in the latest courses and assignments. Use this whenever the student asks to sync, refresh, or update from Canvas.",
+      parameters: { type: "object", properties: {} },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "set_theme",
+      description: "Switch the app's color theme. Use when the student asks for dark mode, light mode, or to change the theme.",
+      parameters: {
+        type: "object",
+        properties: { theme: { type: "string", enum: ["light", "dark"] } },
+        required: ["theme"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "get_canvas_connection_status",
+      description: "Check whether the student has a Canvas account connected, and if so, when it last synced. Use this before explaining how to connect Canvas, or when asked whether Canvas is connected.",
+      parameters: { type: "object", properties: {} },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "open_settings",
+      description: "Navigate the student to the Settings page — e.g. when they need to connect Canvas (paste their access token there, which you can never do on their behalf) or change their profile/timezone.",
+      parameters: { type: "object", properties: {} },
+    },
+  },
 ];
 
-type ToolResult = { result: unknown; actionSummary?: string };
+interface ToolResult {
+  result: unknown;
+  actionSummary?: string;
+  clientAction?: ClientAction;
+}
 
 async function runTool(user: User, name: string, args: Record<string, unknown>): Promise<ToolResult> {
   switch (name) {
@@ -256,6 +301,44 @@ async function runTool(user: User, name: string, args: Record<string, unknown>):
       const note = await prisma.note.create({ data: { userId: user.id, title, body, courseId } });
       return { result: { id: note.id, ok: true }, actionSummary: `Created note "${title}"` };
     }
+    case "sync_canvas": {
+      const connection = await prisma.canvasConnection.findUnique({ where: { userId: user.id } });
+      if (!connection) {
+        return {
+          result: { error: "No Canvas account connected. Direct them to Settings to paste their Canvas URL and access token." },
+          clientAction: { type: "navigate", path: "/settings" },
+        };
+      }
+      const syncResult = await syncCanvasForUser(user.id);
+      if (syncResult.status === "error") {
+        return { result: { error: syncResult.errorMessage ?? "Sync failed" } };
+      }
+      return {
+        result: syncResult,
+        actionSummary: `Synced Canvas — ${syncResult.assignmentsFound} assignments up to date`,
+      };
+    }
+    case "set_theme": {
+      const theme = args.theme === "dark" ? "dark" : args.theme === "light" ? "light" : null;
+      if (!theme) return { result: { error: "theme must be 'light' or 'dark'" } };
+      return { result: { ok: true }, actionSummary: `Switched to ${theme} mode`, clientAction: { type: "set_theme", theme } };
+    }
+    case "get_canvas_connection_status": {
+      const connection = await prisma.canvasConnection.findUnique({ where: { userId: user.id } });
+      if (!connection) return { result: { connected: false } };
+      return {
+        result: {
+          connected: true,
+          canvasName: connection.canvasName,
+          baseUrl: connection.baseUrl,
+          lastSyncedAt: connection.lastSyncedAt,
+          lastSyncStatus: connection.lastSyncStatus,
+        },
+      };
+    }
+    case "open_settings": {
+      return { result: { ok: true }, clientAction: { type: "navigate", path: "/settings" } };
+    }
     default:
       return { result: { error: `Unknown tool ${name}` } };
   }
@@ -277,9 +360,11 @@ export async function POST(request: NextRequest) {
       role: "system",
       content: [
         `You are Docket's in-app assistant, embedded in a student planner connected to Canvas. The student's name is ${user.name}, current time is ${now} in ${user.timezone}.`,
-        "You can read and modify the student's assignments, personal tasks, and notes using the provided tools. Always use tools to look up real data rather than guessing — never invent an assignment, id, or due date.",
+        "You can read and modify the student's assignments, personal tasks, and notes, sync Canvas, and switch the app's theme using the provided tools. Always use tools to look up real data or perform real actions rather than guessing — never invent an assignment, id, due date, or sync result.",
+        "CRITICAL: never claim you did something unless you actually called the matching tool and it succeeded in this exact conversation turn. If the student asks for something with no matching tool (e.g. connecting a different account, changing settings you don't have a tool for), say plainly that you can't do that yet and point them to the right place (usually Settings via open_settings) instead of pretending it happened.",
         "When the student refers to an assignment or task by name rather than id, call list_assignments or list_tasks first to resolve the id, then act. If more than one item plausibly matches, ask which one they mean instead of guessing.",
-        "Mutating an assignment (marking done, setting priority, starring) only affects Docket — it never submits anything to Canvas or changes grades, so it's always safe and reversible; don't ask for confirmation on those.",
+        "Mutating an assignment (marking done, setting priority, starring) only affects Docket — it never submits anything to Canvas or changes grades, so it's always safe and reversible; don't ask for confirmation on those. Syncing Canvas only pulls data in, it's also always safe.",
+        "To connect Canvas: the student goes to Canvas's own site → Account → Settings → Approved Integrations → + New Access Token, then pastes their Canvas URL and that token into Docket's Settings page. You can never see, enter, or handle that token yourself — call open_settings to take them there, then explain those steps.",
         "When asked what to focus on, ground your answer in list_assignments results — name specific items, lead with anything missing.",
         "Keep replies short and conversational (2-5 sentences typically), plain text, no markdown headers or bullet lists unless listing several items by name.",
       ].join("\n"),
@@ -287,12 +372,13 @@ export async function POST(request: NextRequest) {
 
     const messages: AgentMessage[] = [system, ...history.slice(-16)];
     const actions: string[] = [];
+    const clientActions: ClientAction[] = [];
 
     for (let turn = 0; turn < MAX_TURNS; turn++) {
       const assistantMsg = await chatWithTools(messages, TOOLS);
 
       if (!assistantMsg.tool_calls || assistantMsg.tool_calls.length === 0) {
-        return NextResponse.json({ reply: assistantMsg.content || "Done.", actions });
+        return NextResponse.json({ reply: assistantMsg.content || "Done.", actions, clientActions });
       }
 
       messages.push(assistantMsg);
@@ -310,6 +396,7 @@ export async function POST(request: NextRequest) {
           toolResult = { result: { error: err instanceof Error ? err.message : "Tool failed" } };
         }
         if (toolResult.actionSummary) actions.push(toolResult.actionSummary);
+        if (toolResult.clientAction) clientActions.push(toolResult.clientAction);
         messages.push({
           role: "tool",
           tool_call_id: call.id,
@@ -318,7 +405,11 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    return NextResponse.json({ reply: "I did a few things but ran out of steps working through that — could you check and ask again if anything's left?", actions });
+    return NextResponse.json({
+      reply: "I did a few things but ran out of steps working through that — could you check and ask again if anything's left?",
+      actions,
+      clientActions,
+    });
   } catch (err) {
     return handleApiError(err);
   }

@@ -209,23 +209,34 @@ export default function TodayPage() {
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+        className="flex items-center gap-3"
       >
-        <p className="text-sm text-foreground-subtle">
-          {now.toFormat("EEEE, MMMM d")}
-        </p>
-        <h2 className="mt-1 text-[26px] font-semibold tracking-tight">
-          {greeting}
-          {firstName ? `, ${firstName}` : ""}.
-        </h2>
+        <div className="flex size-11 shrink-0 items-center justify-center rounded-[var(--radius-lg)] bg-accent-soft text-[20px]">
+          {greeting === "Good morning" ? "☀️" : greeting === "Good afternoon" ? "🌤️" : "🌙"}
+        </div>
+        <div>
+          <p className="text-sm text-foreground-subtle">{now.toFormat("EEEE, MMMM d")}</p>
+          <h2 className="text-[26px] font-semibold tracking-tight">
+            {greeting}
+            {firstName ? `, ${firstName}` : ""}.
+          </h2>
+        </div>
       </motion.div>
 
       {missing.length > 0 && tab !== "missing" && (
-        <motion.section initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.3 }}>
-          <div className="mb-2 flex items-center gap-2 px-1">
-            <AlertTriangle className="size-4 text-danger" />
-            <h3 className="text-[13px] font-semibold text-danger">Missing — needs attention</h3>
+        <motion.section
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3 }}
+          className="overflow-hidden rounded-[var(--radius-lg)] border border-border bg-surface"
+        >
+          <div className="flex items-center gap-2 border-l-[3px] border-danger px-3.5 py-2.5">
+            <AlertTriangle className="size-3.5 shrink-0 text-danger" />
+            <h3 className="text-[13px] font-semibold text-danger">
+              Missing — needs attention · {missing.length}
+            </h3>
           </div>
-          <div className="flex flex-col gap-0.5 rounded-[var(--radius-lg)] border border-danger/20 bg-danger-soft/40 p-1">
+          <div className="flex flex-col gap-0.5 border-t border-border p-1">
             {missing.map((a) => (
               <AssignmentRow
                 key={a.id}
