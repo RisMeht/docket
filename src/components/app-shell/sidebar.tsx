@@ -6,6 +6,7 @@ import {
   Sun,
   CalendarDays,
   CalendarRange,
+  Megaphone,
   Star,
   AlertTriangle,
   CheckCircle2,
@@ -18,13 +19,14 @@ import {
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
-import { useCourses, useAssignments, useTasks } from "@/lib/hooks";
+import { useCourses, useAssignments, useTasks, useDiscussions } from "@/lib/hooks";
 import { DocketWordmark } from "@/components/logo";
 
 const NAV = [
   { href: "/today", label: "Today", icon: Sun, tourId: "today-nav" },
   { href: "/upcoming", label: "Upcoming", icon: CalendarDays, tourId: "upcoming-nav" },
   { href: "/calendar", label: "Calendar", icon: CalendarRange, tourId: "calendar-nav" },
+  { href: "/updates", label: "Updates", icon: Megaphone, tourId: "updates-nav" },
 ];
 
 const ORGANIZE = [

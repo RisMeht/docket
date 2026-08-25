@@ -190,3 +190,29 @@ export async function fetchCanvasAssignments(
     searchParams: { "include[]": "submission" },
   });
 }
+
+export interface CanvasDiscussionTopic {
+  id: number;
+  title: string;
+  message: string | null;
+  html_url: string;
+  posted_at: string | null;
+  updated_at: string | null;
+  discussion_type: string | null;
+  is_announcement: boolean;
+  author?: { display_name: string | null } | null;
+  workflow_state: string; // active | unpublished | deleted
+}
+
+export async function fetchCanvasDiscussionTopics(
+  baseUrl: string,
+  token: string,
+  courseId: number
+): Promise<CanvasDiscussionTopic[]> {
+  return fetchAllPages<CanvasDiscussionTopic>({
+    baseUrl,
+    token,
+    path: `/courses/${courseId}/discussion_topics`,
+    searchParams: { order_by: "recent_activity" },
+  });
+}

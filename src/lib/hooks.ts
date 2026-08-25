@@ -1,7 +1,7 @@
 "use client";
 
 import useSWR from "swr";
-import { fetcher, type AssignmentDTO, type TaskDTO, type ListDTO, type NoteDTO, type CourseDTO } from "@/lib/types";
+import { fetcher, type AssignmentDTO, type TaskDTO, type ListDTO, type NoteDTO, type CourseDTO, type DiscussionTopicDTO } from "@/lib/types";
 import { classifyAssignment } from "@/lib/status";
 
 export function useMe() {
@@ -106,6 +106,15 @@ export function useNotes() {
 export function useCourses() {
   const { data, error, isLoading, mutate } = useSWR<{ courses: CourseDTO[] }>("/api/courses", fetcher);
   return { courses: data?.courses ?? [], error, isLoading, mutate };
+}
+
+export function useDiscussions() {
+  const { data, error, isLoading, mutate } = useSWR<{ topics: DiscussionTopicDTO[] }>(
+    "/api/discussions",
+    fetcher,
+    { refreshInterval: 5 * 60_000 }
+  );
+  return { topics: data?.topics ?? [], error, isLoading, mutate };
 }
 
 export interface AnalyticsData {

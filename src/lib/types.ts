@@ -79,6 +79,20 @@ export interface NoteDTO {
   updatedAt: string;
 }
 
+export interface DiscussionTopicDTO {
+  id: string;
+  courseId: string;
+  course: CourseDTO;
+  canvasId: string;
+  title: string;
+  message: string | null;
+  htmlUrl: string | null;
+  authorName: string | null;
+  isAnnouncement: boolean;
+  postedAt: string | null;
+  discussionType: string | null;
+}
+
 export const fetcher = (url: string) =>
   fetch(url).then((res) => {
     if (!res.ok) throw new Error(`Request failed: ${res.status}`);

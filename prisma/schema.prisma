@@ -31,6 +31,7 @@ model User {
   googleCalendarConnection GoogleCalendarConnection?
   courses          Course[]
   assignments      Assignment[]
+  discussionTopics DiscussionTopic[]
   tasks            Task[]
   lists            List[]
   notes            Note[]
@@ -84,6 +85,7 @@ model Course {
 
   assignments Assignment[]
   notes       Note[]
+  discussionTopics DiscussionTopic[]
 
   @@unique([userId, canvasId])
   @@index([userId])
@@ -133,6 +135,32 @@ model Assignment {
 
   @@unique([userId, canvasId])
   @@index([userId, dueAt])
+  @@index([userId, courseId])
+}
+
+model DiscussionTopic {
+  id       String @id @default(cuid())
+  userId   String
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId String
+  course   Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  canvasId String
+
+  title           String
+  message         String?
+  htmlUrl         String?
+  authorName      String?
+  isAnnouncement  Boolean   @default(false)
+  postedAt        DateTime?
+  discussionType  String?
+  canvasUpdatedAt DateTime?
+
+  deletedAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@unique([userId, canvasId])
+  @@index([userId, isAnnouncement, postedAt])
   @@index([userId, courseId])
 }
 

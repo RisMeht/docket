@@ -3,7 +3,9 @@ import { decryptSecret } from "@/lib/crypto";
 import {
   fetchCanvasAssignments,
   fetchCanvasCourses,
+  fetchCanvasDiscussionTopics,
   type CanvasAssignment,
+  type CanvasDiscussionTopic,
 } from "@/lib/canvas/client";
 
 const COURSE_CONCURRENCY = 4;
@@ -134,6 +136,44 @@ export async function syncCanvasForUser(userId: string): Promise<SyncResult> {
       data: { deletedAt: new Date() },
     });
 
+    // Discussion topics (announcements + regular discussions). A course
+    // with discussions disabled/restricted just yields an empty list here
+    // rather than failing the whole sync.
+    const discussionResults = await mapWithConcurrency(canvasCourses, COURSE_CONCURRENCY, async (cc) => {
+      const topics = await fetchCanvasDiscussionTopics(connection.baseUrl, token, cc.id).catch(() => [] as CanvasDiscussionTopic[]);
+      return { courseCanvasId: cc.id, topics };
+    });
+
+    const seenDiscussionCanvasIds = new Set<string>();
+
+    for (const { courseCanvasId, topics } of discussionResults) {
+      const courseId = courseIdMap.get(courseCanvasId);
+      if (!courseId) continue;
+
+      for (const t of topics) {
+        if (t.workflow_state === "deleted") continue;
+        const canvasId = String(t.id);
+        seenDiscussionCanvasIds.add(canvasId);
+
+        const data = canvasDiscussionTopicToRow(t);
+
+        await prisma.discussionTopic.upsert({
+          where: { userId_canvasId: { userId, canvasId } },
+          create: { userId, courseId, canvasId, ...data },
+          update: { courseId, ...data, deletedAt: null },
+        });
+      }
+    }
+
+    await prisma.discussionTopic.updateMany({
+      where: {
+        userId,
+        canvasId: { notIn: [...seenDiscussionCanvasIds] },
+        deletedAt: null,
+      },
+      data: { deletedAt: new Date() },
+    });
+
     await prisma.canvasConnection.update({
       where: { userId },
       data: { lastSyncedAt: new Date(), lastSyncStatus: "success", lastSyncError: null },
@@ -186,5 +226,19 @@ export function canvasAssignmentToRow(a: CanvasAssignment) {
     excused: sub?.excused ?? false,
     missingFlag: sub?.missing ?? false,
     late: sub?.late ?? false,
+  };
+}
+
+/** Maps a Canvas discussion topic (announcement or regular discussion) to the fields Docket owns from sync. */
+export function canvasDiscussionTopicToRow(t: CanvasDiscussionTopic) {
+  return {
+    title: t.title,
+    message: t.message,
+    htmlUrl: t.html_url,
+    authorName: t.author?.display_name ?? null,
+    isAnnouncement: t.is_announcement,
+    postedAt: t.posted_at ? new Date(t.posted_at) : null,
+    discussionType: t.discussion_type,
+    canvasUpdatedAt: t.updated_at ? new Date(t.updated_at) : null,
   };
 }
