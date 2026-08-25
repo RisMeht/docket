@@ -13,6 +13,7 @@ export interface CourseDTO {
   currentScore: number | null;
   finalGrade: string | null;
   finalScore: number | null;
+  syllabusBody: string | null;
   _count?: { assignments: number };
 }
 
@@ -111,6 +112,35 @@ export interface CourseFileDTO {
   url: string;
   contentType: string | null;
   size: number | null;
+  canvasUpdatedAt: string | null;
+}
+
+export interface CourseModuleItemDTO {
+  title: string;
+  type: string;
+  htmlUrl: string | null;
+  position: number;
+  published: boolean;
+}
+
+export interface CourseModuleDTO {
+  id: string;
+  courseId: string;
+  canvasId: string;
+  name: string;
+  position: number | null;
+  state: string | null;
+  items: CourseModuleItemDTO[];
+}
+
+export interface CoursePageDTO {
+  id: string;
+  courseId: string;
+  canvasId: string;
+  title: string;
+  body: string | null;
+  htmlUrl: string | null;
+  published: boolean;
   canvasUpdatedAt: string | null;
 }
 

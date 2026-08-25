@@ -2,12 +2,25 @@
 
 import { useParams } from "next/navigation";
 import { useMemo, useState } from "react";
-import { FileText, Download, Users } from "lucide-react";
+import { FileText, Download, Users, LayoutList, BookOpen, ExternalLink, Lock, CheckCircle2 } from "lucide-react";
 import { AssignmentRow } from "@/components/assignment/assignment-row";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
-import { useAssignmentActions, useCourses, useCoursePeople, useCourseFiles } from "@/lib/hooks";
+import { sanitizeCanvasHtml } from "@/lib/sanitize";
+import { fetcher } from "@/lib/types";
+import { cn } from "@/lib/utils";
+import useSWR from "swr";
+import {
+  useAssignmentActions,
+  useCourses,
+  useCoursePeople,
+  useCourseFiles,
+  useCourseModules,
+  useCoursePages,
+} from "@/lib/hooks";
+import type { CoursePageDTO } from "@/lib/types";
 
 const ROLE_LABELS: Record<string, string> = {
   teacher: "Teacher",
@@ -28,6 +41,48 @@ const SWATCHES = [
   "#4C7EFF", "#34D399", "#F5A524", "#FB6F84", "#A78BFA", "#22D3EE", "#F472B6", "#84CC16",
 ];
 
+function PageDetailDialog({ courseId, page, onOpenChange }: { courseId: string; page: CoursePageDTO | null; onOpenChange: (v: boolean) => void }) {
+  const { data } = useSWR<{ page: CoursePageDTO }>(
+    page ? `/api/courses/${courseId}/pages/${page.id}` : null,
+    fetcher
+  );
+  const body = data?.page.body ?? page?.body ?? null;
+
+  return (
+    <Dialog open={!!page} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[85vh] max-w-2xl overflow-y-auto">
+        {page && (
+          <>
+            <DialogHeader>
+              <DialogTitle className="pr-6">{page.title}</DialogTitle>
+            </DialogHeader>
+            {page.htmlUrl && (
+              <div className="border-b border-border pb-4">
+                <a
+                  href={page.htmlUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 text-[12px] font-medium text-accent hover:text-accent-hover"
+                >
+                  Open in Canvas <ExternalLink className="size-3" />
+                </a>
+              </div>
+            )}
+            {body ? (
+              <div
+                className="canvas-content max-h-96 overflow-y-auto rounded-[var(--radius-md)] border border-border bg-surface-2 p-4 text-[13px] leading-relaxed text-foreground-muted"
+                dangerouslySetInnerHTML={{ __html: sanitizeCanvasHtml(body) }}
+              />
+            ) : (
+              <p className="py-8 text-center text-[13px] text-foreground-subtle">Loading…</p>
+            )}
+          </>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export default function CourseDetailPage() {
   const params = useParams<{ courseId: string }>();
   const courseId = params.courseId;
@@ -35,7 +90,10 @@ export default function CourseDetailPage() {
   const { courses, mutate: mutateCourses } = useCourses();
   const { people } = useCoursePeople(courseId);
   const { files } = useCourseFiles(courseId);
+  const { modules } = useCourseModules(courseId);
+  const { pages } = useCoursePages(courseId);
   const [tab, setTab] = useState("all");
+  const [openPage, setOpenPage] = useState<CoursePageDTO | null>(null);
 
   const course = courses.find((c) => c.id === courseId);
   const courseAssignments = useMemo(
@@ -117,11 +175,18 @@ export default function CourseDetailPage() {
       </div>
 
       <Tabs value={tab} onValueChange={setTab}>
-        <TabsList>
+        <TabsList className="h-auto flex-wrap">
           <TabsTrigger value="all">All</TabsTrigger>
           <TabsTrigger value="upcoming">Upcoming</TabsTrigger>
           <TabsTrigger value="missing">Missing</TabsTrigger>
           <TabsTrigger value="completed">Completed</TabsTrigger>
+          <TabsTrigger value="modules">
+            <LayoutList className="mr-1 size-3.5" /> Modules {modules.length > 0 && `(${modules.length})`}
+          </TabsTrigger>
+          <TabsTrigger value="pages">
+            <BookOpen className="mr-1 size-3.5" /> Pages {pages.length > 0 && `(${pages.length})`}
+          </TabsTrigger>
+          {course.syllabusBody && <TabsTrigger value="syllabus">Syllabus</TabsTrigger>}
           <TabsTrigger value="people">
             <Users className="mr-1 size-3.5" /> People {people.length > 0 && `(${people.length})`}
           </TabsTrigger>
@@ -200,7 +265,78 @@ export default function CourseDetailPage() {
             </div>
           )}
         </TabsContent>
+
+        <TabsContent value="modules" className="mt-4">
+          {modules.length === 0 ? (
+            <p className="py-12 text-center text-sm text-foreground-subtle">No modules synced yet.</p>
+          ) : (
+            <div className="flex flex-col gap-4">
+              {modules.map((m) => (
+                <div key={m.id} className="rounded-[var(--radius-lg)] border border-border bg-surface p-4">
+                  <div className="mb-2 flex items-center gap-2">
+                    <p className="text-[14px] font-semibold text-foreground">{m.name}</p>
+                    {m.state === "locked" && <Lock className="size-3.5 text-foreground-subtle" />}
+                    {m.state === "completed" && <CheckCircle2 className="size-3.5 text-success" />}
+                  </div>
+                  {m.items.length === 0 ? (
+                    <p className="text-[12.5px] text-foreground-subtle">No items.</p>
+                  ) : (
+                    <div className="flex flex-col gap-0.5">
+                      {m.items.map((item, i) => (
+                        <a
+                          key={i}
+                          href={item.htmlUrl ?? undefined}
+                          target={item.htmlUrl ? "_blank" : undefined}
+                          rel="noopener noreferrer"
+                          className={cn(
+                            "flex items-center gap-2 rounded-[var(--radius-sm)] px-2 py-1.5 text-[13px] text-foreground-muted",
+                            item.htmlUrl && "hover:bg-overlay-hover hover:text-foreground"
+                          )}
+                        >
+                          <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wide text-foreground-subtle">
+                            {item.type.replace(/([A-Z])/g, " $1").trim()}
+                          </span>
+                          <span className="truncate">{item.title}</span>
+                        </a>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </TabsContent>
+
+        <TabsContent value="pages" className="mt-4">
+          {pages.length === 0 ? (
+            <p className="py-12 text-center text-sm text-foreground-subtle">No pages synced yet.</p>
+          ) : (
+            <div className="flex flex-col gap-0.5">
+              {pages.map((p) => (
+                <button
+                  key={p.id}
+                  onClick={() => setOpenPage(p)}
+                  className="flex items-center gap-3 rounded-[var(--radius-md)] px-2 py-2 text-left hover:bg-overlay-hover"
+                >
+                  <BookOpen className="size-4 shrink-0 text-foreground-subtle" />
+                  <p className="min-w-0 flex-1 truncate text-[13px] text-foreground">{p.title}</p>
+                </button>
+              ))}
+            </div>
+          )}
+        </TabsContent>
+
+        {course.syllabusBody && (
+          <TabsContent value="syllabus" className="mt-4">
+            <div
+              className="canvas-content rounded-[var(--radius-md)] border border-border bg-surface-2 p-4 text-[13px] leading-relaxed text-foreground-muted"
+              dangerouslySetInnerHTML={{ __html: sanitizeCanvasHtml(course.syllabusBody) }}
+            />
+          </TabsContent>
+        )}
       </Tabs>
+
+      <PageDetailDialog courseId={courseId} page={openPage} onOpenChange={(v) => !v && setOpenPage(null)} />
     </div>
   );
 }

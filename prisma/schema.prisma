@@ -34,6 +34,8 @@ model User {
   discussionTopics DiscussionTopic[]
   coursePeople     CoursePerson[]
   courseFiles      CourseFile[]
+  courseModules    CourseModule[]
+  coursePages      CoursePage[]
   tasks            Task[]
   lists            List[]
   notes            Note[]
@@ -82,6 +84,7 @@ model Course {
   currentScore Float?
   finalGrade   String?
   finalScore   Float?
+  syllabusBody String?
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
@@ -90,6 +93,8 @@ model Course {
   discussionTopics DiscussionTopic[]
   people      CoursePerson[]
   files       CourseFile[]
+  modules     CourseModule[]
+  pages       CoursePage[]
 
   @@unique([userId, canvasId])
   @@index([userId])
@@ -208,6 +213,49 @@ model CourseFile {
   updatedAt DateTime  @updatedAt
 
   @@unique([userId, canvasId])
+  @@index([userId, courseId])
+}
+
+model CourseModule {
+  id       String @id @default(cuid())
+  userId   String
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId String
+  course   Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  canvasId String
+
+  name      String
+  position  Int?
+  state     String? // locked | unlocked | started | completed (this student's progress)
+  itemsJson String  @default("[]") // JSON-encoded module items (title, type, htmlUrl, published, position)
+
+  deletedAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@unique([userId, canvasId])
+  @@index([userId, courseId])
+}
+
+model CoursePage {
+  id       String @id @default(cuid())
+  userId   String
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId String
+  course   Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  canvasId String // Canvas page "url" slug, unique within a course
+
+  title           String
+  body            String? // fetched lazily on first open, cached here after
+  htmlUrl         String?
+  published       Boolean   @default(true)
+  canvasUpdatedAt DateTime?
+
+  deletedAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@unique([userId, courseId, canvasId])
   @@index([userId, courseId])
 }
 

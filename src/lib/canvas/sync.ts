@@ -7,11 +7,15 @@ import {
   fetchCanvasAnnouncements,
   fetchCanvasCourseUsers,
   fetchCanvasCourseFiles,
+  fetchCanvasModules,
+  fetchCanvasPages,
   canvasEnrollmentRole,
   type CanvasAssignment,
   type CanvasDiscussionTopic,
   type CanvasUser,
   type CanvasFile,
+  type CanvasModule,
+  type CanvasPage,
 } from "@/lib/canvas/client";
 
 const COURSE_CONCURRENCY = 4;
@@ -71,6 +75,7 @@ export async function syncCanvasForUser(userId: string): Promise<SyncResult> {
         currentScore: studentEnrollment?.computed_current_score ?? null,
         finalGrade: studentEnrollment?.computed_final_grade ?? null,
         finalScore: studentEnrollment?.computed_final_score ?? null,
+        syllabusBody: cc.syllabus_body ?? null,
       };
       const course = await prisma.course.upsert({
         where: { userId_canvasId: { userId, canvasId: String(cc.id) } },
@@ -275,6 +280,95 @@ export async function syncCanvasForUser(userId: string): Promise<SyncResult> {
       },
       data: { deletedAt: new Date() },
     });
+
+    // Modules (with nested items) per course.
+    const moduleResults = await mapWithConcurrency(canvasCourses, COURSE_CONCURRENCY, async (cc) => {
+      const modules = await fetchCanvasModules(connection.baseUrl, token, cc.id).catch(() => [] as CanvasModule[]);
+      return { courseCanvasId: cc.id, modules };
+    });
+
+    const seenModuleCanvasIds = new Set<string>();
+
+    for (const { courseCanvasId, modules } of moduleResults) {
+      const courseId = courseIdMap.get(courseCanvasId);
+      if (!courseId) continue;
+
+      for (const m of modules) {
+        const canvasId = String(m.id);
+        seenModuleCanvasIds.add(canvasId);
+        const items = (m.items ?? []).map((i) => ({
+          title: i.title,
+          type: i.type,
+          htmlUrl: i.html_url ?? null,
+          position: i.position,
+          published: i.published ?? true,
+        }));
+        const data = {
+          name: m.name,
+          position: m.position,
+          state: m.state ?? null,
+          itemsJson: JSON.stringify(items),
+        };
+        await prisma.courseModule.upsert({
+          where: { userId_canvasId: { userId, canvasId } },
+          create: { userId, courseId, canvasId, ...data },
+          update: { courseId, ...data, deletedAt: null },
+        });
+      }
+    }
+
+    await prisma.courseModule.updateMany({
+      where: {
+        userId,
+        canvasId: { notIn: [...seenModuleCanvasIds] },
+        deletedAt: null,
+      },
+      data: { deletedAt: new Date() },
+    });
+
+    // Pages per course — list only (title/url/published); the body is
+    // fetched lazily on first open and cached, to avoid an extra Canvas
+    // request per page during every sync.
+    const pageResults = await mapWithConcurrency(canvasCourses, COURSE_CONCURRENCY, async (cc) => {
+      const pages = await fetchCanvasPages(connection.baseUrl, token, cc.id).catch(() => [] as CanvasPage[]);
+      return { courseCanvasId: cc.id, pages };
+    });
+
+    const seenPageCanvasIds = new Set<string>();
+
+    for (const { courseCanvasId, pages } of pageResults) {
+      const courseId = courseIdMap.get(courseCanvasId);
+      if (!courseId) continue;
+
+      for (const p of pages) {
+        const canvasId = p.url;
+        seenPageCanvasIds.add(`${courseId}:${canvasId}`);
+        const data = {
+          title: p.title,
+          htmlUrl: p.html_url,
+          published: p.published,
+          canvasUpdatedAt: p.updated_at ? new Date(p.updated_at) : null,
+        };
+        await prisma.coursePage.upsert({
+          where: { userId_courseId_canvasId: { userId, courseId, canvasId } },
+          create: { userId, courseId, canvasId, ...data },
+          update: { ...data, deletedAt: null },
+        });
+      }
+    }
+
+    for (const { courseCanvasId } of pageResults) {
+      const courseId = courseIdMap.get(courseCanvasId);
+      if (!courseId) continue;
+      const existingPages = await prisma.coursePage.findMany({ where: { userId, courseId, deletedAt: null }, select: { canvasId: true } });
+      const stalePageIds = existingPages.filter((p) => !seenPageCanvasIds.has(`${courseId}:${p.canvasId}`)).map((p) => p.canvasId);
+      if (stalePageIds.length > 0) {
+        await prisma.coursePage.updateMany({
+          where: { userId, courseId, canvasId: { in: stalePageIds } },
+          data: { deletedAt: new Date() },
+        });
+      }
+    }
 
     await prisma.canvasConnection.update({
       where: { userId },

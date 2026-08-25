@@ -125,6 +125,7 @@ export interface CanvasCourse {
   workflow_state: string;
   term?: { name: string } | null;
   enrollments?: CanvasEnrollment[];
+  syllabus_body?: string | null;
 }
 
 export async function fetchCanvasCourses(baseUrl: string, token: string): Promise<CanvasCourse[]> {
@@ -133,13 +134,13 @@ export async function fetchCanvasCourses(baseUrl: string, token: string): Promis
       baseUrl,
       token,
       path: "/courses",
-      searchParams: { "enrollment_state": "active", "include[]": ["term", "total_scores"] },
+      searchParams: { "enrollment_state": "active", "include[]": ["term", "total_scores", "syllabus_body"] },
     }),
     fetchAllPages<CanvasCourse>({
       baseUrl,
       token,
       path: "/courses",
-      searchParams: { "enrollment_state": "completed", "include[]": ["term", "total_scores"] },
+      searchParams: { "enrollment_state": "completed", "include[]": ["term", "total_scores", "syllabus_body"] },
     }).catch(() => [] as CanvasCourse[]),
   ]);
 
@@ -303,4 +304,70 @@ export async function fetchCanvasCourseFiles(
     path: `/courses/${courseId}/files`,
     searchParams: { sort: "updated_at", order: "desc" },
   });
+}
+
+export interface CanvasModuleItem {
+  id: number;
+  title: string;
+  type: string; // Assignment | Quiz | File | Page | Discussion | ExternalUrl | SubHeader | ...
+  html_url?: string;
+  position: number;
+  published?: boolean;
+}
+
+export interface CanvasModule {
+  id: number;
+  name: string;
+  position: number;
+  state?: string | null; // locked | unlocked | started | completed
+  items?: CanvasModuleItem[];
+}
+
+export async function fetchCanvasModules(
+  baseUrl: string,
+  token: string,
+  courseId: number
+): Promise<CanvasModule[]> {
+  return fetchAllPages<CanvasModule>({
+    baseUrl,
+    token,
+    path: `/courses/${courseId}/modules`,
+    searchParams: { "include[]": "items" },
+  });
+}
+
+export interface CanvasPage {
+  url: string; // slug, unique within the course
+  title: string;
+  html_url: string;
+  published: boolean;
+  updated_at: string | null;
+}
+
+export async function fetchCanvasPages(
+  baseUrl: string,
+  token: string,
+  courseId: number
+): Promise<CanvasPage[]> {
+  return fetchAllPages<CanvasPage>({
+    baseUrl,
+    token,
+    path: `/courses/${courseId}/pages`,
+    searchParams: { sort: "updated_at", order: "desc" },
+  });
+}
+
+export interface CanvasPageDetail extends CanvasPage {
+  body: string | null;
+}
+
+export async function fetchCanvasPageDetail(
+  baseUrl: string,
+  token: string,
+  courseId: number,
+  pageUrl: string
+): Promise<CanvasPageDetail> {
+  const url = buildUrl({ baseUrl, token, path: `/courses/${courseId}/pages/${pageUrl}` });
+  const res = await canvasRequest(url, token);
+  return res.json();
 }

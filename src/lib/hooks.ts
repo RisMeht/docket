@@ -1,7 +1,7 @@
 "use client";
 
 import useSWR from "swr";
-import { fetcher, type AssignmentDTO, type TaskDTO, type ListDTO, type NoteDTO, type CourseDTO, type DiscussionTopicDTO, type CoursePersonDTO, type CourseFileDTO } from "@/lib/types";
+import { fetcher, type AssignmentDTO, type TaskDTO, type ListDTO, type NoteDTO, type CourseDTO, type DiscussionTopicDTO, type CoursePersonDTO, type CourseFileDTO, type CourseModuleDTO, type CoursePageDTO } from "@/lib/types";
 import { classifyAssignment } from "@/lib/status";
 
 export function useMe() {
@@ -131,6 +131,22 @@ export function useCourseFiles(courseId: string | undefined) {
     fetcher
   );
   return { files: data?.files ?? [], error, isLoading };
+}
+
+export function useCourseModules(courseId: string | undefined) {
+  const { data, error, isLoading } = useSWR<{ modules: CourseModuleDTO[] }>(
+    courseId ? `/api/courses/${courseId}/modules` : null,
+    fetcher
+  );
+  return { modules: data?.modules ?? [], error, isLoading };
+}
+
+export function useCoursePages(courseId: string | undefined) {
+  const { data, error, isLoading } = useSWR<{ pages: CoursePageDTO[] }>(
+    courseId ? `/api/courses/${courseId}/pages` : null,
+    fetcher
+  );
+  return { pages: data?.pages ?? [], error, isLoading };
 }
 
 export interface AnalyticsData {
