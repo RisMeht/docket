@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
+import { isAdminEmail } from "@/lib/admin";
 import { prisma } from "@/lib/prisma";
 
 export async function GET() {
@@ -24,7 +25,7 @@ export async function GET() {
   });
 
   return NextResponse.json({
-    user: { id: user.id, name: user.name, email: user.email, timezone: user.timezone },
+    user: { id: user.id, name: user.name, email: user.email, timezone: user.timezone, isAdmin: isAdminEmail(user.email) },
     canvasConnection: connection,
     googleCalendarConnection,
   });

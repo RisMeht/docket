@@ -5,25 +5,27 @@ import { UnauthorizedError, ForbiddenError } from "@/lib/api-helpers";
 
 /** Hard-coded on purpose — the admin dashboard controls maintenance mode,
  * account deactivation, and site-wide notifications, so it's gated to one
- * specific person signed in one specific way (Google), not a configurable
- * role anyone could grant themselves via the database. */
+ * specific person, not a configurable role anyone could grant themselves
+ * via the database. */
 export const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || "rismeht@nuevaschool.org").toLowerCase();
 
-/** True only when the current session belongs to the admin AND was
- * established via Google sign-in specifically (not password or Canvas). */
+export function isAdminEmail(email: string): boolean {
+  return email.toLowerCase() === ADMIN_EMAIL;
+}
+
+/** True only when the current session belongs to the admin. */
 export async function isCurrentUserAdmin(): Promise<boolean> {
   const session = await getSession();
-  if (!session || session.method !== "google") return false;
+  if (!session) return false;
   const user = await prisma.user.findUnique({ where: { id: session.userId } });
-  return Boolean(user && user.email.toLowerCase() === ADMIN_EMAIL);
+  return Boolean(user && isAdminEmail(user.email));
 }
 
 /** Throws for API routes; callers map ForbiddenError -> 403. */
 export async function requireAdmin(): Promise<User> {
   const session = await getSession();
   if (!session) throw new UnauthorizedError("Not signed in");
-  if (session.method !== "google") throw new ForbiddenError("Admin access requires Google sign-in");
   const user = await prisma.user.findUnique({ where: { id: session.userId } });
-  if (!user || user.email.toLowerCase() !== ADMIN_EMAIL) throw new ForbiddenError("Not an admin");
+  if (!user || !isAdminEmail(user.email)) throw new ForbiddenError("Not an admin");
   return user;
 }

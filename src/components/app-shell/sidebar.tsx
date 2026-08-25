@@ -15,11 +15,12 @@ import {
   BarChart3,
   Settings,
   ChevronDown,
+  ShieldCheck,
 } from "lucide-react";
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
-import { useCourses, useAssignments, useTasks, useDiscussions } from "@/lib/hooks";
+import { useCourses, useAssignments, useTasks, useDiscussions, useMe } from "@/lib/hooks";
 import { DocketWordmark } from "@/components/logo";
 
 const NAV = [
@@ -99,6 +100,7 @@ export function Sidebar() {
   const { courses } = useCourses();
   const { assignments } = useAssignments();
   const { tasks } = useTasks();
+  const { data: me } = useMe();
   const [coursesOpen, setCoursesOpen] = useState(true);
   const activeCourses = courses.filter((c) => c.isActive && !c.archived);
 
@@ -187,6 +189,18 @@ export function Sidebar() {
         {BOTTOM.map((item) => (
           <NavLink key={item.href} {...item} active={pathname === item.href} layoutId="sidebar-active" />
         ))}
+        {me?.user?.isAdmin && (
+          <Link
+            href="/admin"
+            className={cn(
+              "mt-0.5 flex items-center gap-2.5 rounded-[var(--radius-md)] px-2.5 py-1.5 text-[13px] font-medium transition-colors",
+              pathname === "/admin" ? "bg-accent-soft text-accent" : "text-accent/80 hover:bg-accent-soft hover:text-accent"
+            )}
+          >
+            <ShieldCheck className="size-[15px] shrink-0" strokeWidth={2} />
+            <span className="min-w-0 flex-1 truncate">Admin</span>
+          </Link>
+        )}
       </div>
     </aside>
   );
