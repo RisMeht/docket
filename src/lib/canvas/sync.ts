@@ -42,28 +42,19 @@ export interface SyncResult {
   errorMessage?: string;
 }
 
-export async function syncCanvasForUser(userId: string): Promise<SyncResult> {
-  const connection = await prisma.canvasConnection.findUnique({ where: { userId } });
-  if (!connection) {
-    return { status: "error", coursesFound: 0, assignmentsFound: 0, created: 0, updated: 0, errorMessage: "No Canvas connection" };
-  }
+type CanvasConnectionRow = NonNullable<Awaited<ReturnType<typeof prisma.canvasConnection.findUnique>>>;
 
-  const log = await prisma.syncLog.create({ data: { userId, status: "running" } });
-  await prisma.canvasConnection.update({
-    where: { userId },
-    data: { lastSyncStatus: "running", lastSyncError: null },
-  });
+/** Courses + assignments only — the fast, frequently-changing subset used
+ * by both the light (30s) auto-sync and the full sync. */
+async function syncCoursesAndAssignments(userId: string, connection: CanvasConnectionRow, token: string) {
+  const canvasCourses = await fetchCanvasCourses(connection.baseUrl, token);
 
-  try {
-    const token = decryptSecret(connection.encryptedToken);
-    const canvasCourses = await fetchCanvasCourses(connection.baseUrl, token);
+  let created = 0;
+  let updated = 0;
+  let assignmentsFound = 0;
 
-    let created = 0;
-    let updated = 0;
-    let assignmentsFound = 0;
-
-    // courseId -> Docket Course.id, needed to scope assignment upserts
-    const courseIdMap = new Map<number, string>();
+  // courseId -> Docket Course.id, needed to scope assignment upserts
+  const courseIdMap = new Map<number, string>();
 
     for (const cc of canvasCourses) {
       const existing = await prisma.course.findUnique({
@@ -146,6 +137,54 @@ export async function syncCanvasForUser(userId: string): Promise<SyncResult> {
       },
       data: { deletedAt: new Date() },
     });
+
+    return { canvasCourses, courseIdMap, created, updated, assignmentsFound };
+}
+
+export interface LightSyncResult {
+  status: "success" | "error";
+  assignmentsFound: number;
+  errorMessage?: string;
+}
+
+/** Fast path for frequent (~30s) polling — just courses + assignments
+ * (which carries grades/submissions), skipping announcements, discussions,
+ * people, files, modules, and pages since those change far less often and
+ * would multiply the Canvas API calls made every poll. */
+export async function syncCanvasAssignmentsLight(userId: string): Promise<LightSyncResult> {
+  const connection = await prisma.canvasConnection.findUnique({ where: { userId } });
+  if (!connection) return { status: "error", assignmentsFound: 0, errorMessage: "No Canvas connection" };
+
+  try {
+    const token = decryptSecret(connection.encryptedToken);
+    const { assignmentsFound } = await syncCoursesAndAssignments(userId, connection, token);
+    await prisma.canvasConnection.update({
+      where: { userId },
+      data: { lastSyncedAt: new Date(), lastSyncStatus: "success", lastSyncError: null },
+    });
+    return { status: "success", assignmentsFound };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Unknown sync error";
+    await prisma.canvasConnection.update({ where: { userId }, data: { lastSyncStatus: "error", lastSyncError: message } });
+    return { status: "error", assignmentsFound: 0, errorMessage: message };
+  }
+}
+
+export async function syncCanvasForUser(userId: string): Promise<SyncResult> {
+  const connection = await prisma.canvasConnection.findUnique({ where: { userId } });
+  if (!connection) {
+    return { status: "error", coursesFound: 0, assignmentsFound: 0, created: 0, updated: 0, errorMessage: "No Canvas connection" };
+  }
+
+  const log = await prisma.syncLog.create({ data: { userId, status: "running" } });
+  await prisma.canvasConnection.update({
+    where: { userId },
+    data: { lastSyncStatus: "running", lastSyncError: null },
+  });
+
+  try {
+    const token = decryptSecret(connection.encryptedToken);
+    const { canvasCourses, courseIdMap, created, updated, assignmentsFound } = await syncCoursesAndAssignments(userId, connection, token);
 
     // Regular (non-announcement) discussion topics, per course. A course
     // with discussions disabled/restricted just yields an empty list here

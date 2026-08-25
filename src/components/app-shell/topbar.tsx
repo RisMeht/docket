@@ -54,8 +54,16 @@ export function TopBar() {
   const pendingG = useRef(false);
   const pendingGTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const autoSyncInFlight = useRef(false);
+  const lightSyncTick = useRef(0);
 
-  const AUTO_SYNC_INTERVAL_MS = 5 * 60 * 1000;
+  // Light sync (courses + assignments/grades — the stuff that actually
+  // changes minute-to-minute) runs every 30s. A full sync (announcements,
+  // discussions, people, files, modules, pages) is much more expensive in
+  // Canvas API calls, so it only runs every 10th tick (~5 min) — those
+  // rarely change, and a 30s cadence there risks tripping Canvas's own
+  // rate limiter instead of actually feeling more real-time.
+  const LIGHT_SYNC_INTERVAL_MS = 30 * 1000;
+  const FULL_SYNC_EVERY_N_TICKS = 10;
   const hasCanvasConnection = Boolean(me?.canvasConnection);
 
   useEffect(() => {
@@ -64,14 +72,16 @@ export function TopBar() {
       if (autoSyncInFlight.current || document.hidden) return;
       autoSyncInFlight.current = true;
       try {
-        const res = await fetch("/api/canvas/sync", { method: "POST" });
+        const tick = lightSyncTick.current++;
+        const full = tick % FULL_SYNC_EVERY_N_TICKS === 0;
+        const res = await fetch(full ? "/api/canvas/sync" : "/api/canvas/sync-light", { method: "POST" });
         if (res.ok) await Promise.all([mutateAssignments(), mutateMe()]);
       } catch {
         // silent — the manual sync button and lastSyncedAt/lastSyncError in Settings surface real failures
       } finally {
         autoSyncInFlight.current = false;
       }
-    }, AUTO_SYNC_INTERVAL_MS);
+    }, LIGHT_SYNC_INTERVAL_MS);
     return () => clearInterval(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hasCanvasConnection]);
