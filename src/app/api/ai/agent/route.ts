@@ -143,6 +143,44 @@ const TOOLS: ToolDef[] = [
   {
     type: "function",
     function: {
+      name: "list_courses",
+      description:
+        "List every one of the student's Canvas courses, with term and current grade. Use this to answer 'what classes am I taking', to resolve a course name to an id, or before searching within a specific course.",
+      parameters: { type: "object", properties: {} },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "find_people",
+      description:
+        "Search course rosters (teachers, TAs, students) by name across every one of the student's courses. Use this to answer things like 'which class do I have with Professor X' or 'who is the TA for Y' — it returns every course a matching person is enrolled in.",
+      parameters: {
+        type: "object",
+        properties: { query: { type: "string", description: "Full or partial name to search for, e.g. 'Rivera' or 'Prof. Chen'." } },
+        required: ["query"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "search_course_content",
+      description:
+        "Full-text search across everything synced from Canvas — announcements, discussions, pages, files, and modules — for a keyword or phrase. Use this for anything the student references vaguely or by content rather than by exact name: a teacher's posted link ('what's the tutorial link Professor X shared'), a topic ('anything about the midterm'), a file ('where's the syllabus pdf'), office hours, a Zoom/Meet link, etc. Each match includes any URLs found in it — read those back to the student when relevant instead of just saying content exists.",
+      parameters: {
+        type: "object",
+        properties: {
+          query: { type: "string", description: "Keyword or phrase to search for." },
+          limit: { type: "number", description: "Max matches to return, default 10." },
+        },
+        required: ["query"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
       name: "sync_canvas",
       description: "Trigger a real, immediate sync with the student's connected Canvas account, pulling in the latest courses and assignments. Use this whenever the student asks to sync, refresh, or update from Canvas.",
       parameters: { type: "object", properties: {} },
@@ -184,8 +222,130 @@ interface ToolResult {
   clientAction?: ClientAction;
 }
 
+function extractLinks(html: string | null): string[] {
+  if (!html) return [];
+  const hrefs = [...html.matchAll(/href="(https?:\/\/[^"]+)"/gi)].map((m) => m[1]);
+  const bare = [...html.matchAll(/https?:\/\/[^\s"'<>]+/gi)].map((m) => m[0]);
+  return [...new Set([...hrefs, ...bare])].slice(0, 5);
+}
+
+function textSnippet(html: string | null, query: string, radius = 160): string {
+  if (!html) return "";
+  const text = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+  const idx = text.toLowerCase().indexOf(query.toLowerCase());
+  if (idx === -1) return text.slice(0, radius);
+  const start = Math.max(0, idx - radius / 2);
+  return (start > 0 ? "…" : "") + text.slice(start, start + radius) + "…";
+}
+
 async function runTool(user: User, name: string, args: Record<string, unknown>): Promise<ToolResult> {
   switch (name) {
+    case "list_courses": {
+      const courses = await prisma.course.findMany({ where: { userId: user.id }, orderBy: [{ isActive: "desc" }, { name: "asc" }] });
+      return {
+        result: {
+          courses: courses.map((c) => ({
+            id: c.id,
+            name: c.name,
+            courseCode: c.courseCode,
+            term: c.term,
+            isActive: c.isActive,
+            currentGrade: c.currentGrade,
+            currentScore: c.currentScore,
+          })),
+        },
+      };
+    }
+    case "find_people": {
+      const query = String(args.query ?? "").trim();
+      if (!query) return { result: { error: "query is required" } };
+      const people = await prisma.coursePerson.findMany({
+        where: { userId: user.id, deletedAt: null },
+        include: { course: true },
+      });
+      const q = query.toLowerCase();
+      const matches = people
+        .filter((p) => p.name.toLowerCase().includes(q))
+        .slice(0, 20)
+        .map((p) => ({
+          name: p.name,
+          role: p.role,
+          course: { id: p.course.id, name: p.course.name, courseCode: p.course.courseCode },
+        }));
+      return { result: { matches } };
+    }
+    case "search_course_content": {
+      const query = String(args.query ?? "").trim();
+      if (!query) return { result: { error: "query is required" } };
+      const limit = typeof args.limit === "number" ? Math.min(args.limit, 25) : 10;
+      const q = query.toLowerCase();
+
+      const [topics, pages, files, modules] = await Promise.all([
+        prisma.discussionTopic.findMany({ where: { userId: user.id, deletedAt: null }, include: { course: true } }),
+        prisma.coursePage.findMany({ where: { userId: user.id, deletedAt: null }, include: { course: true } }),
+        prisma.courseFile.findMany({ where: { userId: user.id, deletedAt: null }, include: { course: true } }),
+        prisma.courseModule.findMany({ where: { userId: user.id, deletedAt: null }, include: { course: true } }),
+      ]);
+
+      type Match = { type: string; course: string; title: string; snippet: string; links: string[]; url: string | null };
+      const matches: Match[] = [];
+
+      for (const t of topics) {
+        const haystack = `${t.title} ${t.message ?? ""} ${t.authorName ?? ""}`.toLowerCase();
+        if (!haystack.includes(q)) continue;
+        matches.push({
+          type: t.isAnnouncement ? "announcement" : "discussion",
+          course: t.course.courseCode ?? t.course.name,
+          title: t.title,
+          snippet: textSnippet(t.message, query),
+          links: extractLinks(t.message),
+          url: t.htmlUrl,
+        });
+      }
+      for (const p of pages) {
+        const haystack = `${p.title} ${p.body ?? ""}`.toLowerCase();
+        if (!haystack.includes(q)) continue;
+        matches.push({
+          type: "page",
+          course: p.course.courseCode ?? p.course.name,
+          title: p.title,
+          snippet: textSnippet(p.body, query),
+          links: extractLinks(p.body),
+          url: p.htmlUrl,
+        });
+      }
+      for (const f of files) {
+        if (!f.displayName.toLowerCase().includes(q)) continue;
+        matches.push({
+          type: "file",
+          course: f.course.courseCode ?? f.course.name,
+          title: f.displayName,
+          snippet: "",
+          links: [f.url],
+          url: f.url,
+        });
+      }
+      for (const m of modules) {
+        const items = JSON.parse(m.itemsJson) as { title: string; htmlUrl: string | null }[];
+        const nameMatch = m.name.toLowerCase().includes(q);
+        const itemMatches = items.filter((i) => i.title.toLowerCase().includes(q));
+        if (nameMatch && itemMatches.length === 0) {
+          matches.push({ type: "module", course: m.course.courseCode ?? m.course.name, title: m.name, snippet: "", links: [], url: null });
+        }
+        for (const i of itemMatches) {
+          matches.push({
+            type: "module item",
+            course: m.course.courseCode ?? m.course.name,
+            title: `${m.name} → ${i.title}`,
+            snippet: "",
+            links: i.htmlUrl ? [i.htmlUrl] : [],
+            url: i.htmlUrl,
+          });
+        }
+      }
+
+      return { result: { matches: matches.slice(0, limit), totalMatching: matches.length } };
+    }
     case "list_assignments": {
       const status = typeof args.status === "string" ? args.status : "all";
       const limit = typeof args.limit === "number" ? Math.min(args.limit, 50) : 25;
@@ -360,7 +520,8 @@ export async function POST(request: NextRequest) {
       role: "system",
       content: [
         `You are Docket's in-app assistant, embedded in a student planner connected to Canvas. The student's name is ${user.name}, current time is ${now} in ${user.timezone}.`,
-        "You can read and modify the student's assignments, personal tasks, and notes, sync Canvas, and switch the app's theme using the provided tools. Always use tools to look up real data or perform real actions rather than guessing — never invent an assignment, id, due date, or sync result.",
+        "You can read and modify the student's assignments, personal tasks, and notes; sync Canvas; switch the app's theme; and read everything Docket has synced from Canvas — courses, grades, rosters/people, announcements, discussions, files, pages, and modules — using the provided tools. Always use tools to look up real data or perform real actions rather than guessing — never invent an assignment, id, due date, grade, person, link, or sync result.",
+        "For anything involving a person, a link, a topic, or content the student references vaguely rather than by exact assignment name — 'which class has Professor X', 'what's the tutorial link they posted', 'anything about office hours', a syllabus detail, a file — use find_people and/or search_course_content rather than saying you can't find it. Try a few phrasings of the search query before giving up (e.g. a teacher's last name alone, or a topic word instead of a full sentence). When search_course_content returns a match with links, read the actual URL back to the student, don't just say a link exists.",
         "CRITICAL: never claim you did something unless you actually called the matching tool and it succeeded in this exact conversation turn. If the student asks for something with no matching tool (e.g. connecting a different account, changing settings you don't have a tool for), say plainly that you can't do that yet and point them to the right place (usually Settings via open_settings) instead of pretending it happened.",
         "When the student refers to an assignment or task by name rather than id, call list_assignments or list_tasks first to resolve the id, then act. If more than one item plausibly matches, ask which one they mean instead of guessing.",
         "Mutating an assignment (marking done, setting priority, starring) only affects Docket — it never submits anything to Canvas or changes grades, so it's always safe and reversible; don't ask for confirmation on those. Syncing Canvas only pulls data in, it's also always safe.",
