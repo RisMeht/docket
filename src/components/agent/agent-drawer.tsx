@@ -89,7 +89,7 @@ export function AgentLauncher() {
             initial={{ opacity: 0, y: 24, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 24, scale: 0.96 }}
-            transition={{ type: "spring", stiffness: 400, damping: 34 }}
+            transition={{ type: "spring", stiffness: 260, damping: 28 }}
             className="fixed bottom-44 right-4 z-[90] flex h-[min(600px,calc(100dvh-200px))] w-[380px] max-w-[calc(100vw-32px)] flex-col overflow-hidden rounded-[var(--radius-xl)] border border-border bg-surface shadow-[var(--shadow-lg)] md:bottom-24 md:right-6 md:h-[min(600px,calc(100dvh-140px))]"
           >
             <div className="flex shrink-0 items-center justify-between border-b border-border px-4 py-3">
@@ -135,9 +135,9 @@ export function AgentLauncher() {
                   {messages.map((m, i) => (
                     <motion.div
                       key={i}
-                      initial={{ opacity: 0, y: 6 }}
+                      initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.2 }}
+                      transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
                       className={cn("flex", m.role === "user" ? "justify-end" : "justify-start")}
                     >
                       <div
@@ -201,7 +201,7 @@ export function AgentLauncher() {
         onClick={() => setOpen((v) => !v)}
         whileHover={{ scale: 1.06 }}
         whileTap={{ scale: 0.94 }}
-        transition={{ type: "spring", stiffness: 500, damping: 30 }}
+        transition={{ type: "spring", stiffness: 320, damping: 24 }}
         className="fixed bottom-24 right-4 z-[90] flex size-14 items-center justify-center rounded-full bg-accent text-white shadow-[var(--shadow-lg)] md:bottom-6 md:right-6"
         aria-label={open ? "Close assistant" : "Open assistant"}
       >
@@ -211,7 +211,7 @@ export function AgentLauncher() {
             initial={{ scale: 0.5, opacity: 0, rotate: -30 }}
             animate={{ scale: 1, opacity: 1, rotate: 0 }}
             exit={{ scale: 0.5, opacity: 0, rotate: 30 }}
-            transition={{ duration: 0.15 }}
+            transition={{ duration: 0.25 }}
             className="flex items-center justify-center"
           >
             {open ? <X className="size-5" /> : <Sparkles className="size-5" />}

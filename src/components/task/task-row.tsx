@@ -39,7 +39,7 @@ export function TaskRow({ task, timezone, onToggleComplete, onToggleStar, onDele
       layout
       whileHover={{ x: 2 }}
       exit={{ opacity: 0, height: 0, paddingTop: 0, paddingBottom: 0, marginBottom: 0 }}
-      transition={{ type: "spring", stiffness: 500, damping: 30 }}
+      transition={{ type: "spring", stiffness: 260, damping: 26 }}
       className="group relative flex items-center gap-3 overflow-hidden rounded-[var(--radius-md)] border border-transparent py-3 pl-3.5 pr-3 hover:border-border hover:bg-overlay-hover"
     >
       <span

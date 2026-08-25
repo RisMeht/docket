@@ -6,13 +6,13 @@ import type { ReactNode } from "react";
 const container: Variants = {
   hidden: {},
   show: {
-    transition: { staggerChildren: 0.035, delayChildren: 0.02 },
+    transition: { staggerChildren: 0.07, delayChildren: 0.05 },
   },
 };
 
 const item: Variants = {
-  hidden: { opacity: 0, y: 8 },
-  show: { opacity: 1, y: 0, transition: { type: "spring", stiffness: 400, damping: 32 } },
+  hidden: { opacity: 0, y: 14 },
+  show: { opacity: 1, y: 0, transition: { type: "spring", stiffness: 220, damping: 26 } },
 };
 
 export function StaggerGroup({ children, className }: { children: ReactNode; className?: string }) {

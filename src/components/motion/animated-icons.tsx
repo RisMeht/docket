@@ -27,7 +27,7 @@ export function AnimatedCheckToggle({
             initial={{ scale: 0.5, opacity: 0, rotate: -30 }}
             animate={{ scale: 1, opacity: 1, rotate: 0 }}
             exit={{ scale: 0.5, opacity: 0 }}
-            transition={{ type: "spring", stiffness: 500, damping: 22 }}
+            transition={{ type: "spring", stiffness: 300, damping: 22 }}
             className="block"
           >
             <CheckCircle2 className="size-5 text-success" />
@@ -38,7 +38,7 @@ export function AnimatedCheckToggle({
             initial={{ scale: 0.5, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             exit={{ scale: 0.5, opacity: 0 }}
-            transition={{ type: "spring", stiffness: 500, damping: 22 }}
+            transition={{ type: "spring", stiffness: 300, damping: 22 }}
             className="block"
           >
             <Circle className="size-5" />
@@ -76,7 +76,7 @@ export function AnimatedStarToggle({
         key={String(starred)}
         initial={starred ? { scale: 0.6, rotate: -20 } : false}
         animate={{ scale: 1, rotate: 0 }}
-        transition={{ type: "spring", stiffness: 500, damping: 20 }}
+        transition={{ type: "spring", stiffness: 300, damping: 20 }}
         className="block"
       >
         <Star className={cn("size-4", starred && "fill-warning text-warning")} />

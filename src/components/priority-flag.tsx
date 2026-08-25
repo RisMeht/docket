@@ -43,7 +43,7 @@ export function PriorityFlag({ priority, onChange, className }: PriorityFlagProp
           initial={{ scale: 0.5, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           exit={{ scale: 0.5, opacity: 0 }}
-          transition={{ type: "spring", stiffness: 500, damping: 25 }}
+          transition={{ type: "spring", stiffness: 300, damping: 24 }}
           className="flex items-center justify-center"
         >
           <Flag

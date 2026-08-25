@@ -146,7 +146,7 @@ function PlanTomorrowDialog({ open, onOpenChange }: { open: boolean; onOpenChang
         </div>
 
         {step === "wrap-up" && (
-          <motion.div key="wrap-up" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }}>
+          <motion.div key="wrap-up" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}>
             <h2 className="text-[18px] font-semibold tracking-tight">Wrap up today</h2>
             <p className="mt-1 text-[13px] text-foreground-muted">
               {todayLeftover.length === 0
@@ -176,7 +176,7 @@ function PlanTomorrowDialog({ open, onOpenChange }: { open: boolean; onOpenChang
         )}
 
         {step === "preview" && (
-          <motion.div key="preview" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }}>
+          <motion.div key="preview" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}>
             <h2 className="text-[18px] font-semibold tracking-tight">{tomorrow.toFormat("EEEE, MMMM d")}</h2>
             <p className="mt-1 text-[13px] text-foreground-muted">
               {tomorrowItems.length === 0
@@ -225,7 +225,7 @@ function PlanTomorrowDialog({ open, onOpenChange }: { open: boolean; onOpenChang
         )}
 
         {step === "focus" && (
-          <motion.div key="focus" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }}>
+          <motion.div key="focus" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}>
             <h2 className="text-[18px] font-semibold tracking-tight">Pick up to 3 to focus on</h2>
             <p className="mt-1 text-[13px] text-foreground-muted">
               Starred so they stand out tomorrow — pulled from what&apos;s left today and what&apos;s due next.
@@ -272,7 +272,7 @@ function PlanTomorrowDialog({ open, onOpenChange }: { open: boolean; onOpenChang
             key="done"
             initial={{ opacity: 0, scale: 0.96 }}
             animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.25 }}
+            transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
             className="flex flex-col items-center py-4 text-center"
           >
             <div className="flex size-12 items-center justify-center rounded-full bg-success-soft">

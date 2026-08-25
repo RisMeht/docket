@@ -44,7 +44,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         ref={ref}
         whileTap={{ scale: 0.96 }}
         whileHover={{ scale: 1.015 }}
-        transition={{ type: "spring", stiffness: 500, damping: 30 }}
+        transition={{ type: "spring", stiffness: 320, damping: 24 }}
         className={cn(buttonVariants({ variant, size }), className)}
         {...props}
       />

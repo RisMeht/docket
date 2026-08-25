@@ -55,7 +55,7 @@ export function SpotlightTour() {
   const tooltipTop = Math.min(Math.max(rawTop, EDGE_MARGIN), viewportH - TOOLTIP_HEIGHT_ESTIMATE - EDGE_MARGIN);
   const tooltipLeft = Math.min(Math.max(rect.left, EDGE_MARGIN), viewportW - 336);
 
-  const transitionStyle = "top 300ms cubic-bezier(0.16,1,0.3,1), left 300ms cubic-bezier(0.16,1,0.3,1), width 300ms cubic-bezier(0.16,1,0.3,1), height 300ms cubic-bezier(0.16,1,0.3,1)";
+  const transitionStyle = "top 450ms cubic-bezier(0.16,1,0.3,1), left 450ms cubic-bezier(0.16,1,0.3,1), width 450ms cubic-bezier(0.16,1,0.3,1), height 450ms cubic-bezier(0.16,1,0.3,1)";
 
   return (
     <div className="fixed inset-0 z-[100]" aria-live="polite">
@@ -82,7 +82,7 @@ export function SpotlightTour() {
           initial={{ opacity: 0, y: placeAbove ? 8 : -8 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: placeAbove ? 8 : -8 }}
-          transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+          transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
           className="absolute w-80 rounded-[var(--radius-lg)] border border-border bg-surface p-4 shadow-[var(--shadow-lg)]"
           style={{ top: tooltipTop, left: tooltipLeft }}
         >

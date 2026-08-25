@@ -68,7 +68,7 @@ function NavLink({
         <motion.div
           layoutId={layoutId}
           className="absolute inset-0 rounded-[var(--radius-md)] bg-overlay-hover-strong"
-          transition={{ type: "spring", stiffness: 500, damping: 38 }}
+          transition={{ type: "spring", stiffness: 340, damping: 32 }}
         />
       )}
       {!active && (
@@ -118,12 +118,23 @@ export function Sidebar() {
       </nav>
 
       <div className="mt-5">
+        <p className="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-foreground-subtle">
+          Organize
+        </p>
+        <nav className="mt-1 flex flex-col gap-0.5">
+          {ORGANIZE.map((item) => (
+            <NavLink key={item.href} {...item} active={pathname === item.href} layoutId="sidebar-active" count={ORGANIZE_COUNTS[item.href]} />
+          ))}
+        </nav>
+      </div>
+
+      <div className="mt-5">
         <button
           onClick={() => setCoursesOpen((v) => !v)}
           className="flex w-full items-center justify-between px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-foreground-subtle transition-colors hover:text-foreground-muted"
         >
           Courses
-          <motion.span animate={{ rotate: coursesOpen ? 180 : 0 }} transition={{ duration: 0.2 }}>
+          <motion.span animate={{ rotate: coursesOpen ? 180 : 0 }} transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}>
             <ChevronDown className="size-3" />
           </motion.span>
         </button>
@@ -133,7 +144,7 @@ export function Sidebar() {
               initial={{ height: 0, opacity: 0 }}
               animate={{ height: "auto", opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
-              transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+              transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
               className="overflow-hidden"
             >
               <div className="mt-1 flex flex-col gap-0.5">
@@ -165,17 +176,6 @@ export function Sidebar() {
             </motion.div>
           )}
         </AnimatePresence>
-      </div>
-
-      <div className="mt-5">
-        <p className="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-foreground-subtle">
-          Organize
-        </p>
-        <nav className="mt-1 flex flex-col gap-0.5">
-          {ORGANIZE.map((item) => (
-            <NavLink key={item.href} {...item} active={pathname === item.href} layoutId="sidebar-active" count={ORGANIZE_COUNTS[item.href]} />
-          ))}
-        </nav>
       </div>
       </div>
 
