@@ -75,6 +75,10 @@ model Course {
   isActive   Boolean  @default(true)
   color      String   @default("#4C82FB")
   archived   Boolean  @default(false)
+  currentGrade String?
+  currentScore Float?
+  finalGrade   String?
+  finalScore   Float?
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 

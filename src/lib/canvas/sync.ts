@@ -57,6 +57,13 @@ export async function syncCanvasForUser(userId: string): Promise<SyncResult> {
       const existing = await prisma.course.findUnique({
         where: { userId_canvasId: { userId, canvasId: String(cc.id) } },
       });
+      const studentEnrollment = cc.enrollments?.find((e) => e.type === "student") ?? cc.enrollments?.[0] ?? null;
+      const gradeFields = {
+        currentGrade: studentEnrollment?.computed_current_grade ?? null,
+        currentScore: studentEnrollment?.computed_current_score ?? null,
+        finalGrade: studentEnrollment?.computed_final_grade ?? null,
+        finalScore: studentEnrollment?.computed_final_score ?? null,
+      };
       const course = await prisma.course.upsert({
         where: { userId_canvasId: { userId, canvasId: String(cc.id) } },
         create: {
@@ -66,12 +73,14 @@ export async function syncCanvasForUser(userId: string): Promise<SyncResult> {
           courseCode: cc.course_code,
           term: cc.term?.name ?? null,
           isActive: cc.workflow_state !== "completed",
+          ...gradeFields,
         },
         update: {
           name: cc.name,
           courseCode: cc.course_code,
           term: cc.term?.name ?? null,
           isActive: cc.workflow_state !== "completed",
+          ...gradeFields,
         },
       });
       if (existing) updated++;

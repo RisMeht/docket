@@ -9,6 +9,10 @@ export interface CourseDTO {
   isActive: boolean;
   color: string;
   archived: boolean;
+  currentGrade: string | null;
+  currentScore: number | null;
+  finalGrade: string | null;
+  finalScore: number | null;
   _count?: { assignments: number };
 }
 

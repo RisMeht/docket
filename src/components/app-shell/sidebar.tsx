@@ -10,6 +10,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   StickyNote,
+  GraduationCap,
   BarChart3,
   Settings,
   ChevronDown,
@@ -34,6 +35,7 @@ const ORGANIZE = [
 ];
 
 const BOTTOM = [
+  { href: "/grades", label: "Grades", icon: GraduationCap },
   { href: "/analytics", label: "Analytics", icon: BarChart3 },
   { href: "/settings", label: "Settings", icon: Settings },
 ];

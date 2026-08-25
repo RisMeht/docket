@@ -110,12 +110,21 @@ export async function validateCanvasConnection(baseUrl: string, token: string): 
   return { id: data.id, name: data.name };
 }
 
+export interface CanvasEnrollment {
+  type: string;
+  computed_current_score: number | null;
+  computed_current_grade: string | null;
+  computed_final_score: number | null;
+  computed_final_grade: string | null;
+}
+
 export interface CanvasCourse {
   id: number;
   name: string;
   course_code: string | null;
   workflow_state: string;
   term?: { name: string } | null;
+  enrollments?: CanvasEnrollment[];
 }
 
 export async function fetchCanvasCourses(baseUrl: string, token: string): Promise<CanvasCourse[]> {
@@ -124,13 +133,13 @@ export async function fetchCanvasCourses(baseUrl: string, token: string): Promis
       baseUrl,
       token,
       path: "/courses",
-      searchParams: { "enrollment_state": "active", "include[]": "term" },
+      searchParams: { "enrollment_state": "active", "include[]": ["term", "total_scores"] },
     }),
     fetchAllPages<CanvasCourse>({
       baseUrl,
       token,
       path: "/courses",
-      searchParams: { "enrollment_state": "completed", "include[]": "term" },
+      searchParams: { "enrollment_state": "completed", "include[]": ["term", "total_scores"] },
     }).catch(() => [] as CanvasCourse[]),
   ]);
 
