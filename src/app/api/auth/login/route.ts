@@ -13,7 +13,7 @@ export async function POST(request: NextRequest) {
     const valid = await verifyPassword(body.password, user.passwordHash);
     if (!valid) return jsonError("Invalid email or password", 401);
 
-    await setSessionCookie(user.id);
+    await setSessionCookie(user.id, "password");
     return NextResponse.json({ id: user.id, name: user.name, email: user.email });
   } catch (err) {
     return handleApiError(err);

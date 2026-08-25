@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { redirect } from "next/navigation";
 import { Sidebar } from "@/components/app-shell/sidebar";
 import { TopBar } from "@/components/app-shell/topbar";
 import { MobileNav } from "@/components/app-shell/mobile-nav";
@@ -6,8 +7,32 @@ import { PageTransition } from "@/components/motion/page-transition";
 import { TourProvider } from "@/components/onboarding/tour-context";
 import { SpotlightTour } from "@/components/onboarding/spotlight-tour";
 import { AgentLauncher } from "@/components/agent/agent-drawer";
+import { AnnouncementPopup } from "@/components/announcement-popup";
+import { MaintenanceScreen } from "@/components/maintenance-screen";
+import { getSiteSettings } from "@/lib/site-settings";
+import { isCurrentUserAdmin } from "@/lib/admin";
+import { getCurrentUser } from "@/lib/auth";
 
-export default function AppLayout({ children }: { children: ReactNode }) {
+export const dynamic = "force-dynamic";
+
+export default async function AppLayout({ children }: { children: ReactNode }) {
+  // The edge proxy only checks that the session JWT is valid — it can't
+  // reach the database — so a deactivated account's still-valid token gets
+  // this far. getCurrentUser() treats deactivated as signed-out, which is
+  // exactly the signal to bounce them out. (Cookies can't be cleared from
+  // a layout render — only from a Server Action or Route Handler — so the
+  // stale cookie just sits there; every request re-derives null from it
+  // until a fresh login or reactivation replaces it.)
+  const user = await getCurrentUser();
+  if (!user) {
+    redirect("/login?deactivated=1");
+  }
+
+  const settings = await getSiteSettings();
+  if (settings.maintenanceMode && !(await isCurrentUserAdmin())) {
+    return <MaintenanceScreen message={settings.maintenanceMessage} />;
+  }
+
   return (
     <TourProvider>
       <div className="flex h-dvh w-full overflow-hidden">
@@ -22,6 +47,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
       </div>
       <SpotlightTour />
       <AgentLauncher />
+      <AnnouncementPopup />
     </TourProvider>
   );
 }

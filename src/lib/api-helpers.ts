@@ -5,8 +5,10 @@ import { ZodError } from "zod";
 import { CanvasApiError } from "@/lib/canvas/client";
 
 export class UnauthorizedError extends Error {}
+export class ForbiddenError extends Error {}
 
-/** Throws a recognizable error API routes catch and turn into a 401. */
+/** Throws a recognizable error API routes catch and turn into a 401.
+ * getCurrentUser() already treats a deactivated account as signed out. */
 export async function requireUser(): Promise<User> {
   const user = await getCurrentUser();
   if (!user) throw new UnauthorizedError("Not signed in");
@@ -20,6 +22,7 @@ export function jsonError(message: string, status = 400) {
 /** Wraps a route handler body with consistent error -> HTTP status mapping. */
 export function handleApiError(err: unknown): NextResponse {
   if (err instanceof UnauthorizedError) return jsonError("Unauthorized", 401);
+  if (err instanceof ForbiddenError) return jsonError(err.message, 403);
   if (err instanceof ZodError) {
     return jsonError(err.issues.map((i) => i.message).join(", "), 422);
   }

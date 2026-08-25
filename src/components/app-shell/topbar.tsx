@@ -18,7 +18,7 @@ import { CommandPalette } from "@/components/app-shell/command-palette";
 import { QuickAddDialog } from "@/components/app-shell/quick-add-dialog";
 import { KeyboardShortcutsDialog } from "@/components/app-shell/keyboard-shortcuts";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { useMe, useAssignments } from "@/lib/hooks";
+import { useMe, useAssignments, useMyNotifications } from "@/lib/hooks";
 import { relativeSyncLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -47,6 +47,7 @@ export function TopBar() {
   const router = useRouter();
   const { data: me, mutate: mutateMe } = useMe();
   const { assignments, mutate: mutateAssignments } = useAssignments();
+  const { notifications } = useMyNotifications();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [syncing, setSyncing] = useState(false);
@@ -217,6 +218,18 @@ export function TopBar() {
                   <span className="truncate w-full">{a.name}</span>
                 </DropdownMenuItem>
               ))}
+              {notifications.length > 0 && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuLabel>Messages</DropdownMenuLabel>
+                  {notifications.slice(0, 5).map((n) => (
+                    <DropdownMenuItem key={n.id} className="flex-col items-start gap-0.5" onSelect={(e) => e.preventDefault()}>
+                      <span className="truncate w-full font-medium text-foreground">{n.title}</span>
+                      <span className="w-full text-[12px] text-foreground-muted whitespace-normal">{n.body}</span>
+                    </DropdownMenuItem>
+                  ))}
+                </>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
 

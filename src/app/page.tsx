@@ -3,8 +3,22 @@ import { Button } from "@/components/ui/button";
 import { DocketWordmark } from "@/components/logo";
 import { LandingHero } from "@/components/landing/hero";
 import { LandingFeatures } from "@/components/landing/features";
+import { MaintenanceScreen } from "@/components/maintenance-screen";
+import { getSiteSettings } from "@/lib/site-settings";
+import { isCurrentUserAdmin } from "@/lib/admin";
 
-export default function LandingPage() {
+// Maintenance-mode and admin-bypass checks hit the database on every
+// request — without this, Next tries to prerender this page statically at
+// build time (when maintenanceMode's short-circuit never reaches the
+// cookies() call that would otherwise signal dynamic rendering) and fails.
+export const dynamic = "force-dynamic";
+
+export default async function LandingPage() {
+  const settings = await getSiteSettings();
+  if (settings.maintenanceMode && !(await isCurrentUserAdmin())) {
+    return <MaintenanceScreen message={settings.maintenanceMessage} />;
+  }
+
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-5">

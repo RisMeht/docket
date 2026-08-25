@@ -57,7 +57,7 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    await setSessionCookie(user.id);
+    await setSessionCookie(user.id, "google");
     return NextResponse.redirect(new URL(isNew ? "/onboarding" : "/today", origin));
   } catch (err) {
     console.error(err);

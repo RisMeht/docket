@@ -141,6 +141,13 @@ export function useCourseModules(courseId: string | undefined) {
   return { modules: data?.modules ?? [], error, isLoading };
 }
 
+export function useMyNotifications() {
+  const { data, error, isLoading } = useSWR<{
+    notifications: { id: string; title: string; body: string; createdAt: string; readAt: string | null }[];
+  }>("/api/notifications", fetcher, { refreshInterval: 60_000 });
+  return { notifications: data?.notifications ?? [], error, isLoading };
+}
+
 export function useCoursePages(courseId: string | undefined) {
   const { data, error, isLoading } = useSWR<{ pages: CoursePageDTO[] }>(
     courseId ? `/api/courses/${courseId}/pages` : null,

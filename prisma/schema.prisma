@@ -24,6 +24,8 @@ model User {
   passwordHash String
   name         String
   timezone     String   @default("America/New_York")
+  isActive     Boolean  @default(true)
+  lastSeenAnnouncementId String?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -40,6 +42,7 @@ model User {
   lists            List[]
   notes            Note[]
   syncLogs         SyncLog[]
+  notifications    AdminNotification[]
 }
 
 model GoogleCalendarConnection {
@@ -322,4 +325,33 @@ model SyncLog {
   errorMessage     String?
 
   @@index([userId, startedAt])
+}
+
+model AdminNotification {
+  id        String    @id @default(cuid())
+  userId    String? // null = broadcast to every user
+  user      User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  body      String
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
+model SiteAnnouncement {
+  id        String   @id @default(cuid())
+  title     String
+  body      String
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@index([active])
+}
+
+model SiteSettings {
+  id                  String   @id @default("singleton")
+  maintenanceMode     Boolean  @default(false)
+  maintenanceMessage  String?
+  updatedAt           DateTime @updatedAt
 }

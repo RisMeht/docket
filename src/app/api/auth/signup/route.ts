@@ -21,7 +21,7 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    await setSessionCookie(user.id);
+    await setSessionCookie(user.id, "password");
     return NextResponse.json({ id: user.id, name: user.name, email: user.email });
   } catch (err) {
     return handleApiError(err);

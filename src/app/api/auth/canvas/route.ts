@@ -65,7 +65,7 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    await setSessionCookie(userId);
+    await setSessionCookie(userId, "canvas");
     const sync = await syncCanvasForUser(userId);
 
     return NextResponse.json({ isNew, canvasName: self.name, sync });

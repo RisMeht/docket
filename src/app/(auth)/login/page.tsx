@@ -20,6 +20,7 @@ function LoginForm() {
   useEffect(() => {
     const err = searchParams.get("error");
     if (err) setError(err);
+    else if (searchParams.get("deactivated")) setError("This account has been deactivated. Contact your administrator.");
   }, [searchParams]);
 
   async function submit(e: React.FormEvent) {

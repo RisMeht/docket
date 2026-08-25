@@ -20,29 +20,39 @@ export async function verifyPassword(password: string, hash: string): Promise<bo
   return bcrypt.compare(password, hash);
 }
 
+export type AuthMethod = "password" | "google" | "canvas";
+
 interface SessionPayload {
   sub: string; // userId
+  method?: AuthMethod;
 }
 
-export async function createSessionToken(userId: string): Promise<string> {
-  return new SignJWT({ sub: userId } satisfies SessionPayload)
+export async function createSessionToken(userId: string, method: AuthMethod): Promise<string> {
+  return new SignJWT({ sub: userId, method } satisfies SessionPayload)
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime(`${SESSION_DURATION_SECONDS}s`)
     .sign(getSecretKey());
 }
 
-export async function verifySessionToken(token: string): Promise<string | null> {
+interface VerifiedSession {
+  userId: string;
+  method: AuthMethod | null;
+}
+
+export async function verifySessionToken(token: string): Promise<VerifiedSession | null> {
   try {
     const { payload } = await jwtVerify(token, getSecretKey());
-    return typeof payload.sub === "string" ? payload.sub : null;
+    if (typeof payload.sub !== "string") return null;
+    const method = payload.method;
+    return { userId: payload.sub, method: method === "password" || method === "google" || method === "canvas" ? method : null };
   } catch {
     return null;
   }
 }
 
-export async function setSessionCookie(userId: string): Promise<void> {
-  const token = await createSessionToken(userId);
+export async function setSessionCookie(userId: string, method: AuthMethod): Promise<void> {
+  const token = await createSessionToken(userId, method);
   const store = await cookies();
   store.set(SESSION_COOKIE, token, {
     httpOnly: true,
@@ -58,21 +68,31 @@ export async function clearSessionCookie(): Promise<void> {
   store.delete(SESSION_COOKIE);
 }
 
-/** Returns the authenticated user's id, or null if not signed in. */
-export async function getSessionUserId(): Promise<string | null> {
+/** Returns the authenticated user's session (id + how they signed in), or null. */
+export async function getSession(): Promise<VerifiedSession | null> {
   const store = await cookies();
   const token = store.get(SESSION_COOKIE)?.value;
   if (!token) return null;
   return verifySessionToken(token);
 }
 
+/** Returns the authenticated user's id, or null if not signed in. */
+export async function getSessionUserId(): Promise<string | null> {
+  const session = await getSession();
+  return session?.userId ?? null;
+}
+
 /**
  * Full current user record for use in server components / route handlers.
- * Returns null when unauthenticated — callers decide whether to redirect
- * or respond 401.
+ * Returns null when unauthenticated OR when the account has been
+ * deactivated by an admin — a deactivated account is treated as fully
+ * signed out everywhere this is used, not just blocked from mutations.
+ * Callers decide whether to redirect or respond 401.
  */
 export async function getCurrentUser() {
   const userId = await getSessionUserId();
   if (!userId) return null;
-  return prisma.user.findUnique({ where: { id: userId } });
+  const user = await prisma.user.findUnique({ where: { id: userId } });
+  if (user && !user.isActive) return null;
+  return user;
 }
