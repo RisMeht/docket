@@ -1,7 +1,7 @@
 "use client";
 
 import useSWR from "swr";
-import { fetcher, type AssignmentDTO, type TaskDTO, type ListDTO, type NoteDTO, type CourseDTO, type DiscussionTopicDTO } from "@/lib/types";
+import { fetcher, type AssignmentDTO, type TaskDTO, type ListDTO, type NoteDTO, type CourseDTO, type DiscussionTopicDTO, type CoursePersonDTO, type CourseFileDTO } from "@/lib/types";
 import { classifyAssignment } from "@/lib/status";
 
 export function useMe() {
@@ -115,6 +115,22 @@ export function useDiscussions() {
     { refreshInterval: 5 * 60_000 }
   );
   return { topics: data?.topics ?? [], error, isLoading, mutate };
+}
+
+export function useCoursePeople(courseId: string | undefined) {
+  const { data, error, isLoading } = useSWR<{ people: CoursePersonDTO[] }>(
+    courseId ? `/api/courses/${courseId}/people` : null,
+    fetcher
+  );
+  return { people: data?.people ?? [], error, isLoading };
+}
+
+export function useCourseFiles(courseId: string | undefined) {
+  const { data, error, isLoading } = useSWR<{ files: CourseFileDTO[] }>(
+    courseId ? `/api/courses/${courseId}/files` : null,
+    fetcher
+  );
+  return { files: data?.files ?? [], error, isLoading };
 }
 
 export interface AnalyticsData {

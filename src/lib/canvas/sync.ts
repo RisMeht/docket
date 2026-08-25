@@ -4,8 +4,14 @@ import {
   fetchCanvasAssignments,
   fetchCanvasCourses,
   fetchCanvasDiscussionTopics,
+  fetchCanvasAnnouncements,
+  fetchCanvasCourseUsers,
+  fetchCanvasCourseFiles,
+  canvasEnrollmentRole,
   type CanvasAssignment,
   type CanvasDiscussionTopic,
+  type CanvasUser,
+  type CanvasFile,
 } from "@/lib/canvas/client";
 
 const COURSE_CONCURRENCY = 4;
@@ -136,7 +142,7 @@ export async function syncCanvasForUser(userId: string): Promise<SyncResult> {
       data: { deletedAt: new Date() },
     });
 
-    // Discussion topics (announcements + regular discussions). A course
+    // Regular (non-announcement) discussion topics, per course. A course
     // with discussions disabled/restricted just yields an empty list here
     // rather than failing the whole sync.
     const discussionResults = await mapWithConcurrency(canvasCourses, COURSE_CONCURRENCY, async (cc) => {
@@ -144,20 +150,116 @@ export async function syncCanvasForUser(userId: string): Promise<SyncResult> {
       return { courseCanvasId: cc.id, topics };
     });
 
+    // Announcements come from the dedicated /announcements endpoint (one
+    // batched call across every course) rather than discussion_topics'
+    // is_announcement flag, which some Canvas instances handle inconsistently.
+    const announcements = await fetchCanvasAnnouncements(
+      connection.baseUrl,
+      token,
+      canvasCourses.map((cc) => cc.id)
+    ).catch(() => [] as CanvasDiscussionTopic[]);
+
     const seenDiscussionCanvasIds = new Set<string>();
+
+    async function upsertTopic(courseId: string, t: CanvasDiscussionTopic, isAnnouncement: boolean) {
+      if (t.workflow_state === "deleted") return;
+      const canvasId = String(t.id);
+      seenDiscussionCanvasIds.add(canvasId);
+      const data = { ...canvasDiscussionTopicToRow(t), isAnnouncement };
+      await prisma.discussionTopic.upsert({
+        where: { userId_canvasId: { userId, canvasId } },
+        create: { userId, courseId, canvasId, ...data },
+        update: { courseId, ...data, deletedAt: null },
+      });
+    }
 
     for (const { courseCanvasId, topics } of discussionResults) {
       const courseId = courseIdMap.get(courseCanvasId);
       if (!courseId) continue;
+      for (const t of topics) await upsertTopic(courseId, t, false);
+    }
 
-      for (const t of topics) {
-        if (t.workflow_state === "deleted") continue;
-        const canvasId = String(t.id);
-        seenDiscussionCanvasIds.add(canvasId);
+    for (const t of announcements) {
+      const contextCourseId = t.context_code?.startsWith("course_") ? Number(t.context_code.slice(7)) : null;
+      const courseId = contextCourseId != null ? courseIdMap.get(contextCourseId) : undefined;
+      if (!courseId) continue;
+      await upsertTopic(courseId, t, true);
+    }
 
-        const data = canvasDiscussionTopicToRow(t);
+    await prisma.discussionTopic.updateMany({
+      where: {
+        userId,
+        canvasId: { notIn: [...seenDiscussionCanvasIds] },
+        deletedAt: null,
+      },
+      data: { deletedAt: new Date() },
+    });
 
-        await prisma.discussionTopic.upsert({
+    // Roster (people) per course.
+    const peopleResults = await mapWithConcurrency(canvasCourses, COURSE_CONCURRENCY, async (cc) => {
+      const people = await fetchCanvasCourseUsers(connection.baseUrl, token, cc.id).catch(() => [] as CanvasUser[]);
+      return { courseCanvasId: cc.id, people };
+    });
+
+    const seenPersonCanvasIds = new Set<string>();
+
+    for (const { courseCanvasId, people } of peopleResults) {
+      const courseId = courseIdMap.get(courseCanvasId);
+      if (!courseId) continue;
+
+      for (const p of people) {
+        const canvasId = String(p.id);
+        seenPersonCanvasIds.add(`${courseId}:${canvasId}`);
+        const data = {
+          name: p.name,
+          sortableName: p.sortable_name ?? null,
+          avatarUrl: p.avatar_url ?? null,
+          role: canvasEnrollmentRole(p),
+        };
+        await prisma.coursePerson.upsert({
+          where: { userId_courseId_canvasId: { userId, courseId, canvasId } },
+          create: { userId, courseId, canvasId, ...data },
+          update: { ...data, deletedAt: null },
+        });
+      }
+    }
+
+    for (const { courseCanvasId } of peopleResults) {
+      const courseId = courseIdMap.get(courseCanvasId);
+      if (!courseId) continue;
+      const existingPeople = await prisma.coursePerson.findMany({ where: { userId, courseId, deletedAt: null }, select: { canvasId: true } });
+      const staleIds = existingPeople.filter((p) => !seenPersonCanvasIds.has(`${courseId}:${p.canvasId}`)).map((p) => p.canvasId);
+      if (staleIds.length > 0) {
+        await prisma.coursePerson.updateMany({
+          where: { userId, courseId, canvasId: { in: staleIds } },
+          data: { deletedAt: new Date() },
+        });
+      }
+    }
+
+    // Files per course.
+    const fileResults = await mapWithConcurrency(canvasCourses, COURSE_CONCURRENCY, async (cc) => {
+      const files = await fetchCanvasCourseFiles(connection.baseUrl, token, cc.id).catch(() => [] as CanvasFile[]);
+      return { courseCanvasId: cc.id, files };
+    });
+
+    const seenFileCanvasIds = new Set<string>();
+
+    for (const { courseCanvasId, files } of fileResults) {
+      const courseId = courseIdMap.get(courseCanvasId);
+      if (!courseId) continue;
+
+      for (const f of files) {
+        const canvasId = String(f.id);
+        seenFileCanvasIds.add(canvasId);
+        const data = {
+          displayName: f.display_name,
+          url: f.url,
+          contentType: f["content-type"] ?? null,
+          size: f.size ?? null,
+          canvasUpdatedAt: f.updated_at ? new Date(f.updated_at) : null,
+        };
+        await prisma.courseFile.upsert({
           where: { userId_canvasId: { userId, canvasId } },
           create: { userId, courseId, canvasId, ...data },
           update: { courseId, ...data, deletedAt: null },
@@ -165,10 +267,10 @@ export async function syncCanvasForUser(userId: string): Promise<SyncResult> {
       }
     }
 
-    await prisma.discussionTopic.updateMany({
+    await prisma.courseFile.updateMany({
       where: {
         userId,
-        canvasId: { notIn: [...seenDiscussionCanvasIds] },
+        canvasId: { notIn: [...seenFileCanvasIds] },
         deletedAt: null,
       },
       data: { deletedAt: new Date() },

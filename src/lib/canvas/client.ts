@@ -202,8 +202,10 @@ export interface CanvasDiscussionTopic {
   is_announcement: boolean;
   author?: { display_name: string | null } | null;
   workflow_state: string; // active | unpublished | deleted
+  context_code?: string; // e.g. "course_123" — only present on /announcements responses
 }
 
+/** Regular (non-announcement) discussion topics for one course. */
 export async function fetchCanvasDiscussionTopics(
   baseUrl: string,
   token: string,
@@ -213,6 +215,92 @@ export async function fetchCanvasDiscussionTopics(
     baseUrl,
     token,
     path: `/courses/${courseId}/discussion_topics`,
-    searchParams: { order_by: "recent_activity" },
+    searchParams: { order_by: "recent_activity", only_announcements: "false" },
+  });
+}
+
+/**
+ * Announcements across many courses in one batched call — the dedicated
+ * /announcements endpoint, rather than relying on discussion_topics'
+ * is_announcement flag (which some Canvas instances omit or scope
+ * differently). Defaults to a wide date window since Canvas's own default
+ * is only the last 14 days, which would silently hide older posts.
+ */
+export async function fetchCanvasAnnouncements(
+  baseUrl: string,
+  token: string,
+  courseIds: number[]
+): Promise<CanvasDiscussionTopic[]> {
+  if (courseIds.length === 0) return [];
+  const startDate = new Date();
+  startDate.setFullYear(startDate.getFullYear() - 1);
+  const endDate = new Date();
+  endDate.setDate(endDate.getDate() + 1);
+
+  return fetchAllPages<CanvasDiscussionTopic>({
+    baseUrl,
+    token,
+    path: "/announcements",
+    searchParams: {
+      "context_codes[]": courseIds.map((id) => `course_${id}`),
+      start_date: startDate.toISOString(),
+      end_date: endDate.toISOString(),
+    },
+  });
+}
+
+export interface CanvasUser {
+  id: number;
+  name: string;
+  sortable_name?: string;
+  avatar_url?: string;
+  enrollments?: { type: string }[];
+}
+
+const ROLE_LABELS: Record<string, string> = {
+  StudentEnrollment: "student",
+  TeacherEnrollment: "teacher",
+  TaEnrollment: "ta",
+  DesignerEnrollment: "designer",
+  ObserverEnrollment: "observer",
+};
+
+export function canvasEnrollmentRole(u: CanvasUser): string | null {
+  const type = u.enrollments?.[0]?.type;
+  return type ? (ROLE_LABELS[type] ?? type) : null;
+}
+
+export async function fetchCanvasCourseUsers(
+  baseUrl: string,
+  token: string,
+  courseId: number
+): Promise<CanvasUser[]> {
+  return fetchAllPages<CanvasUser>({
+    baseUrl,
+    token,
+    path: `/courses/${courseId}/users`,
+    searchParams: { "include[]": ["avatar_url", "enrollments"], "enrollment_state[]": "active" },
+  });
+}
+
+export interface CanvasFile {
+  id: number;
+  display_name: string;
+  url: string;
+  size: number | null;
+  "content-type"?: string | null;
+  updated_at: string | null;
+}
+
+export async function fetchCanvasCourseFiles(
+  baseUrl: string,
+  token: string,
+  courseId: number
+): Promise<CanvasFile[]> {
+  return fetchAllPages<CanvasFile>({
+    baseUrl,
+    token,
+    path: `/courses/${courseId}/files`,
+    searchParams: { sort: "updated_at", order: "desc" },
   });
 }

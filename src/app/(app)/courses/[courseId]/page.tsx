@@ -2,11 +2,27 @@
 
 import { useParams } from "next/navigation";
 import { useMemo, useState } from "react";
+import { FileText, Download, Users } from "lucide-react";
 import { AssignmentRow } from "@/components/assignment/assignment-row";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { Progress } from "@/components/ui/progress";
-import { useAssignmentActions, useCourses } from "@/lib/hooks";
+import { useAssignmentActions, useCourses, useCoursePeople, useCourseFiles } from "@/lib/hooks";
+
+const ROLE_LABELS: Record<string, string> = {
+  teacher: "Teacher",
+  ta: "TA",
+  designer: "Designer",
+  observer: "Observer",
+  student: "Student",
+};
+
+function formatBytes(bytes: number | null): string {
+  if (bytes == null) return "";
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
 
 const SWATCHES = [
   "#4C7EFF", "#34D399", "#F5A524", "#FB6F84", "#A78BFA", "#22D3EE", "#F472B6", "#84CC16",
@@ -17,6 +33,8 @@ export default function CourseDetailPage() {
   const courseId = params.courseId;
   const { assignments, timezone, isLoading, toggleComplete, toggleStar, update } = useAssignmentActions();
   const { courses, mutate: mutateCourses } = useCourses();
+  const { people } = useCoursePeople(courseId);
+  const { files } = useCourseFiles(courseId);
   const [tab, setTab] = useState("all");
 
   const course = courses.find((c) => c.id === courseId);
@@ -104,21 +122,80 @@ export default function CourseDetailPage() {
           <TabsTrigger value="upcoming">Upcoming</TabsTrigger>
           <TabsTrigger value="missing">Missing</TabsTrigger>
           <TabsTrigger value="completed">Completed</TabsTrigger>
+          <TabsTrigger value="people">
+            <Users className="mr-1 size-3.5" /> People {people.length > 0 && `(${people.length})`}
+          </TabsTrigger>
+          <TabsTrigger value="files">
+            <FileText className="mr-1 size-3.5" /> Files {files.length > 0 && `(${files.length})`}
+          </TabsTrigger>
         </TabsList>
-        <TabsContent value={tab} className="mt-4">
-          {filtered.length === 0 ? (
-            <p className="py-12 text-center text-sm text-foreground-subtle">Nothing here.</p>
+
+        {(["all", "upcoming", "missing", "completed"] as const).map((v) => (
+          <TabsContent key={v} value={v} className="mt-4">
+            {filtered.length === 0 ? (
+              <p className="py-12 text-center text-sm text-foreground-subtle">Nothing here.</p>
+            ) : (
+              <div className="flex flex-col gap-0.5">
+                {filtered.map((a) => (
+                  <AssignmentRow
+                    key={a.id}
+                    assignment={a}
+                    timezone={timezone ?? "America/New_York"}
+                    onToggleComplete={toggleComplete}
+                    onToggleStar={toggleStar}
+                    onUpdated={(id, patch) => update(id, patch)}
+                  />
+                ))}
+              </div>
+            )}
+          </TabsContent>
+        ))}
+
+        <TabsContent value="people" className="mt-4">
+          {people.length === 0 ? (
+            <p className="py-12 text-center text-sm text-foreground-subtle">No roster synced yet.</p>
           ) : (
             <div className="flex flex-col gap-0.5">
-              {filtered.map((a) => (
-                <AssignmentRow
-                  key={a.id}
-                  assignment={a}
-                  timezone={timezone ?? "America/New_York"}
-                  onToggleComplete={toggleComplete}
-                  onToggleStar={toggleStar}
-                  onUpdated={(id, patch) => update(id, patch)}
-                />
+              {people.map((p) => (
+                <div key={p.id} className="flex items-center gap-3 rounded-[var(--radius-md)] px-2 py-2 hover:bg-overlay-hover">
+                  {p.avatarUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={p.avatarUrl} alt="" className="size-8 shrink-0 rounded-full object-cover" />
+                  ) : (
+                    <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-surface-2 text-[12px] font-medium text-foreground-muted">
+                      {p.name.slice(0, 1).toUpperCase()}
+                    </div>
+                  )}
+                  <p className="min-w-0 flex-1 truncate text-[13px] text-foreground">{p.name}</p>
+                  {p.role && (
+                    <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-medium text-foreground-muted">
+                      {ROLE_LABELS[p.role] ?? p.role}
+                    </span>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </TabsContent>
+
+        <TabsContent value="files" className="mt-4">
+          {files.length === 0 ? (
+            <p className="py-12 text-center text-sm text-foreground-subtle">No files synced yet.</p>
+          ) : (
+            <div className="flex flex-col gap-0.5">
+              {files.map((f) => (
+                <a
+                  key={f.id}
+                  href={f.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-3 rounded-[var(--radius-md)] px-2 py-2 hover:bg-overlay-hover"
+                >
+                  <FileText className="size-4 shrink-0 text-foreground-subtle" />
+                  <p className="min-w-0 flex-1 truncate text-[13px] text-foreground">{f.displayName}</p>
+                  <span className="shrink-0 text-[11px] text-foreground-subtle">{formatBytes(f.size)}</span>
+                  <Download className="size-3.5 shrink-0 text-foreground-subtle" />
+                </a>
               ))}
             </div>
           )}

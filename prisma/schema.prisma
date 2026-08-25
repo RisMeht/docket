@@ -32,6 +32,8 @@ model User {
   courses          Course[]
   assignments      Assignment[]
   discussionTopics DiscussionTopic[]
+  coursePeople     CoursePerson[]
+  courseFiles      CourseFile[]
   tasks            Task[]
   lists            List[]
   notes            Note[]
@@ -86,6 +88,8 @@ model Course {
   assignments Assignment[]
   notes       Note[]
   discussionTopics DiscussionTopic[]
+  people      CoursePerson[]
+  files       CourseFile[]
 
   @@unique([userId, canvasId])
   @@index([userId])
@@ -161,6 +165,49 @@ model DiscussionTopic {
 
   @@unique([userId, canvasId])
   @@index([userId, isAnnouncement, postedAt])
+  @@index([userId, courseId])
+}
+
+model CoursePerson {
+  id       String @id @default(cuid())
+  userId   String
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId String
+  course   Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  canvasId String
+
+  name         String
+  sortableName String?
+  avatarUrl    String?
+  role         String? // student | teacher | ta | designer | observer
+
+  deletedAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@unique([userId, courseId, canvasId])
+  @@index([userId, courseId])
+}
+
+model CourseFile {
+  id       String @id @default(cuid())
+  userId   String
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId String
+  course   Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  canvasId String
+
+  displayName     String
+  url             String
+  contentType     String?
+  size            Int?
+  canvasUpdatedAt DateTime?
+
+  deletedAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@unique([userId, canvasId])
   @@index([userId, courseId])
 }
 

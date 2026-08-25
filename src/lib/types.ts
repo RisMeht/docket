@@ -93,6 +93,27 @@ export interface DiscussionTopicDTO {
   discussionType: string | null;
 }
 
+export interface CoursePersonDTO {
+  id: string;
+  courseId: string;
+  canvasId: string;
+  name: string;
+  sortableName: string | null;
+  avatarUrl: string | null;
+  role: string | null;
+}
+
+export interface CourseFileDTO {
+  id: string;
+  courseId: string;
+  canvasId: string;
+  displayName: string;
+  url: string;
+  contentType: string | null;
+  size: number | null;
+  canvasUpdatedAt: string | null;
+}
+
 export const fetcher = (url: string) =>
   fetch(url).then((res) => {
     if (!res.ok) throw new Error(`Request failed: ${res.status}`);
