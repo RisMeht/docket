@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { toast } from "sonner";
-import { Search, Plus, Bell, RefreshCw, LogOut, Settings, AlertTriangle } from "lucide-react";
+import { Search, Plus, Bell, RefreshCw, LogOut, Settings, AlertTriangle, Bug } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
@@ -17,6 +17,7 @@ import {
 import { CommandPalette } from "@/components/app-shell/command-palette";
 import { QuickAddDialog } from "@/components/app-shell/quick-add-dialog";
 import { KeyboardShortcutsDialog } from "@/components/app-shell/keyboard-shortcuts";
+import { ReportBugDialog } from "@/components/app-shell/report-bug-dialog";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useMe, useAssignments, useMyNotifications } from "@/lib/hooks";
 import { relativeSyncLabel } from "@/lib/format";
@@ -47,9 +48,10 @@ export function TopBar() {
   const router = useRouter();
   const { data: me, mutate: mutateMe } = useMe();
   const { assignments, mutate: mutateAssignments } = useAssignments();
-  const { notifications } = useMyNotifications();
+  const { notifications, mutate: mutateNotifications } = useMyNotifications();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [quickAddOpen, setQuickAddOpen] = useState(false);
+  const [bugReportOpen, setBugReportOpen] = useState(false);
   const [syncing, setSyncing] = useState(false);
 
   const pendingG = useRef(false);
@@ -139,7 +141,15 @@ export function TopBar() {
 
   const missing = assignments.filter((a) => a.status === "missing" && !a.hidden);
   const dueToday = assignments.filter((a) => a.status === "due_today");
-  const alertCount = missing.length + dueToday.length;
+  const unreadNotifications = notifications.filter((n) => !n.readAt).length;
+  const alertCount = missing.length + dueToday.length + unreadNotifications;
+
+  async function onBellOpenChange(open: boolean) {
+    if (!open || unreadNotifications === 0) return;
+    // Optimistic: clear the badge immediately, then persist.
+    mutateNotifications((cur) => cur && { notifications: cur.notifications.map((n) => ({ ...n, readAt: n.readAt ?? new Date().toISOString() })) }, { revalidate: false });
+    await fetch("/api/notifications", { method: "POST" });
+  }
 
   async function handleSync() {
     setSyncing(true);
@@ -188,7 +198,7 @@ export function TopBar() {
             <Plus />
           </Button>
 
-          <DropdownMenu>
+          <DropdownMenu onOpenChange={onBellOpenChange}>
             <DropdownMenuTrigger asChild>
               <button className="relative flex size-9 items-center justify-center rounded-[var(--radius-md)] text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground">
                 <Bell className="size-4" />
@@ -224,7 +234,10 @@ export function TopBar() {
                   <DropdownMenuLabel>Messages</DropdownMenuLabel>
                   {notifications.slice(0, 5).map((n) => (
                     <DropdownMenuItem key={n.id} className="flex-col items-start gap-0.5" onSelect={(e) => e.preventDefault()}>
-                      <span className="truncate w-full font-medium text-foreground">{n.title}</span>
+                      <span className="flex w-full items-center gap-1.5 font-medium text-foreground">
+                        {!n.readAt && <span className="size-1.5 shrink-0 rounded-full bg-accent" />}
+                        <span className="truncate">{n.title}</span>
+                      </span>
                       <span className="w-full text-[12px] text-foreground-muted whitespace-normal">{n.body}</span>
                     </DropdownMenuItem>
                   ))}
@@ -267,6 +280,9 @@ export function TopBar() {
               <DropdownMenuItem onClick={() => router.push("/settings")}>
                 <Settings className="size-3.5" /> Settings
               </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setBugReportOpen(true)}>
+                <Bug className="size-3.5" /> Report a bug
+              </DropdownMenuItem>
               <DropdownMenuItem onClick={handleLogout} className="text-danger">
                 <LogOut className="size-3.5" /> Log out
               </DropdownMenuItem>
@@ -278,6 +294,7 @@ export function TopBar() {
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} onQuickAdd={() => setQuickAddOpen(true)} />
       <QuickAddDialog open={quickAddOpen} onOpenChange={setQuickAddOpen} />
       <KeyboardShortcutsDialog />
+      <ReportBugDialog open={bugReportOpen} onOpenChange={setBugReportOpen} />
     </>
   );
 }

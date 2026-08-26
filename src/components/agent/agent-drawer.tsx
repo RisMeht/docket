@@ -6,6 +6,7 @@ import { mutate as globalMutate } from "swr";
 import { motion, AnimatePresence } from "framer-motion";
 import { Sparkles, X, ArrowUp, CheckCircle2, Loader2 } from "lucide-react";
 import { useTheme } from "@/components/theme-provider";
+import { ChatMessageText } from "@/components/agent/chat-text";
 import { cn } from "@/lib/utils";
 
 interface AgentChatMessage {
@@ -146,7 +147,7 @@ export function AgentLauncher() {
                           m.role === "user" ? "bg-accent text-white" : "bg-surface-2 text-foreground"
                         )}
                       >
-                        <p className="whitespace-pre-wrap">{m.content}</p>
+                        <ChatMessageText text={m.content} />
                         {m.actions && m.actions.length > 0 && (
                           <div className="mt-2 flex flex-col gap-1 border-t border-border/60 pt-2">
                             {m.actions.map((a, ai) => (

@@ -41,7 +41,6 @@ function PlanTomorrowDialog({ open, onOpenChange }: { open: boolean; onOpenChang
   const tz = timezone ?? "America/New_York";
   const now = DateTime.now().setZone(tz);
   const tomorrow = now.plus({ days: 1 });
-  const dayAfter = now.plus({ days: 2 });
 
   const todayLeftover: Item[] = useMemo(() => {
     const a: Item[] = assignments
@@ -53,36 +52,36 @@ function PlanTomorrowDialog({ open, onOpenChange }: { open: boolean; onOpenChang
     return [...a, ...t];
   }, [assignments, tasks, tz, now]);
 
-  const tomorrowItems: Item[] = useMemo(() => {
-    const a: Item[] = assignments
-      .filter((x) => x.status !== "completed" && x.dueAt && DateTime.fromISO(x.dueAt, { zone: "utc" }).setZone(tz).hasSame(tomorrow, "day"))
-      .map((x) => ({ kind: "assignment", id: x.id, title: x.name, course: x.course.courseCode ?? x.course.name, done: false, starred: x.starred }));
-    const t: Item[] = tasks
-      .filter((x) => !x.completed && x.dueAt && DateTime.fromISO(x.dueAt).setZone(tz).hasSame(tomorrow, "day"))
-      .map((x) => ({ kind: "task", id: x.id, title: x.title, course: null, done: false, starred: x.starred }));
-    return [...a, ...t];
-  }, [assignments, tasks, tz, tomorrow]);
+  // The next 7 days (tomorrow through day+7), each bucketed separately so
+  // the preview can show a real week-ahead view instead of just tomorrow.
+  const weekDays = useMemo(() => {
+    const days: { date: DateTime; items: Item[] }[] = [];
+    for (let offset = 1; offset <= 7; offset++) {
+      const date = now.plus({ days: offset });
+      const a: Item[] = assignments
+        .filter((x) => x.status !== "completed" && x.dueAt && DateTime.fromISO(x.dueAt, { zone: "utc" }).setZone(tz).hasSame(date, "day"))
+        .map((x) => ({ kind: "assignment", id: x.id, title: x.name, course: x.course.courseCode ?? x.course.name, done: false, starred: x.starred }));
+      const t: Item[] = tasks
+        .filter((x) => !x.completed && x.dueAt && DateTime.fromISO(x.dueAt).setZone(tz).hasSame(date, "day"))
+        .map((x) => ({ kind: "task", id: x.id, title: x.title, course: null, done: false, starred: x.starred }));
+      days.push({ date, items: [...a, ...t] });
+    }
+    return days;
+  }, [assignments, tasks, tz, now]);
 
-  const dayAfterItems: Item[] = useMemo(() => {
-    const a: Item[] = assignments
-      .filter((x) => x.status !== "completed" && x.dueAt && DateTime.fromISO(x.dueAt, { zone: "utc" }).setZone(tz).hasSame(dayAfter, "day"))
-      .map((x) => ({ kind: "assignment", id: x.id, title: x.name, course: x.course.courseCode ?? x.course.name, done: false, starred: x.starred }));
-    const t: Item[] = tasks
-      .filter((x) => !x.completed && x.dueAt && DateTime.fromISO(x.dueAt).setZone(tz).hasSame(dayAfter, "day"))
-      .map((x) => ({ kind: "task", id: x.id, title: x.title, course: null, done: false, starred: x.starred }));
-    return [...a, ...t];
-  }, [assignments, tasks, tz, dayAfter]);
+  const tomorrowItems = weekDays[0]?.items ?? [];
+  const weekItems = useMemo(() => weekDays.flatMap((d) => d.items), [weekDays]);
 
   const focusCandidates = useMemo(() => {
     const seen = new Set<string>();
-    const combined = [...todayLeftover, ...tomorrowItems];
+    const combined = [...todayLeftover, ...weekItems];
     return combined.filter((i) => {
       const key = `${i.kind}:${i.id}`;
       if (seen.has(key)) return false;
       seen.add(key);
       return true;
     });
-  }, [todayLeftover, tomorrowItems]);
+  }, [todayLeftover, weekItems]);
 
   function reset() {
     setStep("wrap-up");
@@ -195,20 +194,28 @@ function PlanTomorrowDialog({ open, onOpenChange }: { open: boolean; onOpenChang
               ))}
             </div>
 
-            {dayAfterItems.length > 0 && (
+            {weekDays.slice(1).some((d) => d.items.length > 0) && (
               <div className="mt-4 border-t border-border pt-3">
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-foreground-subtle">
-                  Looking further ahead — {dayAfter.toFormat("EEEE")}
+                  Rest of the week
                 </p>
-                <div className="mt-2 flex max-h-28 flex-col gap-0.5 overflow-y-auto">
-                  {dayAfterItems.map((item) => (
-                    <div key={`${item.kind}:${item.id}`} className="flex items-center gap-3 rounded-[var(--radius-md)] px-2 py-1.5">
-                      <div className="size-1.5 shrink-0 rounded-full bg-foreground-subtle/60" />
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-[12.5px] text-foreground-muted">{item.title}</p>
-                      </div>
-                    </div>
-                  ))}
+                <div className="mt-2 flex max-h-52 flex-col gap-2 overflow-y-auto">
+                  {weekDays.slice(1).map(
+                    (day) =>
+                      day.items.length > 0 && (
+                        <div key={day.date.toISODate()}>
+                          <p className="px-2 text-[11px] font-medium text-foreground-subtle">{day.date.toFormat("EEEE, MMM d")}</p>
+                          {day.items.map((item) => (
+                            <div key={`${item.kind}:${item.id}`} className="flex items-center gap-3 rounded-[var(--radius-md)] px-2 py-1.5">
+                              <div className="size-1.5 shrink-0 rounded-full bg-foreground-subtle/60" />
+                              <div className="min-w-0 flex-1">
+                                <p className="truncate text-[12.5px] text-foreground-muted">{item.title}</p>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )
+                  )}
                 </div>
               </div>
             )}
@@ -228,7 +235,7 @@ function PlanTomorrowDialog({ open, onOpenChange }: { open: boolean; onOpenChang
           <motion.div key="focus" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}>
             <h2 className="text-[18px] font-semibold tracking-tight">Pick up to 3 to focus on</h2>
             <p className="mt-1 text-[13px] text-foreground-muted">
-              Starred so they stand out tomorrow — pulled from what&apos;s left today and what&apos;s due next.
+              Starred so they stand out — pulled from what&apos;s left today and everything due this week.
             </p>
             <div className="mt-4 flex max-h-72 flex-col gap-0.5 overflow-y-auto">
               {focusCandidates.length === 0 && (

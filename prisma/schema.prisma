@@ -43,6 +43,7 @@ model User {
   notes            Note[]
   syncLogs         SyncLog[]
   notifications    AdminNotification[]
+  bugReports       BugReport[]
 }
 
 model GoogleCalendarConnection {
@@ -329,14 +330,29 @@ model SyncLog {
 
 model AdminNotification {
   id        String    @id @default(cuid())
-  userId    String? // null = broadcast to every user
+  userId    String? // null = broadcast to every user (legacy — new broadcasts fan out to one row per user instead, so read state is per-recipient)
   user      User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  batchId   String? // shared across a broadcast's fanned-out rows, for grouping in the admin view
   title     String
   body      String
   readAt    DateTime?
   createdAt DateTime  @default(now())
 
   @@index([userId])
+  @@index([batchId])
+}
+
+model BugReport {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  message   String
+  pageUrl   String?
+  resolvedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+  @@index([resolvedAt])
 }
 
 model SiteAnnouncement {

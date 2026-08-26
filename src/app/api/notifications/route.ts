@@ -17,3 +17,18 @@ export async function GET() {
     return handleApiError(err);
   }
 }
+
+/** Marks every one of this user's currently-unread notifications as read
+ * (called when they open the notification bell). */
+export async function POST() {
+  try {
+    const user = await requireUser();
+    await prisma.adminNotification.updateMany({
+      where: { userId: user.id, readAt: null },
+      data: { readAt: new Date() },
+    });
+    return NextResponse.json({ ok: true });
+  } catch (err) {
+    return handleApiError(err);
+  }
+}

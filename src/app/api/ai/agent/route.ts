@@ -181,6 +181,39 @@ const TOOLS: ToolDef[] = [
   {
     type: "function",
     function: {
+      name: "get_course_overview",
+      description:
+        "Full detail on one course: teacher and TA names, current grade, whether a syllabus/modules/pages/files/announcements exist and how many, and the syllabus text itself if present. Call list_courses first to resolve the courseId. Use this whenever the student asks anything about a specific course as a whole — who teaches it, what's in it, its syllabus — rather than a specific assignment.",
+      parameters: {
+        type: "object",
+        properties: { courseId: { type: "string" } },
+        required: ["courseId"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "open_course_page",
+      description:
+        "Navigates the student's screen directly to a specific section of a course they're looking at — e.g. 'pull up the MATH205A syllabus' or 'show me the modules for CS280'. Call list_courses first to resolve the courseId. This actually changes what's on their screen, so only call it when they ask to see/open/pull up/go to something, not when they're just asking a question you can answer from get_course_overview or search_course_content.",
+      parameters: {
+        type: "object",
+        properties: {
+          courseId: { type: "string" },
+          section: {
+            type: "string",
+            enum: ["assignments", "syllabus", "modules", "pages", "people", "files"],
+            description: "Which tab of the course page to open.",
+          },
+        },
+        required: ["courseId", "section"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
       name: "sync_canvas",
       description: "Trigger a real, immediate sync with the student's connected Canvas account, pulling in the latest courses and assignments. Use this whenever the student asks to sync, refresh, or update from Canvas.",
       parameters: { type: "object", properties: {} },
@@ -345,6 +378,47 @@ async function runTool(user: User, name: string, args: Record<string, unknown>):
       }
 
       return { result: { matches: matches.slice(0, limit), totalMatching: matches.length } };
+    }
+    case "get_course_overview": {
+      const courseId = String(args.courseId ?? "");
+      const course = await prisma.course.findUnique({ where: { id: courseId } });
+      if (!course || course.userId !== user.id) return { result: { error: "Course not found" } };
+
+      const [people, pages, files, modules, announcementCount] = await Promise.all([
+        prisma.coursePerson.findMany({ where: { userId: user.id, courseId, deletedAt: null } }),
+        prisma.coursePage.findMany({ where: { userId: user.id, courseId, deletedAt: null }, select: { title: true } }),
+        prisma.courseFile.findMany({ where: { userId: user.id, courseId, deletedAt: null }, select: { displayName: true } }),
+        prisma.courseModule.findMany({ where: { userId: user.id, courseId, deletedAt: null }, select: { name: true } }),
+        prisma.discussionTopic.count({ where: { userId: user.id, courseId, deletedAt: null, isAnnouncement: true } }),
+      ]);
+
+      return {
+        result: {
+          id: course.id,
+          name: course.name,
+          courseCode: course.courseCode,
+          term: course.term,
+          currentGrade: course.currentGrade,
+          currentScore: course.currentScore,
+          teachers: people.filter((p) => p.role === "teacher").map((p) => p.name),
+          tas: people.filter((p) => p.role === "ta").map((p) => p.name),
+          rosterSize: people.length,
+          hasSyllabus: Boolean(course.syllabusBody),
+          syllabus: course.syllabusBody ? course.syllabusBody.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 4000) : null,
+          modules: modules.map((m) => m.name),
+          pages: pages.map((p) => p.title),
+          files: files.map((f) => f.displayName),
+          announcementCount,
+        },
+      };
+    }
+    case "open_course_page": {
+      const courseId = String(args.courseId ?? "");
+      const section = typeof args.section === "string" ? args.section : "assignments";
+      const course = await prisma.course.findUnique({ where: { id: courseId } });
+      if (!course || course.userId !== user.id) return { result: { error: "Course not found" } };
+      const path = section === "assignments" ? `/courses/${courseId}` : `/courses/${courseId}?tab=${section}`;
+      return { result: { ok: true }, actionSummary: `Opened ${course.name} — ${section}`, clientAction: { type: "navigate", path } };
     }
     case "list_assignments": {
       const status = typeof args.status === "string" ? args.status : "all";
@@ -521,13 +595,16 @@ export async function POST(request: NextRequest) {
       content: [
         `You are Docket's in-app assistant, embedded in a student planner connected to Canvas. The student's name is ${user.name}, current time is ${now} in ${user.timezone}.`,
         "You can read and modify the student's assignments, personal tasks, and notes; sync Canvas; switch the app's theme; and read everything Docket has synced from Canvas — courses, grades, rosters/people, announcements, discussions, files, pages, and modules — using the provided tools. Always use tools to look up real data or perform real actions rather than guessing — never invent an assignment, id, due date, grade, person, link, or sync result.",
-        "For anything involving a person, a link, a topic, or content the student references vaguely rather than by exact assignment name — 'which class has Professor X', 'what's the tutorial link they posted', 'anything about office hours', a syllabus detail, a file — use find_people and/or search_course_content rather than saying you can't find it. Try a few phrasings of the search query before giving up (e.g. a teacher's last name alone, or a topic word instead of a full sentence). When search_course_content returns a match with links, read the actual URL back to the student, don't just say a link exists.",
+        "For anything involving a person, a link, a topic, or content the student references vaguely rather than by exact assignment name — 'which class has Professor X', 'what's the tutorial link they posted', 'anything about office hours', a syllabus detail, a file — use find_people and/or search_course_content rather than saying you can't find it. Try a few phrasings of the search query before giving up (e.g. a teacher's last name alone, or a topic word instead of a full sentence).",
+        "When the student asks about a specific course as a whole — who teaches it, what's in it, its syllabus, how many modules/pages/files it has — call list_courses to resolve the id, then get_course_overview. That's the fastest, most complete source for a single course; don't reach for search_course_content unless get_course_overview doesn't have what they asked.",
+        "When the student asks to see, open, pull up, or go to a course section ('pull up the MATH205A syllabus', 'show me the CS280 modules'), resolve the id via list_courses and call open_course_page — this actually changes what's on their screen, so use it whenever they're asking to be taken somewhere, not just told about it. Confirm briefly what you opened after the tool call succeeds.",
         "CRITICAL: never claim you did something unless you actually called the matching tool and it succeeded in this exact conversation turn. If the student asks for something with no matching tool (e.g. connecting a different account, changing settings you don't have a tool for), say plainly that you can't do that yet and point them to the right place (usually Settings via open_settings) instead of pretending it happened.",
         "When the student refers to an assignment or task by name rather than id, call list_assignments or list_tasks first to resolve the id, then act. If more than one item plausibly matches, ask which one they mean instead of guessing.",
         "Mutating an assignment (marking done, setting priority, starring) only affects Docket — it never submits anything to Canvas or changes grades, so it's always safe and reversible; don't ask for confirmation on those. Syncing Canvas only pulls data in, it's also always safe.",
         "To connect Canvas: the student goes to Canvas's own site → Account → Settings → Approved Integrations → + New Access Token, then pastes their Canvas URL and that token into Docket's Settings page. You can never see, enter, or handle that token yourself — call open_settings to take them there, then explain those steps.",
         "When asked what to focus on, ground your answer in list_assignments results — name specific items, lead with anything missing.",
-        "Keep replies short and conversational (2-5 sentences typically), plain text, no markdown headers or bullet lists unless listing several items by name.",
+        "Any URL you share — from search_course_content, get_course_overview, or anywhere else — MUST be formatted as a markdown link: [short label](url). Never paste a bare URL or describe a link without making it clickable this way.",
+        "Keep replies short and conversational (2-5 sentences typically), plain text, no markdown headers — a markdown link per the rule above and a short bullet list (for genuinely listing several items) are fine, anything fancier isn't.",
       ].join("\n"),
     };
 

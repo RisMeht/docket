@@ -142,10 +142,10 @@ export function useCourseModules(courseId: string | undefined) {
 }
 
 export function useMyNotifications() {
-  const { data, error, isLoading } = useSWR<{
+  const { data, error, isLoading, mutate } = useSWR<{
     notifications: { id: string; title: string; body: string; createdAt: string; readAt: string | null }[];
   }>("/api/notifications", fetcher, { refreshInterval: 60_000 });
-  return { notifications: data?.notifications ?? [], error, isLoading };
+  return { notifications: data?.notifications ?? [], error, isLoading, mutate };
 }
 
 export function useCoursePages(courseId: string | undefined) {

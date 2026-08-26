@@ -3,7 +3,7 @@
 import { useState } from "react";
 import useSWR from "swr";
 import { toast } from "sonner";
-import { Users, Bell, Megaphone, Power, Trash2, UserPlus, Send } from "lucide-react";
+import { Users, Bell, Megaphone, Power, Trash2, UserPlus, Send, Bug, CheckCircle2 } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Textarea } from "@/components/ui/input";
@@ -154,10 +154,9 @@ function UsersTab() {
 
 function NotificationsTab() {
   const { data: usersData } = useSWR<{ users: AdminUser[] }>("/api/admin/users", fetcher);
-  const { data, mutate } = useSWR<{ notifications: { id: string; title: string; body: string; createdAt: string; recipient: string }[] }>(
-    "/api/admin/notifications",
-    fetcher
-  );
+  const { data, mutate } = useSWR<{
+    notifications: { id: string; title: string; body: string; createdAt: string; recipient: string; readCount: number; totalCount: number }[];
+  }>("/api/admin/notifications", fetcher);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [recipient, setRecipient] = useState("everyone");
@@ -182,6 +181,12 @@ function NotificationsTab() {
     } finally {
       setSending(false);
     }
+  }
+
+  async function remove(id: string) {
+    await fetch(`/api/admin/notifications/${id}`, { method: "DELETE" });
+    mutate();
+    toast.success("Deleted");
   }
 
   return (
@@ -221,11 +226,17 @@ function NotificationsTab() {
           )}
           {data?.notifications.map((n) => (
             <div key={n.id} className="rounded-[var(--radius-md)] border border-border bg-surface p-3">
-              <div className="flex items-center justify-between">
-                <p className="text-[13px] font-semibold text-foreground">{n.title}</p>
-                <span className="text-[11px] text-foreground-subtle">{n.recipient}</span>
+              <div className="flex items-start justify-between gap-2">
+                <p className="min-w-0 flex-1 truncate text-[13px] font-semibold text-foreground">{n.title}</p>
+                <Button size="icon" variant="ghost" className="size-6 shrink-0" onClick={() => remove(n.id)} aria-label="Delete notification">
+                  <Trash2 className="size-3.5 text-danger" />
+                </Button>
               </div>
               <p className="mt-1 text-[12.5px] text-foreground-muted">{n.body}</p>
+              <div className="mt-2 flex items-center justify-between text-[11px] text-foreground-subtle">
+                <span>{n.recipient}</span>
+                <span>{n.readCount}/{n.totalCount} read</span>
+              </div>
             </div>
           ))}
         </div>
@@ -358,6 +369,79 @@ function SiteSettingsTab() {
   );
 }
 
+interface BugReport {
+  id: string;
+  message: string;
+  pageUrl: string | null;
+  createdAt: string;
+  resolvedAt: string | null;
+  from: string;
+}
+
+function BugReportsTab() {
+  const { data, mutate } = useSWR<{ reports: BugReport[] }>("/api/admin/bug-reports", fetcher);
+  const reports = data?.reports ?? [];
+  const open = reports.filter((r) => !r.resolvedAt);
+  const resolved = reports.filter((r) => r.resolvedAt);
+
+  async function toggleResolved(r: BugReport) {
+    await fetch(`/api/admin/bug-reports/${r.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ resolved: !r.resolvedAt }),
+    });
+    mutate();
+  }
+
+  async function remove(id: string) {
+    await fetch(`/api/admin/bug-reports/${id}`, { method: "DELETE" });
+    mutate();
+    toast.success("Deleted");
+  }
+
+  function Row({ r }: { r: BugReport }) {
+    return (
+      <div className="rounded-[var(--radius-md)] border border-border bg-surface p-3">
+        <div className="flex items-start justify-between gap-2">
+          <p className="min-w-0 flex-1 whitespace-pre-wrap text-[13px] text-foreground">{r.message}</p>
+          <div className="flex shrink-0 items-center gap-1">
+            <Button size="icon" variant="ghost" className="size-6" onClick={() => toggleResolved(r)} aria-label={r.resolvedAt ? "Reopen" : "Mark resolved"}>
+              <CheckCircle2 className={cn("size-3.5", r.resolvedAt ? "text-success" : "text-foreground-subtle")} />
+            </Button>
+            <Button size="icon" variant="ghost" className="size-6" onClick={() => remove(r.id)} aria-label="Delete">
+              <Trash2 className="size-3.5 text-danger" />
+            </Button>
+          </div>
+        </div>
+        <div className="mt-2 flex items-center justify-between text-[11px] text-foreground-subtle">
+          <span>{r.from}{r.pageUrl && ` · ${r.pageUrl}`}</span>
+          <span>{new Date(r.createdAt).toLocaleString()}</span>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div>
+        <p className="mb-2 text-[13px] font-medium text-foreground-muted">Open ({open.length})</p>
+        <div className="flex flex-col gap-2">
+          {open.length === 0 && <p className="py-8 text-center text-[13px] text-foreground-subtle">Nothing open.</p>}
+          {open.map((r) => <Row key={r.id} r={r} />)}
+        </div>
+      </div>
+      {resolved.length > 0 && (
+        <div>
+          <p className="mb-2 text-[13px] font-medium text-foreground-muted">Resolved ({resolved.length})</p>
+          <div className="flex flex-col gap-2 opacity-60">
+            {resolved.map((r) => <Row key={r.id} r={r} />)}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function AdminDashboard() {
   return (
     <div className="flex flex-col gap-6">
@@ -371,12 +455,14 @@ export default function AdminDashboard() {
           <TabsTrigger value="users"><Users className="mr-1 size-3.5" /> Users</TabsTrigger>
           <TabsTrigger value="notifications"><Bell className="mr-1 size-3.5" /> Notifications</TabsTrigger>
           <TabsTrigger value="announcements"><Megaphone className="mr-1 size-3.5" /> Announcements</TabsTrigger>
+          <TabsTrigger value="bugs"><Bug className="mr-1 size-3.5" /> Bug Reports</TabsTrigger>
           <TabsTrigger value="site"><Power className="mr-1 size-3.5" /> Site</TabsTrigger>
         </TabsList>
 
         <TabsContent value="users" className="mt-5"><UsersTab /></TabsContent>
         <TabsContent value="notifications" className="mt-5"><NotificationsTab /></TabsContent>
         <TabsContent value="announcements" className="mt-5"><AnnouncementsTab /></TabsContent>
+        <TabsContent value="bugs" className="mt-5"><BugReportsTab /></TabsContent>
         <TabsContent value="site" className="mt-5"><SiteSettingsTab /></TabsContent>
       </Tabs>
     </div>

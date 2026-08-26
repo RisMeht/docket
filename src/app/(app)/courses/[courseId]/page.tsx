@@ -1,7 +1,7 @@
 "use client";
 
-import { useParams } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useParams, useSearchParams } from "next/navigation";
+import { Suspense, useMemo, useState } from "react";
 import { FileText, Download, Users, LayoutList, BookOpen, ExternalLink, Lock, CheckCircle2 } from "lucide-react";
 import { AssignmentRow } from "@/components/assignment/assignment-row";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -38,7 +38,9 @@ function formatBytes(bytes: number | null): string {
 }
 
 const SWATCHES = [
-  "#4C7EFF", "#34D399", "#F5A524", "#FB6F84", "#A78BFA", "#22D3EE", "#F472B6", "#84CC16",
+  "#4C7EFF", "#2E63EA", "#22D3EE", "#0EA5B7", "#34D399", "#16A34A", "#84CC16", "#CA8A04",
+  "#F5A524", "#F97316", "#FB6F84", "#EF4444", "#F472B6", "#EC4899", "#D946EF", "#A78BFA",
+  "#8B5CF6", "#6366F1", "#94A3B8", "#64748B",
 ];
 
 function PageDetailDialog({ courseId, page, onOpenChange }: { courseId: string; page: CoursePageDTO | null; onOpenChange: (v: boolean) => void }) {
@@ -83,8 +85,11 @@ function PageDetailDialog({ courseId, page, onOpenChange }: { courseId: string; 
   );
 }
 
-export default function CourseDetailPage() {
+const VALID_TABS = new Set(["all", "upcoming", "missing", "completed", "modules", "pages", "syllabus", "people", "files"]);
+
+function CourseDetailContent() {
   const params = useParams<{ courseId: string }>();
+  const searchParams = useSearchParams();
   const courseId = params.courseId;
   const { assignments, timezone, isLoading, toggleComplete, toggleStar, update } = useAssignmentActions();
   const { courses, mutate: mutateCourses } = useCourses();
@@ -92,7 +97,8 @@ export default function CourseDetailPage() {
   const { files } = useCourseFiles(courseId);
   const { modules } = useCourseModules(courseId);
   const { pages } = useCoursePages(courseId);
-  const [tab, setTab] = useState("all");
+  const initialTab = searchParams.get("tab");
+  const [tab, setTab] = useState(initialTab && VALID_TABS.has(initialTab) ? initialTab : "all");
   const [openPage, setOpenPage] = useState<CoursePageDTO | null>(null);
 
   const course = courses.find((c) => c.id === courseId);
@@ -338,5 +344,13 @@ export default function CourseDetailPage() {
 
       <PageDetailDialog courseId={courseId} page={openPage} onOpenChange={(v) => !v && setOpenPage(null)} />
     </div>
+  );
+}
+
+export default function CourseDetailPage() {
+  return (
+    <Suspense>
+      <CourseDetailContent />
+    </Suspense>
   );
 }
