@@ -16,9 +16,21 @@ export function useMe() {
       createdAt: string;
     } | null;
     googleCalendarConnection: { googleEmail: string; createdAt: string } | null;
-    outlookCalendarConnection: { createdAt: string; lastSyncedAt: string | null; lastSyncError: string | null } | null;
   }>("/api/auth/me", fetcher);
   return { data, error, isLoading, mutate };
+}
+
+export interface IcsCalendarConnectionDTO {
+  id: string;
+  provider: "google" | "outlook" | "apple" | "other";
+  label: string;
+  lastSyncedAt: string | null;
+  lastSyncError: string | null;
+}
+
+export function useIcsCalendars() {
+  const { data, error, isLoading, mutate } = useSWR<{ connections: IcsCalendarConnectionDTO[] }>("/api/ics-calendars", fetcher);
+  return { connections: data?.connections ?? [], error, isLoading, mutate };
 }
 
 export function useAssignments() {

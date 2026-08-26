@@ -3,9 +3,25 @@ import { z } from "zod";
 import { requireUser, handleApiError, jsonError } from "@/lib/api-helpers";
 import { prisma } from "@/lib/prisma";
 import { encryptSecret } from "@/lib/crypto";
-import { normalizeIcsUrl, fetchIcsEvents } from "@/lib/outlook-calendar";
+import { normalizeIcsUrl, fetchIcsEvents } from "@/lib/ics-calendar";
+
+export async function GET() {
+  try {
+    const user = await requireUser();
+    const connections = await prisma.icsCalendarConnection.findMany({
+      where: { userId: user.id },
+      orderBy: [{ createdAt: "asc" }],
+      select: { id: true, provider: true, label: true, lastSyncedAt: true, lastSyncError: true },
+    });
+    return NextResponse.json({ connections });
+  } catch (err) {
+    return handleApiError(err);
+  }
+}
 
 const connectSchema = z.object({
+  provider: z.enum(["google", "outlook", "apple", "other"]),
+  label: z.string().trim().min(1).max(60),
   icsUrl: z.string().trim().min(10, "That doesn't look like a valid calendar link"),
 });
 
@@ -24,13 +40,10 @@ export async function POST(request: NextRequest) {
       return jsonError("Couldn't read that calendar link — double-check it's a public/published ICS feed URL", 422);
     }
 
-    await prisma.outlookCalendarConnection.upsert({
-      where: { userId: user.id },
-      create: { userId: user.id, icsUrl: encryptSecret(icsUrl), lastSyncedAt: new Date() },
-      update: { icsUrl: encryptSecret(icsUrl), lastSyncError: null, lastSyncedAt: new Date() },
+    const connection = await prisma.icsCalendarConnection.create({
+      data: { userId: user.id, provider: body.provider, label: body.label, icsUrl: encryptSecret(icsUrl), lastSyncedAt: new Date() },
     });
-
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({ id: connection.id, ok: true }, { status: 201 });
   } catch (err) {
     return handleApiError(err);
   }

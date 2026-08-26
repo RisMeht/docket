@@ -31,7 +31,7 @@ model User {
 
   canvasConnection        CanvasConnection?
   googleCalendarConnection GoogleCalendarConnection?
-  outlookCalendarConnection OutlookCalendarConnection?
+  icsCalendarConnections IcsCalendarConnection[]
   courses          Course[]
   assignments      Assignment[]
   discussionTopics DiscussionTopic[]
@@ -59,15 +59,22 @@ model GoogleCalendarConnection {
   updatedAt             DateTime @updatedAt
 }
 
-model OutlookCalendarConnection {
+/** A student can connect several of these — Google, Outlook, Apple, or any
+ * other calendar that publishes a read-only ICS "secret address" / iCal
+ * link. No OAuth app, no admin approval, just a URL. */
+model IcsCalendarConnection {
   id            String    @id @default(cuid())
-  userId        String    @unique
+  userId        String
   user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider      String // google | outlook | apple | other
+  label         String
   icsUrl        String
   lastSyncedAt  DateTime?
   lastSyncError String?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
+
+  @@index([userId])
 }
 
 model CanvasConnection {
