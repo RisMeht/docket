@@ -24,9 +24,15 @@ export async function GET() {
     select: { googleEmail: true, createdAt: true },
   });
 
+  const outlookCalendarConnection = await prisma.outlookCalendarConnection.findUnique({
+    where: { userId: user.id },
+    select: { createdAt: true, lastSyncedAt: true, lastSyncError: true },
+  });
+
   return NextResponse.json({
     user: { id: user.id, name: user.name, email: user.email, timezone: user.timezone, isAdmin: isAdminEmail(user.email) },
     canvasConnection: connection,
     googleCalendarConnection,
+    outlookCalendarConnection,
   });
 }

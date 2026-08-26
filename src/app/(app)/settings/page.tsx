@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { CheckCircle2, RefreshCw, Unplug, ShieldCheck, PlayCircle, CalendarDays } from "lucide-react";
+import { CheckCircle2, RefreshCw, Unplug, ShieldCheck, PlayCircle, CalendarDays, Link2 } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
@@ -28,6 +28,9 @@ function SettingsForm() {
   const [syncing, setSyncing] = useState(false);
   const [disconnecting, setDisconnecting] = useState(false);
   const [gcalDisconnecting, setGcalDisconnecting] = useState(false);
+  const [icsUrl, setIcsUrl] = useState("");
+  const [outlookConnecting, setOutlookConnecting] = useState(false);
+  const [outlookDisconnecting, setOutlookDisconnecting] = useState(false);
 
   useEffect(() => {
     const connected = searchParams.get("gcal_connected");
@@ -51,6 +54,38 @@ function SettingsForm() {
       toast.success("Google Calendar disconnected");
     } finally {
       setGcalDisconnecting(false);
+    }
+  }
+
+  async function connectOutlookCalendar(e: React.FormEvent) {
+    e.preventDefault();
+    setOutlookConnecting(true);
+    try {
+      const res = await fetch("/api/outlook-calendar/connect", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ icsUrl }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Couldn't connect that calendar");
+      await mutate();
+      setIcsUrl("");
+      toast.success("Outlook Calendar connected");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Couldn't connect that calendar");
+    } finally {
+      setOutlookConnecting(false);
+    }
+  }
+
+  async function disconnectOutlookCalendar() {
+    setOutlookDisconnecting(true);
+    try {
+      await fetch("/api/outlook-calendar/disconnect", { method: "POST" });
+      await mutate();
+      toast.success("Outlook Calendar disconnected");
+    } finally {
+      setOutlookDisconnecting(false);
     }
   }
 
@@ -277,6 +312,57 @@ function SettingsForm() {
                 </a>
               </Button>
             </div>
+          )}
+        </CardContent>
+      </Card>
+      </StaggerItem>
+
+      <StaggerItem>
+      <Card>
+        <CardHeader>
+          <CardTitle>Outlook Calendar</CardTitle>
+          <CardDescription>Paste a published calendar link to see your Outlook schedule alongside your assignments.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {me?.outlookCalendarConnection ? (
+            <div className="flex flex-col gap-4">
+              <div className="flex items-center gap-3 rounded-[var(--radius-md)] border border-success/20 bg-success-soft/40 p-3">
+                <CheckCircle2 className="size-5 shrink-0 text-success" />
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium text-foreground">Connected</p>
+                  <p className="truncate text-xs text-foreground-subtle">
+                    {me.outlookCalendarConnection.lastSyncError
+                      ? `Last sync failed: ${me.outlookCalendarConnection.lastSyncError}`
+                      : relativeSyncLabel(me.outlookCalendarConnection.lastSyncedAt)}
+                  </p>
+                </div>
+              </div>
+              <Button
+                size="sm"
+                variant="outline"
+                className="self-start text-danger"
+                onClick={disconnectOutlookCalendar}
+                disabled={outlookDisconnecting}
+              >
+                <Unplug /> Disconnect
+              </Button>
+            </div>
+          ) : (
+            <form onSubmit={connectOutlookCalendar} className="flex flex-col gap-3">
+              <p className="text-[13px] text-foreground-muted">
+                In Outlook: Calendar → Settings → Shared calendars → Publish a calendar → copy the ICS link. Read-only —
+                Docket only reads it, never edits your calendar.
+              </p>
+              <Input
+                placeholder="https://outlook.office365.com/owa/calendar/.../calendar.ics"
+                value={icsUrl}
+                onChange={(e) => setIcsUrl(e.target.value)}
+                required
+              />
+              <Button type="submit" className="self-start" disabled={outlookConnecting || !icsUrl.trim()}>
+                <Link2 /> {outlookConnecting ? "Connecting…" : "Connect Outlook Calendar"}
+              </Button>
+            </form>
           )}
         </CardContent>
       </Card>

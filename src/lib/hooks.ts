@@ -16,6 +16,7 @@ export function useMe() {
       createdAt: string;
     } | null;
     googleCalendarConnection: { googleEmail: string; createdAt: string } | null;
+    outlookCalendarConnection: { createdAt: string; lastSyncedAt: string | null; lastSyncError: string | null } | null;
   }>("/api/auth/me", fetcher);
   return { data, error, isLoading, mutate };
 }
