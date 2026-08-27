@@ -470,7 +470,11 @@ async function runTool(user: User, name: string, args: Record<string, unknown>):
       if (!existing || existing.userId !== user.id) return { result: { error: "Assignment not found" } };
       await prisma.assignment.update({
         where: { id },
-        data: { completedOverride: completed, completedAt: completed ? new Date() : null },
+        data: {
+          completedOverride: completed,
+          completedAt: completed ? new Date() : null,
+          ...(completed ? { priority: null, starred: false } : {}),
+        },
       });
       return { result: { ok: true }, actionSummary: `${completed ? "Marked" : "Unmarked"} "${existing.name}" as ${completed ? "done" : "not done"}` };
     }
@@ -520,7 +524,10 @@ async function runTool(user: User, name: string, args: Record<string, unknown>):
       const completed = Boolean(args.completed);
       const existing = await prisma.task.findUnique({ where: { id } });
       if (!existing || existing.userId !== user.id) return { result: { error: "Task not found" } };
-      await prisma.task.update({ where: { id }, data: { completed, completedAt: completed ? new Date() : null } });
+      await prisma.task.update({
+        where: { id },
+        data: { completed, completedAt: completed ? new Date() : null, ...(completed ? { priority: null, starred: false } : {}) },
+      });
       return { result: { ok: true }, actionSummary: `${completed ? "Marked" : "Unmarked"} "${existing.title}" as ${completed ? "done" : "not done"}` };
     }
     case "create_note": {

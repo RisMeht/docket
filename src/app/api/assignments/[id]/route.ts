@@ -16,7 +16,13 @@ export async function PATCH(request: NextRequest, ctx: RouteContext<"/api/assign
     if (body.reminderAt !== undefined) {
       data.reminderAt = body.reminderAt ? new Date(body.reminderAt) : null;
     }
-    if (body.completedOverride === true) data.completedAt = new Date();
+    if (body.completedOverride === true) {
+      data.completedAt = new Date();
+      // Marking something done clears its flag and star — they exist to
+      // surface what still needs attention, not to decorate finished work.
+      data.priority = null;
+      data.starred = false;
+    }
     if (body.completedOverride === false || body.completedOverride === null) data.completedAt = null;
 
     const updated = await prisma.assignment.update({ where: { id }, data });

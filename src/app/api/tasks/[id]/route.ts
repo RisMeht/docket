@@ -19,7 +19,13 @@ export async function PATCH(request: NextRequest, ctx: RouteContext<"/api/tasks/
 
     const data: Record<string, unknown> = { ...body };
     if (body.dueAt !== undefined) data.dueAt = body.dueAt ? new Date(body.dueAt) : null;
-    if (body.completed === true) data.completedAt = new Date();
+    if (body.completed === true) {
+      data.completedAt = new Date();
+      // Marking something done clears its flag and star — they exist to
+      // surface what still needs attention, not to decorate finished work.
+      data.priority = null;
+      data.starred = false;
+    }
     if (body.completed === false) data.completedAt = null;
 
     const task = await prisma.task.update({ where: { id }, data });

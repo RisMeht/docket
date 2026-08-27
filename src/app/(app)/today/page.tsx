@@ -134,7 +134,11 @@ export default function TodayPage() {
 
   async function toggleTask(id: string, completed: boolean) {
     function computeUpdated(current: { tasks: TaskDTO[] } | undefined) {
-      return current ? { tasks: current.tasks.map((t) => (t.id === id ? { ...t, completed } : t)) } : { tasks: [] };
+      if (!current) return { tasks: [] };
+      // Mirrors the server: marking something done clears its flag/star
+      // immediately instead of waiting on revalidation to catch up.
+      const clears = completed ? { priority: null, starred: false } : {};
+      return { tasks: current.tasks.map((t) => (t.id === id ? { ...t, completed, ...clears } : t)) };
     }
     await mutateTasks(
       async (current) => {

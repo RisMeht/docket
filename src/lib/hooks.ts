@@ -62,7 +62,10 @@ export function useAssignmentActions() {
         ...current,
         assignments: current.assignments.map((a) => {
           if (a.id !== id) return a;
-          const merged = { ...a, ...body };
+          // Mirrors the server: marking something done clears its flag/star
+          // immediately instead of waiting on revalidation to catch up.
+          const clears = body.completedOverride === true ? { priority: null, starred: false } : {};
+          const merged = { ...a, ...body, ...clears };
           const status = classifyAssignment(
             { ...merged, dueAt: merged.dueAt ? new Date(merged.dueAt) : null },
             current.timezone
