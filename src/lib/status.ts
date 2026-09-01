@@ -33,14 +33,23 @@ export interface ClassifiableAssignment {
  * Canvas will never consider these missing, and neither should Docket, no
  * matter how far in the past the due date is.
  */
-const NON_SUBMITTABLE_TYPES = new Set(["none", "not_graded"]);
+export const NON_SUBMITTABLE_TYPES = new Set(["none", "not_graded"]);
 
-function hasSubmittableType(types: string[]): boolean {
+export function hasSubmittableType(types: string[]): boolean {
   if (!Array.isArray(types) || types.length === 0) return false;
   return types.some((t) => !NON_SUBMITTABLE_TYPES.has(t));
 }
 
-const SUBMITTED_STATES = new Set(["submitted", "graded", "pending_review"]);
+export const SUBMITTED_STATES = new Set(["submitted", "graded", "pending_review"]);
+
+/** True when an assignment genuinely needs a real Canvas submission to be
+ * complete, and doesn't have one yet — the case where Docket's own "mark
+ * done" checkbox can't reflect Canvas reality. */
+export function needsCanvasSubmission(assignment: ClassifiableAssignment): boolean {
+  if (assignment.excused || assignment.completedOverride === true) return false;
+  if (SUBMITTED_STATES.has(assignment.submissionStatus ?? "")) return false;
+  return hasSubmittableType(assignment.submissionTypes);
+}
 
 /**
  * Classifies an assignment into exactly one status, using the *student's*

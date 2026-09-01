@@ -336,11 +336,15 @@ export async function syncCanvasForUser(userId: string): Promise<SyncResult> {
         const canvasId = String(m.id);
         seenModuleCanvasIds.add(canvasId);
         const items = (m.items ?? []).map((i) => ({
+          moduleItemId: i.id,
           title: i.title,
           type: i.type,
           htmlUrl: i.html_url ?? null,
           position: i.position,
           published: i.published ?? true,
+          contentId: i.content_id ?? null,
+          completionRequirementType: i.completion_requirement?.type ?? null,
+          completionDone: i.completion_requirement?.completed ?? null,
         }));
         const data = {
           name: m.name,

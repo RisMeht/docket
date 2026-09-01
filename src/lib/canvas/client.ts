@@ -55,10 +55,11 @@ function parseNextLink(linkHeader: string | null): string | null {
   return null;
 }
 
-async function canvasRequest(url: string, token: string): Promise<Response> {
+async function canvasRequest(url: string, token: string, method: string = "GET"): Promise<Response> {
   let res: Response;
   try {
     res = await fetch(url, {
+      method,
       headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
       cache: "no-store",
     });
@@ -307,12 +308,18 @@ export async function fetchCanvasCourseFiles(
 }
 
 export interface CanvasModuleItem {
-  id: number;
+  id: number; // the module ITEM's own id — needed to call the mark-done endpoint
   title: string;
   type: string; // Assignment | Quiz | File | Page | Discussion | ExternalUrl | SubHeader | ...
   html_url?: string;
   position: number;
   published?: boolean;
+  content_id?: number; // Canvas id of the linked Assignment/Quiz/Discussion/Page/File, when applicable
+  completion_requirement?: {
+    type: string; // must_view | must_submit | must_contribute | min_score | must_mark_done
+    min_score?: number;
+    completed?: boolean; // this student's completion state for the requirement, if any
+  };
 }
 
 export interface CanvasModule {
@@ -370,4 +377,21 @@ export async function fetchCanvasPageDetail(
   const url = buildUrl({ baseUrl, token, path: `/courses/${courseId}/pages/${pageUrl}` });
   const res = await canvasRequest(url, token);
   return res.json();
+}
+
+/**
+ * The only student-facing "mark complete" toggle Canvas actually exposes —
+ * scoped to a module item whose teacher-configured completion requirement
+ * is specifically "must_mark_done". There's no equivalent for a plain
+ * assignment; a real submission is the only way to complete anything else.
+ */
+export async function markCanvasModuleItemDone(
+  baseUrl: string,
+  token: string,
+  courseId: number,
+  moduleId: number,
+  itemId: number
+): Promise<void> {
+  const url = buildUrl({ baseUrl, token, path: `/courses/${courseId}/modules/${moduleId}/items/${itemId}/done` });
+  await canvasRequest(url, token, "PUT");
 }

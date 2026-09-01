@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ExternalLink, Star, CheckCircle2, Circle, Sparkles, Loader2 } from "lucide-react";
+import useSWR from "swr";
+import { ExternalLink, Star, CheckCircle2, Circle, Sparkles, Loader2, AlertCircle, ListChecks } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
 import {
@@ -16,6 +17,9 @@ import { Textarea, Label } from "@/components/ui/input";
 import { StatusBadge, PRIORITY_META } from "@/components/status-badge";
 import { formatDueDate } from "@/lib/format";
 import { sanitizeCanvasHtml } from "@/lib/sanitize";
+import { needsCanvasSubmission } from "@/lib/status";
+import { primarySubmissionType } from "@/lib/submission-types";
+import { fetcher } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import type { AssignmentDTO } from "@/lib/types";
 
@@ -48,7 +52,37 @@ export function AssignmentDetail({
   const [notes, setNotes] = useState(assignment.personalNotes ?? "");
   const [aiSummary, setAiSummary] = useState<string | null>(null);
   const [summarizing, setSummarizing] = useState(false);
+  const [markingCanvasDone, setMarkingCanvasDone] = useState(false);
   const isDone = assignment.status === "completed";
+  const needsSubmission = needsCanvasSubmission({
+    dueAt: assignment.dueAt ? new Date(assignment.dueAt) : null,
+    submissionTypes: assignment.submissionTypes,
+    submissionStatus: assignment.submissionStatus,
+    excused: assignment.excused,
+    missingFlag: assignment.missingFlag,
+    completedOverride: assignment.completedOverride,
+  });
+  const submissionType = primarySubmissionType(assignment.submissionTypes);
+
+  const { data: moduleStatus, mutate: mutateModuleStatus } = useSWR<{ eligible: boolean; alreadyDoneOnCanvas?: boolean }>(
+    open ? `/api/assignments/${assignment.id}/canvas-module-status` : null,
+    fetcher
+  );
+
+  async function markDoneOnCanvas() {
+    setMarkingCanvasDone(true);
+    try {
+      const res = await fetch(`/api/assignments/${assignment.id}/canvas-module-status`, { method: "POST" });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Couldn't mark this done on Canvas");
+      await mutateModuleStatus();
+      toast.success("Marked done on Canvas");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Couldn't mark this done on Canvas");
+    } finally {
+      setMarkingCanvasDone(false);
+    }
+  }
 
   useEffect(() => {
     setNotes(assignment.personalNotes ?? "");
@@ -106,8 +140,50 @@ export function AssignmentDetail({
             <span>{formatDueDate(assignment.dueAt, timezone)}</span>
             {assignment.pointsPossible != null && <span>· {assignment.pointsPossible} pts</span>}
             {assignment.score != null && <span>· Scored {assignment.score}</span>}
+            {submissionType && (
+              <span className="flex items-center gap-1">
+                · <submissionType.icon className="size-3" /> {submissionType.label}
+              </span>
+            )}
           </DialogDescription>
         </DialogHeader>
+
+        {needsSubmission && (
+          <div className="flex items-start gap-2.5 rounded-[var(--radius-md)] border border-warning/25 bg-warning-soft/60 p-3 text-[13px] leading-relaxed text-foreground">
+            <AlertCircle className="mt-0.5 size-4 shrink-0 text-warning" />
+            <div>
+              This assignment requires a submission on Canvas — checking it off here only tracks it in Docket, it
+              doesn&apos;t complete it.
+              {assignment.htmlUrl && (
+                <a
+                  href={assignment.htmlUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="ml-1 inline-flex items-center gap-1 font-medium text-accent hover:text-accent-hover"
+                >
+                  Open in Canvas <ExternalLink className="size-3" />
+                </a>
+              )}
+            </div>
+          </div>
+        )}
+
+        {moduleStatus?.eligible && !moduleStatus.alreadyDoneOnCanvas && (
+          <div className="flex items-center justify-between gap-3 rounded-[var(--radius-md)] border border-accent/25 bg-accent-soft/60 p-3 text-[13px]">
+            <div className="flex items-center gap-2.5 text-foreground">
+              <ListChecks className="size-4 shrink-0 text-accent" />
+              This is also a module completion item in Canvas.
+            </div>
+            <Button size="sm" variant="secondary" onClick={markDoneOnCanvas} disabled={markingCanvasDone}>
+              {markingCanvasDone ? "Marking…" : "Also mark done on Canvas"}
+            </Button>
+          </div>
+        )}
+        {moduleStatus?.eligible && moduleStatus.alreadyDoneOnCanvas && (
+          <div className="flex items-center gap-2.5 rounded-[var(--radius-md)] border border-success/20 bg-success-soft/40 p-3 text-[13px] text-foreground">
+            <CheckCircle2 className="size-4 shrink-0 text-success" /> Also marked done on Canvas.
+          </div>
+        )}
 
         <div className="flex flex-wrap items-center gap-2 border-b border-border pb-4">
           <Button

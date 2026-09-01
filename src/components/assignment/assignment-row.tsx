@@ -2,12 +2,15 @@
 
 import { useRef, useState } from "react";
 import { motion } from "framer-motion";
+import { toast } from "sonner";
 import { Eye, EyeOff } from "lucide-react";
 import { StatusBadge } from "@/components/status-badge";
 import { AnimatedCheckToggle, AnimatedStarToggle } from "@/components/motion/animated-icons";
 import { CompletionSweep } from "@/components/motion/completion-sweep";
 import { PriorityFlag } from "@/components/priority-flag";
 import { formatDueDate } from "@/lib/format";
+import { needsCanvasSubmission } from "@/lib/status";
+import { primarySubmissionType } from "@/lib/submission-types";
 import { cn } from "@/lib/utils";
 import type { AssignmentDTO } from "@/lib/types";
 import { AssignmentDetail } from "@/components/assignment/assignment-detail";
@@ -38,9 +41,18 @@ export function AssignmentRow({ assignment, timezone, onToggleComplete, onToggle
       setSweeping(true);
       if (sweepTimer.current) clearTimeout(sweepTimer.current);
       sweepTimer.current = setTimeout(() => setSweeping(false), 550);
+      if (needsCanvasSubmission({ ...assignment, dueAt: assignment.dueAt ? new Date(assignment.dueAt) : null })) {
+        toast.info("This needs a real submission on Canvas — checking it off here doesn't submit anything.", {
+          action: assignment.htmlUrl
+            ? { label: "Open in Canvas", onClick: () => window.open(assignment.htmlUrl!, "_blank", "noopener,noreferrer") }
+            : undefined,
+        });
+      }
     }
     onToggleComplete(assignment.id, next);
   }
+
+  const submissionType = !compact && !isDone ? primarySubmissionType(assignment.submissionTypes) : null;
 
   return (
     <>
@@ -90,6 +102,15 @@ export function AssignmentRow({ assignment, timezone, onToggleComplete, onToggle
         {!compact && assignment.pointsPossible != null && (
           <span className="relative z-10 hidden shrink-0 text-xs text-foreground-subtle lg:block">
             {assignment.pointsPossible} pts
+          </span>
+        )}
+
+        {submissionType && (
+          <span
+            title={submissionType.label}
+            className="relative z-10 hidden shrink-0 text-foreground-subtle xl:block"
+          >
+            <submissionType.icon className="size-3.5" />
           </span>
         )}
 

@@ -116,11 +116,15 @@ export interface CourseFileDTO {
 }
 
 export interface CourseModuleItemDTO {
+  moduleItemId: number;
   title: string;
   type: string;
   htmlUrl: string | null;
   position: number;
   published: boolean;
+  contentId: number | null;
+  completionRequirementType: string | null;
+  completionDone: boolean | null;
 }
 
 export interface CourseModuleDTO {

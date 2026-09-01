@@ -20,7 +20,7 @@ import { KeyboardShortcutsDialog } from "@/components/app-shell/keyboard-shortcu
 import { ReportBugDialog } from "@/components/app-shell/report-bug-dialog";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useMe, useAssignments, useMyNotifications } from "@/lib/hooks";
-import { relativeSyncLabel } from "@/lib/format";
+import { relativeSyncLabel, formatDueDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const TITLES: Record<string, string> = {
@@ -47,7 +47,8 @@ export function TopBar() {
   const title = useTitle();
   const router = useRouter();
   const { data: me, mutate: mutateMe } = useMe();
-  const { assignments, mutate: mutateAssignments } = useAssignments();
+  const { assignments, timezone: assignmentsTimezone, mutate: mutateAssignments } = useAssignments();
+  const tz = assignmentsTimezone ?? "America/New_York";
   const { notifications, mutate: mutateNotifications } = useMyNotifications();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [quickAddOpen, setQuickAddOpen] = useState(false);
@@ -141,6 +142,11 @@ export function TopBar() {
 
   const missing = assignments.filter((a) => a.status === "missing" && !a.hidden);
   const dueToday = assignments.filter((a) => a.status === "due_today");
+  const dueSoon = assignments.filter((a) => {
+    if (a.status !== "upcoming" || !a.dueAt) return false;
+    const hoursOut = (new Date(a.dueAt).getTime() - Date.now()) / 3_600_000;
+    return hoursOut > 0 && hoursOut <= 48;
+  });
   const unreadNotifications = notifications.filter((n) => !n.readAt).length;
   const alertCount = missing.length + dueToday.length + unreadNotifications;
 
@@ -228,6 +234,20 @@ export function TopBar() {
                   <span className="truncate w-full">{a.name}</span>
                 </DropdownMenuItem>
               ))}
+              {dueSoon.length > 0 && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuLabel>Coming up (48h)</DropdownMenuLabel>
+                  {dueSoon.slice(0, 4).map((a) => (
+                    <DropdownMenuItem key={a.id} onClick={() => router.push(`/upcoming`)} className="flex-col items-start gap-0.5">
+                      <span className="text-foreground-muted text-[11px] font-medium">
+                        {formatDueDate(a.dueAt, tz)}
+                      </span>
+                      <span className="truncate w-full">{a.name}</span>
+                    </DropdownMenuItem>
+                  ))}
+                </>
+              )}
               {notifications.length > 0 && (
                 <>
                   <DropdownMenuSeparator />
