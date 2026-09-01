@@ -22,6 +22,7 @@ import { primarySubmissionType } from "@/lib/submission-types";
 import { fetcher } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import type { AssignmentDTO } from "@/lib/types";
+import { SubmissionRequiredDialog } from "@/components/assignment/submission-required-dialog";
 
 interface Props {
   assignment: AssignmentDTO;
@@ -53,6 +54,7 @@ export function AssignmentDetail({
   const [aiSummary, setAiSummary] = useState<string | null>(null);
   const [summarizing, setSummarizing] = useState(false);
   const [markingCanvasDone, setMarkingCanvasDone] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const isDone = assignment.status === "completed";
   const needsSubmission = needsCanvasSubmission({
     dueAt: assignment.dueAt ? new Date(assignment.dueAt) : null,
@@ -127,6 +129,7 @@ export function AssignmentDetail({
   }
 
   return (
+    <>
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
         <DialogHeader>
@@ -151,20 +154,8 @@ export function AssignmentDetail({
         {needsSubmission && (
           <div className="flex items-start gap-2.5 rounded-[var(--radius-md)] border border-warning/25 bg-warning-soft/60 p-3 text-[13px] leading-relaxed text-foreground">
             <AlertCircle className="mt-0.5 size-4 shrink-0 text-warning" />
-            <div>
-              This assignment requires a submission on Canvas — checking it off here only tracks it in Docket, it
-              doesn&apos;t complete it.
-              {assignment.htmlUrl && (
-                <a
-                  href={assignment.htmlUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="ml-1 inline-flex items-center gap-1 font-medium text-accent hover:text-accent-hover"
-                >
-                  Open in Canvas <ExternalLink className="size-3" />
-                </a>
-              )}
-            </div>
+            This assignment requires a submission on Canvas — checking it off here only tracks it in Docket, it
+            doesn&apos;t complete it.
           </div>
         )}
 
@@ -189,7 +180,15 @@ export function AssignmentDetail({
           <Button
             size="sm"
             variant={isDone ? "secondary" : "primary"}
-            onClick={() => onToggleComplete(assignment.id, !isDone)}
+            onClick={() => {
+              if (isDone) {
+                onToggleComplete(assignment.id, false);
+              } else if (needsSubmission) {
+                setConfirmOpen(true);
+              } else {
+                onToggleComplete(assignment.id, true);
+              }
+            }}
           >
             {isDone ? <CheckCircle2 className="text-success" /> : <Circle />}
             {isDone ? "Completed" : "Mark done"}
@@ -283,5 +282,13 @@ export function AssignmentDetail({
         </div>
       </DialogContent>
     </Dialog>
+
+      <SubmissionRequiredDialog
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        htmlUrl={assignment.htmlUrl}
+        onMarkDoneAnyway={() => onToggleComplete(assignment.id, true)}
+      />
+    </>
   );
 }

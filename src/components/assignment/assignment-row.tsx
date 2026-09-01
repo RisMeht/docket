@@ -2,7 +2,6 @@
 
 import { useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { toast } from "sonner";
 import { Eye, EyeOff } from "lucide-react";
 import { StatusBadge } from "@/components/status-badge";
 import { AnimatedCheckToggle, AnimatedStarToggle } from "@/components/motion/animated-icons";
@@ -14,6 +13,7 @@ import { primarySubmissionType } from "@/lib/submission-types";
 import { cn } from "@/lib/utils";
 import type { AssignmentDTO } from "@/lib/types";
 import { AssignmentDetail } from "@/components/assignment/assignment-detail";
+import { SubmissionRequiredDialog } from "@/components/assignment/submission-required-dialog";
 
 interface AssignmentRowProps {
   assignment: AssignmentDTO;
@@ -31,25 +31,29 @@ interface AssignmentRowProps {
 export function AssignmentRow({ assignment, timezone, onToggleComplete, onToggleStar, onUpdated, compact }: AssignmentRowProps) {
   const [open, setOpen] = useState(false);
   const [sweeping, setSweeping] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const sweepTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isDone = assignment.status === "completed";
+
+  function playSweepAndComplete() {
+    setSweeping(true);
+    if (sweepTimer.current) clearTimeout(sweepTimer.current);
+    sweepTimer.current = setTimeout(() => setSweeping(false), 550);
+    onToggleComplete(assignment.id, true);
+  }
 
   function handleToggle(e: React.MouseEvent) {
     e.stopPropagation();
     const next = !isDone;
-    if (next) {
-      setSweeping(true);
-      if (sweepTimer.current) clearTimeout(sweepTimer.current);
-      sweepTimer.current = setTimeout(() => setSweeping(false), 550);
-      if (needsCanvasSubmission({ ...assignment, dueAt: assignment.dueAt ? new Date(assignment.dueAt) : null })) {
-        toast.info("This needs a real submission on Canvas — checking it off here doesn't submit anything.", {
-          action: assignment.htmlUrl
-            ? { label: "Open in Canvas", onClick: () => window.open(assignment.htmlUrl!, "_blank", "noopener,noreferrer") }
-            : undefined,
-        });
-      }
+    if (!next) {
+      onToggleComplete(assignment.id, false);
+      return;
     }
-    onToggleComplete(assignment.id, next);
+    if (needsCanvasSubmission({ ...assignment, dueAt: assignment.dueAt ? new Date(assignment.dueAt) : null })) {
+      setConfirmOpen(true);
+      return;
+    }
+    playSweepAndComplete();
   }
 
   const submissionType = !compact && !isDone ? primarySubmissionType(assignment.submissionTypes) : null;
@@ -156,6 +160,13 @@ export function AssignmentRow({ assignment, timezone, onToggleComplete, onToggle
         onToggleComplete={onToggleComplete}
         onToggleStar={onToggleStar}
         onUpdated={onUpdated}
+      />
+
+      <SubmissionRequiredDialog
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        htmlUrl={assignment.htmlUrl}
+        onMarkDoneAnyway={playSweepAndComplete}
       />
     </>
   );
