@@ -42,13 +42,23 @@ export function hasSubmittableType(types: string[]): boolean {
 
 export const SUBMITTED_STATES = new Set(["submitted", "graded", "pending_review"]);
 
+/** Submission types that don't happen *on Canvas* at all — "on_paper" is
+ * handed in physically, in class, so there's nothing for the student to
+ * upload or turn in through the site. Distinct from NON_SUBMITTABLE_TYPES
+ * above (which is about missing/overdue classification): an on_paper
+ * assignment is still a real, submittable assignment, it's just not a
+ * Canvas submission. */
+const NON_CANVAS_SUBMISSION_TYPES = new Set([...NON_SUBMITTABLE_TYPES, "on_paper"]);
+
 /** True when an assignment genuinely needs a real Canvas submission to be
  * complete, and doesn't have one yet — the case where Docket's own "mark
  * done" checkbox can't reflect Canvas reality. */
 export function needsCanvasSubmission(assignment: ClassifiableAssignment): boolean {
   if (assignment.excused || assignment.completedOverride === true) return false;
   if (SUBMITTED_STATES.has(assignment.submissionStatus ?? "")) return false;
-  return hasSubmittableType(assignment.submissionTypes);
+  const types = assignment.submissionTypes;
+  if (!Array.isArray(types) || types.length === 0) return false;
+  return types.some((t) => !NON_CANVAS_SUBMISSION_TYPES.has(t));
 }
 
 /**

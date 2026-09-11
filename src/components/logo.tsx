@@ -10,13 +10,9 @@ export function DocketMark({ className, size = 28 }: { className?: string; size?
       xmlns="http://www.w3.org/2000/svg"
       className={cn("shrink-0", className)}
     >
-      <rect width="32" height="32" rx="9" fill="#2383E2" />
-      <rect x="10" y="4" width="3" height="7" rx="1.5" fill="white" />
-      <rect x="19" y="4" width="3" height="7" rx="1.5" fill="white" />
-      <rect x="7" y="9" width="18" height="17" rx="3" fill="white" fillOpacity="0.16" stroke="white" strokeWidth="1.6" />
-      <line x1="7" y1="14.2" x2="25" y2="14.2" stroke="white" strokeWidth="1.6" />
-      <rect x="12" y="17" width="8" height="6" rx="1.8" fill="white" />
-      <path d="M13.8 20.1L15.2 21.5L18.3 18.2" stroke="#2383E2" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      <rect width="32" height="32" rx="9" fill="var(--accent)" />
+      <rect x="8" y="8.5" width="16" height="2.4" rx="1.2" fill="white" fillOpacity="0.55" />
+      <path d="M10 17.5L14 21.5L22 12.5" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }

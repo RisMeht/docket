@@ -132,7 +132,7 @@ function PlanTomorrowDialog({ open, onOpenChange }: { open: boolean; onOpenChang
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="max-w-lg">
-        <div className="mb-5 flex items-center gap-2">
+        <div className="mb-5 flex items-center gap-2 pr-8">
           {STEPS.slice(0, 3).map((s, i) => (
             <div
               key={s}

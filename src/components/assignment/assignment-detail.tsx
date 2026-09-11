@@ -151,16 +151,20 @@ export function AssignmentDetail({
           </DialogDescription>
         </DialogHeader>
 
+        <div className="flex flex-col gap-4">
+
         {needsSubmission && (
-          <div className="flex items-start gap-2.5 rounded-[var(--radius-md)] border border-warning/25 bg-warning-soft/60 p-3 text-[13px] leading-relaxed text-foreground">
+          <div className="flex items-start gap-2.5 rounded-[var(--radius-md)] border border-warning/25 bg-warning-soft/60 p-3.5 text-[13px] leading-relaxed text-foreground">
             <AlertCircle className="mt-0.5 size-4 shrink-0 text-warning" />
-            This assignment requires a submission on Canvas — checking it off here only tracks it in Docket, it
-            doesn&apos;t complete it.
+            <span>
+              This assignment requires a submission on Canvas — checking it off here only tracks it in Docket, it
+              doesn&apos;t complete it.
+            </span>
           </div>
         )}
 
         {moduleStatus?.eligible && !moduleStatus.alreadyDoneOnCanvas && (
-          <div className="flex items-center justify-between gap-3 rounded-[var(--radius-md)] border border-accent/25 bg-accent-soft/60 p-3 text-[13px]">
+          <div className="flex items-center justify-between gap-3 rounded-[var(--radius-md)] border border-accent/25 bg-accent-soft/60 p-3.5 text-[13px]">
             <div className="flex items-center gap-2.5 text-foreground">
               <ListChecks className="size-4 shrink-0 text-accent" />
               This is also a module completion item in Canvas.
@@ -171,7 +175,7 @@ export function AssignmentDetail({
           </div>
         )}
         {moduleStatus?.eligible && moduleStatus.alreadyDoneOnCanvas && (
-          <div className="flex items-center gap-2.5 rounded-[var(--radius-md)] border border-success/20 bg-success-soft/40 p-3 text-[13px] text-foreground">
+          <div className="flex items-center gap-2.5 rounded-[var(--radius-md)] border border-success/20 bg-success-soft/40 p-3.5 text-[13px] text-foreground">
             <CheckCircle2 className="size-4 shrink-0 text-success" /> Also marked done on Canvas.
           </div>
         )}
@@ -279,6 +283,8 @@ export function AssignmentDetail({
             placeholder="Only you can see this — jot down questions, reminders, or a plan of attack…"
             rows={4}
           />
+        </div>
+
         </div>
       </DialogContent>
     </Dialog>
