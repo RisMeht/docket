@@ -12,7 +12,7 @@ export const DropdownMenuSub = DropdownMenuPrimitive.Sub;
 export const DropdownMenuRadioGroup = DropdownMenuPrimitive.RadioGroup;
 
 const menuContentClass =
-  "z-50 min-w-[180px] overflow-hidden rounded-[var(--radius-md)] border border-border-strong bg-surface-glass p-1.5 shadow-[var(--shadow-lg)] backdrop-blur-2xl data-[state=open]:animate-scale-in data-[state=closed]:animate-scale-out";
+  "glass z-50 min-w-[180px] overflow-hidden rounded-[var(--radius-md)] p-1.5 data-[state=open]:animate-scale-in data-[state=closed]:animate-scale-out";
 
 export function DropdownMenuContent({
   className,

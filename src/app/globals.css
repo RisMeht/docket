@@ -86,13 +86,28 @@
   --shadow-glow: 0 0 0 1px var(--accent-ring), 0 8px 24px rgba(91, 158, 255, 0.22);
 
   color-scheme: dark;
+
+  --glass-border: rgba(255, 255, 255, 0.08);
+  --glass-highlight: rgba(255, 255, 255, 0.09);
+  --glass-edge: rgba(255, 255, 255, 0.05);
+  --glass-sheen: rgba(255, 255, 255, 0.05);
+  --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.4), 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+:root {
+  --glass-border: rgba(255, 255, 255, 0.6);
+  --glass-highlight: rgba(255, 255, 255, 0.7);
+  --glass-edge: rgba(255, 255, 255, 0.4);
+  --glass-sheen: rgba(255, 255, 255, 0.55);
+  --glass-shadow: 0 8px 32px rgba(15, 15, 15, 0.1), 0 1px 2px rgba(15, 15, 15, 0.06);
 }
 
 /* ============================================================
-   Scenes — optional decorative themes layered on top of light/
-   dark. Each re-tints the accent color and supplies a palette for
-   the animated aurora backdrop (see <SceneBackground>). "classic"
-   renders no backdrop and uses the palette above, unmodified.
+   Scenes — decorative themes layered on top of light/dark. Each
+   re-tints the accent color, tints the liquid-glass material to
+   match, and supplies a palette for the illustrated backdrop (see
+   <SceneBackground>). "classic" renders no backdrop and keeps the
+   palette above, unmodified.
    ============================================================ */
 
 [data-scene="ocean"] {
@@ -100,9 +115,17 @@
   --accent-hover: #0e7490;
   --accent-soft: rgba(8, 145, 178, 0.12);
   --accent-ring: rgba(8, 145, 178, 0.35);
-  --scene-blob-1: #0ea5b7;
-  --scene-blob-2: #2563eb;
-  --scene-blob-3: #22d3ee;
+  --surface-glass: rgba(224, 246, 250, 0.55);
+  --glass-border: rgba(255, 255, 255, 0.65);
+  --glass-highlight: rgba(255, 255, 255, 0.75);
+  --glass-sheen: rgba(224, 250, 255, 0.6);
+  --scene-sky-top: #bfe8f5;
+  --scene-sky-bottom: #eef9fb;
+  --scene-sun: #ffe9a8;
+  --scene-sun-glow: #fff3c4;
+  --scene-wave-1: #7fd4e6;
+  --scene-wave-2: #4fb8d6;
+  --scene-wave-3: #2892b8;
 }
 :root[data-theme="dark"][data-scene="ocean"] {
   --accent: #22d3ee;
@@ -110,9 +133,17 @@
   --accent-soft: rgba(34, 211, 238, 0.16);
   --accent-ring: rgba(34, 211, 238, 0.4);
   --accent-foreground: #06222b;
-  --scene-blob-1: #0e7490;
-  --scene-blob-2: #1d4ed8;
-  --scene-blob-3: #22d3ee;
+  --surface-glass: rgba(9, 32, 40, 0.6);
+  --glass-border: rgba(148, 226, 245, 0.12);
+  --glass-highlight: rgba(148, 226, 245, 0.14);
+  --glass-sheen: rgba(103, 232, 249, 0.08);
+  --scene-sky-top: #041521;
+  --scene-sky-bottom: #0a2c38;
+  --scene-sun: #7cdcef;
+  --scene-sun-glow: #1f6b82;
+  --scene-wave-1: #0f3d4b;
+  --scene-wave-2: #0b2e3a;
+  --scene-wave-3: #071e27;
 }
 
 [data-scene="forest"] {
@@ -120,9 +151,18 @@
   --accent-hover: #166534;
   --accent-soft: rgba(21, 128, 61, 0.12);
   --accent-ring: rgba(21, 128, 61, 0.35);
-  --scene-blob-1: #166534;
-  --scene-blob-2: #65a30d;
-  --scene-blob-3: #ca8a04;
+  --surface-glass: rgba(233, 245, 227, 0.55);
+  --glass-border: rgba(255, 255, 255, 0.6);
+  --glass-highlight: rgba(255, 255, 255, 0.7);
+  --glass-sheen: rgba(226, 250, 220, 0.55);
+  --scene-sky-top: #cdeab8;
+  --scene-sky-bottom: #f3f9ec;
+  --scene-sun: #fff2b0;
+  --scene-sun-glow: #fff8d6;
+  --scene-tree-1: #2f6b3c;
+  --scene-tree-2: #24592f;
+  --scene-tree-3: #163d20;
+  --scene-leaf: #6b9e3f;
 }
 :root[data-theme="dark"][data-scene="forest"] {
   --accent: #4ade80;
@@ -130,9 +170,18 @@
   --accent-soft: rgba(74, 222, 128, 0.16);
   --accent-ring: rgba(74, 222, 128, 0.4);
   --accent-foreground: #072311;
-  --scene-blob-1: #14532d;
-  --scene-blob-2: #4d7c0f;
-  --scene-blob-3: #a16207;
+  --surface-glass: rgba(10, 26, 14, 0.6);
+  --glass-border: rgba(140, 220, 160, 0.1);
+  --glass-highlight: rgba(140, 220, 160, 0.12);
+  --glass-sheen: rgba(134, 239, 172, 0.07);
+  --scene-sky-top: #071309;
+  --scene-sky-bottom: #12281a;
+  --scene-sun: #9be89b;
+  --scene-sun-glow: #1f4a2b;
+  --scene-tree-1: #0f2a17;
+  --scene-tree-2: #0b2012;
+  --scene-tree-3: #06140b;
+  --scene-leaf: #3d6b2f;
 }
 
 [data-scene="beach"] {
@@ -140,9 +189,20 @@
   --accent-hover: #c2410c;
   --accent-soft: rgba(234, 88, 12, 0.12);
   --accent-ring: rgba(234, 88, 12, 0.35);
-  --scene-blob-1: #f97316;
-  --scene-blob-2: #06b6d4;
-  --scene-blob-3: #fbbf24;
+  --surface-glass: rgba(255, 240, 224, 0.55);
+  --glass-border: rgba(255, 255, 255, 0.65);
+  --glass-highlight: rgba(255, 255, 255, 0.75);
+  --glass-sheen: rgba(255, 236, 200, 0.6);
+  --scene-sky-top: #ffb37a;
+  --scene-sky-bottom: #ffe8cf;
+  --scene-sun: #ffd977;
+  --scene-sun-glow: #ffb85e;
+  --scene-wave-1: #ffc79b;
+  --scene-wave-2: #4fb8c9;
+  --scene-wave-3: #2c8ea3;
+  --scene-sand: #ffe3b8;
+  --scene-palm: #6b4a2f;
+  --scene-palm-leaf: #2f6b47;
 }
 :root[data-theme="dark"][data-scene="beach"] {
   --accent: #fb923c;
@@ -150,10 +210,65 @@
   --accent-soft: rgba(251, 146, 60, 0.16);
   --accent-ring: rgba(251, 146, 60, 0.4);
   --accent-foreground: #2b1103;
-  --scene-blob-1: #9a3412;
-  --scene-blob-2: #0e7490;
-  --scene-blob-3: #b45309;
+  --surface-glass: rgba(38, 20, 12, 0.6);
+  --glass-border: rgba(255, 190, 140, 0.12);
+  --glass-highlight: rgba(255, 190, 140, 0.14);
+  --glass-sheen: rgba(253, 186, 116, 0.08);
+  --scene-sky-top: #2b1206;
+  --scene-sky-bottom: #401d0d;
+  --scene-sun: #ffb066;
+  --scene-sun-glow: #7a3a12;
+  --scene-wave-1: #3a1f13;
+  --scene-wave-2: #2a160e;
+  --scene-wave-3: #190d08;
+  --scene-sand: #4a2c17;
+  --scene-palm: #1c1108;
+  --scene-palm-leaf: #163420;
 }
+
+/* ============================================================
+   Liquid glass — a frosted, lit material for floating chrome
+   (sidebar, top bar, mobile nav, dialogs, menus, cards). Real
+   backdrop blur + saturation boost, a hairline border, a top
+   specular highlight, and a soft diagonal sheen so it reads as
+   glass catching light rather than a flat tinted panel.
+   ============================================================ */
+
+/* No `position` here on purpose: this is plain unlayered CSS, which beats
+   any of Tailwind's own (layered) utility classes regardless of source
+   order — including `fixed`/`sticky` on the same element. Every consumer
+   must bring its own position utility (`relative`/`fixed`/`sticky`). */
+.glass {
+  background: var(--surface-glass);
+  backdrop-filter: blur(32px) saturate(1.7);
+  -webkit-backdrop-filter: blur(32px) saturate(1.7);
+  border: 1px solid var(--glass-border);
+  box-shadow: inset 0 1px 0 0 var(--glass-highlight), inset 0 0 0 1px var(--glass-edge), var(--glass-shadow);
+}
+.glass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(155deg, var(--glass-sheen) 0%, transparent 45%);
+  pointer-events: none;
+}
+.glass-edge-r {
+  border-width: 0 1px 0 0;
+}
+.glass-edge-b {
+  border-width: 0 0 1px 0;
+}
+.glass-edge-t {
+  border-width: 1px 0 0 0;
+}
+
+/* ============================================================
+   Scene backdrop — full-bleed illustrated background rendered
+   once at the root, behind all app chrome. Waves/trees/etc scroll
+   or sway via CSS animation; see <SceneBackground>.
+   ============================================================ */
 
 .scene-backdrop {
   position: fixed;
@@ -162,48 +277,85 @@
   overflow: hidden;
   pointer-events: none;
 }
-.scene-blob {
+.scene-backdrop svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.scene-wave {
+  animation: wave-scroll linear infinite;
+}
+@keyframes wave-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-1440px);
+  }
+}
+.scene-sun-glow {
+  animation: sun-pulse 6s ease-in-out infinite alternate;
+  transform-origin: center;
+}
+@keyframes sun-pulse {
+  from {
+    opacity: 0.75;
+    transform: scale(1);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+.scene-sway {
+  animation: tree-sway 7s ease-in-out infinite alternate;
+  transform-box: fill-box;
+  transform-origin: bottom center;
+}
+@keyframes tree-sway {
+  from {
+    transform: rotate(-0.8deg);
+  }
+  to {
+    transform: rotate(0.8deg);
+  }
+}
+.scene-leaf {
   position: absolute;
-  border-radius: 9999px;
-  filter: blur(70px);
-  opacity: 0.32;
+  top: -8%;
+  animation: leaf-fall linear infinite;
   will-change: transform;
 }
-:root[data-theme="dark"] .scene-blob {
-  opacity: 0.24;
-  filter: blur(85px);
-}
-@keyframes drift-a {
-  0%,
+@keyframes leaf-fall {
+  0% {
+    transform: translate(0, 0) rotate(0deg);
+    opacity: 0;
+  }
+  8% {
+    opacity: 0.85;
+  }
+  92% {
+    opacity: 0.85;
+  }
   100% {
-    transform: translate(0, 0) scale(1);
-  }
-  33% {
-    transform: translate(6%, 8%) scale(1.08);
-  }
-  66% {
-    transform: translate(-4%, 4%) scale(0.96);
-  }
-}
-@keyframes drift-b {
-  0%,
-  100% {
-    transform: translate(0, 0) scale(1);
-  }
-  50% {
-    transform: translate(-9%, -6%) scale(1.1);
+    transform: translate(40px, 118vh) rotate(200deg);
+    opacity: 0;
   }
 }
-@keyframes drift-c {
-  0%,
-  100% {
-    transform: translate(0, 0) scale(1);
+.scene-sparkle {
+  position: absolute;
+  border-radius: 9999px;
+  background: #ffffff;
+  animation: sparkle-twinkle ease-in-out infinite alternate;
+}
+@keyframes sparkle-twinkle {
+  from {
+    opacity: 0.15;
+    transform: scale(0.7);
   }
-  40% {
-    transform: translate(5%, -8%) scale(0.94);
-  }
-  70% {
-    transform: translate(-6%, 5%) scale(1.06);
+  to {
+    opacity: 0.75;
+    transform: scale(1);
   }
 }
 

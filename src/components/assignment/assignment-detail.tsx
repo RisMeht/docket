@@ -5,13 +5,7 @@ import useSWR from "swr";
 import { ExternalLink, Star, CheckCircle2, Circle, Sparkles, Loader2, AlertCircle, ListChecks } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Textarea, Label } from "@/components/ui/input";
 import { StatusBadge, PRIORITY_META } from "@/components/status-badge";
@@ -131,26 +125,39 @@ export function AssignmentDetail({
   return (
     <>
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
-        <DialogHeader>
+      <DialogContent className="flex max-h-[85vh] w-full max-w-2xl flex-col gap-0 overflow-hidden p-0">
+        <div className="glass-edge-b shrink-0 border-border/60 px-6 pb-4 pt-6">
           <div className="flex items-center gap-2 text-sm text-foreground-muted">
-            <span className="size-2 rounded-full" style={{ background: assignment.course.color }} />
-            {assignment.course.name}
+            <span className="size-2 shrink-0 rounded-full" style={{ background: assignment.course.color }} />
+            <span className="truncate">{assignment.course.name}</span>
           </div>
-          <DialogTitle className="pr-6">{assignment.name}</DialogTitle>
-          <DialogDescription className="flex flex-wrap items-center gap-2 pt-1">
-            <StatusBadge status={assignment.status} />
-            <span>{formatDueDate(assignment.dueAt, timezone)}</span>
-            {assignment.pointsPossible != null && <span>· {assignment.pointsPossible} pts</span>}
-            {assignment.score != null && <span>· Scored {assignment.score}</span>}
-            {submissionType && (
-              <span className="flex items-center gap-1">
-                · <submissionType.icon className="size-3" /> {submissionType.label}
+          <DialogTitle className="mt-1 pr-8 text-xl leading-snug">{assignment.name}</DialogTitle>
+          <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+            <span className="flex items-center gap-1.5 rounded-full bg-overlay-hover px-2.5 py-1 text-[12px] font-medium text-foreground-muted">
+              <StatusBadge status={assignment.status} />
+            </span>
+            <span className="rounded-full bg-overlay-hover px-2.5 py-1 text-[12px] font-medium text-foreground-muted">
+              {formatDueDate(assignment.dueAt, timezone)}
+            </span>
+            {assignment.pointsPossible != null && (
+              <span className="rounded-full bg-overlay-hover px-2.5 py-1 text-[12px] font-medium text-foreground-muted">
+                {assignment.pointsPossible} pts
               </span>
             )}
-          </DialogDescription>
-        </DialogHeader>
+            {assignment.score != null && (
+              <span className="rounded-full bg-success-soft px-2.5 py-1 text-[12px] font-medium text-success">
+                Scored {assignment.score}
+              </span>
+            )}
+            {submissionType && (
+              <span className="flex items-center gap-1 rounded-full bg-overlay-hover px-2.5 py-1 text-[12px] font-medium text-foreground-muted">
+                <submissionType.icon className="size-3" /> {submissionType.label}
+              </span>
+            )}
+          </div>
+        </div>
 
+        <div className="flex-1 overflow-y-auto px-6 py-4">
         <div className="flex flex-col gap-4">
 
         {needsSubmission && (
@@ -285,6 +292,7 @@ export function AssignmentDetail({
           />
         </div>
 
+        </div>
         </div>
       </DialogContent>
     </Dialog>

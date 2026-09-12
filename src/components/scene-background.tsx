@@ -2,45 +2,190 @@
 
 import { useTheme } from "@/components/theme-provider";
 
+const VB_W = 1440;
+const VB_H = 900;
+
+/** A smooth, evenly-tiling sine-like wave path. `waveLength` must divide
+ * evenly into VB_W so a copy shifted left by exactly VB_W lines up with
+ * the original — that's what makes the CSS scroll loop seamless. */
+function wavePath(waveLength: number, amplitude: number, baseY: number, phase: 0 | 1 = 0) {
+  const totalWidth = VB_W * 2;
+  const segments = Math.ceil(totalWidth / waveLength);
+  const flip = phase ? -1 : 1;
+  let d = `M0,${baseY}`;
+  for (let i = 0; i < segments; i++) {
+    const x0 = i * waveLength;
+    const xMid = x0 + waveLength / 2;
+    const xEnd = x0 + waveLength;
+    const dir = i % 2 === 0 ? flip : -flip;
+    d += ` C ${x0 + waveLength * 0.25},${baseY - amplitude * dir} ${xMid - waveLength * 0.25},${baseY - amplitude * dir} ${xMid},${baseY}`;
+    d += ` C ${xMid + waveLength * 0.25},${baseY + amplitude * dir} ${xEnd - waveLength * 0.25},${baseY + amplitude * dir} ${xEnd},${baseY}`;
+  }
+  d += ` L ${totalWidth},${VB_H} L 0,${VB_H} Z`;
+  return d;
+}
+
+function WaveLayer({ color, baseY, amplitude, waveLength, duration, opacity = 1 }: { color: string; baseY: number; amplitude: number; waveLength: number; duration: number; opacity?: number }) {
+  return (
+    <g className="scene-wave" style={{ animationDuration: `${duration}s`, opacity }}>
+      <path d={wavePath(waveLength, amplitude, baseY)} fill={color} />
+    </g>
+  );
+}
+
+function Sun({ cx, cy, r, glowR }: { cx: number; cy: number; r: number; glowR: number }) {
+  return (
+    <g>
+      <circle className="scene-sun-glow" cx={cx} cy={cy} r={glowR} fill="var(--scene-sun-glow)" opacity={0.5} />
+      <circle cx={cx} cy={cy} r={r} fill="var(--scene-sun)" />
+    </g>
+  );
+}
+
+function OceanScene() {
+  return (
+    <svg viewBox={`0 0 ${VB_W} ${VB_H}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="ocean-sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="var(--scene-sky-top)" />
+          <stop offset="100%" stopColor="var(--scene-sky-bottom)" />
+        </linearGradient>
+      </defs>
+      <rect width={VB_W} height={VB_H} fill="url(#ocean-sky)" />
+      <Sun cx={1180} cy={210} r={44} glowR={150} />
+      <WaveLayer color="var(--scene-wave-1)" baseY={560} amplitude={18} waveLength={480} duration={34} opacity={0.55} />
+      <WaveLayer color="var(--scene-wave-2)" baseY={630} amplitude={22} waveLength={360} duration={24} opacity={0.7} />
+      <WaveLayer color="var(--scene-wave-3)" baseY={710} amplitude={26} waveLength={288} duration={16} />
+    </svg>
+  );
+}
+
+function pineTree(cx: number, baseY: number, scale: number) {
+  const w = 90 * scale;
+  const h = 190 * scale;
+  const trunkH = 26 * scale;
+  return `M${cx - 6 * scale},${baseY} L${cx - 6 * scale},${baseY - trunkH} L${cx + 6 * scale},${baseY - trunkH} L${cx + 6 * scale},${baseY} Z
+    M${cx},${baseY - trunkH - h} L${cx + w / 2},${baseY - trunkH - h * 0.35} L${cx + w / 3},${baseY - trunkH - h * 0.35} L${cx + w / 1.7},${baseY - trunkH} L${cx - w / 1.7},${baseY - trunkH} L${cx - w / 3},${baseY - trunkH - h * 0.35} L${cx - w / 2},${baseY - trunkH - h * 0.35} Z`;
+}
+
+function TreeRow({ color, baseY, spacing, scale, count, offset }: { color: string; baseY: number; spacing: number; scale: number; count: number; offset: number }) {
+  const trees = Array.from({ length: count }, (_, i) => i * spacing + offset);
+  return (
+    <g className="scene-sway" fill={color}>
+      {trees.map((cx, i) => (
+        <path key={i} d={pineTree(cx, baseY, scale)} />
+      ))}
+    </g>
+  );
+}
+
+function ForestScene() {
+  const leaves = [
+    { left: "8%", size: 10, duration: 16, delay: -2 },
+    { left: "22%", size: 7, duration: 21, delay: -9 },
+    { left: "38%", size: 9, duration: 18, delay: -4 },
+    { left: "55%", size: 8, duration: 24, delay: -14 },
+    { left: "70%", size: 11, duration: 19, delay: -1 },
+    { left: "85%", size: 7, duration: 22, delay: -11 },
+  ];
+  return (
+    <>
+      <svg viewBox={`0 0 ${VB_W} ${VB_H}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <defs>
+          <linearGradient id="forest-sky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="var(--scene-sky-top)" />
+            <stop offset="100%" stopColor="var(--scene-sky-bottom)" />
+          </linearGradient>
+        </defs>
+        <rect width={VB_W} height={VB_H} fill="url(#forest-sky)" />
+        <Sun cx={1150} cy={190} r={50} glowR={170} />
+        <TreeRow color="var(--scene-tree-1)" baseY={640} spacing={210} scale={1.1} count={9} offset={-60} />
+        <TreeRow color="var(--scene-tree-2)" baseY={710} spacing={190} scale={1.35} count={9} offset={60} />
+        <TreeRow color="var(--scene-tree-3)" baseY={800} spacing={230} scale={1.7} count={8} offset={-20} />
+      </svg>
+      {leaves.map((leaf, i) => (
+        <span
+          key={i}
+          className="scene-leaf"
+          style={{
+            left: leaf.left,
+            width: leaf.size,
+            height: leaf.size,
+            background: "var(--scene-leaf)",
+            borderRadius: "0 60% 0 60%",
+            animationDuration: `${leaf.duration}s`,
+            animationDelay: `${leaf.delay}s`,
+          }}
+        />
+      ))}
+    </>
+  );
+}
+
+function PalmTree({ x, y, scale }: { x: number; y: number; scale: number }) {
+  const leafPaths = [-70, -35, 0, 35, 70].map((angle) => {
+    const rad = (angle * Math.PI) / 180;
+    const len = 130 * scale;
+    const dx = Math.sin(rad) * len;
+    const dy = -Math.cos(rad) * len * 0.7;
+    return `M${x},${y} Q${x + dx * 0.5},${y + dy * 0.3} ${x + dx},${y + dy}`;
+  });
+  return (
+    <g>
+      <path
+        d={`M${x + 6 * scale},${y} C${x + 30 * scale},${y - 40 * scale} ${x - 10 * scale},${y - 90 * scale} ${x},${y - 140 * scale}`}
+        stroke="var(--scene-palm)"
+        strokeWidth={10 * scale}
+        fill="none"
+        strokeLinecap="round"
+      />
+      {leafPaths.map((d, i) => (
+        <path key={i} d={d} stroke="var(--scene-palm-leaf)" strokeWidth={14 * scale} fill="none" strokeLinecap="round" />
+      ))}
+    </g>
+  );
+}
+
+function BeachScene() {
+  const sparkles = [
+    { cx: 860, cy: 640, r: 3, duration: 3.2, delay: -0.5 },
+    { cx: 940, cy: 690, r: 2.5, duration: 2.6, delay: -1.4 },
+    { cx: 1040, cy: 660, r: 3.5, duration: 3.8, delay: -2.1 },
+    { cx: 1150, cy: 700, r: 2.5, duration: 3, delay: -0.2 },
+    { cx: 1250, cy: 670, r: 3, duration: 2.9, delay: -1.8 },
+  ];
+  return (
+    <svg viewBox={`0 0 ${VB_W} ${VB_H}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="beach-sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="var(--scene-sky-top)" />
+          <stop offset="100%" stopColor="var(--scene-sky-bottom)" />
+        </linearGradient>
+      </defs>
+      <rect width={VB_W} height={VB_H} fill="url(#beach-sky)" />
+      <Sun cx={720} cy={520} r={70} glowR={230} />
+      <WaveLayer color="var(--scene-wave-1)" baseY={580} amplitude={16} waveLength={480} duration={30} opacity={0.6} />
+      <WaveLayer color="var(--scene-wave-2)" baseY={650} amplitude={20} waveLength={360} duration={20} opacity={0.75} />
+      {sparkles.map((s, i) => (
+        <circle key={i} className="scene-sparkle" cx={s.cx} cy={s.cy} r={s.r} style={{ animationDuration: `${s.duration}s`, animationDelay: `${s.delay}s` }} />
+      ))}
+      <WaveLayer color="var(--scene-wave-3)" baseY={730} amplitude={16} waveLength={288} duration={14} />
+      <rect y={800} width={VB_W} height={100} fill="var(--scene-sand)" />
+      <PalmTree x={110} y={800} scale={1} />
+      <PalmTree x={1330} y={820} scale={0.8} />
+    </svg>
+  );
+}
+
 export function SceneBackground() {
   const { scene } = useTheme();
   if (scene === "classic") return null;
 
   return (
     <div className="scene-backdrop" aria-hidden="true">
-      <div
-        className="scene-blob"
-        style={{
-          top: "-12%",
-          left: "-10%",
-          width: "52vw",
-          height: "52vw",
-          background: "var(--scene-blob-1)",
-          animation: "drift-a 26s ease-in-out infinite",
-        }}
-      />
-      <div
-        className="scene-blob"
-        style={{
-          top: "18%",
-          right: "-14%",
-          width: "44vw",
-          height: "44vw",
-          background: "var(--scene-blob-2)",
-          animation: "drift-b 32s ease-in-out infinite",
-        }}
-      />
-      <div
-        className="scene-blob"
-        style={{
-          bottom: "-18%",
-          left: "22%",
-          width: "48vw",
-          height: "48vw",
-          background: "var(--scene-blob-3)",
-          animation: "drift-c 29s ease-in-out infinite",
-        }}
-      />
+      {scene === "ocean" && <OceanScene />}
+      {scene === "forest" && <ForestScene />}
+      {scene === "beach" && <BeachScene />}
     </div>
   );
 }

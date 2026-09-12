@@ -91,7 +91,7 @@ export function AgentLauncher() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 24, scale: 0.96 }}
             transition={{ type: "spring", stiffness: 260, damping: 28 }}
-            className="fixed bottom-44 right-4 z-[90] flex h-[min(600px,calc(100dvh-200px))] w-[380px] max-w-[calc(100vw-32px)] flex-col overflow-hidden rounded-[var(--radius-xl)] border border-border bg-surface shadow-[var(--shadow-lg)] md:bottom-24 md:right-6 md:h-[min(600px,calc(100dvh-140px))]"
+            className="glass fixed bottom-44 right-4 z-[90] flex h-[min(600px,calc(100dvh-200px))] w-[380px] max-w-[calc(100vw-32px)] flex-col overflow-hidden rounded-[var(--radius-xl)] md:bottom-24 md:right-6 md:h-[min(600px,calc(100dvh-140px))]"
           >
             <div className="flex shrink-0 items-center justify-between border-b border-border px-4 py-3">
               <div className="flex items-center gap-2">
@@ -203,7 +203,7 @@ export function AgentLauncher() {
         whileHover={{ scale: 1.06 }}
         whileTap={{ scale: 0.94 }}
         transition={{ type: "spring", stiffness: 320, damping: 24 }}
-        className="fixed bottom-24 right-4 z-[90] flex size-14 items-center justify-center rounded-full bg-accent text-white shadow-[var(--shadow-lg)] md:bottom-6 md:right-6"
+        className="fixed bottom-24 right-4 z-[90] flex size-14 items-center justify-center rounded-full bg-accent text-white shadow-[inset_0_1.5px_0_0_rgba(255,255,255,0.45),var(--shadow-lg)] md:bottom-6 md:right-6"
         aria-label={open ? "Close assistant" : "Open assistant"}
       >
         <AnimatePresence mode="wait" initial={false}>

@@ -43,7 +43,7 @@ export function SelectContent({
         position={position}
         sideOffset={6}
         className={cn(
-          "z-50 min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-[var(--radius-md)] border border-border-strong bg-surface-glass shadow-[var(--shadow-lg)] backdrop-blur-2xl data-[state=open]:animate-scale-in data-[state=closed]:animate-scale-out",
+          "glass z-50 min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-[var(--radius-md)] data-[state=open]:animate-scale-in data-[state=closed]:animate-scale-out",
           className
         )}
         {...props}
