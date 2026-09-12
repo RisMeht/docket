@@ -144,7 +144,7 @@ function CourseDetailContent() {
 
   return (
     <div className="flex flex-col gap-6 p-4 md:p-6">
-      <div className="flex flex-col gap-4 rounded-[var(--radius-lg)] border border-border bg-surface p-5">
+      <div className="glass relative flex flex-col gap-4 rounded-[var(--radius-lg)] p-5">
         <div className="flex items-start justify-between gap-4">
           <div>
             <h2 className="text-[20px] font-semibold tracking-tight">{course.name}</h2>

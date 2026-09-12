@@ -115,13 +115,15 @@
   --accent-hover: #0e7490;
   --accent-soft: rgba(8, 145, 178, 0.12);
   --accent-ring: rgba(8, 145, 178, 0.35);
-  --surface-glass: rgba(224, 246, 250, 0.55);
-  --glass-border: rgba(255, 255, 255, 0.65);
-  --glass-highlight: rgba(255, 255, 255, 0.75);
-  --glass-sheen: rgba(224, 250, 255, 0.6);
+  --surface-glass: rgba(232, 248, 251, 0.78);
+  --glass-border: rgba(255, 255, 255, 0.7);
+  --glass-highlight: rgba(255, 255, 255, 0.8);
+  --glass-sheen: rgba(224, 250, 255, 0.5);
   --scene-sky-top: #bfe8f5;
   --scene-sky-bottom: #eef9fb;
-  --scene-sun: #ffe9a8;
+  --scene-sun: #ffcf5c;
+  --scene-sun-highlight: #fffdf0;
+  --scene-sun-shade: #f5a623;
   --scene-sun-glow: #fff3c4;
   --scene-wave-1: #7fd4e6;
   --scene-wave-2: #4fb8d6;
@@ -133,13 +135,15 @@
   --accent-soft: rgba(34, 211, 238, 0.16);
   --accent-ring: rgba(34, 211, 238, 0.4);
   --accent-foreground: #06222b;
-  --surface-glass: rgba(9, 32, 40, 0.6);
-  --glass-border: rgba(148, 226, 245, 0.12);
-  --glass-highlight: rgba(148, 226, 245, 0.14);
-  --glass-sheen: rgba(103, 232, 249, 0.08);
+  --surface-glass: rgba(11, 36, 45, 0.82);
+  --glass-border: rgba(148, 226, 245, 0.16);
+  --glass-highlight: rgba(180, 236, 250, 0.18);
+  --glass-sheen: rgba(103, 232, 249, 0.07);
   --scene-sky-top: #041521;
   --scene-sky-bottom: #0a2c38;
-  --scene-sun: #7cdcef;
+  --scene-sun: #bdeef9;
+  --scene-sun-highlight: #ffffff;
+  --scene-sun-shade: #4fa8c2;
   --scene-sun-glow: #1f6b82;
   --scene-wave-1: #0f3d4b;
   --scene-wave-2: #0b2e3a;
@@ -151,13 +155,15 @@
   --accent-hover: #166534;
   --accent-soft: rgba(21, 128, 61, 0.12);
   --accent-ring: rgba(21, 128, 61, 0.35);
-  --surface-glass: rgba(233, 245, 227, 0.55);
-  --glass-border: rgba(255, 255, 255, 0.6);
-  --glass-highlight: rgba(255, 255, 255, 0.7);
-  --glass-sheen: rgba(226, 250, 220, 0.55);
+  --surface-glass: rgba(239, 248, 233, 0.78);
+  --glass-border: rgba(255, 255, 255, 0.65);
+  --glass-highlight: rgba(255, 255, 255, 0.75);
+  --glass-sheen: rgba(226, 250, 220, 0.45);
   --scene-sky-top: #cdeab8;
   --scene-sky-bottom: #f3f9ec;
-  --scene-sun: #fff2b0;
+  --scene-sun: #ffe066;
+  --scene-sun-highlight: #fffef0;
+  --scene-sun-shade: #f0b429;
   --scene-sun-glow: #fff8d6;
   --scene-tree-1: #2f6b3c;
   --scene-tree-2: #24592f;
@@ -170,13 +176,15 @@
   --accent-soft: rgba(74, 222, 128, 0.16);
   --accent-ring: rgba(74, 222, 128, 0.4);
   --accent-foreground: #072311;
-  --surface-glass: rgba(10, 26, 14, 0.6);
-  --glass-border: rgba(140, 220, 160, 0.1);
-  --glass-highlight: rgba(140, 220, 160, 0.12);
-  --glass-sheen: rgba(134, 239, 172, 0.07);
+  --surface-glass: rgba(12, 30, 17, 0.82);
+  --glass-border: rgba(140, 220, 160, 0.14);
+  --glass-highlight: rgba(170, 232, 185, 0.16);
+  --glass-sheen: rgba(134, 239, 172, 0.06);
   --scene-sky-top: #071309;
   --scene-sky-bottom: #12281a;
-  --scene-sun: #9be89b;
+  --scene-sun: #cdf5cd;
+  --scene-sun-highlight: #ffffff;
+  --scene-sun-shade: #5bab6a;
   --scene-sun-glow: #1f4a2b;
   --scene-tree-1: #0f2a17;
   --scene-tree-2: #0b2012;
@@ -189,13 +197,15 @@
   --accent-hover: #c2410c;
   --accent-soft: rgba(234, 88, 12, 0.12);
   --accent-ring: rgba(234, 88, 12, 0.35);
-  --surface-glass: rgba(255, 240, 224, 0.55);
-  --glass-border: rgba(255, 255, 255, 0.65);
-  --glass-highlight: rgba(255, 255, 255, 0.75);
-  --glass-sheen: rgba(255, 236, 200, 0.6);
+  --surface-glass: rgba(255, 244, 232, 0.78);
+  --glass-border: rgba(255, 255, 255, 0.7);
+  --glass-highlight: rgba(255, 255, 255, 0.8);
+  --glass-sheen: rgba(255, 236, 200, 0.5);
   --scene-sky-top: #ffb37a;
   --scene-sky-bottom: #ffe8cf;
-  --scene-sun: #ffd977;
+  --scene-sun: #ffc857;
+  --scene-sun-highlight: #fffceb;
+  --scene-sun-shade: #f2711c;
   --scene-sun-glow: #ffb85e;
   --scene-wave-1: #ffc79b;
   --scene-wave-2: #4fb8c9;
@@ -210,13 +220,15 @@
   --accent-soft: rgba(251, 146, 60, 0.16);
   --accent-ring: rgba(251, 146, 60, 0.4);
   --accent-foreground: #2b1103;
-  --surface-glass: rgba(38, 20, 12, 0.6);
-  --glass-border: rgba(255, 190, 140, 0.12);
-  --glass-highlight: rgba(255, 190, 140, 0.14);
-  --glass-sheen: rgba(253, 186, 116, 0.08);
+  --surface-glass: rgba(42, 22, 13, 0.82);
+  --glass-border: rgba(255, 190, 140, 0.16);
+  --glass-highlight: rgba(255, 205, 160, 0.18);
+  --glass-sheen: rgba(253, 186, 116, 0.07);
   --scene-sky-top: #2b1206;
   --scene-sky-bottom: #401d0d;
-  --scene-sun: #ffb066;
+  --scene-sun: #ffd9a8;
+  --scene-sun-highlight: #fff8ea;
+  --scene-sun-shade: #d97a2e;
   --scene-sun-glow: #7a3a12;
   --scene-wave-1: #3a1f13;
   --scene-wave-2: #2a160e;
@@ -237,11 +249,15 @@
 /* No `position` here on purpose: this is plain unlayered CSS, which beats
    any of Tailwind's own (layered) utility classes regardless of source
    order — including `fixed`/`sticky` on the same element. Every consumer
-   must bring its own position utility (`relative`/`fixed`/`sticky`). */
+   must bring its own position utility (`relative`/`fixed`/`sticky`).
+   `isolation: isolate` is safe to set here, though — unlike `position`,
+   it only opens a local stacking context (for the ::before sheen below)
+   and has no effect on layout or offsets. */
 .glass {
+  isolation: isolate;
   background: var(--surface-glass);
-  backdrop-filter: blur(32px) saturate(1.7);
-  -webkit-backdrop-filter: blur(32px) saturate(1.7);
+  backdrop-filter: blur(38px) saturate(1.5);
+  -webkit-backdrop-filter: blur(38px) saturate(1.5);
   border: 1px solid var(--glass-border);
   box-shadow: inset 0 1px 0 0 var(--glass-highlight), inset 0 0 0 1px var(--glass-edge), var(--glass-shadow);
 }

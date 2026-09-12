@@ -33,11 +33,26 @@ function WaveLayer({ color, baseY, amplitude, waveLength, duration, opacity = 1 
   );
 }
 
-function Sun({ cx, cy, r, glowR }: { cx: number; cy: number; r: number; glowR: number }) {
+function Sun({ id, cx, cy, r, glowR }: { id: string; cx: number; cy: number; r: number; glowR: number }) {
+  const glowId = `${id}-glow`;
+  const orbId = `${id}-orb`;
   return (
     <g>
-      <circle className="scene-sun-glow" cx={cx} cy={cy} r={glowR} fill="var(--scene-sun-glow)" opacity={0.5} />
-      <circle cx={cx} cy={cy} r={r} fill="var(--scene-sun)" />
+      <defs>
+        <radialGradient id={glowId} cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="var(--scene-sun-glow)" stopOpacity="0.6" />
+          <stop offset="60%" stopColor="var(--scene-sun-glow)" stopOpacity="0.18" />
+          <stop offset="100%" stopColor="var(--scene-sun-glow)" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id={orbId} cx="36%" cy="32%" r="72%">
+          <stop offset="0%" stopColor="var(--scene-sun-highlight)" />
+          <stop offset="45%" stopColor="var(--scene-sun)" />
+          <stop offset="100%" stopColor="var(--scene-sun-shade)" />
+        </radialGradient>
+      </defs>
+      <circle className="scene-sun-glow" cx={cx} cy={cy} r={glowR} fill={`url(#${glowId})`} />
+      <circle cx={cx} cy={cy} r={r * 1.22} fill={`url(#${glowId})`} opacity={0.7} />
+      <circle cx={cx} cy={cy} r={r} fill={`url(#${orbId})`} />
     </g>
   );
 }
@@ -52,7 +67,7 @@ function OceanScene() {
         </linearGradient>
       </defs>
       <rect width={VB_W} height={VB_H} fill="url(#ocean-sky)" />
-      <Sun cx={1180} cy={210} r={44} glowR={150} />
+      <Sun id="ocean-sun" cx={1180} cy={210} r={44} glowR={150} />
       <WaveLayer color="var(--scene-wave-1)" baseY={560} amplitude={18} waveLength={480} duration={34} opacity={0.55} />
       <WaveLayer color="var(--scene-wave-2)" baseY={630} amplitude={22} waveLength={360} duration={24} opacity={0.7} />
       <WaveLayer color="var(--scene-wave-3)" baseY={710} amplitude={26} waveLength={288} duration={16} />
@@ -98,7 +113,7 @@ function ForestScene() {
           </linearGradient>
         </defs>
         <rect width={VB_W} height={VB_H} fill="url(#forest-sky)" />
-        <Sun cx={1150} cy={190} r={50} glowR={170} />
+        <Sun id="forest-sun" cx={1150} cy={190} r={50} glowR={170} />
         <TreeRow color="var(--scene-tree-1)" baseY={640} spacing={210} scale={1.1} count={9} offset={-60} />
         <TreeRow color="var(--scene-tree-2)" baseY={710} spacing={190} scale={1.35} count={9} offset={60} />
         <TreeRow color="var(--scene-tree-3)" baseY={800} spacing={230} scale={1.7} count={8} offset={-20} />
@@ -163,7 +178,7 @@ function BeachScene() {
         </linearGradient>
       </defs>
       <rect width={VB_W} height={VB_H} fill="url(#beach-sky)" />
-      <Sun cx={720} cy={520} r={70} glowR={230} />
+      <Sun id="beach-sun" cx={720} cy={520} r={70} glowR={230} />
       <WaveLayer color="var(--scene-wave-1)" baseY={580} amplitude={16} waveLength={480} duration={30} opacity={0.6} />
       <WaveLayer color="var(--scene-wave-2)" baseY={650} amplitude={20} waveLength={360} duration={20} opacity={0.75} />
       {sparkles.map((s, i) => (

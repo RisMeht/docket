@@ -11,7 +11,7 @@ const buttonVariants = cva(
       variant: {
         primary:
           "bg-gradient-to-b from-accent to-accent-hover text-accent-foreground shadow-[0_1px_0_rgba(255,255,255,0.18)_inset,0_4px_14px_rgba(76,126,255,0.3)] hover:brightness-[1.06]",
-        secondary: "bg-surface-2 text-foreground border border-border-strong hover:bg-overlay-hover",
+        secondary: "glass relative text-foreground hover:brightness-[1.03]",
         ghost: "text-foreground-muted hover:text-foreground hover:bg-overlay-hover",
         outline: "border border-border-strong text-foreground hover:bg-overlay-hover",
         danger: "bg-danger/90 text-white hover:bg-danger",

@@ -133,14 +133,14 @@ export function AssignmentDetail({
           </div>
           <DialogTitle className="mt-1 pr-8 text-xl leading-snug">{assignment.name}</DialogTitle>
           <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-            <span className="flex items-center gap-1.5 rounded-full bg-overlay-hover px-2.5 py-1 text-[12px] font-medium text-foreground-muted">
+            <span className="flex items-center gap-1.5 rounded-full border border-border-strong bg-overlay-hover-strong px-2.5 py-1 text-[12px] font-medium text-foreground">
               <StatusBadge status={assignment.status} />
             </span>
-            <span className="rounded-full bg-overlay-hover px-2.5 py-1 text-[12px] font-medium text-foreground-muted">
+            <span className="rounded-full border border-border-strong bg-overlay-hover-strong px-2.5 py-1 text-[12px] font-medium text-foreground">
               {formatDueDate(assignment.dueAt, timezone)}
             </span>
             {assignment.pointsPossible != null && (
-              <span className="rounded-full bg-overlay-hover px-2.5 py-1 text-[12px] font-medium text-foreground-muted">
+              <span className="rounded-full border border-border-strong bg-overlay-hover-strong px-2.5 py-1 text-[12px] font-medium text-foreground">
                 {assignment.pointsPossible} pts
               </span>
             )}
@@ -150,9 +150,38 @@ export function AssignmentDetail({
               </span>
             )}
             {submissionType && (
-              <span className="flex items-center gap-1 rounded-full bg-overlay-hover px-2.5 py-1 text-[12px] font-medium text-foreground-muted">
+              <span className="flex items-center gap-1 rounded-full border border-border-strong bg-overlay-hover-strong px-2.5 py-1 text-[12px] font-medium text-foreground">
                 <submissionType.icon className="size-3" /> {submissionType.label}
               </span>
+            )}
+          </div>
+          <div className="mt-3.5 flex flex-wrap items-center gap-2">
+            <Button
+              size="sm"
+              variant={isDone ? "secondary" : "primary"}
+              onClick={() => {
+                if (isDone) {
+                  onToggleComplete(assignment.id, false);
+                } else if (needsSubmission) {
+                  setConfirmOpen(true);
+                } else {
+                  onToggleComplete(assignment.id, true);
+                }
+              }}
+            >
+              {isDone ? <CheckCircle2 className="text-success" /> : <Circle />}
+              {isDone ? "Completed" : "Mark done"}
+            </Button>
+            <Button size="sm" variant="secondary" onClick={() => onToggleStar(assignment.id, !assignment.starred)}>
+              <Star className={cn(assignment.starred && "fill-warning text-warning")} />
+              {assignment.starred ? "Starred" : "Star"}
+            </Button>
+            {assignment.htmlUrl && (
+              <Button size="sm" variant="ghost" asChild>
+                <a href={assignment.htmlUrl} target="_blank" rel="noopener noreferrer">
+                  Open in Canvas <ExternalLink />
+                </a>
+              </Button>
             )}
           </div>
         </div>
@@ -186,36 +215,6 @@ export function AssignmentDetail({
             <CheckCircle2 className="size-4 shrink-0 text-success" /> Also marked done on Canvas.
           </div>
         )}
-
-        <div className="flex flex-wrap items-center gap-2 border-b border-border pb-4">
-          <Button
-            size="sm"
-            variant={isDone ? "secondary" : "primary"}
-            onClick={() => {
-              if (isDone) {
-                onToggleComplete(assignment.id, false);
-              } else if (needsSubmission) {
-                setConfirmOpen(true);
-              } else {
-                onToggleComplete(assignment.id, true);
-              }
-            }}
-          >
-            {isDone ? <CheckCircle2 className="text-success" /> : <Circle />}
-            {isDone ? "Completed" : "Mark done"}
-          </Button>
-          <Button size="sm" variant="secondary" onClick={() => onToggleStar(assignment.id, !assignment.starred)}>
-            <Star className={cn(assignment.starred && "fill-warning text-warning")} />
-            {assignment.starred ? "Starred" : "Star"}
-          </Button>
-          {assignment.htmlUrl && (
-            <Button size="sm" variant="ghost" asChild>
-              <a href={assignment.htmlUrl} target="_blank" rel="noopener noreferrer">
-                Open in Canvas <ExternalLink />
-              </a>
-            </Button>
-          )}
-        </div>
 
         <div>
           <Label className="mb-2 block">Priority</Label>

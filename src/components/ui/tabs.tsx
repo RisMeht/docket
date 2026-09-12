@@ -9,7 +9,7 @@ export const Tabs = TabsPrimitive.Root;
 export function TabsList({ className, ...props }: React.ComponentPropsWithoutRef<typeof TabsPrimitive.List>) {
   return (
     <TabsPrimitive.List
-      className={cn("inline-flex items-center gap-1 rounded-[var(--radius-md)] bg-surface-2 p-1", className)}
+      className={cn("glass relative inline-flex items-center gap-1 rounded-[var(--radius-md)] p-1", className)}
       {...props}
     />
   );
