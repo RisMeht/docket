@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { AlertTriangle, Sunrise, Sun, MoonStar } from "lucide-react";
+import { AlertTriangle, Sunrise, Sun, MoonStar, SlidersHorizontal, Star } from "lucide-react";
 import { DateTime } from "luxon";
 import { AssignmentRow } from "@/components/assignment/assignment-row";
 import { TaskRow } from "@/components/task/task-row";
@@ -10,8 +10,10 @@ import { priorityRank } from "@/components/priority-flag";
 import { StaggerGroup, StaggerItem } from "@/components/motion/stagger";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { PlanTomorrowTrigger } from "@/components/plan-tomorrow/plan-tomorrow-dialog";
+import { CustomizeDashboardDialog } from "@/components/dashboard/customize-dialog";
 import { useAssignmentActions, useTasks, useMe } from "@/lib/hooks";
 import { useAnimatedFilter } from "@/lib/use-animated-filter";
+import { useDashboardWidgets } from "@/lib/dashboard-widgets";
 import type { AssignmentDTO, TaskDTO } from "@/lib/types";
 import type { AssignmentStatus } from "@/lib/status";
 
@@ -36,6 +38,8 @@ export default function TodayPage() {
   const { tasks, mutate: mutateTasks } = useTasks();
   const { data: me } = useMe();
   const [tab, setTab] = useState("todo");
+  const [customizeOpen, setCustomizeOpen] = useState(false);
+  const [widgets] = useDashboardWidgets();
 
   const tz = timezone ?? "America/New_York";
   const now = DateTime.now().setZone(tz);
@@ -48,6 +52,16 @@ export default function TodayPage() {
   // notification count (topbar) should stop surfacing them.
   const missingAll = useMemo(() => assignments.filter((a) => a.status === "missing"), [assignments]);
   const missingAlerts = useMemo(() => missingAll.filter((a) => !a.hidden), [missingAll]);
+
+  const starredAssignments = useMemo(() => assignments.filter((a) => a.starred), [assignments]);
+  const starredTasks = useMemo(() => tasks.filter((t) => t.starred), [tasks]);
+  const starredCount = starredAssignments.length + starredTasks.length;
+
+  const dueTodayCount = useMemo(() => assignments.filter((a) => a.status === "due_today").length, [assignments]);
+  const completedThisWeekCount = useMemo(() => {
+    const weekStart = now.startOf("week");
+    return assignments.filter((a) => a.status === "completed" && a.completedAt && DateTime.fromISO(a.completedAt).setZone(tz) >= weekStart).length;
+  }, [assignments, now, tz]);
 
   const isActive = (a: AssignmentDTO) => a.status !== "completed" && a.status !== "excused";
   const isTaskActive = (t: TaskDTO) => !t.completed;
@@ -238,15 +252,85 @@ export default function TodayPage() {
             </h2>
           </div>
         </div>
-        <PlanTomorrowTrigger />
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setCustomizeOpen(true)}
+            aria-label="Customize dashboard"
+            className="flex size-9 shrink-0 items-center justify-center rounded-full border border-border-strong bg-surface/60 text-foreground-muted backdrop-blur-md transition-colors hover:bg-overlay-hover hover:text-foreground"
+          >
+            <SlidersHorizontal className="size-4" />
+          </button>
+          <PlanTomorrowTrigger />
+        </div>
       </motion.div>
 
-      {missingAlerts.length > 0 && tab !== "missing" && (
+      <CustomizeDashboardDialog open={customizeOpen} onOpenChange={setCustomizeOpen} />
+
+      {widgets.stats && (dueTodayCount > 0 || missingAll.length > 0 || completedThisWeekCount > 0) && (
+        <motion.div
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3 }}
+          className="grid grid-cols-3 gap-2.5"
+        >
+          <div className="flex flex-col items-center gap-1 rounded-[var(--radius-lg)] border border-border bg-surface/70 py-3.5 backdrop-blur-md">
+            <span className="text-[20px] font-semibold tabular-nums text-accent">{dueTodayCount}</span>
+            <span className="text-[11px] font-medium text-foreground-subtle">Due today</span>
+          </div>
+          <div className="flex flex-col items-center gap-1 rounded-[var(--radius-lg)] border border-border bg-surface/70 py-3.5 backdrop-blur-md">
+            <span className="text-[20px] font-semibold tabular-nums text-danger">{missingAll.length}</span>
+            <span className="text-[11px] font-medium text-foreground-subtle">Missing</span>
+          </div>
+          <div className="flex flex-col items-center gap-1 rounded-[var(--radius-lg)] border border-border bg-surface/70 py-3.5 backdrop-blur-md">
+            <span className="text-[20px] font-semibold tabular-nums text-success">{completedThisWeekCount}</span>
+            <span className="text-[11px] font-medium text-foreground-subtle">Done this week</span>
+          </div>
+        </motion.div>
+      )}
+
+      {widgets.starred && starredCount > 0 && (
         <motion.section
           initial={{ opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.3 }}
-          className="overflow-hidden rounded-[var(--radius-lg)] border border-border bg-surface"
+          className="overflow-hidden rounded-[var(--radius-lg)] border border-border bg-surface/85 backdrop-blur-md"
+        >
+          <div className="flex items-center gap-2 border-l-[3px] border-warning px-3.5 py-2.5">
+            <Star className="size-3.5 shrink-0 fill-warning text-warning" />
+            <h3 className="text-[13px] font-semibold text-foreground">Starred · {starredCount}</h3>
+          </div>
+          <div className="flex flex-col gap-0.5 border-t border-border p-1">
+            {starredAssignments.slice(0, 5).map((a) => (
+              <AssignmentRow
+                key={a.id}
+                assignment={a}
+                timezone={tz}
+                onToggleComplete={toggleComplete}
+                onToggleStar={toggleStar}
+                onUpdated={(id, patch) => update(id, patch)}
+              />
+            ))}
+            {starredTasks.slice(0, 5).map((t) => (
+              <TaskRow
+                key={t.id}
+                task={t}
+                timezone={tz}
+                onToggleComplete={toggleTask}
+                onToggleStar={toggleTaskStar}
+                onDelete={deleteTask}
+                onUpdated={updateTask}
+              />
+            ))}
+          </div>
+        </motion.section>
+      )}
+
+      {widgets.missingAlerts && missingAlerts.length > 0 && tab !== "missing" && (
+        <motion.section
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3 }}
+          className="overflow-hidden rounded-[var(--radius-lg)] border border-border bg-surface/85 backdrop-blur-md"
         >
           <div className="flex items-center gap-2 border-l-[3px] border-danger px-3.5 py-2.5">
             <AlertTriangle className="size-3.5 shrink-0 text-danger" />
@@ -293,7 +377,7 @@ export default function TodayPage() {
                       {isToday ? "Today" : day.dt.toFormat("EEEE")}
                       <span className="ml-1.5 font-normal text-foreground-subtle">{day.dt.toFormat("MMM d")}</span>
                     </h3>
-                    <div className="flex flex-col gap-0.5 rounded-[var(--radius-lg)] border border-border bg-surface p-1">
+                    <div className="flex flex-col gap-0.5 rounded-[var(--radius-lg)] border border-border bg-surface/85 p-1 backdrop-blur-md">
                       <AnimatePresence initial={false}>
                         {day.assignments.map((a) => renderRow({ kind: "assignment", item: a }))}
                         {day.tasks.map((t) => renderRow({ kind: "task", item: t }))}
@@ -305,7 +389,7 @@ export default function TodayPage() {
               {(anytimeAssignments.length > 0 || anytimeTasks.length > 0) && (
                 <StaggerItem>
                   <h3 className="mb-2 px-1 text-[13px] font-semibold text-foreground-muted">Anytime</h3>
-                  <div className="flex flex-col gap-0.5 rounded-[var(--radius-lg)] border border-border bg-surface p-1">
+                  <div className="flex flex-col gap-0.5 rounded-[var(--radius-lg)] border border-border bg-surface/85 p-1 backdrop-blur-md">
                     <AnimatePresence initial={false}>
                       {anytimeAssignments.map((a) => renderRow({ kind: "assignment", item: a }))}
                       {anytimeTasks.map((t) => renderRow({ kind: "task", item: t }))}
@@ -323,7 +407,7 @@ export default function TodayPage() {
               <p className="text-sm text-foreground-subtle">Nothing on your plate at all. Impressive.</p>
             </div>
           ) : (
-            <div className="flex flex-col gap-0.5 rounded-[var(--radius-lg)] border border-border bg-surface p-1">
+            <div className="flex flex-col gap-0.5 rounded-[var(--radius-lg)] border border-border bg-surface/85 p-1 backdrop-blur-md">
               <AnimatePresence initial={false}>{allRows.map(renderRow)}</AnimatePresence>
             </div>
           )}
@@ -335,7 +419,7 @@ export default function TodayPage() {
               <p className="text-sm text-foreground-subtle">Nothing completed yet.</p>
             </div>
           ) : (
-            <div className="flex flex-col gap-0.5 rounded-[var(--radius-lg)] border border-border bg-surface p-1">
+            <div className="flex flex-col gap-0.5 rounded-[var(--radius-lg)] border border-border bg-surface/85 p-1 backdrop-blur-md">
               {completedRows.map(renderRow)}
             </div>
           )}
@@ -347,7 +431,7 @@ export default function TodayPage() {
               <p className="text-sm text-foreground-subtle">Nothing missing. Every submission-worthy item is either turned in, excused, or not due yet.</p>
             </div>
           ) : (
-            <div className="flex flex-col gap-0.5 rounded-[var(--radius-lg)] border border-border bg-surface p-1">
+            <div className="flex flex-col gap-0.5 rounded-[var(--radius-lg)] border border-border bg-surface/85 p-1 backdrop-blur-md">
               {missingAll.map((a) => (
                 <AssignmentRow
                   key={a.id}

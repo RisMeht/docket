@@ -20,7 +20,7 @@ export function PopoverContent({
         align={align}
         sideOffset={sideOffset}
         className={cn(
-          "z-50 rounded-[var(--radius-lg)] border border-border-strong bg-surface-2 p-4 shadow-[var(--shadow-lg)] outline-none data-[state=open]:animate-scale-in data-[state=closed]:animate-scale-out",
+          "z-50 rounded-[var(--radius-lg)] border border-border-strong bg-surface-glass p-4 shadow-[var(--shadow-lg)] outline-none backdrop-blur-2xl data-[state=open]:animate-scale-in data-[state=closed]:animate-scale-out",
           className
         )}
         {...props}

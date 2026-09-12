@@ -88,6 +88,125 @@
   color-scheme: dark;
 }
 
+/* ============================================================
+   Scenes — optional decorative themes layered on top of light/
+   dark. Each re-tints the accent color and supplies a palette for
+   the animated aurora backdrop (see <SceneBackground>). "classic"
+   renders no backdrop and uses the palette above, unmodified.
+   ============================================================ */
+
+[data-scene="ocean"] {
+  --accent: #0891b2;
+  --accent-hover: #0e7490;
+  --accent-soft: rgba(8, 145, 178, 0.12);
+  --accent-ring: rgba(8, 145, 178, 0.35);
+  --scene-blob-1: #0ea5b7;
+  --scene-blob-2: #2563eb;
+  --scene-blob-3: #22d3ee;
+}
+:root[data-theme="dark"][data-scene="ocean"] {
+  --accent: #22d3ee;
+  --accent-hover: #67e8f9;
+  --accent-soft: rgba(34, 211, 238, 0.16);
+  --accent-ring: rgba(34, 211, 238, 0.4);
+  --accent-foreground: #06222b;
+  --scene-blob-1: #0e7490;
+  --scene-blob-2: #1d4ed8;
+  --scene-blob-3: #22d3ee;
+}
+
+[data-scene="forest"] {
+  --accent: #15803d;
+  --accent-hover: #166534;
+  --accent-soft: rgba(21, 128, 61, 0.12);
+  --accent-ring: rgba(21, 128, 61, 0.35);
+  --scene-blob-1: #166534;
+  --scene-blob-2: #65a30d;
+  --scene-blob-3: #ca8a04;
+}
+:root[data-theme="dark"][data-scene="forest"] {
+  --accent: #4ade80;
+  --accent-hover: #86efac;
+  --accent-soft: rgba(74, 222, 128, 0.16);
+  --accent-ring: rgba(74, 222, 128, 0.4);
+  --accent-foreground: #072311;
+  --scene-blob-1: #14532d;
+  --scene-blob-2: #4d7c0f;
+  --scene-blob-3: #a16207;
+}
+
+[data-scene="beach"] {
+  --accent: #ea580c;
+  --accent-hover: #c2410c;
+  --accent-soft: rgba(234, 88, 12, 0.12);
+  --accent-ring: rgba(234, 88, 12, 0.35);
+  --scene-blob-1: #f97316;
+  --scene-blob-2: #06b6d4;
+  --scene-blob-3: #fbbf24;
+}
+:root[data-theme="dark"][data-scene="beach"] {
+  --accent: #fb923c;
+  --accent-hover: #fdba74;
+  --accent-soft: rgba(251, 146, 60, 0.16);
+  --accent-ring: rgba(251, 146, 60, 0.4);
+  --accent-foreground: #2b1103;
+  --scene-blob-1: #9a3412;
+  --scene-blob-2: #0e7490;
+  --scene-blob-3: #b45309;
+}
+
+.scene-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.scene-blob {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(70px);
+  opacity: 0.32;
+  will-change: transform;
+}
+:root[data-theme="dark"] .scene-blob {
+  opacity: 0.24;
+  filter: blur(85px);
+}
+@keyframes drift-a {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  33% {
+    transform: translate(6%, 8%) scale(1.08);
+  }
+  66% {
+    transform: translate(-4%, 4%) scale(0.96);
+  }
+}
+@keyframes drift-b {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(-9%, -6%) scale(1.1);
+  }
+}
+@keyframes drift-c {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  40% {
+    transform: translate(5%, -8%) scale(0.94);
+  }
+  70% {
+    transform: translate(-6%, 5%) scale(1.06);
+  }
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-background-elevated: var(--background-elevated);
@@ -124,10 +243,11 @@
   --font-sans: var(--font-inter);
 
   --animate-fade-in: fade-in 0.35s ease-out;
-  --animate-fade-out: fade-out 0.22s ease-in;
+  --animate-fade-out: fade-out 0.28s cubic-bezier(0.4, 0, 1, 1);
   --animate-slide-up: slide-up 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-slide-down: slide-down 0.22s cubic-bezier(0.4, 0, 1, 1);
   --animate-scale-in: scale-in 0.32s cubic-bezier(0.16, 1, 0.3, 1);
-  --animate-scale-out: scale-out 0.2s cubic-bezier(0.4, 0, 1, 1);
+  --animate-scale-out: scale-out 0.26s cubic-bezier(0.4, 0, 0.7, 0);
 
   @keyframes fade-in {
     from {
@@ -155,6 +275,16 @@
       transform: translateY(0);
     }
   }
+  @keyframes slide-down {
+    from {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    to {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+  }
   @keyframes scale-in {
     from {
       opacity: 0;
@@ -172,7 +302,7 @@
     }
     to {
       opacity: 0;
-      transform: scale(0.96) translateY(4px);
+      transform: scale(0.88) translateY(14px);
     }
   }
 }

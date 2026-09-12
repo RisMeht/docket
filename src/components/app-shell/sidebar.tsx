@@ -111,7 +111,7 @@ export function Sidebar() {
   const ORGANIZE_COUNTS: Record<string, number> = { "/starred": starredCount, "/missing": missingCount };
 
   return (
-    <aside className="hidden w-[264px] shrink-0 flex-col border-r border-border bg-background-elevated py-4 md:flex">
+    <aside className="hidden w-[264px] shrink-0 flex-col border-r border-border bg-surface-glass py-4 backdrop-blur-xl md:flex">
       <Link href="/today" className="px-5 pb-5">
         <DocketWordmark size={26} />
       </Link>

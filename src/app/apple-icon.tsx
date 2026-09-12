@@ -13,12 +13,12 @@ export default function AppleIcon() {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          background: "#2383E2",
+          background: "linear-gradient(135deg, #2383E2 0%, #0B6FCC 100%)",
         }}
       >
         <svg width="126" height="126" viewBox="0 0 32 32" fill="none">
-          <rect x="8" y="8.5" width="16" height="2.4" rx="1.2" fill="white" fillOpacity="0.55" />
-          <path d="M10 17.5L14 21.5L22 12.5" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+          <rect x="1" y="1" width="30" height="30" rx="8" fill="none" stroke="white" strokeOpacity="0.14" />
+          <path d="M9.5 16.6L13.8 20.8L22.5 11.4" stroke="white" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </div>
     ),

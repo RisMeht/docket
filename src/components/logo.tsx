@@ -1,6 +1,10 @@
+import { useId } from "react";
 import { cn } from "@/lib/utils";
 
 export function DocketMark({ className, size = 28 }: { className?: string; size?: number }) {
+  const uid = useId();
+  const bgId = `docket-bg-${uid}`;
+  const glowId = `docket-glow-${uid}`;
   return (
     <svg
       width={size}
@@ -10,9 +14,30 @@ export function DocketMark({ className, size = 28 }: { className?: string; size?
       xmlns="http://www.w3.org/2000/svg"
       className={cn("shrink-0", className)}
     >
-      <rect width="32" height="32" rx="9" fill="var(--accent)" />
-      <rect x="8" y="8.5" width="16" height="2.4" rx="1.2" fill="white" fillOpacity="0.55" />
-      <path d="M10 17.5L14 21.5L22 12.5" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+      <defs>
+        <linearGradient id={bgId} x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="var(--accent)" />
+          <stop offset="100%" stopColor="var(--accent-hover)" />
+        </linearGradient>
+        <filter id={glowId} x="-75%" y="-75%" width="250%" height="250%">
+          <feGaussianBlur in="SourceGraphic" stdDeviation="1.75" result="blur" />
+          <feMerge>
+            <feMergeNode in="blur" />
+            <feMergeNode in="blur" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+      </defs>
+      <rect width="32" height="32" rx="9" fill={`url(#${bgId})`} />
+      <rect x="1" y="1" width="30" height="30" rx="8" fill="none" stroke="white" strokeOpacity="0.14" />
+      <path
+        d="M9.5 16.6L13.8 20.8L22.5 11.4"
+        stroke="white"
+        strokeWidth="3.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        filter={`url(#${glowId})`}
+      />
     </svg>
   );
 }
