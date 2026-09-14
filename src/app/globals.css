@@ -115,7 +115,7 @@
   --accent-hover: #0e7490;
   --accent-soft: rgba(8, 145, 178, 0.12);
   --accent-ring: rgba(8, 145, 178, 0.35);
-  --surface-glass: rgba(232, 248, 251, 0.78);
+  --surface-glass: rgba(232, 248, 251, 0.86);
   --glass-border: rgba(255, 255, 255, 0.7);
   --glass-highlight: rgba(255, 255, 255, 0.8);
   --glass-sheen: rgba(224, 250, 255, 0.5);
@@ -135,7 +135,7 @@
   --accent-soft: rgba(34, 211, 238, 0.16);
   --accent-ring: rgba(34, 211, 238, 0.4);
   --accent-foreground: #06222b;
-  --surface-glass: rgba(11, 36, 45, 0.82);
+  --surface-glass: rgba(11, 36, 45, 0.9);
   --glass-border: rgba(148, 226, 245, 0.16);
   --glass-highlight: rgba(180, 236, 250, 0.18);
   --glass-sheen: rgba(103, 232, 249, 0.07);
@@ -155,7 +155,7 @@
   --accent-hover: #166534;
   --accent-soft: rgba(21, 128, 61, 0.12);
   --accent-ring: rgba(21, 128, 61, 0.35);
-  --surface-glass: rgba(239, 248, 233, 0.78);
+  --surface-glass: rgba(239, 248, 233, 0.86);
   --glass-border: rgba(255, 255, 255, 0.65);
   --glass-highlight: rgba(255, 255, 255, 0.75);
   --glass-sheen: rgba(226, 250, 220, 0.45);
@@ -176,7 +176,7 @@
   --accent-soft: rgba(74, 222, 128, 0.16);
   --accent-ring: rgba(74, 222, 128, 0.4);
   --accent-foreground: #072311;
-  --surface-glass: rgba(12, 30, 17, 0.82);
+  --surface-glass: rgba(12, 30, 17, 0.9);
   --glass-border: rgba(140, 220, 160, 0.14);
   --glass-highlight: rgba(170, 232, 185, 0.16);
   --glass-sheen: rgba(134, 239, 172, 0.06);
@@ -197,7 +197,7 @@
   --accent-hover: #c2410c;
   --accent-soft: rgba(234, 88, 12, 0.12);
   --accent-ring: rgba(234, 88, 12, 0.35);
-  --surface-glass: rgba(255, 244, 232, 0.78);
+  --surface-glass: rgba(255, 244, 232, 0.86);
   --glass-border: rgba(255, 255, 255, 0.7);
   --glass-highlight: rgba(255, 255, 255, 0.8);
   --glass-sheen: rgba(255, 236, 200, 0.5);
@@ -220,7 +220,7 @@
   --accent-soft: rgba(251, 146, 60, 0.16);
   --accent-ring: rgba(251, 146, 60, 0.4);
   --accent-foreground: #2b1103;
-  --surface-glass: rgba(42, 22, 13, 0.82);
+  --surface-glass: rgba(42, 22, 13, 0.9);
   --glass-border: rgba(255, 190, 140, 0.16);
   --glass-highlight: rgba(255, 205, 160, 0.18);
   --glass-sheen: rgba(253, 186, 116, 0.07);
@@ -372,6 +372,29 @@
   to {
     opacity: 0.75;
     transform: scale(1);
+  }
+}
+.scene-stars {
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+:root[data-theme="dark"] .scene-stars {
+  opacity: 1;
+}
+.scene-star {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sparkle-twinkle ease-in-out infinite alternate;
+}
+.scene-cloud {
+  animation: cloud-drift linear infinite;
+}
+@keyframes cloud-drift {
+  from {
+    transform: translateX(-260px);
+  }
+  to {
+    transform: translateX(1700px);
   }
 }
 

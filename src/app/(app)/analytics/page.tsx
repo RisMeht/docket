@@ -40,7 +40,7 @@ export default function AnalyticsPage() {
         <StatCard label="Avg / week" value={avgPerWeek} icon={<TrendingUp className="size-4" />} tone="accent" />
       </div>
 
-      <div className="rounded-[var(--radius-lg)] border border-border bg-surface p-5">
+      <div className="glass relative rounded-[var(--radius-lg)] p-5">
         <h3 className="mb-4 text-[13px] font-semibold text-foreground-muted">Workload — assignments due per week</h3>
         <div className="h-64 w-full">
           <ResponsiveContainer width="100%" height="100%">
@@ -65,7 +65,7 @@ export default function AnalyticsPage() {
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <div className="rounded-[var(--radius-lg)] border border-border bg-surface p-5">
+        <div className="glass relative rounded-[var(--radius-lg)] p-5">
           <h3 className="mb-4 text-[13px] font-semibold text-foreground-muted">Status breakdown</h3>
           <div className="flex flex-col gap-3">
             {Object.entries(data.statusCounts)
@@ -90,7 +90,7 @@ export default function AnalyticsPage() {
           </div>
         </div>
 
-        <div className="rounded-[var(--radius-lg)] border border-border bg-surface p-5">
+        <div className="glass relative rounded-[var(--radius-lg)] p-5">
           <h3 className="mb-4 text-[13px] font-semibold text-foreground-muted">By course</h3>
           <div className="flex flex-col gap-4">
             {data.byCourse.map((c) => (

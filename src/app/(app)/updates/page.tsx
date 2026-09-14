@@ -20,7 +20,7 @@ function TopicCard({ topic, tz, onOpen }: { topic: DiscussionTopicDTO; tz: strin
         onClick={onOpen}
         whileHover={{ y: -2 }}
         transition={{ type: "spring", stiffness: 260, damping: 26 }}
-        className="flex w-full flex-col gap-2 rounded-[var(--radius-lg)] border border-border bg-surface p-4 text-left hover:border-border-strong hover:shadow-[var(--shadow-sm)]"
+        className="glass relative flex w-full flex-col gap-2 rounded-[var(--radius-lg)] p-4 text-left transition-shadow hover:shadow-[var(--shadow-sm)]"
       >
         <div className="flex items-center gap-2">
           <span className="size-1.5 shrink-0 rounded-full" style={{ background: topic.course.color }} />

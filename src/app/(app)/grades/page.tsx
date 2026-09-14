@@ -73,7 +73,7 @@ export default function GradesPage() {
               <motion.div
                 whileHover={{ y: -2 }}
                 transition={{ type: "spring", stiffness: 260, damping: 26 }}
-                className="flex h-full flex-col gap-4 rounded-[var(--radius-lg)] border border-border bg-surface p-5"
+                className="glass relative flex h-full flex-col gap-4 rounded-[var(--radius-lg)] p-5"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">

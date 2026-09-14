@@ -23,7 +23,7 @@ export function StatCard({
   }[tone];
 
   return (
-    <div className={cn("flex items-center gap-3 rounded-[var(--radius-lg)] border border-border bg-surface p-4", className)}>
+    <div className={cn("glass relative flex items-center gap-3 rounded-[var(--radius-lg)] p-4", className)}>
       {icon && <div className={cn("flex size-9 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-overlay-hover", toneClass)}>{icon}</div>}
       <div className="min-w-0">
         <p className={cn("text-[22px] font-semibold leading-none tracking-tight", toneClass)}>{value}</p>

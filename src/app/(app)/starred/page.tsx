@@ -65,7 +65,8 @@ export default function StarredPage() {
   }
 
   return (
-    <div className="flex flex-col gap-1 p-4 md:p-6">
+    <div className="p-4 md:p-6">
+    <div className="glass relative flex flex-col gap-1 rounded-[var(--radius-lg)] p-1">
       {starredAssignments.map((a) => (
         <AssignmentRow
           key={a.id}
@@ -87,6 +88,7 @@ export default function StarredPage() {
           onUpdated={updateTask}
         />
       ))}
+    </div>
     </div>
   );
 }

@@ -206,7 +206,7 @@ function CourseDetailContent() {
             {filtered.length === 0 ? (
               <p className="py-12 text-center text-sm text-foreground-subtle">Nothing here.</p>
             ) : (
-              <div className="flex flex-col gap-0.5">
+              <div className="glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">
                 {filtered.map((a) => (
                   <AssignmentRow
                     key={a.id}
@@ -226,7 +226,7 @@ function CourseDetailContent() {
           {people.length === 0 ? (
             <p className="py-12 text-center text-sm text-foreground-subtle">No roster synced yet.</p>
           ) : (
-            <div className="flex flex-col gap-0.5">
+            <div className="glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">
               {people.map((p) => (
                 <div key={p.id} className="flex items-center gap-3 rounded-[var(--radius-md)] px-2 py-2 hover:bg-overlay-hover">
                   {p.avatarUrl ? (
@@ -253,7 +253,7 @@ function CourseDetailContent() {
           {files.length === 0 ? (
             <p className="py-12 text-center text-sm text-foreground-subtle">No files synced yet.</p>
           ) : (
-            <div className="flex flex-col gap-0.5">
+            <div className="glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">
               {files.map((f) => (
                 <a
                   key={f.id}
@@ -278,7 +278,7 @@ function CourseDetailContent() {
           ) : (
             <div className="flex flex-col gap-4">
               {modules.map((m) => (
-                <div key={m.id} className="rounded-[var(--radius-lg)] border border-border bg-surface p-4">
+                <div key={m.id} className="glass relative rounded-[var(--radius-lg)] p-4">
                   <div className="mb-2 flex items-center gap-2">
                     <p className="text-[14px] font-semibold text-foreground">{m.name}</p>
                     {m.state === "locked" && <Lock className="size-3.5 text-foreground-subtle" />}
@@ -317,7 +317,7 @@ function CourseDetailContent() {
           {pages.length === 0 ? (
             <p className="py-12 text-center text-sm text-foreground-subtle">No pages synced yet.</p>
           ) : (
-            <div className="flex flex-col gap-0.5">
+            <div className="glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">
               {pages.map((p) => (
                 <button
                   key={p.id}
@@ -334,10 +334,12 @@ function CourseDetailContent() {
 
         {course.syllabusBody && (
           <TabsContent value="syllabus" className="mt-4">
-            <div
-              className="canvas-content rounded-[var(--radius-md)] border border-border bg-surface-2 p-4 text-[13px] leading-relaxed text-foreground-muted"
-              dangerouslySetInnerHTML={{ __html: sanitizeCanvasHtml(course.syllabusBody) }}
-            />
+            <div className="glass relative rounded-[var(--radius-lg)] p-2">
+              <div
+                className="canvas-content rounded-[var(--radius-md)] border border-border bg-surface-2 p-4 text-[13px] leading-relaxed text-foreground-muted"
+                dangerouslySetInnerHTML={{ __html: sanitizeCanvasHtml(course.syllabusBody) }}
+              />
+            </div>
           </TabsContent>
         )}
       </Tabs>

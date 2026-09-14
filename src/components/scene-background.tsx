@@ -33,26 +33,99 @@ function WaveLayer({ color, baseY, amplitude, waveLength, duration, opacity = 1 
   );
 }
 
+/** A layered, glossy sphere rather than a flat filled circle: gradient
+ * orb (off-center highlight), soft limb-darkened rim for roundness, a
+ * few low-opacity "surface" spots (craters in moon mode, sunspots in
+ * sun mode — same trick, reads as either), a small glint, and a
+ * multi-stop corona instead of one blurred blob. */
 function Sun({ id, cx, cy, r, glowR }: { id: string; cx: number; cy: number; r: number; glowR: number }) {
   const glowId = `${id}-glow`;
   const orbId = `${id}-orb`;
+  const rimId = `${id}-rim`;
   return (
     <g>
       <defs>
         <radialGradient id={glowId} cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="var(--scene-sun-glow)" stopOpacity="0.6" />
-          <stop offset="60%" stopColor="var(--scene-sun-glow)" stopOpacity="0.18" />
+          <stop offset="0%" stopColor="var(--scene-sun-glow)" stopOpacity="0.55" />
+          <stop offset="45%" stopColor="var(--scene-sun-glow)" stopOpacity="0.22" />
           <stop offset="100%" stopColor="var(--scene-sun-glow)" stopOpacity="0" />
         </radialGradient>
-        <radialGradient id={orbId} cx="36%" cy="32%" r="72%">
+        <radialGradient id={orbId} cx="33%" cy="30%" r="78%">
           <stop offset="0%" stopColor="var(--scene-sun-highlight)" />
-          <stop offset="45%" stopColor="var(--scene-sun)" />
+          <stop offset="30%" stopColor="var(--scene-sun)" />
+          <stop offset="75%" stopColor="var(--scene-sun)" />
           <stop offset="100%" stopColor="var(--scene-sun-shade)" />
+        </radialGradient>
+        <radialGradient id={rimId} cx="33%" cy="30%" r="78%">
+          <stop offset="80%" stopColor="var(--scene-sun-shade)" stopOpacity="0" />
+          <stop offset="96%" stopColor="var(--scene-sun-shade)" stopOpacity="0.4" />
+          <stop offset="100%" stopColor="var(--scene-sun-shade)" stopOpacity="0.65" />
         </radialGradient>
       </defs>
       <circle className="scene-sun-glow" cx={cx} cy={cy} r={glowR} fill={`url(#${glowId})`} />
-      <circle cx={cx} cy={cy} r={r * 1.22} fill={`url(#${glowId})`} opacity={0.7} />
+      <circle cx={cx} cy={cy} r={r * 1.5} fill={`url(#${glowId})`} opacity={0.55} />
       <circle cx={cx} cy={cy} r={r} fill={`url(#${orbId})`} />
+      <g opacity={0.26} fill="var(--scene-sun-shade)">
+        <ellipse cx={cx + r * 0.3} cy={cy + r * 0.14} rx={r * 0.15} ry={r * 0.11} />
+        <ellipse cx={cx - r * 0.08} cy={cy + r * 0.44} rx={r * 0.1} ry={r * 0.075} />
+        <ellipse cx={cx + r * 0.44} cy={cy - r * 0.26} rx={r * 0.075} ry={r * 0.06} />
+        <ellipse cx={cx - r * 0.36} cy={cy + r * 0.1} rx={r * 0.06} ry={r * 0.05} />
+      </g>
+      <circle cx={cx} cy={cy} r={r} fill={`url(#${rimId})`} />
+      <circle cx={cx - r * 0.33} cy={cy - r * 0.37} r={r * 0.1} fill="var(--scene-sun-highlight)" opacity={0.85} />
+      <circle cx={cx - r * 0.18} cy={cy - r * 0.2} r={r * 0.035} fill="var(--scene-sun-highlight)" opacity={0.6} />
+    </g>
+  );
+}
+
+function Stars({ seed, bandHeight }: { seed: number; bandHeight: number }) {
+  const stars = Array.from({ length: 36 }, (_, i) => {
+    const x = (i * 97 + seed * 149) % VB_W;
+    const y = (i * 53 + seed * 71) % bandHeight;
+    const r = 0.7 + ((i * 31 + seed) % 10) / 10;
+    const duration = 2.4 + ((i * 17) % 10) / 2.2;
+    const delay = -((i * 23 + seed) % 12);
+    return { x, y, r, duration, delay };
+  });
+  return (
+    <g className="scene-stars">
+      {stars.map((s, i) => (
+        <circle
+          key={i}
+          className="scene-star"
+          cx={s.x}
+          cy={s.y}
+          r={s.r}
+          fill="#ffffff"
+          style={{ animationDuration: `${s.duration}s`, animationDelay: `${s.delay}s` }}
+        />
+      ))}
+    </g>
+  );
+}
+
+function CloudPuff({ cx, cy, scale = 1 }: { cx: number; cy: number; scale?: number }) {
+  return (
+    <g fill="#ffffff">
+      <ellipse cx={cx} cy={cy} rx={80 * scale} ry={24 * scale} />
+      <ellipse cx={cx + 60 * scale} cy={cy - 8 * scale} rx={52 * scale} ry={19 * scale} />
+      <ellipse cx={cx - 55 * scale} cy={cy + 4 * scale} rx={46 * scale} ry={16 * scale} />
+    </g>
+  );
+}
+
+function Clouds({ filterId, y }: { filterId: string; y: number }) {
+  return (
+    <g className="scene-clouds" opacity={0.4} filter={`url(#${filterId})`}>
+      <g className="scene-cloud" style={{ animationDuration: "80s" }}>
+        <CloudPuff cx={220} cy={y} />
+      </g>
+      <g className="scene-cloud" style={{ animationDuration: "105s", animationDelay: "-35s" }}>
+        <CloudPuff cx={860} cy={y + 46} scale={1.3} />
+      </g>
+      <g className="scene-cloud" style={{ animationDuration: "130s", animationDelay: "-70s" }}>
+        <CloudPuff cx={1500} cy={y + 14} scale={0.8} />
+      </g>
     </g>
   );
 }
@@ -65,8 +138,13 @@ function OceanScene() {
           <stop offset="0%" stopColor="var(--scene-sky-top)" />
           <stop offset="100%" stopColor="var(--scene-sky-bottom)" />
         </linearGradient>
+        <filter id="ocean-cloud-blur" x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="7" />
+        </filter>
       </defs>
       <rect width={VB_W} height={VB_H} fill="url(#ocean-sky)" />
+      <Stars seed={11} bandHeight={480} />
+      <Clouds filterId="ocean-cloud-blur" y={140} />
       <Sun id="ocean-sun" cx={1180} cy={210} r={44} glowR={150} />
       <WaveLayer color="var(--scene-wave-1)" baseY={560} amplitude={18} waveLength={480} duration={34} opacity={0.55} />
       <WaveLayer color="var(--scene-wave-2)" baseY={630} amplitude={22} waveLength={360} duration={24} opacity={0.7} />
@@ -113,7 +191,13 @@ function ForestScene() {
           </linearGradient>
         </defs>
         <rect width={VB_W} height={VB_H} fill="url(#forest-sky)" />
+        <Stars seed={29} bandHeight={420} />
         <Sun id="forest-sun" cx={1150} cy={190} r={50} glowR={170} />
+        <path
+          d="M0,600 L120,520 240,580 400,470 560,560 720,500 900,570 1080,490 1260,565 1440,510 L1440,900 L0,900 Z"
+          fill="var(--scene-tree-1)"
+          opacity={0.35}
+        />
         <TreeRow color="var(--scene-tree-1)" baseY={640} spacing={210} scale={1.1} count={9} offset={-60} />
         <TreeRow color="var(--scene-tree-2)" baseY={710} spacing={190} scale={1.35} count={9} offset={60} />
         <TreeRow color="var(--scene-tree-3)" baseY={800} spacing={230} scale={1.7} count={8} offset={-20} />
@@ -176,8 +260,13 @@ function BeachScene() {
           <stop offset="0%" stopColor="var(--scene-sky-top)" />
           <stop offset="100%" stopColor="var(--scene-sky-bottom)" />
         </linearGradient>
+        <filter id="beach-cloud-blur" x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="7" />
+        </filter>
       </defs>
       <rect width={VB_W} height={VB_H} fill="url(#beach-sky)" />
+      <Stars seed={47} bandHeight={360} />
+      <Clouds filterId="beach-cloud-blur" y={110} />
       <Sun id="beach-sun" cx={720} cy={520} r={70} glowR={230} />
       <WaveLayer color="var(--scene-wave-1)" baseY={580} amplitude={16} waveLength={480} duration={30} opacity={0.6} />
       <WaveLayer color="var(--scene-wave-2)" baseY={650} amplitude={20} waveLength={360} duration={20} opacity={0.75} />

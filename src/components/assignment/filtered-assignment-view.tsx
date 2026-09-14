@@ -96,7 +96,7 @@ export function FilteredAssignmentView({ filter, sort, group = true, emptyTitle,
       {groups.map((g) => (
         <StaggerItem key={g.key}>
           {g.label && <h2 className="mb-2 px-2 text-[13px] font-semibold text-foreground-muted">{g.label}</h2>}
-          <div className="flex flex-col gap-0.5">
+          <div className="glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">
             {g.items.map((a) => (
               <AssignmentRow
                 key={a.id}

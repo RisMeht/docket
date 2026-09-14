@@ -15,29 +15,33 @@ interface GoogleEvent {
   htmlLink: string | null;
 }
 
-export function GoogleCalendarWidget({ timezone }: { timezone: string }) {
+export function GoogleCalendarWidget({ timezone, selectedDate }: { timezone: string; selectedDate: string | null }) {
   const { data: me } = useMe();
   const connected = Boolean(me?.googleCalendarConnection);
   const { data, error } = useSWR<{ events: GoogleEvent[] }>(connected ? "/api/google-calendar/events" : null, fetcher, {
     refreshInterval: 5 * 60_000,
   });
 
+  const dayEvents = (data?.events ?? []).filter(
+    (e) => selectedDate && e.start && DateTime.fromISO(e.start).setZone(timezone).toISODate() === selectedDate
+  );
+
   if (!connected || error) return null;
 
   return (
-    <div className="mt-5 border-t border-border pt-4">
+    <div className="mt-5 glass-edge-t border-border/60 pt-4">
       <h3 className="mb-2 flex items-center gap-1.5 px-1 text-[13px] font-semibold text-foreground-muted">
         <CalendarDays className="size-3.5" /> Google Calendar
       </h3>
       {!data ? (
         <div className="h-16 animate-pulse rounded-[var(--radius-lg)] bg-surface" />
-      ) : data.events.length === 0 ? (
+      ) : dayEvents.length === 0 ? (
         <p className="rounded-[var(--radius-lg)] border border-dashed border-border p-4 text-center text-[12.5px] text-foreground-subtle">
-          Nothing on your calendar this week.
+          Nothing on your calendar this day.
         </p>
       ) : (
-        <div className="flex flex-col gap-0.5 rounded-[var(--radius-lg)] border border-border bg-surface p-1">
-          {data.events.slice(0, 8).map((e) => (
+        <div className="glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">
+          {dayEvents.slice(0, 8).map((e) => (
             <a
               key={e.id}
               href={e.htmlLink ?? undefined}

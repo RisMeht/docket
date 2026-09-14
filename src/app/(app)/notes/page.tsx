@@ -68,7 +68,7 @@ export default function NotesPage() {
                 onClick={() => setActive(n)}
                 whileHover={{ y: -3 }}
                 transition={{ type: "spring", stiffness: 400, damping: 28 }}
-                className="flex h-40 w-full flex-col gap-2 rounded-[var(--radius-lg)] border border-border bg-surface p-4 text-left hover:border-border-strong hover:shadow-[var(--shadow-md)]"
+                className="glass relative flex h-40 w-full flex-col gap-2 rounded-[var(--radius-lg)] p-4 text-left transition-shadow hover:shadow-[var(--shadow-md)]"
               >
                 <div className="flex items-start justify-between gap-2">
                   <p className="line-clamp-1 text-[14px] font-semibold text-foreground">{n.title}</p>

@@ -51,7 +51,7 @@ export default function CoursesPage() {
                 <motion.div
                   whileHover={{ y: -3 }}
                   transition={{ type: "spring", stiffness: 400, damping: 28 }}
-                  className="group flex h-full flex-col gap-4 rounded-[var(--radius-lg)] border border-border bg-surface p-5 hover:border-border-strong hover:shadow-[var(--shadow-md)]"
+                  className="glass relative group flex h-full flex-col gap-4 rounded-[var(--radius-lg)] p-5 transition-shadow hover:shadow-[var(--shadow-md)]"
                 >
                   <div className="flex items-start justify-between">
                     <span

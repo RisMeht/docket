@@ -93,10 +93,12 @@ export default function CalendarPage() {
                   whileTap={{ scale: 0.97 }}
                   transition={{ type: "spring", stiffness: 500, damping: 30 }}
                   className={cn(
-                    "flex aspect-square flex-col items-center justify-start gap-1 rounded-[var(--radius-md)] border p-1.5 text-left",
-                    inMonth ? "border-border bg-surface" : "border-transparent opacity-40",
-                    isSelected && "border-accent bg-accent-soft",
-                    !isSelected && "hover:border-border-strong"
+                    "flex aspect-square flex-col items-center justify-start gap-1 rounded-[var(--radius-md)] p-1.5 text-left transition-colors",
+                    isSelected
+                      ? "border border-accent bg-accent-soft"
+                      : inMonth
+                        ? "glass relative hover:border-border-strong"
+                        : "border border-transparent opacity-40"
                   )}
                 >
                   <span
@@ -132,7 +134,7 @@ export default function CalendarPage() {
             Nothing due this day.
           </p>
         ) : (
-          <StaggerGroup key={selected} className="flex flex-col gap-0.5 rounded-[var(--radius-lg)] border border-border bg-surface p-1">
+          <StaggerGroup key={selected} className="glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">
             {selectedItems.map((a) => (
               <StaggerItem key={a.id}>
                 <AssignmentRow
@@ -147,8 +149,8 @@ export default function CalendarPage() {
             ))}
           </StaggerGroup>
         )}
-        <GoogleCalendarWidget timezone={tz} />
-        <ExternalCalendarsWidget timezone={tz} />
+        <GoogleCalendarWidget timezone={tz} selectedDate={selected} />
+        <ExternalCalendarsWidget timezone={tz} selectedDate={selected} />
       </div>
     </motion.div>
   );
