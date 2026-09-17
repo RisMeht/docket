@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireUser, handleApiError, jsonError } from "@/lib/api-helpers";
 import { prisma } from "@/lib/prisma";
 import { assignmentUpdateSchema } from "@/lib/validations";
+import { needsCanvasSubmission } from "@/lib/status";
+import { markModuleItemDoneOnCanvas } from "@/lib/canvas/module-completion";
 
 export async function PATCH(request: NextRequest, ctx: RouteContext<"/api/assignments/[id]">) {
   try {
@@ -26,6 +28,34 @@ export async function PATCH(request: NextRequest, ctx: RouteContext<"/api/assign
     if (body.completedOverride === false || body.completedOverride === null) data.completedAt = null;
 
     const updated = await prisma.assignment.update({ where: { id }, data });
+
+    // Freshly marked done in Docket, and nothing here actually requires an
+    // online Canvas submission (on-paper, in-class, not-graded, already
+    // submitted, etc.) — so it's safe to also flip the linked module's
+    // "mark as done" completion requirement on Canvas, the one real
+    // student-facing completion toggle Canvas's API exposes. Best-effort:
+    // most assignments aren't tied to a must_mark_done module item, and a
+    // missing connection or a Canvas API hiccup shouldn't block the local
+    // completion the user just asked for.
+    if (
+      body.completedOverride === true &&
+      !needsCanvasSubmission({
+        dueAt: existing.dueAt,
+        submissionTypes: JSON.parse(existing.submissionTypes) as string[],
+        submissionStatus: existing.submissionStatus,
+        excused: existing.excused,
+        missingFlag: existing.missingFlag,
+        completedOverride: existing.completedOverride,
+      })
+    ) {
+      try {
+        await markModuleItemDoneOnCanvas(user.id, existing.courseId, existing.canvasId);
+      } catch {
+        // silent — the manual "Also mark done on Canvas" button in the
+        // assignment dialog surfaces real failures if the user notices
+      }
+    }
+
     return NextResponse.json({ assignment: updated });
   } catch (err) {
     return handleApiError(err);
