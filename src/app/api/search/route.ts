@@ -6,9 +6,9 @@ export async function GET(request: NextRequest) {
   try {
     const user = await requireUser();
     const q = request.nextUrl.searchParams.get("q")?.trim() ?? "";
-    if (q.length < 1) return NextResponse.json({ assignments: [], tasks: [], notes: [], courses: [] });
+    if (q.length < 1) return NextResponse.json({ assignments: [], tasks: [], notes: [], courses: [], people: [] });
 
-    const [assignments, tasks, notes, courses] = await Promise.all([
+    const [assignments, tasks, notes, courses, people] = await Promise.all([
       prisma.assignment.findMany({
         where: { userId: user.id, deletedAt: null, name: { contains: q } },
         include: { course: true },
@@ -26,9 +26,14 @@ export async function GET(request: NextRequest) {
         where: { userId: user.id, name: { contains: q } },
         take: 10,
       }),
+      prisma.coursePerson.findMany({
+        where: { userId: user.id, deletedAt: null, name: { contains: q } },
+        include: { course: true },
+        take: 15,
+      }),
     ]);
 
-    return NextResponse.json({ assignments, tasks, notes, courses });
+    return NextResponse.json({ assignments, tasks, notes, courses, people });
   } catch (err) {
     return handleApiError(err);
   }
