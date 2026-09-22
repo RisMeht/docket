@@ -34,9 +34,13 @@ export async function PATCH(request: NextRequest, ctx: RouteContext<"/api/assign
     // submitted, etc.) — so it's safe to also flip the linked module's
     // "mark as done" completion requirement on Canvas, the one real
     // student-facing completion toggle Canvas's API exposes. Best-effort:
-    // most assignments aren't tied to a must_mark_done module item, and a
-    // missing connection or a Canvas API hiccup shouldn't block the local
-    // completion the user just asked for.
+    // most assignments aren't tied to a must_mark_done module item (that's
+    // an instructor's module-design choice, not something Docket or the
+    // student controls — Canvas simply has no "done" concept for a plain
+    // assignment outside of submission or that specific module setting),
+    // and a missing connection or a Canvas API hiccup shouldn't block the
+    // local completion the user just asked for.
+    let canvasModuleSync: "marked" | null = null;
     if (
       body.completedOverride === true &&
       !needsCanvasSubmission({
@@ -49,14 +53,15 @@ export async function PATCH(request: NextRequest, ctx: RouteContext<"/api/assign
       })
     ) {
       try {
-        await markModuleItemDoneOnCanvas(user.id, existing.courseId, existing.canvasId);
+        const result = await markModuleItemDoneOnCanvas(user.id, existing.courseId, existing.canvasId);
+        if (result.marked) canvasModuleSync = "marked";
       } catch {
         // silent — the manual "Also mark done on Canvas" button in the
         // assignment dialog surfaces real failures if the user notices
       }
     }
 
-    return NextResponse.json({ assignment: updated });
+    return NextResponse.json({ assignment: updated, canvasModuleSync });
   } catch (err) {
     return handleApiError(err);
   }

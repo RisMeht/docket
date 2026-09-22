@@ -16,6 +16,16 @@ export const metadata: Metadata = {
   title: "Docket — Your Canvas, actually organized",
   description:
     "Docket connects to Canvas LMS and turns your assignments into a calm, intelligent planner — accurate due dates, real priorities, and a workload you can actually see.",
+  appleWebApp: {
+    capable: true,
+    title: "Docket",
+    // "black-translucent" lets the app draw under the iOS status bar
+    // instead of pushing content below a solid bar — the glass chrome
+    // (see globals.css/.glass) shows through it, which is the point; the
+    // top safe-area inset (added on TopBar/MobileNav) keeps real content
+    // clear of the notch/status-bar itself.
+    statusBarStyle: "black-translucent",
+  },
 };
 
 export const viewport: Viewport = {
@@ -25,6 +35,10 @@ export const viewport: Viewport = {
   ],
   width: "device-width",
   initialScale: 1,
+  // Lets the page draw into the iOS notch/status-bar and home-indicator
+  // areas (required for env(safe-area-inset-*) to resolve to anything
+  // other than 0) so the standalone home-screen app can go edge-to-edge.
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

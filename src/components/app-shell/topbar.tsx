@@ -187,7 +187,7 @@ export function TopBar() {
 
   return (
     <>
-      <header className="glass glass-edge-b sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between px-4 md:px-6">
+      <header className="glass glass-edge-b sticky top-0 z-30 flex h-[calc(4rem+env(safe-area-inset-top))] shrink-0 items-center justify-between px-4 pt-[env(safe-area-inset-top)] md:px-6">
         <h1 className="text-[17px] font-semibold tracking-tight">{title}</h1>
 
         <div className="flex items-center gap-2">

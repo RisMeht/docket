@@ -1,6 +1,7 @@
 "use client";
 
 import useSWR from "swr";
+import { toast } from "sonner";
 import { fetcher, type AssignmentDTO, type TaskDTO, type ListDTO, type NoteDTO, type CourseDTO, type DiscussionTopicDTO, type CoursePersonDTO, type CourseFileDTO, type CourseModuleDTO, type CoursePageDTO } from "@/lib/types";
 import { classifyAssignment } from "@/lib/status";
 
@@ -83,6 +84,8 @@ export function useAssignmentActions() {
           body: JSON.stringify(body),
         });
         if (!res.ok) throw new Error("Update failed");
+        const data = await res.json();
+        if (data.canvasModuleSync === "marked") toast.success("Also marked done on Canvas");
         return computeUpdated(current);
       },
       {
