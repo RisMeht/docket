@@ -3,8 +3,9 @@
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { CheckCircle2, RefreshCw, Unplug, ShieldCheck, PlayCircle, CalendarDays } from "lucide-react";
+import { CheckCircle2, RefreshCw, Unplug, PlayCircle, CalendarDays } from "lucide-react";
 import { ExternalCalendarsCard } from "@/components/settings/external-calendars-card";
+import { CanvasConnectFields } from "@/components/canvas/canvas-connect-fields";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
@@ -204,34 +205,7 @@ function SettingsForm() {
             </div>
           ) : (
             <div className="flex flex-col gap-4">
-              <div>
-                <Label className="mb-1.5 block">Canvas URL</Label>
-                <Input
-                  placeholder="yourschool.instructure.com"
-                  value={baseUrl}
-                  onChange={(e) => setBaseUrl(e.target.value)}
-                />
-              </div>
-              <div>
-                <Label className="mb-1.5 block">Access token</Label>
-                <Input
-                  type="password"
-                  placeholder="Paste your Canvas API token"
-                  value={token}
-                  onChange={(e) => setToken(e.target.value)}
-                />
-                <p className="mt-1.5 flex items-start gap-1.5 text-[11px] text-foreground-subtle">
-                  <ShieldCheck className="mt-0.5 size-3 shrink-0" />
-                  Encrypted at rest, never shown again after saving, and never sent to the browser.
-                </p>
-              </div>
-              <details className="text-[12px] text-foreground-subtle">
-                <summary className="cursor-pointer text-foreground-muted">Where do I find my access token?</summary>
-                <p className="mt-2 leading-relaxed">
-                  In Canvas, go to <strong>Account → Settings</strong>, scroll to <strong>Approved Integrations</strong>,
-                  and click <strong>+ New Access Token</strong>. Paste the generated token here.
-                </p>
-              </details>
+              <CanvasConnectFields baseUrl={baseUrl} onBaseUrlChange={setBaseUrl} token={token} onTokenChange={setToken} />
               <Button onClick={connectCanvas} disabled={!baseUrl || !token || connecting}>
                 {connecting ? "Connecting…" : "Connect Canvas"}
               </Button>

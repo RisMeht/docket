@@ -3,9 +3,9 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { ShieldCheck, ArrowRight, GraduationCap } from "lucide-react";
+import { ArrowRight, GraduationCap } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input, Label } from "@/components/ui/input";
+import { CanvasConnectFields } from "@/components/canvas/canvas-connect-fields";
 import { useMe } from "@/lib/hooks";
 
 export default function OnboardingPage() {
@@ -49,28 +49,11 @@ export default function OnboardingPage() {
           </p>
         </div>
 
-        <div className="flex flex-col gap-4 rounded-[var(--radius-xl)] border border-border bg-surface p-6">
-          <div>
-            <Label className="mb-1.5 block">Canvas URL</Label>
-            <Input placeholder="yourschool.instructure.com" value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} autoFocus />
-          </div>
-          <div>
-            <Label className="mb-1.5 block">Access token</Label>
-            <Input type="password" placeholder="Paste your Canvas API token" value={token} onChange={(e) => setToken(e.target.value)} />
-          </div>
-          <details className="text-[12px] text-foreground-subtle">
-            <summary className="cursor-pointer text-foreground-muted">Where do I find my access token?</summary>
-            <p className="mt-2 leading-relaxed">
-              In Canvas: <strong>Account → Settings</strong> → scroll to <strong>Approved Integrations</strong> →{" "}
-              <strong>+ New Access Token</strong>. Paste it here.
-            </p>
-          </details>
+        <div className="glass relative flex flex-col gap-4 rounded-[var(--radius-xl)] p-6">
+          <CanvasConnectFields baseUrl={baseUrl} onBaseUrlChange={setBaseUrl} token={token} onTokenChange={setToken} autoFocusUrl />
           <Button onClick={connect} disabled={!baseUrl || !token || connecting} size="lg">
             {connecting ? "Connecting…" : "Connect Canvas"}
           </Button>
-          <p className="flex items-center justify-center gap-1.5 text-[11px] text-foreground-subtle">
-            <ShieldCheck className="size-3" /> Encrypted at rest. Never shown again after saving.
-          </p>
         </div>
 
         <button
