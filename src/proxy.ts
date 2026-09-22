@@ -40,8 +40,10 @@ export async function proxy(request: NextRequest) {
 export const config = {
   // Metadata file conventions (icon.svg, apple-icon, opengraph-image, etc.)
   // must stay reachable for logged-out visitors too — a favicon request
-  // getting redirected to /login is a bug, not an auth boundary.
+  // getting redirected to /login is a bug, not an auth boundary. Same for
+  // the PWA manifest and its icons: the browser (and iOS's "Add to Home
+  // Screen") fetches those before the user is necessarily logged in.
   matcher: [
-    "/((?!api|_next/static|_next/image|favicon.ico|icon.svg|apple-icon|opengraph-image|twitter-image|sitemap.xml|robots.txt).*)",
+    "/((?!api|_next/static|_next/image|favicon.ico|icon.svg|apple-icon|opengraph-image|twitter-image|sitemap.xml|robots.txt|manifest.webmanifest|pwa-icon-).*)",
   ],
 };
