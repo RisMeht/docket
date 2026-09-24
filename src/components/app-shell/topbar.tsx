@@ -72,7 +72,8 @@ export function TopBar() {
 
   useEffect(() => {
     if (!hasCanvasConnection) return;
-    const id = setInterval(async () => {
+
+    async function runAutoSync() {
       if (autoSyncInFlight.current || document.hidden) return;
       autoSyncInFlight.current = true;
       try {
@@ -85,8 +86,29 @@ export function TopBar() {
       } finally {
         autoSyncInFlight.current = false;
       }
-    }, LIGHT_SYNC_INTERVAL_MS);
-    return () => clearInterval(id);
+    }
+
+    // setInterval alone leaves two staleness gaps: (1) nothing syncs until
+    // the first tick, ~30s after every page load; (2) the doc.hidden guard
+    // above means a backgrounded tab — e.g. while the student is off in
+    // Canvas itself submitting something — doesn't sync AT ALL until they
+    // switch back, and then only once the next 30s tick happens to land.
+    // Syncing right on mount, and again the instant the tab regains focus,
+    // closes both: the moment you tab back into Docket after doing
+    // anything on Canvas, it's already re-checking.
+    runAutoSync();
+    function onVisible() {
+      if (!document.hidden) runAutoSync();
+    }
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onVisible);
+
+    const id = setInterval(runAutoSync, LIGHT_SYNC_INTERVAL_MS);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", onVisible);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hasCanvasConnection]);
 

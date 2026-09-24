@@ -167,6 +167,7 @@ export function AssignmentRow({ assignment, timezone, onToggleComplete, onToggle
         onOpenChange={setConfirmOpen}
         htmlUrl={assignment.htmlUrl}
         onMarkDoneAnyway={playSweepAndComplete}
+        onOpenAssignment={() => setOpen(true)}
       />
     </>
   );

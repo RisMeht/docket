@@ -55,12 +55,17 @@ function parseNextLink(linkHeader: string | null): string | null {
   return null;
 }
 
-async function canvasRequest(url: string, token: string, method: string = "GET"): Promise<Response> {
+async function canvasRequest(url: string, token: string, method: string = "GET", jsonBody?: unknown): Promise<Response> {
   let res: Response;
   try {
     res = await fetch(url, {
       method,
-      headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: "application/json",
+        ...(jsonBody !== undefined ? { "Content-Type": "application/json" } : {}),
+      },
+      body: jsonBody !== undefined ? JSON.stringify(jsonBody) : undefined,
       cache: "no-store",
     });
   } catch {
@@ -73,7 +78,14 @@ async function canvasRequest(url: string, token: string, method: string = "GET")
     if (res.status === 404) {
       throw new CanvasApiError("Canvas URL looks right, but that endpoint returned 404.", 404);
     }
-    throw new CanvasApiError(`Canvas request failed (${res.status}).`, res.status);
+    let detail = "";
+    try {
+      const body = await res.clone().json();
+      detail = body?.errors?.[0]?.message || body?.message || "";
+    } catch {
+      // response wasn't JSON — fall through with the generic message below
+    }
+    throw new CanvasApiError(`Canvas request failed (${res.status})${detail ? `: ${detail}` : "."}`, res.status);
   }
   return res;
 }
@@ -394,4 +406,112 @@ export async function markCanvasModuleItemDone(
 ): Promise<void> {
   const url = buildUrl({ baseUrl, token, path: `/courses/${courseId}/modules/${moduleId}/items/${itemId}/done` });
   await canvasRequest(url, token, "PUT");
+}
+
+interface CanvasFileUploadTarget {
+  upload_url: string;
+  upload_params: Record<string, string>;
+}
+
+/** Step 1 of Canvas's 3-step file upload: tell Canvas a file of this name/
+ * size/type is coming, scoped to this assignment's submission, and get
+ * back a target URL + form fields for step 2. */
+async function initiateSubmissionFileUpload(
+  baseUrl: string,
+  token: string,
+  courseId: number,
+  assignmentId: number,
+  file: { name: string; size: number; contentType: string }
+): Promise<CanvasFileUploadTarget> {
+  const url = buildUrl({
+    baseUrl,
+    token,
+    path: `/courses/${courseId}/assignments/${assignmentId}/submissions/self/files`,
+  });
+  const res = await canvasRequest(url, token, "POST", {
+    name: file.name,
+    size: file.size,
+    content_type: file.contentType,
+    on_duplicate: "rename",
+  });
+  return res.json();
+}
+
+/** Steps 2-3: upload the bytes to Canvas's storage target (a *different*
+ * host from the Canvas API, so per Canvas's own docs no Authorization
+ * header goes on this request), then follow the Location it responds with
+ * — present on both a redirect and a 201 — to confirm and get the file id.
+ * `redirect: "manual"` is required to read that header at all: Node's
+ * fetch (undici) deliberately returns the real response instead of an
+ * opaque one in that mode specifically so server code can do this. */
+async function completeFileUpload(
+  target: CanvasFileUploadTarget,
+  token: string,
+  file: { bytes: Buffer; name: string; contentType: string }
+): Promise<number> {
+  const form = new FormData();
+  for (const [key, value] of Object.entries(target.upload_params)) {
+    if (value != null) form.append(key, value);
+  }
+  form.append("file", new Blob([new Uint8Array(file.bytes)], { type: file.contentType }), file.name);
+
+  let uploadRes: Response;
+  try {
+    uploadRes = await fetch(target.upload_url, { method: "POST", body: form, redirect: "manual" });
+  } catch {
+    throw new CanvasApiError("Couldn't reach Canvas's file storage to upload this file.");
+  }
+
+  const location = uploadRes.headers.get("Location");
+  if (!location) {
+    throw new CanvasApiError("Canvas didn't confirm the file upload.");
+  }
+
+  const confirmRes = await fetch(location, {
+    headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+    cache: "no-store",
+  });
+  if (!confirmRes.ok) throw new CanvasApiError("Canvas didn't confirm the file upload.", confirmRes.status);
+  const fileInfo = await confirmRes.json();
+  return fileInfo.id;
+}
+
+/** Full 3-step dance for one file, scoped to a specific assignment
+ * submission. Returns the Canvas file id to pass in `file_ids`. */
+export async function uploadSubmissionFile(
+  baseUrl: string,
+  token: string,
+  courseId: number,
+  assignmentId: number,
+  file: { name: string; size: number; contentType: string; bytes: Buffer }
+): Promise<number> {
+  const target = await initiateSubmissionFileUpload(baseUrl, token, courseId, assignmentId, {
+    name: file.name,
+    size: file.size,
+    contentType: file.contentType,
+  });
+  return completeFileUpload(target, token, file);
+}
+
+export type CanvasSubmissionPayload =
+  | { submission_type: "online_upload"; file_ids: number[] }
+  | { submission_type: "online_text_entry"; body: string }
+  | { submission_type: "online_url"; url: string };
+
+export interface CanvasSubmissionResult {
+  id: number;
+  workflow_state: string;
+  submitted_at: string | null;
+}
+
+export async function createCanvasSubmission(
+  baseUrl: string,
+  token: string,
+  courseId: number,
+  assignmentId: number,
+  payload: CanvasSubmissionPayload
+): Promise<CanvasSubmissionResult> {
+  const url = buildUrl({ baseUrl, token, path: `/courses/${courseId}/assignments/${assignmentId}/submissions` });
+  const res = await canvasRequest(url, token, "POST", { submission: payload });
+  return res.json();
 }

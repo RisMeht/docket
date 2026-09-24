@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle, ExternalLink } from "lucide-react";
+import { AlertCircle, ExternalLink, Upload } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 
@@ -9,12 +9,16 @@ interface Props {
   onOpenChange: (open: boolean) => void;
   htmlUrl: string | null;
   onMarkDoneAnyway: () => void;
+  /** Opens the full assignment view, which has a real submit panel
+   * (file/text/URL) right in it — omit this prop when the dialog is
+   * already shown from within that view. */
+  onOpenAssignment?: () => void;
 }
 
 /** Gate shown before actually checking off an assignment that still needs a
  * real Canvas submission — instead of letting the checkbox silently imply
  * it's finished, this makes the student choose. */
-export function SubmissionRequiredDialog({ open, onOpenChange, htmlUrl, onMarkDoneAnyway }: Props) {
+export function SubmissionRequiredDialog({ open, onOpenChange, htmlUrl, onMarkDoneAnyway, onOpenAssignment }: Props) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-sm">
@@ -24,13 +28,25 @@ export function SubmissionRequiredDialog({ open, onOpenChange, htmlUrl, onMarkDo
           </div>
           <DialogTitle className="pt-2">This needs a submission on Canvas</DialogTitle>
           <DialogDescription>
-            Checking it off here only tracks it in Docket — it won&apos;t actually turn anything in. Submit the real
-            thing on Canvas, or mark it done here anyway if you&apos;re tracking it for your own reasons.
+            Checking it off here only tracks it in Docket — it won&apos;t actually turn anything in.
+            {onOpenAssignment
+              ? " Submit it right from here, on Canvas, or mark it done anyway if you're tracking it for your own reasons."
+              : " Submit the real thing on Canvas, or mark it done here anyway if you're tracking it for your own reasons."}
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-2">
+          {onOpenAssignment && (
+            <Button
+              onClick={() => {
+                onOpenAssignment();
+                onOpenChange(false);
+              }}
+            >
+              <Upload /> Submit in Docket
+            </Button>
+          )}
           {htmlUrl && (
-            <Button asChild>
+            <Button variant={onOpenAssignment ? "secondary" : "primary"} asChild>
               <a href={htmlUrl} target="_blank" rel="noopener noreferrer" onClick={() => onOpenChange(false)}>
                 Open in Canvas <ExternalLink />
               </a>

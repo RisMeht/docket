@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import useSWR from "swr";
+import { useEffect, useRef, useState } from "react";
+import useSWR, { mutate as globalMutate } from "swr";
 import { ExternalLink, Star, CheckCircle2, Circle, Sparkles, Loader2, AlertCircle, ListChecks } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
@@ -17,6 +17,7 @@ import { fetcher } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import type { AssignmentDTO } from "@/lib/types";
 import { SubmissionRequiredDialog } from "@/components/assignment/submission-required-dialog";
+import { SubmitPanel } from "@/components/assignment/submit-panel";
 
 interface Props {
   assignment: AssignmentDTO;
@@ -84,6 +85,24 @@ export function AssignmentDetail({
     setNotes(assignment.personalNotes ?? "");
     setAiSummary(null);
   }, [assignment.id, assignment.personalNotes]);
+
+  // The periodic background sync (topbar.tsx) can be up to ~30s stale — long
+  // enough to notice right after submitting on Canvas and immediately
+  // checking back here. Opening the dialog on an assignment that still
+  // *looks* unsubmitted is exactly the moment to double-check for real,
+  // rather than trusting whatever was last synced.
+  const checkedFreshnessRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!open) {
+      checkedFreshnessRef.current = null;
+      return;
+    }
+    if (!needsSubmission || checkedFreshnessRef.current === assignment.id) return;
+    checkedFreshnessRef.current = assignment.id;
+    fetch("/api/canvas/sync-light", { method: "POST" })
+      .then((res) => (res.ok ? globalMutate("/api/assignments") : undefined))
+      .catch(() => {});
+  }, [open, needsSubmission, assignment.id]);
 
   async function summarize() {
     setSummarizing(true);
@@ -190,12 +209,15 @@ export function AssignmentDetail({
         <div className="flex flex-col gap-4">
 
         {needsSubmission && (
-          <div className="flex items-start gap-2.5 rounded-[var(--radius-md)] border border-warning/25 bg-warning-soft/60 p-3.5 text-[13px] leading-relaxed text-foreground">
-            <AlertCircle className="mt-0.5 size-4 shrink-0 text-warning" />
-            <span>
-              This assignment requires a submission on Canvas — checking it off here only tracks it in Docket, it
-              doesn&apos;t complete it.
-            </span>
+          <div className="flex flex-col gap-3 rounded-[var(--radius-md)] border border-warning/25 bg-warning-soft/60 p-3.5 text-[13px] leading-relaxed text-foreground">
+            <div className="flex items-start gap-2.5">
+              <AlertCircle className="mt-0.5 size-4 shrink-0 text-warning" />
+              <span>
+                This assignment requires a submission on Canvas — checking it off here only tracks it in Docket, it
+                doesn&apos;t complete it. Submit it below and Docket updates the moment Canvas confirms it.
+              </span>
+            </div>
+            <SubmitPanel assignment={assignment} />
           </div>
         )}
 

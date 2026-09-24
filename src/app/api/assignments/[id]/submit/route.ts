@@ -1,0 +1,93 @@
+import { NextRequest, NextResponse } from "next/server";
+import { requireUser, handleApiError, jsonError } from "@/lib/api-helpers";
+import { prisma } from "@/lib/prisma";
+import { decryptSecret } from "@/lib/crypto";
+import { uploadSubmissionFile, createCanvasSubmission, type CanvasSubmissionPayload } from "@/lib/canvas/client";
+
+export const maxDuration = 60;
+
+/** Plain text -> minimal-but-safe HTML: Canvas stores/renders the
+ * text-entry submission body as HTML, so raw user input must be escaped
+ * first (this is going TO Canvas, not just displayed in Docket). */
+function textToSafeHtml(text: string): string {
+  const escaped = text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+  return escaped.split(/\r?\n/).map((line) => `<p>${line || "&nbsp;"}</p>`).join("");
+}
+
+export async function POST(request: NextRequest, ctx: RouteContext<"/api/assignments/[id]/submit">) {
+  try {
+    const user = await requireUser();
+    const { id } = await ctx.params;
+
+    const assignment = await prisma.assignment.findUnique({ where: { id }, include: { course: true } });
+    if (!assignment || assignment.userId !== user.id) return jsonError("Not found", 404);
+
+    const connection = await prisma.canvasConnection.findUnique({ where: { userId: user.id } });
+    if (!connection) return jsonError("No Canvas connection", 400);
+
+    const allowedTypes = JSON.parse(assignment.submissionTypes) as string[];
+    const form = await request.formData();
+    const type = form.get("type");
+    if (typeof type !== "string" || !allowedTypes.includes(type)) {
+      return jsonError("This assignment doesn't accept that kind of submission", 422);
+    }
+
+    const token = decryptSecret(connection.encryptedToken);
+    const baseUrl = connection.baseUrl;
+    const courseCanvasId = Number(assignment.course.canvasId);
+    const assignmentCanvasId = Number(assignment.canvasId);
+
+    let payload: CanvasSubmissionPayload;
+
+    if (type === "online_upload") {
+      const files = form.getAll("files").filter((f): f is File => f instanceof File);
+      if (files.length === 0) return jsonError("Attach at least one file", 422);
+      const fileIds: number[] = [];
+      for (const file of files) {
+        const bytes = Buffer.from(await file.arrayBuffer());
+        const fileId = await uploadSubmissionFile(baseUrl, token, courseCanvasId, assignmentCanvasId, {
+          name: file.name || "upload",
+          size: bytes.length,
+          contentType: file.type || "application/octet-stream",
+          bytes,
+        });
+        fileIds.push(fileId);
+      }
+      payload = { submission_type: "online_upload", file_ids: fileIds };
+    } else if (type === "online_text_entry") {
+      const text = form.get("body");
+      if (typeof text !== "string" || text.trim().length === 0) return jsonError("Write something first", 422);
+      payload = { submission_type: "online_text_entry", body: textToSafeHtml(text) };
+    } else if (type === "online_url") {
+      const url = form.get("url");
+      if (typeof url !== "string" || !/^https?:\/\/.+/i.test(url.trim())) {
+        return jsonError("Enter a valid URL starting with http:// or https://", 422);
+      }
+      payload = { submission_type: "online_url", url: url.trim() };
+    } else {
+      return jsonError("Unsupported submission type", 422);
+    }
+
+    const result = await createCanvasSubmission(baseUrl, token, courseCanvasId, assignmentCanvasId, payload);
+
+    // Reflect the new state locally right away instead of waiting on the
+    // next periodic sync — same reasoning as the module-completion
+    // write-back: a real Canvas action just happened, no reason to show
+    // stale "needs submission" state for the next 30s.
+    const updated = await prisma.assignment.update({
+      where: { id },
+      data: {
+        submissionStatus: result.workflow_state === "graded" ? "graded" : "submitted",
+        submittedAt: result.submitted_at ? new Date(result.submitted_at) : new Date(),
+        missingFlag: false,
+      },
+    });
+
+    return NextResponse.json({ assignment: updated });
+  } catch (err) {
+    return handleApiError(err);
+  }
+}
