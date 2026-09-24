@@ -3,13 +3,14 @@
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { CheckCircle2, RefreshCw, Unplug, PlayCircle, CalendarDays } from "lucide-react";
+import { CheckCircle2, RefreshCw, Unplug, PlayCircle, CalendarDays, Mail, MailWarning } from "lucide-react";
 import { ExternalCalendarsCard } from "@/components/settings/external-calendars-card";
 import { CanvasConnectFields } from "@/components/canvas/canvas-connect-fields";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { useMe } from "@/lib/hooks";
 import { relativeSyncLabel } from "@/lib/format";
 import { COMMON_TIMEZONES } from "@/lib/timezones";
@@ -30,6 +31,7 @@ function SettingsForm() {
   const [syncing, setSyncing] = useState(false);
   const [disconnecting, setDisconnecting] = useState(false);
   const [gcalDisconnecting, setGcalDisconnecting] = useState(false);
+  const [resendingVerification, setResendingVerification] = useState(false);
 
   useEffect(() => {
     const connected = searchParams.get("gcal_connected");
@@ -79,6 +81,30 @@ function SettingsForm() {
     });
     await mutate();
     toast.success("Timezone updated — due dates will reflect it immediately");
+  }
+
+  async function toggleEmailNotifications(enabled: boolean) {
+    await fetch("/api/user", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ emailNotificationsEnabled: enabled }),
+    });
+    await mutate();
+    toast.success(enabled ? "Due-date emails turned on" : "Due-date emails turned off");
+  }
+
+  async function resendVerification() {
+    setResendingVerification(true);
+    try {
+      const res = await fetch("/api/auth/resend-verification", { method: "POST" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error ?? "Couldn't send that");
+      toast.success("Verification email sent");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Couldn't send that");
+    } finally {
+      setResendingVerification(false);
+    }
   }
 
   async function connectCanvas() {
@@ -145,6 +171,16 @@ function SettingsForm() {
           <div>
             <Label className="mb-1.5 block">Email</Label>
             <Input value={me?.user?.email ?? ""} disabled />
+            {me?.user && !me.user.emailVerified && !me.user.email.endsWith("@docket.local") && (
+              <div className="mt-2 flex items-center justify-between gap-3 rounded-[var(--radius-md)] border border-warning/25 bg-warning-soft/60 px-3 py-2">
+                <span className="flex items-center gap-1.5 text-[12.5px] text-foreground">
+                  <MailWarning className="size-3.5 shrink-0 text-warning" /> Email not verified yet
+                </span>
+                <Button size="sm" variant="secondary" onClick={resendVerification} disabled={resendingVerification}>
+                  {resendingVerification ? "Sending…" : "Resend"}
+                </Button>
+              </div>
+            )}
           </div>
           <div>
             <Label className="mb-1.5 block">Timezone</Label>
@@ -167,6 +203,32 @@ function SettingsForm() {
             {savingProfile ? "Saving…" : "Save changes"}
           </Button>
         </CardFooter>
+      </Card>
+      </StaggerItem>
+
+      <StaggerItem>
+      <Card>
+        <CardHeader>
+          <CardTitle>Notifications</CardTitle>
+          <CardDescription>Get a heads-up by email before something's due.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <label className="flex items-center justify-between gap-3">
+            <span className="flex items-center gap-2.5">
+              <div className="flex size-8 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-accent-soft text-accent">
+                <Mail className="size-4" />
+              </div>
+              <span>
+                <span className="block text-[13px] font-medium text-foreground">Due-date reminders</span>
+                <span className="block text-[12px] text-foreground-subtle">One email a day, only when something's due within 24 hours</span>
+              </span>
+            </span>
+            <Switch
+              checked={me?.user?.emailNotificationsEnabled ?? true}
+              onCheckedChange={toggleEmailNotifications}
+            />
+          </label>
+        </CardContent>
       </Card>
       </StaggerItem>
 

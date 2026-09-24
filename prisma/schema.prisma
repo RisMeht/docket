@@ -29,6 +29,15 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
+  // Email (Resend) — verification only applies to real password accounts;
+  // "Continue with Canvas" users get a synthetic @docket.local address with
+  // nothing to verify, so this stays null/false for them by design.
+  emailVerified              Boolean   @default(false)
+  emailVerificationToken     String?   @unique
+  emailVerificationSentAt    DateTime?
+  emailNotificationsEnabled  Boolean   @default(true)
+  lastDueReminderSentAt      DateTime?
+
   canvasConnection        CanvasConnection?
   googleCalendarConnection GoogleCalendarConnection?
   icsCalendarConnections IcsCalendarConnection[]

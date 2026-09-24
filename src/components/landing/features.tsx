@@ -82,7 +82,19 @@ const TILES = [
 
 export function LandingFeatures() {
   return (
-    <section className="mx-auto max-w-5xl px-6 pb-24">
+    <section className="mx-auto max-w-5xl px-6 pb-28">
+      <motion.div
+        initial={{ opacity: 0, y: 16 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, margin: "-80px" }}
+        transition={{ duration: 0.45 }}
+        className="mx-auto mb-12 max-w-xl text-center"
+      >
+        <p className="text-[12px] font-medium uppercase tracking-wide text-foreground-subtle">Why Docket</p>
+        <h2 className="mt-2 text-balance text-[32px] font-semibold leading-tight tracking-tight text-foreground md:text-[40px]">
+          Everything Canvas gets right, none of what it gets wrong.
+        </h2>
+      </motion.div>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {TILES.map((t, i) => (
           <motion.div
@@ -90,8 +102,9 @@ export function LandingFeatures() {
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: "-80px" }}
+            whileHover={{ y: -3 }}
             transition={{ duration: 0.45, delay: i * 0.08, ease: [0.16, 1, 0.3, 1] }}
-            className="flex flex-col gap-4 rounded-[var(--radius-xl)] border border-border bg-surface-2 p-6"
+            className="glass relative flex flex-col gap-4 rounded-[var(--radius-xl)] p-6 transition-shadow hover:shadow-[var(--shadow-lg)]"
           >
             <div>
               <p className="text-[12px] font-medium uppercase tracking-wide text-foreground-subtle">{t.eyebrow}</p>

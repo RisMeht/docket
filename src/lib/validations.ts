@@ -73,6 +73,7 @@ export const userUpdateSchema = z
   .object({
     name: z.string().trim().min(1).max(100).optional(),
     timezone: z.string().min(1).max(100).optional(),
+    emailNotificationsEnabled: z.boolean().optional(),
   })
   .strict();
 

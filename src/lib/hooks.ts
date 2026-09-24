@@ -7,7 +7,15 @@ import { classifyAssignment } from "@/lib/status";
 
 export function useMe() {
   const { data, error, isLoading, mutate } = useSWR<{
-    user: { id: string; name: string; email: string; timezone: string; isAdmin: boolean } | null;
+    user: {
+      id: string;
+      name: string;
+      email: string;
+      timezone: string;
+      isAdmin: boolean;
+      emailVerified: boolean;
+      emailNotificationsEnabled: boolean;
+    } | null;
     canvasConnection: {
       baseUrl: string;
       canvasName: string | null;

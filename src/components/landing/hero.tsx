@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowRight, Sparkles, AlertTriangle, Circle, CheckCircle2 } from "lucide-react";
+import { ArrowRight, Sparkles, AlertTriangle, Circle, CheckCircle2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 const fadeUp = {
@@ -15,6 +15,7 @@ const ROTATING_WORDS = [
   { word: "organized", dot: "var(--accent)", bg: "var(--accent-soft)", fg: "var(--accent)" },
   { word: "on track", dot: "var(--success)", bg: "var(--success-soft)", fg: "var(--success)" },
   { word: "handled", dot: "var(--warning)", bg: "var(--warning-soft)", fg: "var(--warning)" },
+  { word: "under control", dot: "#a78bfa", bg: "rgba(167, 139, 250, 0.14)", fg: "#a78bfa" },
 ];
 
 function RotatingWord() {
@@ -28,19 +29,19 @@ function RotatingWord() {
     <motion.span
       layout
       transition={{ layout: { duration: 0.4, ease: [0.16, 1, 0.3, 1] } }}
-      className="relative inline-flex h-[1.15em] items-center overflow-hidden rounded-2xl align-middle"
+      className="relative inline-flex h-[1.05em] items-center overflow-hidden rounded-[0.3em] align-middle"
     >
       <AnimatePresence mode="wait" initial={false}>
         <motion.span
           key={current.word}
-          initial={{ opacity: 0, y: 14 }}
+          initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -14 }}
-          transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-          className="inline-flex items-center gap-2 whitespace-nowrap rounded-2xl px-3 py-[0.15em] md:px-4"
+          exit={{ opacity: 0, y: -18 }}
+          transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+          className="inline-flex items-center gap-2.5 whitespace-nowrap rounded-[0.3em] px-4 py-[0.1em] shadow-[0_1px_0_rgba(255,255,255,0.4)_inset]"
           style={{ background: current.bg, color: current.fg }}
         >
-          <span className="size-2.5 shrink-0 rounded-full" style={{ background: current.dot }} />
+          <span className="size-[0.4em] shrink-0 rounded-full" style={{ background: current.dot }} />
           {current.word}
         </motion.span>
       </AnimatePresence>
@@ -48,9 +49,25 @@ function RotatingWord() {
   );
 }
 
+const VALUE_PROPS = ["Free, no catch", "2-minute setup", "No credit card"];
+
 export function LandingHero() {
   return (
-    <section className="relative overflow-hidden px-6 pb-20 pt-16 md:pt-24">
+    <section className="relative overflow-hidden px-6 pb-24 pt-20 md:pt-28">
+      {/* Purely decorative — independent of the signed-in scene preference,
+          this is what gives the marketing page its own liquid-glass depth
+          before anyone's connected anything to blur. */}
+      <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden" aria-hidden="true">
+        <div
+          className="absolute -left-32 -top-32 size-[32rem] rounded-full opacity-40 blur-3xl"
+          style={{ background: "radial-gradient(circle, var(--accent-soft), transparent 70%)" }}
+        />
+        <div
+          className="absolute -right-24 top-40 size-[26rem] rounded-full opacity-30 blur-3xl"
+          style={{ background: "radial-gradient(circle, var(--success-soft), transparent 70%)" }}
+        />
+      </div>
+
       <motion.div
         initial="hidden"
         animate="show"
@@ -60,21 +77,21 @@ export function LandingHero() {
         <motion.div
           variants={fadeUp}
           transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-          className="mx-auto mb-7 inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-2 px-3 py-1 text-[12px] font-medium text-foreground-muted"
+          className="glass relative mx-auto mb-8 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-medium text-foreground-muted"
         >
           <Sparkles className="size-3 text-accent" /> Built for students who use Canvas every day
         </motion.div>
         <motion.h1
           variants={fadeUp}
           transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-          className="text-balance text-[44px] font-semibold leading-[1.05] tracking-tight text-foreground md:text-[68px]"
+          className="text-balance text-[52px] font-semibold leading-[1.02] tracking-tight text-foreground md:text-[84px]"
         >
           Your Canvas, actually <RotatingWord />.
         </motion.h1>
         <motion.p
           variants={fadeUp}
           transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-          className="mx-auto mt-6 max-w-xl text-balance text-[18px] leading-relaxed text-foreground-muted"
+          className="mx-auto mt-7 max-w-xl text-balance text-[19px] leading-relaxed text-foreground-muted"
         >
           Docket connects to Canvas and turns your assignments into a calm, intelligent planner —
           accurate due dates, real priorities, and a workload you can actually see coming.
@@ -82,7 +99,7 @@ export function LandingHero() {
         <motion.div
           variants={fadeUp}
           transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-          className="mt-8 flex items-center justify-center gap-3"
+          className="mt-9 flex items-center justify-center gap-3"
         >
           <Button size="lg" asChild>
             <Link href="/signup">
@@ -93,22 +110,33 @@ export function LandingHero() {
             <Link href="/login">Log in</Link>
           </Button>
         </motion.div>
+        <motion.div
+          variants={fadeUp}
+          transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+          className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5 text-[13px] text-foreground-subtle"
+        >
+          {VALUE_PROPS.map((v) => (
+            <span key={v} className="flex items-center gap-1.5">
+              <CheckCircle2 className="size-3.5 text-success" /> {v}
+            </span>
+          ))}
+        </motion.div>
       </motion.div>
 
       <motion.div
         initial={{ opacity: 0, y: 40, scale: 0.96 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.7, delay: 0.3, ease: [0.16, 1, 0.3, 1] }}
-        className="mx-auto mt-16 max-w-4xl"
+        className="relative mx-auto mt-16 max-w-4xl"
       >
-        <div className="overflow-hidden rounded-[var(--radius-xl)] border border-border-strong bg-surface shadow-[var(--shadow-lg)]">
-          <div className="flex items-center gap-1.5 border-b border-border px-4 py-3">
+        <div className="glass relative overflow-hidden rounded-[var(--radius-xl)] shadow-[var(--shadow-lg)]">
+          <div className="flex items-center gap-1.5 border-b border-border/60 px-4 py-3">
             <span className="size-2.5 rounded-full bg-overlay-hover-strong" />
             <span className="size-2.5 rounded-full bg-overlay-hover-strong" />
             <span className="size-2.5 rounded-full bg-overlay-hover-strong" />
           </div>
-          <div className="grid grid-cols-1 gap-px bg-border md:grid-cols-[220px_1fr]">
-            <div className="hidden flex-col gap-1 bg-background-elevated p-4 md:flex">
+          <div className="grid grid-cols-1 gap-px bg-border/60 md:grid-cols-[220px_1fr]">
+            <div className="hidden flex-col gap-1 bg-background-elevated/70 p-4 md:flex">
               {["Today", "Upcoming", "Calendar", "Courses", "Analytics"].map((label, i) => (
                 <motion.div
                   key={label}
@@ -121,7 +149,7 @@ export function LandingHero() {
                 </motion.div>
               ))}
             </div>
-            <div className="flex flex-col gap-3 bg-background p-6">
+            <div className="flex flex-col gap-3 bg-background/70 p-6">
               <motion.div
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -158,6 +186,24 @@ export function LandingHero() {
             </div>
           </div>
         </div>
+
+        {/* A floating callout card, same idea as Notion's — points at a
+            real capability (direct Canvas submission) instead of being
+            purely decorative. */}
+        <motion.div
+          initial={{ opacity: 0, y: 16, scale: 0.9 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ delay: 1.1, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+          className="glass absolute -bottom-6 -right-4 hidden items-center gap-2.5 rounded-[var(--radius-lg)] px-4 py-3 shadow-[var(--shadow-lg)] sm:flex md:-right-10"
+        >
+          <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent text-white">
+            <Upload className="size-3.5" />
+          </div>
+          <div className="text-left">
+            <p className="text-[12.5px] font-medium text-foreground">Submitted to Canvas</p>
+            <p className="text-[11px] text-foreground-subtle">Problem Set 4 · just now</p>
+          </div>
+        </motion.div>
       </motion.div>
     </section>
   );

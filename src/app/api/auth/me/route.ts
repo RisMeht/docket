@@ -25,7 +25,15 @@ export async function GET() {
   });
 
   return NextResponse.json({
-    user: { id: user.id, name: user.name, email: user.email, timezone: user.timezone, isAdmin: isAdminEmail(user.email) },
+    user: {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      timezone: user.timezone,
+      isAdmin: isAdminEmail(user.email),
+      emailVerified: user.emailVerified,
+      emailNotificationsEnabled: user.emailNotificationsEnabled,
+    },
     canvasConnection: connection,
     googleCalendarConnection,
   });
