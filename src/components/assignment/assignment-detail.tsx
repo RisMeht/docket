@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import useSWR, { mutate as globalMutate } from "swr";
-import { ExternalLink, Star, CheckCircle2, Circle, Sparkles, Loader2, AlertCircle, ListChecks } from "lucide-react";
+import { mutate as globalMutate } from "swr";
+import { ExternalLink, Star, CheckCircle2, Circle, Sparkles, Loader2, AlertCircle } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -13,7 +13,6 @@ import { formatDueDate } from "@/lib/format";
 import { sanitizeCanvasHtml } from "@/lib/sanitize";
 import { needsCanvasSubmission } from "@/lib/status";
 import { primarySubmissionType } from "@/lib/submission-types";
-import { fetcher } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import type { AssignmentDTO } from "@/lib/types";
 import { SubmissionRequiredDialog } from "@/components/assignment/submission-required-dialog";
@@ -48,7 +47,6 @@ export function AssignmentDetail({
   const [notes, setNotes] = useState(assignment.personalNotes ?? "");
   const [aiSummary, setAiSummary] = useState<string | null>(null);
   const [summarizing, setSummarizing] = useState(false);
-  const [markingCanvasDone, setMarkingCanvasDone] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const isDone = assignment.status === "completed";
   const needsSubmission = needsCanvasSubmission({
@@ -60,26 +58,6 @@ export function AssignmentDetail({
     completedOverride: assignment.completedOverride,
   });
   const submissionType = primarySubmissionType(assignment.submissionTypes);
-
-  const { data: moduleStatus, mutate: mutateModuleStatus } = useSWR<{ eligible: boolean; alreadyDoneOnCanvas?: boolean }>(
-    open ? `/api/assignments/${assignment.id}/canvas-module-status` : null,
-    fetcher
-  );
-
-  async function markDoneOnCanvas() {
-    setMarkingCanvasDone(true);
-    try {
-      const res = await fetch(`/api/assignments/${assignment.id}/canvas-module-status`, { method: "POST" });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Couldn't mark this done on Canvas");
-      await mutateModuleStatus();
-      toast.success("Marked done on Canvas");
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Couldn't mark this done on Canvas");
-    } finally {
-      setMarkingCanvasDone(false);
-    }
-  }
 
   useEffect(() => {
     setNotes(assignment.personalNotes ?? "");
@@ -218,23 +196,6 @@ export function AssignmentDetail({
               </span>
             </div>
             <SubmitPanel assignment={assignment} />
-          </div>
-        )}
-
-        {moduleStatus?.eligible && !moduleStatus.alreadyDoneOnCanvas && (
-          <div className="flex items-center justify-between gap-3 rounded-[var(--radius-md)] border border-accent/25 bg-accent-soft/60 p-3.5 text-[13px]">
-            <div className="flex items-center gap-2.5 text-foreground">
-              <ListChecks className="size-4 shrink-0 text-accent" />
-              This is also a module completion item in Canvas.
-            </div>
-            <Button size="sm" variant="secondary" onClick={markDoneOnCanvas} disabled={markingCanvasDone}>
-              {markingCanvasDone ? "Marking…" : "Also mark done on Canvas"}
-            </Button>
-          </div>
-        )}
-        {moduleStatus?.eligible && moduleStatus.alreadyDoneOnCanvas && (
-          <div className="flex items-center gap-2.5 rounded-[var(--radius-md)] border border-success/20 bg-success-soft/40 p-3.5 text-[13px] text-foreground">
-            <CheckCircle2 className="size-4 shrink-0 text-success" /> Also marked done on Canvas.
           </div>
         )}
 

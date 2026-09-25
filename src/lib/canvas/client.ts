@@ -408,6 +408,19 @@ export async function markCanvasModuleItemDone(
   await canvasRequest(url, token, "PUT");
 }
 
+/** Same "done" endpoint, DELETE instead of PUT — Canvas's API for
+ * reversing a module item's must_mark_done completion. */
+export async function unmarkCanvasModuleItemDone(
+  baseUrl: string,
+  token: string,
+  courseId: number,
+  moduleId: number,
+  itemId: number
+): Promise<void> {
+  const url = buildUrl({ baseUrl, token, path: `/courses/${courseId}/modules/${moduleId}/items/${itemId}/done` });
+  await canvasRequest(url, token, "DELETE");
+}
+
 interface CanvasFileUploadTarget {
   upload_url: string;
   upload_params: Record<string, string>;

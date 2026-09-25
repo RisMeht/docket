@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { decryptSecret } from "@/lib/crypto";
-import { markCanvasModuleItemDone } from "@/lib/canvas/client";
+import { markCanvasModuleItemDone, unmarkCanvasModuleItemDone } from "@/lib/canvas/client";
 
 interface ModuleItem {
   moduleItemId: number;
@@ -50,14 +50,44 @@ export async function markModuleItemDoneOnCanvas(
   const token = decryptSecret(connection.encryptedToken);
   await markCanvasModuleItemDone(connection.baseUrl, token, Number(course.canvasId), found.moduleCanvasId, found.item.moduleItemId);
 
-  const module_ = await prisma.courseModule.findFirst({
-    where: { userId, courseId, canvasId: String(found.moduleCanvasId) },
-  });
-  if (module_) {
-    const items = JSON.parse(module_.itemsJson) as ModuleItem[];
-    const updated = items.map((i) => (i.moduleItemId === found.item.moduleItemId ? { ...i, completionDone: true } : i));
-    await prisma.courseModule.update({ where: { id: module_.id }, data: { itemsJson: JSON.stringify(updated) } });
-  }
+  await syncModuleItemCache(userId, courseId, found.moduleCanvasId, found.item.moduleItemId, true);
 
   return { marked: true };
+}
+
+/** Reverses markModuleItemDoneOnCanvas — un-marks the linked module item on
+ * Canvas when the student un-checks the assignment back to incomplete in
+ * Docket. Same best-effort contract: throws on real failure, no-ops if
+ * there's nothing eligible to unmark. */
+export async function unmarkModuleItemDoneOnCanvas(
+  userId: string,
+  courseId: string,
+  assignmentCanvasId: string
+): Promise<{ unmarked: boolean }> {
+  const found = await findEligibleModuleItem(userId, courseId, assignmentCanvasId);
+  if (!found) return { unmarked: false };
+  if (!found.item.completionDone) return { unmarked: false };
+
+  const [connection, course] = await Promise.all([
+    prisma.canvasConnection.findUnique({ where: { userId } }),
+    prisma.course.findUnique({ where: { id: courseId } }),
+  ]);
+  if (!connection || !course) return { unmarked: false };
+
+  const token = decryptSecret(connection.encryptedToken);
+  await unmarkCanvasModuleItemDone(connection.baseUrl, token, Number(course.canvasId), found.moduleCanvasId, found.item.moduleItemId);
+
+  await syncModuleItemCache(userId, courseId, found.moduleCanvasId, found.item.moduleItemId, false);
+
+  return { unmarked: true };
+}
+
+async function syncModuleItemCache(userId: string, courseId: string, moduleCanvasId: number, moduleItemId: number, done: boolean) {
+  const module_ = await prisma.courseModule.findFirst({
+    where: { userId, courseId, canvasId: String(moduleCanvasId) },
+  });
+  if (!module_) return;
+  const items = JSON.parse(module_.itemsJson) as ModuleItem[];
+  const updated = items.map((i) => (i.moduleItemId === moduleItemId ? { ...i, completionDone: done } : i));
+  await prisma.courseModule.update({ where: { id: module_.id }, data: { itemsJson: JSON.stringify(updated) } });
 }

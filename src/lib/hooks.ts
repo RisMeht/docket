@@ -109,7 +109,8 @@ export function useAssignmentActions() {
         });
         if (!res.ok) throw new Error("Update failed");
         const data = await res.json();
-        if (data.canvasModuleSync === "marked") toast.success("Also marked done on Canvas");
+        if (data.canvasModuleSync === "marked") toast.success("Marked done on Canvas too");
+        if (data.canvasModuleSync === "unmarked") toast.success("Unmarked on Canvas too");
         return computeUpdated(current);
       },
       {
