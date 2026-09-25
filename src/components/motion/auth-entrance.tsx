@@ -1,17 +1,11 @@
-"use client";
-
-import { motion } from "framer-motion";
 import type { ReactNode } from "react";
+import { cn } from "@/lib/utils";
 
+// Plain CSS animation, not framer-motion: this wraps the login/signup form,
+// and a motion.div's initial={opacity:0} ships in the SSR'd HTML — until
+// React hydrates and can run the animate transition, the form isn't just
+// invisible, it has no event listeners yet either, so it doesn't respond
+// to clicks. A CSS @keyframes animation runs from first paint, no JS needed.
 export function AuthEntrance({ children, className }: { children: ReactNode; className?: string }) {
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 12, scale: 0.98 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-      className={className}
-    >
-      {children}
-    </motion.div>
-  );
+  return <div className={cn("animate-entrance-fade", className)}>{children}</div>;
 }

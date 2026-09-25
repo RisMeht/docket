@@ -370,6 +370,17 @@
   border-width: 1px 0 0 0;
 }
 
+/* Same frosted surface as .glass, without the border/shadow/sheen — for
+   large scrolling containers (the app shell's <main>) rather than cards.
+   Scene themes render full-bleed behind the whole app; anything in main
+   that isn't its own glass card (bare headers, section labels) would
+   otherwise sit directly on the scene art with unpredictable contrast. */
+.content-scrim {
+  background: var(--surface-glass);
+  backdrop-filter: blur(24px) saturate(1.4);
+  -webkit-backdrop-filter: blur(24px) saturate(1.4);
+}
+
 /* ============================================================
    Scene backdrop — full-bleed illustrated background rendered
    once at the root, behind all app chrome. Waves/trees/etc scroll
@@ -545,10 +556,13 @@
   --animate-scale-in: scale-in 0.32s cubic-bezier(0.16, 1, 0.3, 1);
   --animate-scale-out: scale-out 0.26s cubic-bezier(0.4, 0, 0.7, 0);
   /* Pure-CSS, hydration-independent entrance for above-the-fold marketing
-     copy — applies (and starts animating) the instant the stylesheet
-     paints, unlike a framer-motion initial/animate pair which needs React
-     to hydrate first and otherwise leaves the page blank until then. */
+     copy and auth-screen content — applies (and starts animating) the
+     instant the stylesheet paints, unlike a framer-motion initial/animate
+     pair which needs React to hydrate first: until then the page is not
+     just invisible but (since no event listeners are attached pre-hydration)
+     genuinely unclickable, which is what made the login form unusable. */
   --animate-hero-fade-up: hero-fade-up 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-entrance-fade: hero-fade-up 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
 
   @keyframes fade-in {
     from {

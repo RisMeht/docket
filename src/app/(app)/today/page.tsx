@@ -241,7 +241,7 @@ export default function TodayPage() {
         transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
         className="flex items-center justify-between gap-3"
       >
-        <div className="flex items-center gap-3">
+        <div className="glass relative flex items-center gap-3 rounded-[var(--radius-lg)] px-4 py-3">
           <div className="flex size-11 shrink-0 items-center justify-center rounded-[var(--radius-lg)] bg-gradient-to-br from-accent-soft to-accent/15 text-accent">
             {greeting === "Good morning" ? (
               <Sunrise className="size-5" strokeWidth={1.75} />
@@ -253,7 +253,7 @@ export default function TodayPage() {
           </div>
           <div>
             <p className="text-sm text-foreground-subtle">{now.toFormat("EEEE, MMMM d")}</p>
-            <h2 className="text-[30px] font-semibold tracking-tight md:text-[34px]">
+            <h2 className="text-[30px] font-semibold tracking-tight text-foreground md:text-[34px]">
               {greeting}
               {firstName ? `, ${firstName}` : ""}.
             </h2>
