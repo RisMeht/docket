@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireUser, handleApiError, jsonError } from "@/lib/api-helpers";
 import { prisma } from "@/lib/prisma";
-import { classifyAssignment } from "@/lib/status";
+import { classifyAssignment, needsCanvasSubmission } from "@/lib/status";
 import { syncCanvasForUser } from "@/lib/canvas/sync";
+import { markModuleItemDoneOnCanvas, unmarkModuleItemDoneOnCanvas } from "@/lib/canvas/module-completion";
+import { syncAssignmentPlannerComplete } from "@/lib/canvas/planner-completion";
 import { isAiConfigured, chatWithTools, type AgentMessage, type ToolDef } from "@/lib/ai";
 import { resolveNaturalDate } from "@/lib/natural-date";
 import type { User } from "@prisma/client";
@@ -47,7 +49,7 @@ const TOOLS: ToolDef[] = [
     type: "function",
     function: {
       name: "toggle_assignment_complete",
-      description: "Mark an assignment as done or not done. Docket-side only — does not submit anything to Canvas.",
+      description: "Mark an assignment as done or not done. Mirrors onto the student's Canvas planner too, but never submits anything to Canvas.",
       parameters: {
         type: "object",
         properties: {
@@ -573,6 +575,38 @@ async function runTool(user: User, name: string, args: Record<string, unknown>):
           ...(completed ? { priority: null, starred: false } : {}),
         },
       });
+
+      // Mirror onto Canvas the same way the web app's checkbox does — see
+      // the PATCH /api/assignments/[id] route for the full rationale.
+      if (
+        completed &&
+        !needsCanvasSubmission({
+          dueAt: existing.dueAt,
+          submissionTypes: JSON.parse(existing.submissionTypes) as string[],
+          submissionStatus: existing.submissionStatus,
+          excused: existing.excused,
+          missingFlag: existing.missingFlag,
+          completedOverride: existing.completedOverride,
+        })
+      ) {
+        try {
+          await markModuleItemDoneOnCanvas(user.id, existing.courseId, existing.canvasId);
+        } catch {
+          // best-effort
+        }
+      } else if (!completed) {
+        try {
+          await unmarkModuleItemDoneOnCanvas(user.id, existing.courseId, existing.canvasId);
+        } catch {
+          // best-effort
+        }
+      }
+      try {
+        await syncAssignmentPlannerComplete(user.id, existing.canvasId, completed);
+      } catch {
+        // best-effort
+      }
+
       return { result: { ok: true }, actionSummary: `${completed ? "Marked" : "Unmarked"} "${existing.name}" as ${completed ? "done" : "not done"}` };
     }
     case "set_assignment_priority": {

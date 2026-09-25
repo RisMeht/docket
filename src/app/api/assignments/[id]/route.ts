@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { assignmentUpdateSchema } from "@/lib/validations";
 import { needsCanvasSubmission } from "@/lib/status";
 import { markModuleItemDoneOnCanvas, unmarkModuleItemDoneOnCanvas } from "@/lib/canvas/module-completion";
+import { syncAssignmentPlannerComplete } from "@/lib/canvas/planner-completion";
 
 export async function PATCH(request: NextRequest, ctx: RouteContext<"/api/assignments/[id]">) {
   try {
@@ -65,6 +66,19 @@ export async function PATCH(request: NextRequest, ctx: RouteContext<"/api/assign
         if (result.unmarked) canvasModuleSync = "unmarked";
       } catch {
         // silent, same as above
+      }
+    }
+
+    // Separately, always mirror the toggle onto the student's own Canvas
+    // planner/to-do list (the general "mark done" checkbox — what apps
+    // like BetterCampus use) — a purely personal completion flag with no
+    // submission/grading meaning, so unlike the module sync above it's not
+    // gated on needsCanvasSubmission.
+    if (body.completedOverride === true || body.completedOverride === false || body.completedOverride === null) {
+      try {
+        await syncAssignmentPlannerComplete(user.id, existing.canvasId, body.completedOverride === true);
+      } catch {
+        // silent — same non-blocking contract as the module sync above
       }
     }
 

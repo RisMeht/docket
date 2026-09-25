@@ -392,10 +392,11 @@ export async function fetchCanvasPageDetail(
 }
 
 /**
- * The only student-facing "mark complete" toggle Canvas actually exposes —
- * scoped to a module item whose teacher-configured completion requirement
- * is specifically "must_mark_done". There's no equivalent for a plain
- * assignment; a real submission is the only way to complete anything else.
+ * A teacher-configured module completion requirement — scoped to a module
+ * item whose completion requirement is specifically "must_mark_done".
+ * Affects the student's module-progress tracking. See planner overrides
+ * below for the general-purpose, always-available "mark done" toggle that
+ * applies to any assignment.
  */
 export async function markCanvasModuleItemDone(
   baseUrl: string,
@@ -419,6 +420,60 @@ export async function unmarkCanvasModuleItemDone(
 ): Promise<void> {
   const url = buildUrl({ baseUrl, token, path: `/courses/${courseId}/modules/${moduleId}/items/${itemId}/done` });
   await canvasRequest(url, token, "DELETE");
+}
+
+interface CanvasPlannerOverride {
+  id: number;
+  plannable_type: string;
+  plannable_id: number;
+  marked_complete: boolean;
+}
+
+/** Every planner override the student has (manually or via an app like
+ * this one) on their Canvas planner/to-do list. Used to find whether one
+ * already exists for a given assignment before deciding create vs update —
+ * Canvas's docs don't say what POSTing a duplicate does, so this avoids
+ * relying on that. In practice this list stays small (only items someone
+ * has actually toggled), so no pagination handling needed here. */
+export async function fetchPlannerOverrides(baseUrl: string, token: string): Promise<CanvasPlannerOverride[]> {
+  const url = buildUrl({ baseUrl, token, path: "/planner/overrides", searchParams: { per_page: "100" } });
+  const res = await canvasRequest(url, token);
+  return res.json();
+}
+
+/**
+ * The general-purpose "mark done" toggle on Canvas's own student planner/
+ * to-do list — works for any assignment (or discussion, quiz, etc.), not
+ * just ones tied to a module's must_mark_done requirement. This is purely
+ * a personal completion flag on the student's own planner view: no
+ * submission, grade, or instructor-visible state is affected, so unlike
+ * the module-done sync it's safe to set regardless of whether the
+ * assignment still needs a real submission — it carries the same meaning
+ * as Docket's own "done" checkbox.
+ */
+export async function setPlannerItemComplete(
+  baseUrl: string,
+  token: string,
+  plannableType: string,
+  plannableId: number,
+  markedComplete: boolean
+): Promise<void> {
+  const existing = await fetchPlannerOverrides(baseUrl, token);
+  const match = existing.find((o) => o.plannable_type === plannableType && o.plannable_id === plannableId);
+
+  if (match) {
+    if (match.marked_complete === markedComplete) return;
+    const url = buildUrl({ baseUrl, token, path: `/planner/overrides/${match.id}` });
+    await canvasRequest(url, token, "PUT", { marked_complete: markedComplete });
+  } else {
+    if (!markedComplete) return; // nothing to unmark
+    const url = buildUrl({ baseUrl, token, path: "/planner/overrides" });
+    await canvasRequest(url, token, "POST", {
+      plannable_type: plannableType,
+      plannable_id: plannableId,
+      marked_complete: true,
+    });
+  }
 }
 
 interface CanvasFileUploadTarget {
