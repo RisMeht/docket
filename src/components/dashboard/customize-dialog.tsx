@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Sun, Moon, Waves, Trees, Palmtree } from "lucide-react";
+import { Check, Sun, Moon, Waves, Trees, Palmtree, Sunset, Sparkle } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -13,6 +13,8 @@ const SCENE_META: Record<Scene, { icon: typeof Waves; gradient: string }> = {
   ocean: { icon: Waves, gradient: "linear-gradient(135deg, #0ea5b7, #2563eb, #22d3ee)" },
   forest: { icon: Trees, gradient: "linear-gradient(135deg, #166534, #65a30d, #ca8a04)" },
   beach: { icon: Palmtree, gradient: "linear-gradient(135deg, #f97316, #fbbf24, #06b6d4)" },
+  sunset: { icon: Sunset, gradient: "linear-gradient(135deg, #7c5295, #db4a6b, #ffcf6b)" },
+  aurora: { icon: Sparkle, gradient: "linear-gradient(135deg, #10b981, #06b6d4, #8b5cf6)" },
 };
 
 const WIDGET_ROWS: { key: "missingAlerts" | "starred" | "stats"; label: string; description: string }[] = [

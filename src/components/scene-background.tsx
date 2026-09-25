@@ -281,6 +281,70 @@ function BeachScene() {
   );
 }
 
+function SunsetScene() {
+  return (
+    <svg viewBox={`0 0 ${VB_W} ${VB_H}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="sunset-sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="var(--scene-sky-top)" />
+          <stop offset="100%" stopColor="var(--scene-sky-bottom)" />
+        </linearGradient>
+      </defs>
+      <rect width={VB_W} height={VB_H} fill="url(#sunset-sky)" />
+      <Stars seed={61} bandHeight={340} />
+      <Sun id="sunset-sun" cx={720} cy={480} r={80} glowR={260} />
+      {/* Rolling hills reuse the wave-path generator — the same smooth,
+          evenly-tiling undulation reads as a skyline instead of the sea
+          simply by dropping the horizontal-scroll animation. */}
+      <path d={wavePath(420, 60, 640)} fill="var(--scene-hill-1)" opacity={0.85} />
+      <path d={wavePath(360, 70, 730)} fill="var(--scene-hill-2)" opacity={0.9} />
+      <path d={wavePath(300, 55, 810)} fill="var(--scene-hill-3)" />
+    </svg>
+  );
+}
+
+function AuroraRibbon({ id, d, color, duration, delay }: { id: string; d: string; color: string; duration: number; delay: number }) {
+  return (
+    <g className="scene-aurora-band" style={{ animationDuration: `${duration}s`, animationDelay: `${delay}s` }}>
+      <defs>
+        <linearGradient id={id} x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stopColor={color} stopOpacity="0" />
+          <stop offset="50%" stopColor={color} stopOpacity="0.8" />
+          <stop offset="100%" stopColor={color} stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <path d={d} stroke={`url(#${id})`} strokeWidth={70} fill="none" strokeLinecap="round" opacity={0.7} />
+    </g>
+  );
+}
+
+function AuroraScene() {
+  return (
+    <svg viewBox={`0 0 ${VB_W} ${VB_H}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="aurora-sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="var(--scene-sky-top)" />
+          <stop offset="100%" stopColor="var(--scene-sky-bottom)" />
+        </linearGradient>
+        <filter id="aurora-blur" x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="18" />
+        </filter>
+      </defs>
+      <rect width={VB_W} height={VB_H} fill="url(#aurora-sky)" />
+      <Stars seed={83} bandHeight={520} />
+      <Sun id="aurora-moon" cx={1200} cy={180} r={40} glowR={140} />
+      <g filter="url(#aurora-blur)">
+        <AuroraRibbon id="aurora-1" d="M-100,260 C 280,140 520,340 820,200 S 1340,300 1600,180" color="var(--scene-aurora-1)" duration={9} delay={0} />
+        <AuroraRibbon id="aurora-2" d="M-100,380 C 320,460 600,220 900,360 S 1380,220 1600,340" color="var(--scene-aurora-2)" duration={11} delay={-3} />
+        <AuroraRibbon id="aurora-3" d="M-100,320 C 260,240 640,420 940,280 S 1420,180 1600,260" color="var(--scene-aurora-3)" duration={13} delay={-6} />
+      </g>
+      <path d={wavePath(400, 50, 700)} fill="var(--scene-mountain-1)" />
+      <path d={wavePath(340, 65, 780)} fill="var(--scene-mountain-2)" />
+      <path d={wavePath(280, 45, 850)} fill="var(--scene-mountain-3)" />
+    </svg>
+  );
+}
+
 export function SceneBackground() {
   const { scene } = useTheme();
   if (scene === "classic") return null;
@@ -290,6 +354,8 @@ export function SceneBackground() {
       {scene === "ocean" && <OceanScene />}
       {scene === "forest" && <ForestScene />}
       {scene === "beach" && <BeachScene />}
+      {scene === "sunset" && <SunsetScene />}
+      {scene === "aurora" && <AuroraScene />}
     </div>
   );
 }

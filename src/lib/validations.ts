@@ -17,6 +17,18 @@ export const canvasConnectSchema = z.object({
   token: z.string().trim().min(10, "That doesn't look like a valid access token"),
 });
 
+export const workspaceCreateSchema = z.object({
+  label: z.string().trim().min(1, "Give this workspace a name").max(40),
+  emoji: z.string().trim().max(8).optional(),
+});
+
+export const workspaceUpdateSchema = z
+  .object({
+    label: z.string().trim().min(1).max(40).optional(),
+    emoji: z.string().trim().max(8).nullable().optional(),
+  })
+  .strict();
+
 const priorityEnum = z.enum(["low", "medium", "high"]).nullable();
 
 export const assignmentUpdateSchema = z

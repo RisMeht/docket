@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { CheckCircle2, RefreshCw, Unplug, PlayCircle, CalendarDays, Mail, MailWarning } from "lucide-react";
 import { ExternalCalendarsCard } from "@/components/settings/external-calendars-card";
+import { WorkspacesCard } from "@/components/settings/workspaces-card";
 import { CanvasConnectFields } from "@/components/canvas/canvas-connect-fields";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -230,6 +231,10 @@ function SettingsForm() {
           </label>
         </CardContent>
       </Card>
+      </StaggerItem>
+
+      <StaggerItem>
+        <WorkspacesCard />
       </StaggerItem>
 
       <StaggerItem>

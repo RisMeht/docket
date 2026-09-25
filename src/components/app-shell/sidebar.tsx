@@ -22,6 +22,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { useCourses, useAssignments, useTasks, useDiscussions, useMe } from "@/lib/hooks";
 import { DocketWordmark } from "@/components/logo";
+import { WorkspaceSwitcher } from "@/components/app-shell/workspace-switcher";
 
 const NAV = [
   { href: "/today", label: "Today", icon: Sun, tourId: "today-nav" },
@@ -112,9 +113,10 @@ export function Sidebar() {
 
   return (
     <aside className="glass glass-edge-r relative z-10 hidden w-[264px] shrink-0 flex-col py-4 md:flex">
-      <Link href="/today" className="px-5 pb-5">
+      <Link href="/today" className="px-5 pb-4">
         <DocketWordmark size={26} />
       </Link>
+      <WorkspaceSwitcher />
 
       <div className="min-h-0 flex-1 overflow-y-auto px-3">
       <nav className="flex flex-col gap-0.5">

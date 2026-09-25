@@ -3,7 +3,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
 export type Theme = "light" | "dark";
-export type Scene = "classic" | "ocean" | "forest" | "beach";
+export type Scene = "classic" | "ocean" | "forest" | "beach" | "sunset" | "aurora";
 const STORAGE_KEY = "docket-theme";
 const SCENE_STORAGE_KEY = "docket-scene";
 export const SCENES: { id: Scene; label: string }[] = [
@@ -11,6 +11,8 @@ export const SCENES: { id: Scene; label: string }[] = [
   { id: "ocean", label: "Ocean" },
   { id: "forest", label: "Forest" },
   { id: "beach", label: "Beach" },
+  { id: "sunset", label: "Sunset" },
+  { id: "aurora", label: "Aurora" },
 ];
 
 interface ThemeContextValue {
@@ -32,7 +34,7 @@ export const THEME_INIT_SCRIPT = `
     if (t !== 'light' && t !== 'dark') t = 'light';
     document.documentElement.setAttribute('data-theme', t);
     var s = localStorage.getItem('${SCENE_STORAGE_KEY}');
-    if (!s || !['classic','ocean','forest','beach'].includes(s)) s = 'classic';
+    if (!s || !['classic','ocean','forest','beach','sunset','aurora'].includes(s)) s = 'classic';
     document.documentElement.setAttribute('data-scene', s);
   } catch (e) {}
 })();

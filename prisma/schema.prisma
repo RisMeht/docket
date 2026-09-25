@@ -38,6 +38,18 @@ model User {
   emailNotificationsEnabled  Boolean   @default(true)
   lastDueReminderSentAt      DateTime?
 
+  // Workspaces — each is a full, independent User (own Canvas connection,
+  // courses, tasks, everything) grouped for one-click switching, the same
+  // trust model Slack/Google use: switching to a linked account never
+  // re-prompts for a password, because the *group* is the authorization —
+  // you can only end up in a group by linking from a session you already
+  // control on both sides. workspaceLabel/Emoji are display-only, shown in
+  // the switcher instead of the account's real name.
+  workspaceGroupId String?
+  workspaceGroup   WorkspaceGroup? @relation(fields: [workspaceGroupId], references: [id])
+  workspaceLabel   String?
+  workspaceEmoji   String?
+
   canvasConnection        CanvasConnection?
   googleCalendarConnection GoogleCalendarConnection?
   icsCalendarConnections IcsCalendarConnection[]
@@ -54,6 +66,12 @@ model User {
   syncLogs         SyncLog[]
   notifications    AdminNotification[]
   bugReports       BugReport[]
+}
+
+model WorkspaceGroup {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  users     User[]
 }
 
 model GoogleCalendarConnection {

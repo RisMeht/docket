@@ -15,6 +15,9 @@ export function useMe() {
       isAdmin: boolean;
       emailVerified: boolean;
       emailNotificationsEnabled: boolean;
+      workspaceLabel: string | null;
+      workspaceEmoji: string | null;
+      inWorkspaceGroup: boolean;
     } | null;
     canvasConnection: {
       baseUrl: string;
@@ -27,6 +30,19 @@ export function useMe() {
     googleCalendarConnection: { googleEmail: string; createdAt: string } | null;
   }>("/api/auth/me", fetcher);
   return { data, error, isLoading, mutate };
+}
+
+export interface WorkspaceDTO {
+  id: string;
+  label: string;
+  emoji: string | null;
+  canvasConnected: boolean;
+  isCurrent: boolean;
+}
+
+export function useWorkspaces() {
+  const { data, error, isLoading, mutate } = useSWR<{ workspaces: WorkspaceDTO[] }>("/api/workspaces", fetcher);
+  return { workspaces: data?.workspaces ?? [], error, isLoading, mutate };
 }
 
 export interface IcsCalendarConnectionDTO {

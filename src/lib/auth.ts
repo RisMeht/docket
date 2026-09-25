@@ -20,7 +20,7 @@ export async function verifyPassword(password: string, hash: string): Promise<bo
   return bcrypt.compare(password, hash);
 }
 
-export type AuthMethod = "password" | "google" | "canvas";
+export type AuthMethod = "password" | "google" | "canvas" | "switch";
 
 interface SessionPayload {
   sub: string; // userId
@@ -45,7 +45,8 @@ export async function verifySessionToken(token: string): Promise<VerifiedSession
     const { payload } = await jwtVerify(token, getSecretKey());
     if (typeof payload.sub !== "string") return null;
     const method = payload.method;
-    return { userId: payload.sub, method: method === "password" || method === "google" || method === "canvas" ? method : null };
+    const validMethods: AuthMethod[] = ["password", "google", "canvas", "switch"];
+    return { userId: payload.sub, method: validMethods.includes(method as AuthMethod) ? (method as AuthMethod) : null };
   } catch {
     return null;
   }

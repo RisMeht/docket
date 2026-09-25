@@ -22,7 +22,10 @@
 
   --foreground: #37352f;
   --foreground-muted: #6b6a67;
-  --foreground-subtle: #9b9a97;
+  /* Was #9b9a97 — 2.8:1 on white, a real WCAG AA failure (needs 4.5:1),
+     worse still against tinted scene glass. #726f68 holds ~5:1 on white and
+     ~4.2:1 against the worst-case (lightest) scene tint. */
+  --foreground-subtle: #726f68;
 
   --accent: #2383e2;
   --accent-hover: #0b6fcc;
@@ -64,7 +67,8 @@
 
   --foreground: #e9e9e7;
   --foreground-muted: #9b9b99;
-  --foreground-subtle: #6b6b69;
+  /* Was #6b6b69 — 3.3:1 on the dark bg. #807e7a holds ~4.3:1. */
+  --foreground-subtle: #807e7a;
 
   --accent: #5b9eff;
   --accent-hover: #7cb0ff;
@@ -238,6 +242,92 @@
   --scene-palm-leaf: #163420;
 }
 
+[data-scene="sunset"] {
+  --accent: #db4a6b;
+  --accent-hover: #c23458;
+  --accent-soft: rgba(219, 74, 107, 0.12);
+  --accent-ring: rgba(219, 74, 107, 0.35);
+  --surface-glass: rgba(255, 240, 244, 0.86);
+  --glass-border: rgba(255, 255, 255, 0.7);
+  --glass-highlight: rgba(255, 255, 255, 0.8);
+  --glass-sheen: rgba(255, 226, 235, 0.5);
+  --scene-sky-top: #7c5295;
+  --scene-sky-bottom: #ffb672;
+  --scene-sun: #ffcf6b;
+  --scene-sun-highlight: #fffbe8;
+  --scene-sun-shade: #e2762a;
+  --scene-sun-glow: #ffb163;
+  --scene-hill-1: #a1618f;
+  --scene-hill-2: #6f4373;
+  --scene-hill-3: #422a52;
+}
+:root[data-theme="dark"][data-scene="sunset"] {
+  --accent: #fb7299;
+  --accent-hover: #fda4bd;
+  --accent-soft: rgba(251, 114, 153, 0.16);
+  --accent-ring: rgba(251, 114, 153, 0.4);
+  --accent-foreground: #2b0a17;
+  --surface-glass: rgba(36, 16, 28, 0.9);
+  --glass-border: rgba(255, 170, 195, 0.16);
+  --glass-highlight: rgba(255, 190, 210, 0.18);
+  --glass-sheen: rgba(251, 114, 153, 0.07);
+  --scene-sky-top: #150c24;
+  --scene-sky-bottom: #3d1830;
+  --scene-sun: #f5e0b8;
+  --scene-sun-highlight: #fffdf5;
+  --scene-sun-shade: #c9954f;
+  --scene-sun-glow: #6b3a1f;
+  --scene-hill-1: #3a2140;
+  --scene-hill-2: #251530;
+  --scene-hill-3: #150c1e;
+}
+
+[data-scene="aurora"] {
+  --accent: #0d9488;
+  --accent-hover: #0f766e;
+  --accent-soft: rgba(13, 148, 136, 0.12);
+  --accent-ring: rgba(13, 148, 136, 0.35);
+  --surface-glass: rgba(232, 248, 246, 0.86);
+  --glass-border: rgba(255, 255, 255, 0.7);
+  --glass-highlight: rgba(255, 255, 255, 0.8);
+  --glass-sheen: rgba(220, 250, 244, 0.5);
+  --scene-sky-top: #1e3a5f;
+  --scene-sky-bottom: #4a7c8c;
+  --scene-sun: #eef6fb;
+  --scene-sun-highlight: #ffffff;
+  --scene-sun-shade: #a8c8d8;
+  --scene-sun-glow: #8fb8c9;
+  --scene-aurora-1: #34d399;
+  --scene-aurora-2: #22d3ee;
+  --scene-aurora-3: #a78bfa;
+  --scene-mountain-1: #35547a;
+  --scene-mountain-2: #223b58;
+  --scene-mountain-3: #12253b;
+}
+:root[data-theme="dark"][data-scene="aurora"] {
+  --accent: #2dd4a7;
+  --accent-hover: #5eead4;
+  --accent-soft: rgba(45, 212, 167, 0.16);
+  --accent-ring: rgba(45, 212, 167, 0.4);
+  --accent-foreground: #04231c;
+  --surface-glass: rgba(8, 20, 26, 0.9);
+  --glass-border: rgba(160, 230, 220, 0.14);
+  --glass-highlight: rgba(180, 240, 230, 0.16);
+  --glass-sheen: rgba(45, 212, 167, 0.06);
+  --scene-sky-top: #030712;
+  --scene-sky-bottom: #0a1628;
+  --scene-sun: #d8f0fb;
+  --scene-sun-highlight: #ffffff;
+  --scene-sun-shade: #6fa8c2;
+  --scene-sun-glow: #1a3d4d;
+  --scene-aurora-1: #10b981;
+  --scene-aurora-2: #06b6d4;
+  --scene-aurora-3: #8b5cf6;
+  --scene-mountain-1: #0a1420;
+  --scene-mountain-2: #060d16;
+  --scene-mountain-3: #03070c;
+}
+
 /* ============================================================
    Liquid glass — a frosted, lit material for floating chrome
    (sidebar, top bar, mobile nav, dialogs, menus, cards). Real
@@ -321,6 +411,21 @@
   to {
     opacity: 1;
     transform: scale(1.08);
+  }
+}
+.scene-aurora-band {
+  animation: aurora-drift ease-in-out infinite alternate;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@keyframes aurora-drift {
+  from {
+    transform: translateY(0) scaleY(1);
+    opacity: 0.55;
+  }
+  to {
+    transform: translateY(-3%) scaleY(1.12);
+    opacity: 0.85;
   }
 }
 .scene-sway {

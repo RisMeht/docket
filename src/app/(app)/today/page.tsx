@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { AlertTriangle, Sunrise, Sun, MoonStar, SlidersHorizontal, Star } from "lucide-react";
+import { AlertTriangle, Sunrise, Sun, MoonStar, SlidersHorizontal, Star, CalendarClock, CheckCircle2 } from "lucide-react";
 import { DateTime } from "luxon";
 import { AssignmentRow } from "@/components/assignment/assignment-row";
 import { TaskRow } from "@/components/task/task-row";
@@ -253,7 +253,7 @@ export default function TodayPage() {
           </div>
           <div>
             <p className="text-sm text-foreground-subtle">{now.toFormat("EEEE, MMMM d")}</p>
-            <h2 className="text-[26px] font-semibold tracking-tight">
+            <h2 className="text-[30px] font-semibold tracking-tight md:text-[34px]">
               {greeting}
               {firstName ? `, ${firstName}` : ""}.
             </h2>
@@ -280,16 +280,25 @@ export default function TodayPage() {
           transition={{ duration: 0.3 }}
           className="grid grid-cols-3 gap-2.5"
         >
-          <div className="glass relative flex flex-col items-center gap-1 rounded-[var(--radius-lg)] py-3.5">
-            <span className="text-[20px] font-semibold tabular-nums text-accent">{dueThisWeekCount}</span>
+          <div className="glass relative flex flex-col items-center gap-1.5 rounded-[var(--radius-lg)] py-4">
+            <div className="flex size-8 items-center justify-center rounded-full bg-accent-soft text-accent">
+              <CalendarClock className="size-4" strokeWidth={2} />
+            </div>
+            <span className="text-[26px] font-bold leading-none tabular-nums text-accent">{dueThisWeekCount}</span>
             <span className="text-[11px] font-medium text-foreground-subtle">Due this week</span>
           </div>
-          <div className="glass relative flex flex-col items-center gap-1 rounded-[var(--radius-lg)] py-3.5">
-            <span className="text-[20px] font-semibold tabular-nums text-danger">{missingAll.length}</span>
+          <div className="glass relative flex flex-col items-center gap-1.5 rounded-[var(--radius-lg)] py-4">
+            <div className="flex size-8 items-center justify-center rounded-full bg-danger-soft text-danger">
+              <AlertTriangle className="size-4" strokeWidth={2} />
+            </div>
+            <span className="text-[26px] font-bold leading-none tabular-nums text-danger">{missingAll.length}</span>
             <span className="text-[11px] font-medium text-foreground-subtle">Missing</span>
           </div>
-          <div className="glass relative flex flex-col items-center gap-1 rounded-[var(--radius-lg)] py-3.5">
-            <span className="text-[20px] font-semibold tabular-nums text-success">{completedThisWeekCount}</span>
+          <div className="glass relative flex flex-col items-center gap-1.5 rounded-[var(--radius-lg)] py-4">
+            <div className="flex size-8 items-center justify-center rounded-full bg-success-soft text-success">
+              <CheckCircle2 className="size-4" strokeWidth={2} />
+            </div>
+            <span className="text-[26px] font-bold leading-none tabular-nums text-success">{completedThisWeekCount}</span>
             <span className="text-[11px] font-medium text-foreground-subtle">Done this week</span>
           </div>
         </motion.div>
