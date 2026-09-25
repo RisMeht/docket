@@ -5,6 +5,7 @@ import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowRight, Sparkles, AlertTriangle, Circle, CheckCircle2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 const ROTATING_WORDS = [
   { word: "organized", dot: "var(--accent)", bg: "var(--accent-soft)", fg: "var(--accent)" },
@@ -12,6 +13,8 @@ const ROTATING_WORDS = [
   { word: "handled", dot: "var(--warning)", bg: "var(--warning-soft)", fg: "var(--warning)" },
   { word: "under control", dot: "#a78bfa", bg: "rgba(167, 139, 250, 0.14)", fg: "#a78bfa" },
 ];
+
+const PILL_CLASSES = "inline-flex items-center justify-center gap-2.5 whitespace-nowrap rounded-[0.2em] px-4 py-1";
 
 function RotatingWord() {
   const [i, setI] = useState(0);
@@ -21,7 +24,27 @@ function RotatingWord() {
   }, []);
   const current = ROTATING_WORDS[i];
   return (
-    <span className="relative inline-block align-middle">
+    // whitespace-nowrap (on the OUTER span, not shown here — see hero.tsx)
+    // keeps the trailing "." glued to the pill as one atomic unit, so the
+    // line wraps before it rather than stranding the period alone on its
+    // own line (where at this font size it renders as what looks like a
+    // stray dot floating under the headline). It has to live outside this
+    // inline-grid: a bare text node placed directly inside a grid
+    // container becomes its own auto-placed grid item, in its own
+    // implicit row, which is what caused that stray-dot bug in the first
+    // place. inline-grid + every word stacked in the same cell (below)
+    // sizes this span to the actual widest rendered word — real browser
+    // text metrics, not a guessed ch value that can overflow at some
+    // breakpoint/font-weight combination — so the pill never resizes as
+    // the word changes, which is what kept nudging "Your Canvas, actually"
+    // sideways.
+    <span className="relative inline-grid align-middle">
+      {ROTATING_WORDS.map((w) => (
+        <span key={w.word} aria-hidden="true" className={cn(PILL_CLASSES, "invisible col-start-1 row-start-1")}>
+          <span className="size-[0.4em] shrink-0 rounded-full" />
+          {w.word}
+        </span>
+      ))}
       <AnimatePresence mode="wait" initial={false}>
         <motion.span
           key={current.word}
@@ -29,7 +52,7 @@ function RotatingWord() {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -18 }}
           transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-          className="inline-flex items-center gap-2.5 whitespace-nowrap rounded-[0.2em] px-4 py-1 shadow-[0_1px_0_rgba(255,255,255,0.4)_inset]"
+          className={cn(PILL_CLASSES, "col-start-1 row-start-1 h-full w-full shadow-[0_1px_0_rgba(255,255,255,0.4)_inset]")}
           style={{ background: current.bg, color: current.fg }}
         >
           <span className="size-[0.4em] shrink-0 rounded-full" style={{ background: current.dot }} />
@@ -66,10 +89,18 @@ export function LandingHero() {
           <Sparkles className="size-3 text-accent" /> Built for students who use Canvas every day
         </div>
         <h1
-          className="animate-hero-fade-up text-balance text-[52px] font-semibold leading-[1.02] tracking-tight text-foreground md:text-[84px]"
+          className="animate-hero-fade-up text-[52px] font-semibold leading-[1.02] tracking-tight text-foreground md:text-[84px]"
           style={{ animationDelay: "80ms" }}
         >
-          Your Canvas, actually <RotatingWord />.
+          {/* Two fixed lines, not one reflowing one — "Your Canvas,
+              actually" never moves regardless of which word (or how wide
+              its pill) is showing below it. */}
+          <span className="block">Your Canvas, actually</span>
+          <span className="block">
+            <span className="whitespace-nowrap">
+              <RotatingWord />.
+            </span>
+          </span>
         </h1>
         <p
           className="animate-hero-fade-up mx-auto mt-7 max-w-xl text-balance text-[19px] leading-relaxed text-foreground-muted"

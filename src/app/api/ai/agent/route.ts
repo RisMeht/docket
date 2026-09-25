@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { classifyAssignment } from "@/lib/status";
 import { syncCanvasForUser } from "@/lib/canvas/sync";
 import { isAiConfigured, chatWithTools, type AgentMessage, type ToolDef } from "@/lib/ai";
+import { resolveNaturalDate } from "@/lib/natural-date";
 import type { User } from "@prisma/client";
 
 export const maxDuration = 60;
@@ -93,7 +94,11 @@ const TOOLS: ToolDef[] = [
         type: "object",
         properties: {
           title: { type: "string" },
-          dueAt: { type: "string", description: "ISO 8601 UTC timestamp, or omit for no due date." },
+          dueAtText: {
+            type: "string",
+            description:
+              "The due date/time VERBATIM as the student said it (e.g. 'next saturday', 'tomorrow at 5pm', 'in 3 days') — do not compute or resolve a date yourself, just pass the phrase through as-is; it's parsed deterministically server-side. Omit for no due date.",
+          },
           priority: { type: ["string", "null"], enum: ["low", "medium", "high", null] },
           description: { type: "string" },
         },
@@ -247,6 +252,18 @@ const TOOLS: ToolDef[] = [
       parameters: { type: "object", properties: {} },
     },
   },
+  {
+    type: "function",
+    function: {
+      name: "get_weather",
+      description:
+        "Get the real current weather and today's forecast for a place. Use whenever the student asks about weather, temperature, rain, or what to wear/pack. If they don't name a place, omit location and it falls back to their timezone's region.",
+      parameters: {
+        type: "object",
+        properties: { location: { type: "string", description: "City or place name, e.g. 'Boston' or 'Boston, MA'. Omit to use the student's timezone region." } },
+      },
+    },
+  },
 ];
 
 interface ToolResult {
@@ -260,6 +277,86 @@ function extractLinks(html: string | null): string[] {
   const hrefs = [...html.matchAll(/href="(https?:\/\/[^"]+)"/gi)].map((m) => m[1]);
   const bare = [...html.matchAll(/https?:\/\/[^\s"'<>]+/gi)].map((m) => m[0]);
   return [...new Set([...hrefs, ...bare])].slice(0, 5);
+}
+
+// WMO weather codes (used by Open-Meteo) — https://open-meteo.com/en/docs
+const WEATHER_CODES: Record<number, string> = {
+  0: "clear sky",
+  1: "mainly clear",
+  2: "partly cloudy",
+  3: "overcast",
+  45: "fog",
+  48: "depositing rime fog",
+  51: "light drizzle",
+  53: "moderate drizzle",
+  55: "dense drizzle",
+  56: "light freezing drizzle",
+  57: "dense freezing drizzle",
+  61: "slight rain",
+  63: "moderate rain",
+  65: "heavy rain",
+  66: "light freezing rain",
+  67: "heavy freezing rain",
+  71: "slight snow",
+  73: "moderate snow",
+  75: "heavy snow",
+  77: "snow grains",
+  80: "slight rain showers",
+  81: "moderate rain showers",
+  82: "violent rain showers",
+  85: "slight snow showers",
+  86: "heavy snow showers",
+  95: "thunderstorm",
+  96: "thunderstorm with slight hail",
+  99: "thunderstorm with heavy hail",
+};
+
+/** Best-effort city guess from an IANA zone like "America/New_York" — a
+ * fallback for "what's the weather" with no place named. Imperfect (zones
+ * cover regions, not cities) but right often enough to be useful. */
+function guessLocationFromTimezone(timezone: string): string {
+  const city = timezone.split("/").pop() ?? timezone;
+  return city.replace(/_/g, " ");
+}
+
+async function getWeather(locationInput: string | undefined, timezone: string): Promise<ToolResult> {
+  const location = locationInput?.trim() || guessLocationFromTimezone(timezone);
+
+  const geoRes = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(location)}&count=1`, {
+    signal: AbortSignal.timeout(8_000),
+  });
+  if (!geoRes.ok) return { result: { error: "Couldn't look up that location" } };
+  const geo = await geoRes.json();
+  const place = geo?.results?.[0];
+  if (!place) return { result: { error: `Couldn't find a place matching "${location}"` } };
+
+  const forecastRes = await fetch(
+    `https://api.open-meteo.com/v1/forecast?latitude=${place.latitude}&longitude=${place.longitude}` +
+      "&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m" +
+      "&daily=temperature_2m_max,temperature_2m_min,weather_code" +
+      "&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto&forecast_days=1",
+    { signal: AbortSignal.timeout(8_000) }
+  );
+  if (!forecastRes.ok) return { result: { error: "Couldn't fetch the forecast" } };
+  const forecast = await forecastRes.json();
+
+  const placeName = [place.name, place.admin1, place.country].filter(Boolean).join(", ");
+  return {
+    result: {
+      location: placeName,
+      current: {
+        temperatureF: Math.round(forecast.current.temperature_2m),
+        condition: WEATHER_CODES[forecast.current.weather_code] ?? "unknown",
+        humidityPct: forecast.current.relative_humidity_2m,
+        windMph: Math.round(forecast.current.wind_speed_10m),
+      },
+      today: {
+        highF: Math.round(forecast.daily.temperature_2m_max[0]),
+        lowF: Math.round(forecast.daily.temperature_2m_min[0]),
+        condition: WEATHER_CODES[forecast.daily.weather_code[0]] ?? "unknown",
+      },
+    },
+  };
 }
 
 function textSnippet(html: string | null, query: string, radius = 160): string {
@@ -497,7 +594,8 @@ async function runTool(user: User, name: string, args: Record<string, unknown>):
     case "create_task": {
       const title = String(args.title ?? "").trim();
       if (!title) return { result: { error: "title is required" } };
-      const dueAt = typeof args.dueAt === "string" && !Number.isNaN(Date.parse(args.dueAt)) ? new Date(args.dueAt) : null;
+      const dueAtIso = resolveNaturalDate(typeof args.dueAtText === "string" ? args.dueAtText : null, new Date().toISOString(), user.timezone);
+      const dueAt = dueAtIso ? new Date(dueAtIso) : null;
       const priority = args.priority === "low" || args.priority === "medium" || args.priority === "high" ? args.priority : null;
       const task = await prisma.task.create({
         data: {
@@ -580,6 +678,13 @@ async function runTool(user: User, name: string, args: Record<string, unknown>):
     case "open_settings": {
       return { result: { ok: true }, clientAction: { type: "navigate", path: "/settings" } };
     }
+    case "get_weather": {
+      try {
+        return await getWeather(typeof args.location === "string" ? args.location : undefined, user.timezone);
+      } catch {
+        return { result: { error: "Couldn't reach the weather service right now" } };
+      }
+    }
     default:
       return { result: { error: `Unknown tool ${name}` } };
   }
@@ -601,7 +706,8 @@ export async function POST(request: NextRequest) {
       role: "system",
       content: [
         `You are Docket's in-app assistant, embedded in a student planner connected to Canvas. The student's name is ${user.name}, current time is ${now} in ${user.timezone}.`,
-        "You can read and modify the student's assignments, personal tasks, and notes; sync Canvas; switch the app's theme; and read everything Docket has synced from Canvas — courses, grades, rosters/people, announcements, discussions, files, pages, and modules — using the provided tools. Always use tools to look up real data or perform real actions rather than guessing — never invent an assignment, id, due date, grade, person, link, or sync result.",
+        "You can read and modify the student's assignments, personal tasks, and notes; sync Canvas; switch the app's theme; check the real current weather/forecast for a place; and read everything Docket has synced from Canvas — courses, grades, rosters/people, announcements, discussions, files, pages, and modules — using the provided tools. Always use tools to look up real data or perform real actions rather than guessing — never invent an assignment, id, due date, grade, person, link, sync result, or weather condition.",
+        "When creating a task with a due date, pass the date/time phrase to create_task verbatim as the student said it (dueAtText) — never compute or resolve the actual calendar date yourself, that's done deterministically server-side and is exactly the kind of thing you get wrong (wrong weekday, off by a few days).",
         "For anything involving a person, a link, a topic, or content the student references vaguely rather than by exact assignment name — 'which class has Professor X', 'what's the tutorial link they posted', 'anything about office hours', a syllabus detail, a file — use find_people and/or search_course_content rather than saying you can't find it. Try a few phrasings of the search query before giving up (e.g. a teacher's last name alone, or a topic word instead of a full sentence).",
         "When the student asks about a specific course as a whole — who teaches it, what's in it, its syllabus, how many modules/pages/files it has — call list_courses to resolve the id, then get_course_overview. That's the fastest, most complete source for a single course; don't reach for search_course_content unless get_course_overview doesn't have what they asked.",
         "When the student asks to see, open, pull up, or go to a course section ('pull up the MATH205A syllabus', 'show me the CS280 modules'), resolve the id via list_courses and call open_course_page — this actually changes what's on their screen, so use it whenever they're asking to be taken somewhere, not just told about it. Confirm briefly what you opened after the tool call succeeds.",

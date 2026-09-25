@@ -1,3 +1,5 @@
+import { resolveNaturalDate } from "@/lib/natural-date";
+
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 const DEFAULT_MODEL = "openai/gpt-4o-mini";
 
@@ -40,10 +42,10 @@ export async function parseTaskText(text: string, nowIso: string, timezone: stri
           role: "system",
           content: [
             "You extract structured task data from a short piece of natural-language text a student typed into a quick-add box.",
-            `The current date/time is ${nowIso} in the ${timezone} timezone. Resolve relative dates ("tomorrow", "next friday", "in 3 days") against that.`,
+            `The current date/time is ${nowIso} in the ${timezone} timezone.`,
             "Respond with ONLY a JSON object with exactly these keys:",
             '- "title": string — the task itself, with date/time/priority phrases removed, cleaned up, capitalized naturally. Never empty.',
-            '- "dueAt": string | null — an ISO 8601 UTC timestamp if a date/time was mentioned or implied, else null. If only a date is given with no time, use 23:59 local time that day.',
+            '- "dateText": string | null — the date/time phrase VERBATIM as the student wrote it (e.g. "next saturday", "tomorrow at 5pm", "in 3 days"), unchanged and uninterpreted — do not compute or resolve it into a date yourself, just extract the phrase. null if no date/time was mentioned.',
             '- "priority": "low" | "medium" | "high" | null — only if explicitly implied (e.g. "urgent", "important", "low priority"), else null.',
             "No prose, no markdown, just the JSON object.",
           ].join("\n"),
@@ -74,7 +76,8 @@ export async function parseTaskText(text: string, nowIso: string, timezone: stri
   }
   const obj = parsed as Record<string, unknown>;
   const title = typeof obj.title === "string" && obj.title.trim() ? obj.title.trim() : text.trim();
-  const dueAt = typeof obj.dueAt === "string" && !Number.isNaN(Date.parse(obj.dueAt)) ? obj.dueAt : null;
+  const dateText = typeof obj.dateText === "string" ? obj.dateText : null;
+  const dueAt = resolveNaturalDate(dateText, nowIso, timezone);
   const priority = obj.priority === "low" || obj.priority === "medium" || obj.priority === "high" ? obj.priority : null;
 
   return { title, dueAt, priority };
