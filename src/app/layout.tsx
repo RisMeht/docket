@@ -13,7 +13,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Docket — Your Canvas, actually organized",
+  title: "Docket",
   description:
     "Docket connects to Canvas LMS and turns your assignments into a calm, intelligent planner — accurate due dates, real priorities, and a workload you can actually see.",
   appleWebApp: {
