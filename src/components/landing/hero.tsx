@@ -6,11 +6,6 @@ import { motion, AnimatePresence } from "framer-motion";
 import { ArrowRight, Sparkles, AlertTriangle, Circle, CheckCircle2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-const fadeUp = {
-  hidden: { opacity: 0, y: 16 },
-  show: { opacity: 1, y: 0 },
-};
-
 const ROTATING_WORDS = [
   { word: "organized", dot: "var(--accent)", bg: "var(--accent-soft)", fg: "var(--accent)" },
   { word: "on track", dot: "var(--success)", bg: "var(--success-soft)", fg: "var(--success)" },
@@ -26,11 +21,7 @@ function RotatingWord() {
   }, []);
   const current = ROTATING_WORDS[i];
   return (
-    <motion.span
-      layout
-      transition={{ layout: { duration: 0.4, ease: [0.16, 1, 0.3, 1] } }}
-      className="relative inline-flex h-[1.05em] items-center overflow-hidden rounded-[0.3em] align-middle"
-    >
+    <span className="relative inline-block align-middle">
       <AnimatePresence mode="wait" initial={false}>
         <motion.span
           key={current.word}
@@ -38,14 +29,14 @@ function RotatingWord() {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -18 }}
           transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-          className="inline-flex items-center gap-2.5 whitespace-nowrap rounded-[0.3em] px-4 py-[0.1em] shadow-[0_1px_0_rgba(255,255,255,0.4)_inset]"
+          className="inline-flex items-center gap-2.5 whitespace-nowrap rounded-[0.2em] px-4 py-1 shadow-[0_1px_0_rgba(255,255,255,0.4)_inset]"
           style={{ background: current.bg, color: current.fg }}
         >
           <span className="size-[0.4em] shrink-0 rounded-full" style={{ background: current.dot }} />
           {current.word}
         </motion.span>
       </AnimatePresence>
-    </motion.span>
+    </span>
   );
 }
 
@@ -68,38 +59,28 @@ export function LandingHero() {
         />
       </div>
 
-      <motion.div
-        initial="hidden"
-        animate="show"
-        transition={{ staggerChildren: 0.08 }}
-        className="mx-auto max-w-4xl text-center"
-      >
-        <motion.div
-          variants={fadeUp}
-          transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-          className="glass relative mx-auto mb-8 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-medium text-foreground-muted"
+      <div className="mx-auto max-w-4xl text-center">
+        <div
+          className="glass animate-hero-fade-up relative mx-auto mb-8 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-medium text-foreground-muted"
         >
           <Sparkles className="size-3 text-accent" /> Built for students who use Canvas every day
-        </motion.div>
-        <motion.h1
-          variants={fadeUp}
-          transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-          className="text-balance text-[52px] font-semibold leading-[1.02] tracking-tight text-foreground md:text-[84px]"
+        </div>
+        <h1
+          className="animate-hero-fade-up text-balance text-[52px] font-semibold leading-[1.02] tracking-tight text-foreground md:text-[84px]"
+          style={{ animationDelay: "80ms" }}
         >
           Your Canvas, actually <RotatingWord />.
-        </motion.h1>
-        <motion.p
-          variants={fadeUp}
-          transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-          className="mx-auto mt-7 max-w-xl text-balance text-[19px] leading-relaxed text-foreground-muted"
+        </h1>
+        <p
+          className="animate-hero-fade-up mx-auto mt-7 max-w-xl text-balance text-[19px] leading-relaxed text-foreground-muted"
+          style={{ animationDelay: "160ms" }}
         >
           Docket connects to Canvas and turns your assignments into a calm, intelligent planner —
           accurate due dates, real priorities, and a workload you can actually see coming.
-        </motion.p>
-        <motion.div
-          variants={fadeUp}
-          transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-          className="mt-9 flex items-center justify-center gap-3"
+        </p>
+        <div
+          className="animate-hero-fade-up mt-9 flex items-center justify-center gap-3"
+          style={{ animationDelay: "240ms" }}
         >
           <Button size="lg" asChild>
             <Link href="/signup">
@@ -109,19 +90,18 @@ export function LandingHero() {
           <Button size="lg" variant="secondary" asChild>
             <Link href="/login">Log in</Link>
           </Button>
-        </motion.div>
-        <motion.div
-          variants={fadeUp}
-          transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-          className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5 text-[13px] text-foreground-subtle"
+        </div>
+        <div
+          className="animate-hero-fade-up mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5 text-[13px] text-foreground-subtle"
+          style={{ animationDelay: "320ms" }}
         >
           {VALUE_PROPS.map((v) => (
             <span key={v} className="flex items-center gap-1.5">
               <CheckCircle2 className="size-3.5 text-success" /> {v}
             </span>
           ))}
-        </motion.div>
-      </motion.div>
+        </div>
+      </div>
 
       <motion.div
         initial={{ opacity: 0, y: 40, scale: 0.96 }}

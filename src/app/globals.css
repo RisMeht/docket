@@ -544,6 +544,11 @@
   --animate-slide-down: slide-down 0.22s cubic-bezier(0.4, 0, 1, 1);
   --animate-scale-in: scale-in 0.32s cubic-bezier(0.16, 1, 0.3, 1);
   --animate-scale-out: scale-out 0.26s cubic-bezier(0.4, 0, 0.7, 0);
+  /* Pure-CSS, hydration-independent entrance for above-the-fold marketing
+     copy — applies (and starts animating) the instant the stylesheet
+     paints, unlike a framer-motion initial/animate pair which needs React
+     to hydrate first and otherwise leaves the page blank until then. */
+  --animate-hero-fade-up: hero-fade-up 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
 
   @keyframes fade-in {
     from {
@@ -551,6 +556,16 @@
     }
     to {
       opacity: 1;
+    }
+  }
+  @keyframes hero-fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
     }
   }
   @keyframes fade-out {
