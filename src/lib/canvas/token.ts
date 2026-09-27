@@ -16,6 +16,12 @@ const REFRESH_MARGIN_MS = 5 * 60 * 1000; // refresh a bit before actual expiry, 
  * directly, so none of them need their own expiry handling.
  */
 export async function getFreshCanvasToken(connection: CanvasConnection): Promise<string> {
+  if (!connection.encryptedToken) {
+    // An extension connection (see /extension) never has a token — it
+    // reads Canvas via the student's own browser session instead, so it
+    // can't make an authenticated write-back call like this either.
+    throw new Error("This Canvas connection has no API token (it was set up via the browser extension) — write-back to Canvas isn't available for it.");
+  }
   if (!connection.encryptedRefreshToken || !connection.tokenExpiresAt) {
     return decryptSecret(connection.encryptedToken);
   }

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Docket for Canvas</title>
+    <style>
+      :root {
+        color-scheme: light;
+      }
+      body {
+        width: 280px;
+        margin: 0;
+        padding: 16px;
+        font-family:
+          -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        color: #37352f;
+        background: #ffffff;
+      }
+      h1 {
+        font-size: 15px;
+        font-weight: 600;
+        margin: 0 0 6px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      h1 img {
+        width: 20px;
+        height: 20px;
+        border-radius: 6px;
+      }
+      p {
+        font-size: 12.5px;
+        color: #6b6a67;
+        line-height: 1.5;
+        margin: 0 0 14px;
+      }
+      button {
+        width: 100%;
+        padding: 9px 12px;
+        border-radius: 10px;
+        border: none;
+        background: #2383e2;
+        color: #ffffff;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      button:disabled {
+        opacity: 0.6;
+        cursor: default;
+      }
+      .status {
+        margin-top: 10px;
+        padding: 9px 11px;
+        border-radius: 10px;
+        background: #f2f1ee;
+        font-size: 12px;
+        line-height: 1.5;
+        display: none;
+      }
+      .status.ok {
+        background: #e3f5e9;
+        color: #1e6b3e;
+      }
+      .status.err {
+        background: #fdecec;
+        color: #a83232;
+      }
+      a {
+        color: #2383e2;
+      }
+      footer {
+        margin-top: 12px;
+        text-align: center;
+      }
+      footer a {
+        font-size: 11.5px;
+        color: #9b9a97;
+        text-decoration: none;
+      }
+    </style>
+  </head>
+  <body>
+    <h1><img src="icons/icon48.png" alt="" />Docket for Canvas</h1>
+    <p>Reads your Canvas assignments while you're logged in — no access token, nothing to copy or paste.</p>
+    <button id="syncBtn">Sync now</button>
+    <div id="status" class="status"></div>
+    <footer><a href="https://docketplanner.me/today" target="_blank">Open Docket →</a></footer>
+    <script src="popup.js"></script>
+  </body>
+</html>

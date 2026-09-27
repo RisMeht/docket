@@ -1,0 +1,34 @@
+{
+  "manifest_version": 3,
+  "name": "Docket for Canvas",
+  "version": "1.0.0",
+  "description": "Syncs your Canvas assignments into Docket automatically, using the Canvas session you're already logged into — no access token, no setup.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["*://*.instructure.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "host_permissions": [
+    "*://*.instructure.com/*",
+    "https://docketplanner.me/*"
+  ],
+  "permissions": ["storage", "alarms"]
+}

@@ -1,0 +1,52 @@
+import { NextRequest, NextResponse } from "next/server";
+import { requireUser, handleApiError, jsonError } from "@/lib/api-helpers";
+import { prisma } from "@/lib/prisma";
+import { upsertCoursesAndAssignments } from "@/lib/canvas/sync";
+import { normalizeCanvasBaseUrl } from "@/lib/canvas/client";
+import type { CanvasCourse, CanvasAssignment } from "@/lib/canvas/client";
+
+export const maxDuration = 60;
+
+/**
+ * The other half of /extension — the Chrome extension reads Canvas
+ * courses/assignments directly from the browser using the student's own
+ * ambient Canvas session (no API token anywhere) and pushes the raw
+ * results here. Auth is just the student's normal Docket session cookie,
+ * which rides along automatically because the extension's background
+ * fetch has host_permissions for this origin and uses credentials:
+ * "include" — the same reason it doesn't need its own login step.
+ */
+export async function POST(request: NextRequest) {
+  try {
+    const user = await requireUser();
+    const body = await request.json();
+
+    if (typeof body?.baseUrl !== "string" || !Array.isArray(body?.courses) || typeof body?.assignmentsByCourse !== "object") {
+      return jsonError("Malformed sync payload", 422);
+    }
+    const baseUrl = normalizeCanvasBaseUrl(body.baseUrl);
+    const courses = body.courses as CanvasCourse[];
+    const assignmentsByCourse = body.assignmentsByCourse as Record<string, CanvasAssignment[]>;
+
+    await prisma.canvasConnection.upsert({
+      where: { userId: user.id },
+      create: { userId: user.id, baseUrl, connectionSource: "extension", lastSyncStatus: "running" },
+      update: { baseUrl, connectionSource: "extension", lastSyncStatus: "running", lastSyncError: null },
+    });
+
+    const { created, updated, assignmentsFound } = await upsertCoursesAndAssignments(
+      user.id,
+      courses,
+      async (courseId) => assignmentsByCourse[String(courseId)] ?? []
+    );
+
+    await prisma.canvasConnection.update({
+      where: { userId: user.id },
+      data: { lastSyncedAt: new Date(), lastSyncStatus: "success", lastSyncError: null },
+    });
+
+    return NextResponse.json({ coursesFound: courses.length, assignmentsFound, created, updated });
+  } catch (err) {
+    return handleApiError(err);
+  }
+}

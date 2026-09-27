@@ -109,13 +109,22 @@ model CanvasConnection {
   userId         String    @unique
   user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   baseUrl        String
-  encryptedToken String
+  // Null for a "source: extension" connection — the browser extension
+  // (see /extension) reads Canvas using the student's own ambient browser
+  // session and pushes already-fetched data to /api/extension/sync, so it
+  // never has (or needs) a Canvas API token at all. Any feature that
+  // writes back to Canvas (marking a module item done, submitting) needs
+  // a real token, so those best-effort-catch call sites simply no-op for
+  // an extension connection instead of erroring.
+  encryptedToken String?
   // Set only when this connection came from the OAuth2 flow (see
   // src/lib/canvas/oauth.ts) rather than a manually pasted personal access
   // token — those OAuth-issued access tokens expire in ~1h and need this
   // refresh token to silently mint a new one before each sync.
   encryptedRefreshToken String?
   tokenExpiresAt        DateTime?
+  // "token" (manual PAT, the original flow) | "oauth" | "extension"
+  connectionSource String @default("token")
   canvasUserId   String?
   canvasName     String?
   lastSyncedAt   DateTime?

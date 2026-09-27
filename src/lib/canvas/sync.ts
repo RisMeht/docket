@@ -10,6 +10,7 @@ import {
   fetchCanvasModules,
   fetchCanvasPages,
   canvasEnrollmentRole,
+  type CanvasCourse,
   type CanvasAssignment,
   type CanvasDiscussionTopic,
   type CanvasUser,
@@ -42,13 +43,18 @@ export interface SyncResult {
   errorMessage?: string;
 }
 
-type CanvasConnectionRow = NonNullable<Awaited<ReturnType<typeof prisma.canvasConnection.findUnique>>>;
-
 /** Courses + assignments only — the fast, frequently-changing subset used
- * by both the light (30s) auto-sync and the full sync. */
-async function syncCoursesAndAssignments(userId: string, connection: CanvasConnectionRow, token: string) {
-  const canvasCourses = await fetchCanvasCourses(connection.baseUrl, token);
-
+ * by both the light (30s) auto-sync and the full sync. Takes the course
+ * list and an assignment-fetcher rather than a token, so the exact same
+ * upsert logic runs whether the data came from a token-authenticated
+ * Canvas API call (the two callers below) or was pushed pre-fetched by
+ * the browser extension (see /api/extension/sync), which has no token at
+ * all — it reads Canvas using the student's own browser session. */
+export async function upsertCoursesAndAssignments(
+  userId: string,
+  canvasCourses: CanvasCourse[],
+  getAssignments: (courseId: number) => Promise<CanvasAssignment[]>
+) {
   let created = 0;
   let updated = 0;
   let assignmentsFound = 0;
@@ -93,7 +99,7 @@ async function syncCoursesAndAssignments(userId: string, connection: CanvasConne
     }
 
     const assignmentResults = await mapWithConcurrency(canvasCourses, COURSE_CONCURRENCY, async (cc) => {
-      const assignments = await fetchCanvasAssignments(connection.baseUrl, token, cc.id);
+      const assignments = await getAssignments(cc.id);
       return { courseCanvasId: cc.id, assignments };
     });
 
@@ -138,7 +144,7 @@ async function syncCoursesAndAssignments(userId: string, connection: CanvasConne
       data: { deletedAt: new Date() },
     });
 
-    return { canvasCourses, courseIdMap, created, updated, assignmentsFound };
+    return { courseIdMap, created, updated, assignmentsFound };
 }
 
 export interface LightSyncResult {
@@ -154,10 +160,17 @@ export interface LightSyncResult {
 export async function syncCanvasAssignmentsLight(userId: string): Promise<LightSyncResult> {
   const connection = await prisma.canvasConnection.findUnique({ where: { userId } });
   if (!connection) return { status: "error", assignmentsFound: 0, errorMessage: "No Canvas connection" };
+  // An extension connection has no token to self-fetch with — its data
+  // arrives via the extension pushing to /api/extension/sync instead, on
+  // its own schedule, so there's nothing for this polling path to do.
+  if (connection.connectionSource === "extension") return { status: "success", assignmentsFound: 0 };
 
   try {
     const token = await getFreshCanvasToken(connection);
-    const { assignmentsFound } = await syncCoursesAndAssignments(userId, connection, token);
+    const canvasCourses = await fetchCanvasCourses(connection.baseUrl, token);
+    const { assignmentsFound } = await upsertCoursesAndAssignments(userId, canvasCourses, (courseId) =>
+      fetchCanvasAssignments(connection.baseUrl, token, courseId)
+    );
     await prisma.canvasConnection.update({
       where: { userId },
       data: { lastSyncedAt: new Date(), lastSyncStatus: "success", lastSyncError: null },
@@ -175,6 +188,11 @@ export async function syncCanvasForUser(userId: string): Promise<SyncResult> {
   if (!connection) {
     return { status: "error", coursesFound: 0, assignmentsFound: 0, created: 0, updated: 0, errorMessage: "No Canvas connection" };
   }
+  // See syncCanvasAssignmentsLight — an extension connection has no token
+  // to pull with; its data arrives pushed from the extension instead.
+  if (connection.connectionSource === "extension") {
+    return { status: "success", coursesFound: 0, assignmentsFound: 0, created: 0, updated: 0 };
+  }
 
   const log = await prisma.syncLog.create({ data: { userId, status: "running" } });
   await prisma.canvasConnection.update({
@@ -184,7 +202,12 @@ export async function syncCanvasForUser(userId: string): Promise<SyncResult> {
 
   try {
     const token = await getFreshCanvasToken(connection);
-    const { canvasCourses, courseIdMap, created, updated, assignmentsFound } = await syncCoursesAndAssignments(userId, connection, token);
+    const canvasCourses = await fetchCanvasCourses(connection.baseUrl, token);
+    const { courseIdMap, created, updated, assignmentsFound } = await upsertCoursesAndAssignments(
+      userId,
+      canvasCourses,
+      (courseId) => fetchCanvasAssignments(connection.baseUrl, token, courseId)
+    );
 
     // Regular (non-announcement) discussion topics, per course. A course
     // with discussions disabled/restricted just yields an empty list here
