@@ -63,6 +63,12 @@ export async function upsertCoursesAndAssignments(
   const courseIdMap = new Map<number, string>();
 
     for (const cc of canvasCourses) {
+      // Canvas returns a minimal stub — just { id, access_restricted_by_date:
+      // true } with no name/course_code/workflow_state at all — for a course
+      // the student can technically see in the list but can't actually open
+      // (not started yet, view window over, etc). Nothing usable to sync.
+      if (!cc.name) continue;
+
       const existing = await prisma.course.findUnique({
         where: { userId_canvasId: { userId, canvasId: String(cc.id) } },
       });
