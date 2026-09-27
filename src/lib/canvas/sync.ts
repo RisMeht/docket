@@ -104,8 +104,12 @@ export async function upsertCoursesAndAssignments(
       courseIdMap.set(cc.id, course.id);
     }
 
+    // A single course whose assignments endpoint 403s/404s (e.g. a
+    // restricted or concluded enrollment) must not take down the whole
+    // sync — same per-course fallback used below for discussions, people,
+    // files, modules, and pages.
     const assignmentResults = await mapWithConcurrency(canvasCourses, COURSE_CONCURRENCY, async (cc) => {
-      const assignments = await getAssignments(cc.id);
+      const assignments = await getAssignments(cc.id).catch(() => [] as CanvasAssignment[]);
       return { courseCanvasId: cc.id, assignments };
     });
 
