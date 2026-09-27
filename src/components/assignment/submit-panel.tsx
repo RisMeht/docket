@@ -103,7 +103,7 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="flex flex-col items-center justify-center gap-1.5 rounded-[var(--radius-md)] border border-dashed border-border-strong bg-surface-2/50 py-6 text-center text-[13px] text-foreground-muted transition-colors hover:border-accent hover:text-accent"
+            className="flex flex-col items-center justify-center gap-1.5 rounded-[var(--radius-md)] border border-dashed border-border-strong bg-overlay-hover py-6 text-center text-[13px] text-foreground-muted transition-colors hover:border-accent hover:bg-accent-soft hover:text-accent"
           >
             <Paperclip className="size-4" />
             Click to choose files

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireUser, handleApiError, jsonError } from "@/lib/api-helpers";
 import { prisma } from "@/lib/prisma";
-import { decryptSecret } from "@/lib/crypto";
+import { getFreshCanvasToken } from "@/lib/canvas/token";
 import { fetchCanvasPageDetail } from "@/lib/canvas/client";
 
 export async function GET(_request: Request, ctx: RouteContext<"/api/courses/[id]/pages/[pageId]">) {
@@ -19,7 +19,7 @@ export async function GET(_request: Request, ctx: RouteContext<"/api/courses/[id
     ]);
     if (!course || !connection) return jsonError("Canvas not connected", 400);
 
-    const token = decryptSecret(connection.encryptedToken);
+    const token = await getFreshCanvasToken(connection);
     const detail = await fetchCanvasPageDetail(connection.baseUrl, token, Number(course.canvasId), page.canvasId);
 
     const updated = await prisma.coursePage.update({

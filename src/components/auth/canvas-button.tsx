@@ -8,6 +8,13 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Button } from "@/components/ui/button";
 import { CanvasConnectFields } from "@/components/canvas/canvas-connect-fields";
 
+// Mirrors the server-only CANVAS_OAUTH_* vars (see src/lib/canvas/oauth.ts)
+// — set alongside them, true only once a school's Canvas admin has
+// actually registered a Developer Key for Docket. Until then this button
+// falls back to the manual access-token flow below, which works
+// everywhere with no setup on the school's end.
+const OAUTH_ENABLED = process.env.NEXT_PUBLIC_CANVAS_OAUTH_ENABLED === "true";
+
 export function CanvasButton() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -15,6 +22,21 @@ export function CanvasButton() {
   const [token, setToken] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  if (OAUTH_ENABLED) {
+    return (
+      <motion.a
+        href={`/api/auth/canvas/oauth?tz=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)}`}
+        whileTap={{ scale: 0.97 }}
+        whileHover={{ scale: 1.01 }}
+        transition={{ type: "spring", stiffness: 320, damping: 24 }}
+        className="flex h-11 w-full items-center justify-center gap-2.5 rounded-[var(--radius-md)] border border-border-strong bg-surface-2 text-[14px] font-medium text-foreground transition-colors hover:bg-overlay-hover"
+      >
+        <GraduationCap className="size-[18px] text-accent" />
+        Continue with Canvas
+      </motion.a>
+    );
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();

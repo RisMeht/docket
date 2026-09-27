@@ -1,22 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
-import { randomBytes } from "node:crypto";
-import { prisma } from "@/lib/prisma";
-import { setSessionCookie } from "@/lib/auth";
 import { handleApiError } from "@/lib/api-helpers";
 import { canvasConnectSchema } from "@/lib/validations";
 import { normalizeCanvasBaseUrl, validateCanvasConnection } from "@/lib/canvas/client";
-import { encryptSecret } from "@/lib/crypto";
-import { syncCanvasForUser } from "@/lib/canvas/sync";
+import { connectCanvasAccount } from "@/lib/canvas/connect";
 import { DETECTED_TIMEZONE } from "@/lib/format";
 
 export const maxDuration = 60;
 
 /**
- * "Continue with Canvas": since Canvas has no cross-institution OAuth for
- * third-party apps, this authenticates by validating a personal access
- * token against the school's Canvas instance instead — same trust anchor,
- * one step. Finds an existing account by (baseUrl, canvasUserId) or creates
- * a fresh one, then signs the user in either way.
+ * "Continue with Canvas", manual-token path: for any school that hasn't
+ * registered Docket's OAuth2 Developer Key (see src/lib/canvas/oauth.ts
+ * and the /api/auth/canvas/oauth route for the flow that skips this),
+ * authenticates by validating a personal access token against the
+ * school's Canvas instance directly instead — same trust anchor, just a
+ * manual token instead of a redirect-and-approve flow.
  */
 export async function POST(request: NextRequest) {
   try {
@@ -25,50 +22,13 @@ export async function POST(request: NextRequest) {
     const timezone: string = typeof raw?.timezone === "string" && raw.timezone.length > 0 ? raw.timezone : DETECTED_TIMEZONE;
     const baseUrl = normalizeCanvasBaseUrl(body.baseUrl);
     const self = await validateCanvasConnection(baseUrl, body.token);
-    const canvasUserId = String(self.id);
 
-    const existingConnection = await prisma.canvasConnection.findFirst({
-      where: { baseUrl, canvasUserId },
-      include: { user: true },
-    });
+    const result = await connectCanvasAccount(
+      { baseUrl, canvasUserId: String(self.id), canvasName: self.name, accessToken: body.token, timezone },
+      "canvas"
+    );
 
-    let userId: string;
-    let isNew = false;
-
-    if (existingConnection) {
-      userId = existingConnection.userId;
-      await prisma.canvasConnection.update({
-        where: { userId },
-        data: { encryptedToken: encryptSecret(body.token), canvasName: self.name, lastSyncError: null },
-      });
-    } else {
-      isNew = true;
-      const unusablePasswordHash = `canvas-oauth:${randomBytes(32).toString("hex")}`;
-      const placeholderEmail = `canvas-${canvasUserId}-${new URL(baseUrl).hostname}@docket.local`;
-      const user = await prisma.user.create({
-        data: {
-          email: placeholderEmail,
-          name: self.name,
-          passwordHash: unusablePasswordHash,
-          timezone,
-        },
-      });
-      userId = user.id;
-      await prisma.canvasConnection.create({
-        data: {
-          userId,
-          baseUrl,
-          encryptedToken: encryptSecret(body.token),
-          canvasUserId,
-          canvasName: self.name,
-        },
-      });
-    }
-
-    await setSessionCookie(userId, "canvas");
-    const sync = await syncCanvasForUser(userId);
-
-    return NextResponse.json({ isNew, canvasName: self.name, sync });
+    return NextResponse.json({ isNew: result.isNew, canvasName: result.canvasName, sync: result.sync });
   } catch (err) {
     return handleApiError(err);
   }

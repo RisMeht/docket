@@ -110,6 +110,12 @@ model CanvasConnection {
   user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   baseUrl        String
   encryptedToken String
+  // Set only when this connection came from the OAuth2 flow (see
+  // src/lib/canvas/oauth.ts) rather than a manually pasted personal access
+  // token — those OAuth-issued access tokens expire in ~1h and need this
+  // refresh token to silently mint a new one before each sync.
+  encryptedRefreshToken String?
+  tokenExpiresAt        DateTime?
   canvasUserId   String?
   canvasName     String?
   lastSyncedAt   DateTime?

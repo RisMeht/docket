@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { decryptSecret } from "@/lib/crypto";
+import { getFreshCanvasToken } from "@/lib/canvas/token";
 import { setPlannerItemComplete } from "@/lib/canvas/client";
 
 /**
@@ -18,6 +18,6 @@ export async function syncAssignmentPlannerComplete(
   const connection = await prisma.canvasConnection.findUnique({ where: { userId } });
   if (!connection) return;
 
-  const token = decryptSecret(connection.encryptedToken);
+  const token = await getFreshCanvasToken(connection);
   await setPlannerItemComplete(connection.baseUrl, token, "assignment", Number(assignmentCanvasId), markedComplete);
 }

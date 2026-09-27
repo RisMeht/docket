@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireUser, handleApiError, jsonError } from "@/lib/api-helpers";
 import { prisma } from "@/lib/prisma";
-import { decryptSecret } from "@/lib/crypto";
+import { getFreshCanvasToken } from "@/lib/canvas/token";
 import { uploadSubmissionFile, createCanvasSubmission, type CanvasSubmissionPayload } from "@/lib/canvas/client";
 
 export const maxDuration = 60;
@@ -35,7 +35,7 @@ export async function POST(request: NextRequest, ctx: RouteContext<"/api/assignm
       return jsonError("This assignment doesn't accept that kind of submission", 422);
     }
 
-    const token = decryptSecret(connection.encryptedToken);
+    const token = await getFreshCanvasToken(connection);
     const baseUrl = connection.baseUrl;
     const courseCanvasId = Number(assignment.course.canvasId);
     const assignmentCanvasId = Number(assignment.canvasId);

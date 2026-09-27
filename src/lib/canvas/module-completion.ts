@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { decryptSecret } from "@/lib/crypto";
+import { getFreshCanvasToken } from "@/lib/canvas/token";
 import { markCanvasModuleItemDone, unmarkCanvasModuleItemDone } from "@/lib/canvas/client";
 
 interface ModuleItem {
@@ -47,7 +47,7 @@ export async function markModuleItemDoneOnCanvas(
   ]);
   if (!connection || !course) return { marked: false };
 
-  const token = decryptSecret(connection.encryptedToken);
+  const token = await getFreshCanvasToken(connection);
   await markCanvasModuleItemDone(connection.baseUrl, token, Number(course.canvasId), found.moduleCanvasId, found.item.moduleItemId);
 
   await syncModuleItemCache(userId, courseId, found.moduleCanvasId, found.item.moduleItemId, true);
@@ -74,7 +74,7 @@ export async function unmarkModuleItemDoneOnCanvas(
   ]);
   if (!connection || !course) return { unmarked: false };
 
-  const token = decryptSecret(connection.encryptedToken);
+  const token = await getFreshCanvasToken(connection);
   await unmarkCanvasModuleItemDone(connection.baseUrl, token, Number(course.canvasId), found.moduleCanvasId, found.item.moduleItemId);
 
   await syncModuleItemCache(userId, courseId, found.moduleCanvasId, found.item.moduleItemId, false);

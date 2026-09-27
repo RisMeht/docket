@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { decryptSecret } from "@/lib/crypto";
+import { getFreshCanvasToken } from "@/lib/canvas/token";
 import {
   fetchCanvasAssignments,
   fetchCanvasCourses,
@@ -156,7 +156,7 @@ export async function syncCanvasAssignmentsLight(userId: string): Promise<LightS
   if (!connection) return { status: "error", assignmentsFound: 0, errorMessage: "No Canvas connection" };
 
   try {
-    const token = decryptSecret(connection.encryptedToken);
+    const token = await getFreshCanvasToken(connection);
     const { assignmentsFound } = await syncCoursesAndAssignments(userId, connection, token);
     await prisma.canvasConnection.update({
       where: { userId },
@@ -183,7 +183,7 @@ export async function syncCanvasForUser(userId: string): Promise<SyncResult> {
   });
 
   try {
-    const token = decryptSecret(connection.encryptedToken);
+    const token = await getFreshCanvasToken(connection);
     const { canvasCourses, courseIdMap, created, updated, assignmentsFound } = await syncCoursesAndAssignments(userId, connection, token);
 
     // Regular (non-announcement) discussion topics, per course. A course
