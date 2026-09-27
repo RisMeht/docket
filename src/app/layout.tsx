@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import Script from "next/script";
 import { ThemeProvider, THEME_INIT_SCRIPT } from "@/components/theme-provider";
 import { SceneBackground } from "@/components/scene-background";
+import { LiquidGlassFilter } from "@/components/liquid-glass-filter";
 import { AppToaster } from "@/components/app-toaster";
 import "./globals.css";
 
@@ -51,6 +52,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="min-h-full flex flex-col bg-background text-foreground antialiased" suppressHydrationWarning>
         <ThemeProvider>
+          <LiquidGlassFilter />
           <SceneBackground />
           {children}
           <AppToaster />

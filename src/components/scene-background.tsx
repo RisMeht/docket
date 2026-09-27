@@ -346,8 +346,30 @@ function AuroraScene() {
 }
 
 export function SceneBackground() {
-  const { scene } = useTheme();
+  const { scene, customTheme } = useTheme();
   if (scene === "classic") return null;
+
+  if (scene === "custom") {
+    if (!customTheme) return null;
+    return (
+      <div
+        className="scene-backdrop"
+        aria-hidden="true"
+        style={{
+          backgroundImage: `url(${customTheme.image})`,
+          backgroundSize: "cover",
+          backgroundPosition: "center",
+          // A slight blur + dim reads as the photo sitting behind frosted
+          // glass panels rather than competing with foreground text —
+          // the same "wallpaper behind Control Center" effect this is
+          // modeled on. filter, not backdrop-filter: nothing sits behind
+          // this div for it to sample.
+          filter: customTheme.isDark ? "blur(3px) brightness(0.75)" : "blur(3px) brightness(0.95)",
+          transform: "scale(1.03)",
+        }}
+      />
+    );
+  }
 
   return (
     <div className="scene-backdrop" aria-hidden="true">

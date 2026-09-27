@@ -1,14 +1,17 @@
 "use client";
 
-import { Check, Sun, Moon, Waves, Trees, Palmtree, Sunset, Sparkle } from "lucide-react";
+import { useRef, useState } from "react";
+import { Check, Sun, Moon, Waves, Trees, Palmtree, Sunset, Sparkle, ImagePlus, Loader2, RefreshCw } from "lucide-react";
+import { toast } from "sonner";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { useTheme, SCENES, type Scene } from "@/components/theme-provider";
+import { extractThemeFromImage } from "@/lib/image-theme";
 import { useDashboardWidgets } from "@/lib/dashboard-widgets";
 import { cn } from "@/lib/utils";
 
-const SCENE_META: Record<Scene, { icon: typeof Waves; gradient: string }> = {
+const SCENE_META: Record<Exclude<Scene, "custom">, { icon: typeof Waves; gradient: string }> = {
   classic: { icon: Sun, gradient: "linear-gradient(135deg, #2383e2, #0b6fcc)" },
   ocean: { icon: Waves, gradient: "linear-gradient(135deg, #0ea5b7, #2563eb, #22d3ee)" },
   forest: { icon: Trees, gradient: "linear-gradient(135deg, #166534, #65a30d, #ca8a04)" },
@@ -22,6 +25,78 @@ const WIDGET_ROWS: { key: "missingAlerts" | "starred" | "stats"; label: string; 
   { key: "missingAlerts", label: "Missing — needs attention", description: "Banner listing overdue submissions" },
   { key: "starred", label: "Starred", description: "Your starred assignments and tasks" },
 ];
+
+function CustomSceneTile() {
+  const { scene, customTheme, setCustomTheme, setScene } = useTheme();
+  const [analyzing, setAnalyzing] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const active = scene === "custom";
+
+  async function handleFile(file: File | undefined) {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      toast.error("That's not an image file");
+      return;
+    }
+    setAnalyzing(true);
+    try {
+      const extracted = await extractThemeFromImage(file);
+      setCustomTheme(extracted);
+      toast.success("Theme generated from your photo");
+    } catch {
+      toast.error("Couldn't read that image — try a different one");
+    } finally {
+      setAnalyzing(false);
+    }
+  }
+
+  return (
+    <button
+      onClick={() => (customTheme ? setScene("custom") : inputRef.current?.click())}
+      className={cn(
+        "group relative flex flex-col items-start gap-2 overflow-hidden rounded-[var(--radius-lg)] border p-3 text-left transition-all",
+        active ? "border-accent shadow-[var(--shadow-glow)]" : "border-border-strong hover:border-border-strong",
+        !customTheme && "border-dashed"
+      )}
+    >
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={(e) => handleFile(e.target.files?.[0])}
+      />
+      <div
+        className="relative flex h-12 w-full items-center justify-center overflow-hidden rounded-[var(--radius-sm)] bg-overlay-hover-strong"
+        style={customTheme ? { backgroundImage: `url(${customTheme.image})`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}
+      >
+        {analyzing ? (
+          <Loader2 className="size-5 animate-spin text-foreground-muted" />
+        ) : customTheme ? (
+          <span
+            role="button"
+            aria-label="Replace photo"
+            onClick={(e) => {
+              e.stopPropagation();
+              inputRef.current?.click();
+            }}
+            className="absolute inset-0 flex items-center justify-center bg-black/0 text-transparent transition-colors hover:bg-black/40 hover:text-white"
+          >
+            <RefreshCw className="size-4" />
+          </span>
+        ) : (
+          <ImagePlus className="size-5 text-foreground-subtle" />
+        )}
+      </div>
+      <span className="text-[13px] font-medium text-foreground">{customTheme ? "Your photo" : "Upload a photo"}</span>
+      {active && (
+        <span className="absolute right-2 top-2 flex size-4 items-center justify-center rounded-full bg-accent text-white">
+          <Check className="size-2.5" strokeWidth={3} />
+        </span>
+      )}
+    </button>
+  );
+}
 
 export function CustomizeDashboardDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const { theme, setTheme, scene, setScene } = useTheme();
@@ -118,7 +193,11 @@ export function CustomizeDashboardDialog({ open, onOpenChange }: { open: boolean
                     </button>
                   );
                 })}
+                <CustomSceneTile />
               </div>
+              <p className="mt-2 text-[11px] text-foreground-subtle">
+                Upload a photo and Docket pulls a matching accent color and light/dark mode straight from it.
+              </p>
             </div>
           </TabsContent>
         </Tabs>

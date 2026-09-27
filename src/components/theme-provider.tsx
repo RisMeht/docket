@@ -1,12 +1,14 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import type { ExtractedTheme } from "@/lib/image-theme";
 
 export type Theme = "light" | "dark";
-export type Scene = "classic" | "ocean" | "forest" | "beach" | "sunset" | "aurora";
+export type Scene = "classic" | "ocean" | "forest" | "beach" | "sunset" | "aurora" | "custom";
 const STORAGE_KEY = "docket-theme";
 const SCENE_STORAGE_KEY = "docket-scene";
-export const SCENES: { id: Scene; label: string }[] = [
+const CUSTOM_THEME_KEY = "docket-custom-theme";
+export const SCENES: { id: Exclude<Scene, "custom">; label: string }[] = [
   { id: "classic", label: "Classic" },
   { id: "ocean", label: "Ocean" },
   { id: "forest", label: "Forest" },
@@ -15,12 +17,39 @@ export const SCENES: { id: Scene; label: string }[] = [
   { id: "aurora", label: "Aurora" },
 ];
 
+function applyCustomTheme(custom: ExtractedTheme) {
+  const root = document.documentElement.style;
+  root.setProperty("--accent", custom.accent);
+  root.setProperty("--accent-hover", custom.accentHover);
+  root.setProperty("--accent-soft", `${custom.accent}1a`);
+  root.setProperty("--accent-ring", `${custom.accent}59`);
+}
+
+function clearCustomThemeOverrides() {
+  const root = document.documentElement.style;
+  root.removeProperty("--accent");
+  root.removeProperty("--accent-hover");
+  root.removeProperty("--accent-soft");
+  root.removeProperty("--accent-ring");
+}
+
+export function readStoredCustomTheme(): ExtractedTheme | null {
+  try {
+    const raw = localStorage.getItem(CUSTOM_THEME_KEY);
+    return raw ? (JSON.parse(raw) as ExtractedTheme) : null;
+  } catch {
+    return null;
+  }
+}
+
 interface ThemeContextValue {
   theme: Theme;
   setTheme: (theme: Theme) => void;
   toggle: () => void;
   scene: Scene;
   setScene: (scene: Scene) => void;
+  customTheme: ExtractedTheme | null;
+  setCustomTheme: (theme: ExtractedTheme) => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -32,9 +61,23 @@ export const THEME_INIT_SCRIPT = `
   try {
     var t = localStorage.getItem('${STORAGE_KEY}');
     if (t !== 'light' && t !== 'dark') t = 'light';
-    document.documentElement.setAttribute('data-theme', t);
     var s = localStorage.getItem('${SCENE_STORAGE_KEY}');
-    if (!s || !['classic','ocean','forest','beach','sunset','aurora'].includes(s)) s = 'classic';
+    if (!s || !['classic','ocean','forest','beach','sunset','aurora','custom'].includes(s)) s = 'classic';
+    if (s === 'custom') {
+      var raw = localStorage.getItem('${CUSTOM_THEME_KEY}');
+      var custom = raw ? JSON.parse(raw) : null;
+      if (custom && custom.accent) {
+        t = custom.isDark ? 'dark' : 'light';
+        var root = document.documentElement.style;
+        root.setProperty('--accent', custom.accent);
+        root.setProperty('--accent-hover', custom.accentHover);
+        root.setProperty('--accent-soft', custom.accent + '1a');
+        root.setProperty('--accent-ring', custom.accent + '59');
+      } else {
+        s = 'classic';
+      }
+    }
+    document.documentElement.setAttribute('data-theme', t);
     document.documentElement.setAttribute('data-scene', s);
   } catch (e) {}
 })();
@@ -43,12 +86,16 @@ export const THEME_INIT_SCRIPT = `
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<Theme>("light");
   const [scene, setSceneState] = useState<Scene>("classic");
+  const [customTheme, setCustomThemeState] = useState<ExtractedTheme | null>(null);
 
   useEffect(() => {
     const storedTheme = localStorage.getItem(STORAGE_KEY);
     setThemeState(storedTheme === "dark" ? "dark" : "light");
+    const stored = readStoredCustomTheme();
+    setCustomThemeState(stored);
     const storedScene = localStorage.getItem(SCENE_STORAGE_KEY);
-    setSceneState(SCENES.some((s) => s.id === storedScene) ? (storedScene as Scene) : "classic");
+    const validScenes = [...SCENES.map((s) => s.id), "custom"];
+    setSceneState(validScenes.includes(storedScene as Scene) && (storedScene !== "custom" || stored) ? (storedScene as Scene) : "classic");
   }, []);
 
   function setTheme(next: Theme) {
@@ -61,11 +108,31 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     setSceneState(next);
     localStorage.setItem(SCENE_STORAGE_KEY, next);
     document.documentElement.setAttribute("data-scene", next);
+    if (next !== "custom") clearCustomThemeOverrides();
+    else if (customTheme) applyCustomTheme(customTheme);
+  }
+
+  function setCustomTheme(next: ExtractedTheme) {
+    setCustomThemeState(next);
+    localStorage.setItem(CUSTOM_THEME_KEY, JSON.stringify(next));
+    applyCustomTheme(next);
+    setTheme(next.isDark ? "dark" : "light");
+    setSceneState("custom");
+    localStorage.setItem(SCENE_STORAGE_KEY, "custom");
+    document.documentElement.setAttribute("data-scene", "custom");
   }
 
   return (
     <ThemeContext.Provider
-      value={{ theme, setTheme, toggle: () => setTheme(theme === "light" ? "dark" : "light"), scene, setScene }}
+      value={{
+        theme,
+        setTheme,
+        toggle: () => setTheme(theme === "light" ? "dark" : "light"),
+        scene,
+        setScene,
+        customTheme,
+        setCustomTheme,
+      }}
     >
       {children}
     </ThemeContext.Provider>
