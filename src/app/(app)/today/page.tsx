@@ -239,9 +239,9 @@ export default function TodayPage() {
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-        className="flex items-center justify-between gap-3"
+        className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between"
       >
-        <div className="glass relative flex items-center gap-3 rounded-[var(--radius-lg)] px-4 py-3">
+        <div className="glass relative flex min-w-0 items-center gap-3 rounded-[var(--radius-lg)] px-4 py-3">
           <div className="flex size-11 shrink-0 items-center justify-center rounded-[var(--radius-lg)] bg-gradient-to-br from-accent-soft to-accent/15 text-accent">
             {greeting === "Good morning" ? (
               <Sunrise className="size-5" strokeWidth={1.75} />
@@ -251,15 +251,15 @@ export default function TodayPage() {
               <MoonStar className="size-5" strokeWidth={1.75} />
             )}
           </div>
-          <div>
+          <div className="min-w-0">
             <p className="text-sm text-foreground-subtle">{now.toFormat("EEEE, MMMM d")}</p>
-            <h2 className="text-[30px] font-semibold tracking-tight text-foreground md:text-[34px]">
+            <h2 className="text-balance text-[26px] font-semibold leading-tight tracking-tight text-foreground sm:text-[30px] md:text-[34px]">
               {greeting}
               {firstName ? `, ${firstName}` : ""}.
             </h2>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2 self-end sm:self-auto">
           <button
             onClick={() => setCustomizeOpen(true)}
             aria-label="Customize dashboard"

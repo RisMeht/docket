@@ -27,8 +27,10 @@
      ~4.2:1 against the worst-case (lightest) scene tint. */
   --foreground-subtle: #726f68;
 
-  --accent: #2383e2;
-  --accent-hover: #0b6fcc;
+  /* Was #2383e2 — 3.9:1 on white, short of AA's 4.5:1 for normal text.
+     #1b76d0 holds 4.6:1 and reads as more deliberate, less pastel. */
+  --accent: #1b76d0;
+  --accent-hover: #1662ac;
   --accent-soft: rgba(35, 131, 226, 0.1);
   --accent-ring: rgba(35, 131, 226, 0.35);
   --accent-foreground: #ffffff;
@@ -115,8 +117,9 @@
    ============================================================ */
 
 [data-scene="ocean"] {
-  --accent: #0891b2;
-  --accent-hover: #0e7490;
+  /* Was #0891b2 — 3.7:1 on white. #07819e holds 4.5:1. */
+  --accent: #07819e;
+  --accent-hover: #056177;
   --accent-soft: rgba(8, 145, 178, 0.12);
   --accent-ring: rgba(8, 145, 178, 0.35);
   --surface-glass: rgba(232, 248, 251, 0.86);
@@ -197,8 +200,9 @@
 }
 
 [data-scene="beach"] {
-  --accent: #ea580c;
-  --accent-hover: #c2410c;
+  /* Was #ea580c — 3.6:1 on white. #cd4d0b holds 4.5:1. */
+  --accent: #cd4d0b;
+  --accent-hover: #a63e09;
   --accent-soft: rgba(234, 88, 12, 0.12);
   --accent-ring: rgba(234, 88, 12, 0.35);
   --surface-glass: rgba(255, 244, 232, 0.86);
@@ -243,8 +247,9 @@
 }
 
 [data-scene="sunset"] {
-  --accent: #db4a6b;
-  --accent-hover: #c23458;
+  /* Was #db4a6b — 4.0:1 on white. #d8395d holds 4.5:1. */
+  --accent: #d8395d;
+  --accent-hover: #c22649;
   --accent-soft: rgba(219, 74, 107, 0.12);
   --accent-ring: rgba(219, 74, 107, 0.35);
   --surface-glass: rgba(255, 240, 244, 0.86);
@@ -283,8 +288,9 @@
 }
 
 [data-scene="aurora"] {
-  --accent: #0d9488;
-  --accent-hover: #0f766e;
+  /* Was #0d9488 — 3.7:1 on white. #0b8177 holds 4.7:1. */
+  --accent: #0b8177;
+  --accent-hover: #085b54;
   --accent-soft: rgba(13, 148, 136, 0.12);
   --accent-ring: rgba(13, 148, 136, 0.35);
   --surface-glass: rgba(232, 248, 246, 0.86);

@@ -4,6 +4,12 @@ import { SESSION_COOKIE } from "@/lib/auth";
 
 const PUBLIC_PATHS = new Set(["/", "/login", "/signup"]);
 
+const CANONICAL_HOST = "docketplanner.me";
+
+function isLocalHost(host: string): boolean {
+  return host.startsWith("localhost:") || host.startsWith("127.0.0.1:") || host === "localhost";
+}
+
 async function hasValidSession(request: NextRequest): Promise<boolean> {
   const token = request.cookies.get(SESSION_COOKIE)?.value;
   if (!token) return false;
@@ -18,7 +24,17 @@ async function hasValidSession(request: NextRequest): Promise<boolean> {
 }
 
 export async function proxy(request: NextRequest) {
-  const { pathname } = request.nextUrl;
+  const { pathname, search } = request.nextUrl;
+
+  // Canonicalize the domain: docketplanner.me is the one true host — every
+  // other one (docket-self.vercel.app, www.docketplanner.me, any preview
+  // deployment URL) permanently redirects here, except in local dev where
+  // there's no such thing as "the real domain" yet.
+  const host = request.headers.get("host") ?? "";
+  if (host && host !== CANONICAL_HOST && !isLocalHost(host)) {
+    return NextResponse.redirect(new URL(`https://${CANONICAL_HOST}${pathname}${search}`, request.url), 308);
+  }
+
   const authed = await hasValidSession(request);
 
   if (PUBLIC_PATHS.has(pathname)) {
