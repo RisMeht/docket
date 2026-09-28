@@ -921,43 +921,87 @@ function DinoScene() {
   );
 }
 
+function GalaxyStars({ count, seed }: { count: number; seed: number }) {
+  const stars = Array.from({ length: count }, (_, i) => ({
+    x: (i * 97 + seed * 131) % VB_W,
+    y: (i * 57 + seed * 43) % VB_H,
+    r: 0.6 + ((i * 31 + seed) % 10) / 9,
+    d: 2.5 + ((i * 17) % 10) / 2.5,
+    delay: -((i * 23) % 12),
+  }));
+  return (
+    <div className="absolute inset-0" aria-hidden="true">
+      {stars.map((st, i) => (
+        <span
+          key={i}
+          className="scene-twinkle"
+          style={{ left: ux(st.x - st.r), top: uy(st.y - st.r), width: ulen(st.r * 2), height: ulen(st.r * 2), animationDuration: `${st.d}s`, animationDelay: `${st.delay}s` }}
+        />
+      ))}
+    </div>
+  );
+}
+
+/** A Gargantua-style black hole: glow, a lensed ring bent over the top,
+ * the event horizon with a bright photon ring, and a flattened accretion
+ * disk that swirls (rotating conic gradient inside a squashed ring). */
+function BlackHole({ cx, cy, r }: { cx: number; cy: number; r: number }) {
+  const size = r * 6;
+  return (
+    <div
+      className="scene-sprite"
+      aria-hidden="true"
+      style={{ left: ux(cx - size / 2), top: uy(cy - size / 2), width: ulen(size), height: ulen(size) }}
+    >
+      <div className="bh-glow absolute inset-0 rounded-full" />
+      <div className="bh-lens absolute rounded-full" style={{ inset: "22%" }}>
+        <span className="bh-swirl" />
+      </div>
+      <div className="bh-disk absolute inset-0">
+        <div className="bh-disk-ring absolute rounded-full" style={{ inset: "8%" }}>
+          <span className="bh-swirl bh-swirl-fast" />
+        </div>
+      </div>
+      <div className="bh-horizon absolute rounded-full" style={{ inset: `${50 - (100 / 6)}%` }} />
+      <div className="bh-disk bh-disk-front absolute inset-0">
+        <div className="bh-disk-ring absolute rounded-full" style={{ inset: "8%" }}>
+          <span className="bh-swirl bh-swirl-fast" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function SpaceScene() {
   return (
     <>
-      <Sky id="space-sky" glowX={720} glowY={450} />
+      <Sky id="galaxy-sky" glowX={900} glowY={380} />
       <StaticLayer>
         <defs>
-          <radialGradient id="neb-a" cx="0.5" cy="0.5" r="0.5">
-            <stop offset="0%" stopColor="var(--scene-nebula-1)" stopOpacity="0.55" />
-            <stop offset="100%" stopColor="var(--scene-nebula-1)" stopOpacity="0" />
-          </radialGradient>
-          <radialGradient id="neb-b" cx="0.5" cy="0.5" r="0.5">
-            <stop offset="0%" stopColor="var(--scene-nebula-2)" stopOpacity="0.5" />
+          <radialGradient id="gal-core" cx="0.5" cy="0.5" r="0.5">
+            <stop offset="0%" stopColor="var(--scene-nebula-1)" stopOpacity="0.5" />
+            <stop offset="60%" stopColor="var(--scene-nebula-2)" stopOpacity="0.15" />
             <stop offset="100%" stopColor="var(--scene-nebula-2)" stopOpacity="0" />
           </radialGradient>
-          <linearGradient id="planet-g" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="var(--scene-planet-2)" />
-            <stop offset="100%" stopColor="var(--scene-planet)" />
-          </linearGradient>
+          <filter id="gal-blur" filterUnits="userSpaceOnUse" x="-200" y="-200" width="1840" height="1300">
+            <feGaussianBlur stdDeviation="28" />
+          </filter>
         </defs>
-        <ellipse cx={380} cy={300} rx={420} ry={220} fill="url(#neb-a)" />
-        <ellipse cx={1080} cy={560} rx={460} ry={240} fill="url(#neb-b)" />
-        <ellipse cx={1030} cy={330} rx={210} ry={40} fill="none" stroke="var(--scene-ring)" strokeWidth={10} transform="rotate(-14 1030 330)" />
-        <circle cx={1030} cy={330} r={110} fill="url(#planet-g)" />
-        <path d="M 820 330 A 210 40 -14 0 0 1240 330" fill="none" stroke="var(--scene-ring)" strokeWidth={10} transform="rotate(-14 1030 330)" />
-        <circle cx={250} cy={700} r={46} fill="var(--scene-sun)" opacity={0.9} />
+        <g filter="url(#gal-blur)" opacity={0.85}>
+          <ellipse cx={330} cy={640} rx={420} ry={120} fill="url(#gal-core)" transform="rotate(-18 330 640)" />
+          <path d="M-100 820 C200 700 420 760 620 640 S 900 420 1200 470" stroke="var(--scene-nebula-2)" strokeWidth={90} strokeOpacity={0.35} fill="none" />
+          <path d="M-60 300 C240 200 520 330 760 220" stroke="var(--scene-nebula-1)" strokeWidth={110} strokeOpacity={0.28} fill="none" />
+          <ellipse cx={1200} cy={760} rx={260} ry={120} fill="var(--scene-nebula-1)" opacity={0.25} />
+        </g>
+        <g opacity={0.8}>
+          <ellipse cx={220} cy={180} rx={46} ry={14} fill="var(--scene-nebula-2)" opacity={0.5} transform="rotate(-25 220 180)" />
+          <circle cx={220} cy={180} r={5} fill="#fff" opacity={0.9} />
+        </g>
       </StaticLayer>
-      <div
-        className="scene-sprite scene-orbit"
-        aria-hidden="true"
-        style={{ left: ux(1030 - 190), top: uy(330 - 190), width: ulen(380), height: ulen(380) }}
-      >
-        <span className="absolute rounded-full" style={{ left: 0, top: "46%", width: ulen(22), height: ulen(22), background: "var(--scene-moon)", boxShadow: "0 0 12px rgba(255,255,255,0.6)" }} />
-      </div>
-      <Stars seed={19} bandHeight={900} />
+      <GalaxyStars count={90} seed={7} />
+      <BlackHole cx={1230} cy={250} r={72} />
       <ShootingStar x={200} y={120} delay={-2} />
-      <ShootingStar x={700} y={80} delay={-5} />
-      <ShootingStar x={1100} y={600} delay={-7} />
+      <ShootingStar x={600} y={700} delay={-6} />
     </>
   );
 }

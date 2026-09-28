@@ -1156,26 +1156,24 @@ html[data-theme="dark"] body {
 }
 
 [data-scene="space"] {
+  /* Galaxy is a night scene in both modes; light mode keeps light glass
+     UI on top, which holds contrast on its own. */
   --accent: #6d28d9;
   --accent-hover: #5b21b6;
-  --accent-soft: rgba(109, 40, 217, 0.1);
-  --accent-ring: rgba(109, 40, 217, 0.32);
-  --surface-glass: rgba(248, 245, 255, 0.88);
-  --glass-border: rgba(255, 255, 255, 0.75);
-  --glass-highlight: rgba(255, 255, 255, 0.85);
-  --glass-sheen: rgba(237, 228, 255, 0.55);
-  --scene-sky-top: #b9a6f2;
-  --scene-sky-bottom: #fde2ee;
-  --scene-sun: #ffd9a8;
-  --scene-sun-highlight: #fff6e8;
-  --scene-sun-shade: #e59b6b;
-  --scene-sun-glow: #f5c6ff;
-  --scene-nebula-1: #f0abfc;
-  --scene-nebula-2: #93c5fd;
-  --scene-planet: #8b5cf6;
-  --scene-planet-2: #f0abfc;
-  --scene-ring: rgba(255, 255, 255, 0.75);
-  --scene-moon: #ffffff;
+  --accent-soft: rgba(109, 40, 217, 0.12);
+  --accent-ring: rgba(109, 40, 217, 0.34);
+  --surface-glass: rgba(246, 243, 255, 0.9);
+  --glass-border: rgba(255, 255, 255, 0.6);
+  --glass-highlight: rgba(255, 255, 255, 0.8);
+  --glass-sheen: rgba(230, 220, 255, 0.45);
+  --scene-sky-top: #02010a;
+  --scene-sky-bottom: #0d0624;
+  --scene-sun-glow: #2a0f55;
+  --scene-nebula-1: #a21caf;
+  --scene-nebula-2: #2563eb;
+  --scene-disk-1: #ffb057;
+  --scene-disk-2: #fff1d6;
+  --scene-disk-3: #ff6a2a;
 }
 :root[data-theme="dark"][data-scene="space"],
 :root[data-theme="dark"] [data-scene="space"] {
@@ -1184,22 +1182,18 @@ html[data-theme="dark"] body {
   --accent-soft: rgba(167, 139, 250, 0.16);
   --accent-ring: rgba(167, 139, 250, 0.4);
   --accent-foreground: #1e0b3a;
-  --surface-glass: rgba(14, 10, 28, 0.9);
+  --surface-glass: rgba(10, 7, 22, 0.9);
   --glass-border: rgba(196, 181, 253, 0.15);
   --glass-highlight: rgba(210, 200, 255, 0.15);
   --glass-sheen: rgba(167, 139, 250, 0.06);
-  --scene-sky-top: #03020a;
-  --scene-sky-bottom: #150a30;
-  --scene-sun: #ffcf8a;
-  --scene-sun-highlight: #ffffff;
-  --scene-sun-shade: #c07030;
-  --scene-sun-glow: #3a1f6a;
+  --scene-sky-top: #010007;
+  --scene-sky-bottom: #0b041f;
+  --scene-sun-glow: #2a0f55;
   --scene-nebula-1: #c026d3;
   --scene-nebula-2: #2563eb;
-  --scene-planet: #7c3aed;
-  --scene-planet-2: #f472b6;
-  --scene-ring: rgba(220, 210, 255, 0.55);
-  --scene-moon: #e2e8f0;
+  --scene-disk-1: #ffb057;
+  --scene-disk-2: #fff1d6;
+  --scene-disk-3: #ff6a2a;
 }
 
 /* Scene extras (see scene-background.tsx) — transform/opacity only. */
@@ -1723,6 +1717,49 @@ textarea.glass-field:focus {
   15% { opacity: 0.55; }
   100% { transform: translate(calc(var(--u) * 60), calc(var(--u) * -260)) scale(2.4); opacity: 0; }
 }
-.scene-orbit {
-  animation: scene-spin 40s linear infinite;
+/* Galaxy: always-visible twinkling stars and a black hole. */
+.scene-twinkle {
+  position: absolute;
+  border-radius: 9999px;
+  background: #ffffff;
+  animation: sparkle-twinkle ease-in-out infinite alternate;
+}
+.bh-glow {
+  background: radial-gradient(circle, color-mix(in srgb, var(--scene-disk-1) 45%, transparent) 0%, color-mix(in srgb, var(--scene-disk-3) 18%, transparent) 30%, transparent 60%);
+}
+.bh-swirl {
+  position: absolute;
+  inset: -10%;
+  background: conic-gradient(from 0deg, var(--scene-disk-2), var(--scene-disk-1), var(--scene-disk-3), var(--scene-disk-1), var(--scene-disk-2), var(--scene-disk-3), var(--scene-disk-2));
+  animation: scene-spin 30s linear infinite;
+}
+.bh-swirl-fast {
+  animation-duration: 14s;
+}
+.bh-lens {
+  overflow: hidden;
+  -webkit-mask: radial-gradient(closest-side, transparent 68%, #000 76%, #000 86%, transparent 100%);
+  mask: radial-gradient(closest-side, transparent 68%, #000 76%, #000 86%, transparent 100%);
+  filter: blur(2px);
+  opacity: 0.9;
+}
+.bh-disk {
+  transform: rotate(-12deg) scaleY(0.24);
+}
+.bh-disk-ring {
+  overflow: hidden;
+  -webkit-mask: radial-gradient(closest-side, transparent 36%, #000 44%, #000 72%, transparent 100%);
+  mask: radial-gradient(closest-side, transparent 36%, #000 44%, #000 72%, transparent 100%);
+  filter: blur(1.5px);
+}
+/* Front half of the disk passes in front of the hole. */
+.bh-disk-front {
+  clip-path: inset(50% 0 0 0);
+}
+.bh-horizon {
+  background: #000;
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--scene-disk-2) 85%, transparent),
+    0 0 18px 4px color-mix(in srgb, var(--scene-disk-1) 70%, transparent),
+    0 0 60px 12px color-mix(in srgb, var(--scene-disk-3) 35%, transparent);
 }

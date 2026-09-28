@@ -20,7 +20,7 @@ export const SCENES: { id: Exclude<Scene, "custom">; label: string }[] = [
   { id: "dragon", label: "Dragon" },
   { id: "sakura", label: "Sakura" },
   { id: "dino", label: "Dinosaur" },
-  { id: "space", label: "Space" },
+  { id: "space", label: "Galaxy" },
 ];
 
 function applyCustomTheme(custom: ExtractedTheme) {
