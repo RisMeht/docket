@@ -218,8 +218,8 @@ export function AssignmentDetail({
               className={cn(
                 "relative isolate flex items-center gap-2 overflow-hidden rounded-full px-4 py-2 text-[13px] font-semibold transition-[color,box-shadow,transform] duration-300 active:scale-[0.97]",
                 isDone && !completing
-                  ? "glass text-success"
-                  : "bg-accent text-accent-foreground shadow-[var(--shadow-glow)] hover:brightness-105",
+                  ? "glass-control text-success"
+                  : "glass-tint text-accent-foreground hover:brightness-105",
                 completing && "text-white shadow-[0_8px_24px_rgba(34,197,94,0.35)]"
               )}
             >
@@ -243,7 +243,7 @@ export function AssignmentDetail({
               onClick={() => onToggleStar(assignment.id, !assignment.starred)}
               aria-label={assignment.starred ? "Unstar" : "Star"}
               className={cn(
-                "glass relative flex size-9 shrink-0 items-center justify-center rounded-full transition-colors",
+                "glass-control flex size-9 shrink-0 items-center justify-center rounded-full transition-colors",
                 assignment.starred ? "text-warning" : "text-foreground-muted hover:text-foreground"
               )}
             >
@@ -255,7 +255,7 @@ export function AssignmentDetail({
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Open in Canvas"
-                className="glass relative flex size-9 shrink-0 items-center justify-center rounded-full text-foreground-muted transition-colors hover:text-foreground"
+                className="glass-control flex size-9 shrink-0 items-center justify-center rounded-full text-foreground-muted transition-colors hover:text-foreground"
               >
                 <ExternalLink className="size-4" />
               </a>
@@ -408,7 +408,7 @@ export function AssignmentDetail({
 // its position inline with the title instead of absolutely in the corner).
 function DialogPrimitiveClose() {
   return (
-    <DialogPrimitive.Close className="glass relative flex size-8 shrink-0 items-center justify-center rounded-full text-foreground-subtle transition-colors hover:text-foreground">
+    <DialogPrimitive.Close className="glass-control flex size-8 shrink-0 items-center justify-center rounded-full text-foreground-subtle transition-colors hover:text-foreground">
       <X className="size-3.5" />
     </DialogPrimitive.Close>
   );

@@ -8,15 +8,15 @@ export function Switch({ className, ...props }: React.ComponentPropsWithoutRef<t
   return (
     <SwitchPrimitive.Root
       className={cn(
-        "peer inline-flex h-[22px] w-[38px] shrink-0 cursor-pointer items-center rounded-full border border-transparent transition-colors duration-200",
-        "bg-overlay-hover-strong data-[state=checked]:bg-accent",
+        "group peer inline-flex h-[26px] w-[46px] shrink-0 cursor-pointer items-center rounded-full p-[3px] transition-[background] duration-200",
+        "glass-switch",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-ring)]",
         "disabled:opacity-40 disabled:cursor-not-allowed",
         className
       )}
       {...props}
     >
-      <SwitchPrimitive.Thumb className="pointer-events-none block size-[18px] translate-x-0.5 rounded-full bg-white shadow-[var(--shadow-sm)] transition-transform duration-200 data-[state=checked]:translate-x-[18px]" />
+      <SwitchPrimitive.Thumb className="glass-thumb pointer-events-none block h-5 w-5 rounded-full transition-[transform,width] duration-200 ease-[cubic-bezier(0.34,1.4,0.64,1)] group-active:w-6 data-[state=checked]:translate-x-5 group-active:data-[state=checked]:translate-x-4" />
     </SwitchPrimitive.Root>
   );
 }

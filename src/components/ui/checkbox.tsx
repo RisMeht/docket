@@ -12,8 +12,7 @@ export function Checkbox({
   return (
     <CheckboxPrimitive.Root
       className={cn(
-        "peer size-[18px] shrink-0 rounded-[6px] border border-border-strong bg-surface-2 transition-all duration-150",
-        "hover:border-accent data-[state=checked]:border-accent data-[state=checked]:bg-accent",
+        "glass-check peer size-[18px] shrink-0 rounded-[6px] transition-[background,box-shadow] duration-150",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-ring)]",
         "disabled:opacity-40 disabled:cursor-not-allowed",
         className

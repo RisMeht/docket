@@ -23,7 +23,7 @@ export function PlanTomorrowTrigger() {
     <>
       <button
         onClick={() => setOpen(true)}
-        className="glass relative flex items-center gap-1.5 self-start rounded-full px-3 py-1.5 text-[13px] font-medium text-foreground-muted transition-colors hover:text-foreground"
+        className="glass-control flex items-center gap-1.5 self-start rounded-full px-3 py-1.5 text-[13px] font-medium text-foreground-muted transition-colors hover:text-foreground"
       >
         <Moon className="size-3.5" /> Plan tomorrow
       </button>

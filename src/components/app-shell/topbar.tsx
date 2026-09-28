@@ -215,7 +215,7 @@ export function TopBar() {
         <div className="flex items-center gap-2">
           <button
             onClick={() => setPaletteOpen(true)}
-            className="flex h-9 items-center gap-2 rounded-[var(--radius-md)] border border-border-strong bg-surface-2 px-3 text-[13px] text-foreground-subtle transition-colors hover:border-border-strong hover:text-foreground-muted"
+            className="glass-field flex h-9 items-center gap-2 rounded-full px-3.5 text-[13px] text-foreground-subtle transition-colors hover:text-foreground-muted"
           >
             <Search className="size-3.5" />
             <span className="hidden sm:inline">Search…</span>

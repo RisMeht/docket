@@ -263,7 +263,7 @@ export default function TodayPage() {
           <button
             onClick={() => setCustomizeOpen(true)}
             aria-label="Customize dashboard"
-            className="glass relative flex size-9 shrink-0 items-center justify-center rounded-full text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground"
+            className="glass-control flex size-9 shrink-0 items-center justify-center rounded-full text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground"
           >
             <SlidersHorizontal className="size-4" />
           </button>
@@ -401,7 +401,7 @@ export default function TodayPage() {
                       <h3 className={`text-[15px] font-semibold tracking-tight text-foreground`}>
                         {isToday ? "Today" : day.dt.hasSame(now.plus({ days: 1 }), "day") ? "Tomorrow" : day.dt.toFormat("EEEE")}
                       </h3>
-                      <span className="glass ml-auto rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums text-foreground">
+                      <span className="glass-control ml-auto rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums text-foreground">
                         {day.assignments.length + day.tasks.length}
                       </span>
                     </div>
