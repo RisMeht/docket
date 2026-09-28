@@ -45,6 +45,7 @@ export function shell({ preheader, eyebrow, title, body, appUrl, accent = ACCENT
       </td></tr></table>
     </td></tr>
     <tr><td style="padding:20px 16px 0;text-align:center;font-size:12px;line-height:1.6;color:${SUBTLE};">
+      Add <b style="color:${MUTED};">hello@docketplanner.me</b> to your contacts so these always reach your inbox.<br>
       <a href="${appUrl}/settings" style="color:${MUTED};text-decoration:underline;">Email preferences</a> &nbsp;·&nbsp; <a href="${appUrl}/today" style="color:${MUTED};text-decoration:underline;">Open Docket</a><br>
       Docket is an independent student tool, not affiliated with or endorsed by Instructure, Inc.
     </td></tr>

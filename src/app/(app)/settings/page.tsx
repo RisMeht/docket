@@ -412,6 +412,10 @@ function EmailSettings() {
           </div>
         </div>
       ))}
+      <p className="rounded-[var(--radius-md)] bg-overlay-hover px-3 py-2.5 text-[12.5px] leading-relaxed text-foreground-muted">
+        <b className="text-foreground">Not seeing Docket emails?</b> Check Spam or Trash, open one and click <b className="text-foreground">Not spam</b>, then add{" "}
+        <b className="text-foreground">hello@docketplanner.me</b> to your contacts. School accounts sometimes filter outside email; your personal email always works.
+      </p>
     </div>
   );
 }

@@ -98,14 +98,17 @@ async function dayAhead(user: Recipient, appUrl: string, requireContent: boolean
   const total = dueToday.length + tomorrow.length + week.length + missing.length;
   if (requireContent && total === 0) return null;
 
-  const subject =
+  // The date keeps each day's email in its own Gmail conversation instead
+  // of piling onto an older one with the same subject.
+  const summary =
     dueToday.length > 0
       ? `${dueToday.length} due today${missing.length ? ` · ${missing.length} missing` : ""}`
       : tomorrow.length > 0
-        ? `${tomorrow.length} due tomorrow — your day ahead`
+        ? `${tomorrow.length} due tomorrow`
         : total > 0
-          ? `Your week ahead: ${week.length + missing.length} to keep an eye on`
-          : "You're all clear today";
+          ? `${week.length + missing.length} to keep an eye on this week`
+          : "You're all clear";
+  const subject = `${now.toFormat("EEE, MMM d")} · ${summary}`;
 
   const body =
     p(
@@ -153,7 +156,7 @@ async function weekly(user: Recipient, appUrl: string) {
     }, {})
   ).sort((a, b) => b[1] - a[1])[0];
 
-  const subject = `Your week: ${done.length} done, ${next.length} coming up`;
+  const subject = `Week of ${now.startOf("week").toFormat("MMM d")} · ${done.length} done, ${next.length} coming up`;
   const body =
     p(
       `Hi ${esc(firstName(user.name))}, here's your week in review${done.length ? " — nice work" : ""}.` +
