@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import { ArrowRight, Sparkles, AlertTriangle, Circle, CheckCircle2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { StaticScene } from "@/components/scene-background";
 
 const ROTATING_WORDS = [
   { word: "organized", dot: "var(--accent)" },
@@ -82,11 +83,14 @@ const VALUE_PROPS = ["Free, no catch", "2-minute setup", "No credit card"];
 
 export function LandingHero() {
   return (
-    <section className="relative isolate overflow-hidden px-5 pb-24 pt-16 sm:px-6 md:pt-28">
+    <section data-scene="ocean" className="relative isolate overflow-hidden px-5 pb-28 pt-16 sm:px-6 md:pt-24">
       {/* Purely decorative — independent of the signed-in scene preference,
           this is what gives the marketing page its own liquid-glass depth
           before anyone's connected anything to blur. */}
-      <div className="hero-mesh pointer-events-none absolute inset-0 -z-10" aria-hidden="true" />
+      <StaticScene scene="ocean" />
+      {/* Fades the scene into the page below so the next section doesn't
+          start on a hard edge. */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-40 bg-gradient-to-b from-transparent to-background" aria-hidden="true" />
 
       <div className="mx-auto max-w-4xl text-center">
         <div
@@ -142,7 +146,7 @@ export function LandingHero() {
         initial={{ opacity: 0, y: 40, scale: 0.96 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.7, delay: 0.3, ease: [0.16, 1, 0.3, 1] }}
-        className="relative mx-auto mt-16 max-w-4xl"
+        className="relative mx-auto mt-20 max-w-4xl md:mt-28"
       >
         <div className="glass relative overflow-hidden rounded-[var(--radius-xl)] shadow-[var(--shadow-lg)]">
           <div className="flex items-center gap-1.5 border-b border-border/60 px-4 py-3">

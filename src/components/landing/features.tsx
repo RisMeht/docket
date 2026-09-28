@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Flag, Lock, ShieldCheck } from "lucide-react";
+import { Flag, Lock, ShieldCheck, RefreshCw, Layers, BarChart3 } from "lucide-react";
 
 const SYNC_ROWS = [
   { name: "Problem Set 4", course: "CS 101", dot: "var(--danger)", label: "Missing" },
@@ -74,10 +74,10 @@ function SecurityMock() {
 }
 
 const TILES = [
-  { eyebrow: "Sync", headline: "Never mislabels a due date as a failure.", mock: SyncMock },
-  { eyebrow: "Your layer", headline: "Priorities and notes that live on top of Canvas.", mock: PriorityMock },
-  { eyebrow: "Analytics", headline: "See a heavy week coming before it arrives.", mock: WorkloadMock },
-  { eyebrow: "Security", headline: "Canvas tokens encrypted at rest, always.", mock: SecurityMock },
+  { eyebrow: "Sync", icon: RefreshCw, tint: "#2383e2", headline: "Always in step with Canvas.", mock: SyncMock },
+  { eyebrow: "Your layer", icon: Layers, tint: "#e5484d", headline: "Priorities and notes that live on top of Canvas.", mock: PriorityMock },
+  { eyebrow: "Analytics", icon: BarChart3, tint: "#8b5cf6", headline: "See a heavy week coming before it arrives.", mock: WorkloadMock },
+  { eyebrow: "Security", icon: ShieldCheck, tint: "#16a34a", headline: "Your Canvas access, encrypted at rest.", mock: SecurityMock },
 ];
 
 export function LandingFeatures() {
@@ -90,8 +90,8 @@ export function LandingFeatures() {
         transition={{ duration: 0.45 }}
         className="mx-auto mb-12 max-w-xl text-center"
       >
-        <p className="text-[12px] font-medium uppercase tracking-wide text-foreground-subtle">Why Docket</p>
-        <h2 className="mt-2 text-balance text-[32px] font-semibold leading-tight tracking-tight text-foreground md:text-[40px]">
+        <p className="text-[13px] font-semibold text-accent">Why Docket</p>
+        <h2 className="mt-2 text-balance text-[32px] font-bold leading-tight tracking-[-0.03em] text-foreground md:text-[44px]">
           Everything Canvas gets right, none of what it gets wrong.
         </h2>
       </motion.div>
@@ -107,8 +107,11 @@ export function LandingFeatures() {
             className="glass relative flex flex-col gap-4 rounded-[var(--radius-xl)] p-6 transition-shadow hover:shadow-[var(--shadow-lg)]"
           >
             <div>
-              <p className="text-[12px] font-medium uppercase tracking-wide text-foreground-subtle">{t.eyebrow}</p>
-              <h3 className="mt-1 text-[19px] font-semibold leading-snug tracking-tight text-foreground">
+              <span className="mb-4 flex size-10 items-center justify-center rounded-xl" style={{ background: `${t.tint}1f`, color: t.tint }}>
+                <t.icon className="size-5" strokeWidth={2.2} />
+              </span>
+              <p className="text-[13px] font-semibold" style={{ color: t.tint }}>{t.eyebrow}</p>
+              <h3 className="mt-1 text-[20px] font-semibold leading-snug tracking-tight text-foreground">
                 {t.headline}
               </h3>
             </div>

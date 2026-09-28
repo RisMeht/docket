@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { DocketWordmark } from "@/components/logo";
 import { LandingHero } from "@/components/landing/hero";
 import { LandingFeatures } from "@/components/landing/features";
+import { LandingIntegrations, LandingSteps, LandingCta } from "@/components/landing/sections";
 import { MaintenanceScreen } from "@/components/maintenance-screen";
 import { getSiteSettings } from "@/lib/site-settings";
 import { isCurrentUserAdmin } from "@/lib/admin";
@@ -37,7 +38,10 @@ export default async function LandingPage() {
 
       <main className="flex-1">
         <LandingHero />
+        <LandingIntegrations />
         <LandingFeatures />
+        <LandingSteps />
+        <LandingCta />
       </main>
 
       <footer className="glass-edge-t px-6 py-8 text-center text-[12px] text-foreground-subtle">
