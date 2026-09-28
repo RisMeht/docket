@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { siteUrl } from "@/lib/site-url";
 import { requireAdmin } from "@/lib/admin";
 import { handleApiError, jsonError } from "@/lib/api-helpers";
 import { prisma } from "@/lib/prisma";
@@ -26,7 +27,7 @@ export async function POST(request: NextRequest) {
     const admin = await requireAdmin();
     const b = campaignSchema.parse(await request.json());
     if (!isEmailConfigured()) return jsonError("RESEND_API_KEY isn't configured", 503);
-    const appUrl = process.env.APP_URL ?? request.nextUrl.origin;
+    const appUrl = siteUrl(request.nextUrl.origin);
     const fields = { ...b.fields, ctaUrl: b.fields.ctaUrl || undefined };
 
     if (b.test) {

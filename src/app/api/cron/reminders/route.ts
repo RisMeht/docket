@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { siteUrl } from "@/lib/site-url";
 import { DateTime } from "luxon";
 import { prisma } from "@/lib/prisma";
 import { isEmailConfigured } from "@/lib/email";
@@ -19,7 +20,7 @@ export async function GET(request: NextRequest) {
   }
   if (!isEmailConfigured()) return NextResponse.json({ skipped: "RESEND_API_KEY not configured" });
 
-  const appUrl = process.env.APP_URL ?? "https://docketplanner.me";
+  const appUrl = siteUrl();
   const now = new Date();
   const twentyHoursAgo = new Date(now.getTime() - 20 * 3600_000);
   const fiveDaysAgo = new Date(now.getTime() - 5 * 86400_000);

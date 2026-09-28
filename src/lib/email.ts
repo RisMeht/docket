@@ -1,9 +1,10 @@
 import { createHmac } from "node:crypto";
+import { siteUrl } from "@/lib/site-url";
 import { Resend } from "resend";
 
 const FROM = process.env.EMAIL_FROM ?? "Docket <onboarding@resend.dev>";
 const REPLY_TO = process.env.EMAIL_REPLY_TO || undefined;
-const APP_URL = process.env.APP_URL ?? "https://docketplanner.me";
+const APP_URL = siteUrl();
 
 /** Plain-text alternative. Mail without one scores worse with spam and
  * phishing filters, and some clients prefer it. */

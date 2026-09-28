@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { siteUrl } from "@/lib/site-url";
 import { requireAdmin } from "@/lib/admin";
 import { handleApiError } from "@/lib/api-helpers";
 import { prisma } from "@/lib/prisma";
@@ -13,7 +14,7 @@ export async function POST(request: NextRequest) {
     const b = campaignSchema.parse(await request.json());
     const users = await audience(b.segment, b.userIds);
     const sample = users[0] ?? (await prisma.user.findUniqueOrThrow({ where: { id: admin.id }, select: RECIPIENT_SELECT }));
-    const built = await buildEmail(b.template, sample, process.env.APP_URL ?? request.nextUrl.origin, {
+    const built = await buildEmail(b.template, sample, siteUrl(request.nextUrl.origin), {
       ...b.fields,
       ctaUrl: b.fields.ctaUrl || undefined,
     });
