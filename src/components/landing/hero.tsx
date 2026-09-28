@@ -83,23 +83,20 @@ const VALUE_PROPS = ["Free, no catch", "2-minute setup", "No credit card"];
 
 export function LandingHero() {
   return (
-    <section data-scene="ocean" className="relative isolate overflow-hidden px-5 pb-28 pt-16 sm:px-6 md:pt-24">
+    <section className="relative isolate px-5 pb-24 pt-16 sm:px-6 md:pt-24">
       {/* Purely decorative — independent of the signed-in scene preference,
           this is what gives the marketing page its own liquid-glass depth
           before anyone's connected anything to blur. */}
-      <StaticScene scene="ocean" />
-      {/* Fades the scene into the page below so the next section doesn't
-          start on a hard edge. */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-40 bg-gradient-to-b from-transparent to-background" aria-hidden="true" />
+
 
       <div className="mx-auto max-w-4xl text-center">
         <div
-          className="glass animate-hero-fade-up relative mx-auto mb-8 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-medium text-foreground-muted"
+          className="animate-hero-fade-up mx-auto mb-8 inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-3.5 py-1.5 text-[13px] font-medium text-foreground-muted shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
         >
           <Sparkles className="size-3 text-accent" /> Built for students who use Canvas every day
         </div>
         <h1
-          className="animate-hero-fade-up text-[clamp(40px,10.5vw,88px)] font-semibold leading-[1.04] tracking-[-0.035em] text-foreground"
+          className="animate-hero-fade-up text-[clamp(42px,10.5vw,92px)] font-bold leading-[1.02] tracking-[-0.045em] text-foreground"
           style={{ animationDelay: "80ms" }}
         >
           {/* Two fixed lines, not one reflowing one — "Your Canvas,
@@ -146,8 +143,11 @@ export function LandingHero() {
         initial={{ opacity: 0, y: 40, scale: 0.96 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.7, delay: 0.3, ease: [0.16, 1, 0.3, 1] }}
-        className="relative mx-auto mt-20 max-w-4xl md:mt-28"
+        data-scene="ocean"
+        className="relative isolate mx-auto mt-16 max-w-5xl overflow-hidden rounded-[28px] px-4 pb-10 pt-12 shadow-[0_30px_80px_-30px_rgba(15,40,60,0.45)] ring-1 ring-black/5 sm:px-10 md:mt-20 md:px-16 md:pb-16 md:pt-20"
       >
+        <StaticScene scene="ocean" />
+        <div className="relative mx-auto max-w-4xl">
         <div className="glass relative overflow-hidden rounded-[var(--radius-xl)] shadow-[var(--shadow-lg)]">
           <div className="flex items-center gap-1.5 border-b border-border/60 px-4 py-3">
             <span className="size-2.5 rounded-full bg-overlay-hover-strong" />
@@ -223,6 +223,7 @@ export function LandingHero() {
             <p className="text-[11px] text-foreground-subtle">Problem Set 4 · just now</p>
           </div>
         </motion.div>
+        </div>
       </motion.div>
     </section>
   );

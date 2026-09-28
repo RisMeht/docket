@@ -77,11 +77,40 @@ export const THEME_INIT_SCRIPT = `
         s = 'classic';
       }
     }
+    // The marketing page always renders in its own neutral look, never the
+    // visitor's saved theme.
+    if (location.pathname === '/') {
+      t = 'light';
+      s = 'classic';
+      var st = document.documentElement.style;
+      ['--accent','--accent-hover','--accent-soft','--accent-ring'].forEach(function (k) { st.removeProperty(k); });
+    }
     document.documentElement.setAttribute('data-theme', t);
     document.documentElement.setAttribute('data-scene', s);
   } catch (e) {}
 })();
 `;
+
+/** Mounted by the landing page: pins the document to the neutral light
+ * look while it's showing, then restores the visitor's own theme when they
+ * navigate into the app. */
+export function NeutralThemeScope() {
+  useEffect(() => {
+    const root = document.documentElement;
+    const prevTheme = root.getAttribute("data-theme");
+    const prevScene = root.getAttribute("data-scene");
+    root.setAttribute("data-theme", "light");
+    root.setAttribute("data-scene", "classic");
+    clearCustomThemeOverrides();
+    return () => {
+      if (prevTheme) root.setAttribute("data-theme", prevTheme);
+      if (prevScene) root.setAttribute("data-scene", prevScene);
+      const custom = readStoredCustomTheme();
+      if (prevScene === "custom" && custom) applyCustomTheme(custom);
+    };
+  }, []);
+  return null;
+}
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<Theme>("light");

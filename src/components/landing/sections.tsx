@@ -61,7 +61,7 @@ const STEPS = [
 
 export function LandingSteps() {
   return (
-    <section className="mx-auto max-w-5xl px-5 pb-28 sm:px-6">
+    <section id="how" className="mx-auto max-w-5xl scroll-mt-20 px-5 pb-28 sm:px-6">
       <div className="mx-auto mb-12 max-w-xl text-center">
         <p className="text-[13px] font-semibold text-accent">How it works</p>
         <h2 className="mt-2 text-balance text-[32px] font-bold leading-tight tracking-[-0.03em] text-foreground md:text-[44px]">
@@ -97,18 +97,20 @@ export function LandingCta() {
         className="relative isolate mx-auto max-w-5xl overflow-hidden rounded-[28px] px-6 py-20 text-center shadow-[var(--shadow-lg)] md:py-28"
       >
         <StaticScene scene="sunset" />
-        <div className="glass mx-auto inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-semibold text-foreground">
-          <Sparkles className="size-3.5 text-accent" /> Free for students
-        </div>
-        <h2 className="mx-auto mt-5 max-w-2xl text-balance text-[34px] font-bold leading-[1.08] tracking-[-0.03em] text-foreground md:text-[52px]">
-          Your semester, finally under control.
-        </h2>
-        <div className="mt-8 flex justify-center">
-          <Button size="lg" asChild>
-            <Link href="/signup">
-              Get started free <ArrowRight />
-            </Link>
-          </Button>
+        <div className="glass mx-auto max-w-xl rounded-[24px] px-6 py-10 md:px-10">
+          <div className="mx-auto inline-flex items-center gap-1.5 rounded-full bg-accent-soft px-3 py-1 text-[12px] font-semibold text-accent">
+            <Sparkles className="size-3.5" /> Free for students
+          </div>
+          <h2 className="mx-auto mt-4 text-balance text-[32px] font-bold leading-[1.08] tracking-[-0.035em] text-foreground md:text-[44px]">
+            Your semester, finally under control.
+          </h2>
+          <div className="mt-7 flex justify-center">
+            <Button size="lg" asChild>
+              <Link href="/signup">
+                Get started free <ArrowRight />
+              </Link>
+            </Button>
+          </div>
         </div>
       </div>
     </section>

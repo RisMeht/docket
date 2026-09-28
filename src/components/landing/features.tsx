@@ -82,7 +82,7 @@ const TILES = [
 
 export function LandingFeatures() {
   return (
-    <section className="mx-auto max-w-5xl px-6 pb-28">
+    <section id="features" className="mx-auto max-w-5xl scroll-mt-20 px-5 pb-28 sm:px-6">
       <motion.div
         initial={{ opacity: 0, y: 16 }}
         whileInView={{ opacity: 1, y: 0 }}

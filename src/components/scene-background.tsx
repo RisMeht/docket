@@ -1,6 +1,7 @@
 "use client";
 
 import type { CSSProperties, ReactNode } from "react";
+import { usePathname } from "next/navigation";
 import { useTheme } from "@/components/theme-provider";
 
 /*
@@ -730,7 +731,8 @@ export function StaticScene({ scene, className }: { scene: "ocean" | "forest" | 
 
 export function SceneBackground() {
   const { scene, customTheme } = useTheme();
-  if (scene === "classic") return null;
+  const pathname = usePathname();
+  if (scene === "classic" || pathname === "/") return null;
 
   if (scene === "custom") {
     if (!customTheme) return null;
