@@ -300,28 +300,28 @@
 }
 
 [data-scene="aurora"] {
-  /* Light mode is a pastel polar dawn — the night-sky palette lives in the
-     dark block below, so light UI never sits on a navy backdrop. */
+  /* Light mode is polar twilight over snowy peaks: light enough for light
+     UI, dark enough up top that the aurora glows. */
   --accent: #0b8177;
   --accent-hover: #085b54;
   --accent-soft: rgba(13, 148, 136, 0.12);
   --accent-ring: rgba(13, 148, 136, 0.35);
-  --surface-glass: rgba(240, 246, 252, 0.86);
+  --surface-glass: rgba(240, 246, 252, 0.88);
   --glass-border: rgba(255, 255, 255, 0.7);
   --glass-highlight: rgba(255, 255, 255, 0.85);
   --glass-sheen: rgba(232, 240, 255, 0.55);
-  --scene-sky-top: #c9dcf5;
-  --scene-sky-bottom: #f4effc;
+  --scene-sky-top: #1b2a52;
+  --scene-sky-bottom: #b9c9ea;
   --scene-sun: #ffffff;
   --scene-sun-highlight: #ffffff;
-  --scene-sun-shade: #d5dcef;
-  --scene-sun-glow: #ece6ff;
-  --scene-aurora-1: #5eead4;
-  --scene-aurora-2: #93c5fd;
-  --scene-aurora-3: #c4b5fd;
-  --scene-mountain-1: #c3cde8;
-  --scene-mountain-2: #a5b3dc;
-  --scene-mountain-3: #8594c8;
+  --scene-sun-shade: #cdd6ee;
+  --scene-sun-glow: #b8c6ff;
+  --scene-aurora-1: #3dff9a;
+  --scene-aurora-2: #2ee6d6;
+  --scene-aurora-3: #c26bff;
+  --scene-mountain-1: #e9eff9;
+  --scene-mountain-2: #c3cfe6;
+  --scene-mountain-3: #93a3c7;
 }
 :root[data-theme="dark"][data-scene="aurora"],
 :root[data-theme="dark"] [data-scene="aurora"] {
@@ -334,15 +334,15 @@
   --glass-border: rgba(160, 230, 220, 0.14);
   --glass-highlight: rgba(180, 240, 230, 0.16);
   --glass-sheen: rgba(45, 212, 167, 0.06);
-  --scene-sky-top: #030712;
-  --scene-sky-bottom: #0a1628;
+  --scene-sky-top: #02050d;
+  --scene-sky-bottom: #0a2a33;
   --scene-sun: #d8f0fb;
   --scene-sun-highlight: #ffffff;
   --scene-sun-shade: #6fa8c2;
   --scene-sun-glow: #1a3d4d;
-  --scene-aurora-1: #10b981;
-  --scene-aurora-2: #06b6d4;
-  --scene-aurora-3: #8b5cf6;
+  --scene-aurora-1: #39ff88;
+  --scene-aurora-2: #22e5d4;
+  --scene-aurora-3: #b45cff;
   --scene-mountain-1: #0a1420;
   --scene-mountain-2: #060d16;
   --scene-mountain-3: #03070c;
@@ -1005,41 +1005,43 @@ html[data-theme="dark"] body {
 
 
 [data-scene="dragon"] {
-  --accent: #c2410c;
-  --accent-hover: #9a3412;
-  --accent-soft: rgba(194, 65, 12, 0.12);
-  --accent-ring: rgba(194, 65, 12, 0.35);
-  --surface-glass: rgba(255, 244, 236, 0.87);
+  --accent: #b91c1c;
+  --accent-hover: #991b1b;
+  --accent-soft: rgba(185, 28, 28, 0.1);
+  --accent-ring: rgba(185, 28, 28, 0.32);
+  --surface-glass: rgba(255, 240, 238, 0.88);
   --glass-border: rgba(255, 255, 255, 0.7);
   --glass-highlight: rgba(255, 255, 255, 0.8);
-  --glass-sheen: rgba(255, 228, 208, 0.5);
-  --scene-sky-top: #f3b28a;
-  --scene-sky-bottom: #ffe8d2;
-  --scene-sun: #ff7a3d;
-  --scene-sun-highlight: #ffd6a8;
-  --scene-sun-shade: #c2410c;
-  --scene-sun-glow: #ffb07a;
-  --scene-mountain-1: #b4533a;
-  --scene-mountain-2: #7f2f24;
-  --scene-mountain-3: #4a1a17;
-  --scene-dragon: #3b1210;
-  --scene-ember: #ff8a3d;
-  --scene-bird: rgba(80, 20, 15, 0.5);
+  --glass-sheen: rgba(255, 220, 214, 0.5);
+  --scene-sky-top: #d9483a;
+  --scene-sky-bottom: #ffc2a8;
+  --scene-sun: #c81e1e;
+  --scene-sun-highlight: #ff8a6a;
+  --scene-sun-shade: #7f1010;
+  --scene-sun-glow: #ff6a3d;
+  --scene-mountain-1: #8e1f1a;
+  --scene-mountain-2: #5c0f0f;
+  --scene-mountain-3: #2e0606;
+  --scene-dragon: #2a0505;
+  --scene-dragon-eye: #ffb347;
+  --scene-ember: #ff5a2a;
+  --scene-bird: rgba(60, 10, 10, 0.5);
 }
 :root[data-theme="dark"][data-scene="dragon"],
 :root[data-theme="dark"] [data-scene="dragon"] {
-  --accent: #fb923c;
-  --accent-hover: #fdba74;
-  --accent-soft: rgba(251, 146, 60, 0.16);
-  --accent-ring: rgba(251, 146, 60, 0.4);
-  --accent-foreground: #2a0f06;
-  --surface-glass: rgba(34, 12, 10, 0.9);
-  --glass-border: rgba(255, 160, 110, 0.16);
-  --glass-highlight: rgba(255, 180, 130, 0.18);
-  --glass-sheen: rgba(251, 146, 60, 0.07);
-  --scene-sky-top: #140507;
-  --scene-sky-bottom: #4a1410;
-  --scene-sun: #e23b1f;
+  --scene-dragon-eye: #ff3b1f;
+  --accent: #f87171;
+  --accent-hover: #fca5a5;
+  --accent-soft: rgba(248, 113, 113, 0.16);
+  --accent-ring: rgba(248, 113, 113, 0.4);
+  --accent-foreground: #2a0606;
+  --surface-glass: rgba(32, 8, 8, 0.9);
+  --glass-border: rgba(255, 120, 110, 0.16);
+  --glass-highlight: rgba(255, 150, 140, 0.18);
+  --glass-sheen: rgba(248, 113, 113, 0.07);
+  --scene-sky-top: #0c0102;
+  --scene-sky-bottom: #5e0a0a;
+  --scene-sun: #ff2a14;
   --scene-sun-highlight: #ff9a5c;
   --scene-sun-shade: #7a1409;
   --scene-sun-glow: #7a1c10;
@@ -1429,7 +1431,7 @@ textarea.glass-field:focus {
 }
 @keyframes dragon-flap {
   from { transform: scaleY(1); }
-  to { transform: scaleY(-0.45); }
+  to { transform: scaleY(0.35); }
 }
 .scene-ember {
   position: absolute;
@@ -1580,4 +1582,16 @@ textarea.glass-field:focus {
 @keyframes new-task-in {
   from { scale: 0.85; opacity: 0; }
   to { scale: 1; opacity: 1; }
+}
+
+/* Aurora curtains: slow sideways sway, a gentle stretch from the lower
+   edge, and a shimmer in brightness — all compositor-only. */
+.scene-curtain {
+  animation: curtain-sway ease-in-out infinite alternate;
+  mix-blend-mode: screen;
+}
+@keyframes curtain-sway {
+  0% { transform: translateX(calc(var(--u) * -40)) scaleY(0.94); opacity: 0.75; }
+  50% { opacity: 1; }
+  100% { transform: translateX(calc(var(--u) * 40)) scaleY(1.08); opacity: 0.85; }
 }

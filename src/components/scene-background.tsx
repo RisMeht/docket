@@ -1,6 +1,6 @@
 "use client";
 
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { useTheme } from "@/components/theme-provider";
 
@@ -601,89 +601,80 @@ function SunsetScene() {
   );
 }
 
-type Pt = [number, number];
-
-/** Bounding box of an aurora ribbon's centerline: one cubic, then an
- * S-continuation (its first control point is the previous segment's
- * second control point reflected through the joint). Needed to animate
- * the ribbon around its own center from a plain CSS transform. */
-function ribbonBox([p0, c1, c2, p1, c4, p2]: [Pt, Pt, Pt, Pt, Pt, Pt]) {
-  const c3: Pt = [2 * p1[0] - c2[0], 2 * p1[1] - c2[1]];
-  const segments: [Pt, Pt, Pt, Pt][] = [
-    [p0, c1, c2, p1],
-    [p1, c3, c4, p2],
-  ];
-  let minX = Infinity;
-  let maxX = -Infinity;
-  let minY = Infinity;
-  let maxY = -Infinity;
-  for (const [a, b, c, d] of segments) {
-    for (let i = 0; i <= 200; i++) {
-      const t = i / 200;
-      const m = 1 - t;
-      const x = m * m * m * a[0] + 3 * m * m * t * b[0] + 3 * m * t * t * c[0] + t * t * t * d[0];
-      const y = m * m * m * a[1] + 3 * m * m * t * b[1] + 3 * m * t * t * c[1] + t * t * t * d[1];
-      if (x < minX) minX = x;
-      if (x > maxX) maxX = x;
-      if (y < minY) minY = y;
-      if (y > maxY) maxY = y;
-    }
+/** A curtain of aurora light: a wavy lower edge that's brightest, fading
+ * upward, broken into soft vertical rays — the way real aurora hangs.
+ * The blur and rays are baked into the layer; only the layer's
+ * transform/opacity animate (a slow sway and shimmer). */
+function AuroraCurtain({
+  id,
+  baseY,
+  height,
+  amplitude,
+  waveLength,
+  low,
+  high,
+  duration,
+  delay,
+  rayGap = 16,
+}: {
+  id: string;
+  baseY: number;
+  height: number;
+  amplitude: number;
+  waveLength: number;
+  low: string;
+  high: string;
+  duration: number;
+  delay: number;
+  rayGap?: number;
+}) {
+  const x0 = -200;
+  const x1 = VB_W + 200;
+  const steps = 60;
+  const pts: string[] = [];
+  for (let i = 0; i <= steps; i++) {
+    const x = x0 + ((x1 - x0) * i) / steps;
+    const y = baseY + Math.sin((x / waveLength) * Math.PI * 2) * amplitude + Math.sin((x / (waveLength * 0.37)) * Math.PI * 2) * amplitude * 0.35;
+    pts.push(`${x.toFixed(1)},${y.toFixed(1)}`);
   }
-  return { cx: (minX + maxX) / 2, cy: (minY + maxY) / 2, height: maxY - minY };
-}
-
-const RIBBONS = [
-  {
-    id: "aurora-1",
-    d: "M-100,260 C 280,140 520,340 820,200 S 1340,300 1600,180",
-    pts: [[-100, 260], [280, 140], [520, 340], [820, 200], [1340, 300], [1600, 180]] as [Pt, Pt, Pt, Pt, Pt, Pt],
-    color: "var(--scene-aurora-1)",
-    duration: 9,
-    delay: 0,
-  },
-  {
-    id: "aurora-2",
-    d: "M-100,380 C 320,460 600,220 900,360 S 1380,220 1600,340",
-    pts: [[-100, 380], [320, 460], [600, 220], [900, 360], [1380, 220], [1600, 340]] as [Pt, Pt, Pt, Pt, Pt, Pt],
-    color: "var(--scene-aurora-2)",
-    duration: 11,
-    delay: -3,
-  },
-  {
-    id: "aurora-3",
-    d: "M-100,320 C 260,240 640,420 940,280 S 1420,180 1600,260",
-    pts: [[-100, 320], [260, 240], [640, 420], [940, 280], [1420, 180], [1600, 260]] as [Pt, Pt, Pt, Pt, Pt, Pt],
-    color: "var(--scene-aurora-3)",
-    duration: 13,
-    delay: -6,
-  },
-].map((r) => ({ ...r, box: ribbonBox(r.pts) }));
-
-/** One blurred aurora ribbon as its own layer: the blur is baked into the
- * layer's SVG (rasterized once), and only the layer's transform/opacity
- * animate. */
-function AuroraRibbon({ ribbon }: { ribbon: (typeof RIBBONS)[number] }) {
-  const { id, d, color, duration, delay, box } = ribbon;
-  const style = {
-    animationDuration: `${duration}s`,
-    animationDelay: `${delay}s`,
-    transformOrigin: `${ux(box.cx)} ${uy(box.cy)}`,
-    "--aurora-ty": ulen(-0.03 * box.height),
-  } as CSSProperties;
+  const top = pts
+    .slice()
+    .reverse()
+    .map((p) => {
+      const [x, y] = p.split(",").map(Number);
+      return `${x},${(y - height).toFixed(1)}`;
+    });
+  const d = `M${pts.join(" L")} L${top.join(" L")} Z`;
   return (
-    <svg className="scene-layer scene-aurora-band" viewBox={VIEWBOX} preserveAspectRatio="xMidYMid slice" aria-hidden="true" style={style}>
+    <svg
+      className="scene-layer scene-curtain"
+      viewBox={VIEWBOX}
+      preserveAspectRatio="xMidYMid slice"
+      aria-hidden="true"
+      style={{ animationDuration: `${duration}s`, animationDelay: `${delay}s`, transformOrigin: `50% ${((baseY / VB_H) * 100).toFixed(0)}%` }}
+    >
       <defs>
-        <linearGradient id={id} x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stopColor={color} stopOpacity="0" />
-          <stop offset="50%" stopColor={color} stopOpacity="0.8" />
-          <stop offset="100%" stopColor={color} stopOpacity="0" />
+        <linearGradient id={`${id}-g`} x1="0" y1="1" x2="0" y2="0">
+          <stop offset="0%" stopColor={low} stopOpacity="0" />
+          <stop offset="6%" stopColor={low} stopOpacity="0.95" />
+          <stop offset="30%" stopColor={low} stopOpacity="0.55" />
+          <stop offset="65%" stopColor={high} stopOpacity="0.28" />
+          <stop offset="100%" stopColor={high} stopOpacity="0" />
         </linearGradient>
-        <filter id={`${id}-blur`} filterUnits="userSpaceOnUse" x={-300} y={-300} width={2200} height={1500}>
-          <feGaussianBlur stdDeviation="18" />
+        <pattern id={`${id}-rays`} width={rayGap} height="10" patternUnits="userSpaceOnUse">
+          <rect width={rayGap} height="10" fill="#fff" fillOpacity="0.4" />
+          <rect x={rayGap * 0.2} width={rayGap * 0.35} height="10" fill="#fff" />
+        </pattern>
+        <mask id={`${id}-m`} maskUnits="userSpaceOnUse" x={x0} y="0" width={x1 - x0} height={VB_H}>
+          <rect x={x0} y="0" width={x1 - x0} height={VB_H} fill={`url(#${id}-rays)`} />
+        </mask>
+        <filter id={`${id}-f`} filterUnits="userSpaceOnUse" x={x0} y="0" width={x1 - x0} height={VB_H}>
+          <feGaussianBlur stdDeviation="3.5 7" />
         </filter>
       </defs>
-      <g filter={`url(#${id}-blur)`}>
-        <path d={d} stroke={`url(#${id})`} strokeWidth={70} fill="none" strokeLinecap="round" opacity={0.7} />
+      <g filter={`url(#${id}-f)`}>
+        <path d={d} fill={`url(#${id}-g)`} mask={`url(#${id}-m)`} />
+        <path d={pts.length ? `M${pts.join(" L")}` : ""} fill="none" stroke={low} strokeOpacity="0.9" strokeWidth="5" />
       </g>
     </svg>
   );
@@ -692,7 +683,7 @@ function AuroraRibbon({ ribbon }: { ribbon: (typeof RIBBONS)[number] }) {
 function AuroraScene() {
   return (
     <>
-      <Sky id="aurora-sky" glowX={720} glowY={700} />
+      <Sky id="aurora-sky" glowX={720} glowY={640} />
       <Stars seed={83} bandHeight={520} />
       <ShootingStar x={260} y={80} delay={-1} />
       <ShootingStar x={900} y={140} delay={-6} />
@@ -700,34 +691,41 @@ function AuroraScene() {
       <StaticLayer>
         <SunBody id="aurora-moon" cx={1200} cy={180} r={40} />
       </StaticLayer>
-      {RIBBONS.map((r) => (
-        <AuroraRibbon key={r.id} ribbon={r} />
-      ))}
+      <AuroraCurtain id="aur-a" baseY={420} height={330} amplitude={46} waveLength={640} low="var(--scene-aurora-1)" high="var(--scene-aurora-3)" duration={16} delay={0} />
+      <AuroraCurtain id="aur-b" baseY={330} height={260} amplitude={36} waveLength={520} low="var(--scene-aurora-2)" high="var(--scene-aurora-3)" duration={21} delay={-7} rayGap={12} />
+      <AuroraCurtain id="aur-c" baseY={500} height={200} amplitude={28} waveLength={760} low="var(--scene-aurora-1)" high="var(--scene-aurora-2)" duration={13} delay={-4} rayGap={20} />
       <StaticLayer>
-        <path d={wavePath(400, 50, 700)} fill="var(--scene-mountain-1)" />
-        <path d={wavePath(340, 65, 780)} fill="var(--scene-mountain-2)" />
-        <path d={wavePath(280, 45, 850)} fill="var(--scene-mountain-3)" />
+        <path d={jaggedRange(700, [[80, 610], [190, 660], [320, 540], [440, 650], [560, 590], [700, 660], [830, 520], [950, 640], [1090, 580], [1230, 650], [1350, 560]])} fill="var(--scene-mountain-1)" />
+                <path d={jaggedRange(790, [[60, 720], [220, 760], [380, 680], [540, 760], [700, 710], [880, 770], [1040, 690], [1200, 760], [1360, 700]])} fill="var(--scene-mountain-2)" />
+        <path d={wavePath(280, 25, 860)} fill="var(--scene-mountain-3)" />
       </StaticLayer>
     </>
   );
 }
 
-/** Silhouette dragon gliding across the sky; the wings flap around their
- * roots (compositor transforms only). */
+/** The classic dragon silhouette: two big bat wings raised in a V, a
+ * solid body, curved neck and horned head, and a long tail ending in a
+ * spade. The wings flap around the shoulders (compositor transform). */
 function Dragon({ y, duration, delay = 0, scale = 1 }: { y: number; duration: number; delay?: number; scale?: number }) {
   return (
     <div
       className="scene-dragon"
       aria-hidden="true"
-      style={{ top: uy(y), left: 0, width: ulen(220 * scale), height: ulen(110 * scale), animationDuration: `${duration}s`, animationDelay: `${delay}s` }}
+      style={{ top: uy(y), left: 0, width: ulen(260 * scale), height: ulen(132 * scale), animationDuration: `${duration}s`, animationDelay: `${delay}s` }}
     >
-      <svg viewBox="0 0 220 110" className="size-full overflow-visible" fill="var(--scene-dragon)">
-        <g className="scene-dragon-wing" style={{ transformOrigin: "112px 60px" }}>
-          <path d="M112 60 C104 34 84 12 50 2 C66 18 72 30 68 42 C60 34 48 30 36 30 C52 40 60 50 62 60 C80 52 98 54 112 60 Z" />
+      <svg viewBox="-14 -8 220 112" className="size-full overflow-visible" fill="var(--scene-dragon)">
+        {/* far wing (up and back) */}
+        <g className="scene-dragon-wing" style={{ transformOrigin: "128px 54px", animationDelay: "-0.12s" }} opacity={0.8}>
+          <path d="M124 52 Q132 24 142 6 L180 -4 Q170 12 172 24 Q163 22 157 29 Q152 37 154 46 Q146 42 140 48 Q135 54 134 60 Z" />
         </g>
-        <path d="M14 70 C2 72 -6 84 4 92 C6 82 14 76 26 74 C48 66 74 64 100 64 C124 64 146 60 164 50 L176 42 L184 34 L186 44 L198 42 L190 50 L204 54 L188 58 C176 66 160 72 140 74 C112 78 84 78 58 76 C42 75 28 72 14 70 Z" />
-        <g className="scene-dragon-wing" style={{ transformOrigin: "124px 62px", animationDelay: "-0.15s", opacity: 0.8 }}>
-          <path d="M124 62 C120 40 106 22 80 10 C92 26 96 36 92 46 C104 44 116 52 124 62 Z" />
+        {/* body, raised S-neck, horned head with open jaw, spade tail */}
+        <path d="M0 60 C12 72 36 66 64 58 C84 52 104 48 122 50 C136 50 146 40 152 30 C156 22 162 18 170 18 L176 9 L178 19 L192 22 L200 27 L190 31 L197 36 L180 35 C170 38 162 46 156 58 C150 70 136 80 118 82 C98 84 80 82 66 76 C44 82 16 82 2 70 L-8 71 L-2 63 L-11 56 Z" />
+        {/* legs */}
+        <path d="M76 78 C78 88 74 94 68 98 L75 99 C82 94 86 88 86 78 Z M124 80 C126 88 124 94 119 98 L126 98 C131 93 133 87 132 79 Z" />
+        <circle cx={182} cy={25} r={1.8} fill="var(--scene-dragon-eye)" />
+        {/* near wing (up and forward) */}
+        <g className="scene-dragon-wing" style={{ transformOrigin: "108px 56px" }}>
+          <path d="M114 54 Q104 26 92 8 L50 -2 Q60 12 56 26 Q66 20 72 28 Q78 36 75 45 Q85 40 90 48 Q95 54 94 62 Z" />
         </g>
       </svg>
     </div>
@@ -761,14 +759,14 @@ function jaggedRange(baseY: number, peaks: [number, number][]) {
 function DragonScene() {
   return (
     <>
-      <Sky id="dragon-sky" glowX={1080} glowY={520} />
+      <Sky id="dragon-sky" glowX={720} glowY={900} />
       <Stars seed={97} bandHeight={380} />
       <SunGlow id="dragon-sun" cx={1080} cy={250} glowR={220} />
       <StaticLayer>
         <SunBody id="dragon-sun" cx={1080} cy={250} r={78} />
       </StaticLayer>
-      <Dragon y={150} duration={48} delay={-12} />
-      <Dragon y={300} duration={70} delay={-45} scale={0.55} />
+      <Dragon y={110} duration={44} delay={-12} scale={1.25} />
+      <Dragon y={300} duration={66} delay={-45} scale={0.6} />
       <StaticLayer>
         <path d={jaggedRange(640, [[90, 560], [180, 610], [300, 470], [410, 590], [520, 520], [640, 600], [760, 430], [860, 560], [980, 500], [1120, 590], [1240, 480], [1360, 580]])} fill="var(--scene-mountain-1)" opacity={0.9} />
         <path d={jaggedRange(740, [[60, 660], [210, 720], [340, 600], [470, 700], [600, 640], [760, 720], [900, 610], [1040, 700], [1180, 630], [1330, 710]])} fill="var(--scene-mountain-2)" />
