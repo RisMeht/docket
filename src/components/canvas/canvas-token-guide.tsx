@@ -21,11 +21,11 @@ const STEPS = [
 
 // Cursor targets per step, as % of the stage (x, y).
 const CURSOR: [number, number][][] = [
-  [[60, 60], [7, 30], [7, 30], [30, 43]],
-  [[40, 30], [72, 64], [72, 64]],
-  [[50, 50], [53, 45], [65, 66], [65, 66]],
-  [[50, 50], [83, 52], [83, 52]],
-  [[50, 50], [55, 60], [55, 60]],
+  [[60, 60], [7, 24], [7, 24], [20, 32]],
+  [[40, 30], [87, 26], [87, 26]],
+  [[50, 50], [53, 52], [79, 61], [79, 61]],
+  [[50, 50], [83, 57], [83, 57]],
+  [[50, 50], [50, 53], [50, 53]],
 ];
 
 export function CanvasTokenGuide({ className }: { className?: string }) {
@@ -69,6 +69,22 @@ export function CanvasTokenGuide({ className }: { className?: string }) {
       <div className="relative aspect-[16/10] overflow-hidden bg-white text-[#2d3b45] [container-type:size]" aria-hidden="true">
         {step < 4 ? <CanvasMock step={step} phase={phase} /> : <DocketMock phase={phase} />}
 
+        {/* Where to click in this step: a pulsing ring on the target. */}
+        {step < 4 && (
+          <span
+            key={`ring-${step}`}
+            className="guide-target pointer-events-none absolute z-10 size-[9cqw] rounded-full border-[3px] border-[#1b76d0]"
+            style={{
+              left: `${CURSOR[step][CURSOR[step].length - 1][0]}cqw`,
+              top: `${CURSOR[step][CURSOR[step].length - 1][1]}cqh`,
+              translate: "-50% -50%",
+            }}
+          />
+        )}
+        <span className="absolute left-2 top-2 z-30 rounded-full bg-black/75 px-2.5 py-1 text-[11px] font-semibold text-white">
+          Step {step + 1} of {STEPS.length}
+        </span>
+
         {/* Cursor */}
         <div
           className="pointer-events-none absolute left-0 top-0 z-20"
@@ -88,10 +104,10 @@ export function CanvasTokenGuide({ className }: { className?: string }) {
 
       {/* Caption + controls */}
       <div className="flex items-center gap-2.5 border-t border-border px-3 py-2.5">
-        <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-accent text-[12px] font-bold text-accent-foreground">
+        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent text-[13px] font-bold text-accent-foreground">
           {step + 1}
         </span>
-        <p key={step} className="guide-caption min-w-0 flex-1 text-[13px] font-medium leading-snug text-foreground">
+        <p key={step} className="guide-caption min-w-0 flex-1 text-[15px] font-semibold leading-snug text-foreground">
           {STEPS[step].caption}
         </p>
         <button
@@ -106,6 +122,30 @@ export function CanvasTokenGuide({ className }: { className?: string }) {
           <RotateCcw className="size-3.5" />
         </button>
       </div>
+      <ol className="flex flex-col gap-1 border-t border-border px-3 py-2.5">
+        {STEPS.map((st, i) => (
+          <li key={i}>
+            <button
+              type="button"
+              onClick={() => go(i)}
+              className={cn(
+                "flex w-full items-center gap-2.5 rounded-[10px] px-2 py-1.5 text-left text-[13px] transition-colors",
+                i === step ? "bg-accent-soft font-semibold text-foreground" : i < step ? "text-foreground-muted" : "text-foreground-subtle hover:text-foreground-muted"
+              )}
+            >
+              <span
+                className={cn(
+                  "flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold",
+                  i < step ? "bg-success text-white" : i === step ? "bg-accent text-accent-foreground" : "bg-overlay-hover text-foreground-muted"
+                )}
+              >
+                {i < step ? "✓" : i + 1}
+              </span>
+              {st.caption}
+            </button>
+          </li>
+        ))}
+      </ol>
       <div className="flex gap-1 px-3 pb-2.5">
         {STEPS.map((_, i) => (
           <button key={i} type="button" onClick={() => go(i)} aria-label={`Step ${i + 1}`} className="h-1 flex-1 overflow-hidden rounded-full bg-overlay-hover-strong">

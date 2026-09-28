@@ -1,8 +1,8 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Check, ClipboardPaste, ExternalLink, PlayCircle, ShieldCheck } from "lucide-react";
+import { Check, ClipboardPaste, ExternalLink, PlayCircle, ShieldCheck, Search, Loader2, GraduationCap, HelpCircle } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -57,6 +57,133 @@ function StepCard({ n, title, done, children }: { n: number; title: string; done
   );
 }
 
+interface SchoolHit {
+  name: string;
+  domain: string;
+  verified: boolean | null;
+}
+
+/** Step 1: type a school name (or paste any Canvas link) and pick it. */
+function SchoolFinder({ onBaseUrlChange, autoFocus }: { onBaseUrlChange: (v: string) => void; autoFocus?: boolean }) {
+  const [query, setQuery] = useState("");
+  const [hits, setHits] = useState<SchoolHit[] | null>(null);
+  const [searching, setSearching] = useState(false);
+  const [showHelp, setShowHelp] = useState(false);
+  const [confirmed, setConfirmed] = useState<SchoolHit | null>(null);
+
+  useEffect(() => {
+    const q = query.trim();
+    if (confirmed || q.length < 2) return;
+    let cancelled = false;
+    const t = setTimeout(async () => {
+      setSearching(true);
+      try {
+        const res = await fetch(`/api/canvas/schools?q=${encodeURIComponent(q)}`);
+        const data = await res.json();
+        if (!cancelled) setHits(data.results ?? []);
+      } catch {
+        if (!cancelled) setHits([]);
+      } finally {
+        if (!cancelled) setSearching(false);
+      }
+    }, 350);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
+  }, [query, confirmed]);
+
+  function choose(h: SchoolHit) {
+    setConfirmed(h);
+    onBaseUrlChange(h.domain);
+  }
+
+  if (confirmed) {
+    return (
+      <div className="flex items-center gap-3 rounded-[var(--radius-md)] border border-success/30 bg-success-soft px-3.5 py-3">
+        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-success text-white">
+          <Check className="size-4" strokeWidth={3} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[14px] font-semibold text-foreground">{confirmed.name}</p>
+          <p className="truncate text-[12.5px] text-foreground-muted">{confirmed.domain}</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            setConfirmed(null);
+            setQuery("");
+            setHits(null);
+            onBaseUrlChange("");
+          }}
+          className="shrink-0 text-[12.5px] font-semibold text-accent hover:underline"
+        >
+          Change
+        </button>
+      </div>
+    );
+  }
+
+  const q = query.trim();
+  return (
+    <div>
+      <div className="relative">
+        <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-foreground-subtle" />
+        <Input
+          className="h-11 pl-10 text-[15px]"
+          placeholder="Type your school's name, e.g. Nueva"
+          value={query}
+          autoFocus={autoFocus}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            if (e.target.value.trim().length < 2) setHits(null);
+          }}
+        />
+        {searching && <Loader2 className="absolute right-3.5 top-1/2 size-4 -translate-y-1/2 animate-spin text-foreground-subtle" />}
+      </div>
+
+      {q.length >= 2 && hits && hits.length > 0 && (
+        <ul className="mt-2 flex flex-col gap-1.5">
+          {hits.map((h) => (
+            <li key={h.domain}>
+              <button
+                type="button"
+                onClick={() => choose(h)}
+                className="glass-control flex w-full items-center gap-3 rounded-[var(--radius-md)] px-3.5 py-2.5 text-left transition-[filter] hover:brightness-[1.04]"
+              >
+                <GraduationCap className="size-4 shrink-0 text-accent" />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[13.5px] font-semibold text-foreground">{h.name}</span>
+                  <span className="block truncate text-[12px] text-foreground-muted">{h.domain}</span>
+                </span>
+                <span className="shrink-0 rounded-full bg-accent px-2.5 py-1 text-[11.5px] font-semibold text-accent-foreground">This one</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {q.length >= 2 && hits && hits.length === 0 && !searching && (
+        <p className="mt-2 text-[12.5px] text-foreground-muted">Couldn&apos;t find that school. Paste your Canvas web address instead — here&apos;s where to find it:</p>
+      )}
+
+      <button type="button" onClick={() => setShowHelp((v) => !v)} className="mt-2.5 flex items-center gap-1.5 text-[12.5px] font-medium text-accent hover:underline">
+        <HelpCircle className="size-3.5" /> Where do I find my Canvas address?
+      </button>
+      {(showHelp || (q.length >= 2 && hits?.length === 0 && !searching)) && (
+        <div className="mt-2 rounded-[var(--radius-md)] border border-border bg-surface p-3 text-[12.5px] text-foreground-muted">
+          <p className="mb-2">Open Canvas like you normally do and look at the address bar at the very top of your browser:</p>
+          <div className="flex items-center gap-1 overflow-hidden rounded-full border border-border bg-background px-3 py-1.5 font-mono text-[12px]">
+            <span className="text-foreground-subtle">https://</span>
+            <span className="rounded-md bg-accent px-1.5 py-0.5 font-semibold text-accent-foreground">yourschool.instructure.com</span>
+            <span className="truncate text-foreground-subtle">/courses/12345</span>
+          </div>
+          <p className="mt-2">The highlighted part is your Canvas address. Type it above, or paste the whole link.</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function CanvasConnectFields({ baseUrl, onBaseUrlChange, token, onTokenChange, autoFocusUrl }: Props) {
   const tokenRef = useRef<HTMLInputElement>(null);
   const [showGuide, setShowGuide] = useState(true);
@@ -77,22 +204,11 @@ export function CanvasConnectFields({ baseUrl, onBaseUrlChange, token, onTokenCh
 
   return (
     <div className="flex flex-col gap-3">
-      <StepCard n={1} title="Your school's Canvas address" done={readyToOpen}>
-        <Input
-          placeholder="yourschool.instructure.com"
-          value={baseUrl}
-          onChange={(e) => onBaseUrlChange(e.target.value)}
-          onBlur={() => {
-            if (host && host !== baseUrl) onBaseUrlChange(host);
-          }}
-          autoFocus={autoFocusUrl}
-        />
-        <p className="mt-1.5 text-[12px] text-foreground-subtle">
-          It&apos;s in your browser&apos;s address bar when you&apos;re on Canvas. Just the school name works too.
-        </p>
+      <StepCard n={1} title="Find your school" done={readyToOpen}>
+        <SchoolFinder onBaseUrlChange={onBaseUrlChange} autoFocus={autoFocusUrl} />
       </StepCard>
 
-      <StepCard n={2} title="Make a token in Canvas (takes 20 seconds)" done={tokenLooksRight}>
+      <StepCard n={2} title="Get your Canvas token (watch this, 20 sec)" done={tokenLooksRight}>
         {readyToOpen ? (
           <a
             href={`https://${host}/profile/settings`}
@@ -104,7 +220,7 @@ export function CanvasConnectFields({ baseUrl, onBaseUrlChange, token, onTokenCh
             Open my Canvas settings <ExternalLink className="size-4" />
           </a>
         ) : (
-          <p className="mb-3 text-[12.5px] text-foreground-muted">Enter your Canvas address above and a button to open the right page appears here.</p>
+          <p className="mb-3 text-[12.5px] text-foreground-muted">Pick your school above and a button that opens the exact Canvas page appears here.</p>
         )}
         <button
           type="button"

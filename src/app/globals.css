@@ -1798,3 +1798,12 @@ textarea.glass-field:focus {
 .glass.dialog-surface {
   background: color-mix(in srgb, var(--surface-glass) 55%, var(--background));
 }
+
+.guide-target {
+  animation: guide-target 1.2s ease-out infinite;
+  box-shadow: 0 0 0 4px rgba(27, 118, 208, 0.25);
+}
+@keyframes guide-target {
+  0% { transform: scale(0.7); opacity: 1; }
+  100% { transform: scale(1.5); opacity: 0; }
+}
