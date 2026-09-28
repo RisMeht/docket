@@ -1,43 +1,79 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { ArrowRight, Sparkles, AlertTriangle, Circle, CheckCircle2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
-const ROTATING_WORDS = ["organized", "on track", "handled", "under control"];
+const ROTATING_WORDS = [
+  { word: "organized", dot: "var(--accent)" },
+  { word: "on track", dot: "var(--success)" },
+  { word: "handled", dot: "var(--warning)" },
+  { word: "under control", dot: "#8b5cf6" },
+];
 
-/** Apple-style word roll: every word is stacked invisibly in one grid cell
- * so the line is always as wide as the longest word (nothing reflows), and
- * the visible word blurs up into place. The period lives inside the same
- * inline box, so it can never detach and float on its own. */
+const PILL_TEXT = "whitespace-nowrap text-[0.78em] font-medium tracking-[-0.02em]";
+
+/** Notion-style inline pill: soft tint, solid dot, dark high-contrast word.
+ * Widths are measured from hidden copies of every word, and the pill
+ * transitions its width between them, so it always hugs the word. */
 function RotatingWord() {
-  const [i, setI] = useState(0);
+  const [{ i, prev }, setState] = useState<{ i: number; prev: number | null }>({ i: 0, prev: null });
+  const [widths, setWidths] = useState<number[]>([]);
+  const measureRef = useRef<HTMLSpanElement>(null);
+
   useEffect(() => {
-    const id = setInterval(() => setI((v) => (v + 1) % ROTATING_WORDS.length), 2400);
+    const id = setInterval(() => setState((s) => ({ i: (s.i + 1) % ROTATING_WORDS.length, prev: s.i })), 2600);
     return () => clearInterval(id);
   }, []);
+
+  useEffect(() => {
+    const el = measureRef.current;
+    if (!el) return;
+    const measure = () => setWidths([...el.children].map((c) => (c as HTMLElement).offsetWidth));
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    document.fonts?.ready.then(measure);
+    return () => ro.disconnect();
+  }, []);
+
   return (
-    <span className="inline-grid justify-items-center overflow-hidden pb-[0.12em] align-bottom">
-      {ROTATING_WORDS.map((w) => (
-        <span key={w} aria-hidden="true" className="invisible col-start-1 row-start-1 whitespace-nowrap">
-          {w}.
+    <span className="relative inline-flex items-center align-[0.08em]">
+      <span ref={measureRef} aria-hidden="true" className="invisible absolute left-0 top-0 flex flex-col items-start">
+        {ROTATING_WORDS.map((w) => (
+          <span key={w.word} className={cn(PILL_TEXT, "inline-flex items-center gap-[0.3em] px-[0.42em]")}>
+            <span className="size-[0.32em] shrink-0" />
+            {w.word}
+          </span>
+        ))}
+      </span>
+      <span
+        className="hero-pill relative inline-flex h-[1.08em] items-center overflow-hidden rounded-full"
+        style={{ width: widths[i] ? widths[i] : undefined }}
+      >
+        <span className="grid">
+          {[prev, i].map((idx, slot) =>
+            idx == null ? null : (
+              <span
+                key={`${idx}-${slot}-${i}`}
+                aria-hidden={slot === 0}
+                className={cn(
+                  PILL_TEXT,
+                  "col-start-1 row-start-1 inline-flex items-center gap-[0.3em] px-[0.42em] text-foreground",
+                  slot === 0 ? "pill-word-out" : prev != null && "pill-word-in"
+                )}
+              >
+                <span className="size-[0.32em] shrink-0 rounded-full" style={{ background: ROTATING_WORDS[idx].dot }} />
+                {ROTATING_WORDS[idx].word}
+              </span>
+            )
+          )}
         </span>
-      ))}
-      <AnimatePresence mode="popLayout" initial={false}>
-        <motion.span
-          key={ROTATING_WORDS[i]}
-          initial={{ y: "70%", opacity: 0, filter: "blur(8px)" }}
-          animate={{ y: 0, opacity: 1, filter: "blur(0px)" }}
-          exit={{ y: "-70%", opacity: 0, filter: "blur(8px)" }}
-          transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-          className="hero-gradient-text col-start-1 row-start-1 whitespace-nowrap"
-        >
-          {ROTATING_WORDS[i]}
-          <span className="text-foreground">.</span>
-        </motion.span>
-      </AnimatePresence>
+      </span>
+      <span>.</span>
     </span>
   );
 }
