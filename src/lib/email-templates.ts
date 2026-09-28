@@ -98,7 +98,7 @@ export function itemList(heading: string, items: EmailItem[], headingColor = INK
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
           <td width="4" style="background:${a.color};border-radius:4px;"></td>
           <td style="padding-left:12px;">
-            <a href="${a.url ?? "#"}" style="font-size:14.5px;font-weight:600;color:${INK};text-decoration:none;">${esc(a.name)}</a>
+            ${a.url ? `<a href="${a.url}" style="font-size:14.5px;font-weight:600;color:${INK};text-decoration:none;">${esc(a.name)}</a>` : `<span style="font-size:14.5px;font-weight:600;color:${INK};">${esc(a.name)}</span>`}
             <div style="margin-top:2px;font-size:12.5px;color:${SUBTLE};">${esc(a.course)}</div>
           </td>
           <td align="right" style="white-space:nowrap;font-size:12.5px;color:${MUTED};padding-left:8px;">

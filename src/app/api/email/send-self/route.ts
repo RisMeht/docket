@@ -17,7 +17,7 @@ export async function POST(request: NextRequest) {
     if (!to) return jsonError("Add an email address to send to first", 422);
     const built = await buildEmail(kind, user, process.env.APP_URL ?? request.nextUrl.origin);
     if (!built) return jsonError("Nothing to send", 422);
-    await sendEmail({ to, subject: built.subject, html: built.html });
+    await sendEmail({ to, subject: built.subject, html: built.html, userId: user.id });
     return NextResponse.json({ ok: true, to });
   } catch (err) {
     return handleApiError(err);

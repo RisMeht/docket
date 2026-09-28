@@ -73,7 +73,7 @@ function toItem(a: Loaded, tz: string, tag?: EmailItem["tag"]): EmailItem {
     course: a.course.courseCode ?? a.course.name,
     color: a.course.color,
     when: due ? due.toFormat(due.hasSame(DateTime.now().setZone(tz), "day") ? "h:mm a" : "EEE, MMM d · h:mm a") : "No due date",
-    url: a.htmlUrl,
+    url: null,
     tag,
   };
 }

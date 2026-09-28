@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import { Resend } from "resend";
 
 const FROM = process.env.EMAIL_FROM ?? "Docket <onboarding@resend.dev>";
@@ -30,10 +31,22 @@ export function htmlToText(html: string): string {
 }
 
 /** Headers Gmail expects from senders of automated mail. */
-const HEADERS = { "List-Unsubscribe": `<${APP_URL}/settings>` };
+/** Signed, per-user unsubscribe token (no login needed to unsubscribe). */
+export function unsubscribeToken(userId: string): string {
+  return createHmac("sha256", process.env.SESSION_SECRET ?? "dev").update(`unsub:${userId}`).digest("base64url").slice(0, 32);
+}
 
-function message(to: string, subject: string, html: string) {
-  return { from: FROM, to, subject, html, text: htmlToText(html), headers: HEADERS, ...(REPLY_TO ? { replyTo: REPLY_TO } : {}) };
+export function unsubscribeUrl(userId: string): string {
+  return `${APP_URL}/api/email/unsubscribe?u=${encodeURIComponent(userId)}&t=${unsubscribeToken(userId)}`;
+}
+
+/** Gmail and Yahoo expect automated mail to support RFC 8058 one-click
+ * unsubscribe; senders without it are treated with more suspicion. */
+function message(to: string, subject: string, html: string, userId?: string) {
+  const headers: Record<string, string> = userId && !userId.startsWith("extra:")
+    ? { "List-Unsubscribe": `<${unsubscribeUrl(userId)}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" }
+    : { "List-Unsubscribe": `<${APP_URL}/settings>` };
+  return { from: FROM, to, subject, html, text: htmlToText(html), headers, ...(REPLY_TO ? { replyTo: REPLY_TO } : {}) };
 }
 
 let client: Resend | null = null;
@@ -55,13 +68,13 @@ export function isEmailConfigured(): boolean {
  * that sends email should ever be allowed to block the request that
  * triggered it (a signup, a cron run) just because email isn't wired up yet.
  */
-export async function sendEmail({ to, subject, html }: { to: string; subject: string; html: string }): Promise<void> {
+export async function sendEmail({ to, subject, html, userId }: { to: string; subject: string; html: string; userId?: string }): Promise<void> {
   const resend = getClient();
   if (!resend) {
     console.log(`[email] RESEND_API_KEY not set — skipping "${subject}" to ${to}`);
     return;
   }
-  const { error } = await resend.emails.send(message(to, subject, html));
+  const { error } = await resend.emails.send(message(to, subject, html, userId));
   if (error) console.error(`[email] Resend rejected "${subject}" to ${to}:`, error);
 }
 
@@ -120,7 +133,7 @@ export async function sendEmailBatch(messages: { to: string; subject: string; ht
     const settled = await Promise.all(
       chunk.map(async (m) => {
         try {
-          const { error } = await resend.emails.send(message(m.to, m.subject, m.html));
+          const { error } = await resend.emails.send(message(m.to, m.subject, m.html, m.userId));
           if (error) return { userId: m.userId, to: m.to, ok: false, error: error.message };
           return { userId: m.userId, to: m.to, ok: true };
         } catch (err) {
