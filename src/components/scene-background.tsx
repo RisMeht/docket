@@ -33,7 +33,7 @@ function StaticLayer({ children }: { children: ReactNode }) {
   );
 }
 
-function Sky({ id }: { id: string }) {
+function Sky({ id, glowX = 720, glowY = 560 }: { id: string; glowX?: number; glowY?: number }) {
   return (
     <StaticLayer>
       <defs>
@@ -41,16 +41,158 @@ function Sky({ id }: { id: string }) {
           <stop offset="0%" stopColor="var(--scene-sky-top)" />
           <stop offset="100%" stopColor="var(--scene-sky-bottom)" />
         </linearGradient>
+        <radialGradient id={`${id}-horizon`} cx={glowX} cy={glowY} r={900} gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="var(--scene-sun-glow)" stopOpacity="0.55" />
+          <stop offset="55%" stopColor="var(--scene-sun-glow)" stopOpacity="0.12" />
+          <stop offset="100%" stopColor="var(--scene-sun-glow)" stopOpacity="0" />
+        </radialGradient>
       </defs>
       <rect width={VB_W} height={VB_H} fill={`url(#${id})`} />
+      <rect width={VB_W} height={VB_H} fill={`url(#${id}-horizon)`} />
     </StaticLayer>
+  );
+}
+
+/** Soft god-rays fanning out from the sun; the whole sprite rotates very
+ * slowly around the sun's center (compositor transform). */
+function SunRays({ id, cx, cy, r }: { id: string; cx: number; cy: number; r: number }) {
+  const size = r * 2;
+  const rays = Array.from({ length: 12 }, (_, i) => {
+    const a = (i / 12) * Math.PI * 2;
+    const w = 0.07;
+    const p1 = [r + Math.cos(a - w) * r, r + Math.sin(a - w) * r];
+    const p2 = [r + Math.cos(a + w) * r, r + Math.sin(a + w) * r];
+    return `M${r},${r} L${p1[0]},${p1[1]} L${p2[0]},${p2[1]} Z`;
+  });
+  return (
+    <svg
+      className="scene-sprite scene-rays"
+      viewBox={`0 0 ${size} ${size}`}
+      aria-hidden="true"
+      style={{ left: ux(cx - r), top: uy(cy - r), width: ulen(size), height: ulen(size) }}
+    >
+      <defs>
+        <radialGradient id={id} cx="50%" cy="50%" r="50%">
+          <stop offset="10%" stopColor="var(--scene-sun-glow)" stopOpacity="0.5" />
+          <stop offset="100%" stopColor="var(--scene-sun-glow)" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <g fill={`url(#${id})`}>
+        {rays.map((d, i) => (
+          <path key={i} d={d} />
+        ))}
+      </g>
+    </svg>
+  );
+}
+
+/** A small flock of gull silhouettes drifting across the sky, each wing
+ * pair gently flapping. Daytime only. */
+function Birds({ y, duration, delay = 0, scale = 1 }: { y: number; duration: number; delay?: number; scale?: number }) {
+  const flock = [
+    { x: 0, y: 0, s: 1 },
+    { x: 34, y: 14, s: 0.8 },
+    { x: 62, y: -8, s: 0.7 },
+    { x: 18, y: 30, s: 0.6 },
+  ];
+  return (
+    <div
+      className="scene-day-only scene-birds"
+      aria-hidden="true"
+      style={{ top: uy(y), left: 0, width: ulen(100 * scale), height: ulen(50 * scale), animationDuration: `${duration}s`, animationDelay: `${delay}s` }}
+    >
+      <svg viewBox="0 0 100 50" className="size-full overflow-visible">
+        {flock.map((b, i) => (
+          <path
+            key={i}
+            className="scene-wing"
+            style={{ animationDelay: `${-i * 0.23}s`, transformOrigin: `${b.x + 8 * b.s}px ${b.y + 10}px` }}
+            d={`M${b.x},${b.y + 10} q${4 * b.s},${-5 * b.s} ${8 * b.s},0 q${4 * b.s},${-5 * b.s} ${8 * b.s},0`}
+            fill="none"
+            stroke="var(--scene-bird, rgba(30, 50, 70, 0.55))"
+            strokeWidth={1.6}
+            strokeLinecap="round"
+          />
+        ))}
+      </svg>
+    </div>
+  );
+}
+
+function Sailboat({ x, y, scale = 1 }: { x: number; y: number; scale?: number }) {
+  const w = 60 * scale;
+  const h = 70 * scale;
+  return (
+    <svg
+      className="scene-sprite scene-bob"
+      viewBox="0 0 60 70"
+      aria-hidden="true"
+      style={{ left: ux(x - w / 2), top: uy(y - h), width: ulen(w), height: ulen(h) }}
+    >
+      <path d="M30 4 L30 52 L8 52 Z" fill="var(--scene-sail, #ffffff)" opacity="0.95" />
+      <path d="M33 14 L33 52 L50 52 Z" fill="var(--scene-sail, #ffffff)" opacity="0.8" />
+      <path d="M6 55 L54 55 L46 64 L14 64 Z" fill="var(--scene-hull, #1e3a5f)" />
+    </svg>
+  );
+}
+
+/** Wide, soft fog bank baked blurred into its own sprite; drifts slowly. */
+function Mist({ id, y, width, duration, delay, opacity }: { id: string; y: number; width: number; duration: number; delay: number; opacity: number }) {
+  const h = 120;
+  return (
+    <svg
+      className="scene-sprite scene-mist"
+      viewBox={`0 0 ${width} ${h}`}
+      aria-hidden="true"
+      style={{ left: ux(-width / 4), top: uy(y - h / 2), width: ulen(width), height: ulen(h), opacity, animationDuration: `${duration}s`, animationDelay: `${delay}s` }}
+    >
+      <defs>
+        <filter id={id} filterUnits="userSpaceOnUse" x={0} y={0} width={width} height={h}>
+          <feGaussianBlur stdDeviation="18" />
+        </filter>
+      </defs>
+      <g fill="var(--scene-mist, #ffffff)" filter={`url(#${id})`}>
+        <ellipse cx={width * 0.25} cy={h / 2} rx={width * 0.2} ry={22} />
+        <ellipse cx={width * 0.55} cy={h / 2 + 8} rx={width * 0.24} ry={18} />
+        <ellipse cx={width * 0.82} cy={h / 2 - 4} rx={width * 0.16} ry={20} />
+      </g>
+    </svg>
+  );
+}
+
+/** Night-only glowing dots that drift and pulse. */
+function Fireflies({ seed, count, top, bottom }: { seed: number; count: number; top: number; bottom: number }) {
+  const flies = Array.from({ length: count }, (_, i) => ({
+    x: (i * 131 + seed * 67) % VB_W,
+    y: top + ((i * 71 + seed * 29) % (bottom - top)),
+    d: 5 + ((i * 13) % 7),
+    delay: -((i * 17) % 9),
+  }));
+  return (
+    <div className="scene-stars" aria-hidden="true">
+      {flies.map((f, i) => (
+        <span
+          key={i}
+          className="scene-firefly"
+          style={{ left: ux(f.x), top: uy(f.y), animationDuration: `${f.d}s, ${f.d * 0.45}s`, animationDelay: `${f.delay}s` }}
+        />
+      ))}
+    </div>
+  );
+}
+
+function ShootingStar({ x, y, delay }: { x: number; y: number; delay: number }) {
+  return (
+    <div className="scene-stars" aria-hidden="true">
+      <span className="scene-shooting" style={{ left: ux(x), top: uy(y), animationDelay: `${delay}s` }} />
+    </div>
   );
 }
 
 /** A smooth, evenly-tiling sine-like wave path. `waveLength` must divide
  * evenly into VB_W so a copy shifted left by exactly VB_W lines up with
  * the original — that's what makes the CSS scroll loop seamless. */
-function wavePath(waveLength: number, amplitude: number, baseY: number, phase: 0 | 1 = 0) {
+function wavePath(waveLength: number, amplitude: number, baseY: number, phase: 0 | 1 = 0, open = false) {
   const totalWidth = VB_W * 2;
   const segments = Math.ceil(totalWidth / waveLength);
   const flip = phase ? -1 : 1;
@@ -63,6 +205,7 @@ function wavePath(waveLength: number, amplitude: number, baseY: number, phase: 0
     d += ` C ${x0 + waveLength * 0.25},${baseY - amplitude * dir} ${xMid - waveLength * 0.25},${baseY - amplitude * dir} ${xMid},${baseY}`;
     d += ` C ${xMid + waveLength * 0.25},${baseY + amplitude * dir} ${xEnd - waveLength * 0.25},${baseY + amplitude * dir} ${xEnd},${baseY}`;
   }
+  if (open) return d;
   d += ` L ${totalWidth},${VB_H} L 0,${VB_H} Z`;
   return d;
 }
@@ -77,6 +220,13 @@ function WaveLayer({ color, baseY, amplitude, waveLength, duration, opacity = 1 
       style={{ animationDuration: `${duration}s`, opacity }}
     >
       <path d={wavePath(waveLength, amplitude, baseY)} fill={color} />
+      <path
+        d={wavePath(waveLength, amplitude, baseY, 0, true)}
+        fill="none"
+        stroke="var(--scene-foam, rgba(255,255,255,0.5))"
+        strokeWidth={2.2}
+        strokeLinecap="round"
+      />
     </svg>
   );
 }
@@ -252,14 +402,19 @@ function Clouds({ id, y }: { id: string; y: number }) {
 function OceanScene() {
   return (
     <>
-      <Sky id="ocean-sky" />
+      <Sky id="ocean-sky" glowX={1180} glowY={420} />
       <Stars seed={11} bandHeight={480} />
+      <ShootingStar x={300} y={120} delay={-3} />
+      <SunRays id="ocean-rays" cx={1180} cy={210} r={330} />
       <Clouds id="ocean-cloud" y={140} />
+      <Birds y={250} duration={70} delay={-20} />
+      <Birds y={180} duration={95} delay={-60} scale={0.7} />
       <SunGlow id="ocean-sun" cx={1180} cy={210} glowR={150} />
       <StaticLayer>
         <SunBody id="ocean-sun" cx={1180} cy={210} r={44} />
       </StaticLayer>
       <WaveLayer color="var(--scene-wave-1)" baseY={560} amplitude={18} waveLength={480} duration={34} opacity={0.55} />
+      <Sailboat x={420} y={585} scale={0.9} />
       <WaveLayer color="var(--scene-wave-2)" baseY={630} amplitude={22} waveLength={360} duration={24} opacity={0.7} />
       <WaveLayer color="var(--scene-wave-3)" baseY={710} amplitude={26} waveLength={288} duration={16} />
     </>
@@ -309,8 +464,11 @@ function ForestScene() {
   ];
   return (
     <>
-      <Sky id="forest-sky" />
+      <Sky id="forest-sky" glowX={1150} glowY={420} />
       <Stars seed={29} bandHeight={420} />
+      <ShootingStar x={200} y={90} delay={-7} />
+      <SunRays id="forest-rays" cx={1150} cy={190} r={360} />
+      <Birds y={230} duration={80} delay={-10} />
       <SunGlow id="forest-sun" cx={1150} cy={190} glowR={170} />
       <StaticLayer>
         <SunBody id="forest-sun" cx={1150} cy={190} r={50} />
@@ -321,8 +479,11 @@ function ForestScene() {
         />
       </StaticLayer>
       <TreeRow color="var(--scene-tree-1)" baseY={640} spacing={210} scale={1.1} count={9} offset={-60} />
+      <Mist id="forest-mist-1" y={640} width={1400} duration={60} delay={-15} opacity={0.35} />
       <TreeRow color="var(--scene-tree-2)" baseY={710} spacing={190} scale={1.35} count={9} offset={60} />
+      <Mist id="forest-mist-2" y={730} width={1200} duration={45} delay={-30} opacity={0.25} />
       <TreeRow color="var(--scene-tree-3)" baseY={800} spacing={230} scale={1.7} count={8} offset={-20} />
+      <Fireflies seed={5} count={16} top={560} bottom={860} />
       {leaves.map((leaf, i) => (
         <span
           key={i}
@@ -376,14 +537,19 @@ function BeachScene() {
   ];
   return (
     <>
-      <Sky id="beach-sky" />
+      <Sky id="beach-sky" glowX={720} glowY={560} />
       <Stars seed={47} bandHeight={360} />
+      <ShootingStar x={1000} y={100} delay={-2} />
+      <SunRays id="beach-rays" cx={720} cy={520} r={460} />
       <Clouds id="beach-cloud" y={110} />
+      <Birds y={200} duration={75} delay={-35} />
+      <Birds y={290} duration={110} delay={-5} scale={0.75} />
       <SunGlow id="beach-sun" cx={720} cy={520} glowR={230} />
       <StaticLayer>
         <SunBody id="beach-sun" cx={720} cy={520} r={70} />
       </StaticLayer>
       <WaveLayer color="var(--scene-wave-1)" baseY={580} amplitude={16} waveLength={480} duration={30} opacity={0.6} />
+      <Sailboat x={1080} y={600} scale={0.75} />
       <WaveLayer color="var(--scene-wave-2)" baseY={650} amplitude={20} waveLength={360} duration={20} opacity={0.75} />
       {sparkles.map((s, i) => (
         <span
@@ -414,8 +580,12 @@ function BeachScene() {
 function SunsetScene() {
   return (
     <>
-      <Sky id="sunset-sky" />
+      <Sky id="sunset-sky" glowX={720} glowY={500} />
       <Stars seed={61} bandHeight={340} />
+      <ShootingStar x={250} y={110} delay={-5} />
+      <SunRays id="sunset-rays" cx={720} cy={480} r={520} />
+      <Birds y={260} duration={65} delay={-25} />
+      <Birds y={330} duration={90} delay={-50} scale={0.65} />
       <SunGlow id="sunset-sun" cx={720} cy={480} glowR={260} />
       <StaticLayer>
         <SunBody id="sunset-sun" cx={720} cy={480} r={80} />
@@ -521,8 +691,10 @@ function AuroraRibbon({ ribbon }: { ribbon: (typeof RIBBONS)[number] }) {
 function AuroraScene() {
   return (
     <>
-      <Sky id="aurora-sky" />
+      <Sky id="aurora-sky" glowX={720} glowY={700} />
       <Stars seed={83} bandHeight={520} />
+      <ShootingStar x={260} y={80} delay={-1} />
+      <ShootingStar x={900} y={140} delay={-6} />
       <SunGlow id="aurora-moon" cx={1200} cy={180} glowR={140} />
       <StaticLayer>
         <SunBody id="aurora-moon" cx={1200} cy={180} r={40} />
@@ -536,6 +708,23 @@ function AuroraScene() {
         <path d={wavePath(280, 45, 850)} fill="var(--scene-mountain-3)" />
       </StaticLayer>
     </>
+  );
+}
+
+/** Always-on scene for places outside the app shell (the landing page),
+ * independent of the viewer's saved scene. Wrap it in an element with
+ * data-scene set so the palette tokens resolve. */
+export function StaticScene({ scene, className }: { scene: "ocean" | "forest" | "beach" | "sunset" | "aurora"; className?: string }) {
+  return (
+    <div className={`scene-backdrop scene-contained ${className ?? ""}`} aria-hidden="true">
+      <div className="scene-stage">
+        {scene === "ocean" && <OceanScene />}
+        {scene === "forest" && <ForestScene />}
+        {scene === "beach" && <BeachScene />}
+        {scene === "sunset" && <SunsetScene />}
+        {scene === "aurora" && <AuroraScene />}
+      </div>
+    </div>
   );
 }
 

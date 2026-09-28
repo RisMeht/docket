@@ -97,10 +97,16 @@
   --glass-highlight: rgba(255, 255, 255, 0.09);
   --glass-edge: rgba(255, 255, 255, 0.05);
   --glass-sheen: rgba(255, 255, 255, 0.05);
+  --glass-rim-strong: rgba(255, 255, 255, 0.32);
+  --glass-rim-mid: rgba(255, 255, 255, 0.14);
+  --glass-rim-weak: rgba(255, 255, 255, 0.06);
   --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.4), 0 1px 2px rgba(0, 0, 0, 0.35);
 }
 
 :root {
+  --glass-rim-strong: rgba(255, 255, 255, 0.95);
+  --glass-rim-mid: rgba(255, 255, 255, 0.6);
+  --glass-rim-weak: rgba(255, 255, 255, 0.25);
   --glass-border: rgba(255, 255, 255, 0.6);
   --glass-highlight: rgba(255, 255, 255, 0.7);
   --glass-edge: rgba(255, 255, 255, 0.4);
@@ -136,7 +142,8 @@
   --scene-wave-2: #4fb8d6;
   --scene-wave-3: #2892b8;
 }
-:root[data-theme="dark"][data-scene="ocean"] {
+:root[data-theme="dark"][data-scene="ocean"],
+:root[data-theme="dark"] [data-scene="ocean"] {
   --accent: #22d3ee;
   --accent-hover: #67e8f9;
   --accent-soft: rgba(34, 211, 238, 0.16);
@@ -177,7 +184,8 @@
   --scene-tree-3: #163d20;
   --scene-leaf: #6b9e3f;
 }
-:root[data-theme="dark"][data-scene="forest"] {
+:root[data-theme="dark"][data-scene="forest"],
+:root[data-theme="dark"] [data-scene="forest"] {
   --accent: #4ade80;
   --accent-hover: #86efac;
   --accent-soft: rgba(74, 222, 128, 0.16);
@@ -222,7 +230,8 @@
   --scene-palm: #6b4a2f;
   --scene-palm-leaf: #2f6b47;
 }
-:root[data-theme="dark"][data-scene="beach"] {
+:root[data-theme="dark"][data-scene="beach"],
+:root[data-theme="dark"] [data-scene="beach"] {
   --accent: #fb923c;
   --accent-hover: #fdba74;
   --accent-soft: rgba(251, 146, 60, 0.16);
@@ -266,7 +275,8 @@
   --scene-hill-2: #6f4373;
   --scene-hill-3: #422a52;
 }
-:root[data-theme="dark"][data-scene="sunset"] {
+:root[data-theme="dark"][data-scene="sunset"],
+:root[data-theme="dark"] [data-scene="sunset"] {
   --accent: #fb7299;
   --accent-hover: #fda4bd;
   --accent-soft: rgba(251, 114, 153, 0.16);
@@ -310,7 +320,8 @@
   --scene-mountain-2: #223b58;
   --scene-mountain-3: #12253b;
 }
-:root[data-theme="dark"][data-scene="aurora"] {
+:root[data-theme="dark"][data-scene="aurora"],
+:root[data-theme="dark"] [data-scene="aurora"] {
   --accent: #2dd4a7;
   --accent-hover: #5eead4;
   --accent-soft: rgba(45, 212, 167, 0.16);
@@ -358,10 +369,13 @@
      reference inside backdrop-filter (Safari/WebKit). Chromium currently
      ignores that one function and falls through to the blur+saturate
      that follow it — same visual as before there, not a regression. */
-  backdrop-filter: url(#liquid-glass-distortion) blur(24px) saturate(1.7);
-  -webkit-backdrop-filter: blur(24px) saturate(1.7);
-  border: 1px solid var(--glass-border);
-  box-shadow: inset 0 1px 0 0 var(--glass-highlight), inset 0 0 0 1px var(--glass-edge), var(--glass-shadow);
+  backdrop-filter: url(#liquid-glass-distortion) blur(28px) saturate(1.9) brightness(1.04);
+  -webkit-backdrop-filter: blur(28px) saturate(1.9) brightness(1.04);
+  border: 1px solid transparent;
+  box-shadow:
+    inset 0 1px 1px 0 var(--glass-highlight),
+    inset 0 -8px 16px -12px var(--glass-highlight),
+    var(--glass-shadow);
 }
 .glass::before {
   content: "";
@@ -373,6 +387,46 @@
     radial-gradient(140% 90% at 12% -10%, var(--glass-highlight) 0%, transparent 42%),
     linear-gradient(155deg, var(--glass-sheen) 0%, transparent 50%);
   pointer-events: none;
+}
+/* Liquid-glass rim: a 1px gradient border drawn with a mask, brightest at
+   the top-left where light hits and again faintly at the bottom-right where
+   it refracts through, like Apple's Liquid Glass edges. Static — painted
+   once, costs nothing per frame. */
+.glass::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(
+    135deg,
+    var(--glass-rim-strong) 0%,
+    var(--glass-rim-weak) 28%,
+    transparent 50%,
+    var(--glass-rim-weak) 78%,
+    var(--glass-rim-mid) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+@layer components {
+  .glass {
+    position: relative;
+  }
+}
+.glass-edge-r,
+.glass-edge-b,
+.glass-edge-t {
+  border-color: var(--glass-border);
+}
+.glass-edge-r::after,
+.glass-edge-b::after,
+.glass-edge-t::after {
+  display: none;
 }
 .glass-edge-r {
   border-width: 0 1px 0 0;
@@ -390,7 +444,7 @@
    that isn't its own glass card (bare headers, section labels) would
    otherwise sit directly on the scene art with unpredictable contrast. */
 .content-scrim {
-  background: var(--surface-glass);
+  background: color-mix(in srgb, var(--surface-glass) 38%, transparent);
   backdrop-filter: blur(24px) saturate(1.4);
   -webkit-backdrop-filter: blur(24px) saturate(1.4);
 }
@@ -830,6 +884,7 @@ html[data-theme="dark"] body {
     -webkit-backdrop-filter: blur(12px) saturate(1.5);
   }
   .content-scrim {
+    background: color-mix(in srgb, var(--surface-glass) 70%, transparent);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
   }
@@ -950,3 +1005,94 @@ html[data-theme="dark"] body {
   to { transform: translateY(-0.7em); opacity: 0; filter: blur(4px); }
 }
 
+
+/* Scene extras (see scene-background.tsx) — transform/opacity only. */
+.scene-contained {
+  position: absolute;
+  z-index: 0;
+}
+.scene-rays {
+  animation: scene-spin 140s linear infinite;
+}
+@keyframes scene-spin {
+  to { transform: rotate(360deg); }
+}
+.scene-birds {
+  position: absolute;
+  animation: birds-fly linear infinite;
+}
+@keyframes birds-fly {
+  from { transform: translateX(calc(var(--u) * -140)); }
+  to { transform: translateX(calc(var(--u) * 1600)); }
+}
+.scene-wing {
+  animation: wing-flap 0.9s ease-in-out infinite alternate;
+}
+@keyframes wing-flap {
+  from { transform: scaleY(1); }
+  to { transform: scaleY(0.35); }
+}
+:root[data-theme="dark"] {
+  --scene-foam: rgba(180, 230, 245, 0.18);
+  --scene-mist: #9fb8c4;
+  --scene-sail: #cfe3ea;
+  --scene-hull: #0b1820;
+}
+:root[data-theme="dark"] .scene-day-only {
+  display: none;
+}
+.scene-bob {
+  animation: scene-bob 5s ease-in-out infinite alternate;
+  transform-origin: 50% 90%;
+}
+@keyframes scene-bob {
+  from { transform: translateY(0) rotate(-2.5deg); }
+  to { transform: translateY(calc(var(--u) * 5)) rotate(2.5deg); }
+}
+.scene-mist {
+  animation: mist-drift ease-in-out infinite alternate;
+}
+@keyframes mist-drift {
+  from { transform: translateX(calc(var(--u) * -80)); }
+  to { transform: translateX(calc(var(--u) * 120)); }
+}
+.scene-firefly {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  margin: -2.5px 0 0 -2.5px;
+  border-radius: 999px;
+  background: #fff7b0;
+  box-shadow: 0 0 8px 3px rgba(255, 236, 120, 0.55);
+  animation:
+    firefly-drift ease-in-out infinite alternate,
+    firefly-glow ease-in-out infinite alternate;
+}
+@keyframes firefly-drift {
+  from { transform: translate(0, 0); }
+  to { transform: translate(24px, -30px); }
+}
+@keyframes firefly-glow {
+  from { opacity: 0.15; }
+  to { opacity: 1; }
+}
+.scene-shooting {
+  position: absolute;
+  width: 140px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, #ffffff);
+  opacity: 0;
+  transform-origin: right center;
+  animation: shooting-star 9s linear infinite;
+}
+@keyframes shooting-star {
+  0%, 88% { opacity: 0; transform: rotate(-24deg) translateX(0); }
+  90% { opacity: 1; }
+  96% { opacity: 0; transform: rotate(-24deg) translateX(320px); }
+  100% { opacity: 0; transform: rotate(-24deg) translateX(320px); }
+}
+:root:not([data-theme="dark"]) .scene-firefly,
+:root:not([data-theme="dark"]) .scene-shooting {
+  animation-play-state: paused;
+}

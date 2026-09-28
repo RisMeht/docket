@@ -398,10 +398,10 @@ export default function TodayPage() {
                         <span className="text-[9px] font-bold uppercase tracking-wider opacity-80">{day.dt.toFormat("ccc")}</span>
                         <span className="mt-0.5 text-[17px] font-bold tabular-nums">{day.dt.toFormat("d")}</span>
                       </div>
-                      <h3 className={`text-[15px] font-semibold tracking-tight ${isToday ? "text-foreground" : "text-foreground-muted"}`}>
+                      <h3 className={`text-[15px] font-semibold tracking-tight text-foreground`}>
                         {isToday ? "Today" : day.dt.hasSame(now.plus({ days: 1 }), "day") ? "Tomorrow" : day.dt.toFormat("EEEE")}
                       </h3>
-                      <span className="ml-auto rounded-full bg-overlay-hover px-2 py-0.5 text-[11px] font-semibold tabular-nums text-foreground-muted">
+                      <span className="glass ml-auto rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums text-foreground">
                         {day.assignments.length + day.tasks.length}
                       </span>
                     </div>
