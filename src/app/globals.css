@@ -1448,6 +1448,15 @@ textarea.glass-field:focus {
 
 /* AI assistant (agent-drawer.tsx) — Siri-style: soft pastel blobs
    blurred together, drifting. Only transforms animate. */
+/* Blob colors follow the active theme: its accent, plus lighter, deeper
+   and warmer variations of it. */
+.siri-orb,
+.siri-halo {
+  --siri-1: var(--accent);
+  --siri-2: color-mix(in srgb, var(--accent) 55%, #c084fc);
+  --siri-3: color-mix(in srgb, var(--accent) 45%, #ffffff);
+  --siri-4: color-mix(in srgb, var(--accent-hover) 55%, #fb7185);
+}
 .siri-orb {
   display: block;
   overflow: hidden;
@@ -1456,13 +1465,13 @@ textarea.glass-field:focus {
   box-shadow:
     inset 0 0 0 1px rgba(255, 255, 255, 0.6),
     inset 0 1px 2px rgba(255, 255, 255, 0.9),
-    0 6px 20px -6px rgba(168, 85, 247, 0.45);
+    0 6px 20px -6px color-mix(in srgb, var(--accent) 50%, transparent);
 }
 :root[data-theme="dark"] .siri-orb {
   background: radial-gradient(circle at 50% 55%, #1c1630, #0b0912);
   box-shadow:
     inset 0 0 0 1px rgba(255, 255, 255, 0.14),
-    0 6px 22px -6px rgba(168, 85, 247, 0.55);
+    0 6px 22px -6px color-mix(in srgb, var(--accent) 55%, transparent);
 }
 .siri-blobs {
   position: absolute;
@@ -1485,19 +1494,19 @@ textarea.glass-field:focus {
 .siri-b1 {
   left: 0;
   top: 5%;
-  background: #ff6fb5;
+  background: var(--siri-2);
   animation: siri-a 7s ease-in-out infinite alternate;
 }
 .siri-b2 {
   right: 0;
   top: 0;
-  background: #7c8cff;
+  background: var(--siri-1);
   animation: siri-b 8.5s ease-in-out infinite alternate;
 }
 .siri-b3 {
   left: 18%;
   bottom: 0;
-  background: #4fd1ff;
+  background: var(--siri-3);
   animation: siri-c 9s ease-in-out infinite alternate;
 }
 .siri-b4 {
@@ -1505,7 +1514,7 @@ textarea.glass-field:focus {
   bottom: 8%;
   width: 48%;
   height: 48%;
-  background: #ffb36b;
+  background: var(--siri-4);
   animation: siri-a 10s ease-in-out -3s infinite alternate-reverse;
 }
 @keyframes siri-a {
@@ -1561,4 +1570,14 @@ textarea.glass-field:focus {
 @keyframes ai-shimmer {
   from { background-position: 100% 0; }
   to { background-position: -100% 0; }
+}
+
+/* Top-bar "New task": the one filled button in the bar, with a soft
+   pulse on first paint so it's easy to spot. */
+.new-task-btn {
+  animation: new-task-in 0.6s cubic-bezier(0.34, 1.4, 0.64, 1) 0.3s both;
+}
+@keyframes new-task-in {
+  from { scale: 0.85; opacity: 0; }
+  to { scale: 1; opacity: 1; }
 }

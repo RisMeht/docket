@@ -224,8 +224,11 @@ export function TopBar() {
             <kbd className="hidden rounded border border-border-strong px-1 text-[10px] sm:inline">⌘K</kbd>
           </button>
 
-          <Button size="icon" variant="ghost" onClick={() => setQuickAddOpen(true)} aria-label="Quick add">
-            <Plus />
+          <Button size="sm" onClick={() => setQuickAddOpen(true)} aria-label="New task" className="new-task-btn h-9 gap-1.5 pl-2.5 pr-3.5 sm:pr-4">
+            <span className="flex size-5 items-center justify-center rounded-full bg-white/25">
+              <Plus className="size-3.5" strokeWidth={3} />
+            </span>
+            <span className="hidden sm:inline">New task</span>
           </Button>
 
           <DropdownMenu onOpenChange={onBellOpenChange}>
