@@ -1,18 +1,39 @@
-/** Renders once at the root. Defines the SVG filter that `.glass` (see
- * globals.css) references for real refraction of whatever's behind a
- * panel, on engines that support an SVG filter reference inside
- * backdrop-filter (Safari/WebKit) — a fractal-noise displacement map bends
- * the backdrop slightly, the way actual glass does, instead of just
- * blurring it flat. Zero-sized and non-interactive; this element renders
- * nothing visible on its own. */
+"use client";
+
+import { useEffect } from "react";
+
+/** Rendered once at the root. Moves each glass panel's specular hotspot
+ * (--glass-x / --glass-y, read by .glass::before) to follow the pointer
+ * while it's over that panel, the way light slides across Apple's Liquid
+ * Glass. One passive listener, at most one style write per frame, and
+ * nothing at all on touch-only devices. */
 export function LiquidGlassFilter() {
-  return (
-    <svg aria-hidden="true" style={{ position: "absolute", width: 0, height: 0, overflow: "hidden" }}>
-      <filter id="liquid-glass-distortion" x="-20%" y="-20%" width="140%" height="140%">
-        <feTurbulence type="fractalNoise" baseFrequency="0.008 0.012" numOctaves={2} seed={7} result="noise" />
-        <feGaussianBlur in="noise" stdDeviation={2} result="softNoise" />
-        <feDisplacementMap in="SourceGraphic" in2="softNoise" scale={18} xChannelSelector="R" yChannelSelector="G" />
-      </filter>
-    </svg>
-  );
+  useEffect(() => {
+    if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let frame = 0;
+    let last: HTMLElement | null = null;
+    function onMove(e: PointerEvent) {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        const el = (e.target as Element | null)?.closest?.(".glass") as HTMLElement | null;
+        if (last && last !== el) {
+          last.style.removeProperty("--glass-x");
+          last.style.removeProperty("--glass-y");
+        }
+        last = el;
+        if (!el) return;
+        const r = el.getBoundingClientRect();
+        el.style.setProperty("--glass-x", `${e.clientX - r.left}px`);
+        el.style.setProperty("--glass-y", `${e.clientY - r.top}px`);
+      });
+    }
+    window.addEventListener("pointermove", onMove, { passive: true });
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      cancelAnimationFrame(frame);
+    };
+  }, []);
+  return null;
 }

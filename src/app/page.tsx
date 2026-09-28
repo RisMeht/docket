@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { DocketWordmark } from "@/components/logo";
@@ -15,6 +16,51 @@ import { isCurrentUserAdmin } from "@/lib/admin";
 // cookies() call that would otherwise signal dynamic rendering) and fails.
 export const dynamic = "force-dynamic";
 
+export const metadata: Metadata = { alternates: { canonical: "/" } };
+
+const FAQ = [
+  {
+    q: "Is Docket free?",
+    a: "Yes. Docket is completely free for students, with no credit card and no trial.",
+  },
+  {
+    q: "Does Docket work with my school's Canvas?",
+    a: "If your school uses Canvas LMS, Docket works with it. You connect using your school's Canvas address and a personal access token you create in Canvas in about 20 seconds.",
+  },
+  {
+    q: "Is it safe to connect my Canvas account?",
+    a: "Your Canvas token is encrypted at rest and never sent back to the browser. Docket only reads your courses and assignments, and you can disconnect at any time from Settings.",
+  },
+  {
+    q: "Can I submit assignments from Docket?",
+    a: "Yes. You can upload files, text, or links and submit them straight to Canvas from any assignment in Docket.",
+  },
+  {
+    q: "Is Docket made by Instructure?",
+    a: "No. Docket is an independent student tool and is not affiliated with or endorsed by Instructure, the company behind Canvas.",
+  },
+];
+
+const JSON_LD = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      name: "Docket",
+      url: "https://docketplanner.me",
+      applicationCategory: "EducationalApplication",
+      operatingSystem: "Web, iOS, Android, macOS, Windows",
+      description:
+        "A free planner for Canvas LMS that syncs every assignment, due date and grade into one calm to-do list.",
+      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+    },
+    {
+      "@type": "FAQPage",
+      mainEntity: FAQ.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+    },
+  ],
+};
+
 export default async function LandingPage() {
   const settings = await getSiteSettings();
   if (settings.maintenanceMode && !(await isCurrentUserAdmin())) {
@@ -22,7 +68,8 @@ export default async function LandingPage() {
   }
 
   return (
-    <div className="relative isolate flex min-h-dvh flex-col bg-background">
+    <div className="landing-root relative isolate flex min-h-dvh flex-col bg-background">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }} />
       <NeutralThemeScope />
       <header className="sticky top-0 z-30 border-b border-border/70 bg-background/80 px-5 py-3 backdrop-blur-xl sm:px-6">
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between">
@@ -30,6 +77,7 @@ export default async function LandingPage() {
           <nav className="hidden items-center gap-7 text-[14px] font-medium text-foreground-muted md:flex">
             <a href="#features" className="transition-colors hover:text-foreground">Features</a>
             <a href="#how" className="transition-colors hover:text-foreground">How it works</a>
+            <a href="#faq" className="transition-colors hover:text-foreground">FAQ</a>
           </nav>
           <div className="flex items-center gap-1.5">
             <Button variant="ghost" size="sm" asChild>
@@ -47,6 +95,25 @@ export default async function LandingPage() {
         <LandingIntegrations />
         <LandingFeatures />
         <LandingSteps />
+        <section id="faq" className="mx-auto max-w-3xl scroll-mt-20 px-5 pb-28 sm:px-6">
+          <div className="mb-10 text-center">
+            <p className="text-[13px] font-semibold text-accent">FAQ</p>
+            <h2 className="mt-2 text-balance text-[32px] font-bold leading-tight tracking-[-0.03em] text-foreground md:text-[44px]">
+              Questions, answered.
+            </h2>
+          </div>
+          <div className="flex flex-col gap-3">
+            {FAQ.map((f) => (
+              <details key={f.q} className="glass group rounded-[var(--radius-lg)] px-5 py-4 [&_summary::-webkit-details-marker]:hidden">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[16px] font-semibold text-foreground">
+                  {f.q}
+                  <span className="text-[20px] leading-none text-foreground-subtle transition-transform duration-300 group-open:rotate-45">+</span>
+                </summary>
+                <p className="mt-3 text-[15px] leading-relaxed text-foreground-muted">{f.a}</p>
+              </details>
+            ))}
+          </div>
+        </section>
         <LandingCta />
       </main>
 

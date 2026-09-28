@@ -75,11 +75,11 @@ export function CanvasButton() {
       </motion.button>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-sm">
+        <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle>Continue with Canvas</DialogTitle>
             <DialogDescription>
-              Sign in — or create your account — using your Canvas URL and access token. No password needed.
+              Three quick steps, about a minute. No password needed.
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={submit} className="flex flex-col gap-4">

@@ -13,10 +13,45 @@ const inter = Inter({
   display: "swap",
 });
 
+const SITE_URL = "https://docketplanner.me";
+const DESCRIPTION =
+  "Docket is a free planner for Canvas LMS. It syncs every assignment, due date and grade from Canvas into one calm to-do list, so students always know what's due next.";
+
 export const metadata: Metadata = {
-  title: "Docket",
-  description:
-    "Docket connects to Canvas LMS and turns your assignments into a calm, intelligent planner — accurate due dates, real priorities, and a workload you can actually see.",
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: "Docket — The free, calm planner for Canvas",
+    template: "%s · Docket",
+  },
+  description: DESCRIPTION,
+  applicationName: "Docket",
+  keywords: [
+    "Canvas planner",
+    "Canvas LMS planner",
+    "Canvas assignment tracker",
+    "Canvas to-do list",
+    "student planner",
+    "homework planner",
+    "assignment tracker for students",
+    "Canvas due dates",
+    "Canvas calendar",
+    "study planner app",
+  ],
+  category: "education",
+  openGraph: {
+    type: "website",
+    url: SITE_URL,
+    siteName: "Docket",
+    title: "Docket — The free, calm planner for Canvas",
+    description: DESCRIPTION,
+    locale: "en_US",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Docket — The free, calm planner for Canvas",
+    description: DESCRIPTION,
+  },
+  robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large" } },
   appleWebApp: {
     capable: true,
     title: "Docket",

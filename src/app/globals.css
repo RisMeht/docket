@@ -97,6 +97,7 @@
   --glass-highlight: rgba(255, 255, 255, 0.09);
   --glass-edge: rgba(255, 255, 255, 0.05);
   --glass-sheen: rgba(255, 255, 255, 0.05);
+  --glass-depth: rgba(0, 0, 0, 0.35);
   --glass-rim-strong: rgba(255, 255, 255, 0.32);
   --glass-rim-mid: rgba(255, 255, 255, 0.14);
   --glass-rim-weak: rgba(255, 255, 255, 0.06);
@@ -104,6 +105,7 @@
 }
 
 :root {
+  --glass-depth: rgba(15, 23, 42, 0.07);
   --glass-rim-strong: rgba(255, 255, 255, 0.95);
   --glass-rim-mid: rgba(255, 255, 255, 0.6);
   --glass-rim-weak: rgba(255, 255, 255, 0.25);
@@ -363,20 +365,22 @@
 .glass {
   isolation: isolate;
   background: var(--surface-glass);
-  /* url(#liquid-glass-distortion) first: real, physical-feeling refraction
-     of whatever's behind the panel (see <LiquidGlassFilter/>, rendered
-     once in the root layout) on the engines that support an SVG filter
-     reference inside backdrop-filter (Safari/WebKit). Chromium currently
-     ignores that one function and falls through to the blur+saturate
-     that follow it — same visual as before there, not a regression. */
-  backdrop-filter: url(#liquid-glass-distortion) blur(28px) saturate(1.9) brightness(1.04);
+  backdrop-filter: blur(28px) saturate(1.9) brightness(1.04);
   -webkit-backdrop-filter: blur(28px) saturate(1.9) brightness(1.04);
   border: 1px solid transparent;
+  /* Apple-style edge lighting, all static: a crisp bright meniscus on the
+     top edge, a soft lensing glow just inside it, and a faint shadow
+     inside the bottom edge where the glass curves away from the light. */
   box-shadow:
-    inset 0 1px 1px 0 var(--glass-highlight),
-    inset 0 -8px 16px -12px var(--glass-highlight),
+    inset 0 1px 0 0 var(--glass-rim-strong),
+    inset 0 14px 22px -18px var(--glass-highlight),
+    inset 0 -1px 0 0 var(--glass-rim-weak),
+    inset 0 -12px 18px -16px var(--glass-depth),
     var(--glass-shadow);
 }
+/* Surface light: a broad soft highlight across the top (the "dome" of the
+   glass) plus a specular hotspot that follows the pointer when the panel
+   is hovered (--glass-x/--glass-y are set by <LiquidGlassFilter/>). */
 .glass::before {
   content: "";
   position: absolute;
@@ -384,14 +388,13 @@
   z-index: -1;
   border-radius: inherit;
   background:
-    radial-gradient(140% 90% at 12% -10%, var(--glass-highlight) 0%, transparent 42%),
-    linear-gradient(155deg, var(--glass-sheen) 0%, transparent 50%);
+    radial-gradient(120% 70% at 50% -30%, var(--glass-highlight) 0%, transparent 55%),
+    radial-gradient(180px circle at var(--glass-x, 20%) var(--glass-y, -40%), var(--glass-sheen), transparent 70%);
   pointer-events: none;
 }
-/* Liquid-glass rim: a 1px gradient border drawn with a mask, brightest at
-   the top-left where light hits and again faintly at the bottom-right where
-   it refracts through, like Apple's Liquid Glass edges. Static — painted
-   once, costs nothing per frame. */
+/* Liquid-glass rim: a gradient border drawn with a mask, brightest at the
+   top-left where light hits and again at the bottom-right where it
+   refracts back out, like the edges of Apple's Liquid Glass. */
 .glass::after {
   content: "";
   position: absolute;
@@ -399,11 +402,12 @@
   border-radius: inherit;
   padding: 1px;
   background: linear-gradient(
-    135deg,
+    140deg,
     var(--glass-rim-strong) 0%,
-    var(--glass-rim-weak) 28%,
-    transparent 50%,
-    var(--glass-rim-weak) 78%,
+    var(--glass-rim-mid) 18%,
+    var(--glass-rim-weak) 38%,
+    transparent 55%,
+    var(--glass-rim-weak) 75%,
     var(--glass-rim-mid) 100%
   );
   -webkit-mask:
@@ -1104,4 +1108,52 @@ html[data-theme="dark"] body {
 @keyframes hero-float {
   from { translate: 0 0; }
   to { translate: 0 -14px; }
+}
+
+/* Canvas token walkthrough (canvas-token-guide.tsx) */
+.guide-click {
+  animation: guide-click 600ms ease-out both;
+}
+@keyframes guide-click {
+  from { transform: scale(0.3); opacity: 1; }
+  to { transform: scale(1.8); opacity: 0; }
+}
+.guide-caption {
+  animation: hero-fade-up 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.guide-progress {
+  width: 100%;
+  transform-origin: left center;
+  animation: guide-progress linear both;
+}
+@keyframes guide-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.guide-pop {
+  animation: fade-in 0.25s ease-out both;
+}
+.guide-type {
+  display: inline-block;
+  animation: guide-type 0.6s steps(6) both;
+  overflow: hidden;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+@keyframes guide-type {
+  from { max-width: 0; }
+  to { max-width: 100%; }
+}
+
+/* Landing page: anchor links (Features / How it works / FAQ) glide to their
+   section instead of jumping. Scoped so the app itself keeps instant
+   scrolling. */
+html:has(.landing-root) {
+  scroll-behavior: smooth;
+  scroll-padding-top: 72px;
+}
+@media (prefers-reduced-motion: reduce) {
+  html:has(.landing-root) {
+    scroll-behavior: auto;
+  }
 }
