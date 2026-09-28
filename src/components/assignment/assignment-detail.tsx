@@ -198,7 +198,7 @@ export function AssignmentDetail({
               }}
               className={cn(
                 "flex items-center gap-2 rounded-full px-4 py-2 text-[13px] font-semibold transition-all",
-                isDone ? "glass text-success" : "bg-accent text-accent-foreground shadow-[var(--shadow-glow)] hover:brightness-105"
+                isDone ? "glass relative text-success" : "bg-accent text-accent-foreground shadow-[var(--shadow-glow)] hover:brightness-105"
               )}
             >
               {isDone ? <CheckCircle2 key="done" className="done-pop size-4" /> : <Circle className="size-4" />}

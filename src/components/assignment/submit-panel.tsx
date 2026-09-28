@@ -79,7 +79,7 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
       setFiles([]);
       setText("");
       setUrl("");
-      setTimeout(() => globalMutate((key) => typeof key === "string" && key.startsWith("/api/assignments")), 1900);
+      setTimeout(() => globalMutate((key) => typeof key === "string" && key.startsWith("/api/assignments")), 1400);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Submission failed");
     } finally {
