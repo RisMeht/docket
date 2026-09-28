@@ -21,7 +21,7 @@ import {
   type CanvasPage,
 } from "@/lib/canvas/client";
 
-const COURSE_CONCURRENCY = 4;
+const COURSE_CONCURRENCY = 8;
 
 async function mapWithConcurrency<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
   const results: R[] = new Array(items.length);

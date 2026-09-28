@@ -49,9 +49,17 @@ export const TOUR_STEPS: TourStep[] = [
     title: "Notes",
     description: "Free-form notes that aren't tied to any assignment — for anything else on your mind.",
   },
+  {
+    target: "themes",
+    title: "Make it yours",
+    description: "Tap here to pick a living theme — Ocean, Forest, Aurora, Dragon, Sakura — switch light and dark, or turn your own photo into a theme.",
+  },
 ];
 
 const STORAGE_KEY = "docket-tour-seen";
+// People who finished the tour before the themes step existed get shown
+// just that one step, once.
+const THEMES_KEY = "docket-themes-tip-seen";
 
 interface TourContextValue {
   active: boolean;
@@ -71,16 +79,18 @@ export function TourProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let seen = true;
+    let themesSeen = true;
     try {
       seen = localStorage.getItem(STORAGE_KEY) === "1";
+      themesSeen = localStorage.getItem(THEMES_KEY) === "1";
     } catch {
       // localStorage unavailable — skip the auto-tour, replay still works
     }
-    if (!seen) {
+    if (!seen || !themesSeen) {
       const t = setTimeout(() => {
-        setStepIndex(0);
+        setStepIndex(seen ? TOUR_STEPS.length - 1 : 0);
         setActive(true);
-      }, 900);
+      }, seen ? 1800 : 900);
       return () => clearTimeout(t);
     }
   }, []);
@@ -89,6 +99,7 @@ export function TourProvider({ children }: { children: ReactNode }) {
     setActive(false);
     try {
       localStorage.setItem(STORAGE_KEY, "1");
+      localStorage.setItem(THEMES_KEY, "1");
     } catch {
       // best-effort persistence only
     }

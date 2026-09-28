@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { toast } from "sonner";
-import { Search, Plus, Bell, RefreshCw, LogOut, Settings, AlertTriangle, Bug } from "lucide-react";
+import { Search, Plus, Bell, RefreshCw, LogOut, Settings, AlertTriangle, Bug, Palette } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
@@ -19,6 +19,7 @@ import { QuickAddDialog } from "@/components/app-shell/quick-add-dialog";
 import { KeyboardShortcutsDialog } from "@/components/app-shell/keyboard-shortcuts";
 import { ReportBugDialog } from "@/components/app-shell/report-bug-dialog";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { CustomizeDashboardDialog } from "@/components/dashboard/customize-dialog";
 import { useMe, useAssignments, useMyNotifications } from "@/lib/hooks";
 import { relativeSyncLabel, formatDueDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -52,6 +53,7 @@ export function TopBar() {
   const { notifications, mutate: mutateNotifications } = useMyNotifications();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [quickAddOpen, setQuickAddOpen] = useState(false);
+  const [themesOpen, setThemesOpen] = useState(false);
   const [bugReportOpen, setBugReportOpen] = useState(false);
   const [syncing, setSyncing] = useState(false);
 
@@ -298,6 +300,11 @@ export function TopBar() {
           >
             <RefreshCw className={cn(syncing && "animate-spin")} />
           </Button>
+
+          <Button data-tour="themes" size="icon" variant="ghost" onClick={() => setThemesOpen(true)} aria-label="Themes">
+            <Palette />
+          </Button>
+          <CustomizeDashboardDialog open={themesOpen} onOpenChange={setThemesOpen} initialTab="appearance" />
 
           <ThemeToggle />
 

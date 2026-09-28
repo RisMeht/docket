@@ -712,10 +712,139 @@ function AuroraScene() {
   );
 }
 
+/** Silhouette dragon gliding across the sky; the wings flap around their
+ * roots (compositor transforms only). */
+function Dragon({ y, duration, delay = 0, scale = 1 }: { y: number; duration: number; delay?: number; scale?: number }) {
+  return (
+    <div
+      className="scene-dragon"
+      aria-hidden="true"
+      style={{ top: uy(y), left: 0, width: ulen(220 * scale), height: ulen(110 * scale), animationDuration: `${duration}s`, animationDelay: `${delay}s` }}
+    >
+      <svg viewBox="0 0 220 110" className="size-full overflow-visible" fill="var(--scene-dragon)">
+        <g className="scene-dragon-wing" style={{ transformOrigin: "112px 60px" }}>
+          <path d="M112 60 C104 34 84 12 50 2 C66 18 72 30 68 42 C60 34 48 30 36 30 C52 40 60 50 62 60 C80 52 98 54 112 60 Z" />
+        </g>
+        <path d="M14 70 C2 72 -6 84 4 92 C6 82 14 76 26 74 C48 66 74 64 100 64 C124 64 146 60 164 50 L176 42 L184 34 L186 44 L198 42 L190 50 L204 54 L188 58 C176 66 160 72 140 74 C112 78 84 78 58 76 C42 75 28 72 14 70 Z" />
+        <g className="scene-dragon-wing" style={{ transformOrigin: "124px 62px", animationDelay: "-0.15s", opacity: 0.8 }}>
+          <path d="M124 62 C120 40 106 22 80 10 C92 26 96 36 92 46 C104 44 116 52 124 62 Z" />
+        </g>
+      </svg>
+    </div>
+  );
+}
+
+function Embers() {
+  const embers = Array.from({ length: 16 }, (_, i) => ({
+    left: `${(i * 37 + 11) % 100}%`,
+    size: 2 + (i % 3),
+    duration: 9 + ((i * 7) % 8),
+    delay: -((i * 13) % 14),
+  }));
+  return (
+    <>
+      {embers.map((e, i) => (
+        <span
+          key={i}
+          className="scene-ember"
+          style={{ left: e.left, width: e.size, height: e.size, animationDuration: `${e.duration}s`, animationDelay: `${e.delay}s` }}
+        />
+      ))}
+    </>
+  );
+}
+
+function jaggedRange(baseY: number, peaks: [number, number][]) {
+  return `M0,${VB_H} L0,${baseY} ${peaks.map(([x, y]) => `L${x},${y}`).join(" ")} L${VB_W},${baseY} L${VB_W},${VB_H} Z`;
+}
+
+function DragonScene() {
+  return (
+    <>
+      <Sky id="dragon-sky" glowX={1080} glowY={520} />
+      <Stars seed={97} bandHeight={380} />
+      <SunGlow id="dragon-sun" cx={1080} cy={250} glowR={220} />
+      <StaticLayer>
+        <SunBody id="dragon-sun" cx={1080} cy={250} r={78} />
+      </StaticLayer>
+      <Dragon y={150} duration={48} delay={-12} />
+      <Dragon y={300} duration={70} delay={-45} scale={0.55} />
+      <StaticLayer>
+        <path d={jaggedRange(640, [[90, 560], [180, 610], [300, 470], [410, 590], [520, 520], [640, 600], [760, 430], [860, 560], [980, 500], [1120, 590], [1240, 480], [1360, 580]])} fill="var(--scene-mountain-1)" opacity={0.9} />
+        <path d={jaggedRange(740, [[60, 660], [210, 720], [340, 600], [470, 700], [600, 640], [760, 720], [900, 610], [1040, 700], [1180, 630], [1330, 710]])} fill="var(--scene-mountain-2)" />
+        <path d={jaggedRange(830, [[120, 780], [280, 820], [420, 760], [620, 820], [780, 770], [960, 830], [1120, 780], [1300, 820]])} fill="var(--scene-mountain-3)" />
+      </StaticLayer>
+      <Embers />
+    </>
+  );
+}
+
+function BlossomTree({ x, y, scale }: { x: number; y: number; scale: number }) {
+  const clusters = [
+    [0, -150, 60], [-60, -120, 48], [60, -118, 50], [-100, -80, 40], [100, -80, 42], [-30, -190, 44], [40, -180, 40], [0, -95, 46],
+  ];
+  return (
+    <g>
+      <path
+        d={`M${x - 8 * scale},${y} C${x - 4 * scale},${y - 50 * scale} ${x - 12 * scale},${y - 80 * scale} ${x},${y - 120 * scale} M${x},${y - 90 * scale} C${x + 30 * scale},${y - 100 * scale} ${x + 60 * scale},${y - 90 * scale} ${x + 80 * scale},${y - 80 * scale} M${x - 2 * scale},${y - 70 * scale} C${x - 30 * scale},${y - 80 * scale} ${x - 60 * scale},${y - 75 * scale} ${x - 85 * scale},${y - 70 * scale}`}
+        stroke="var(--scene-trunk)"
+        strokeWidth={12 * scale}
+        strokeLinecap="round"
+        fill="none"
+      />
+      {clusters.map(([dx, dy, r], i) => (
+        <circle key={i} cx={x + dx * scale} cy={y + dy * scale} r={r * scale} fill={i % 3 === 0 ? "var(--scene-blossom-2)" : "var(--scene-blossom)"} opacity={0.92} />
+      ))}
+    </g>
+  );
+}
+
+function SakuraScene() {
+  const petals = Array.from({ length: 12 }, (_, i) => ({
+    left: `${(i * 29 + 5) % 100}%`,
+    size: 7 + (i % 4),
+    duration: 13 + ((i * 5) % 10),
+    delay: -((i * 7) % 18),
+  }));
+  return (
+    <>
+      <Sky id="sakura-sky" glowX={380} glowY={420} />
+      <Stars seed={53} bandHeight={400} />
+      <SunGlow id="sakura-sun" cx={380} cy={220} glowR={170} />
+      <StaticLayer>
+        <SunBody id="sakura-sun" cx={380} cy={220} r={52} />
+      </StaticLayer>
+      <Birds y={260} duration={85} delay={-30} scale={0.8} />
+      <StaticLayer>
+        <path d={wavePath(480, 40, 650)} fill="var(--scene-hill-1)" opacity={0.85} />
+        <BlossomTree x={1120} y={700} scale={1.25} />
+        <path d={wavePath(360, 45, 740)} fill="var(--scene-hill-2)" />
+        <BlossomTree x={180} y={800} scale={1.45} />
+        <path d={wavePath(300, 30, 830)} fill="var(--scene-hill-3)" />
+      </StaticLayer>
+      {petals.map((leaf, i) => (
+        <span
+          key={i}
+          className="scene-leaf"
+          style={{
+            left: leaf.left,
+            width: leaf.size,
+            height: leaf.size * 0.8,
+            background: "var(--scene-petal)",
+            borderRadius: "70% 0 70% 0",
+            animationDuration: `${leaf.duration}s`,
+            animationDelay: `${leaf.delay}s`,
+          }}
+        />
+      ))}
+    </>
+  );
+}
+
 /** Always-on scene for places outside the app shell (the landing page),
  * independent of the viewer's saved scene. Wrap it in an element with
  * data-scene set so the palette tokens resolve. */
-export function StaticScene({ scene, className }: { scene: "ocean" | "forest" | "beach" | "sunset" | "aurora"; className?: string }) {
+export function StaticScene({ scene, className }: { scene: "ocean" | "forest" | "beach" | "sunset" | "aurora" | "dragon" | "sakura"; className?: string }) {
   return (
     <div className={`scene-backdrop scene-contained ${className ?? ""}`} aria-hidden="true">
       <div className="scene-stage">
@@ -724,6 +853,8 @@ export function StaticScene({ scene, className }: { scene: "ocean" | "forest" | 
         {scene === "beach" && <BeachScene />}
         {scene === "sunset" && <SunsetScene />}
         {scene === "aurora" && <AuroraScene />}
+        {scene === "dragon" && <DragonScene />}
+        {scene === "sakura" && <SakuraScene />}
       </div>
     </div>
   );
@@ -764,6 +895,8 @@ export function SceneBackground() {
         {scene === "beach" && <BeachScene />}
         {scene === "sunset" && <SunsetScene />}
         {scene === "aurora" && <AuroraScene />}
+        {scene === "dragon" && <DragonScene />}
+        {scene === "sakura" && <SakuraScene />}
       </div>
     </div>
   );

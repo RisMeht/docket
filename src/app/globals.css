@@ -300,27 +300,28 @@
 }
 
 [data-scene="aurora"] {
-  /* Was #0d9488 — 3.7:1 on white. #0b8177 holds 4.7:1. */
+  /* Light mode is a pastel polar dawn — the night-sky palette lives in the
+     dark block below, so light UI never sits on a navy backdrop. */
   --accent: #0b8177;
   --accent-hover: #085b54;
   --accent-soft: rgba(13, 148, 136, 0.12);
   --accent-ring: rgba(13, 148, 136, 0.35);
-  --surface-glass: rgba(232, 248, 246, 0.86);
+  --surface-glass: rgba(240, 246, 252, 0.86);
   --glass-border: rgba(255, 255, 255, 0.7);
-  --glass-highlight: rgba(255, 255, 255, 0.8);
-  --glass-sheen: rgba(220, 250, 244, 0.5);
-  --scene-sky-top: #1e3a5f;
-  --scene-sky-bottom: #4a7c8c;
-  --scene-sun: #eef6fb;
+  --glass-highlight: rgba(255, 255, 255, 0.85);
+  --glass-sheen: rgba(232, 240, 255, 0.55);
+  --scene-sky-top: #c9dcf5;
+  --scene-sky-bottom: #f4effc;
+  --scene-sun: #ffffff;
   --scene-sun-highlight: #ffffff;
-  --scene-sun-shade: #a8c8d8;
-  --scene-sun-glow: #8fb8c9;
-  --scene-aurora-1: #34d399;
-  --scene-aurora-2: #22d3ee;
-  --scene-aurora-3: #a78bfa;
-  --scene-mountain-1: #35547a;
-  --scene-mountain-2: #223b58;
-  --scene-mountain-3: #12253b;
+  --scene-sun-shade: #d5dcef;
+  --scene-sun-glow: #ece6ff;
+  --scene-aurora-1: #5eead4;
+  --scene-aurora-2: #93c5fd;
+  --scene-aurora-3: #c4b5fd;
+  --scene-mountain-1: #c3cde8;
+  --scene-mountain-2: #a5b3dc;
+  --scene-mountain-3: #8594c8;
 }
 :root[data-theme="dark"][data-scene="aurora"],
 :root[data-theme="dark"] [data-scene="aurora"] {
@@ -1003,6 +1004,102 @@ html[data-theme="dark"] body {
 }
 
 
+[data-scene="dragon"] {
+  --accent: #c2410c;
+  --accent-hover: #9a3412;
+  --accent-soft: rgba(194, 65, 12, 0.12);
+  --accent-ring: rgba(194, 65, 12, 0.35);
+  --surface-glass: rgba(255, 244, 236, 0.87);
+  --glass-border: rgba(255, 255, 255, 0.7);
+  --glass-highlight: rgba(255, 255, 255, 0.8);
+  --glass-sheen: rgba(255, 228, 208, 0.5);
+  --scene-sky-top: #f3b28a;
+  --scene-sky-bottom: #ffe8d2;
+  --scene-sun: #ff7a3d;
+  --scene-sun-highlight: #ffd6a8;
+  --scene-sun-shade: #c2410c;
+  --scene-sun-glow: #ffb07a;
+  --scene-mountain-1: #b4533a;
+  --scene-mountain-2: #7f2f24;
+  --scene-mountain-3: #4a1a17;
+  --scene-dragon: #3b1210;
+  --scene-ember: #ff8a3d;
+  --scene-bird: rgba(80, 20, 15, 0.5);
+}
+:root[data-theme="dark"][data-scene="dragon"],
+:root[data-theme="dark"] [data-scene="dragon"] {
+  --accent: #fb923c;
+  --accent-hover: #fdba74;
+  --accent-soft: rgba(251, 146, 60, 0.16);
+  --accent-ring: rgba(251, 146, 60, 0.4);
+  --accent-foreground: #2a0f06;
+  --surface-glass: rgba(34, 12, 10, 0.9);
+  --glass-border: rgba(255, 160, 110, 0.16);
+  --glass-highlight: rgba(255, 180, 130, 0.18);
+  --glass-sheen: rgba(251, 146, 60, 0.07);
+  --scene-sky-top: #140507;
+  --scene-sky-bottom: #4a1410;
+  --scene-sun: #e23b1f;
+  --scene-sun-highlight: #ff9a5c;
+  --scene-sun-shade: #7a1409;
+  --scene-sun-glow: #7a1c10;
+  --scene-mountain-1: #3a0f0c;
+  --scene-mountain-2: #240807;
+  --scene-mountain-3: #120404;
+  --scene-dragon: #050101;
+  --scene-ember: #ff7a2e;
+}
+
+[data-scene="sakura"] {
+  --accent: #be185d;
+  --accent-hover: #9d174d;
+  --accent-soft: rgba(190, 24, 93, 0.1);
+  --accent-ring: rgba(190, 24, 93, 0.32);
+  --surface-glass: rgba(255, 244, 249, 0.87);
+  --glass-border: rgba(255, 255, 255, 0.75);
+  --glass-highlight: rgba(255, 255, 255, 0.85);
+  --glass-sheen: rgba(255, 228, 240, 0.55);
+  --scene-sky-top: #fbd3e4;
+  --scene-sky-bottom: #fff5f8;
+  --scene-sun: #fff7ec;
+  --scene-sun-highlight: #ffffff;
+  --scene-sun-shade: #f6c9d8;
+  --scene-sun-glow: #ffe2ec;
+  --scene-hill-1: #f4b9cf;
+  --scene-hill-2: #e592b2;
+  --scene-hill-3: #c7678f;
+  --scene-trunk: #6b3a45;
+  --scene-blossom: #f9a8c9;
+  --scene-blossom-2: #fbcfe0;
+  --scene-petal: #f7a1c4;
+  --scene-bird: rgba(120, 40, 70, 0.45);
+}
+:root[data-theme="dark"][data-scene="sakura"],
+:root[data-theme="dark"] [data-scene="sakura"] {
+  --accent: #f9a8d4;
+  --accent-hover: #fbcfe8;
+  --accent-soft: rgba(249, 168, 212, 0.16);
+  --accent-ring: rgba(249, 168, 212, 0.4);
+  --accent-foreground: #3a0a22;
+  --surface-glass: rgba(30, 14, 28, 0.9);
+  --glass-border: rgba(249, 168, 212, 0.16);
+  --glass-highlight: rgba(251, 207, 232, 0.16);
+  --glass-sheen: rgba(249, 168, 212, 0.07);
+  --scene-sky-top: #0f0a1e;
+  --scene-sky-bottom: #3b1d3f;
+  --scene-sun: #fdf2f8;
+  --scene-sun-highlight: #ffffff;
+  --scene-sun-shade: #c8a4bd;
+  --scene-sun-glow: #5a2f58;
+  --scene-hill-1: #3a1f3d;
+  --scene-hill-2: #2a1530;
+  --scene-hill-3: #1a0c1f;
+  --scene-trunk: #1a0b12;
+  --scene-blossom: #b85a8a;
+  --scene-blossom-2: #d98ab2;
+  --scene-petal: #f0a6c8;
+}
+
 /* Scene extras (see scene-background.tsx) — transform/opacity only. */
 .scene-contained {
   position: absolute;
@@ -1279,4 +1376,155 @@ textarea.glass-field:focus {
   transition:
     transform 380ms cubic-bezier(0.32, 0.72, 0, 1),
     width 380ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* Canvas connect progress (canvas-sync-progress.tsx) */
+.sync-progress {
+  animation: hero-fade-up 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.sync-ring {
+  background: conic-gradient(from 0deg, transparent 0deg, var(--accent) 120deg, #8b5cf6 220deg, transparent 300deg);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+  animation: scene-spin 1.4s linear infinite;
+}
+.sync-ring-glow {
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 35%, transparent), transparent 70%);
+  animation: sync-breathe 2.4s ease-in-out infinite alternate;
+}
+@keyframes sync-breathe {
+  from { opacity: 0.35; transform: scale(0.9); }
+  to { opacity: 0.9; transform: scale(1.05); }
+}
+.sync-check {
+  stroke-dasharray: 24;
+  animation: sync-check 1.8s ease-in-out infinite;
+}
+@keyframes sync-check {
+  0% { stroke-dashoffset: 24; }
+  45%, 80% { stroke-dashoffset: 0; }
+  100% { stroke-dashoffset: -24; }
+}
+.sync-bar {
+  width: 100%;
+  transform-origin: left center;
+  background: linear-gradient(90deg, var(--accent), #8b5cf6);
+  transition: transform 400ms ease-out;
+}
+.sync-dot {
+  animation: sync-breathe 0.9s ease-in-out infinite alternate;
+}
+
+.scene-dragon {
+  position: absolute;
+  animation: dragon-fly linear infinite;
+}
+@keyframes dragon-fly {
+  0% { transform: translate(calc(var(--u) * -320), 0); }
+  50% { transform: translate(calc(var(--u) * 700), calc(var(--u) * -40)); }
+  100% { transform: translate(calc(var(--u) * 1750), calc(var(--u) * 10)); }
+}
+.scene-dragon-wing {
+  animation: dragon-flap 1.1s ease-in-out infinite alternate;
+}
+@keyframes dragon-flap {
+  from { transform: scaleY(1); }
+  to { transform: scaleY(-0.45); }
+}
+.scene-ember {
+  position: absolute;
+  bottom: -4%;
+  border-radius: 999px;
+  background: var(--scene-ember);
+  box-shadow: 0 0 6px 2px color-mix(in srgb, var(--scene-ember) 60%, transparent);
+  animation: ember-rise linear infinite;
+  will-change: transform;
+}
+@keyframes ember-rise {
+  0% { transform: translate(0, 0); opacity: 0; }
+  10% { opacity: 0.9; }
+  100% { transform: translate(-30px, -105vh); opacity: 0; }
+}
+
+/* AI assistant (agent-drawer.tsx) — Apple-Intelligence-style iridescence.
+   Every animation is a rotate/opacity/transform on its own layer. */
+.ai-orb-spin {
+  position: absolute;
+  inset: -50%;
+  background: conic-gradient(from 0deg, #22d3ee, #6366f1, #d946ef, #f97316, #facc15, #22d3ee);
+  animation: scene-spin 6s linear infinite;
+}
+.ai-orb {
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.7),
+    0 4px 14px -4px rgba(99, 102, 241, 0.5);
+}
+.ai-orb::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.15) 45%, transparent 70%);
+}
+.ai-orb-lg {
+  filter: saturate(1.1);
+  box-shadow:
+    inset 0 2px 3px rgba(255, 255, 255, 0.7),
+    0 12px 40px -8px rgba(139, 92, 246, 0.55);
+  animation: ai-breathe 3.2s ease-in-out infinite alternate;
+}
+@keyframes ai-breathe {
+  from { transform: scale(0.96); }
+  to { transform: scale(1.04); }
+}
+.ai-launcher-ring {
+  opacity: 0.9;
+  filter: blur(1px);
+}
+.ai-topglow {
+  background: linear-gradient(90deg, transparent, #22d3ee, #6366f1, #d946ef, #f97316, transparent);
+  opacity: 0.7;
+}
+.ai-edge {
+  padding: 2px;
+  overflow: hidden;
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  filter: blur(0.5px);
+  animation: fade-in 0.3s ease-out both;
+}
+.ai-edge-spin {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 200%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: conic-gradient(from 0deg, #22d3ee, #6366f1, #d946ef, #f97316, #facc15, #22d3ee);
+  animation: scene-spin 2.4s linear infinite;
+}
+.ai-suggest {
+  animation: hero-fade-up 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.ai-dot {
+  animation: ai-dot 1s ease-in-out infinite;
+}
+@keyframes ai-dot {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.45; }
+  30% { transform: translateY(-4px); opacity: 1; }
+}
+.ai-shimmer {
+  background: linear-gradient(90deg, var(--foreground-subtle) 0%, var(--foreground) 45%, var(--foreground-subtle) 90%);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: ai-shimmer 1.6s linear infinite;
+}
+@keyframes ai-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
 }

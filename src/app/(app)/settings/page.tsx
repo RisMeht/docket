@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { CheckCircle2, RefreshCw, Unplug, PlayCircle, CalendarDays, Mail, MailWarning } from "lucide-react";
 import { ExternalCalendarsCard } from "@/components/settings/external-calendars-card";
 import { WorkspacesCard } from "@/components/settings/workspaces-card";
+import { CanvasSyncProgress } from "@/components/canvas/canvas-sync-progress";
 import { CanvasConnectFields } from "@/components/canvas/canvas-connect-fields";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -248,12 +249,16 @@ function SettingsForm() {
               </div>
             </div>
           ) : (
-            <div className="flex flex-col gap-4">
-              <CanvasConnectFields baseUrl={baseUrl} onBaseUrlChange={setBaseUrl} token={token} onTokenChange={setToken} />
-              <Button onClick={connectCanvas} disabled={!baseUrl || !token || connecting}>
-                {connecting ? "Connecting…" : "Connect Canvas"}
-              </Button>
-            </div>
+            connecting ? (
+              <CanvasSyncProgress />
+            ) : (
+              <div className="flex flex-col gap-4">
+                <CanvasConnectFields baseUrl={baseUrl} onBaseUrlChange={setBaseUrl} token={token} onTokenChange={setToken} />
+                <Button onClick={connectCanvas} disabled={!baseUrl || !token}>
+                  Connect Canvas
+                </Button>
+              </div>
+            )
           )}
         </CardContent>
       </Card>

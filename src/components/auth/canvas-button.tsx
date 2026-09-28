@@ -7,6 +7,7 @@ import { GraduationCap } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { CanvasConnectFields } from "@/components/canvas/canvas-connect-fields";
+import { CanvasSyncProgress } from "@/components/canvas/canvas-sync-progress";
 
 // Mirrors the server-only CANVAS_OAUTH_* vars (see src/lib/canvas/oauth.ts)
 // — set alongside them, true only once a school's Canvas admin has
@@ -82,6 +83,9 @@ export function CanvasButton() {
               Three quick steps, about a minute. No password needed.
             </DialogDescription>
           </DialogHeader>
+          {loading ? (
+            <CanvasSyncProgress />
+          ) : (
           <form onSubmit={submit} className="flex flex-col gap-4">
             <CanvasConnectFields
               baseUrl={baseUrl}
@@ -95,6 +99,7 @@ export function CanvasButton() {
               {loading ? "Connecting…" : "Continue"}
             </Button>
           </form>
+          )}
         </DialogContent>
       </Dialog>
     </>

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { ArrowRight, GraduationCap } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { CanvasSyncProgress } from "@/components/canvas/canvas-sync-progress";
 import { CanvasConnectFields } from "@/components/canvas/canvas-connect-fields";
 import { useMe } from "@/lib/hooks";
 
@@ -50,10 +51,16 @@ export default function OnboardingPage() {
         </div>
 
         <div className="glass relative flex flex-col gap-4 rounded-[var(--radius-xl)] p-6">
-          <CanvasConnectFields baseUrl={baseUrl} onBaseUrlChange={setBaseUrl} token={token} onTokenChange={setToken} autoFocusUrl />
-          <Button onClick={connect} disabled={!baseUrl || !token || connecting} size="lg">
-            {connecting ? "Connecting…" : "Connect Canvas"}
-          </Button>
+          {connecting ? (
+            <CanvasSyncProgress />
+          ) : (
+            <>
+              <CanvasConnectFields baseUrl={baseUrl} onBaseUrlChange={setBaseUrl} token={token} onTokenChange={setToken} autoFocusUrl />
+              <Button onClick={connect} disabled={!baseUrl || !token} size="lg">
+                Connect Canvas
+              </Button>
+            </>
+          )}
         </div>
 
         <button

@@ -1,10 +1,10 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireUser, handleApiError } from "@/lib/api-helpers";
 import { canvasConnectSchema } from "@/lib/validations";
 import { normalizeCanvasBaseUrl, validateCanvasConnection } from "@/lib/canvas/client";
 import { encryptSecret } from "@/lib/crypto";
-import { syncCanvasForUser } from "@/lib/canvas/sync";
+import { syncCanvasAssignmentsLight, syncCanvasForUser } from "@/lib/canvas/sync";
 
 export const maxDuration = 60;
 
@@ -33,7 +33,8 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    const result = await syncCanvasForUser(user.id);
+    const result = await syncCanvasAssignmentsLight(user.id);
+    after(() => syncCanvasForUser(user.id));
     return NextResponse.json({ canvasName: self.name, sync: result });
   } catch (err) {
     return handleApiError(err);

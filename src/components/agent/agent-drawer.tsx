@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { mutate as globalMutate } from "swr";
 import { motion, AnimatePresence } from "framer-motion";
-import { Sparkles, X, ArrowUp, CheckCircle2, Loader2 } from "lucide-react";
+import { Sparkles, X, ArrowUp, CheckCircle2, Target, CheckCheck, ListPlus } from "lucide-react";
+import { useMe } from "@/lib/hooks";
 import { useTheme } from "@/components/theme-provider";
 import { ChatMessageText } from "@/components/agent/chat-text";
 import { cn } from "@/lib/utils";
@@ -17,11 +18,17 @@ interface AgentChatMessage {
 
 type ClientAction = { type: "set_theme"; theme: "light" | "dark" } | { type: "navigate"; path: string };
 
-const SUGGESTIONS = ["What should I focus on today?", "Mark my oldest missing assignment done", "Add a task: buy new backpack"];
+const SUGGESTIONS = [
+  { text: "What should I focus on today?", icon: Target },
+  { text: "Mark my oldest missing assignment done", icon: CheckCheck },
+  { text: "Add a task: buy new backpack", icon: ListPlus },
+];
 
 export function AgentLauncher() {
   const router = useRouter();
   const { setTheme } = useTheme();
+  const { data: me } = useMe();
+  const firstName = me?.user?.name?.split(" ")[0];
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<AgentChatMessage[]>([]);
   const [input, setInput] = useState("");
@@ -87,111 +94,134 @@ export function AgentLauncher() {
       <AnimatePresence>
         {open && (
           <motion.div
-            initial={{ opacity: 0, y: 24, scale: 0.96 }}
+            initial={{ opacity: 0, y: 16, scale: 0.9 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 24, scale: 0.96 }}
-            transition={{ type: "spring", stiffness: 260, damping: 28 }}
-            className="glass fixed bottom-48 right-4 z-[90] flex h-[min(600px,calc(100dvh-200px))] w-[380px] max-w-[calc(100vw-32px)] flex-col overflow-hidden rounded-[var(--radius-xl)] md:bottom-24 md:right-6 md:h-[min(600px,calc(100dvh-140px))]"
+            exit={{ opacity: 0, y: 16, scale: 0.9 }}
+            transition={{ type: "spring", stiffness: 300, damping: 30 }}
+            style={{ transformOrigin: "bottom right" }}
+            className="fixed bottom-48 right-4 z-[90] h-[min(620px,calc(100dvh-200px))] w-[400px] max-w-[calc(100vw-32px)] md:bottom-24 md:right-6 md:h-[min(620px,calc(100dvh-140px))]"
           >
-            <div className="flex shrink-0 items-center justify-between border-b border-border px-4 py-3">
-              <div className="flex items-center gap-2">
-                <div className="flex size-7 items-center justify-center rounded-full bg-accent-soft">
-                  <Sparkles className="size-3.5 text-accent" />
-                </div>
-                <p className="text-[14px] font-semibold text-foreground">Docket Assistant</p>
+            {loading && (
+              <div className="ai-edge pointer-events-none absolute -inset-[2px] rounded-[calc(var(--radius-xl)+2px)]" aria-hidden="true">
+                <span className="ai-edge-spin" />
               </div>
-              <button
-                onClick={() => setOpen(false)}
-                className="flex size-7 items-center justify-center rounded-[var(--radius-sm)] text-foreground-subtle transition-colors hover:bg-overlay-hover hover:text-foreground"
-                aria-label="Close assistant"
-              >
-                <X className="size-4" />
-              </button>
-            </div>
-
-            <div ref={listRef} className="flex-1 overflow-y-auto px-4 py-4">
-              {messages.length === 0 && !error ? (
-                <div className="flex h-full flex-col items-center justify-center gap-4 px-2 text-center">
-                  <div className="flex size-10 items-center justify-center rounded-full bg-accent-soft">
-                    <Sparkles className="size-5 text-accent" />
-                  </div>
-                  <p className="text-[13px] leading-relaxed text-foreground-muted">
-                    Ask me to check what&apos;s due, mark things done, add tasks or notes, or help you think through an
-                    assignment.
-                  </p>
-                  <div className="flex flex-col gap-1.5 self-stretch">
-                    {SUGGESTIONS.map((s) => (
-                      <button
-                        key={s}
-                        onClick={() => send(s)}
-                        className="rounded-[var(--radius-md)] border border-border bg-surface-2 px-3 py-2 text-left text-[12.5px] text-foreground-muted transition-colors hover:border-border-strong hover:text-foreground"
-                      >
-                        {s}
-                      </button>
-                    ))}
+            )}
+            <div className="glass relative flex h-full flex-col overflow-hidden rounded-[var(--radius-xl)]">
+              <div className="ai-topglow pointer-events-none absolute inset-x-0 top-0 h-px" aria-hidden="true" />
+              <div className="flex shrink-0 items-center justify-between px-4 py-3">
+                <div className="flex items-center gap-2.5">
+                  <span className="ai-orb relative size-8 overflow-hidden rounded-full" aria-hidden="true">
+                    <span className="ai-orb-spin" />
+                  </span>
+                  <div>
+                    <p className="text-[14px] font-semibold leading-tight text-foreground">Docket Assistant</p>
+                    <p className="text-[11.5px] text-foreground-subtle">{loading ? "Working on it…" : "Knows your assignments"}</p>
                   </div>
                 </div>
-              ) : (
-                <div className="flex flex-col gap-3">
-                  {messages.map((m, i) => (
-                    <motion.div
-                      key={i}
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-                      className={cn("flex", m.role === "user" ? "justify-end" : "justify-start")}
-                    >
-                      <div
-                        className={cn(
-                          "max-w-[85%] rounded-[var(--radius-lg)] px-3.5 py-2.5 text-[13.5px] leading-relaxed",
-                          m.role === "user" ? "bg-accent text-white" : "bg-surface-2 text-foreground"
-                        )}
-                      >
-                        <ChatMessageText text={m.content} />
-                        {m.actions && m.actions.length > 0 && (
-                          <div className="mt-2 flex flex-col gap-1 border-t border-border/60 pt-2">
-                            {m.actions.map((a, ai) => (
-                              <div key={ai} className="flex items-center gap-1.5 text-[11.5px] text-success">
-                                <CheckCircle2 className="size-3 shrink-0" /> {a}
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    </motion.div>
-                  ))}
-                  {loading && (
-                    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex justify-start">
-                      <div className="flex items-center gap-1.5 rounded-[var(--radius-lg)] bg-surface-2 px-3.5 py-2.5 text-foreground-subtle">
-                        <Loader2 className="size-3.5 animate-spin" />
-                        <span className="text-[12.5px]">Thinking…</span>
-                      </div>
-                    </motion.div>
-                  )}
-                  {error && <p className="px-1 text-[12px] text-danger">{error}</p>}
-                </div>
-              )}
-            </div>
-
-            <div className="shrink-0 border-t border-border p-3">
-              <div className="flex items-end gap-2 rounded-[var(--radius-lg)] border border-border-strong bg-surface-2 px-3 py-2">
-                <textarea
-                  ref={inputRef}
-                  value={input}
-                  onChange={(e) => setInput(e.target.value)}
-                  onKeyDown={handleKeyDown}
-                  rows={1}
-                  placeholder="Ask the assistant anything…"
-                  className="max-h-24 flex-1 resize-none bg-transparent text-[13.5px] text-foreground placeholder:text-foreground-subtle focus:outline-none"
-                />
                 <button
-                  onClick={() => send(input)}
-                  disabled={!input.trim() || loading}
-                  className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent text-white transition-opacity disabled:opacity-40"
-                  aria-label="Send"
+                  onClick={() => setOpen(false)}
+                  className="glass-control flex size-8 items-center justify-center rounded-full text-foreground-subtle transition-colors hover:text-foreground"
+                  aria-label="Close assistant"
                 >
-                  <ArrowUp className="size-3.5" />
+                  <X className="size-4" />
                 </button>
+              </div>
+
+              <div ref={listRef} className="flex-1 overflow-y-auto px-4 pb-4">
+                {messages.length === 0 && !error ? (
+                  <div className="flex h-full flex-col items-center justify-center gap-5 px-2 text-center">
+                    <span className="ai-orb ai-orb-lg relative size-20 overflow-hidden rounded-full" aria-hidden="true">
+                      <span className="ai-orb-spin" />
+                    </span>
+                    <div>
+                      <p className="text-[20px] font-bold tracking-tight text-foreground">
+                        Hi{firstName ? ` ${firstName}` : ""}, how can I help?
+                      </p>
+                      <p className="mt-1.5 text-[13px] leading-relaxed text-foreground-muted">
+                        Check what&apos;s due, mark things done, add tasks or notes, or think through an assignment.
+                      </p>
+                    </div>
+                    <div className="flex flex-col gap-2 self-stretch">
+                      {SUGGESTIONS.map((sg, i) => (
+                        <button
+                          key={sg.text}
+                          onClick={() => send(sg.text)}
+                          style={{ animationDelay: `${120 + i * 70}ms` }}
+                          className="ai-suggest glass-control flex items-center gap-2.5 rounded-full px-4 py-2.5 text-left text-[13px] font-medium text-foreground transition-[filter] hover:brightness-[1.04]"
+                        >
+                          <sg.icon className="size-4 shrink-0 text-accent" />
+                          {sg.text}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-3 pt-1">
+                    {messages.map((m, i) => (
+                      <motion.div
+                        key={i}
+                        initial={{ opacity: 0, y: 12, scale: 0.97 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        transition={{ type: "spring", stiffness: 340, damping: 30 }}
+                        style={{ transformOrigin: m.role === "user" ? "bottom right" : "bottom left" }}
+                        className={cn("flex", m.role === "user" ? "justify-end" : "justify-start")}
+                      >
+                        <div
+                          className={cn(
+                            "max-w-[85%] rounded-[20px] px-4 py-2.5 text-[13.5px] leading-relaxed",
+                            m.role === "user" ? "glass-tint rounded-br-md text-accent-foreground" : "glass-control rounded-bl-md text-foreground"
+                          )}
+                        >
+                          <ChatMessageText text={m.content} />
+                          {m.actions && m.actions.length > 0 && (
+                            <div className="mt-2 flex flex-col gap-1 border-t border-border/60 pt-2">
+                              {m.actions.map((a, ai) => (
+                                <div key={ai} className="flex items-center gap-1.5 text-[11.5px] font-medium text-success">
+                                  <CheckCircle2 className="size-3 shrink-0" /> {a}
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      </motion.div>
+                    ))}
+                    {loading && (
+                      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="flex justify-start">
+                        <div className="glass-control flex items-center gap-2 rounded-[20px] rounded-bl-md px-4 py-2.5">
+                          <span className="flex gap-1" aria-hidden="true">
+                            {[0, 1, 2].map((d) => (
+                              <span key={d} className="ai-dot size-1.5 rounded-full bg-accent" style={{ animationDelay: `${d * 140}ms` }} />
+                            ))}
+                          </span>
+                          <span className="ai-shimmer text-[12.5px] font-medium">Thinking</span>
+                        </div>
+                      </motion.div>
+                    )}
+                    {error && <p className="px-1 text-[12px] text-danger">{error}</p>}
+                  </div>
+                )}
+              </div>
+
+              <div className="shrink-0 p-3 pt-0">
+                <div className="glass-field flex items-end gap-2 rounded-[22px] py-1.5 pl-4 pr-1.5">
+                  <textarea
+                    ref={inputRef}
+                    value={input}
+                    onChange={(e) => setInput(e.target.value)}
+                    onKeyDown={handleKeyDown}
+                    rows={1}
+                    placeholder="Ask anything…"
+                    className="max-h-24 flex-1 resize-none bg-transparent py-1.5 text-[14px] text-foreground placeholder:text-foreground-subtle focus:outline-none"
+                  />
+                  <button
+                    onClick={() => send(input)}
+                    disabled={!input.trim() || loading}
+                    className="glass-tint flex size-8 shrink-0 items-center justify-center rounded-full text-accent-foreground transition-[opacity,transform] active:scale-90 disabled:opacity-40"
+                    aria-label="Send"
+                  >
+                    <ArrowUp className="size-4" strokeWidth={2.5} />
+                  </button>
+                </div>
               </div>
             </div>
           </motion.div>
@@ -201,19 +231,23 @@ export function AgentLauncher() {
       <motion.button
         onClick={() => setOpen((v) => !v)}
         whileHover={{ scale: 1.06 }}
-        whileTap={{ scale: 0.94 }}
-        transition={{ type: "spring", stiffness: 320, damping: 24 }}
-        className="fixed bottom-28 right-4 z-[90] flex size-14 items-center justify-center rounded-full bg-accent text-white shadow-[inset_0_1.5px_0_0_rgba(255,255,255,0.45),var(--shadow-lg)] md:bottom-6 md:right-6"
+        whileTap={{ scale: 0.92 }}
+        transition={{ type: "spring", stiffness: 320, damping: 22 }}
+        className="fixed bottom-28 right-4 z-[90] flex size-14 items-center justify-center rounded-full md:bottom-6 md:right-6"
         aria-label={open ? "Close assistant" : "Open assistant"}
       >
+        <span className="ai-launcher-ring absolute -inset-[3px] overflow-hidden rounded-full" aria-hidden="true">
+          <span className="ai-orb-spin" />
+        </span>
+        <span className="glass-tint absolute inset-0 rounded-full" aria-hidden="true" />
         <AnimatePresence mode="wait" initial={false}>
           <motion.span
             key={open ? "close" : "sparkle"}
-            initial={{ scale: 0.5, opacity: 0, rotate: -30 }}
+            initial={{ scale: 0.5, opacity: 0, rotate: -45 }}
             animate={{ scale: 1, opacity: 1, rotate: 0 }}
-            exit={{ scale: 0.5, opacity: 0, rotate: 30 }}
-            transition={{ duration: 0.25 }}
-            className="flex items-center justify-center"
+            exit={{ scale: 0.5, opacity: 0, rotate: 45 }}
+            transition={{ type: "spring", stiffness: 420, damping: 24 }}
+            className="relative flex items-center justify-center text-accent-foreground"
           >
             {open ? <X className="size-5" /> : <Sparkles className="size-5" />}
           </motion.span>
