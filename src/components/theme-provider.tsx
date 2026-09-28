@@ -1,5 +1,7 @@
 "use client";
 
+import { flushSync } from "react-dom";
+
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import type { ExtractedTheme } from "@/lib/image-theme";
 
@@ -118,6 +120,24 @@ export function NeutralThemeScope() {
   return null;
 }
 
+/** Applies a theme/scene change as one GPU crossfade of the whole page
+ * (View Transitions) with every per-element CSS transition switched off
+ * for that frame. Without this, hundreds of elements each animate their
+ * colors while every blurred glass panel re-renders, which stutters. */
+function crossfade(apply: () => void) {
+  const root = document.documentElement;
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  root.classList.add("theme-switching");
+  const done = () => requestAnimationFrame(() => root.classList.remove("theme-switching"));
+  const doc = document as Document & { startViewTransition?: (cb: () => void) => { finished: Promise<void> } };
+  if (!reduce && doc.startViewTransition) {
+    doc.startViewTransition(() => flushSync(apply)).finished.finally(done);
+  } else {
+    apply();
+    done();
+  }
+}
+
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<Theme>("light");
   const [scene, setSceneState] = useState<Scene>("classic");
@@ -133,28 +153,36 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     setSceneState(validScenes.includes(storedScene as Scene) && (storedScene !== "custom" || stored) ? (storedScene as Scene) : "classic");
   }, []);
 
-  function setTheme(next: Theme) {
+  function applyTheme(next: Theme) {
     setThemeState(next);
     localStorage.setItem(STORAGE_KEY, next);
     document.documentElement.setAttribute("data-theme", next);
   }
 
+  function setTheme(next: Theme) {
+    crossfade(() => applyTheme(next));
+  }
+
   function setScene(next: Scene) {
-    setSceneState(next);
-    localStorage.setItem(SCENE_STORAGE_KEY, next);
-    document.documentElement.setAttribute("data-scene", next);
-    if (next !== "custom") clearCustomThemeOverrides();
-    else if (customTheme) applyCustomTheme(customTheme);
+    crossfade(() => {
+      setSceneState(next);
+      localStorage.setItem(SCENE_STORAGE_KEY, next);
+      document.documentElement.setAttribute("data-scene", next);
+      if (next !== "custom") clearCustomThemeOverrides();
+      else if (customTheme) applyCustomTheme(customTheme);
+    });
   }
 
   function setCustomTheme(next: ExtractedTheme) {
     setCustomThemeState(next);
     localStorage.setItem(CUSTOM_THEME_KEY, JSON.stringify(next));
-    applyCustomTheme(next);
-    setTheme(next.isDark ? "dark" : "light");
-    setSceneState("custom");
-    localStorage.setItem(SCENE_STORAGE_KEY, "custom");
-    document.documentElement.setAttribute("data-scene", "custom");
+    crossfade(() => {
+      applyCustomTheme(next);
+      applyTheme(next.isDark ? "dark" : "light");
+      setSceneState("custom");
+      localStorage.setItem(SCENE_STORAGE_KEY, "custom");
+      document.documentElement.setAttribute("data-scene", "custom");
+    });
   }
 
   return (
