@@ -10,6 +10,7 @@ export const campaignSchema = z.object({
   template: z.enum(Object.keys(TEMPLATES) as [TemplateId, ...TemplateId[]]),
   segment: z.enum(SEGMENTS),
   userIds: z.array(z.string()).max(5000).optional(),
+  extraEmails: z.array(z.string().trim().toLowerCase().email()).max(500).optional(),
   fields: z
     .object({
       subject: z.string().max(200).optional(),

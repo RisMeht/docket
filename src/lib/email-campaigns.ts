@@ -41,6 +41,7 @@ export function deliverableAddress(u: { email: string; notificationEmail: string
 const firstName = (n: string) => n.split(" ")[0] || "there";
 
 async function loadAssignments(user: Recipient) {
+  if (user.id.startsWith("extra:")) return [];
   const rows = await prisma.assignment.findMany({
     where: { userId: user.id, deletedAt: null, hidden: false, course: { archived: false } },
     include: { course: { select: { name: true, courseCode: true, color: true } } },
@@ -273,8 +274,17 @@ export async function buildEmail(
 
 export const RECIPIENT_SELECT = { id: true, name: true, email: true, notificationEmail: true, timezone: true } as const;
 
-/** Builds and sends a template to many users. Returns sent/skipped counts;
- * users without a deliverable address are skipped, never errored. */
+export interface RecipientResult {
+  userId: string;
+  name: string;
+  to: string | null;
+  ok: boolean;
+  error?: string;
+}
+
+/** Builds and sends a template to many users, one email each, and reports
+ * the outcome per recipient. Only users with no address at all are
+ * skipped (nothing to send to). */
 export async function sendTemplateToUsers(
   template: TemplateId,
   users: Recipient[],
@@ -283,20 +293,22 @@ export async function sendTemplateToUsers(
   requireContent = false
 ) {
   const messages: { to: string; subject: string; html: string; userId: string }[] = [];
-  let skipped = 0;
+  const results: RecipientResult[] = [];
+  const names = new Map(users.map((u) => [u.id, u.name]));
   for (const u of users) {
     const to = deliverableAddress(u);
     if (!to) {
-      skipped++;
+      results.push({ userId: u.id, name: u.name, to: null, ok: false, error: "No email address on file" });
       continue;
     }
     const built = await buildEmail(template, u, appUrl, fields, requireContent);
     if (!built) {
-      skipped++;
+      results.push({ userId: u.id, name: u.name, to, ok: false, error: "Nothing to send" });
       continue;
     }
     messages.push({ to, ...built, userId: u.id });
   }
-  const sentIds = await sendEmailBatch(messages);
-  return { sent: sentIds.length, skipped: skipped + (messages.length - sentIds.length), sentUserIds: sentIds };
+  for (const r of await sendEmailBatch(messages)) results.push({ ...r, name: names.get(r.userId) ?? "" });
+  const sentUserIds = results.filter((r) => r.ok).map((r) => r.userId);
+  return { sent: sentUserIds.length, skipped: results.length - sentUserIds.length, sentUserIds, results };
 }

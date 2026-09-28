@@ -21,8 +21,9 @@ export async function POST(request: NextRequest) {
       subject: built?.subject ?? "",
       html: built?.html ?? "",
       sampleName: sample.name,
-      recipients: users.length,
-      deliverable: users.filter((u) => deliverableAddress(u)).length,
+      recipients: users.length + (b.extraEmails?.length ?? 0),
+      deliverable: users.filter((u) => deliverableAddress(u)).length + (b.extraEmails?.length ?? 0),
+      missing: users.filter((u) => !deliverableAddress(u)).map((u) => u.name),
     });
   } catch (err) {
     return handleApiError(err);

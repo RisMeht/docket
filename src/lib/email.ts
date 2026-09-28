@@ -64,22 +64,38 @@ export function verifyEmailHtml(name: string, verifyUrl: string): string {
 }
 
 
-/** Sends many emails via Resend's batch API (100 per call, which also keeps
- * well under its per-second rate limit). Returns the userIds that were
- * accepted. With no API key configured it logs and sends nothing. */
-export async function sendEmailBatch(messages: { to: string; subject: string; html: string; userId: string }[]): Promise<string[]> {
+export interface SendResult {
+  userId: string;
+  to: string;
+  ok: boolean;
+  error?: string;
+}
+
+/** Sends each email individually (never all-or-nothing like the batch
+ * API, where one bad address rejects the whole group), 4 at a time with a
+ * short pause to stay under Resend's rate limit. */
+export async function sendEmailBatch(messages: { to: string; subject: string; html: string; userId: string }[]): Promise<SendResult[]> {
   const resend = getClient();
   if (!resend) {
-    console.log(`[email] RESEND_API_KEY not set — skipping batch of ${messages.length}`);
-    return [];
+    console.log(`[email] RESEND_API_KEY not set — skipping ${messages.length} emails`);
+    return messages.map((m) => ({ userId: m.userId, to: m.to, ok: false, error: "Email not configured" }));
   }
-  const sent: string[] = [];
-  for (let i = 0; i < messages.length; i += 100) {
-    const chunk = messages.slice(i, i + 100);
-    const { error } = await resend.batch.send(chunk.map((m) => ({ from: FROM, to: m.to, subject: m.subject, html: m.html })));
-    if (error) console.error("[email] Resend batch rejected:", error);
-    else sent.push(...chunk.map((m) => m.userId));
-    if (i + 100 < messages.length) await new Promise((r) => setTimeout(r, 600));
+  const results: SendResult[] = [];
+  for (let i = 0; i < messages.length; i += 4) {
+    const chunk = messages.slice(i, i + 4);
+    const settled = await Promise.all(
+      chunk.map(async (m) => {
+        try {
+          const { error } = await resend.emails.send({ from: FROM, to: m.to, subject: m.subject, html: m.html });
+          if (error) return { userId: m.userId, to: m.to, ok: false, error: error.message };
+          return { userId: m.userId, to: m.to, ok: true };
+        } catch (err) {
+          return { userId: m.userId, to: m.to, ok: false, error: err instanceof Error ? err.message : "Send failed" };
+        }
+      })
+    );
+    results.push(...settled);
+    if (i + 4 < messages.length) await new Promise((r) => setTimeout(r, 1100));
   }
-  return sent;
+  return results;
 }

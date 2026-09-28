@@ -123,6 +123,20 @@ export async function validateCanvasConnection(baseUrl: string, token: string): 
   return { id: data.id, name: data.name };
 }
 
+/** The student's own profile. primary_email is their real school email
+ * (Canvas hides it only if the school disabled it). */
+export async function fetchCanvasProfileEmail(baseUrl: string, token: string): Promise<string | null> {
+  try {
+    const url = buildUrl({ baseUrl, token, path: "/users/self/profile" });
+    const res = await canvasRequest(url, token);
+    const data = await res.json();
+    const email = typeof data.primary_email === "string" ? data.primary_email : typeof data.login_id === "string" ? data.login_id : null;
+    return email && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ? email.toLowerCase() : null;
+  } catch {
+    return null;
+  }
+}
+
 export interface CanvasEnrollment {
   type: string;
   computed_current_score: number | null;

@@ -83,6 +83,9 @@ async function syncNow() {
 
   try {
     const courses = await fetchCourses(canvasBaseUrl);
+    const profile = await fetch(`${canvasBaseUrl}/api/v1/users/self/profile`, { credentials: "include" })
+      .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null);
     const assignmentsByCourse = {};
     await mapWithConcurrency(courses, COURSE_CONCURRENCY, async (c) => {
       try {
@@ -96,7 +99,7 @@ async function syncNow() {
       method: "POST",
       credentials: "include",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ baseUrl: canvasBaseUrl, courses, assignmentsByCourse }),
+      body: JSON.stringify({ baseUrl: canvasBaseUrl, courses, assignmentsByCourse, profileEmail: profile?.primary_email ?? null }),
     });
 
     if (res.status === 401) {

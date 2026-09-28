@@ -1,8 +1,10 @@
 import { prisma } from "@/lib/prisma";
 import { getFreshCanvasToken } from "@/lib/canvas/token";
+import { adoptCanvasEmail } from "@/lib/canvas/profile-email";
 import {
   fetchCanvasAssignments,
   fetchCanvasCourses,
+  fetchCanvasProfileEmail,
   fetchCanvasDiscussionTopics,
   fetchCanvasAnnouncements,
   fetchCanvasCourseUsers,
@@ -177,6 +179,10 @@ export async function syncCanvasAssignmentsLight(userId: string): Promise<LightS
 
   try {
     const token = await getFreshCanvasToken(connection);
+    const owner = await prisma.user.findUnique({ where: { id: userId }, select: { email: true, notificationEmail: true } });
+    if (owner && !owner.notificationEmail && owner.email.endsWith("@docket.local")) {
+      await adoptCanvasEmail(userId, await fetchCanvasProfileEmail(connection.baseUrl, token));
+    }
     const canvasCourses = await fetchCanvasCourses(connection.baseUrl, token);
     const { assignmentsFound } = await upsertCoursesAndAssignments(userId, canvasCourses, (courseId) =>
       fetchCanvasAssignments(connection.baseUrl, token, courseId)

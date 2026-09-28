@@ -6,6 +6,11 @@ import { isEmailConfigured } from "@/lib/email";
 import { TEMPLATES, RECIPIENT_SELECT, sendTemplateToUsers } from "@/lib/email-campaigns";
 import { audience, campaignSchema } from "@/lib/email-audience";
 
+/** Addresses typed in by the admin that don't belong to an account. */
+function extraRecipients(emails: string[] = []) {
+  return [...new Set(emails)].map((email) => ({ id: `extra:${email}`, name: "", email, notificationEmail: null, timezone: "America/Los_Angeles" }));
+}
+
 export async function GET() {
   try {
     await requireAdmin();
@@ -27,17 +32,17 @@ export async function POST(request: NextRequest) {
     if (b.test) {
       const me = await prisma.user.findUniqueOrThrow({ where: { id: admin.id }, select: RECIPIENT_SELECT });
       const r = await sendTemplateToUsers(b.template, [me], appUrl, fields);
-      if (!r.sent) return jsonError("Couldn't send the test — does your account have a real email address?", 422);
+      if (!r.sent) return jsonError(`Test not sent: ${r.results[0]?.error ?? "unknown error"}`, 422);
       return NextResponse.json({ sent: 1, skipped: 0 });
     }
 
-    const users = await audience(b.segment, b.userIds);
+    const users = [...(await audience(b.segment, b.userIds)), ...extraRecipients(b.extraEmails)];
     const r = await sendTemplateToUsers(b.template, users, appUrl, fields);
     const subject = fields.subject || TEMPLATES[b.template].label;
     await prisma.emailCampaign.create({
       data: { template: b.template, subject, audience: b.segment === "users" ? `${users.length} selected` : b.segment, sent: r.sent, skipped: r.skipped },
     });
-    return NextResponse.json({ sent: r.sent, skipped: r.skipped });
+    return NextResponse.json({ sent: r.sent, skipped: r.skipped, results: r.results });
   } catch (err) {
     return handleApiError(err);
   }

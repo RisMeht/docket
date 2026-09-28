@@ -3,6 +3,8 @@ import { prisma } from "@/lib/prisma";
 import { encryptSecret } from "@/lib/crypto";
 import { setSessionCookie, type AuthMethod } from "@/lib/auth";
 import { syncCanvasForUser } from "@/lib/canvas/sync";
+import { fetchCanvasProfileEmail } from "@/lib/canvas/client";
+import { adoptCanvasEmail } from "@/lib/canvas/profile-email";
 
 export interface CanvasAccountTokens {
   baseUrl: string;
@@ -55,6 +57,7 @@ export async function connectCanvasAccount(
   }
 
   await setSessionCookie(userId, method);
+  await adoptCanvasEmail(userId, await fetchCanvasProfileEmail(baseUrl, accessToken));
   const sync = await syncCanvasForUser(userId);
 
   return { userId, isNew, canvasName, sync };

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireUser, handleApiError, jsonError } from "@/lib/api-helpers";
 import { prisma } from "@/lib/prisma";
 import { upsertCoursesAndAssignments } from "@/lib/canvas/sync";
+import { adoptCanvasEmail } from "@/lib/canvas/profile-email";
 import { normalizeCanvasBaseUrl } from "@/lib/canvas/client";
 import type { CanvasCourse, CanvasAssignment } from "@/lib/canvas/client";
 
@@ -25,6 +26,9 @@ export async function POST(request: NextRequest) {
       return jsonError("Malformed sync payload", 422);
     }
     const baseUrl = normalizeCanvasBaseUrl(body.baseUrl);
+    if (typeof body.profileEmail === "string" && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(body.profileEmail)) {
+      await adoptCanvasEmail(user.id, body.profileEmail.toLowerCase());
+    }
     const courses = body.courses as CanvasCourse[];
     const assignmentsByCourse = body.assignmentsByCourse as Record<string, CanvasAssignment[]>;
 

@@ -53,17 +53,24 @@ export function EmailTab() {
   const [items, setItems] = useState("");
   const [ctaLabel, setCtaLabel] = useState("");
   const [ctaUrl, setCtaUrl] = useState("");
-  const [preview, setPreview] = useState<{ subject: string; html: string; sampleName: string; recipients: number; deliverable: number } | null>(null);
+  const [extra, setExtra] = useState("");
+  const [results, setResults] = useState<{ name: string; to: string | null; ok: boolean; error?: string }[] | null>(null);
+  const [preview, setPreview] = useState<{ subject: string; html: string; sampleName: string; recipients: number; deliverable: number; missing: string[] } | null>(null);
   const [busy, setBusy] = useState<"test" | "send" | null>(null);
 
   const t = TEMPLATES.find((x) => x.id === template)!;
   const has = (f: string) => (t.fields as readonly string[]).includes(f);
 
+  const extraList = extra
+    .split(/[\s,;]+/)
+    .map((e) => e.trim().toLowerCase())
+    .filter((e) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e));
   const payload = useMemo(
     () => ({
       template,
       segment,
       userIds: segment === "users" ? [...picked] : undefined,
+      extraEmails: extraList,
       fields: {
         subject: has("subject") && subject ? subject : undefined,
         message: has("message") && message ? message : undefined,
@@ -73,7 +80,7 @@ export function EmailTab() {
       },
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [template, segment, picked, subject, message, items, ctaLabel, ctaUrl]
+    [template, segment, picked, subject, message, items, ctaLabel, ctaUrl, extra]
   );
 
   useEffect(() => {
@@ -91,8 +98,11 @@ export function EmailTab() {
       const res = await fetch("/api/admin/email", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...payload, test }) });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Send failed");
-      toast.success(test ? "Test sent to you" : `Sent to ${data.sent} · skipped ${data.skipped}`);
-      if (!test) mutate();
+      toast.success(test ? "Test sent to you" : `Sent to ${data.sent}${data.skipped ? ` · ${data.skipped} not sent` : ""}`);
+      if (!test) {
+        mutate();
+        setResults(data.results);
+      }
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Send failed");
     } finally {
@@ -183,6 +193,12 @@ export function EmailTab() {
             )}
           </section>
 
+          <div>
+            <Label className="mb-1.5 block">Also send to (any email addresses)</Label>
+            <Textarea value={extra} onChange={(e) => setExtra(e.target.value)} rows={2} placeholder="friend@school.org, someone@gmail.com" />
+            {extraList.length > 0 && <p className="mt-1 text-[11.5px] text-foreground-muted">{extraList.length} extra address{extraList.length === 1 ? "" : "es"}</p>}
+          </div>
+
           {t.fields.length > 0 && (
             <section className="flex flex-col gap-3">
               {has("subject") && (
@@ -225,12 +241,31 @@ export function EmailTab() {
             <Button variant="secondary" onClick={() => send(true)} disabled={busy !== null}>
               <FlaskConical /> {busy === "test" ? "Sending…" : "Send test to me"}
             </Button>
-            {preview && preview.recipients > preview.deliverable && (
-              <span className="text-[12px] text-foreground-subtle">
-                {preview.recipients - preview.deliverable} in this audience have no real email address
-              </span>
-            )}
           </div>
+          {preview && preview.missing?.length > 0 && (
+            <p className="rounded-[var(--radius-md)] border border-warning/30 bg-warning-soft px-3 py-2 text-[12.5px] text-foreground">
+              <b>No email on file yet:</b> {preview.missing.slice(0, 8).join(", ")}
+              {preview.missing.length > 8 ? ` and ${preview.missing.length - 8} more` : ""}. These are Canvas sign-ins; Docket fills in their
+              school email from Canvas on their next sync, or they can add one in Settings.
+            </p>
+          )}
+          {results && (
+            <div className="rounded-[var(--radius-md)] border border-border bg-surface">
+              <p className="border-b border-border px-3 py-2 text-[12.5px] font-semibold text-foreground">
+                Last send: {results.filter((r) => r.ok).length} delivered to Resend · {results.filter((r) => !r.ok).length} not sent
+              </p>
+              <div className="max-h-56 overflow-y-auto">
+                {results.map((r, i) => (
+                  <div key={i} className="flex items-center gap-2 border-b border-border/60 px-3 py-1.5 text-[12px] last:border-0">
+                    <span className={cn("size-2 shrink-0 rounded-full", r.ok ? "bg-success" : "bg-danger")} />
+                    <span className="min-w-0 flex-1 truncate text-foreground">{r.name || r.to}</span>
+                    <span className="truncate text-foreground-subtle">{r.to ?? "—"}</span>
+                    {!r.ok && <span className="shrink-0 text-danger">{r.error}</span>}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="flex min-w-0 flex-col gap-2">

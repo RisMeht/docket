@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Docket for Canvas",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Syncs your Canvas assignments into Docket automatically, using the Canvas session you're already logged into — no access token, no setup.",
   "icons": {
     "16": "icons/icon16.png",
