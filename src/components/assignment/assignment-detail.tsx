@@ -17,7 +17,6 @@ import { cn } from "@/lib/utils";
 import type { AssignmentDTO } from "@/lib/types";
 import { SubmissionRequiredDialog } from "@/components/assignment/submission-required-dialog";
 import { SubmitPanel } from "@/components/assignment/submit-panel";
-import { celebrate } from "@/components/motion/celebration";
 
 interface Props {
   assignment: AssignmentDTO;
@@ -65,6 +64,24 @@ export function AssignmentDetail({
   const [aiSummary, setAiSummary] = useState<string | null>(null);
   const [summarizing, setSummarizing] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [completing, setCompleting] = useState(false);
+  const completeTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  useEffect(() => () => completeTimers.current.forEach(clearTimeout), []);
+  useEffect(() => {
+    if (open) setCompleting(false);
+  }, [open]);
+
+  // Plays the done state inside the dialog, closes it, and only then runs
+  // `commit` (the list update). The dialog is rendered by the list row, so
+  // committing first would unmount it mid-animation.
+  function runCompletion(commit: () => void) {
+    if (completing) return;
+    setCompleting(true);
+    completeTimers.current.push(
+      setTimeout(() => onOpenChange(false), 820),
+      setTimeout(commit, 820 + 420)
+    );
+  }
   const [textSize, setTextSize] = useState(15);
   useEffect(() => {
     try {
@@ -156,11 +173,13 @@ export function AssignmentDetail({
   return (
     <>
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[85vh] w-full max-w-2xl flex-col gap-0 overflow-hidden p-0" showClose={false}>
+      <DialogContent className={cn("flex max-h-[85vh] w-full max-w-2xl flex-col gap-0 overflow-hidden p-0", completing && "done-closing")} showClose={false}>
         {/* A hairline top edge tinted with the course color — the one place
             in this screen the course's own identity shows through, rather
             than repeating a colored dot next to the name. */}
-        <div className="h-1 shrink-0" style={{ background: assignment.course.color }} />
+        <div className="relative h-1 shrink-0 overflow-hidden" style={{ background: assignment.course.color }}>
+          <div className={cn("done-bar absolute inset-0 bg-[#22c55e]", completing && "is-on")} />
+        </div>
 
         <div className="shrink-0 px-6 pb-5 pt-5">
           <div className="flex items-start justify-between gap-3">
@@ -187,22 +206,38 @@ export function AssignmentDetail({
           <div className="mt-4 flex flex-wrap items-center gap-2">
             <button
               onClick={() => {
+                if (completing) return;
                 if (isDone) {
                   onToggleComplete(assignment.id, false);
                 } else if (needsSubmission) {
                   setConfirmOpen(true);
                 } else {
-                  celebrate("Done!", assignment.name);
-                  onToggleComplete(assignment.id, true);
+                  runCompletion(() => onToggleComplete(assignment.id, true));
                 }
               }}
               className={cn(
-                "flex items-center gap-2 rounded-full px-4 py-2 text-[13px] font-semibold transition-all",
-                isDone ? "glass relative text-success" : "bg-accent text-accent-foreground shadow-[var(--shadow-glow)] hover:brightness-105"
+                "relative isolate flex items-center gap-2 overflow-hidden rounded-full px-4 py-2 text-[13px] font-semibold transition-[color,box-shadow,transform] duration-300 active:scale-[0.97]",
+                isDone && !completing
+                  ? "glass text-success"
+                  : "bg-accent text-accent-foreground shadow-[var(--shadow-glow)] hover:brightness-105",
+                completing && "text-white shadow-[0_8px_24px_rgba(34,197,94,0.35)]"
               )}
             >
-              {isDone ? <CheckCircle2 key="done" className="done-pop size-4" /> : <Circle className="size-4" />}
-              {isDone ? "Completed" : "Mark done"}
+              <span aria-hidden className={cn("done-fill absolute inset-0 -z-10 rounded-full bg-[#22c55e]", completing && "is-on")} />
+              {completing ? (
+                <svg viewBox="0 0 16 16" className="size-4" aria-hidden>
+                  <circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" strokeWidth="1.6" className="done-ring" />
+                  <path d="M4.8 8.2 L7 10.3 L11.2 5.9" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="done-tick" />
+                </svg>
+              ) : isDone ? (
+                <CheckCircle2 className="size-4" />
+              ) : (
+                <Circle className="size-4" />
+              )}
+              <span className="relative grid overflow-hidden">
+                <span className={cn("done-label col-start-1 row-start-1", completing && "is-out")}>{isDone ? "Completed" : "Mark done"}</span>
+                <span className={cn("done-label col-start-1 row-start-1", completing ? "is-in" : "is-hidden")}>Done</span>
+              </span>
             </button>
             <button
               onClick={() => onToggleStar(assignment.id, !assignment.starred)}
@@ -237,7 +272,7 @@ export function AssignmentDetail({
                   Checking it off in Docket only tracks it here — submit below and this updates the moment Canvas confirms it.
                 </p>
                 <div className="mt-3">
-                  <SubmitPanel assignment={assignment} onSubmitted={() => onOpenChange(false)} />
+                  <SubmitPanel assignment={assignment} onSubmitted={() => runCompletion(() => globalMutate((key) => typeof key === "string" && key.startsWith("/api/assignments")))} />
                 </div>
               </Section>
             )}

@@ -7,7 +7,6 @@ import { Upload, FileText, Link2, X, Loader2, Paperclip, Eye, Check } from "luci
 import { Button } from "@/components/ui/button";
 import { Textarea, Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import { celebrate } from "@/components/motion/celebration";
 import type { AssignmentDTO } from "@/lib/types";
 
 type SupportedType = "online_upload" | "online_text_entry" | "online_url";
@@ -74,12 +73,11 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Submission failed");
 
-      celebrate("Submitted to Canvas", assignment.name);
-      onSubmitted?.();
+      if (onSubmitted) onSubmitted();
+      else await globalMutate((key) => typeof key === "string" && key.startsWith("/api/assignments"));
       setFiles([]);
       setText("");
       setUrl("");
-      setTimeout(() => globalMutate((key) => typeof key === "string" && key.startsWith("/api/assignments")), 1400);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Submission failed");
     } finally {
