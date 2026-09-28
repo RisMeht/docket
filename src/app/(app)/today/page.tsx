@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { AlertTriangle, Sunrise, Sun, MoonStar, SlidersHorizontal, Star } from "lucide-react";
+import { AlertTriangle, Sunrise, Sun, MoonStar, SlidersHorizontal, Star, CalendarClock, CheckCircle2 } from "lucide-react";
 import { DateTime } from "luxon";
 import { AssignmentRow } from "@/components/assignment/assignment-row";
 import { TaskRow } from "@/components/task/task-row";
@@ -69,19 +69,6 @@ export default function TodayPage() {
     const weekStart = now.startOf("week");
     return assignments.filter((a) => a.status === "completed" && a.completedAt && DateTime.fromISO(a.completedAt).setZone(tz) >= weekStart).length;
   }, [assignments, now, tz]);
-
-  const dueTodayCount = assignments.filter((a) => a.status === "due_today").length;
-  const summaryLine =
-    dueTodayCount + missingAll.length === 0
-      ? "Nothing urgent today. Nice."
-      : [
-          dueTodayCount ? `${dueTodayCount} due today` : null,
-          missingAll.length ? `${missingAll.length} missing` : null,
-        ]
-          .filter(Boolean)
-          .join(" · ");
-  const weekProgress =
-    completedThisWeekCount + dueThisWeekCount === 0 ? 0 : completedThisWeekCount / (completedThisWeekCount + dueThisWeekCount);
 
   const isActive = (a: AssignmentDTO) => a.status !== "completed" && a.status !== "excused";
   const isTaskActive = (t: TaskDTO) => !t.completed;
@@ -247,48 +234,74 @@ export default function TodayPage() {
   }
 
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-6 px-4 pb-8 pt-5 md:px-8 md:pt-10">
-      <header className="today-rise flex flex-col items-start gap-3 pt-2 sm:flex-row sm:items-end sm:justify-between">
-        <div className="min-w-0">
-          <p className="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-[0.08em] text-accent">
+    <div className="mx-auto flex max-w-2xl flex-col gap-6 p-4 md:p-8">
+      <motion.div
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+        className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between"
+      >
+        <div className="glass relative flex min-w-0 items-center gap-3 rounded-[var(--radius-lg)] px-4 py-3">
+          <div className="flex size-11 shrink-0 items-center justify-center rounded-[var(--radius-lg)] bg-gradient-to-br from-accent-soft to-accent/15 text-accent">
             {greeting === "Good morning" ? (
-              <Sunrise className="size-3.5" strokeWidth={2.2} />
+              <Sunrise className="size-5" strokeWidth={1.75} />
             ) : greeting === "Good afternoon" ? (
-              <Sun className="size-3.5" strokeWidth={2.2} />
+              <Sun className="size-5" strokeWidth={1.75} />
             ) : (
-              <MoonStar className="size-3.5" strokeWidth={2.2} />
+              <MoonStar className="size-5" strokeWidth={1.75} />
             )}
-            {now.toFormat("EEEE, MMMM d")}
-          </p>
-          <h1 className="mt-1 text-balance text-[32px] font-bold leading-[1.08] tracking-[-0.03em] text-foreground sm:text-[40px]">
-            {greeting}
-            {firstName ? `, ${firstName}` : ""}.
-          </h1>
-          <p className="mt-1.5 text-[15px] text-foreground-muted">{summaryLine}</p>
+          </div>
+          <div className="min-w-0">
+            <p className="text-sm text-foreground-subtle">{now.toFormat("EEEE, MMMM d")}</p>
+            <h2 className="text-balance text-[26px] font-semibold leading-tight tracking-tight text-foreground sm:text-[30px] md:text-[34px]">
+              {greeting}
+              {firstName ? `, ${firstName}` : ""}.
+            </h2>
+          </div>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2 self-end sm:self-auto">
           <button
             onClick={() => setCustomizeOpen(true)}
             aria-label="Customize dashboard"
-            className="glass relative flex size-9 shrink-0 items-center justify-center rounded-full text-foreground-muted transition-[transform,color] hover:text-foreground active:scale-95"
+            className="glass relative flex size-9 shrink-0 items-center justify-center rounded-full text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground"
           >
             <SlidersHorizontal className="size-4" />
           </button>
           <PlanTomorrowTrigger />
         </div>
-      </header>
+      </motion.div>
 
       <CustomizeDashboardDialog open={customizeOpen} onOpenChange={setCustomizeOpen} />
 
       {widgets.stats && (dueThisWeekCount > 0 || missingAll.length > 0 || completedThisWeekCount > 0) && (
-        <section className="today-rise glass relative flex items-center gap-5 rounded-[var(--radius-xl)] p-4 sm:p-5" style={{ animationDelay: "60ms" }}>
-          <ProgressRing value={weekProgress} />
-          <div className="grid min-w-0 flex-1 grid-cols-3 divide-x divide-border">
-            <Stat value={dueThisWeekCount} label="Due this week" color="var(--accent)" />
-            <Stat value={missingAll.length} label="Missing" color={missingAll.length ? "var(--danger)" : "var(--foreground-subtle)"} />
-            <Stat value={completedThisWeekCount} label="Done this week" color="var(--success)" />
+        <motion.div
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3 }}
+          className="grid grid-cols-3 gap-2.5"
+        >
+          <div className="glass relative flex flex-col items-center gap-1.5 rounded-[var(--radius-lg)] py-4">
+            <div className="flex size-8 items-center justify-center rounded-full bg-accent-soft text-accent">
+              <CalendarClock className="size-4" strokeWidth={2} />
+            </div>
+            <span className="text-[26px] font-bold leading-none tabular-nums text-accent">{dueThisWeekCount}</span>
+            <span className="text-[11px] font-medium text-foreground-subtle">Due this week</span>
           </div>
-        </section>
+          <div className="glass relative flex flex-col items-center gap-1.5 rounded-[var(--radius-lg)] py-4">
+            <div className="flex size-8 items-center justify-center rounded-full bg-danger-soft text-danger">
+              <AlertTriangle className="size-4" strokeWidth={2} />
+            </div>
+            <span className="text-[26px] font-bold leading-none tabular-nums text-danger">{missingAll.length}</span>
+            <span className="text-[11px] font-medium text-foreground-subtle">Missing</span>
+          </div>
+          <div className="glass relative flex flex-col items-center gap-1.5 rounded-[var(--radius-lg)] py-4">
+            <div className="flex size-8 items-center justify-center rounded-full bg-success-soft text-success">
+              <CheckCircle2 className="size-4" strokeWidth={2} />
+            </div>
+            <span className="text-[26px] font-bold leading-none tabular-nums text-success">{completedThisWeekCount}</span>
+            <span className="text-[11px] font-medium text-foreground-subtle">Done this week</span>
+          </div>
+        </motion.div>
       )}
 
       {widgets.starred && starredCount > 0 && (
@@ -461,51 +474,6 @@ export default function TodayPage() {
           )}
         </TabsContent>
       </Tabs>
-    </div>
-  );
-}
-
-function ProgressRing({ value }: { value: number }) {
-  const r = 26;
-  const c = 2 * Math.PI * r;
-  return (
-    <div className="relative size-[68px] shrink-0">
-      <svg viewBox="0 0 64 64" className="size-full -rotate-90">
-        <circle cx="32" cy="32" r={r} fill="none" stroke="var(--overlay-hover-strong)" strokeWidth="7" />
-        <circle
-          cx="32"
-          cy="32"
-          r={r}
-          fill="none"
-          stroke="url(#today-ring)"
-          strokeWidth="7"
-          strokeLinecap="round"
-          strokeDasharray={c}
-          className="today-ring"
-          style={{ "--ring-to": `${c * (1 - value)}px`, "--ring-from": `${c}px` } as React.CSSProperties}
-        />
-        <defs>
-          <linearGradient id="today-ring" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="var(--success)" />
-            <stop offset="100%" stopColor="var(--accent)" />
-          </linearGradient>
-        </defs>
-      </svg>
-      <div className="absolute inset-0 flex flex-col items-center justify-center leading-none">
-        <span className="text-[15px] font-bold tabular-nums text-foreground">{Math.round(value * 100)}%</span>
-        <span className="mt-0.5 text-[8.5px] font-semibold uppercase tracking-wider text-foreground-subtle">week</span>
-      </div>
-    </div>
-  );
-}
-
-function Stat({ value, label, color }: { value: number; label: string; color: string }) {
-  return (
-    <div className="flex min-w-0 flex-col items-center px-1 text-center">
-      <span className="text-[28px] font-bold leading-none tabular-nums tracking-tight" style={{ color }}>
-        {value}
-      </span>
-      <span className="mt-1.5 truncate text-[11.5px] font-medium text-foreground-muted">{label}</span>
     </div>
   );
 }

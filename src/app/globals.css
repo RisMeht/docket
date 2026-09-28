@@ -950,19 +950,3 @@ html[data-theme="dark"] body {
   to { transform: translateY(-0.7em); opacity: 0; filter: blur(4px); }
 }
 
-/* Today page */
-.today-rise {
-  animation: hero-fade-up 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-.today-ring {
-  stroke-dashoffset: var(--ring-to);
-  animation: today-ring 1.1s cubic-bezier(0.22, 1, 0.36, 1) 150ms both;
-}
-@keyframes today-ring {
-  from {
-    stroke-dashoffset: var(--ring-from);
-  }
-  to {
-    stroke-dashoffset: var(--ring-to);
-  }
-}
