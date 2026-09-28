@@ -379,8 +379,7 @@
     var(--glass-shadow);
 }
 /* Surface light: a broad soft highlight across the top (the "dome" of the
-   glass) plus a specular hotspot that follows the pointer when the panel
-   is hovered (--glass-x/--glass-y are set by <LiquidGlassFilter/>). */
+   glass) and a fixed specular glint near the top-left corner. Static. */
 .glass::before {
   content: "";
   position: absolute;
@@ -389,7 +388,7 @@
   border-radius: inherit;
   background:
     radial-gradient(120% 70% at 50% -30%, var(--glass-highlight) 0%, transparent 55%),
-    radial-gradient(180px circle at var(--glass-x, 20%) var(--glass-y, -40%), var(--glass-sheen), transparent 70%);
+    radial-gradient(180px circle at 20% -40%, var(--glass-sheen), transparent 70%);
   pointer-events: none;
 }
 /* Liquid-glass rim: a gradient border drawn with a mask, brightest at the
