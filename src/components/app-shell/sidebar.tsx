@@ -21,6 +21,7 @@ import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { useCourses, useAssignments, useTasks, useDiscussions, useMe } from "@/lib/hooks";
+import { countDueToday, countMissing } from "@/lib/counts";
 import { DocketWordmark } from "@/components/logo";
 import { WorkspaceSwitcher } from "@/components/app-shell/workspace-switcher";
 
@@ -99,14 +100,15 @@ function NavLink({
 export function Sidebar() {
   const pathname = usePathname();
   const { courses } = useCourses();
-  const { assignments } = useAssignments();
+  const { assignments, timezone } = useAssignments();
   const { tasks } = useTasks();
   const { data: me } = useMe();
   const [coursesOpen, setCoursesOpen] = useState(true);
   const activeCourses = courses.filter((c) => c.isActive && !c.archived);
 
-  const dueToday = assignments.filter((a) => a.status === "due_today").length;
-  const missingCount = assignments.filter((a) => a.status === "missing" && !a.hidden).length;
+  const tz = timezone ?? "America/New_York";
+  const dueToday = countDueToday(assignments, tasks, tz);
+  const missingCount = countMissing(assignments);
   const starredCount = assignments.filter((a) => a.starred).length + tasks.filter((t) => t.starred).length;
   const NAV_COUNTS: Record<string, number> = { "/today": dueToday };
   const ORGANIZE_COUNTS: Record<string, number> = { "/starred": starredCount, "/missing": missingCount };

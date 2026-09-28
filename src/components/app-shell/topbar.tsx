@@ -20,6 +20,7 @@ import { KeyboardShortcutsDialog } from "@/components/app-shell/keyboard-shortcu
 import { ReportBugDialog } from "@/components/app-shell/report-bug-dialog";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { syncViaExtension } from "@/lib/extension-bridge";
+import { isMissingLike } from "@/lib/counts";
 import { CustomizeDashboardDialog } from "@/components/dashboard/customize-dialog";
 import { useMe, useAssignments, useMyNotifications } from "@/lib/hooks";
 import { relativeSyncLabel, formatDueDate } from "@/lib/format";
@@ -173,7 +174,7 @@ export function TopBar() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router]);
 
-  const missing = assignments.filter((a) => a.status === "missing" && !a.hidden);
+  const missing = assignments.filter((a) => isMissingLike(a) && !a.hidden);
   const dueToday = assignments.filter((a) => a.status === "due_today");
   const dueSoon = assignments.filter((a) => {
     if (a.status !== "upcoming" || !a.dueAt) return false;

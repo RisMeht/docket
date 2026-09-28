@@ -12,6 +12,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { PlanTomorrowTrigger } from "@/components/plan-tomorrow/plan-tomorrow-dialog";
 import { CustomizeDashboardDialog } from "@/components/dashboard/customize-dialog";
 import { useAssignmentActions, useTasks, useMe } from "@/lib/hooks";
+import { countDueThisWeek, countDoneThisWeek, countMissing, isMissingLike, todoWindow } from "@/lib/counts";
 import { useAnimatedFilter } from "@/lib/use-animated-filter";
 import { useDashboardWidgets } from "@/lib/dashboard-widgets";
 import type { AssignmentDTO, TaskDTO } from "@/lib/types";
@@ -50,42 +51,35 @@ export default function TodayPage() {
   // Missing tab keeps hidden items visible (grayed out, per AssignmentRow) so
   // they can still be found and unhidden — only the alert banner and the
   // notification count (topbar) should stop surfacing them.
-  const missingAll = useMemo(() => assignments.filter((a) => a.status === "missing"), [assignments]);
+  const missingAll = useMemo(() => assignments.filter(isMissingLike), [assignments]);
   const missingAlerts = useMemo(() => missingAll.filter((a) => !a.hidden), [missingAll]);
 
   const starredAssignments = useMemo(() => assignments.filter((a) => a.starred), [assignments]);
   const starredTasks = useMemo(() => tasks.filter((t) => t.starred), [tasks]);
   const starredCount = starredAssignments.length + starredTasks.length;
 
-  const dueThisWeekCount = useMemo(() => {
-    const activeStatuses = new Set(["missing", "overdue", "due_today", "upcoming"]);
-    const assignmentsDue = assignments.filter(
-      (a) => activeStatuses.has(a.status) && a.dueAt && DateTime.fromISO(a.dueAt, { zone: "utc" }).setZone(tz) <= windowEnd
-    ).length;
-    const tasksDue = tasks.filter((t) => !t.completed && t.dueAt && DateTime.fromISO(t.dueAt).setZone(tz) <= windowEnd).length;
-    return assignmentsDue + tasksDue;
-  }, [assignments, tasks, tz, windowEnd]);
-  const completedThisWeekCount = useMemo(() => {
-    const weekStart = now.startOf("week");
-    return assignments.filter((a) => a.status === "completed" && a.completedAt && DateTime.fromISO(a.completedAt).setZone(tz) >= weekStart).length;
-  }, [assignments, now, tz]);
+  const dueThisWeekCount = useMemo(() => countDueThisWeek(assignments, tasks, tz), [assignments, tasks, tz]);
+  const completedThisWeekCount = useMemo(() => countDoneThisWeek(assignments, tasks, tz), [assignments, tasks, tz]);
+  const missingCount = useMemo(() => countMissing(assignments), [assignments]);
+  const { start: windowStart } = todoWindow(tz);
 
   const isActive = (a: AssignmentDTO) => a.status !== "completed" && a.status !== "excused";
   const isTaskActive = (t: TaskDTO) => !t.completed;
 
   // "To-do": next 7 days, forward only, grouped by day + an Anytime bucket
   // for undated items.
+  const inWindow = (iso: string) => {
+    const d = DateTime.fromISO(iso, { zone: "utc" }).setZone(tz);
+    return d >= windowStart && d < windowEnd;
+  };
   const todoAssignments = useAnimatedFilter(
     assignments,
-    (a) =>
-      isActive(a) &&
-      a.status !== "missing" &&
-      (a.dueAt ? DateTime.fromISO(a.dueAt, { zone: "utc" }).setZone(tz) <= windowEnd : true),
+    (a) => isActive(a) && !isMissingLike(a) && (a.dueAt ? inWindow(a.dueAt) : true),
     (a) => a.id
   );
   const todoTasks = useAnimatedFilter(
     tasks,
-    (t) => isTaskActive(t) && (t.dueAt ? DateTime.fromISO(t.dueAt).setZone(tz) <= windowEnd : true),
+    (t) => isTaskActive(t) && (t.dueAt ? inWindow(t.dueAt) : true),
     (t) => t.id
   );
 
@@ -273,7 +267,7 @@ export default function TodayPage() {
 
       <CustomizeDashboardDialog open={customizeOpen} onOpenChange={setCustomizeOpen} />
 
-      {widgets.stats && (dueThisWeekCount > 0 || missingAll.length > 0 || completedThisWeekCount > 0) && (
+      {widgets.stats && (dueThisWeekCount > 0 || missingCount > 0 || completedThisWeekCount > 0) && (
         <motion.div
           initial={{ opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
@@ -291,7 +285,7 @@ export default function TodayPage() {
             <div className="flex size-8 items-center justify-center rounded-full bg-danger-soft text-danger">
               <AlertTriangle className="size-4" strokeWidth={2} />
             </div>
-            <span className="text-[26px] font-bold leading-none tabular-nums text-danger">{missingAll.length}</span>
+            <span className="text-[26px] font-bold leading-none tabular-nums text-danger">{missingCount}</span>
             <span className="text-[11px] font-medium text-foreground-subtle">Missing</span>
           </div>
           <div className="glass relative flex flex-col items-center gap-1.5 rounded-[var(--radius-lg)] py-4">

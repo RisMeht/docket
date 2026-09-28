@@ -1,0 +1,67 @@
+import { DateTime } from "luxon";
+import type { AssignmentDTO, TaskDTO } from "@/lib/types";
+
+/*
+ * One definition for every count and list in the app, so a badge can never
+ * disagree with the list it describes.
+ */
+
+export const TODO_WINDOW_DAYS = 7;
+
+export const isActiveAssignment = (a: AssignmentDTO) => a.status !== "completed" && a.status !== "excused";
+
+/** Past-due work: Canvas-flagged missing plus past-due submittable work
+ * Canvas didn't flag. The same set the Missing page lists. */
+export const isMissingLike = (a: AssignmentDTO) => a.status === "missing" || a.status === "overdue";
+
+/** Start of today and the (exclusive) end of the To-do window. */
+export function todoWindow(tz: string, now = DateTime.now().setZone(tz)) {
+  const start = now.startOf("day");
+  return { start, end: start.plus({ days: TODO_WINDOW_DAYS }) };
+}
+
+function inRange(iso: string | null, tz: string, start: DateTime, end: DateTime) {
+  if (!iso) return false;
+  const d = DateTime.fromISO(iso, { zone: "utc" }).setZone(tz);
+  return d >= start && d < end;
+}
+
+/** Assignments in the To-do day groups: active, not past-due, due from
+ * today through the end of the window. */
+export function todoAssignmentsInWindow(assignments: AssignmentDTO[], tz: string) {
+  const { start, end } = todoWindow(tz);
+  return assignments.filter((a) => isActiveAssignment(a) && !isMissingLike(a) && inRange(a.dueAt, tz, start, end));
+}
+
+export function todoTasksInWindow(tasks: TaskDTO[], tz: string) {
+  const { start, end } = todoWindow(tz);
+  return tasks.filter((t) => !t.completed && inRange(t.dueAt, tz, start, end));
+}
+
+export function countDueThisWeek(assignments: AssignmentDTO[], tasks: TaskDTO[], tz: string) {
+  return todoAssignmentsInWindow(assignments, tz).length + todoTasksInWindow(tasks, tz).length;
+}
+
+export function countDueToday(assignments: AssignmentDTO[], tasks: TaskDTO[], tz: string) {
+  const start = DateTime.now().setZone(tz).startOf("day");
+  const end = start.plus({ days: 1 });
+  return (
+    assignments.filter((a) => isActiveAssignment(a) && !isMissingLike(a) && inRange(a.dueAt, tz, start, end)).length +
+    tasks.filter((t) => !t.completed && inRange(t.dueAt, tz, start, end)).length
+  );
+}
+
+/** Hidden missing items stay listed (grayed) but aren't counted. */
+export function countMissing(assignments: AssignmentDTO[]) {
+  return assignments.filter((a) => isMissingLike(a) && !a.hidden).length;
+}
+
+/** Finished this week — checked off in Docket or submitted to Canvas. */
+export function countDoneThisWeek(assignments: AssignmentDTO[], tasks: TaskDTO[], tz: string) {
+  const weekStart = DateTime.now().setZone(tz).startOf("week");
+  const after = (iso: string | null) => Boolean(iso) && DateTime.fromISO(iso!).setZone(tz) >= weekStart;
+  return (
+    assignments.filter((a) => a.status === "completed" && after(a.completedAt ?? a.submittedAt)).length +
+    tasks.filter((t) => t.completed && after(t.completedAt)).length
+  );
+}
