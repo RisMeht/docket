@@ -24,6 +24,21 @@ const SUGGESTIONS = [
   { text: "Add a task: buy new backpack", icon: ListPlus },
 ];
 
+/** Siri-style orb: soft pastel blobs drifting inside a glass circle,
+ * blurred together. Only the blobs' transforms animate. */
+function SiriOrb({ className }: { className?: string }) {
+  return (
+    <span className={cn("siri-orb relative", className)} aria-hidden="true">
+      <span className="siri-blobs">
+        <span className="siri-blob siri-b1" />
+        <span className="siri-blob siri-b2" />
+        <span className="siri-blob siri-b3" />
+        <span className="siri-blob siri-b4" />
+      </span>
+    </span>
+  );
+}
+
 export function AgentLauncher() {
   const router = useRouter();
   const { setTheme } = useTheme();
@@ -102,17 +117,18 @@ export function AgentLauncher() {
             className="fixed bottom-48 right-4 z-[90] h-[min(620px,calc(100dvh-200px))] w-[400px] max-w-[calc(100vw-32px)] md:bottom-24 md:right-6 md:h-[min(620px,calc(100dvh-140px))]"
           >
             {loading && (
-              <div className="ai-edge pointer-events-none absolute -inset-[2px] rounded-[calc(var(--radius-xl)+2px)]" aria-hidden="true">
-                <span className="ai-edge-spin" />
+              <div className="siri-halo pointer-events-none absolute -inset-3 -z-10 rounded-[calc(var(--radius-xl)+12px)]" aria-hidden="true">
+                <span className="siri-blob siri-b1" />
+                <span className="siri-blob siri-b2" />
+                <span className="siri-blob siri-b3" />
+                <span className="siri-blob siri-b4" />
               </div>
             )}
             <div className="glass relative flex h-full flex-col overflow-hidden rounded-[var(--radius-xl)]">
-              <div className="ai-topglow pointer-events-none absolute inset-x-0 top-0 h-px" aria-hidden="true" />
+              
               <div className="flex shrink-0 items-center justify-between px-4 py-3">
                 <div className="flex items-center gap-2.5">
-                  <span className="ai-orb relative size-8 overflow-hidden rounded-full" aria-hidden="true">
-                    <span className="ai-orb-spin" />
-                  </span>
+                  <SiriOrb className="size-8" />
                   <div>
                     <p className="text-[14px] font-semibold leading-tight text-foreground">Docket Assistant</p>
                     <p className="text-[11.5px] text-foreground-subtle">{loading ? "Working on it…" : "Knows your assignments"}</p>
@@ -130,9 +146,7 @@ export function AgentLauncher() {
               <div ref={listRef} className="flex-1 overflow-y-auto px-4 pb-4">
                 {messages.length === 0 && !error ? (
                   <div className="flex h-full flex-col items-center justify-center gap-5 px-2 text-center">
-                    <span className="ai-orb ai-orb-lg relative size-20 overflow-hidden rounded-full" aria-hidden="true">
-                      <span className="ai-orb-spin" />
-                    </span>
+                    <SiriOrb className="siri-orb-lg size-20" />
                     <div>
                       <p className="text-[20px] font-bold tracking-tight text-foreground">
                         Hi{firstName ? ` ${firstName}` : ""}, how can I help?
@@ -236,10 +250,7 @@ export function AgentLauncher() {
         className="fixed bottom-28 right-4 z-[90] flex size-14 items-center justify-center rounded-full md:bottom-6 md:right-6"
         aria-label={open ? "Close assistant" : "Open assistant"}
       >
-        <span className="ai-launcher-ring absolute -inset-[3px] overflow-hidden rounded-full" aria-hidden="true">
-          <span className="ai-orb-spin" />
-        </span>
-        <span className="glass-tint absolute inset-0 rounded-full" aria-hidden="true" />
+        <SiriOrb className="siri-orb-launcher absolute inset-0" />
         <AnimatePresence mode="wait" initial={false}>
           <motion.span
             key={open ? "close" : "sparkle"}
@@ -247,7 +258,7 @@ export function AgentLauncher() {
             animate={{ scale: 1, opacity: 1, rotate: 0 }}
             exit={{ scale: 0.5, opacity: 0, rotate: 45 }}
             transition={{ type: "spring", stiffness: 420, damping: 24 }}
-            className="relative flex items-center justify-center text-accent-foreground"
+            className="relative flex items-center justify-center text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.35)]"
           >
             {open ? <X className="size-5" /> : <Sparkles className="size-5" />}
           </motion.span>
