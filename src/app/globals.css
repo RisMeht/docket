@@ -1156,24 +1156,25 @@ html[data-theme="dark"] body {
 }
 
 [data-scene="space"] {
-  /* Galaxy is a night scene in both modes; light mode keeps light glass
-     UI on top, which holds contrast on its own. */
+  /* Light Galaxy: a pastel cosmos — lavender to rose sky, soft nebulae,
+     the black hole still anchoring it. */
   --accent: #6d28d9;
   --accent-hover: #5b21b6;
   --accent-soft: rgba(109, 40, 217, 0.12);
   --accent-ring: rgba(109, 40, 217, 0.34);
-  --surface-glass: rgba(246, 243, 255, 0.9);
-  --glass-border: rgba(255, 255, 255, 0.6);
-  --glass-highlight: rgba(255, 255, 255, 0.8);
-  --glass-sheen: rgba(230, 220, 255, 0.45);
-  --scene-sky-top: #02010a;
-  --scene-sky-bottom: #0d0624;
-  --scene-sun-glow: #2a0f55;
-  --scene-nebula-1: #a21caf;
-  --scene-nebula-2: #2563eb;
+  --surface-glass: rgba(250, 247, 255, 0.88);
+  --glass-border: rgba(255, 255, 255, 0.75);
+  --glass-highlight: rgba(255, 255, 255, 0.85);
+  --glass-sheen: rgba(237, 228, 255, 0.55);
+  --scene-sky-top: #a996ee;
+  --scene-sky-bottom: #fde4ef;
+  --scene-sun-glow: #f5d0fe;
+  --scene-nebula-1: #f0abfc;
+  --scene-nebula-2: #93c5fd;
+  --scene-star: #ffffff;
   --scene-disk-1: #ffb057;
-  --scene-disk-2: #fff1d6;
-  --scene-disk-3: #ff6a2a;
+  --scene-disk-2: #fff6e6;
+  --scene-disk-3: #ff7a3d;
 }
 :root[data-theme="dark"][data-scene="space"],
 :root[data-theme="dark"] [data-scene="space"] {
@@ -1194,6 +1195,7 @@ html[data-theme="dark"] body {
   --scene-disk-1: #ffb057;
   --scene-disk-2: #fff1d6;
   --scene-disk-3: #ff6a2a;
+  --scene-star: #ffffff;
 }
 
 /* Scene extras (see scene-background.tsx) — transform/opacity only. */
@@ -1355,8 +1357,7 @@ html:has(.landing-root) {
    A lighter cousin of .glass: same rim, gloss and depth, but a small
    blur, so dozens of controls on screen stay cheap on phones.
    ============================================================ */
-.glass-control,
-.tab-indicator {
+.glass-control {
   position: relative;
   isolation: isolate;
   background: color-mix(in srgb, var(--surface-glass) 72%, transparent);
@@ -1369,8 +1370,7 @@ html:has(.landing-root) {
     0 1px 2px rgba(15, 23, 42, 0.06),
     0 4px 12px -4px rgba(15, 23, 42, 0.1);
 }
-.glass-control::after,
-.tab-indicator::after {
+.glass-control::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -1721,7 +1721,8 @@ textarea.glass-field:focus {
 .scene-twinkle {
   position: absolute;
   border-radius: 9999px;
-  background: #ffffff;
+  background: var(--scene-star, #ffffff);
+  box-shadow: 0 0 4px color-mix(in srgb, var(--scene-star, #ffffff) 70%, transparent);
   animation: sparkle-twinkle ease-in-out infinite alternate;
 }
 .bh-glow {
@@ -1762,4 +1763,38 @@ textarea.glass-field:focus {
     0 0 0 2px color-mix(in srgb, var(--scene-disk-2) 85%, transparent),
     0 0 18px 4px color-mix(in srgb, var(--scene-disk-1) 70%, transparent),
     0 0 60px 12px color-mix(in srgb, var(--scene-disk-3) 35%, transparent);
+}
+
+/* Segmented controls (tabs, Light/Dark): a solid raised pill that slides
+   over a recessed track, like Apple's. Solid so the selected label is
+   always crisp, whatever sits behind the dialog. */
+.tab-indicator,
+.segment-pill {
+  background: var(--background);
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.12),
+    0 3px 10px -2px rgba(15, 23, 42, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  transition: transform 380ms cubic-bezier(0.32, 0.72, 0, 1), width 380ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+:root[data-theme="dark"] .tab-indicator,
+:root[data-theme="dark"] .segment-pill {
+  background: color-mix(in srgb, var(--foreground) 16%, var(--background));
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.4),
+    0 3px 10px -2px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+/* Dialogs: a lighter scrim in light mode and a more solid glass sheet, so
+   a light dialog reads as bright glass rather than picking up a murky
+   grey from a heavy black backdrop. */
+.dialog-overlay {
+  background: rgba(15, 23, 42, 0.28);
+}
+:root[data-theme="dark"] .dialog-overlay {
+  background: rgba(0, 0, 0, 0.6);
+}
+.glass.dialog-surface {
+  background: color-mix(in srgb, var(--surface-glass) 55%, var(--background));
 }

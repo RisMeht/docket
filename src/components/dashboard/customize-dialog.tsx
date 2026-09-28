@@ -153,25 +153,25 @@ export function CustomizeDashboardDialog({
           <TabsContent value="appearance" className="mt-4 flex flex-col gap-5">
             <div>
               <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-foreground-subtle">Mode</p>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  onClick={() => setTheme("light")}
-                  className={cn(
-                    "flex items-center justify-center gap-2 rounded-[var(--radius-md)] border py-2.5 text-[13px] font-medium transition-colors",
-                    theme === "light" ? "border-accent bg-accent-soft text-accent" : "border-border-strong text-foreground-muted hover:bg-overlay-hover"
-                  )}
-                >
-                  <Sun className="size-4" /> Light
-                </button>
-                <button
-                  onClick={() => setTheme("dark")}
-                  className={cn(
-                    "flex items-center justify-center gap-2 rounded-[var(--radius-md)] border py-2.5 text-[13px] font-medium transition-colors",
-                    theme === "dark" ? "border-accent bg-accent-soft text-accent" : "border-border-strong text-foreground-muted hover:bg-overlay-hover"
-                  )}
-                >
-                  <Moon className="size-4" /> Dark
-                </button>
+              <div className="glass-field relative grid grid-cols-2 rounded-full p-1">
+                <span
+                  aria-hidden="true"
+                  className="segment-pill pointer-events-none absolute bottom-1 left-1 top-1 w-[calc(50%-4px)] rounded-full"
+                  style={{ transform: theme === "dark" ? "translateX(100%)" : "translateX(0)" }}
+                />
+                {(["light", "dark"] as const).map((m) => (
+                  <button
+                    key={m}
+                    onClick={() => setTheme(m)}
+                    className={cn(
+                      "relative z-10 flex items-center justify-center gap-2 rounded-full py-2 text-[13.5px] font-semibold transition-colors duration-300",
+                      theme === m ? "text-foreground" : "text-foreground-muted hover:text-foreground"
+                    )}
+                  >
+                    {m === "light" ? <Sun className="size-4" /> : <Moon className="size-4" />}
+                    {m === "light" ? "Light" : "Dark"}
+                  </button>
+                ))}
               </div>
             </div>
 
