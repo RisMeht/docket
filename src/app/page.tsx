@@ -20,8 +20,8 @@ export default async function LandingPage() {
   }
 
   return (
-    <div className="flex min-h-dvh flex-col">
-      <header className="glass glass-edge-b sticky top-0 z-30 px-6 py-4">
+    <div className="relative isolate flex min-h-dvh flex-col bg-background">
+      <header className="glass glass-edge-b sticky top-0 z-30 px-5 py-3.5 sm:px-6">
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between">
           <DocketWordmark size={26} />
           <div className="flex items-center gap-2">

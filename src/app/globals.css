@@ -920,3 +920,22 @@ html[data-theme="dark"] body {
     animation-duration: 0.01ms !important;
   }
 }
+
+/* Landing page. The page paints its own opaque background (so a signed-in
+   user's animated scene never shows through the hero text) plus a static
+   blurred color mesh — static, so it costs nothing per frame. */
+.hero-mesh {
+  background:
+    radial-gradient(40% 50% at 20% 10%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%),
+    radial-gradient(35% 45% at 85% 20%, color-mix(in srgb, #8b5cf6 18%, transparent), transparent 70%),
+    radial-gradient(45% 40% at 50% 90%, color-mix(in srgb, #14b8a6 12%, transparent), transparent 70%);
+}
+.hero-gradient-text {
+  background-image: linear-gradient(100deg, var(--accent) 5%, #6d28d9 95%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+:root[data-theme="dark"] .hero-gradient-text {
+  background-image: linear-gradient(100deg, var(--accent) 5%, #b69cff 95%);
+}
