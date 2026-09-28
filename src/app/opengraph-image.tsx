@@ -34,7 +34,9 @@ export default function OpengraphImage() {
               fontWeight: 700,
             }}
           >
-            ✓
+            <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M5 12.5l4.5 4.5L19 7.5" />
+            </svg>
           </div>
           <div style={{ fontSize: 40, fontWeight: 700, color: "#1f1e1b" }}>Docket</div>
         </div>
