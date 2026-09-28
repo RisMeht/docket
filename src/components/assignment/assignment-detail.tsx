@@ -265,7 +265,7 @@ export function AssignmentDetail({
 
             {assignment.description && (
               <Section>
-                <div className="mb-2.5 flex items-center justify-between">
+                <div className="mb-3 flex items-center justify-between border-b border-border pb-3">
                   <Label>Description</Label>
                   <button
                     type="button"
@@ -285,7 +285,7 @@ export function AssignmentDetail({
                       exit={{ opacity: 0, height: 0, marginBottom: 0 }}
                       className="overflow-hidden"
                     >
-                      <div className="flex items-start gap-2 rounded-[var(--radius-md)] border border-accent/20 bg-accent-soft p-3 text-[13px] leading-relaxed text-foreground">
+                      <div className="flex items-start gap-2.5 rounded-[var(--radius-md)] border border-accent/20 bg-accent-soft p-3.5 text-[14px] leading-relaxed text-foreground">
                         <Sparkles className="mt-0.5 size-3.5 shrink-0 text-accent" />
                         {aiSummary}
                       </div>
@@ -293,7 +293,7 @@ export function AssignmentDetail({
                   )}
                 </AnimatePresence>
                 <div
-                  className="canvas-content max-h-64 overflow-y-auto rounded-[var(--radius-md)] bg-overlay-hover p-3.5 text-[13px] leading-relaxed text-foreground-muted"
+                  className="canvas-content text-[15px] leading-[1.7] text-foreground"
                   dangerouslySetInnerHTML={{ __html: sanitizeCanvasHtml(assignment.description) }}
                 />
               </Section>

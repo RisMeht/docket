@@ -108,6 +108,14 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
             <Paperclip className="size-4" />
             Click to choose files
           </button>
+          <a
+            href="https://acrobat.adobe.com/link/home/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center justify-center gap-1.5 rounded-[var(--radius-md)] border border-border py-2 text-[12.5px] text-foreground-muted transition-colors hover:border-accent hover:text-accent"
+          >
+            Scanned with Adobe Scan? Open Acrobat, download the PDF, then choose it above
+          </a>
           <input
             ref={fileInputRef}
             type="file"
