@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { mutate as globalMutate } from "swr";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { X, ExternalLink, Star, CheckCircle2, Circle, Sparkles, Loader2, CalendarClock, Award, CloudCheck } from "lucide-react";
+import { X, ExternalLink, AlignLeft, Copy, Minus, Plus, Star, CheckCircle2, Circle, Sparkles, Loader2, CalendarClock, Award, CloudCheck } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -64,6 +64,22 @@ export function AssignmentDetail({
   const [aiSummary, setAiSummary] = useState<string | null>(null);
   const [summarizing, setSummarizing] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [textSize, setTextSize] = useState(15);
+  useEffect(() => {
+    try {
+      const saved = Number(localStorage.getItem("docket-desc-size"));
+      if (saved >= 13 && saved <= 20) setTextSize(saved);
+    } catch {}
+  }, []);
+  function changeSize(delta: number) {
+    const next = Math.min(20, Math.max(13, textSize + delta));
+    setTextSize(next);
+    try {
+      localStorage.setItem("docket-desc-size", String(next));
+    } catch {}
+  }
+  const descText = (assignment.description ?? "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
+  const readMins = Math.max(1, Math.round(descText.split(" ").filter(Boolean).length / 220));
   const isDone = assignment.status === "completed";
   const needsSubmission = needsCanvasSubmission({
     dueAt: assignment.dueAt ? new Date(assignment.dueAt) : null,
@@ -183,7 +199,7 @@ export function AssignmentDetail({
                 isDone ? "glass text-success" : "bg-accent text-accent-foreground shadow-[var(--shadow-glow)] hover:brightness-105"
               )}
             >
-              {isDone ? <CheckCircle2 className="size-4" /> : <Circle className="size-4" />}
+              {isDone ? <CheckCircle2 key="done" className="done-pop size-4" /> : <Circle className="size-4" />}
               {isDone ? "Completed" : "Mark done"}
             </button>
             <button
@@ -265,17 +281,41 @@ export function AssignmentDetail({
 
             {assignment.description && (
               <Section>
-                <div className="mb-3 flex items-center justify-between border-b border-border pb-3">
-                  <Label>Description</Label>
-                  <button
-                    type="button"
-                    onClick={summarize}
-                    disabled={summarizing}
-                    className="flex items-center gap-1.5 text-[12px] font-medium text-accent transition-colors hover:text-accent-hover disabled:opacity-50"
-                  >
-                    {summarizing ? <Loader2 className="size-3 animate-spin" /> : <Sparkles className="size-3" />}
-                    {summarizing ? "Summarizing…" : "AI summary"}
-                  </button>
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
+                  <div className="flex items-center gap-2">
+                    <span className="flex size-7 items-center justify-center rounded-full bg-accent-soft text-accent">
+                      <AlignLeft className="size-3.5" />
+                    </span>
+                    <span className="text-[14px] font-semibold text-foreground">Description</span>
+                    <span className="text-[12px] text-foreground-subtle">· {readMins} min read</span>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <button type="button" aria-label="Smaller text" onClick={() => changeSize(-1)} className="flex size-7 items-center justify-center rounded-full text-foreground-muted hover:bg-overlay-hover">
+                      <Minus className="size-3.5" />
+                    </button>
+                    <button type="button" aria-label="Larger text" onClick={() => changeSize(1)} className="flex size-7 items-center justify-center rounded-full text-foreground-muted hover:bg-overlay-hover">
+                      <Plus className="size-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Copy description"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(descText).then(() => toast.success("Copied"));
+                      }}
+                      className="flex size-7 items-center justify-center rounded-full text-foreground-muted hover:bg-overlay-hover"
+                    >
+                      <Copy className="size-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={summarize}
+                      disabled={summarizing}
+                      className="ml-1 flex items-center gap-1.5 rounded-full bg-accent-soft px-3 py-1.5 text-[12px] font-semibold text-accent transition-colors hover:brightness-95 disabled:opacity-50"
+                    >
+                      {summarizing ? <Loader2 className="size-3 animate-spin" /> : <Sparkles className="size-3" />}
+                      {summarizing ? "Summarizing…" : "AI summary"}
+                    </button>
+                  </div>
                 </div>
                 <AnimatePresence>
                   {aiSummary && (
@@ -293,7 +333,8 @@ export function AssignmentDetail({
                   )}
                 </AnimatePresence>
                 <div
-                  className="canvas-content text-[15px] leading-[1.7] text-foreground"
+                  className="canvas-content leading-[1.75] text-foreground"
+                  style={{ fontSize: textSize }}
                   dangerouslySetInnerHTML={{ __html: sanitizeCanvasHtml(assignment.description) }}
                 />
               </Section>

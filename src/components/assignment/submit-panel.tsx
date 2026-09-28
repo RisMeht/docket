@@ -1,9 +1,9 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { mutate as globalMutate } from "swr";
-import { Upload, FileText, Link2, X, Loader2, Paperclip } from "lucide-react";
+import { Upload, FileText, Link2, X, Loader2, Paperclip, Eye, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea, Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -33,6 +33,22 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
   const [url, setUrl] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [previewIdx, setPreviewIdx] = useState<number | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [celebrating, setCelebrating] = useState(false);
+  const previewFile = previewIdx != null ? files[previewIdx] : undefined;
+
+  useEffect(() => {
+    if (!previewFile) {
+      setPreviewUrl(null);
+      return;
+    }
+    const url = URL.createObjectURL(previewFile);
+    setPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [previewFile]);
+
+  if (celebrating) return <SubmitCelebration />;
 
   if (supported.length === 0 || !mode) return null;
 
@@ -61,11 +77,13 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
       if (!res.ok) throw new Error(data.error ?? "Submission failed");
 
       toast.success("Submitted to Canvas");
-      await globalMutate("/api/assignments");
+      // Play the celebration inside the still-open dialog first: refreshing
+      // the list moves this assignment to Completed, which unmounts the
+      // dialog, so that has to wait until the animation has been seen.
+      setCelebrating(true);
       onSubmitted?.();
-      setFiles([]);
-      setText("");
-      setUrl("");
+      await new Promise((r) => setTimeout(r, 2000));
+      await globalMutate("/api/assignments");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Submission failed");
     } finally {
@@ -108,14 +126,6 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
             <Paperclip className="size-4" />
             Click to choose files
           </button>
-          <a
-            href="https://acrobat.adobe.com/link/home/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center justify-center gap-1.5 rounded-[var(--radius-md)] border border-border py-2 text-[12.5px] text-foreground-muted transition-colors hover:border-accent hover:text-accent"
-          >
-            Scanned with Adobe Scan? Open Acrobat, download the PDF, then choose it above
-          </a>
           <input
             ref={fileInputRef}
             type="file"
@@ -127,21 +137,47 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
             }}
           />
           {files.length > 0 && (
-            <ul className="flex flex-col gap-1">
+            <ul className="flex flex-col gap-1.5">
               {files.map((f, i) => (
-                <li
-                  key={`${f.name}-${i}`}
-                  className="flex items-center gap-2 rounded-[var(--radius-sm)] bg-overlay-hover px-2.5 py-1.5 text-[12.5px]"
-                >
-                  <span className="min-w-0 flex-1 truncate text-foreground">{f.name}</span>
-                  <span className="shrink-0 text-foreground-subtle">{formatBytes(f.size)}</span>
-                  <button
-                    type="button"
-                    onClick={() => setFiles((cur) => cur.filter((_, idx) => idx !== i))}
-                    className="shrink-0 text-foreground-subtle hover:text-danger"
-                  >
-                    <X className="size-3.5" />
-                  </button>
+                <li key={`${f.name}-${i}`} className="overflow-hidden rounded-[var(--radius-md)] border border-border bg-overlay-hover">
+                  <div className="flex items-center gap-2 px-2.5 py-2 text-[12.5px]">
+                    <button
+                      type="button"
+                      onClick={() => setPreviewIdx(previewIdx === i ? null : i)}
+                      className="flex min-w-0 flex-1 items-center gap-2 text-left"
+                    >
+                      <Eye className={cn("size-3.5 shrink-0", previewIdx === i ? "text-accent" : "text-foreground-subtle")} />
+                      <span className="min-w-0 flex-1 truncate text-foreground">{f.name}</span>
+                      <span className="shrink-0 text-foreground-subtle">{formatBytes(f.size)}</span>
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Remove file"
+                      onClick={() => {
+                        setFiles((cur) => cur.filter((_, idx) => idx !== i));
+                        setPreviewIdx(null);
+                      }}
+                      className="shrink-0 text-foreground-subtle hover:text-danger"
+                    >
+                      <X className="size-3.5" />
+                    </button>
+                  </div>
+                  {previewIdx === i && previewUrl && (
+                    <div className="animate-entrance-fade border-t border-border bg-background/40">
+                      {f.type.startsWith("image/") ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={previewUrl} alt={f.name} className="mx-auto max-h-96 w-auto max-w-full object-contain p-2" />
+                      ) : f.type === "application/pdf" ? (
+                        <iframe src={previewUrl} title={f.name} className="h-96 w-full" />
+                      ) : f.type.startsWith("text/") ? (
+                        <iframe src={previewUrl} title={f.name} className="h-56 w-full bg-white" />
+                      ) : (
+                        <p className="px-3 py-6 text-center text-[12.5px] text-foreground-subtle">
+                          No preview for this file type — it will upload as-is.
+                        </p>
+                      )}
+                    </div>
+                  )}
                 </li>
               ))}
             </ul>
@@ -166,6 +202,42 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
         {submitting ? <Loader2 className="size-3.5 animate-spin" /> : <Upload className="size-3.5" />}
         {submitting ? "Submitting…" : "Submit to Canvas"}
       </Button>
+    </div>
+  );
+}
+
+const CONFETTI = Array.from({ length: 14 }, (_, i) => {
+  const angle = (i / 14) * Math.PI * 2;
+  const dist = 70 + (i % 3) * 22;
+  return { x: Math.cos(angle) * dist, y: Math.sin(angle) * dist, delay: (i % 4) * 40, hue: [152, 210, 45, 330][i % 4] };
+});
+
+function SubmitCelebration() {
+  return (
+    <div className="relative flex flex-col items-center justify-center gap-3 py-10">
+      <div className="relative flex size-20 items-center justify-center">
+        <span className="submit-ring absolute inset-0 rounded-full border-2 border-success" />
+        <span className="submit-disc absolute inset-0 rounded-full bg-success shadow-[0_0_40px_var(--success)]" />
+        <Check className="submit-check relative size-10 text-white" strokeWidth={3.2} />
+        {CONFETTI.map((c, i) => (
+          <span
+            key={i}
+            className="submit-confetti absolute left-1/2 top-1/2 size-2 rounded-full"
+            style={
+              {
+                background: `hsl(${c.hue} 85% 58%)`,
+                "--cx": `${c.x}px`,
+                "--cy": `${c.y}px`,
+                animationDelay: `${300 + c.delay}ms`,
+              } as React.CSSProperties
+            }
+          />
+        ))}
+      </div>
+      <p className="submit-text text-[16px] font-semibold text-foreground">Submitted to Canvas</p>
+      <p className="submit-text text-[13px] text-foreground-muted" style={{ animationDelay: "120ms" }}>
+        Nice work — marked complete.
+      </p>
     </div>
   );
 }
