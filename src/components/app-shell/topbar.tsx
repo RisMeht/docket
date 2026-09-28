@@ -19,6 +19,7 @@ import { QuickAddDialog } from "@/components/app-shell/quick-add-dialog";
 import { KeyboardShortcutsDialog } from "@/components/app-shell/keyboard-shortcuts";
 import { ReportBugDialog } from "@/components/app-shell/report-bug-dialog";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { syncViaExtension } from "@/lib/extension-bridge";
 import { CustomizeDashboardDialog } from "@/components/dashboard/customize-dialog";
 import { useMe, useAssignments, useMyNotifications } from "@/lib/hooks";
 import { relativeSyncLabel, formatDueDate } from "@/lib/format";
@@ -71,6 +72,7 @@ export function TopBar() {
   const LIGHT_SYNC_INTERVAL_MS = 30 * 1000;
   const FULL_SYNC_EVERY_N_TICKS = 10;
   const hasCanvasConnection = Boolean(me?.canvasConnection);
+  const viaExtension = me?.canvasConnection?.connectionSource === "extension";
 
   useEffect(() => {
     if (!hasCanvasConnection) return;
@@ -81,6 +83,13 @@ export function TopBar() {
       try {
         const tick = lightSyncTick.current++;
         const full = tick % FULL_SYNC_EVERY_N_TICKS === 0;
+        if (viaExtension) {
+          // The extension reads Canvas in the browser; ask it every ~5 min.
+          if (!full) return;
+          const r = await syncViaExtension();
+          if (r?.ok) await Promise.all([mutateAssignments(), mutateMe()]);
+          return;
+        }
         const res = await fetch(full ? "/api/canvas/sync" : "/api/canvas/sync-light", { method: "POST" });
         if (res.ok) await Promise.all([mutateAssignments(), mutateMe()]);
       } catch {
@@ -112,7 +121,7 @@ export function TopBar() {
       window.removeEventListener("focus", onVisible);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hasCanvasConnection]);
+  }, [hasCanvasConnection, viaExtension]);
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
@@ -184,6 +193,14 @@ export function TopBar() {
   async function handleSync() {
     setSyncing(true);
     try {
+      if (viaExtension) {
+        const r = await syncViaExtension();
+        if (!r) throw new Error("Your Canvas is connected through the Docket extension — install or enable it in this browser to sync here.");
+        if (!r.ok) throw new Error(r.needsLogin ? "Log into Docket in this browser, then sync again." : (r.error ?? "Sync failed"));
+        await Promise.all([mutateAssignments(), mutateMe()]);
+        toast.success(`Synced — ${r.data?.assignmentsFound ?? 0} assignments up to date`);
+        return;
+      }
       const res = await fetch("/api/canvas/sync", { method: "POST" });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Sync failed");

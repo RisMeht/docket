@@ -16,6 +16,7 @@ export async function GET() {
       lastSyncStatus: true,
       lastSyncError: true,
       createdAt: true,
+      connectionSource: true,
     },
   });
 

@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireUser, handleApiError, jsonError } from "@/lib/api-helpers";
 import { prisma } from "@/lib/prisma";
-import { upsertCoursesAndAssignments } from "@/lib/canvas/sync";
+import { upsertCoursesAndAssignments, upsertDiscussionsAndAnnouncements } from "@/lib/canvas/sync";
 import { adoptCanvasEmail } from "@/lib/canvas/profile-email";
 import { normalizeCanvasBaseUrl } from "@/lib/canvas/client";
-import type { CanvasCourse, CanvasAssignment } from "@/lib/canvas/client";
+import type { CanvasCourse, CanvasAssignment, CanvasDiscussionTopic } from "@/lib/canvas/client";
 
 export const maxDuration = 60;
 
@@ -30,7 +30,11 @@ export async function POST(request: NextRequest) {
       await adoptCanvasEmail(user.id, body.profileEmail.toLowerCase());
     }
     const courses = body.courses as CanvasCourse[];
-    const assignmentsByCourse = body.assignmentsByCourse as Record<string, CanvasAssignment[]>;
+    // null for a course = that request failed in the browser; the course's
+    // data is then left untouched rather than treated as empty.
+    const assignmentsByCourse = body.assignmentsByCourse as Record<string, CanvasAssignment[] | null>;
+    const discussionsByCourse = (body.discussionsByCourse ?? null) as Record<string, CanvasDiscussionTopic[] | null> | null;
+    const announcements = Array.isArray(body.announcements) ? (body.announcements as CanvasDiscussionTopic[]) : null;
 
     await prisma.canvasConnection.upsert({
       where: { userId: user.id },
@@ -38,10 +42,19 @@ export async function POST(request: NextRequest) {
       update: { baseUrl, connectionSource: "extension", lastSyncStatus: "running", lastSyncError: null },
     });
 
-    const { created, updated, assignmentsFound } = await upsertCoursesAndAssignments(
+    const { created, updated, assignmentsFound, courseIdMap } = await upsertCoursesAndAssignments(user.id, courses, async (courseId) => {
+      const list = assignmentsByCourse[String(courseId)];
+      if (!list) throw new Error("not fetched");
+      return list;
+    });
+
+    await upsertDiscussionsAndAnnouncements(
       user.id,
-      courses,
-      async (courseId) => assignmentsByCourse[String(courseId)] ?? []
+      courseIdMap,
+      discussionsByCourse
+        ? courses.map((c) => ({ courseCanvasId: c.id, topics: discussionsByCourse[String(c.id)] ?? null }))
+        : null,
+      announcements
     );
 
     await prisma.canvasConnection.update({

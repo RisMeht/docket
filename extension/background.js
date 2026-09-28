@@ -9,7 +9,7 @@
 
 const DOCKET_URL = "https://docketplanner.me";
 const SYNC_ALARM = "docket-periodic-sync";
-const COURSE_CONCURRENCY = 4;
+const COURSE_CONCURRENCY = 6;
 
 function parseNextLink(linkHeader) {
   if (!linkHeader) return null;
@@ -62,6 +62,23 @@ async function fetchAssignments(baseUrl, courseId) {
   return fetchAllPages(baseUrl, `/courses/${courseId}/assignments`, { "include[]": "submission" });
 }
 
+async function fetchDiscussions(baseUrl, courseId) {
+  return fetchAllPages(baseUrl, `/courses/${courseId}/discussion_topics`, { order_by: "recent_activity", only_announcements: "false" });
+}
+
+async function fetchAnnouncements(baseUrl, courseIds) {
+  if (courseIds.length === 0) return [];
+  const start = new Date();
+  start.setFullYear(start.getFullYear() - 1);
+  const end = new Date();
+  end.setDate(end.getDate() + 1);
+  return fetchAllPages(baseUrl, "/announcements", {
+    "context_codes[]": courseIds.map((id) => `course_${id}`),
+    start_date: start.toISOString(),
+    end_date: end.toISOString(),
+  });
+}
+
 async function mapWithConcurrency(items, limit, fn) {
   const results = new Array(items.length);
   let cursor = 0;
@@ -86,20 +103,29 @@ async function syncNow() {
     const profile = await fetch(`${canvasBaseUrl}/api/v1/users/self/profile`, { credentials: "include" })
       .then((r) => (r.ok ? r.json() : null))
       .catch(() => null);
+    // null = that request failed; Docket then leaves that course's data
+    // untouched instead of treating it as empty.
     const assignmentsByCourse = {};
+    const discussionsByCourse = {};
     await mapWithConcurrency(courses, COURSE_CONCURRENCY, async (c) => {
-      try {
-        assignmentsByCourse[c.id] = await fetchAssignments(canvasBaseUrl, c.id);
-      } catch {
-        assignmentsByCourse[c.id] = [];
-      }
+      const [a, d] = await Promise.allSettled([fetchAssignments(canvasBaseUrl, c.id), fetchDiscussions(canvasBaseUrl, c.id)]);
+      assignmentsByCourse[c.id] = a.status === "fulfilled" ? a.value : null;
+      discussionsByCourse[c.id] = d.status === "fulfilled" ? d.value : null;
     });
+    const announcements = await fetchAnnouncements(canvasBaseUrl, courses.map((c) => c.id)).catch(() => null);
 
     const res = await fetch(`${DOCKET_URL}/api/extension/sync`, {
       method: "POST",
       credentials: "include",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ baseUrl: canvasBaseUrl, courses, assignmentsByCourse, profileEmail: profile?.primary_email ?? null }),
+      body: JSON.stringify({
+        baseUrl: canvasBaseUrl,
+        courses,
+        assignmentsByCourse,
+        discussionsByCourse,
+        announcements,
+        profileEmail: profile?.primary_email ?? null,
+      }),
     });
 
     if (res.status === 401) {
