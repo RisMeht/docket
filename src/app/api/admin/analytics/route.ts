@@ -11,7 +11,9 @@ export async function GET() {
   try {
     await requireAdmin();
     const since = dayKey(daysAgo(120));
-    const [users, days, completions] = await Promise.all([
+    const liveCutoff = new Date(Date.now() - 2.5 * 60_000);
+    await prisma.tabPresence.deleteMany({ where: { lastSeenAt: { lt: daysAgo(1) } } });
+    const [users, days, completions, tabs] = await Promise.all([
       prisma.user.findMany({
         select: {
           id: true,
@@ -23,14 +25,22 @@ export async function GET() {
           lastLoginMethod: true,
           loginCount: true,
           lastActiveAt: true,
+          lastPath: true,
           totalOpens: true,
+          totalActiveMinutes: true,
           canvasConnection: { select: { lastSyncedAt: true, connectionSource: true } },
           _count: { select: { assignments: true, tasks: true, notes: true } },
         },
       }),
-      prisma.userActivityDay.findMany({ where: { day: { gte: since } }, select: { userId: true, day: true, opens: true } }),
+      prisma.userActivityDay.findMany({ where: { day: { gte: since } }, select: { userId: true, day: true, opens: true, activeMinutes: true } }),
       prisma.assignment.groupBy({ by: ["userId"], where: { completedAt: { not: null } }, _count: { _all: true } }),
+      prisma.tabPresence.findMany({
+        where: { lastSeenAt: { gte: liveCutoff } },
+        select: { tabId: true, userId: true, path: true, idle: true, device: true, startedAt: true, lastSeenAt: true, user: { select: { name: true, email: true } } },
+        orderBy: { startedAt: "asc" },
+      }),
     ]);
+    const liveUsers = new Set(tabs.filter((t) => !t.idle).map((t) => t.userId));
 
     const completedBy = new Map(completions.map((c) => [c.userId, c._count._all]));
     const daysByUser = new Map<string, Map<string, number>>();
@@ -54,6 +64,7 @@ export async function GET() {
         day: key,
         activeUsers: rows.length,
         opens: rows.reduce((a, r) => a + r.opens, 0),
+        minutes: rows.reduce((a, r) => a + r.activeMinutes, 0),
         signups: users.filter((u) => dayKey(u.createdAt) === key).length,
       };
     });
@@ -89,6 +100,8 @@ export async function GET() {
       .map((u) => {
         const ud = daysByUser.get(u.id) ?? new Map<string, number>();
         const opens7 = [...ud.entries()].filter(([d]) => d >= within(7)).reduce((a, [, o]) => a + o, 0);
+        const minutes7 = days.filter((d) => d.userId === u.id && d.day >= within(7)).reduce((a, d) => a + d.activeMinutes, 0);
+        const userTabs = tabs.filter((t) => t.userId === u.id);
         const activeDays30 = [...ud.keys()].filter((d) => d >= within(30)).length;
         let streak = 0;
         for (let i = 0; ; i++) {
@@ -100,7 +113,7 @@ export async function GET() {
         }
         // Falls back to the last Canvas sync for activity that predates
         // open tracking — syncs only run while the app is open.
-        const lastSeen = u.lastActiveAt ?? u.canvasConnection?.lastSyncedAt ?? u.lastLoginAt ?? null;
+        const lastSeen = u.lastActiveAt ?? null;
         return {
           id: u.id,
           name: u.name,
@@ -111,6 +124,12 @@ export async function GET() {
           lastLoginMethod: u.lastLoginMethod,
           loginCount: u.loginCount,
           lastSeen,
+          lastPath: u.lastPath,
+          lastSync: u.canvasConnection?.lastSyncedAt ?? null,
+          online: userTabs.some((t) => !t.idle) ? "active" : userTabs.length ? "idle" : null,
+          openTabs: userTabs.length,
+          minutes7,
+          totalMinutes: u.totalActiveMinutes,
           totalOpens: u.totalOpens,
           opens7,
           activeDays30,
@@ -126,8 +145,27 @@ export async function GET() {
       .sort((a, b) => (b.lastSeen ? new Date(b.lastSeen).getTime() : 0) - (a.lastSeen ? new Date(a.lastSeen).getTime() : 0));
 
     const total = users.length;
+    const minutes7 = days.filter((d) => d.day >= within(7)).reduce((a, d) => a + d.activeMinutes, 0);
     return NextResponse.json({
+      live: {
+        people: liveUsers.size,
+        idlePeople: new Set(tabs.map((t) => t.userId)).size - liveUsers.size,
+        tabs: tabs.length,
+        activeTabs: tabs.filter((t) => !t.idle).length,
+        list: tabs.map((t) => ({
+          tabId: t.tabId,
+          name: t.user.name,
+          email: t.user.email,
+          path: t.path,
+          idle: t.idle,
+          device: t.device,
+          since: t.startedAt,
+          lastSeenAt: t.lastSeenAt,
+        })),
+      },
       kpis: {
+        minutes7,
+        avgMinutesPerActiveUser7: wau ? Math.round(minutes7 / wau) : 0,
         totalUsers: total,
         newUsers7: users.filter((u) => u.createdAt >= daysAgo(7)).length,
         newUsers30: users.filter((u) => u.createdAt >= daysAgo(30)).length,

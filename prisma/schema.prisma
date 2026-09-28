@@ -44,8 +44,11 @@ model User {
   lastLoginMethod String?
   loginCount      Int       @default(0)
   lastActiveAt    DateTime?
+  lastPath        String?
   totalOpens      Int       @default(0)
+  totalActiveMinutes Int    @default(0)
   activityDays    UserActivityDay[]
+  tabPresence     TabPresence[]
 
   // Workspaces — each is a full, independent User (own Canvas connection,
   // courses, tasks, everything) grouped for one-click switching, the same
@@ -450,7 +453,23 @@ model UserActivityDay {
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
   day    String // YYYY-MM-DD (UTC)
   opens  Int    @default(1)
+  activeMinutes Int @default(0)
 
   @@unique([userId, day])
   @@index([day])
+}
+
+/// One row per open browser tab, refreshed by a heartbeat every minute
+/// while the tab is visible. "Online now" = rows seen in the last ~2 min.
+model TabPresence {
+  tabId      String   @id
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  path       String
+  idle       Boolean  @default(false)
+  device     String?
+  startedAt  DateTime @default(now())
+  lastSeenAt DateTime @default(now())
+
+  @@index([lastSeenAt])
 }

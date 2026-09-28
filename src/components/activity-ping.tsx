@@ -1,33 +1,77 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import { usePathname } from "next/navigation";
 
-const KEY = "docket-last-open";
-const GAP_MS = 20 * 60 * 1000;
+const BEAT_MS = 60_000;
+const IDLE_MS = 5 * 60_000;
 
+function device() {
+  const w = window.innerWidth;
+  return w < 768 ? "mobile" : w < 1100 ? "tablet" : "desktop";
+}
+
+/** Presence heartbeat: reports this tab once a minute while it's visible,
+ * marks it idle after 5 minutes without input, and removes it the moment
+ * the tab is hidden or closed. */
 export function ActivityPing() {
+  const pathname = usePathname();
+  const pathRef = useRef(pathname);
+  const tabId = useRef<string>("");
+  const lastInput = useRef(Date.now());
+
   useEffect(() => {
-    function maybePing() {
+    tabId.current = crypto.randomUUID();
+    const send = (reason: "open" | "beat" | "nav") => {
       if (document.visibilityState !== "visible") return;
-      let last = 0;
-      try {
-        last = Number(localStorage.getItem(KEY)) || 0;
-      } catch {}
-      const now = Date.now();
-      if (now - last < GAP_MS) {
-        try {
-          localStorage.setItem(KEY, String(now));
-        } catch {}
-        return;
-      }
-      try {
-        localStorage.setItem(KEY, String(now));
-      } catch {}
-      fetch("/api/activity", { method: "POST", keepalive: true }).catch(() => {});
-    }
-    maybePing();
-    document.addEventListener("visibilitychange", maybePing);
-    return () => document.removeEventListener("visibilitychange", maybePing);
+      fetch("/api/activity", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        keepalive: true,
+        body: JSON.stringify({
+          tabId: tabId.current,
+          path: pathRef.current,
+          idle: Date.now() - lastInput.current > IDLE_MS,
+          device: device(),
+          reason,
+        }),
+      }).catch(() => {});
+    };
+    const leave = () => {
+      fetch(`/api/activity?tabId=${tabId.current}`, { method: "DELETE", keepalive: true }).catch(() => {});
+    };
+    const onInput = () => {
+      const wasIdle = Date.now() - lastInput.current > IDLE_MS;
+      lastInput.current = Date.now();
+      if (wasIdle) send("open");
+    };
+    const onVisibility = () => (document.visibilityState === "visible" ? send("open") : leave());
+
+    send("open");
+    const id = setInterval(() => send("beat"), BEAT_MS);
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("pagehide", leave);
+    for (const ev of ["pointerdown", "keydown", "wheel", "touchstart"]) window.addEventListener(ev, onInput, { passive: true });
+    return () => {
+      clearInterval(id);
+      leave();
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("pagehide", leave);
+      for (const ev of ["pointerdown", "keydown", "wheel", "touchstart"]) window.removeEventListener(ev, onInput);
+    };
   }, []);
+
+  useEffect(() => {
+    if (pathRef.current === pathname) return;
+    pathRef.current = pathname;
+    if (tabId.current && document.visibilityState === "visible") {
+      fetch("/api/activity", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tabId: tabId.current, path: pathname, idle: false, device: device(), reason: "nav" }),
+      }).catch(() => {});
+    }
+  }, [pathname]);
+
   return null;
 }
