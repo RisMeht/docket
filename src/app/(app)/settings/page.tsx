@@ -84,15 +84,6 @@ function SettingsForm() {
     toast.success("Timezone updated — due dates will reflect it immediately");
   }
 
-  async function toggleEmailNotifications(enabled: boolean) {
-    await fetch("/api/user", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ emailNotificationsEnabled: enabled }),
-    });
-    await mutate();
-    toast.success(enabled ? "Due-date emails turned on" : "Due-date emails turned off");
-  }
 
   async function resendVerification() {
     setResendingVerification(true);
@@ -211,24 +202,10 @@ function SettingsForm() {
       <Card>
         <CardHeader>
           <CardTitle>Notifications</CardTitle>
-          <CardDescription>Get a heads-up by email before something's due.</CardDescription>
+          <CardDescription>Daily and weekly emails so nothing sneaks up on you.</CardDescription>
         </CardHeader>
         <CardContent>
-          <label className="flex items-center justify-between gap-3">
-            <span className="flex items-center gap-2.5">
-              <div className="flex size-8 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-accent-soft text-accent">
-                <Mail className="size-4" />
-              </div>
-              <span>
-                <span className="block text-[13px] font-medium text-foreground">Due-date reminders</span>
-                <span className="block text-[12px] text-foreground-subtle">One email a day, only when something's due within 24 hours</span>
-              </span>
-            </span>
-            <Switch
-              checked={me?.user?.emailNotificationsEnabled ?? true}
-              onCheckedChange={toggleEmailNotifications}
-            />
-          </label>
+          <EmailSettings />
         </CardContent>
       </Card>
       </StaggerItem>
@@ -350,5 +327,86 @@ export default function SettingsPage() {
     <Suspense>
       <SettingsForm />
     </Suspense>
+  );
+}
+
+function EmailSettings() {
+  const { data: me, mutate } = useMe();
+  const user = me?.user;
+  const synthetic = user?.email.endsWith("@docket.local");
+  const [address, setAddress] = useState<string | null>(null);
+  const [sending, setSending] = useState<string | null>(null);
+  const current = address ?? user?.notificationEmail ?? (synthetic ? "" : user?.email ?? "");
+
+  async function patch(body: Record<string, unknown>, message: string) {
+    const res = await fetch("/api/user", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    if (!res.ok) {
+      toast.error((await res.json().catch(() => ({}))).error ?? "Couldn't save");
+      return;
+    }
+    await mutate();
+    toast.success(message);
+  }
+
+  async function sendNow(kind: "day_ahead" | "weekly") {
+    setSending(kind);
+    try {
+      const res = await fetch("/api/email/send-self", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind }) });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Couldn't send");
+      toast.success(`Sent to ${data.to}`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Couldn't send");
+    } finally {
+      setSending(null);
+    }
+  }
+
+  if (!user) return null;
+  const rows: { key: "emailNotificationsEnabled" | "weeklySummaryEnabled"; title: string; desc: string; kind: "day_ahead" | "weekly" }[] = [
+    { key: "emailNotificationsEnabled", title: "Daily day-ahead email", desc: "Each morning: what's due today, tomorrow, this week, and anything missing", kind: "day_ahead" },
+    { key: "weeklySummaryEnabled", title: "Weekly summary", desc: "Sunday mornings: what you finished, what's missing, and the week ahead", kind: "weekly" },
+  ];
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div>
+        <Label className="mb-1.5 block">Send emails to</Label>
+        <form
+          className="flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            patch({ notificationEmail: current.trim() }, current.trim() ? "Email address saved" : "Email address cleared");
+          }}
+        >
+          <Input type="email" placeholder="you@school.edu" value={current} onChange={(e) => setAddress(e.target.value)} />
+          <Button type="submit" variant="secondary" disabled={address === null}>
+            Save
+          </Button>
+        </form>
+        {synthetic && !user.notificationEmail && (
+          <p className="mt-1.5 text-[12px] text-warning">You signed in with Canvas, so add an address here to get emails.</p>
+        )}
+      </div>
+      {rows.map((r) => (
+        <div key={r.key} className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border border-border p-3">
+          <span className="flex min-w-0 flex-1 items-center gap-2.5">
+            <div className="flex size-8 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-accent-soft text-accent">
+              <Mail className="size-4" />
+            </div>
+            <span className="min-w-0">
+              <span className="block text-[13px] font-medium text-foreground">{r.title}</span>
+              <span className="block text-[12px] text-foreground-subtle">{r.desc}</span>
+            </span>
+          </span>
+          <div className="flex items-center gap-2">
+            <Button size="sm" variant="secondary" onClick={() => sendNow(r.kind)} disabled={sending !== null}>
+              {sending === r.kind ? "Sending…" : "Email me now"}
+            </Button>
+            <Switch checked={user[r.key] ?? true} onCheckedChange={(v) => patch({ [r.key]: v }, v ? `${r.title} on` : `${r.title} off`)} />
+          </div>
+        </div>
+      ))}
+    </div>
   );
 }

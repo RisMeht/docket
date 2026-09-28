@@ -3,8 +3,7 @@
 import { useState } from "react";
 import useSWR from "swr";
 import { toast } from "sonner";
-import { BarChart3, Users, Bell, Megaphone, Power, Trash2, UserPlus, Send, Bug, CheckCircle2 } from "lucide-react";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { BarChart3, Mail, Users, Bell, Megaphone, Power, Trash2, UserPlus, Send, Bug, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Textarea } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -13,6 +12,7 @@ import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@
 import { fetcher } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { AnalyticsTab } from "@/components/admin/analytics-tab";
+import { EmailTab } from "@/components/admin/email-tab";
 
 interface AdminUser {
   id: string;
@@ -443,31 +443,48 @@ function BugReportsTab() {
   );
 }
 
+const SECTIONS = [
+  { id: "analytics", label: "Analytics", icon: BarChart3, desc: "Who's using Docket, how often, and how recently.", Comp: AnalyticsTab },
+  { id: "email", label: "Email", icon: Mail, desc: "Send designed emails to everyone, a segment, or hand-picked users.", Comp: EmailTab },
+  { id: "users", label: "Users", icon: Users, desc: "Accounts, access, and Canvas connections.", Comp: UsersTab },
+  { id: "notifications", label: "In-app notifications", icon: Bell, desc: "Messages that appear in users' notification bell.", Comp: NotificationsTab },
+  { id: "announcements", label: "Announcements", icon: Megaphone, desc: "A pop-up everyone sees once.", Comp: AnnouncementsTab },
+  { id: "bugs", label: "Bug reports", icon: Bug, desc: "Reports sent from inside the app.", Comp: BugReportsTab },
+  { id: "site", label: "Site", icon: Power, desc: "Maintenance mode and site-wide settings.", Comp: SiteSettingsTab },
+] as const;
+
 export default function AdminDashboard() {
+  const [active, setActive] = useState<string>("analytics");
+  const go = (id: string) => {
+    setActive(id);
+    window.scrollTo({ top: 0 });
+  };
+  const section = SECTIONS.find((s) => s.id === active) ?? SECTIONS[0];
+
   return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-[22px] font-semibold tracking-tight text-foreground">Admin</h1>
-        <p className="mt-1 text-[13px] text-foreground-subtle">Full control over Docket — visible only to you.</p>
-      </div>
-
-      <Tabs defaultValue="analytics">
-        <TabsList>
-          <TabsTrigger value="analytics"><BarChart3 className="mr-1 size-3.5" /> Analytics</TabsTrigger>
-          <TabsTrigger value="users"><Users className="mr-1 size-3.5" /> Users</TabsTrigger>
-          <TabsTrigger value="notifications"><Bell className="mr-1 size-3.5" /> Notifications</TabsTrigger>
-          <TabsTrigger value="announcements"><Megaphone className="mr-1 size-3.5" /> Announcements</TabsTrigger>
-          <TabsTrigger value="bugs"><Bug className="mr-1 size-3.5" /> Bug Reports</TabsTrigger>
-          <TabsTrigger value="site"><Power className="mr-1 size-3.5" /> Site</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="analytics" className="mt-5"><AnalyticsTab /></TabsContent>
-        <TabsContent value="users" className="mt-5"><UsersTab /></TabsContent>
-        <TabsContent value="notifications" className="mt-5"><NotificationsTab /></TabsContent>
-        <TabsContent value="announcements" className="mt-5"><AnnouncementsTab /></TabsContent>
-        <TabsContent value="bugs" className="mt-5"><BugReportsTab /></TabsContent>
-        <TabsContent value="site" className="mt-5"><SiteSettingsTab /></TabsContent>
-      </Tabs>
+    <div className="mx-auto flex max-w-[1400px] flex-col gap-6 px-4 py-6 sm:px-6 lg:flex-row lg:gap-10 lg:py-10">
+      <nav className="-mx-4 flex gap-1 overflow-x-auto px-4 pb-1 lg:sticky lg:top-24 lg:mx-0 lg:w-56 lg:shrink-0 lg:flex-col lg:self-start lg:overflow-visible lg:px-0">
+        {SECTIONS.map((s) => (
+          <button
+            key={s.id}
+            onClick={() => go(s.id)}
+            className={cn(
+              "flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-[var(--radius-md)] px-3 py-2 text-[13.5px] font-medium transition-colors",
+              active === s.id ? "bg-accent-soft text-accent" : "text-foreground-muted hover:bg-overlay-hover hover:text-foreground"
+            )}
+          >
+            <s.icon className="size-4" />
+            {s.label}
+          </button>
+        ))}
+      </nav>
+      <main className="min-w-0 flex-1">
+        <div className="mb-6">
+          <h1 className="text-[26px] font-bold tracking-tight text-foreground">{section.label}</h1>
+          <p className="mt-1 text-[13.5px] text-foreground-muted">{section.desc}</p>
+        </div>
+        <section.Comp />
+      </main>
     </div>
   );
 }

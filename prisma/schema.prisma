@@ -37,6 +37,11 @@ model User {
   emailVerificationSentAt    DateTime?
   emailNotificationsEnabled  Boolean   @default(true)
   lastDueReminderSentAt      DateTime?
+  // Where emails actually go — lets "Continue with Canvas" users (whose
+  // account email is a synthetic @docket.local address) receive email.
+  notificationEmail          String?
+  weeklySummaryEnabled       Boolean   @default(true)
+  lastWeeklySummaryAt        DateTime?
 
   // Usage analytics (admin dashboard). An "open" is a visit to the app after
   // 20+ minutes away; see /api/activity.
@@ -472,4 +477,15 @@ model TabPresence {
   lastSeenAt DateTime @default(now())
 
   @@index([lastSeenAt])
+}
+
+/// Admin-sent email campaigns, for the admin dashboard's history.
+model EmailCampaign {
+  id        String   @id @default(cuid())
+  template  String
+  subject   String
+  audience  String
+  sent      Int      @default(0)
+  skipped   Int      @default(0)
+  createdAt DateTime @default(now())
 }

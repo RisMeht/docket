@@ -15,6 +15,8 @@ export function useMe() {
       isAdmin: boolean;
       emailVerified: boolean;
       emailNotificationsEnabled: boolean;
+      weeklySummaryEnabled: boolean;
+      notificationEmail: string | null;
       workspaceLabel: string | null;
       workspaceEmoji: string | null;
       inWorkspaceGroup: boolean;

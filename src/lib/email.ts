@@ -63,25 +63,23 @@ export function verifyEmailHtml(name: string, verifyUrl: string): string {
   );
 }
 
-export function dueReminderHtml(
-  name: string,
-  items: { name: string; courseName: string; dueLabel: string }[],
-  appUrl: string
-): string {
-  const rows = items
-    .map(
-      (a) => `<tr>
-        <td style="padding:8px 0; font-size:14px; color:#37352f;">${a.name}<br/><span style="font-size:12px; color:#9b9a97;">${a.courseName}</span></td>
-        <td style="padding:8px 0; font-size:12px; color:#6b6a67; text-align:right; white-space:nowrap;">${a.dueLabel}</td>
-      </tr>`
-    )
-    .join("");
-  return emailShell(
-    `${items.length} assignment${items.length === 1 ? "" : "s"} due soon`,
-    `<p style="font-size:14px; line-height:1.6; color:#6b6a67; margin:0 0 16px;">
-       Hi ${name.split(" ")[0]}, here's what's coming up in the next day:
-     </p>
-     <table style="width:100%; border-collapse:collapse;">${rows}</table>
-     <a href="${appUrl}/today" style="${BUTTON_STYLE} margin-top:20px;">Open Docket</a>`
-  );
+
+/** Sends many emails via Resend's batch API (100 per call, which also keeps
+ * well under its per-second rate limit). Returns the userIds that were
+ * accepted. With no API key configured it logs and sends nothing. */
+export async function sendEmailBatch(messages: { to: string; subject: string; html: string; userId: string }[]): Promise<string[]> {
+  const resend = getClient();
+  if (!resend) {
+    console.log(`[email] RESEND_API_KEY not set — skipping batch of ${messages.length}`);
+    return [];
+  }
+  const sent: string[] = [];
+  for (let i = 0; i < messages.length; i += 100) {
+    const chunk = messages.slice(i, i + 100);
+    const { error } = await resend.batch.send(chunk.map((m) => ({ from: FROM, to: m.to, subject: m.subject, html: m.html })));
+    if (error) console.error("[email] Resend batch rejected:", error);
+    else sent.push(...chunk.map((m) => m.userId));
+    if (i + 100 < messages.length) await new Promise((r) => setTimeout(r, 600));
+  }
+  return sent;
 }

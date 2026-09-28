@@ -43,12 +43,12 @@ export function SelectContent({
         position={position}
         sideOffset={6}
         className={cn(
-          "glass z-50 min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-[var(--radius-md)] data-[state=open]:animate-scale-in data-[state=closed]:animate-scale-out",
+          "glass z-50 flex max-h-[min(var(--radix-select-content-available-height),22rem)] min-w-[var(--radix-select-trigger-width)] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-[var(--radius-md)] data-[state=open]:animate-scale-in data-[state=closed]:animate-scale-out",
           className
         )}
         {...props}
       >
-        <SelectPrimitive.Viewport className="p-1.5">{children}</SelectPrimitive.Viewport>
+        <SelectPrimitive.Viewport className="min-h-0 flex-1 overflow-y-auto p-1.5">{children}</SelectPrimitive.Viewport>
       </SelectPrimitive.Content>
     </SelectPrimitive.Portal>
   );

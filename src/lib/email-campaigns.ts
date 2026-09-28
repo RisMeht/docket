@@ -1,0 +1,302 @@
+import { DateTime } from "luxon";
+import { prisma } from "@/lib/prisma";
+import { classifyAssignment } from "@/lib/status";
+import { sendEmailBatch } from "@/lib/email";
+import { shell, p, button, stats, itemList, bullets, textToHtml, esc, type EmailItem } from "@/lib/email-templates";
+
+export const TEMPLATES = {
+  day_ahead: { label: "Looking ahead (assignments)", personal: true },
+  weekly: { label: "Weekly summary", personal: true },
+  winback: { label: "Still using Docket?", personal: true },
+  whats_new: { label: "What's new / updates", personal: false },
+  promo: { label: "Feature promo", personal: false },
+  canvas_reconnect: { label: "Canvas connection needs a refresh", personal: true },
+  custom: { label: "Custom message", personal: false },
+} as const;
+export type TemplateId = keyof typeof TEMPLATES;
+
+export interface TemplateFields {
+  subject?: string;
+  message?: string;
+  items?: string[];
+  ctaLabel?: string;
+  ctaUrl?: string;
+}
+
+type Recipient = {
+  id: string;
+  name: string;
+  email: string;
+  notificationEmail: string | null;
+  timezone: string;
+};
+
+/** Canvas-login accounts carry a synthetic @docket.local address that
+ * can't receive mail; they only get email once they set a real one. */
+export function deliverableAddress(u: { email: string; notificationEmail: string | null }): string | null {
+  if (u.notificationEmail) return u.notificationEmail;
+  return u.email.endsWith("@docket.local") ? null : u.email;
+}
+
+const firstName = (n: string) => n.split(" ")[0] || "there";
+
+async function loadAssignments(user: Recipient) {
+  const rows = await prisma.assignment.findMany({
+    where: { userId: user.id, deletedAt: null, hidden: false, course: { archived: false } },
+    include: { course: { select: { name: true, courseCode: true, color: true } } },
+  });
+  const now = new Date();
+  return rows.map((a) => ({
+    ...a,
+    status: classifyAssignment(
+      {
+        dueAt: a.dueAt,
+        submissionTypes: JSON.parse(a.submissionTypes || "[]"),
+        submissionStatus: a.submissionStatus,
+        excused: a.excused,
+        missingFlag: a.missingFlag,
+        completedOverride: a.completedOverride,
+      },
+      user.timezone,
+      now
+    ),
+  }));
+}
+
+type Loaded = Awaited<ReturnType<typeof loadAssignments>>[number];
+
+function toItem(a: Loaded, tz: string, tag?: EmailItem["tag"]): EmailItem {
+  const due = a.dueAt ? DateTime.fromJSDate(a.dueAt).setZone(tz) : null;
+  return {
+    name: a.name,
+    course: a.course.courseCode ?? a.course.name,
+    color: a.course.color,
+    when: due ? due.toFormat(due.hasSame(DateTime.now().setZone(tz), "day") ? "h:mm a" : "EEE, MMM d · h:mm a") : "No due date",
+    url: a.htmlUrl,
+    tag,
+  };
+}
+
+const byDue = (a: Loaded, b: Loaded) => (a.dueAt?.getTime() ?? 0) - (b.dueAt?.getTime() ?? 0);
+
+async function dayAhead(user: Recipient, appUrl: string, requireContent: boolean) {
+  const tz = user.timezone;
+  const all = await loadAssignments(user);
+  const now = DateTime.now().setZone(tz);
+  const active = all.filter((a) => a.status !== "completed" && a.status !== "excused");
+  const dueToday = active.filter((a) => a.status === "due_today").sort(byDue);
+  const tomorrow = active.filter((a) => a.dueAt && DateTime.fromJSDate(a.dueAt).setZone(tz).hasSame(now.plus({ days: 1 }), "day")).sort(byDue);
+  const week = active
+    .filter((a) => {
+      if (!a.dueAt) return false;
+      const d = DateTime.fromJSDate(a.dueAt).setZone(tz);
+      return d > now.plus({ days: 1 }).endOf("day") && d <= now.plus({ days: 7 }).endOf("day");
+    })
+    .sort(byDue);
+  const missing = active.filter((a) => a.status === "missing" || a.status === "overdue").sort(byDue);
+  const total = dueToday.length + tomorrow.length + week.length + missing.length;
+  if (requireContent && total === 0) return null;
+
+  const subject =
+    dueToday.length > 0
+      ? `${dueToday.length} due today${missing.length ? ` · ${missing.length} missing` : ""}`
+      : tomorrow.length > 0
+        ? `${tomorrow.length} due tomorrow — your day ahead`
+        : total > 0
+          ? `Your week ahead: ${week.length + missing.length} to keep an eye on`
+          : "You're all clear today";
+
+  const body =
+    p(
+      total === 0
+        ? `Hi ${esc(firstName(user.name))} — nothing due in the next week and nothing missing. Enjoy the breathing room.`
+        : `Morning, ${esc(firstName(user.name))}. Here's what's on your plate, so nothing sneaks up on you.`
+    ) +
+    stats([
+      { value: dueToday.length, label: "Due today", color: "#1b76d0" },
+      { value: tomorrow.length + week.length, label: "Rest of week", color: "#7c3aed" },
+      { value: missing.length, label: "Missing", color: missing.length ? "#d93025" : "#9b9a97" },
+    ]) +
+    itemList("Missing — needs attention", missing.slice(0, 6).map((a) => toItem(a, tz, { label: "Missing", color: "#d93025" })), "#d93025", missing.length) +
+    itemList("Due today", dueToday.map((a) => toItem(a, tz))) +
+    itemList("Tomorrow", tomorrow.map((a) => toItem(a, tz))) +
+    itemList("Later this week", week.slice(0, 10).map((a) => toItem(a, tz)), undefined, week.length) +
+    button("Open today in Docket", `${appUrl}/today`);
+
+  return {
+    subject,
+    html: shell({ preheader: subject, eyebrow: now.toFormat("EEEE, MMMM d"), title: total ? "Your day ahead" : "All clear", body, appUrl }),
+  };
+}
+
+async function weekly(user: Recipient, appUrl: string) {
+  const tz = user.timezone;
+  const all = await loadAssignments(user);
+  const now = DateTime.now().setZone(tz);
+  const weekAgo = now.minus({ days: 7 }).toJSDate();
+  const done = all.filter((a) => a.status === "completed" && ((a.completedAt && a.completedAt >= weekAgo) || (a.submittedAt && a.submittedAt >= weekAgo)));
+  const active = all.filter((a) => a.status !== "completed" && a.status !== "excused");
+  const missing = active.filter((a) => a.status === "missing" || a.status === "overdue");
+  const next = active
+    .filter((a) => a.dueAt && DateTime.fromJSDate(a.dueAt).setZone(tz) >= now.startOf("day") && DateTime.fromJSDate(a.dueAt).setZone(tz) <= now.plus({ days: 7 }).endOf("day"))
+    .sort(byDue);
+  const minutes = await prisma.userActivityDay.aggregate({
+    where: { userId: user.id, day: { gte: now.minus({ days: 7 }).toISODate() ?? "" } },
+    _sum: { activeMinutes: true },
+  });
+  const busiest = Object.entries(
+    next.reduce<Record<string, number>>((acc, a) => {
+      const k = DateTime.fromJSDate(a.dueAt!).setZone(tz).toFormat("cccc");
+      acc[k] = (acc[k] ?? 0) + 1;
+      return acc;
+    }, {})
+  ).sort((a, b) => b[1] - a[1])[0];
+
+  const subject = `Your week: ${done.length} done, ${next.length} coming up`;
+  const body =
+    p(
+      `Hi ${esc(firstName(user.name))}, here's your week in review${done.length ? " — nice work" : ""}.` +
+        (busiest && busiest[1] > 1 ? ` Heads up: <b style="color:#1f1e1b;">${busiest[0]}</b> is your busiest day ahead with ${busiest[1]} things due.` : "")
+    ) +
+    stats([
+      { value: done.length, label: "Done last 7 days", color: "#16a34a" },
+      { value: next.length, label: "Due next 7 days", color: "#1b76d0" },
+      { value: missing.length, label: "Missing", color: missing.length ? "#d93025" : "#9b9a97" },
+    ]) +
+    (minutes._sum.activeMinutes ? p(`You spent <b style="color:#1f1e1b;">${minutes._sum.activeMinutes} minutes</b> planning in Docket this week.`) : "") +
+    itemList("Missing — catch up", missing.slice(0, 6).map((a) => toItem(a, tz, { label: "Missing", color: "#d93025" })), "#d93025", missing.length) +
+    itemList("The week ahead", next.slice(0, 12).map((a) => toItem(a, tz)), undefined, next.length) +
+    itemList("Finished this week", done.slice(0, 6).map((a) => toItem(a, tz, { label: "Done", color: "#16a34a" })), "#16a34a", done.length) +
+    button("Plan your week", `${appUrl}/upcoming`);
+  return { subject, html: shell({ preheader: subject, eyebrow: "Weekly summary", title: "Your week in Docket", body, appUrl, accent: "#7c3aed" }) };
+}
+
+async function winback(user: Recipient, appUrl: string, f: TemplateFields) {
+  const all = await loadAssignments(user);
+  const upcoming = all.filter((a) => a.status === "upcoming" || a.status === "due_today").length;
+  const missing = all.filter((a) => a.status === "missing").length;
+  const subject = f.subject || "Still using Docket? Your planner misses you";
+  const body =
+    p(`Hi ${esc(firstName(user.name))}, it's been a little while. Your Canvas work kept moving while you were away:`) +
+    stats([
+      { value: upcoming, label: "Coming up", color: "#1b76d0" },
+      { value: missing, label: "Missing", color: missing ? "#d93025" : "#9b9a97" },
+    ]) +
+    (f.message ? textToHtml(f.message) : p("Docket is still syncing everything for you. One look is all it takes to know exactly where you stand.")) +
+    button(f.ctaLabel || "Jump back in", f.ctaUrl || `${appUrl}/today`);
+  return { subject, html: shell({ preheader: "Here's what's waiting for you", eyebrow: "We saved your spot", title: "Welcome back?", body, appUrl }) };
+}
+
+function whatsNew(user: Recipient, appUrl: string, f: TemplateFields) {
+  const subject = f.subject || "What's new in Docket";
+  const body =
+    p(`Hi ${esc(firstName(user.name))}, we've been busy. Here's what just landed:`) +
+    bullets(f.items?.length ? f.items : ["A fresh new look", "Faster syncing with Canvas"]) +
+    (f.message ? textToHtml(f.message) : "") +
+    button(f.ctaLabel || "See what's new", f.ctaUrl || `${appUrl}/updates`);
+  return { subject, html: shell({ preheader: f.items?.[0] ?? "New in Docket", eyebrow: "Product update", title: "Fresh in Docket", body, appUrl, accent: "#16a34a" }) };
+}
+
+function promo(user: Recipient, appUrl: string, f: TemplateFields) {
+  const subject = f.subject || "5 ways to get more out of Docket";
+  const body =
+    p(`Hi ${esc(firstName(user.name))}, a few things students love about Docket that you might not have tried yet:`) +
+    bullets(
+      f.items?.length
+        ? f.items
+        : [
+            "Submit files straight to Canvas from any assignment",
+            "Star and prioritize what matters most this week",
+            "See Google, Outlook or Apple calendar events next to your due dates",
+            "Get an AI summary of long assignment instructions",
+            "Pick a living theme — Ocean, Forest, Aurora, or your own photo",
+          ]
+    ) +
+    (f.message ? textToHtml(f.message) : "") +
+    button(f.ctaLabel || "Try it now", f.ctaUrl || `${appUrl}/today`);
+  return { subject, html: shell({ preheader: "Little features, big difference", eyebrow: "Tips & tricks", title: "Get more out of Docket", body, appUrl, accent: "#e5484d" }) };
+}
+
+async function canvasReconnect(user: Recipient, appUrl: string, f: TemplateFields) {
+  const conn = await prisma.canvasConnection.findUnique({ where: { userId: user.id }, select: { lastSyncedAt: true, lastSyncError: true } });
+  const last = conn?.lastSyncedAt ? DateTime.fromJSDate(conn.lastSyncedAt).setZone(user.timezone).toFormat("MMM d 'at' h:mm a") : null;
+  const subject = f.subject || "Action needed: refresh your Canvas connection";
+  const body =
+    p(
+      `Hi ${esc(firstName(user.name))}, Docket ${last ? `last synced with Canvas on <b style="color:#1f1e1b;">${last}</b>` : "hasn't been able to sync with Canvas"}. Your Canvas access token may have expired or been revoked, which means new assignments and grades won't show up.`
+    ) +
+    (f.message ? textToHtml(f.message) : "") +
+    p("Reconnecting takes about a minute: open Settings, disconnect Canvas, and connect again with a fresh token.") +
+    button(f.ctaLabel || "Reconnect Canvas", f.ctaUrl || `${appUrl}/settings`, "#d97706");
+  return { subject, html: shell({ preheader: "Keep your assignments in sync", eyebrow: "Canvas connection", title: "Let's get you synced again", body, appUrl, accent: "#d97706" }) };
+}
+
+function custom(user: Recipient, appUrl: string, f: TemplateFields) {
+  const subject = f.subject || "A note from Docket";
+  const body =
+    p(`Hi ${esc(firstName(user.name))},`) +
+    textToHtml(f.message || "") +
+    (f.ctaUrl ? button(f.ctaLabel || "Open Docket", f.ctaUrl) : "");
+  return { subject, html: shell({ preheader: (f.message || subject).slice(0, 90), eyebrow: "From the Docket team", title: subject, body, appUrl }) };
+}
+
+/** Builds one email for one user. Returns null when there's nothing worth
+ * sending (only possible for day_ahead with requireContent). */
+export async function buildEmail(
+  template: TemplateId,
+  user: Recipient,
+  appUrl: string,
+  fields: TemplateFields = {},
+  requireContent = false
+): Promise<{ subject: string; html: string } | null> {
+  const built = await (async () => {
+    switch (template) {
+      case "day_ahead":
+        return dayAhead(user, appUrl, requireContent);
+      case "weekly":
+        return weekly(user, appUrl);
+      case "winback":
+        return winback(user, appUrl, fields);
+      case "whats_new":
+        return whatsNew(user, appUrl, fields);
+      case "promo":
+        return promo(user, appUrl, fields);
+      case "canvas_reconnect":
+        return canvasReconnect(user, appUrl, fields);
+      case "custom":
+        return custom(user, appUrl, fields);
+    }
+  })();
+  if (built && fields.subject && template !== "day_ahead" && template !== "weekly") built.subject = fields.subject;
+  return built;
+}
+
+export const RECIPIENT_SELECT = { id: true, name: true, email: true, notificationEmail: true, timezone: true } as const;
+
+/** Builds and sends a template to many users. Returns sent/skipped counts;
+ * users without a deliverable address are skipped, never errored. */
+export async function sendTemplateToUsers(
+  template: TemplateId,
+  users: Recipient[],
+  appUrl: string,
+  fields: TemplateFields = {},
+  requireContent = false
+) {
+  const messages: { to: string; subject: string; html: string; userId: string }[] = [];
+  let skipped = 0;
+  for (const u of users) {
+    const to = deliverableAddress(u);
+    if (!to) {
+      skipped++;
+      continue;
+    }
+    const built = await buildEmail(template, u, appUrl, fields, requireContent);
+    if (!built) {
+      skipped++;
+      continue;
+    }
+    messages.push({ to, ...built, userId: u.id });
+  }
+  const sentIds = await sendEmailBatch(messages);
+  return { sent: sentIds.length, skipped: skipped + (messages.length - sentIds.length), sentUserIds: sentIds };
+}

@@ -33,6 +33,8 @@ export async function GET() {
       isAdmin: isAdminEmail(user.email),
       emailVerified: user.emailVerified,
       emailNotificationsEnabled: user.emailNotificationsEnabled,
+      weeklySummaryEnabled: user.weeklySummaryEnabled,
+      notificationEmail: user.notificationEmail,
       workspaceLabel: user.workspaceLabel,
       workspaceEmoji: user.workspaceEmoji,
       inWorkspaceGroup: Boolean(user.workspaceGroupId),

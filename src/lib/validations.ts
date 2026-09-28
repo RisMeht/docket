@@ -86,6 +86,8 @@ export const userUpdateSchema = z
     name: z.string().trim().min(1).max(100).optional(),
     timezone: z.string().min(1).max(100).optional(),
     emailNotificationsEnabled: z.boolean().optional(),
+    weeklySummaryEnabled: z.boolean().optional(),
+    notificationEmail: z.union([z.string().trim().toLowerCase().email().max(200), z.literal("")]).optional(),
   })
   .strict();
 
