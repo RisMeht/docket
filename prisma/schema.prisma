@@ -38,6 +38,15 @@ model User {
   emailNotificationsEnabled  Boolean   @default(true)
   lastDueReminderSentAt      DateTime?
 
+  // Usage analytics (admin dashboard). An "open" is a visit to the app after
+  // 20+ minutes away; see /api/activity.
+  lastLoginAt     DateTime?
+  lastLoginMethod String?
+  loginCount      Int       @default(0)
+  lastActiveAt    DateTime?
+  totalOpens      Int       @default(0)
+  activityDays    UserActivityDay[]
+
   // Workspaces — each is a full, independent User (own Canvas connection,
   // courses, tasks, everything) grouped for one-click switching, the same
   // trust model Slack/Google use: switching to a linked account never
@@ -431,4 +440,17 @@ model SiteSettings {
   maintenanceMode     Boolean  @default(false)
   maintenanceMessage  String?
   updatedAt           DateTime @updatedAt
+}
+
+/// One row per user per UTC day they opened the app — the basis for
+/// DAU/WAU/MAU, streaks and retention cohorts.
+model UserActivityDay {
+  id     String @id @default(cuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  day    String // YYYY-MM-DD (UTC)
+  opens  Int    @default(1)
+
+  @@unique([userId, day])
+  @@index([day])
 }

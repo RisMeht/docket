@@ -54,6 +54,11 @@ export async function verifySessionToken(token: string): Promise<VerifiedSession
 
 export async function setSessionCookie(userId: string, method: AuthMethod): Promise<void> {
   const token = await createSessionToken(userId, method);
+  if (method !== "switch") {
+    await prisma.user
+      .update({ where: { id: userId }, data: { lastLoginAt: new Date(), lastLoginMethod: method, loginCount: { increment: 1 } } })
+      .catch(() => {});
+  }
   const store = await cookies();
   store.set(SESSION_COOKIE, token, {
     httpOnly: true,
