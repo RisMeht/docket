@@ -401,17 +401,47 @@
    or sway via CSS animation; see <SceneBackground>.
    ============================================================ */
 
+/* --u is CSS px per scene unit — the same scale an SVG viewBox of 1440x900
+   with preserveAspectRatio="slice" applies. Every animated piece of a scene
+   is its own element positioned/sized in these units, so each one can run
+   as a compositor-only transform/opacity animation instead of forcing the
+   browser to repaint one big animated SVG on every frame. */
+@property --u {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
 .scene-backdrop {
   position: fixed;
   inset: 0;
   z-index: -1;
   overflow: hidden;
   pointer-events: none;
+  container-type: size;
 }
-.scene-backdrop svg {
+.scene-stage {
+  position: absolute;
+  inset: 0;
+  --u: max(calc(100vw / 1440), calc(100vh / 900));
+}
+@supports (width: 1cqw) {
+  .scene-stage {
+    --u: max(calc(100cqw / 1440), calc(100cqh / 900));
+  }
+}
+.scene-layer {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
+  overflow: visible;
+}
+.scene-sprite {
+  position: absolute;
+  display: block;
+  overflow: visible;
 }
 .scene-wave {
   animation: wave-scroll linear infinite;
@@ -421,12 +451,11 @@
     transform: translateX(0);
   }
   to {
-    transform: translateX(-1440px);
+    transform: translateX(calc(var(--u) * -1440));
   }
 }
 .scene-sun-glow {
   animation: sun-pulse 6s ease-in-out infinite alternate;
-  transform-origin: center;
 }
 @keyframes sun-pulse {
   from {
@@ -440,8 +469,6 @@
 }
 .scene-aurora-band {
   animation: aurora-drift ease-in-out infinite alternate;
-  transform-box: fill-box;
-  transform-origin: center;
 }
 @keyframes aurora-drift {
   from {
@@ -449,14 +476,12 @@
     opacity: 0.55;
   }
   to {
-    transform: translateY(-3%) scaleY(1.12);
+    transform: translateY(var(--aurora-ty)) scaleY(1.12);
     opacity: 0.85;
   }
 }
 .scene-sway {
   animation: tree-sway 7s ease-in-out infinite alternate;
-  transform-box: fill-box;
-  transform-origin: bottom center;
 }
 @keyframes tree-sway {
   from {
@@ -488,12 +513,6 @@
     opacity: 0;
   }
 }
-.scene-sparkle {
-  position: absolute;
-  border-radius: 9999px;
-  background: #ffffff;
-  animation: sparkle-twinkle ease-in-out infinite alternate;
-}
 @keyframes sparkle-twinkle {
   from {
     opacity: 0.15;
@@ -505,26 +524,47 @@
   }
 }
 .scene-stars {
+  position: absolute;
+  inset: 0;
   opacity: 0;
-  transition: opacity 0.4s ease;
+  visibility: hidden;
+  transition:
+    opacity 0.4s ease,
+    visibility 0s linear 0.4s;
 }
 :root[data-theme="dark"] .scene-stars {
   opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 0.4s ease,
+    visibility 0s;
 }
-.scene-star {
-  transform-box: fill-box;
-  transform-origin: center;
+.scene-star-dot {
+  position: absolute;
+  border-radius: 9999px;
+  background: #ffffff;
   animation: sparkle-twinkle ease-in-out infinite alternate;
+}
+/* Stars are only visible in dark mode — don't keep the compositor ticking
+   twinkle animations nobody can see. */
+:root:not([data-theme="dark"]) .scene-star-dot {
+  animation-play-state: paused;
+}
+.scene-clouds {
+  position: absolute;
+  left: 0;
+  right: 0;
+  opacity: 0.4;
 }
 .scene-cloud {
   animation: cloud-drift linear infinite;
 }
 @keyframes cloud-drift {
   from {
-    transform: translateX(-260px);
+    transform: translateX(calc(var(--u) * -260));
   }
   to {
-    transform: translateX(1700px);
+    transform: translateX(calc(var(--u) * 1700));
   }
 }
 

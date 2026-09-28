@@ -1,9 +1,51 @@
 "use client";
 
+import type { CSSProperties, ReactNode } from "react";
 import { useTheme } from "@/components/theme-provider";
+
+/*
+ * Performance model: an SVG that animates any child gets repainted in full
+ * on every frame, and a full-screen scene with blurred clouds/aurora is
+ * expensive enough to make low-end devices stutter. So nothing here
+ * animates inside a shared SVG. Static art is drawn once into plain SVG
+ * layers; everything that moves is its own element (a sprite or a
+ * full-size layer) animated with transform/opacity only, which the browser
+ * can run on the compositor without repainting. Blurs are baked into a
+ * sprite's own SVG so they're rasterized once, not per frame.
+ *
+ * Positions use scene units (the 1440x900 space the art was drawn in)
+ * scaled by --u, matching what an SVG viewBox with "slice" would do.
+ */
 
 const VB_W = 1440;
 const VB_H = 900;
+const VIEWBOX = `0 0 ${VB_W} ${VB_H}`;
+
+const ux = (x: number) => `calc(50% + ${x - VB_W / 2} * var(--u))`;
+const uy = (y: number) => `calc(50% + ${y - VB_H / 2} * var(--u))`;
+const ulen = (n: number) => `calc(${n} * var(--u))`;
+
+function StaticLayer({ children }: { children: ReactNode }) {
+  return (
+    <svg className="scene-layer" viewBox={VIEWBOX} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      {children}
+    </svg>
+  );
+}
+
+function Sky({ id }: { id: string }) {
+  return (
+    <StaticLayer>
+      <defs>
+        <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="var(--scene-sky-top)" />
+          <stop offset="100%" stopColor="var(--scene-sky-bottom)" />
+        </linearGradient>
+      </defs>
+      <rect width={VB_W} height={VB_H} fill={`url(#${id})`} />
+    </StaticLayer>
+  );
+}
 
 /** A smooth, evenly-tiling sine-like wave path. `waveLength` must divide
  * evenly into VB_W so a copy shifted left by exactly VB_W lines up with
@@ -27,9 +69,49 @@ function wavePath(waveLength: number, amplitude: number, baseY: number, phase: 0
 
 function WaveLayer({ color, baseY, amplitude, waveLength, duration, opacity = 1 }: { color: string; baseY: number; amplitude: number; waveLength: number; duration: number; opacity?: number }) {
   return (
-    <g className="scene-wave" style={{ animationDuration: `${duration}s`, opacity }}>
+    <svg
+      className="scene-layer scene-wave"
+      viewBox={VIEWBOX}
+      preserveAspectRatio="xMidYMid slice"
+      aria-hidden="true"
+      style={{ animationDuration: `${duration}s`, opacity }}
+    >
       <path d={wavePath(waveLength, amplitude, baseY)} fill={color} />
-    </g>
+    </svg>
+  );
+}
+
+/** The pulsing corona behind a sun/moon — the one animated part of it. Its
+ * own small sprite so the pulse is a compositor transform. The scale
+ * origin is the scene's center (that's what the original in-SVG animation
+ * scaled around), so the glow drifts slightly as it breathes. */
+function SunGlow({ id, cx, cy, glowR }: { id: string; cx: number; cy: number; glowR: number }) {
+  const gid = `${id}-glow-a`;
+  const x0 = cx - glowR;
+  const y0 = cy - glowR;
+  const size = glowR * 2;
+  return (
+    <svg
+      className="scene-sprite scene-sun-glow"
+      viewBox={`${x0} ${y0} ${size} ${size}`}
+      aria-hidden="true"
+      style={{
+        left: ux(x0),
+        top: uy(y0),
+        width: ulen(size),
+        height: ulen(size),
+        transformOrigin: `${ulen(VB_W / 2 - x0)} ${ulen(VB_H / 2 - y0)}`,
+      }}
+    >
+      <defs>
+        <radialGradient id={gid} cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="var(--scene-sun-glow)" stopOpacity="0.55" />
+          <stop offset="45%" stopColor="var(--scene-sun-glow)" stopOpacity="0.22" />
+          <stop offset="100%" stopColor="var(--scene-sun-glow)" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <circle cx={cx} cy={cy} r={glowR} fill={`url(#${gid})`} />
+    </svg>
   );
 }
 
@@ -37,8 +119,9 @@ function WaveLayer({ color, baseY, amplitude, waveLength, duration, opacity = 1 
  * orb (off-center highlight), soft limb-darkened rim for roundness, a
  * few low-opacity "surface" spots (craters in moon mode, sunspots in
  * sun mode — same trick, reads as either), a small glint, and a
- * multi-stop corona instead of one blurred blob. */
-function Sun({ id, cx, cy, r, glowR }: { id: string; cx: number; cy: number; r: number; glowR: number }) {
+ * multi-stop corona instead of one blurred blob. Static; the animated
+ * corona is <SunGlow>. */
+function SunBody({ id, cx, cy, r }: { id: string; cx: number; cy: number; r: number }) {
   const glowId = `${id}-glow`;
   const orbId = `${id}-orb`;
   const rimId = `${id}-rim`;
@@ -62,7 +145,6 @@ function Sun({ id, cx, cy, r, glowR }: { id: string; cx: number; cy: number; r: 
           <stop offset="100%" stopColor="var(--scene-sun-shade)" stopOpacity="0.65" />
         </radialGradient>
       </defs>
-      <circle className="scene-sun-glow" cx={cx} cy={cy} r={glowR} fill={`url(#${glowId})`} />
       <circle cx={cx} cy={cy} r={r * 1.5} fill={`url(#${glowId})`} opacity={0.55} />
       <circle cx={cx} cy={cy} r={r} fill={`url(#${orbId})`} />
       <g opacity={0.26} fill="var(--scene-sun-shade)">
@@ -78,6 +160,8 @@ function Sun({ id, cx, cy, r, glowR }: { id: string; cx: number; cy: number; r: 
   );
 }
 
+/** Twinkling stars, dark mode only. Each is a tiny element of its own so
+ * its twinkle is a compositor animation. */
 function Stars({ seed, bandHeight }: { seed: number; bandHeight: number }) {
   const stars = Array.from({ length: 36 }, (_, i) => {
     const x = (i * 97 + seed * 149) % VB_W;
@@ -88,68 +172,97 @@ function Stars({ seed, bandHeight }: { seed: number; bandHeight: number }) {
     return { x, y, r, duration, delay };
   });
   return (
-    <g className="scene-stars">
+    <div className="scene-stars" aria-hidden="true">
       {stars.map((s, i) => (
-        <circle
+        <span
           key={i}
-          className="scene-star"
-          cx={s.x}
-          cy={s.y}
-          r={s.r}
-          fill="#ffffff"
-          style={{ animationDuration: `${s.duration}s`, animationDelay: `${s.delay}s` }}
+          className="scene-star-dot"
+          style={{
+            left: ux(s.x - s.r),
+            top: uy(s.y - s.r),
+            width: ulen(s.r * 2),
+            height: ulen(s.r * 2),
+            animationDuration: `${s.duration}s`,
+            animationDelay: `${s.delay}s`,
+          }}
         />
       ))}
-    </g>
+    </div>
   );
 }
 
-function CloudPuff({ cx, cy, scale = 1 }: { cx: number; cy: number; scale?: number }) {
+const CLOUD_SPECS = [
+  { cx: 220, dy: 0, scale: 1, duration: 80, delay: 0 },
+  { cx: 860, dy: 46, scale: 1.3, duration: 105, delay: -35 },
+  { cx: 1500, dy: 14, scale: 0.8, duration: 130, delay: -70 },
+];
+
+const CLOUD_BAND_HEIGHT = 300;
+
+/** One blurred cloud as its own small sprite. The blur lives inside the
+ * sprite's SVG, so it's rasterized once and only the sprite's position
+ * animates. */
+function Cloud({ id, cx, cy, scale, duration, delay, bandTop }: { id: string; cx: number; cy: number; scale: number; duration: number; delay: number; bandTop: number }) {
+  const pad = 60;
+  const x0 = cx - 101 * scale - pad;
+  const x1 = cx + 112 * scale + pad;
+  const y0 = cy - 27 * scale - pad;
+  const y1 = cy + 24 * scale + pad;
+  const w = x1 - x0;
+  const h = y1 - y0;
   return (
-    <g fill="#ffffff">
-      <ellipse cx={cx} cy={cy} rx={80 * scale} ry={24 * scale} />
-      <ellipse cx={cx + 60 * scale} cy={cy - 8 * scale} rx={52 * scale} ry={19 * scale} />
-      <ellipse cx={cx - 55 * scale} cy={cy + 4 * scale} rx={46 * scale} ry={16 * scale} />
-    </g>
+    <svg
+      className="scene-sprite scene-cloud"
+      viewBox={`${x0} ${y0} ${w} ${h}`}
+      aria-hidden="true"
+      style={{
+        left: ux(x0),
+        top: ulen(y0 - bandTop),
+        width: ulen(w),
+        height: ulen(h),
+        animationDuration: `${duration}s`,
+        animationDelay: `${delay}s`,
+      }}
+    >
+      <defs>
+        <filter id={id} filterUnits="userSpaceOnUse" x={x0} y={y0} width={w} height={h}>
+          <feGaussianBlur stdDeviation="7" />
+        </filter>
+      </defs>
+      <g fill="#ffffff" filter={`url(#${id})`}>
+        <ellipse cx={cx} cy={cy} rx={80 * scale} ry={24 * scale} />
+        <ellipse cx={cx + 60 * scale} cy={cy - 8 * scale} rx={52 * scale} ry={19 * scale} />
+        <ellipse cx={cx - 55 * scale} cy={cy + 4 * scale} rx={46 * scale} ry={16 * scale} />
+      </g>
+    </svg>
   );
 }
 
-function Clouds({ filterId, y }: { filterId: string; y: number }) {
+function Clouds({ id, y }: { id: string; y: number }) {
+  const bandTop = y - 100;
   return (
-    <g className="scene-clouds" opacity={0.4} filter={`url(#${filterId})`}>
-      <g className="scene-cloud" style={{ animationDuration: "80s" }}>
-        <CloudPuff cx={220} cy={y} />
-      </g>
-      <g className="scene-cloud" style={{ animationDuration: "105s", animationDelay: "-35s" }}>
-        <CloudPuff cx={860} cy={y + 46} scale={1.3} />
-      </g>
-      <g className="scene-cloud" style={{ animationDuration: "130s", animationDelay: "-70s" }}>
-        <CloudPuff cx={1500} cy={y + 14} scale={0.8} />
-      </g>
-    </g>
+    <div className="scene-clouds" aria-hidden="true" style={{ top: uy(bandTop), height: ulen(CLOUD_BAND_HEIGHT) }}>
+      {CLOUD_SPECS.map((c, i) => (
+        <Cloud key={i} id={`${id}-${i}`} cx={c.cx} cy={y + c.dy} scale={c.scale} duration={c.duration} delay={c.delay} bandTop={bandTop} />
+      ))}
+    </div>
   );
 }
 
 function OceanScene() {
   return (
-    <svg viewBox={`0 0 ${VB_W} ${VB_H}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      <defs>
-        <linearGradient id="ocean-sky" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="var(--scene-sky-top)" />
-          <stop offset="100%" stopColor="var(--scene-sky-bottom)" />
-        </linearGradient>
-        <filter id="ocean-cloud-blur" x="-50%" y="-50%" width="200%" height="200%">
-          <feGaussianBlur stdDeviation="7" />
-        </filter>
-      </defs>
-      <rect width={VB_W} height={VB_H} fill="url(#ocean-sky)" />
+    <>
+      <Sky id="ocean-sky" />
       <Stars seed={11} bandHeight={480} />
-      <Clouds filterId="ocean-cloud-blur" y={140} />
-      <Sun id="ocean-sun" cx={1180} cy={210} r={44} glowR={150} />
+      <Clouds id="ocean-cloud" y={140} />
+      <SunGlow id="ocean-sun" cx={1180} cy={210} glowR={150} />
+      <StaticLayer>
+        <SunBody id="ocean-sun" cx={1180} cy={210} r={44} />
+      </StaticLayer>
       <WaveLayer color="var(--scene-wave-1)" baseY={560} amplitude={18} waveLength={480} duration={34} opacity={0.55} />
       <WaveLayer color="var(--scene-wave-2)" baseY={630} amplitude={22} waveLength={360} duration={24} opacity={0.7} />
       <WaveLayer color="var(--scene-wave-3)" baseY={710} amplitude={26} waveLength={288} duration={16} />
-    </svg>
+    </>
   );
 }
 
@@ -161,14 +274,27 @@ function pineTree(cx: number, baseY: number, scale: number) {
     M${cx},${baseY - trunkH - h} L${cx + w / 2},${baseY - trunkH - h * 0.35} L${cx + w / 3},${baseY - trunkH - h * 0.35} L${cx + w / 1.7},${baseY - trunkH} L${cx - w / 1.7},${baseY - trunkH} L${cx - w / 3},${baseY - trunkH - h * 0.35} L${cx - w / 2},${baseY - trunkH - h * 0.35} Z`;
 }
 
+/** A row of trees that sways as one, rotating around the bottom-center of
+ * its bounding box — the layer itself rotates (compositor), the trees are
+ * drawn once. */
 function TreeRow({ color, baseY, spacing, scale, count, offset }: { color: string; baseY: number; spacing: number; scale: number; count: number; offset: number }) {
   const trees = Array.from({ length: count }, (_, i) => i * spacing + offset);
+  const halfWidth = (90 * scale) / 1.7;
+  const originX = (trees[0] - halfWidth + trees[trees.length - 1] + halfWidth) / 2;
   return (
-    <g className="scene-sway" fill={color}>
-      {trees.map((cx, i) => (
-        <path key={i} d={pineTree(cx, baseY, scale)} />
-      ))}
-    </g>
+    <svg
+      className="scene-layer scene-sway"
+      viewBox={VIEWBOX}
+      preserveAspectRatio="xMidYMid slice"
+      aria-hidden="true"
+      style={{ transformOrigin: `${ux(originX)} ${uy(baseY)}` }}
+    >
+      <g fill={color}>
+        {trees.map((cx, i) => (
+          <path key={i} d={pineTree(cx, baseY, scale)} />
+        ))}
+      </g>
+    </svg>
   );
 }
 
@@ -183,25 +309,20 @@ function ForestScene() {
   ];
   return (
     <>
-      <svg viewBox={`0 0 ${VB_W} ${VB_H}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-        <defs>
-          <linearGradient id="forest-sky" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="var(--scene-sky-top)" />
-            <stop offset="100%" stopColor="var(--scene-sky-bottom)" />
-          </linearGradient>
-        </defs>
-        <rect width={VB_W} height={VB_H} fill="url(#forest-sky)" />
-        <Stars seed={29} bandHeight={420} />
-        <Sun id="forest-sun" cx={1150} cy={190} r={50} glowR={170} />
+      <Sky id="forest-sky" />
+      <Stars seed={29} bandHeight={420} />
+      <SunGlow id="forest-sun" cx={1150} cy={190} glowR={170} />
+      <StaticLayer>
+        <SunBody id="forest-sun" cx={1150} cy={190} r={50} />
         <path
           d="M0,600 L120,520 240,580 400,470 560,560 720,500 900,570 1080,490 1260,565 1440,510 L1440,900 L0,900 Z"
           fill="var(--scene-tree-1)"
           opacity={0.35}
         />
-        <TreeRow color="var(--scene-tree-1)" baseY={640} spacing={210} scale={1.1} count={9} offset={-60} />
-        <TreeRow color="var(--scene-tree-2)" baseY={710} spacing={190} scale={1.35} count={9} offset={60} />
-        <TreeRow color="var(--scene-tree-3)" baseY={800} spacing={230} scale={1.7} count={8} offset={-20} />
-      </svg>
+      </StaticLayer>
+      <TreeRow color="var(--scene-tree-1)" baseY={640} spacing={210} scale={1.1} count={9} offset={-60} />
+      <TreeRow color="var(--scene-tree-2)" baseY={710} spacing={190} scale={1.35} count={9} offset={60} />
+      <TreeRow color="var(--scene-tree-3)" baseY={800} spacing={230} scale={1.7} count={8} offset={-20} />
       {leaves.map((leaf, i) => (
         <span
           key={i}
@@ -254,94 +375,167 @@ function BeachScene() {
     { cx: 1250, cy: 670, r: 3, duration: 2.9, delay: -1.8 },
   ];
   return (
-    <svg viewBox={`0 0 ${VB_W} ${VB_H}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      <defs>
-        <linearGradient id="beach-sky" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="var(--scene-sky-top)" />
-          <stop offset="100%" stopColor="var(--scene-sky-bottom)" />
-        </linearGradient>
-        <filter id="beach-cloud-blur" x="-50%" y="-50%" width="200%" height="200%">
-          <feGaussianBlur stdDeviation="7" />
-        </filter>
-      </defs>
-      <rect width={VB_W} height={VB_H} fill="url(#beach-sky)" />
+    <>
+      <Sky id="beach-sky" />
       <Stars seed={47} bandHeight={360} />
-      <Clouds filterId="beach-cloud-blur" y={110} />
-      <Sun id="beach-sun" cx={720} cy={520} r={70} glowR={230} />
+      <Clouds id="beach-cloud" y={110} />
+      <SunGlow id="beach-sun" cx={720} cy={520} glowR={230} />
+      <StaticLayer>
+        <SunBody id="beach-sun" cx={720} cy={520} r={70} />
+      </StaticLayer>
       <WaveLayer color="var(--scene-wave-1)" baseY={580} amplitude={16} waveLength={480} duration={30} opacity={0.6} />
       <WaveLayer color="var(--scene-wave-2)" baseY={650} amplitude={20} waveLength={360} duration={20} opacity={0.75} />
       {sparkles.map((s, i) => (
-        <circle key={i} className="scene-sparkle" cx={s.cx} cy={s.cy} r={s.r} style={{ animationDuration: `${s.duration}s`, animationDelay: `${s.delay}s` }} />
+        <span
+          key={i}
+          className="scene-star-dot"
+          aria-hidden="true"
+          style={{
+            left: ux(s.cx - s.r),
+            top: uy(s.cy - s.r),
+            width: ulen(s.r * 2),
+            height: ulen(s.r * 2),
+            animationDuration: `${s.duration}s`,
+            animationDelay: `${s.delay}s`,
+            animationPlayState: "running",
+          }}
+        />
       ))}
       <WaveLayer color="var(--scene-wave-3)" baseY={730} amplitude={16} waveLength={288} duration={14} />
-      <rect y={800} width={VB_W} height={100} fill="var(--scene-sand)" />
-      <PalmTree x={110} y={800} scale={1} />
-      <PalmTree x={1330} y={820} scale={0.8} />
-    </svg>
+      <StaticLayer>
+        <rect y={800} width={VB_W} height={100} fill="var(--scene-sand)" />
+        <PalmTree x={110} y={800} scale={1} />
+        <PalmTree x={1330} y={820} scale={0.8} />
+      </StaticLayer>
+    </>
   );
 }
 
 function SunsetScene() {
   return (
-    <svg viewBox={`0 0 ${VB_W} ${VB_H}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      <defs>
-        <linearGradient id="sunset-sky" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="var(--scene-sky-top)" />
-          <stop offset="100%" stopColor="var(--scene-sky-bottom)" />
-        </linearGradient>
-      </defs>
-      <rect width={VB_W} height={VB_H} fill="url(#sunset-sky)" />
+    <>
+      <Sky id="sunset-sky" />
       <Stars seed={61} bandHeight={340} />
-      <Sun id="sunset-sun" cx={720} cy={480} r={80} glowR={260} />
-      {/* Rolling hills reuse the wave-path generator — the same smooth,
-          evenly-tiling undulation reads as a skyline instead of the sea
-          simply by dropping the horizontal-scroll animation. */}
-      <path d={wavePath(420, 60, 640)} fill="var(--scene-hill-1)" opacity={0.85} />
-      <path d={wavePath(360, 70, 730)} fill="var(--scene-hill-2)" opacity={0.9} />
-      <path d={wavePath(300, 55, 810)} fill="var(--scene-hill-3)" />
-    </svg>
+      <SunGlow id="sunset-sun" cx={720} cy={480} glowR={260} />
+      <StaticLayer>
+        <SunBody id="sunset-sun" cx={720} cy={480} r={80} />
+        {/* Rolling hills reuse the wave-path generator — the same smooth,
+            evenly-tiling undulation reads as a skyline instead of the sea
+            simply by dropping the horizontal-scroll animation. */}
+        <path d={wavePath(420, 60, 640)} fill="var(--scene-hill-1)" opacity={0.85} />
+        <path d={wavePath(360, 70, 730)} fill="var(--scene-hill-2)" opacity={0.9} />
+        <path d={wavePath(300, 55, 810)} fill="var(--scene-hill-3)" />
+      </StaticLayer>
+    </>
   );
 }
 
-function AuroraRibbon({ id, d, color, duration, delay }: { id: string; d: string; color: string; duration: number; delay: number }) {
+type Pt = [number, number];
+
+/** Bounding box of an aurora ribbon's centerline: one cubic, then an
+ * S-continuation (its first control point is the previous segment's
+ * second control point reflected through the joint). Needed to animate
+ * the ribbon around its own center from a plain CSS transform. */
+function ribbonBox([p0, c1, c2, p1, c4, p2]: [Pt, Pt, Pt, Pt, Pt, Pt]) {
+  const c3: Pt = [2 * p1[0] - c2[0], 2 * p1[1] - c2[1]];
+  const segments: [Pt, Pt, Pt, Pt][] = [
+    [p0, c1, c2, p1],
+    [p1, c3, c4, p2],
+  ];
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minY = Infinity;
+  let maxY = -Infinity;
+  for (const [a, b, c, d] of segments) {
+    for (let i = 0; i <= 200; i++) {
+      const t = i / 200;
+      const m = 1 - t;
+      const x = m * m * m * a[0] + 3 * m * m * t * b[0] + 3 * m * t * t * c[0] + t * t * t * d[0];
+      const y = m * m * m * a[1] + 3 * m * m * t * b[1] + 3 * m * t * t * c[1] + t * t * t * d[1];
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
+    }
+  }
+  return { cx: (minX + maxX) / 2, cy: (minY + maxY) / 2, height: maxY - minY };
+}
+
+const RIBBONS = [
+  {
+    id: "aurora-1",
+    d: "M-100,260 C 280,140 520,340 820,200 S 1340,300 1600,180",
+    pts: [[-100, 260], [280, 140], [520, 340], [820, 200], [1340, 300], [1600, 180]] as [Pt, Pt, Pt, Pt, Pt, Pt],
+    color: "var(--scene-aurora-1)",
+    duration: 9,
+    delay: 0,
+  },
+  {
+    id: "aurora-2",
+    d: "M-100,380 C 320,460 600,220 900,360 S 1380,220 1600,340",
+    pts: [[-100, 380], [320, 460], [600, 220], [900, 360], [1380, 220], [1600, 340]] as [Pt, Pt, Pt, Pt, Pt, Pt],
+    color: "var(--scene-aurora-2)",
+    duration: 11,
+    delay: -3,
+  },
+  {
+    id: "aurora-3",
+    d: "M-100,320 C 260,240 640,420 940,280 S 1420,180 1600,260",
+    pts: [[-100, 320], [260, 240], [640, 420], [940, 280], [1420, 180], [1600, 260]] as [Pt, Pt, Pt, Pt, Pt, Pt],
+    color: "var(--scene-aurora-3)",
+    duration: 13,
+    delay: -6,
+  },
+].map((r) => ({ ...r, box: ribbonBox(r.pts) }));
+
+/** One blurred aurora ribbon as its own layer: the blur is baked into the
+ * layer's SVG (rasterized once), and only the layer's transform/opacity
+ * animate. */
+function AuroraRibbon({ ribbon }: { ribbon: (typeof RIBBONS)[number] }) {
+  const { id, d, color, duration, delay, box } = ribbon;
+  const style = {
+    animationDuration: `${duration}s`,
+    animationDelay: `${delay}s`,
+    transformOrigin: `${ux(box.cx)} ${uy(box.cy)}`,
+    "--aurora-ty": ulen(-0.03 * box.height),
+  } as CSSProperties;
   return (
-    <g className="scene-aurora-band" style={{ animationDuration: `${duration}s`, animationDelay: `${delay}s` }}>
+    <svg className="scene-layer scene-aurora-band" viewBox={VIEWBOX} preserveAspectRatio="xMidYMid slice" aria-hidden="true" style={style}>
       <defs>
         <linearGradient id={id} x1="0" y1="0" x2="1" y2="0">
           <stop offset="0%" stopColor={color} stopOpacity="0" />
           <stop offset="50%" stopColor={color} stopOpacity="0.8" />
           <stop offset="100%" stopColor={color} stopOpacity="0" />
         </linearGradient>
+        <filter id={`${id}-blur`} filterUnits="userSpaceOnUse" x={-300} y={-300} width={2200} height={1500}>
+          <feGaussianBlur stdDeviation="18" />
+        </filter>
       </defs>
-      <path d={d} stroke={`url(#${id})`} strokeWidth={70} fill="none" strokeLinecap="round" opacity={0.7} />
-    </g>
+      <g filter={`url(#${id}-blur)`}>
+        <path d={d} stroke={`url(#${id})`} strokeWidth={70} fill="none" strokeLinecap="round" opacity={0.7} />
+      </g>
+    </svg>
   );
 }
 
 function AuroraScene() {
   return (
-    <svg viewBox={`0 0 ${VB_W} ${VB_H}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      <defs>
-        <linearGradient id="aurora-sky" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="var(--scene-sky-top)" />
-          <stop offset="100%" stopColor="var(--scene-sky-bottom)" />
-        </linearGradient>
-        <filter id="aurora-blur" x="-50%" y="-50%" width="200%" height="200%">
-          <feGaussianBlur stdDeviation="18" />
-        </filter>
-      </defs>
-      <rect width={VB_W} height={VB_H} fill="url(#aurora-sky)" />
+    <>
+      <Sky id="aurora-sky" />
       <Stars seed={83} bandHeight={520} />
-      <Sun id="aurora-moon" cx={1200} cy={180} r={40} glowR={140} />
-      <g filter="url(#aurora-blur)">
-        <AuroraRibbon id="aurora-1" d="M-100,260 C 280,140 520,340 820,200 S 1340,300 1600,180" color="var(--scene-aurora-1)" duration={9} delay={0} />
-        <AuroraRibbon id="aurora-2" d="M-100,380 C 320,460 600,220 900,360 S 1380,220 1600,340" color="var(--scene-aurora-2)" duration={11} delay={-3} />
-        <AuroraRibbon id="aurora-3" d="M-100,320 C 260,240 640,420 940,280 S 1420,180 1600,260" color="var(--scene-aurora-3)" duration={13} delay={-6} />
-      </g>
-      <path d={wavePath(400, 50, 700)} fill="var(--scene-mountain-1)" />
-      <path d={wavePath(340, 65, 780)} fill="var(--scene-mountain-2)" />
-      <path d={wavePath(280, 45, 850)} fill="var(--scene-mountain-3)" />
-    </svg>
+      <SunGlow id="aurora-moon" cx={1200} cy={180} glowR={140} />
+      <StaticLayer>
+        <SunBody id="aurora-moon" cx={1200} cy={180} r={40} />
+      </StaticLayer>
+      {RIBBONS.map((r) => (
+        <AuroraRibbon key={r.id} ribbon={r} />
+      ))}
+      <StaticLayer>
+        <path d={wavePath(400, 50, 700)} fill="var(--scene-mountain-1)" />
+        <path d={wavePath(340, 65, 780)} fill="var(--scene-mountain-2)" />
+        <path d={wavePath(280, 45, 850)} fill="var(--scene-mountain-3)" />
+      </StaticLayer>
+    </>
   );
 }
 
@@ -373,11 +567,13 @@ export function SceneBackground() {
 
   return (
     <div className="scene-backdrop" aria-hidden="true">
-      {scene === "ocean" && <OceanScene />}
-      {scene === "forest" && <ForestScene />}
-      {scene === "beach" && <BeachScene />}
-      {scene === "sunset" && <SunsetScene />}
-      {scene === "aurora" && <AuroraScene />}
+      <div className="scene-stage">
+        {scene === "ocean" && <OceanScene />}
+        {scene === "forest" && <ForestScene />}
+        {scene === "beach" && <BeachScene />}
+        {scene === "sunset" && <SunsetScene />}
+        {scene === "aurora" && <AuroraScene />}
+      </div>
     </div>
   );
 }
