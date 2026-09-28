@@ -202,7 +202,9 @@ function wavePath(waveLength: number, amplitude: number, baseY: number, phase: 0
     const x0 = i * waveLength;
     const xMid = x0 + waveLength / 2;
     const xEnd = x0 + waveLength;
-    const dir = i % 2 === 0 ? flip : -flip;
+    // Same crest-then-trough every segment, so the shape repeats every
+    // waveLength and the 1440-unit scroll loop lands on an identical frame.
+    const dir = flip;
     d += ` C ${x0 + waveLength * 0.25},${baseY - amplitude * dir} ${xMid - waveLength * 0.25},${baseY - amplitude * dir} ${xMid},${baseY}`;
     d += ` C ${xMid + waveLength * 0.25},${baseY + amplitude * dir} ${xEnd - waveLength * 0.25},${baseY + amplitude * dir} ${xEnd},${baseY}`;
   }
@@ -367,10 +369,13 @@ function Cloud({ id, cx, cy, scale, duration, delay, bandTop }: { id: string; cx
       viewBox={`${x0} ${y0} ${w} ${h}`}
       aria-hidden="true"
       style={{
-        left: ux(x0),
+        // Starts fully off the left edge and travels until it's fully past
+        // the right one, so the loop restart is never on screen.
+        left: ux(-w),
         top: ulen(y0 - bandTop),
         width: ulen(w),
         height: ulen(h),
+        ["--travel" as string]: VB_W + w,
         animationDuration: `${duration}s`,
         animationDelay: `${delay}s`,
       }}
