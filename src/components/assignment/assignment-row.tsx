@@ -9,7 +9,6 @@ import { CompletionSweep } from "@/components/motion/completion-sweep";
 import { PriorityFlag } from "@/components/priority-flag";
 import { formatDueDate } from "@/lib/format";
 import { needsCanvasSubmission } from "@/lib/status";
-import { primarySubmissionType } from "@/lib/submission-types";
 import { cn } from "@/lib/utils";
 import type { AssignmentDTO } from "@/lib/types";
 import { AssignmentDetail } from "@/components/assignment/assignment-detail";
@@ -56,7 +55,6 @@ export function AssignmentRow({ assignment, timezone, onToggleComplete, onToggle
     playSweepAndComplete();
   }
 
-  const submissionType = !compact && !isDone ? primarySubmissionType(assignment.submissionTypes) : null;
 
   return (
     <>
@@ -81,41 +79,31 @@ export function AssignmentRow({ assignment, timezone, onToggleComplete, onToggle
         <AnimatedCheckToggle done={isDone} onClick={handleToggle} className="relative z-10" />
 
         <div className="relative z-10 min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <span className="size-1.5 shrink-0 rounded-full" style={{ background: assignment.course.color }} />
-            <span className="truncate text-[13px] font-medium text-foreground-muted">
-              {assignment.course.courseCode ?? assignment.course.name}
-            </span>
-          </div>
-          <p className={cn("truncate text-sm text-foreground", isDone && "text-foreground-subtle line-through")}>
+          <p className={cn("truncate text-[14.5px] font-medium text-foreground", isDone && "text-foreground-subtle line-through")}>
             {assignment.name}
+          </p>
+          <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[12.5px] text-foreground-muted">
+            <span className="truncate">{assignment.course.courseCode ?? assignment.course.name}</span>
+            {!compact && assignment.dueAt && (
+              <>
+                <span aria-hidden="true" className="text-foreground-subtle">·</span>
+                <span
+                  className={cn(
+                    "shrink-0",
+                    (assignment.status === "due_today" || assignment.status === "overdue" || assignment.status === "missing") && !isDone && "font-semibold text-danger"
+                  )}
+                >
+                  {formatDueDate(assignment.dueAt, timezone)}
+                </span>
+              </>
+            )}
           </p>
         </div>
 
-        {!compact && (
-          <div className="relative z-10 hidden shrink-0 text-xs text-foreground-muted sm:block">
-            {formatDueDate(assignment.dueAt, timezone)}
-          </div>
-        )}
-
-        <StatusBadge
-          status={assignment.status}
-          className={cn("relative z-10 hidden shrink-0", compact ? "sm:inline-flex" : "md:inline-flex")}
-        />
-
-        {!compact && assignment.pointsPossible != null && (
-          <span className="relative z-10 hidden shrink-0 text-xs text-foreground-subtle lg:block">
-            {assignment.pointsPossible} pts
-          </span>
-        )}
-
-        {submissionType && (
-          <span
-            title={submissionType.label}
-            className="relative z-10 hidden shrink-0 text-foreground-subtle xl:block"
-          >
-            <submissionType.icon className="size-3.5" />
-          </span>
+        {/* Only statuses that need attention get a badge; "Upcoming" on
+            every row was just noise. */}
+        {(assignment.status === "due_today" || assignment.status === "missing" || assignment.status === "overdue") && (
+          <StatusBadge status={assignment.status} className="relative z-10 hidden shrink-0 sm:inline-flex" />
         )}
 
         <PriorityFlag

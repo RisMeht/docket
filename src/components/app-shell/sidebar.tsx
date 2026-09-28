@@ -9,7 +9,6 @@ import {
   Megaphone,
   Star,
   AlertTriangle,
-  CheckCircle2,
   StickyNote,
   GraduationCap,
   BarChart3,
@@ -29,19 +28,21 @@ const NAV = [
   { href: "/today", label: "Today", icon: Sun, tourId: "today-nav" },
   { href: "/upcoming", label: "Upcoming", icon: CalendarDays, tourId: "upcoming-nav" },
   { href: "/calendar", label: "Calendar", icon: CalendarRange, tourId: "calendar-nav" },
-  { href: "/updates", label: "Updates", icon: Megaphone, tourId: "updates-nav" },
+  { href: "/missing", label: "Missing", icon: AlertTriangle, tourId: "missing-nav" },
+];
+
+const CANVAS = [
+  { href: "/updates", label: "Announcements", icon: Megaphone, tourId: "updates-nav" },
+  { href: "/grades", label: "Grades", icon: GraduationCap },
 ];
 
 const ORGANIZE = [
   { href: "/starred", label: "Starred", icon: Star, tourId: "starred-nav" },
-  { href: "/missing", label: "Missing", icon: AlertTriangle, tourId: "missing-nav" },
-  { href: "/completed", label: "Completed", icon: CheckCircle2, tourId: "completed-nav" },
   { href: "/notes", label: "Notes", icon: StickyNote, tourId: "notes-nav" },
 ];
 
 const BOTTOM = [
-  { href: "/grades", label: "Grades", icon: GraduationCap },
-  { href: "/analytics", label: "Analytics", icon: BarChart3 },
+  { href: "/analytics", label: "Insights", icon: BarChart3 },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
@@ -110,8 +111,8 @@ export function Sidebar() {
   const dueToday = countDueToday(assignments, tasks, tz);
   const missingCount = countMissing(assignments);
   const starredCount = assignments.filter((a) => a.starred).length + tasks.filter((t) => t.starred).length;
-  const NAV_COUNTS: Record<string, number> = { "/today": dueToday };
-  const ORGANIZE_COUNTS: Record<string, number> = { "/starred": starredCount, "/missing": missingCount };
+  const NAV_COUNTS: Record<string, number> = { "/today": dueToday, "/missing": missingCount };
+  const ORGANIZE_COUNTS: Record<string, number> = { "/starred": starredCount };
 
   return (
     <aside className="glass glass-edge-r relative z-10 hidden w-[264px] shrink-0 flex-col py-4 md:flex">
@@ -129,7 +130,18 @@ export function Sidebar() {
 
       <div className="mt-5">
         <p className="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-foreground-subtle">
-          Organize
+          From Canvas
+        </p>
+        <nav className="mt-1 flex flex-col gap-0.5">
+          {CANVAS.map((item) => (
+            <NavLink key={item.href} {...item} active={pathname === item.href} layoutId="sidebar-active" />
+          ))}
+        </nav>
+      </div>
+
+      <div className="mt-5">
+        <p className="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-foreground-subtle">
+          Yours
         </p>
         <nav className="mt-1 flex flex-col gap-0.5">
           {ORGANIZE.map((item) => (

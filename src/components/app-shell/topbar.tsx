@@ -18,7 +18,6 @@ import { CommandPalette } from "@/components/app-shell/command-palette";
 import { QuickAddDialog } from "@/components/app-shell/quick-add-dialog";
 import { KeyboardShortcutsDialog } from "@/components/app-shell/keyboard-shortcuts";
 import { ReportBugDialog } from "@/components/app-shell/report-bug-dialog";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { syncViaExtension } from "@/lib/extension-bridge";
 import { isMissingLike } from "@/lib/counts";
 import { CustomizeDashboardDialog } from "@/components/dashboard/customize-dialog";
@@ -26,28 +25,30 @@ import { useMe, useAssignments, useMyNotifications } from "@/lib/hooks";
 import { relativeSyncLabel, formatDueDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-const TITLES: Record<string, string> = {
-  "/today": "Today",
-  "/upcoming": "Upcoming",
-  "/calendar": "Calendar",
-  "/courses": "Courses",
-  "/starred": "Starred",
-  "/missing": "Missing",
-  "/completed": "Completed",
-  "/notes": "Notes",
-  "/analytics": "Analytics",
-  "/settings": "Settings",
+const PAGES: Record<string, { title: string; subtitle: string }> = {
+  "/today": { title: "Today", subtitle: "What's due this week, sorted by day" },
+  "/upcoming": { title: "Upcoming", subtitle: "Everything coming up, soonest first" },
+  "/calendar": { title: "Calendar", subtitle: "Your month at a glance" },
+  "/missing": { title: "Missing", subtitle: "Past due and not turned in" },
+  "/completed": { title: "Done", subtitle: "Everything you've finished" },
+  "/updates": { title: "Announcements", subtitle: "Announcements and discussions from your teachers" },
+  "/grades": { title: "Grades", subtitle: "Your current grades in every class" },
+  "/courses": { title: "Courses", subtitle: "All your Canvas classes" },
+  "/starred": { title: "Starred", subtitle: "Things you've pinned to keep an eye on" },
+  "/notes": { title: "Notes", subtitle: "Your own notes, separate from Canvas" },
+  "/analytics": { title: "Insights", subtitle: "Your workload and progress over time" },
+  "/settings": { title: "Settings", subtitle: "Your account, Canvas connection, and emails" },
 };
 
-function useTitle(): string {
+function usePage(): { title: string; subtitle?: string } {
   const pathname = usePathname();
-  if (TITLES[pathname]) return TITLES[pathname];
-  if (pathname.startsWith("/courses/")) return "Course";
-  return "Docket";
+  if (PAGES[pathname]) return PAGES[pathname];
+  if (pathname.startsWith("/courses/")) return { title: "Course" };
+  return { title: "Docket" };
 }
 
 export function TopBar() {
-  const title = useTitle();
+  const { title, subtitle } = usePage();
   const router = useRouter();
   const { data: me, mutate: mutateMe } = useMe();
   const { assignments, timezone: assignmentsTimezone, mutate: mutateAssignments } = useAssignments();
@@ -230,7 +231,10 @@ export function TopBar() {
   return (
     <>
       <header className="glass glass-edge-b sticky top-0 z-30 flex h-[calc(4rem+env(safe-area-inset-top))] shrink-0 items-center justify-between px-4 pt-[env(safe-area-inset-top)] md:px-6">
-        <h1 className="text-[17px] font-semibold tracking-tight">{title}</h1>
+        <div className="min-w-0">
+          <h1 className="truncate text-[17px] font-semibold leading-tight tracking-tight">{title}</h1>
+          {subtitle && <p className="hidden truncate text-[12.5px] text-foreground-muted sm:block">{subtitle}</p>}
+        </div>
 
         <div className="flex items-center gap-2">
           <button
@@ -327,7 +331,6 @@ export function TopBar() {
           </Button>
           <CustomizeDashboardDialog open={themesOpen} onOpenChange={setThemesOpen} initialTab="appearance" />
 
-          <ThemeToggle />
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>

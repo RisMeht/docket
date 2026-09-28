@@ -40,11 +40,6 @@ export const TOUR_STEPS: TourStep[] = [
     description: "Canvas-flagged missing work lands here first, so nothing slips through.",
   },
   {
-    target: "completed-nav",
-    title: "Completed",
-    description: "Everything you've already finished, most recent first.",
-  },
-  {
     target: "notes-nav",
     title: "Notes",
     description: "Free-form notes that aren't tied to any assignment — for anything else on your mind.",

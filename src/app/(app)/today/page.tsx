@@ -365,9 +365,9 @@ export default function TodayPage() {
 
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList>
-          <TabsTrigger value="todo">To-do</TabsTrigger>
-          <TabsTrigger value="all">All</TabsTrigger>
-          <TabsTrigger value="completed">Completed</TabsTrigger>
+          <TabsTrigger value="todo">This week</TabsTrigger>
+          <TabsTrigger value="all">Everything</TabsTrigger>
+          <TabsTrigger value="completed">Done</TabsTrigger>
           <TabsTrigger value="missing">Missing</TabsTrigger>
         </TabsList>
 
