@@ -7,6 +7,7 @@ import { Upload, FileText, Link2, X, Loader2, Paperclip, Eye, Check } from "luci
 import { Button } from "@/components/ui/button";
 import { Textarea, Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { celebrate } from "@/components/motion/celebration";
 import type { AssignmentDTO } from "@/lib/types";
 
 type SupportedType = "online_upload" | "online_text_entry" | "online_url";
@@ -35,7 +36,6 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [previewIdx, setPreviewIdx] = useState<number | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [celebrating, setCelebrating] = useState(false);
   const previewFile = previewIdx != null ? files[previewIdx] : undefined;
 
   useEffect(() => {
@@ -47,8 +47,6 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
     setPreviewUrl(url);
     return () => URL.revokeObjectURL(url);
   }, [previewFile]);
-
-  if (celebrating) return <SubmitCelebration />;
 
   if (supported.length === 0 || !mode) return null;
 
@@ -76,14 +74,12 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Submission failed");
 
-      toast.success("Submitted to Canvas");
-      // Play the celebration inside the still-open dialog first: refreshing
-      // the list moves this assignment to Completed, which unmounts the
-      // dialog, so that has to wait until the animation has been seen.
-      setCelebrating(true);
+      celebrate("Submitted to Canvas", assignment.name);
       onSubmitted?.();
-      await new Promise((r) => setTimeout(r, 2000));
-      await globalMutate("/api/assignments");
+      setFiles([]);
+      setText("");
+      setUrl("");
+      setTimeout(() => globalMutate((key) => typeof key === "string" && key.startsWith("/api/assignments")), 1900);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Submission failed");
     } finally {
@@ -206,38 +202,3 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
   );
 }
 
-const CONFETTI = Array.from({ length: 14 }, (_, i) => {
-  const angle = (i / 14) * Math.PI * 2;
-  const dist = 70 + (i % 3) * 22;
-  return { x: Math.cos(angle) * dist, y: Math.sin(angle) * dist, delay: (i % 4) * 40, hue: [152, 210, 45, 330][i % 4] };
-});
-
-function SubmitCelebration() {
-  return (
-    <div className="relative flex flex-col items-center justify-center gap-3 py-10">
-      <div className="relative flex size-20 items-center justify-center">
-        <span className="submit-ring absolute inset-0 rounded-full border-2 border-success" />
-        <span className="submit-disc absolute inset-0 rounded-full bg-success shadow-[0_0_40px_var(--success)]" />
-        <Check className="submit-check relative size-10 text-white" strokeWidth={3.2} />
-        {CONFETTI.map((c, i) => (
-          <span
-            key={i}
-            className="submit-confetti absolute left-1/2 top-1/2 size-2 rounded-full"
-            style={
-              {
-                background: `hsl(${c.hue} 85% 58%)`,
-                "--cx": `${c.x}px`,
-                "--cy": `${c.y}px`,
-                animationDelay: `${300 + c.delay}ms`,
-              } as React.CSSProperties
-            }
-          />
-        ))}
-      </div>
-      <p className="submit-text text-[16px] font-semibold text-foreground">Submitted to Canvas</p>
-      <p className="submit-text text-[13px] text-foreground-muted" style={{ animationDelay: "120ms" }}>
-        Nice work — marked complete.
-      </p>
-    </div>
-  );
-}

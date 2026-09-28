@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils";
 import type { AssignmentDTO } from "@/lib/types";
 import { SubmissionRequiredDialog } from "@/components/assignment/submission-required-dialog";
 import { SubmitPanel } from "@/components/assignment/submit-panel";
+import { celebrate } from "@/components/motion/celebration";
 
 interface Props {
   assignment: AssignmentDTO;
@@ -191,6 +192,7 @@ export function AssignmentDetail({
                 } else if (needsSubmission) {
                   setConfirmOpen(true);
                 } else {
+                  celebrate("Done!", assignment.name);
                   onToggleComplete(assignment.id, true);
                 }
               }}
@@ -235,7 +237,7 @@ export function AssignmentDetail({
                   Checking it off in Docket only tracks it here — submit below and this updates the moment Canvas confirms it.
                 </p>
                 <div className="mt-3">
-                  <SubmitPanel assignment={assignment} />
+                  <SubmitPanel assignment={assignment} onSubmitted={() => onOpenChange(false)} />
                 </div>
               </Section>
             )}

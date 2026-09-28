@@ -8,6 +8,7 @@ import { TourProvider } from "@/components/onboarding/tour-context";
 import { SpotlightTour } from "@/components/onboarding/spotlight-tour";
 import { AgentLauncher } from "@/components/agent/agent-drawer";
 import { AnnouncementPopup } from "@/components/announcement-popup";
+import { CelebrationLayer } from "@/components/motion/celebration";
 import { MaintenanceScreen } from "@/components/maintenance-screen";
 import { getSiteSettings } from "@/lib/site-settings";
 import { isCurrentUserAdmin } from "@/lib/admin";
@@ -36,6 +37,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   return (
     <TourProvider>
       <div className="flex h-dvh w-full overflow-hidden">
+      <CelebrationLayer />
         <Sidebar />
         <div className="flex min-w-0 flex-1 flex-col">
           <TopBar />
