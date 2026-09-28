@@ -447,10 +447,13 @@
    Scene themes render full-bleed behind the whole app; anything in main
    that isn't its own glass card (bare headers, section labels) would
    otherwise sit directly on the scene art with unpredictable contrast. */
+/* Every piece of text in the content area sits on its own glass (cards,
+   pills, empty states), so the area itself only needs a light wash and a
+   touch of softening — the scene stays crisp and recognisable. */
 .content-scrim {
-  background: color-mix(in srgb, var(--surface-glass) 74%, transparent);
-  backdrop-filter: blur(44px) saturate(1.3);
-  -webkit-backdrop-filter: blur(44px) saturate(1.3);
+  background: color-mix(in srgb, var(--surface-glass) 22%, transparent);
+  backdrop-filter: blur(3px) saturate(1.1);
+  -webkit-backdrop-filter: blur(3px) saturate(1.1);
 }
 
 /* ============================================================
@@ -888,7 +891,7 @@ html[data-theme="dark"] body {
     -webkit-backdrop-filter: blur(12px) saturate(1.5);
   }
   .content-scrim {
-    background: color-mix(in srgb, var(--surface-glass) 88%, transparent);
+    background: color-mix(in srgb, var(--surface-glass) 30%, transparent);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
   }
@@ -1100,6 +1103,103 @@ html[data-theme="dark"] body {
   --scene-blossom: #b85a8a;
   --scene-blossom-2: #d98ab2;
   --scene-petal: #f0a6c8;
+}
+
+[data-scene="dino"] {
+  --accent: #4d7c0f;
+  --accent-hover: #3f6212;
+  --accent-soft: rgba(77, 124, 15, 0.12);
+  --accent-ring: rgba(77, 124, 15, 0.34);
+  --surface-glass: rgba(247, 250, 238, 0.88);
+  --glass-border: rgba(255, 255, 255, 0.7);
+  --glass-highlight: rgba(255, 255, 255, 0.8);
+  --glass-sheen: rgba(240, 250, 220, 0.5);
+  --scene-sky-top: #f6c77a;
+  --scene-sky-bottom: #fdf1d6;
+  --scene-sun: #ffb347;
+  --scene-sun-highlight: #fff1c9;
+  --scene-sun-shade: #e07b1a;
+  --scene-sun-glow: #ffd98a;
+  --scene-volcano: #6b4a3a;
+  --scene-smoke: #9c8f86;
+  --scene-hill-1: #8aa84f;
+  --scene-hill-2: #5e7f2e;
+  --scene-hill-3: #3a5519;
+  --scene-dino: #2f3f18;
+  --scene-ptero: rgba(60, 45, 30, 0.7);
+  --scene-bird: rgba(60, 45, 30, 0.55);
+}
+:root[data-theme="dark"][data-scene="dino"],
+:root[data-theme="dark"] [data-scene="dino"] {
+  --accent: #a3e635;
+  --accent-hover: #bef264;
+  --accent-soft: rgba(163, 230, 53, 0.15);
+  --accent-ring: rgba(163, 230, 53, 0.4);
+  --accent-foreground: #1a2e05;
+  --surface-glass: rgba(16, 22, 10, 0.9);
+  --glass-border: rgba(190, 242, 100, 0.14);
+  --glass-highlight: rgba(210, 250, 150, 0.15);
+  --glass-sheen: rgba(163, 230, 53, 0.06);
+  --scene-sky-top: #0a0f07;
+  --scene-sky-bottom: #3a2412;
+  --scene-sun: #ff6a2a;
+  --scene-sun-highlight: #ffb070;
+  --scene-sun-shade: #9a2e0c;
+  --scene-sun-glow: #5a2410;
+  --scene-volcano: #1d120d;
+  --scene-smoke: #4a3a33;
+  --scene-hill-1: #1f2d12;
+  --scene-hill-2: #152009;
+  --scene-hill-3: #0b1205;
+  --scene-dino: #050803;
+  --scene-ptero: rgba(0, 0, 0, 0.75);
+}
+
+[data-scene="space"] {
+  --accent: #6d28d9;
+  --accent-hover: #5b21b6;
+  --accent-soft: rgba(109, 40, 217, 0.1);
+  --accent-ring: rgba(109, 40, 217, 0.32);
+  --surface-glass: rgba(248, 245, 255, 0.88);
+  --glass-border: rgba(255, 255, 255, 0.75);
+  --glass-highlight: rgba(255, 255, 255, 0.85);
+  --glass-sheen: rgba(237, 228, 255, 0.55);
+  --scene-sky-top: #b9a6f2;
+  --scene-sky-bottom: #fde2ee;
+  --scene-sun: #ffd9a8;
+  --scene-sun-highlight: #fff6e8;
+  --scene-sun-shade: #e59b6b;
+  --scene-sun-glow: #f5c6ff;
+  --scene-nebula-1: #f0abfc;
+  --scene-nebula-2: #93c5fd;
+  --scene-planet: #8b5cf6;
+  --scene-planet-2: #f0abfc;
+  --scene-ring: rgba(255, 255, 255, 0.75);
+  --scene-moon: #ffffff;
+}
+:root[data-theme="dark"][data-scene="space"],
+:root[data-theme="dark"] [data-scene="space"] {
+  --accent: #a78bfa;
+  --accent-hover: #c4b5fd;
+  --accent-soft: rgba(167, 139, 250, 0.16);
+  --accent-ring: rgba(167, 139, 250, 0.4);
+  --accent-foreground: #1e0b3a;
+  --surface-glass: rgba(14, 10, 28, 0.9);
+  --glass-border: rgba(196, 181, 253, 0.15);
+  --glass-highlight: rgba(210, 200, 255, 0.15);
+  --glass-sheen: rgba(167, 139, 250, 0.06);
+  --scene-sky-top: #03020a;
+  --scene-sky-bottom: #150a30;
+  --scene-sun: #ffcf8a;
+  --scene-sun-highlight: #ffffff;
+  --scene-sun-shade: #c07030;
+  --scene-sun-glow: #3a1f6a;
+  --scene-nebula-1: #c026d3;
+  --scene-nebula-2: #2563eb;
+  --scene-planet: #7c3aed;
+  --scene-planet-2: #f472b6;
+  --scene-ring: rgba(220, 210, 255, 0.55);
+  --scene-moon: #e2e8f0;
 }
 
 /* Scene extras (see scene-background.tsx) — transform/opacity only. */
@@ -1594,4 +1694,35 @@ textarea.glass-field:focus {
   0% { transform: translateX(calc(var(--u) * -40)) scaleY(0.94); opacity: 0.75; }
   50% { opacity: 1; }
   100% { transform: translateX(calc(var(--u) * 40)) scaleY(1.08); opacity: 0.85; }
+}
+
+.scene-walker {
+  position: absolute;
+  animation: walker linear infinite;
+}
+@keyframes walker {
+  from { transform: translateX(calc(var(--u) * -420)); }
+  to { transform: translateX(calc(var(--u) * 1700)); }
+}
+.scene-walker-bob {
+  animation: walker-bob 1.6s ease-in-out infinite alternate;
+}
+@keyframes walker-bob {
+  from { transform: translateY(0); }
+  to { transform: translateY(calc(var(--u) * 3)); }
+}
+.scene-smoke {
+  position: absolute;
+  border-radius: 9999px;
+  background: var(--scene-smoke);
+  filter: blur(10px);
+  animation: smoke-rise ease-out infinite;
+}
+@keyframes smoke-rise {
+  0% { transform: translate(0, 0) scale(0.5); opacity: 0; }
+  15% { opacity: 0.55; }
+  100% { transform: translate(calc(var(--u) * 60), calc(var(--u) * -260)) scale(2.4); opacity: 0; }
+}
+.scene-orbit {
+  animation: scene-spin 40s linear infinite;
 }

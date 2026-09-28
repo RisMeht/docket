@@ -82,11 +82,11 @@ export function FilteredAssignmentView({ filter, sort, group = true, emptyTitle,
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3 }}
-        className="flex flex-col items-center justify-center gap-3 px-6 py-24 text-center"
+        className="glass mx-4 my-10 flex flex-col items-center justify-center gap-3 rounded-[var(--radius-xl)] px-6 py-16 text-center md:mx-auto md:max-w-md"
       >
         {emptyIcon}
         <p className="text-[15px] font-medium text-foreground">{emptyTitle}</p>
-        <p className="max-w-sm text-sm text-foreground-subtle">{emptyDescription}</p>
+        <p className="max-w-sm text-sm text-foreground-muted">{emptyDescription}</p>
       </motion.div>
     );
   }
@@ -95,7 +95,7 @@ export function FilteredAssignmentView({ filter, sort, group = true, emptyTitle,
     <StaggerGroup className="flex flex-col gap-6 p-4 md:p-6">
       {groups.map((g) => (
         <StaggerItem key={g.key}>
-          {g.label && <h2 className="mb-2 px-2 text-[13px] font-semibold text-foreground-muted">{g.label}</h2>}
+          {g.label && <h2 className="glass-control mb-2 inline-flex rounded-full px-4 py-1.5 text-[13.5px] font-semibold text-foreground">{g.label}</h2>}
           <div className="glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">
             {g.items.map((a) => (
               <AssignmentRow

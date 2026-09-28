@@ -126,11 +126,11 @@ export default function CalendarPage() {
       </div>
 
       <div className="w-full shrink-0 lg:w-80">
-        <h3 className="mb-2 px-1 text-[13px] font-semibold text-foreground-muted">
+        <h3 className="glass-control mb-2 inline-flex rounded-full px-4 py-1.5 text-[13.5px] font-semibold text-foreground">
           {selected ? DateTime.fromISO(selected).toFormat("EEEE, MMMM d") : "Select a day"}
         </h3>
         {selectedItems.length === 0 ? (
-          <p className="rounded-[var(--radius-lg)] border border-dashed border-border p-6 text-center text-sm text-foreground-subtle">
+          <p className="glass rounded-[var(--radius-lg)] p-6 text-center text-sm text-foreground-muted">
             Nothing due this day.
           </p>
         ) : (

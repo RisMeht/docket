@@ -711,21 +711,15 @@ function Dragon({ y, duration, delay = 0, scale = 1 }: { y: number; duration: nu
     <div
       className="scene-dragon"
       aria-hidden="true"
-      style={{ top: uy(y), left: 0, width: ulen(260 * scale), height: ulen(132 * scale), animationDuration: `${duration}s`, animationDelay: `${delay}s` }}
+      style={{ top: uy(y), left: 0, width: ulen(240 * scale), height: ulen(96 * scale), opacity: 0.85, animationDuration: `${duration}s`, animationDelay: `${delay}s` }}
     >
-      <svg viewBox="-14 -8 220 112" className="size-full overflow-visible" fill="var(--scene-dragon)">
-        {/* far wing (up and back) */}
-        <g className="scene-dragon-wing" style={{ transformOrigin: "128px 54px", animationDelay: "-0.12s" }} opacity={0.8}>
-          <path d="M124 52 Q132 24 142 6 L180 -4 Q170 12 172 24 Q163 22 157 29 Q152 37 154 46 Q146 42 140 48 Q135 54 134 60 Z" />
+      <svg viewBox="0 0 200 80" className="size-full overflow-visible" fill="var(--scene-dragon)">
+        <g className="scene-dragon-wing" style={{ transformOrigin: "124px 44px", animationDelay: "-0.12s" }} opacity={0.75}>
+          <path d="M120 44 C128 28 142 14 164 4 C152 20 144 32 138 48 Z" />
         </g>
-        {/* body, raised S-neck, horned head with open jaw, spade tail */}
-        <path d="M0 60 C12 72 36 66 64 58 C84 52 104 48 122 50 C136 50 146 40 152 30 C156 22 162 18 170 18 L176 9 L178 19 L192 22 L200 27 L190 31 L197 36 L180 35 C170 38 162 46 156 58 C150 70 136 80 118 82 C98 84 80 82 66 76 C44 82 16 82 2 70 L-8 71 L-2 63 L-11 56 Z" />
-        {/* legs */}
-        <path d="M76 78 C78 88 74 94 68 98 L75 99 C82 94 86 88 86 78 Z M124 80 C126 88 124 94 119 98 L126 98 C131 93 133 87 132 79 Z" />
-        <circle cx={182} cy={25} r={1.8} fill="var(--scene-dragon-eye)" />
-        {/* near wing (up and forward) */}
-        <g className="scene-dragon-wing" style={{ transformOrigin: "108px 56px" }}>
-          <path d="M114 54 Q104 26 92 8 L50 -2 Q60 12 56 26 Q66 20 72 28 Q78 36 75 45 Q85 40 90 48 Q95 54 94 62 Z" />
+        <path d="M0 58 C30 56 62 50 92 44 C112 40 128 40 142 34 C152 29 160 22 170 18 L184 19 L172 26 C162 34 152 46 134 52 C114 58 92 58 70 60 C44 63 20 64 0 58 Z" />
+        <g className="scene-dragon-wing" style={{ transformOrigin: "108px 46px" }}>
+          <path d="M112 44 C104 28 90 12 64 2 C80 18 90 32 96 50 Z" />
         </g>
       </svg>
     </div>
@@ -839,10 +833,139 @@ function SakuraScene() {
   );
 }
 
+/** Long-necked sauropod silhouette walking slowly across; vague shape,
+ * gentle bob. */
+function Sauropod({ y, duration, delay = 0, scale = 1 }: { y: number; duration: number; delay?: number; scale?: number }) {
+  return (
+    <div
+      className="scene-walker"
+      aria-hidden="true"
+      style={{ top: uy(y - 120 * scale), left: 0, width: ulen(260 * scale), height: ulen(130 * scale), animationDuration: `${duration}s`, animationDelay: `${delay}s` }}
+    >
+      <svg viewBox="0 0 260 130" className="scene-walker-bob size-full overflow-visible" fill="var(--scene-dino)">
+        <path d="M0 96 C30 94 56 86 80 78 C96 62 130 58 156 66 C170 70 180 64 188 50 C196 34 204 18 214 10 C222 4 234 6 238 12 C232 14 224 16 220 24 C212 40 204 60 196 76 C190 90 178 98 164 100 L166 128 L154 128 L150 104 L112 104 L110 128 L98 128 L96 102 C80 104 50 104 0 96 Z" />
+      </svg>
+    </div>
+  );
+}
+
+function Pterodactyl({ y, duration, delay = 0, scale = 1 }: { y: number; duration: number; delay?: number; scale?: number }) {
+  return (
+    <div
+      className="scene-dragon"
+      aria-hidden="true"
+      style={{ top: uy(y), left: 0, width: ulen(110 * scale), height: ulen(46 * scale), animationDuration: `${duration}s`, animationDelay: `${delay}s` }}
+    >
+      <svg viewBox="0 0 110 46" className="size-full overflow-visible" fill="var(--scene-ptero)">
+        <g className="scene-dragon-wing" style={{ transformOrigin: "55px 26px" }}>
+          <path d="M55 26 C44 16 26 8 2 6 C18 14 30 22 40 30 Z M55 26 C66 16 84 8 108 6 C92 14 80 22 70 30 Z" />
+        </g>
+        <path d="M44 28 C50 24 60 24 66 26 L80 22 L70 30 C62 34 52 34 44 28 Z" />
+      </svg>
+    </div>
+  );
+}
+
+function Fern({ x, y, scale }: { x: number; y: number; scale: number }) {
+  const fronds = [-60, -35, -12, 12, 35, 60].map((deg) => {
+    const r = (deg * Math.PI) / 180;
+    const len = 90 * scale;
+    const ex = x + Math.sin(r) * len;
+    const ey = y - Math.cos(r) * len;
+    return `M${x},${y} Q${x + Math.sin(r) * len * 0.4},${y - Math.cos(r) * len * 0.8} ${ex},${ey}`;
+  });
+  return (
+    <g stroke="var(--scene-hill-3)" strokeWidth={10 * scale} strokeLinecap="round" fill="none">
+      {fronds.map((d, i) => (
+        <path key={i} d={d} />
+      ))}
+    </g>
+  );
+}
+
+function DinoScene() {
+  const smoke = Array.from({ length: 6 }, (_, i) => ({ size: 40 + i * 6, duration: 9 + (i % 3) * 2, delay: -i * 1.7 }));
+  return (
+    <>
+      <Sky id="dino-sky" glowX={1040} glowY={520} />
+      <Stars seed={71} bandHeight={360} />
+      <SunGlow id="dino-sun" cx={1040} cy={230} glowR={200} />
+      <StaticLayer>
+        <SunBody id="dino-sun" cx={1040} cy={230} r={64} />
+        <path d="M430 620 L600 380 L630 372 L660 380 L830 620 Z" fill="var(--scene-volcano)" />
+        <path d="M600 380 L615 400 L630 386 L645 402 L660 380 Z" fill="var(--scene-sun)" opacity={0.7} />
+      </StaticLayer>
+      <div className="absolute inset-0" aria-hidden="true">
+        {smoke.map((p, i) => (
+          <span
+            key={i}
+            className="scene-smoke"
+            style={{ left: ux(630 - p.size / 2), top: uy(360 - p.size / 2), width: ulen(p.size), height: ulen(p.size), animationDuration: `${p.duration}s`, animationDelay: `${p.delay}s` }}
+          />
+        ))}
+      </div>
+      <Pterodactyl y={140} duration={40} delay={-8} />
+      <Pterodactyl y={210} duration={55} delay={-30} scale={0.7} />
+      <StaticLayer>
+        <path d={wavePath(480, 35, 610)} fill="var(--scene-hill-1)" />
+      </StaticLayer>
+      <Sauropod y={660} duration={120} delay={-40} scale={0.9} />
+      <StaticLayer>
+        <path d={wavePath(360, 40, 700)} fill="var(--scene-hill-2)" />
+        <Fern x={120} y={760} scale={1.3} />
+        <Fern x={1320} y={780} scale={1.1} />
+        <Fern x={900} y={800} scale={0.8} />
+        <path d={wavePath(300, 25, 810)} fill="var(--scene-hill-3)" />
+      </StaticLayer>
+    </>
+  );
+}
+
+function SpaceScene() {
+  return (
+    <>
+      <Sky id="space-sky" glowX={720} glowY={450} />
+      <StaticLayer>
+        <defs>
+          <radialGradient id="neb-a" cx="0.5" cy="0.5" r="0.5">
+            <stop offset="0%" stopColor="var(--scene-nebula-1)" stopOpacity="0.55" />
+            <stop offset="100%" stopColor="var(--scene-nebula-1)" stopOpacity="0" />
+          </radialGradient>
+          <radialGradient id="neb-b" cx="0.5" cy="0.5" r="0.5">
+            <stop offset="0%" stopColor="var(--scene-nebula-2)" stopOpacity="0.5" />
+            <stop offset="100%" stopColor="var(--scene-nebula-2)" stopOpacity="0" />
+          </radialGradient>
+          <linearGradient id="planet-g" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="var(--scene-planet-2)" />
+            <stop offset="100%" stopColor="var(--scene-planet)" />
+          </linearGradient>
+        </defs>
+        <ellipse cx={380} cy={300} rx={420} ry={220} fill="url(#neb-a)" />
+        <ellipse cx={1080} cy={560} rx={460} ry={240} fill="url(#neb-b)" />
+        <ellipse cx={1030} cy={330} rx={210} ry={40} fill="none" stroke="var(--scene-ring)" strokeWidth={10} transform="rotate(-14 1030 330)" />
+        <circle cx={1030} cy={330} r={110} fill="url(#planet-g)" />
+        <path d="M 820 330 A 210 40 -14 0 0 1240 330" fill="none" stroke="var(--scene-ring)" strokeWidth={10} transform="rotate(-14 1030 330)" />
+        <circle cx={250} cy={700} r={46} fill="var(--scene-sun)" opacity={0.9} />
+      </StaticLayer>
+      <div
+        className="scene-sprite scene-orbit"
+        aria-hidden="true"
+        style={{ left: ux(1030 - 190), top: uy(330 - 190), width: ulen(380), height: ulen(380) }}
+      >
+        <span className="absolute rounded-full" style={{ left: 0, top: "46%", width: ulen(22), height: ulen(22), background: "var(--scene-moon)", boxShadow: "0 0 12px rgba(255,255,255,0.6)" }} />
+      </div>
+      <Stars seed={19} bandHeight={900} />
+      <ShootingStar x={200} y={120} delay={-2} />
+      <ShootingStar x={700} y={80} delay={-5} />
+      <ShootingStar x={1100} y={600} delay={-7} />
+    </>
+  );
+}
+
 /** Always-on scene for places outside the app shell (the landing page),
  * independent of the viewer's saved scene. Wrap it in an element with
  * data-scene set so the palette tokens resolve. */
-export function StaticScene({ scene, className }: { scene: "ocean" | "forest" | "beach" | "sunset" | "aurora" | "dragon" | "sakura"; className?: string }) {
+export function StaticScene({ scene, className }: { scene: "ocean" | "forest" | "beach" | "sunset" | "aurora" | "dragon" | "sakura" | "dino" | "space"; className?: string }) {
   return (
     <div className={`scene-backdrop scene-contained ${className ?? ""}`} aria-hidden="true">
       <div className="scene-stage">
@@ -853,6 +976,8 @@ export function StaticScene({ scene, className }: { scene: "ocean" | "forest" | 
         {scene === "aurora" && <AuroraScene />}
         {scene === "dragon" && <DragonScene />}
         {scene === "sakura" && <SakuraScene />}
+        {scene === "dino" && <DinoScene />}
+        {scene === "space" && <SpaceScene />}
       </div>
     </div>
   );
@@ -895,6 +1020,8 @@ export function SceneBackground() {
         {scene === "aurora" && <AuroraScene />}
         {scene === "dragon" && <DragonScene />}
         {scene === "sakura" && <SakuraScene />}
+        {scene === "dino" && <DinoScene />}
+        {scene === "space" && <SpaceScene />}
       </div>
     </div>
   );

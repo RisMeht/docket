@@ -379,7 +379,7 @@ export default function TodayPage() {
 
         <TabsContent value="todo" className="mt-4">
           {totalTodo === 0 ? (
-            <div className="rounded-[var(--radius-lg)] border border-dashed border-border p-10 text-center">
+            <div className="glass rounded-[var(--radius-lg)] p-10 text-center">
               <p className="text-sm text-foreground-subtle">Nothing due in the next 7 days. Enjoy the breathing room.</p>
             </div>
           ) : (
@@ -389,10 +389,11 @@ export default function TodayPage() {
                 const isToday = day.dt.hasSame(now, "day");
                 return (
                   <StaggerItem key={day.key}>
-                    <div className="mb-2 flex items-center gap-3 px-1">
+                    <div className="mb-2 flex items-center gap-3">
+                      <div className="glass-control inline-flex items-center gap-2.5 rounded-full py-1 pl-1 pr-4">
                       <div
-                        className={`flex w-10 shrink-0 flex-col items-center rounded-[12px] py-1 leading-none ${
-                          isToday ? "bg-accent text-accent-foreground shadow-[var(--shadow-glow)]" : "glass relative text-foreground"
+                        className={`flex w-10 shrink-0 flex-col items-center rounded-full py-1.5 leading-none ${
+                          isToday ? "glass-tint text-accent-foreground" : "bg-overlay-hover text-foreground"
                         }`}
                       >
                         <span className="text-[9px] font-bold uppercase tracking-wider opacity-80">{day.dt.toFormat("ccc")}</span>
@@ -401,6 +402,7 @@ export default function TodayPage() {
                       <h3 className={`text-[15px] font-semibold tracking-tight text-foreground`}>
                         {isToday ? "Today" : day.dt.hasSame(now.plus({ days: 1 }), "day") ? "Tomorrow" : day.dt.toFormat("EEEE")}
                       </h3>
+                      </div>
                       <span className="glass-control ml-auto rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums text-foreground">
                         {day.assignments.length + day.tasks.length}
                       </span>
@@ -416,7 +418,7 @@ export default function TodayPage() {
               })}
               {(anytimeAssignments.length > 0 || anytimeTasks.length > 0) && (
                 <StaggerItem>
-                  <h3 className="mb-2 px-1 text-[13px] font-semibold text-foreground-muted">Anytime</h3>
+                  <h3 className="glass-control mb-2 inline-flex rounded-full px-4 py-1.5 text-[14px] font-semibold text-foreground">Anytime</h3>
                   <div className="glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">
                     <AnimatePresence initial={false}>
                       {anytimeAssignments.map((a) => renderRow({ kind: "assignment", item: a }))}
@@ -431,7 +433,7 @@ export default function TodayPage() {
 
         <TabsContent value="all" className="mt-4">
           {allRows.length === 0 ? (
-            <div className="rounded-[var(--radius-lg)] border border-dashed border-border p-10 text-center">
+            <div className="glass rounded-[var(--radius-lg)] p-10 text-center">
               <p className="text-sm text-foreground-subtle">Nothing on your plate at all. Impressive.</p>
             </div>
           ) : (
@@ -443,7 +445,7 @@ export default function TodayPage() {
 
         <TabsContent value="completed" className="mt-4">
           {completedRows.length === 0 ? (
-            <div className="rounded-[var(--radius-lg)] border border-dashed border-border p-10 text-center">
+            <div className="glass rounded-[var(--radius-lg)] p-10 text-center">
               <p className="text-sm text-foreground-subtle">Nothing completed yet.</p>
             </div>
           ) : (
@@ -455,7 +457,7 @@ export default function TodayPage() {
 
         <TabsContent value="missing" className="mt-4">
           {missingAll.length === 0 ? (
-            <div className="rounded-[var(--radius-lg)] border border-dashed border-border p-10 text-center">
+            <div className="glass rounded-[var(--radius-lg)] p-10 text-center">
               <p className="text-sm text-foreground-subtle">Nothing missing. Every submission-worthy item is either turned in, excused, or not due yet.</p>
             </div>
           ) : (

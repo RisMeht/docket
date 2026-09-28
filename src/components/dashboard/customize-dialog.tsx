@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Check, Sun, Moon, Waves, Trees, Palmtree, Sunset, Sparkle, ImagePlus, Loader2, RefreshCw, Flame, Flower2 } from "lucide-react";
+import { Check, Sun, Moon, Waves, Trees, Palmtree, Sunset, Sparkle, ImagePlus, Loader2, RefreshCw, Flame, Flower2, Footprints, Orbit } from "lucide-react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
@@ -20,6 +20,8 @@ const SCENE_META: Record<Exclude<Scene, "custom">, { icon: typeof Waves; gradien
   aurora: { icon: Sparkle, gradient: "linear-gradient(135deg, #10b981, #06b6d4, #8b5cf6)" },
   dragon: { icon: Flame, gradient: "linear-gradient(135deg, #2a0a08, #b91c1c, #fb923c)" },
   sakura: { icon: Flower2, gradient: "linear-gradient(135deg, #f9a8d4, #f472b6, #fde2ec)" },
+  dino: { icon: Footprints, gradient: "linear-gradient(135deg, #3f6212, #84cc16, #f59e0b)" },
+  space: { icon: Orbit, gradient: "linear-gradient(135deg, #1e0b3a, #7c3aed, #f0abfc)" },
 };
 
 const WIDGET_ROWS: { key: "missingAlerts" | "starred" | "stats"; label: string; description: string }[] = [

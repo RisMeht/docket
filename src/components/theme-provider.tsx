@@ -6,7 +6,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import type { ExtractedTheme } from "@/lib/image-theme";
 
 export type Theme = "light" | "dark";
-export type Scene = "classic" | "ocean" | "forest" | "beach" | "sunset" | "aurora" | "dragon" | "sakura" | "custom";
+export type Scene = "classic" | "ocean" | "forest" | "beach" | "sunset" | "aurora" | "dragon" | "sakura" | "dino" | "space" | "custom";
 const STORAGE_KEY = "docket-theme";
 const SCENE_STORAGE_KEY = "docket-scene";
 const CUSTOM_THEME_KEY = "docket-custom-theme";
@@ -19,6 +19,8 @@ export const SCENES: { id: Exclude<Scene, "custom">; label: string }[] = [
   { id: "aurora", label: "Aurora" },
   { id: "dragon", label: "Dragon" },
   { id: "sakura", label: "Sakura" },
+  { id: "dino", label: "Dinosaur" },
+  { id: "space", label: "Space" },
 ];
 
 function applyCustomTheme(custom: ExtractedTheme) {
@@ -66,7 +68,7 @@ export const THEME_INIT_SCRIPT = `
     var t = localStorage.getItem('${STORAGE_KEY}');
     if (t !== 'light' && t !== 'dark') t = 'light';
     var s = localStorage.getItem('${SCENE_STORAGE_KEY}');
-    if (!s || !['classic','ocean','forest','beach','sunset','aurora','dragon','sakura','custom'].includes(s)) s = 'classic';
+    if (!s || !['classic','ocean','forest','beach','sunset','aurora','dragon','sakura','dino','space','custom'].includes(s)) s = 'classic';
     if (s === 'custom') {
       var raw = localStorage.getItem('${CUSTOM_THEME_KEY}');
       var custom = raw ? JSON.parse(raw) : null;
