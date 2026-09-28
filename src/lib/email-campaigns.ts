@@ -221,14 +221,14 @@ function promo(user: Recipient, appUrl: string, f: TemplateFields) {
 async function canvasReconnect(user: Recipient, appUrl: string, f: TemplateFields) {
   const conn = await prisma.canvasConnection.findUnique({ where: { userId: user.id }, select: { lastSyncedAt: true, lastSyncError: true } });
   const last = conn?.lastSyncedAt ? DateTime.fromJSDate(conn.lastSyncedAt).setZone(user.timezone).toFormat("MMM d 'at' h:mm a") : null;
-  const subject = f.subject || "Action needed: refresh your Canvas connection";
+  const subject = f.subject || "Your Docket and Canvas sync has paused";
   const body =
     p(
-      `Hi ${esc(firstName(user.name))}, Docket ${last ? `last synced with Canvas on <b style="color:#1f1e1b;">${last}</b>` : "hasn't been able to sync with Canvas"}. Your Canvas access token may have expired or been revoked, which means new assignments and grades won't show up.`
+      `Hi ${esc(firstName(user.name))}, Docket ${last ? `last synced with Canvas on <b style="color:#1f1e1b;">${last}</b>` : "hasn't been able to sync with Canvas"}. Until it syncs again, new assignments and grades won't show up in Docket.`
     ) +
     (f.message ? textToHtml(f.message) : "") +
-    p("Reconnecting takes about a minute: open Settings, disconnect Canvas, and connect again with a fresh token.") +
-    button(f.ctaLabel || "Reconnect Canvas", f.ctaUrl || `${appUrl}/settings`, "#d97706");
+    p("To fix it, open Docket and go to Settings, then Canvas. It takes about a minute.") +
+    button(f.ctaLabel || "Open Docket settings", f.ctaUrl || `${appUrl}/settings`, "#d97706");
   return { subject, html: shell({ preheader: "Keep your assignments in sync", eyebrow: "Canvas connection", title: "Let's get you synced again", body, appUrl, accent: "#d97706" }) };
 }
 

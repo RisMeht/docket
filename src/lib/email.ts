@@ -1,6 +1,40 @@
 import { Resend } from "resend";
 
 const FROM = process.env.EMAIL_FROM ?? "Docket <onboarding@resend.dev>";
+const REPLY_TO = process.env.EMAIL_REPLY_TO || undefined;
+const APP_URL = process.env.APP_URL ?? "https://docketplanner.me";
+
+/** Plain-text alternative. Mail without one scores worse with spam and
+ * phishing filters, and some clients prefer it. */
+export function htmlToText(html: string): string {
+  return html
+    .replace(/<(style|script|title)[\s\S]*?<\/\1>/gi, "")
+    .replace(/<div style="display:none[^>]*>[\s\S]*?<\/div>/i, "")
+    .replace(/<a [^>]*href="([^"#]+)"[^>]*>([\s\S]*?)<\/a>/gi, "$2 ($1)")
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/(p|h1|h2|tr|table|div)>/gi, "\n")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&rarr;/g, "->")
+    .replace(/&#?\w+;/g, "")
+    .replace(/[ \t]+/g, " ")
+    .replace(/\n\s*\n\s*(\n\s*)+/g, "\n\n")
+    .split("\n")
+    .map((l) => l.trim())
+    .join("\n")
+    .trim();
+}
+
+/** Headers Gmail expects from senders of automated mail. */
+const HEADERS = { "List-Unsubscribe": `<${APP_URL}/settings>` };
+
+function message(to: string, subject: string, html: string) {
+  return { from: FROM, to, subject, html, text: htmlToText(html), headers: HEADERS, ...(REPLY_TO ? { replyTo: REPLY_TO } : {}) };
+}
 
 let client: Resend | null = null;
 
@@ -27,7 +61,7 @@ export async function sendEmail({ to, subject, html }: { to: string; subject: st
     console.log(`[email] RESEND_API_KEY not set — skipping "${subject}" to ${to}`);
     return;
   }
-  const { error } = await resend.emails.send({ from: FROM, to, subject, html });
+  const { error } = await resend.emails.send(message(to, subject, html));
   if (error) console.error(`[email] Resend rejected "${subject}" to ${to}:`, error);
 }
 
@@ -86,7 +120,7 @@ export async function sendEmailBatch(messages: { to: string; subject: string; ht
     const settled = await Promise.all(
       chunk.map(async (m) => {
         try {
-          const { error } = await resend.emails.send({ from: FROM, to: m.to, subject: m.subject, html: m.html });
+          const { error } = await resend.emails.send(message(m.to, m.subject, m.html));
           if (error) return { userId: m.userId, to: m.to, ok: false, error: error.message };
           return { userId: m.userId, to: m.to, ok: true };
         } catch (err) {
