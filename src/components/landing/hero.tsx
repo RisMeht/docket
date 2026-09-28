@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { ArrowRight, Sparkles, AlertTriangle, Circle, CheckCircle2, Upload } from "lucide-react";
+import { ArrowRight, Sparkles, AlertTriangle, Circle, CheckCircle2, Upload, Flame, GraduationCap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { StaticScene } from "@/components/scene-background";
@@ -79,30 +79,70 @@ function RotatingWord() {
   );
 }
 
+/** Floating glass widgets from the app, drifting around the headline on
+ * wide screens — the page's personality, and a preview of the product. */
+function HeroOrnaments() {
+  return (
+    <div className="pointer-events-none absolute inset-x-0 top-0 hidden h-[760px] xl:block" aria-hidden="true">
+      <div className="hero-float glass absolute left-[6%] top-[150px] w-56 -rotate-6 rounded-2xl p-3.5 text-left shadow-[var(--shadow-lg)]" style={{ animationDelay: "-1s" }}>
+        <div className="flex items-center gap-2 text-[11px] font-semibold text-danger">
+          <Flame className="size-3.5" /> Due today
+        </div>
+        <p className="mt-1.5 text-[13.5px] font-semibold text-foreground">Lab Report 3</p>
+        <p className="text-[11.5px] text-foreground-muted">PHYS 140 · 11:59 PM</p>
+      </div>
+
+      <div className="hero-float glass absolute left-[13%] top-[420px] flex w-[76px] rotate-3 flex-col items-center rounded-2xl py-2.5 shadow-[var(--shadow-lg)]" style={{ animationDelay: "-3s" }}>
+        <span className="text-[11px] font-bold uppercase tracking-wider text-danger">Tue</span>
+        <span className="text-[30px] font-bold leading-none tracking-tight text-foreground">29</span>
+      </div>
+
+      <div className="hero-float glass absolute right-[7%] top-[140px] flex items-center gap-2.5 rounded-2xl px-3.5 py-3 rotate-6 shadow-[var(--shadow-lg)]" style={{ animationDelay: "-2s" }}>
+        <span className="flex size-9 items-center justify-center rounded-xl bg-[#8b5cf6] text-white">
+          <GraduationCap className="size-5" />
+        </span>
+        <div className="text-left">
+          <p className="text-[13.5px] font-semibold text-foreground">A · 96%</p>
+          <p className="text-[11.5px] text-foreground-muted">Calculus BC</p>
+        </div>
+      </div>
+
+      <div className="hero-float glass absolute right-[11%] top-[410px] flex items-center gap-2.5 rounded-full py-2 pl-2 pr-4 -rotate-3 shadow-[var(--shadow-lg)]" style={{ animationDelay: "-4.5s" }}>
+        <span className="flex size-7 items-center justify-center rounded-full bg-[#16a34a] text-white">
+          <CheckCircle2 className="size-4" />
+        </span>
+        <p className="text-[13px] font-semibold text-foreground">Submitted to Canvas</p>
+      </div>
+    </div>
+  );
+}
+
 const VALUE_PROPS = ["Free, no catch", "2-minute setup", "No credit card"];
 
 export function LandingHero() {
   return (
-    <section className="relative isolate px-5 pb-24 pt-16 sm:px-6 md:pt-24">
+    <section className="relative isolate overflow-hidden px-5 pb-24 pt-16 sm:px-6 md:pt-24">
+      <div className="hero-dots pointer-events-none absolute inset-x-0 top-0 -z-10 h-[820px]" aria-hidden="true" />
+      <HeroOrnaments />
       {/* Purely decorative — independent of the signed-in scene preference,
           this is what gives the marketing page its own liquid-glass depth
           before anyone's connected anything to blur. */}
 
 
-      <div className="mx-auto max-w-4xl text-center">
+      <div className="relative mx-auto max-w-6xl text-center">
         <div
           className="animate-hero-fade-up mx-auto mb-8 inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-3.5 py-1.5 text-[13px] font-medium text-foreground-muted shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
         >
           <Sparkles className="size-3 text-accent" /> Built for students who use Canvas every day
         </div>
         <h1
-          className="animate-hero-fade-up text-[clamp(42px,10.5vw,92px)] font-bold leading-[1.02] tracking-[-0.045em] text-foreground"
+          className="animate-hero-fade-up text-[clamp(42px,9vw,88px)] font-bold leading-[1.02] tracking-[-0.045em] text-foreground"
           style={{ animationDelay: "80ms" }}
         >
           {/* Two fixed lines, not one reflowing one — "Your Canvas,
               actually" never moves regardless of which word (or how wide
               its pill) is showing below it. */}
-          <span className="block">Your Canvas, actually</span>
+          <span className="block lg:whitespace-nowrap">Your Canvas, actually</span>
           <span className="block">
             <RotatingWord />
           </span>

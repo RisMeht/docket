@@ -97,16 +97,22 @@ export const THEME_INIT_SCRIPT = `
 export function NeutralThemeScope() {
   useEffect(() => {
     const root = document.documentElement;
-    const prevTheme = root.getAttribute("data-theme");
-    const prevScene = root.getAttribute("data-scene");
     root.setAttribute("data-theme", "light");
     root.setAttribute("data-scene", "classic");
     clearCustomThemeOverrides();
+    // Restore from saved settings, not from the attributes present on
+    // mount: the init script has already neutralized those on "/".
     return () => {
-      if (prevTheme) root.setAttribute("data-theme", prevTheme);
-      if (prevScene) root.setAttribute("data-scene", prevScene);
+      const storedTheme = localStorage.getItem(STORAGE_KEY) === "dark" ? "dark" : "light";
+      const storedScene = localStorage.getItem(SCENE_STORAGE_KEY) ?? "classic";
       const custom = readStoredCustomTheme();
-      if (prevScene === "custom" && custom) applyCustomTheme(custom);
+      if (storedScene === "custom" && custom) {
+        applyCustomTheme(custom);
+        root.setAttribute("data-theme", custom.isDark ? "dark" : "light");
+      } else {
+        root.setAttribute("data-theme", storedTheme);
+      }
+      root.setAttribute("data-scene", storedScene === "custom" && !custom ? "classic" : storedScene);
     };
   }, []);
   return null;
