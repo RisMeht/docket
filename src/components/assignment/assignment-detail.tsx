@@ -240,7 +240,10 @@ export function AssignmentDetail({
               onClick={() => {
                 if (completing) return;
                 if (isDone) {
-                  onToggleComplete(assignment.id, false);
+                  // Close first, save after the window has faded (the row may
+                  // leave the list, e.g. the Done tab).
+                  onOpenChange(false);
+                  completeTimers.current.push(setTimeout(() => onToggleComplete(assignment.id, false), 380));
                 } else if (needsSubmission) {
                   setConfirmOpen(true);
                 } else {
@@ -427,7 +430,13 @@ export function AssignmentDetail({
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
         htmlUrl={assignment.htmlUrl}
-        onMarkDoneAnyway={() => onToggleComplete(assignment.id, true)}
+        onMarkDoneAnyway={() => {
+          // Let the confirm popup fade out, then play the same finish as
+          // "Mark done": fill, glide closed, and only then save (saving
+          // removes the row, which would otherwise yank this window away).
+          setConfirmOpen(false);
+          completeTimers.current.push(setTimeout(() => runCompletion(() => onToggleComplete(assignment.id, true)), 220));
+        }}
       />
     </>
   );
