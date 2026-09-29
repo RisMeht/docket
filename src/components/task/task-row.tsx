@@ -26,6 +26,7 @@ interface Props {
 
 export function TaskRow({ task, timezone, onToggleComplete, onToggleStar, onDelete, onUpdated, leavesOnToggle }: Props) {
   const [leaving, setLeaving] = useState<boolean | null>(null);
+  const committed = useRef(false);
   const [sweeping, setSweeping] = useState(false);
   const sweepTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Same as assignments: play the finish, then commit (which may remove the row).
@@ -49,22 +50,46 @@ export function TaskRow({ task, timezone, onToggleComplete, onToggleStar, onDele
     setPending(next);
     setSweeping(next);
     if (sweepTimer.current) clearTimeout(sweepTimer.current);
-    sweepTimer.current = setTimeout(() => {
-      setSweeping(false);
-      if (leavesOnToggle) setLeaving(next);
-      else onToggleComplete(task.id, next);
-    }, next ? 440 : 280);
+    // Leaving rows: start gliding away almost immediately, overlapping the
+    // check + sweep, so it's one continuous motion with no pause.
+    sweepTimer.current = setTimeout(
+      () => {
+        if (leavesOnToggle) setLeaving(next);
+        else {
+          setSweeping(false);
+          onToggleComplete(task.id, next);
+        }
+      },
+      leavesOnToggle ? (next ? 90 : 30) : next ? 440 : 280
+    );
   }
 
   return (
     <motion.div
       initial={false}
-      animate={leaving !== null ? { opacity: 0, height: 0, paddingTop: 0, paddingBottom: 0, marginTop: -2 } : undefined}
+      animate={leaving !== null ? { opacity: 0, height: 0, paddingTop: 0, paddingBottom: 0, borderTopWidth: 0, borderBottomWidth: 0, marginTop: -2, x: 14, scale: 0.985 } : undefined}
       onAnimationComplete={() => {
-        if (leaving !== null) onToggleComplete(task.id, leaving);
+        if (leaving !== null && !committed.current) {
+            committed.current = true;
+            onToggleComplete(task.id, leaving);
+          }
       }}
       exit={{ opacity: 0, height: 0, paddingTop: 0, paddingBottom: 0 }}
-      transition={{ duration: 0.32, ease: [0.32, 0.72, 0, 1] }}
+      transition={
+          leaving !== null
+            ? {
+                height: { duration: 0.4, ease: [0.4, 0, 0.2, 1], delay: 0.04 },
+                paddingTop: { duration: 0.4, ease: [0.4, 0, 0.2, 1], delay: 0.04 },
+                paddingBottom: { duration: 0.4, ease: [0.4, 0, 0.2, 1], delay: 0.04 },
+                marginTop: { duration: 0.4, ease: [0.4, 0, 0.2, 1], delay: 0.04 },
+                borderTopWidth: { duration: 0.4, delay: 0.04 },
+                borderBottomWidth: { duration: 0.4, delay: 0.04 },
+                opacity: { duration: 0.3, ease: "easeIn", delay: 0.1 },
+                x: { duration: 0.46, ease: [0.4, 0, 0.2, 1] },
+                scale: { duration: 0.46, ease: [0.4, 0, 0.2, 1] },
+              }
+            : { duration: 0.32, ease: [0.32, 0.72, 0, 1] }
+        }
       className="group relative flex items-center gap-3 overflow-hidden rounded-[var(--radius-md)] border border-transparent py-3 pl-3.5 pr-3 hover:border-border hover:bg-overlay-hover"
     >
       <span
