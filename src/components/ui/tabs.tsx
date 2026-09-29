@@ -3,12 +3,25 @@
 import * as React from "react";
 import * as TabsPrimitive from "@radix-ui/react-tabs";
 import { cn } from "@/lib/utils";
+import { useDragSelect } from "@/lib/use-drag-select";
 
 export const Tabs = TabsPrimitive.Root;
 
 export function TabsList({ className, children, ...props }: React.ComponentPropsWithoutRef<typeof TabsPrimitive.List>) {
   const ref = React.useRef<HTMLDivElement>(null);
   const [box, setBox] = React.useState<{ x: number; w: number } | null>(null);
+  const pill = React.useRef<HTMLSpanElement>(null);
+  // Drag the glass pill across tabs; release selects the nearest one
+  // (Radix tabs activate on mousedown).
+  const drag = useDragSelect({
+    box: ref,
+    pill,
+    itemSelector: '[role="tab"]',
+    onSelect: (el) => {
+      el.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, button: 0 }));
+      el.focus({ preventScroll: true });
+    },
+  });
 
   React.useLayoutEffect(() => {
     const list = ref.current;
@@ -31,11 +44,13 @@ export function TabsList({ className, children, ...props }: React.ComponentProps
   return (
     <TabsPrimitive.List
       ref={ref}
-      className={cn("glass-field relative inline-flex items-center gap-1 rounded-full p-1", className)}
+      className={cn("glass-field relative inline-flex touch-pan-y select-none items-center gap-1 rounded-full p-1", className)}
+      {...drag}
       {...props}
     >
       {box && (
         <span
+          ref={pill}
           aria-hidden="true"
           className="tab-indicator pointer-events-none absolute bottom-1 left-0 top-1 rounded-full"
           style={{ width: box.w, transform: `translateX(${box.x}px)` }}
@@ -61,5 +76,5 @@ export function TabsTrigger({ className, ...props }: React.ComponentPropsWithout
 }
 
 export function TabsContent({ className, ...props }: React.ComponentPropsWithoutRef<typeof TabsPrimitive.Content>) {
-  return <TabsPrimitive.Content className={cn("outline-none animate-fade-in", className)} {...props} />;
+  return <TabsPrimitive.Content className={cn("tab-in outline-none", className)} {...props} />;
 }

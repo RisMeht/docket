@@ -1,18 +1,20 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { ViewTransition, type ReactNode } from "react";
 
-// This wraps every page in the app — a framer-motion initial={opacity:0}
-// here means every full page load (not just client-side route swaps) is
-// invisible and unclickable until React hydrates. A CSS @keyframes
-// animation runs from first paint instead, no hydration required, and
-// still re-triggers on route change since the `key` swap remounts the div.
+/**
+ * Page switches use the browser's View Transitions (via React): the old
+ * page and the new one are animated as snapshots, so the motion stays
+ * smooth no matter how much glass is on the page. Keyed by path, so each
+ * route change is an exit + enter. Browsers without support fall back to
+ * the CSS fade on .page-in.
+ */
 export function PageTransition({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   return (
-    <div key={pathname} className="page-in min-h-full">
-      {children}
-    </div>
+    <ViewTransition key={pathname} enter="page-enter" exit="page-exit" default="none">
+      <div className="page-in min-h-full">{children}</div>
+    </ViewTransition>
   );
 }

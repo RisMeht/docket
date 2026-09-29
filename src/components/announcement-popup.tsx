@@ -1,5 +1,6 @@
 "use client";
 
+import { useLastDefined } from "@/lib/use-last-defined";
 import useSWR from "swr";
 import { Megaphone } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -15,6 +16,7 @@ interface Announcement {
 export function AnnouncementPopup() {
   const { data, mutate } = useSWR<{ announcement: Announcement | null }>("/api/announcement", fetcher);
   const announcement = data?.announcement ?? null;
+  const shown = useLastDefined(announcement);
 
   async function dismiss() {
     if (!announcement) return;
@@ -29,15 +31,15 @@ export function AnnouncementPopup() {
   return (
     <Dialog open={!!announcement} onOpenChange={(v) => !v && dismiss()}>
       <DialogContent className="max-w-md">
-        {announcement && (
+        {shown && (
           <>
             <DialogHeader>
               <div className="flex size-9 items-center justify-center rounded-full bg-accent-soft">
                 <Megaphone className="size-4 text-accent" />
               </div>
-              <DialogTitle className="pt-2">{announcement.title}</DialogTitle>
+              <DialogTitle className="pt-2">{shown.title}</DialogTitle>
             </DialogHeader>
-            <p className="whitespace-pre-wrap text-[14px] leading-relaxed text-foreground-muted">{announcement.body}</p>
+            <p className="whitespace-pre-wrap text-[14px] leading-relaxed text-foreground-muted">{shown.body}</p>
             <Button className="mt-5 w-full" onClick={dismiss}>
               Got it
             </Button>

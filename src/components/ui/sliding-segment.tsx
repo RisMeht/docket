@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { useDragSelect } from "@/lib/use-drag-select";
 
 export interface SegmentOption<T extends string> {
   value: T;
@@ -55,9 +56,10 @@ export function SlidingSegment<T extends string>({
     return () => ro.disconnect();
   }, [value, options.length]);
 
+  const drag = useDragSelect({ box, pill, itemSelector: "[data-seg]", onSelect: (el) => onChange(el.dataset.seg as T) });
   const tint = selected?.color;
   return (
-    <div ref={box} role="radiogroup" className={cn("glass-control relative items-center rounded-full p-1", fill ? "flex w-full" : "inline-flex", className)}>
+    <div ref={box} role="radiogroup" {...drag} className={cn("glass-control relative touch-pan-y select-none items-center rounded-full p-1", fill ? "flex w-full" : "inline-flex", className)}>
       <span
         ref={pill}
         aria-hidden

@@ -1,5 +1,6 @@
 "use client";
 
+import { useLastDefined } from "@/lib/use-last-defined";
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { Plus, Pin, StickyNote, Trash2 } from "lucide-react";
@@ -176,6 +177,7 @@ function NoteEditDialog({
   onTogglePin: (note: NoteDTO) => void;
   courses: ReturnType<typeof useCourses>["courses"];
 }) {
+  const shown = useLastDefined(note);
   const [title, setTitle] = useState(note?.title ?? "");
   const [body, setBody] = useState(note?.body ?? "");
 
@@ -199,29 +201,29 @@ function NoteEditDialog({
         }
       }}
     >
-      {note && (
+      {shown && (
         <DialogContent className="max-w-xl">
           <DialogHeader className="flex-row items-center justify-between gap-2 space-y-0">
             <Input
-              key={note.id}
-              defaultValue={note.title}
+              key={shown.id}
+              defaultValue={shown.title}
               onChange={(e) => setTitle(e.target.value)}
               className="border-none bg-transparent px-0 text-lg font-semibold shadow-none focus:ring-0"
             />
           </DialogHeader>
           <Textarea
-            key={note.id + "-body"}
-            defaultValue={note.body}
+            key={shown.id + "-body"}
+            defaultValue={shown.body}
             onChange={(e) => setBody(e.target.value)}
             rows={10}
             placeholder="Write something…"
           />
           <div className="mt-4 flex items-center justify-between">
-            <Button size="sm" variant="ghost" onClick={() => onTogglePin(note)}>
-              <Pin className={cn("size-3.5", note.pinned && "fill-warning text-warning")} />
-              {note.pinned ? "Pinned" : "Pin"}
+            <Button size="sm" variant="ghost" onClick={() => onTogglePin(shown)}>
+              <Pin className={cn("size-3.5", shown.pinned && "fill-warning text-warning")} />
+              {shown.pinned ? "Pinned" : "Pin"}
             </Button>
-            <Button size="sm" variant="ghost" className="text-danger" onClick={() => onDelete(note.id)}>
+            <Button size="sm" variant="ghost" className="text-danger" onClick={() => onDelete(shown.id)}>
               <Trash2 className="size-3.5" /> Delete
             </Button>
           </div>

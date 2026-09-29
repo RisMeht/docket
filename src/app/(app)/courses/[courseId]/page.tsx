@@ -1,5 +1,6 @@
 "use client";
 
+import { useLastDefined } from "@/lib/use-last-defined";
 import { useParams, useSearchParams } from "next/navigation";
 import { Suspense, useMemo, useState } from "react";
 import { FileText, Download, BookOpen, ExternalLink, Lock, CheckCircle2 } from "lucide-react";
@@ -47,7 +48,9 @@ const SWATCHES = [
   "#8B5CF6", "#6366F1", "#94A3B8", "#64748B",
 ];
 
-function PageDetailDialog({ courseId, page, onOpenChange }: { courseId: string; page: CoursePageDTO | null; onOpenChange: (v: boolean) => void }) {
+function PageDetailDialog({ courseId, page: current, onOpenChange }: { courseId: string; page: CoursePageDTO | null; onOpenChange: (v: boolean) => void }) {
+  // Keep the page's content on screen while the dialog animates closed.
+  const page = useLastDefined(current);
   const { data } = useSWR<{ page: CoursePageDTO }>(
     page ? `/api/courses/${courseId}/pages/${page.id}` : null,
     fetcher
@@ -55,7 +58,7 @@ function PageDetailDialog({ courseId, page, onOpenChange }: { courseId: string; 
   const body = data?.page.body ?? page?.body ?? null;
 
   return (
-    <Dialog open={!!page} onOpenChange={onOpenChange}>
+    <Dialog open={!!current} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[85vh] max-w-2xl overflow-y-auto">
         {page && (
           <>

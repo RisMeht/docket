@@ -1,0 +1,91 @@
+"use client";
+
+import { useRef, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
+
+/**
+ * Apple-style draggable segmented control: press anywhere on the track
+ * and slide — the glass pill follows the finger (and swells a little, like
+ * a lens), then snaps to the nearest option on release. A plain tap still
+ * behaves like a normal click.
+ */
+export function useDragSelect({
+  box,
+  pill,
+  itemSelector,
+  onSelect,
+}: {
+  box: RefObject<HTMLElement | null>;
+  pill: RefObject<HTMLElement | null>;
+  itemSelector: string;
+  onSelect: (item: HTMLElement) => void;
+}) {
+  const state = useRef<{ id: number; x0: number; pill0: number; dragging: boolean } | null>(null);
+  const swallowClick = useRef(false);
+
+  const items = () => [...(box.current?.querySelectorAll<HTMLElement>(itemSelector) ?? [])];
+
+  function onPointerDown(e: ReactPointerEvent) {
+    if (e.button !== 0 || !pill.current) return;
+    const m = new DOMMatrixReadOnly(getComputedStyle(pill.current).transform);
+    state.current = { id: e.pointerId, x0: e.clientX, pill0: m.m41, dragging: false };
+  }
+
+  function onPointerMove(e: ReactPointerEvent) {
+    const s = state.current;
+    const b = box.current;
+    const p = pill.current;
+    if (!s || !b || !p || e.pointerId !== s.id) return;
+    const dx = e.clientX - s.x0;
+    if (!s.dragging) {
+      if (Math.abs(dx) < 5) return;
+      s.dragging = true;
+      b.setPointerCapture(e.pointerId);
+      p.classList.add("is-dragging");
+      p.style.setProperty("transition", "scale 220ms cubic-bezier(0.32,0.72,0,1), width 200ms ease");
+    }
+    const list = items();
+    const first = list[0];
+    const last = list[list.length - 1];
+    if (!first || !last) return;
+    const min = first.offsetLeft;
+    const max = last.offsetLeft + last.offsetWidth - p.offsetWidth;
+    const x = Math.min(max, Math.max(min, s.pill0 + dx));
+    p.style.setProperty("transform", `translateX(${x}px)`);
+  }
+
+  function finish(e: ReactPointerEvent) {
+    const s = state.current;
+    state.current = null;
+    const p = pill.current;
+    if (!s || !s.dragging || !p) return;
+    swallowClick.current = true;
+    const m = new DOMMatrixReadOnly(getComputedStyle(p).transform);
+    const center = m.m41 + p.offsetWidth / 2;
+    const target = items().reduce<{ el: HTMLElement | null; d: number }>(
+      (best, el) => {
+        const d = Math.abs(el.offsetLeft + el.offsetWidth / 2 - center);
+        return d < best.d ? { el, d } : best;
+      },
+      { el: null, d: Infinity }
+    ).el;
+    p.classList.remove("is-dragging");
+    p.style.setProperty("transition", "");
+    if (target) {
+      // Snap there ourselves too, in case the selection didn't change.
+      p.style.setProperty("transform", `translateX(${target.offsetLeft}px)`);
+      p.style.setProperty("width", `${target.offsetWidth}px`);
+      onSelect(target);
+    }
+    if (box.current?.hasPointerCapture(e.pointerId)) box.current.releasePointerCapture(e.pointerId);
+  }
+
+  function onClickCapture(e: ReactMouseEvent) {
+    if (swallowClick.current) {
+      swallowClick.current = false;
+      e.stopPropagation();
+      e.preventDefault();
+    }
+  }
+
+  return { onPointerDown, onPointerMove, onPointerUp: finish, onPointerCancel: finish, onClickCapture };
+}
