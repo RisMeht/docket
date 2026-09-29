@@ -1977,7 +1977,7 @@ html[data-perf="lite"] .dialog-overlay {
 @keyframes vt-page-in {
   from {
     opacity: 0;
-    transform: translateY(10px) scale(0.996);
+    transform: translateY(6px);
   }
 }
 /* The whole-screen crossfade is only for theme switches; on page switches
@@ -2121,20 +2121,32 @@ body {
 ::view-transition-new(agent-launcher) {
   animation: none;
 }
+/* Header title: a quiet crossfade in place. No size morph — titles with
+   and without a subtitle differ in height, and morphing between them made
+   the text visibly balloon. */
 ::view-transition-group(page-title) {
-  animation-duration: 260ms;
-  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: none;
+}
+::view-transition-old(page-title),
+::view-transition-new(page-title) {
+  height: auto;
+  object-fit: none;
+  object-position: left top;
 }
 ::view-transition-old(page-title) {
-  animation: vt-page-out 120ms ease-in both;
+  animation: vt-fade-out 140ms ease-out both;
 }
 ::view-transition-new(page-title) {
-  animation: vt-title-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1) 60ms both;
+  animation: vt-fade-in 200ms ease-out 40ms both;
 }
-@keyframes vt-title-in {
+@keyframes vt-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes vt-fade-in {
   from {
     opacity: 0;
-    transform: translateY(4px);
   }
 }
 
