@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { AlertTriangle, BarChart3, CalendarDays, ChevronRight, GraduationCap, Megaphone, Settings, Star, StickyNote } from "lucide-react";
+import { AlertTriangle, BarChart3, CalendarDays, ChevronRight, GraduationCap, Settings, Star, StickyNote } from "lucide-react";
 import { useAssignments } from "@/lib/hooks";
 import { countMissing } from "@/lib/counts";
 
@@ -22,7 +22,6 @@ export default function MorePage() {
     {
       label: "From Canvas",
       items: [
-        { href: "/updates", label: "Announcements", icon: Megaphone },
         { href: "/grades", label: "Grades", icon: GraduationCap },
       ],
     },

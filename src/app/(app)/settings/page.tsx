@@ -1,5 +1,6 @@
 "use client";
 
+import { PushSettings } from "@/components/push/push-controls";
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
@@ -203,9 +204,10 @@ function SettingsForm() {
       <Card>
         <CardHeader>
           <CardTitle>Notifications</CardTitle>
-          <CardDescription>Daily and weekly emails so nothing sneaks up on you.</CardDescription>
+          <CardDescription>Notifications and emails so nothing sneaks up on you.</CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="flex flex-col gap-4">
+          <PushSettings />
           <EmailSettings />
         </CardContent>
       </Card>

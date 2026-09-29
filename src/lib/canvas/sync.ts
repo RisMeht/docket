@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { getFreshCanvasToken } from "@/lib/canvas/token";
 import { adoptCanvasEmail } from "@/lib/canvas/profile-email";
 import { upsertConversations, upsertCanvasEvents } from "@/lib/canvas/inbox-sync";
+import { announcementPush, hasPush, sendPush, type PushPayload } from "@/lib/push";
 import {
   fetchCanvasAssignments,
   fetchCanvasCourses,
@@ -472,10 +473,24 @@ export async function upsertDiscussionsAndAnnouncements(
   discussionResults: { courseCanvasId: number; topics: CanvasDiscussionTopic[] | null }[] | null,
   announcements: CanvasDiscussionTopic[] | null
 ) {
+  // Announcements seen for the first time and posted recently get a push.
+  const known = new Set(
+    (await prisma.discussionTopic.findMany({ where: { userId }, select: { canvasId: true } })).map((t) => t.canvasId)
+  );
+  const courseNames = new Map(
+    (await prisma.course.findMany({ where: { userId }, select: { id: true, name: true, courseCode: true } })).map((c) => [c.id, c.courseCode ?? c.name])
+  );
+  const fresh: PushPayload[] = [];
+  const recentCutoff = Date.now() - 6 * 3600_000;
+
   async function upsertTopic(courseId: string, t: CanvasDiscussionTopic, isAnnouncement: boolean) {
     if (t.workflow_state === "deleted") return null;
     const canvasId = String(t.id);
     const data = { ...canvasDiscussionTopicToRow(t), isAnnouncement };
+    if (isAnnouncement && known.size > 0 && !known.has(canvasId) && data.postedAt && data.postedAt.getTime() > recentCutoff) {
+      fresh.push(announcementPush(courseNames.get(courseId) ?? "New announcement", t.title, t.message ?? null));
+    }
+    known.add(canvasId);
     await prisma.discussionTopic.upsert({
       where: { userId_canvasId: { userId, canvasId } },
       create: { userId, courseId, canvasId, ...data },
@@ -514,6 +529,11 @@ export async function upsertDiscussionsAndAnnouncements(
       where: { userId, isAnnouncement: true, deletedAt: null, canvasId: { notIn: seen }, courseId: { in: [...courseIdMap.values()] } },
       data: { deletedAt: new Date() },
     });
+  }
+
+  if (fresh.length && (await hasPush(userId))) {
+    const batch = fresh.length > 3 ? [{ title: "📣 New announcements", body: `${fresh.length} new posts from your teachers`, url: "/inbox", tag: "ann-batch" }] : fresh;
+    for (const p of batch) await sendPush(userId, p);
   }
 }
 

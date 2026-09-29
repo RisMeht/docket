@@ -42,6 +42,7 @@ model User {
   notificationEmail          String?
   weeklySummaryEnabled       Boolean   @default(true)
   lastWeeklySummaryAt        DateTime?
+  lastMorningPushAt DateTime?
 
   // Usage analytics (admin dashboard). An "open" is a visit to the app after
   // 20+ minutes away; see /api/activity.
@@ -79,6 +80,7 @@ model User {
   coursePages      CoursePage[]
   canvasConversations CanvasConversation[]
   canvasEvents     CanvasEvent[]
+  pushSubscriptions PushSubscription[]
   tasks            Task[]
   lists            List[]
   notes            Note[]
@@ -223,6 +225,9 @@ model Assignment {
   list               List?     @relation(fields: [listId], references: [id], onDelete: SetNull)
   reminderAt         DateTime?
   hidden             Boolean   @default(false)
+  // Push bookkeeping so each nudge goes out once.
+  reminderPushedAt   DateTime?
+  dueSoonPushedAt    DateTime?
 
   deletedAt DateTime? // set when Canvas stops returning this assignment
   createdAt DateTime  @default(now())
@@ -544,4 +549,19 @@ model CanvasEvent {
 
   @@unique([userId, canvasId])
   @@index([userId, startAt])
+}
+
+// A browser/phone Web Push endpoint for one device.
+model PushSubscription {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  endpoint   String    @unique
+  p256dh     String
+  auth       String
+  userAgent  String?
+  lastUsedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([userId])
 }

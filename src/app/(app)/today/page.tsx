@@ -1,5 +1,6 @@
 "use client";
 
+import { PushPrompt } from "@/components/push/push-controls";
 import { useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { AlertTriangle, Sunrise, Sun, MoonStar, SlidersHorizontal, Star, CalendarClock, CheckCircle2 } from "lucide-react";
@@ -229,6 +230,7 @@ export default function TodayPage() {
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-6 p-4 md:p-8">
+      <PushPrompt />
       <motion.div
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}

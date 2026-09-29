@@ -3,7 +3,6 @@
 import { useParams, useSearchParams } from "next/navigation";
 import { Suspense, useMemo, useState } from "react";
 import { FileText, Download, BookOpen, ExternalLink, Lock, CheckCircle2 } from "lucide-react";
-import { TopicList } from "@/components/updates/topic-list";
 import { InboxView } from "@/components/inbox/inbox-view";
 import { AssignmentRow } from "@/components/assignment/assignment-row";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -89,7 +88,7 @@ function PageDetailDialog({ courseId, page, onOpenChange }: { courseId: string; 
   );
 }
 
-const VALID_TABS = new Set(["all", "upcoming", "missing", "completed", "announcements", "messages", "modules", "pages", "syllabus", "people", "files"]);
+const VALID_TABS = new Set(["all", "upcoming", "missing", "completed", "inbox", "modules", "pages", "syllabus", "people", "files"]);
 
 function CourseDetailContent() {
   const params = useParams<{ courseId: string }>();
@@ -106,7 +105,9 @@ function CourseDetailContent() {
   const courseTopics = useMemo(() => topics.filter((t) => t.courseId === courseId), [topics, courseId]);
   const initialTab = searchParams.get("tab");
   const FILTERS = ["all", "upcoming", "missing", "completed"];
-  const [tab, setTab] = useState(initialTab && VALID_TABS.has(initialTab) && !FILTERS.includes(initialTab) ? initialTab : "all");
+  // Older links (and the assistant) may still say announcements/messages.
+  const requested = initialTab === "announcements" || initialTab === "messages" ? "inbox" : initialTab;
+  const [tab, setTab] = useState(requested && VALID_TABS.has(requested) && !FILTERS.includes(requested) ? requested : "all");
   const [filter, setFilter] = useState(initialTab && FILTERS.includes(initialTab) ? initialTab : "all");
   const [openPage, setOpenPage] = useState<CoursePageDTO | null>(null);
 
@@ -192,12 +193,7 @@ function CourseDetailContent() {
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList className="h-auto flex-wrap">
           <TabsTrigger value="all">Assignments</TabsTrigger>
-          {courseTopics.length > 0 && (
-            <TabsTrigger value="announcements">Announcements</TabsTrigger>
-          )}
-          {threads.length > 0 && (
-            <TabsTrigger value="messages">Messages ({threads.length})</TabsTrigger>
-          )}
+          {(courseTopics.length > 0 || threads.length > 0) && <TabsTrigger value="inbox">Inbox</TabsTrigger>}
           <TabsTrigger value="modules">Modules {modules.length > 0 && `(${modules.length})`}</TabsTrigger>
           <TabsTrigger value="pages">Pages {pages.length > 0 && `(${pages.length})`}</TabsTrigger>
           {course.syllabusBody && <TabsTrigger value="syllabus">Syllabus</TabsTrigger>}
@@ -353,11 +349,7 @@ function CourseDetailContent() {
           )}
         </TabsContent>
 
-        <TabsContent value="announcements" className="mt-4">
-          <TopicList topics={courseTopics} tz={timezone ?? "America/New_York"} emptyLabel="No announcements in this class yet." />
-        </TabsContent>
-
-        <TabsContent value="messages" className="mt-4">
+        <TabsContent value="inbox" className="mt-4">
           <InboxView courseId={courseId} />
         </TabsContent>
 

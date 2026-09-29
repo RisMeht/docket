@@ -159,7 +159,7 @@ export function useDiscussions() {
   const { data, error, isLoading, mutate } = useSWR<{ topics: DiscussionTopicDTO[] }>(
     "/api/discussions",
     fetcher,
-    { refreshInterval: 5 * 60_000 }
+    { refreshInterval: 60_000 }
   );
   return { topics: data?.topics ?? [], error, isLoading, mutate };
 }

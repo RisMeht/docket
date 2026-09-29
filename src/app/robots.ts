@@ -5,7 +5,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: "*",
       allow: ["/", "/signup", "/login"],
-      disallow: ["/api/", "/admin", "/today", "/upcoming", "/calendar", "/courses", "/settings", "/grades", "/analytics", "/notes", "/updates", "/starred", "/missing", "/completed", "/onboarding"],
+      disallow: ["/api/", "/admin", "/today", "/upcoming", "/calendar", "/courses", "/settings", "/grades", "/analytics", "/notes", "/updates", "/inbox", "/more", "/starred", "/missing", "/completed", "/onboarding"],
     },
     sitemap: "https://docketplanner.me/sitemap.xml",
     host: "https://docketplanner.me",

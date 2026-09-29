@@ -1,0 +1,160 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { toast } from "sonner";
+import { BellRing, Share, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
+import { disablePush, enablePush, getPushState, refreshPushSubscription, type PushState } from "@/lib/push-client";
+
+function usePushState() {
+  const [state, setState] = useState<PushState | null>(null);
+  useEffect(() => {
+    getPushState().then(setState).catch(() => setState("unsupported"));
+    refreshPushSubscription();
+  }, []);
+  return [state, setState] as const;
+}
+
+async function turnOn(setState: (s: PushState) => void) {
+  try {
+    const s = await enablePush();
+    setState(s);
+    if (s === "on") {
+      toast.success("Notifications on");
+      fetch("/api/push/test", { method: "POST" }).catch(() => {});
+    } else if (s === "denied") {
+      toast.error("Notifications are blocked — allow them for docketplanner.me in your browser settings");
+    }
+  } catch (err) {
+    toast.error(err instanceof Error ? err.message : "Couldn't turn on notifications");
+  }
+}
+
+function InstallSteps() {
+  return (
+    <p className="text-[12.5px] leading-relaxed text-foreground-muted">
+      On iPhone, notifications work once Docket is on your Home Screen: tap <Share className="inline size-3.5 -translate-y-px" /> <b className="text-foreground">Share</b> →{" "}
+      <b className="text-foreground">Add to Home Screen</b>, open Docket from there, and turn this on.
+    </p>
+  );
+}
+
+/** Settings row: the on/off switch plus a test button. */
+export function PushSettings() {
+  const [state, setState] = usePushState();
+  const [busy, setBusy] = useState(false);
+  if (state === null) return null;
+
+  return (
+    <div className="flex flex-col gap-2 rounded-[var(--radius-md)] border border-border p-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <span className="flex min-w-0 flex-1 items-center gap-2.5">
+          <div className="flex size-8 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-accent-soft text-accent">
+            <BellRing className="size-4" />
+          </div>
+          <span className="min-w-0">
+            <span className="block text-[13px] font-medium text-foreground">Phone &amp; browser notifications</span>
+            <span className="block text-[12px] text-foreground-subtle">Due-soon nudges, new announcements and teacher messages. Never blocked by school email.</span>
+          </span>
+        </span>
+        {(state === "on" || state === "off") && (
+          <div className="flex items-center gap-2">
+            {state === "on" && (
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={busy}
+                onClick={async () => {
+                  setBusy(true);
+                  const res = await fetch("/api/push/test", { method: "POST" });
+                  setBusy(false);
+                  if (res.ok) toast.success("Sent — check your notifications");
+                  else toast.error((await res.json().catch(() => ({}))).error ?? "Couldn't send");
+                }}
+              >
+                Test
+              </Button>
+            )}
+            <Switch
+              checked={state === "on"}
+              disabled={busy}
+              onCheckedChange={async (v) => {
+                setBusy(true);
+                if (v) await turnOn(setState);
+                else setState(await disablePush());
+                setBusy(false);
+              }}
+            />
+          </div>
+        )}
+      </div>
+      {state === "needs-install" && <InstallSteps />}
+      {state === "denied" && (
+        <p className="text-[12.5px] text-foreground-muted">Notifications are blocked for this site. Allow them in your browser&apos;s site settings, then reload.</p>
+      )}
+      {state === "unsupported" && <p className="text-[12.5px] text-foreground-muted">This browser doesn&apos;t support notifications.</p>}
+    </div>
+  );
+}
+
+const DISMISS_KEY = "docket-push-prompt-dismissed";
+
+/** A one-time card inviting the student to turn notifications on. */
+export function PushPrompt() {
+  const [state, setState] = usePushState();
+  // Nothing renders until the push state loads client-side, so reading
+  // storage here can't cause a hydration mismatch.
+  const [dismissed, setDismissed] = useState(() => {
+    try {
+      return typeof window !== "undefined" && localStorage.getItem(DISMISS_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+
+  function dismiss() {
+    setDismissed(true);
+    try {
+      localStorage.setItem(DISMISS_KEY, "1");
+    } catch {
+      // ignore
+    }
+  }
+
+  const show = !dismissed && (state === "off" || state === "needs-install");
+  return (
+    <AnimatePresence>
+      {show && (
+        <motion.div
+          initial={{ opacity: 0, y: -6 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, height: 0, paddingTop: 0, paddingBottom: 0 }}
+          transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+          className="glass relative flex items-start gap-3 rounded-[var(--radius-lg)] p-4"
+        >
+          <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent">
+            <BellRing className="size-4.5" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-[14px] font-semibold text-foreground">Get a heads-up before things are due</p>
+            {state === "needs-install" ? (
+              <InstallSteps />
+            ) : (
+              <>
+                <p className="text-[13px] text-foreground-muted">Notifications for due-soon work, new announcements and teacher messages.</p>
+                <Button size="sm" className="mt-2.5" onClick={() => turnOn(setState)}>
+                  Turn on notifications
+                </Button>
+              </>
+            )}
+          </div>
+          <button onClick={dismiss} aria-label="Dismiss" className="rounded-full p-1 text-foreground-subtle transition-colors hover:bg-overlay-hover hover:text-foreground">
+            <X className="size-4" />
+          </button>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}

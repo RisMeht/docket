@@ -1,0 +1,91 @@
+import { NextRequest, NextResponse } from "next/server";
+import { DateTime } from "luxon";
+import { prisma } from "@/lib/prisma";
+import { syncCanvasAssignmentsLight } from "@/lib/canvas/sync";
+import { classifyAssignment } from "@/lib/status";
+import { isPushConfigured, sendPush } from "@/lib/push";
+
+export const maxDuration = 300;
+
+const ACTIVE = new Set(["due_today", "upcoming"]);
+
+/**
+ * Runs every ~30 min (GitHub Actions — see .github/workflows/tick.yml,
+ * since Vercel's free cron is daily-only). For everyone with push on:
+ *  1. quick Canvas sync, which pushes new announcements/messages itself
+ *  2. "due in a few hours" nudges
+ *  3. reminders the student set on an assignment
+ *  4. a 7am day-ahead summary in their own timezone
+ */
+export async function GET(request: NextRequest) {
+  const auth = request.headers.get("authorization");
+  const ok = [process.env.TICK_SECRET, process.env.CRON_SECRET].some((s) => s && auth === `Bearer ${s}`);
+  if (!ok) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!isPushConfigured()) return NextResponse.json({ skipped: "push not configured" });
+
+  const subs = await prisma.pushSubscription.findMany({ select: { userId: true }, distinct: ["userId"] });
+  const userIds = subs.map((s) => s.userId);
+  const users = await prisma.user.findMany({ where: { id: { in: userIds }, isActive: true }, select: { id: true, timezone: true, lastMorningPushAt: true } });
+
+  // 1. Sync (4 at a time).
+  let synced = 0;
+  for (let i = 0; i < users.length; i += 4) {
+    const r = await Promise.allSettled(users.slice(i, i + 4).map((u) => syncCanvasAssignmentsLight(u.id)));
+    synced += r.filter((x) => x.status === "fulfilled" && x.value.status === "success").length;
+  }
+
+  const now = new Date();
+  let pushed = 0;
+
+  for (const u of users) {
+    const assignments = await prisma.assignment.findMany({
+      where: { userId: u.id, deletedAt: null, hidden: false, dueAt: { gte: new Date(now.getTime() - 86400_000), lte: new Date(now.getTime() + 2 * 86400_000) } },
+      include: { course: { select: { name: true, courseCode: true } } },
+      orderBy: { dueAt: "asc" },
+    });
+    const withStatus = assignments.map((a) => ({ a, status: classifyAssignment({ ...a, submissionTypes: JSON.parse(a.submissionTypes) as string[] }, u.timezone, now) }));
+    const course = (a: (typeof assignments)[number]) => a.course.courseCode ?? a.course.name;
+
+    // 2. Due within 3 hours.
+    const soon = withStatus.filter(({ a, status }) => ACTIVE.has(status) && !a.dueSoonPushedAt && a.dueAt && a.dueAt > now && a.dueAt.getTime() - now.getTime() <= 3 * 3600_000);
+    if (soon.length) {
+      const first = soon[0].a;
+      const at = DateTime.fromJSDate(first.dueAt!).setZone(u.timezone).toFormat("h:mm a");
+      pushed += await sendPush(u.id, soon.length === 1
+        ? { title: `⏰ Due at ${at}`, body: `${first.name} · ${course(first)}`, url: "/today", tag: `due-${first.id}` }
+        : { title: `⏰ ${soon.length} things due soon`, body: soon.map(({ a }) => a.name).slice(0, 3).join(" · "), url: "/today", tag: "due-soon" });
+      await prisma.assignment.updateMany({ where: { id: { in: soon.map(({ a }) => a.id) } }, data: { dueSoonPushedAt: now } });
+    }
+
+    // 3. Student-set reminders.
+    const reminders = await prisma.assignment.findMany({
+      where: { userId: u.id, deletedAt: null, reminderPushedAt: null, reminderAt: { lte: now, gte: new Date(now.getTime() - 2 * 3600_000) } },
+      include: { course: { select: { name: true, courseCode: true } } },
+    });
+    for (const a of reminders) {
+      pushed += await sendPush(u.id, { title: "🔔 Reminder", body: `${a.name} · ${course(a)}`, url: "/today", tag: `rem-${a.id}` });
+    }
+    if (reminders.length) await prisma.assignment.updateMany({ where: { id: { in: reminders.map((a) => a.id) } }, data: { reminderPushedAt: now } });
+
+    // 4. Morning summary, once a day between 7:00 and 8:00 local.
+    const local = DateTime.fromJSDate(now).setZone(u.timezone);
+    const sentToday = u.lastMorningPushAt && DateTime.fromJSDate(u.lastMorningPushAt).setZone(u.timezone).hasSame(local, "day");
+    if (local.hour === 7 && !sentToday) {
+      const endOfDay = local.endOf("day").toJSDate();
+      const today = withStatus.filter(({ a, status }) => ACTIVE.has(status) && a.dueAt && a.dueAt <= endOfDay);
+      // Same "missing" as the app's Missing page: Canvas-missing or past due and not turned in.
+      const past = await prisma.assignment.findMany({ where: { userId: u.id, deletedAt: null, hidden: false, dueAt: { lt: now } } });
+      const missing = past.filter((a) => {
+        const st = classifyAssignment({ ...a, submissionTypes: JSON.parse(a.submissionTypes) as string[] }, u.timezone, now);
+        return st === "missing" || st === "overdue";
+      }).length;
+      if (today.length || missing) {
+        const parts = [today.length ? `${today.length} due today` : null, missing ? `${missing} missing` : null].filter(Boolean).join(" · ");
+        pushed += await sendPush(u.id, { title: `☀️ ${parts}`, body: today.length ? today.map(({ a }) => a.name).slice(0, 3).join(" · ") : "Catch up on missing work in Docket", url: "/today", tag: "morning" });
+      }
+      await prisma.user.update({ where: { id: u.id }, data: { lastMorningPushAt: now } });
+    }
+  }
+
+  return NextResponse.json({ users: users.length, synced, pushed });
+}

@@ -63,7 +63,7 @@ const TOOLS: ToolDef[] = [
   fn("open_page", "Take the student to a page in Docket.", {
     page: { type: "string", enum: ["today", "upcoming", "calendar", "missing", "inbox", "announcements", "grades", "starred", "notes", "insights", "settings", "course"] },
     courseId: ID,
-    section: { type: "string", enum: ["assignments", "announcements", "messages", "modules", "pages", "syllabus", "people", "files"] },
+    section: { type: "string", enum: ["assignments", "inbox", "modules", "pages", "syllabus", "people", "files"] },
   }, ["page"]),
   fn("sync_canvas", "Pull the latest from Canvas now."),
   fn("set_theme", "Switch light/dark mode.", { theme: { type: "string", enum: ["light", "dark"] } }, ["theme"]),
@@ -443,7 +443,7 @@ async function runTool(user: User, name: string, args: Record<string, unknown>):
     case "open_page": {
       const PAGES: Record<string, string> = {
         today: "/today", upcoming: "/upcoming", calendar: "/calendar", missing: "/missing", inbox: "/inbox",
-        announcements: "/updates", grades: "/grades", starred: "/starred", notes: "/notes", insights: "/analytics", settings: "/settings",
+        announcements: "/inbox", grades: "/grades", starred: "/starred", notes: "/notes", insights: "/analytics", settings: "/settings",
       };
       const page = String(args.page ?? "");
       if (page === "course") {

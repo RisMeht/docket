@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { hasPush, sendPush, type PushPayload } from "@/lib/push";
 import type { CanvasCalendarEvent, CanvasConversation, CanvasConversationMessage } from "@/lib/canvas/client";
 
 export interface StoredMessage {
@@ -40,6 +41,8 @@ export async function upsertConversations(
   const byId = new Map(existing.map((e) => [e.canvasId, e]));
 
   let fetches = 0;
+  const pushes: PushPayload[] = [];
+  const recentCutoff = Date.now() - 6 * 3600_000;
   const work = conversations.map(async (c) => {
     const canvasId = String(c.id);
     const prev = byId.get(canvasId);
@@ -48,6 +51,7 @@ export async function upsertConversations(
 
     let messagesJson = prev?.messagesJson ?? "[]";
     let participants = (c.participants ?? []).map((p) => p.name);
+    let lastAuthor: string | null = null;
     let detail: Detail | null = inlineDetails?.[canvasId] ?? null;
     if (!detail && changed && getDetail && fetches < MAX_DETAIL_FETCHES) {
       fetches++;
@@ -66,6 +70,14 @@ export async function upsertConversations(
           attachments: (m.attachments ?? []).map((a) => ({ name: a.display_name, url: a.url })),
         }));
       messagesJson = JSON.stringify(messages);
+      lastAuthor = messages.at(-1)?.author ?? null;
+    }
+
+    // A thread that changed, is unread (so someone else wrote) and is
+    // recent gets a push — but never on the very first inbox sync.
+    if (existing.length > 0 && changed && c.workflow_state === "unread" && lastMessageAt && lastMessageAt.getTime() > recentCutoff) {
+      const from = lastAuthor ?? c.context_name ?? "Canvas";
+      pushes.push({ title: `✉️ ${from}`, body: `${c.subject?.trim() || "New message"} — ${(c.last_message ?? "").slice(0, 140)}`, url: "/inbox", tag: `msg-${canvasId}` });
     }
 
     const data = {
@@ -88,6 +100,10 @@ export async function upsertConversations(
   });
   // Small batches keep Canvas + the DB from being hammered in parallel.
   for (let i = 0; i < work.length; i += 5) await Promise.all(work.slice(i, i + 5));
+
+  if (pushes.length && (await hasPush(userId))) {
+    for (const p of pushes.slice(0, 3)) await sendPush(userId, p);
+  }
 
   // Only one page is fetched, so only a short inbox is known to be complete.
   if (isFullList && conversations.length < 50) {

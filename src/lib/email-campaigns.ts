@@ -197,7 +197,7 @@ function whatsNew(user: Recipient, appUrl: string, f: TemplateFields) {
     p(`Hi ${esc(firstName(user.name))}, we've been busy. Here's what just landed:`) +
     bullets(f.items?.length ? f.items : ["A fresh new look", "Faster syncing with Canvas"]) +
     (f.message ? textToHtml(f.message) : "") +
-    button(f.ctaLabel || "See what's new", f.ctaUrl || `${appUrl}/updates`);
+    button(f.ctaLabel || "See what's new", f.ctaUrl || `${appUrl}/inbox`);
   return { subject, html: shell({ preheader: f.items?.[0] ?? "New in Docket", eyebrow: "Product update", title: "Fresh in Docket", body, appUrl, accent: "#16a34a" }) };
 }
 
