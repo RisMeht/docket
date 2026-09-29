@@ -1816,7 +1816,8 @@ textarea.glass-field:focus {
 }
 
 /* Full-screen writer (writer.tsx): keep floating buttons out of the way. */
-body[data-writing] .agent-launcher {
+body[data-writing] .agent-launcher,
+body:has([role="dialog"]) .agent-launcher {
   display: none;
 }
 

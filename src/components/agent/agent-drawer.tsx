@@ -130,7 +130,7 @@ export function AgentLauncher() {
                   <SiriOrb className="size-8" />
                   <div>
                     <p className="text-[14px] font-semibold leading-tight text-foreground">Docket Assistant</p>
-                    <p className="relative h-4 overflow-hidden text-[11.5px] text-foreground-subtle">
+                    <p className="relative h-4 w-48 overflow-hidden whitespace-nowrap text-[11.5px] text-foreground-subtle">
                       <span className={cn("absolute inset-0 transition-[opacity,transform] duration-300", loading ? "-translate-y-2 opacity-0" : "opacity-100")}>Knows your assignments</span>
                       <span className={cn("absolute inset-0 transition-[opacity,transform] duration-300", loading ? "opacity-100" : "translate-y-2 opacity-0")}>Working on it…</span>
                     </p>

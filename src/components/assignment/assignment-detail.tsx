@@ -3,12 +3,12 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { mutate as globalMutate } from "swr";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { X, ExternalLink, Copy, Minus, Plus, Star, CheckCircle2, Circle, Sparkles, Loader2, CalendarClock, Award, CloudCheck } from "lucide-react";
+import { X, ExternalLink, Copy, Minus, Plus, Star, CheckCircle2, Circle, Sparkles, Loader2, CalendarClock, Award, CloudCheck, Flag } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
 import { DateTime } from "luxon";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import { Textarea, Label } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/input";
 import { StatusBadge, PRIORITY_META } from "@/components/status-badge";
 import { formatDueDate } from "@/lib/format";
 import { sanitizeCanvasHtml } from "@/lib/sanitize";
@@ -39,15 +39,6 @@ const PRIORITIES: { key: "low" | "medium" | "high" | null; label: string }[] = [
 /** A small "icon + value" fact, the way Apple's own detail screens (Health,
  * Wallet, Settings) lay out metadata — read top to bottom at a glance,
  * instead of a row of same-weight chips competing for attention. */
-function Fact({ icon: Icon, children }: { icon: typeof CalendarClock; children: ReactNode }) {
-  return (
-    <span className="glass-control inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12.5px] font-medium text-foreground">
-      <Icon className="size-3.5 text-foreground-muted" />
-      {children}
-    </span>
-  );
-}
-
 export function AssignmentDetail({
   assignment,
   timezone,
@@ -196,106 +187,104 @@ export function AssignmentDetail({
   return (
     <>
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={cn("flex max-h-[88vh] w-full max-w-2xl flex-col gap-0 overflow-hidden p-0 lg:h-[82vh] lg:max-w-5xl", completing && "done-closing")} showClose={false}>
-        {/* Header: a soft wash of the course's color behind glass chips,
-            so each class feels like its own place. */}
-        <div className="relative shrink-0 overflow-hidden px-6 pb-5 pt-6">
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-0 opacity-70"
-            style={{ background: `radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, ${assignment.course.color} 26%, transparent), transparent 60%)` }}
-          />
-          <div className={cn("done-bar absolute inset-x-0 top-0 h-1 bg-[#22c55e]", completing && "is-on")} />
+      <DialogContent className={cn("flex max-h-[90vh] w-full max-w-[760px] flex-col gap-0 overflow-hidden p-0", completing && "done-closing")} showClose={false}>
+        <div className={cn("done-bar absolute inset-x-0 top-0 z-20 h-1 bg-[#22c55e]", completing && "is-on")} />
+        {/* A soft wash of the class color, so each class feels like its own place. */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 top-0 h-56 opacity-60"
+          style={{ background: `radial-gradient(90% 100% at 0% 0%, color-mix(in srgb, ${assignment.course.color} 30%, transparent), transparent 70%)` }}
+        />
 
-          <div className="relative flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <span className="glass-control inline-flex max-w-full items-center gap-2 rounded-full px-3 py-1 text-[12px] font-semibold text-foreground">
-                <span className="size-2 shrink-0 rounded-full" style={{ background: assignment.course.color }} />
-                <span className="truncate">{assignment.course.name}</span>
-              </span>
-              <DialogTitle className="mt-3 text-balance text-[24px] font-semibold leading-tight tracking-tight sm:text-[26px]">
-                {assignment.name}
-              </DialogTitle>
-              {dueRelative && (
-                <p className={cn("mt-1 text-[14px] font-medium", overdueish ? "text-danger" : "text-foreground-muted")}>{dueRelative}</p>
-              )}
-            </div>
-            <DialogPrimitiveClose />
-          </div>
-
-          <div className="relative mt-4 flex flex-wrap items-center gap-2">
-            <StatusBadge status={assignment.status} className="glass-control rounded-full px-3 py-1.5 text-[12.5px]" />
-            <Fact icon={CalendarClock}>{formatDueDate(assignment.dueAt, timezone)}</Fact>
-            {assignment.pointsPossible != null && (
-              <Fact icon={Award}>
-                {assignment.score != null ? `${assignment.score} / ${assignment.pointsPossible} pts` : `${assignment.pointsPossible} pts`}
-              </Fact>
-            )}
-            {submissionType && <Fact icon={submissionType.icon}>{submissionType.label}</Fact>}
-          </div>
-
-          <div className="relative mt-4 flex flex-wrap items-center gap-2">
-            <button
-              onClick={() => {
-                if (completing) return;
-                if (isDone) {
-                  onToggleComplete(assignment.id, false);
-                } else if (needsSubmission) {
-                  setConfirmOpen(true);
-                } else {
-                  runCompletion(() => onToggleComplete(assignment.id, true));
-                }
-              }}
-              className={cn(
-                "relative isolate flex items-center gap-2 overflow-hidden rounded-full px-4 py-2 text-[13.5px] font-semibold transition-[color,box-shadow,transform] duration-300 active:scale-[0.97]",
-                isDone && !completing ? "glass-control text-success" : "glass-tint text-accent-foreground hover:brightness-105",
-                completing && "text-white shadow-[0_8px_24px_rgba(34,197,94,0.35)]"
-              )}
-            >
-              <span aria-hidden className={cn("done-fill absolute inset-0 -z-10 rounded-full bg-[#22c55e]", completing && "is-on")} />
-              {completing ? (
-                <svg viewBox="0 0 16 16" className="size-4" aria-hidden>
-                  <circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" strokeWidth="1.6" className="done-ring" />
-                  <path d="M4.8 8.2 L7 10.3 L11.2 5.9" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="done-tick" />
-                </svg>
-              ) : isDone ? (
-                <CheckCircle2 className="size-4" />
-              ) : (
-                <Circle className="size-4" />
-              )}
-              <span className="relative grid overflow-hidden">
-                <span className={cn("done-label col-start-1 row-start-1", completing && "is-out")}>{isDone ? "Completed" : "Mark done"}</span>
-                <span className={cn("done-label col-start-1 row-start-1", completing ? "is-in" : "is-hidden")}>Done</span>
-              </span>
-            </button>
+        {/* Top bar */}
+        <div className="relative z-10 flex shrink-0 items-center gap-2 px-5 pb-1 pt-4 sm:px-7">
+          <span className="glass-control inline-flex min-w-0 items-center gap-2 rounded-full px-3 py-1 text-[12px] font-semibold text-foreground">
+            <span className="size-2 shrink-0 rounded-full" style={{ background: assignment.course.color }} />
+            <span className="truncate">{assignment.course.name}</span>
+          </span>
+          <div className="ml-auto flex shrink-0 items-center gap-1.5">
             <button
               onClick={() => onToggleStar(assignment.id, !assignment.starred)}
+              aria-label={assignment.starred ? "Unstar" : "Star"}
+              title={assignment.starred ? "Starred" : "Star"}
               className={cn(
-                "glass-control flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[13px] font-medium transition-colors",
+                "glass-control flex size-9 items-center justify-center rounded-full transition-colors",
                 assignment.starred ? "text-warning" : "text-foreground-muted hover:text-foreground"
               )}
             >
               <Star className={cn("size-4", assignment.starred && "fill-warning")} />
-              {assignment.starred ? "Starred" : "Star"}
             </button>
             {assignment.htmlUrl && (
               <a
                 href={assignment.htmlUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="glass-control flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[13px] font-medium text-foreground-muted transition-colors hover:text-foreground"
+                aria-label="Open in Canvas"
+                title="Open in Canvas"
+                className="glass-control flex size-9 items-center justify-center rounded-full text-foreground-muted transition-colors hover:text-foreground"
               >
-                <ExternalLink className="size-4" /> Canvas
+                <ExternalLink className="size-4" />
               </a>
             )}
+            <DialogPrimitiveClose />
           </div>
         </div>
 
-        {/* Instructions lead; turning it in sits right beside them on
-            wide screens and directly below on phones. */}
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:overflow-hidden">
-          <div className="p-4 sm:p-5 lg:overflow-y-auto">
-            <div className="rounded-[var(--radius-lg)] border border-border bg-background/70 p-5 shadow-[0_1px_2px_rgba(15,23,42,0.05)] sm:p-6">
+        <div className="relative z-10 min-h-0 flex-1 overflow-y-auto px-5 pb-6 sm:px-7">
+          <DialogTitle className="mt-3 text-balance text-[26px] font-bold leading-tight tracking-tight sm:text-[30px]">{assignment.name}</DialogTitle>
+          {dueRelative && <p className={cn("mt-1.5 text-[15px] font-medium", overdueish ? "text-danger" : "text-foreground-muted")}>{dueRelative}</p>}
+
+          {/* Properties, Notion-style: one tidy card instead of a pile of chips. */}
+          <div className="glass-control mt-5 divide-y divide-border/70 rounded-[var(--radius-lg)] px-4 text-[13.5px]">
+            <PropRow icon={CalendarClock} label="Due">
+              {formatDueDate(assignment.dueAt, timezone)}
+            </PropRow>
+            <PropRow icon={Circle} label="Status">
+              <StatusBadge status={assignment.status} className="text-[13px]" />
+            </PropRow>
+            {assignment.pointsPossible != null && (
+              <PropRow icon={Award} label="Points">
+                {assignment.score != null ? `${assignment.score} / ${assignment.pointsPossible}` : assignment.pointsPossible}
+              </PropRow>
+            )}
+            {submissionType && (
+              <PropRow icon={submissionType.icon} label="Turn in">
+                {alreadySubmitted ? (
+                  <span className="inline-flex items-center gap-1.5 font-medium text-success">
+                    <CloudCheck className="size-4" /> Submitted to Canvas
+                  </span>
+                ) : (
+                  submissionType.label
+                )}
+              </PropRow>
+            )}
+            <PropRow icon={Flag} label="Priority">
+              <div className="relative inline-flex flex-wrap gap-0.5 sm:gap-1">
+                {PRIORITIES.map((p) => {
+                  const meta = p.key ? PRIORITY_META[p.key] : null;
+                  const selected = assignment.priority === p.key;
+                  return (
+                    <button
+                      key={p.label}
+                      onClick={() => setPriority(p.key)}
+                      className={cn(
+                        "relative rounded-full px-2.5 py-1.5 text-[13px] font-medium transition-[background-color,color,box-shadow] duration-200 sm:px-3",
+                        selected ? "shadow-[inset_0_0_0_1px_rgba(0,0,0,0.04)]" : "text-foreground-muted hover:bg-overlay-hover hover:text-foreground"
+                      )}
+                      style={selected ? { background: meta ? `color-mix(in srgb, ${meta.color} 16%, transparent)` : "var(--overlay-hover-strong)" } : undefined}
+                    >
+                      <span className="relative" style={selected ? { color: meta ? meta.color : "var(--foreground)" } : undefined}>
+                        {p.label}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </PropRow>
+          </div>
+
+          {/* Instructions */}
+          <section className="mt-7">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-baseline gap-2">
                 <h3 className="text-[15px] font-semibold text-foreground">Instructions</h3>
@@ -365,64 +354,69 @@ export function AssignmentDetail({
                 )}
               </p>
             )}
-            </div>
-          </div>
+          </section>
 
-          <aside className="flex flex-col gap-3 p-4 sm:p-5 lg:overflow-y-auto lg:pl-0">
-            {needsSubmission && (
-              <div className="glass-control rounded-[var(--radius-lg)] p-4">
-                <h3 className="text-[15px] font-semibold text-foreground">Turn it in</h3>
-                <p className="mt-0.5 text-[12.5px] leading-relaxed text-foreground-subtle">Submits straight to Canvas.</p>
-                <div className="mt-3">
-                  <SubmitPanel assignment={assignment} onSubmitted={() => runCompletion(() => globalMutate((key) => typeof key === "string" && key.startsWith("/api/assignments")))} />
-                </div>
+          {needsSubmission && (
+            <section className="mt-7">
+              <h3 className="text-[15px] font-semibold text-foreground">Turn it in</h3>
+              <p className="mt-0.5 text-[12.5px] text-foreground-subtle">Submits straight to Canvas. Drafts save as you go.</p>
+              <div className="glass-control mt-3 rounded-[var(--radius-lg)] p-4">
+                <SubmitPanel assignment={assignment} onSubmitted={() => runCompletion(() => globalMutate((key) => typeof key === "string" && key.startsWith("/api/assignments")))} />
               </div>
-            )}
+            </section>
+          )}
 
-            {alreadySubmitted && (
-              <div className="flex items-center gap-2.5 rounded-[var(--radius-md)] border border-success/20 bg-success-soft/50 px-3.5 py-3 text-[13px] font-medium text-foreground">
-                <CloudCheck className="size-4 shrink-0 text-success" />
-                Submitted to Canvas
-              </div>
-            )}
+          <section className="mt-7">
+            <h3 className="mb-2 text-[15px] font-semibold text-foreground">Your notes</h3>
+            <Textarea
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              onBlur={() => void persistNotes(assignment.id, notes)}
+              placeholder="Only you can see this — questions, a plan, reminders…"
+              rows={3}
+              className="bg-transparent"
+            />
+          </section>
+        </div>
 
-            <div className="glass-control rounded-[var(--radius-lg)] p-4">
-              <Label className="mb-2 block">Priority</Label>
-              <div className="relative inline-flex flex-wrap gap-1">
-                {PRIORITIES.map((p) => {
-                  const meta = p.key ? PRIORITY_META[p.key] : null;
-                  const selected = assignment.priority === p.key;
-                  return (
-                    <button
-                      key={p.label}
-                      onClick={() => setPriority(p.key)}
-                      className={cn(
-                        "relative rounded-full px-3 py-1.5 text-[13px] font-medium transition-[background-color,color,box-shadow] duration-200",
-                        selected ? "shadow-[inset_0_0_0_1px_rgba(0,0,0,0.04)]" : "text-foreground-muted hover:bg-overlay-hover hover:text-foreground"
-                      )}
-                      style={selected ? { background: meta ? `color-mix(in srgb, ${meta.color} 16%, transparent)` : "var(--overlay-hover-strong)" } : undefined}
-                    >
-                      <span className="relative" style={selected ? { color: meta ? meta.color : "var(--foreground)" } : undefined}>
-                        {p.label}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="glass-control rounded-[var(--radius-lg)] p-4">
-              <Label className="mb-2 block">Your notes</Label>
-              <Textarea
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                onBlur={() => void persistNotes(assignment.id, notes)}
-                placeholder="Only you can see this"
-                rows={4}
-                className="bg-transparent"
-              />
-            </div>
-          </aside>
+        {/* The main action lives at the bottom, like an Apple sheet. */}
+        <div className="glass-edge-t relative z-10 flex shrink-0 items-center justify-between gap-3 border-t border-border/70 bg-background/40 px-5 py-3 sm:px-7">
+          <p className="min-w-0 truncate text-[12.5px] text-foreground-subtle">
+            {needsSubmission && !isDone ? "Needs a Canvas submission" : isDone ? "Nice work" : "Checking it off only tracks it in Docket"}
+          </p>
+            <button
+              onClick={() => {
+                if (completing) return;
+                if (isDone) {
+                  onToggleComplete(assignment.id, false);
+                } else if (needsSubmission) {
+                  setConfirmOpen(true);
+                } else {
+                  runCompletion(() => onToggleComplete(assignment.id, true));
+                }
+              }}
+              className={cn(
+                "relative isolate flex items-center gap-2 overflow-hidden rounded-full px-5 py-2.5 text-[14px] font-semibold transition-[color,box-shadow,transform] duration-300 active:scale-[0.97]",
+                isDone && !completing ? "glass-control text-success" : "glass-tint text-accent-foreground hover:brightness-105",
+                completing && "text-white shadow-[0_8px_24px_rgba(34,197,94,0.35)]"
+              )}
+            >
+              <span aria-hidden className={cn("done-fill absolute inset-0 -z-10 rounded-full bg-[#22c55e]", completing && "is-on")} />
+              {completing ? (
+                <svg viewBox="0 0 16 16" className="size-4" aria-hidden>
+                  <circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" strokeWidth="1.6" className="done-ring" />
+                  <path d="M4.8 8.2 L7 10.3 L11.2 5.9" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="done-tick" />
+                </svg>
+              ) : isDone ? (
+                <CheckCircle2 className="size-4" />
+              ) : (
+                <Circle className="size-4" />
+              )}
+              <span className="relative grid overflow-hidden">
+                <span className={cn("done-label col-start-1 row-start-1", completing && "is-out")}>{isDone ? "Completed" : "Mark done"}</span>
+                <span className={cn("done-label col-start-1 row-start-1", completing ? "is-in" : "is-hidden")}>Done</span>
+              </span>
+            </button>
         </div>
       </DialogContent>
     </Dialog>
@@ -440,6 +434,18 @@ export function AssignmentDetail({
 // Radix's own Close needs the primitive directly (DialogContent renders its
 // own by default, disabled above via showClose so this header can control
 // its position inline with the title instead of absolutely in the corner).
+function PropRow({ icon: Icon, label, children }: { icon: typeof CalendarClock; label: string; children: ReactNode }) {
+  return (
+    <div className="flex min-h-11 items-center gap-3 py-2">
+      <span className="flex w-[5.5rem] shrink-0 items-center gap-2 text-foreground-subtle sm:w-24">
+        <Icon className="size-4" />
+        {label}
+      </span>
+      <div className="min-w-0 flex-1 font-medium text-foreground">{children}</div>
+    </div>
+  );
+}
+
 function DialogPrimitiveClose() {
   return (
     <DialogPrimitive.Close className="glass-control flex size-8 shrink-0 items-center justify-center rounded-full text-foreground-subtle transition-colors hover:text-foreground">
