@@ -10,19 +10,9 @@ export interface TourStep {
 
 export const TOUR_STEPS: TourStep[] = [
   {
-    target: "sync",
-    title: "Sync with Canvas",
-    description: "Pulls in your latest courses and assignments any time — click it whenever you want the freshest data.",
-  },
-  {
     target: "today-nav",
     title: "Today",
-    description: "Everything due in the next 7 days, sorted so what needs attention rises to the top.",
-  },
-  {
-    target: "upcoming-nav",
-    title: "Upcoming",
-    description: "Everything ahead of you, further out than the next week.",
+    description: "Everything due this week, sorted by day. Tabs here show everything ahead, what's done, and what's missing.",
   },
   {
     target: "calendar-nav",
@@ -30,24 +20,19 @@ export const TOUR_STEPS: TourStep[] = [
     description: "Your whole month at a glance — click any day to see what's due.",
   },
   {
-    target: "starred-nav",
-    title: "Starred",
-    description: "Pin anything important — an assignment or a personal task — for quick access here.",
-  },
-  {
-    target: "missing-nav",
-    title: "Missing",
-    description: "Canvas-flagged missing work lands here first, so nothing slips through.",
+    target: "updates-nav",
+    title: "Inbox",
+    description: "Announcements and messages from your teachers, all in one place.",
   },
   {
     target: "notes-nav",
     title: "Notes",
-    description: "Free-form notes that aren't tied to any assignment — for anything else on your mind.",
+    description: "Free-form notes for anything else on your mind.",
   },
   {
     target: "themes",
     title: "Make it yours",
-    description: "Tap here to pick a living theme — Ocean, Forest, Aurora, Dragon, Sakura — switch light and dark, or turn your own photo into a theme.",
+    description: "Your menu: pick a living theme, switch light and dark, see your insights, and change settings. Docket syncs with Canvas on its own.",
   },
 ];
 

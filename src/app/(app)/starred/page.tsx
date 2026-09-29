@@ -75,6 +75,7 @@ export default function StarredPage() {
     <RowList className="glass relative flex flex-col gap-1 rounded-[var(--radius-lg)] p-1">
       {starredAssignments.map((a) => (
         <AssignmentRow
+            leavesOnToggle
           key={a.id}
           assignment={a}
           timezone={tz}
@@ -85,6 +86,7 @@ export default function StarredPage() {
       ))}
       {starredTasks.map((t) => (
         <TaskRow
+            leavesOnToggle
           key={t.id}
           task={t}
           timezone={tz}

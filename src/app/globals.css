@@ -1816,9 +1816,18 @@ textarea.glass-field:focus {
 }
 
 /* Full-screen writer (writer.tsx): keep floating buttons out of the way. */
+/* The assistant button bows out (fade + shrink) while a window is open,
+   instead of vanishing in one frame. */
+.agent-launcher {
+  transition:
+    opacity 220ms ease,
+    scale 260ms cubic-bezier(0.32, 0.72, 0, 1);
+}
 body[data-writing] .agent-launcher,
 html[data-dialog-open] .agent-launcher {
-  display: none;
+  opacity: 0;
+  scale: 0.6;
+  pointer-events: none;
 }
 
 /* ============================================================

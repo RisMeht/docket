@@ -18,9 +18,14 @@ interface Props {
   onToggleStar: (id: string, next: boolean) => void;
   onDelete: (id: string) => void;
   onUpdated?: (id: string, patch: Partial<TaskDTO>) => void;
+  /** The row disappears from this list once toggled (e.g. To-do lists):
+   * it collapses itself first, then saves — so the list update has nothing
+   * left to animate and can't jump. */
+  leavesOnToggle?: boolean;
 }
 
-export function TaskRow({ task, timezone, onToggleComplete, onToggleStar, onDelete, onUpdated }: Props) {
+export function TaskRow({ task, timezone, onToggleComplete, onToggleStar, onDelete, onUpdated, leavesOnToggle }: Props) {
+  const [leaving, setLeaving] = useState<boolean | null>(null);
   const [sweeping, setSweeping] = useState(false);
   const sweepTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Same as assignments: play the finish, then commit (which may remove the row).
@@ -46,15 +51,20 @@ export function TaskRow({ task, timezone, onToggleComplete, onToggleStar, onDele
     if (sweepTimer.current) clearTimeout(sweepTimer.current);
     sweepTimer.current = setTimeout(() => {
       setSweeping(false);
-      onToggleComplete(task.id, next);
-    }, next ? 520 : 300);
+      if (leavesOnToggle) setLeaving(next);
+      else onToggleComplete(task.id, next);
+    }, next ? 440 : 280);
   }
 
   return (
     <motion.div
       initial={false}
+      animate={leaving !== null ? { opacity: 0, height: 0, paddingTop: 0, paddingBottom: 0, marginTop: -2 } : undefined}
+      onAnimationComplete={() => {
+        if (leaving !== null) onToggleComplete(task.id, leaving);
+      }}
       exit={{ opacity: 0, height: 0, paddingTop: 0, paddingBottom: 0 }}
-      transition={{ duration: 0.3, ease: [0.32, 0.72, 0, 1] }}
+      transition={{ duration: 0.32, ease: [0.32, 0.72, 0, 1] }}
       className="group relative flex items-center gap-3 overflow-hidden rounded-[var(--radius-md)] border border-transparent py-3 pl-3.5 pr-3 hover:border-border hover:bg-overlay-hover"
     >
       <span
@@ -78,7 +88,7 @@ export function TaskRow({ task, timezone, onToggleComplete, onToggleStar, onDele
         </div>
       )}
 
-      {onUpdated && (
+      {onUpdated && task.priority && (
         <PriorityFlag
           priority={task.priority}
           onChange={(next) => onUpdated(task.id, { priority: next })}

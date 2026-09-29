@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useInboxFeed } from "@/lib/inbox-feed";
 import { useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { AlertTriangle, Sunrise, Sun, MoonStar, SlidersHorizontal, Star, CalendarClock, CheckCircle2, Mail } from "lucide-react";
+import { AlertTriangle, Sunrise, Sun, MoonStar, Star, CalendarClock, CheckCircle2, Mail } from "lucide-react";
 import { DateTime } from "luxon";
 import { AssignmentRow } from "@/components/assignment/assignment-row";
 import { TaskRow } from "@/components/task/task-row";
@@ -204,6 +204,7 @@ export default function TodayPage() {
   function renderRow(r: Row) {
     return r.kind === "assignment" ? (
       <AssignmentRow
+            leavesOnToggle
         key={rowKey(r)}
         assignment={r.item}
         timezone={tz}
@@ -213,6 +214,7 @@ export default function TodayPage() {
       />
     ) : (
       <TaskRow
+            leavesOnToggle
         key={rowKey(r)}
         task={r.item}
         timezone={tz}
@@ -261,13 +263,6 @@ export default function TodayPage() {
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-2 self-end sm:self-auto">
-          <button
-            onClick={() => setCustomizeOpen(true)}
-            aria-label="Customize dashboard"
-            className="glass-control flex size-9 shrink-0 items-center justify-center rounded-full text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground"
-          >
-            <SlidersHorizontal className="size-4" />
-          </button>
           <PlanTomorrowTrigger />
         </div>
       </motion.div>
@@ -322,6 +317,7 @@ export default function TodayPage() {
           <RowList className="flex flex-col gap-0.5 border-t border-border p-1">
             {starredAssignments.slice(0, 5).map((a) => (
               <AssignmentRow
+            leavesOnToggle
                 key={a.id}
                 assignment={a}
                 timezone={tz}
@@ -332,6 +328,7 @@ export default function TodayPage() {
             ))}
             {starredTasks.slice(0, 5).map((t) => (
               <TaskRow
+            leavesOnToggle
                 key={t.id}
                 task={t}
                 timezone={tz}
@@ -365,6 +362,7 @@ export default function TodayPage() {
           <RowList className="flex flex-col gap-0.5 border-t border-border p-1">
             {missingAlerts.map((a) => (
               <AssignmentRow
+            leavesOnToggle
                 key={a.id}
                 assignment={a}
                 timezone={tz}
@@ -513,6 +511,7 @@ export default function TodayPage() {
             <RowList className="glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">
               {missingAll.map((a) => (
                 <AssignmentRow
+            leavesOnToggle
                   key={a.id}
                   assignment={a}
                   timezone={tz}

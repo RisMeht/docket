@@ -25,9 +25,14 @@ interface AssignmentRowProps {
    * catch this since the container can be narrow on a wide screen (e.g. the
    * Calendar day sidebar). */
   compact?: boolean;
+  /** The row disappears from this list once toggled (e.g. To-do lists):
+   * it collapses itself first, then saves — so the list update has nothing
+   * left to animate and can't jump. */
+  leavesOnToggle?: boolean;
 }
 
-export function AssignmentRow({ assignment, timezone, onToggleComplete, onToggleStar, onUpdated, compact }: AssignmentRowProps) {
+export function AssignmentRow({ assignment, timezone, onToggleComplete, onToggleStar, onUpdated, compact, leavesOnToggle }: AssignmentRowProps) {
+  const [leaving, setLeaving] = useState<boolean | null>(null);
   const [open, setOpen] = useState(false);
   const [sweeping, setSweeping] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -56,8 +61,9 @@ export function AssignmentRow({ assignment, timezone, onToggleComplete, onToggle
     if (sweepTimer.current) clearTimeout(sweepTimer.current);
     sweepTimer.current = setTimeout(() => {
       setSweeping(false);
-      onToggleComplete(assignment.id, next);
-    }, next ? 520 : 300);
+      if (leavesOnToggle) setLeaving(next);
+      else onToggleComplete(assignment.id, next);
+    }, next ? 440 : 280);
   }
   const playSweepAndComplete = () => animateThenCommit(true);
 
@@ -81,8 +87,12 @@ export function AssignmentRow({ assignment, timezone, onToggleComplete, onToggle
     <>
       <motion.div
         initial={false}
+        animate={leaving !== null ? { opacity: 0, height: 0, paddingTop: 0, paddingBottom: 0, marginTop: -2 } : undefined}
+        onAnimationComplete={() => {
+          if (leaving !== null) onToggleComplete(assignment.id, leaving);
+        }}
         exit={{ opacity: 0, height: 0, paddingTop: 0, paddingBottom: 0 }}
-        transition={{ duration: 0.3, ease: [0.32, 0.72, 0, 1] }}
+        transition={{ duration: 0.32, ease: [0.32, 0.72, 0, 1] }}
         className={cn(
           "group relative flex items-center gap-3 overflow-hidden rounded-[var(--radius-md)] border border-transparent py-3 pl-3.5 pr-3",
           "hover:border-border hover:bg-overlay-hover cursor-pointer",
@@ -126,11 +136,12 @@ export function AssignmentRow({ assignment, timezone, onToggleComplete, onToggle
           <StatusBadge status={assignment.status} className="relative z-10 hidden shrink-0 sm:inline-flex" />
         )}
 
-        <PriorityFlag
+        {/* Priority is set in the assignment view; the row just shows it. */}
+        {assignment.priority && <PriorityFlag
           priority={assignment.priority}
           onChange={(next) => onUpdated(assignment.id, { priority: next })}
           className="relative z-10"
-        />
+        />}
 
         {assignment.status === "missing" && (
           <button
@@ -165,7 +176,7 @@ export function AssignmentRow({ assignment, timezone, onToggleComplete, onToggle
         timezone={timezone}
         open={open}
         onOpenChange={setOpen}
-        onToggleComplete={onToggleComplete}
+        onToggleComplete={(id, next) => (leavesOnToggle ? setLeaving(next) : onToggleComplete(id, next))}
         onToggleStar={onToggleStar}
         onUpdated={onUpdated}
       />

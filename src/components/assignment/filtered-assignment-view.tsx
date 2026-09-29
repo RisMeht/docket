@@ -99,6 +99,7 @@ export function FilteredAssignmentView({ filter, sort, group = true, emptyTitle,
           <RowList className="glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">
             {g.items.map((a) => (
               <AssignmentRow
+            leavesOnToggle
                 key={a.id}
                 assignment={a}
                 timezone={timezone ?? "America/New_York"}

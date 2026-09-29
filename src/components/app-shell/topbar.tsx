@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { toast } from "sonner";
-import { Search, Plus, Bell, RefreshCw, LogOut, Settings, AlertTriangle, Bug, Palette, Mail, Megaphone, Sun, Moon } from "lucide-react";
+import { Search, Plus, Bell, RefreshCw, LogOut, Settings, AlertTriangle, Bug, Palette, Mail, Megaphone, Sun, Moon, BarChart3, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
@@ -22,7 +22,6 @@ import { syncViaExtension } from "@/lib/extension-bridge";
 import { isMissingLike } from "@/lib/counts";
 import { useInboxFeed } from "@/lib/inbox-feed";
 import { CustomizeDashboardDialog } from "@/components/dashboard/customize-dialog";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { useTheme } from "@/components/theme-provider";
 import { useMe, useAssignments, useMyNotifications } from "@/lib/hooks";
 import { relativeSyncLabel, formatDueDate } from "@/lib/format";
@@ -344,27 +343,12 @@ export function TopBar() {
             </DropdownMenuContent>
           </DropdownMenu>
 
-          <Button
-            data-tour="sync"
-            size="icon"
-            variant="ghost"
-            onClick={handleSync}
-            disabled={syncing}
-            aria-label="Sync with Canvas"
-            className="hidden sm:inline-flex"
-          >
-            <RefreshCw className={cn(syncing && "animate-spin")} />
-          </Button>
 
-          <Button data-tour="themes" size="icon" variant="ghost" onClick={() => setThemesOpen(true)} aria-label="Themes" className="hidden sm:inline-flex">
-            <Palette />
-          </Button>
           <CustomizeDashboardDialog open={themesOpen} onOpenChange={setThemesOpen} initialTab="appearance" />
-          <ThemeToggle className="hidden sm:inline-flex" />
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button className="ml-1">
+              <button className="ml-1" data-tour="themes">
                 <Avatar>
                   <AvatarFallback>{initials}</AvatarFallback>
                 </Avatar>
@@ -381,24 +365,32 @@ export function TopBar() {
               </p>
               <DropdownMenuSeparator />
               {/* On phones the header only has room for the essentials; the rest lives here. */}
-              <div className="sm:hidden">
-                <DropdownMenuItem onClick={() => setPaletteOpen(true)}>
+              <div>
+                <DropdownMenuItem className="sm:hidden" onClick={() => setPaletteOpen(true)}>
                   <Search className="size-3.5" /> Search
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={handleSync} disabled={syncing}>
                   <RefreshCw className={cn("size-3.5", syncing && "animate-spin")} /> Sync with Canvas
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => setThemesOpen(true)}>
-                  <Palette className="size-3.5" /> Themes
+                  <Palette className="size-3.5" /> Themes &amp; Today layout
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={toggleTheme}>
                   {theme === "dark" ? <Sun className="size-3.5" /> : <Moon className="size-3.5" />} {theme === "dark" ? "Light mode" : "Dark mode"}
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
               </div>
+              <DropdownMenuItem onClick={() => router.push("/analytics")}>
+                <BarChart3 className="size-3.5" /> Insights
+              </DropdownMenuItem>
               <DropdownMenuItem onClick={() => router.push("/settings")}>
                 <Settings className="size-3.5" /> Settings
               </DropdownMenuItem>
+              {me?.user?.isAdmin && (
+                <DropdownMenuItem onClick={() => router.push("/admin")} className="text-accent">
+                  <ShieldCheck className="size-3.5" /> Admin
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem onClick={() => setBugReportOpen(true)}>
                 <Bug className="size-3.5" /> Report a bug
               </DropdownMenuItem>

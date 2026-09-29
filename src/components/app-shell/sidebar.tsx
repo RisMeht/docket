@@ -4,47 +4,32 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Sun,
-  CalendarDays,
   CalendarRange,
-  Star,
-  AlertTriangle,
   StickyNote,
   GraduationCap,
-  BarChart3,
   Settings,
   ChevronDown,
-  ShieldCheck,
   Mail,
 } from "lucide-react";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
-import { useCourses, useAssignments, useTasks, useMe } from "@/lib/hooks";
+import { useCourses, useAssignments, useTasks } from "@/lib/hooks";
 import { useInboxFeed } from "@/lib/inbox-feed";
 import { countDueToday, countMissing } from "@/lib/counts";
 import { DocketWordmark } from "@/components/logo";
 import { WorkspaceSwitcher } from "@/components/app-shell/workspace-switcher";
 
+// Kept deliberately short. Upcoming / Missing / Starred live as tabs and
+// cards on Today; Insights and Admin are in the avatar menu.
 const NAV = [
   { href: "/today", label: "Today", icon: Sun, tourId: "today-nav" },
-  { href: "/upcoming", label: "Upcoming", icon: CalendarDays, tourId: "upcoming-nav" },
   { href: "/calendar", label: "Calendar", icon: CalendarRange, tourId: "calendar-nav" },
-  { href: "/missing", label: "Missing", icon: AlertTriangle, tourId: "missing-nav" },
-];
-
-const CANVAS = [
   { href: "/inbox", label: "Inbox", icon: Mail, tourId: "updates-nav" },
   { href: "/grades", label: "Grades", icon: GraduationCap },
-];
-
-const ORGANIZE = [
-  { href: "/starred", label: "Starred", icon: Star, tourId: "starred-nav" },
   { href: "/notes", label: "Notes", icon: StickyNote, tourId: "notes-nav" },
 ];
 
-const BOTTOM = [
-  { href: "/analytics", label: "Insights", icon: BarChart3 },
-  { href: "/settings", label: "Settings", icon: Settings },
-];
+const BOTTOM = [{ href: "/settings", label: "Settings", icon: Settings }];
 
 const ROW = "relative z-[1] flex items-center gap-2.5 rounded-[10px] px-2.5 py-[7px] text-[13.5px] font-medium transition-colors duration-200";
 
@@ -143,16 +128,11 @@ function PillGroup({ children, className, watch }: { children: ReactNode; classN
   );
 }
 
-function SectionLabel({ children }: { children: ReactNode }) {
-  return <p className="px-2.5 pb-1 pt-4 text-[11.5px] font-semibold text-foreground-subtle">{children}</p>;
-}
-
 export function Sidebar() {
   const pathname = usePathname();
   const { courses } = useCourses();
   const { assignments, timezone } = useAssignments();
   const { tasks } = useTasks();
-  const { data: me } = useMe();
   const [coursesOpen, setCoursesOpen] = useState(true);
   // Highlight the clicked item immediately; the real route catches up.
   const [pending, setPending] = useState<{ href: string; from: string } | null>(null);
@@ -187,12 +167,6 @@ export function Sidebar() {
       <div data-sidebar-scroll className="min-h-0 flex-1 scroll-py-3 overflow-y-auto overscroll-contain px-3 pb-2">
         <PillGroup watch={`${current}|${coursesOpen}|${activeCourses.length}`}>
           <nav className="flex flex-col gap-px">{NAV.map(link)}</nav>
-
-          <SectionLabel>From Canvas</SectionLabel>
-          <nav className="flex flex-col gap-px">{CANVAS.map(link)}</nav>
-
-          <SectionLabel>Yours</SectionLabel>
-          <nav className="flex flex-col gap-px">{ORGANIZE.map(link)}</nav>
 
           <button
             onClick={() => setCoursesOpen((v) => !v)}
@@ -230,16 +204,6 @@ export function Sidebar() {
       <div className="shrink-0 border-t border-border px-3 pt-2">
         <PillGroup watch={current} className="flex flex-col gap-px">
           {BOTTOM.map(link)}
-          {me?.user?.isAdmin && (
-            <Link
-              prefetch
-              href="/admin"
-              className={cn(ROW, pathname === "/admin" ? "bg-accent-soft text-accent" : "text-accent/80 hover:bg-accent-soft hover:text-accent")}
-            >
-              <ShieldCheck className="size-4 shrink-0" strokeWidth={2} />
-              <span className="min-w-0 flex-1 truncate">Admin</span>
-            </Link>
-          )}
         </PillGroup>
       </div>
     </aside>
