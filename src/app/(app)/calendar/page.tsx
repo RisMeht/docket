@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from "react";
 import { DateTime } from "luxon";
-import { motion } from "framer-motion";
 import { ChevronLeft, ChevronRight, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AssignmentRow } from "@/components/assignment/assignment-row";
@@ -64,14 +63,12 @@ export default function CalendarPage() {
   }
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-      className="flex flex-col gap-6 p-4 md:p-6 lg:flex-row"
-    >
-      <div className="flex-1">
-        <div className="mb-4 flex items-center justify-between">
+    <div className="flex flex-col gap-6 p-4 md:p-6 lg:flex-row">
+      {/* One glass panel for the whole month. Each day used to be its own
+          frosted panel — ~35 live blurs of the moving scene at once, which
+          is what made opening Calendar (and the sidebar pill) stutter. */}
+      <div className="glass relative flex-1 self-start rounded-[var(--radius-xl)] p-3 sm:p-4">
+        <div className="mb-3 flex items-center justify-between px-1">
           <h2 className="text-[17px] font-semibold tracking-tight">{cursor.toFormat("MMMM yyyy")}</h2>
           <div className="flex items-center gap-1">
             <Button size="icon" variant="ghost" onClick={() => setCursor(cursor.minus({ months: 1 }))}>
@@ -91,7 +88,7 @@ export default function CalendarPage() {
             <div key={i} className="pb-1">{d}</div>
           ))}
         </div>
-        <div className="grid grid-cols-7 gap-1.5">
+        <div className="grid grid-cols-7 gap-1">
             {days.map((d) => {
               const key = d.toISODate()!;
               const items = byDay.get(key) ?? [];
@@ -102,19 +99,16 @@ export default function CalendarPage() {
               const missingCount = items.filter((a) => a.status === "missing").length;
 
               return (
-                <motion.button
+                <button
                   key={key}
                   onClick={() => setSelected(key)}
-                  whileHover={{ scale: 1.03 }}
-                  whileTap={{ scale: 0.97 }}
-                  transition={{ type: "spring", stiffness: 500, damping: 30 }}
                   className={cn(
-                    "flex aspect-square flex-col items-center justify-start gap-1 rounded-[var(--radius-md)] p-1.5 text-left transition-colors",
+                    "flex aspect-square flex-col items-center justify-start gap-1 rounded-[var(--radius-md)] border p-1.5 text-left transition-[background-color,border-color,transform] duration-150 active:scale-95",
                     isSelected
-                      ? "border border-accent bg-accent-soft"
+                      ? "border-accent bg-accent-soft"
                       : inMonth
-                        ? "glass relative hover:border-border-strong"
-                        : "border border-transparent opacity-40"
+                        ? "border-transparent bg-background/45 hover:border-border-strong hover:bg-background/75"
+                        : "border-transparent opacity-40 hover:opacity-60"
                   )}
                 >
                   <span
@@ -138,7 +132,7 @@ export default function CalendarPage() {
                     ))}
                   </div>
                   {missingCount > 0 && <span className="text-[9px] font-medium text-danger">{missingCount}</span>}
-                </motion.button>
+                </button>
               );
             })}
         </div>
@@ -198,6 +192,6 @@ export default function CalendarPage() {
         <GoogleCalendarWidget timezone={tz} selectedDate={selected} />
         <ExternalCalendarsWidget timezone={tz} selectedDate={selected} />
       </div>
-    </motion.div>
+    </div>
   );
 }
