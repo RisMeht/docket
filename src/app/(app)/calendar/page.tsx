@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { DateTime } from "luxon";
-import { ChevronLeft, ChevronRight, MapPin } from "lucide-react";
+import { ChevronLeft, ChevronRight, MapPin, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AssignmentRow } from "@/components/assignment/assignment-row";
 import { priorityRank } from "@/components/priority-flag";
@@ -88,7 +88,7 @@ export default function CalendarPage() {
             <div key={i} className="pb-1">{d}</div>
           ))}
         </div>
-        <div className="grid grid-cols-7 gap-1">
+        <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
             {days.map((d) => {
               const key = d.toISODate()!;
               const items = byDay.get(key) ?? [];
@@ -96,49 +96,102 @@ export default function CalendarPage() {
               const inMonth = d.month === cursor.month;
               const isToday = key === today;
               const isSelected = key === selected;
-              const missingCount = items.filter((a) => a.status === "missing").length;
+              const isDone = (a: (typeof items)[number]) => a.status === "completed" || a.status === "excused";
+              const isLate = (a: (typeof items)[number]) => a.status === "missing" || a.status === "overdue";
+              // To-do first, then late, then done — the chips that need you lead.
+              const sorted = [...items].sort((x, y) => Number(isDone(x)) - Number(isDone(y)) || Number(isLate(y)) - Number(isLate(x)));
+              const doneCount = items.filter(isDone).length;
+              const allDone = items.length > 0 && doneCount === items.length;
 
               return (
                 <button
                   key={key}
                   onClick={() => setSelected(key)}
                   className={cn(
-                    "flex aspect-square flex-col items-center justify-start gap-1 rounded-[var(--radius-md)] border p-1.5 text-left transition-[background-color,border-color,transform] duration-150 active:scale-95",
+                    "group relative flex min-h-[4.25rem] flex-col gap-1 rounded-[var(--radius-md)] border p-1.5 text-left transition-[background-color,border-color,box-shadow,transform] duration-200 active:scale-[0.97] sm:min-h-[6.5rem] sm:p-2",
                     isSelected
-                      ? "border-accent bg-accent-soft"
+                      ? "border-accent bg-accent-soft shadow-[0_0_0_1px_var(--accent),0_8px_24px_-12px_var(--accent)]"
                       : inMonth
-                        ? "border-transparent bg-background/45 hover:border-border-strong hover:bg-background/75"
-                        : "border-transparent opacity-40 hover:opacity-60"
+                        ? "border-border/60 bg-background/50 hover:border-border-strong hover:bg-background/80"
+                        : "border-transparent bg-transparent opacity-45 hover:opacity-70"
                   )}
                 >
-                  <span
-                    className={cn(
-                      "flex size-5 items-center justify-center rounded-full text-[11px] transition-colors",
-                      isToday && "bg-accent text-white font-semibold"
-                    )}
-                  >
-                    {d.day}
+                  <span className="flex items-center justify-between">
+                    <span
+                      className={cn(
+                        "flex size-6 items-center justify-center rounded-full text-[12px] font-semibold tabular-nums transition-colors sm:size-7 sm:text-[13px]",
+                        isToday ? "bg-accent text-accent-foreground shadow-[0_4px_12px_-4px_var(--accent)]" : "text-foreground"
+                      )}
+                    >
+                      {d.day}
+                    </span>
+                    {allDone && <CheckCircle2 className="hidden size-3.5 text-success sm:block" />}
                   </span>
-                  <div className="flex flex-wrap justify-center gap-0.5">
-                    {items.slice(0, 4).map((a, i) => (
-                      <span
-                        key={i}
-                        className="size-1.5 rounded-full"
-                        style={{ background: a.status === "missing" ? "var(--danger)" : a.course.color }}
-                      />
-                    ))}
-                    {dayEvents.slice(0, 2).map((e) => (
-                      <span key={e.id} className="size-1.5 rounded-full border" style={{ borderColor: e.course?.color ?? "var(--accent)" }} />
-                    ))}
-                  </div>
-                  {missingCount > 0 && <span className="text-[9px] font-medium text-danger">{missingCount}</span>}
+
+                  {/* Laptop: labelled chips. */}
+                  <span className="hidden min-w-0 flex-col gap-0.5 sm:flex">
+                    {sorted.slice(0, 3).map((a) => {
+                      const done = isDone(a);
+                      const late = isLate(a);
+                      return (
+                        <span
+                          key={a.id}
+                          className={cn(
+                            "flex min-w-0 items-center gap-1 rounded-[6px] px-1.5 py-[3px] text-[11px] font-medium leading-tight",
+                            done ? "text-foreground-subtle line-through decoration-foreground-subtle/60" : late ? "text-danger" : "text-foreground"
+                          )}
+                          style={{
+                            background: done
+                              ? "var(--overlay-hover)"
+                              : late
+                                ? "color-mix(in srgb, var(--danger) 14%, transparent)"
+                                : `color-mix(in srgb, ${a.course.color} 18%, transparent)`,
+                          }}
+                        >
+                          {done ? (
+                            <CheckCircle2 className="size-3 shrink-0 text-success" />
+                          ) : (
+                            <span className="h-2.5 w-[3px] shrink-0 rounded-full" style={{ background: late ? "var(--danger)" : a.course.color }} />
+                          )}
+                          <span className="truncate">{a.name}</span>
+                        </span>
+                      );
+                    })}
+                    {sorted.length + dayEvents.length > 3 && (
+                      <span className="px-1.5 text-[10.5px] font-semibold text-foreground-subtle">+{sorted.length + dayEvents.length - Math.min(3, sorted.length)} more</span>
+                    )}
+                    {sorted.length < 3 &&
+                      dayEvents.slice(0, 3 - sorted.length).map((e) => (
+                        <span key={e.id} className="flex min-w-0 items-center gap-1 rounded-[6px] border border-dashed px-1.5 py-[2px] text-[11px] font-medium text-foreground-muted" style={{ borderColor: e.course?.color ?? "var(--accent)" }}>
+                          <span className="truncate">{e.title}</span>
+                        </span>
+                      ))}
+                  </span>
+
+                  {/* Phone: bigger dots — solid to-do, hollow done, red late. */}
+                  <span className="flex flex-wrap gap-1 sm:hidden">
+                    {sorted.slice(0, 4).map((a) => {
+                      const done = isDone(a);
+                      return (
+                        <span
+                          key={a.id}
+                          className="size-2 rounded-full"
+                          style={
+                            done
+                              ? { boxShadow: "inset 0 0 0 1.5px var(--success)" }
+                              : { background: isLate(a) ? "var(--danger)" : a.course.color }
+                          }
+                        />
+                      );
+                    })}
+                  </span>
                 </button>
               );
             })}
         </div>
       </div>
 
-      <div className="w-full shrink-0 lg:w-80">
+      <div className="w-full shrink-0 lg:w-[22rem]">
         <h3 className="glass-control mb-2 inline-flex rounded-full px-4 py-1.5 text-[13.5px] font-semibold text-foreground">
           {selected ? DateTime.fromISO(selected).toFormat("EEEE, MMMM d") : "Select a day"}
         </h3>

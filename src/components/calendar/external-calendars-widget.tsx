@@ -36,7 +36,7 @@ export function ExternalCalendarsWidget({ timezone, selectedDate }: { timezone: 
         <CalendarDays className="size-3.5" /> External Calendars
       </h3>
       {!data ? (
-        <div className="h-16 animate-pulse rounded-[var(--radius-lg)] bg-surface" />
+        <p className="animate-pulse px-1 text-[12.5px] text-foreground-subtle">Loading your calendar…</p>
       ) : dayEvents.length === 0 ? (
         <p className="rounded-[var(--radius-lg)] border border-dashed border-border p-4 text-center text-[12.5px] text-foreground-subtle">
           Nothing on your calendars this day.
