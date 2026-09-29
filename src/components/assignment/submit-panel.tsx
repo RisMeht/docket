@@ -140,7 +140,7 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
   }
 
   return (
-    <div className="flex flex-1 flex-col gap-4">
+    <div className="flex flex-col gap-4">
       {supported.length > 1 && (
         <SlidingSegment
           fill
@@ -169,10 +169,10 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: -4 }}
         transition={{ duration: 0.2, ease: [0.32, 0.72, 0, 1] }}
-        className="flex flex-1 flex-col"
+        className="flex flex-col"
       >
       {mode === "online_upload" && (
-        <div className="flex flex-1 flex-col gap-2">
+        <div className="flex flex-col gap-2">
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
@@ -187,7 +187,7 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
               addFiles(e.dataTransfer.files);
             }}
             className={cn(
-              "flex min-h-44 flex-1 flex-col items-center justify-center gap-2 rounded-[var(--radius-lg)] border-2 border-dashed px-4 py-8 text-center transition-[background-color,border-color,transform] duration-200",
+              "flex min-h-32 flex-col items-center justify-center gap-2 [@media(min-height:820px)]:min-h-40 rounded-[var(--radius-lg)] border-2 border-dashed px-4 py-7 text-center transition-[background-color,border-color,transform] duration-200",
               dragging ? "scale-[1.01] border-accent bg-accent-soft" : "border-border-strong bg-background/30 hover:border-accent hover:bg-accent-soft"
             )}
           >
@@ -306,7 +306,14 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
         onSubmit={submit}
       />
 
-      <Button onClick={submit} disabled={!canSubmit} className="mt-1 h-11 w-full text-[14px]">
+      <Button
+        onClick={submit}
+        disabled={!canSubmit}
+        // Inline so it beats the glass material's own position rule: the
+        // button stays pinned in view while the column scrolls.
+        style={{ position: "sticky", bottom: 0 }}
+        className="z-10 mt-1 h-11 w-full text-[14px] shadow-[0_-8px_24px_-12px_rgba(0,0,0,0.25)]"
+      >
         {submitting ? <Loader2 className="size-3.5 animate-spin" /> : <Upload className="size-3.5" />}
         {submitting ? "Submitting…" : "Submit to Canvas"}
       </Button>

@@ -402,12 +402,12 @@ export function AssignmentDetail({
           </div>
 
           {(needsSubmission || alreadySubmitted) && (
-          <aside className="flex flex-col gap-3 p-4 sm:p-5 lg:overflow-y-auto lg:pl-0">
+          <aside className="flex flex-col gap-3 p-4 sm:p-5 lg:overflow-y-auto lg:overscroll-contain lg:pl-0">
             {needsSubmission && (
-              <div className="glass-control flex flex-col rounded-[var(--radius-xl)] p-5 lg:min-h-full">
+              <div className="glass-control flex shrink-0 flex-col rounded-[var(--radius-xl)] p-5">
                 <h3 className="text-[18px] font-semibold tracking-tight text-foreground">Turn it in</h3>
                 <p className="mt-0.5 text-[13px] leading-relaxed text-foreground-subtle">Goes straight to Canvas. Drafts save as you go.</p>
-                <div className="mt-4 flex flex-1 flex-col">
+                <div className="mt-4 flex flex-col">
                   <SubmitPanel assignment={assignment} onSubmitted={() => runCompletion(() => globalMutate((key) => typeof key === "string" && key.startsWith("/api/assignments")))} />
                 </div>
               </div>
