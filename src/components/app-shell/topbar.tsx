@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { toast } from "sonner";
-import { Search, Plus, Bell, RefreshCw, LogOut, Settings, AlertTriangle, Bug, Palette, Mail, Megaphone } from "lucide-react";
+import { Search, Plus, Bell, RefreshCw, LogOut, Settings, AlertTriangle, Bug, Palette, Mail, Megaphone, Sun, Moon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
@@ -23,6 +23,7 @@ import { isMissingLike } from "@/lib/counts";
 import { useInboxFeed } from "@/lib/inbox-feed";
 import { CustomizeDashboardDialog } from "@/components/dashboard/customize-dialog";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { useTheme } from "@/components/theme-provider";
 import { useMe, useAssignments, useMyNotifications } from "@/lib/hooks";
 import { relativeSyncLabel, formatDueDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -58,6 +59,7 @@ export function TopBar() {
   const tz = assignmentsTimezone ?? "America/New_York";
   const { notifications, mutate: mutateNotifications } = useMyNotifications();
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const { theme, toggle: toggleTheme } = useTheme();
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [themesOpen, setThemesOpen] = useState(false);
   const [bugReportOpen, setBugReportOpen] = useState(false);
@@ -237,14 +239,14 @@ export function TopBar() {
     <>
       <header className="glass glass-edge-b sticky top-0 z-30 flex h-[calc(4rem+env(safe-area-inset-top))] shrink-0 items-center justify-between px-4 pt-[env(safe-area-inset-top)] md:px-6">
         <div className="min-w-0">
-          <h1 className="truncate text-[17px] font-semibold leading-tight tracking-tight">{title}</h1>
+          <h1 className="truncate text-[21px] font-bold leading-tight tracking-tight sm:text-[17px] sm:font-semibold">{title}</h1>
           {subtitle && <p className="hidden truncate text-[12.5px] text-foreground-muted sm:block">{subtitle}</p>}
         </div>
 
         <div className="flex items-center gap-2">
           <button
             onClick={() => setPaletteOpen(true)}
-            className="glass-field flex h-9 items-center gap-2 rounded-full px-3.5 text-[13px] text-foreground-subtle transition-colors hover:text-foreground-muted"
+            className="glass-field hidden h-9 items-center gap-2 rounded-full px-3.5 text-[13px] text-foreground-subtle transition-colors hover:text-foreground-muted sm:flex"
           >
             <Search className="size-3.5" />
             <span className="hidden sm:inline">Search…</span>
@@ -349,15 +351,16 @@ export function TopBar() {
             onClick={handleSync}
             disabled={syncing}
             aria-label="Sync with Canvas"
+            className="hidden sm:inline-flex"
           >
             <RefreshCw className={cn(syncing && "animate-spin")} />
           </Button>
 
-          <Button data-tour="themes" size="icon" variant="ghost" onClick={() => setThemesOpen(true)} aria-label="Themes">
+          <Button data-tour="themes" size="icon" variant="ghost" onClick={() => setThemesOpen(true)} aria-label="Themes" className="hidden sm:inline-flex">
             <Palette />
           </Button>
           <CustomizeDashboardDialog open={themesOpen} onOpenChange={setThemesOpen} initialTab="appearance" />
-          <ThemeToggle />
+          <ThemeToggle className="hidden sm:inline-flex" />
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -377,6 +380,22 @@ export function TopBar() {
                 {me?.canvasConnection ? relativeSyncLabel(me.canvasConnection.lastSyncedAt) : "Canvas not connected"}
               </p>
               <DropdownMenuSeparator />
+              {/* On phones the header only has room for the essentials; the rest lives here. */}
+              <div className="sm:hidden">
+                <DropdownMenuItem onClick={() => setPaletteOpen(true)}>
+                  <Search className="size-3.5" /> Search
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={handleSync} disabled={syncing}>
+                  <RefreshCw className={cn("size-3.5", syncing && "animate-spin")} /> Sync with Canvas
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setThemesOpen(true)}>
+                  <Palette className="size-3.5" /> Themes
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={toggleTheme}>
+                  {theme === "dark" ? <Sun className="size-3.5" /> : <Moon className="size-3.5" />} {theme === "dark" ? "Light mode" : "Dark mode"}
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+              </div>
               <DropdownMenuItem onClick={() => router.push("/settings")}>
                 <Settings className="size-3.5" /> Settings
               </DropdownMenuItem>

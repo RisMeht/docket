@@ -135,7 +135,8 @@ export function PushPrompt() {
     }
   }
 
-  const show = !dismissed && (state === "off" || state === "needs-install");
+  // On an iPhone that hasn't installed Docket yet, the install card covers this.
+  const show = !dismissed && state === "off";
   return (
     <AnimatePresence>
       {show && (
@@ -151,16 +152,10 @@ export function PushPrompt() {
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-[14px] font-semibold text-foreground">Get a heads-up before things are due</p>
-            {state === "needs-install" ? (
-              <InstallSteps />
-            ) : (
-              <>
-                <p className="text-[13px] text-foreground-muted">Notifications for due-soon work, new announcements and teacher messages.</p>
-                <Button size="sm" className="mt-2.5" onClick={() => turnOn(setState)}>
-                  Turn on notifications
-                </Button>
-              </>
-            )}
+            <p className="text-[13px] text-foreground-muted">Notifications for due-soon work, new announcements and teacher messages.</p>
+            <Button size="sm" className="mt-2.5" onClick={() => turnOn(setState)}>
+              Turn on notifications
+            </Button>
           </div>
           <button onClick={dismiss} aria-label="Dismiss" className="rounded-full p-1 text-foreground-subtle transition-colors hover:bg-overlay-hover hover:text-foreground">
             <X className="size-4" />

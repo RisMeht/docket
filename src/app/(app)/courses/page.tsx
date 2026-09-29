@@ -55,7 +55,7 @@ export default function CoursesPage() {
 
 function CourseGrid({ list, assignments }: { list: CourseDTO[]; assignments: AssignmentDTO[] }) {
   return (
-    <StaggerGroup className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <StaggerGroup className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
       {list.map((c) => {
         const courseAssignments = assignments.filter((a) => a.courseId === c.id);
         const completed = courseAssignments.filter((a) => a.status === "completed").length;
@@ -64,9 +64,9 @@ function CourseGrid({ list, assignments }: { list: CourseDTO[]; assignments: Ass
         return (
           <StaggerItem key={c.id}>
             <Link href={`/courses/${c.id}`}>
-              <div className="glass relative group flex h-full flex-col gap-4 rounded-[var(--radius-lg)] p-5 transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] hover:-translate-y-0.5 hover:shadow-[var(--shadow-md)]"
+              <div className="glass relative group flex h-full flex-col gap-2.5 rounded-[var(--radius-lg)] p-4 sm:gap-4 sm:p-5 transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] hover:-translate-y-0.5 hover:shadow-[var(--shadow-md)]"
               >
-                <div className="flex items-start justify-between">
+                <div className="hidden items-start justify-between sm:flex">
                   <span
                     className="flex size-9 items-center justify-center rounded-[var(--radius-md)]"
                     style={{ background: `${c.color}22` }}
@@ -76,7 +76,10 @@ function CourseGrid({ list, assignments }: { list: CourseDTO[]; assignments: Ass
                   {!c.isActive && <Badge variant="neutral">Past</Badge>}
                 </div>
                 <div>
-                  <p className="line-clamp-2 text-[14px] font-semibold text-foreground">{c.name}</p>
+                  <p className="line-clamp-2 flex items-center gap-2 text-[15px] font-semibold text-foreground sm:text-[14px]">
+                    <span className="size-2.5 shrink-0 rounded-full sm:hidden" style={{ background: c.color }} />
+                    {c.name}
+                  </p>
                   {c.term && <p className="mt-0.5 text-[12px] text-foreground-subtle">{c.term}</p>}
                 </div>
                 <div className="mt-auto">

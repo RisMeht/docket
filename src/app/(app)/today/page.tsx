@@ -1,6 +1,7 @@
 "use client";
 
 import { PushPrompt } from "@/components/push/push-controls";
+import { InstallPrompt } from "@/components/install-prompt";
 import Link from "next/link";
 import { useInboxFeed } from "@/lib/inbox-feed";
 import { useMemo, useState } from "react";
@@ -233,6 +234,7 @@ export default function TodayPage() {
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-6 p-4 md:p-8">
+      <InstallPrompt />
       <PushPrompt />
       <motion.div
         initial={{ opacity: 0, y: 8 }}

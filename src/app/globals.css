@@ -2061,3 +2061,45 @@ html[data-perf="lite"] .segment-pill {
     transform: translateY(6px);
   }
 }
+
+/* ============================================================
+   Feels like an app on phones
+   ============================================================ */
+html {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+body {
+  overscroll-behavior: none;
+}
+@media (max-width: 767px) {
+  /* iOS zooms into any field under 16px — keep inputs at 16px on phones. */
+  input,
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+  /* Buttons/nav shouldn't select text on long-press. */
+  button,
+  nav,
+  [role="tab"] {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+}
+/* Installed (home-screen) app: no browser chrome, so give the header a
+   touch more room under the status bar. */
+@media (display-mode: standalone) {
+  body {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  input,
+  textarea,
+  [contenteditable],
+  .canvas-content {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+}

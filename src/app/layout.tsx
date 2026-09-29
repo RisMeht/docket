@@ -70,6 +70,10 @@ export const viewport: Viewport = {
   ],
   width: "device-width",
   initialScale: 1,
+  // App, not web page: no pinch/double-tap zoom (and no auto-zoom on
+  // focusing a field in iOS).
+  maximumScale: 1,
+  userScalable: false,
   // Lets the page draw into the iOS notch/status-bar and home-indicator
   // areas (required for env(safe-area-inset-*) to resolve to anything
   // other than 0) so the standalone home-screen app can go edge-to-edge.

@@ -46,8 +46,8 @@ function Ring({ value }: { value: number }) {
 
 function Mini({ icon, label, value, tone }: { icon: ReactNode; label: string; value: ReactNode; tone?: string }) {
   return (
-    <div className="glass-control flex items-center gap-3 rounded-[var(--radius-lg)] px-4 py-3">
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-overlay-hover" style={{ color: tone }}>
+    <div className="glass-control flex flex-col items-start gap-2 rounded-[var(--radius-lg)] px-3 py-3 sm:flex-row sm:items-center sm:gap-3 sm:px-4">
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-overlay-hover sm:size-9" style={{ color: tone }}>
         {icon}
       </span>
       <div className="min-w-0">
@@ -117,7 +117,7 @@ export default function AnalyticsPage() {
             </p>
           </div>
         </div>
-        <div className="relative grid flex-1 grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="relative grid flex-1 grid-cols-3 gap-2 sm:gap-3">
           <Mini icon={<CalendarRange className="size-4" />} label="Still to do" value={upcoming} tone="var(--accent)" />
           <Mini icon={<AlertTriangle className="size-4" />} label="Missing" value={missing} tone={missing ? "var(--danger)" : undefined} />
           <Mini icon={<TrendingUp className="size-4" />} label="Avg per week" value={avgPerWeek} />
