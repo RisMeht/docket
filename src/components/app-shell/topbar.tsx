@@ -238,7 +238,7 @@ export function TopBar() {
   return (
     <>
       <header className="glass glass-edge-b sticky top-0 z-30 flex h-[calc(4rem+env(safe-area-inset-top))] shrink-0 items-center justify-between px-4 pt-[env(safe-area-inset-top)] md:px-6">
-        <div className="min-w-0">
+        <div className="min-w-0" style={{ viewTransitionName: "page-title" }}>
           <h1 className="truncate text-[21px] font-bold leading-tight tracking-tight sm:text-[17px] sm:font-semibold">{title}</h1>
           {subtitle && <p className="hidden truncate text-[12.5px] text-foreground-muted sm:block">{subtitle}</p>}
         </div>

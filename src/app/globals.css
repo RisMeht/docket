@@ -2103,3 +2103,37 @@ body {
     user-select: text;
   }
 }
+
+/* Page switches: fixed chrome (phone tab bar, assistant button) gets its
+   own layer that sits above the sliding page and doesn't animate — without
+   this the page snapshot briefly covers the tab bar. The header title
+   crossfades with the page instead of swapping a beat early. */
+::view-transition-group(mobile-nav),
+::view-transition-group(agent-launcher) {
+  animation: none;
+  z-index: 60;
+}
+::view-transition-old(mobile-nav),
+::view-transition-old(agent-launcher) {
+  display: none;
+}
+::view-transition-new(mobile-nav),
+::view-transition-new(agent-launcher) {
+  animation: none;
+}
+::view-transition-group(page-title) {
+  animation-duration: 260ms;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+::view-transition-old(page-title) {
+  animation: vt-page-out 120ms ease-in both;
+}
+::view-transition-new(page-title) {
+  animation: vt-title-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1) 60ms both;
+}
+@keyframes vt-title-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}

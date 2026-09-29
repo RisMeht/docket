@@ -38,7 +38,7 @@ export function MobileNav() {
   }
 
   return (
-    <div className="fixed inset-x-3 z-40 md:hidden" style={{ bottom: "calc(0.75rem + env(safe-area-inset-bottom))" }}>
+    <div className="fixed inset-x-3 z-40 md:hidden" style={{ bottom: "calc(0.75rem + env(safe-area-inset-bottom))", viewTransitionName: "mobile-nav" }}>
       <nav
         className="glass relative mx-auto max-w-md select-none rounded-full p-1.5 shadow-[var(--shadow-lg)]"
         style={{ touchAction: "none" }}
