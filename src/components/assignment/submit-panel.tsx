@@ -13,10 +13,10 @@ import { Writer } from "@/components/assignment/writer";
 
 type SupportedType = "online_upload" | "online_text_entry" | "online_url";
 
-const TYPE_META: Record<SupportedType, { label: string; icon: typeof Upload }> = {
-  online_upload: { label: "Upload files", icon: Upload },
-  online_text_entry: { label: "Write text", icon: FileText },
-  online_url: { label: "Submit a link", icon: Link2 },
+const TYPE_META: Record<SupportedType, { label: string; short: string; icon: typeof Upload }> = {
+  online_upload: { label: "Upload files", short: "Upload", icon: Upload },
+  online_text_entry: { label: "Write text", short: "Write", icon: FileText },
+  online_url: { label: "Submit a link", short: "Link", icon: Link2 },
 };
 
 function formatBytes(bytes: number): string {
@@ -139,7 +139,7 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
   return (
     <div className="flex flex-col gap-3">
       {supported.length > 1 && (
-        <div className="flex flex-wrap gap-1.5">
+        <div className="grid gap-1 rounded-full bg-overlay-hover p-1" style={{ gridTemplateColumns: `repeat(${supported.length}, minmax(0, 1fr))` }}>
           {supported.map((t) => {
             const meta = TYPE_META[t];
             const active = mode === t;
@@ -149,12 +149,12 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
                 type="button"
                 onClick={() => setMode(t)}
                 className={cn(
-                  "flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12.5px] font-medium transition-colors",
-                  active ? "border-accent bg-accent-soft text-accent" : "border-border-strong text-foreground-muted hover:text-foreground"
+                  "flex min-w-0 items-center justify-center gap-1.5 rounded-full px-2 py-1.5 text-[12.5px] font-medium transition-[background-color,color,box-shadow] duration-200",
+                  active ? "segment-pill text-foreground" : "text-foreground-muted hover:text-foreground"
                 )}
               >
-                <meta.icon className="size-3.5" />
-                {meta.label}
+                <meta.icon className="size-3.5 shrink-0" />
+                <span className="truncate">{meta.short}</span>
               </button>
             );
           })}
@@ -166,7 +166,7 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="flex flex-col items-center justify-center gap-1.5 rounded-[var(--radius-md)] border border-dashed border-border-strong bg-overlay-hover py-6 text-center text-[13px] text-foreground-muted transition-colors hover:border-accent hover:bg-accent-soft hover:text-accent"
+            className="flex flex-col items-center justify-center gap-1.5 rounded-[var(--radius-md)] border border-dashed border-border-strong bg-overlay-hover py-4 text-center text-[13px] text-foreground-muted transition-colors hover:border-accent hover:bg-accent-soft hover:text-accent"
           >
             <Paperclip className="size-4" />
             Click to choose files
