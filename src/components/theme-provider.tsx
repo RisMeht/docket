@@ -65,6 +65,12 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
 export const THEME_INIT_SCRIPT = `
 (function () {
   try {
+    // Weaker machines (most school Chromebooks) get a lighter glass so
+    // blur doesn't eat every frame. See [data-perf="lite"] in globals.css.
+    var cores = navigator.hardwareConcurrency || 8, mem = navigator.deviceMemory || 8;
+    if (cores <= 4 || mem <= 4) document.documentElement.setAttribute('data-perf', 'lite');
+  } catch (e) {}
+  try {
     var t = localStorage.getItem('${STORAGE_KEY}');
     if (t !== 'light' && t !== 'dark') t = 'light';
     var s = localStorage.getItem('${SCENE_STORAGE_KEY}');

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { Eye, EyeOff } from "lucide-react";
 import { StatusBadge } from "@/components/status-badge";
@@ -32,18 +32,30 @@ export function AssignmentRow({ assignment, timezone, onToggleComplete, onToggle
   const [sweeping, setSweeping] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const sweepTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const isDone = assignment.status === "completed";
+  // Finishing plays out in the row first (tick + strike-through), and only
+  // then commits — committing removes the row from most lists, which used
+  // to cut the animation off mid-way.
+  const [finishing, setFinishing] = useState(false);
+  const isDone = assignment.status === "completed" || finishing;
+  useEffect(() => () => {
+    if (sweepTimer.current) clearTimeout(sweepTimer.current);
+  }, []);
 
   function playSweepAndComplete() {
     setSweeping(true);
+    setFinishing(true);
     if (sweepTimer.current) clearTimeout(sweepTimer.current);
-    sweepTimer.current = setTimeout(() => setSweeping(false), 550);
-    onToggleComplete(assignment.id, true);
+    sweepTimer.current = setTimeout(() => {
+      setSweeping(false);
+      setFinishing(false);
+      onToggleComplete(assignment.id, true);
+    }, 520);
   }
 
   function handleToggle(e: React.MouseEvent) {
     e.stopPropagation();
     const next = !isDone;
+    if (finishing) return;
     if (!next) {
       onToggleComplete(assignment.id, false);
       return;
@@ -59,10 +71,9 @@ export function AssignmentRow({ assignment, timezone, onToggleComplete, onToggle
   return (
     <>
       <motion.div
-        layout
-        whileHover={{ x: 2 }}
-        exit={{ opacity: 0, height: 0, paddingTop: 0, paddingBottom: 0, marginBottom: 0 }}
-        transition={{ type: "spring", stiffness: 260, damping: 26 }}
+        initial={false}
+        exit={{ opacity: 0, height: 0, paddingTop: 0, paddingBottom: 0 }}
+        transition={{ duration: 0.3, ease: [0.32, 0.72, 0, 1] }}
         className={cn(
           "group relative flex items-center gap-3 overflow-hidden rounded-[var(--radius-md)] border border-transparent py-3 pl-3.5 pr-3",
           "hover:border-border hover:bg-overlay-hover cursor-pointer",

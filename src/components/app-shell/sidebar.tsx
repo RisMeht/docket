@@ -12,43 +12,47 @@ import {
   GraduationCap,
   BarChart3,
   Settings,
-  BookOpen,
+  ChevronDown,
   ShieldCheck,
   Mail,
 } from "lucide-react";
-import { motion } from "framer-motion";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
-import { useAssignments, useTasks, useMe } from "@/lib/hooks";
+import { useCourses, useAssignments, useTasks, useMe } from "@/lib/hooks";
 import { useInboxFeed } from "@/lib/inbox-feed";
 import { countDueToday, countMissing } from "@/lib/counts";
 import { DocketWordmark } from "@/components/logo";
 import { WorkspaceSwitcher } from "@/components/app-shell/workspace-switcher";
 
-// One short list, no scrolling: the pages used daily on top, the rest at
-// the bottom. Classes open the class grid instead of listing every course.
 const NAV = [
   { href: "/today", label: "Today", icon: Sun, tourId: "today-nav" },
   { href: "/upcoming", label: "Upcoming", icon: CalendarDays, tourId: "upcoming-nav" },
   { href: "/calendar", label: "Calendar", icon: CalendarRange, tourId: "calendar-nav" },
   { href: "/missing", label: "Missing", icon: AlertTriangle, tourId: "missing-nav" },
+];
+
+const CANVAS = [
   { href: "/inbox", label: "Inbox", icon: Mail, tourId: "updates-nav" },
-  { href: "/courses", label: "Classes", icon: BookOpen },
   { href: "/grades", label: "Grades", icon: GraduationCap },
 ];
 
-const BOTTOM = [
+const ORGANIZE = [
   { href: "/starred", label: "Starred", icon: Star, tourId: "starred-nav" },
   { href: "/notes", label: "Notes", icon: StickyNote, tourId: "notes-nav" },
+];
+
+const BOTTOM = [
   { href: "/analytics", label: "Insights", icon: BarChart3 },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
+
+const ROW = "relative z-[1] flex items-center gap-2.5 rounded-[10px] px-2.5 py-[7px] text-[13.5px] font-medium transition-colors duration-200";
 
 function NavLink({
   href,
   label,
   icon: Icon,
   active,
-  layoutId,
   tourId,
   count,
 }: {
@@ -56,7 +60,6 @@ function NavLink({
   label: string;
   icon: typeof Sun;
   active: boolean;
-  layoutId: string;
   tourId?: string;
   count?: number;
 }) {
@@ -64,28 +67,15 @@ function NavLink({
     <Link
       href={href}
       data-tour={tourId}
-      className={cn(
-        "relative flex items-center gap-3 rounded-[var(--radius-md)] px-3 py-[7px] text-[13.5px] font-medium transition-colors duration-150",
-        active ? "text-foreground" : "text-foreground-muted hover:text-foreground"
-      )}
+      data-active={active || undefined}
+      className={cn(ROW, active ? "text-foreground" : "text-foreground-muted hover:bg-overlay-hover hover:text-foreground")}
     >
-      {active && (
-        <motion.div
-          layoutId={layoutId}
-          className="segment-pill inset-0 rounded-[var(--radius-md)]"
-          style={{ position: "absolute" }}
-          transition={{ type: "spring", stiffness: 380, damping: 34 }}
-        />
-      )}
-      {!active && (
-        <span className="absolute inset-0 rounded-[var(--radius-md)] bg-transparent transition-colors duration-150 hover:bg-overlay-hover" />
-      )}
-      <Icon className={cn("relative size-4 shrink-0", active && "text-accent")} strokeWidth={2} />
-      <span className="relative min-w-0 flex-1 truncate">{label}</span>
+      <Icon className={cn("size-4 shrink-0 transition-colors duration-200", active && "text-accent")} strokeWidth={2} />
+      <span className="min-w-0 flex-1 truncate">{label}</span>
       {!!count && (
         <span
           className={cn(
-            "relative shrink-0 rounded-full px-1.5 py-px text-[10.5px] font-semibold tabular-nums",
+            "shrink-0 rounded-full px-1.5 py-px text-[10.5px] font-semibold tabular-nums",
             href === "/missing" ? "bg-danger-soft text-danger" : "bg-overlay-hover-strong text-foreground-muted"
           )}
         >
@@ -96,54 +86,143 @@ function NavLink({
   );
 }
 
+/**
+ * One raised pill that glides to whichever link is active. It's moved with
+ * a CSS transform measured from the link itself — no page-wide layout
+ * measuring — so it can't jump when pages change or the list scrolls.
+ */
+function PillGroup({ children, className, watch }: { children: ReactNode; className?: string; watch: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const pillRef = useRef<HTMLSpanElement>(null);
+  const placed = useRef(false);
+
+  useLayoutEffect(() => {
+    const box = ref.current;
+    const pill = pillRef.current;
+    if (!box || !pill) return;
+    const place = () => {
+      const el = box.querySelector<HTMLElement>("[data-active]");
+      if (!el) {
+        pill.style.opacity = "0";
+        return;
+      }
+      // Jump into place the first time; glide on every change after.
+      pill.style.transition = placed.current
+        ? "transform 420ms cubic-bezier(0.32, 0.72, 0, 1), height 420ms cubic-bezier(0.32, 0.72, 0, 1), opacity 200ms ease"
+        : "opacity 200ms ease";
+      pill.style.transform = `translateY(${el.offsetTop}px)`;
+      pill.style.height = `${el.offsetHeight}px`;
+      pill.style.opacity = "1";
+      placed.current = true;
+    };
+    place();
+    const ro = new ResizeObserver(place);
+    ro.observe(box);
+    return () => ro.disconnect();
+  }, [watch]);
+
+  return (
+    <div ref={ref} className={cn("relative", className)}>
+      <span
+        ref={pillRef}
+        aria-hidden
+        className="segment-pill pointer-events-none left-0 right-0 top-0 rounded-[10px] opacity-0 will-change-transform"
+        style={{ position: "absolute" }}
+      />
+      {children}
+    </div>
+  );
+}
+
+function SectionLabel({ children }: { children: ReactNode }) {
+  return <p className="px-2.5 pb-1 pt-4 text-[11.5px] font-semibold text-foreground-subtle">{children}</p>;
+}
+
 export function Sidebar() {
   const pathname = usePathname();
+  const { courses } = useCourses();
   const { assignments, timezone } = useAssignments();
   const { tasks } = useTasks();
   const { data: me } = useMe();
+  const [coursesOpen, setCoursesOpen] = useState(true);
+  const activeCourses = courses.filter((c) => c.isActive && !c.archived);
 
   const tz = timezone ?? "America/New_York";
-  const dueToday = countDueToday(assignments, tasks, tz);
-  const missingCount = countMissing(assignments);
-  const starredCount = assignments.filter((a) => a.starred).length + tasks.filter((t) => t.starred).length;
   const { unreadCount } = useInboxFeed();
-  const COUNTS: Record<string, number> = { "/today": dueToday, "/missing": missingCount, "/inbox": unreadCount, "/starred": starredCount };
+  const starredCount = assignments.filter((a) => a.starred).length + tasks.filter((t) => t.starred).length;
+  const COUNTS: Record<string, number> = {
+    "/today": countDueToday(assignments, tasks, tz),
+    "/missing": countMissing(assignments),
+    "/inbox": unreadCount,
+    "/starred": starredCount,
+  };
+  const link = (item: (typeof NAV)[number] | (typeof BOTTOM)[number]) => (
+    <NavLink key={item.href} {...item} active={pathname === item.href} count={COUNTS[item.href]} />
+  );
 
   return (
-    <aside className="glass glass-edge-r relative z-10 hidden w-[264px] shrink-0 flex-col py-4 md:flex">
-      <Link href="/today" className="px-5 pb-4">
+    <aside className="glass glass-edge-r relative z-10 hidden w-[256px] shrink-0 flex-col py-4 md:flex">
+      <Link href="/today" className="px-5 pb-3">
         <DocketWordmark size={26} />
       </Link>
       <WorkspaceSwitcher />
 
-      <nav className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-3 pt-1">
-        {NAV.map((item) => (
-          <NavLink
-            key={item.href}
-            {...item}
-            active={pathname === item.href || pathname.startsWith(item.href + "/")}
-            layoutId="sidebar-active"
-            count={COUNTS[item.href]}
-          />
-        ))}
-      </nav>
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-2">
+        <PillGroup watch={`${pathname}|${coursesOpen}|${activeCourses.length}`}>
+          <nav className="flex flex-col gap-px">{NAV.map(link)}</nav>
 
-      <div className="flex shrink-0 flex-col gap-0.5 border-t border-border px-3 pt-3">
-        {BOTTOM.map((item) => (
-          <NavLink key={item.href} {...item} active={pathname === item.href} layoutId="sidebar-active" count={COUNTS[item.href]} />
-        ))}
-        {me?.user?.isAdmin && (
-          <Link
-            href="/admin"
-            className={cn(
-              "mt-0.5 flex items-center gap-2.5 rounded-[var(--radius-md)] px-2.5 py-1.5 text-[13px] font-medium transition-colors",
-              pathname === "/admin" ? "bg-accent-soft text-accent" : "text-accent/80 hover:bg-accent-soft hover:text-accent"
-            )}
+          <SectionLabel>From Canvas</SectionLabel>
+          <nav className="flex flex-col gap-px">{CANVAS.map(link)}</nav>
+
+          <SectionLabel>Yours</SectionLabel>
+          <nav className="flex flex-col gap-px">{ORGANIZE.map(link)}</nav>
+
+          <button
+            onClick={() => setCoursesOpen((v) => !v)}
+            className="flex w-full items-center justify-between px-2.5 pb-1 pt-4 text-[11.5px] font-semibold text-foreground-subtle transition-colors hover:text-foreground-muted"
           >
-            <ShieldCheck className="size-[15px] shrink-0" strokeWidth={2} />
-            <span className="min-w-0 flex-1 truncate">Admin</span>
-          </Link>
-        )}
+            Classes
+            <ChevronDown className={cn("size-3.5 transition-transform duration-300", !coursesOpen && "-rotate-90")} />
+          </button>
+          {/* Grid-rows 0fr→1fr animates to the real height smoothly, no JS measuring. */}
+          <div className={cn("grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]", coursesOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0")}>
+            <div className="flex min-h-0 flex-col gap-px overflow-hidden">
+              {activeCourses.length === 0 && <p className="px-2.5 py-1 text-[12px] text-foreground-subtle">No classes yet</p>}
+              {activeCourses.map((c) => {
+                const active = pathname === `/courses/${c.id}`;
+                return (
+                  <Link
+                    key={c.id}
+                    href={`/courses/${c.id}`}
+                    data-active={active || undefined}
+                    tabIndex={coursesOpen ? undefined : -1}
+                    className={cn(ROW, active ? "text-foreground" : "text-foreground-muted hover:bg-overlay-hover hover:text-foreground")}
+                  >
+                    <span className="flex size-4 shrink-0 items-center justify-center">
+                      <span className="size-2 rounded-full" style={{ background: c.color }} />
+                    </span>
+                    <span className="truncate">{c.courseCode ?? c.name}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        </PillGroup>
+      </div>
+
+      <div className="shrink-0 border-t border-border px-3 pt-2">
+        <PillGroup watch={pathname} className="flex flex-col gap-px">
+          {BOTTOM.map(link)}
+          {me?.user?.isAdmin && (
+            <Link
+              href="/admin"
+              className={cn(ROW, pathname === "/admin" ? "bg-accent-soft text-accent" : "text-accent/80 hover:bg-accent-soft hover:text-accent")}
+            >
+              <ShieldCheck className="size-4 shrink-0" strokeWidth={2} />
+              <span className="min-w-0 flex-1 truncate">Admin</span>
+            </Link>
+          )}
+        </PillGroup>
       </div>
     </aside>
   );

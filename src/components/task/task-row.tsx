@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -23,35 +23,47 @@ interface Props {
 export function TaskRow({ task, timezone, onToggleComplete, onToggleStar, onDelete, onUpdated }: Props) {
   const [sweeping, setSweeping] = useState(false);
   const sweepTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Same as assignments: play the finish, then commit (which may remove the row).
+  const [finishing, setFinishing] = useState(false);
+  const done = task.completed || finishing;
+  useEffect(() => () => {
+    if (sweepTimer.current) clearTimeout(sweepTimer.current);
+  }, []);
 
   function handleToggle() {
+    if (finishing) return;
     const next = !task.completed;
-    if (next) {
-      setSweeping(true);
-      if (sweepTimer.current) clearTimeout(sweepTimer.current);
-      sweepTimer.current = setTimeout(() => setSweeping(false), 550);
+    if (!next) {
+      onToggleComplete(task.id, false);
+      return;
     }
-    onToggleComplete(task.id, next);
+    setSweeping(true);
+    setFinishing(true);
+    if (sweepTimer.current) clearTimeout(sweepTimer.current);
+    sweepTimer.current = setTimeout(() => {
+      setSweeping(false);
+      setFinishing(false);
+      onToggleComplete(task.id, true);
+    }, 520);
   }
 
   return (
     <motion.div
-      layout
-      whileHover={{ x: 2 }}
-      exit={{ opacity: 0, height: 0, paddingTop: 0, paddingBottom: 0, marginBottom: 0 }}
-      transition={{ type: "spring", stiffness: 260, damping: 26 }}
+      initial={false}
+      exit={{ opacity: 0, height: 0, paddingTop: 0, paddingBottom: 0 }}
+      transition={{ duration: 0.3, ease: [0.32, 0.72, 0, 1] }}
       className="group relative flex items-center gap-3 overflow-hidden rounded-[var(--radius-md)] border border-transparent py-3 pl-3.5 pr-3 hover:border-border hover:bg-overlay-hover"
     >
       <span
         className="absolute inset-y-2 left-1 w-[3px] rounded-full opacity-70 transition-opacity group-hover:opacity-100"
-        style={{ background: task.completed ? "var(--foreground-subtle)" : task.priority ? PRIORITY_META[task.priority].color : "var(--accent)" }}
+        style={{ background: done ? "var(--foreground-subtle)" : task.priority ? PRIORITY_META[task.priority].color : "var(--accent)" }}
       />
       <CompletionSweep play={sweeping} />
 
-      <AnimatedCheckToggle done={task.completed} onClick={handleToggle} className="relative z-10" />
+      <AnimatedCheckToggle done={done} onClick={handleToggle} className="relative z-10" />
 
       <div className="relative z-10 min-w-0 flex-1">
-        <p className={cn("truncate text-sm text-foreground", task.completed && "text-foreground-subtle line-through")}>
+        <p className={cn("truncate text-sm text-foreground", done && "text-foreground-subtle line-through")}>
           {task.title}
         </p>
         {task.description && <p className="truncate text-xs text-foreground-subtle">{task.description}</p>}

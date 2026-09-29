@@ -11,7 +11,7 @@ import type { ReactNode } from "react";
 export function PageTransition({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   return (
-    <div key={pathname} className="min-h-full animate-entrance-fade">
+    <div key={pathname} className="page-in min-h-full">
       {children}
     </div>
   );

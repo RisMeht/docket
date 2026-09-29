@@ -397,18 +397,11 @@ export function AssignmentDetail({
                       key={p.label}
                       onClick={() => setPriority(p.key)}
                       className={cn(
-                        "relative rounded-full px-3 py-1.5 text-[13px] font-medium transition-colors",
-                        !selected && "text-foreground-muted hover:text-foreground"
+                        "relative rounded-full px-3 py-1.5 text-[13px] font-medium transition-[background-color,color,box-shadow] duration-200",
+                        selected ? "shadow-[inset_0_0_0_1px_rgba(0,0,0,0.04)]" : "text-foreground-muted hover:bg-overlay-hover hover:text-foreground"
                       )}
+                      style={selected ? { background: meta ? `color-mix(in srgb, ${meta.color} 16%, transparent)` : "var(--overlay-hover-strong)" } : undefined}
                     >
-                      {selected && (
-                        <motion.span
-                          layoutId={`priority-pill-${assignment.id}`}
-                          className="absolute inset-0 rounded-full"
-                          style={{ background: meta ? `color-mix(in srgb, ${meta.color} 16%, transparent)` : "var(--overlay-hover-strong)" }}
-                          transition={{ type: "spring", stiffness: 400, damping: 32 }}
-                        />
-                      )}
                       <span className="relative" style={selected ? { color: meta ? meta.color : "var(--foreground)" } : undefined}>
                         {p.label}
                       </span>
