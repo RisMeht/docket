@@ -79,6 +79,30 @@ async function fetchAnnouncements(baseUrl, courseIds) {
   });
 }
 
+async function fetchInbox(baseUrl) {
+  const res = await fetch(`${baseUrl}/api/v1/conversations?per_page=50`, { credentials: "include", headers: { Accept: "application/json" } });
+  if (!res.ok) throw new Error(`Inbox ${res.status}`);
+  const conversations = await res.json();
+  // Full messages for the most recent threads; auto_mark_as_read=false so
+  // syncing never marks a teacher's message read.
+  const details = {};
+  await mapWithConcurrency(conversations.slice(0, 15), 4, async (c) => {
+    const r = await fetch(`${baseUrl}/api/v1/conversations/${c.id}?auto_mark_as_read=false`, { credentials: "include", headers: { Accept: "application/json" } }).catch(() => null);
+    details[c.id] = r && r.ok ? await r.json() : null;
+  });
+  return { conversations, details };
+}
+
+async function fetchEvents(baseUrl, contextCodes) {
+  const start = new Date(Date.now() - 30 * 86400000).toISOString();
+  const end = new Date(Date.now() + 180 * 86400000).toISOString();
+  const out = [];
+  for (let i = 0; i < contextCodes.length; i += 10) {
+    out.push(...(await fetchAllPages(baseUrl, "/calendar_events", { type: "event", "context_codes[]": contextCodes.slice(i, i + 10), start_date: start, end_date: end })));
+  }
+  return out;
+}
+
 async function mapWithConcurrency(items, limit, fn) {
   const results = new Array(items.length);
   let cursor = 0;
@@ -113,6 +137,9 @@ async function syncNow() {
       discussionsByCourse[c.id] = d.status === "fulfilled" ? d.value : null;
     });
     const announcements = await fetchAnnouncements(canvasBaseUrl, courses.map((c) => c.id)).catch(() => null);
+    const inbox = await fetchInbox(canvasBaseUrl).catch(() => null);
+    const contexts = [...courses.map((c) => `course_${c.id}`), ...(profile?.id ? [`user_${profile.id}`] : [])];
+    const calendarEvents = await fetchEvents(canvasBaseUrl, contexts).catch(() => null);
 
     const res = await fetch(`${DOCKET_URL}/api/extension/sync`, {
       method: "POST",
@@ -125,6 +152,9 @@ async function syncNow() {
         discussionsByCourse,
         announcements,
         profileEmail: profile?.primary_email ?? null,
+        conversations: inbox ? inbox.conversations : null,
+        conversationDetails: inbox ? inbox.details : null,
+        calendarEvents,
       }),
     });
 

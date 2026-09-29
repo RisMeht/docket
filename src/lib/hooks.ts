@@ -215,3 +215,52 @@ export function useAnalytics() {
   const { data, error, isLoading } = useSWR<AnalyticsData>("/api/analytics", fetcher);
   return { data, error, isLoading };
 }
+
+export interface InboxMessage {
+  id: string;
+  author: string;
+  body: string;
+  createdAt: string;
+  attachments: { name: string; url: string }[];
+}
+
+export interface InboxThread {
+  id: string;
+  subject: string;
+  preview: string | null;
+  participants: string[];
+  messages: InboxMessage[];
+  messageCount: number;
+  workflowState: string;
+  contextName: string | null;
+  lastMessageAt: string | null;
+  course: { id: string; name: string; courseCode: string | null; color: string } | null;
+}
+
+/** Canvas Inbox threads (teacher messages), optionally for one course. */
+export function useInbox(courseId?: string) {
+  const { data, error, isLoading, mutate } = useSWR<{ threads: InboxThread[] }>(
+    courseId ? `/api/inbox?courseId=${courseId}` : "/api/inbox",
+    fetcher,
+    { refreshInterval: 60_000 }
+  );
+  return { threads: data?.threads ?? [], error, isLoading, mutate };
+}
+
+export interface CanvasEventDTO {
+  id: string;
+  title: string;
+  description: string | null;
+  startAt: string | null;
+  endAt: string | null;
+  allDay: boolean;
+  location: string | null;
+  htmlUrl: string | null;
+  contextName: string | null;
+  course: { id: string; name: string; courseCode: string | null; color: string } | null;
+}
+
+export function useCanvasEvents() {
+  const { data, error, isLoading } = useSWR<{ events: CanvasEventDTO[] }>("/api/canvas/events", fetcher, { refreshInterval: 5 * 60_000 });
+  return { events: data?.events ?? [], error, isLoading };
+}

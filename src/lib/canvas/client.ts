@@ -597,3 +597,86 @@ export async function createCanvasSubmission(
   const res = await canvasRequest(url, token, "POST", { submission: payload });
   return res.json();
 }
+
+export interface CanvasConversation {
+  id: number;
+  subject: string | null;
+  workflow_state: string;
+  last_message: string | null;
+  last_message_at: string | null;
+  message_count: number;
+  context_name?: string | null;
+  context_code?: string | null;
+  participants?: { id: number; name: string }[];
+}
+
+export interface CanvasConversationMessage {
+  id: number;
+  created_at: string;
+  body: string;
+  author_id: number;
+  attachments?: { display_name: string; url: string }[];
+}
+
+/** The student's Canvas Inbox — the most recent threads only (one page),
+ * since this runs on every quick sync. */
+export async function fetchCanvasConversations(baseUrl: string, token: string): Promise<CanvasConversation[]> {
+  const url = buildUrl({ baseUrl, token, path: "/conversations", searchParams: { per_page: "50" } });
+  const res = await canvasRequest(url, token);
+  return (await res.json()) as CanvasConversation[];
+}
+
+/** One thread's full messages. auto_mark_as_read=false so syncing never
+ * marks a teacher's message read before the student has seen it. */
+export async function fetchCanvasConversationDetail(
+  baseUrl: string,
+  token: string,
+  id: string
+): Promise<{ messages: CanvasConversationMessage[]; participants: { id: number; name: string }[] }> {
+  const url = buildUrl({ baseUrl, token, path: `/conversations/${id}`, searchParams: { auto_mark_as_read: "false" } });
+  const res = await canvasRequest(url, token);
+  return res.json();
+}
+
+export async function markCanvasConversationRead(baseUrl: string, token: string, id: string): Promise<void> {
+  const url = buildUrl({ baseUrl, token, path: `/conversations/${id}` });
+  await canvasRequest(url, token, "PUT", { conversation: { workflow_state: "read" } });
+}
+
+export async function replyToCanvasConversation(baseUrl: string, token: string, id: string, body: string): Promise<void> {
+  const url = buildUrl({ baseUrl, token, path: `/conversations/${id}/add_message` });
+  await canvasRequest(url, token, "POST", { body });
+}
+
+export interface CanvasCalendarEvent {
+  id: number | string;
+  title: string;
+  description: string | null;
+  start_at: string | null;
+  end_at: string | null;
+  all_day: boolean;
+  location_name?: string | null;
+  html_url?: string | null;
+  context_code?: string | null;
+  context_name?: string | null;
+  workflow_state?: string;
+}
+
+/** Non-assignment calendar events from the last 30 days through the next
+ * 180, for the given contexts (Canvas caps context_codes at 10 per call). */
+export async function fetchCanvasCalendarEvents(baseUrl: string, token: string, contextCodes: string[]): Promise<CanvasCalendarEvent[]> {
+  const start = new Date(Date.now() - 30 * 86400_000).toISOString();
+  const end = new Date(Date.now() + 180 * 86400_000).toISOString();
+  const out: CanvasCalendarEvent[] = [];
+  for (let i = 0; i < contextCodes.length; i += 10) {
+    out.push(
+      ...(await fetchAllPages<CanvasCalendarEvent>({
+        baseUrl,
+        token,
+        path: "/calendar_events",
+        searchParams: { type: "event", "context_codes[]": contextCodes.slice(i, i + 10), start_date: start, end_date: end },
+      }))
+    );
+  }
+  return out;
+}

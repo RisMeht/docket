@@ -77,6 +77,8 @@ model User {
   courseFiles      CourseFile[]
   courseModules    CourseModule[]
   coursePages      CoursePage[]
+  canvasConversations CanvasConversation[]
+  canvasEvents     CanvasEvent[]
   tasks            Task[]
   lists            List[]
   notes            Note[]
@@ -177,6 +179,8 @@ model Course {
   files       CourseFile[]
   modules     CourseModule[]
   pages       CoursePage[]
+  conversations CanvasConversation[]
+  events      CanvasEvent[]
 
   @@unique([userId, canvasId])
   @@index([userId])
@@ -488,4 +492,56 @@ model EmailCampaign {
   sent      Int      @default(0)
   skipped   Int      @default(0)
   createdAt DateTime @default(now())
+}
+
+// A Canvas Inbox thread (what teachers send through Canvas "Inbox" —
+// those land here, not as announcements). messagesJson holds the full
+// thread: [{ id, author, body, createdAt, attachments: [{ name, url }] }].
+model CanvasConversation {
+  id            String    @id @default(cuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId      String?
+  course        Course?   @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  canvasId      String
+  subject       String
+  preview       String?
+  participants  String    @default("[]") // JSON string[] of names
+  messagesJson  String    @default("[]")
+  messageCount  Int       @default(0)
+  workflowState String    @default("read") // unread | read | archived
+  contextName   String?
+  lastMessageAt DateTime?
+  deletedAt     DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@unique([userId, canvasId])
+  @@index([userId, lastMessageAt])
+  @@index([userId, courseId])
+}
+
+// A Canvas calendar event that isn't an assignment (class trips, test
+// days, office hours, personal Canvas events).
+model CanvasEvent {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId    String?
+  course      Course?   @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  canvasId    String
+  title       String
+  description String?
+  startAt     DateTime?
+  endAt       DateTime?
+  allDay      Boolean   @default(false)
+  location    String?
+  htmlUrl     String?
+  contextName String?
+  deletedAt   DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([userId, canvasId])
+  @@index([userId, startAt])
 }

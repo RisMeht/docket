@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { getFreshCanvasToken } from "@/lib/canvas/token";
 import { adoptCanvasEmail } from "@/lib/canvas/profile-email";
+import { upsertConversations, upsertCanvasEvents } from "@/lib/canvas/inbox-sync";
 import {
   fetchCanvasAssignments,
   fetchCanvasCourses,
@@ -12,6 +13,9 @@ import {
   fetchCanvasModules,
   fetchCanvasPages,
   canvasEnrollmentRole,
+  fetchCanvasConversations,
+  fetchCanvasConversationDetail,
+  fetchCanvasCalendarEvents,
   type CanvasCourse,
   type CanvasAssignment,
   type CanvasDiscussionTopic,
@@ -191,6 +195,9 @@ export async function syncCanvasAssignmentsLight(userId: string): Promise<LightS
     // quick sync too instead of waiting for the next full sync.
     const announcements = await fetchCanvasAnnouncements(connection.baseUrl, token, canvasCourses.map((cc) => cc.id)).catch(() => null);
     await upsertDiscussionsAndAnnouncements(userId, courseIdMap, null, announcements);
+    // Canvas Inbox (teacher messages) — one request, plus details only for
+    // threads that changed.
+    await syncInbox(userId, connection.baseUrl, token, courseIdMap);
     await prisma.canvasConnection.update({
       where: { userId },
       data: { lastSyncedAt: new Date(), lastSyncStatus: "success", lastSyncError: null },
@@ -242,6 +249,10 @@ export async function syncCanvasForUser(userId: string): Promise<SyncResult> {
       canvasCourses.map((cc) => cc.id)
     ).catch(() => null);
     await upsertDiscussionsAndAnnouncements(userId, courseIdMap, discussionResults, announcements);
+    await syncInbox(userId, connection.baseUrl, token, courseIdMap);
+    const self = connection.canvasUserId ? [`user_${connection.canvasUserId}`] : [];
+    const events = await fetchCanvasCalendarEvents(connection.baseUrl, token, [...canvasCourses.map((cc) => `course_${cc.id}`), ...self]).catch(() => null);
+    await upsertCanvasEvents(userId, events, courseIdMap);
 
     // Roster (people) per course.
     const peopleResults = await mapWithConcurrency(canvasCourses, COURSE_CONCURRENCY, async (cc) => {
@@ -542,4 +553,9 @@ export function canvasDiscussionTopicToRow(t: CanvasDiscussionTopic) {
     discussionType: t.discussion_type,
     canvasUpdatedAt: t.updated_at ? new Date(t.updated_at) : null,
   };
+}
+
+async function syncInbox(userId: string, baseUrl: string, token: string, courseIdMap: Map<number, string>) {
+  const conversations = await fetchCanvasConversations(baseUrl, token).catch(() => null);
+  await upsertConversations(userId, conversations, courseIdMap, (id) => fetchCanvasConversationDetail(baseUrl, token, id));
 }

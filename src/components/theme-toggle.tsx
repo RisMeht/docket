@@ -3,20 +3,20 @@
 import { Sun, Moon } from "lucide-react";
 import { motion } from "framer-motion";
 import { useTheme } from "@/components/theme-provider";
-import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 
 export function ThemeToggle({ className }: { className?: string }) {
   const { theme, toggle } = useTheme();
   const isDark = theme === "dark";
 
   return (
-    <button
+    <Button
+      size="icon"
+      variant="ghost"
       onClick={toggle}
       aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
-      className={cn(
-        "relative flex h-9 w-9 items-center justify-center rounded-[var(--radius-md)] text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground",
-        className
-      )}
+      title={isDark ? "Light mode" : "Dark mode"}
+      className={className}
     >
       <motion.span
         key={theme}
@@ -25,8 +25,8 @@ export function ThemeToggle({ className }: { className?: string }) {
         transition={{ type: "spring", stiffness: 400, damping: 22 }}
         className="flex"
       >
-        {isDark ? <Moon className="size-4" /> : <Sun className="size-4" />}
+        {isDark ? <Moon /> : <Sun />}
       </motion.span>
-    </button>
+    </Button>
   );
 }

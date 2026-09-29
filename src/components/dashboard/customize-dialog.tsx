@@ -21,7 +21,7 @@ const SCENE_META: Record<Exclude<Scene, "custom">, { icon: typeof Waves; gradien
   dragon: { icon: Flame, gradient: "linear-gradient(135deg, #2a0a08, #b91c1c, #fb923c)" },
   sakura: { icon: Flower2, gradient: "linear-gradient(135deg, #f9a8d4, #f472b6, #fde2ec)" },
   dino: { icon: Footprints, gradient: "linear-gradient(135deg, #3f6212, #84cc16, #f59e0b)" },
-  space: { icon: Orbit, gradient: "radial-gradient(circle at 60% 50%, #000 14%, #ffb057 18%, #7c3aed 40%, #05020f 75%)" },
+  space: { icon: Orbit, gradient: "linear-gradient(135deg, #1e1b4b, #6d28d9, #db2777)" },
 };
 
 const WIDGET_ROWS: { key: "missingAlerts" | "starred" | "stats"; label: string; description: string }[] = [

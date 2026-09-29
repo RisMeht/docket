@@ -8,264 +8,66 @@ import { syncAssignmentPlannerComplete } from "@/lib/canvas/planner-completion";
 import { isAiConfigured, chatWithTools, type AgentMessage, type ToolDef } from "@/lib/ai";
 import { resolveNaturalDate } from "@/lib/natural-date";
 import type { User } from "@prisma/client";
+import { DateTime } from "luxon";
 
 export const maxDuration = 60;
 
 type ClientAction = { type: "set_theme"; theme: "light" | "dark" } | { type: "navigate"; path: string };
 
+// Kept terse on purpose: the whole tool list is re-sent on every model
+// round, so every word here is paid for many times over.
+const fn = (name: string, description: string, properties: Record<string, unknown> = {}, required: string[] = []): ToolDef => ({
+  type: "function",
+  function: { name, description, parameters: { type: "object", properties, required } },
+});
+const ID = { type: "string" };
+
 const TOOLS: ToolDef[] = [
-  {
-    type: "function",
-    function: {
-      name: "list_assignments",
-      description:
-        "List the student's Canvas assignments, optionally filtered by status. Use this first whenever you need an assignment's id, or to answer 'what's due', 'what's missing', 'what should I focus on', etc. Always call this before mutating an assignment you don't already have the id for.",
-      parameters: {
-        type: "object",
-        properties: {
-          status: {
-            type: "string",
-            enum: ["missing", "overdue", "due_today", "upcoming", "completed", "no_due_date", "all"],
-            description: "Filter by status. 'all' returns every non-completed item plus recently completed ones.",
-          },
-          limit: { type: "number", description: "Max items to return, default 25." },
-        },
-      },
-    },
-  },
-  {
-    type: "function",
-    function: {
-      name: "get_assignment",
-      description: "Get full details of one assignment, including its description text, to help the student understand or work through it.",
-      parameters: {
-        type: "object",
-        properties: { assignmentId: { type: "string" } },
-        required: ["assignmentId"],
-      },
-    },
-  },
-  {
-    type: "function",
-    function: {
-      name: "toggle_assignment_complete",
-      description: "Mark an assignment as done or not done. Mirrors onto the student's Canvas planner too, but never submits anything to Canvas.",
-      parameters: {
-        type: "object",
-        properties: {
-          assignmentId: { type: "string" },
-          completed: { type: "boolean" },
-        },
-        required: ["assignmentId", "completed"],
-      },
-    },
-  },
-  {
-    type: "function",
-    function: {
-      name: "set_assignment_priority",
-      description: "Set or clear an assignment's priority.",
-      parameters: {
-        type: "object",
-        properties: {
-          assignmentId: { type: "string" },
-          priority: { type: ["string", "null"], enum: ["low", "medium", "high", null] },
-        },
-        required: ["assignmentId", "priority"],
-      },
-    },
-  },
-  {
-    type: "function",
-    function: {
-      name: "star_assignment",
-      description: "Star or unstar an assignment for quick access.",
-      parameters: {
-        type: "object",
-        properties: { assignmentId: { type: "string" }, starred: { type: "boolean" } },
-        required: ["assignmentId", "starred"],
-      },
-    },
-  },
-  {
-    type: "function",
-    function: {
-      name: "create_task",
-      description: "Create a new personal task (not from Canvas) — for things like 'buy a new backpack' or 'email professor'.",
-      parameters: {
-        type: "object",
-        properties: {
-          title: { type: "string" },
-          dueAtText: {
-            type: "string",
-            description:
-              "The due date/time VERBATIM as the student said it (e.g. 'next saturday', 'tomorrow at 5pm', 'in 3 days') — do not compute or resolve a date yourself, just pass the phrase through as-is; it's parsed deterministically server-side. Omit for no due date.",
-          },
-          priority: { type: ["string", "null"], enum: ["low", "medium", "high", null] },
-          description: { type: "string" },
-        },
-        required: ["title"],
-      },
-    },
-  },
-  {
-    type: "function",
-    function: {
-      name: "list_tasks",
-      description: "List the student's personal (non-Canvas) tasks.",
-      parameters: {
-        type: "object",
-        properties: { includeCompleted: { type: "boolean" } },
-      },
-    },
-  },
-  {
-    type: "function",
-    function: {
-      name: "toggle_task_complete",
-      description: "Mark a personal task as done or not done.",
-      parameters: {
-        type: "object",
-        properties: { taskId: { type: "string" }, completed: { type: "boolean" } },
-        required: ["taskId", "completed"],
-      },
-    },
-  },
-  {
-    type: "function",
-    function: {
-      name: "create_note",
-      description: "Create a free-form note, optionally attached to a course.",
-      parameters: {
-        type: "object",
-        properties: {
-          title: { type: "string" },
-          body: { type: "string" },
-          courseId: { type: "string" },
-        },
-        required: ["title", "body"],
-      },
-    },
-  },
-  {
-    type: "function",
-    function: {
-      name: "list_courses",
-      description:
-        "List every one of the student's Canvas courses, with term and current grade. Use this to answer 'what classes am I taking', to resolve a course name to an id, or before searching within a specific course.",
-      parameters: { type: "object", properties: {} },
-    },
-  },
-  {
-    type: "function",
-    function: {
-      name: "find_people",
-      description:
-        "Search course rosters (teachers, TAs, students) by name across every one of the student's courses. Use this to answer things like 'which class do I have with Professor X' or 'who is the TA for Y' — it returns every course a matching person is enrolled in.",
-      parameters: {
-        type: "object",
-        properties: { query: { type: "string", description: "Full or partial name to search for, e.g. 'Rivera' or 'Prof. Chen'." } },
-        required: ["query"],
-      },
-    },
-  },
-  {
-    type: "function",
-    function: {
-      name: "search_course_content",
-      description:
-        "Full-text search across everything synced from Canvas — announcements, discussions, pages, files, and modules — for a keyword or phrase. Use this for anything the student references vaguely or by content rather than by exact name: a teacher's posted link ('what's the tutorial link Professor X shared'), a topic ('anything about the midterm'), a file ('where's the syllabus pdf'), office hours, a Zoom/Meet link, etc. Each match includes any URLs found in it — read those back to the student when relevant instead of just saying content exists.",
-      parameters: {
-        type: "object",
-        properties: {
-          query: { type: "string", description: "Keyword or phrase to search for." },
-          limit: { type: "number", description: "Max matches to return, default 10." },
-        },
-        required: ["query"],
-      },
-    },
-  },
-  {
-    type: "function",
-    function: {
-      name: "get_course_overview",
-      description:
-        "Full detail on one course: teacher and TA names, current grade, whether a syllabus/modules/pages/files/announcements exist and how many, and the syllabus text itself if present. Call list_courses first to resolve the courseId. Use this whenever the student asks anything about a specific course as a whole — who teaches it, what's in it, its syllabus — rather than a specific assignment.",
-      parameters: {
-        type: "object",
-        properties: { courseId: { type: "string" } },
-        required: ["courseId"],
-      },
-    },
-  },
-  {
-    type: "function",
-    function: {
-      name: "open_course_page",
-      description:
-        "Navigates the student's screen directly to a specific section of a course they're looking at — e.g. 'pull up the MATH205A syllabus' or 'show me the modules for CS280'. Call list_courses first to resolve the courseId. This actually changes what's on their screen, so only call it when they ask to see/open/pull up/go to something, not when they're just asking a question you can answer from get_course_overview or search_course_content.",
-      parameters: {
-        type: "object",
-        properties: {
-          courseId: { type: "string" },
-          section: {
-            type: "string",
-            enum: ["assignments", "syllabus", "modules", "pages", "people", "files"],
-            description: "Which tab of the course page to open.",
-          },
-        },
-        required: ["courseId", "section"],
-      },
-    },
-  },
-  {
-    type: "function",
-    function: {
-      name: "sync_canvas",
-      description: "Trigger a real, immediate sync with the student's connected Canvas account, pulling in the latest courses and assignments. Use this whenever the student asks to sync, refresh, or update from Canvas.",
-      parameters: { type: "object", properties: {} },
-    },
-  },
-  {
-    type: "function",
-    function: {
-      name: "set_theme",
-      description: "Switch the app's color theme. Use when the student asks for dark mode, light mode, or to change the theme.",
-      parameters: {
-        type: "object",
-        properties: { theme: { type: "string", enum: ["light", "dark"] } },
-        required: ["theme"],
-      },
-    },
-  },
-  {
-    type: "function",
-    function: {
-      name: "get_canvas_connection_status",
-      description: "Check whether the student has a Canvas account connected, and if so, when it last synced. Use this before explaining how to connect Canvas, or when asked whether Canvas is connected.",
-      parameters: { type: "object", properties: {} },
-    },
-  },
-  {
-    type: "function",
-    function: {
-      name: "open_settings",
-      description: "Navigate the student to the Settings page — e.g. when they need to connect Canvas (paste their access token there, which you can never do on their behalf) or change their profile/timezone.",
-      parameters: { type: "object", properties: {} },
-    },
-  },
-  {
-    type: "function",
-    function: {
-      name: "get_weather",
-      description:
-        "Get the real current weather and today's forecast for a place. Use whenever the student asks about weather, temperature, rain, or what to wear/pack. If they don't name a place, omit location and it falls back to their timezone's region.",
-      parameters: {
-        type: "object",
-        properties: { location: { type: "string", description: "City or place name, e.g. 'Boston' or 'Boston, MA'. Omit to use the student's timezone region." } },
-      },
-    },
-  },
+  fn("list_assignments", "List assignments by status. The snapshot already has upcoming + missing; use this for other statuses or more items.", {
+    status: { type: "string", enum: ["missing", "overdue", "due_today", "upcoming", "completed", "no_due_date", "all"] },
+    limit: { type: "number" },
+  }),
+  fn("get_assignment", "One assignment's full details and instructions.", { assignmentId: ID }, ["assignmentId"]),
+  fn("set_assignments_done", "Mark one or more assignments done / not done (Docket + Canvas planner; never submits).", {
+    assignmentIds: { type: "array", items: ID },
+    completed: { type: "boolean" },
+  }, ["assignmentIds", "completed"]),
+  fn("update_assignment", "Set priority, star, or a personal note on an assignment.", {
+    assignmentId: ID,
+    priority: { type: ["string", "null"], enum: ["low", "medium", "high", null] },
+    starred: { type: "boolean" },
+    personalNotes: { type: "string" },
+  }, ["assignmentId"]),
+  fn("create_task", "Create a personal task. Pass dueAtText exactly as the student said it ('next friday 5pm').", {
+    title: { type: "string" },
+    dueAtText: { type: "string" },
+    priority: { type: ["string", "null"], enum: ["low", "medium", "high", null] },
+    description: { type: "string" },
+  }, ["title"]),
+  fn("update_task", "Edit, complete, reschedule, or delete a personal task.", {
+    taskId: ID,
+    title: { type: "string" },
+    dueAtText: { type: "string", description: "Verbatim phrase, or 'none' to clear." },
+    priority: { type: ["string", "null"], enum: ["low", "medium", "high", null] },
+    completed: { type: "boolean" },
+    delete: { type: "boolean" },
+  }, ["taskId"]),
+  fn("create_note", "Create a note, optionally in a course.", { title: { type: "string" }, body: { type: "string" }, courseId: ID }, ["title", "body"]),
+  fn("get_course_overview", "Teachers, grade, syllabus text and contents of one course.", { courseId: ID }, ["courseId"]),
+  fn("search_canvas", "Search announcements, discussions, inbox messages, pages, files and modules for a word or phrase (teacher links, topics, files, Zoom links...).", {
+    query: { type: "string" },
+  }, ["query"]),
+  fn("find_people", "Find teachers/TAs/classmates by name across courses.", { query: { type: "string" } }, ["query"]),
+  fn("list_inbox", "Recent Canvas Inbox messages from teachers (optionally one course).", { courseId: ID }),
+  fn("list_events", "Canvas calendar events (field trips, test days...) in the next N days.", { days: { type: "number" } }),
+  fn("open_page", "Take the student to a page in Docket.", {
+    page: { type: "string", enum: ["today", "upcoming", "calendar", "missing", "inbox", "announcements", "grades", "starred", "notes", "insights", "settings", "course"] },
+    courseId: ID,
+    section: { type: "string", enum: ["assignments", "announcements", "messages", "modules", "pages", "syllabus", "people", "files"] },
+  }, ["page"]),
+  fn("sync_canvas", "Pull the latest from Canvas now."),
+  fn("set_theme", "Switch light/dark mode.", { theme: { type: "string", enum: ["light", "dark"] } }, ["theme"]),
+  fn("get_weather", "Current weather + today's forecast. Omit location to use the student's region.", { location: { type: "string" } }),
 ];
 
 interface ToolResult {
@@ -370,24 +172,54 @@ function textSnippet(html: string | null, query: string, radius = 160): string {
   return (start > 0 ? "…" : "") + text.slice(start, start + radius) + "…";
 }
 
+async function setAssignmentDone(user: User, id: string, completed: boolean): Promise<string | null> {
+  const existing = await prisma.assignment.findUnique({ where: { id } });
+  if (!existing || existing.userId !== user.id) return null;
+  await prisma.assignment.update({
+    where: { id },
+    data: {
+      completedOverride: completed,
+      completedAt: completed ? new Date() : null,
+      ...(completed ? { priority: null, starred: false } : {}),
+    },
+  });
+
+  // Mirror onto Canvas the same way the web app's checkbox does — see
+  // the PATCH /api/assignments/[id] route for the full rationale.
+  if (
+    completed &&
+    !needsCanvasSubmission({
+      dueAt: existing.dueAt,
+      submissionTypes: JSON.parse(existing.submissionTypes) as string[],
+      submissionStatus: existing.submissionStatus,
+      excused: existing.excused,
+      missingFlag: existing.missingFlag,
+      completedOverride: existing.completedOverride,
+    })
+  ) {
+    try {
+      await markModuleItemDoneOnCanvas(user.id, existing.courseId, existing.canvasId);
+    } catch {
+      // best-effort
+    }
+  } else if (!completed) {
+    try {
+      await unmarkModuleItemDoneOnCanvas(user.id, existing.courseId, existing.canvasId);
+    } catch {
+      // best-effort
+    }
+  }
+  try {
+    await syncAssignmentPlannerComplete(user.id, existing.canvasId, completed);
+  } catch {
+    // best-effort
+  }
+
+  return existing.name;
+}
+
 async function runTool(user: User, name: string, args: Record<string, unknown>): Promise<ToolResult> {
   switch (name) {
-    case "list_courses": {
-      const courses = await prisma.course.findMany({ where: { userId: user.id }, orderBy: [{ isActive: "desc" }, { name: "asc" }] });
-      return {
-        result: {
-          courses: courses.map((c) => ({
-            id: c.id,
-            name: c.name,
-            courseCode: c.courseCode,
-            term: c.term,
-            isActive: c.isActive,
-            currentGrade: c.currentGrade,
-            currentScore: c.currentScore,
-          })),
-        },
-      };
-    }
     case "find_people": {
       const query = String(args.query ?? "").trim();
       if (!query) return { result: { error: "query is required" } };
@@ -406,17 +238,18 @@ async function runTool(user: User, name: string, args: Record<string, unknown>):
         }));
       return { result: { matches } };
     }
-    case "search_course_content": {
+    case "search_canvas": {
       const query = String(args.query ?? "").trim();
       if (!query) return { result: { error: "query is required" } };
       const limit = typeof args.limit === "number" ? Math.min(args.limit, 25) : 10;
       const q = query.toLowerCase();
 
-      const [topics, pages, files, modules] = await Promise.all([
+      const [topics, pages, files, modules, threads] = await Promise.all([
         prisma.discussionTopic.findMany({ where: { userId: user.id, deletedAt: null }, include: { course: true } }),
         prisma.coursePage.findMany({ where: { userId: user.id, deletedAt: null }, include: { course: true } }),
         prisma.courseFile.findMany({ where: { userId: user.id, deletedAt: null }, include: { course: true } }),
         prisma.courseModule.findMany({ where: { userId: user.id, deletedAt: null }, include: { course: true } }),
+        prisma.canvasConversation.findMany({ where: { userId: user.id, deletedAt: null }, include: { course: true } }),
       ]);
 
       type Match = { type: string; course: string; title: string; snippet: string; links: string[]; url: string | null };
@@ -432,6 +265,18 @@ async function runTool(user: User, name: string, args: Record<string, unknown>):
           snippet: textSnippet(t.message, query),
           links: extractLinks(t.message),
           url: t.htmlUrl,
+        });
+      }
+      for (const t of threads) {
+        const body = (JSON.parse(t.messagesJson) as { body: string }[]).map((m) => m.body).join("\n") || (t.preview ?? "");
+        if (!`${t.subject} ${body} ${t.participants}`.toLowerCase().includes(q)) continue;
+        matches.push({
+          type: "inbox message",
+          course: t.course?.courseCode ?? t.course?.name ?? t.contextName ?? "",
+          title: t.subject,
+          snippet: textSnippet(body, query),
+          links: extractLinks(body),
+          url: null,
         });
       }
       for (const p of pages) {
@@ -511,13 +356,107 @@ async function runTool(user: User, name: string, args: Record<string, unknown>):
         },
       };
     }
-    case "open_course_page": {
-      const courseId = String(args.courseId ?? "");
-      const section = typeof args.section === "string" ? args.section : "assignments";
-      const course = await prisma.course.findUnique({ where: { id: courseId } });
-      if (!course || course.userId !== user.id) return { result: { error: "Course not found" } };
-      const path = section === "assignments" ? `/courses/${courseId}` : `/courses/${courseId}?tab=${section}`;
-      return { result: { ok: true }, actionSummary: `Opened ${course.name} — ${section}`, clientAction: { type: "navigate", path } };
+    case "set_assignments_done": {
+      const ids = Array.isArray(args.assignmentIds) ? args.assignmentIds.map(String).slice(0, 50) : [];
+      const completed = Boolean(args.completed);
+      const names: string[] = [];
+      for (const id of ids) {
+        const name = await setAssignmentDone(user, id, completed);
+        if (name) names.push(name);
+      }
+      if (names.length === 0) return { result: { error: "Assignment not found" } };
+      const label = names.length === 1 ? `"${names[0]}"` : `${names.length} assignments`;
+      return { result: { ok: true, updated: names }, actionSummary: `Marked ${label} as ${completed ? "done" : "not done"}` };
+    }
+    case "update_assignment": {
+      const id = String(args.assignmentId ?? "");
+      const existing = await prisma.assignment.findUnique({ where: { id } });
+      if (!existing || existing.userId !== user.id) return { result: { error: "Assignment not found" } };
+      const data: { priority?: string | null; starred?: boolean; personalNotes?: string } = {};
+      if ("priority" in args) data.priority = args.priority === "low" || args.priority === "medium" || args.priority === "high" ? args.priority : null;
+      if (typeof args.starred === "boolean") data.starred = args.starred;
+      if (typeof args.personalNotes === "string") data.personalNotes = args.personalNotes;
+      await prisma.assignment.update({ where: { id }, data });
+      return { result: { ok: true }, actionSummary: `Updated "${existing.name}"` };
+    }
+    case "update_task": {
+      const id = String(args.taskId ?? "");
+      const existing = await prisma.task.findUnique({ where: { id } });
+      if (!existing || existing.userId !== user.id) return { result: { error: "Task not found" } };
+      if (args.delete === true) {
+        await prisma.task.delete({ where: { id } });
+        return { result: { ok: true }, actionSummary: `Deleted "${existing.title}"` };
+      }
+      const data: { title?: string; dueAt?: Date | null; priority?: string | null; completed?: boolean; completedAt?: Date | null } = {};
+      if (typeof args.title === "string" && args.title.trim()) data.title = args.title.trim();
+      if (typeof args.dueAtText === "string") {
+        const iso = args.dueAtText.trim().toLowerCase() === "none" ? null : resolveNaturalDate(args.dueAtText, new Date().toISOString(), user.timezone);
+        data.dueAt = iso ? new Date(iso) : null;
+      }
+      if ("priority" in args) data.priority = args.priority === "low" || args.priority === "medium" || args.priority === "high" ? args.priority : null;
+      if (typeof args.completed === "boolean") {
+        data.completed = args.completed;
+        data.completedAt = args.completed ? new Date() : null;
+      }
+      await prisma.task.update({ where: { id }, data });
+      return { result: { ok: true, dueAt: data.dueAt }, actionSummary: `Updated "${data.title ?? existing.title}"` };
+    }
+    case "list_inbox": {
+      const courseId = typeof args.courseId === "string" ? args.courseId : undefined;
+      const threads = await prisma.canvasConversation.findMany({
+        where: { userId: user.id, deletedAt: null, ...(courseId ? { courseId } : {}) },
+        include: { course: { select: { courseCode: true, name: true } } },
+        orderBy: { lastMessageAt: "desc" },
+        take: 8,
+      });
+      return {
+        result: {
+          threads: threads.map((t) => {
+            const msgs = JSON.parse(t.messagesJson) as { author: string; body: string; createdAt: string }[];
+            const last = msgs.at(-1);
+            return {
+              subject: t.subject,
+              course: t.course?.courseCode ?? t.course?.name ?? t.contextName,
+              unread: t.workflowState === "unread",
+              from: last?.author ?? JSON.parse(t.participants)[0],
+              at: t.lastMessageAt,
+              text: (last?.body ?? t.preview ?? "").slice(0, 600),
+            };
+          }),
+        },
+      };
+    }
+    case "list_events": {
+      const days = typeof args.days === "number" ? Math.min(Math.max(args.days, 1), 120) : 14;
+      const events = await prisma.canvasEvent.findMany({
+        where: { userId: user.id, deletedAt: null, startAt: { gte: new Date(Date.now() - 86400_000), lte: new Date(Date.now() + days * 86400_000) } },
+        include: { course: { select: { courseCode: true, name: true } } },
+        orderBy: { startAt: "asc" },
+        take: 25,
+      });
+      return {
+        result: {
+          events: events.map((e) => ({ title: e.title, at: e.startAt, allDay: e.allDay, location: e.location, course: e.course?.courseCode ?? e.course?.name ?? e.contextName, url: e.htmlUrl })),
+        },
+      };
+    }
+    case "open_page": {
+      const PAGES: Record<string, string> = {
+        today: "/today", upcoming: "/upcoming", calendar: "/calendar", missing: "/missing", inbox: "/inbox",
+        announcements: "/updates", grades: "/grades", starred: "/starred", notes: "/notes", insights: "/analytics", settings: "/settings",
+      };
+      const page = String(args.page ?? "");
+      if (page === "course") {
+        const courseId = String(args.courseId ?? "");
+        const course = await prisma.course.findUnique({ where: { id: courseId } });
+        if (!course || course.userId !== user.id) return { result: { error: "Course not found" } };
+        const section = typeof args.section === "string" && args.section !== "assignments" ? args.section : null;
+        const path = section ? `/courses/${courseId}?tab=${section}` : `/courses/${courseId}`;
+        return { result: { ok: true }, actionSummary: `Opened ${course.name}${section ? ` — ${section}` : ""}`, clientAction: { type: "navigate", path } };
+      }
+      const path = PAGES[page];
+      if (!path) return { result: { error: "Unknown page" } };
+      return { result: { ok: true }, actionSummary: `Opened ${page}`, clientAction: { type: "navigate", path } };
     }
     case "list_assignments": {
       const status = typeof args.status === "string" ? args.status : "all";
@@ -562,69 +501,6 @@ async function runTool(user: User, name: string, args: Record<string, unknown>):
         },
       };
     }
-    case "toggle_assignment_complete": {
-      const id = String(args.assignmentId ?? "");
-      const completed = Boolean(args.completed);
-      const existing = await prisma.assignment.findUnique({ where: { id } });
-      if (!existing || existing.userId !== user.id) return { result: { error: "Assignment not found" } };
-      await prisma.assignment.update({
-        where: { id },
-        data: {
-          completedOverride: completed,
-          completedAt: completed ? new Date() : null,
-          ...(completed ? { priority: null, starred: false } : {}),
-        },
-      });
-
-      // Mirror onto Canvas the same way the web app's checkbox does — see
-      // the PATCH /api/assignments/[id] route for the full rationale.
-      if (
-        completed &&
-        !needsCanvasSubmission({
-          dueAt: existing.dueAt,
-          submissionTypes: JSON.parse(existing.submissionTypes) as string[],
-          submissionStatus: existing.submissionStatus,
-          excused: existing.excused,
-          missingFlag: existing.missingFlag,
-          completedOverride: existing.completedOverride,
-        })
-      ) {
-        try {
-          await markModuleItemDoneOnCanvas(user.id, existing.courseId, existing.canvasId);
-        } catch {
-          // best-effort
-        }
-      } else if (!completed) {
-        try {
-          await unmarkModuleItemDoneOnCanvas(user.id, existing.courseId, existing.canvasId);
-        } catch {
-          // best-effort
-        }
-      }
-      try {
-        await syncAssignmentPlannerComplete(user.id, existing.canvasId, completed);
-      } catch {
-        // best-effort
-      }
-
-      return { result: { ok: true }, actionSummary: `${completed ? "Marked" : "Unmarked"} "${existing.name}" as ${completed ? "done" : "not done"}` };
-    }
-    case "set_assignment_priority": {
-      const id = String(args.assignmentId ?? "");
-      const priority = args.priority === "low" || args.priority === "medium" || args.priority === "high" ? args.priority : null;
-      const existing = await prisma.assignment.findUnique({ where: { id } });
-      if (!existing || existing.userId !== user.id) return { result: { error: "Assignment not found" } };
-      await prisma.assignment.update({ where: { id }, data: { priority } });
-      return { result: { ok: true }, actionSummary: `Set "${existing.name}" priority to ${priority ?? "none"}` };
-    }
-    case "star_assignment": {
-      const id = String(args.assignmentId ?? "");
-      const starred = Boolean(args.starred);
-      const existing = await prisma.assignment.findUnique({ where: { id } });
-      if (!existing || existing.userId !== user.id) return { result: { error: "Assignment not found" } };
-      await prisma.assignment.update({ where: { id }, data: { starred } });
-      return { result: { ok: true }, actionSummary: `${starred ? "Starred" : "Unstarred"} "${existing.name}"` };
-    }
     case "create_task": {
       const title = String(args.title ?? "").trim();
       if (!title) return { result: { error: "title is required" } };
@@ -641,26 +517,6 @@ async function runTool(user: User, name: string, args: Record<string, unknown>):
         },
       });
       return { result: { id: task.id, ok: true }, actionSummary: `Created task "${title}"` };
-    }
-    case "list_tasks": {
-      const includeCompleted = Boolean(args.includeCompleted);
-      const tasks = await prisma.task.findMany({
-        where: { userId: user.id, ...(includeCompleted ? {} : { completed: false }) },
-        orderBy: [{ dueAt: "asc" }],
-        take: 30,
-      });
-      return { result: { tasks: tasks.map((t) => ({ id: t.id, title: t.title, dueAt: t.dueAt, completed: t.completed, priority: t.priority })) } };
-    }
-    case "toggle_task_complete": {
-      const id = String(args.taskId ?? "");
-      const completed = Boolean(args.completed);
-      const existing = await prisma.task.findUnique({ where: { id } });
-      if (!existing || existing.userId !== user.id) return { result: { error: "Task not found" } };
-      await prisma.task.update({
-        where: { id },
-        data: { completed, completedAt: completed ? new Date() : null, ...(completed ? { priority: null, starred: false } : {}) },
-      });
-      return { result: { ok: true }, actionSummary: `${completed ? "Marked" : "Unmarked"} "${existing.title}" as ${completed ? "done" : "not done"}` };
     }
     case "create_note": {
       const title = String(args.title ?? "").trim();
@@ -696,22 +552,6 @@ async function runTool(user: User, name: string, args: Record<string, unknown>):
       if (!theme) return { result: { error: "theme must be 'light' or 'dark'" } };
       return { result: { ok: true }, actionSummary: `Switched to ${theme} mode`, clientAction: { type: "set_theme", theme } };
     }
-    case "get_canvas_connection_status": {
-      const connection = await prisma.canvasConnection.findUnique({ where: { userId: user.id } });
-      if (!connection) return { result: { connected: false } };
-      return {
-        result: {
-          connected: true,
-          canvasName: connection.canvasName,
-          baseUrl: connection.baseUrl,
-          lastSyncedAt: connection.lastSyncedAt,
-          lastSyncStatus: connection.lastSyncStatus,
-        },
-      };
-    }
-    case "open_settings": {
-      return { result: { ok: true }, clientAction: { type: "navigate", path: "/settings" } };
-    }
     case "get_weather": {
       try {
         return await getWeather(typeof args.location === "string" ? args.location : undefined, user.timezone);
@@ -724,7 +564,61 @@ async function runTool(user: User, name: string, args: Record<string, unknown>):
   }
 }
 
-const MAX_TURNS = 5;
+const MAX_TURNS = 4;
+
+// Static, so it forms an identical prompt prefix on every call — the
+// provider caches it and bills repeat reads at a fraction of the price.
+const INSTRUCTIONS = [
+  "You are Docket's assistant inside a student planner synced with Canvas. Be brief and friendly: 1-4 sentences, plain text, short bullet lists only when listing items.",
+  "The SNAPSHOT message has the student's courses, upcoming + missing assignments, open tasks, unread inbox and upcoming events with ids. Answer from it directly when you can; call tools only for anything not in it or to take an action.",
+  "Act, don't ask: when the student asks you to do something (mark done, star, prioritize, add/reschedule/delete a task, open a page, sync), do it right away with the tool. Ask only if two items genuinely match.",
+  "Never claim an action you didn't complete with a tool this turn. Never invent assignments, dates, grades, people or links.",
+  "For dates in tasks pass the student's phrase verbatim in dueAtText; never compute dates yourself.",
+  "For vague content questions (a teacher's link, a topic, a file, what a teacher said) use search_canvas; try a shorter keyword if nothing matches.",
+  "Format every URL as a markdown link [label](url).",
+  "To connect Canvas the student uses Settings (open_page settings); you can never handle their token.",
+].join("\n");
+
+const clip = (s: string | null | undefined, n: number) => (s ? (s.length > n ? s.slice(0, n) + "…" : s) : "");
+
+/** A compact, line-per-item picture of the student's week, so most
+ * questions are answered without a tool round-trip. */
+async function buildSnapshot(user: User): Promise<string> {
+  const tz = user.timezone;
+  const fmt = (d: Date | null) => (d ? DateTime.fromJSDate(d).setZone(tz).toFormat("EEE MMM d h:mma") : "no date");
+  const [courses, assignments, tasks, threads, events] = await Promise.all([
+    prisma.course.findMany({ where: { userId: user.id, isActive: true, archived: false }, orderBy: { name: "asc" } }),
+    prisma.assignment.findMany({
+      where: { userId: user.id, deletedAt: null, hidden: false, OR: [{ dueAt: null }, { dueAt: { gte: new Date(Date.now() - 30 * 86400_000), lte: new Date(Date.now() + 14 * 86400_000) } }] },
+      include: { course: { select: { courseCode: true, name: true } } },
+      orderBy: { dueAt: "asc" },
+    }),
+    prisma.task.findMany({ where: { userId: user.id, completed: false }, orderBy: { dueAt: "asc" }, take: 15 }),
+    prisma.canvasConversation.findMany({ where: { userId: user.id, deletedAt: null, workflowState: "unread" }, orderBy: { lastMessageAt: "desc" }, take: 5 }),
+    prisma.canvasEvent.findMany({ where: { userId: user.id, deletedAt: null, startAt: { gte: new Date(), lte: new Date(Date.now() + 14 * 86400_000) } }, orderBy: { startAt: "asc" }, take: 8 }),
+  ]);
+
+  const rows = assignments
+    .map((a) => {
+      const submissionTypes = JSON.parse(a.submissionTypes) as string[];
+      return { a, status: classifyAssignment({ ...a, submissionTypes }, tz) };
+    })
+    .filter((r) => ["missing", "overdue", "due_today", "upcoming"].includes(r.status))
+    .slice(0, 40);
+
+  const lines = [
+    `Student: ${user.name}. Now: ${DateTime.now().setZone(tz).toFormat("EEE MMM d yyyy h:mma")} (${tz}).`,
+    "COURSES (id | name | grade):",
+    ...courses.map((c) => `${c.id} | ${c.courseCode ?? c.name} | ${c.currentGrade ?? (c.currentScore != null ? `${c.currentScore}%` : "-")}`),
+    "ASSIGNMENTS not done (id | course | name | due | status | flags):",
+    ...rows.map(({ a, status }) => `${a.id} | ${a.course.courseCode ?? a.course.name} | ${clip(a.name, 70)} | ${fmt(a.dueAt)} | ${status}${a.starred ? " | starred" : ""}${a.priority ? ` | ${a.priority}` : ""}`),
+    "TASKS (id | title | due | priority):",
+    ...(tasks.length ? tasks.map((t) => `${t.id} | ${clip(t.title, 60)} | ${fmt(t.dueAt)} | ${t.priority ?? "-"}`) : ["none"]),
+    `UNREAD INBOX: ${threads.length ? threads.map((t) => `"${clip(t.subject, 50)}" (${clip(t.preview, 80)})`).join("; ") : "none"}`,
+    `EVENTS next 14 days: ${events.length ? events.map((e) => `${e.title} ${fmt(e.startAt)}`).join("; ") : "none"}`,
+  ];
+  return lines.join("\n");
+}
 
 export async function POST(request: NextRequest) {
   try {
@@ -735,27 +629,11 @@ export async function POST(request: NextRequest) {
     const history: { role: "user" | "assistant"; content: string }[] = Array.isArray(body?.messages) ? body.messages : [];
     if (history.length === 0) return jsonError("messages is required", 422);
 
-    const now = new Date().toISOString();
-    const system: AgentMessage = {
-      role: "system",
-      content: [
-        `You are Docket's in-app assistant, embedded in a student planner connected to Canvas. The student's name is ${user.name}, current time is ${now} in ${user.timezone}.`,
-        "You can read and modify the student's assignments, personal tasks, and notes; sync Canvas; switch the app's theme; check the real current weather/forecast for a place; and read everything Docket has synced from Canvas — courses, grades, rosters/people, announcements, discussions, files, pages, and modules — using the provided tools. Always use tools to look up real data or perform real actions rather than guessing — never invent an assignment, id, due date, grade, person, link, sync result, or weather condition.",
-        "When creating a task with a due date, pass the date/time phrase to create_task verbatim as the student said it (dueAtText) — never compute or resolve the actual calendar date yourself, that's done deterministically server-side and is exactly the kind of thing you get wrong (wrong weekday, off by a few days).",
-        "For anything involving a person, a link, a topic, or content the student references vaguely rather than by exact assignment name — 'which class has Professor X', 'what's the tutorial link they posted', 'anything about office hours', a syllabus detail, a file — use find_people and/or search_course_content rather than saying you can't find it. Try a few phrasings of the search query before giving up (e.g. a teacher's last name alone, or a topic word instead of a full sentence).",
-        "When the student asks about a specific course as a whole — who teaches it, what's in it, its syllabus, how many modules/pages/files it has — call list_courses to resolve the id, then get_course_overview. That's the fastest, most complete source for a single course; don't reach for search_course_content unless get_course_overview doesn't have what they asked.",
-        "When the student asks to see, open, pull up, or go to a course section ('pull up the MATH205A syllabus', 'show me the CS280 modules'), resolve the id via list_courses and call open_course_page — this actually changes what's on their screen, so use it whenever they're asking to be taken somewhere, not just told about it. Confirm briefly what you opened after the tool call succeeds.",
-        "CRITICAL: never claim you did something unless you actually called the matching tool and it succeeded in this exact conversation turn. If the student asks for something with no matching tool (e.g. connecting a different account, changing settings you don't have a tool for), say plainly that you can't do that yet and point them to the right place (usually Settings via open_settings) instead of pretending it happened.",
-        "When the student refers to an assignment or task by name rather than id, call list_assignments or list_tasks first to resolve the id, then act. If more than one item plausibly matches, ask which one they mean instead of guessing.",
-        "Mutating an assignment (marking done, setting priority, starring) only affects Docket — it never submits anything to Canvas or changes grades, so it's always safe and reversible; don't ask for confirmation on those. Syncing Canvas only pulls data in, it's also always safe.",
-        "To connect Canvas: the student goes to Canvas's own site → Account → Settings → Approved Integrations → + New Access Token, then pastes their Canvas URL and that token into Docket's Settings page. You can never see, enter, or handle that token yourself — call open_settings to take them there, then explain those steps.",
-        "When asked what to focus on, ground your answer in list_assignments results — name specific items, lead with anything missing.",
-        "Any URL you share — from search_course_content, get_course_overview, or anywhere else — MUST be formatted as a markdown link: [short label](url). Never paste a bare URL or describe a link without making it clickable this way.",
-        "Keep replies short and conversational (2-5 sentences typically), plain text, no markdown headers — a markdown link per the rule above and a short bullet list (for genuinely listing several items) are fine, anything fancier isn't.",
-      ].join("\n"),
-    };
+    const system: AgentMessage = { role: "system", content: INSTRUCTIONS };
+    const snapshot: AgentMessage = { role: "system", content: `SNAPSHOT\n${await buildSnapshot(user)}` };
+    const recent = history.slice(-8).map((m) => ({ role: m.role, content: clip(String(m.content ?? ""), 1500) }));
 
-    const messages: AgentMessage[] = [system, ...history.slice(-16)];
+    const messages: AgentMessage[] = [system, snapshot, ...recent];
     const actions: string[] = [];
     const clientActions: ClientAction[] = [];
 
@@ -785,7 +663,7 @@ export async function POST(request: NextRequest) {
         messages.push({
           role: "tool",
           tool_call_id: call.id,
-          content: JSON.stringify(toolResult.result),
+          content: clip(JSON.stringify(toolResult.result), 3500),
         });
       }
     }

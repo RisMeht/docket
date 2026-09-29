@@ -21,6 +21,7 @@ import { ReportBugDialog } from "@/components/app-shell/report-bug-dialog";
 import { syncViaExtension } from "@/lib/extension-bridge";
 import { isMissingLike } from "@/lib/counts";
 import { CustomizeDashboardDialog } from "@/components/dashboard/customize-dialog";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { useMe, useAssignments, useMyNotifications } from "@/lib/hooks";
 import { relativeSyncLabel, formatDueDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -31,12 +32,14 @@ const PAGES: Record<string, { title: string; subtitle: string }> = {
   "/calendar": { title: "Calendar", subtitle: "Your month at a glance" },
   "/missing": { title: "Missing", subtitle: "Past due and not turned in" },
   "/completed": { title: "Done", subtitle: "Everything you've finished" },
+  "/inbox": { title: "Inbox", subtitle: "Messages from your teachers in Canvas" },
   "/updates": { title: "Announcements", subtitle: "Announcements and discussions from your teachers" },
   "/grades": { title: "Grades", subtitle: "Your current grades in every class" },
   "/courses": { title: "Courses", subtitle: "All your Canvas classes" },
   "/starred": { title: "Starred", subtitle: "Things you've pinned to keep an eye on" },
   "/notes": { title: "Notes", subtitle: "Your own notes, separate from Canvas" },
   "/analytics": { title: "Insights", subtitle: "Your workload and progress over time" },
+  "/more": { title: "More", subtitle: "Everything else in Docket" },
   "/settings": { title: "Settings", subtitle: "Your account, Canvas connection, and emails" },
 };
 
@@ -330,7 +333,7 @@ export function TopBar() {
             <Palette />
           </Button>
           <CustomizeDashboardDialog open={themesOpen} onOpenChange={setThemesOpen} initialTab="appearance" />
-
+          <ThemeToggle />
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>

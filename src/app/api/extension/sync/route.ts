@@ -3,8 +3,9 @@ import { requireUser, handleApiError, jsonError } from "@/lib/api-helpers";
 import { prisma } from "@/lib/prisma";
 import { upsertCoursesAndAssignments, upsertDiscussionsAndAnnouncements } from "@/lib/canvas/sync";
 import { adoptCanvasEmail } from "@/lib/canvas/profile-email";
+import { upsertConversations, upsertCanvasEvents } from "@/lib/canvas/inbox-sync";
 import { normalizeCanvasBaseUrl } from "@/lib/canvas/client";
-import type { CanvasCourse, CanvasAssignment, CanvasDiscussionTopic } from "@/lib/canvas/client";
+import type { CanvasCourse, CanvasAssignment, CanvasDiscussionTopic, CanvasConversation, CanvasConversationMessage, CanvasCalendarEvent } from "@/lib/canvas/client";
 
 export const maxDuration = 60;
 
@@ -56,6 +57,16 @@ export async function POST(request: NextRequest) {
         : null,
       announcements
     );
+
+    type Detail = { messages: CanvasConversationMessage[]; participants: { id: number; name: string }[] };
+    await upsertConversations(
+      user.id,
+      Array.isArray(body.conversations) ? (body.conversations as CanvasConversation[]) : null,
+      courseIdMap,
+      null,
+      (body.conversationDetails ?? {}) as Record<string, Detail | null>
+    );
+    await upsertCanvasEvents(user.id, Array.isArray(body.calendarEvents) ? (body.calendarEvents as CanvasCalendarEvent[]) : null, courseIdMap);
 
     await prisma.canvasConnection.update({
       where: { userId: user.id },

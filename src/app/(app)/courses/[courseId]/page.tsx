@@ -2,7 +2,9 @@
 
 import { useParams, useSearchParams } from "next/navigation";
 import { Suspense, useMemo, useState } from "react";
-import { FileText, Download, Users, LayoutList, BookOpen, ExternalLink, Lock, CheckCircle2 } from "lucide-react";
+import { FileText, Download, BookOpen, ExternalLink, Lock, CheckCircle2 } from "lucide-react";
+import { TopicList } from "@/components/updates/topic-list";
+import { InboxView } from "@/components/inbox/inbox-view";
 import { AssignmentRow } from "@/components/assignment/assignment-row";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
@@ -18,6 +20,8 @@ import {
   useCoursePeople,
   useCourseFiles,
   useCourseModules,
+  useDiscussions,
+  useInbox,
   useCoursePages,
 } from "@/lib/hooks";
 import type { CoursePageDTO } from "@/lib/types";
@@ -85,7 +89,7 @@ function PageDetailDialog({ courseId, page, onOpenChange }: { courseId: string; 
   );
 }
 
-const VALID_TABS = new Set(["all", "upcoming", "missing", "completed", "modules", "pages", "syllabus", "people", "files"]);
+const VALID_TABS = new Set(["all", "upcoming", "missing", "completed", "announcements", "messages", "modules", "pages", "syllabus", "people", "files"]);
 
 function CourseDetailContent() {
   const params = useParams<{ courseId: string }>();
@@ -97,8 +101,13 @@ function CourseDetailContent() {
   const { files } = useCourseFiles(courseId);
   const { modules } = useCourseModules(courseId);
   const { pages } = useCoursePages(courseId);
+  const { topics } = useDiscussions();
+  const { threads } = useInbox(courseId);
+  const courseTopics = useMemo(() => topics.filter((t) => t.courseId === courseId), [topics, courseId]);
   const initialTab = searchParams.get("tab");
-  const [tab, setTab] = useState(initialTab && VALID_TABS.has(initialTab) ? initialTab : "all");
+  const FILTERS = ["all", "upcoming", "missing", "completed"];
+  const [tab, setTab] = useState(initialTab && VALID_TABS.has(initialTab) && !FILTERS.includes(initialTab) ? initialTab : "all");
+  const [filter, setFilter] = useState(initialTab && FILTERS.includes(initialTab) ? initialTab : "all");
   const [openPage, setOpenPage] = useState<CoursePageDTO | null>(null);
 
   const course = courses.find((c) => c.id === courseId);
@@ -108,7 +117,7 @@ function CourseDetailContent() {
   );
 
   const filtered = useMemo(() => {
-    switch (tab) {
+    switch (filter) {
       case "upcoming":
         return courseAssignments.filter((a) => a.status === "upcoming" || a.status === "due_today");
       case "missing":
@@ -118,7 +127,7 @@ function CourseDetailContent() {
       default:
         return courseAssignments;
     }
-  }, [courseAssignments, tab]);
+  }, [courseAssignments, filter]);
 
   async function setColor(color: string) {
     if (!course) return;
@@ -182,27 +191,40 @@ function CourseDetailContent() {
 
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList className="h-auto flex-wrap">
-          <TabsTrigger value="all">All</TabsTrigger>
-          <TabsTrigger value="upcoming">Upcoming</TabsTrigger>
-          <TabsTrigger value="missing">Missing</TabsTrigger>
-          <TabsTrigger value="completed">Completed</TabsTrigger>
-          <TabsTrigger value="modules">
-            <LayoutList className="mr-1 size-3.5" /> Modules {modules.length > 0 && `(${modules.length})`}
-          </TabsTrigger>
-          <TabsTrigger value="pages">
-            <BookOpen className="mr-1 size-3.5" /> Pages {pages.length > 0 && `(${pages.length})`}
-          </TabsTrigger>
+          <TabsTrigger value="all">Assignments</TabsTrigger>
+          {courseTopics.length > 0 && (
+            <TabsTrigger value="announcements">Announcements</TabsTrigger>
+          )}
+          {threads.length > 0 && (
+            <TabsTrigger value="messages">Messages ({threads.length})</TabsTrigger>
+          )}
+          <TabsTrigger value="modules">Modules {modules.length > 0 && `(${modules.length})`}</TabsTrigger>
+          <TabsTrigger value="pages">Pages {pages.length > 0 && `(${pages.length})`}</TabsTrigger>
           {course.syllabusBody && <TabsTrigger value="syllabus">Syllabus</TabsTrigger>}
-          <TabsTrigger value="people">
-            <Users className="mr-1 size-3.5" /> People {people.length > 0 && `(${people.length})`}
-          </TabsTrigger>
-          <TabsTrigger value="files">
-            <FileText className="mr-1 size-3.5" /> Files {files.length > 0 && `(${files.length})`}
-          </TabsTrigger>
+          <TabsTrigger value="people">People {people.length > 0 && `(${people.length})`}</TabsTrigger>
+          <TabsTrigger value="files">Files {files.length > 0 && `(${files.length})`}</TabsTrigger>
         </TabsList>
 
-        {(["all", "upcoming", "missing", "completed"] as const).map((v) => (
-          <TabsContent key={v} value={v} className="mt-4">
+        <TabsContent value="all" className="mt-4">
+            <div className="mb-3 flex flex-wrap gap-1.5">
+              {([
+                ["all", "All"],
+                ["upcoming", "To do"],
+                ["missing", "Missing"],
+                ["completed", "Done"],
+              ] as const).map(([v, label]) => (
+                <button
+                  key={v}
+                  onClick={() => setFilter(v)}
+                  className={cn(
+                    "rounded-full px-3 py-1 text-[12.5px] font-medium transition-colors",
+                    filter === v ? "bg-foreground text-background" : "glass-control text-foreground-muted hover:text-foreground"
+                  )}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
             {filtered.length === 0 ? (
               <p className="py-12 text-center text-sm text-foreground-subtle">Nothing here.</p>
             ) : (
@@ -219,8 +241,7 @@ function CourseDetailContent() {
                 ))}
               </div>
             )}
-          </TabsContent>
-        ))}
+        </TabsContent>
 
         <TabsContent value="people" className="mt-4">
           {people.length === 0 ? (
@@ -330,6 +351,14 @@ function CourseDetailContent() {
               ))}
             </div>
           )}
+        </TabsContent>
+
+        <TabsContent value="announcements" className="mt-4">
+          <TopicList topics={courseTopics} tz={timezone ?? "America/New_York"} emptyLabel="No announcements in this class yet." />
+        </TabsContent>
+
+        <TabsContent value="messages" className="mt-4">
+          <InboxView courseId={courseId} />
         </TabsContent>
 
         {course.syllabusBody && (

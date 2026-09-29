@@ -3,14 +3,14 @@
 import { useMemo, useState } from "react";
 import { DateTime } from "luxon";
 import { motion } from "framer-motion";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AssignmentRow } from "@/components/assignment/assignment-row";
 import { priorityRank } from "@/components/priority-flag";
 import { StaggerGroup, StaggerItem } from "@/components/motion/stagger";
 import { GoogleCalendarWidget } from "@/components/calendar/google-calendar-widget";
 import { ExternalCalendarsWidget } from "@/components/calendar/external-calendars-widget";
-import { useAssignmentActions } from "@/lib/hooks";
+import { useAssignmentActions, useCanvasEvents, type CanvasEventDTO } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
 
 export default function CalendarPage() {
@@ -30,6 +30,21 @@ export default function CalendarPage() {
     }
     return map;
   }, [assignments, tz]);
+
+  const { events } = useCanvasEvents();
+  const eventsByDay = useMemo(() => {
+    const map = new Map<string, CanvasEventDTO[]>();
+    for (const e of events) {
+      if (!e.startAt) continue;
+      // All-day events are stored at midnight UTC; read them as that date.
+      const key = e.allDay ? e.startAt.slice(0, 10) : DateTime.fromISO(e.startAt, { zone: "utc" }).setZone(tz).toISODate();
+      if (!key) continue;
+      if (!map.has(key)) map.set(key, []);
+      map.get(key)!.push(e);
+    }
+    return map;
+  }, [events, tz]);
+  const selectedEvents = selected ? (eventsByDay.get(selected) ?? []) : [];
 
   const monthStart = cursor.startOf("month");
   const gridStart = monthStart.startOf("week");
@@ -80,6 +95,7 @@ export default function CalendarPage() {
             {days.map((d) => {
               const key = d.toISODate()!;
               const items = byDay.get(key) ?? [];
+              const dayEvents = eventsByDay.get(key) ?? [];
               const inMonth = d.month === cursor.month;
               const isToday = key === today;
               const isSelected = key === selected;
@@ -117,6 +133,9 @@ export default function CalendarPage() {
                         style={{ background: a.status === "missing" ? "var(--danger)" : a.course.color }}
                       />
                     ))}
+                    {dayEvents.slice(0, 2).map((e) => (
+                      <span key={e.id} className="size-1.5 rounded-full border" style={{ borderColor: e.course?.color ?? "var(--accent)" }} />
+                    ))}
                   </div>
                   {missingCount > 0 && <span className="text-[9px] font-medium text-danger">{missingCount}</span>}
                 </motion.button>
@@ -129,11 +148,39 @@ export default function CalendarPage() {
         <h3 className="glass-control mb-2 inline-flex rounded-full px-4 py-1.5 text-[13.5px] font-semibold text-foreground">
           {selected ? DateTime.fromISO(selected).toFormat("EEEE, MMMM d") : "Select a day"}
         </h3>
-        {selectedItems.length === 0 ? (
+        {selectedEvents.length > 0 && (
+          <div className="glass relative mb-3 flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">
+            {selectedEvents.map((e) => (
+              <a
+                key={e.id}
+                href={e.htmlUrl ?? undefined}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-start gap-2.5 rounded-[var(--radius-md)] px-3 py-2.5 transition-colors hover:bg-overlay-hover"
+              >
+                <span className="mt-1.5 size-2 shrink-0 rounded-full border-2" style={{ borderColor: e.course?.color ?? "var(--accent)" }} />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[13.5px] font-medium text-foreground">{e.title}</span>
+                  <span className="block text-[12px] text-foreground-muted">
+                    {e.allDay || !e.startAt ? "All day" : DateTime.fromISO(e.startAt).setZone(tz).toFormat("h:mm a")}
+                    {" · "}
+                    {e.course?.courseCode ?? e.course?.name ?? e.contextName ?? "Canvas event"}
+                  </span>
+                  {e.location && (
+                    <span className="mt-0.5 flex items-center gap-1 text-[12px] text-foreground-subtle">
+                      <MapPin className="size-3" /> {e.location}
+                    </span>
+                  )}
+                </span>
+              </a>
+            ))}
+          </div>
+        )}
+        {selectedItems.length === 0 && selectedEvents.length === 0 ? (
           <p className="glass rounded-[var(--radius-lg)] p-6 text-center text-sm text-foreground-muted">
             Nothing due this day.
           </p>
-        ) : (
+        ) : selectedItems.length === 0 ? null : (
           <StaggerGroup key={selected} className="glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">
             {selectedItems.map((a) => (
               <StaggerItem key={a.id}>

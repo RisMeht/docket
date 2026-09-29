@@ -2,15 +2,15 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { Sun, CalendarDays, CalendarRange, BookOpen, MoreHorizontal } from "lucide-react";
+import { Sun, Mail, CalendarRange, BookOpen, LayoutGrid } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const ITEMS = [
   { href: "/today", label: "Today", icon: Sun },
-  { href: "/upcoming", label: "Upcoming", icon: CalendarDays },
   { href: "/calendar", label: "Calendar", icon: CalendarRange },
+  { href: "/inbox", label: "Inbox", icon: Mail },
   { href: "/courses", label: "Courses", icon: BookOpen },
-  { href: "/settings", label: "More", icon: MoreHorizontal },
+  { href: "/more", label: "More", icon: LayoutGrid },
 ];
 
 export function MobileNav() {
@@ -24,7 +24,9 @@ export function MobileNav() {
     ITEMS.forEach((i) => router.prefetch(i.href));
   }, [router]);
 
-  const routeIdx = ITEMS.findIndex((i) => pathname === i.href || pathname.startsWith(i.href + "/"));
+  const matched = ITEMS.findIndex((i) => pathname === i.href || pathname.startsWith(i.href + "/"));
+  // Pages reached from the More screen keep "More" highlighted.
+  const routeIdx = matched === -1 ? ITEMS.length - 1 : matched;
   // Optimistic: the pill jumps to the tapped tab immediately and only
   // yields once the route actually changes.
   const shown = drag ?? (pending && pending.from === pathname ? pending.idx : routeIdx);

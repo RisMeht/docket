@@ -15,11 +15,12 @@ import {
   Settings,
   ChevronDown,
   ShieldCheck,
+  Mail,
 } from "lucide-react";
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
-import { useCourses, useAssignments, useTasks, useDiscussions, useMe } from "@/lib/hooks";
+import { useCourses, useAssignments, useTasks, useDiscussions, useMe, useInbox } from "@/lib/hooks";
 import { countDueToday, countMissing } from "@/lib/counts";
 import { DocketWordmark } from "@/components/logo";
 import { WorkspaceSwitcher } from "@/components/app-shell/workspace-switcher";
@@ -32,6 +33,7 @@ const NAV = [
 ];
 
 const CANVAS = [
+  { href: "/inbox", label: "Inbox", icon: Mail },
   { href: "/updates", label: "Announcements", icon: Megaphone, tourId: "updates-nav" },
   { href: "/grades", label: "Grades", icon: GraduationCap },
 ];
@@ -113,6 +115,8 @@ export function Sidebar() {
   const starredCount = assignments.filter((a) => a.starred).length + tasks.filter((t) => t.starred).length;
   const NAV_COUNTS: Record<string, number> = { "/today": dueToday, "/missing": missingCount };
   const ORGANIZE_COUNTS: Record<string, number> = { "/starred": starredCount };
+  const { threads } = useInbox();
+  const CANVAS_COUNTS: Record<string, number> = { "/inbox": threads.filter((t) => t.workflowState === "unread").length };
 
   return (
     <aside className="glass glass-edge-r relative z-10 hidden w-[264px] shrink-0 flex-col py-4 md:flex">
@@ -134,7 +138,7 @@ export function Sidebar() {
         </p>
         <nav className="mt-1 flex flex-col gap-0.5">
           {CANVAS.map((item) => (
-            <NavLink key={item.href} {...item} active={pathname === item.href} layoutId="sidebar-active" />
+            <NavLink key={item.href} {...item} active={pathname === item.href} layoutId="sidebar-active" count={CANVAS_COUNTS[item.href]} />
           ))}
         </nav>
       </div>

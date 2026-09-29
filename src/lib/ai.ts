@@ -117,7 +117,7 @@ export async function chatWithTools(messages: AgentMessage[], tools: ToolDef[]):
     body: JSON.stringify({
       model,
       temperature: 0.3,
-      max_tokens: 700,
+      max_tokens: 500,
       messages,
       tools,
       tool_choice: "auto",

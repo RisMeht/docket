@@ -1,0 +1,133 @@
+import { prisma } from "@/lib/prisma";
+import type { CanvasCalendarEvent, CanvasConversation, CanvasConversationMessage } from "@/lib/canvas/client";
+
+export interface StoredMessage {
+  id: string;
+  author: string;
+  body: string;
+  createdAt: string;
+  attachments: { name: string; url: string }[];
+}
+
+type Detail = { messages: CanvasConversationMessage[]; participants: { id: number; name: string }[] };
+
+/** Only threads that changed since the last sync get their full messages
+ * re-fetched, and at most this many per sync, so a big inbox never turns
+ * a quick sync into dozens of Canvas calls. */
+const MAX_DETAIL_FETCHES = 20;
+
+function courseIdFromContext(code: string | null | undefined, courseIdMap: Map<number, string>): string | null {
+  const m = code?.match(/^course_(\d+)$/);
+  return m ? (courseIdMap.get(Number(m[1])) ?? null) : null;
+}
+
+/** Upserts the student's Canvas Inbox. `conversations === null` means the
+ * fetch failed, so nothing is touched. `getDetail` fetches one thread's
+ * messages (null when the source already inlined them, as the extension does). */
+export async function upsertConversations(
+  userId: string,
+  conversations: CanvasConversation[] | null,
+  courseIdMap: Map<number, string>,
+  getDetail: ((canvasId: string) => Promise<Detail | null>) | null,
+  inlineDetails?: Record<string, Detail | null>,
+  isFullList = true
+): Promise<void> {
+  if (!conversations) return;
+  const existing = await prisma.canvasConversation.findMany({
+    where: { userId },
+    select: { canvasId: true, lastMessageAt: true, messageCount: true, messagesJson: true },
+  });
+  const byId = new Map(existing.map((e) => [e.canvasId, e]));
+
+  let fetches = 0;
+  const work = conversations.map(async (c) => {
+    const canvasId = String(c.id);
+    const prev = byId.get(canvasId);
+    const lastMessageAt = c.last_message_at ? new Date(c.last_message_at) : null;
+    const changed = !prev || prev.messageCount !== c.message_count || prev.lastMessageAt?.getTime() !== lastMessageAt?.getTime();
+
+    let messagesJson = prev?.messagesJson ?? "[]";
+    let participants = (c.participants ?? []).map((p) => p.name);
+    let detail: Detail | null = inlineDetails?.[canvasId] ?? null;
+    if (!detail && changed && getDetail && fetches < MAX_DETAIL_FETCHES) {
+      fetches++;
+      detail = await getDetail(canvasId).catch(() => null);
+    }
+    if (detail) {
+      const names = new Map(detail.participants.map((p) => [p.id, p.name]));
+      if (detail.participants.length) participants = detail.participants.map((p) => p.name);
+      const messages: StoredMessage[] = [...detail.messages]
+        .sort((a, b) => a.created_at.localeCompare(b.created_at))
+        .map((m) => ({
+          id: String(m.id),
+          author: names.get(m.author_id) ?? "Unknown",
+          body: m.body ?? "",
+          createdAt: m.created_at,
+          attachments: (m.attachments ?? []).map((a) => ({ name: a.display_name, url: a.url })),
+        }));
+      messagesJson = JSON.stringify(messages);
+    }
+
+    const data = {
+      subject: c.subject?.trim() || "(No subject)",
+      preview: c.last_message?.slice(0, 300) ?? null,
+      participants: JSON.stringify(participants),
+      messagesJson,
+      messageCount: c.message_count,
+      workflowState: c.workflow_state,
+      contextName: c.context_name ?? null,
+      lastMessageAt,
+      courseId: courseIdFromContext(c.context_code, courseIdMap),
+      deletedAt: null,
+    };
+    await prisma.canvasConversation.upsert({
+      where: { userId_canvasId: { userId, canvasId } },
+      create: { userId, canvasId, ...data },
+      update: data,
+    });
+  });
+  // Small batches keep Canvas + the DB from being hammered in parallel.
+  for (let i = 0; i < work.length; i += 5) await Promise.all(work.slice(i, i + 5));
+
+  // Only one page is fetched, so only a short inbox is known to be complete.
+  if (isFullList && conversations.length < 50) {
+    await prisma.canvasConversation.updateMany({
+      where: { userId, deletedAt: null, canvasId: { notIn: conversations.map((c) => String(c.id)) } },
+      data: { deletedAt: new Date() },
+    });
+  }
+}
+
+export async function upsertCanvasEvents(userId: string, events: CanvasCalendarEvent[] | null, courseIdMap: Map<number, string>): Promise<void> {
+  if (!events) return;
+  const live = events.filter((e) => e.workflow_state !== "deleted" && e.title);
+  for (let i = 0; i < live.length; i += 10) {
+    await Promise.all(
+      live.slice(i, i + 10).map((e) => {
+        const canvasId = String(e.id);
+        const data = {
+          title: e.title,
+          description: e.description,
+          startAt: e.start_at ? new Date(e.start_at) : null,
+          endAt: e.end_at ? new Date(e.end_at) : null,
+          allDay: Boolean(e.all_day),
+          location: e.location_name || null,
+          htmlUrl: e.html_url ?? null,
+          contextName: e.context_name ?? null,
+          courseId: courseIdFromContext(e.context_code, courseIdMap),
+          deletedAt: null,
+        };
+        return prisma.canvasEvent.upsert({
+          where: { userId_canvasId: { userId, canvasId } },
+          create: { userId, canvasId, ...data },
+          update: data,
+        });
+      })
+    );
+  }
+  const windowStart = new Date(Date.now() - 30 * 86400_000);
+  await prisma.canvasEvent.updateMany({
+    where: { userId, deletedAt: null, startAt: { gte: windowStart }, canvasId: { notIn: live.map((e) => String(e.id)) } },
+    data: { deletedAt: new Date() },
+  });
+}
