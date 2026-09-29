@@ -122,15 +122,25 @@ function CourseDetailContent() {
   );
 
   const filtered = useMemo(() => {
+    const now = Date.now();
+    const t = (a: (typeof courseAssignments)[number]) => (a.dueAt ? new Date(a.dueAt).getTime() : NaN);
+    const newestFirst = (x: typeof courseAssignments[number], y: typeof courseAssignments[number]) => (t(y) || 0) - (t(x) || 0);
+    const soonestFirst = (x: typeof courseAssignments[number], y: typeof courseAssignments[number]) =>
+      (Number.isNaN(t(x)) ? Infinity : t(x)) - (Number.isNaN(t(y)) ? Infinity : t(y));
     switch (filter) {
       case "upcoming":
-        return courseAssignments.filter((a) => a.status === "upcoming" || a.status === "due_today");
+        return courseAssignments.filter((a) => a.status === "upcoming" || a.status === "due_today").sort(soonestFirst);
       case "missing":
-        return courseAssignments.filter((a) => a.status === "missing" || a.status === "overdue");
+        return courseAssignments.filter((a) => a.status === "missing" || a.status === "overdue").sort(newestFirst);
       case "completed":
-        return courseAssignments.filter((a) => a.status === "completed");
-      default:
-        return courseAssignments;
+        return courseAssignments.filter((a) => a.status === "completed").sort(newestFirst);
+      default: {
+        // What's coming up (soonest first), then everything past, newest first.
+        const ahead = courseAssignments.filter((a) => !Number.isNaN(t(a)) && t(a) >= now).sort(soonestFirst);
+        const undated = courseAssignments.filter((a) => Number.isNaN(t(a)));
+        const past = courseAssignments.filter((a) => !Number.isNaN(t(a)) && t(a) < now).sort(newestFirst);
+        return [...ahead, ...undated, ...past];
+      }
     }
   }, [courseAssignments, filter]);
 
