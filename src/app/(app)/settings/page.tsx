@@ -4,11 +4,12 @@ import { PushSettings } from "@/components/push/push-controls";
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { CheckCircle2, RefreshCw, Unplug, PlayCircle, CalendarDays, Mail, MailWarning } from "lucide-react";
+import { CheckCircle2, RefreshCw, Unplug, PlayCircle, CalendarDays, Mail, MailWarning, UserRound, BellRing, Layers, Link2, CalendarPlus } from "lucide-react";
 import { ExternalCalendarsCard } from "@/components/settings/external-calendars-card";
 import { WorkspacesCard } from "@/components/settings/workspaces-card";
 import { CanvasSyncProgress } from "@/components/canvas/canvas-sync-progress";
 import { CanvasConnectFields } from "@/components/canvas/canvas-connect-fields";
+import { cn } from "@/lib/utils";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
@@ -150,8 +151,10 @@ function SettingsForm() {
   }
 
   return (
-    <StaggerGroup className="mx-auto flex max-w-2xl flex-col gap-6 p-4 md:p-8">
-      <StaggerItem>
+    <div className="mx-auto grid max-w-5xl gap-6 p-4 md:p-8 lg:grid-cols-[210px_minmax(0,1fr)]">
+      <SettingsNav />
+    <StaggerGroup className="flex min-w-0 flex-col gap-6">
+      <StaggerItem id="settings-profile" className="scroll-mt-4">
       <Card>
         <CardHeader>
           <CardTitle>Profile</CardTitle>
@@ -200,7 +203,7 @@ function SettingsForm() {
       </Card>
       </StaggerItem>
 
-      <StaggerItem>
+      <StaggerItem id="settings-notifications" className="scroll-mt-4">
       <Card>
         <CardHeader>
           <CardTitle>Notifications</CardTitle>
@@ -213,11 +216,11 @@ function SettingsForm() {
       </Card>
       </StaggerItem>
 
-      <StaggerItem>
+      <StaggerItem id="settings-workspaces" className="scroll-mt-4">
         <WorkspacesCard />
       </StaggerItem>
 
-      <StaggerItem>
+      <StaggerItem id="settings-canvas" className="scroll-mt-4">
       <Card>
         <CardHeader>
           <CardTitle>Canvas</CardTitle>
@@ -266,7 +269,7 @@ function SettingsForm() {
       </Card>
       </StaggerItem>
 
-      <StaggerItem>
+      <StaggerItem id="settings-google" className="scroll-mt-4">
       <Card>
         <CardHeader>
           <CardTitle>Google Calendar</CardTitle>
@@ -308,11 +311,11 @@ function SettingsForm() {
       </Card>
       </StaggerItem>
 
-      <StaggerItem>
+      <StaggerItem id="settings-calendars" className="scroll-mt-4">
         <ExternalCalendarsCard />
       </StaggerItem>
 
-      <StaggerItem>
+      <StaggerItem id="settings-tour" className="scroll-mt-4">
       <Card>
         <CardHeader>
           <CardTitle>Tour</CardTitle>
@@ -326,6 +329,53 @@ function SettingsForm() {
       </Card>
       </StaggerItem>
     </StaggerGroup>
+    </div>
+  );
+}
+
+const SECTIONS = [
+  { id: "profile", label: "Profile", icon: UserRound },
+  { id: "notifications", label: "Notifications", icon: BellRing },
+  { id: "workspaces", label: "Workspaces", icon: Layers },
+  { id: "canvas", label: "Canvas", icon: Link2 },
+  { id: "google", label: "Google Calendar", icon: CalendarDays },
+  { id: "calendars", label: "Other calendars", icon: CalendarPlus },
+  { id: "tour", label: "Tour", icon: PlayCircle },
+];
+
+/** Sticky glass menu that glides to each settings section. */
+function SettingsNav() {
+  const [active, setActive] = useState("profile");
+  useEffect(() => {
+    const els = SECTIONS.map((sct) => document.getElementById(`settings-${sct.id}`)).filter((e): e is HTMLElement => !!e);
+    const io = new IntersectionObserver(
+      (entries) => {
+        const top = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+        if (top) setActive(top.target.id.replace("settings-", ""));
+      },
+      { rootMargin: "-10% 0px -60% 0px" }
+    );
+    els.forEach((e) => io.observe(e));
+    return () => io.disconnect();
+  }, []);
+  return (
+    <nav className="hidden lg:block">
+      <div className="glass sticky top-4 flex flex-col gap-0.5 rounded-[var(--radius-xl)] p-2">
+        {SECTIONS.map((sct) => (
+          <button
+            key={sct.id}
+            onClick={() => document.getElementById(`settings-${sct.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" })}
+            className={cn(
+              "flex items-center gap-2.5 rounded-[10px] px-3 py-2 text-left text-[13.5px] font-medium transition-[background-color,color] duration-200",
+              active === sct.id ? "segment-pill text-foreground" : "text-foreground-muted hover:bg-overlay-hover hover:text-foreground"
+            )}
+          >
+            <sct.icon className={cn("size-4 shrink-0", active === sct.id && "text-accent")} />
+            {sct.label}
+          </button>
+        ))}
+      </div>
+    </nav>
   );
 }
 

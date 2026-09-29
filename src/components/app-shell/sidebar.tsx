@@ -65,6 +65,7 @@ function NavLink({
 }) {
   return (
     <Link
+      prefetch
       href={href}
       data-tour={tourId}
       data-active={active || undefined}
@@ -162,7 +163,7 @@ export function Sidebar() {
 
   return (
     <aside className="glass glass-edge-r relative z-10 hidden w-[256px] shrink-0 flex-col py-4 md:flex">
-      <Link href="/today" className="px-5 pb-3">
+      <Link href="/today" prefetch className="px-5 pb-3">
         <DocketWordmark size={26} />
       </Link>
       <WorkspaceSwitcher />
@@ -215,6 +216,7 @@ export function Sidebar() {
           {BOTTOM.map(link)}
           {me?.user?.isAdmin && (
             <Link
+              prefetch
               href="/admin"
               className={cn(ROW, pathname === "/admin" ? "bg-accent-soft text-accent" : "text-accent/80 hover:bg-accent-soft hover:text-accent")}
             >

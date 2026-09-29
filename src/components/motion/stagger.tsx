@@ -11,6 +11,10 @@ export function StaggerGroup({ children, className }: { children: ReactNode; cla
   return <div className={className ? `stagger ${className}` : "stagger"}>{children}</div>;
 }
 
-export function StaggerItem({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={className}>{children}</div>;
+export function StaggerItem({ children, className, id }: { children: ReactNode; className?: string; id?: string }) {
+  return (
+    <div id={id} className={className}>
+      {children}
+    </div>
+  );
 }

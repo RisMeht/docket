@@ -1828,11 +1828,12 @@ body:has([role="dialog"]) .agent-launcher {
 /* Route change: a clean fade. Sliding the whole page made every glass
    panel on it re-blur each frame. */
 .page-in {
-  animation: page-in 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: page-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
+/* Start partly visible, so switching pages never blinks through an empty frame. */
 @keyframes page-in {
   from {
-    opacity: 0;
+    opacity: 0.35;
   }
 }
 

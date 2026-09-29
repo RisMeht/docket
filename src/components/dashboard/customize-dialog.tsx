@@ -57,25 +57,21 @@ function CustomSceneTile() {
   return (
     <button
       onClick={() => (customTheme ? setScene("custom") : inputRef.current?.click())}
+      aria-pressed={active}
       className={cn(
-        "group relative flex flex-col items-start gap-2 overflow-hidden rounded-[var(--radius-lg)] border p-3 text-left transition-all",
-        active ? "border-accent shadow-[var(--shadow-glow)]" : "border-border-strong hover:border-border-strong",
-        !customTheme && "border-dashed"
+        "group relative aspect-[4/3] overflow-hidden rounded-[var(--radius-lg)] text-left transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] hover:-translate-y-0.5",
+        active
+          ? "shadow-[0_0_0_2px_var(--background),0_0_0_4px_var(--accent),0_10px_30px_-8px_var(--accent)]"
+          : customTheme
+            ? "shadow-[0_1px_2px_rgba(0,0,0,0.12)]"
+            : "border-2 border-dashed border-border-strong bg-overlay-hover hover:border-accent"
       )}
+      style={customTheme ? { backgroundImage: `url(${customTheme.image})`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}
     >
-      <input
-        ref={inputRef}
-        type="file"
-        accept="image/*"
-        className="hidden"
-        onChange={(e) => handleFile(e.target.files?.[0])}
-      />
-      <div
-        className="relative flex h-12 w-full items-center justify-center overflow-hidden rounded-[var(--radius-sm)] bg-overlay-hover-strong"
-        style={customTheme ? { backgroundImage: `url(${customTheme.image})`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}
-      >
+      <input ref={inputRef} type="file" accept="image/*" className="hidden" onChange={(e) => handleFile(e.target.files?.[0])} />
+      <span className="absolute left-1/2 top-[38%] -translate-x-1/2 -translate-y-1/2">
         {analyzing ? (
-          <Loader2 className="size-5 animate-spin text-foreground-muted" />
+          <Loader2 className="size-6 animate-spin text-foreground-muted" />
         ) : customTheme ? (
           <span
             role="button"
@@ -84,20 +80,27 @@ function CustomSceneTile() {
               e.stopPropagation();
               inputRef.current?.click();
             }}
-            className="absolute inset-0 flex items-center justify-center bg-black/0 text-transparent transition-colors hover:bg-black/40 hover:text-white"
+            className="flex size-9 items-center justify-center rounded-full bg-black/0 text-transparent transition-colors group-hover:bg-black/40 group-hover:text-white"
           >
             <RefreshCw className="size-4" />
           </span>
         ) : (
-          <ImagePlus className="size-5 text-foreground-subtle" />
+          <ImagePlus className="size-7 text-foreground-subtle transition-colors group-hover:text-accent" />
         )}
-      </div>
-      <span className="text-[13px] font-medium text-foreground">{customTheme ? "Your photo" : "Upload a photo"}</span>
-      {active && (
-        <span className="absolute right-2 top-2 flex size-4 items-center justify-center rounded-full bg-accent text-white">
-          <Check className="size-2.5" strokeWidth={3} />
-        </span>
-      )}
+      </span>
+      <span
+        className={cn(
+          "absolute inset-x-2 bottom-2 flex items-center justify-between rounded-full px-3 py-1.5 text-[12.5px] font-semibold",
+          customTheme ? "border border-white/25 bg-black/25 text-white backdrop-blur-md" : "text-foreground-muted"
+        )}
+      >
+        {customTheme ? "Your photo" : "Upload a photo"}
+        {active && (
+          <span className="flex size-4 items-center justify-center rounded-full bg-white text-black">
+            <Check className="size-2.5" strokeWidth={3.5} />
+          </span>
+        )}
+      </span>
     </button>
   );
 }
@@ -116,7 +119,7 @@ export function CustomizeDashboardDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-w-2xl">
         <DialogHeader>
           <DialogTitle>Customize dashboard</DialogTitle>
           <DialogDescription>Pick what shows on Today and how Docket looks.</DialogDescription>
@@ -177,7 +180,7 @@ export function CustomizeDashboardDialog({
 
             <div>
               <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-foreground-subtle">Scene</p>
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {SCENES.map(({ id, label }) => {
                   const meta = SCENE_META[id];
                   const active = scene === id;
@@ -185,23 +188,24 @@ export function CustomizeDashboardDialog({
                     <button
                       key={id}
                       onClick={() => setScene(id)}
+                      aria-pressed={active}
                       className={cn(
-                        "group relative flex flex-col items-start gap-2 overflow-hidden rounded-[var(--radius-lg)] border p-3 text-left transition-all",
-                        active ? "border-accent shadow-[var(--shadow-glow)]" : "border-border-strong hover:border-border-strong"
+                        "group relative aspect-[4/3] overflow-hidden rounded-[var(--radius-lg)] text-left transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] hover:-translate-y-0.5",
+                        active
+                          ? "shadow-[0_0_0_2px_var(--background),0_0_0_4px_var(--accent),0_10px_30px_-8px_var(--accent)]"
+                          : "shadow-[0_1px_2px_rgba(0,0,0,0.12)] hover:shadow-[0_10px_24px_-10px_rgba(0,0,0,0.45)]"
                       )}
+                      style={{ background: meta.gradient }}
                     >
-                      <div
-                        className="flex h-12 w-full items-center justify-center rounded-[var(--radius-sm)]"
-                        style={{ background: meta.gradient }}
-                      >
-                        <meta.icon className="size-5 text-white drop-shadow" />
-                      </div>
-                      <span className="text-[13px] font-medium text-foreground">{label}</span>
-                      {active && (
-                        <span className="absolute right-2 top-2 flex size-4 items-center justify-center rounded-full bg-accent text-white">
-                          <Check className="size-2.5" strokeWidth={3} />
+                      {/* soft light from the top, like glass catching light */}
+                      <span aria-hidden className="absolute inset-0 bg-[radial-gradient(120%_80%_at_20%_0%,rgba(255,255,255,0.35),transparent_55%)]" />
+                      <meta.icon className="absolute left-1/2 top-[38%] size-7 -translate-x-1/2 -translate-y-1/2 text-white/95 drop-shadow-[0_2px_6px_rgba(0,0,0,0.35)] transition-transform duration-300 group-hover:scale-110" />
+                      <span className="absolute inset-x-2 bottom-2 flex items-center justify-between rounded-full border border-white/25 bg-black/25 px-3 py-1.5 text-[12.5px] font-semibold text-white backdrop-blur-md">
+                        {label}
+                        <span className={cn("flex size-4 items-center justify-center rounded-full bg-white text-black transition-[opacity,transform] duration-300", active ? "scale-100 opacity-100" : "scale-50 opacity-0")}>
+                          <Check className="size-2.5" strokeWidth={3.5} />
                         </span>
-                      )}
+                      </span>
                     </button>
                   );
                 })}
