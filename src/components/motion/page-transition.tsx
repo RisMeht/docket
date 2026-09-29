@@ -1,20 +1,18 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { ViewTransition, type ReactNode } from "react";
+import type { ReactNode } from "react";
 
 /**
- * Page switches use the browser's View Transitions (via React): the old
- * page and the new one are animated as snapshots, so the motion stays
- * smooth no matter how much glass is on the page. Keyed by path, so each
- * route change is an exit + enter. Browsers without support fall back to
- * the CSS fade on .page-in.
+ * Page switch: the new page fades in the moment it's rendered. (A browser
+ * View Transition was tried here, but it freezes the old screen until the
+ * new page is ready, which felt like lag on glass-heavy pages.)
  */
 export function PageTransition({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   return (
-    <ViewTransition key={pathname} enter="page-enter" exit="page-exit" default="none">
-      <div className="page-in min-h-full">{children}</div>
-    </ViewTransition>
+    <div key={pathname} className="page-in min-h-full">
+      {children}
+    </div>
   );
 }

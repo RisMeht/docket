@@ -9,6 +9,21 @@ export const Dialog = DialogPrimitive.Root;
 export const DialogTrigger = DialogPrimitive.Trigger;
 export const DialogClose = DialogPrimitive.Close;
 
+// Count open dialogs on <html> (a cheap attribute selector instead of a
+// page-wide :has()), so CSS can pause the scene / hide floating buttons.
+let openDialogs = 0;
+function DialogOpenMarker() {
+  React.useEffect(() => {
+    openDialogs++;
+    document.documentElement.setAttribute("data-dialog-open", "");
+    return () => {
+      openDialogs = Math.max(0, openDialogs - 1);
+      if (!openDialogs) document.documentElement.removeAttribute("data-dialog-open");
+    };
+  }, []);
+  return null;
+}
+
 export function DialogContent({
   className,
   children,
@@ -26,6 +41,7 @@ export function DialogContent({
         )}
         {...props}
       >
+        <DialogOpenMarker />
         {children}
         {showClose && (
           <DialogPrimitive.Close className="absolute right-3.5 top-3.5 flex size-7 items-center justify-center rounded-full bg-overlay-hover text-foreground-subtle transition-colors hover:bg-overlay-hover-strong hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-ring)]">

@@ -146,6 +146,14 @@ export function Sidebar() {
   const { tasks } = useTasks();
   const { data: me } = useMe();
   const [coursesOpen, setCoursesOpen] = useState(true);
+  // Highlight the clicked item immediately; the real route catches up.
+  const [pending, setPending] = useState<{ href: string; from: string } | null>(null);
+  const current = pending && pending.from === pathname ? pending.href : pathname;
+  const onNav = (e: React.MouseEvent) => {
+    const a = (e.target as HTMLElement).closest("a");
+    const href = a?.getAttribute("href");
+    if (href && href.startsWith("/") && !e.metaKey && !e.ctrlKey) setPending({ href, from: pathname });
+  };
   const activeCourses = courses.filter((c) => c.isActive && !c.archived);
 
   const tz = timezone ?? "America/New_York";
@@ -158,18 +166,18 @@ export function Sidebar() {
     "/starred": starredCount,
   };
   const link = (item: (typeof NAV)[number] | (typeof BOTTOM)[number]) => (
-    <NavLink key={item.href} {...item} active={pathname === item.href} count={COUNTS[item.href]} />
+    <NavLink key={item.href} {...item} active={current === item.href} count={COUNTS[item.href]} />
   );
 
   return (
-    <aside className="glass glass-edge-r relative z-10 hidden w-[256px] shrink-0 flex-col py-4 md:flex">
+    <aside onClickCapture={onNav} className="glass glass-edge-r relative z-10 hidden w-[256px] shrink-0 flex-col py-4 md:flex">
       <Link href="/today" prefetch className="px-5 pb-3">
         <DocketWordmark size={26} />
       </Link>
       <WorkspaceSwitcher />
 
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-2">
-        <PillGroup watch={`${pathname}|${coursesOpen}|${activeCourses.length}`}>
+        <PillGroup watch={`${current}|${coursesOpen}|${activeCourses.length}`}>
           <nav className="flex flex-col gap-px">{NAV.map(link)}</nav>
 
           <SectionLabel>From Canvas</SectionLabel>
@@ -190,7 +198,7 @@ export function Sidebar() {
             <div className="flex min-h-0 flex-col gap-px overflow-hidden">
               {activeCourses.length === 0 && <p className="px-2.5 py-1 text-[12px] text-foreground-subtle">No classes yet</p>}
               {activeCourses.map((c) => {
-                const active = pathname === `/courses/${c.id}`;
+                const active = current === `/courses/${c.id}`;
                 return (
                   <Link
                     key={c.id}
@@ -212,7 +220,7 @@ export function Sidebar() {
       </div>
 
       <div className="shrink-0 border-t border-border px-3 pt-2">
-        <PillGroup watch={pathname} className="flex flex-col gap-px">
+        <PillGroup watch={current} className="flex flex-col gap-px">
           {BOTTOM.map(link)}
           {me?.user?.isAdmin && (
             <Link
