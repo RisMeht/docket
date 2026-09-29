@@ -1,7 +1,7 @@
 "use client";
 
 import { PushSettings } from "@/components/push/push-controls";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { CheckCircle2, RefreshCw, Unplug, PlayCircle, CalendarDays, Mail, MailWarning, UserRound, BellRing, Layers, Link2, CalendarPlus } from "lucide-react";
@@ -346,31 +346,72 @@ const SECTIONS = [
 /** Sticky glass menu that glides to each settings section. */
 function SettingsNav() {
   const [active, setActive] = useState("profile");
+  const listRef = useRef<HTMLDivElement>(null);
+  const pillRef = useRef<HTMLSpanElement>(null);
+  const placed = useRef(false);
+  // While a click-scroll is in flight, the tracker shouldn't fight it.
+  const locked = useRef(false);
+
+  // Track by scroll position: the section whose top has passed a line near
+  // the top of the view wins, and hitting the bottom always selects the
+  // last section (short final sections can never reach the top).
   useEffect(() => {
-    const els = SECTIONS.map((sct) => document.getElementById(`settings-${sct.id}`)).filter((e): e is HTMLElement => !!e);
-    const io = new IntersectionObserver(
-      (entries) => {
-        const top = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
-        if (top) setActive(top.target.id.replace("settings-", ""));
-      },
-      { rootMargin: "-10% 0px -60% 0px" }
-    );
-    els.forEach((e) => io.observe(e));
-    return () => io.disconnect();
+    const scroller = document.querySelector("main");
+    if (!scroller) return;
+    const update = () => {
+      if (locked.current) return;
+      const atBottom = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 8;
+      if (atBottom) return setActive(SECTIONS[SECTIONS.length - 1].id);
+      const line = scroller.getBoundingClientRect().top + 140;
+      let current = SECTIONS[0].id;
+      for (const sct of SECTIONS) {
+        const el = document.getElementById(`settings-${sct.id}`);
+        if (el && el.getBoundingClientRect().top <= line) current = sct.id;
+      }
+      setActive(current);
+    };
+    update();
+    scroller.addEventListener("scroll", update, { passive: true });
+    return () => scroller.removeEventListener("scroll", update);
   }, []);
+
+  // One pill that glides between items (compositor transform only).
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    const pill = pillRef.current;
+    const el = list?.querySelector<HTMLElement>(`[data-section="${active}"]`);
+    if (!list || !pill || !el) return;
+    pill.style.transition = placed.current ? "transform 420ms cubic-bezier(0.32,0.72,0,1), height 420ms cubic-bezier(0.32,0.72,0,1)" : "none";
+    pill.style.transform = `translateY(${el.offsetTop}px)`;
+    pill.style.height = `${el.offsetHeight}px`;
+    pill.style.opacity = "1";
+    placed.current = true;
+  }, [active]);
+
+  function go(id: string) {
+    setActive(id);
+    locked.current = true;
+    setTimeout(() => {
+      locked.current = false;
+    }, 700);
+    document.getElementById(`settings-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
   return (
     <nav className="hidden lg:block">
-      <div className="glass sticky top-4 flex flex-col gap-0.5 rounded-[var(--radius-xl)] p-2">
+      <div ref={listRef} className="glass sticky top-4 flex flex-col gap-0.5 rounded-[var(--radius-xl)] p-2">
+        <span ref={pillRef} aria-hidden className="segment-pill pointer-events-none left-2 right-2 top-0 rounded-[10px] opacity-0" style={{ position: "absolute" }} />
         {SECTIONS.map((sct) => (
           <button
             key={sct.id}
-            onClick={() => document.getElementById(`settings-${sct.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" })}
+            data-section={sct.id}
+            onClick={() => go(sct.id)}
             className={cn(
-              "flex items-center gap-2.5 rounded-[10px] px-3 py-2 text-left text-[13.5px] font-medium transition-[background-color,color] duration-200",
-              active === sct.id ? "segment-pill text-foreground" : "text-foreground-muted hover:bg-overlay-hover hover:text-foreground"
+              "relative z-[1] flex items-center gap-2.5 rounded-[10px] px-3 py-2 text-left text-[13.5px] font-medium transition-colors duration-300",
+              active === sct.id ? "text-foreground" : "text-foreground-muted hover:bg-overlay-hover hover:text-foreground"
             )}
           >
-            <sct.icon className={cn("size-4 shrink-0", active === sct.id && "text-accent")} />
+            <sct.icon className={cn("size-4 shrink-0 transition-colors duration-300", active === sct.id && "text-accent")} />
             {sct.label}
           </button>
         ))}
