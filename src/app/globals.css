@@ -1807,3 +1807,8 @@ textarea.glass-field:focus {
   0% { transform: scale(0.7); opacity: 1; }
   100% { transform: scale(1.5); opacity: 0; }
 }
+
+/* Full-screen writer (writer.tsx): keep floating buttons out of the way. */
+body[data-writing] .agent-launcher {
+  display: none;
+}

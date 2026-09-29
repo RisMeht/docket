@@ -3,11 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { mutate as globalMutate } from "swr";
-import { Upload, FileText, Link2, X, Loader2, Paperclip, Eye, Check } from "lucide-react";
+import { Upload, FileText, Link2, X, Loader2, Paperclip, Eye, PenLine, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Textarea, Input } from "@/components/ui/input";
+import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import type { AssignmentDTO } from "@/lib/types";
+import { clearDraft, loadDraft, loadDraftFiles, saveDraft, saveDraftFiles, wordCount } from "@/lib/drafts";
+import { Writer } from "@/components/assignment/writer";
 
 type SupportedType = "online_upload" | "online_text_entry" | "online_url";
 
@@ -27,10 +29,57 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
   const supported = (["online_upload", "online_text_entry", "online_url"] as SupportedType[]).filter((t) =>
     assignment.submissionTypes.includes(t)
   );
-  const [mode, setMode] = useState<SupportedType | null>(supported[0] ?? null);
+  // Drafts are restored on open and saved as you go, so closing the
+  // assignment mid-sentence (or mid-upload) never loses anything.
+  const [initial] = useState(() => loadDraft(assignment.id));
+  const [mode, setMode] = useState<SupportedType | null>(
+    initial.mode && supported.includes(initial.mode as SupportedType) ? (initial.mode as SupportedType) : (supported[0] ?? null)
+  );
   const [files, setFiles] = useState<File[]>([]);
-  const [text, setText] = useState("");
-  const [url, setUrl] = useState("");
+  const [text, setText] = useState(initial.text ?? "");
+  const [url, setUrl] = useState(initial.url ?? "");
+  const [saved, setSaved] = useState(true);
+  const [writerOpen, setWriterOpen] = useState(false);
+  const filesLoaded = useRef(false);
+  const latest = useRef({ mode, text, url });
+  useEffect(() => {
+    latest.current = { mode, text, url };
+  }, [mode, text, url]);
+
+  useEffect(() => {
+    let alive = true;
+    loadDraftFiles(assignment.id).then((f) => {
+      if (!alive) return;
+      if (f.length) setFiles(f);
+      filesLoaded.current = true;
+    });
+    return () => {
+      alive = false;
+    };
+  }, [assignment.id]);
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      saveDraft(assignment.id, { mode: mode ?? undefined, text, url });
+      setSaved(true);
+    }, 400);
+    return () => clearTimeout(t);
+  }, [assignment.id, mode, text, url]);
+
+  // Flush whatever's pending the instant the panel closes.
+  useEffect(() => {
+    const id = assignment.id;
+    return () => saveDraft(id, { mode: latest.current.mode ?? undefined, text: latest.current.text, url: latest.current.url });
+  }, [assignment.id]);
+
+  useEffect(() => {
+    if (filesLoaded.current) void saveDraftFiles(assignment.id, files);
+  }, [assignment.id, files]);
+
+  const editText = (v: string) => {
+    setSaved(false);
+    setText(v);
+  };
   const [submitting, setSubmitting] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [previewIdx, setPreviewIdx] = useState<number | null>(null);
@@ -73,11 +122,13 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Submission failed");
 
-      if (onSubmitted) onSubmitted();
-      else await globalMutate((key) => typeof key === "string" && key.startsWith("/api/assignments"));
+      clearDraft(assignment.id);
+      setWriterOpen(false);
       setFiles([]);
       setText("");
       setUrl("");
+      if (onSubmitted) onSubmitted();
+      else await globalMutate((key) => typeof key === "string" && key.startsWith("/api/assignments"));
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Submission failed");
     } finally {
@@ -180,17 +231,46 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
       )}
 
       {mode === "online_text_entry" && (
-        <Textarea
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder="Write your submission…"
-          rows={5}
-        />
+        <button
+          type="button"
+          onClick={() => setWriterOpen(true)}
+          className="group flex flex-col gap-1.5 rounded-[var(--radius-md)] border border-border-strong bg-background/60 p-3.5 text-left transition-colors hover:border-accent"
+        >
+          {text.trim() ? (
+            <>
+              <span className="line-clamp-4 whitespace-pre-wrap text-[13.5px] leading-relaxed text-foreground">{text}</span>
+              <span className="mt-1 flex items-center justify-between text-[12px] text-foreground-subtle">
+                <span className="flex items-center gap-1">
+                  <Check className="size-3.5 text-success" /> {wordCount(text)} words · draft saved
+                </span>
+                <span className="font-semibold text-accent group-hover:underline">Keep writing</span>
+              </span>
+            </>
+          ) : (
+            <>
+              <span className="flex items-center gap-2 text-[14px] font-semibold text-foreground">
+                <PenLine className="size-4 text-accent" /> Write your response
+              </span>
+              <span className="text-[12.5px] text-foreground-muted">Opens a full-screen writer with the instructions beside you. Saves as you type.</span>
+            </>
+          )}
+        </button>
       )}
 
       {mode === "online_url" && (
         <Input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…" type="url" />
       )}
+
+      <Writer
+        open={writerOpen}
+        onOpenChange={setWriterOpen}
+        assignment={assignment}
+        text={text}
+        onTextChange={editText}
+        saved={saved}
+        submitting={submitting}
+        onSubmit={submit}
+      />
 
       <Button size="sm" onClick={submit} disabled={!canSubmit} className="self-start">
         {submitting ? <Loader2 className="size-3.5 animate-spin" /> : <Upload className="size-3.5" />}

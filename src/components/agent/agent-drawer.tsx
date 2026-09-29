@@ -247,7 +247,7 @@ export function AgentLauncher() {
         whileHover={{ scale: 1.06 }}
         whileTap={{ scale: 0.92 }}
         transition={{ type: "spring", stiffness: 320, damping: 22 }}
-        className="fixed bottom-28 right-4 z-[90] flex size-14 items-center justify-center rounded-full md:bottom-6 md:right-6"
+        className="agent-launcher fixed bottom-28 right-4 z-[90] flex size-14 items-center justify-center rounded-full md:bottom-6 md:right-6"
         aria-label={open ? "Close assistant" : "Open assistant"}
       >
         <SiriOrb className="siri-orb-launcher absolute inset-0" />

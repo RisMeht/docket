@@ -1,0 +1,130 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { BookOpen, Check, ChevronLeft, Loader2, Upload } from "lucide-react";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { sanitizeCanvasHtml } from "@/lib/sanitize";
+import { wordCount } from "@/lib/drafts";
+import { cn } from "@/lib/utils";
+import type { AssignmentDTO } from "@/lib/types";
+
+/** Full-screen, distraction-free writing for text submissions, with the
+ * instructions alongside so the prompt is always one glance away. The
+ * text itself lives in (and autosaves from) the SubmitPanel. */
+export function Writer({
+  open,
+  onOpenChange,
+  assignment,
+  text,
+  onTextChange,
+  saved,
+  submitting,
+  onSubmit,
+}: {
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+  assignment: AssignmentDTO;
+  text: string;
+  onTextChange: (v: string) => void;
+  saved: boolean;
+  submitting: boolean;
+  onSubmit: () => void;
+}) {
+  const [showPrompt, setShowPrompt] = useState(true);
+  const areaRef = useRef<HTMLTextAreaElement>(null);
+  const words = wordCount(text);
+
+  // Nothing floats over the page while writing (the assistant button).
+  useEffect(() => {
+    document.body.toggleAttribute("data-writing", open);
+    return () => document.body.removeAttribute("data-writing");
+  }, [open]);
+
+  // Land the cursor at the end of the draft, ready to keep going.
+  useEffect(() => {
+    if (!open) return;
+    const t = setTimeout(() => {
+      const el = areaRef.current;
+      if (!el) return;
+      el.focus();
+      el.setSelectionRange(el.value.length, el.value.length);
+    }, 60);
+    return () => clearTimeout(t);
+  }, [open]);
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent
+        showClose={false}
+        className="left-0 top-0 flex h-dvh max-h-none w-screen max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none p-0"
+        // A solid page, not frosted glass — nothing should show through while writing.
+        style={{ background: "var(--background)", backdropFilter: "none", WebkitBackdropFilter: "none" }}
+      >
+        <header className="flex h-14 shrink-0 items-center gap-2 border-b border-border px-3 sm:px-4">
+          <Button variant="ghost" size="sm" onClick={() => onOpenChange(false)} className="shrink-0">
+            <ChevronLeft /> Done
+          </Button>
+          <div className="min-w-0 flex-1 text-center">
+            <DialogTitle className="truncate text-[14px] font-semibold">{assignment.name}</DialogTitle>
+            <p className="truncate text-[11.5px] text-foreground-subtle">{assignment.course.name}</p>
+          </div>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setShowPrompt((v) => !v)}
+            className={cn("shrink-0", showPrompt && "text-accent")}
+            aria-pressed={showPrompt}
+          >
+            <BookOpen /> <span className="hidden sm:inline">Instructions</span>
+          </Button>
+          <Button size="sm" onClick={onSubmit} disabled={submitting || !text.trim()} className="shrink-0">
+            {submitting ? <Loader2 className="animate-spin" /> : <Upload />}
+            <span className="hidden sm:inline">{submitting ? "Submitting…" : "Submit to Canvas"}</span>
+            <span className="sm:hidden">Submit</span>
+          </Button>
+        </header>
+
+        <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+          {showPrompt && (
+            <aside className="max-h-[38vh] shrink-0 overflow-y-auto border-b border-border bg-overlay-hover/40 px-5 py-4 lg:max-h-none lg:w-[400px] lg:border-b-0 lg:border-r lg:px-6 lg:py-6">
+              <p className="mb-2 text-[11.5px] font-semibold uppercase tracking-wide text-foreground-subtle">Instructions</p>
+              {assignment.description ? (
+                <div className="canvas-content text-[14px] leading-relaxed text-foreground" dangerouslySetInnerHTML={{ __html: sanitizeCanvasHtml(assignment.description) }} />
+              ) : (
+                <p className="text-[13.5px] text-foreground-muted">No instructions were added for this one.</p>
+              )}
+            </aside>
+          )}
+
+          <div className="flex min-h-0 flex-1 flex-col">
+            <div className="flex min-h-0 flex-1 justify-center overflow-y-auto">
+              <textarea
+                ref={areaRef}
+                value={text}
+                onChange={(e) => onTextChange(e.target.value)}
+                placeholder="Start writing…"
+                spellCheck
+                className="h-full w-full max-w-[72ch] resize-none bg-transparent px-6 py-8 text-[17px] leading-[1.8] text-foreground outline-none placeholder:text-foreground-subtle sm:px-10 sm:py-12"
+              />
+            </div>
+            <footer className="flex h-10 shrink-0 items-center justify-between border-t border-border px-4 text-[12px] text-foreground-subtle">
+              <span>
+                {words} {words === 1 ? "word" : "words"} · {text.length.toLocaleString()} characters
+              </span>
+              <span className="flex items-center gap-1">
+                {saved ? (
+                  <>
+                    <Check className="size-3.5 text-success" /> Saved on this device
+                  </>
+                ) : (
+                  "Saving…"
+                )}
+              </span>
+            </footer>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

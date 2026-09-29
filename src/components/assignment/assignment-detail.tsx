@@ -106,10 +106,31 @@ export function AssignmentDetail({
   const submissionType = primarySubmissionType(assignment.submissionTypes);
   const alreadySubmitted = Boolean(assignment.submittedAt) && !needsSubmission;
 
-  useEffect(() => {
+  // Reset per assignment only — not on every personalNotes change, so a
+  // background refresh can't overwrite what's being typed.
+  const [notesFor, setNotesFor] = useState(assignment.id);
+  if (notesFor !== assignment.id) {
+    setNotesFor(assignment.id);
     setNotes(assignment.personalNotes ?? "");
     setAiSummary(null);
-  }, [assignment.id, assignment.personalNotes]);
+  }
+
+  // Notes save themselves: shortly after typing stops, and immediately
+  // when the assignment is closed.
+  const savedNotes = useRef(assignment.personalNotes ?? "");
+  const pendingNotes = useRef(notes);
+  useEffect(() => {
+    pendingNotes.current = notes;
+    if (notes === savedNotes.current) return;
+    const t = setTimeout(() => void persistNotes(assignment.id, notes), 700);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [notes, assignment.id]);
+  useEffect(() => {
+    if (open) return;
+    if (pendingNotes.current !== savedNotes.current) void persistNotes(assignment.id, pendingNotes.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
   // The periodic background sync (topbar.tsx) can be up to ~30s stale — long
   // enough to notice right after submitting on Canvas and immediately
@@ -147,13 +168,15 @@ export function AssignmentDetail({
     }
   }
 
-  async function saveNotes() {
-    if (notes === (assignment.personalNotes ?? "")) return;
-    onUpdated(assignment.id, { personalNotes: notes });
-    await fetch(`/api/assignments/${assignment.id}`, {
+  async function persistNotes(id: string, value: string) {
+    if (value === savedNotes.current) return;
+    savedNotes.current = value;
+    onUpdated(id, { personalNotes: value });
+    await fetch(`/api/assignments/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ personalNotes: notes }),
+      body: JSON.stringify({ personalNotes: value }),
+      keepalive: true,
     });
   }
 
@@ -389,7 +412,7 @@ export function AssignmentDetail({
               <Textarea
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                onBlur={saveNotes}
+                onBlur={() => void persistNotes(assignment.id, notes)}
                 placeholder="Only you can see this"
                 rows={4}
                 className="bg-transparent"
