@@ -1,28 +1,15 @@
 "use client";
 
-import useSWR from "swr";
 import { DateTime } from "luxon";
 import { CalendarDays } from "lucide-react";
-import { fetcher } from "@/lib/types";
 import { useIcsCalendars } from "@/lib/hooks";
+import { useIcsEvents } from "@/lib/ics-events";
 
-interface MergedEvent {
-  id: string;
-  title: string;
-  start: string;
-  end: string | null;
-  allDay: boolean;
-  location: string | null;
-  calendarLabel: string;
-  provider: string;
-}
 
 export function ExternalCalendarsWidget({ timezone, selectedDate }: { timezone: string; selectedDate: string | null }) {
   const { connections } = useIcsCalendars();
   const hasConnections = connections.length > 0;
-  const { data, error } = useSWR<{ events: MergedEvent[] }>(hasConnections ? "/api/ics-calendars/events" : null, fetcher, {
-    refreshInterval: 5 * 60_000,
-  });
+  const { data, error } = useIcsEvents(hasConnections);
 
   const dayEvents = (data?.events ?? []).filter(
     (e) => selectedDate && DateTime.fromISO(e.start).setZone(timezone).toISODate() === selectedDate
@@ -32,13 +19,13 @@ export function ExternalCalendarsWidget({ timezone, selectedDate }: { timezone: 
 
   return (
     <div className="mt-5 glass-edge-t border-border/60 pt-4">
-      <h3 className="mb-2 flex items-center gap-1.5 px-1 text-[13px] font-semibold text-foreground-muted">
-        <CalendarDays className="size-3.5" /> External Calendars
+      <h3 className="glass-control mb-2 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-semibold text-foreground">
+        <CalendarDays className="size-3.5 text-accent" /> Your calendars
       </h3>
       {!data ? (
-        <p className="animate-pulse px-1 text-[12.5px] text-foreground-subtle">Loading your calendar…</p>
+        <p className="glass-control animate-pulse rounded-[var(--radius-lg)] px-4 py-3 text-[12.5px] text-foreground-muted">Loading your calendar…</p>
       ) : dayEvents.length === 0 ? (
-        <p className="rounded-[var(--radius-lg)] border border-dashed border-border p-4 text-center text-[12.5px] text-foreground-subtle">
+        <p className="glass-control rounded-[var(--radius-lg)] p-4 text-center text-[12.5px] text-foreground-muted">
           Nothing on your calendars this day.
         </p>
       ) : (

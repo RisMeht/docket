@@ -46,8 +46,12 @@ export default function CalendarPage() {
   const selectedEvents = selected ? (eventsByDay.get(selected) ?? []) : [];
 
   const monthStart = cursor.startOf("month");
-  const gridStart = monthStart.startOf("week");
-  const days = Array.from({ length: 42 }, (_, i) => gridStart.plus({ days: i }));
+  // Weeks start on Sunday to match the S M T W T F S header (Luxon's
+  // startOf("week") is Monday), and only the weeks this month touches.
+  const gridStart = monthStart.minus({ days: monthStart.weekday % 7 });
+  const monthEnd = monthStart.endOf("month").startOf("day");
+  const weeks = Math.ceil((monthEnd.diff(gridStart, "days").days + 1) / 7);
+  const days = Array.from({ length: weeks * 7 }, (_, i) => gridStart.plus({ days: i }));
   const today = DateTime.now().setZone(tz).toISODate();
   const selectedItems = useMemo(() => {
     const items = selected ? (byDay.get(selected) ?? []) : [];
@@ -74,7 +78,11 @@ export default function CalendarPage() {
             <Button size="icon" variant="ghost" onClick={() => setCursor(cursor.minus({ months: 1 }))}>
               <ChevronLeft />
             </Button>
-            <Button size="sm" variant="secondary" onClick={() => setCursor(DateTime.now().setZone(tz).startOf("month"))}>
+            <Button size="sm" variant="secondary" onClick={() => {
+                const now = DateTime.now().setZone(tz);
+                setCursor(now.startOf("month"));
+                setSelected(now.toISODate());
+              }}>
               Today
             </Button>
             <Button size="icon" variant="ghost" onClick={() => setCursor(cursor.plus({ months: 1 }))}>
@@ -88,7 +96,7 @@ export default function CalendarPage() {
             <div key={i} className="pb-1">{d}</div>
           ))}
         </div>
-        <div className="grid min-h-0 grid-cols-7 gap-1 sm:gap-1.5 lg:flex-1 lg:grid-rows-6">
+        <div className="grid min-h-0 grid-cols-7 gap-1 sm:gap-1.5 lg:flex-1 lg:[grid-template-rows:repeat(var(--weeks),minmax(0,1fr))]" style={{ ["--weeks" as string]: weeks }}>
             {days.map((d) => {
               const key = d.toISODate()!;
               const items = byDay.get(key) ?? [];
