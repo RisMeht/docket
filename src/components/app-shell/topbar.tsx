@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { toast } from "sonner";
-import { Search, Plus, Bell, RefreshCw, LogOut, Settings, AlertTriangle, Bug, Palette } from "lucide-react";
+import { Search, Plus, Bell, RefreshCw, LogOut, Settings, AlertTriangle, Bug, Palette, Mail, Megaphone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
@@ -20,6 +20,7 @@ import { KeyboardShortcutsDialog } from "@/components/app-shell/keyboard-shortcu
 import { ReportBugDialog } from "@/components/app-shell/report-bug-dialog";
 import { syncViaExtension } from "@/lib/extension-bridge";
 import { isMissingLike } from "@/lib/counts";
+import { useInboxFeed } from "@/lib/inbox-feed";
 import { CustomizeDashboardDialog } from "@/components/dashboard/customize-dialog";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useMe, useAssignments, useMyNotifications } from "@/lib/hooks";
@@ -185,7 +186,9 @@ export function TopBar() {
     return hoursOut > 0 && hoursOut <= 48;
   });
   const unreadNotifications = notifications.filter((n) => !n.readAt).length;
-  const alertCount = missing.length + dueToday.length + unreadNotifications;
+  const { items: feed } = useInboxFeed();
+  const newFromTeachers = feed.filter((i) => i.unread);
+  const alertCount = missing.length + dueToday.length + unreadNotifications + newFromTeachers.length;
 
   async function onBellOpenChange(open: boolean) {
     if (!open || unreadNotifications === 0) return;
@@ -270,6 +273,28 @@ export function TopBar() {
               <DropdownMenuLabel>Needs attention</DropdownMenuLabel>
               {alertCount === 0 && (
                 <p className="px-2.5 py-4 text-center text-[13px] text-foreground-subtle">You&apos;re all caught up.</p>
+              )}
+              {newFromTeachers.length > 0 && (
+                <>
+                  {newFromTeachers.slice(0, 4).map((i) => (
+                    <DropdownMenuItem key={i.id} onClick={() => router.push(`/inbox?item=${i.id}`)} className="flex-col items-start gap-0.5">
+                      <span className="flex w-full items-center gap-1.5 text-[11px] font-medium text-accent">
+                        {i.kind === "message" ? <Mail className="size-3" /> : <Megaphone className="size-3" />}
+                        <span className="truncate">
+                          {i.kind === "message" ? "Message" : i.kind === "discussion" ? "Discussion" : "Announcement"}
+                          {i.course ? ` · ${i.course.courseCode ?? i.course.name}` : ""}
+                        </span>
+                      </span>
+                      <span className="w-full truncate">{i.title}</span>
+                    </DropdownMenuItem>
+                  ))}
+                  {newFromTeachers.length > 4 && (
+                    <DropdownMenuItem onClick={() => router.push("/inbox")} className="text-[12.5px] font-medium text-accent">
+                      See all {newFromTeachers.length} in Inbox
+                    </DropdownMenuItem>
+                  )}
+                  {(missing.length > 0 || dueToday.length > 0) && <DropdownMenuSeparator />}
+                </>
               )}
               {missing.slice(0, 4).map((a) => (
                 <DropdownMenuItem key={a.id} onClick={() => router.push(`/missing`)} className="flex-col items-start gap-0.5">

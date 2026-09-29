@@ -203,14 +203,14 @@ type Filter = "all" | "announcement" | "message" | "discussion";
 
 /** Everything teachers send — announcements, discussions and Canvas Inbox
  * messages — in one list with a reading pane (stacked on phones). */
-export function InboxView({ courseId, className }: { courseId?: string; className?: string }) {
+export function InboxView({ courseId, className, initialId }: { courseId?: string; className?: string; initialId?: string | null }) {
   const { items, isLoading, refreshThreads } = useInboxFeed(courseId);
   const { data: me } = useMe();
   const tz = me?.user?.timezone ?? "America/New_York";
   const connection = me?.canvasConnection;
   const canReply = Boolean(connection && connection.connectionSource !== "extension");
   const [filter, setFilter] = useState<Filter>("all");
-  const [activeId, setActiveId] = useState<string | null>(null);
+  const [activeId, setActiveId] = useState<string | null>(initialId ?? null);
   const active = items.find((i) => i.id === activeId) ?? null;
   const shown = filter === "all" ? items : items.filter((i) => i.kind === filter);
   const has = (k: Filter) => items.some((i) => i.kind === k);
@@ -226,6 +226,14 @@ export function InboxView({ courseId, className }: { courseId?: string; classNam
       markTopicRead(item.id);
     }
   }
+  // Arriving from a notification: mark that item read once it's loaded.
+  const [markedInitial, setMarkedInitial] = useState(false);
+  const initialItem = !markedInitial && initialId ? items.find((i) => i.id === initialId) : undefined;
+  if (initialItem) {
+    setMarkedInitial(true);
+    if (initialItem.unread) queueMicrotask(() => open(initialItem));
+  }
+
 
   if (isLoading) return <div className={cn("h-80 animate-pulse rounded-[var(--radius-lg)] bg-surface", className)} />;
 

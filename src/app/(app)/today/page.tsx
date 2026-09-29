@@ -1,9 +1,11 @@
 "use client";
 
 import { PushPrompt } from "@/components/push/push-controls";
+import Link from "next/link";
+import { useInboxFeed } from "@/lib/inbox-feed";
 import { useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { AlertTriangle, Sunrise, Sun, MoonStar, SlidersHorizontal, Star, CalendarClock, CheckCircle2 } from "lucide-react";
+import { AlertTriangle, Sunrise, Sun, MoonStar, SlidersHorizontal, Star, CalendarClock, CheckCircle2, Mail } from "lucide-react";
 import { DateTime } from "luxon";
 import { AssignmentRow } from "@/components/assignment/assignment-row";
 import { TaskRow } from "@/components/task/task-row";
@@ -36,6 +38,8 @@ function rowKey(r: Row) {
 
 export default function TodayPage() {
   const { assignments, timezone, isLoading, toggleComplete, toggleStar, update } = useAssignmentActions();
+  const { items: inboxFeed } = useInboxFeed();
+  const newFromTeachers = inboxFeed.filter((i) => i.unread);
   const { tasks, mutate: mutateTasks } = useTasks();
   const { data: me } = useMe();
   const [tab, setTab] = useState("todo");
@@ -370,6 +374,47 @@ export default function TodayPage() {
           </RowList>
         </motion.section>
       )}
+      </AnimatePresence>
+
+      <AnimatePresence initial={false}>
+        {newFromTeachers.length > 0 && (
+          <motion.section
+            key="teacher-updates"
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, height: 0, marginTop: -24 }}
+            transition={{ duration: 0.32, ease: EASE }}
+            className="glass relative overflow-hidden rounded-[var(--radius-lg)]"
+          >
+            <div className="flex items-center gap-2 border-l-[3px] border-accent px-3.5 py-2.5">
+              <Mail className="size-3.5 shrink-0 text-accent" />
+              <h3 className="flex-1 text-[13px] font-semibold text-foreground">New from your teachers · {newFromTeachers.length}</h3>
+              <Link href="/inbox" prefetch className="text-[12.5px] font-medium text-accent hover:underline">
+                Open Inbox
+              </Link>
+            </div>
+            <RowList className="flex flex-col gap-0.5 border-t border-border p-1">
+              {newFromTeachers.slice(0, 3).map((i) => (
+                <motion.div key={i.id} initial={false} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.28, ease: EASE }}>
+                  <Link
+                    href={`/inbox?item=${i.id}`}
+                    className="flex items-start gap-3 rounded-[var(--radius-md)] px-3 py-2.5 transition-colors hover:bg-overlay-hover"
+                  >
+                    <span className="mt-1.5 size-2 shrink-0 rounded-full bg-accent" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[14px] font-semibold text-foreground">{i.title}</span>
+                      <span className="block truncate text-[12.5px] text-foreground-muted">
+                        {i.kind === "message" ? "Message" : i.kind === "discussion" ? "Discussion" : "Announcement"}
+                        {i.from ? ` from ${i.from}` : ""}
+                        {i.course ? ` · ${i.course.courseCode ?? i.course.name}` : ""}
+                      </span>
+                    </span>
+                  </Link>
+                </motion.div>
+              ))}
+            </RowList>
+          </motion.section>
+        )}
       </AnimatePresence>
 
       <Tabs value={tab} onValueChange={setTab}>
