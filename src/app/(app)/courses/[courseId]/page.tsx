@@ -4,6 +4,7 @@ import { useParams, useSearchParams } from "next/navigation";
 import { Suspense, useMemo, useState } from "react";
 import { FileText, Download, BookOpen, ExternalLink, Lock, CheckCircle2 } from "lucide-react";
 import { InboxView } from "@/components/inbox/inbox-view";
+import { RowList, FadeSwap } from "@/components/motion/presence";
 import { AssignmentRow } from "@/components/assignment/assignment-row";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
@@ -221,10 +222,11 @@ function CourseDetailContent() {
                 </button>
               ))}
             </div>
+            <FadeSwap id={filtered.length === 0 ? `empty-${filter}` : `list-${filter}`}>
             {filtered.length === 0 ? (
               <p className="py-12 text-center text-sm text-foreground-subtle">Nothing here.</p>
             ) : (
-              <div className="glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">
+              <RowList className="glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">
                 {filtered.map((a) => (
                   <AssignmentRow
                     key={a.id}
@@ -235,8 +237,9 @@ function CourseDetailContent() {
                     onUpdated={(id, patch) => update(id, patch)}
                   />
                 ))}
-              </div>
+              </RowList>
             )}
+            </FadeSwap>
         </TabsContent>
 
         <TabsContent value="people" className="mt-4">

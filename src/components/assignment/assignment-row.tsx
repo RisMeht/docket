@@ -35,29 +35,38 @@ export function AssignmentRow({ assignment, timezone, onToggleComplete, onToggle
   // Finishing plays out in the row first (tick + strike-through), and only
   // then commits — committing removes the row from most lists, which used
   // to cut the animation off mid-way.
-  const [finishing, setFinishing] = useState(false);
-  const isDone = assignment.status === "completed" || finishing;
+  // null = show the real state; otherwise the state we're animating to.
+  const [pending, setPending] = useState<boolean | null>(null);
+  const isDone = pending ?? assignment.status === "completed";
+  // Hold the new look until the real data agrees (no one-frame flicker
+  // back), with a fail-safe in case the save never lands.
+  if (pending !== null && (assignment.status === "completed") === pending) setPending(null);
+  useEffect(() => {
+    if (pending === null) return;
+    const t = setTimeout(() => setPending(null), 4000);
+    return () => clearTimeout(t);
+  }, [pending]);
   useEffect(() => () => {
     if (sweepTimer.current) clearTimeout(sweepTimer.current);
   }, []);
 
-  function playSweepAndComplete() {
-    setSweeping(true);
-    setFinishing(true);
+  function animateThenCommit(next: boolean) {
+    setPending(next);
+    setSweeping(next);
     if (sweepTimer.current) clearTimeout(sweepTimer.current);
     sweepTimer.current = setTimeout(() => {
       setSweeping(false);
-      setFinishing(false);
-      onToggleComplete(assignment.id, true);
-    }, 520);
+      onToggleComplete(assignment.id, next);
+    }, next ? 520 : 300);
   }
+  const playSweepAndComplete = () => animateThenCommit(true);
 
   function handleToggle(e: React.MouseEvent) {
     e.stopPropagation();
     const next = !isDone;
-    if (finishing) return;
+    if (pending !== null) return;
     if (!next) {
-      onToggleComplete(assignment.id, false);
+      animateThenCommit(false);
       return;
     }
     if (needsCanvasSubmission({ ...assignment, dueAt: assignment.dueAt ? new Date(assignment.dueAt) : null })) {

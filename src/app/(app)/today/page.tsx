@@ -8,13 +8,12 @@ import { DateTime } from "luxon";
 import { AssignmentRow } from "@/components/assignment/assignment-row";
 import { TaskRow } from "@/components/task/task-row";
 import { priorityRank } from "@/components/priority-flag";
-import { StaggerGroup, StaggerItem } from "@/components/motion/stagger";
+import { RowList, ExitGroup, GroupList, FadeSwap, EASE } from "@/components/motion/presence";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { PlanTomorrowTrigger } from "@/components/plan-tomorrow/plan-tomorrow-dialog";
 import { CustomizeDashboardDialog } from "@/components/dashboard/customize-dialog";
 import { useAssignmentActions, useTasks, useMe } from "@/lib/hooks";
 import { countDueThisWeek, countDoneThisWeek, countMissing, isMissingLike, todoWindow } from "@/lib/counts";
-import { useAnimatedFilter } from "@/lib/use-animated-filter";
 import { useDashboardWidgets } from "@/lib/dashboard-widgets";
 import type { AssignmentDTO, TaskDTO } from "@/lib/types";
 import type { AssignmentStatus } from "@/lib/status";
@@ -73,16 +72,10 @@ export default function TodayPage() {
     const d = DateTime.fromISO(iso, { zone: "utc" }).setZone(tz);
     return d >= windowStart && d < windowEnd;
   };
-  const todoAssignments = useAnimatedFilter(
-    assignments,
-    (a) => isActive(a) && !isMissingLike(a) && (a.dueAt ? inWindow(a.dueAt) : true),
-    (a) => a.id
-  );
-  const todoTasks = useAnimatedFilter(
-    tasks,
-    (t) => isTaskActive(t) && (t.dueAt ? inWindow(t.dueAt) : true),
-    (t) => t.id
-  );
+  // Rows play their own finish animation before the data changes, so the
+  // lists can filter immediately — no grace period needed.
+  const todoAssignments = assignments.filter((a) => isActive(a) && !isMissingLike(a) && (a.dueAt ? inWindow(a.dueAt) : true));
+  const todoTasks = tasks.filter((t) => isTaskActive(t) && (t.dueAt ? inWindow(t.dueAt) : true));
 
   const days = useMemo(() => {
     const list: { key: string; dt: DateTime; assignments: AssignmentDTO[]; tasks: TaskDTO[] }[] = [];
@@ -111,8 +104,8 @@ export default function TodayPage() {
   const totalTodo = todoAssignments.length + todoTasks.length;
 
   // "All": everything active, no date ceiling at all.
-  const allAssignments = useAnimatedFilter(assignments, isActive, (a) => a.id);
-  const allTasks = useAnimatedFilter(tasks, isTaskActive, (t) => t.id);
+  const allAssignments = useMemo(() => assignments.filter(isActive), [assignments]);
+  const allTasks = useMemo(() => tasks.filter(isTaskActive), [tasks]);
   const allRows: Row[] = useMemo(() => {
     const rows: Row[] = [
       ...allAssignments.map((item): Row => ({ kind: "assignment", item })),
@@ -177,8 +170,14 @@ export default function TodayPage() {
     mutateTasks();
   }
   async function deleteTask(id: string) {
-    await fetch(`/api/tasks/${id}`, { method: "DELETE" });
-    mutateTasks();
+    // Optimistic, so the row starts leaving the instant you click.
+    await mutateTasks(
+      async (current) => {
+        await fetch(`/api/tasks/${id}`, { method: "DELETE" });
+        return current ? { tasks: current.tasks.filter((t) => t.id !== id) } : current;
+      },
+      { optimisticData: (current) => (current ? { tasks: current.tasks.filter((t) => t.id !== id) } : { tasks: [] }), rollbackOnError: true, revalidate: true }
+    );
   }
   async function updateTask(id: string, patch: Partial<TaskDTO>) {
     function computeUpdated(current: { tasks: TaskDTO[] } | undefined) {
@@ -300,18 +299,21 @@ export default function TodayPage() {
         </motion.div>
       )}
 
+      <AnimatePresence initial={false}>
       {widgets.starred && starredCount > 0 && (
         <motion.section
+          key="starred"
           initial={{ opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3 }}
+          exit={{ opacity: 0, height: 0, marginTop: -24 }}
+          transition={{ duration: 0.32, ease: EASE }}
           className="glass relative overflow-hidden rounded-[var(--radius-lg)]"
         >
           <div className="flex items-center gap-2 border-l-[3px] border-warning px-3.5 py-2.5">
             <Star className="size-3.5 shrink-0 fill-warning text-warning" />
             <h3 className="text-[13px] font-semibold text-foreground">Starred · {starredCount}</h3>
           </div>
-          <div className="flex flex-col gap-0.5 border-t border-border p-1">
+          <RowList className="flex flex-col gap-0.5 border-t border-border p-1">
             {starredAssignments.slice(0, 5).map((a) => (
               <AssignmentRow
                 key={a.id}
@@ -333,15 +335,19 @@ export default function TodayPage() {
                 onUpdated={updateTask}
               />
             ))}
-          </div>
+          </RowList>
         </motion.section>
       )}
+      </AnimatePresence>
 
+      <AnimatePresence initial={false}>
       {widgets.missingAlerts && missingAlerts.length > 0 && tab !== "missing" && (
         <motion.section
+          key="missing-alerts"
           initial={{ opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3 }}
+          exit={{ opacity: 0, height: 0, marginTop: -24 }}
+          transition={{ duration: 0.32, ease: EASE }}
           className="glass relative overflow-hidden rounded-[var(--radius-lg)]"
         >
           <div className="flex items-center gap-2 border-l-[3px] border-danger px-3.5 py-2.5">
@@ -350,7 +356,7 @@ export default function TodayPage() {
               Missing — needs attention · {missingAlerts.length}
             </h3>
           </div>
-          <div className="flex flex-col gap-0.5 border-t border-border p-1">
+          <RowList className="flex flex-col gap-0.5 border-t border-border p-1">
             {missingAlerts.map((a) => (
               <AssignmentRow
                 key={a.id}
@@ -361,9 +367,10 @@ export default function TodayPage() {
                 onUpdated={(id, patch) => update(id, patch)}
               />
             ))}
-          </div>
+          </RowList>
         </motion.section>
       )}
+      </AnimatePresence>
 
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList>
@@ -374,17 +381,18 @@ export default function TodayPage() {
         </TabsList>
 
         <TabsContent value="todo" className="mt-4">
+          <FadeSwap id={totalTodo === 0 ? "empty" : "list"}>
           {totalTodo === 0 ? (
             <div className="glass rounded-[var(--radius-lg)] p-10 text-center">
               <p className="text-sm text-foreground-subtle">Nothing due in the next 7 days. Enjoy the breathing room.</p>
             </div>
           ) : (
-            <StaggerGroup className="flex flex-col gap-5">
+            <GroupList className="stagger flex flex-col gap-5">
               {days.map((day) => {
                 if (day.assignments.length === 0 && day.tasks.length === 0) return null;
                 const isToday = day.dt.hasSame(now, "day");
                 return (
-                  <StaggerItem key={day.key}>
+                  <ExitGroup key={day.key} gap={20}>
                     <div className="mb-2 flex items-center gap-3">
                       <div className="glass-control inline-flex items-center gap-2.5 rounded-full py-1 pl-1 pr-4">
                       <div
@@ -403,61 +411,59 @@ export default function TodayPage() {
                         {day.assignments.length + day.tasks.length}
                       </span>
                     </div>
-                    <div className="glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">
-                      <AnimatePresence initial={false}>
-                        {day.assignments.map((a) => renderRow({ kind: "assignment", item: a }))}
-                        {day.tasks.map((t) => renderRow({ kind: "task", item: t }))}
-                      </AnimatePresence>
-                    </div>
-                  </StaggerItem>
+                    <RowList className="glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">
+                      {day.assignments.map((a) => renderRow({ kind: "assignment", item: a }))}
+                      {day.tasks.map((t) => renderRow({ kind: "task", item: t }))}
+                    </RowList>
+                  </ExitGroup>
                 );
               })}
               {(anytimeAssignments.length > 0 || anytimeTasks.length > 0) && (
-                <StaggerItem>
+                <ExitGroup key="anytime" gap={20}>
                   <h3 className="glass-control mb-2 inline-flex rounded-full px-4 py-1.5 text-[14px] font-semibold text-foreground">Anytime</h3>
-                  <div className="glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">
-                    <AnimatePresence initial={false}>
-                      {anytimeAssignments.map((a) => renderRow({ kind: "assignment", item: a }))}
-                      {anytimeTasks.map((t) => renderRow({ kind: "task", item: t }))}
-                    </AnimatePresence>
-                  </div>
-                </StaggerItem>
+                  <RowList className="glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">
+                    {anytimeAssignments.map((a) => renderRow({ kind: "assignment", item: a }))}
+                    {anytimeTasks.map((t) => renderRow({ kind: "task", item: t }))}
+                  </RowList>
+                </ExitGroup>
               )}
-            </StaggerGroup>
+            </GroupList>
           )}
+          </FadeSwap>
         </TabsContent>
 
         <TabsContent value="all" className="mt-4">
+          <FadeSwap id={allRows.length === 0 ? "empty" : "list"}>
           {allRows.length === 0 ? (
             <div className="glass rounded-[var(--radius-lg)] p-10 text-center">
               <p className="text-sm text-foreground-subtle">Nothing on your plate at all. Impressive.</p>
             </div>
           ) : (
-            <div className="glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">
-              <AnimatePresence initial={false}>{allRows.map(renderRow)}</AnimatePresence>
-            </div>
+            <RowList className="glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">{allRows.map(renderRow)}</RowList>
           )}
+          </FadeSwap>
         </TabsContent>
 
         <TabsContent value="completed" className="mt-4">
+          <FadeSwap id={completedRows.length === 0 ? "empty" : "list"}>
           {completedRows.length === 0 ? (
             <div className="glass rounded-[var(--radius-lg)] p-10 text-center">
               <p className="text-sm text-foreground-subtle">Nothing completed yet.</p>
             </div>
           ) : (
-            <div className="glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">
-              {completedRows.map(renderRow)}
-            </div>
+            <RowList className="glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">{completedRows.map(renderRow)}</RowList>
           )}
+          </FadeSwap>
         </TabsContent>
 
         <TabsContent value="missing" className="mt-4">
+          <FadeSwap id={missingAll.length === 0 ? "empty" : "list"}>
           {missingAll.length === 0 ? (
             <div className="glass rounded-[var(--radius-lg)] p-10 text-center">
               <p className="text-sm text-foreground-subtle">Nothing missing. Every submission-worthy item is either turned in, excused, or not due yet.</p>
             </div>
           ) : (
-            <div className="glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">
+            <RowList className="glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">
               {missingAll.map((a) => (
                 <AssignmentRow
                   key={a.id}
@@ -468,8 +474,9 @@ export default function TodayPage() {
                   onUpdated={(id, patch) => update(id, patch)}
                 />
               ))}
-            </div>
+            </RowList>
           )}
+          </FadeSwap>
         </TabsContent>
       </Tabs>
     </div>

@@ -109,21 +109,20 @@ export function AgentLauncher() {
       <AnimatePresence>
         {open && (
           <motion.div
-            initial={{ opacity: 0, y: 16, scale: 0.9 }}
+            initial={{ opacity: 0, y: 12, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 16, scale: 0.9 }}
-            transition={{ type: "spring", stiffness: 300, damping: 30 }}
+            exit={{ opacity: 0, y: 12, scale: 0.96 }}
+            transition={{ duration: 0.28, ease: [0.32, 0.72, 0, 1] }}
             style={{ transformOrigin: "bottom right" }}
             className="fixed bottom-48 right-4 z-[90] h-[min(620px,calc(100dvh-200px))] w-[400px] max-w-[calc(100vw-32px)] md:bottom-24 md:right-6 md:h-[min(620px,calc(100dvh-140px))]"
           >
-            {loading && (
-              <div className="siri-halo pointer-events-none absolute -inset-3 -z-10 rounded-[calc(var(--radius-xl)+12px)]" aria-hidden="true">
-                <span className="siri-blob siri-b1" />
-                <span className="siri-blob siri-b2" />
-                <span className="siri-blob siri-b3" />
-                <span className="siri-blob siri-b4" />
-              </div>
-            )}
+            {/* Always mounted; fades in and out with loading instead of popping. */}
+            <div className={cn("siri-halo pointer-events-none absolute -inset-3 -z-10 rounded-[calc(var(--radius-xl)+12px)]", loading && "is-on")} aria-hidden="true">
+              <span className="siri-blob siri-b1" />
+              <span className="siri-blob siri-b2" />
+              <span className="siri-blob siri-b3" />
+              <span className="siri-blob siri-b4" />
+            </div>
             <div className="glass relative flex h-full flex-col overflow-hidden rounded-[var(--radius-xl)]">
               
               <div className="flex shrink-0 items-center justify-between px-4 py-3">
@@ -131,7 +130,10 @@ export function AgentLauncher() {
                   <SiriOrb className="size-8" />
                   <div>
                     <p className="text-[14px] font-semibold leading-tight text-foreground">Docket Assistant</p>
-                    <p className="text-[11.5px] text-foreground-subtle">{loading ? "Working on it…" : "Knows your assignments"}</p>
+                    <p className="relative h-4 overflow-hidden text-[11.5px] text-foreground-subtle">
+                      <span className={cn("absolute inset-0 transition-[opacity,transform] duration-300", loading ? "-translate-y-2 opacity-0" : "opacity-100")}>Knows your assignments</span>
+                      <span className={cn("absolute inset-0 transition-[opacity,transform] duration-300", loading ? "opacity-100" : "translate-y-2 opacity-0")}>Working on it…</span>
+                    </p>
                   </div>
                 </div>
                 <button
@@ -144,8 +146,14 @@ export function AgentLauncher() {
               </div>
 
               <div ref={listRef} className="flex-1 overflow-y-auto px-4 pb-4">
+                <AnimatePresence mode="wait" initial={false}>
                 {messages.length === 0 && !error ? (
-                  <div className="flex h-full flex-col items-center justify-center gap-5 px-2 text-center">
+                  <motion.div
+                    key="welcome"
+                    exit={{ opacity: 0, scale: 0.98 }}
+                    transition={{ duration: 0.18, ease: "easeOut" }}
+                    className="flex h-full flex-col items-center justify-center gap-5 px-2 text-center"
+                  >
                     <SiriOrb className="siri-orb-lg size-20" />
                     <div>
                       <p className="text-[20px] font-bold tracking-tight text-foreground">
@@ -168,15 +176,15 @@ export function AgentLauncher() {
                         </button>
                       ))}
                     </div>
-                  </div>
+                  </motion.div>
                 ) : (
-                  <div className="flex flex-col gap-3 pt-1">
+                  <motion.div key="chat" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }} className="flex flex-col gap-3 pt-1">
                     {messages.map((m, i) => (
                       <motion.div
                         key={i}
-                        initial={{ opacity: 0, y: 12, scale: 0.97 }}
+                        initial={{ opacity: 0, y: 10, scale: 0.98 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
-                        transition={{ type: "spring", stiffness: 340, damping: 30 }}
+                        transition={{ duration: 0.32, ease: [0.32, 0.72, 0, 1] }}
                         style={{ transformOrigin: m.role === "user" ? "bottom right" : "bottom left" }}
                         className={cn("flex", m.role === "user" ? "justify-end" : "justify-start")}
                       >
@@ -199,8 +207,16 @@ export function AgentLauncher() {
                         </div>
                       </motion.div>
                     ))}
+                    <AnimatePresence initial={false}>
                     {loading && (
-                      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="flex justify-start">
+                      <motion.div
+                        key="thinking"
+                        initial={{ opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, height: 0, marginTop: -12 }}
+                        transition={{ duration: 0.24, ease: [0.32, 0.72, 0, 1] }}
+                        className="flex justify-start overflow-hidden"
+                      >
                         <div className="glass-control flex items-center gap-2 rounded-[20px] rounded-bl-md px-4 py-2.5">
                           <span className="flex gap-1" aria-hidden="true">
                             {[0, 1, 2].map((d) => (
@@ -211,9 +227,11 @@ export function AgentLauncher() {
                         </div>
                       </motion.div>
                     )}
+                    </AnimatePresence>
                     {error && <p className="px-1 text-[12px] text-danger">{error}</p>}
-                  </div>
+                  </motion.div>
                 )}
+                </AnimatePresence>
               </div>
 
               <div className="shrink-0 p-3 pt-0">

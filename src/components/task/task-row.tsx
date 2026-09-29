@@ -24,27 +24,30 @@ export function TaskRow({ task, timezone, onToggleComplete, onToggleStar, onDele
   const [sweeping, setSweeping] = useState(false);
   const sweepTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Same as assignments: play the finish, then commit (which may remove the row).
-  const [finishing, setFinishing] = useState(false);
-  const done = task.completed || finishing;
+  const [pending, setPending] = useState<boolean | null>(null);
+  const done = pending ?? task.completed;
+  // Hold the new look until the real data agrees (no one-frame flicker
+  // back), with a fail-safe in case the save never lands.
+  if (pending !== null && (task.completed) === pending) setPending(null);
+  useEffect(() => {
+    if (pending === null) return;
+    const t = setTimeout(() => setPending(null), 4000);
+    return () => clearTimeout(t);
+  }, [pending]);
   useEffect(() => () => {
     if (sweepTimer.current) clearTimeout(sweepTimer.current);
   }, []);
 
   function handleToggle() {
-    if (finishing) return;
+    if (pending !== null) return;
     const next = !task.completed;
-    if (!next) {
-      onToggleComplete(task.id, false);
-      return;
-    }
-    setSweeping(true);
-    setFinishing(true);
+    setPending(next);
+    setSweeping(next);
     if (sweepTimer.current) clearTimeout(sweepTimer.current);
     sweepTimer.current = setTimeout(() => {
       setSweeping(false);
-      setFinishing(false);
-      onToggleComplete(task.id, true);
-    }, 520);
+      onToggleComplete(task.id, next);
+    }, next ? 520 : 300);
   }
 
   return (
@@ -87,7 +90,8 @@ export function TaskRow({ task, timezone, onToggleComplete, onToggleStar, onDele
 
       <button
         onClick={() => onDelete(task.id)}
-        className="relative z-10 shrink-0 text-foreground-subtle opacity-0 transition-opacity hover:text-danger group-hover:opacity-100"
+        aria-label="Delete task"
+        className="relative z-10 shrink-0 text-foreground-subtle opacity-0 transition-opacity hover:text-danger group-hover:opacity-100 [@media(hover:none)]:opacity-100"
       >
         <Trash2 className="size-4" />
       </button>

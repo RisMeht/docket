@@ -1,6 +1,6 @@
 "use client";
 
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { Circle, CheckCircle2, Star } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -13,39 +13,30 @@ export function AnimatedCheckToggle({
   onClick: (e: React.MouseEvent) => void;
   className?: string;
 }) {
+  // Both icons are always rendered and cross-fade in place — the old
+  // "wait for one to leave, then show the other" left a blank gap.
   return (
-    <motion.button
+    <button
       onClick={onClick}
-      whileTap={{ scale: 0.85 }}
-      className={cn("relative shrink-0 text-foreground-subtle transition-colors hover:text-accent", className)}
+      className={cn(
+        "relative grid size-5 shrink-0 place-items-center text-foreground-subtle transition-[color,transform] duration-150 hover:text-accent active:scale-[0.85]",
+        className
+      )}
       aria-label={done ? "Mark as not done" : "Mark as done"}
     >
-      <AnimatePresence mode="wait" initial={false}>
-        {done ? (
-          <motion.span
-            key="done"
-            initial={{ scale: 0.5, opacity: 0, rotate: -30 }}
-            animate={{ scale: 1, opacity: 1, rotate: 0 }}
-            exit={{ scale: 0.5, opacity: 0 }}
-            transition={{ type: "spring", stiffness: 300, damping: 22 }}
-            className="block"
-          >
-            <CheckCircle2 className="size-5 text-success" />
-          </motion.span>
-        ) : (
-          <motion.span
-            key="undone"
-            initial={{ scale: 0.5, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            exit={{ scale: 0.5, opacity: 0 }}
-            transition={{ type: "spring", stiffness: 300, damping: 22 }}
-            className="block"
-          >
-            <Circle className="size-5" />
-          </motion.span>
+      <Circle
+        className={cn(
+          "col-start-1 row-start-1 size-5 transition-[opacity,transform] duration-200 ease-out",
+          done ? "scale-50 opacity-0" : "scale-100 opacity-100"
         )}
-      </AnimatePresence>
-    </motion.button>
+      />
+      <CheckCircle2
+        className={cn(
+          "col-start-1 row-start-1 size-5 text-success transition-[opacity,transform] duration-[340ms] ease-[cubic-bezier(0.34,1.56,0.64,1)]",
+          done ? "rotate-0 scale-100 opacity-100" : "-rotate-45 scale-50 opacity-0"
+        )}
+      />
+    </button>
   );
 }
 

@@ -3,7 +3,7 @@
 import { useMemo, type ReactNode } from "react";
 import { motion } from "framer-motion";
 import { AssignmentRow } from "@/components/assignment/assignment-row";
-import { StaggerGroup, StaggerItem } from "@/components/motion/stagger";
+import { RowList, ExitGroup, GroupList } from "@/components/motion/presence";
 import { useAssignmentActions } from "@/lib/hooks";
 import type { AssignmentDTO } from "@/lib/types";
 import type { AssignmentStatus } from "@/lib/status";
@@ -92,11 +92,11 @@ export function FilteredAssignmentView({ filter, sort, group = true, emptyTitle,
   }
 
   return (
-    <StaggerGroup className="flex flex-col gap-6 p-4 md:p-6">
+    <GroupList className="stagger flex flex-col gap-6 p-4 md:p-6">
       {groups.map((g) => (
-        <StaggerItem key={g.key}>
+        <ExitGroup key={g.key} gap={24}>
           {g.label && <h2 className="glass-control mb-2 inline-flex rounded-full px-4 py-1.5 text-[13.5px] font-semibold text-foreground">{g.label}</h2>}
-          <div className="glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">
+          <RowList className="glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">
             {g.items.map((a) => (
               <AssignmentRow
                 key={a.id}
@@ -107,10 +107,10 @@ export function FilteredAssignmentView({ filter, sort, group = true, emptyTitle,
                 onUpdated={(id, patch) => update(id, patch)}
               />
             ))}
-          </div>
-        </StaggerItem>
+          </RowList>
+        </ExitGroup>
       ))}
-    </StaggerGroup>
+    </GroupList>
   );
 }
 

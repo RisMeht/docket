@@ -1,5 +1,6 @@
 "use client";
 
+import { RowList } from "@/components/motion/presence";
 import { Star } from "lucide-react";
 import { AssignmentRow } from "@/components/assignment/assignment-row";
 import { TaskRow } from "@/components/task/task-row";
@@ -32,8 +33,13 @@ export default function StarredPage() {
     mutateTasks();
   }
   async function deleteTask(id: string) {
-    await fetch(`/api/tasks/${id}`, { method: "DELETE" });
-    mutateTasks();
+    await mutateTasks(
+      async (current) => {
+        await fetch(`/api/tasks/${id}`, { method: "DELETE" });
+        return current ? { tasks: current.tasks.filter((t) => t.id !== id) } : current;
+      },
+      { optimisticData: (current) => (current ? { tasks: current.tasks.filter((t) => t.id !== id) } : { tasks: [] }), rollbackOnError: true, revalidate: true }
+    );
   }
   async function updateTask(id: string, patch: Partial<TaskDTO>) {
     await fetch(`/api/tasks/${id}`, {
@@ -66,7 +72,7 @@ export default function StarredPage() {
 
   return (
     <div className="p-4 md:p-6">
-    <div className="glass relative flex flex-col gap-1 rounded-[var(--radius-lg)] p-1">
+    <RowList className="glass relative flex flex-col gap-1 rounded-[var(--radius-lg)] p-1">
       {starredAssignments.map((a) => (
         <AssignmentRow
           key={a.id}
@@ -88,7 +94,7 @@ export default function StarredPage() {
           onUpdated={updateTask}
         />
       ))}
-    </div>
+    </RowList>
     </div>
   );
 }

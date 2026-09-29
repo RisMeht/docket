@@ -7,7 +7,7 @@ import { ChevronLeft, ChevronRight, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AssignmentRow } from "@/components/assignment/assignment-row";
 import { priorityRank } from "@/components/priority-flag";
-import { StaggerGroup, StaggerItem } from "@/components/motion/stagger";
+import { RowList } from "@/components/motion/presence";
 import { GoogleCalendarWidget } from "@/components/calendar/google-calendar-widget";
 import { ExternalCalendarsWidget } from "@/components/calendar/external-calendars-widget";
 import { useAssignmentActions, useCanvasEvents, type CanvasEventDTO } from "@/lib/hooks";
@@ -181,10 +181,10 @@ export default function CalendarPage() {
             Nothing due this day.
           </p>
         ) : selectedItems.length === 0 ? null : (
-          <StaggerGroup key={selected} className="glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">
+          <RowList key={selected} className="page-in glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">
             {selectedItems.map((a) => (
-              <StaggerItem key={a.id}>
                 <AssignmentRow
+                  key={a.id}
                   assignment={a}
                   timezone={tz}
                   compact
@@ -192,9 +192,8 @@ export default function CalendarPage() {
                   onToggleStar={toggleStar}
                   onUpdated={(id, patch) => update(id, patch)}
                 />
-              </StaggerItem>
             ))}
-          </StaggerGroup>
+          </RowList>
         )}
         <GoogleCalendarWidget timezone={tz} selectedDate={selected} />
         <ExternalCalendarsWidget timezone={tz} selectedDate={selected} />
