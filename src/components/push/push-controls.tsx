@@ -92,7 +92,19 @@ export function PushSettings() {
       </div>
       {state === "needs-install" && <InstallSteps />}
       {state === "denied" && (
-        <p className="text-[12.5px] text-foreground-muted">Notifications are blocked for this site. Allow them in your browser&apos;s site settings, then reload.</p>
+        <div className="rounded-[var(--radius-md)] bg-overlay-hover px-3 py-2.5 text-[12.5px] leading-relaxed text-foreground-muted">
+          <p className="font-semibold text-foreground">Notifications are turned off for Docket in this browser</p>
+          <ol className="mt-1 list-decimal pl-4">
+            <li>Click the icon at the left of the address bar (next to the site name).</li>
+            <li>
+              Set <b className="text-foreground">Notifications</b> to <b className="text-foreground">Allow</b>, then reload this page.
+            </li>
+          </ol>
+          <p className="mt-1.5">
+            Greyed out? Your school manages this browser. Turn them on from Docket on your phone (add it to your Home Screen) or a personal browser
+            profile instead.
+          </p>
+        </div>
       )}
       {state === "unsupported" && <p className="text-[12.5px] text-foreground-muted">This browser doesn&apos;t support notifications.</p>}
     </div>
