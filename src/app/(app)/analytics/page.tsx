@@ -1,5 +1,6 @@
 "use client";
 
+import { AnimatedNumber } from "@/components/motion/animated-number";
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis, CartesianGrid } from "recharts";
 import { useAnalytics } from "@/lib/hooks";
 import { STATUS_LABEL, type AssignmentStatus } from "@/lib/status";
@@ -52,7 +53,7 @@ function Mini({ icon, label, value, tone }: { icon: ReactNode; label: string; va
       </span>
       <div className="min-w-0">
         <p className="text-[22px] font-bold leading-none tabular-nums text-foreground" style={{ color: tone }}>
-          {value}
+          {typeof value === "number" ? <AnimatedNumber value={value} /> : value}
         </p>
         <p className="mt-1 text-[12px] text-foreground-muted">{label}</p>
       </div>
@@ -104,7 +105,7 @@ export default function AnalyticsPage() {
           <div className="relative">
             <Ring value={data.completionRate} />
             <div className="absolute inset-0 flex flex-col items-center justify-center">
-              <span className="text-[30px] font-bold leading-none tabular-nums text-foreground">{pct}%</span>
+              <span className="text-[30px] font-bold leading-none tabular-nums text-foreground"><AnimatedNumber value={`${pct}%`} /></span>
               <span className="mt-1 text-[11px] font-medium text-foreground-muted">complete</span>
             </div>
           </div>
@@ -175,7 +176,7 @@ export default function AnalyticsPage() {
               <li key={status} className="flex items-center gap-2.5 text-[13.5px]">
                 <span className="size-2.5 shrink-0 rounded-full" style={{ background: STATUS_COLOR[status] ?? "var(--foreground-subtle)" }} />
                 <span className="flex-1 text-foreground-muted">{STATUS_LABEL[status as AssignmentStatus] ?? status}</span>
-                <span className="font-semibold tabular-nums text-foreground">{count}</span>
+                <span className="font-semibold tabular-nums text-foreground"><AnimatedNumber value={count} /></span>
               </li>
             ))}
           </ul>
@@ -193,7 +194,7 @@ export default function AnalyticsPage() {
                     <span className="shrink-0 tabular-nums text-foreground-subtle">
                       {c.completed}/{c.total}
                     </span>
-                    <span className="w-10 shrink-0 text-right font-semibold tabular-nums text-foreground">{p}%</span>
+                    <span className="w-10 shrink-0 text-right font-semibold tabular-nums text-foreground"><AnimatedNumber value={`${p}%`} /></span>
                   </div>
                   <div className="h-2 overflow-hidden rounded-full bg-overlay-hover">
                     <div

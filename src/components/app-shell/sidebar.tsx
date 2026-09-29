@@ -1,5 +1,6 @@
 "use client";
 
+import { AnimatedNumber } from "@/components/motion/animated-number";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -65,7 +66,7 @@ function NavLink({
             href === "/missing" ? "bg-danger-soft text-danger" : "bg-overlay-hover-strong text-foreground-muted"
           )}
         >
-          {count > 99 ? "99+" : count}
+          <AnimatedNumber value={count > 99 ? "99+" : count} />
         </span>
       )}
     </Link>

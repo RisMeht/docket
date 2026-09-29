@@ -1,5 +1,6 @@
 "use client";
 
+import { AnimatedNumber } from "@/components/motion/animated-number";
 import { useEffect, useRef, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { toast } from "sonner";
@@ -265,7 +266,7 @@ export function TopBar() {
                 <Bell className="size-4" />
                 {alertCount > 0 && (
                   <span className="absolute right-1.5 top-1.5 flex size-[15px] items-center justify-center rounded-full bg-danger text-[9px] font-bold text-white">
-                    {alertCount > 9 ? "9+" : alertCount}
+                    <AnimatedNumber value={alertCount > 9 ? "9+" : alertCount} />
                   </span>
                 )}
               </button>

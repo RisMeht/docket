@@ -1,5 +1,6 @@
 "use client";
 
+import { AnimatedNumber } from "@/components/motion/animated-number";
 import { PushPrompt } from "@/components/push/push-controls";
 import { InstallPrompt } from "@/components/install-prompt";
 import Link from "next/link";
@@ -280,21 +281,21 @@ export default function TodayPage() {
             <div className="flex size-8 items-center justify-center rounded-full bg-accent-soft text-accent">
               <CalendarClock className="size-4" strokeWidth={2} />
             </div>
-            <span className="text-[26px] font-bold leading-none tabular-nums text-accent">{dueThisWeekCount}</span>
+            <span className="text-[26px] font-bold leading-none tabular-nums text-accent"><AnimatedNumber value={dueThisWeekCount} /></span>
             <span className="text-[11px] font-medium text-foreground-subtle">Due this week</span>
           </div>
           <div className="glass relative flex flex-col items-center gap-1.5 rounded-[var(--radius-lg)] py-4">
             <div className="flex size-8 items-center justify-center rounded-full bg-danger-soft text-danger">
               <AlertTriangle className="size-4" strokeWidth={2} />
             </div>
-            <span className="text-[26px] font-bold leading-none tabular-nums text-danger">{missingCount}</span>
+            <span className="text-[26px] font-bold leading-none tabular-nums text-danger"><AnimatedNumber value={missingCount} /></span>
             <span className="text-[11px] font-medium text-foreground-subtle">Missing</span>
           </div>
           <div className="glass relative flex flex-col items-center gap-1.5 rounded-[var(--radius-lg)] py-4">
             <div className="flex size-8 items-center justify-center rounded-full bg-success-soft text-success">
               <CheckCircle2 className="size-4" strokeWidth={2} />
             </div>
-            <span className="text-[26px] font-bold leading-none tabular-nums text-success">{completedThisWeekCount}</span>
+            <span className="text-[26px] font-bold leading-none tabular-nums text-success"><AnimatedNumber value={completedThisWeekCount} /></span>
             <span className="text-[11px] font-medium text-foreground-subtle">Done this week</span>
           </div>
         </motion.div>
@@ -453,7 +454,7 @@ export default function TodayPage() {
                       </h3>
                       </div>
                       <span className="glass-control ml-auto rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums text-foreground">
-                        {day.assignments.length + day.tasks.length}
+                        <AnimatedNumber value={day.assignments.length + day.tasks.length} />
                       </span>
                     </div>
                     <RowList className="glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">
