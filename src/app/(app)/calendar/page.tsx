@@ -63,11 +63,11 @@ export default function CalendarPage() {
   }
 
   return (
-    <div className="flex flex-col gap-6 p-4 md:p-6 lg:flex-row">
+    <div className="flex flex-col gap-5 p-4 md:p-6 lg:h-[calc(100dvh-4rem)] lg:flex-row lg:overflow-hidden">
       {/* One glass panel for the whole month. Each day used to be its own
           frosted panel — ~35 live blurs of the moving scene at once, which
           is what made opening Calendar (and the sidebar pill) stutter. */}
-      <div className="glass relative flex-1 self-start rounded-[var(--radius-xl)] p-3 sm:p-4">
+      <div className="glass relative flex min-h-0 flex-1 flex-col rounded-[var(--radius-xl)] p-3 sm:p-4">
         <div className="mb-3 flex items-center justify-between px-1">
           <h2 className="text-[17px] font-semibold tracking-tight">{cursor.toFormat("MMMM yyyy")}</h2>
           <div className="flex items-center gap-1">
@@ -88,7 +88,7 @@ export default function CalendarPage() {
             <div key={i} className="pb-1">{d}</div>
           ))}
         </div>
-        <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
+        <div className="grid min-h-0 grid-cols-7 gap-1 sm:gap-1.5 lg:flex-1 lg:grid-rows-6">
             {days.map((d) => {
               const key = d.toISODate()!;
               const items = byDay.get(key) ?? [];
@@ -108,11 +108,11 @@ export default function CalendarPage() {
                   key={key}
                   onClick={() => setSelected(key)}
                   className={cn(
-                    "group relative flex min-h-[4.25rem] flex-col gap-1 rounded-[var(--radius-md)] border p-1.5 text-left transition-[background-color,border-color,box-shadow,transform] duration-200 active:scale-[0.97] sm:min-h-[6.5rem] sm:p-2",
+                    "group relative flex min-h-[4.25rem] flex-col gap-1 overflow-hidden rounded-[var(--radius-md)] border p-1.5 text-left transition-[background-color,border-color,box-shadow,transform] duration-200 active:scale-[0.97] sm:min-h-[6.5rem] sm:p-2 lg:min-h-0",
                     isSelected
                       ? "border-accent bg-accent-soft shadow-[0_0_0_1px_var(--accent),0_8px_24px_-12px_var(--accent)]"
                       : inMonth
-                        ? "border-border/60 bg-background/50 hover:border-border-strong hover:bg-background/80"
+                        ? "cal-cell border-border/50 hover:border-border-strong"
                         : "border-transparent bg-transparent opacity-45 hover:opacity-70"
                   )}
                 >
@@ -130,14 +130,15 @@ export default function CalendarPage() {
 
                   {/* Laptop: labelled chips. */}
                   <span className="hidden min-w-0 flex-col gap-0.5 sm:flex">
-                    {sorted.slice(0, 3).map((a) => {
+                    {sorted.slice(0, 3).map((a, ci) => {
                       const done = isDone(a);
                       const late = isLate(a);
                       return (
                         <span
                           key={a.id}
                           className={cn(
-                            "flex min-w-0 items-center gap-1 rounded-[6px] px-1.5 py-[3px] text-[11px] font-medium leading-tight",
+                            "cal-chip flex min-w-0 items-center gap-1 rounded-[7px] px-1.5 py-[3px] text-[11px] font-medium leading-tight",
+                            ci === 2 && "[@media(max-height:860px)]:hidden",
                             done ? "text-foreground-subtle line-through decoration-foreground-subtle/60" : late ? "text-danger" : "text-foreground"
                           )}
                           style={{
@@ -191,7 +192,7 @@ export default function CalendarPage() {
         </div>
       </div>
 
-      <div className="w-full shrink-0 lg:w-[22rem]">
+      <div className="w-full shrink-0 lg:flex lg:min-h-0 lg:w-[18rem] xl:w-[22rem] lg:flex-col lg:overflow-y-auto lg:overscroll-contain lg:pb-4">
         <h3 className="glass-control mb-2 inline-flex rounded-full px-4 py-1.5 text-[13.5px] font-semibold text-foreground">
           {selected ? DateTime.fromISO(selected).toFormat("EEEE, MMMM d") : "Select a day"}
         </h3>
