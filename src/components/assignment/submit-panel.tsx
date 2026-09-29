@@ -10,6 +10,8 @@ import { cn } from "@/lib/utils";
 import type { AssignmentDTO } from "@/lib/types";
 import { clearDraft, loadDraft, loadDraftFiles, saveDraft, saveDraftFiles, wordCount } from "@/lib/drafts";
 import { Writer } from "@/components/assignment/writer";
+import { SlidingSegment } from "@/components/ui/sliding-segment";
+import { AnimatePresence, motion } from "framer-motion";
 
 type SupportedType = "online_upload" | "online_text_entry" | "online_url";
 
@@ -140,28 +142,35 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
   return (
     <div className="flex flex-1 flex-col gap-4">
       {supported.length > 1 && (
-        <div className="grid gap-1 rounded-full bg-overlay-hover p-1" style={{ gridTemplateColumns: `repeat(${supported.length}, minmax(0, 1fr))` }}>
-          {supported.map((t) => {
+        <SlidingSegment
+          fill
+          value={mode}
+          onChange={(m) => setMode(m)}
+          options={supported.map((t) => {
             const meta = TYPE_META[t];
-            const active = mode === t;
-            return (
-              <button
-                key={t}
-                type="button"
-                onClick={() => setMode(t)}
-                className={cn(
-                  "flex min-w-0 items-center justify-center gap-1.5 rounded-full px-2 py-1.5 text-[12.5px] font-medium transition-[background-color,color,box-shadow] duration-200",
-                  active ? "segment-pill text-foreground" : "text-foreground-muted hover:text-foreground"
-                )}
-              >
-                <meta.icon className="size-3.5 shrink-0" />
-                <span className="truncate">{meta.short}</span>
-              </button>
-            );
+            return {
+              value: t,
+              label: (
+                <>
+                  <meta.icon className="size-3.5 shrink-0" />
+                  <span className="truncate">{meta.short}</span>
+                </>
+              ),
+            };
           })}
-        </div>
+        />
       )}
 
+      {/* The chosen way to turn it in cross-fades in, no jump. */}
+      <AnimatePresence mode="wait" initial={false}>
+      <motion.div
+        key={mode}
+        initial={{ opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: -4 }}
+        transition={{ duration: 0.2, ease: [0.32, 0.72, 0, 1] }}
+        className="flex flex-1 flex-col"
+      >
       {mode === "online_upload" && (
         <div className="flex flex-1 flex-col gap-2">
           <button
@@ -282,6 +291,9 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
           <Input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://docs.google.com/…" type="url" className="h-11 text-[14px]" />
         </div>
       )}
+
+      </motion.div>
+      </AnimatePresence>
 
       <Writer
         open={writerOpen}

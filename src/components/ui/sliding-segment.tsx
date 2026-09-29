@@ -1,0 +1,95 @@
+"use client";
+
+import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { cn } from "@/lib/utils";
+
+export interface SegmentOption<T extends string> {
+  value: T;
+  label: ReactNode;
+  /** Tint for the pill when this option is selected (any CSS color). */
+  color?: string;
+}
+
+/**
+ * A glass segmented control whose selected pill glides between options
+ * (CSS transform, measured from the button itself — no layout thrash).
+ */
+export function SlidingSegment<T extends string>({
+  options,
+  value,
+  onChange,
+  className,
+  size = "md",
+  fill = false,
+}: {
+  options: SegmentOption<T>[];
+  value: T;
+  onChange: (v: T) => void;
+  className?: string;
+  size?: "sm" | "md";
+  /** Stretch to the container, options sharing the width equally. */
+  fill?: boolean;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const pill = useRef<HTMLSpanElement>(null);
+  const placed = useRef(false);
+  const selected = options.find((o) => o.value === value);
+
+  useLayoutEffect(() => {
+    const b = box.current;
+    const p = pill.current;
+    if (!b || !p) return;
+    const place = () => {
+      const el = b.querySelector<HTMLElement>(`[data-seg="${value}"]`);
+      if (!el) return;
+      p.style.transition = placed.current
+        ? "transform 380ms cubic-bezier(0.32,0.72,0,1), width 380ms cubic-bezier(0.32,0.72,0,1), background-color 300ms ease, box-shadow 300ms ease"
+        : "none";
+      p.style.transform = `translateX(${el.offsetLeft}px)`;
+      p.style.width = `${el.offsetWidth}px`;
+      placed.current = true;
+    };
+    place();
+    const ro = new ResizeObserver(place);
+    ro.observe(b);
+    return () => ro.disconnect();
+  }, [value, options.length]);
+
+  const tint = selected?.color;
+  return (
+    <div ref={box} role="radiogroup" className={cn("glass-control relative items-center rounded-full p-1", fill ? "flex w-full" : "inline-flex", className)}>
+      <span
+        ref={pill}
+        aria-hidden
+        className="segment-pill pointer-events-none absolute bottom-1 left-0 top-1 rounded-full"
+        style={
+          tint
+            ? { position: "absolute", background: `color-mix(in srgb, ${tint} 22%, var(--background))`, boxShadow: `0 0 0 1px color-mix(in srgb, ${tint} 35%, transparent), 0 4px 16px -4px color-mix(in srgb, ${tint} 60%, transparent)` }
+            : { position: "absolute" }
+        }
+      />
+      {options.map((o) => {
+        const active = o.value === value;
+        return (
+          <button
+            key={o.value}
+            type="button"
+            role="radio"
+            aria-checked={active}
+            data-seg={o.value}
+            onClick={() => onChange(o.value)}
+            className={cn(
+              "relative z-[1] flex items-center justify-center gap-1.5 rounded-full font-medium transition-colors duration-300",
+              fill && "min-w-0 flex-1",
+              size === "sm" ? "px-2.5 py-1 text-[12.5px]" : "px-3.5 py-1.5 text-[13px]",
+              active ? "text-foreground" : "text-foreground-muted hover:text-foreground"
+            )}
+            style={active && o.color ? { color: o.color } : undefined}
+          >
+            {o.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}

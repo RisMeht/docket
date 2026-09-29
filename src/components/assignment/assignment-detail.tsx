@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { mutate as globalMutate } from "swr";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { X, ExternalLink, Copy, Minus, Plus, Star, CheckCircle2, Circle, Sparkles, Loader2, CalendarClock, Award, CloudCheck } from "lucide-react";
+import { X, ExternalLink, Copy, Minus, Plus, Star, CheckCircle2, Circle, Sparkles, Loader2, CalendarClock, Award, CloudCheck, Flag } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
 import { DateTime } from "luxon";
@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils";
 import type { AssignmentDTO } from "@/lib/types";
 import { SubmissionRequiredDialog } from "@/components/assignment/submission-required-dialog";
 import { SubmitPanel } from "@/components/assignment/submit-panel";
+import { SlidingSegment } from "@/components/ui/sliding-segment";
 
 interface Props {
   assignment: AssignmentDTO;
@@ -196,7 +197,7 @@ export function AssignmentDetail({
   return (
     <>
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={cn("flex max-h-[88vh] w-full max-w-2xl flex-col gap-0 overflow-hidden p-0 lg:h-[86vh] lg:max-w-6xl", completing && "done-closing")} showClose={false}>
+      <DialogContent className={cn("flex max-h-[88vh] w-full max-w-2xl flex-col gap-0 overflow-hidden p-0 lg:max-w-6xl", (needsSubmission || alreadySubmitted) && "lg:h-[86vh]", completing && "done-closing")} showClose={false}>
         {/* Header: a soft wash of the course's color behind glass chips,
             so each class feels like its own place. */}
         <div className="relative shrink-0 overflow-hidden px-6 pb-4 pt-5">
@@ -221,6 +222,17 @@ export function AssignmentDetail({
               )}
             </div>
             <DialogPrimitiveClose />
+          </div>
+
+          <div className="relative mt-3 flex flex-wrap items-center gap-2">
+            <StatusBadge status={assignment.status} className="glass-control rounded-full px-3 py-1.5 text-[12.5px]" />
+            <Fact icon={CalendarClock}>{formatDueDate(assignment.dueAt, timezone)}</Fact>
+            {assignment.pointsPossible != null && (
+              <Fact icon={Award}>
+                {assignment.score != null ? `${assignment.score} / ${assignment.pointsPossible} pts` : `${assignment.pointsPossible} pts`}
+              </Fact>
+            )}
+            {submissionType && <Fact icon={submissionType.icon}>{submissionType.label}</Fact>}
           </div>
 
           <div className="relative mt-4 flex flex-wrap items-center gap-2">
@@ -277,22 +289,28 @@ export function AssignmentDetail({
                 <ExternalLink className="size-4" /> Canvas
               </a>
             )}
-            <span aria-hidden className="mx-1 hidden h-6 w-px bg-border sm:block" />
-            <StatusBadge status={assignment.status} className="glass-control rounded-full px-3 py-1.5 text-[12.5px]" />
-            <Fact icon={CalendarClock}>{formatDueDate(assignment.dueAt, timezone)}</Fact>
-            {assignment.pointsPossible != null && (
-              <Fact icon={Award}>
-                {assignment.score != null ? `${assignment.score} / ${assignment.pointsPossible} pts` : `${assignment.pointsPossible} pts`}
-              </Fact>
-            )}
-            {submissionType && <Fact icon={submissionType.icon}>{submissionType.label}</Fact>}
+            <SlidingSegment
+              size="sm"
+              value={assignment.priority ?? "none"}
+              onChange={(v) => setPriority(v === "none" ? null : (v as "low" | "medium" | "high"))}
+              options={PRIORITIES.map((p) => ({
+                value: p.key ?? "none",
+                color: p.key ? PRIORITY_META[p.key].color : undefined,
+                label: (
+                  <>
+                    {p.key ? <Flag className="size-3" style={{ fill: "currentColor" }} /> : null}
+                    {p.key ? p.label : "None"}
+                  </>
+                ),
+              }))}
+            />
           </div>
 
         </div>
 
         {/* Instructions lead; turning it in sits right beside them on
             wide screens and directly below on phones. */}
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:grid lg:grid-cols-[minmax(0,1fr)_420px] lg:overflow-hidden">
+        <div className={cn("flex min-h-0 flex-1 flex-col overflow-y-auto", (needsSubmission || alreadySubmitted) && "lg:grid lg:grid-cols-[minmax(0,1fr)_420px] lg:overflow-hidden")}>
           <div className="p-4 sm:p-5 lg:overflow-y-auto">
             <div className="glass-control rounded-[var(--radius-xl)] p-5 sm:p-6">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -338,7 +356,7 @@ export function AssignmentDetail({
                   exit={{ opacity: 0, height: 0, marginBottom: 0 }}
                   className="overflow-hidden"
                 >
-                  <div className="flex items-start gap-2.5 rounded-[var(--radius-md)] border border-accent/20 bg-accent-soft p-3.5 text-[14px] leading-relaxed text-foreground">
+                  <div className="ai-glow relative flex items-start gap-2.5 rounded-[var(--radius-lg)] p-4 text-[14px] leading-relaxed text-foreground">
                     <Sparkles className="mt-0.5 size-3.5 shrink-0 text-accent" />
                     {aiSummary}
                   </div>
@@ -365,31 +383,7 @@ export function AssignmentDetail({
               </p>
             )}
             </div>
-            <div className="glass-control mt-4 grid gap-4 rounded-[var(--radius-xl)] p-5 sm:grid-cols-[auto_1fr] sm:items-start">
-              <div>
-              <Label className="mb-2 block">Priority</Label>
-              <div className="relative inline-flex flex-wrap gap-1">
-                {PRIORITIES.map((p) => {
-                  const meta = p.key ? PRIORITY_META[p.key] : null;
-                  const selected = assignment.priority === p.key;
-                  return (
-                    <button
-                      key={p.label}
-                      onClick={() => setPriority(p.key)}
-                      className={cn(
-                        "relative rounded-full px-3 py-1.5 text-[13px] font-medium transition-[background-color,color,box-shadow] duration-200",
-                        selected ? "shadow-[inset_0_0_0_1px_rgba(0,0,0,0.04)]" : "text-foreground-muted hover:bg-overlay-hover hover:text-foreground"
-                      )}
-                      style={selected ? { background: meta ? `color-mix(in srgb, ${meta.color} 16%, transparent)` : "var(--overlay-hover-strong)" } : undefined}
-                    >
-                      <span className="relative" style={selected ? { color: meta ? meta.color : "var(--foreground)" } : undefined}>
-                        {p.label}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-              </div>
+            <div className="glass-control mt-4 rounded-[var(--radius-xl)] p-5">
               <div>
               <Label className="mb-2 block">Your notes</Label>
               <Textarea
@@ -404,14 +398,8 @@ export function AssignmentDetail({
             </div>
           </div>
 
+          {(needsSubmission || alreadySubmitted) && (
           <aside className="flex flex-col gap-3 p-4 sm:p-5 lg:overflow-y-auto lg:pl-0">
-            {!needsSubmission && !alreadySubmitted && (
-              <div className="glass-control flex flex-col items-center justify-center gap-2 rounded-[var(--radius-xl)] p-8 text-center lg:min-h-full">
-                <CheckCircle2 className="size-8 text-foreground-subtle" />
-                <p className="text-[15px] font-semibold text-foreground">Nothing to submit</p>
-                <p className="max-w-[16rem] text-[13px] text-foreground-muted">This one isn&apos;t turned in on Canvas. Mark it done when you&apos;ve finished.</p>
-              </div>
-            )}
             {needsSubmission && (
               <div className="glass-control flex flex-col rounded-[var(--radius-xl)] p-5 lg:min-h-full">
                 <h3 className="text-[18px] font-semibold tracking-tight text-foreground">Turn it in</h3>
@@ -430,6 +418,7 @@ export function AssignmentDetail({
             )}
 
           </aside>
+          )}
         </div>
       </DialogContent>
     </Dialog>
