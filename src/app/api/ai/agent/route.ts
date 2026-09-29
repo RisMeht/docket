@@ -58,7 +58,11 @@ const TOOLS: ToolDef[] = [
     query: { type: "string" },
   }, ["query"]),
   fn("find_people", "Find teachers/TAs/classmates by name across courses.", { query: { type: "string" } }, ["query"]),
-  fn("list_inbox", "Recent Canvas Inbox messages from teachers (optionally one course).", { courseId: ID }),
+  fn("list_inbox", "The student's Inbox: announcements, discussions and Canvas messages from teachers, newest first, with any links in them. Optionally one course.", { courseId: ID, limit: { type: "number" } }),
+  fn("open_item", "Open one specific thing on the student's screen: an assignment (its detail view) or an Inbox item (announcement/message/discussion). Use whenever they want to see/open/pull up a specific item.", {
+    kind: { type: "string", enum: ["assignment", "inbox"] },
+    id: ID,
+  }, ["kind", "id"]),
   fn("list_events", "Canvas calendar events (field trips, test days...) in the next N days.", { days: { type: "number" } }),
   fn("open_page", "Take the student to a page in Docket.", {
     page: { type: "string", enum: ["today", "upcoming", "calendar", "missing", "inbox", "announcements", "grades", "starred", "notes", "insights", "settings", "course"] },
@@ -403,28 +407,68 @@ async function runTool(user: User, name: string, args: Record<string, unknown>):
     }
     case "list_inbox": {
       const courseId = typeof args.courseId === "string" ? args.courseId : undefined;
-      const threads = await prisma.canvasConversation.findMany({
-        where: { userId: user.id, deletedAt: null, ...(courseId ? { courseId } : {}) },
-        include: { course: { select: { courseCode: true, name: true } } },
-        orderBy: { lastMessageAt: "desc" },
-        take: 8,
-      });
-      return {
-        result: {
-          threads: threads.map((t) => {
-            const msgs = JSON.parse(t.messagesJson) as { author: string; body: string; createdAt: string }[];
-            const last = msgs.at(-1);
-            return {
-              subject: t.subject,
-              course: t.course?.courseCode ?? t.course?.name ?? t.contextName,
-              unread: t.workflowState === "unread",
-              from: last?.author ?? JSON.parse(t.participants)[0],
-              at: t.lastMessageAt,
-              text: (last?.body ?? t.preview ?? "").slice(0, 600),
-            };
-          }),
-        },
-      };
+      const limit = typeof args.limit === "number" ? Math.min(Math.max(args.limit, 1), 20) : 10;
+      const [topics, threads] = await Promise.all([
+        prisma.discussionTopic.findMany({
+          where: { userId: user.id, deletedAt: null, ...(courseId ? { courseId } : {}) },
+          include: { course: { select: { courseCode: true, name: true } } },
+          orderBy: { postedAt: "desc" },
+          take: limit,
+        }),
+        prisma.canvasConversation.findMany({
+          where: { userId: user.id, deletedAt: null, ...(courseId ? { courseId } : {}) },
+          include: { course: { select: { courseCode: true, name: true } } },
+          orderBy: { lastMessageAt: "desc" },
+          take: limit,
+        }),
+      ]);
+      const plain = (h: string | null) => (h ?? "").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
+      const items = [
+        ...topics.map((t) => ({
+          id: t.id,
+          kind: t.isAnnouncement ? "announcement" : "discussion",
+          title: t.title,
+          from: t.authorName,
+          course: t.course.courseCode ?? t.course.name,
+          at: t.postedAt,
+          text: plain(t.message).slice(0, 500),
+          links: extractLinks(t.message),
+          canvasUrl: t.htmlUrl,
+        })),
+        ...threads.map((t) => {
+          const msgs = JSON.parse(t.messagesJson) as { author: string; body: string }[];
+          const last = msgs.at(-1);
+          const body = last?.body ?? t.preview ?? "";
+          return {
+            id: t.id,
+            kind: "message",
+            title: t.subject,
+            from: last?.author ?? (JSON.parse(t.participants) as string[])[0] ?? null,
+            course: t.course?.courseCode ?? t.course?.name ?? t.contextName,
+            at: t.lastMessageAt,
+            unread: t.workflowState === "unread",
+            text: body.slice(0, 500),
+            links: extractLinks(body),
+            canvasUrl: null as string | null,
+          };
+        }),
+      ]
+        .sort((x, y) => (y.at?.getTime() ?? 0) - (x.at?.getTime() ?? 0))
+        .slice(0, limit);
+      return { result: { items } };
+    }
+    case "open_item": {
+      const id = String(args.id ?? "");
+      if (args.kind === "assignment") {
+        const a = await prisma.assignment.findUnique({ where: { id } });
+        if (!a || a.userId !== user.id) return { result: { error: "Assignment not found" } };
+        return { result: { ok: true }, actionSummary: `Opened "${a.name}"`, clientAction: { type: "navigate", path: `?assignment=${id}` } };
+      }
+      const topic = await prisma.discussionTopic.findUnique({ where: { id } });
+      const thread = topic ? null : await prisma.canvasConversation.findUnique({ where: { id } });
+      const owner = topic?.userId ?? thread?.userId;
+      if (!owner || owner !== user.id) return { result: { error: "Inbox item not found" } };
+      return { result: { ok: true }, actionSummary: `Opened "${topic?.title ?? thread?.subject}"`, clientAction: { type: "navigate", path: `/inbox?item=${id}` } };
     }
     case "list_events": {
       const days = typeof args.days === "number" ? Math.min(Math.max(args.days, 1), 120) : 14;
@@ -572,10 +616,12 @@ const INSTRUCTIONS = [
   "You are Docket's assistant inside a student planner synced with Canvas. Be brief and friendly: 1-4 sentences, plain text, short bullet lists only when listing items.",
   "The SNAPSHOT message has the student's courses, upcoming + missing assignments, open tasks, unread inbox and upcoming events with ids. Answer from it directly when you can; call tools only for anything not in it or to take an action.",
   "Act, don't ask: when the student asks you to do something (mark done, star, prioritize, add/reschedule/delete a task, open a page, sync), do it right away with the tool. Ask only if two items genuinely match.",
+  "Show, don't tell: whenever the student wants to see, open, find, check or pull up something (a page, a class section, an assignment, an announcement or message), OPEN it with open_page or open_item in the same turn, then reply in one short line. Never just describe where it is.",
+  "For anything teachers posted or sent (announcements, messages, discussions, links they shared), use list_inbox or search_canvas.",
   "Never claim an action you didn't complete with a tool this turn. Never invent assignments, dates, grades, people or links.",
   "For dates in tasks pass the student's phrase verbatim in dueAtText; never compute dates yourself.",
   "For vague content questions (a teacher's link, a topic, a file, what a teacher said) use search_canvas; try a shorter keyword if nothing matches.",
-  "Format every URL as a markdown link [label](url).",
+  "Share every URL as a markdown link [short title](url) — never bold a link, never paste a bare URL. For lists use '- ' bullets, one item per line, with a short intro line first.",
   "To connect Canvas the student uses Settings (open_page settings); you can never handle their token.",
 ].join("\n");
 
@@ -586,7 +632,7 @@ const clip = (s: string | null | undefined, n: number) => (s ? (s.length > n ? s
 async function buildSnapshot(user: User): Promise<string> {
   const tz = user.timezone;
   const fmt = (d: Date | null) => (d ? DateTime.fromJSDate(d).setZone(tz).toFormat("EEE MMM d h:mma") : "no date");
-  const [courses, assignments, tasks, threads, events] = await Promise.all([
+  const [courses, assignments, tasks, threads, events, posts] = await Promise.all([
     prisma.course.findMany({ where: { userId: user.id, isActive: true, archived: false }, orderBy: { name: "asc" } }),
     prisma.assignment.findMany({
       where: { userId: user.id, deletedAt: null, hidden: false, OR: [{ dueAt: null }, { dueAt: { gte: new Date(Date.now() - 30 * 86400_000), lte: new Date(Date.now() + 14 * 86400_000) } }] },
@@ -596,6 +642,12 @@ async function buildSnapshot(user: User): Promise<string> {
     prisma.task.findMany({ where: { userId: user.id, completed: false }, orderBy: { dueAt: "asc" }, take: 15 }),
     prisma.canvasConversation.findMany({ where: { userId: user.id, deletedAt: null, workflowState: "unread" }, orderBy: { lastMessageAt: "desc" }, take: 5 }),
     prisma.canvasEvent.findMany({ where: { userId: user.id, deletedAt: null, startAt: { gte: new Date(), lte: new Date(Date.now() + 14 * 86400_000) } }, orderBy: { startAt: "asc" }, take: 8 }),
+    prisma.discussionTopic.findMany({
+      where: { userId: user.id, deletedAt: null },
+      include: { course: { select: { courseCode: true, name: true } } },
+      orderBy: { postedAt: "desc" },
+      take: 6,
+    }),
   ]);
 
   const rows = assignments
@@ -614,7 +666,9 @@ async function buildSnapshot(user: User): Promise<string> {
     ...rows.map(({ a, status }) => `${a.id} | ${a.course.courseCode ?? a.course.name} | ${clip(a.name, 70)} | ${fmt(a.dueAt)} | ${status}${a.starred ? " | starred" : ""}${a.priority ? ` | ${a.priority}` : ""}`),
     "TASKS (id | title | due | priority):",
     ...(tasks.length ? tasks.map((t) => `${t.id} | ${clip(t.title, 60)} | ${fmt(t.dueAt)} | ${t.priority ?? "-"}`) : ["none"]),
-    `UNREAD INBOX: ${threads.length ? threads.map((t) => `"${clip(t.subject, 50)}" (${clip(t.preview, 80)})`).join("; ") : "none"}`,
+    `UNREAD MESSAGES (id | subject | preview): ${threads.length ? threads.map((t) => `${t.id} | ${clip(t.subject, 50)} | ${clip(t.preview, 80)}`).join("; ") : "none"}`,
+    "LATEST POSTS (id | kind | course | title | posted):",
+    ...(posts.length ? posts.map((p) => `${p.id} | ${p.isAnnouncement ? "announcement" : "discussion"} | ${p.course.courseCode ?? p.course.name} | ${clip(p.title, 60)} | ${fmt(p.postedAt)}`) : ["none"]),
     `EVENTS next 14 days: ${events.length ? events.map((e) => `${e.title} ${fmt(e.startAt)}`).join("; ") : "none"}`,
   ];
   return lines.join("\n");

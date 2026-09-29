@@ -9,6 +9,7 @@ import { SpotlightTour } from "@/components/onboarding/spotlight-tour";
 import { AgentLauncher } from "@/components/agent/agent-drawer";
 import { AnnouncementPopup } from "@/components/announcement-popup";
 import { ActivityPing } from "@/components/activity-ping";
+import { AssignmentDeepLink } from "@/components/assignment/assignment-deep-link";
 import { MaintenanceScreen } from "@/components/maintenance-screen";
 import { getSiteSettings } from "@/lib/site-settings";
 import { isCurrentUserAdmin } from "@/lib/admin";
@@ -50,6 +51,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       <SpotlightTour />
       <AgentLauncher />
       <AnnouncementPopup />
+      <AssignmentDeepLink />
     </TourProvider>
   );
 }

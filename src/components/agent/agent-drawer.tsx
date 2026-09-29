@@ -86,7 +86,8 @@ export function AgentLauncher() {
       const clientActions: ClientAction[] = data.clientActions ?? [];
       for (const action of clientActions) {
         if (action.type === "set_theme") setTheme(action.theme);
-        if (action.type === "navigate") router.push(action.path);
+        // "?assignment=…" opens that item over whatever page is showing.
+        if (action.type === "navigate") router.push(action.path.startsWith("?") ? `${window.location.pathname}${action.path}` : action.path);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");
@@ -186,21 +187,24 @@ export function AgentLauncher() {
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         transition={{ duration: 0.32, ease: [0.32, 0.72, 0, 1] }}
                         style={{ transformOrigin: m.role === "user" ? "bottom right" : "bottom left" }}
-                        className={cn("flex", m.role === "user" ? "justify-end" : "justify-start")}
+                        className={cn("flex items-end gap-2", m.role === "user" ? "justify-end" : "justify-start")}
                       >
+                        {m.role === "assistant" && <SiriOrb className="mb-1 size-6 shrink-0" />}
                         <div
                           className={cn(
-                            "max-w-[85%] rounded-[20px] px-4 py-2.5 text-[13.5px] leading-relaxed",
-                            m.role === "user" ? "glass-tint rounded-br-md text-accent-foreground" : "glass-control rounded-bl-md text-foreground"
+                            "min-w-0 text-[14px] leading-relaxed",
+                            m.role === "user"
+                              ? "glass-tint max-w-[80%] rounded-[20px] rounded-br-md px-4 py-2.5 text-accent-foreground"
+                              : "glass-control max-w-[88%] rounded-[20px] rounded-bl-md px-4 py-3 text-foreground"
                           )}
                         >
                           <ChatMessageText text={m.content} />
                           {m.actions && m.actions.length > 0 && (
-                            <div className="mt-2 flex flex-col gap-1 border-t border-border/60 pt-2">
+                            <div className="mt-3 flex flex-wrap gap-1.5">
                               {m.actions.map((a, ai) => (
-                                <div key={ai} className="flex items-center gap-1.5 text-[11.5px] font-medium text-success">
+                                <span key={ai} className="inline-flex items-center gap-1.5 rounded-full bg-success/15 px-2.5 py-1 text-[11.5px] font-semibold text-success">
                                   <CheckCircle2 className="size-3 shrink-0" /> {a}
-                                </div>
+                                </span>
                               ))}
                             </div>
                           )}
