@@ -117,6 +117,14 @@ function PillGroup({ children, className, watch }: { children: ReactNode; classN
       placed.current = true;
     };
     place();
+    // Bring the active item into view if the sidebar is scrolled past it.
+    const el = box.querySelector<HTMLElement>("[data-active]");
+    const scroller = box.closest<HTMLElement>("[data-sidebar-scroll]");
+    if (el && scroller) {
+      const e = el.getBoundingClientRect();
+      const v = scroller.getBoundingClientRect();
+      if (e.top < v.top + 8 || e.bottom > v.bottom - 8) el.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }
     const ro = new ResizeObserver(place);
     ro.observe(box);
     return () => ro.disconnect();
@@ -176,7 +184,7 @@ export function Sidebar() {
       </Link>
       <WorkspaceSwitcher />
 
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-2">
+      <div data-sidebar-scroll className="min-h-0 flex-1 scroll-py-3 overflow-y-auto overscroll-contain px-3 pb-2">
         <PillGroup watch={`${current}|${coursesOpen}|${activeCourses.length}`}>
           <nav className="flex flex-col gap-px">{NAV.map(link)}</nav>
 
