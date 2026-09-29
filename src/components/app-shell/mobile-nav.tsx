@@ -9,7 +9,7 @@ const ITEMS = [
   { href: "/today", label: "Today", icon: Sun },
   { href: "/calendar", label: "Calendar", icon: CalendarRange },
   { href: "/inbox", label: "Inbox", icon: Mail },
-  { href: "/courses", label: "Courses", icon: BookOpen },
+  { href: "/courses", label: "Classes", icon: BookOpen },
   { href: "/more", label: "More", icon: LayoutGrid },
 ];
 

@@ -6,6 +6,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X, ExternalLink, Copy, Minus, Plus, Star, CheckCircle2, Circle, Sparkles, Loader2, CalendarClock, Award, CloudCheck } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
+import { DateTime } from "luxon";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Textarea, Label } from "@/components/ui/input";
 import { StatusBadge, PRIORITY_META } from "@/components/status-badge";
@@ -40,8 +41,8 @@ const PRIORITIES: { key: "low" | "medium" | "high" | null; label: string }[] = [
  * instead of a row of same-weight chips competing for attention. */
 function Fact({ icon: Icon, children }: { icon: typeof CalendarClock; children: ReactNode }) {
   return (
-    <span className="flex items-center gap-1.5 text-[13px] text-foreground-muted">
-      <Icon className="size-3.5 shrink-0 text-foreground-subtle" />
+    <span className="glass-control inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12.5px] font-medium text-foreground">
+      <Icon className="size-3.5 text-foreground-muted" />
       {children}
     </span>
   );
@@ -104,6 +105,9 @@ export function AssignmentDetail({
     completedOverride: assignment.completedOverride,
   });
   const submissionType = primarySubmissionType(assignment.submissionTypes);
+  const due = assignment.dueAt ? DateTime.fromISO(assignment.dueAt).setZone(timezone) : null;
+  const overdueish = assignment.status === "missing" || assignment.status === "overdue";
+  const dueRelative = due && !isDone ? `${due < DateTime.now() ? "Was due" : "Due"} ${due.toRelative({ style: "long" })}` : null;
   const alreadySubmitted = Boolean(assignment.submittedAt) && !needsSubmission;
 
   // Reset per assignment only — not on every personalNotes change, so a
@@ -193,26 +197,34 @@ export function AssignmentDetail({
     <>
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className={cn("flex max-h-[88vh] w-full max-w-2xl flex-col gap-0 overflow-hidden p-0 lg:h-[82vh] lg:max-w-5xl", completing && "done-closing")} showClose={false}>
-        {/* A hairline top edge tinted with the course color — the one place
-            in this screen the course's own identity shows through, rather
-            than repeating a colored dot next to the name. */}
-        <div className="relative h-1 shrink-0 overflow-hidden" style={{ background: assignment.course.color }}>
-          <div className={cn("done-bar absolute inset-0 bg-[#22c55e]", completing && "is-on")} />
-        </div>
+        {/* Header: a soft wash of the course's color behind glass chips,
+            so each class feels like its own place. */}
+        <div className="relative shrink-0 overflow-hidden px-6 pb-5 pt-6">
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 opacity-70"
+            style={{ background: `radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, ${assignment.course.color} 26%, transparent), transparent 60%)` }}
+          />
+          <div className={cn("done-bar absolute inset-x-0 top-0 h-1 bg-[#22c55e]", completing && "is-on")} />
 
-        <div className="shrink-0 px-6 pb-5 pt-5">
-          <div className="flex items-start justify-between gap-3">
+          <div className="relative flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className="truncate text-[13px] font-medium text-foreground-subtle">{assignment.course.name}</p>
-              <DialogTitle className="mt-0.5 text-[22px] font-semibold leading-snug tracking-tight">
+              <span className="glass-control inline-flex max-w-full items-center gap-2 rounded-full px-3 py-1 text-[12px] font-semibold text-foreground">
+                <span className="size-2 shrink-0 rounded-full" style={{ background: assignment.course.color }} />
+                <span className="truncate">{assignment.course.name}</span>
+              </span>
+              <DialogTitle className="mt-3 text-balance text-[24px] font-semibold leading-tight tracking-tight sm:text-[26px]">
                 {assignment.name}
               </DialogTitle>
+              {dueRelative && (
+                <p className={cn("mt-1 text-[14px] font-medium", overdueish ? "text-danger" : "text-foreground-muted")}>{dueRelative}</p>
+              )}
             </div>
             <DialogPrimitiveClose />
           </div>
 
-          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5">
-            <StatusBadge status={assignment.status} className="text-[13px]" />
+          <div className="relative mt-4 flex flex-wrap items-center gap-2">
+            <StatusBadge status={assignment.status} className="glass-control rounded-full px-3 py-1.5 text-[12.5px]" />
             <Fact icon={CalendarClock}>{formatDueDate(assignment.dueAt, timezone)}</Fact>
             {assignment.pointsPossible != null && (
               <Fact icon={Award}>
@@ -222,7 +234,7 @@ export function AssignmentDetail({
             {submissionType && <Fact icon={submissionType.icon}>{submissionType.label}</Fact>}
           </div>
 
-          <div className="mt-4 flex flex-wrap items-center gap-2">
+          <div className="relative mt-4 flex flex-wrap items-center gap-2">
             <button
               onClick={() => {
                 if (completing) return;
@@ -235,10 +247,8 @@ export function AssignmentDetail({
                 }
               }}
               className={cn(
-                "relative isolate flex items-center gap-2 overflow-hidden rounded-full px-4 py-2 text-[13px] font-semibold transition-[color,box-shadow,transform] duration-300 active:scale-[0.97]",
-                isDone && !completing
-                  ? "glass-control text-success"
-                  : "glass-tint text-accent-foreground hover:brightness-105",
+                "relative isolate flex items-center gap-2 overflow-hidden rounded-full px-4 py-2 text-[13.5px] font-semibold transition-[color,box-shadow,transform] duration-300 active:scale-[0.97]",
+                isDone && !completing ? "glass-control text-success" : "glass-tint text-accent-foreground hover:brightness-105",
                 completing && "text-white shadow-[0_8px_24px_rgba(34,197,94,0.35)]"
               )}
             >
@@ -260,23 +270,22 @@ export function AssignmentDetail({
             </button>
             <button
               onClick={() => onToggleStar(assignment.id, !assignment.starred)}
-              aria-label={assignment.starred ? "Unstar" : "Star"}
               className={cn(
-                "glass-control flex size-9 shrink-0 items-center justify-center rounded-full transition-colors",
+                "glass-control flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[13px] font-medium transition-colors",
                 assignment.starred ? "text-warning" : "text-foreground-muted hover:text-foreground"
               )}
             >
               <Star className={cn("size-4", assignment.starred && "fill-warning")} />
+              {assignment.starred ? "Starred" : "Star"}
             </button>
             {assignment.htmlUrl && (
               <a
                 href={assignment.htmlUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label="Open in Canvas"
-                className="glass-control flex size-9 shrink-0 items-center justify-center rounded-full text-foreground-muted transition-colors hover:text-foreground"
+                className="glass-control flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[13px] font-medium text-foreground-muted transition-colors hover:text-foreground"
               >
-                <ExternalLink className="size-4" />
+                <ExternalLink className="size-4" /> Canvas
               </a>
             )}
           </div>
@@ -284,8 +293,9 @@ export function AssignmentDetail({
 
         {/* Instructions lead; turning it in sits right beside them on
             wide screens and directly below on phones. */}
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto border-t border-border lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:overflow-hidden">
-          <div className="px-6 py-5 lg:overflow-y-auto">
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:overflow-hidden">
+          <div className="p-4 sm:p-5 lg:overflow-y-auto">
+            <div className="rounded-[var(--radius-lg)] border border-border bg-background/70 p-5 shadow-[0_1px_2px_rgba(15,23,42,0.05)] sm:p-6">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-baseline gap-2">
                 <h3 className="text-[15px] font-semibold text-foreground">Instructions</h3>
@@ -355,11 +365,12 @@ export function AssignmentDetail({
                 )}
               </p>
             )}
+            </div>
           </div>
 
-          <aside className="flex flex-col gap-5 border-t border-border bg-overlay-hover/40 px-6 py-5 lg:overflow-y-auto lg:border-l lg:border-t-0">
+          <aside className="flex flex-col gap-3 p-4 sm:p-5 lg:overflow-y-auto lg:pl-0">
             {needsSubmission && (
-              <div>
+              <div className="glass-control rounded-[var(--radius-lg)] p-4">
                 <h3 className="text-[15px] font-semibold text-foreground">Turn it in</h3>
                 <p className="mt-0.5 text-[12.5px] leading-relaxed text-foreground-subtle">Submits straight to Canvas.</p>
                 <div className="mt-3">
@@ -375,7 +386,7 @@ export function AssignmentDetail({
               </div>
             )}
 
-            <div>
+            <div className="glass-control rounded-[var(--radius-lg)] p-4">
               <Label className="mb-2 block">Priority</Label>
               <div className="relative inline-flex flex-wrap gap-1">
                 {PRIORITIES.map((p) => {
@@ -407,7 +418,7 @@ export function AssignmentDetail({
               </div>
             </div>
 
-            <div>
+            <div className="glass-control rounded-[var(--radius-lg)] p-4">
               <Label className="mb-2 block">Your notes</Label>
               <Textarea
                 value={notes}

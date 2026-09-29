@@ -56,12 +56,23 @@ export function countMissing(assignments: AssignmentDTO[]) {
   return assignments.filter((a) => isMissingLike(a) && !a.hidden).length;
 }
 
-/** Finished this week — checked off in Docket or submitted to Canvas. */
+/** Finished this week: anything due this week (Mon–Sun) that's done, plus
+ * anything finished in the last 7 days — so early work, weekend work and
+ * Canvas items with no completion timestamp all count, and a Monday
+ * doesn't reset the number to zero. */
 export function countDoneThisWeek(assignments: AssignmentDTO[], tasks: TaskDTO[], tz: string) {
-  const weekStart = DateTime.now().setZone(tz).startOf("week");
-  const after = (iso: string | null) => Boolean(iso) && DateTime.fromISO(iso!).setZone(tz) >= weekStart;
+  const now = DateTime.now().setZone(tz);
+  const weekStart = now.startOf("week");
+  const weekEnd = weekStart.plus({ weeks: 1 });
+  const recent = now.minus({ days: 7 });
+  const at = (iso: string | null) => (iso ? DateTime.fromISO(iso, { zone: "utc" }).setZone(tz) : null);
+  const counts = (due: string | null, finished: string | null) => {
+    const d = at(due);
+    const f = at(finished);
+    return Boolean((d && d >= weekStart && d < weekEnd) || (f && f >= recent));
+  };
   return (
-    assignments.filter((a) => a.status === "completed" && after(a.completedAt ?? a.submittedAt)).length +
-    tasks.filter((t) => t.completed && after(t.completedAt)).length
+    assignments.filter((a) => a.status === "completed" && counts(a.dueAt, a.completedAt ?? a.submittedAt)).length +
+    tasks.filter((t) => t.completed && counts(t.dueAt, t.completedAt)).length
   );
 }

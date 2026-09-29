@@ -34,7 +34,7 @@ const PAGES: Record<string, { title: string; subtitle: string }> = {
   "/completed": { title: "Done", subtitle: "Everything you've finished" },
   "/inbox": { title: "Inbox", subtitle: "Announcements and messages from your teachers" },
   "/grades": { title: "Grades", subtitle: "Your current grades in every class" },
-  "/courses": { title: "Courses", subtitle: "All your Canvas classes" },
+  "/courses": { title: "Classes", subtitle: "All your Canvas classes" },
   "/starred": { title: "Starred", subtitle: "Things you've pinned to keep an eye on" },
   "/notes": { title: "Notes", subtitle: "Your own notes, separate from Canvas" },
   "/analytics": { title: "Insights", subtitle: "Your workload and progress over time" },
@@ -45,7 +45,7 @@ const PAGES: Record<string, { title: string; subtitle: string }> = {
 function usePage(): { title: string; subtitle?: string } {
   const pathname = usePathname();
   if (PAGES[pathname]) return PAGES[pathname];
-  if (pathname.startsWith("/courses/")) return { title: "Course" };
+  if (pathname.startsWith("/courses/")) return { title: "Class" };
   return { title: "Docket" };
 }
 
