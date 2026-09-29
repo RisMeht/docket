@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { mutate as globalMutate } from "swr";
-import { Upload, FileText, Link2, X, Loader2, Paperclip, Eye, PenLine, Check } from "lucide-react";
+import { Upload, FileText, Link2, X, Loader2, Eye, PenLine, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -81,6 +81,7 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
     setText(v);
   };
   const [submitting, setSubmitting] = useState(false);
+  const [dragging, setDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [previewIdx, setPreviewIdx] = useState<number | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -137,7 +138,7 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-1 flex-col gap-4">
       {supported.length > 1 && (
         <div className="grid gap-1 rounded-full bg-overlay-hover p-1" style={{ gridTemplateColumns: `repeat(${supported.length}, minmax(0, 1fr))` }}>
           {supported.map((t) => {
@@ -162,14 +163,30 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
       )}
 
       {mode === "online_upload" && (
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-1 flex-col gap-2">
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="flex flex-col items-center justify-center gap-1.5 rounded-[var(--radius-md)] border border-dashed border-border-strong bg-overlay-hover py-4 text-center text-[13px] text-foreground-muted transition-colors hover:border-accent hover:bg-accent-soft hover:text-accent"
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDragging(true);
+            }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setDragging(false);
+              addFiles(e.dataTransfer.files);
+            }}
+            className={cn(
+              "flex min-h-44 flex-1 flex-col items-center justify-center gap-2 rounded-[var(--radius-lg)] border-2 border-dashed px-4 py-8 text-center transition-[background-color,border-color,transform] duration-200",
+              dragging ? "scale-[1.01] border-accent bg-accent-soft" : "border-border-strong bg-background/30 hover:border-accent hover:bg-accent-soft"
+            )}
           >
-            <Paperclip className="size-4" />
-            Click to choose files
+            <span className="glass-tint flex size-12 items-center justify-center rounded-full text-accent-foreground">
+              <Upload className="size-5" />
+            </span>
+            <span className="text-[15px] font-semibold text-foreground">{dragging ? "Drop to add" : "Drop files here"}</span>
+            <span className="text-[12.5px] text-foreground-muted">or click to browse · PDFs, images, docs</span>
           </button>
           <input
             ref={fileInputRef}
@@ -234,7 +251,7 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
         <button
           type="button"
           onClick={() => setWriterOpen(true)}
-          className="group flex flex-col gap-1.5 rounded-[var(--radius-md)] border border-border-strong bg-background/60 p-3.5 text-left transition-colors hover:border-accent"
+          className="group flex min-h-44 flex-col justify-center gap-2 rounded-[var(--radius-lg)] border-2 border-dashed border-border-strong bg-background/30 p-5 text-left transition-colors hover:border-accent hover:bg-accent-soft"
         >
           {text.trim() ? (
             <>
@@ -248,8 +265,8 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
             </>
           ) : (
             <>
-              <span className="flex items-center gap-2 text-[14px] font-semibold text-foreground">
-                <PenLine className="size-4 text-accent" /> Write your response
+              <span className="flex items-center gap-2 text-[15px] font-semibold text-foreground">
+                <PenLine className="size-5 text-accent" /> Write your response
               </span>
               <span className="text-[12.5px] text-foreground-muted">Opens a full-screen writer with the instructions beside you. Saves as you type.</span>
             </>
@@ -258,7 +275,12 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
       )}
 
       {mode === "online_url" && (
-        <Input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…" type="url" />
+        <div className="flex flex-col gap-2 rounded-[var(--radius-lg)] border-2 border-dashed border-border-strong bg-background/30 p-5">
+          <span className="flex items-center gap-2 text-[15px] font-semibold text-foreground">
+            <Link2 className="size-4 text-accent" /> Paste your link
+          </span>
+          <Input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://docs.google.com/…" type="url" className="h-11 text-[14px]" />
+        </div>
       )}
 
       <Writer
@@ -272,7 +294,7 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
         onSubmit={submit}
       />
 
-      <Button size="sm" onClick={submit} disabled={!canSubmit} className="self-start">
+      <Button onClick={submit} disabled={!canSubmit} className="mt-1 h-11 w-full text-[14px]">
         {submitting ? <Loader2 className="size-3.5 animate-spin" /> : <Upload className="size-3.5" />}
         {submitting ? "Submitting…" : "Submit to Canvas"}
       </Button>

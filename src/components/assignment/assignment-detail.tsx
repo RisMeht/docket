@@ -292,9 +292,9 @@ export function AssignmentDetail({
 
         {/* Instructions lead; turning it in sits right beside them on
             wide screens and directly below on phones. */}
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:grid lg:grid-cols-[minmax(0,1fr)_400px] lg:overflow-hidden">
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:grid lg:grid-cols-[minmax(0,1fr)_420px] lg:overflow-hidden">
           <div className="p-4 sm:p-5 lg:overflow-y-auto">
-            <div className="rounded-[var(--radius-lg)] border border-border bg-background/70 p-5 shadow-[0_1px_2px_rgba(15,23,42,0.05)] sm:p-6">
+            <div className="glass-control rounded-[var(--radius-xl)] p-5 sm:p-6">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-baseline gap-2">
                 <h3 className="text-[15px] font-semibold text-foreground">Instructions</h3>
@@ -365,27 +365,8 @@ export function AssignmentDetail({
               </p>
             )}
             </div>
-          </div>
-
-          <aside className="flex flex-col gap-3 p-4 sm:p-5 lg:overflow-y-auto lg:pl-0">
-            {needsSubmission && (
-              <div className="glass-control rounded-[var(--radius-lg)] p-4">
-                <h3 className="text-[15px] font-semibold text-foreground">Turn it in</h3>
-                <p className="mt-0.5 text-[12.5px] leading-relaxed text-foreground-subtle">Submits straight to Canvas.</p>
-                <div className="mt-3">
-                  <SubmitPanel assignment={assignment} onSubmitted={() => runCompletion(() => globalMutate((key) => typeof key === "string" && key.startsWith("/api/assignments")))} />
-                </div>
-              </div>
-            )}
-
-            {alreadySubmitted && (
-              <div className="flex items-center gap-2.5 rounded-[var(--radius-md)] border border-success/20 bg-success-soft/50 px-3.5 py-3 text-[13px] font-medium text-foreground">
-                <CloudCheck className="size-4 shrink-0 text-success" />
-                Submitted to Canvas
-              </div>
-            )}
-
-            <div className="glass-control rounded-[var(--radius-lg)] p-4">
+            <div className="glass-control mt-4 grid gap-4 rounded-[var(--radius-xl)] p-5 sm:grid-cols-[auto_1fr] sm:items-start">
+              <div>
               <Label className="mb-2 block">Priority</Label>
               <div className="relative inline-flex flex-wrap gap-1">
                 {PRIORITIES.map((p) => {
@@ -408,16 +389,46 @@ export function AssignmentDetail({
                   );
                 })}
               </div>
-              <Label className="mb-2 mt-4 block">Your notes</Label>
+              </div>
+              <div>
+              <Label className="mb-2 block">Your notes</Label>
               <Textarea
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 onBlur={() => void persistNotes(assignment.id, notes)}
                 placeholder="Only you can see this"
-                rows={3}
+                rows={2}
                 className="bg-transparent"
               />
+              </div>
             </div>
+          </div>
+
+          <aside className="flex flex-col gap-3 p-4 sm:p-5 lg:overflow-y-auto lg:pl-0">
+            {!needsSubmission && !alreadySubmitted && (
+              <div className="glass-control flex flex-col items-center justify-center gap-2 rounded-[var(--radius-xl)] p-8 text-center lg:min-h-full">
+                <CheckCircle2 className="size-8 text-foreground-subtle" />
+                <p className="text-[15px] font-semibold text-foreground">Nothing to submit</p>
+                <p className="max-w-[16rem] text-[13px] text-foreground-muted">This one isn&apos;t turned in on Canvas. Mark it done when you&apos;ve finished.</p>
+              </div>
+            )}
+            {needsSubmission && (
+              <div className="glass-control flex flex-col rounded-[var(--radius-xl)] p-5 lg:min-h-full">
+                <h3 className="text-[18px] font-semibold tracking-tight text-foreground">Turn it in</h3>
+                <p className="mt-0.5 text-[13px] leading-relaxed text-foreground-subtle">Goes straight to Canvas. Drafts save as you go.</p>
+                <div className="mt-4 flex flex-1 flex-col">
+                  <SubmitPanel assignment={assignment} onSubmitted={() => runCompletion(() => globalMutate((key) => typeof key === "string" && key.startsWith("/api/assignments")))} />
+                </div>
+              </div>
+            )}
+
+            {alreadySubmitted && (
+              <div className="flex items-center gap-2.5 rounded-[var(--radius-md)] border border-success/20 bg-success-soft/50 px-3.5 py-3 text-[13px] font-medium text-foreground">
+                <CloudCheck className="size-4 shrink-0 text-success" />
+                Submitted to Canvas
+              </div>
+            )}
+
           </aside>
         </div>
       </DialogContent>
