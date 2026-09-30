@@ -65,7 +65,7 @@ export function useAssignments() {
   const { data, error, isLoading, mutate } = useSWR<{ assignments: AssignmentDTO[]; timezone: string }>(
     "/api/assignments",
     fetcher,
-    { refreshInterval: 60_000 }
+    { refreshInterval: 5 * 60_000 }
   );
   return { assignments: data?.assignments ?? [], timezone: data?.timezone, error, isLoading, mutate };
 }
@@ -159,7 +159,7 @@ export function useDiscussions() {
   const { data, error, isLoading, mutate } = useSWR<{ topics: DiscussionTopicDTO[] }>(
     "/api/discussions",
     fetcher,
-    { refreshInterval: 60_000 }
+    { refreshInterval: 5 * 60_000 }
   );
   return { topics: data?.topics ?? [], error, isLoading, mutate };
 }
@@ -191,7 +191,7 @@ export function useCourseModules(courseId: string | undefined) {
 export function useMyNotifications() {
   const { data, error, isLoading, mutate } = useSWR<{
     notifications: { id: string; title: string; body: string; createdAt: string; readAt: string | null }[];
-  }>("/api/notifications", fetcher, { refreshInterval: 60_000 });
+  }>("/api/notifications", fetcher, { refreshInterval: 5 * 60_000 });
   return { notifications: data?.notifications ?? [], error, isLoading, mutate };
 }
 
@@ -242,7 +242,7 @@ export function useInbox(courseId?: string) {
   const { data, error, isLoading, mutate } = useSWR<{ threads: InboxThread[] }>(
     courseId ? `/api/inbox?courseId=${courseId}` : "/api/inbox",
     fetcher,
-    { refreshInterval: 60_000 }
+    { refreshInterval: 5 * 60_000 }
   );
   return { threads: data?.threads ?? [], error, isLoading, mutate };
 }

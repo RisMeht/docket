@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 
-const BEAT_MS = 60_000;
+const BEAT_MS = 5 * 60_000;
 const IDLE_MS = 5 * 60_000;
 
 function device() {

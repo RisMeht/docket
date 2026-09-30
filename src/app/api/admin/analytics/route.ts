@@ -11,7 +11,7 @@ export async function GET() {
   try {
     await requireAdmin();
     const since = dayKey(daysAgo(120));
-    const liveCutoff = new Date(Date.now() - 2.5 * 60_000);
+    const liveCutoff = new Date(Date.now() - 11 * 60_000);
     await prisma.tabPresence.deleteMany({ where: { lastSeenAt: { lt: daysAgo(1) } } });
     const [users, days, completions, tabs] = await Promise.all([
       prisma.user.findMany({

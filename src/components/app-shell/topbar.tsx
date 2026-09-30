@@ -76,8 +76,12 @@ export function TopBar() {
   // Canvas API calls, so it only runs every 10th tick (~5 min) — those
   // rarely change, and a 30s cadence there risks tripping Canvas's own
   // rate limiter instead of actually feeling more real-time.
-  const LIGHT_SYNC_INTERVAL_MS = 30 * 1000;
-  const FULL_SYNC_EVERY_N_TICKS = 10;
+  // Every request wakes the database (billed by awake-time), so background
+  // syncing is kept gentle: every 5 min while visible, full sync every
+  // ~15 min, plus a catch-up when you come back to the tab (throttled).
+  const LIGHT_SYNC_INTERVAL_MS = 5 * 60 * 1000;
+  const FULL_SYNC_EVERY_N_TICKS = 3;
+  const lastSyncAt = useRef(0);
   const hasCanvasConnection = Boolean(me?.canvasConnection);
   const viaExtension = me?.canvasConnection?.connectionSource === "extension";
 
@@ -86,6 +90,8 @@ export function TopBar() {
 
     async function runAutoSync() {
       if (autoSyncInFlight.current || document.hidden) return;
+      if (Date.now() - lastSyncAt.current < 2 * 60 * 1000) return;
+      lastSyncAt.current = Date.now();
       autoSyncInFlight.current = true;
       try {
         const tick = lightSyncTick.current++;

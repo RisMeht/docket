@@ -2198,3 +2198,40 @@ body {
     transition: none;
   }
 }
+
+/* Status pages (404 / error) */
+.status-page {
+  background: var(--background);
+}
+.status-orb {
+  position: absolute;
+  width: 46vmax;
+  height: 46vmax;
+  border-radius: 9999px;
+  filter: blur(70px);
+  opacity: 0.35;
+  pointer-events: none;
+}
+.status-orb-a {
+  top: -18vmax;
+  left: -12vmax;
+  background: var(--accent);
+  animation: status-float 14s ease-in-out infinite alternate;
+}
+.status-orb-b {
+  bottom: -20vmax;
+  right: -14vmax;
+  background: color-mix(in srgb, var(--accent) 45%, #c084fc);
+  animation: status-float 17s ease-in-out infinite alternate-reverse;
+}
+@keyframes status-float {
+  to {
+    transform: translate(6vmax, 4vmax) scale(1.08);
+  }
+}
+.status-code {
+  background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 45%, #c084fc));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
