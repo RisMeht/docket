@@ -2117,51 +2117,6 @@ body {
   }
 }
 
-/* Page switches: fixed chrome (phone tab bar, assistant button) gets its
-   own layer that sits above the sliding page and doesn't animate — without
-   this the page snapshot briefly covers the tab bar. The header title
-   crossfades with the page instead of swapping a beat early. */
-::view-transition-group(mobile-nav),
-::view-transition-group(agent-launcher) {
-  animation: none;
-  z-index: 60;
-}
-::view-transition-old(mobile-nav),
-::view-transition-old(agent-launcher) {
-  display: none;
-}
-::view-transition-new(mobile-nav),
-::view-transition-new(agent-launcher) {
-  animation: none;
-}
-/* Header title: a quiet crossfade in place. No size morph — titles with
-   and without a subtitle differ in height, and morphing between them made
-   the text visibly balloon. */
-::view-transition-group(page-title) {
-  animation: none;
-}
-::view-transition-old(page-title),
-::view-transition-new(page-title) {
-  height: auto;
-  object-fit: none;
-  object-position: left top;
-}
-::view-transition-old(page-title) {
-  animation: vt-fade-out 140ms ease-out both;
-}
-::view-transition-new(page-title) {
-  animation: vt-fade-in 200ms ease-out 40ms both;
-}
-@keyframes vt-fade-out {
-  to {
-    opacity: 0;
-  }
-}
-@keyframes vt-fade-in {
-  from {
-    opacity: 0;
-  }
-}
 
 /* Calendar month cells + chips: little panes of glass inside the month's
    glass card (no extra blur — they sit on glass already). */
@@ -2246,4 +2201,10 @@ body {
 :focus:not(:focus-visible),
 [aria-haspopup]:focus {
   outline: none;
+}
+
+/* "Pause background" (Customize → Appearance): the scene stays, frozen. */
+html[data-still] .scene-backdrop,
+html[data-still] .scene-backdrop * {
+  animation-play-state: paused !important;
 }

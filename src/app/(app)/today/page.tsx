@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useInboxFeed } from "@/lib/inbox-feed";
 import { useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { AlertTriangle, Sunrise, Sun, MoonStar, Star, CalendarClock, CheckCircle2, Mail } from "lucide-react";
+import { AlertTriangle, Sunrise, Sun, MoonStar, SlidersHorizontal, Star, CalendarClock, CheckCircle2, Mail } from "lucide-react";
 import { DateTime } from "luxon";
 import { AssignmentRow } from "@/components/assignment/assignment-row";
 import { TaskRow } from "@/components/task/task-row";
@@ -263,8 +263,14 @@ export default function TodayPage() {
             </h2>
           </div>
         </div>
-        <div className="flex shrink-0 items-center gap-2 self-end sm:self-auto">
+        <div className="flex shrink-0 flex-row items-end gap-2 self-end sm:flex-col sm:self-auto">
           <PlanTomorrowTrigger />
+          <button
+            onClick={() => setCustomizeOpen(true)}
+            className="glass-control flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium text-foreground-muted transition-colors hover:text-foreground"
+          >
+            <SlidersHorizontal className="size-4" /> Customize
+          </button>
         </div>
       </motion.div>
 

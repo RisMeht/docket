@@ -11,6 +11,7 @@ import { extractThemeFromImage } from "@/lib/image-theme";
 import { useDashboardWidgets } from "@/lib/dashboard-widgets";
 import { cn } from "@/lib/utils";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
+import { ACCENT_SWATCHES, getAccent, getStill, setAccent, setStill } from "@/lib/appearance-prefs";
 
 const SCENE_META: Record<Exclude<Scene, "custom">, { icon: typeof Waves; gradient: string }> = {
   classic: { icon: Sun, gradient: "linear-gradient(135deg, #2383e2, #0b6fcc)" },
@@ -168,6 +169,8 @@ export function CustomizeDashboardDialog({
               />
             </div>
 
+            <AccentAndMotion />
+
             <div>
               <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-foreground-subtle">Scene</p>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -209,5 +212,70 @@ export function CustomizeDashboardDialog({
         </Tabs>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** Accent color (preset swatches + any custom color) and a pause switch
+ * for the animated background. */
+function AccentAndMotion() {
+  const [accent, setAccentState] = useState<string | null>(() => (typeof window === "undefined" ? null : getAccent()));
+  const [still, setStillState] = useState(() => (typeof window === "undefined" ? false : getStill()));
+  const pick = (hex: string | null) => {
+    setAccent(hex);
+    setAccentState(hex);
+  };
+  return (
+    <>
+      <div>
+        <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-foreground-subtle">Accent color</p>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            onClick={() => pick(null)}
+            className={cn(
+              "flex h-9 items-center rounded-full px-3.5 text-[12.5px] font-semibold transition-[box-shadow] duration-200",
+              accent === null ? "glass-tint text-accent-foreground" : "glass-control text-foreground-muted hover:text-foreground"
+            )}
+          >
+            Theme default
+          </button>
+          {ACCENT_SWATCHES.map((hex) => (
+            <button
+              key={hex}
+              onClick={() => pick(hex)}
+              aria-label={`Accent ${hex}`}
+              className="relative size-9 rounded-full transition-transform duration-200 hover:scale-110 active:scale-95"
+              style={{
+                background: `radial-gradient(circle at 30% 25%, color-mix(in srgb, ${hex} 55%, white), ${hex} 70%)`,
+                boxShadow: accent?.toLowerCase() === hex ? `0 0 0 2px var(--background), 0 0 0 4px ${hex}, 0 6px 16px -4px ${hex}` : "inset 0 1px 0 rgba(255,255,255,0.4)",
+              }}
+            >
+              {accent?.toLowerCase() === hex && <Check className="absolute inset-0 m-auto size-4 text-white drop-shadow" strokeWidth={3} />}
+            </button>
+          ))}
+          <label
+            className="glass-control relative flex size-9 cursor-pointer items-center justify-center overflow-hidden rounded-full"
+            title="Pick any color"
+            style={accent && !ACCENT_SWATCHES.includes(accent.toLowerCase()) ? { boxShadow: `0 0 0 2px var(--background), 0 0 0 4px ${accent}` } : undefined}
+          >
+            <span className="size-5 rounded-full" style={{ background: "conic-gradient(red, orange, yellow, lime, cyan, blue, magenta, red)" }} />
+            <input type="color" value={accent ?? "#2383e2"} onChange={(e) => pick(e.target.value)} className="absolute inset-0 cursor-pointer opacity-0" />
+          </label>
+        </div>
+      </div>
+
+      <label className="flex items-center justify-between gap-3 rounded-[var(--radius-md)] px-1">
+        <span className="flex flex-col gap-0.5">
+          <span className="text-[13.5px] font-semibold text-foreground">Pause background</span>
+          <span className="text-[12px] text-foreground-subtle">Keep the scene, but freeze its motion so it&apos;s not distracting.</span>
+        </span>
+        <Switch
+          checked={still}
+          onCheckedChange={(v) => {
+            setStill(v);
+            setStillState(v);
+          }}
+        />
+      </label>
+    </>
   );
 }

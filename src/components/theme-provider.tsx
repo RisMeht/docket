@@ -97,6 +97,18 @@ export const THEME_INIT_SCRIPT = `
       var st = document.documentElement.style;
       ['--accent','--accent-hover','--accent-soft','--accent-ring'].forEach(function (k) { st.removeProperty(k); });
     }
+    // Custom accent color and paused backgrounds (Customize → Appearance).
+    if (location.pathname !== '/') {
+      var accent = localStorage.getItem('docket-accent');
+      if (accent && /^#[0-9a-fA-F]{6}$/.test(accent)) {
+        var r = document.documentElement.style;
+        r.setProperty('--accent', accent);
+        r.setProperty('--accent-hover', 'color-mix(in srgb, ' + accent + ' 85%, black)');
+        r.setProperty('--accent-soft', 'color-mix(in srgb, ' + accent + ' 14%, transparent)');
+        r.setProperty('--accent-ring', 'color-mix(in srgb, ' + accent + ' 35%, transparent)');
+      }
+      if (localStorage.getItem('docket-still') === '1') document.documentElement.setAttribute('data-still', '');
+    }
     document.documentElement.setAttribute('data-theme', t);
     document.documentElement.setAttribute('data-scene', s);
   } catch (e) {}
