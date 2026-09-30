@@ -1,11 +1,12 @@
 # Vercel's free cron only runs daily, so this pings Docket's tick endpoint
-# every 30 minutes: quick Canvas sync + push notifications (due-soon,
+# hourly during waking hours (6am–10pm Pacific) — every run wakes the
+# database, which is billed by awake time: quick Canvas sync + push notifications (due-soon,
 # reminders, new announcements/messages, 7am summary).
 name: Docket tick
 
 on:
   schedule:
-    - cron: "*/30 * * * *"
+    - cron: "0 13-23,0-5 * * *"
   workflow_dispatch:
 
 jobs:
