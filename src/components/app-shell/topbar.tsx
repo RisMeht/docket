@@ -266,6 +266,19 @@ export function TopBar() {
             <span className="hidden sm:inline">New task</span>
           </Button>
 
+          <Button
+            data-tour="sync"
+            size="icon"
+            variant="ghost"
+            onClick={handleSync}
+            disabled={syncing}
+            aria-label="Sync with Canvas"
+            title="Sync with Canvas"
+            className="hidden sm:inline-flex"
+          >
+            <RefreshCw className={cn(syncing && "animate-spin")} />
+          </Button>
+
           <DropdownMenu onOpenChange={onBellOpenChange}>
             <DropdownMenuTrigger asChild>
               <button className="relative flex size-9 items-center justify-center rounded-[var(--radius-md)] text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground">

@@ -21,7 +21,13 @@ export function DropdownMenuContent({
 }: React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Content>) {
   return (
     <DropdownMenuPrimitive.Portal>
-      <DropdownMenuPrimitive.Content sideOffset={sideOffset} className={cn(menuContentClass, className)} {...props} />
+      <DropdownMenuPrimitive.Content
+        sideOffset={sideOffset}
+        className={cn(menuContentClass, className)}
+        // Don't bounce focus back to the trigger on close (it showed a stray outline).
+        onCloseAutoFocus={(e) => e.preventDefault()}
+        {...props}
+      />
     </DropdownMenuPrimitive.Portal>
   );
 }

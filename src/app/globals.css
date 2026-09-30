@@ -668,8 +668,8 @@
   --animate-fade-out: fade-out 0.28s cubic-bezier(0.4, 0, 1, 1);
   --animate-slide-up: slide-up 0.3s cubic-bezier(0.16, 1, 0.3, 1);
   --animate-slide-down: slide-down 0.22s cubic-bezier(0.4, 0, 1, 1);
-  --animate-scale-in: scale-in 0.32s cubic-bezier(0.16, 1, 0.3, 1);
-  --animate-scale-out: scale-out 0.26s cubic-bezier(0.4, 0, 0.7, 0);
+  --animate-scale-in: scale-in 0.52s cubic-bezier(0.32, 0.72, 0, 1);
+  --animate-scale-out: scale-out 0.24s cubic-bezier(0.4, 0, 1, 1);
   /* Pure-CSS, hydration-independent entrance for above-the-fold marketing
      copy and auth-screen content — applies (and starts animating) the
      instant the stylesheet paints, unlike a framer-motion initial/animate
@@ -725,12 +725,17 @@
       transform: translateY(10px);
     }
   }
+  /* Windows rise and settle, like an Apple sheet: fade in over the first
+     part while scaling/rising the whole way. */
   @keyframes scale-in {
-    from {
+    0% {
       opacity: 0;
-      transform: scale(0.94) translateY(6px);
+      transform: scale(0.9) translateY(18px);
     }
-    to {
+    45% {
+      opacity: 1;
+    }
+    100% {
       opacity: 1;
       transform: scale(1) translateY(0);
     }
@@ -2234,4 +2239,11 @@ body {
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+}
+
+/* Focus rings only for keyboard users — clicking with a mouse/finger
+   shouldn't leave a blue outline behind. */
+:focus:not(:focus-visible),
+[aria-haspopup]:focus {
+  outline: none;
 }
