@@ -9,6 +9,7 @@ import {
   StickyNote,
   GraduationCap,
   Settings,
+  BarChart3,
   ChevronDown,
   Mail,
 } from "lucide-react";
@@ -30,7 +31,10 @@ const NAV = [
   { href: "/notes", label: "Notes", icon: StickyNote, tourId: "notes-nav" },
 ];
 
-const BOTTOM = [{ href: "/settings", label: "Settings", icon: Settings }];
+const BOTTOM = [
+  { href: "/analytics", label: "Insights", icon: BarChart3 },
+  { href: "/settings", label: "Settings", icon: Settings },
+];
 
 const ROW = "relative z-[1] flex items-center gap-2.5 rounded-[10px] px-2.5 py-[7px] text-[13.5px] font-medium transition-colors duration-200";
 

@@ -152,6 +152,16 @@ function crossfade(apply: () => void) {
   root.classList.add("theme-switching");
   const done = () => requestAnimationFrame(() => root.classList.remove("theme-switching"));
   const doc = document as Document & { startViewTransition?: (cb: () => void) => { finished: Promise<void> } };
+  // While a window (e.g. Customize) is open, a whole-page snapshot crossfade
+  // is heavy and stutters behind the glass. Swap instantly and let just the
+  // scene fade in instead.
+  if (root.hasAttribute("data-dialog-open")) {
+    apply();
+    root.classList.add("scene-swap");
+    done();
+    setTimeout(() => root.classList.remove("scene-swap"), 700);
+    return;
+  }
   if (!reduce && doc.startViewTransition) {
     doc.startViewTransition(() => flushSync(apply)).finished.finally(done);
   } else {
