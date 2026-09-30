@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { BookOpen, Check, ChevronLeft, Loader2, Upload } from "lucide-react";
+import { AlertCircle, BookOpen, Check, ChevronLeft, Loader2, Upload } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { sanitizeCanvasHtml } from "@/lib/sanitize";
@@ -20,6 +20,7 @@ export function Writer({
   onTextChange,
   saved,
   submitting,
+  error,
   onSubmit,
 }: {
   open: boolean;
@@ -29,6 +30,7 @@ export function Writer({
   onTextChange: (v: string) => void;
   saved: boolean;
   submitting: boolean;
+  error?: string | null;
   onSubmit: () => void;
 }) {
   const [showPrompt, setShowPrompt] = useState(true);
@@ -80,8 +82,8 @@ export function Writer({
           </Button>
           <Button size="sm" onClick={onSubmit} disabled={submitting || !text.trim()} className="shrink-0">
             {submitting ? <Loader2 className="animate-spin" /> : <Upload />}
-            <span className="hidden sm:inline">{submitting ? "Submitting…" : "Submit to Canvas"}</span>
-            <span className="sm:hidden">Submit</span>
+            <span className="hidden sm:inline">{submitting ? "Turning in…" : "Turn in"}</span>
+            <span className="sm:hidden">{submitting ? "…" : "Turn in"}</span>
           </Button>
         </header>
 
@@ -103,14 +105,27 @@ export function Writer({
                 ref={areaRef}
                 value={text}
                 onChange={(e) => onTextChange(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && text.trim() && !submitting) {
+                    e.preventDefault();
+                    onSubmit();
+                  }
+                }}
                 placeholder="Start writing…"
                 spellCheck
                 className="h-full w-full max-w-[72ch] resize-none bg-transparent px-6 py-8 text-[17px] leading-[1.8] text-foreground outline-none placeholder:text-foreground-subtle sm:px-10 sm:py-12"
               />
             </div>
+            {error && (
+              <div className="flex shrink-0 items-center gap-2 border-t border-danger/25 bg-danger-soft px-4 py-2.5 text-[12.5px] text-foreground">
+                <AlertCircle className="size-4 shrink-0 text-danger" />
+                {error}
+              </div>
+            )}
             <footer className="flex h-10 shrink-0 items-center justify-between border-t border-border px-4 text-[12px] text-foreground-subtle">
               <span>
                 {words} {words === 1 ? "word" : "words"} · {text.length.toLocaleString()} characters
+                <span className="hidden md:inline"> · ⌘↵ to turn in</span>
               </span>
               <span className="flex items-center gap-1">
                 {saved ? (

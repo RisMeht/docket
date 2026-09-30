@@ -3,12 +3,11 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { mutate as globalMutate } from "swr";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { X, ExternalLink, Copy, Minus, Plus, Star, CheckCircle2, Circle, Sparkles, Loader2, CalendarClock, Award, CloudCheck, Flag } from "lucide-react";
+import { X, ExternalLink, Star, CheckCircle2, Circle, Sparkles, Loader2, CalendarClock, Award, CloudCheck, Flag, NotebookPen } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
 import { DateTime } from "luxon";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import { Textarea, Label } from "@/components/ui/input";
 import { StatusBadge, PRIORITY_META } from "@/components/status-badge";
 import { formatDueDate } from "@/lib/format";
 import { sanitizeCanvasHtml } from "@/lib/sanitize";
@@ -17,7 +16,7 @@ import { primarySubmissionType } from "@/lib/submission-types";
 import { cn } from "@/lib/utils";
 import type { AssignmentDTO } from "@/lib/types";
 import { SubmissionRequiredDialog } from "@/components/assignment/submission-required-dialog";
-import { SubmitPanel } from "@/components/assignment/submit-panel";
+import { SubmitPanel, docketSubmitTypes } from "@/components/assignment/submit-panel";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
 
 interface Props {
@@ -65,9 +64,12 @@ export function AssignmentDetail({
   const [completing, setCompleting] = useState(false);
   const completeTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
   useEffect(() => () => completeTimers.current.forEach(clearTimeout), []);
-  useEffect(() => {
+  // Reopening starts fresh (reset while rendering, not in an effect).
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
     if (open) setCompleting(false);
-  }, [open]);
+  }
 
   // Plays the done state inside the dialog, closes it, and only then runs
   // `commit` (the list update). The dialog is rendered by the list row, so
@@ -80,15 +82,17 @@ export function AssignmentDetail({
       setTimeout(commit, 820 + 420)
     );
   }
-  const [textSize, setTextSize] = useState(15);
-  useEffect(() => {
+  // The dialog body only ever renders in the browser, so reading the saved
+  // size up front can't cause a hydration mismatch.
+  const [textSize, setTextSize] = useState(() => {
     try {
       const saved = Number(localStorage.getItem("docket-desc-size"));
-      if (saved >= 13 && saved <= 20) setTextSize(saved);
+      if (saved >= 13 && saved <= 20) return saved;
     } catch {}
-  }, []);
-  function changeSize(delta: number) {
-    const next = Math.min(20, Math.max(13, textSize + delta));
+    return 15;
+  });
+  function cycleSize() {
+    const next = textSize < 16 ? 17 : textSize < 19 ? 19 : 15;
     setTextSize(next);
     try {
       localStorage.setItem("docket-desc-size", String(next));
@@ -110,6 +114,13 @@ export function AssignmentDetail({
   const overdueish = assignment.status === "missing" || assignment.status === "overdue";
   const dueRelative = due && !isDone ? `${due < DateTime.now() ? "Was due" : "Due"} ${due.toRelative({ style: "long" })}` : null;
   const alreadySubmitted = Boolean(assignment.submittedAt) && !needsSubmission;
+  const docketTypes = docketSubmitTypes(assignment.submissionTypes);
+  const submittedAt = assignment.submittedAt ? DateTime.fromISO(assignment.submittedAt).setZone(timezone) : null;
+  const submittedLate = Boolean(submittedAt && due && submittedAt > due);
+  const locked = Boolean(assignment.lockAt && DateTime.fromISO(assignment.lockAt) < DateTime.now());
+  const [resubmitting, setResubmitting] = useState(false);
+  const canTurnIn = (needsSubmission && docketTypes.length > 0) || (alreadySubmitted && resubmitting);
+  const showAside = needsSubmission || alreadySubmitted;
 
   // Reset per assignment only — not on every personalNotes change, so a
   // background refresh can't overwrite what's being typed.
@@ -118,6 +129,7 @@ export function AssignmentDetail({
     setNotesFor(assignment.id);
     setNotes(assignment.personalNotes ?? "");
     setAiSummary(null);
+    setResubmitting(false);
   }
 
   // Notes save themselves: shortly after typing stops, and immediately
@@ -197,7 +209,7 @@ export function AssignmentDetail({
   return (
     <>
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={cn("flex max-h-[88vh] w-full max-w-2xl flex-col gap-0 overflow-hidden p-0 lg:max-w-6xl", (needsSubmission || alreadySubmitted) && "lg:h-[86vh]", completing && "done-closing")} showClose={false}>
+      <DialogContent className={cn("flex max-h-[88vh] w-full max-w-2xl flex-col gap-0 overflow-y-auto p-0 lg:max-w-6xl lg:overflow-hidden", showAside && "lg:h-[86vh]", completing && "done-closing")} showClose={false}>
         {/* Header: a soft wash of the course's color behind glass chips,
             so each class feels like its own place. */}
         <div className="relative shrink-0 overflow-hidden px-6 pb-4 pt-5">
@@ -232,7 +244,6 @@ export function AssignmentDetail({
                 {assignment.score != null ? `${assignment.score} / ${assignment.pointsPossible} pts` : `${assignment.pointsPossible} pts`}
               </Fact>
             )}
-            {submissionType && <Fact icon={submissionType.icon}>{submissionType.label}</Fact>}
           </div>
 
           <div className="relative mt-4 flex flex-wrap items-center gap-2">
@@ -274,25 +285,29 @@ export function AssignmentDetail({
             </button>
             <button
               onClick={() => onToggleStar(assignment.id, !assignment.starred)}
+              aria-label={assignment.starred ? "Unstar" : "Star"}
+              title={assignment.starred ? "Starred" : "Star"}
               className={cn(
-                "glass-control flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[13px] font-medium transition-colors",
+                "glass-control flex size-9 items-center justify-center rounded-full transition-[color,transform] duration-200 active:scale-90",
                 assignment.starred ? "text-warning" : "text-foreground-muted hover:text-foreground"
               )}
             >
-              <Star className={cn("size-4", assignment.starred && "fill-warning")} />
-              {assignment.starred ? "Starred" : "Star"}
+              <Star className={cn("size-4 transition-transform duration-300", assignment.starred && "scale-110 fill-warning")} />
             </button>
             {assignment.htmlUrl && (
               <a
                 href={assignment.htmlUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="glass-control flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[13px] font-medium text-foreground-muted transition-colors hover:text-foreground"
+                aria-label="Open in Canvas"
+                title="Open in Canvas"
+                className="glass-control flex size-9 items-center justify-center rounded-full text-foreground-muted transition-colors hover:text-foreground"
               >
-                <ExternalLink className="size-4" /> Canvas
+                <ExternalLink className="size-4" />
               </a>
             )}
             <SlidingSegment
+              className="sm:ml-auto"
               size="sm"
               value={assignment.priority ?? "none"}
               onChange={(v) => setPriority(v === "none" ? null : (v as "low" | "medium" | "high"))}
@@ -313,7 +328,9 @@ export function AssignmentDetail({
 
         {/* Instructions lead; turning it in sits right beside them on
             wide screens and directly below on phones. */}
-        <div className={cn("flex min-h-0 flex-1 flex-col overflow-y-auto", (needsSubmission || alreadySubmitted) && "lg:grid lg:grid-cols-[minmax(0,1fr)_420px] lg:overflow-hidden")}>
+        {/* Phones scroll the whole sheet (header included) so the header
+            doesn't eat half the screen; wide screens scroll each column. */}
+        <div className={cn("flex flex-col lg:min-h-0 lg:flex-1 lg:overflow-y-auto", showAside && "lg:grid lg:grid-cols-[minmax(0,1fr)_420px] lg:overflow-hidden")}>
           <div className="p-4 sm:p-5 lg:overflow-y-auto">
             <div className="glass-control rounded-[var(--radius-xl)] p-5 sm:p-6">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -322,22 +339,17 @@ export function AssignmentDetail({
                 {assignment.description && <span className="text-[12px] text-foreground-subtle">{readMins} min read</span>}
               </div>
               {assignment.description && (
-                <div className="flex items-center gap-0.5">
-                  <button type="button" aria-label="Smaller text" onClick={() => changeSize(-1)} className="flex size-8 items-center justify-center rounded-full text-foreground-muted hover:bg-overlay-hover">
-                    <Minus className="size-3.5" />
-                  </button>
-                  <button type="button" aria-label="Larger text" onClick={() => changeSize(1)} className="flex size-8 items-center justify-center rounded-full text-foreground-muted hover:bg-overlay-hover">
-                    <Plus className="size-3.5" />
-                  </button>
+                <div className="flex items-center gap-1">
+                  {/* One tap cycles the reading size: regular → large → larger. */}
                   <button
                     type="button"
-                    aria-label="Copy instructions"
-                    onClick={() => {
-                      navigator.clipboard?.writeText(descText).then(() => toast.success("Copied"));
-                    }}
-                    className="flex size-8 items-center justify-center rounded-full text-foreground-muted hover:bg-overlay-hover"
+                    aria-label="Text size"
+                    title="Text size"
+                    onClick={cycleSize}
+                    className="flex h-8 items-center gap-px rounded-full px-2.5 font-semibold text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground"
                   >
-                    <Copy className="size-3.5" />
+                    <span className="text-[11px]">A</span>
+                    <span className="text-[15px]">A</span>
                   </button>
                   <button
                     type="button"
@@ -386,40 +398,97 @@ export function AssignmentDetail({
               </p>
             )}
             </div>
-            <div className="glass-control mt-4 rounded-[var(--radius-xl)] p-5">
-              <div>
-              <Label className="mb-2 block">Your notes</Label>
-              <Textarea
+            <label className="glass-control mt-4 flex items-start gap-3 rounded-[var(--radius-xl)] px-5 py-4">
+              <NotebookPen className="mt-[3px] size-4 shrink-0 text-foreground-subtle" />
+              <textarea
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 onBlur={() => void persistNotes(assignment.id, notes)}
-                placeholder="Only you can see this"
-                rows={2}
-                className="bg-transparent"
+                placeholder="Add a private note…"
+                rows={1}
+                className="field-sizing-content min-h-6 w-full resize-none bg-transparent text-[14px] leading-relaxed text-foreground outline-none placeholder:text-foreground-subtle"
               />
-              </div>
-            </div>
+            </label>
           </div>
 
-          {(needsSubmission || alreadySubmitted) && (
-          <aside className="flex flex-col gap-3 p-4 sm:p-5 lg:overflow-y-auto lg:overscroll-contain lg:pl-0">
-            {needsSubmission && (
+          {showAside && (
+          <aside className="flex flex-col gap-3 p-4 pt-0 sm:p-5 sm:pt-0 lg:overflow-y-auto lg:overscroll-contain lg:pl-0 lg:pt-5">
+            {canTurnIn ? (
               <div className="glass-control flex shrink-0 flex-col rounded-[var(--radius-xl)] p-5">
-                <h3 className="text-[18px] font-semibold tracking-tight text-foreground">Turn it in</h3>
-                <p className="mt-0.5 text-[13px] leading-relaxed text-foreground-subtle">Goes straight to Canvas. Drafts save as you go.</p>
-                <div className="mt-4 flex flex-col">
-                  <SubmitPanel assignment={assignment} onSubmitted={() => runCompletion(() => globalMutate((key) => typeof key === "string" && key.startsWith("/api/assignments")))} />
+                <div className="mb-4 flex items-start justify-between gap-3">
+                  <div>
+                    <h3 className="text-[18px] font-semibold tracking-tight text-foreground">{alreadySubmitted ? "Submit again" : "Turn it in"}</h3>
+                    <p className="mt-0.5 text-[12.5px] text-foreground-subtle">Goes straight to Canvas · drafts save as you go</p>
+                  </div>
+                  {alreadySubmitted && (
+                    <button onClick={() => setResubmitting(false)} className="rounded-full px-2.5 py-1 text-[12.5px] font-semibold text-foreground-muted hover:bg-overlay-hover hover:text-foreground">
+                      Cancel
+                    </button>
+                  )}
                 </div>
+                <SubmitPanel
+                  assignment={assignment}
+                  onSubmitted={() => {
+                    const refresh = () => globalMutate((key) => typeof key === "string" && key.startsWith("/api/assignments"));
+                    if (alreadySubmitted) {
+                      void refresh();
+                      completeTimers.current.push(setTimeout(() => setResubmitting(false), 900));
+                    } else {
+                      runCompletion(refresh);
+                    }
+                  }}
+                />
+              </div>
+            ) : alreadySubmitted ? (
+              <div className="glass-control flex shrink-0 flex-col items-center gap-2 rounded-[var(--radius-xl)] px-5 py-7 text-center">
+                <span className="flex size-12 items-center justify-center rounded-full bg-success-soft text-success">
+                  <CloudCheck className="size-6" />
+                </span>
+                <p className="mt-1 text-[17px] font-semibold tracking-tight text-foreground">Turned in</p>
+                <p className="text-[13px] text-foreground-muted">
+                  {submittedAt ? `Submitted ${submittedAt.toRelative()}` : "Canvas has your submission"}
+                  {submittedLate && <span className="font-medium text-warning"> · late</span>}
+                </p>
+                {assignment.score != null && assignment.pointsPossible != null && (
+                  <p className="mt-1 rounded-full bg-overlay-hover px-3 py-1 text-[13px] font-semibold tabular-nums text-foreground">
+                    Graded · {assignment.score} / {assignment.pointsPossible}
+                  </p>
+                )}
+                {docketTypes.length > 0 && !locked && (
+                  <button
+                    onClick={() => setResubmitting(true)}
+                    className="mt-2 rounded-full px-3 py-1.5 text-[13px] font-semibold text-accent transition-colors hover:bg-accent-soft"
+                  >
+                    Submit again
+                  </button>
+                )}
+              </div>
+            ) : (
+              // Quizzes, discussions, recordings… still happen on Canvas —
+              // say so plainly and make it one tap away.
+              <div className="glass-control flex shrink-0 flex-col items-center gap-2 rounded-[var(--radius-xl)] px-5 py-7 text-center">
+                {submissionType && (
+                  <span className="flex size-12 items-center justify-center rounded-full bg-accent-soft text-accent">
+                    <submissionType.icon className="size-5" />
+                  </span>
+                )}
+                <p className="mt-1 text-[17px] font-semibold tracking-tight text-foreground">Turn it in on Canvas</p>
+                <p className="max-w-[32ch] text-[13px] text-foreground-muted">
+                  {submissionType ? `This one's a ${submissionType.label.toLowerCase()}, ` : "This one "}
+                  which Canvas handles itself. It&apos;ll show as done here once you finish.
+                </p>
+                {assignment.htmlUrl && (
+                  <a
+                    href={assignment.htmlUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="glass-tint mt-3 flex h-11 items-center gap-2 rounded-full px-5 text-[14px] font-semibold text-accent-foreground transition-[filter,transform] hover:brightness-105 active:scale-[0.98]"
+                  >
+                    Open in Canvas <ExternalLink className="size-4" />
+                  </a>
+                )}
               </div>
             )}
-
-            {alreadySubmitted && (
-              <div className="flex items-center gap-2.5 rounded-[var(--radius-md)] border border-success/20 bg-success-soft/50 px-3.5 py-3 text-[13px] font-medium text-foreground">
-                <CloudCheck className="size-4 shrink-0 text-success" />
-                Submitted to Canvas
-              </div>
-            )}
-
           </aside>
           )}
         </div>

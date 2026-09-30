@@ -1,52 +1,204 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import { mutate as globalMutate } from "swr";
-import { Upload, FileText, Link2, X, Loader2, Eye, PenLine, Check, Camera } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { AnimatePresence, motion } from "framer-motion";
+import { Upload, FileText, Link2, X, PenLine, Check, Camera, Plus, ArrowRight, AlertCircle, ExternalLink, Info } from "lucide-react";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import type { AssignmentDTO } from "@/lib/types";
 import { clearDraft, loadDraft, loadDraftFiles, saveDraft, saveDraftFiles, wordCount } from "@/lib/drafts";
 import { Writer } from "@/components/assignment/writer";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
-import { AnimatePresence, motion } from "framer-motion";
 
-type SupportedType = "online_upload" | "online_text_entry" | "online_url";
+export type DocketSubmitType = "online_upload" | "online_text_entry" | "online_url";
 
-const TYPE_META: Record<SupportedType, { label: string; short: string; icon: typeof Upload }> = {
-  online_upload: { label: "Upload files", short: "Upload", icon: Upload },
-  online_text_entry: { label: "Write text", short: "Write", icon: FileText },
-  online_url: { label: "Submit a link", short: "Link", icon: Link2 },
+const TYPE_META: Record<DocketSubmitType, { short: string; icon: typeof Upload }> = {
+  online_upload: { short: "Files", icon: Upload },
+  online_text_entry: { short: "Write", icon: FileText },
+  online_url: { short: "Link", icon: Link2 },
 };
+
+/** The ways of turning something in that Docket can handle itself. Anything
+ * else (quizzes, discussions, recordings) still happens on Canvas. */
+export function docketSubmitTypes(types: string[]): DocketSubmitType[] {
+  return (["online_upload", "online_text_entry", "online_url"] as const).filter((t) => types.includes(t));
+}
+
+// Vercel caps a request at 4.5 MB; keep headroom for the form itself.
+const MAX_BYTES = 4 * 1024 * 1024;
+const EASE = [0.32, 0.72, 0, 1] as const;
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+// One object URL per file for thumbnails and previews, made on first use.
+const objectUrls = new WeakMap<File, string>();
+function fileUrl(file: File) {
+  let url = objectUrls.get(file);
+  if (!url) {
+    url = URL.createObjectURL(file);
+    objectUrls.set(file, url);
+  }
+  return url;
+}
+function releaseUrl(file: File) {
+  const url = objectUrls.get(file);
+  if (url) URL.revokeObjectURL(url);
+  objectUrls.delete(file);
+}
+
+// A file's identity as the student picked it, so dropping the same file
+// twice doesn't attach it twice (even after it's been shrunk).
+const sourceKeys = new WeakMap<File, string>();
+const keyOf = (f: File) => sourceKeys.get(f) ?? `${f.name}|${f.size}|${f.lastModified}`;
+
+const isImage = (f: File) => f.type.startsWith("image/");
+
+/** Phone photos are often 3–6 MB each. Big images are resized to a sharp
+ * 2400px JPEG before they're attached, so a scanned worksheet goes through
+ * instead of bouncing off the size limit. Anything that can't be decoded
+ * (HEIC on desktop, SVG…) is left exactly as it was. */
+async function shrinkImage(file: File): Promise<File> {
+  if (!/^image\/(jpeg|png|webp|heic|heif)$/i.test(file.type) || file.size < 2 * 1024 * 1024) return file;
+  try {
+    const bmp = await createImageBitmap(file);
+    const scale = Math.min(1, 2400 / Math.max(bmp.width, bmp.height));
+    const w = Math.round(bmp.width * scale);
+    const h = Math.round(bmp.height * scale);
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return file;
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(bmp, 0, 0, w, h);
+    bmp.close();
+    const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", 0.86));
+    if (!blob || blob.size >= file.size) return file;
+    return new File([blob], `${file.name.replace(/\.[^.]+$/, "")}.jpg`, { type: "image/jpeg", lastModified: file.lastModified });
+  } catch {
+    return file;
+  }
+}
+
+/** Pasted screenshots all arrive as "image.png" — give each a name a
+ * teacher can tell apart. */
+function namePasted(f: File, i: number): File {
+  if (f.name && f.name !== "image.png") return f;
+  const t = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" }).replace(/:/g, ".");
+  const ext = f.type.split("/")[1] ?? "png";
+  return new File([f], `Screenshot ${t}${i ? ` (${i + 1})` : ""}.${ext}`, { type: f.type, lastModified: f.lastModified });
+}
+
+const EXT_TONE: Record<string, string> = {
+  pdf: "#ef4444",
+  doc: "#3b82f6",
+  docx: "#3b82f6",
+  pages: "#f59e0b",
+  ppt: "#f97316",
+  pptx: "#f97316",
+  key: "#0ea5e9",
+  xls: "#22c55e",
+  xlsx: "#22c55e",
+  numbers: "#22c55e",
+  zip: "#a855f7",
+};
+
+function linkKind(raw: string): { host: string; kind: string | null; google: boolean } | null {
+  try {
+    const u = new URL(raw.trim());
+    if (!/^https?:$/.test(u.protocol) || !u.hostname.includes(".")) return null;
+    const host = u.hostname.replace(/^www\./, "");
+    const path = u.pathname;
+    const google = host === "docs.google.com" || host === "drive.google.com";
+    const kind =
+      host === "docs.google.com"
+        ? path.startsWith("/document")
+          ? "Google Doc"
+          : path.startsWith("/presentation")
+            ? "Google Slides"
+            : path.startsWith("/spreadsheets")
+              ? "Google Sheet"
+              : path.startsWith("/forms")
+                ? "Google Form"
+                : "Google Docs"
+        : host === "drive.google.com"
+          ? "Google Drive file"
+          : /youtube\.com|youtu\.be/.test(host)
+            ? "YouTube video"
+            : /canva\.com/.test(host)
+              ? "Canva design"
+              : null;
+    return { host, kind, google };
+  } catch {
+    return null;
+  }
+}
+
+/** POSTs with real upload progress (fetch can't report it). */
+function send(
+  id: string,
+  form: FormData,
+  onProgress: (p: number) => void,
+  onUploaded: () => void
+): Promise<{ ok: boolean; status: number; error?: string }> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", `/api/assignments/${id}/submit`);
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) onProgress(e.loaded / e.total);
+    };
+    xhr.upload.onload = onUploaded;
+    xhr.onload = () => {
+      let error: string | undefined;
+      try {
+        error = JSON.parse(xhr.responseText)?.error;
+      } catch {}
+      resolve({ ok: xhr.status >= 200 && xhr.status < 300, status: xhr.status, error });
+    };
+    xhr.onerror = () => reject(new Error("Couldn't reach Docket — check your connection and try again"));
+    xhr.send(form);
+  });
+}
+
+type Phase = "idle" | "uploading" | "sending" | "done";
+
 export function SubmitPanel({ assignment, onSubmitted }: { assignment: AssignmentDTO; onSubmitted?: () => void }) {
-  const supported = (["online_upload", "online_text_entry", "online_url"] as SupportedType[]).filter((t) =>
-    assignment.submissionTypes.includes(t)
-  );
+  const supported = docketSubmitTypes(assignment.submissionTypes);
+  const canUpload = supported.includes("online_upload");
+  const canLink = supported.includes("online_url");
+
   // Drafts are restored on open and saved as you go, so closing the
   // assignment mid-sentence (or mid-upload) never loses anything.
   const [initial] = useState(() => loadDraft(assignment.id));
-  const [mode, setMode] = useState<SupportedType | null>(
-    initial.mode && supported.includes(initial.mode as SupportedType) ? (initial.mode as SupportedType) : (supported[0] ?? null)
+  const [mode, setMode] = useState<DocketSubmitType | null>(
+    initial.mode && supported.includes(initial.mode as DocketSubmitType) ? (initial.mode as DocketSubmitType) : (supported[0] ?? null)
   );
   const [files, setFiles] = useState<File[]>([]);
   const [text, setText] = useState(initial.text ?? "");
   const [url, setUrl] = useState(initial.url ?? "");
   const [saved, setSaved] = useState(true);
   const [writerOpen, setWriterOpen] = useState(false);
+  const [phase, setPhase] = useState<Phase>("idle");
+  const [progress, setProgress] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const [preview, setPreview] = useState<File | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
   const filesLoaded = useRef(false);
-  const latest = useRef({ mode, text, url });
+  const latest = useRef({ mode, text, url, files });
   useEffect(() => {
-    latest.current = { mode, text, url };
-  }, [mode, text, url]);
+    latest.current = { mode, text, url, files };
+  }, [mode, text, url, files]);
 
   useEffect(() => {
     let alive = true;
@@ -78,137 +230,215 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
     if (filesLoaded.current) void saveDraftFiles(assignment.id, files);
   }, [assignment.id, files]);
 
-  const editText = (v: string) => {
-    setSaved(false);
-    setText(v);
-  };
-  const [submitting, setSubmitting] = useState(false);
-  const [dragging, setDragging] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const cameraInputRef = useRef<HTMLInputElement>(null);
-  const [previewIdx, setPreviewIdx] = useState<number | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const previewFile = previewIdx != null ? files[previewIdx] : undefined;
+  const words = wordCount(text);
+  const totalBytes = files.reduce((s, f) => s + f.size, 0);
+  const tooBig = totalBytes > MAX_BYTES;
+  const link = linkKind(url);
+  const busy = phase === "uploading" || phase === "sending";
+  const ready =
+    (mode === "online_upload" && files.length > 0 && !tooBig) ||
+    (mode === "online_text_entry" && words > 0) ||
+    (mode === "online_url" && link !== null);
+  const canSubmit = ready && phase === "idle";
 
-  useEffect(() => {
-    if (!previewFile) {
-      setPreviewUrl(null);
+  async function addFiles(list: FileList | File[] | null | undefined, pasted = false) {
+    if (!canUpload) return;
+    const incoming = Array.from(list ?? []).map((f, i) => (pasted ? namePasted(f, i) : f));
+    if (!incoming.length) return;
+    setMode("online_upload");
+    setError(null);
+    const seen = new Set(latest.current.files.map(keyOf));
+    const fresh = incoming.filter((f) => {
+      const k = keyOf(f);
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+    if (!fresh.length) {
+      toast(incoming.length === 1 ? "That file's already attached" : "Those files are already attached");
       return;
     }
-    const url = URL.createObjectURL(previewFile);
-    setPreviewUrl(url);
-    return () => URL.revokeObjectURL(url);
-  }, [previewFile]);
+    const ready = await Promise.all(
+      fresh.map(async (f) => {
+        const out = await shrinkImage(f);
+        sourceKeys.set(out, keyOf(f));
+        return out;
+      })
+    );
+    setFiles((cur) => [...cur, ...ready]);
+  }
 
-  // Attach from anywhere in the window: paste a screenshot/file (⌘V) or
-  // drop files anywhere — no need to aim for the small drop zone.
-  const canUpload = supported.includes("online_upload");
-  const canLink = supported.includes("online_url");
-  const addFilesRef = useRef<(l: FileList | File[] | null) => void>(() => {});
+  function removeFile(file: File) {
+    releaseUrl(file);
+    setFiles((cur) => cur.filter((f) => f !== file));
+  }
+
+  async function submit() {
+    if (!canSubmit || !mode) return;
+    setError(null);
+    setProgress(0);
+    // Only files take long enough to be worth a percentage.
+    setPhase(mode === "online_upload" ? "uploading" : "sending");
+    try {
+      const form = new FormData();
+      form.set("type", mode);
+      if (mode === "online_upload") files.forEach((f) => form.append("files", f));
+      if (mode === "online_text_entry") form.set("body", text);
+      if (mode === "online_url") form.set("url", url.trim());
+
+      const res = await send(assignment.id, form, setProgress, () => setPhase("sending"));
+      if (!res.ok) {
+        throw new Error(
+          res.status === 413
+            ? "That's too big to send through Docket — turn it in on Canvas instead."
+            : (res.error ?? "Canvas didn't accept that. Try again in a moment.")
+        );
+      }
+
+      clearDraft(assignment.id);
+      files.forEach(releaseUrl);
+      setWriterOpen(false);
+      setPhase("done");
+      // Let the check draw in before the window celebrates and closes.
+      setTimeout(() => {
+        if (onSubmitted) onSubmitted();
+        else void globalMutate((key) => typeof key === "string" && key.startsWith("/api/assignments"));
+      }, 450);
+    } catch (err) {
+      setPhase("idle");
+      setError(err instanceof Error ? err.message : "Submission failed");
+    }
+  }
+
+  // Latest handlers for the window-wide listeners below.
+  const actions = useRef({ addFiles, submit, canSubmit, writerOpen });
   useEffect(() => {
-    addFilesRef.current = addFiles;
+    actions.current = { addFiles, submit, canSubmit, writerOpen };
   });
+
+  // Attach from anywhere: paste a screenshot or link (⌘V), or drop files
+  // anywhere on the window. This is the only drop handler — the drop zone
+  // below is just a button — so a drop can never be counted twice.
   useEffect(() => {
-    if (!canUpload && !canLink) return;
+    if (!supported.length) return;
+    let depth = 0;
+    const hasFiles = (e: DragEvent) => Array.from(e.dataTransfer?.types ?? []).includes("Files");
+
     function onPaste(e: ClipboardEvent) {
+      if (actions.current.writerOpen) return;
       const pastedFiles = Array.from(e.clipboardData?.files ?? []);
       if (canUpload && pastedFiles.length) {
         e.preventDefault();
-        addFilesRef.current(pastedFiles);
-        toast.success(pastedFiles.length === 1 ? "Attached from clipboard" : `Attached ${pastedFiles.length} files`);
+        void actions.current.addFiles(pastedFiles, true);
         return;
       }
-      // A pasted link (not into a text box) becomes the link submission.
+      // A link pasted outside a text box becomes the link submission.
       const target = e.target as HTMLElement | null;
       const typing = target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable);
       const pasted = e.clipboardData?.getData("text")?.trim() ?? "";
       if (canLink && !typing && /^https?:\/\/\S+$/i.test(pasted)) {
+        e.preventDefault();
         setMode("online_url");
         setUrl(pasted);
-        toast.success("Link ready to submit");
+        setError(null);
       }
     }
-    function hasFiles(e: DragEvent) {
-      return Array.from(e.dataTransfer?.types ?? []).includes("Files");
-    }
-    function onDragOver(e: DragEvent) {
-      if (!canUpload || !hasFiles(e)) return;
-      e.preventDefault();
-      setDragging(true);
+    function onDragEnter(e: DragEvent) {
+      if (!hasFiles(e)) return;
+      depth++;
+      if (canUpload && !actions.current.writerOpen) setDragging(true);
     }
     function onDragLeave(e: DragEvent) {
-      if (!e.relatedTarget) setDragging(false);
+      if (!hasFiles(e)) return;
+      depth = Math.max(0, depth - 1);
+      if (depth === 0) setDragging(false);
+    }
+    function onDragOver(e: DragEvent) {
+      if (!hasFiles(e)) return;
+      // Always claim file drags while this is open — otherwise a missed
+      // drop makes the browser open the file and leave Docket.
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = canUpload && !actions.current.writerOpen ? "copy" : "none";
     }
     function onDrop(e: DragEvent) {
-      if (!canUpload || !hasFiles(e)) return;
+      if (!hasFiles(e)) return;
       e.preventDefault();
+      depth = 0;
       setDragging(false);
-      addFilesRef.current(e.dataTransfer?.files ?? null);
+      if (!actions.current.writerOpen) void actions.current.addFiles(e.dataTransfer?.files);
+    }
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && actions.current.canSubmit && !actions.current.writerOpen) {
+        e.preventDefault();
+        void actions.current.submit();
+      }
     }
     document.addEventListener("paste", onPaste);
-    document.addEventListener("dragover", onDragOver);
+    document.addEventListener("dragenter", onDragEnter);
     document.addEventListener("dragleave", onDragLeave);
+    document.addEventListener("dragover", onDragOver);
     document.addEventListener("drop", onDrop);
+    document.addEventListener("keydown", onKey);
     return () => {
       document.removeEventListener("paste", onPaste);
-      document.removeEventListener("dragover", onDragOver);
+      document.removeEventListener("dragenter", onDragEnter);
       document.removeEventListener("dragleave", onDragLeave);
+      document.removeEventListener("dragover", onDragOver);
       document.removeEventListener("drop", onDrop);
+      document.removeEventListener("keydown", onKey);
     };
-  }, [canUpload, canLink]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [supported.join(), canUpload, canLink]);
 
-  if (supported.length === 0 || !mode) return null;
+  if (!mode) return null;
 
-  const canSubmit =
-    !submitting &&
-    ((mode === "online_upload" && files.length > 0) ||
-      (mode === "online_text_entry" && text.trim().length > 0) ||
-      (mode === "online_url" && /^https?:\/\/.+/i.test(url.trim())));
+  const readyLabel =
+    mode === "online_upload"
+      ? tooBig
+        ? "Too big for Docket"
+        : files.length
+          ? `Turn in ${files.length === 1 ? "1 file" : `${files.length} files`}`
+          : "Add a file to turn in"
+      : mode === "online_text_entry"
+        ? words
+          ? `Turn in ${words.toLocaleString()} ${words === 1 ? "word" : "words"}`
+          : "Write something to turn in"
+        : link
+          ? `Turn in ${link.kind ?? "link"}`
+          : "Paste a link to turn in";
+  const label = phase === "uploading" ? `Uploading ${Math.round(progress * 100)}%` : phase === "sending" ? "Sending to Canvas…" : readyLabel;
+  // The fill tracks the real upload, then eases on while Canvas files it.
+  const fill = phase === "uploading" ? progress * 0.7 : phase === "sending" ? 0.94 : 0;
 
-  function addFiles(list: FileList | File[] | null) {
-    if (!list) return;
-    const incoming = Array.from(list);
-    if (incoming.length === 0) return;
-    setFiles((cur) => [...cur, ...incoming]);
-    // Files can land from anywhere (drop / paste), so jump to Upload.
-    if (supported.includes("online_upload")) setMode("online_upload");
-  }
-
-  async function submit() {
-    setSubmitting(true);
-    try {
-      const form = new FormData();
-      form.set("type", mode as string);
-      if (mode === "online_upload") files.forEach((f) => form.append("files", f));
-      if (mode === "online_text_entry") form.set("body", text);
-      if (mode === "online_url") form.set("url", url);
-
-      const res = await fetch(`/api/assignments/${assignment.id}/submit`, { method: "POST", body: form });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Submission failed");
-
-      clearDraft(assignment.id);
-      toast.success("Submitted to Canvas — marked done ✓");
-      setWriterOpen(false);
-      setFiles([]);
-      setText("");
-      setUrl("");
-      if (onSubmitted) onSubmitted();
-      else await globalMutate((key) => typeof key === "string" && key.startsWith("/api/assignments"));
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Submission failed");
-    } finally {
-      setSubmitting(false);
-    }
+  if (phase === "done") {
+    return (
+      <motion.div
+        initial={{ opacity: 0, scale: 0.96 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ duration: 0.35, ease: EASE }}
+        className="flex flex-col items-center gap-3 px-4 py-10 text-center"
+      >
+        <span className="turnin-check flex size-16 items-center justify-center rounded-full bg-[#22c55e] text-white shadow-[0_10px_30px_-6px_rgba(34,197,94,0.55)]">
+          <svg viewBox="0 0 16 16" className="size-8" aria-hidden>
+            <path d="M4.2 8.4 L6.9 11 L11.8 5.6" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className="done-tick" />
+          </svg>
+        </span>
+        <p className="text-[19px] font-semibold tracking-tight text-foreground">Turned in</p>
+        <p className="text-[13px] text-foreground-muted">Canvas has it, and it&apos;s marked done.</p>
+      </motion.div>
+    );
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3.5">
       {supported.length > 1 && (
         <SlidingSegment
           fill
           value={mode}
-          onChange={(m) => setMode(m)}
+          onChange={(m) => {
+            setMode(m);
+            setError(null);
+          }}
           options={supported.map((t) => {
             const meta = TYPE_META[t];
             return {
@@ -226,180 +456,336 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
 
       {/* The chosen way to turn it in cross-fades in, no jump. */}
       <AnimatePresence mode="wait" initial={false}>
-      <motion.div
-        key={mode}
-        initial={{ opacity: 0, y: 6 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: -4 }}
-        transition={{ duration: 0.2, ease: [0.32, 0.72, 0, 1] }}
-        className="flex flex-col"
-      >
-      {mode === "online_upload" && (
-        <div className="flex flex-col gap-2">
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            onDragOver={(e) => {
-              e.preventDefault();
-              setDragging(true);
-            }}
-            onDragLeave={() => setDragging(false)}
-            onDrop={(e) => {
-              e.preventDefault();
-              setDragging(false);
-              addFiles(e.dataTransfer.files);
-            }}
-            className={cn(
-              "flex min-h-32 flex-col items-center justify-center gap-2 [@media(min-height:820px)]:min-h-40 rounded-[var(--radius-lg)] border-2 border-dashed px-4 py-7 text-center transition-[background-color,border-color,transform] duration-200",
-              dragging ? "scale-[1.01] border-accent bg-accent-soft" : "border-border-strong bg-background/30 hover:border-accent hover:bg-accent-soft"
-            )}
-          >
-            <span className="glass-tint flex size-12 items-center justify-center rounded-full text-accent-foreground">
-              <Upload className="size-5" />
-            </span>
-            <span className="text-[15px] font-semibold text-foreground">{dragging ? "Drop to add" : "Drop files here"}</span>
-            <span className="text-[12.5px] text-foreground-muted">or paste a screenshot (⌘V) · or click to browse</span>
-          </button>
-          {/* Phones: scan a worksheet or snap a photo straight into the submission. */}
-          <button
-            type="button"
-            onClick={() => cameraInputRef.current?.click()}
-            className="glass-control flex h-11 items-center justify-center gap-2 rounded-full text-[13.5px] font-semibold text-foreground md:hidden"
-          >
-            <Camera className="size-4 text-accent" /> Scan or take a photo
-          </button>
-          <input
-            ref={cameraInputRef}
-            type="file"
-            accept="image/*"
-            capture="environment"
-            className="hidden"
-            onChange={(e) => {
-              addFiles(e.target.files);
-              e.target.value = "";
-            }}
-          />
-          <input
-            ref={fileInputRef}
-            type="file"
-            multiple
-            className="hidden"
-            onChange={(e) => {
-              addFiles(e.target.files);
-              e.target.value = "";
-            }}
-          />
-          {files.length > 0 && (
-            <ul className="flex flex-col gap-1.5">
-              {files.map((f, i) => (
-                <li key={`${f.name}-${i}`} className="overflow-hidden rounded-[var(--radius-md)] border border-border bg-overlay-hover">
-                  <div className="flex items-center gap-2 px-2.5 py-2 text-[12.5px]">
-                    <button
-                      type="button"
-                      onClick={() => setPreviewIdx(previewIdx === i ? null : i)}
-                      className="flex min-w-0 flex-1 items-center gap-2 text-left"
-                    >
-                      <Eye className={cn("size-3.5 shrink-0", previewIdx === i ? "text-accent" : "text-foreground-subtle")} />
-                      <span className="min-w-0 flex-1 truncate text-foreground">{f.name}</span>
-                      <span className="shrink-0 text-foreground-subtle">{formatBytes(f.size)}</span>
-                    </button>
-                    <button
-                      type="button"
-                      aria-label="Remove file"
-                      onClick={() => {
-                        setFiles((cur) => cur.filter((_, idx) => idx !== i));
-                        setPreviewIdx(null);
-                      }}
-                      className="shrink-0 text-foreground-subtle hover:text-danger"
-                    >
-                      <X className="size-3.5" />
-                    </button>
-                  </div>
-                  {previewIdx === i && previewUrl && (
-                    <div className="animate-entrance-fade border-t border-border bg-background/40">
-                      {f.type.startsWith("image/") ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={previewUrl} alt={f.name} className="mx-auto max-h-96 w-auto max-w-full object-contain p-2" />
-                      ) : f.type === "application/pdf" ? (
-                        <iframe src={previewUrl} title={f.name} className="h-96 w-full" />
-                      ) : f.type.startsWith("text/") ? (
-                        <iframe src={previewUrl} title={f.name} className="h-56 w-full bg-white" />
-                      ) : (
-                        <p className="px-3 py-6 text-center text-[12.5px] text-foreground-subtle">
-                          No preview for this file type — it will upload as-is.
-                        </p>
-                      )}
-                    </div>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
-
-      {mode === "online_text_entry" && (
-        <button
-          type="button"
-          onClick={() => setWriterOpen(true)}
-          className="group flex min-h-44 flex-col justify-center gap-2 rounded-[var(--radius-lg)] border-2 border-dashed border-border-strong bg-background/30 p-5 text-left transition-colors hover:border-accent hover:bg-accent-soft"
+        <motion.div
+          key={mode}
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -4 }}
+          transition={{ duration: 0.18, ease: EASE }}
+          className="flex flex-col"
         >
-          {text.trim() ? (
-            <>
-              <span className="line-clamp-4 whitespace-pre-wrap text-[13.5px] leading-relaxed text-foreground">{text}</span>
-              <span className="mt-1 flex items-center justify-between text-[12px] text-foreground-subtle">
-                <span className="flex items-center gap-1">
-                  <Check className="size-3.5 text-success" /> {wordCount(text)} words · draft saved
-                </span>
-                <span className="font-semibold text-accent group-hover:underline">Keep writing</span>
-              </span>
-            </>
-          ) : (
-            <>
-              <span className="flex items-center gap-2 text-[15px] font-semibold text-foreground">
-                <PenLine className="size-5 text-accent" /> Write your response
-              </span>
-              <span className="text-[12.5px] text-foreground-muted">Opens a full-screen writer with the instructions beside you. Saves as you type.</span>
-            </>
+          {mode === "online_upload" && (
+            <div className="flex flex-col gap-2.5">
+              {files.length === 0 ? (
+                <>
+                  <button type="button" onClick={() => fileInputRef.current?.click()} className="drop-zone group">
+                    <span className="glass-tint flex size-14 items-center justify-center rounded-[18px] text-accent-foreground transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:scale-105">
+                      <Upload className="size-6" />
+                    </span>
+                    <span className="mt-1 text-[16px] font-semibold tracking-tight text-foreground">
+                      <span className="hidden md:inline">Drop your work here</span>
+                      <span className="md:hidden">Add your work</span>
+                    </span>
+                    <span className="text-[12.5px] text-foreground-muted">
+                      <span className="hidden md:inline">
+                        or <span className="font-semibold text-accent">choose files</span> · paste with ⌘V
+                      </span>
+                      <span className="md:hidden">Photos, PDFs, documents</span>
+                    </span>
+                  </button>
+                  {/* Phones: snap a worksheet straight into the submission. */}
+                  <button
+                    type="button"
+                    onClick={() => cameraInputRef.current?.click()}
+                    className="glass-control flex h-11 items-center justify-center gap-2 rounded-full text-[13.5px] font-semibold text-foreground md:hidden"
+                  >
+                    <Camera className="size-4 text-accent" /> Take a photo
+                  </button>
+                </>
+              ) : (
+                <>
+                  <ul className="grid grid-cols-2 gap-2.5">
+                    <AnimatePresence initial={false} mode="popLayout">
+                      {files.map((f) => (
+                        <FileTile key={keyOf(f) + f.size} file={f} onOpen={() => setPreview(f)} onRemove={() => removeFile(f)} disabled={busy} />
+                      ))}
+                      <motion.li key="add" layout transition={{ duration: 0.3, ease: EASE }}>
+                        <button
+                          type="button"
+                          onClick={() => fileInputRef.current?.click()}
+                          disabled={busy}
+                          className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-1.5 rounded-[16px] border-2 border-dashed border-border-strong text-[12.5px] font-semibold text-foreground-muted transition-colors hover:border-accent hover:bg-accent-soft hover:text-accent disabled:opacity-50"
+                        >
+                          <Plus className="size-5" />
+                          Add more
+                        </button>
+                      </motion.li>
+                    </AnimatePresence>
+                  </ul>
+                  <p className={cn("px-1 text-[12px] tabular-nums", tooBig ? "font-medium text-danger" : "text-foreground-subtle")}>
+                    {files.length === 1 ? "1 file" : `${files.length} files`} · {formatBytes(totalBytes)}
+                    {tooBig && " — over Docket's 4 MB limit"}
+                  </p>
+                </>
+              )}
+              <input
+                ref={cameraInputRef}
+                type="file"
+                accept="image/*"
+                capture="environment"
+                className="hidden"
+                onChange={(e) => {
+                  void addFiles(e.target.files);
+                  e.target.value = "";
+                }}
+              />
+              <input
+                ref={fileInputRef}
+                type="file"
+                multiple
+                className="hidden"
+                onChange={(e) => {
+                  void addFiles(e.target.files);
+                  e.target.value = "";
+                }}
+              />
+            </div>
           )}
-        </button>
-      )}
 
-      {mode === "online_url" && (
-        <div className="flex flex-col gap-2 rounded-[var(--radius-lg)] border-2 border-dashed border-border-strong bg-background/30 p-5">
-          <span className="flex items-center gap-2 text-[15px] font-semibold text-foreground">
-            <Link2 className="size-4 text-accent" /> Paste your link
-          </span>
-          <Input value={url} onChange={(e) => setUrl(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && canSubmit) submit(); }} placeholder="https://docs.google.com/…" type="url" className="h-11 text-[14px]" autoFocus />
-        </div>
-      )}
+          {mode === "online_text_entry" && (
+            <button type="button" onClick={() => setWriterOpen(true)} className="drop-zone group !items-stretch !text-left">
+              {text.trim() ? (
+                <>
+                  <span className="relative line-clamp-5 whitespace-pre-wrap text-[14px] leading-relaxed text-foreground">{text}</span>
+                  <span className="mt-2 flex items-center justify-between text-[12px] text-foreground-subtle">
+                    <span className="flex items-center gap-1">
+                      <Check className="size-3.5 text-success" /> {words.toLocaleString()} {words === 1 ? "word" : "words"} · saved
+                    </span>
+                    <span className="flex items-center gap-1 font-semibold text-accent">
+                      Keep writing <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
+                    </span>
+                  </span>
+                </>
+              ) : (
+                <span className="flex flex-col items-center gap-2 text-center">
+                  <span className="glass-tint flex size-14 items-center justify-center rounded-[18px] text-accent-foreground transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:scale-105">
+                    <PenLine className="size-6" />
+                  </span>
+                  <span className="mt-1 text-[16px] font-semibold tracking-tight text-foreground">Write your answer</span>
+                  <span className="max-w-[30ch] text-[12.5px] text-foreground-muted">Full screen, with the instructions beside you. Saves as you type.</span>
+                </span>
+              )}
+            </button>
+          )}
 
-      </motion.div>
+          {mode === "online_url" && (
+            <div className="glass-control flex flex-col gap-3 rounded-[20px] p-4">
+              <div className="relative">
+                <Link2 className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-foreground-subtle" />
+                <Input
+                  value={url}
+                  onChange={(e) => {
+                    setUrl(e.target.value);
+                    setError(null);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && canSubmit) void submit();
+                  }}
+                  placeholder="Paste a link to your work"
+                  type="url"
+                  inputMode="url"
+                  className="h-12 rounded-full pl-10 text-[14px]"
+                />
+              </div>
+              <AnimatePresence initial={false}>
+                {link && (
+                  <motion.div
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: "auto" }}
+                    exit={{ opacity: 0, height: 0 }}
+                    transition={{ duration: 0.25, ease: EASE }}
+                    className="overflow-hidden"
+                  >
+                    <a
+                      href={url.trim()}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-3 rounded-[14px] bg-overlay-hover px-3 py-2.5 transition-colors hover:bg-overlay-hover-strong"
+                    >
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-accent-soft text-accent">
+                        <Link2 className="size-4" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[13px] font-semibold text-foreground">{link.kind ?? link.host}</span>
+                        <span className="block truncate text-[11.5px] text-foreground-subtle">{link.kind ? link.host : "Opens in a new tab"}</span>
+                      </span>
+                      <ExternalLink className="size-3.5 shrink-0 text-foreground-subtle" />
+                    </a>
+                    {link.google && (
+                      <p className="mt-2 flex gap-1.5 px-1 text-[12px] leading-snug text-foreground-muted">
+                        <Info className="mt-px size-3.5 shrink-0 text-accent" />
+                        Check sharing is set to &ldquo;Anyone with the link&rdquo; so your teacher can open it.
+                      </p>
+                    )}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          )}
+        </motion.div>
       </AnimatePresence>
+
+      <AnimatePresence initial={false}>
+        {(error || tooBig) && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.25, ease: EASE }}
+            className="overflow-hidden"
+          >
+            <div className="flex gap-2.5 rounded-[14px] border border-danger/25 bg-danger-soft px-3.5 py-3 text-[12.5px] leading-snug text-foreground">
+              <AlertCircle className="mt-px size-4 shrink-0 text-danger" />
+              <span className="min-w-0 flex-1">
+                {error ?? "Docket can send up to 4 MB at a time. Remove a file, or turn this one in on Canvas."}
+                {assignment.htmlUrl && (error?.includes("Canvas") || tooBig) && (
+                  <a href={assignment.htmlUrl} target="_blank" rel="noopener noreferrer" className="mt-1 flex items-center gap-1 font-semibold text-accent hover:underline">
+                    Open in Canvas <ExternalLink className="size-3" />
+                  </a>
+                )}
+              </span>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <button
+        type="button"
+        onClick={() => void submit()}
+        disabled={!canSubmit}
+        aria-busy={busy}
+        // Inline so it beats the glass material's own position rule: the
+        // button stays pinned in view while the column scrolls.
+        style={{ position: "sticky", bottom: 0 }}
+        className={cn(
+          "turnin-btn z-10 flex h-12 w-full items-center justify-center gap-2 overflow-hidden rounded-full px-5 text-[14.5px] font-semibold transition-[transform,filter,color] duration-200",
+          ready || busy ? "glass-tint text-accent-foreground hover:brightness-105 active:scale-[0.98]" : "glass-control text-foreground-subtle"
+        )}
+      >
+        <span aria-hidden className="turnin-fill" style={{ transform: `scaleX(${fill})`, transitionDuration: phase === "sending" ? "9s" : "220ms" }} />
+        <span className="relative flex items-center gap-2">
+          {mode === "online_upload" && !busy ? <Upload className="size-4" /> : busy ? null : <ArrowRight className="size-4" />}
+          {label}
+        </span>
+        {canSubmit && <kbd className="relative hidden rounded-md bg-white/15 px-1.5 py-0.5 font-sans text-[11px] font-medium md:inline">⌘↵</kbd>}
+      </button>
 
       <Writer
         open={writerOpen}
         onOpenChange={setWriterOpen}
         assignment={assignment}
         text={text}
-        onTextChange={editText}
+        onTextChange={(v) => {
+          setSaved(false);
+          setText(v);
+          setError(null);
+        }}
         saved={saved}
-        submitting={submitting}
-        onSubmit={submit}
+        submitting={busy}
+        error={error}
+        onSubmit={() => void submit()}
       />
 
-      <Button
-        onClick={submit}
-        disabled={!canSubmit}
-        // Inline so it beats the glass material's own position rule: the
-        // button stays pinned in view while the column scrolls.
-        style={{ position: "sticky", bottom: 0 }}
-        className="z-10 mt-1 h-11 w-full text-[14px] shadow-[0_-8px_24px_-12px_rgba(0,0,0,0.25)]"
-      >
-        {submitting ? <Loader2 className="size-3.5 animate-spin" /> : <Upload className="size-3.5" />}
-        {submitting ? "Submitting…" : "Submit to Canvas"}
-      </Button>
+      <FilePreview file={preview} onClose={() => setPreview(null)} />
+
+      {typeof document !== "undefined" &&
+        createPortal(
+          <AnimatePresence>
+            {dragging && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.2 }}
+                className="drop-overlay pointer-events-none fixed inset-0 z-[80] flex items-center justify-center p-6"
+              >
+                <motion.div
+                  initial={{ scale: 0.92, y: 8 }}
+                  animate={{ scale: 1, y: 0 }}
+                  exit={{ scale: 0.96 }}
+                  transition={{ type: "spring", stiffness: 420, damping: 30 }}
+                  className="glass flex flex-col items-center gap-2 rounded-[28px] px-10 py-8 text-center"
+                >
+                  <span className="glass-tint flex size-16 items-center justify-center rounded-[20px] text-accent-foreground">
+                    <Upload className="size-7" />
+                  </span>
+                  <p className="mt-1 text-[18px] font-semibold tracking-tight text-foreground">Drop to attach</p>
+                  <p className="max-w-[32ch] truncate text-[13px] text-foreground-muted">{assignment.name}</p>
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>,
+          document.body
+        )}
     </div>
   );
 }
 
+function FileTile({ file, onOpen, onRemove, disabled }: { file: File; onOpen: () => void; onRemove: () => void; disabled: boolean }) {
+  const ext = (file.name.split(".").pop() ?? "").toLowerCase();
+  const tone = EXT_TONE[ext] ?? "var(--accent)";
+  return (
+    <motion.li
+      layout
+      initial={{ opacity: 0, scale: 0.9 }}
+      animate={{ opacity: 1, scale: 1 }}
+      exit={{ opacity: 0, scale: 0.9 }}
+      transition={{ duration: 0.3, ease: EASE }}
+      className="glass-control group aspect-[4/3] overflow-hidden rounded-[16px]"
+    >
+      <button type="button" onClick={onOpen} aria-label={`Preview ${file.name}`} className="absolute inset-0 flex items-center justify-center">
+        {isImage(file) ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={fileUrl(file)} alt="" className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
+        ) : (
+          <span
+            className="-mt-5 flex h-12 w-10 items-end justify-center rounded-[6px] pb-1.5 text-[10px] font-bold uppercase tracking-wide text-white shadow-md"
+            style={{ background: `linear-gradient(160deg, color-mix(in srgb, ${tone} 80%, white), ${tone})` }}
+          >
+            {ext.slice(0, 4) || "file"}
+          </span>
+        )}
+      </button>
+      <span className="pointer-events-none absolute inset-x-0 bottom-0 flex items-baseline gap-1.5 bg-gradient-to-t from-black/70 via-black/40 to-transparent px-2.5 pb-2 pt-6 text-white">
+        <span className="min-w-0 flex-1 truncate text-[12px] font-medium">{file.name}</span>
+        <span className="shrink-0 text-[10.5px] tabular-nums opacity-75">{formatBytes(file.size)}</span>
+      </span>
+      <button
+        type="button"
+        onClick={onRemove}
+        disabled={disabled}
+        aria-label={`Remove ${file.name}`}
+        className="absolute right-1.5 top-1.5 flex size-7 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-md transition-[opacity,transform] duration-200 hover:scale-110 hover:bg-black/70 disabled:hidden md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
+      >
+        <X className="size-3.5" />
+      </button>
+    </motion.li>
+  );
+}
+
+function FilePreview({ file, onClose }: { file: File | null; onClose: () => void }) {
+  // Keep the last file on screen while the preview fades out.
+  const [shown, setShown] = useState(file);
+  if (file && file !== shown) setShown(file);
+  const f = file ?? shown;
+  return (
+    <Dialog open={!!file} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="flex max-h-[90vh] w-full max-w-4xl flex-col gap-3 p-4 sm:p-5">
+        <DialogTitle className="truncate pr-10 text-[15px]">{f?.name}</DialogTitle>
+        {f &&
+          (isImage(f) ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={fileUrl(f)} alt={f.name} className="mx-auto max-h-[74vh] w-auto max-w-full rounded-[12px] object-contain" />
+          ) : f.type === "application/pdf" ? (
+            <iframe src={fileUrl(f)} title={f.name} className="h-[74vh] w-full rounded-[12px] bg-white" />
+          ) : f.type.startsWith("text/") ? (
+            <iframe src={fileUrl(f)} title={f.name} className="h-[60vh] w-full rounded-[12px] bg-white" />
+          ) : (
+            <p className="rounded-[12px] bg-overlay-hover px-4 py-10 text-center text-[13px] text-foreground-muted">
+              No preview for this kind of file — it&apos;ll upload exactly as it is ({formatBytes(f.size)}).
+            </p>
+          ))}
+      </DialogContent>
+    </Dialog>
+  );
+}
