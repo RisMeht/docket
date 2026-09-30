@@ -121,14 +121,16 @@ export function CustomizeDashboardDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl">
+      {/* One fixed height for both tabs: switching never resizes or
+          re-centers the window — only the content inside cross-fades. */}
+      <DialogContent className="flex h-[min(660px,calc(100dvh-2rem))] max-w-2xl flex-col overflow-hidden">
         <DialogHeader>
           <DialogTitle>Customize dashboard</DialogTitle>
           <DialogDescription>Pick what shows on Today and how Docket looks.</DialogDescription>
         </DialogHeader>
 
-        <Tabs defaultValue={initialTab}>
-          <TabsList className="w-full">
+        <Tabs defaultValue={initialTab} className="flex min-h-0 flex-1 flex-col">
+          <TabsList className="w-full shrink-0">
             <TabsTrigger value="widgets" className="flex-1">
               Widgets
             </TabsTrigger>
@@ -137,7 +139,7 @@ export function CustomizeDashboardDialog({
             </TabsTrigger>
           </TabsList>
 
-          <TabsContent value="widgets" className="mt-4 flex flex-col gap-1">
+          <TabsContent value="widgets" className="-mx-2 mt-4 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain px-2 data-[state=inactive]:hidden">
             {WIDGET_ROWS.map((row) => (
               <label
                 key={row.key}
@@ -155,7 +157,7 @@ export function CustomizeDashboardDialog({
             ))}
           </TabsContent>
 
-          <TabsContent value="appearance" className="mt-4 flex flex-col gap-5">
+          <TabsContent value="appearance" className="-mx-3 mt-3 flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain px-3 pb-2 pt-1 data-[state=inactive]:hidden">
             <div>
               <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-foreground-subtle">Mode</p>
               <SlidingSegment

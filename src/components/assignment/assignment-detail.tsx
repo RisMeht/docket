@@ -79,7 +79,7 @@ export function AssignmentDetail({
     setCompleting(true);
     completeTimers.current.push(
       setTimeout(() => onOpenChange(false), 820),
-      setTimeout(commit, 820 + 420)
+      setTimeout(commit, 820 + 520)
     );
   }
   // The dialog body only ever renders in the browser, so reading the saved
@@ -254,7 +254,7 @@ export function AssignmentDetail({
                   // Close first, save after the window has faded (the row may
                   // leave the list, e.g. the Done tab).
                   onOpenChange(false);
-                  completeTimers.current.push(setTimeout(() => onToggleComplete(assignment.id, false), 380));
+                  completeTimers.current.push(setTimeout(() => onToggleComplete(assignment.id, false), 420));
                 } else if (needsSubmission) {
                   setConfirmOpen(true);
                 } else {
@@ -504,7 +504,7 @@ export function AssignmentDetail({
           // "Mark done": fill, glide closed, and only then save (saving
           // removes the row, which would otherwise yank this window away).
           setConfirmOpen(false);
-          completeTimers.current.push(setTimeout(() => runCompletion(() => onToggleComplete(assignment.id, true)), 220));
+          completeTimers.current.push(setTimeout(() => runCompletion(() => onToggleComplete(assignment.id, true)), 380));
         }}
       />
     </>

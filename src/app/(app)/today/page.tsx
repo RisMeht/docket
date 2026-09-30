@@ -12,7 +12,7 @@ import { DateTime } from "luxon";
 import { AssignmentRow } from "@/components/assignment/assignment-row";
 import { TaskRow } from "@/components/task/task-row";
 import { priorityRank } from "@/components/priority-flag";
-import { RowList, ExitGroup, GroupList, FadeSwap, EASE } from "@/components/motion/presence";
+import { RowList, ExitGroup, GroupList, FadeSwap, EASE, Collapse } from "@/components/motion/presence";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { PlanTomorrowTrigger } from "@/components/plan-tomorrow/plan-tomorrow-dialog";
 import { CustomizeDashboardDialog } from "@/components/dashboard/customize-dialog";
@@ -309,11 +309,10 @@ export default function TodayPage() {
 
       <AnimatePresence initial={false}>
       {widgets.starred && starredCount > 0 && (
+        <Collapse key="starred" group>
         <motion.section
-          key="starred"
           initial={{ opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, height: 0, marginTop: -24 }}
           transition={{ duration: 0.32, ease: EASE }}
           className="glass relative overflow-hidden rounded-[var(--radius-lg)]"
         >
@@ -347,16 +346,16 @@ export default function TodayPage() {
             ))}
           </RowList>
         </motion.section>
+</Collapse>
       )}
       </AnimatePresence>
 
       <AnimatePresence initial={false}>
       {widgets.missingAlerts && missingAlerts.length > 0 && tab !== "missing" && (
+        <Collapse key="missing-alerts" group>
         <motion.section
-          key="missing-alerts"
           initial={{ opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, height: 0, marginTop: -24 }}
           transition={{ duration: 0.32, ease: EASE }}
           className="glass relative overflow-hidden rounded-[var(--radius-lg)]"
         >
@@ -380,16 +379,16 @@ export default function TodayPage() {
             ))}
           </RowList>
         </motion.section>
+</Collapse>
       )}
       </AnimatePresence>
 
       <AnimatePresence initial={false}>
         {newFromTeachers.length > 0 && (
+          <Collapse key="teacher-updates">
           <motion.section
-            key="teacher-updates"
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, height: 0, marginTop: -24 }}
             transition={{ duration: 0.32, ease: EASE }}
             className="glass relative overflow-hidden rounded-[var(--radius-lg)]"
           >
@@ -402,7 +401,7 @@ export default function TodayPage() {
             </div>
             <RowList className="flex flex-col gap-0.5 border-t border-border p-1">
               {newFromTeachers.slice(0, 3).map((i) => (
-                <motion.div key={i.id} initial={false} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.28, ease: EASE }}>
+                <Collapse key={i.id}>
                   <Link
                     href={`/inbox?item=${i.id}`}
                     className="flex items-start gap-3 rounded-[var(--radius-md)] px-3 py-2.5 transition-colors hover:bg-overlay-hover"
@@ -417,10 +416,11 @@ export default function TodayPage() {
                       </span>
                     </span>
                   </Link>
-                </motion.div>
+                </Collapse>
               ))}
             </RowList>
           </motion.section>
+</Collapse>
         )}
       </AnimatePresence>
 

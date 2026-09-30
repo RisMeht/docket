@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import { Collapse } from "@/components/motion/presence";
 import { toast } from "sonner";
 import { BellRing, Share, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -140,10 +141,10 @@ export function PushPrompt() {
   return (
     <AnimatePresence>
       {show && (
+        <Collapse>
         <motion.div
           initial={{ opacity: 0, y: -6 }}
           animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, height: 0, paddingTop: 0, paddingBottom: 0 }}
           transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
           className="glass relative flex items-start gap-3 rounded-[var(--radius-lg)] p-4"
         >
@@ -161,6 +162,7 @@ export function PushPrompt() {
             <X className="size-4" />
           </button>
         </motion.div>
+        </Collapse>
       )}
     </AnimatePresence>
   );
