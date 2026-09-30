@@ -83,6 +83,12 @@ export async function POST(request: NextRequest, ctx: RouteContext<"/api/assignm
         submissionStatus: result.workflow_state === "graded" ? "graded" : "submitted",
         submittedAt: result.submitted_at ? new Date(result.submitted_at) : new Date(),
         missingFlag: false,
+        // Turning it in means it's done — even if it had been un-checked
+        // earlier (an explicit "not done" would otherwise override Canvas).
+        completedOverride: true,
+        completedAt: new Date(),
+        priority: null,
+        starred: false,
       },
     });
 

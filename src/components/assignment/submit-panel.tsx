@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { mutate as globalMutate } from "swr";
-import { Upload, FileText, Link2, X, Loader2, Eye, PenLine, Check } from "lucide-react";
+import { Upload, FileText, Link2, X, Loader2, Eye, PenLine, Check, Camera } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -85,6 +85,7 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
   const [submitting, setSubmitting] = useState(false);
   const [dragging, setDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
   const [previewIdx, setPreviewIdx] = useState<number | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const previewFile = previewIdx != null ? files[previewIdx] : undefined;
@@ -99,6 +100,63 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
     return () => URL.revokeObjectURL(url);
   }, [previewFile]);
 
+  // Attach from anywhere in the window: paste a screenshot/file (⌘V) or
+  // drop files anywhere — no need to aim for the small drop zone.
+  const canUpload = supported.includes("online_upload");
+  const canLink = supported.includes("online_url");
+  const addFilesRef = useRef<(l: FileList | File[] | null) => void>(() => {});
+  useEffect(() => {
+    addFilesRef.current = addFiles;
+  });
+  useEffect(() => {
+    if (!canUpload && !canLink) return;
+    function onPaste(e: ClipboardEvent) {
+      const pastedFiles = Array.from(e.clipboardData?.files ?? []);
+      if (canUpload && pastedFiles.length) {
+        e.preventDefault();
+        addFilesRef.current(pastedFiles);
+        toast.success(pastedFiles.length === 1 ? "Attached from clipboard" : `Attached ${pastedFiles.length} files`);
+        return;
+      }
+      // A pasted link (not into a text box) becomes the link submission.
+      const target = e.target as HTMLElement | null;
+      const typing = target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable);
+      const pasted = e.clipboardData?.getData("text")?.trim() ?? "";
+      if (canLink && !typing && /^https?:\/\/\S+$/i.test(pasted)) {
+        setMode("online_url");
+        setUrl(pasted);
+        toast.success("Link ready to submit");
+      }
+    }
+    function hasFiles(e: DragEvent) {
+      return Array.from(e.dataTransfer?.types ?? []).includes("Files");
+    }
+    function onDragOver(e: DragEvent) {
+      if (!canUpload || !hasFiles(e)) return;
+      e.preventDefault();
+      setDragging(true);
+    }
+    function onDragLeave(e: DragEvent) {
+      if (!e.relatedTarget) setDragging(false);
+    }
+    function onDrop(e: DragEvent) {
+      if (!canUpload || !hasFiles(e)) return;
+      e.preventDefault();
+      setDragging(false);
+      addFilesRef.current(e.dataTransfer?.files ?? null);
+    }
+    document.addEventListener("paste", onPaste);
+    document.addEventListener("dragover", onDragOver);
+    document.addEventListener("dragleave", onDragLeave);
+    document.addEventListener("drop", onDrop);
+    return () => {
+      document.removeEventListener("paste", onPaste);
+      document.removeEventListener("dragover", onDragOver);
+      document.removeEventListener("dragleave", onDragLeave);
+      document.removeEventListener("drop", onDrop);
+    };
+  }, [canUpload, canLink]);
+
   if (supported.length === 0 || !mode) return null;
 
   const canSubmit =
@@ -107,9 +165,13 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
       (mode === "online_text_entry" && text.trim().length > 0) ||
       (mode === "online_url" && /^https?:\/\/.+/i.test(url.trim())));
 
-  function addFiles(list: FileList | null) {
+  function addFiles(list: FileList | File[] | null) {
     if (!list) return;
-    setFiles((cur) => [...cur, ...Array.from(list)]);
+    const incoming = Array.from(list);
+    if (incoming.length === 0) return;
+    setFiles((cur) => [...cur, ...incoming]);
+    // Files can land from anywhere (drop / paste), so jump to Upload.
+    if (supported.includes("online_upload")) setMode("online_upload");
   }
 
   async function submit() {
@@ -126,6 +188,7 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
       if (!res.ok) throw new Error(data.error ?? "Submission failed");
 
       clearDraft(assignment.id);
+      toast.success("Submitted to Canvas — marked done ✓");
       setWriterOpen(false);
       setFiles([]);
       setText("");
@@ -195,8 +258,27 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
               <Upload className="size-5" />
             </span>
             <span className="text-[15px] font-semibold text-foreground">{dragging ? "Drop to add" : "Drop files here"}</span>
-            <span className="text-[12.5px] text-foreground-muted">or click to browse · PDFs, images, docs</span>
+            <span className="text-[12.5px] text-foreground-muted">or paste a screenshot (⌘V) · or click to browse</span>
           </button>
+          {/* Phones: scan a worksheet or snap a photo straight into the submission. */}
+          <button
+            type="button"
+            onClick={() => cameraInputRef.current?.click()}
+            className="glass-control flex h-11 items-center justify-center gap-2 rounded-full text-[13.5px] font-semibold text-foreground md:hidden"
+          >
+            <Camera className="size-4 text-accent" /> Scan or take a photo
+          </button>
+          <input
+            ref={cameraInputRef}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            className="hidden"
+            onChange={(e) => {
+              addFiles(e.target.files);
+              e.target.value = "";
+            }}
+          />
           <input
             ref={fileInputRef}
             type="file"
@@ -288,7 +370,7 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
           <span className="flex items-center gap-2 text-[15px] font-semibold text-foreground">
             <Link2 className="size-4 text-accent" /> Paste your link
           </span>
-          <Input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://docs.google.com/…" type="url" className="h-11 text-[14px]" />
+          <Input value={url} onChange={(e) => setUrl(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && canSubmit) submit(); }} placeholder="https://docs.google.com/…" type="url" className="h-11 text-[14px]" autoFocus />
         </div>
       )}
 
