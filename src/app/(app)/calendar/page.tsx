@@ -1,15 +1,20 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import useSWR from "swr";
 import { DateTime } from "luxon";
-import { ChevronLeft, ChevronRight, MapPin, CheckCircle2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { ChevronLeft, ChevronRight, MapPin, CheckCircle2, CalendarDays, LayoutGrid, ArrowRight } from "lucide-react";
+import { SlidingSegment } from "@/components/ui/sliding-segment";
+import { DayView, type TimelineItem } from "@/components/calendar/day-view";
+import { useIcsEvents } from "@/lib/ics-events";
+import { fetcher } from "@/lib/types";
 import { AssignmentRow } from "@/components/assignment/assignment-row";
 import { priorityRank } from "@/components/priority-flag";
 import { RowList } from "@/components/motion/presence";
 import { GoogleCalendarWidget } from "@/components/calendar/google-calendar-widget";
 import { ExternalCalendarsWidget } from "@/components/calendar/external-calendars-widget";
-import { useAssignmentActions, useCanvasEvents, type CanvasEventDTO } from "@/lib/hooks";
+import { useAssignmentActions, useCanvasEvents, useIcsCalendars, useMe, type CanvasEventDTO } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
 
 export default function CalendarPage() {
@@ -17,6 +22,11 @@ export default function CalendarPage() {
   const tz = timezone ?? "America/New_York";
   const [cursor, setCursor] = useState(() => DateTime.now().setZone(tz).startOf("month"));
   const [selected, setSelected] = useState<string | null>(DateTime.now().setZone(tz).toISODate());
+  const [view, setView] = useState<"month" | "day">("month");
+  // Which way the last move went, so the new month/day slides in from that side.
+  const [dir, setDir] = useState<1 | -1>(1);
+  const router = useRouter();
+  const pathname = usePathname();
 
   const byDay = useMemo(() => {
     const map = new Map<string, typeof assignments>();
@@ -45,6 +55,87 @@ export default function CalendarPage() {
   }, [events, tz]);
   const selectedEvents = selected ? (eventsByDay.get(selected) ?? []) : [];
 
+  // Everything with a time on it, for the day view.
+  const { data: me } = useMe();
+  const googleOn = Boolean(me?.googleCalendarConnection);
+  const { data: google } = useSWR<{ events: { id: string; title: string; start: string | null; end: string | null; allDay: boolean; htmlLink: string | null }[] }>(
+    googleOn ? "/api/google-calendar/events" : null,
+    fetcher,
+    { refreshInterval: 5 * 60_000 }
+  );
+  const { connections } = useIcsCalendars();
+  const { data: ics } = useIcsEvents(connections.length > 0);
+
+  const dayKey = selected ?? DateTime.now().setZone(tz).toISODate()!;
+  const day = DateTime.fromISO(dayKey, { zone: tz });
+  const timeline = useMemo<TimelineItem[]>(() => {
+    if (view !== "day") return [];
+    const out: TimelineItem[] = [];
+    const onDay = (d: DateTime) => d.isValid && d.setZone(tz).toISODate() === dayKey;
+    const span = (start: DateTime, end: DateTime | null) => (end && end > start ? end : start.plus({ hours: 1 }));
+    for (const e of google?.events ?? []) {
+      if (!e.start) continue;
+      const st = e.allDay ? DateTime.fromISO(e.start.slice(0, 10), { zone: tz }) : DateTime.fromISO(e.start).setZone(tz);
+      if (!onDay(st)) continue;
+      out.push({ id: `g-${e.id}`, title: e.title, start: st, end: span(st, e.end ? DateTime.fromISO(e.end).setZone(tz) : null), allDay: e.allDay, color: "var(--accent)", source: "Google Calendar", href: e.htmlLink });
+    }
+    for (const e of ics?.events ?? []) {
+      const st = e.allDay ? DateTime.fromISO(e.start.slice(0, 10), { zone: tz }) : DateTime.fromISO(e.start).setZone(tz);
+      if (!onDay(st)) continue;
+      out.push({ id: `i-${e.id}`, title: e.title, start: st, end: span(st, e.end ? DateTime.fromISO(e.end).setZone(tz) : null), allDay: e.allDay, color: "#8b5cf6", source: e.calendarLabel, location: e.location });
+    }
+    for (const e of eventsByDay.get(dayKey) ?? []) {
+      const st = DateTime.fromISO(e.startAt!).setZone(tz);
+      out.push({ id: `c-${e.id}`, title: e.title, start: st, end: span(st, e.endAt ? DateTime.fromISO(e.endAt).setZone(tz) : null), allDay: e.allDay, color: e.course?.color ?? "var(--accent)", source: e.course?.courseCode ?? e.contextName ?? "Canvas", location: e.location, href: e.htmlUrl });
+    }
+    for (const a of byDay.get(dayKey) ?? []) {
+      const due = DateTime.fromISO(a.dueAt!).setZone(tz);
+      out.push({
+        id: `a-${a.id}`,
+        title: a.name,
+        start: due.minus({ minutes: 30 }),
+        end: due,
+        allDay: false,
+        color: a.status === "missing" || a.status === "overdue" ? "var(--danger)" : a.course.color,
+        source: a.course.courseCode ?? a.course.name,
+        due: { done: a.status === "completed" || a.status === "excused", onOpen: () => router.push(`${pathname}?assignment=${a.id}`, { scroll: false }) },
+      });
+    }
+    return out;
+  }, [view, google, ics, eventsByDay, byDay, dayKey, tz, router, pathname]);
+
+  function move(step: 1 | -1) {
+    setDir(step);
+    if (view === "month") setCursor((c) => c.plus({ months: step }));
+    else {
+      const next = day.plus({ days: step });
+      setSelected(next.toISODate());
+      setCursor(next.startOf("month"));
+    }
+  }
+  function goToday() {
+    const now = DateTime.now().setZone(tz);
+    setDir(now >= (view === "month" ? cursor : day) ? 1 : -1);
+    setCursor(now.startOf("month"));
+    setSelected(now.toISODate());
+  }
+  // ← → to move, T for today — when you're not typing.
+  const keys = useRef({ move, goToday });
+  useEffect(() => {
+    keys.current = { move, goToday };
+  });
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement;
+      if (e.metaKey || e.ctrlKey || e.altKey || t.closest("input, textarea, [contenteditable], [role=dialog]")) return;
+      if (e.key === "ArrowLeft") keys.current.move(-1);
+      else if (e.key === "ArrowRight") keys.current.move(1);
+      else if (e.key.toLowerCase() === "t") keys.current.goToday();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   const monthStart = cursor.startOf("month");
   // Weeks start on Sunday to match the S M T W T F S header (Luxon's
   // startOf("week") is Monday), and only the weeks this month touches.
@@ -72,25 +163,43 @@ export default function CalendarPage() {
           frosted panel — ~35 live blurs of the moving scene at once, which
           is what made opening Calendar (and the sidebar pill) stutter. */}
       <div className="glass relative flex min-h-0 flex-1 flex-col rounded-[var(--radius-xl)] p-3 sm:p-4">
-        <div className="mb-3 flex items-center justify-between px-1">
-          <h2 className="text-[17px] font-semibold tracking-tight">{cursor.toFormat("MMMM yyyy")}</h2>
-          <div className="flex items-center gap-1">
-            <Button size="icon" variant="ghost" onClick={() => setCursor(cursor.minus({ months: 1 }))}>
-              <ChevronLeft />
-            </Button>
-            <Button size="sm" variant="secondary" onClick={() => {
-                const now = DateTime.now().setZone(tz);
-                setCursor(now.startOf("month"));
-                setSelected(now.toISODate());
-              }}>
+        <div className="mb-3 flex flex-wrap items-center gap-2 px-1">
+          <h2 key={view === "month" ? cursor.toISODate() : dayKey} className="cal-title min-w-0 flex-1 truncate text-[18px] font-semibold tracking-tight">
+            {view === "month" ? cursor.toFormat("MMMM yyyy") : (
+              <>
+                {day.toFormat("cccc")}
+                <span className="font-medium text-foreground-muted"> · {day.toFormat("LLLL d")}</span>
+              </>
+            )}
+          </h2>
+          <SlidingSegment
+            size="sm"
+            value={view}
+            onChange={(v) => setView(v)}
+            options={[
+              { value: "month" as const, label: <><LayoutGrid className="size-3.5" /> Month</> },
+              { value: "day" as const, label: <><CalendarDays className="size-3.5" /> Day</> },
+            ]}
+          />
+          <div className="glass-control flex items-center rounded-full p-0.5">
+            <button onClick={() => move(-1)} aria-label="Previous" className="flex size-8 items-center justify-center rounded-full text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground">
+              <ChevronLeft className="size-4" />
+            </button>
+            <button onClick={goToday} className="h-8 rounded-full px-3 text-[13px] font-semibold text-foreground transition-colors hover:bg-overlay-hover">
               Today
-            </Button>
-            <Button size="icon" variant="ghost" onClick={() => setCursor(cursor.plus({ months: 1 }))}>
-              <ChevronRight />
-            </Button>
+            </button>
+            <button onClick={() => move(1)} aria-label="Next" className="flex size-8 items-center justify-center rounded-full text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground">
+              <ChevronRight className="size-4" />
+            </button>
           </div>
         </div>
 
+        {view === "day" ? (
+          <div key={`d-${dayKey}`} className={cn("flex min-h-[60vh] flex-1 flex-col lg:min-h-0", dir === 1 ? "cal-slide-next" : "cal-slide-prev")}>
+            <DayView day={day} items={timeline} tz={tz} />
+          </div>
+        ) : (
+        <div key={`m-${cursor.toISODate()}`} className={cn("flex min-h-0 flex-1 flex-col", dir === 1 ? "cal-slide-next" : "cal-slide-prev")}>
         <div className="grid grid-cols-7 gap-1.5 text-center text-[11px] font-medium text-foreground-subtle">
           {["S", "M", "T", "W", "T", "F", "S"].map((d, i) => (
             <div key={i} className="pb-1">{d}</div>
@@ -115,6 +224,10 @@ export default function CalendarPage() {
                 <button
                   key={key}
                   onClick={() => setSelected(key)}
+                  onDoubleClick={() => {
+                    setSelected(key);
+                    setView("day");
+                  }}
                   className={cn(
                     "group relative flex min-h-[4.25rem] flex-col gap-1 overflow-hidden rounded-[var(--radius-md)] border p-1.5 text-left transition-[background-color,border-color,box-shadow,transform] duration-200 active:scale-[0.97] sm:min-h-[6.5rem] sm:p-2 lg:min-h-0",
                     isSelected
@@ -198,13 +311,22 @@ export default function CalendarPage() {
               );
             })}
         </div>
+        </div>
+        )}
       </div>
 
       <div className="w-full shrink-0 lg:flex lg:min-h-0 lg:w-[18rem] xl:w-[22rem] lg:flex-col lg:overflow-y-auto lg:overscroll-contain lg:pb-4">
-        <h3 className="glass-control mb-2 inline-flex rounded-full px-4 py-1.5 text-[13.5px] font-semibold text-foreground">
-          {selected ? DateTime.fromISO(selected).toFormat("EEEE, MMMM d") : "Select a day"}
-        </h3>
-        {selectedEvents.length > 0 && (
+        <div className="mb-2 flex items-center gap-2">
+          <h3 className="glass-control inline-flex rounded-full px-4 py-1.5 text-[13.5px] font-semibold text-foreground">
+            {view === "day" ? "Due this day" : selected ? DateTime.fromISO(selected).toFormat("EEEE, MMMM d") : "Select a day"}
+          </h3>
+          {view === "month" && selected && (
+            <button onClick={() => setView("day")} className="ml-auto flex items-center gap-1 rounded-full px-2.5 py-1.5 text-[12.5px] font-semibold text-accent transition-colors hover:bg-accent-soft">
+              Day view <ArrowRight className="size-3.5" />
+            </button>
+          )}
+        </div>
+        {view === "month" && selectedEvents.length > 0 && (
           <div className="glass relative mb-3 flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">
             {selectedEvents.map((e) => (
               <a
@@ -232,12 +354,12 @@ export default function CalendarPage() {
             ))}
           </div>
         )}
-        {selectedItems.length === 0 && selectedEvents.length === 0 ? (
+        {selectedItems.length === 0 && (view === "day" || selectedEvents.length === 0) ? (
           <p className="glass rounded-[var(--radius-lg)] p-6 text-center text-sm text-foreground-muted">
             Nothing due this day.
           </p>
         ) : selectedItems.length === 0 ? null : (
-          <RowList key={selected} className="page-in glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">
+          <RowList key={selected} className="cal-list-in glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">
             {selectedItems.map((a) => (
                 <AssignmentRow
                   key={a.id}
@@ -251,8 +373,12 @@ export default function CalendarPage() {
             ))}
           </RowList>
         )}
-        <GoogleCalendarWidget timezone={tz} selectedDate={selected} />
-        <ExternalCalendarsWidget timezone={tz} selectedDate={selected} />
+        {view === "month" && (
+          <>
+            <GoogleCalendarWidget timezone={tz} selectedDate={selected} />
+            <ExternalCalendarsWidget timezone={tz} selectedDate={selected} />
+          </>
+        )}
       </div>
     </div>
   );

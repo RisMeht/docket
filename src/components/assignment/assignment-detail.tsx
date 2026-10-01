@@ -366,10 +366,12 @@ export function AssignmentDetail({
             <AnimatePresence>
               {aiSummary && (
                 <motion.div
-                  initial={{ opacity: 0, height: 0, marginBottom: 0 }}
-                  animate={{ opacity: 1, height: "auto", marginBottom: 16 }}
-                  exit={{ opacity: 0, height: 0, marginBottom: 0 }}
-                  className="overflow-hidden"
+                  // Clip only while it grows/shrinks: left on, the clip cut
+                  // the soft glow around the card into a hard rectangle.
+                  initial={{ opacity: 0, height: 0, marginBottom: 0, overflow: "hidden" }}
+                  animate={{ opacity: 1, height: "auto", marginBottom: 20, transitionEnd: { overflow: "visible" } }}
+                  exit={{ opacity: 0, height: 0, marginBottom: 0, overflow: "hidden" }}
+                  transition={{ duration: 0.4, ease: [0.32, 0.72, 0, 1] }}
                 >
                   <div className="ai-glow relative flex items-start gap-2.5 rounded-[var(--radius-lg)] p-4 text-[14px] leading-relaxed text-foreground">
                     <Sparkles className="mt-0.5 size-3.5 shrink-0 text-accent" />

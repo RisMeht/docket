@@ -390,16 +390,27 @@ function SettingsNav() {
 
   function go(id: string) {
     setActive(id);
+    // Hold the highlight on the clicked item until the smooth scroll has
+    // actually finished — releasing early made it flick back and forth.
     locked.current = true;
-    setTimeout(() => {
+    const scroller = document.querySelector("main");
+    let done = false;
+    const release = () => {
+      if (done) return;
+      done = true;
       locked.current = false;
-    }, 700);
+      scroller?.removeEventListener("scrollend", release);
+    };
+    scroller?.addEventListener("scrollend", release);
+    setTimeout(release, 1600);
     document.getElementById(`settings-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   return (
     <nav className="hidden lg:block">
-      <div ref={listRef} className="glass sticky top-4 flex flex-col gap-0.5 rounded-[var(--radius-xl)] p-2">
+      {/* Inline: the glass material's own position rule would beat the
+          sticky utility, letting the menu scroll away. */}
+      <div ref={listRef} className="glass top-4 flex flex-col gap-0.5 rounded-[var(--radius-xl)] p-2" style={{ position: "sticky" }}>
         <span ref={pillRef} aria-hidden className="segment-pill pointer-events-none left-2 right-2 top-0 rounded-[10px] opacity-0" style={{ position: "absolute" }} />
         {SECTIONS.map((sct) => (
           <button

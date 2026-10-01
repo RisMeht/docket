@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useLayoutEffect, useRef, type ReactNode } from "react";
-import { revealBlocks } from "@/components/motion/reveal";
+import { revealAndWatch } from "@/components/motion/reveal";
 
 /**
  * Page switch: the new page's cards rise in one after another, top to
@@ -15,7 +15,7 @@ export function PageTransition({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    if (ref.current) revealBlocks(ref.current);
+    if (ref.current) return revealAndWatch(ref.current);
   }, [pathname]);
   return (
     <div ref={ref} key={pathname} className="min-h-full">

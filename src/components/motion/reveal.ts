@@ -10,6 +10,9 @@
  * backdrop blur, so the glass stays glass the whole way through.
  */
 
+// Blocks that have already made their entrance — never animated twice.
+const seen = new WeakSet<Element>();
+
 const GLASS = ".glass, .glass-control, .glass-tint, .glass-field, .ai-glow, .segment-pill, .tab-indicator";
 
 export function revealBlocks(
@@ -23,7 +26,7 @@ export function revealBlocks(
 
   const walk = (el: Element, depth: number) => {
     for (const child of Array.from(el.children)) {
-      if (!(child instanceof HTMLElement) || blocks.length >= 40) continue;
+      if (!(child instanceof HTMLElement) || blocks.length >= 40 || seen.has(child)) continue;
       const r = child.getBoundingClientRect();
       // Off-screen or invisible blocks just appear — nobody sees them land.
       if (r.height === 0 || r.width === 0 || r.top > vh || r.bottom < 0) continue;
@@ -43,6 +46,7 @@ export function revealBlocks(
   for (const { el, top } of blocks) {
     // Something already revealing this block (a tab inside the new page).
     if (el.getAnimations().some((a) => a.id === "reveal")) continue;
+    seen.add(el);
     if (top - lastTop > 8) {
       step = Math.min(step + (lastTop === -Infinity ? 0 : 1), maxSteps);
       lastTop = top;
@@ -56,4 +60,25 @@ export function revealBlocks(
     );
     anim.id = "reveal";
   }
+}
+
+/**
+ * Reveal now, then keep watching briefly: data that lands a moment later
+ * (a list replacing its skeleton, the teacher line on a class page) rises
+ * in too, instead of popping into place.
+ */
+export function revealAndWatch(root: HTMLElement, opts?: Parameters<typeof revealBlocks>[1], watchMs = 1800) {
+  revealBlocks(root, opts);
+  let raf = 0;
+  const mo = new MutationObserver(() => {
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(() => revealBlocks(root, { ...opts, stagger: 35, maxSteps: 5 }));
+  });
+  mo.observe(root, { childList: true, subtree: true });
+  const t = setTimeout(() => mo.disconnect(), watchMs);
+  return () => {
+    clearTimeout(t);
+    cancelAnimationFrame(raf);
+    mo.disconnect();
+  };
 }

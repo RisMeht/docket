@@ -211,7 +211,7 @@ function CourseDetailContent() {
   const courseId = params.courseId;
   const { assignments, timezone, isLoading, toggleComplete, toggleStar, update } = useAssignmentActions();
   const { courses, mutate: mutateCourses } = useCourses();
-  const { people } = useCoursePeople(courseId);
+  const { people, isLoading: peopleLoading } = useCoursePeople(courseId);
   const { files } = useCourseFiles(courseId);
   const { modules } = useCourseModules(courseId);
   const { pages } = useCoursePages(courseId);
@@ -333,8 +333,11 @@ function CourseDetailContent() {
               </PopoverContent>
             </Popover>
             <h1 className="mt-3 text-balance text-[26px] font-semibold leading-tight tracking-tight text-foreground sm:text-[30px]">{course.name}</h1>
+            {/* The roster loads a beat after the page: hold its line open
+                (a soft placeholder) so nothing below jumps, then fade it in. */}
+            {peopleLoading && <span aria-hidden className="mt-2 block h-6 w-56 animate-pulse rounded-full bg-overlay-hover" />}
             {people.length > 0 && (
-              <button onClick={() => setPeopleOpen(true)} className="group mt-2 flex items-center gap-2 text-[13.5px] text-foreground-muted transition-colors hover:text-foreground">
+              <button onClick={() => setPeopleOpen(true)} className="fade-in-soft group mt-2 flex h-6 items-center gap-2 text-[13.5px] text-foreground-muted transition-colors hover:text-foreground">
                 <span className="flex -space-x-2">
                   {(teachers.length ? teachers : people).slice(0, 3).map((p) => (
                     <Avatar key={p.id} person={p} className="size-6 text-[10px] ring-2 ring-[var(--background)]" />

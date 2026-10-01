@@ -19,7 +19,7 @@ export function useDragSelect({
   itemSelector: string;
   onSelect: (item: HTMLElement) => void;
 }) {
-  const state = useRef<{ id: number; x0: number; pill0: number; dragging: boolean } | null>(null);
+  const state = useRef<{ id: number; x0: number; pill0: number; w0: number; dragging: boolean } | null>(null);
   const swallowClick = useRef(false);
 
   const items = () => [...(box.current?.querySelectorAll<HTMLElement>(itemSelector) ?? [])];
@@ -35,7 +35,7 @@ export function useDragSelect({
     const m = new DOMMatrixReadOnly(getComputedStyle(pill.current).transform);
     const pillCenter = m.m41 + pill.current.offsetWidth / 2;
     if (pillCenter < item.offsetLeft || pillCenter > item.offsetLeft + item.offsetWidth) return;
-    state.current = { id: e.pointerId, x0: e.clientX, pill0: m.m41, dragging: false };
+    state.current = { id: e.pointerId, x0: e.clientX, pill0: m.m41, w0: pill.current.offsetWidth, dragging: false };
   }
 
   function onPointerMove(e: ReactPointerEvent) {
@@ -49,16 +49,25 @@ export function useDragSelect({
       s.dragging = true;
       b.setPointerCapture(e.pointerId);
       p.classList.add("is-dragging");
-      p.style.setProperty("transition", "scale 220ms cubic-bezier(0.32,0.72,0,1), width 200ms ease");
+      p.style.setProperty("transition", "scale 220ms cubic-bezier(0.32,0.72,0,1), width 180ms cubic-bezier(0.32,0.72,0,1)");
     }
     const list = items();
     const first = list[0];
     const last = list[list.length - 1];
     if (!first || !last) return;
-    const min = first.offsetLeft;
-    const max = last.offsetLeft + last.offsetWidth - p.offsetWidth;
-    const x = Math.min(max, Math.max(min, s.pill0 + dx));
+    // Follow the pointer by the pill's centre, and take on the width of the
+    // option underneath — the pill is always exactly one option wide and
+    // can never slide past either end of the track.
+    const center0 = s.pill0 + s.w0 / 2 + dx;
+    const over = list.reduce((best, el) =>
+      Math.abs(el.offsetLeft + el.offsetWidth / 2 - center0) < Math.abs(best.offsetLeft + best.offsetWidth / 2 - center0) ? el : best
+    );
+    const w = over.offsetWidth;
+    const x = Math.min(last.offsetLeft + last.offsetWidth - w, Math.max(first.offsetLeft, center0 - w / 2));
+    p.style.setProperty("width", `${w}px`);
     p.style.setProperty("transform", `translateX(${x}px)`);
+    // The option under the pill lights up as you slide, like iOS.
+    for (const el of list) el.toggleAttribute("data-drag-over", el === over);
   }
 
   function finish(e: ReactPointerEvent) {
@@ -77,6 +86,7 @@ export function useDragSelect({
       { el: null, d: Infinity }
     ).el;
     p.classList.remove("is-dragging");
+    for (const el of items()) el.removeAttribute("data-drag-over");
     p.style.setProperty("transition", "");
     if (target) {
       // Snap there ourselves too, in case the selection didn't change.
@@ -95,5 +105,7 @@ export function useDragSelect({
     }
   }
 
-  return { onPointerDown, onPointerMove, onPointerUp: finish, onPointerCancel: finish, onClickCapture };
+  // Losing the pointer (it left the window, the OS took it) still snaps
+  // the pill to an option — it can never be left stranded between two.
+  return { onPointerDown, onPointerMove, onPointerUp: finish, onPointerCancel: finish, onLostPointerCapture: finish, onClickCapture };
 }
