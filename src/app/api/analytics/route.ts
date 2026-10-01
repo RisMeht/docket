@@ -8,7 +8,7 @@ export async function GET() {
   try {
     const user = await requireUser();
     const rows = await prisma.assignment.findMany({
-      where: { userId: user.id, deletedAt: null },
+      where: { userId: user.id, deletedAt: null, course: { isActive: true, archived: false } },
       include: { course: true },
     });
 

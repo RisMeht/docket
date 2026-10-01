@@ -6,7 +6,7 @@ export async function GET() {
   try {
     const user = await requireUser();
     const topics = await prisma.discussionTopic.findMany({
-      where: { userId: user.id, deletedAt: null },
+      where: { userId: user.id, deletedAt: null, course: { isActive: true, archived: false } },
       include: { course: true },
       orderBy: [{ postedAt: "desc" }],
     });

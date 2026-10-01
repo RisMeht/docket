@@ -228,7 +228,7 @@ async function runTool(user: User, name: string, args: Record<string, unknown>):
       const query = String(args.query ?? "").trim();
       if (!query) return { result: { error: "query is required" } };
       const people = await prisma.coursePerson.findMany({
-        where: { userId: user.id, deletedAt: null },
+        where: { userId: user.id, deletedAt: null, course: { isActive: true, archived: false } },
         include: { course: true },
       });
       const q = query.toLowerCase();
@@ -410,13 +410,13 @@ async function runTool(user: User, name: string, args: Record<string, unknown>):
       const limit = typeof args.limit === "number" ? Math.min(Math.max(args.limit, 1), 20) : 10;
       const [topics, threads] = await Promise.all([
         prisma.discussionTopic.findMany({
-          where: { userId: user.id, deletedAt: null, ...(courseId ? { courseId } : {}) },
+          where: { userId: user.id, deletedAt: null, ...(courseId ? { courseId } : { course: { isActive: true, archived: false } }) },
           include: { course: { select: { courseCode: true, name: true } } },
           orderBy: { postedAt: "desc" },
           take: limit,
         }),
         prisma.canvasConversation.findMany({
-          where: { userId: user.id, deletedAt: null, ...(courseId ? { courseId } : {}) },
+          where: { userId: user.id, deletedAt: null, ...(courseId ? { courseId } : { course: { isActive: true, archived: false } }) },
           include: { course: { select: { courseCode: true, name: true } } },
           orderBy: { lastMessageAt: "desc" },
           take: limit,
@@ -506,7 +506,7 @@ async function runTool(user: User, name: string, args: Record<string, unknown>):
       const status = typeof args.status === "string" ? args.status : "all";
       const limit = typeof args.limit === "number" ? Math.min(args.limit, 50) : 25;
       const assignments = await prisma.assignment.findMany({
-        where: { userId: user.id, deletedAt: null },
+        where: { userId: user.id, deletedAt: null, course: { isActive: true, archived: false } },
         include: { course: true },
         orderBy: [{ dueAt: "asc" }],
       });
@@ -635,7 +635,7 @@ async function buildSnapshot(user: User): Promise<string> {
   const [courses, assignments, tasks, threads, events, posts] = await Promise.all([
     prisma.course.findMany({ where: { userId: user.id, isActive: true, archived: false }, orderBy: { name: "asc" } }),
     prisma.assignment.findMany({
-      where: { userId: user.id, deletedAt: null, hidden: false, OR: [{ dueAt: null }, { dueAt: { gte: new Date(Date.now() - 30 * 86400_000), lte: new Date(Date.now() + 14 * 86400_000) } }] },
+      where: { userId: user.id, deletedAt: null, hidden: false, course: { isActive: true, archived: false }, OR: [{ dueAt: null }, { dueAt: { gte: new Date(Date.now() - 30 * 86400_000), lte: new Date(Date.now() + 14 * 86400_000) } }] },
       include: { course: { select: { courseCode: true, name: true } } },
       orderBy: { dueAt: "asc" },
     }),
@@ -643,7 +643,7 @@ async function buildSnapshot(user: User): Promise<string> {
     prisma.canvasConversation.findMany({ where: { userId: user.id, deletedAt: null, workflowState: "unread" }, orderBy: { lastMessageAt: "desc" }, take: 5 }),
     prisma.canvasEvent.findMany({ where: { userId: user.id, deletedAt: null, startAt: { gte: new Date(), lte: new Date(Date.now() + 14 * 86400_000) } }, orderBy: { startAt: "asc" }, take: 8 }),
     prisma.discussionTopic.findMany({
-      where: { userId: user.id, deletedAt: null },
+      where: { userId: user.id, deletedAt: null, course: { isActive: true, archived: false } },
       include: { course: { select: { courseCode: true, name: true } } },
       orderBy: { postedAt: "desc" },
       take: 6,

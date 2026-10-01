@@ -43,7 +43,7 @@ const firstName = (n: string) => n.split(" ")[0] || "there";
 async function loadAssignments(user: Recipient) {
   if (user.id.startsWith("extra:")) return [];
   const rows = await prisma.assignment.findMany({
-    where: { userId: user.id, deletedAt: null, hidden: false, course: { archived: false } },
+    where: { userId: user.id, deletedAt: null, hidden: false, course: { isActive: true, archived: false } },
     include: { course: { select: { name: true, courseCode: true, color: true } } },
   });
   const now = new Date();

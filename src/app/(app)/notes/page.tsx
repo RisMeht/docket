@@ -16,7 +16,9 @@ import type { NoteDTO } from "@/lib/types";
 
 export default function NotesPage() {
   const { notes, isLoading, mutate } = useNotes();
-  const { courses } = useCourses();
+  const { courses: allCourses } = useCourses();
+  // Only current classes are offered when filing a note.
+  const courses = allCourses.filter((c) => c.isActive && !c.archived);
   const [createOpen, setCreateOpen] = useState(false);
   const [active, setActive] = useState<NoteDTO | null>(null);
 

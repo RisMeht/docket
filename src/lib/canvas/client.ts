@@ -139,6 +139,7 @@ export async function fetchCanvasProfileEmail(baseUrl: string, token: string): P
 
 export interface CanvasEnrollment {
   type: string;
+  enrollment_state?: string;
   computed_current_score: number | null;
   computed_current_grade: string | null;
   computed_final_score: number | null;
@@ -150,9 +151,33 @@ export interface CanvasCourse {
   name: string;
   course_code: string | null;
   workflow_state: string;
-  term?: { name: string } | null;
+  term?: { name: string; end_at?: string | null } | null;
   enrollments?: CanvasEnrollment[];
   syllabus_body?: string | null;
+  end_at?: string | null;
+  restrict_enrollments_to_course_dates?: boolean;
+  /** Present with include[]=concluded: Canvas's own "this class is over". */
+  concluded?: boolean;
+  /** Which of our two course lists this came from (token sync only). */
+  docketList?: "active" | "completed";
+}
+
+/**
+ * Is this a class the student is taking *now*? Canvas leaves finished
+ * classes "available" for years, so the course's own state isn't enough —
+ * it's over if Canvas says so, if the student's enrollment has concluded,
+ * or if its term (or its enforced end date) has passed. These are what
+ * Canvas itself files under "Past Enrollments".
+ */
+export function isCurrentCanvasCourse(cc: CanvasCourse, now = Date.now()): boolean {
+  if (cc.workflow_state === "completed" || cc.concluded === true) return false;
+  if (cc.docketList === "completed") return false;
+  const states = (cc.enrollments ?? []).map((e) => e.enrollment_state).filter(Boolean);
+  if (states.length && !states.includes("active")) return false;
+  const past = (d?: string | null) => !!d && Date.parse(d) < now;
+  if (past(cc.term?.end_at)) return false;
+  if (cc.restrict_enrollments_to_course_dates && past(cc.end_at)) return false;
+  return true;
 }
 
 export async function fetchCanvasCourses(baseUrl: string, token: string): Promise<CanvasCourse[]> {
@@ -161,14 +186,16 @@ export async function fetchCanvasCourses(baseUrl: string, token: string): Promis
       baseUrl,
       token,
       path: "/courses",
-      searchParams: { "enrollment_state": "active", "include[]": ["term", "total_scores", "syllabus_body"] },
-    }),
+      searchParams: { "enrollment_state": "active", "include[]": ["term", "total_scores", "syllabus_body", "concluded"] },
+    }).then((list) => list.map((c) => ({ ...c, docketList: "active" as const }))),
     fetchAllPages<CanvasCourse>({
       baseUrl,
       token,
       path: "/courses",
-      searchParams: { "enrollment_state": "completed", "include[]": ["term", "total_scores", "syllabus_body"] },
-    }).catch(() => [] as CanvasCourse[]),
+      searchParams: { "enrollment_state": "completed", "include[]": ["term", "total_scores", "syllabus_body", "concluded"] },
+    })
+      .then((list) => list.map((c) => ({ ...c, docketList: "completed" as const })))
+      .catch(() => [] as CanvasCourse[]),
   ]);
 
   const byId = new Map<number, CanvasCourse>();

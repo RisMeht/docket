@@ -10,7 +10,7 @@ export async function GET(request: NextRequest) {
 
     const [assignments, tasks, notes, courses, people] = await Promise.all([
       prisma.assignment.findMany({
-        where: { userId: user.id, deletedAt: null, name: { contains: q } },
+        where: { userId: user.id, deletedAt: null, course: { isActive: true, archived: false }, name: { contains: q } },
         include: { course: true },
         take: 20,
       }),
@@ -23,11 +23,11 @@ export async function GET(request: NextRequest) {
         take: 20,
       }),
       prisma.course.findMany({
-        where: { userId: user.id, name: { contains: q } },
+        where: { userId: user.id, isActive: true, archived: false, name: { contains: q } },
         take: 10,
       }),
       prisma.coursePerson.findMany({
-        where: { userId: user.id, deletedAt: null, name: { contains: q } },
+        where: { userId: user.id, deletedAt: null, course: { isActive: true, archived: false }, name: { contains: q } },
         include: { course: true },
         take: 15,
       }),

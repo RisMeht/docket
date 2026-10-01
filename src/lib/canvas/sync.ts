@@ -6,6 +6,7 @@ import { announcementPush, hasPush, sendPush, type PushPayload } from "@/lib/pus
 import {
   fetchCanvasAssignments,
   fetchCanvasCourses,
+  isCurrentCanvasCourse,
   fetchCanvasProfileEmail,
   fetchCanvasDiscussionTopics,
   fetchCanvasAnnouncements,
@@ -75,6 +76,7 @@ export async function upsertCoursesAndAssignments(
       const existing = await prisma.course.findUnique({
         where: { userId_canvasId: { userId, canvasId: String(cc.id) } },
       });
+      const current = isCurrentCanvasCourse(cc);
       const studentEnrollment = cc.enrollments?.find((e) => e.type === "student") ?? cc.enrollments?.[0] ?? null;
       const gradeFields = {
         currentGrade: studentEnrollment?.computed_current_grade ?? null,
@@ -91,14 +93,14 @@ export async function upsertCoursesAndAssignments(
           name: cc.name,
           courseCode: cc.course_code,
           term: cc.term?.name ?? null,
-          isActive: cc.workflow_state !== "completed",
+          isActive: current,
           ...gradeFields,
         },
         update: {
           name: cc.name,
           courseCode: cc.course_code,
           term: cc.term?.name ?? null,
-          isActive: cc.workflow_state !== "completed",
+          isActive: current,
           ...gradeFields,
         },
       });

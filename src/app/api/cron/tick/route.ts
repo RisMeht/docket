@@ -39,7 +39,7 @@ export async function GET(request: NextRequest) {
 
   for (const u of users) {
     const assignments = await prisma.assignment.findMany({
-      where: { userId: u.id, deletedAt: null, hidden: false, dueAt: { gte: new Date(now.getTime() - 86400_000), lte: new Date(now.getTime() + 2 * 86400_000) } },
+      where: { userId: u.id, deletedAt: null, hidden: false, course: { isActive: true, archived: false }, dueAt: { gte: new Date(now.getTime() - 86400_000), lte: new Date(now.getTime() + 2 * 86400_000) } },
       include: { course: { select: { name: true, courseCode: true } } },
       orderBy: { dueAt: "asc" },
     });
@@ -74,7 +74,7 @@ export async function GET(request: NextRequest) {
       const endOfDay = local.endOf("day").toJSDate();
       const today = withStatus.filter(({ a, status }) => ACTIVE.has(status) && a.dueAt && a.dueAt <= endOfDay);
       // Same "missing" as the app's Missing page: Canvas-missing or past due and not turned in.
-      const past = await prisma.assignment.findMany({ where: { userId: u.id, deletedAt: null, hidden: false, dueAt: { lt: now } } });
+      const past = await prisma.assignment.findMany({ where: { userId: u.id, deletedAt: null, hidden: false, course: { isActive: true, archived: false }, dueAt: { lt: now } } });
       const missing = past.filter((a) => {
         const st = classifyAssignment({ ...a, submissionTypes: JSON.parse(a.submissionTypes) as string[] }, u.timezone, now);
         return st === "missing" || st === "overdue";
