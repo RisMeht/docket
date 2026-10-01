@@ -670,6 +670,9 @@
   --animate-slide-down: slide-down 0.22s cubic-bezier(0.4, 0, 1, 1);
   --animate-scale-in: scale-in 0.52s cubic-bezier(0.32, 0.72, 0, 1);
   --animate-scale-out: scale-out 0.36s cubic-bezier(0.4, 0, 0.2, 1);
+  /* Menus, popovers and selects grow out of what you clicked. */
+  --animate-menu-in: menu-in 0.26s cubic-bezier(0.32, 0.72, 0, 1);
+  --animate-menu-out: menu-out 0.18s cubic-bezier(0.4, 0, 1, 1);
   /* Pure-CSS, hydration-independent entrance for above-the-fold marketing
      copy and auth-screen content — applies (and starts animating) the
      instant the stylesheet paints, unlike a framer-motion initial/animate
@@ -727,6 +730,18 @@
   }
   /* Windows rise and settle, like an Apple sheet: fade in over the first
      part while scaling/rising the whole way. */
+  @keyframes menu-in {
+    from {
+      opacity: 0;
+      transform: scale(0.94) translateY(-4px);
+    }
+  }
+  @keyframes menu-out {
+    to {
+      opacity: 0;
+      transform: scale(0.96) translateY(-2px);
+    }
+  }
   @keyframes scale-in {
     0% {
       opacity: 0;
@@ -1957,6 +1972,27 @@ html[data-perf="lite"] .page-in {
 }
 
 /* Staggered list entrance (StaggerGroup). */
+/* Theme switch inside a window: all colors ease over together. */
+html.theme-fade,
+html.theme-fade *,
+html.theme-fade *::before,
+html.theme-fade *::after {
+  transition-property: background-color, background, color, border-color, fill, stroke, box-shadow, opacity, transform, width !important;
+  transition-duration: 460ms !important;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+/* Rows in Plan tomorrow settle in one after another. Each row animates
+   itself (never its container), so glass rows keep their blur. */
+.plan-list > * {
+  animation: fade-in-soft 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.plan-list > :nth-child(2) { animation-delay: 30ms; }
+.plan-list > :nth-child(3) { animation-delay: 60ms; }
+.plan-list > :nth-child(4) { animation-delay: 90ms; }
+.plan-list > :nth-child(5) { animation-delay: 120ms; }
+.plan-list > :nth-child(n + 6) { animation-delay: 150ms; }
+
 .cust-in {
   animation: cal-slide-next 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }

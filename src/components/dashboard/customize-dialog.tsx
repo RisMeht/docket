@@ -62,7 +62,7 @@ function CustomSceneTile() {
       onClick={() => (customTheme ? setScene("custom") : inputRef.current?.click())}
       aria-pressed={active}
       className={cn(
-        "group relative aspect-[16/11] overflow-hidden rounded-[16px] text-left transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] hover:-translate-y-0.5",
+        "group relative aspect-[16/11] overflow-hidden rounded-[16px] text-left transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] hover:-translate-y-0.5 active:scale-[0.97]",
         active
           ? "shadow-[0_0_0_2px_var(--background),0_0_0_4px_var(--accent),0_10px_30px_-8px_var(--accent)]"
           : customTheme
@@ -114,14 +114,14 @@ const WIDGET_ICONS = { stats: BarChart3, missingAlerts: AlertTriangle, starred: 
 
 /** A miniature Today page in the chosen scene — every change shows here first. */
 function LivePreview() {
-  const { scene, customTheme } = useTheme();
+  const { scene, customTheme, theme } = useTheme();
   const [widgets] = useDashboardWidgets();
   const bg =
     scene === "custom" && customTheme
       ? { backgroundImage: `url(${customTheme.image})`, backgroundSize: "cover", backgroundPosition: "center" }
       : { background: SCENE_META[scene === "custom" ? "classic" : scene].gradient };
   return (
-    <div className="relative overflow-hidden rounded-[20px] shadow-[0_12px_32px_-14px_rgba(0,0,0,0.45)]" style={{ ...bg, transition: "background 500ms ease" }}>
+    <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-[20px] shadow-[0_12px_32px_-14px_rgba(0,0,0,0.45)]" style={{ ...bg, transition: "background 500ms ease" }}>
       <span aria-hidden className="absolute inset-0 bg-[radial-gradient(120%_80%_at_20%_0%,rgba(255,255,255,0.35),transparent_55%)]" />
       <div className="relative flex flex-col gap-2 p-3">
         <div className="glass rounded-[12px] px-3 py-2.5">
@@ -167,6 +167,9 @@ function LivePreview() {
           <span className="mt-0.5 h-5 w-16 self-end rounded-full bg-accent shadow-[0_4px_10px_-4px_var(--accent)]" />
         </div>
       </div>
+      <span className="relative mt-auto m-3 self-start rounded-full border border-white/25 bg-black/25 px-3 py-1 text-[11.5px] font-semibold text-white backdrop-blur-md">
+        {scene === "custom" ? "Your photo" : (SCENES.find((x) => x.id === scene)?.label ?? "Classic")} · {theme === "dark" ? "Dark" : "Light"}
+      </span>
     </div>
   );
 }
@@ -195,9 +198,6 @@ export function CustomizeDashboardDialog({
             <DialogTitle className="text-[20px] font-semibold tracking-tight">Make it yours</DialogTitle>
             <p className="mt-0.5 text-[12.5px] text-foreground-muted">Changes apply instantly.</p>
           </div>
-          <div className="hidden md:block">
-            <LivePreview />
-          </div>
           <SlidingSegment
             fill
             value={section}
@@ -207,6 +207,9 @@ export function CustomizeDashboardDialog({
               { value: "today" as const, label: <span className="flex items-center gap-1.5 whitespace-nowrap"><LayoutDashboard className="size-3.5" /> Widgets</span> },
             ]}
           />
+          <div className="hidden min-h-0 flex-1 md:flex md:flex-col">
+            <LivePreview />
+          </div>
         </aside>
 
         <div className="relative flex min-h-0 flex-1 flex-col">
@@ -225,7 +228,7 @@ export function CustomizeDashboardDialog({
                         onClick={() => setTheme(m)}
                         aria-pressed={theme === m}
                         className={cn(
-                          "group flex flex-col gap-2 rounded-[18px] p-2 text-left transition-[box-shadow,transform] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] hover:-translate-y-0.5",
+                          "group flex flex-col gap-2 rounded-[18px] p-2 text-left transition-[box-shadow,transform] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] hover:-translate-y-0.5 active:scale-[0.97]",
                           theme === m ? "shadow-[0_0_0_2px_var(--accent),0_10px_28px_-12px_var(--accent)]" : "glass-control"
                         )}
                       >
@@ -255,7 +258,7 @@ export function CustomizeDashboardDialog({
                           onClick={() => setScene(id)}
                           aria-pressed={active}
                           className={cn(
-                            "group relative aspect-[16/11] overflow-hidden rounded-[16px] text-left transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] hover:-translate-y-0.5",
+                            "group relative aspect-[16/11] overflow-hidden rounded-[16px] text-left transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] hover:-translate-y-0.5 active:scale-[0.97]",
                             active
                               ? "shadow-[0_0_0_2px_var(--background),0_0_0_4px_var(--accent),0_10px_30px_-8px_var(--accent)]"
                               : "shadow-[0_1px_2px_rgba(0,0,0,0.12)] hover:shadow-[0_10px_24px_-10px_rgba(0,0,0,0.45)]"

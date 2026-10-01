@@ -43,7 +43,7 @@ export function SelectContent({
         position={position}
         sideOffset={6}
         className={cn(
-          "glass z-50 flex max-h-[min(var(--radix-select-content-available-height),22rem)] min-w-[var(--radix-select-trigger-width)] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-[var(--radius-md)] data-[state=open]:animate-scale-in data-[state=closed]:animate-scale-out",
+          "glass z-50 flex max-h-[min(var(--radix-select-content-available-height),22rem)] min-w-[var(--radix-select-trigger-width)] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-[var(--radius-md)] origin-[var(--radix-select-content-transform-origin)] data-[state=open]:animate-menu-in data-[state=closed]:animate-menu-out",
           className
         )}
         {...props}

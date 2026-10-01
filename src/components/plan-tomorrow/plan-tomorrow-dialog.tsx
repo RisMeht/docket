@@ -37,7 +37,7 @@ export function PlanTomorrowTrigger() {
 /** A small night sky: the evening ritual gets its own mood. */
 function NightSky({ step }: { step: Step }) {
   return (
-    <div className="plan-sky relative h-28 shrink-0 overflow-hidden">
+    <div className="plan-sky relative h-32 shrink-0 overflow-hidden">
       {Array.from({ length: 14 }, (_, i) => (
         <span
           key={i}
@@ -48,7 +48,7 @@ function NightSky({ step }: { step: Step }) {
       ))}
       <motion.span
         aria-hidden
-        className="absolute right-8 top-6 flex size-14 items-center justify-center rounded-full"
+        className="absolute right-16 top-4 flex size-12 items-center justify-center rounded-full"
         animate={{ y: step === "done" ? -4 : 0, scale: step === "done" ? 1.08 : 1 }}
         transition={{ duration: 0.8, ease: EASE }}
         style={{ background: "radial-gradient(circle at 35% 30%, #fffbe6, #fde68a 55%, #f5c451)", boxShadow: "0 0 40px 8px rgba(253,230,138,0.35)" }}
@@ -82,8 +82,10 @@ function PlanTomorrowDialog({ open, onOpenChange }: { open: boolean; onOpenChang
       .filter((x) => !x.completed && x.dueAt && DateTime.fromISO(x.dueAt).setZone(tz) <= today.endOf("day"))
       .map((x) => asItem("task", x.id, x.title, null, "var(--accent)"));
     return [...a, ...t];
+    // Frozen while open (ticking items off mustn't reshuffle the list), but
+    // computed again once assignments have actually loaded.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
+  }, [open, assignments.length > 0]);
 
   const weekDays = useMemo(() => {
     const days: { date: DateTime; items: Item[] }[] = [];
@@ -168,7 +170,7 @@ function PlanTomorrowDialog({ open, onOpenChange }: { open: boolean; onOpenChang
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent showClose={false} className="flex max-h-[min(720px,calc(100dvh-2rem))] max-w-lg flex-col gap-0 overflow-hidden p-0">
+      <DialogContent showClose={false} className="flex h-[min(680px,calc(100dvh-2rem))] max-w-xl flex-col gap-0 overflow-hidden p-0">
         <NightSky step={step} />
         <button
           onClick={() => handleOpenChange(false)}
@@ -216,7 +218,7 @@ function PlanTomorrowDialog({ open, onOpenChange }: { open: boolean; onOpenChang
                 (todayLeftover.length === 0 ? (
                   <Empty icon={<Check className="size-5" />} text="You're all wrapped up for today." />
                 ) : (
-                  <div className="flex flex-col gap-1.5">
+                  <div className="plan-list flex flex-col gap-1.5">
                     {todayLeftover.map((item) => {
                       const done = doneIds.has(`${item.kind}:${item.id}`);
                       return (
@@ -231,18 +233,6 @@ function PlanTomorrowDialog({ open, onOpenChange }: { open: boolean; onOpenChang
 
               {step === "preview" && (
                 <div className="flex flex-col gap-4">
-                  {tomorrowItems.length === 0 ? (
-                    <Empty icon={<Moon className="size-5" />} text="Nothing due tomorrow yet." />
-                  ) : (
-                    <div className="flex flex-col gap-1.5">
-                      {tomorrowItems.map((item) => (
-                        <div key={`${item.kind}:${item.id}`} className="glass-control flex items-center gap-3 rounded-[16px] px-3 py-2.5">
-                          <span className="h-8 w-1 shrink-0 rounded-full" style={{ background: item.color }} />
-                          <ItemText item={item} />
-                        </div>
-                      ))}
-                    </div>
-                  )}
                   {/* The week ahead at a glance: how heavy each day is. */}
                   <div className="glass-control rounded-[18px] px-4 pb-3 pt-3.5">
                     <p className="mb-2 text-[11.5px] font-semibold uppercase tracking-wide text-foreground-subtle">The week ahead</p>
@@ -265,6 +255,18 @@ function PlanTomorrowDialog({ open, onOpenChange }: { open: boolean; onOpenChang
                       ))}
                     </div>
                   </div>
+                  {tomorrowItems.length === 0 ? (
+                    <Empty icon={<Moon className="size-5" />} text="Nothing due tomorrow yet." />
+                  ) : (
+                    <div className="plan-list flex flex-col gap-1.5">
+                      {tomorrowItems.map((item) => (
+                        <div key={`${item.kind}:${item.id}`} className="glass-control flex items-center gap-3 rounded-[16px] px-3 py-2.5">
+                          <span className="h-8 w-1 shrink-0 rounded-full" style={{ background: item.color }} />
+                          <ItemText item={item} />
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -291,7 +293,7 @@ function PlanTomorrowDialog({ open, onOpenChange }: { open: boolean; onOpenChang
                   {candidates.length === 0 ? (
                     <Empty icon={<Sparkles className="size-5" />} text="Nothing to prioritize — you're clear." />
                   ) : (
-                    <div className="flex flex-col gap-1.5">
+                    <div className="plan-list flex flex-col gap-1.5">
                       {candidates.map((item) => {
                         const key = `${item.kind}:${item.id}`;
                         const n = focusIds.indexOf(key);
@@ -302,7 +304,7 @@ function PlanTomorrowDialog({ open, onOpenChange }: { open: boolean; onOpenChang
                             onClick={() => toggleFocus(key)}
                             disabled={!picked && focusIds.length >= 3}
                             className={cn(
-                              "flex items-center gap-3 rounded-[16px] px-3 py-2.5 text-left transition-[background-color,box-shadow,opacity] duration-200 disabled:opacity-40",
+                              "flex items-center gap-3 rounded-[16px] px-3 py-2.5 text-left transition-[background-color,box-shadow,opacity,transform] duration-200 active:scale-[0.985] disabled:opacity-40",
                               picked ? "bg-accent-soft shadow-[inset_0_0_0_1.5px_var(--accent)]" : "glass-control hover:brightness-[1.03]"
                             )}
                           >

@@ -20,7 +20,7 @@ export function PopoverContent({
         align={align}
         sideOffset={sideOffset}
         className={cn(
-          "glass z-50 rounded-[var(--radius-lg)] p-4 outline-none data-[state=open]:animate-scale-in data-[state=closed]:animate-scale-out",
+          "glass z-50 rounded-[var(--radius-lg)] p-4 outline-none origin-[var(--radix-popover-content-transform-origin)] data-[state=open]:animate-menu-in data-[state=closed]:animate-menu-out",
           className
         )}
         {...props}
