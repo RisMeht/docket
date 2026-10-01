@@ -1988,6 +1988,97 @@ html[data-perf="lite"] .page-in {
   animation: cal-slide-next 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* Search sheet */
+.search-sheet {
+  box-shadow:
+    0 30px 80px -20px rgba(15, 23, 42, 0.45),
+    inset 0 1px 0 var(--glass-rim-strong);
+}
+.search-list [cmdk-group-heading] {
+  padding: 10px 10px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--foreground-subtle);
+}
+.search-item {
+  display: flex;
+  cursor: pointer;
+  align-items: center;
+  gap: 12px;
+  border-radius: 14px;
+  padding: 8px 10px;
+  transition: background-color 140ms ease, transform 140ms ease;
+}
+.search-item[data-selected="true"],
+.search-item[aria-selected="true"] {
+  background: var(--overlay-hover-strong);
+  box-shadow: inset 0 1px 0 var(--glass-rim-weak);
+}
+.search-item:active {
+  transform: scale(0.99);
+}
+.search-tile {
+  display: flex;
+  cursor: pointer;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  border-radius: 16px;
+  padding: 12px 4px 10px;
+  color: var(--foreground-muted);
+  background: color-mix(in srgb, var(--surface-glass) 55%, transparent);
+  box-shadow: inset 0 1px 0 var(--glass-rim-strong), 0 1px 2px rgba(15, 23, 42, 0.06);
+  transition: background-color 140ms ease, color 140ms ease, transform 160ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+.search-tile[data-selected="true"],
+.search-tile[aria-selected="true"] {
+  color: var(--accent);
+  background: var(--accent-soft);
+  transform: translateY(-1px);
+}
+.search-chip {
+  display: flex;
+  cursor: pointer;
+  align-items: center;
+  gap: 6px;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--foreground);
+  background: color-mix(in srgb, var(--surface-glass) 55%, transparent);
+  box-shadow: inset 0 1px 0 var(--glass-rim-strong), inset 0 0 0 1px color-mix(in srgb, var(--accent) 18%, transparent);
+  transition: background-color 140ms ease, box-shadow 140ms ease;
+}
+.search-chip[data-selected="true"],
+.search-chip[aria-selected="true"] {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+.search-kbd {
+  display: inline-flex;
+  min-width: 22px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  padding: 1px 6px;
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--foreground-muted);
+  background: var(--overlay-hover);
+  box-shadow: inset 0 -1px 0 var(--border-strong);
+}
+.ai-orb {
+  background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 45%, #c084fc) 60%, #fb7185);
+  box-shadow: 0 4px 14px -4px color-mix(in srgb, var(--accent) 70%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+.search-pop {
+  animation: fade-in-soft 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 /* Plan tomorrow: a little night sky with twinkling stars. */
 .plan-sky {
   background:
