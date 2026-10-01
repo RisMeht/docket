@@ -155,25 +155,9 @@ function crossfade(apply: () => void) {
   // While a window (e.g. Customize) is open, a whole-page snapshot crossfade
   // is heavy and stutters behind the glass. Swap instantly and let just the
   // scene fade in instead.
-  if (root.hasAttribute("data-dialog-open")) {
-    // Inside a window: every color eases to its new value together (a short
-    // CSS color transition on everything), and the scene fades behind it —
-    // smooth, without the snapshot that stuttered behind the glass.
-    root.classList.remove("theme-switching");
-    if (reduce) {
-      apply();
-      return;
-    }
-    root.classList.add("theme-fade", "scene-swap");
-    requestAnimationFrame(() => {
-      apply();
-      // Leave the easing on well past its 460ms, so a slow first frame can
-      // never cut a fade short (that snapped the last part of the change).
-      setTimeout(() => root.classList.remove("theme-fade"), 1700);
-      setTimeout(() => root.classList.remove("scene-swap"), 700);
-    });
-    return;
-  }
+  // Everywhere — windows included — the switch is one quick crossfade of
+  // the whole screen on the GPU. (Easing every element's colors instead
+  // re-blurred every glass panel on every frame, which lagged.)
   if (!reduce && doc.startViewTransition) {
     doc.startViewTransition(() => flushSync(apply)).finished.finally(done);
   } else {

@@ -17,7 +17,7 @@ const GLASS = ".glass, .glass-control, .glass-tint, .glass-field, .ai-glow, .seg
 
 export function revealBlocks(
   root: HTMLElement,
-  { distance = 16, stagger = 45, maxSteps = 8, duration = 560 }: { distance?: number; stagger?: number; maxSteps?: number; duration?: number } = {}
+  { distance = 10, stagger = 28, maxSteps = 5, duration = 380 }: { distance?: number; stagger?: number; maxSteps?: number; duration?: number } = {}
 ) {
   if (typeof window === "undefined" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const lite = document.documentElement.dataset.perf === "lite";
@@ -26,7 +26,7 @@ export function revealBlocks(
 
   const walk = (el: Element, depth: number) => {
     for (const child of Array.from(el.children)) {
-      if (!(child instanceof HTMLElement) || blocks.length >= 40 || seen.has(child)) continue;
+      if (!(child instanceof HTMLElement) || blocks.length >= 14 || seen.has(child)) continue;
       const r = child.getBoundingClientRect();
       // Off-screen or invisible blocks just appear — nobody sees them land.
       if (r.height === 0 || r.width === 0 || r.top > vh || r.bottom < 0) continue;
@@ -53,7 +53,7 @@ export function revealBlocks(
     }
     const anim = el.animate(
       [
-        { opacity: 0, transform: lite ? `translateY(${distance / 2}px)` : `translateY(${distance}px) scale(0.985)` },
+        { opacity: 0, transform: lite ? `translateY(${distance / 2}px)` : `translateY(${distance}px)` },
         { opacity: 1, transform: "none" },
       ],
       { duration, delay: step * stagger, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "backwards" }
