@@ -4,6 +4,7 @@ import * as React from "react";
 import * as TabsPrimitive from "@radix-ui/react-tabs";
 import { cn } from "@/lib/utils";
 import { useDragSelect } from "@/lib/use-drag-select";
+import { revealBlocks } from "@/components/motion/reveal";
 
 export const Tabs = TabsPrimitive.Root;
 
@@ -75,6 +76,12 @@ export function TabsTrigger({ className, ...props }: React.ComponentPropsWithout
   );
 }
 
+/** Switching tabs: the new panel's cards rise in (glass stays glass —
+ * see reveal.ts). Radix mounts a panel when it becomes active. */
 export function TabsContent({ className, ...props }: React.ComponentPropsWithoutRef<typeof TabsPrimitive.Content>) {
-  return <TabsPrimitive.Content className={cn("tab-in outline-none", className)} {...props} />;
+  const ref = React.useRef<HTMLDivElement>(null);
+  React.useLayoutEffect(() => {
+    if (ref.current) revealBlocks(ref.current, { distance: 10, stagger: 35, maxSteps: 6, duration: 460 });
+  }, []);
+  return <TabsPrimitive.Content ref={ref} className={cn("outline-none", className)} {...props} />;
 }

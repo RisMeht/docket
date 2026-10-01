@@ -1,7 +1,8 @@
 "use client";
 
-import { AnimatePresence, motion, usePresence } from "framer-motion";
-import { useEffect, useRef, type HTMLAttributes, type ReactNode, type RefObject } from "react";
+import { AnimatePresence, usePresence } from "framer-motion";
+import { revealBlocks } from "@/components/motion/reveal";
+import { useEffect, useLayoutEffect, useRef, type HTMLAttributes, type ReactNode, type RefObject } from "react";
 
 /*
  * The three pieces every list needs so nothing ever just vanishes:
@@ -153,11 +154,15 @@ export function GroupList({ children, className }: { children: ReactNode; classN
 }
 
 export function FadeSwap({ id, children }: { id: string; children: ReactNode }) {
-  return (
-    <AnimatePresence mode="wait" initial={false}>
-      <motion.div key={id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2, ease: "easeOut" }}>
-        {children}
-      </motion.div>
-    </AnimatePresence>
-  );
+  return <RevealSwap key={id}>{children}</RevealSwap>;
+}
+
+// Each list/empty state rises in on its own (no wrapper fade, which would
+// strip the glass of its blur until the fade finished).
+function RevealSwap({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (ref.current) revealBlocks(ref.current, { distance: 8, stagger: 30, maxSteps: 5, duration: 420 });
+  }, []);
+  return <div ref={ref}>{children}</div>;
 }

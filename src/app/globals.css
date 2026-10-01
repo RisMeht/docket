@@ -2147,7 +2147,7 @@ html[data-perf="lite"] .dialog-overlay {
 }
 .tab-indicator.is-dragging,
 .segment-pill.is-dragging {
-  scale: 1.07;
+  scale: 1.04;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.95),
     inset 0 0 0 0.5px rgba(255, 255, 255, 0.6),

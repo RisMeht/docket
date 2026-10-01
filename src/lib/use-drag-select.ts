@@ -25,8 +25,16 @@ export function useDragSelect({
   const items = () => [...(box.current?.querySelectorAll<HTMLElement>(itemSelector) ?? [])];
 
   function onPointerDown(e: ReactPointerEvent) {
+    state.current = null;
     if (e.button !== 0 || !pill.current) return;
+    // Like iOS: only the selected option (the one under the pill) can be
+    // dragged. Pressing any other option is always a plain tap — a quick
+    // trackpad click that wobbles a few pixels must never turn into a drag.
+    const item = (e.target as Element).closest<HTMLElement>(itemSelector);
+    if (!item || !box.current?.contains(item)) return;
     const m = new DOMMatrixReadOnly(getComputedStyle(pill.current).transform);
+    const pillCenter = m.m41 + pill.current.offsetWidth / 2;
+    if (pillCenter < item.offsetLeft || pillCenter > item.offsetLeft + item.offsetWidth) return;
     state.current = { id: e.pointerId, x0: e.clientX, pill0: m.m41, dragging: false };
   }
 
@@ -37,7 +45,7 @@ export function useDragSelect({
     if (!s || !b || !p || e.pointerId !== s.id) return;
     const dx = e.clientX - s.x0;
     if (!s.dragging) {
-      if (Math.abs(dx) < 5) return;
+      if (Math.abs(dx) < 8) return;
       s.dragging = true;
       b.setPointerCapture(e.pointerId);
       p.classList.add("is-dragging");
