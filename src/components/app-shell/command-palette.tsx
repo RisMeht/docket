@@ -154,6 +154,7 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
 
   // Fresh sheet every time it opens (reset on open, not close, so nothing
   // swaps out from under the closing animation).
+  const [openedAt, setOpenedAt] = useState(0);
   const [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) {
     setWasOpen(open);
@@ -164,6 +165,7 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
       setChat([]);
       setAskError(null);
       setRecent(readRecent());
+      setOpenedAt(performance.timeOrigin + performance.now());
     }
   }
 
@@ -206,10 +208,10 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
   const nextUp = useMemo(
     () =>
       assignments
-        .filter((a) => a.dueAt && (a.status === "upcoming" || a.status === "due_today") && Date.parse(a.dueAt) >= Date.now() - 3600_000)
+        .filter((a) => a.dueAt && (a.status === "upcoming" || a.status === "due_today") && Date.parse(a.dueAt) >= openedAt - 3600_000)
         .sort((x, y) => (x.dueAt ?? "").localeCompare(y.dueAt ?? ""))
         .slice(0, 3),
-    [assignments]
+    [assignments, openedAt]
   );
   const preview = results.find((r) => r.key === selected) ?? null;
 
