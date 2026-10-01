@@ -1,12 +1,18 @@
 "use client";
 
-import { useRef, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
+import { useEffect, useRef, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
 
 /**
- * Apple-style draggable segmented control: press anywhere on the track
- * and slide — the glass pill follows the finger (and swells a little, like
- * a lens), then snaps to the nearest option on release. A plain tap still
- * behaves like a normal click.
+ * Apple-style draggable segmented control: grab the selected pill and
+ * slide — it follows the pointer (swelling a little, like a lens), is
+ * always exactly one option wide, can't leave the track, and snaps to the
+ * nearest option on release. Tapping an option is a plain click.
+ *
+ * Once a press starts on the pill, the move/release listeners live on the
+ * window, not the control: letting go *anywhere* — past either end, off
+ * the control entirely, outside the window — still finishes the drag.
+ * (Relying on pointer capture alone let a release beyond the track get
+ * lost, stranding the pill wherever it was dragged.)
  */
 export function useDragSelect({
   box,
@@ -19,82 +25,92 @@ export function useDragSelect({
   itemSelector: string;
   onSelect: (item: HTMLElement) => void;
 }) {
-  const state = useRef<{ id: number; x0: number; pill0: number; w0: number; dragging: boolean } | null>(null);
   const swallowClick = useRef(false);
+  const cleanup = useRef<(() => void) | null>(null);
+  const onSelectRef = useRef(onSelect);
+  useEffect(() => {
+    onSelectRef.current = onSelect;
+  });
+  useEffect(() => () => cleanup.current?.(), []);
 
   const items = () => [...(box.current?.querySelectorAll<HTMLElement>(itemSelector) ?? [])];
 
   function onPointerDown(e: ReactPointerEvent) {
-    state.current = null;
-    if (e.button !== 0 || !pill.current) return;
-    // Like iOS: only the selected option (the one under the pill) can be
-    // dragged. Pressing any other option is always a plain tap — a quick
-    // trackpad click that wobbles a few pixels must never turn into a drag.
-    const item = (e.target as Element).closest<HTMLElement>(itemSelector);
-    if (!item || !box.current?.contains(item)) return;
-    const m = new DOMMatrixReadOnly(getComputedStyle(pill.current).transform);
-    const pillCenter = m.m41 + pill.current.offsetWidth / 2;
-    if (pillCenter < item.offsetLeft || pillCenter > item.offsetLeft + item.offsetWidth) return;
-    state.current = { id: e.pointerId, x0: e.clientX, pill0: m.m41, w0: pill.current.offsetWidth, dragging: false };
-  }
-
-  function onPointerMove(e: ReactPointerEvent) {
-    const s = state.current;
+    cleanup.current?.();
+    const p = pill.current;
     const b = box.current;
-    const p = pill.current;
-    if (!s || !b || !p || e.pointerId !== s.id) return;
-    const dx = e.clientX - s.x0;
-    if (!s.dragging) {
-      if (Math.abs(dx) < 8) return;
-      s.dragging = true;
-      b.setPointerCapture(e.pointerId);
-      p.classList.add("is-dragging");
-      p.style.setProperty("transition", "scale 220ms cubic-bezier(0.32,0.72,0,1), width 180ms cubic-bezier(0.32,0.72,0,1)");
-    }
-    const list = items();
-    const first = list[0];
-    const last = list[list.length - 1];
-    if (!first || !last) return;
-    // Follow the pointer by the pill's centre, and take on the width of the
-    // option underneath — the pill is always exactly one option wide and
-    // can never slide past either end of the track.
-    const center0 = s.pill0 + s.w0 / 2 + dx;
-    const over = list.reduce((best, el) =>
-      Math.abs(el.offsetLeft + el.offsetWidth / 2 - center0) < Math.abs(best.offsetLeft + best.offsetWidth / 2 - center0) ? el : best
-    );
-    const w = over.offsetWidth;
-    const x = Math.min(last.offsetLeft + last.offsetWidth - w, Math.max(first.offsetLeft, center0 - w / 2));
-    p.style.setProperty("width", `${w}px`);
-    p.style.setProperty("transform", `translateX(${x}px)`);
-    // The option under the pill lights up as you slide, like iOS.
-    for (const el of list) el.toggleAttribute("data-drag-over", el === over);
-  }
+    if (e.button !== 0 || !p || !b) return;
+    // Only the selected option (the one under the pill) can be dragged;
+    // pressing any other option is always a plain tap.
+    const item = (e.target as Element).closest<HTMLElement>(itemSelector);
+    if (!item || !b.contains(item)) return;
+    const pill0 = new DOMMatrixReadOnly(getComputedStyle(p).transform).m41;
+    const w0 = p.offsetWidth;
+    const center = pill0 + w0 / 2;
+    if (center < item.offsetLeft || center > item.offsetLeft + item.offsetWidth) return;
 
-  function finish(e: ReactPointerEvent) {
-    const s = state.current;
-    state.current = null;
-    const p = pill.current;
-    if (!s || !s.dragging || !p) return;
-    swallowClick.current = true;
-    const m = new DOMMatrixReadOnly(getComputedStyle(p).transform);
-    const center = m.m41 + p.offsetWidth / 2;
-    const target = items().reduce<{ el: HTMLElement | null; d: number }>(
-      (best, el) => {
-        const d = Math.abs(el.offsetLeft + el.offsetWidth / 2 - center);
-        return d < best.d ? { el, d } : best;
-      },
-      { el: null, d: Infinity }
-    ).el;
-    p.classList.remove("is-dragging");
-    for (const el of items()) el.removeAttribute("data-drag-over");
-    p.style.setProperty("transition", "");
-    if (target) {
-      // Snap there ourselves too, in case the selection didn't change.
-      p.style.setProperty("transform", `translateX(${target.offsetLeft}px)`);
-      p.style.setProperty("width", `${target.offsetWidth}px`);
-      onSelect(target);
-    }
-    if (box.current?.hasPointerCapture(e.pointerId)) box.current.releasePointerCapture(e.pointerId);
+    const pointerId = e.pointerId;
+    const x0 = e.clientX;
+    let dragging = false;
+    let over: HTMLElement = item;
+
+    const place = (clientX: number) => {
+      const list = items();
+      const first = list[0];
+      const last = list[list.length - 1];
+      if (!first || !last) return;
+      const c = center + (clientX - x0);
+      over = list.reduce((best, el) =>
+        Math.abs(el.offsetLeft + el.offsetWidth / 2 - c) < Math.abs(best.offsetLeft + best.offsetWidth / 2 - c) ? el : best
+      );
+      const w = over.offsetWidth;
+      const x = Math.min(last.offsetLeft + last.offsetWidth - w, Math.max(first.offsetLeft, c - w / 2));
+      p.style.setProperty("width", `${w}px`);
+      p.style.setProperty("transform", `translateX(${x}px)`);
+      for (const el of list) el.toggleAttribute("data-drag-over", el === over);
+    };
+
+    const move = (ev: PointerEvent) => {
+      if (ev.pointerId !== pointerId) return;
+      if (!dragging) {
+        if (Math.abs(ev.clientX - x0) < 8) return;
+        dragging = true;
+        p.classList.add("is-dragging");
+        p.style.setProperty("transition", "scale 220ms cubic-bezier(0.32,0.72,0,1), width 180ms cubic-bezier(0.32,0.72,0,1)");
+      }
+      ev.preventDefault();
+      place(ev.clientX);
+    };
+
+    const finish = (ev?: Event) => {
+      if (ev instanceof PointerEvent && ev.pointerId !== pointerId) return;
+      stop();
+      if (!dragging) return;
+      swallowClick.current = true;
+      // A click may not follow (released off the control) — don't leave
+      // the swallow armed for the next real tap.
+      setTimeout(() => (swallowClick.current = false), 0);
+      p.classList.remove("is-dragging");
+      for (const el of items()) el.removeAttribute("data-drag-over");
+      p.style.setProperty("transition", "");
+      // Snap to the option under the pill — always, wherever the pointer is.
+      p.style.setProperty("transform", `translateX(${over.offsetLeft}px)`);
+      p.style.setProperty("width", `${over.offsetWidth}px`);
+      onSelectRef.current(over);
+    };
+
+    const stop = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", finish);
+      window.removeEventListener("pointercancel", finish);
+      window.removeEventListener("blur", finish);
+      cleanup.current = null;
+    };
+    window.addEventListener("pointermove", move, { passive: false });
+    window.addEventListener("pointerup", finish);
+    window.addEventListener("pointercancel", finish);
+    window.addEventListener("blur", finish);
+    cleanup.current = stop;
   }
 
   function onClickCapture(e: ReactMouseEvent) {
@@ -105,7 +121,5 @@ export function useDragSelect({
     }
   }
 
-  // Losing the pointer (it left the window, the OS took it) still snaps
-  // the pill to an option — it can never be left stranded between two.
-  return { onPointerDown, onPointerMove, onPointerUp: finish, onPointerCancel: finish, onLostPointerCapture: finish, onClickCapture };
+  return { onPointerDown, onClickCapture };
 }
