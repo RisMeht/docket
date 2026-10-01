@@ -73,6 +73,7 @@ function PlanTomorrowDialog({ open, onOpenChange }: { open: boolean; onOpenChang
 
   const asItem = (kind: Item["kind"], id: string, title: string, course: string | null, color: string): Item => ({ kind, id, title, course, color });
 
+  const loaded = assignments.length > 0;
   // Frozen when the sheet opens, so ticking things off doesn't make rows jump away.
   const todayLeftover: Item[] = useMemo(() => {
     const a = assignments
@@ -85,7 +86,7 @@ function PlanTomorrowDialog({ open, onOpenChange }: { open: boolean; onOpenChang
     // Frozen while open (ticking items off mustn't reshuffle the list), but
     // computed again once assignments have actually loaded.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, assignments.length > 0]);
+  }, [open, loaded]);
 
   const weekDays = useMemo(() => {
     const days: { date: DateTime; items: Item[] }[] = [];
