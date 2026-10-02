@@ -78,7 +78,8 @@ export function needsCanvasSubmission(assignment: ClassifiableAssignment): boole
  *                                    genuinely submittable, still not
  *                                    submitted, and Canvas hasn't already
  *                                    called it missing
- *   6. due_today
+ *   6. due_today                   — due later today (or earlier today with
+ *                                    nothing to submit)
  *   7. upcoming                    — also covers "past due, but nothing was
  *                                    ever submittable" (e.g. an informational
  *                                    item) — never counted as overdue
@@ -100,12 +101,15 @@ export function classifyAssignment(
   const nowZ = DateTime.fromJSDate(now).setZone(userTimezone);
   const dueZ = DateTime.fromJSDate(assignment.dueAt, { zone: "utc" }).setZone(userTimezone);
   const isToday = dueZ.hasSame(nowZ, "day");
-  const isPast = dueZ < nowZ && !isToday;
+  // The due time itself is the cutoff: something due at 9am is late at
+  // 9:01, not at midnight.
+  const isPast = dueZ < nowZ;
 
   if (isPast) {
     if (assignment.missingFlag) return "missing";
     if (hasSubmittableType(assignment.submissionTypes)) return "overdue";
-    return "upcoming";
+    // Nothing to hand in — keep it on today's list until the day ends.
+    return isToday ? "due_today" : "upcoming";
   }
 
   if (isToday) return "due_today";

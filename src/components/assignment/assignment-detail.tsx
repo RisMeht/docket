@@ -18,7 +18,7 @@ import type { AssignmentDTO } from "@/lib/types";
 import { SubmissionRequiredDialog } from "@/components/assignment/submission-required-dialog";
 import { SubmitPanel, docketSubmitTypes } from "@/components/assignment/submit-panel";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
-import { SubmissionHistory } from "@/components/assignment/submission-history";
+import { SubmissionHistory, AssignmentComments } from "@/components/assignment/submission-history";
 
 interface Props {
   assignment: AssignmentDTO;
@@ -412,6 +412,7 @@ export function AssignmentDetail({
                 className="field-sizing-content min-h-6 w-full resize-none bg-transparent text-[14px] leading-relaxed text-foreground outline-none placeholder:text-foreground-subtle"
               />
             </label>
+            <AssignmentComments assignmentId={assignment.id} timezone={timezone} />
           </div>
 
           {showAside && (

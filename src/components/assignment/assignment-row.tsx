@@ -9,6 +9,7 @@ import { CompletionSweep } from "@/components/motion/completion-sweep";
 import { PriorityFlag } from "@/components/priority-flag";
 import { formatDueDate } from "@/lib/format";
 import { needsCanvasSubmission } from "@/lib/status";
+import { primarySubmissionType } from "@/lib/submission-types";
 import { cn } from "@/lib/utils";
 import type { AssignmentDTO } from "@/lib/types";
 import { AssignmentDetail } from "@/components/assignment/assignment-detail";
@@ -107,6 +108,9 @@ export function AssignmentRow({ assignment, timezone, onToggleComplete, onToggle
   }
 
 
+  // How it gets turned in (upload, quiz, on paper, nothing…) at a glance.
+  const kind = primarySubmissionType(assignment.submissionTypes);
+
   return (
     <>
       <div
@@ -143,6 +147,15 @@ export function AssignmentRow({ assignment, timezone, onToggleComplete, onToggle
                   )}
                 >
                   {formatDueDate(assignment.dueAt, timezone)}
+                </span>
+              </>
+            )}
+            {kind && (
+              <>
+                <span aria-hidden="true" className="text-foreground-subtle">·</span>
+                <span title={kind.label} className="flex min-w-0 shrink items-center gap-1 text-foreground-subtle">
+                  <kind.icon className="size-3.5 shrink-0" />
+                  {!compact && <span className="hidden truncate sm:inline">{kind.label}</span>}
                 </span>
               </>
             )}

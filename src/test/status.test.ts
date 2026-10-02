@@ -34,8 +34,18 @@ describe("classifyAssignment", () => {
     expect(classifyAssignment(a, TZ, NOW)).toBe("due_today");
   });
 
-  it("due earlier today (already passed hours) is still due_today, not overdue", () => {
+  it("due earlier today (time already passed) and not submitted -> overdue", () => {
     const a = base({ dueAt: new Date("2025-06-11T13:00:00.000Z") }); // 09:00 EDT, before "now"
+    expect(classifyAssignment(a, TZ, NOW)).toBe("overdue");
+  });
+
+  it("due earlier today with Canvas's missing flag -> missing", () => {
+    const a = base({ dueAt: new Date("2025-06-11T13:00:00.000Z"), missingFlag: true });
+    expect(classifyAssignment(a, TZ, NOW)).toBe("missing");
+  });
+
+  it("due earlier today with nothing to submit stays due_today", () => {
+    const a = base({ dueAt: new Date("2025-06-11T13:00:00.000Z"), submissionTypes: ["none"] });
     expect(classifyAssignment(a, TZ, NOW)).toBe("due_today");
   });
 
@@ -142,7 +152,8 @@ describe("classifyAssignment", () => {
     // relative to a shifted `now`.
     const dueAt = new Date("2025-06-11T04:00:00.000Z"); // 00:00 EDT June 11
     const nowUtc = new Date("2025-06-11T14:00:00.000Z"); // 10:00 EDT June 11 -> already past midnight, same day
-    expect(classifyAssignment(base({ dueAt }), "America/New_York", nowUtc)).toBe("due_today");
+    expect(classifyAssignment(base({ dueAt }), "America/New_York", nowUtc)).toBe("overdue");
+    expect(classifyAssignment(base({ dueAt: new Date("2025-06-11T20:00:00.000Z") }), "America/New_York", nowUtc)).toBe("due_today");
 
     // Same due instant, but from Honolulu's perspective (UTC-10) it's still
     // June 10, 18:00 — i.e. due date already fully in the past relative to
@@ -151,10 +162,10 @@ describe("classifyAssignment", () => {
     expect(classifyAssignment(base({ dueAt }), "Pacific/Honolulu", honoluluNow)).toBe("overdue");
   });
 
-  it("due at exactly midnight local time counts as due_today for that whole day", () => {
+  it("due at midnight local time is late once midnight passes", () => {
     // 2025-06-11T04:00:00Z = 2025-06-11T00:00:00 in America/New_York
     const a = base({ dueAt: new Date("2025-06-11T04:00:00.000Z") });
-    expect(classifyAssignment(a, TZ, NOW)).toBe("due_today");
+    expect(classifyAssignment(a, TZ, NOW)).toBe("overdue");
   });
 
   it("pending_review submission counts as completed", () => {

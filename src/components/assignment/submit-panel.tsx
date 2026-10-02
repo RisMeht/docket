@@ -28,8 +28,10 @@ export function docketSubmitTypes(types: string[]): DocketSubmitType[] {
   return (["online_upload", "online_text_entry", "online_url"] as const).filter((t) => types.includes(t));
 }
 
-// Vercel caps a request at 4.5 MB; keep headroom for the form itself.
-const MAX_BYTES = 4 * 1024 * 1024;
+// Files normally go straight from the browser to Canvas, with no size cap
+// from Docket. If Canvas's storage won't take a direct upload, they're
+// relayed through Docket instead, where Vercel caps a request at 4.5 MB.
+const RELAY_MAX_BYTES = 4 * 1024 * 1024;
 const EASE = [0.32, 0.72, 0, 1] as const;
 
 export function formatBytes(bytes: number): string {
@@ -82,9 +84,9 @@ async function convertHeic(file: File): Promise<File> {
   }
 }
 
-async function shrinkImage(input: File): Promise<File> {
-  const file = isHeic(input) ? await convertHeic(input) : input;
-  if (!/^image\/(jpeg|png|webp|heic|heif)$/i.test(file.type) || file.size < 2 * 1024 * 1024) return file;
+/** Only used for the relay fallback, which has to fit under 4.5 MB. */
+async function shrinkImage(file: File): Promise<File> {
+  if (!/^image\/(jpeg|png|webp)$/i.test(file.type) || file.size < 2 * 1024 * 1024) return file;
   try {
     const bmp = await createImageBitmap(file);
     const scale = Math.min(1, 2400 / Math.max(bmp.width, bmp.height));
@@ -159,6 +161,53 @@ function linkKind(raw: string): { host: string; kind: string | null; google: boo
   } catch {
     return null;
   }
+}
+
+/** Canvas's storage couldn't be reached from the browser (CORS or network). */
+class DirectUploadBlocked extends Error {}
+
+/** Uploads one file straight from the browser to Canvas's storage and
+ * returns its Canvas file id. Docket's server only hands out the upload
+ * target and confirms it, so the bytes never hit Vercel's size cap. */
+async function uploadDirect(assignmentId: string, file: File, onProgress: (loaded: number) => void): Promise<number> {
+  const call = async (body: Record<string, unknown>) => {
+    const res = await fetch(`/api/assignments/${assignmentId}/upload`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error ?? "Canvas didn't accept that file. Try again in a moment.");
+    return data;
+  };
+
+  const target = await call({ action: "start", name: file.name, size: file.size, contentType: file.type || "application/octet-stream" });
+  const form = new FormData();
+  for (const [k, v] of Object.entries(target.uploadParams as Record<string, string | null>)) {
+    if (v != null) form.append(k, v);
+  }
+  form.append("file", file, file.name);
+
+  const res = await new Promise<{ status: number; text: string; location: string | null }>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", target.uploadUrl);
+    xhr.upload.onprogress = (e) => onProgress(e.loaded);
+    xhr.onload = () => resolve({ status: xhr.status, text: xhr.responseText, location: xhr.getResponseHeader("Location") });
+    xhr.onerror = () => reject(new DirectUploadBlocked());
+    xhr.send(form);
+  });
+  if (res.status === 0) throw new DirectUploadBlocked();
+  if (res.status >= 400) throw new Error(`Canvas couldn't store ${file.name}. Try again in a moment.`);
+  onProgress(file.size);
+
+  let json: { id?: unknown; location?: unknown } | null = null;
+  try {
+    json = JSON.parse(res.text);
+  } catch {}
+  const location = typeof json?.location === "string" ? json.location : res.location;
+  if (location) return (await call({ action: "confirm", location })).fileId;
+  if (typeof json?.id === "number") return json.id;
+  throw new DirectUploadBlocked();
 }
 
 /** POSTs with real upload progress (fetch can't report it). */
@@ -250,11 +299,10 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
 
   const words = wordCount(text);
   const totalBytes = files.reduce((s, f) => s + f.size, 0);
-  const tooBig = totalBytes > MAX_BYTES;
   const link = linkKind(url);
   const busy = phase === "uploading" || phase === "sending";
   const ready =
-    (mode === "online_upload" && files.length > 0 && !tooBig) ||
+    (mode === "online_upload" && files.length > 0) ||
     (mode === "online_text_entry" && words > 0) ||
     (mode === "online_url" && link !== null);
   const canSubmit = ready && phase === "idle";
@@ -280,7 +328,7 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
     const toastId = heics ? toast.loading(heics === 1 ? "Converting your photo to JPEG…" : `Converting ${heics} photos to JPEG…`) : undefined;
     const ready = await Promise.all(
       fresh.map(async (f) => {
-        const out = await shrinkImage(f);
+        const out = isHeic(f) ? await convertHeic(f) : f;
         sourceKeys.set(out, keyOf(f));
         return out;
       })
@@ -303,11 +351,37 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
     try {
       const form = new FormData();
       form.set("type", mode);
-      if (mode === "online_upload") files.forEach((f) => form.append("files", f));
+      let relay = false;
+      if (mode === "online_upload") {
+        try {
+          const done = new Array(files.length).fill(0);
+          const total = Math.max(1, totalBytes);
+          for (let i = 0; i < files.length; i++) {
+            const fileId = await uploadDirect(assignment.id, files[i], (loaded) => {
+              done[i] = loaded;
+              setProgress(Math.min(1, done.reduce((a, b) => a + b, 0) / total));
+            });
+            form.append("fileIds", String(fileId));
+          }
+          setPhase("sending");
+        } catch (err) {
+          if (!(err instanceof DirectUploadBlocked)) throw err;
+          // Canvas's storage wouldn't take it from the browser — relay it
+          // through Docket instead, shrinking big photos to fit.
+          form.delete("fileIds");
+          const shrunk = await Promise.all(files.map(shrinkImage));
+          if (shrunk.reduce((n, f) => n + f.size, 0) > RELAY_MAX_BYTES) {
+            throw new Error("Canvas wouldn't take this upload from Docket, and it's over 4 MB to send another way. Turn it in on Canvas instead.");
+          }
+          shrunk.forEach((f) => form.append("files", f));
+          setProgress(0);
+          relay = true;
+        }
+      }
       if (mode === "online_text_entry") form.set("body", text);
       if (mode === "online_url") form.set("url", url.trim());
 
-      const res = await send(assignment.id, form, setProgress, () => setPhase("sending"));
+      const res = await send(assignment.id, form, relay ? setProgress : () => {}, () => setPhase("sending"));
       if (!res.ok) {
         throw new Error(
           res.status === 413
@@ -415,9 +489,7 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
 
   const readyLabel =
     mode === "online_upload"
-      ? tooBig
-        ? "Too big for Docket"
-        : files.length
+      ? files.length
           ? `Turn in ${files.length === 1 ? "1 file" : `${files.length} files`}`
           : "Add a file to turn in"
       : mode === "online_text_entry"
@@ -533,9 +605,8 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
                       </motion.li>
                     </AnimatePresence>
                   </ul>
-                  <p className={cn("px-1 text-[12px] tabular-nums", tooBig ? "font-medium text-danger" : "text-foreground-subtle")}>
+                  <p className="px-1 text-[12px] tabular-nums text-foreground-subtle">
                     {files.length === 1 ? "1 file" : `${files.length} files`} · {formatBytes(totalBytes)}
-                    {tooBig && " — over Docket's 4 MB limit"}
                   </p>
                 </>
               )}
@@ -647,7 +718,7 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
       </AnimatePresence>
 
       <AnimatePresence initial={false}>
-        {(error || tooBig) && (
+        {error && (
           <motion.div
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}
@@ -658,8 +729,8 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
             <div className="flex gap-2.5 rounded-[14px] border border-danger/25 bg-danger-soft px-3.5 py-3 text-[12.5px] leading-snug text-foreground">
               <AlertCircle className="mt-px size-4 shrink-0 text-danger" />
               <span className="min-w-0 flex-1">
-                {error ?? "Docket can send up to 4 MB at a time. Remove a file, or turn this one in on Canvas."}
-                {assignment.htmlUrl && (error?.includes("Canvas") || tooBig) && (
+                {error}
+                {assignment.htmlUrl && error.includes("Canvas") && (
                   <a href={assignment.htmlUrl} target="_blank" rel="noopener noreferrer" className="mt-1 flex items-center gap-1 font-semibold text-accent hover:underline">
                     Open in Canvas <ExternalLink className="size-3" />
                   </a>

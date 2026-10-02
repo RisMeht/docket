@@ -43,9 +43,14 @@ export async function POST(request: NextRequest, ctx: RouteContext<"/api/assignm
     let payload: CanvasSubmissionPayload;
 
     if (type === "online_upload") {
+      // Files the browser already uploaded straight to Canvas arrive as ids.
+      const uploadedIds = form
+        .getAll("fileIds")
+        .map((v) => Number(v))
+        .filter((n) => Number.isInteger(n) && n > 0);
       const files = form.getAll("files").filter((f): f is File => f instanceof File);
-      if (files.length === 0) return jsonError("Attach at least one file", 422);
-      const fileIds: number[] = [];
+      if (files.length === 0 && uploadedIds.length === 0) return jsonError("Attach at least one file", 422);
+      const fileIds: number[] = [...uploadedIds];
       for (const file of files) {
         const bytes = Buffer.from(await file.arrayBuffer());
         const fileId = await uploadSubmissionFile(baseUrl, token, courseCanvasId, assignmentCanvasId, {

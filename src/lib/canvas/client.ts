@@ -517,7 +517,7 @@ export async function setPlannerItemComplete(
   }
 }
 
-interface CanvasFileUploadTarget {
+export interface CanvasFileUploadTarget {
   upload_url: string;
   upload_params: Record<string, string>;
 }
@@ -525,7 +525,7 @@ interface CanvasFileUploadTarget {
 /** Step 1 of Canvas's 3-step file upload: tell Canvas a file of this name/
  * size/type is coming, scoped to this assignment's submission, and get
  * back a target URL + form fields for step 2. */
-async function initiateSubmissionFileUpload(
+export async function initiateSubmissionFileUpload(
   baseUrl: string,
   token: string,
   courseId: number,
@@ -582,6 +582,26 @@ async function completeFileUpload(
   });
   if (!confirmRes.ok) throw new CanvasApiError("Canvas didn't confirm the file upload.", confirmRes.status);
   const fileInfo = await confirmRes.json();
+  return fileInfo.id;
+}
+
+/** Step 3 on its own, for uploads the browser sent straight to Canvas's
+ * storage (so big files never pass through Docket's 4.5 MB request cap).
+ * Only follows a confirmation URL on the user's own Canvas host, so the
+ * token can't be sent anywhere else. */
+export async function confirmFileUpload(baseUrl: string, token: string, location: string): Promise<number> {
+  let target: URL;
+  try {
+    target = new URL(location, baseUrl);
+  } catch {
+    throw new CanvasApiError("Canvas didn't confirm the file upload.");
+  }
+  const base = new URL(baseUrl);
+  if (target.host !== base.host || target.protocol !== base.protocol) {
+    throw new CanvasApiError("Canvas didn't confirm the file upload.");
+  }
+  const res = await canvasRequest(target.toString(), token);
+  const fileInfo = await res.json();
   return fileInfo.id;
 }
 
@@ -649,7 +669,8 @@ export interface CanvasSubmissionVersion {
 export interface CanvasOwnSubmission extends CanvasSubmissionVersion {
   preview_url?: string | null;
   submission_history?: CanvasSubmissionVersion[];
-  submission_comments?: { id: number; author_name: string; comment: string; created_at: string }[];
+  user_id?: number;
+  submission_comments?: { id: number; author_id: number; author_name: string; comment: string; created_at: string }[];
 }
 
 /** The student's own submission for one assignment, with every past
@@ -668,6 +689,19 @@ export async function fetchCanvasOwnSubmission(
   });
   const res = await canvasRequest(url, token);
   return res.json();
+}
+
+/** Adds a comment from the student on their own submission — the same
+ * comment thread teachers use to give feedback on an assignment. */
+export async function postCanvasSubmissionComment(
+  baseUrl: string,
+  token: string,
+  courseId: number,
+  assignmentId: number,
+  text: string
+): Promise<void> {
+  const url = buildUrl({ baseUrl, token, path: `/courses/${courseId}/assignments/${assignmentId}/submissions/self` });
+  await canvasRequest(url, token, "PUT", { comment: { text_comment: text } });
 }
 
 export interface CanvasConversation {
