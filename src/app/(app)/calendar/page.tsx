@@ -3,9 +3,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { DateTime } from "luxon";
-import { ChevronLeft, ChevronRight, CalendarDays, CalendarRange, LayoutGrid, Plus, Sparkles } from "lucide-react";
+import { ChevronLeft, ChevronRight, CalendarDays, CalendarRange, LayoutGrid, Plus } from "lucide-react";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
-import { DayView, type TimelineItem } from "@/components/calendar/day-view";
+import { type TimelineItem } from "@/components/calendar/day-view";
+import { TimeGrid } from "@/components/calendar/time-grid";
 import { NewEventDialog } from "@/components/calendar/new-event-dialog";
 import { AgendaList, useCalendarItems } from "@/components/calendar/calendar-data";
 import { useAssignmentActions } from "@/lib/hooks";
@@ -26,7 +27,7 @@ export default function CalendarPage() {
 
   const openAssignment = useCallback((id: string) => router.push(`${pathname}?assignment=${id}`, { scroll: false }), [router, pathname]);
   const byDay = useCalendarItems({ tz, assignments, onOpenAssignment: openAssignment, onToggleAssignment: toggleComplete });
-  const itemsOn = (d: DateTime): TimelineItem[] => byDay.get(d.toISODate()!) ?? [];
+  const itemsOn = useCallback((d: DateTime): TimelineItem[] => byDay.get(d.toISODate()!) ?? [], [byDay]);
   const [today] = useState<DateTime>(() => DateTime.now().setZone(tz).startOf("day"));
 
   function startEvent(at: DateTime | null) {
@@ -64,10 +65,18 @@ export default function CalendarPage() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const weekDays = useMemo(() => Array.from({ length: 7 }, (_, i) => anchor.plus({ days: i })), [anchor]);
-  const weekEnd = anchor.plus({ days: 6 });
+  // Weeks run Sunday → Saturday, like Apple and Google Calendar.
+  const weekStart = anchor.minus({ days: anchor.weekday % 7 });
+  const weekDays = useMemo(() => Array.from({ length: 7 }, (_, i) => weekStart.plus({ days: i })), [weekStart]);
+  const weekEnd = weekStart.plus({ days: 6 });
   const title =
-    view === "month" ? anchor.toFormat("LLLL yyyy") : view === "week" ? `${anchor.toFormat("LLL d")} – ${weekEnd.toFormat(weekEnd.month === anchor.month ? "d" : "LLL d")}` : anchor.toFormat("cccc, LLLL d");
+    view === "month"
+      ? anchor.toFormat("LLLL yyyy")
+      : view === "week"
+        ? weekEnd.month === weekStart.month
+          ? weekStart.toFormat("LLLL yyyy")
+          : `${weekStart.toFormat("LLL")} – ${weekEnd.toFormat("LLL yyyy")}`
+        : anchor.toFormat("cccc, LLLL d");
   const weekLoad = weekDays.reduce((n, d) => n + itemsOn(d).filter((i) => i.due && !i.due.done).length, 0);
   const subtitle =
     view === "week"
@@ -133,47 +142,8 @@ export default function CalendarPage() {
       </div>
 
       {view === "week" && (
-        // Seven day cards, everything for each day in time order. One page,
-        // one scroll — nothing tucked away in separate boxes.
-        <div key={`w-${anchor.toISODate()}`} className={cn("grid grid-cols-1 items-start gap-2.5 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7", dir === 1 ? "cal-slide-next" : "cal-slide-prev")}>
-          {weekDays.map((d) => {
-            const items = itemsOn(d);
-            const isToday = d.hasSame(today, "day");
-            const due = items.filter((i) => i.due && !i.due.done).length;
-            return (
-              <section
-                key={d.toISODate()}
-                className={cn("glass group/day relative flex min-h-48 min-w-0 flex-col rounded-[var(--radius-xl)] p-2", isToday && "shadow-[0_0_0_2px_var(--accent),0_12px_30px_-14px_var(--accent)]")}
-              >
-                <header className="mb-1.5 flex items-center gap-2 px-1.5 pt-0.5">
-                  <button onClick={() => openDay(d)} className="flex items-baseline gap-1.5 rounded-[8px] text-left transition-opacity hover:opacity-75" title="Open this day">
-                    <span className={cn("text-[11.5px] font-semibold uppercase tracking-wide", isToday ? "text-accent" : "text-foreground-subtle")}>{d.toFormat("ccc")}</span>
-                    <span className={cn("text-[22px] font-semibold leading-none tabular-nums", isToday ? "text-accent" : "text-foreground")}>{d.day}</span>
-                  </button>
-                  <span className="flex-1" />
-                  {due > 0 && (
-                    <span title={`${due} due`} className={cn("flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[10.5px] font-bold tabular-nums", isToday ? "bg-accent text-accent-foreground" : "bg-overlay-hover text-foreground-muted")}>
-                      {due}
-                    </span>
-                  )}
-                  <button
-                    onClick={() => startEvent(d.set({ hour: 9 }))}
-                    aria-label={`New event on ${d.toFormat("cccc")}`}
-                    className="flex size-6 items-center justify-center rounded-full text-foreground-subtle opacity-0 transition-[opacity,background-color] hover:bg-overlay-hover hover:text-foreground group-hover/day:opacity-100"
-                  >
-                    <Plus className="size-3.5" />
-                  </button>
-                </header>
-                {items.length ? (
-                  <AgendaList items={items} compact />
-                ) : (
-                  <p className="flex flex-1 items-center justify-center gap-1.5 py-6 text-[12px] text-foreground-subtle">
-                    <Sparkles className="size-3.5" /> Free day
-                  </p>
-                )}
-              </section>
-            );
-          })}
+        <div key={`w-${weekStart.toISODate()}`} className={cn("glass flex h-[calc(100dvh-14rem)] min-h-[520px] flex-col rounded-[var(--radius-xl)] p-2 sm:p-3", dir === 1 ? "cal-slide-next" : "cal-slide-prev")}>
+          <TimeGrid days={weekDays} itemsOn={itemsOn} tz={tz} onSlot={startEvent} onPickDay={openDay} />
         </div>
       )}
 
@@ -181,8 +151,8 @@ export default function CalendarPage() {
 
       {view === "day" && (
         <div key={`d-${anchor.toISODate()}`} className={cn("grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]", dir === 1 ? "cal-slide-next" : "cal-slide-prev")}>
-          <div className="glass flex h-[min(76vh,900px)] flex-col rounded-[var(--radius-xl)] p-3 sm:p-4">
-            <DayView day={anchor} items={itemsOn(anchor)} tz={tz} onSlot={startEvent} />
+          <div className="glass flex h-[calc(100dvh-14rem)] min-h-[520px] flex-col rounded-[var(--radius-xl)] p-2 sm:p-3">
+            <TimeGrid days={[anchor]} itemsOn={itemsOn} tz={tz} onSlot={startEvent} />
           </div>
           <aside className="glass h-fit rounded-[var(--radius-xl)] p-3">
             <p className="px-2 pb-2 pt-1 text-[12px] font-semibold uppercase tracking-wide text-foreground-subtle">Everything this day</p>

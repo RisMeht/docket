@@ -1,0 +1,226 @@
+"use client";
+
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { DateTime } from "luxon";
+import { Check } from "lucide-react";
+import { layout, type TimelineItem } from "@/components/calendar/day-view";
+import { cn } from "@/lib/utils";
+
+const HOUR = 52; // px per hour
+const timeLabel = (d: DateTime) => d.toFormat(d.minute ? "h:mm" : "h a").replace(" ", " ");
+
+/**
+ * The classic calendar grid (Apple / Google style): days across the top,
+ * hours down the side, every event a solid block at its real time in its
+ * calendar's color. All-day events and assignments due sit in a strip
+ * above the grid. Used for both the week (7 columns) and a single day.
+ */
+export function TimeGrid({
+  days,
+  itemsOn,
+  tz,
+  onSlot,
+  onPickDay,
+}: {
+  days: DateTime[];
+  itemsOn: (d: DateTime) => TimelineItem[];
+  tz: string;
+  onSlot?: (at: DateTime) => void;
+  onPickDay?: (d: DateTime) => void;
+}) {
+  const scroller = useRef<HTMLDivElement>(null);
+  const [stripOpen, setStripOpen] = useState(false);
+  const [now, setNow] = useState(() => DateTime.now().setZone(tz));
+  useEffect(() => {
+    const t = setInterval(() => setNow(DateTime.now().setZone(tz)), 60_000);
+    return () => clearInterval(t);
+  }, [tz]);
+
+  const cols = useMemo(
+    () =>
+      days.map((date) => {
+        const items = itemsOn(date);
+        return {
+          date,
+          top: items.filter((i) => i.allDay || i.due),
+          timed: layout(items.filter((i) => !i.allDay && !i.due)),
+        };
+      }),
+    [days, itemsOn]
+  );
+  const template = `3.25rem repeat(${days.length}, minmax(0, 1fr))`;
+  const showsToday = days.some((d) => d.hasSame(now, "day"));
+
+  // Open scrolled to now (or the first event, or the start of the school day).
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const starts = cols.flatMap((c) => c.timed.map((t) => t.item.start.hour + t.item.start.minute / 60));
+    const target = showsToday ? now.hour + now.minute / 60 - 1.5 : starts.length ? Math.min(...starts) - 0.5 : 7.5;
+    el.scrollTop = Math.max(0, target * HOUR);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [days[0]?.toISODate(), days.length]);
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col overflow-x-auto">
+      <div className={cn("flex min-h-0 flex-1 flex-col", days.length > 1 && "min-w-[720px]")}>
+        {/* Day headers */}
+        <div className="grid shrink-0 border-b border-border/70 pb-2" style={{ gridTemplateColumns: template }}>
+          <span />
+          {days.map((d) => {
+            const isToday = d.hasSame(now, "day");
+            return (
+              <button
+                key={d.toISODate()}
+                onClick={() => onPickDay?.(d)}
+                disabled={!onPickDay}
+                className="flex flex-col items-center gap-0.5 rounded-[10px] py-1 transition-colors enabled:hover:bg-overlay-hover"
+              >
+                <span className={cn("text-[11px] font-semibold uppercase tracking-wide", isToday ? "text-accent" : "text-foreground-subtle")}>{d.toFormat("ccc")}</span>
+                <span
+                  className={cn(
+                    "flex size-8 items-center justify-center rounded-full text-[17px] font-semibold tabular-nums",
+                    isToday ? "bg-accent text-accent-foreground shadow-[0_4px_12px_-4px_var(--accent)]" : "text-foreground"
+                  )}
+                >
+                  {d.day}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* All-day events and assignments due */}
+        {cols.some((c) => c.top.length) && (
+          <div className={cn("grid shrink-0 overflow-y-auto border-b border-border/70 py-1.5", stripOpen ? "max-h-[40vh]" : "max-h-[8.5rem]")} style={{ gridTemplateColumns: template }}>
+            <span className="pr-2 pt-1 text-right text-[10px] font-semibold uppercase leading-tight tracking-wide text-foreground-subtle">all-day</span>
+            {cols.map((c) => (
+              <div key={c.date.toISODate()} className="flex min-w-0 flex-col gap-[3px] border-l border-border/50 px-[3px]">
+                {(stripOpen ? c.top : c.top.slice(0, 3)).map((i) =>
+                  i.due ? (
+                    <div
+                      key={i.id}
+                      role="button"
+                      tabIndex={0}
+                      onClick={i.due.onOpen}
+                      onKeyDown={(e) => e.key === "Enter" && i.due!.onOpen()}
+                      title={`${i.title} — due ${i.end.toFormat("h:mm a")} · ${i.source}`}
+                      className={cn("flex min-w-0 cursor-pointer items-center gap-1 rounded-[6px] bg-background/70 px-1 py-[2px] shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-overlay-hover", i.due.done && "opacity-55")}
+                    >
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          i.due!.onToggle?.();
+                        }}
+                        aria-label={i.due.done ? "Mark not done" : "Mark done"}
+                        className={cn("flex size-3 shrink-0 items-center justify-center rounded-full border-[1.5px]", i.due.done && "border-success bg-success text-white")}
+                        style={i.due.done ? undefined : { borderColor: i.color }}
+                      >
+                        {i.due.done && <Check className="size-2" strokeWidth={4} />}
+                      </button>
+                      <span className={cn("truncate text-[11px] font-medium text-foreground", i.due.done && "line-through")}>{i.title}</span>
+                    </div>
+                  ) : (
+                    <a
+                      key={i.id}
+                      href={i.href ?? undefined}
+                      target={i.href ? "_blank" : undefined}
+                      rel="noopener noreferrer"
+                      title={`${i.title} · ${i.source}`}
+                      className="truncate rounded-[6px] px-1.5 py-[2px] text-[11px] font-semibold text-white"
+                      style={{ background: i.color }}
+                    >
+                      {i.title}
+                    </a>
+                  )
+                )}
+                {c.top.length > 3 && (
+                  <button onClick={() => setStripOpen((v) => !v)} className="rounded-[6px] px-1 text-left text-[10.5px] font-semibold text-foreground-subtle transition-colors hover:text-foreground">
+                    {stripOpen ? "Show less" : `+${c.top.length - 3} more`}
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Hours */}
+        <div ref={scroller} className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:thin]">
+          <div className="relative grid" style={{ gridTemplateColumns: template, height: 24 * HOUR }}>
+            <div className="relative">
+              {Array.from({ length: 23 }, (_, h) => (
+                <span key={h} className="absolute right-2 -translate-y-1/2 text-[10.5px] font-medium tabular-nums text-foreground-subtle" style={{ top: (h + 1) * HOUR }}>
+                  {DateTime.fromObject({ hour: h + 1 }).toFormat("h a")}
+                </span>
+              ))}
+            </div>
+            {cols.map((c) => {
+              const dayStart = c.date.startOf("day");
+              const y = (t: DateTime) => Math.max(0, Math.min(24, t.diff(dayStart, "hours").hours)) * HOUR;
+              const isToday = c.date.hasSame(now, "day");
+              return (
+                <div
+                  key={c.date.toISODate()}
+                  className={cn("relative border-l border-border/50", isToday && "bg-accent/[0.035]", onSlot && "cursor-pointer")}
+                  onClick={(e) => {
+                    if (!onSlot || e.target !== e.currentTarget) return;
+                    const hours = (e.clientY - e.currentTarget.getBoundingClientRect().top) / HOUR;
+                    onSlot(dayStart.plus({ minutes: Math.floor(hours * 2) * 30 }));
+                  }}
+                >
+                  {Array.from({ length: 24 }, (_, h) => (
+                    <span key={h} className="pointer-events-none absolute inset-x-0 h-px bg-border/55" style={{ top: h * HOUR }} />
+                  ))}
+                  {c.timed.map(({ item, col, cols: n }) => {
+                    const top = y(item.start);
+                    const height = Math.max(18, y(item.end) - top - 1.5);
+                    const roomy = height >= 40;
+                    return (
+                      <a
+                        key={item.id}
+                        href={item.href ?? undefined}
+                        target={item.href ? "_blank" : undefined}
+                        rel="noopener noreferrer"
+                        title={`${item.title}\n${item.start.toFormat("h:mm a")} – ${item.end.toFormat("h:mm a")}${item.location ? `\n${item.location}` : ""}\n${item.source}`}
+                        className="grid-event absolute overflow-hidden rounded-[6px] px-1.5 text-white transition-[filter,box-shadow] hover:z-10 hover:brightness-110 hover:shadow-lg"
+                        style={{
+                          top: top + 0.5,
+                          height,
+                          left: `calc(${(col / n) * 100}% + 2px)`,
+                          width: `calc(${100 / n}% - 4px)`,
+                          background: `color-mix(in srgb, ${item.color} 92%, black)`,
+                          boxShadow: "0 0 0 1px var(--background)",
+                        }}
+                      >
+                        {roomy ? (
+                          <>
+                            <span className="block truncate pt-[3px] text-[11.5px] font-semibold leading-tight">{item.title}</span>
+                            <span className="block truncate text-[10.5px] leading-tight opacity-90">
+                              {timeLabel(item.start)} – {timeLabel(item.end)}
+                            </span>
+                            {height >= 58 && item.location && <span className="block truncate text-[10.5px] leading-tight opacity-85">{item.location}</span>}
+                          </>
+                        ) : (
+                          <span className="block truncate text-[11px] font-semibold leading-[18px]">
+                            {item.title}
+                            <span className="font-normal opacity-90">, {timeLabel(item.start)}</span>
+                          </span>
+                        )}
+                      </a>
+                    );
+                  })}
+                  {isToday && (
+                    <div className="pointer-events-none absolute inset-x-0 z-20 flex items-center" style={{ top: y(now) }}>
+                      <span className="now-dot -ml-[5px] size-2.5 rounded-full bg-danger" />
+                      <span className="h-[2px] flex-1 bg-danger" />
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
