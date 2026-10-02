@@ -1,7 +1,7 @@
 const GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
 const GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token";
 const GOOGLE_USERINFO_URL = "https://www.googleapis.com/oauth2/v3/userinfo";
-const CALENDAR_EVENTS_URL = "https://www.googleapis.com/calendar/v3/calendars/primary/events";
+const CALENDAR_API = "https://www.googleapis.com/calendar/v3";
 
 const SCOPE = "openid email https://www.googleapis.com/auth/calendar.readonly";
 
@@ -92,39 +92,106 @@ export interface GoogleCalendarEvent {
   end: string | null;
   allDay: boolean;
   htmlLink: string | null;
+  location: string | null;
+  /** Which of the student's calendars it's on ("School", "Cross Country"…). */
+  calendar: string;
+  color: string | null;
 }
 
-/** Fetches events between now and `days` days out, sorted by start time. */
-export async function fetchUpcomingEvents(accessToken: string, days = 7): Promise<GoogleCalendarEvent[]> {
-  const now = new Date();
-  const url = new URL(CALENDAR_EVENTS_URL);
-  url.searchParams.set("timeMin", now.toISOString());
-  url.searchParams.set("timeMax", new Date(now.getTime() + days * 86_400_000).toISOString());
-  url.searchParams.set("singleEvents", "true");
-  url.searchParams.set("orderBy", "startTime");
-  url.searchParams.set("maxResults", "50");
+interface CalendarListEntry {
+  id: string;
+  summary?: string;
+  summaryOverride?: string;
+  backgroundColor?: string;
+  selected?: boolean;
+  hidden?: boolean;
+  primary?: boolean;
+}
 
+/** Every calendar the student has switched on in Google Calendar — not just
+ * their primary one (school, team and club calendars are usually separate). */
+async function fetchVisibleCalendars(accessToken: string): Promise<CalendarListEntry[]> {
+  const url = new URL(`${CALENDAR_API}/users/me/calendarList`);
+  url.searchParams.set("minAccessRole", "reader");
+  url.searchParams.set("maxResults", "100");
   const res = await fetch(url, { headers: { Authorization: `Bearer ${accessToken}` } });
-  if (!res.ok) throw new Error(`Google Calendar request failed (${res.status})`);
-  const data = await res.json();
-  const items: unknown[] = Array.isArray(data.items) ? data.items : [];
+  if (!res.ok) return [{ id: "primary", primary: true }];
+  const data = (await res.json()) as { items?: CalendarListEntry[] };
+  const list = (data.items ?? []).filter((c) => !c.hidden && (c.selected !== false || c.primary));
+  return list.length ? list : [{ id: "primary", primary: true }];
+}
 
-  return items.map((raw): GoogleCalendarEvent => {
-    const e = raw as {
-      id: string;
-      summary?: string;
-      htmlLink?: string;
-      start?: { dateTime?: string; date?: string };
-      end?: { dateTime?: string; date?: string };
-    };
-    const allDay = Boolean(e.start?.date && !e.start?.dateTime);
-    return {
-      id: e.id,
-      title: e.summary || "(untitled event)",
-      start: e.start?.dateTime ?? e.start?.date ?? null,
-      end: e.end?.dateTime ?? e.end?.date ?? null,
-      allDay,
-      htmlLink: e.htmlLink ?? null,
-    };
-  });
+type RawEvent = {
+  id: string;
+  summary?: string;
+  htmlLink?: string;
+  location?: string;
+  status?: string;
+  start?: { dateTime?: string; date?: string };
+  end?: { dateTime?: string; date?: string };
+  attendees?: { self?: boolean; responseStatus?: string }[];
+};
+
+async function fetchCalendarEvents(accessToken: string, calendarId: string, timeMin: Date, timeMax: Date): Promise<RawEvent[]> {
+  const out: RawEvent[] = [];
+  let pageToken: string | undefined;
+  for (let page = 0; page < 4; page++) {
+    const url = new URL(`${CALENDAR_API}/calendars/${encodeURIComponent(calendarId)}/events`);
+    url.searchParams.set("timeMin", timeMin.toISOString());
+    url.searchParams.set("timeMax", timeMax.toISOString());
+    url.searchParams.set("singleEvents", "true");
+    url.searchParams.set("orderBy", "startTime");
+    url.searchParams.set("maxResults", "250");
+    if (pageToken) url.searchParams.set("pageToken", pageToken);
+    const res = await fetch(url, { headers: { Authorization: `Bearer ${accessToken}` } });
+    if (!res.ok) {
+      // One calendar failing (removed, no access) shouldn't hide the others.
+      if (calendarId === "primary" && out.length === 0) throw new Error(`Google Calendar request failed (${res.status})`);
+      break;
+    }
+    const data = (await res.json()) as { items?: RawEvent[]; nextPageToken?: string };
+    out.push(...(data.items ?? []));
+    pageToken = data.nextPageToken;
+    if (!pageToken) break;
+  }
+  return out;
+}
+
+/** Events from every visible calendar between `daysBack` days ago and
+ * `daysAhead` days out — past days included, so the calendar isn't empty
+ * behind today. Sorted by start time. */
+export async function fetchUpcomingEvents(accessToken: string, daysAhead = 120, daysBack = 60): Promise<GoogleCalendarEvent[]> {
+  const now = Date.now();
+  const timeMin = new Date(now - daysBack * 86_400_000);
+  const timeMax = new Date(now + daysAhead * 86_400_000);
+  const calendars = await fetchVisibleCalendars(accessToken);
+  const perCalendar = await Promise.all(
+    calendars.map(async (cal) => ({ cal, events: await fetchCalendarEvents(accessToken, cal.id, timeMin, timeMax).catch(() => [] as RawEvent[]) }))
+  );
+
+  const seen = new Set<string>();
+  const events: GoogleCalendarEvent[] = [];
+  for (const { cal, events: raw } of perCalendar) {
+    for (const e of raw) {
+      if (e.status === "cancelled") continue;
+      if (e.attendees?.some((a) => a.self && a.responseStatus === "declined")) continue;
+      const start = e.start?.dateTime ?? e.start?.date ?? null;
+      // The same event shared onto two calendars shows once.
+      const dedupe = `${e.summary}|${start}`;
+      if (seen.has(dedupe)) continue;
+      seen.add(dedupe);
+      events.push({
+        id: `${cal.id}:${e.id}`,
+        title: e.summary || "(untitled event)",
+        start,
+        end: e.end?.dateTime ?? e.end?.date ?? null,
+        allDay: Boolean(e.start?.date && !e.start?.dateTime),
+        htmlLink: e.htmlLink ?? null,
+        location: e.location ?? null,
+        calendar: cal.summaryOverride ?? cal.summary ?? "Google Calendar",
+        color: cal.backgroundColor ?? null,
+      });
+    }
+  }
+  return events.sort((a, b) => (a.start ?? "").localeCompare(b.start ?? ""));
 }

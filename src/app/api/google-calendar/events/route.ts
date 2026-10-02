@@ -23,7 +23,7 @@ export async function GET() {
       });
     }
 
-    const events = await fetchUpcomingEvents(accessToken, 7);
+    const events = await fetchUpcomingEvents(accessToken);
     return NextResponse.json({ events, googleEmail: connection.googleEmail });
   } catch (err) {
     return handleApiError(err);

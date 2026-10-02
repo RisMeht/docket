@@ -58,11 +58,33 @@ export default function CalendarPage() {
   // Everything with a time on it, for the day view.
   const { data: me } = useMe();
   const googleOn = Boolean(me?.googleCalendarConnection);
-  const { data: google } = useSWR<{ events: { id: string; title: string; start: string | null; end: string | null; allDay: boolean; htmlLink: string | null }[] }>(
+  const { data: google } = useSWR<{ events: { id: string; title: string; start: string | null; end: string | null; allDay: boolean; htmlLink: string | null; location?: string | null; calendar?: string; color?: string | null }[] }>(
     googleOn ? "/api/google-calendar/events" : null,
     fetcher,
     { refreshInterval: 5 * 60_000 }
   );
+  // Google events by day for the month grid — every calendar, past days
+  // included; multi-day all-day events appear on each day they cover.
+  const googleByDay = useMemo(() => {
+    const map = new Map<string, { id: string; title: string; color: string }[]>();
+    const add = (key: string, item: { id: string; title: string; color: string }) => {
+      if (!map.has(key)) map.set(key, []);
+      map.get(key)!.push(item);
+    };
+    for (const e of google?.events ?? []) {
+      if (!e.start) continue;
+      const item = { id: `g-${e.id}`, title: e.title, color: e.color ?? "var(--accent)" };
+      if (e.allDay) {
+        let d = DateTime.fromISO(e.start.slice(0, 10), { zone: tz });
+        const end = e.end ? DateTime.fromISO(e.end.slice(0, 10), { zone: tz }) : d.plus({ days: 1 });
+        for (let i = 0; d < end && i < 31; i++, d = d.plus({ days: 1 })) add(d.toISODate()!, item);
+      } else {
+        const key = DateTime.fromISO(e.start).setZone(tz).toISODate();
+        if (key) add(key, item);
+      }
+    }
+    return map;
+  }, [google, tz]);
   const { connections } = useIcsCalendars();
   const { data: ics } = useIcsEvents(connections.length > 0);
 
@@ -77,7 +99,7 @@ export default function CalendarPage() {
       if (!e.start) continue;
       const st = e.allDay ? DateTime.fromISO(e.start.slice(0, 10), { zone: tz }) : DateTime.fromISO(e.start).setZone(tz);
       if (!onDay(st)) continue;
-      out.push({ id: `g-${e.id}`, title: e.title, start: st, end: span(st, e.end ? DateTime.fromISO(e.end).setZone(tz) : null), allDay: e.allDay, color: "var(--accent)", source: "Google Calendar", href: e.htmlLink });
+      out.push({ id: `g-${e.id}`, title: e.title, start: st, end: span(st, e.end ? DateTime.fromISO(e.end).setZone(tz) : null), allDay: e.allDay, color: e.color ?? "var(--accent)", source: e.calendar ?? "Google Calendar", location: e.location, href: e.htmlLink });
     }
     for (const e of ics?.events ?? []) {
       const st = e.allDay ? DateTime.fromISO(e.start.slice(0, 10), { zone: tz }) : DateTime.fromISO(e.start).setZone(tz);
@@ -209,7 +231,10 @@ export default function CalendarPage() {
             {days.map((d) => {
               const key = d.toISODate()!;
               const items = byDay.get(key) ?? [];
-              const dayEvents = eventsByDay.get(key) ?? [];
+              const dayEvents = [
+                ...(googleByDay.get(key) ?? []),
+                ...(eventsByDay.get(key) ?? []).map((e) => ({ id: e.id, title: e.title, color: e.course?.color ?? "var(--accent)" })),
+              ];
               const inMonth = d.month === cursor.month;
               const isToday = key === today;
               const isSelected = key === selected;
@@ -284,7 +309,7 @@ export default function CalendarPage() {
                     )}
                     {sorted.length < 3 &&
                       dayEvents.slice(0, 3 - sorted.length).map((e) => (
-                        <span key={e.id} className="flex min-w-0 items-center gap-1 rounded-[6px] border border-dashed px-1.5 py-[2px] text-[11px] font-medium text-foreground-muted" style={{ borderColor: e.course?.color ?? "var(--accent)" }}>
+                        <span key={e.id} className="flex min-w-0 items-center gap-1 rounded-[7px] px-1.5 py-[3px] text-[11px] font-medium leading-tight text-foreground" style={{ background: `color-mix(in srgb, ${e.color} 14%, transparent)`, boxShadow: `inset 2px 0 0 ${e.color}` }}>
                           <span className="truncate">{e.title}</span>
                         </span>
                       ))}

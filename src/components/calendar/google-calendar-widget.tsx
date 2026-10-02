@@ -13,6 +13,9 @@ interface GoogleEvent {
   end: string | null;
   allDay: boolean;
   htmlLink: string | null;
+  location?: string | null;
+  calendar?: string;
+  color?: string | null;
 }
 
 export function GoogleCalendarWidget({ timezone, selectedDate }: { timezone: string; selectedDate: string | null }) {
@@ -23,7 +26,12 @@ export function GoogleCalendarWidget({ timezone, selectedDate }: { timezone: str
   });
 
   const dayEvents = (data?.events ?? []).filter(
-    (e) => selectedDate && e.start && DateTime.fromISO(e.start).setZone(timezone).toISODate() === selectedDate
+    (e) => {
+      if (!selectedDate || !e.start) return false;
+      // All-day events are plain dates (and may span several days).
+      if (e.allDay) return e.start.slice(0, 10) <= selectedDate && selectedDate < (e.end ?? "9999-12-31").slice(0, 10);
+      return DateTime.fromISO(e.start).setZone(timezone).toISODate() === selectedDate;
+    }
   );
 
   if (!connected || error) return null;
@@ -41,7 +49,7 @@ export function GoogleCalendarWidget({ timezone, selectedDate }: { timezone: str
         </p>
       ) : (
         <div className="glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">
-          {dayEvents.slice(0, 8).map((e) => (
+          {dayEvents.slice(0, 12).map((e) => (
             <a
               key={e.id}
               href={e.htmlLink ?? undefined}
@@ -49,14 +57,18 @@ export function GoogleCalendarWidget({ timezone, selectedDate }: { timezone: str
               rel="noopener noreferrer"
               className="flex items-center gap-3 rounded-[var(--radius-md)] px-2 py-2 transition-colors hover:bg-overlay-hover"
             >
-              <span className="size-1.5 shrink-0 rounded-full bg-accent" />
+              <span className="h-7 w-1 shrink-0 rounded-full" style={{ background: e.color ?? "var(--accent)" }} />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[13px] text-foreground">{e.title}</p>
+                <p className="truncate text-[11px] text-foreground-subtle">
+                  {e.calendar ?? "Google Calendar"}
+                  {e.location ? ` · ${e.location}` : ""}
+                </p>
               </div>
               <span className="shrink-0 text-[11px] text-foreground-subtle">
                 {e.allDay || !e.start
                   ? "All day"
-                  : DateTime.fromISO(e.start).setZone(timezone).toFormat("EEE h:mm a")}
+                  : DateTime.fromISO(e.start).setZone(timezone).toFormat("h:mm a")}
               </span>
             </a>
           ))}
