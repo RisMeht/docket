@@ -37,6 +37,14 @@ function SettingsForm() {
   const [gcalDisconnecting, setGcalDisconnecting] = useState(false);
   const [resendingVerification, setResendingVerification] = useState(false);
 
+  // Swapping the long connect form for the shorter progress view shrinks the
+  // page, which clamps the scroller to the bottom. Re-anchor on the card so
+  // the sync animation stays in view.
+  useLayoutEffect(() => {
+    if (!connecting) return;
+    document.getElementById("settings-canvas")?.scrollIntoView({ behavior: "auto", block: "center" });
+  }, [connecting]);
+
   useEffect(() => {
     const connected = searchParams.get("gcal_connected");
     const error = searchParams.get("gcal_error");
