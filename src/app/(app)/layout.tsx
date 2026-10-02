@@ -13,6 +13,7 @@ import { ActivityPing } from "@/components/activity-ping";
 import { AssignmentDeepLink } from "@/components/assignment/assignment-deep-link";
 import { IcsWarmup } from "@/components/calendar/ics-warmup";
 import { SubmissionsWarmup } from "@/components/assignment/submissions-warmup";
+import { TestSiteBadge } from "@/components/test-site-badge";
 import { AppearanceSync } from "@/components/appearance-sync";
 import { MaintenanceScreen } from "@/components/maintenance-screen";
 import { getSiteSettings } from "@/lib/site-settings";
@@ -59,6 +60,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       <AssignmentDeepLink />
       <IcsWarmup />
       <SubmissionsWarmup />
+      <TestSiteBadge />
       <AppearanceSync />
     </TourProvider>
   );

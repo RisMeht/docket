@@ -6,6 +6,14 @@ const PUBLIC_PATHS = new Set(["/", "/login", "/signup"]);
 
 const CANONICAL_HOST = "docketplanner.me";
 
+const TEST_HOST = "test.docketplanner.me";
+
+/** The test site: test.docketplanner.me, or any preview (non-production)
+ * deployment — Vercel tells us which environment we're running in. */
+function isTestHost(host: string): boolean {
+  return host === TEST_HOST || (process.env.VERCEL_ENV !== undefined && process.env.VERCEL_ENV !== "production");
+}
+
 function isLocalHost(host: string): boolean {
   return host.startsWith("localhost:") || host.startsWith("127.0.0.1:") || host === "localhost";
 }
@@ -26,14 +34,22 @@ async function hasValidSession(request: NextRequest): Promise<boolean> {
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
 
-  // Canonicalize the domain: docketplanner.me is the one true host — every
-  // other one (docket-self.vercel.app, www.docketplanner.me, any preview
-  // deployment URL) permanently redirects here, except in local dev where
-  // there's no such thing as "the real domain" yet.
+  // Canonicalize the production domain: docketplanner.me is the one true
+  // host for the live site — docket-self.vercel.app, www.docketplanner.me
+  // and production deployment URLs redirect here. The test site (the
+  // `staging` branch: test.docketplanner.me and its preview URLs) and local
+  // dev are left alone, so changes can be tried before they go live.
   const host = request.headers.get("host") ?? "";
-  if (host && host !== CANONICAL_HOST && !isLocalHost(host)) {
+  const testSite = isTestHost(host);
+  if (host && host !== CANONICAL_HOST && !isLocalHost(host) && !testSite) {
     return NextResponse.redirect(new URL(`https://${CANONICAL_HOST}${pathname}${search}`, request.url), 308);
   }
+  // Keep the test site out of search results.
+  const pass = () => {
+    const res = NextResponse.next();
+    if (testSite) res.headers.set("X-Robots-Tag", "noindex, nofollow");
+    return res;
+  };
 
   const authed = await hasValidSession(request);
 
@@ -41,7 +57,7 @@ export async function proxy(request: NextRequest) {
     if (authed && (pathname === "/login" || pathname === "/signup")) {
       return NextResponse.redirect(new URL("/today", request.url));
     }
-    return NextResponse.next();
+    return pass();
   }
 
   if (!authed) {
@@ -50,7 +66,7 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  return NextResponse.next();
+  return pass();
 }
 
 export const config = {
