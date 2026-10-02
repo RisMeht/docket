@@ -32,7 +32,7 @@ export function docketSubmitTypes(types: string[]): DocketSubmitType[] {
 const MAX_BYTES = 4 * 1024 * 1024;
 const EASE = [0.32, 0.72, 0, 1] as const;
 
-function formatBytes(bytes: number): string {
+export function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;

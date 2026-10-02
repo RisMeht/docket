@@ -638,6 +638,8 @@ const INSTRUCTIONS = [
   "- Search: the Search pill or ⌘K; Tab asks the assistant.",
   "- Turning in an assignment: open it and use the Turn it in panel (files, a link or written text); drafts save automatically and submitting marks it done. Quizzes and discussions are done on Canvas (Open in Canvas).",
   "- Mark done: the circle on an assignment row, or Mark done in the assignment window. Priority (none/low/medium/high) and star are in the assignment window.",
+  "- Past submissions: open a turned-in assignment; the Your submission card shows the files, text or link sent to Canvas, earlier attempts and teacher comments.",
+  "- Lots of missing work that was actually done: Canvas only completes work through a submission, so in-class, on-paper and no-submission assignments stay missing there. Check them off in Docket; right after the first-run tour Docket offers to mark all missing ones that don't need a submission as done.",
   "- Notes: the Notes page; notes save as you type and can be filed under a class.",
   "- Grades: the Grades page. Teacher announcements and Canvas messages: the Inbox page (also on each class page under Updates).",
   "- Notifications (phone and browser): Settings → Notifications. On iPhone, add Docket to the Home Screen first.",

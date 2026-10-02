@@ -625,6 +625,51 @@ export async function createCanvasSubmission(
   return res.json();
 }
 
+export interface CanvasSubmissionAttachment {
+  id: number;
+  display_name: string;
+  url: string;
+  preview_url?: string | null;
+  thumbnail_url?: string | null;
+  size?: number;
+  "content-type"?: string;
+}
+
+export interface CanvasSubmissionVersion {
+  attempt: number | null;
+  submitted_at: string | null;
+  submission_type: string | null;
+  workflow_state: string;
+  body?: string | null;
+  url?: string | null;
+  late?: boolean;
+  attachments?: CanvasSubmissionAttachment[];
+}
+
+export interface CanvasOwnSubmission extends CanvasSubmissionVersion {
+  preview_url?: string | null;
+  submission_history?: CanvasSubmissionVersion[];
+  submission_comments?: { id: number; author_name: string; comment: string; created_at: string }[];
+}
+
+/** The student's own submission for one assignment, with every past
+ * attempt and any comments on it. */
+export async function fetchCanvasOwnSubmission(
+  baseUrl: string,
+  token: string,
+  courseId: number,
+  assignmentId: number
+): Promise<CanvasOwnSubmission> {
+  const url = buildUrl({
+    baseUrl,
+    token,
+    path: `/courses/${courseId}/assignments/${assignmentId}/submissions/self`,
+    searchParams: { "include[]": ["submission_history", "submission_comments"] },
+  });
+  const res = await canvasRequest(url, token);
+  return res.json();
+}
+
 export interface CanvasConversation {
   id: number;
   subject: string | null;

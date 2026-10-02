@@ -6,6 +6,7 @@ import { MobileNav } from "@/components/app-shell/mobile-nav";
 import { PageTransition } from "@/components/motion/page-transition";
 import { TourProvider } from "@/components/onboarding/tour-context";
 import { SpotlightTour } from "@/components/onboarding/spotlight-tour";
+import { MissingWorkTip } from "@/components/onboarding/missing-work-tip";
 import { AgentLauncher } from "@/components/agent/agent-drawer";
 import { AnnouncementPopup } from "@/components/announcement-popup";
 import { ActivityPing } from "@/components/activity-ping";
@@ -51,6 +52,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         <MobileNav />
       </div>
       <SpotlightTour />
+      <MissingWorkTip />
       <AgentLauncher />
       <AnnouncementPopup />
       <AssignmentDeepLink />

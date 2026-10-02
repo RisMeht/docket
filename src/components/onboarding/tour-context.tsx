@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
 
 export interface TourStep {
   target: string;
@@ -43,6 +44,8 @@ const THEMES_KEY = "docket-themes-tip-seen";
 
 interface TourContextValue {
   active: boolean;
+  /** The first-run tour has been finished or skipped (now or on an earlier visit). */
+  completed: boolean;
   stepIndex: number;
   step: TourStep | null;
   start: () => void;
@@ -56,8 +59,22 @@ const TourContext = createContext<TourContextValue | null>(null);
 export function TourProvider({ children }: { children: ReactNode }) {
   const [active, setActive] = useState(false);
   const [stepIndex, setStepIndex] = useState(0);
+  // Only read in effects (never rendered), so reading storage up front
+  // can't cause a hydration mismatch.
+  const [completed, setCompleted] = useState(() => {
+    try {
+      return typeof window !== "undefined" && localStorage.getItem(STORAGE_KEY) === "1" && localStorage.getItem(THEMES_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+  const pathname = usePathname();
+  // Hold the tour until onboarding is done — it points at the sidebar,
+  // which means nothing while they're still connecting Canvas.
+  const onboarding = pathname?.startsWith("/onboarding") ?? false;
 
   useEffect(() => {
+    if (onboarding) return;
     let seen = true;
     let themesSeen = true;
     try {
@@ -73,10 +90,11 @@ export function TourProvider({ children }: { children: ReactNode }) {
       }, seen ? 1800 : 900);
       return () => clearTimeout(t);
     }
-  }, []);
+  }, [onboarding]);
 
   const finish = useCallback(() => {
     setActive(false);
+    setCompleted(true);
     try {
       localStorage.setItem(STORAGE_KEY, "1");
       localStorage.setItem(THEMES_KEY, "1");
@@ -107,6 +125,7 @@ export function TourProvider({ children }: { children: ReactNode }) {
   const value = useMemo<TourContextValue>(
     () => ({
       active,
+      completed,
       stepIndex,
       step: active ? TOUR_STEPS[stepIndex] : null,
       start,
@@ -114,7 +133,7 @@ export function TourProvider({ children }: { children: ReactNode }) {
       back,
       skip: finish,
     }),
-    [active, stepIndex, start, next, back, finish]
+    [active, completed, stepIndex, start, next, back, finish]
   );
 
   return <TourContext.Provider value={value}>{children}</TourContext.Provider>;

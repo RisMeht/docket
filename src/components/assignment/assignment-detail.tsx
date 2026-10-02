@@ -18,6 +18,7 @@ import type { AssignmentDTO } from "@/lib/types";
 import { SubmissionRequiredDialog } from "@/components/assignment/submission-required-dialog";
 import { SubmitPanel, docketSubmitTypes } from "@/components/assignment/submit-panel";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
+import { SubmissionHistory } from "@/components/assignment/submission-history";
 
 interface Props {
   assignment: AssignmentDTO;
@@ -465,7 +466,9 @@ export function AssignmentDetail({
                   </button>
                 )}
               </div>
-            ) : (
+            ) : null}
+            {alreadySubmitted && !resubmitting && <SubmissionHistory assignmentId={assignment.id} timezone={timezone} />}
+            {!canTurnIn && !alreadySubmitted && (
               // Quizzes, discussions, recordings… still happen on Canvas —
               // say so plainly and make it one tap away.
               <div className="glass-control flex shrink-0 flex-col items-center gap-2 rounded-[var(--radius-xl)] px-5 py-7 text-center">
