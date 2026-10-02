@@ -2,36 +2,90 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { CheckCircle2, Link2, Trash2, Plus } from "lucide-react";
+import { CheckCircle2, Link2, Trash2, Plus, ExternalLink, ClipboardPaste, AlertCircle, Loader2, Lightbulb } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input, Label } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useIcsCalendars, type IcsCalendarConnectionDTO } from "@/lib/hooks";
 import { relativeSyncLabel } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
-const PROVIDER_LABEL: Record<IcsCalendarConnectionDTO["provider"], string> = {
-  google: "Google Calendar",
-  outlook: "Outlook Calendar",
-  apple: "Apple Calendar",
-  other: "Calendar",
+type Provider = IcsCalendarConnectionDTO["provider"];
+
+const PROVIDERS: { key: Provider; label: string }[] = [
+  { key: "google", label: "Google" },
+  { key: "apple", label: "Apple / iCloud" },
+  { key: "outlook", label: "Outlook" },
+  { key: "other", label: "Other" },
+];
+
+const PROVIDER_LABEL: Record<Provider, string> = { google: "Google Calendar", outlook: "Outlook Calendar", apple: "Apple Calendar", other: "Calendar" };
+
+/** Plain, numbered steps — the exact words on the buttons to look for. */
+const STEPS: Record<Provider, { open?: { label: string; href: string }; steps: React.ReactNode[]; tip?: React.ReactNode }> = {
+  google: {
+    open: { label: "Open Google Calendar settings", href: "https://calendar.google.com/calendar/u/0/r/settings" },
+    steps: [
+      <>On the left, under <b>Settings for my calendars</b>, click the calendar you want (e.g. <b>School</b> or <b>Cross Country</b>).</>,
+      <>Click <b>Integrate calendar</b> just below it in the left menu.</>,
+      <>Find <b>Secret address in iCal format</b> and click the copy button next to it.</>,
+      <>Come back here and click <b>Paste link</b> below.</>,
+    ],
+    tip: <>Use the <b>secret</b> address — the &ldquo;public address&rdquo; only works if the calendar is public. Add each calendar (School, Cross Country…) separately.</>,
+  },
+  apple: {
+    steps: [
+      <>Open the <b>Calendar</b> app on your Mac (or iCloud.com).</>,
+      <>Right-click the calendar in the sidebar → <b>Share Calendar…</b></>,
+      <>Tick <b>Public Calendar</b>, then copy the link that appears.</>,
+      <>Click <b>Paste link</b> below — Docket fixes the &ldquo;webcal://&rdquo; part automatically.</>,
+    ],
+  },
+  outlook: {
+    open: { label: "Open Outlook calendar settings", href: "https://outlook.live.com/calendar/0/options/calendar/SharedCalendars" },
+    steps: [
+      <>In Outlook settings, go to <b>Calendar → Shared calendars</b>.</>,
+      <>Under <b>Publish a calendar</b>, pick your calendar and <b>Can view all details</b>, then <b>Publish</b>.</>,
+      <>Copy the <b>ICS</b> link.</>,
+      <>Click <b>Paste link</b> below.</>,
+    ],
+  },
+  other: {
+    steps: [<>Find your calendar&apos;s <b>iCal / .ics</b> subscription link and copy it.</>, <>Click <b>Paste link</b> below.</>],
+  },
 };
 
-const PROVIDER_HELP: Record<IcsCalendarConnectionDTO["provider"], string> = {
-  google: "In Google Calendar: Settings → Settings for my calendars → pick the calendar → Integrate calendar → copy the \"Secret address in iCal format.\"",
-  outlook: "In Outlook: Calendar → Settings → Shared calendars → Publish a calendar → copy the ICS link.",
-  apple: "In Apple Calendar (iCloud): Calendar → Share Calendar → Public Calendar → copy the link (swap webcal:// for https:// — Docket handles that automatically).",
-  other: "Paste the calendar's public/published .ics link.",
-};
+function detectProvider(url: string): Provider | null {
+  if (/calendar\.google\.com/.test(url)) return "google";
+  if (/icloud\.com|^webcal:/i.test(url)) return "apple";
+  if (/outlook\.(live|office|office365)\.com/.test(url)) return "outlook";
+  return null;
+}
 
 export function ExternalCalendarsCard() {
   const { connections, mutate } = useIcsCalendars();
-  const [adding, setAdding] = useState(false);
-  const [provider, setProvider] = useState<IcsCalendarConnectionDTO["provider"]>("google");
+  const [adding, setAdding] = useState(connections.length === 0);
+  const [provider, setProvider] = useState<Provider>("google");
   const [label, setLabel] = useState("");
   const [icsUrl, setIcsUrl] = useState("");
   const [connecting, setConnecting] = useState(false);
   const [removingId, setRemovingId] = useState<string | null>(null);
+  const guide = STEPS[provider];
+  const looksWrong = icsUrl.trim() !== "" && !/^(https?|webcal):\/\//i.test(icsUrl.trim());
+  const publicGoogle = provider === "google" && /calendar\.google\.com/.test(icsUrl) && /\/public\//.test(icsUrl);
+
+  function takeLink(text: string) {
+    const url = text.trim();
+    setIcsUrl(url);
+    const p = detectProvider(url);
+    if (p) setProvider(p);
+  }
+
+  async function paste() {
+    try {
+      takeLink(await navigator.clipboard.readText());
+    } catch {
+      toast("Press ⌘V in the link box to paste");
+    }
+  }
 
   async function connect(e: React.FormEvent) {
     e.preventDefault();
@@ -40,15 +94,15 @@ export function ExternalCalendarsCard() {
       const res = await fetch("/api/ics-calendars", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ provider, label: label.trim() || PROVIDER_LABEL[provider], icsUrl }),
+        body: JSON.stringify({ provider, label: label.trim() || PROVIDER_LABEL[provider], icsUrl: icsUrl.trim() }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Couldn't connect that calendar");
       await mutate();
+      toast.success(`${label.trim() || PROVIDER_LABEL[provider]} connected — it's on your Calendar now`);
       setIcsUrl("");
       setLabel("");
       setAdding(false);
-      toast.success(`${PROVIDER_LABEL[provider]} connected`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Couldn't connect that calendar");
     } finally {
@@ -61,7 +115,7 @@ export function ExternalCalendarsCard() {
     try {
       await fetch(`/api/ics-calendars/${id}`, { method: "DELETE" });
       await mutate();
-      toast.success("Calendar disconnected");
+      toast.success("Calendar removed");
     } finally {
       setRemovingId(null);
     }
@@ -70,77 +124,128 @@ export function ExternalCalendarsCard() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>External Calendars</CardTitle>
+        <CardTitle>Your calendars</CardTitle>
         <CardDescription>
-          Connect Google, Outlook, Apple, or any other calendar to see your schedule alongside your assignments — no
-          sign-in required, just a published calendar link. Read-only, updates every few minutes.
+          Show your school, team or personal calendar right inside Docket — no Google sign-in needed (great if your school blocks it). Takes about a minute.
         </CardDescription>
       </CardHeader>
       <CardContent>
         <div className="flex flex-col gap-3">
           {connections.map((c) => (
-            <div key={c.id} className="flex items-center gap-3 rounded-[var(--radius-md)] border border-success/20 bg-success-soft/40 p-3">
-              <CheckCircle2 className="size-5 shrink-0 text-success" />
+            <div key={c.id} className="flex items-center gap-3 rounded-[14px] border border-border bg-overlay-hover/40 px-3.5 py-3">
+              {c.lastSyncError ? <AlertCircle className="size-5 shrink-0 text-danger" /> : <CheckCircle2 className="size-5 shrink-0 text-success" />}
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium text-foreground">{c.label}</p>
-                <p className="truncate text-xs text-foreground-subtle">
-                  {c.lastSyncError ? `Last sync failed: ${c.lastSyncError}` : relativeSyncLabel(c.lastSyncedAt)}
+                <p className="truncate text-[14px] font-semibold text-foreground">{c.label}</p>
+                <p className={cn("truncate text-[12px]", c.lastSyncError ? "text-danger" : "text-foreground-subtle")}>
+                  {c.lastSyncError ? `Couldn't read it: ${c.lastSyncError}` : `Connected · ${relativeSyncLabel(c.lastSyncedAt)}`}
                 </p>
               </div>
-              <Button
-                size="icon"
-                variant="ghost"
-                className="shrink-0 text-danger"
+              <button
                 onClick={() => disconnect(c.id)}
                 disabled={removingId === c.id}
-                aria-label="Disconnect"
+                aria-label={`Remove ${c.label}`}
+                className="flex size-8 shrink-0 items-center justify-center rounded-full text-foreground-subtle transition-colors hover:bg-danger/10 hover:text-danger"
               >
-                <Trash2 className="size-4" />
-              </Button>
+                {removingId === c.id ? <Loader2 className="size-4 animate-spin" /> : <Trash2 className="size-4" />}
+              </button>
             </div>
           ))}
 
           {adding ? (
-            <form onSubmit={connect} className="flex flex-col gap-3 rounded-[var(--radius-md)] border border-border p-3">
-              <div>
-                <Label className="mb-1.5 block">Provider</Label>
-                <Select value={provider} onValueChange={(v) => setProvider(v as IcsCalendarConnectionDTO["provider"])}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="google">Google Calendar</SelectItem>
-                    <SelectItem value="outlook">Outlook Calendar</SelectItem>
-                    <SelectItem value="apple">Apple Calendar</SelectItem>
-                    <SelectItem value="other">Other</SelectItem>
-                  </SelectContent>
-                </Select>
+            <form onSubmit={connect} className="flex flex-col gap-4 rounded-[18px] border border-border p-4">
+              {/* 1. Where the calendar lives */}
+              <div className="flex flex-wrap gap-1.5">
+                {PROVIDERS.map((p) => (
+                  <button
+                    key={p.key}
+                    type="button"
+                    onClick={() => setProvider(p.key)}
+                    className={cn(
+                      "h-8 rounded-full px-3.5 text-[13px] font-semibold transition-colors",
+                      provider === p.key ? "bg-foreground text-background" : "bg-overlay-hover text-foreground-muted hover:text-foreground"
+                    )}
+                  >
+                    {p.label}
+                  </button>
+                ))}
               </div>
-              <p className="text-[12.5px] text-foreground-muted">{PROVIDER_HELP[provider]}</p>
-              <div>
-                <Label className="mb-1.5 block">Label (optional)</Label>
-                <Input placeholder={PROVIDER_LABEL[provider]} value={label} onChange={(e) => setLabel(e.target.value)} />
-              </div>
-              <div>
-                <Label className="mb-1.5 block">Calendar link</Label>
-                <Input
-                  placeholder="https://…/calendar.ics"
-                  value={icsUrl}
-                  onChange={(e) => setIcsUrl(e.target.value)}
-                  required
+
+              {/* 2. Exactly what to click */}
+              <ol className="flex flex-col gap-2.5">
+                {guide.steps.map((step, i) => (
+                  <li key={i} className="flex gap-3">
+                    <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-accent text-[12px] font-bold text-accent-foreground">{i + 1}</span>
+                    <span className="pt-0.5 text-[13.5px] leading-relaxed text-foreground">{step}</span>
+                  </li>
+                ))}
+              </ol>
+              {guide.open && (
+                <a
+                  href={guide.open.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="glass-control flex h-9 w-fit items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold text-foreground transition-[filter] hover:brightness-[1.03]"
+                >
+                  {guide.open.label} <ExternalLink className="size-3.5" />
+                </a>
+              )}
+              {guide.tip && (
+                <p className="flex gap-2 rounded-[12px] bg-warning/10 px-3 py-2.5 text-[12.5px] leading-relaxed text-foreground">
+                  <Lightbulb className="mt-0.5 size-3.5 shrink-0 text-warning" />
+                  <span>{guide.tip}</span>
+                </p>
+              )}
+
+              {/* 3. The link */}
+              <div className="flex flex-col gap-2">
+                <div className="flex gap-2">
+                  <input
+                    value={icsUrl}
+                    onChange={(e) => takeLink(e.target.value)}
+                    placeholder="Paste the calendar link here"
+                    className="glass-field h-11 min-w-0 flex-1 rounded-[12px] px-3.5 text-[13.5px] text-foreground outline-none placeholder:text-foreground-subtle"
+                  />
+                  <button
+                    type="button"
+                    onClick={paste}
+                    className="glass-control flex h-11 shrink-0 items-center gap-1.5 rounded-[12px] px-3.5 text-[13px] font-semibold text-foreground"
+                  >
+                    <ClipboardPaste className="size-4" /> Paste link
+                  </button>
+                </div>
+                {looksWrong && <p className="text-[12px] font-medium text-danger">That doesn&apos;t look like a link — it should start with https:// or webcal://</p>}
+                {publicGoogle && <p className="text-[12px] font-medium text-warning">That&apos;s the public address — it only works for public calendars. Use the <b>secret</b> address if events don&apos;t show up.</p>}
+                <input
+                  value={label}
+                  onChange={(e) => setLabel(e.target.value)}
+                  placeholder="Name it (optional) — e.g. School, Cross Country"
+                  className="glass-field h-10 rounded-[12px] px-3.5 text-[13.5px] text-foreground outline-none placeholder:text-foreground-subtle"
                 />
               </div>
+
               <div className="flex gap-2">
-                <Button type="submit" disabled={connecting || !icsUrl.trim()}>
-                  <Link2 /> {connecting ? "Connecting…" : "Connect"}
-                </Button>
-                <Button type="button" variant="ghost" onClick={() => setAdding(false)}>
-                  Cancel
-                </Button>
+                <button
+                  type="submit"
+                  disabled={connecting || !icsUrl.trim() || looksWrong}
+                  className="glass-tint flex h-10 items-center gap-1.5 rounded-full px-5 text-[14px] font-semibold text-accent-foreground transition-[filter,opacity] hover:brightness-105 disabled:opacity-50"
+                >
+                  {connecting ? <Loader2 className="size-4 animate-spin" /> : <Link2 className="size-4" />}
+                  {connecting ? "Connecting…" : "Connect calendar"}
+                </button>
+                {connections.length > 0 && (
+                  <button type="button" onClick={() => setAdding(false)} className="h-10 rounded-full px-4 text-[13.5px] font-semibold text-foreground-muted hover:bg-overlay-hover">
+                    Cancel
+                  </button>
+                )}
               </div>
             </form>
           ) : (
-            <Button variant="secondary" className="self-start" onClick={() => setAdding(true)}>
-              <Plus /> Add a calendar
-            </Button>
+            <button
+              onClick={() => setAdding(true)}
+              className="glass-control flex h-10 w-fit items-center gap-1.5 rounded-full px-4 text-[13.5px] font-semibold text-foreground"
+            >
+              <Plus className="size-4" /> Add another calendar
+            </button>
           )}
         </div>
       </CardContent>

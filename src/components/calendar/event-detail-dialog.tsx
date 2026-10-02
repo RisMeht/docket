@@ -48,18 +48,18 @@ export function ItemDetails({ item, onClose, title: Title = "h2" }: { item: Time
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      {/* A wash of the item's color, like its block in the grid. */}
-      <div className="relative shrink-0 px-5 pb-4 pt-5" style={{ background: `linear-gradient(160deg, color-mix(in srgb, ${color} 26%, transparent), transparent 78%)`, transition: "background 300ms ease" }}>
+      {/* Title, with a solid bar of the item's color beside it. */}
+      <div className="relative flex shrink-0 gap-3 px-5 pb-3 pt-4">
+        <span className="w-1.5 shrink-0 self-stretch rounded-full transition-colors duration-300" style={{ background: color }} />
+        <div className="min-w-0 flex-1 pr-8">
+          <span className="text-[11px] font-semibold uppercase tracking-wide text-foreground-subtle">{due ? "Assignment" : "Event"}</span>
+          <TitleTag className={cn("text-[19px] font-semibold leading-snug tracking-tight text-foreground", due?.done && "line-through decoration-foreground-subtle")}>{item.title}</TitleTag>
+        </div>
         {onClose && (
           <button onClick={onClose} aria-label="Close" className="glass-control right-4 top-4 flex size-8 items-center justify-center rounded-full text-foreground-subtle hover:text-foreground" style={{ position: "absolute" }}>
             <X className="size-3.5" />
           </button>
         )}
-        <span className="mb-2.5 flex items-center gap-2">
-          <span className="block h-1.5 w-10 rounded-full transition-colors duration-300" style={{ background: color }} />
-          <span className="text-[11px] font-semibold uppercase tracking-wide text-foreground-subtle">{due ? "Assignment" : "Event"}</span>
-        </span>
-        <TitleTag className={cn("pr-10 text-[20px] font-semibold leading-snug tracking-tight text-foreground", due?.done && "line-through decoration-foreground-subtle")}>{item.title}</TitleTag>
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto px-5 pb-5 pt-1">
@@ -142,42 +142,42 @@ export function ItemDetails({ item, onClose, title: Title = "h2" }: { item: Time
             )}
             {item.colorKey && (
               <Row icon={<Palette className="size-4" />}>
-                <p className="mb-2 text-[12.5px] text-foreground-muted">Color for every &ldquo;{item.title}&rdquo; event</p>
-                <div className="flex flex-wrap gap-1.5">
+                <p className="mb-2 text-[12.5px] text-foreground-muted">Color</p>
+                <div className="flex flex-wrap items-center gap-1.5">
                   <button
                     onClick={() => setEventColor(item.title, null)}
-                    className={cn("h-7 rounded-full px-2.5 text-[12px] font-semibold transition-colors", !picked ? "bg-foreground text-background" : "bg-overlay-hover text-foreground-muted hover:text-foreground")}
+                    className={cn("h-6 rounded-full px-2 text-[11.5px] font-semibold transition-colors", !picked ? "bg-foreground text-background" : "bg-overlay-hover text-foreground-muted hover:text-foreground")}
                   >
                     Auto
                   </button>
-                  {classes.map((c) => (
-                    <button
-                      key={c.id}
-                      onClick={() => setEventColor(item.title, c.color)}
-                      title={c.name}
-                      className={cn(
-                        "flex h-7 max-w-[9rem] items-center gap-1.5 rounded-full px-2.5 text-[12px] font-medium transition-[background-color,box-shadow]",
-                        picked === c.color ? "bg-accent-soft text-foreground shadow-[inset_0_0_0_1.5px_var(--accent)]" : "bg-overlay-hover text-foreground-muted hover:text-foreground"
-                      )}
-                    >
-                      <span className="size-2.5 shrink-0 rounded-full" style={{ background: c.color }} />
-                      <span className="truncate">{c.courseCode ?? c.name}</span>
-                    </button>
-                  ))}
-                </div>
-                <div className="mt-2 flex flex-wrap gap-1.5">
                   {PALETTE.map((hex) => (
                     <button
                       key={hex}
                       onClick={() => setEventColor(item.title, hex)}
                       aria-label={`Use ${hex}`}
-                      className="relative size-7 rounded-full transition-transform hover:scale-110 active:scale-95"
-                      style={{ background: hex, boxShadow: picked === hex ? `0 0 0 2px var(--background), 0 0 0 4px ${hex}` : undefined }}
-                    >
-                      {picked === hex && <Check className="absolute inset-0 m-auto size-3.5 text-white" strokeWidth={3} />}
-                    </button>
+                      className="relative size-5 rounded-full transition-transform hover:scale-110 active:scale-95"
+                      style={{ background: hex, boxShadow: picked === hex ? `0 0 0 2px var(--background), 0 0 0 3.5px ${hex}` : undefined }}
+                    />
                   ))}
                 </div>
+                {classes.length > 0 && (
+                  <select
+                    value={classes.find((c) => c.color === picked)?.id ?? ""}
+                    onChange={(e) => {
+                      const c = classes.find((x) => x.id === e.target.value);
+                      if (c) setEventColor(item.title, c.color);
+                    }}
+                    className="glass-field mt-2 h-8 w-full cursor-pointer rounded-[10px] px-2.5 text-[12.5px] text-foreground outline-none"
+                  >
+                    <option value="">Match a class color…</option>
+                    {classes.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                )}
+                <p className="mt-1.5 text-[11px] text-foreground-subtle">Applies to every &ldquo;{item.title}&rdquo;.</p>
               </Row>
             )}
             {item.href && (

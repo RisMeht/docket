@@ -242,8 +242,8 @@ export function TimeGrid({
                         key={item.id}
                         role="button"
                         tabIndex={0}
-                        onClick={() => (onOpenEvent ? onOpenEvent(item) : due.onOpen())}
-                        onKeyDown={(e) => e.key === "Enter" && (onOpenEvent ? onOpenEvent(item) : due.onOpen())}
+                        onClick={due.onOpen}
+                        onKeyDown={(e) => e.key === "Enter" && due.onOpen()}
                         title={`${item.title}\nDue ${item.end.toFormat("h:mm a")} · ${item.source}`}
                         className={cn(selectedId === item.id && "is-selected", "due-chip grid-event absolute right-[3px] z-[12] flex cursor-pointer gap-1.5 overflow-hidden rounded-[8px] pl-1.5 pr-1.5", due.done ? "items-center opacity-55" : "items-start pt-[4px]")}
                         style={{ top: top * HOUR, height: h * HOUR, left: shared ? `calc(${split * 100}% + 2px)` : "3px", animationDelay: `${120 + Math.min(idx, 8) * 30}ms`, ["--tag" as string]: item.color }}
