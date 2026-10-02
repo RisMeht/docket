@@ -9,7 +9,7 @@ Read this whole file before doing anything. It's everything a fresh session need
 - **How Rishaan works:** usually sends screenshots, frequently says "revamp / make way better / smoother", and wants changes shipped (pushed live) every time.
 
 ## Stack and locations
-- **Repo:** `/Users/rismeht30/Developer/docket` (GitHub, branch `main`; pushing to `main` deploys to Vercel production automatically).
+- **Repo:** `/Users/rismeht30/Developer/docket` (GitHub, branch `main`; pushing to `main` deploys to Vercel production automatically). New work goes to the `staging` branch first for testing (see the ship routine).
 - **Framework:** Next.js 16 (App Router, *new conventions — read `node_modules/next/dist/docs/` before unfamiliar APIs*), React 19, Tailwind v4, framer-motion, SWR, luxon, Prisma 7.
 - **Database:** dev is SQLite (`dev.db`); prod is **Neon Postgres** via the Vercel marketplace (project `neon-cinnabar-globe`, Launch plan, compute capped at 0.25 CU, scale-to-zero, chosen to keep cost low).
 - **AI:** OpenRouter, model `openai/gpt-4o-mini` (cheap on purpose); see `src/lib/ai.ts`. The assistant lives at `src/app/api/ai/agent/route.ts`. Its `INSTRUCTIONS` contain a **DOCKET GUIDE** — keep that guide updated whenever features or menus change.
@@ -18,7 +18,7 @@ Read this whole file before doing anything. It's everything a fresh session need
 ## Every change: the ship routine
 1. `npx tsc --noEmit -p .` and `npx eslint <changed paths>`. Fix new errors; a few lint errors/warnings are pre-existing.
 2. `npm run build`, then **always** `npx prisma generate` afterwards. The build regenerates the Postgres client and breaks local dev otherwise.
-3. Commit, ending the message with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`, then `git push`.
+3. Commit, ending the message with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`, then push to the **`staging`** branch (`git push origin HEAD:staging`). Vercel builds it as a preview at the staging test URL (`docket-git-staging-rishaandesigns-7518s-projects.vercel.app`, or `test.docketplanner.me` if that domain has been added). **Only push to `main` (production) when Rishaan says to deploy**, then fast-forward `main` to `staging`.
 4. The build kills the dev server. Restart it with `preview_start {name: "docket-dev"}` (from `.claude/launch.json`, port 3000).
 5. Tell the user to hard-refresh (⌘⇧R); open tabs keep running old code.
 
