@@ -53,7 +53,9 @@ export function revealBlocks(
     }
     const anim = el.animate(
       [
-        { opacity: 0, transform: lite ? `translateY(${distance / 2}px)` : `translateY(${distance}px)` },
+        // Never from fully invisible: the first frame of a new page used to be
+        // blank (every block at 0), which read as a flash between pages.
+        { opacity: 0.35, transform: lite ? `translateY(${distance / 2}px)` : `translateY(${distance}px)` },
         { opacity: 1, transform: "none" },
       ],
       { duration, delay: step * stagger, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "backwards" }

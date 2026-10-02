@@ -9,10 +9,24 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { disablePush, enablePush, getPushState, refreshPushSubscription, type PushState } from "@/lib/push-client";
 
+// Last known state, kept for the session: checking it is async, so
+// without this every visit to Today drew the page first and then dropped
+// the notifications card in on top, shoving everything down.
+let knownPushState: PushState | null = null;
+
 function usePushState() {
-  const [state, setState] = useState<PushState | null>(null);
+  const [state, setStateRaw] = useState<PushState | null>(knownPushState);
+  const setState = (s: PushState) => {
+    knownPushState = s;
+    setStateRaw(s);
+  };
   useEffect(() => {
-    getPushState().then(setState).catch(() => setState("unsupported"));
+    getPushState()
+      .then((s) => {
+        knownPushState = s;
+        setStateRaw(s);
+      })
+      .catch(() => setStateRaw("unsupported"));
     refreshPushSubscription();
   }, []);
   return [state, setState] as const;
@@ -42,11 +56,23 @@ function InstallSteps() {
   );
 }
 
-/** Settings row: the on/off switch plus a test button. */
+/** Settings row: the on/off switch plus a test button. Opens smoothly once
+ * the (async) push state is known instead of popping in. */
 export function PushSettings() {
   const [state, setState] = usePushState();
+  return (
+    <AnimatePresence initial={false}>
+      {state !== null && (
+        <Collapse key="push-settings">
+          <PushSettingsInner state={state} setState={setState} />
+        </Collapse>
+      )}
+    </AnimatePresence>
+  );
+}
+
+function PushSettingsInner({ state, setState }: { state: PushState; setState: (s: PushState) => void }) {
   const [busy, setBusy] = useState(false);
-  if (state === null) return null;
 
   return (
     <div className="flex flex-col gap-2 rounded-[var(--radius-md)] border border-border p-3">
@@ -139,7 +165,7 @@ export function PushPrompt() {
   // On an iPhone that hasn't installed Docket yet, the install card covers this.
   const show = !dismissed && state === "off";
   return (
-    <AnimatePresence>
+    <AnimatePresence initial={false}>
       {show && (
         <Collapse>
         <motion.div

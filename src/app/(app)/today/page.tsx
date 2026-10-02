@@ -241,10 +241,9 @@ export default function TodayPage() {
       <CanvasHealthAlert />
       <InstallPrompt />
       <PushPrompt />
-      <motion.div
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+      {/* The page entrance (PageTransition) already brings these in; a
+          second fade of their own made them start blank and land late. */}
+      <div
         className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between"
       >
         <div className="glass relative flex min-w-0 items-center gap-3 rounded-[var(--radius-lg)] px-4 py-3">
@@ -274,17 +273,12 @@ export default function TodayPage() {
             <SlidersHorizontal className="size-4" /> Customize
           </button>
         </div>
-      </motion.div>
+      </div>
 
       <CustomizeDashboardDialog open={customizeOpen} onOpenChange={setCustomizeOpen} />
 
       {widgets.stats && (dueThisWeekCount > 0 || missingCount > 0 || completedThisWeekCount > 0) && (
-        <motion.div
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3 }}
-          className="grid grid-cols-3 gap-2.5"
-        >
+        <div className="grid grid-cols-3 gap-2.5">
           <div className="glass relative flex flex-col items-center gap-1.5 rounded-[var(--radius-lg)] py-4">
             <div className="flex size-8 items-center justify-center rounded-full bg-accent-soft text-accent">
               <CalendarClock className="size-4" strokeWidth={2} />
@@ -306,7 +300,7 @@ export default function TodayPage() {
             <span className="text-[26px] font-bold leading-none tabular-nums text-success"><AnimatedNumber value={completedThisWeekCount} /></span>
             <span className="text-[11px] font-medium text-foreground-subtle">Done this week</span>
           </div>
-        </motion.div>
+        </div>
       )}
 
       <AnimatePresence initial={false}>
@@ -353,7 +347,9 @@ export default function TodayPage() {
       </AnimatePresence>
 
       <AnimatePresence initial={false}>
-      {widgets.missingAlerts && missingAlerts.length > 0 && tab !== "missing" && (
+      {/* Stays put on every tab: hiding it on the Missing tab moved the tabs
+          out from under the click, and back again when you left. */}
+      {widgets.missingAlerts && missingAlerts.length > 0 && (
         <Collapse key="missing-alerts" group>
         <motion.section
           initial={{ opacity: 0, y: 6 }}

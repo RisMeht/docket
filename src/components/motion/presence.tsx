@@ -1,8 +1,8 @@
 "use client";
 
-import { AnimatePresence, usePresence } from "framer-motion";
+import { AnimatePresence, PresenceContext, usePresence } from "framer-motion";
 import { revealBlocks } from "@/components/motion/reveal";
-import { useEffect, useLayoutEffect, useRef, type HTMLAttributes, type ReactNode, type RefObject } from "react";
+import { useContext, useEffect, useLayoutEffect, useRef, type HTMLAttributes, type ReactNode, type RefObject } from "react";
 
 /*
  * The three pieces every list needs so nothing ever just vanishes:
@@ -91,6 +91,53 @@ export function collapseElement(el: HTMLElement, { slide = false }: { slide?: bo
   );
 }
 
+/**
+ * The opposite of collapseElement: something that turns up after the page
+ * is already on screen (a banner, an alert, a section coming back) opens
+ * its own space smoothly, so everything below glides down instead of
+ * jumping. Space only (height, padding, margins, the shared gap) — no
+ * opacity here, so glass inside keeps its blur; the content fades itself.
+ */
+export function expandElement(el: HTMLElement) {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const h = el.offsetHeight;
+  if (!h) return;
+  const cs = getComputedStyle(el);
+  const parent = el.parentElement;
+  const pcs = parent ? getComputedStyle(parent) : null;
+  const gap = pcs && /flex|grid/.test(pcs.display) && pcs.flexDirection !== "row" ? parseFloat(pcs.rowGap) || 0 : 0;
+  const hasPrev = !!el.previousElementSibling;
+  const hasNext = !!el.nextElementSibling;
+  el.style.overflow = "hidden";
+  const anim = el.animate(
+    [
+      {
+        height: "0px",
+        paddingTop: "0px",
+        paddingBottom: "0px",
+        borderTopWidth: "0px",
+        borderBottomWidth: "0px",
+        marginTop: `${hasPrev ? -gap : 0}px`,
+        marginBottom: `${!hasPrev && hasNext ? -gap : 0}px`,
+      },
+      {
+        height: `${h}px`,
+        paddingTop: cs.paddingTop,
+        paddingBottom: cs.paddingBottom,
+        borderTopWidth: cs.borderTopWidth,
+        borderBottomWidth: cs.borderBottomWidth,
+        marginTop: cs.marginTop,
+        marginBottom: cs.marginBottom,
+      },
+    ],
+    { duration: COLLAPSE_MS + 40, easing: COLLAPSE_EASE }
+  );
+  const done = () => {
+    el.style.overflow = "";
+  };
+  anim.finished.then(done, done);
+}
+
 /** Collapse a list row. If it's the last row left in its section (a day,
  * "Missing", …) the whole section closes in the same single motion,
  * instead of the row closing and then the header closing after it. */
@@ -124,6 +171,14 @@ export function useCollapseOnExit(ref: RefObject<HTMLElement | null>, slide = fa
 export function Collapse({ children, group, ...rest }: HTMLAttributes<HTMLDivElement> & { group?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   useCollapseOnExit(ref);
+  // Entering after the list was already showing (AnimatePresence marks
+  // first-render children with initial === false): open smoothly too.
+  const presence = useContext(PresenceContext);
+  const entering = presence !== null && presence.initial !== false;
+  useLayoutEffect(() => {
+    if (entering && ref.current) expandElement(ref.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   return (
     <div ref={ref} data-collapse-group={group || undefined} {...rest}>
       {children}

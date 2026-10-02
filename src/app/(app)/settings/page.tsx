@@ -1,7 +1,8 @@
 "use client";
 
 import { PushSettings } from "@/components/push/push-controls";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
+import { Collapse } from "@/components/motion/presence";
 import { Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
@@ -33,6 +34,8 @@ function SettingsForm() {
   const [baseUrl, setBaseUrl] = useState("");
   const [token, setToken] = useState("");
   const [connecting, setConnecting] = useState(false);
+  // Only a fresh (re)connect plays the "Connected" entrance, not every visit.
+  const [justConnected, setJustConnected] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [disconnecting, setDisconnecting] = useState(false);
   const [gcalDisconnecting, setGcalDisconnecting] = useState(false);
@@ -124,6 +127,7 @@ function SettingsForm() {
       toast.success(`Connected as ${data.canvasName} — ${data.sync.assignmentsFound} assignments synced`);
       setBaseUrl("");
       setToken("");
+      setJustConnected(true);
       await mutate();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Couldn't connect to Canvas");
@@ -239,13 +243,13 @@ function SettingsForm() {
           {me?.canvasConnection ? (
             <div className="flex flex-col gap-4">
               <motion.div
-                initial={{ opacity: 0, y: 10, scale: 0.97 }}
+                initial={justConnected ? { opacity: 0, y: 10, scale: 0.97 } : false}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
                 className="flex items-center gap-3 rounded-[var(--radius-md)] border border-success/20 bg-success-soft/40 p-3"
               >
                 <motion.span
-                  initial={{ scale: 0.3, rotate: -30 }}
+                  initial={justConnected ? { scale: 0.3, rotate: -30 } : false}
                   animate={{ scale: 1, rotate: 0 }}
                   transition={{ type: "spring", stiffness: 420, damping: 15, delay: 0.1 }}
                   className="shrink-0"
@@ -460,7 +464,22 @@ export default function SettingsPage() {
   );
 }
 
+/** Arrives with the account data — opens smoothly rather than shoving the
+ * cards below it down. */
 function EmailSettings() {
+  const { data: me } = useMe();
+  return (
+    <AnimatePresence initial={false}>
+      {me?.user && (
+        <Collapse key="email-settings">
+          <EmailSettingsInner />
+        </Collapse>
+      )}
+    </AnimatePresence>
+  );
+}
+
+function EmailSettingsInner() {
   const { data: me, mutate } = useMe();
   const user = me?.user;
   const synthetic = user?.email.endsWith("@docket.local");

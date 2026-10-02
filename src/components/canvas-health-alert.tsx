@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { Collapse } from "@/components/motion/presence";
 import { DateTime } from "luxon";
 import { AlertTriangle, KeyRound, RefreshCw, Loader2 } from "lucide-react";
 import { mutate as globalMutate } from "swr";
@@ -17,11 +19,11 @@ export function CanvasHealthAlert() {
   const { data: me, mutate } = useMe();
   const [retrying, setRetrying] = useState(false);
   const c = me?.canvasConnection;
-  if (!c) return null;
+  if (!c) return <AnimatePresence initial={false} />;
   const error = c.lastSyncStatus === "error" ? (c.lastSyncError ?? "Sync failed") : null;
   const tokenProblem = !!error && AUTH_ERROR.test(error);
   const stale = !error && c.lastSyncedAt && DateTime.fromISO(c.lastSyncedAt) < DateTime.now().minus({ hours: 24 });
-  if (!error && !stale) return null;
+  const show = Boolean(error || stale);
 
   async function retry() {
     setRetrying(true);
@@ -33,8 +35,17 @@ export function CanvasHealthAlert() {
     }
   }
 
+  // Opens smoothly when sync starts failing (or a stale state loads in)
+  // instead of shoving the page down in one frame.
   return (
-    <div className="relative overflow-hidden rounded-[var(--radius-xl)] border border-danger/30 bg-danger/10 p-5 shadow-[0_10px_30px_-14px_var(--danger)] backdrop-blur-md">
+    <AnimatePresence initial={false}>
+      {show && (
+        <Collapse key="canvas-health">
+        <motion.div
+          initial={{ opacity: 0, y: -6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
+          className="relative overflow-hidden rounded-[var(--radius-xl)] border border-danger/30 bg-danger/10 p-5 shadow-[0_10px_30px_-14px_var(--danger)] backdrop-blur-md">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
         <span className="flex size-12 shrink-0 items-center justify-center rounded-[16px] bg-danger text-white shadow-md">
           {tokenProblem ? <KeyRound className="size-6" /> : <AlertTriangle className="size-6" />}
@@ -60,6 +71,9 @@ export function CanvasHealthAlert() {
           </Link>
         </div>
       </div>
-    </div>
+    </motion.div>
+        </Collapse>
+      )}
+    </AnimatePresence>
   );
 }

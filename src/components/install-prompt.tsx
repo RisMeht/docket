@@ -60,7 +60,7 @@ export function InstallPrompt() {
   }
 
   return (
-    <AnimatePresence>
+    <AnimatePresence initial={false}>
       {mode && (
         <Collapse>
         <motion.div
