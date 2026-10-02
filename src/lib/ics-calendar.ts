@@ -28,7 +28,11 @@ function textValue(v: ParameterValue | undefined): string | null {
 /** Fetches and parses an ICS feed, expanding recurring events (via
  * node-ical's built-in RRULE/EXDATE/override handling), and returns every
  * occurrence between now and `days` days out. */
-export async function fetchIcsEvents(icsUrl: string, days = 14): Promise<IcsEvent[]> {
+/** Events from `daysBack` days ago to `daysAhead` days out. Past days are
+ * included (the calendar shouldn't go blank behind "now"), and there's no
+ * small cap — a busy school feed used to fill it within days and push
+ * every other calendar out. */
+export async function fetchIcsEvents(icsUrl: string, daysAhead = 120, daysBack = 60): Promise<IcsEvent[]> {
   const url = normalizeIcsUrl(icsUrl);
   const res = await fetch(url, { headers: { Accept: "text/calendar" }, cache: "no-store" });
   if (!res.ok) throw new Error(`Calendar feed request failed (${res.status})`);
@@ -36,7 +40,8 @@ export async function fetchIcsEvents(icsUrl: string, days = 14): Promise<IcsEven
   const data = ical.parseICS(text);
 
   const now = new Date();
-  const windowEnd = new Date(now.getTime() + days * 86_400_000);
+  const windowStart = new Date(now.getTime() - daysBack * 86_400_000);
+  const windowEnd = new Date(now.getTime() + daysAhead * 86_400_000);
   const events: IcsEvent[] = [];
 
   for (const key of Object.keys(data)) {
@@ -46,7 +51,7 @@ export async function fetchIcsEvents(icsUrl: string, days = 14): Promise<IcsEven
     if (e.rrule) {
       let instances;
       try {
-        instances = ical.expandRecurringEvent(e, { from: now, to: windowEnd });
+        instances = ical.expandRecurringEvent(e, { from: windowStart, to: windowEnd });
       } catch {
         continue; // malformed RRULE — skip rather than crash the whole feed
       }
@@ -62,8 +67,7 @@ export async function fetchIcsEvents(icsUrl: string, days = 14): Promise<IcsEven
       }
     } else {
       if (e.start.getTime() > windowEnd.getTime()) continue;
-      if (e.end && e.end.getTime() < now.getTime()) continue;
-      if (!e.end && e.start.getTime() < now.getTime() - 86_400_000) continue;
+      if ((e.end ?? e.start).getTime() < windowStart.getTime()) continue;
       events.push({
         id: e.uid ?? key,
         title: textValue(e.summary) || "(untitled event)",
@@ -76,5 +80,5 @@ export async function fetchIcsEvents(icsUrl: string, days = 14): Promise<IcsEven
   }
 
   events.sort((a, b) => a.start.localeCompare(b.start));
-  return events.slice(0, 50);
+  return events.slice(0, 4000);
 }

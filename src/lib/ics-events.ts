@@ -12,6 +12,7 @@ export interface MergedEvent {
   location: string | null;
   calendarLabel: string;
   provider: string;
+  color?: string;
 }
 
 const KEY = "/api/ics-calendars/events";

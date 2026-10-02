@@ -1,0 +1,180 @@
+"use client";
+
+import { useMemo } from "react";
+import useSWR from "swr";
+import { DateTime } from "luxon";
+import { MapPin, Check, ExternalLink } from "lucide-react";
+import { fetcher } from "@/lib/types";
+import { useIcsEvents } from "@/lib/ics-events";
+import { useCanvasEvents, useIcsCalendars, useMe } from "@/lib/hooks";
+import type { AssignmentDTO } from "@/lib/types";
+import type { TimelineItem } from "@/components/calendar/day-view";
+import { cn } from "@/lib/utils";
+
+interface GoogleEvent {
+  id: string;
+  title: string;
+  start: string | null;
+  end: string | null;
+  allDay: boolean;
+  htmlLink: string | null;
+  location?: string | null;
+  calendar?: string;
+  color?: string | null;
+}
+
+/**
+ * Everything on the calendar, from every source — Google calendars, linked
+ * calendar feeds, Canvas events and assignments — bucketed by day once, so
+ * every view (week, month, day) shows exactly the same things.
+ */
+export function useCalendarItems({
+  tz,
+  assignments,
+  onOpenAssignment,
+  onToggleAssignment,
+}: {
+  tz: string;
+  assignments: AssignmentDTO[];
+  onOpenAssignment: (id: string) => void;
+  onToggleAssignment: (id: string, next: boolean) => void;
+}) {
+  const { data: me } = useMe();
+  const { data: google } = useSWR<{ events: GoogleEvent[] }>(me?.googleCalendarConnection ? "/api/google-calendar/events" : null, fetcher, {
+    refreshInterval: 5 * 60_000,
+  });
+  const { connections } = useIcsCalendars();
+  const { data: ics } = useIcsEvents(connections.length > 0);
+  const { events: canvas } = useCanvasEvents();
+
+  return useMemo(() => {
+    const map = new Map<string, TimelineItem[]>();
+    const add = (key: string | null, item: TimelineItem) => {
+      if (!key) return;
+      if (!map.has(key)) map.set(key, []);
+      map.get(key)!.push(item);
+    };
+    const span = (start: DateTime, end: DateTime | null) => (end && end > start ? end : start.plus({ hours: 1 }));
+    // All-day events are dates (end exclusive) and may cover several days.
+    const addAllDay = (startDate: string, endDate: string | null, make: (d: DateTime) => TimelineItem) => {
+      let d = DateTime.fromISO(startDate.slice(0, 10), { zone: tz });
+      const end = endDate ? DateTime.fromISO(endDate.slice(0, 10), { zone: tz }) : d.plus({ days: 1 });
+      for (let i = 0; (d < end || i === 0) && i < 62; i++, d = d.plus({ days: 1 })) add(d.toISODate(), make(d));
+    };
+
+    for (const e of google?.events ?? []) {
+      if (!e.start) continue;
+      const base = { title: e.title, color: e.color ?? "var(--accent)", source: e.calendar ?? "Google Calendar", location: e.location, href: e.htmlLink };
+      if (e.allDay) addAllDay(e.start, e.end, (d) => ({ ...base, id: `g-${e.id}-${d.toISODate()}`, start: d, end: d.endOf("day"), allDay: true }));
+      else {
+        const st = DateTime.fromISO(e.start).setZone(tz);
+        add(st.toISODate(), { ...base, id: `g-${e.id}`, start: st, end: span(st, e.end ? DateTime.fromISO(e.end).setZone(tz) : null), allDay: false });
+      }
+    }
+    for (const e of ics?.events ?? []) {
+      const base = { title: e.title, color: e.color ?? "#8b5cf6", source: e.calendarLabel, location: e.location, href: null };
+      if (e.allDay) addAllDay(e.start, e.end, (d) => ({ ...base, id: `i-${e.id}-${d.toISODate()}`, start: d, end: d.endOf("day"), allDay: true }));
+      else {
+        const st = DateTime.fromISO(e.start).setZone(tz);
+        add(st.toISODate(), { ...base, id: `i-${e.id}`, start: st, end: span(st, e.end ? DateTime.fromISO(e.end).setZone(tz) : null), allDay: false });
+      }
+    }
+    for (const e of canvas) {
+      if (!e.startAt) continue;
+      const base = { title: e.title, color: e.course?.color ?? "var(--accent)", source: e.course?.courseCode ?? e.contextName ?? "Canvas", location: e.location, href: e.htmlUrl };
+      if (e.allDay) addAllDay(e.startAt, e.endAt, (d) => ({ ...base, id: `c-${e.id}-${d.toISODate()}`, start: d, end: d.endOf("day"), allDay: true }));
+      else {
+        const st = DateTime.fromISO(e.startAt).setZone(tz);
+        add(st.toISODate(), { ...base, id: `c-${e.id}`, start: st, end: span(st, e.endAt ? DateTime.fromISO(e.endAt).setZone(tz) : null), allDay: false });
+      }
+    }
+    for (const a of assignments) {
+      if (!a.dueAt) continue;
+      const due = DateTime.fromISO(a.dueAt).setZone(tz);
+      const done = a.status === "completed" || a.status === "excused";
+      add(due.toISODate(), {
+        id: `a-${a.id}`,
+        title: a.name,
+        start: due.minus({ minutes: 30 }),
+        end: due,
+        allDay: false,
+        color: !done && (a.status === "missing" || a.status === "overdue") ? "var(--danger)" : a.course.color,
+        source: a.course.courseCode ?? a.course.name,
+        due: { done, onOpen: () => onOpenAssignment(a.id), onToggle: () => onToggleAssignment(a.id, !done) },
+      });
+    }
+    // All-day first, then by time (assignments sit at their due time).
+    const at = (i: TimelineItem) => (i.allDay ? -1 : (i.due ? i.end : i.start).toMillis());
+    for (const list of map.values()) list.sort((x, y) => at(x) - at(y));
+    return map;
+  }, [google, ics, canvas, assignments, tz, onOpenAssignment, onToggleAssignment]);
+}
+
+const timeLabel = (d: DateTime) => (d.hour === 23 && d.minute === 59 ? "11:59 PM" : d.toFormat(d.minute ? "h:mm a" : "h a"));
+
+/** One day's list: events (with time, calendar, place) and assignments
+ * (tick to finish, tap to open), in time order. */
+export function AgendaList({ items, compact = false }: { items: TimelineItem[]; compact?: boolean }) {
+  return (
+    <div className="flex flex-col gap-1">
+      {items.map((i) =>
+        i.due ? (
+          <div
+            key={i.id}
+            role="button"
+            tabIndex={0}
+            onClick={i.due.onOpen}
+            onKeyDown={(e) => e.key === "Enter" && i.due!.onOpen()}
+            className={cn(
+              "agenda-row group flex cursor-pointer items-start gap-2 rounded-[12px] px-2 py-1.5 transition-[background-color,transform] hover:bg-overlay-hover active:scale-[0.985]",
+              i.due.done && "opacity-60"
+            )}
+          >
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                i.due!.onToggle?.();
+              }}
+              aria-label={i.due.done ? "Mark not done" : "Mark done"}
+              className={cn(
+                "mt-[3px] flex size-[15px] shrink-0 items-center justify-center rounded-full border-[1.5px] transition-[background-color,border-color] duration-200",
+                i.due.done ? "border-success bg-success text-white" : "hover:bg-success/15"
+              )}
+              style={i.due.done ? undefined : { borderColor: i.color }}
+            >
+              {i.due.done && <Check className="size-2.5" strokeWidth={3.5} />}
+            </button>
+            <span className="min-w-0 flex-1">
+              <span className={cn("block font-semibold leading-snug text-foreground", compact ? "line-clamp-2 text-[12.5px]" : "text-[13.5px]", i.due.done && "line-through")}>{i.title}</span>
+              <span className="block truncate text-[11px] text-foreground-muted">
+                Due {timeLabel(i.end)} · {i.source}
+              </span>
+            </span>
+          </div>
+        ) : (
+          <a
+            key={i.id}
+            href={i.href ?? undefined}
+            target={i.href ? "_blank" : undefined}
+            rel="noopener noreferrer"
+            className={cn("agenda-row group flex items-start gap-2 rounded-[12px] px-2 py-1.5 transition-colors", i.href && "hover:bg-overlay-hover")}
+          >
+            <span className="mt-[2px] w-1 shrink-0 self-stretch rounded-full" style={{ background: i.color }} />
+            <span className="min-w-0 flex-1">
+              <span className={cn("block font-medium leading-snug text-foreground", compact ? "line-clamp-2 text-[12.5px]" : "text-[13.5px]")}>{i.title}</span>
+              <span className="block truncate text-[11px] text-foreground-muted">
+                {i.allDay ? "All day" : `${timeLabel(i.start)} – ${timeLabel(i.end)}`} · {i.source}
+              </span>
+              {i.location && !compact && (
+                <span className="mt-0.5 flex items-center gap-1 truncate text-[11px] text-foreground-subtle">
+                  <MapPin className="size-3 shrink-0" /> {i.location}
+                </span>
+              )}
+            </span>
+            {i.href && !compact && <ExternalLink className="mt-1 size-3 shrink-0 text-foreground-subtle opacity-0 transition-opacity group-hover:opacity-100" />}
+          </a>
+        )
+      )}
+    </div>
+  );
+}

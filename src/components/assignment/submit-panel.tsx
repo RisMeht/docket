@@ -65,7 +65,25 @@ const isImage = (f: File) => f.type.startsWith("image/");
  * 2400px JPEG before they're attached, so a scanned worksheet goes through
  * instead of bouncing off the size limit. Anything that can't be decoded
  * (HEIC on desktop, SVG…) is left exactly as it was. */
-async function shrinkImage(file: File): Promise<File> {
+const isHeic = (f: File) => /^image\/hei[cf](-sequence)?$/i.test(f.type) || /\.hei[cf]$/i.test(f.name);
+
+/** iPhone photos (HEIC) become JPEGs before they're attached — most
+ * browsers can't show them and teachers usually can't open them. The
+ * converter only loads the first time it's needed. */
+async function convertHeic(file: File): Promise<File> {
+  try {
+    const { default: heic2any } = await import("heic2any");
+    const out = await heic2any({ blob: file, toType: "image/jpeg", quality: 0.88 });
+    const blob = Array.isArray(out) ? out[0] : out;
+    return new File([blob], `${file.name.replace(/\.[^.]+$/, "")}.jpg`, { type: "image/jpeg", lastModified: file.lastModified });
+  } catch {
+    toast.error(`Couldn't convert ${file.name} — it'll upload as HEIC`);
+    return file;
+  }
+}
+
+async function shrinkImage(input: File): Promise<File> {
+  const file = isHeic(input) ? await convertHeic(input) : input;
   if (!/^image\/(jpeg|png|webp|heic|heif)$/i.test(file.type) || file.size < 2 * 1024 * 1024) return file;
   try {
     const bmp = await createImageBitmap(file);
@@ -258,6 +276,8 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
       toast(incoming.length === 1 ? "That file's already attached" : "Those files are already attached");
       return;
     }
+    const heics = fresh.filter(isHeic).length;
+    const toastId = heics ? toast.loading(heics === 1 ? "Converting your photo to JPEG…" : `Converting ${heics} photos to JPEG…`) : undefined;
     const ready = await Promise.all(
       fresh.map(async (f) => {
         const out = await shrinkImage(f);
@@ -265,6 +285,7 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
         return out;
       })
     );
+    if (toastId !== undefined) toast.success(heics === 1 ? "Photo converted to JPEG" : "Photos converted to JPEG", { id: toastId });
     setFiles((cur) => [...cur, ...ready]);
   }
 
