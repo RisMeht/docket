@@ -4,11 +4,10 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { AnimatePresence, motion } from "framer-motion";
 import { usePathname, useRouter } from "next/navigation";
 import { DateTime } from "luxon";
-import { ChevronLeft, ChevronRight, CalendarDays, CalendarRange, LayoutGrid, Plus } from "lucide-react";
+import { ChevronLeft, ChevronRight, CalendarDays, CalendarRange, LayoutGrid, X } from "lucide-react";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { type TimelineItem } from "@/components/calendar/day-view";
 import { TimeGrid } from "@/components/calendar/time-grid";
-import { NewEventDialog } from "@/components/calendar/new-event-dialog";
 import { EventDetailDialog, ItemDetails } from "@/components/calendar/event-detail-dialog";
 import { AgendaList, useCalendarItems } from "@/components/calendar/calendar-data";
 import { useAssignmentActions } from "@/lib/hooks";
@@ -29,8 +28,9 @@ export default function CalendarPage() {
   const anchor = DateTime.fromISO(anchorKey, { zone: tz });
   const setAnchor = (next: DateTime | ((a: DateTime) => DateTime)) => setAnchorKey((key) => (typeof next === "function" ? next(DateTime.fromISO(key, { zone: tz })) : next).toISODate()!);
   const [dir, setDir] = useState<1 | -1>(1);
-  const [newEventOpen, setNewEventOpen] = useState(false);
-  const [newEventAt, setNewEventAt] = useState<DateTime | null>(null);
+  // The side panel opens when you pick a day or an item, and closes again —
+  // the week gets the full width the rest of the time.
+  const [panelOpen, setPanelOpen] = useState(false);
   // What the side panel shows: the selected event/assignment, or a day's list.
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const isWide = useSyncExternalStore(
@@ -59,18 +59,16 @@ export default function CalendarPage() {
     return null;
   }, [byDay, selectedId]);
   function select(item: TimelineItem) {
+    setPanelOpen(true);
     setSelectedId(item.id);
     setPanelDayKey((item.due ? item.end : item.start).toISODate()!);
   }
   function showDay(d: DateTime) {
+    setPanelOpen(true);
     setSelectedId(null);
     setPanelDayKey(d.toISODate()!);
   }
 
-  function startEvent(at: DateTime | null) {
-    setNewEventAt(at);
-    setNewEventOpen(true);
-  }
   function move(step: 1 | -1) {
     setDir(step);
     setAnchor((a) => (view === "month" ? a.plus({ months: step }).startOf("month") : a.plus({ days: view === "week" ? 7 * step : step })));
@@ -97,7 +95,10 @@ export default function CalendarPage() {
       if (e.key === "ArrowLeft") keys.current.move(-1);
       else if (e.key === "ArrowRight") keys.current.move(1);
       else if (e.key.toLowerCase() === "t") keys.current.goToday();
-      else if (e.key === "Escape") setSelectedId(null);
+      else if (e.key === "Escape") {
+        setSelectedId(null);
+        setPanelOpen(false);
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -171,12 +172,6 @@ export default function CalendarPage() {
             <ChevronRight className="size-4" />
           </button>
         </div>
-        <button
-          onClick={() => startEvent(null)}
-          className="glass-tint flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold text-accent-foreground transition-[filter,transform] hover:brightness-105 active:scale-[0.97]"
-        >
-          <Plus className="size-4" /> <span className="hidden sm:inline">New event</span>
-        </button>
       </div>
 
       {/* The calendar, with a side panel that shows whatever you click. */}
@@ -184,18 +179,30 @@ export default function CalendarPage() {
         <div className="min-w-0 flex-1">
           {view === "week" && (
             <div key={`w-${weekStart.toISODate()}`} className={cn("glass flex h-[calc(100dvh-14rem)] min-h-[520px] flex-col rounded-[var(--radius-xl)] p-2 sm:p-3", dir === 1 ? "cal-slide-next" : "cal-slide-prev")}>
-              <TimeGrid days={weekDays} itemsOn={itemsOn} tz={tz} onSlot={startEvent} onPickDay={showDay} onOpenEvent={select} selectedId={selectedId} />
+              <TimeGrid days={weekDays} itemsOn={itemsOn} tz={tz} onPickDay={showDay} onOpenEvent={select} selectedId={selectedId} />
             </div>
           )}
           {view === "month" && <MonthView anchor={anchor} today={today} itemsOn={itemsOn} dir={dir} onPick={showDay} selectedDay={panelDayKey} />}
           {view === "day" && (
             <div key={`d-${anchor.toISODate()}`} className={cn("glass flex h-[calc(100dvh-14rem)] min-h-[520px] flex-col rounded-[var(--radius-xl)] p-2 sm:p-3", dir === 1 ? "cal-slide-next" : "cal-slide-prev")}>
-              <TimeGrid days={[anchor]} itemsOn={itemsOn} tz={tz} onSlot={startEvent} onOpenEvent={select} selectedId={selectedId} />
+              <TimeGrid days={[anchor]} itemsOn={itemsOn} tz={tz} onOpenEvent={select} selectedId={selectedId} />
             </div>
           )}
         </div>
 
-        <aside className="glass sticky top-4 hidden h-[calc(100dvh-14rem)] min-h-[520px] w-[21rem] shrink-0 flex-col overflow-hidden rounded-[var(--radius-xl)] lg:flex xl:w-[23rem]">
+        {panelOpen && (
+        <aside className="glass cal-panel-in relative sticky top-4 hidden h-[calc(100dvh-14rem)] min-h-[520px] w-[20rem] shrink-0 flex-col overflow-hidden rounded-[var(--radius-xl)] lg:flex xl:w-[22rem]">
+          <button
+            onClick={() => {
+              setPanelOpen(false);
+              setSelectedId(null);
+            }}
+            aria-label="Close panel"
+            className="glass-control right-3 top-3 z-10 flex size-7 items-center justify-center rounded-full text-foreground-subtle hover:text-foreground"
+            style={{ position: "absolute" }}
+          >
+            <X className="size-3.5" />
+          </button>
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={selected ? selected.id : `day-${panelDay.toISODate()}`}
@@ -216,22 +223,22 @@ export default function CalendarPage() {
                   <ItemDetails item={selected} />
                 </>
               ) : (
-                <DayPanel day={panelDay} today={today} items={itemsOn(panelDay)} onSelect={select} onNewEvent={() => startEvent(panelDay.set({ hour: 9 }))} onOpenDay={view === "day" ? undefined : () => openDay(panelDay)} />
+                <DayPanel day={panelDay} today={today} items={itemsOn(panelDay)} onSelect={select} onOpenDay={view === "day" ? undefined : () => openDay(panelDay)} />
               )}
             </motion.div>
           </AnimatePresence>
         </aside>
+        )}
       </div>
 
       {/* Phones have no room for the panel — details open in a window. */}
       <EventDetailDialog item={!isWide ? selected : null} onClose={() => setSelectedId(null)} />
-      <NewEventDialog open={newEventOpen} onOpenChange={setNewEventOpen} at={newEventAt} tz={tz} />
     </div>
   );
 }
 
 /** The side panel's default: everything on one day, in time order. */
-function DayPanel({ day, today, items, onSelect, onNewEvent, onOpenDay }: { day: DateTime; today: DateTime; items: TimelineItem[]; onSelect: (i: TimelineItem) => void; onNewEvent: () => void; onOpenDay?: () => void }) {
+function DayPanel({ day, today, items, onSelect, onOpenDay }: { day: DateTime; today: DateTime; items: TimelineItem[]; onSelect: (i: TimelineItem) => void; onOpenDay?: () => void }) {
   const events = items.filter((i) => !i.due).length;
   const open = items.filter((i) => i.due && !i.due.done).length;
   return (
@@ -245,9 +252,6 @@ function DayPanel({ day, today, items, onSelect, onNewEvent, onOpenDay }: { day:
           {[events && `${events} event${events === 1 ? "" : "s"}`, open && `${open} due`].filter(Boolean).join(" · ") || "Nothing scheduled"}
         </p>
         <div className="mt-3 flex gap-2">
-          <button onClick={onNewEvent} className="glass-control flex h-8 items-center gap-1.5 rounded-full px-3 text-[12.5px] font-semibold text-foreground transition-[filter] hover:brightness-[1.03]">
-            <Plus className="size-3.5" /> Event
-          </button>
           {onOpenDay && (
             <button onClick={onOpenDay} className="flex h-8 items-center gap-1 rounded-full px-3 text-[12.5px] font-semibold text-accent transition-colors hover:bg-accent-soft">
               Day view <ChevronRight className="size-3.5" />
