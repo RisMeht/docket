@@ -55,7 +55,7 @@ Read this whole file before doing anything. It's everything a fresh session need
 - **Calendar** — `src/app/(app)/calendar/page.tsx`, the default view is Week.
   - **Data:** `src/components/calendar/calendar-data.tsx` (`useCalendarItems` merges Google, calendar links, Canvas events and assignments; `AgendaList`).
   - **Grid:** `time-grid.tsx` (Apple/Google-style; assignments are **not** in the grid — they're in a liquid-glass "due" strip under each day's date).
-  - **Side panel:** opens only when you click an event or day; mini Due section, then Schedule.
+  - **Side panel:** always showing (the user prefers it); a Due section first, then Schedule.
   - **Details:** `event-detail-dialog.tsx` (`ItemDetails`; colour picker; assignments open the regular assignment window).
   - **Event colours:** `src/lib/event-colors.ts` (auto-match class by name; per-event-name overrides stored in localStorage).
   - **Event creation:** removed (the school's Google admin blocks OAuth). `new-event-dialog.tsx` still exists but is unused.
