@@ -6,7 +6,7 @@ import { Check } from "lucide-react";
 import { layout, type TimelineItem } from "@/components/calendar/day-view";
 import { cn } from "@/lib/utils";
 
-const HOUR = 52; // px per hour
+const HOUR = 60; // px per hour
 const timeLabel = (d: DateTime) => d.toFormat(d.minute ? "h:mm" : "h a").replace(" ", " ");
 
 /**
@@ -38,18 +38,40 @@ export function TimeGrid({
     return () => clearInterval(t);
   }, [tz]);
 
+  // Where everything goes in each day. Classes and assignments only share
+  // a column where they actually overlap in time — then the class takes the
+  // left part and the assignment the right. Anything with the time to itself
+  // gets the full width.
+  const split = days.length === 1 ? 0.58 : 0.44;
   const cols = useMemo(
     () =>
       days.map((date) => {
         const items = itemsOn(date);
-        return {
-          date,
-          top: items.filter((i) => i.allDay),
-          // Classes and events get the full column width...
-          timed: layout(items.filter((i) => !i.allDay && !i.due)),
-          // ...and assignments float over them as tags pinned to their due time.
-          dues: items.filter((i) => i.due).sort((a, b) => a.end.toMillis() - b.end.toMillis()),
-        };
+        const dayStart = date.startOf("day");
+        const hrs = (t: DateTime) => Math.max(0, Math.min(24, t.diff(dayStart, "hours").hours));
+        let bottom = -Infinity;
+        const chips = items
+          .filter((i) => i.due)
+          .sort((a, b) => a.end.toMillis() - b.end.toMillis())
+          .map((item) => {
+            // Stack downward when several are due at once.
+            const h = (item.due!.done ? 20 : 36) / HOUR;
+            const top = Math.max(hrs(item.end) - h / 2, bottom + 2 / HOUR);
+            bottom = top + h;
+            return { item, top, h, shared: false };
+          });
+        const timed = layout(items.filter((i) => !i.allDay && !i.due)).map((t) => ({ ...t, top: hrs(t.item.start), end: hrs(t.item.end), shared: false }));
+        const overlap = (a0: number, a1: number, b0: number, b1: number) => a0 < b1 && b0 < a1;
+        for (const c of chips) c.shared = timed.some((t) => overlap(t.top, Math.max(t.end, t.top + 18 / HOUR), c.top, c.top + c.h));
+        // Squeezed cards get a third line, then everything re-stacks.
+        bottom = -Infinity;
+        for (const c of chips) {
+          if (c.shared && !c.item.due!.done) c.h = 48 / HOUR;
+          c.top = Math.max(hrs(c.item.end) - c.h / 2, bottom + 2 / HOUR);
+          bottom = c.top + c.h;
+        }
+        for (const t of timed) t.shared = chips.some((c) => overlap(t.top, Math.max(t.end, t.top + 18 / HOUR), c.top, c.top + c.h));
+        return { date, top: items.filter((i) => i.allDay), timed, chips };
       }),
     [days, itemsOn]
   );
@@ -60,7 +82,7 @@ export function TimeGrid({
   useLayoutEffect(() => {
     const el = scroller.current;
     if (!el) return;
-    const starts = cols.flatMap((c) => c.timed.map((t) => t.item.start.hour + t.item.start.minute / 60));
+    const starts = cols.flatMap((c) => c.timed.map((t) => t.top));
     const target = showsToday ? now.hour + now.minute / 60 - 1.5 : starts.length ? Math.min(...starts) - 0.5 : 7.5;
     el.scrollTop = Math.max(0, target * HOUR);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -174,15 +196,16 @@ export function TimeGrid({
                   {Array.from({ length: 24 }, (_, h) => (
                     <span key={h} className="pointer-events-none absolute inset-x-0 h-px bg-border/55" style={{ top: h * HOUR }} />
                   ))}
-                  {c.timed.map(({ item, col, cols: n }, idx) => {
+                  {c.timed.map(({ item, col, cols: n, shared }, idx) => {
+                    const share = shared ? split : 1;
                     const top = y(item.start);
                     const height = Math.max(18, y(item.end) - top - 1.5);
                     const roomy = height >= 40;
                     const place = {
                       top: top + 0.5,
                       height,
-                      left: `calc(${(col / n) * 100}% + 2px)`,
-                      width: `calc(${100 / n}% - 4px)`,
+                      left: `calc(${(col / n) * share * 100}% + 2px)`,
+                      width: `calc(${(share * 100) / n}% - 4px)`,
                       animationDelay: `${Math.min(idx, 10) * 25}ms`,
                     };
                     return (
@@ -210,40 +233,37 @@ export function TimeGrid({
                       </button>
                     );
                   })}
-                  {(() => {
-                    // Tags stack downward when several are due at the same time.
-                    let bottom = -Infinity;
-                    return c.dues.map((item, idx) => {
-                      const due = item.due!;
-                      const top = Math.max(y(item.end) - 11, bottom + 2);
-                      bottom = top + 22;
-                      return (
-                        <div
-                          key={item.id}
-                          role="button"
-                          tabIndex={0}
-                          onClick={due.onOpen}
-                          onKeyDown={(e) => e.key === "Enter" && due.onOpen()}
-                          className={cn("due-tag grid-event absolute left-1 right-1 z-[12] flex h-[22px] cursor-pointer items-center gap-1 rounded-full pl-1 pr-2", due.done && "is-done")}
-                          style={{ top, animationDelay: `${120 + Math.min(idx, 8) * 30}ms`, ["--tag" as string]: item.color }}
+                  {c.chips.map(({ item, top, h, shared }, idx) => {
+                    const due = item.due!;
+                    return (
+                      <div
+                        key={item.id}
+                        role="button"
+                        tabIndex={0}
+                        onClick={due.onOpen}
+                        onKeyDown={(e) => e.key === "Enter" && due.onOpen()}
+                        title={`${item.title}\nDue ${item.end.toFormat("h:mm a")} · ${item.source}`}
+                        className={cn("due-chip grid-event absolute right-[3px] z-[12] flex cursor-pointer gap-1.5 overflow-hidden rounded-[8px] pl-1.5 pr-1.5", due.done ? "items-center opacity-55" : "items-start pt-[4px]")}
+                        style={{ top: top * HOUR, height: h * HOUR, left: shared ? `calc(${split * 100}% + 2px)` : "3px", animationDelay: `${120 + Math.min(idx, 8) * 30}ms`, ["--tag" as string]: item.color }}
+                      >
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            due.onToggle?.();
+                          }}
+                          aria-label={due.done ? "Mark not done" : "Mark done"}
+                          className={cn("flex size-[13px] shrink-0 items-center justify-center rounded-full border-[1.5px] transition-colors", due.done ? "border-success bg-success text-white" : "mt-px bg-background hover:bg-success/20")}
+                          style={due.done ? undefined : { borderColor: item.color }}
                         >
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              due.onToggle?.();
-                            }}
-                            aria-label={due.done ? "Mark not done" : "Mark done"}
-                            className={cn("flex size-[15px] shrink-0 items-center justify-center rounded-full border-[1.5px] transition-colors", due.done ? "border-success bg-success text-white" : "bg-background hover:bg-success/20")}
-                            style={due.done ? undefined : { borderColor: item.color }}
-                          >
-                            {due.done && <Check className="size-2.5" strokeWidth={4} />}
-                          </button>
-                          <span className={cn("due-title min-w-0 flex-1 truncate text-[11px] font-semibold text-foreground", due.done && "line-through")}>{item.title}</span>
-                          <span className="due-time shrink-0 text-[10px] font-medium tabular-nums text-foreground-muted">{timeLabel(item.end)}</span>
-                        </div>
-                      );
-                    });
-                  })()}
+                          {due.done && <Check className="size-2" strokeWidth={4} />}
+                        </button>
+                        <span className="min-w-0 flex-1">
+                          <span className={cn("block font-semibold leading-[1.2] text-foreground", due.done ? "truncate text-[11px] line-through" : shared ? "line-clamp-3 text-[10.5px]" : "line-clamp-2 text-[11px]")}>{item.title}</span>
+                        </span>
+                        {!shared && !due.done && <span className="shrink-0 pt-px text-[10px] font-medium tabular-nums text-foreground-muted">{timeLabel(item.end)}</span>}
+                      </div>
+                    );
+                  })}
                   {isToday && (
                     <div className="pointer-events-none absolute inset-x-0 z-20 flex items-center" style={{ top: y(now) }}>
                       <span className="now-dot -ml-[5px] size-2.5 rounded-full bg-danger" />
