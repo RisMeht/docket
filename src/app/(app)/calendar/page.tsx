@@ -4,9 +4,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import useSWR from "swr";
 import { DateTime } from "luxon";
-import { ChevronLeft, ChevronRight, MapPin, CheckCircle2, CalendarDays, CalendarRange, LayoutGrid, ArrowRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, MapPin, CheckCircle2, CalendarDays, CalendarRange, LayoutGrid, ArrowRight, Plus } from "lucide-react";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { DayView, WeekView, type TimelineItem } from "@/components/calendar/day-view";
+import { NewEventDialog } from "@/components/calendar/new-event-dialog";
 import { useIcsEvents } from "@/lib/ics-events";
 import { fetcher } from "@/lib/types";
 import { AssignmentRow } from "@/components/assignment/assignment-row";
@@ -23,6 +24,12 @@ export default function CalendarPage() {
   const [cursor, setCursor] = useState(() => DateTime.now().setZone(tz).startOf("month"));
   const [selected, setSelected] = useState<string | null>(DateTime.now().setZone(tz).toISODate());
   const [view, setView] = useState<"week" | "month" | "day">("week");
+  const [newEventAt, setNewEventAt] = useState<DateTime | null>(null);
+  const [newEventOpen, setNewEventOpen] = useState(false);
+  const startEvent = (at: DateTime | null) => {
+    setNewEventAt(at);
+    setNewEventOpen(true);
+  };
   // Which way the last move went, so the new month/day slides in from that side.
   const [dir, setDir] = useState<1 | -1>(1);
   const router = useRouter();
@@ -210,6 +217,12 @@ export default function CalendarPage() {
               </>
             )}
           </h2>
+          <button
+            onClick={() => startEvent(null)}
+            className="glass-tint flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold text-accent-foreground transition-[filter,transform] hover:brightness-105 active:scale-[0.97]"
+          >
+            <Plus className="size-4" /> <span className="hidden sm:inline">New event</span>
+          </button>
           <SlidingSegment
             size="sm"
             value={view}
@@ -235,11 +248,11 @@ export default function CalendarPage() {
 
         {view === "week" ? (
           <div key={`w-${dayKey}`} className={cn("flex min-h-[70vh] flex-1 flex-col lg:min-h-0", dir === 1 ? "cal-slide-next" : "cal-slide-prev")}>
-            <WeekView days={weekDays} tz={tz} />
+            <WeekView days={weekDays} tz={tz} onSlot={startEvent} />
           </div>
         ) : view === "day" ? (
           <div key={`d-${dayKey}`} className={cn("flex min-h-[60vh] flex-1 flex-col lg:min-h-0", dir === 1 ? "cal-slide-next" : "cal-slide-prev")}>
-            <DayView day={day} items={timeline} tz={tz} />
+            <DayView day={day} items={timeline} tz={tz} onSlot={startEvent} />
           </div>
         ) : (
         <div key={`m-${cursor.toISODate()}`} className={cn("flex min-h-0 flex-1 flex-col", dir === 1 ? "cal-slide-next" : "cal-slide-prev")}>
@@ -427,6 +440,7 @@ export default function CalendarPage() {
           </>
         )}
       </div>
+      <NewEventDialog open={newEventOpen} onOpenChange={setNewEventOpen} at={newEventAt} tz={tz} />
     </div>
   );
 }

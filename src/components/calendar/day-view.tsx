@@ -47,7 +47,7 @@ export function layout(items: TimelineItem[]) {
   return out;
 }
 
-export function DayView({ day, items, tz }: { day: DateTime; items: TimelineItem[]; tz: string }) {
+export function DayView({ day, items, tz, onSlot }: { day: DateTime; items: TimelineItem[]; tz: string; onSlot?: (at: DateTime) => void }) {
   const scroller = useRef<HTMLDivElement>(null);
   const dayStart = day.startOf("day");
   const isToday = dayStart.hasSame(DateTime.now().setZone(tz), "day");
@@ -104,7 +104,15 @@ export function DayView({ day, items, tz }: { day: DateTime; items: TimelineItem
           ))}
 
           {/* Events and due chips */}
-          <div className="absolute inset-y-0 left-14 right-1">
+          <div
+            className={cn("absolute inset-y-0 left-14 right-1", onSlot && "cursor-copy")}
+            onClick={(e) => {
+              // Clicking empty space starts a new event at that half hour.
+              if (!onSlot || e.target !== e.currentTarget) return;
+              const hours = (e.clientY - e.currentTarget.getBoundingClientRect().top) / HOUR;
+              onSlot(dayStart.plus({ minutes: Math.floor(hours * 2) * 30 }));
+            }}
+          >
             {timed.map(({ item, col, cols }) => {
               const top = y(item.start);
               const height = Math.max(item.due ? 26 : 22, y(item.end) - top - 2);
@@ -175,7 +183,7 @@ export function DayView({ day, items, tz }: { day: DateTime; items: TimelineItem
  * full card on top (tap to open, tick to finish), and the timed events of
  * every calendar laid out underneath.
  */
-export function WeekView({ days, tz }: { days: { date: DateTime; items: TimelineItem[] }[]; tz: string }) {
+export function WeekView({ days, tz, onSlot }: { days: { date: DateTime; items: TimelineItem[] }[]; tz: string; onSlot?: (at: DateTime) => void }) {
   const scroller = useRef<HTMLDivElement>(null);
   const [now, setNow] = useState(() => DateTime.now().setZone(tz));
   useEffect(() => {
@@ -304,7 +312,16 @@ export function WeekView({ days, tz }: { days: { date: DateTime; items: Timeline
               const y = (t: DateTime) => Math.max(0, Math.min(24, t.diff(start, "hours").hours)) * HOUR;
               const today = c.date.hasSame(now, "day");
               return (
-                <div key={c.date.toISODate()} className={cn("relative rounded-[8px]", today && "bg-accent/[0.04]")}>
+                <div
+                  key={c.date.toISODate()}
+                  className={cn("relative rounded-[8px]", today && "bg-accent/[0.04]", onSlot && "cursor-copy")}
+                  onClick={(e) => {
+                    const el = e.target as HTMLElement;
+                    if (!onSlot || (el !== e.currentTarget && el.parentElement !== e.currentTarget) || el.tagName === "A") return;
+                    const hours = (e.clientY - e.currentTarget.getBoundingClientRect().top) / HOUR;
+                    onSlot(start.plus({ minutes: Math.floor(hours * 2) * 30 }));
+                  }}
+                >
                   {Array.from({ length: 24 }, (_, h) => (
                     <span key={h} className="absolute inset-x-0 h-px bg-border/60" style={{ top: h * HOUR }} />
                   ))}
