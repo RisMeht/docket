@@ -21,6 +21,7 @@ interface GoogleEvent {
   location?: string | null;
   calendar?: string;
   color?: string | null;
+  description?: string | null;
 }
 
 /**
@@ -64,7 +65,7 @@ export function useCalendarItems({
 
     for (const e of google?.events ?? []) {
       if (!e.start) continue;
-      const base = { title: e.title, color: e.color ?? "var(--accent)", source: e.calendar ?? "Google Calendar", location: e.location, href: e.htmlLink };
+      const base = { title: e.title, color: e.color ?? "var(--accent)", source: e.calendar ?? "Google Calendar", location: e.location, description: e.description, href: e.htmlLink };
       if (e.allDay) addAllDay(e.start, e.end, (d) => ({ ...base, id: `g-${e.id}-${d.toISODate()}`, start: d, end: d.endOf("day"), allDay: true }));
       else {
         const st = DateTime.fromISO(e.start).setZone(tz);
@@ -72,7 +73,7 @@ export function useCalendarItems({
       }
     }
     for (const e of ics?.events ?? []) {
-      const base = { title: e.title, color: e.color ?? "#8b5cf6", source: e.calendarLabel, location: e.location, href: null };
+      const base = { title: e.title, color: e.color ?? "#8b5cf6", source: e.calendarLabel, location: e.location, description: e.description, href: null };
       if (e.allDay) addAllDay(e.start, e.end, (d) => ({ ...base, id: `i-${e.id}-${d.toISODate()}`, start: d, end: d.endOf("day"), allDay: true }));
       else {
         const st = DateTime.fromISO(e.start).setZone(tz);
@@ -81,7 +82,7 @@ export function useCalendarItems({
     }
     for (const e of canvas) {
       if (!e.startAt) continue;
-      const base = { title: e.title, color: e.course?.color ?? "var(--accent)", source: e.course?.courseCode ?? e.contextName ?? "Canvas", location: e.location, href: e.htmlUrl };
+      const base = { title: e.title, color: e.course?.color ?? "var(--accent)", source: e.course?.courseCode ?? e.contextName ?? "Canvas", location: e.location, description: e.description, href: e.htmlUrl };
       if (e.allDay) addAllDay(e.startAt, e.endAt, (d) => ({ ...base, id: `c-${e.id}-${d.toISODate()}`, start: d, end: d.endOf("day"), allDay: true }));
       else {
         const st = DateTime.fromISO(e.startAt).setZone(tz);
@@ -114,7 +115,7 @@ const timeLabel = (d: DateTime) => (d.hour === 23 && d.minute === 59 ? "11:59 PM
 
 /** One day's list: events (with time, calendar, place) and assignments
  * (tick to finish, tap to open), in time order. */
-export function AgendaList({ items, compact = false }: { items: TimelineItem[]; compact?: boolean }) {
+export function AgendaList({ items, compact = false, onOpenEvent }: { items: TimelineItem[]; compact?: boolean; onOpenEvent?: (item: TimelineItem) => void }) {
   return (
     <div className="flex flex-col gap-1">
       {items.map((i) =>
@@ -154,10 +155,12 @@ export function AgendaList({ items, compact = false }: { items: TimelineItem[]; 
         ) : (
           <a
             key={i.id}
-            href={i.href ?? undefined}
+            href={onOpenEvent ? undefined : (i.href ?? undefined)}
             target={i.href ? "_blank" : undefined}
             rel="noopener noreferrer"
-            className={cn("agenda-row group flex items-start gap-2 rounded-[12px] px-2 py-1.5 transition-colors", i.href && "hover:bg-overlay-hover")}
+            role={onOpenEvent ? "button" : undefined}
+            onClick={onOpenEvent ? () => onOpenEvent(i) : undefined}
+            className={cn("agenda-row group flex items-start gap-2 rounded-[12px] px-2 py-1.5 transition-colors", (i.href || onOpenEvent) && "cursor-pointer hover:bg-overlay-hover")}
           >
             <span className="mt-[2px] w-1 shrink-0 self-stretch rounded-full" style={{ background: i.color }} />
             <span className="min-w-0 flex-1">

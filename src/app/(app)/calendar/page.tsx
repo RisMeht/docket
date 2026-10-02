@@ -8,6 +8,7 @@ import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { type TimelineItem } from "@/components/calendar/day-view";
 import { TimeGrid } from "@/components/calendar/time-grid";
 import { NewEventDialog } from "@/components/calendar/new-event-dialog";
+import { EventDetailDialog } from "@/components/calendar/event-detail-dialog";
 import { AgendaList, useCalendarItems } from "@/components/calendar/calendar-data";
 import { useAssignmentActions } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
@@ -24,6 +25,7 @@ export default function CalendarPage() {
   const [dir, setDir] = useState<1 | -1>(1);
   const [newEventOpen, setNewEventOpen] = useState(false);
   const [newEventAt, setNewEventAt] = useState<DateTime | null>(null);
+  const [openEvent, setOpenEvent] = useState<TimelineItem | null>(null);
 
   const openAssignment = useCallback((id: string) => router.push(`${pathname}?assignment=${id}`, { scroll: false }), [router, pathname]);
   const byDay = useCalendarItems({ tz, assignments, onOpenAssignment: openAssignment, onToggleAssignment: toggleComplete });
@@ -143,7 +145,7 @@ export default function CalendarPage() {
 
       {view === "week" && (
         <div key={`w-${weekStart.toISODate()}`} className={cn("glass flex h-[calc(100dvh-14rem)] min-h-[520px] flex-col rounded-[var(--radius-xl)] p-2 sm:p-3", dir === 1 ? "cal-slide-next" : "cal-slide-prev")}>
-          <TimeGrid days={weekDays} itemsOn={itemsOn} tz={tz} onSlot={startEvent} onPickDay={openDay} />
+          <TimeGrid days={weekDays} itemsOn={itemsOn} tz={tz} onSlot={startEvent} onPickDay={openDay} onOpenEvent={setOpenEvent} />
         </div>
       )}
 
@@ -152,15 +154,16 @@ export default function CalendarPage() {
       {view === "day" && (
         <div key={`d-${anchor.toISODate()}`} className={cn("grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]", dir === 1 ? "cal-slide-next" : "cal-slide-prev")}>
           <div className="glass flex h-[calc(100dvh-14rem)] min-h-[520px] flex-col rounded-[var(--radius-xl)] p-2 sm:p-3">
-            <TimeGrid days={[anchor]} itemsOn={itemsOn} tz={tz} onSlot={startEvent} />
+            <TimeGrid days={[anchor]} itemsOn={itemsOn} tz={tz} onSlot={startEvent} onOpenEvent={setOpenEvent} />
           </div>
           <aside className="glass h-fit rounded-[var(--radius-xl)] p-3">
             <p className="px-2 pb-2 pt-1 text-[12px] font-semibold uppercase tracking-wide text-foreground-subtle">Everything this day</p>
-            {itemsOn(anchor).length ? <AgendaList items={itemsOn(anchor)} /> : <p className="px-2 py-8 text-center text-[13px] text-foreground-subtle">Nothing on this day.</p>}
+            {itemsOn(anchor).length ? <AgendaList items={itemsOn(anchor)} onOpenEvent={setOpenEvent} /> : <p className="px-2 py-8 text-center text-[13px] text-foreground-subtle">Nothing on this day.</p>}
           </aside>
         </div>
       )}
 
+      <EventDetailDialog item={openEvent} onClose={() => setOpenEvent(null)} />
       <NewEventDialog open={newEventOpen} onOpenChange={setNewEventOpen} at={newEventAt} tz={tz} />
     </div>
   );

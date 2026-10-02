@@ -10,6 +10,7 @@ export interface MergedEvent {
   end: string | null;
   allDay: boolean;
   location: string | null;
+  description?: string | null;
   calendarLabel: string;
   provider: string;
   color?: string;

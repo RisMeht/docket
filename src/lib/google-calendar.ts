@@ -94,6 +94,7 @@ export interface GoogleCalendarEvent {
   allDay: boolean;
   htmlLink: string | null;
   location: string | null;
+  description: string | null;
   /** Which of the student's calendars it's on ("School", "Cross Country"…). */
   calendar: string;
   color: string | null;
@@ -127,6 +128,7 @@ type RawEvent = {
   summary?: string;
   htmlLink?: string;
   location?: string;
+  description?: string;
   status?: string;
   start?: { dateTime?: string; date?: string };
   end?: { dateTime?: string; date?: string };
@@ -189,6 +191,7 @@ export async function fetchUpcomingEvents(accessToken: string, daysAhead = 120, 
         allDay: Boolean(e.start?.date && !e.start?.dateTime),
         htmlLink: e.htmlLink ?? null,
         location: e.location ?? null,
+        description: e.description?.slice(0, 2000) ?? null,
         calendar: cal.summaryOverride ?? cal.summary ?? "Google Calendar",
         color: cal.backgroundColor ?? null,
       });

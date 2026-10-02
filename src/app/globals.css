@@ -2125,6 +2125,31 @@ html[data-perf="lite"] .page-in {
 .cal-list-in {
   animation: fade-in-soft 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
+/* Calendar grid blocks pop in one after another, and lift when hovered. */
+.grid-event {
+  animation: grid-event-in 340ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  transition: filter 160ms ease, box-shadow 200ms ease, transform 200ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+.grid-event:hover {
+  z-index: 15;
+  filter: brightness(1.08);
+  transform: translateY(-1px) scale(1.015);
+  box-shadow: 0 8px 20px -8px rgba(15, 23, 42, 0.45) !important;
+}
+.grid-event:active {
+  transform: scale(0.98);
+}
+@keyframes grid-event-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.96);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .grid-event {
+    animation: none;
+  }
+}
 .day-item {
   animation: day-item-in 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }

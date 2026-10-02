@@ -15,6 +15,7 @@ export interface TimelineItem {
   /** "Google", "Canvas", a calendar name… */
   source: string;
   location?: string | null;
+  description?: string | null;
   href?: string | null;
   /** Assignments: drawn as a "due" chip ending at the due time. */
   due?: { done: boolean; onOpen: () => void; onToggle?: () => void };

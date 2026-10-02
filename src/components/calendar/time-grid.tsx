@@ -21,12 +21,14 @@ export function TimeGrid({
   tz,
   onSlot,
   onPickDay,
+  onOpenEvent,
 }: {
   days: DateTime[];
   itemsOn: (d: DateTime) => TimelineItem[];
   tz: string;
   onSlot?: (at: DateTime) => void;
   onPickDay?: (d: DateTime) => void;
+  onOpenEvent?: (item: TimelineItem) => void;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   const [stripOpen, setStripOpen] = useState(false);
@@ -42,8 +44,9 @@ export function TimeGrid({
         const items = itemsOn(date);
         return {
           date,
-          top: items.filter((i) => i.allDay || i.due),
-          timed: layout(items.filter((i) => !i.allDay && !i.due)),
+          top: items.filter((i) => i.allDay),
+          // Assignments sit in the grid at their due time, like everything else.
+          timed: layout(items.filter((i) => !i.allDay)),
         };
       }),
     [days, itemsOn]
@@ -121,17 +124,15 @@ export function TimeGrid({
                       <span className={cn("truncate text-[11px] font-medium text-foreground", i.due.done && "line-through")}>{i.title}</span>
                     </div>
                   ) : (
-                    <a
+                    <button
                       key={i.id}
-                      href={i.href ?? undefined}
-                      target={i.href ? "_blank" : undefined}
-                      rel="noopener noreferrer"
+                      onClick={() => onOpenEvent?.(i)}
                       title={`${i.title} · ${i.source}`}
-                      className="truncate rounded-[6px] px-1.5 py-[2px] text-[11px] font-semibold text-white"
+                      className="grid-event truncate rounded-[6px] px-1.5 py-[2px] text-left text-[11px] font-semibold text-white"
                       style={{ background: i.color }}
                     >
                       {i.title}
-                    </a>
+                    </button>
                   )
                 )}
                 {c.top.length > 3 && (
@@ -171,26 +172,55 @@ export function TimeGrid({
                   {Array.from({ length: 24 }, (_, h) => (
                     <span key={h} className="pointer-events-none absolute inset-x-0 h-px bg-border/55" style={{ top: h * HOUR }} />
                   ))}
-                  {c.timed.map(({ item, col, cols: n }) => {
+                  {c.timed.map(({ item, col, cols: n }, idx) => {
                     const top = y(item.start);
-                    const height = Math.max(18, y(item.end) - top - 1.5);
+                    const height = Math.max(item.due ? 22 : 18, y(item.end) - top - 1.5);
                     const roomy = height >= 40;
+                    const place = {
+                      top: top + 0.5,
+                      height,
+                      left: `calc(${(col / n) * 100}% + 2px)`,
+                      width: `calc(${100 / n}% - 4px)`,
+                      animationDelay: `${Math.min(idx, 10) * 25}ms`,
+                    };
+                    if (item.due) {
+                      const due = item.due;
+                      return (
+                        <div
+                          key={item.id}
+                          role="button"
+                          tabIndex={0}
+                          onClick={due.onOpen}
+                          onKeyDown={(e) => e.key === "Enter" && due.onOpen()}
+                          title={`${item.title}\nDue ${item.end.toFormat("h:mm a")} · ${item.source}`}
+                          className={cn("grid-event grid-due absolute flex cursor-pointer items-start gap-1 overflow-hidden rounded-[6px] px-1 pt-[3px]", due.done && "opacity-60")}
+                          style={{ ...place, background: `color-mix(in srgb, ${item.color} 16%, var(--background))`, boxShadow: `inset 3px 0 0 ${item.color}, 0 0 0 1px color-mix(in srgb, ${item.color} 35%, transparent)` }}
+                        >
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              due.onToggle?.();
+                            }}
+                            aria-label={due.done ? "Mark not done" : "Mark done"}
+                            className={cn("ml-0.5 mt-px flex size-3 shrink-0 items-center justify-center rounded-full border-[1.5px] transition-colors", due.done ? "border-success bg-success text-white" : "hover:bg-success/20")}
+                            style={due.done ? undefined : { borderColor: item.color }}
+                          >
+                            {due.done && <Check className="size-2" strokeWidth={4} />}
+                          </button>
+                          <span className="min-w-0 flex-1">
+                            <span className={cn("block truncate text-[11px] font-semibold leading-tight text-foreground", due.done && "line-through")}>{item.title}</span>
+                            {roomy && <span className="block truncate text-[10px] leading-tight text-foreground-muted">Due {timeLabel(item.end)}</span>}
+                          </span>
+                        </div>
+                      );
+                    }
                     return (
-                      <a
+                      <button
                         key={item.id}
-                        href={item.href ?? undefined}
-                        target={item.href ? "_blank" : undefined}
-                        rel="noopener noreferrer"
+                        onClick={() => onOpenEvent?.(item)}
                         title={`${item.title}\n${item.start.toFormat("h:mm a")} – ${item.end.toFormat("h:mm a")}${item.location ? `\n${item.location}` : ""}\n${item.source}`}
-                        className="grid-event absolute overflow-hidden rounded-[6px] px-1.5 text-white transition-[filter,box-shadow] hover:z-10 hover:brightness-110 hover:shadow-lg"
-                        style={{
-                          top: top + 0.5,
-                          height,
-                          left: `calc(${(col / n) * 100}% + 2px)`,
-                          width: `calc(${100 / n}% - 4px)`,
-                          background: `color-mix(in srgb, ${item.color} 92%, black)`,
-                          boxShadow: "0 0 0 1px var(--background)",
-                        }}
+                        className="grid-event absolute overflow-hidden rounded-[6px] px-1.5 text-left text-white"
+                        style={{ ...place, background: `color-mix(in srgb, ${item.color} 92%, black)`, boxShadow: "0 0 0 1px var(--background)" }}
                       >
                         {roomy ? (
                           <>
@@ -206,7 +236,7 @@ export function TimeGrid({
                             <span className="font-normal opacity-90">, {timeLabel(item.start)}</span>
                           </span>
                         )}
-                      </a>
+                      </button>
                     );
                   })}
                   {isToday && (

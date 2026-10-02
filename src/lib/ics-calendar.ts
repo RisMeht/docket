@@ -18,6 +18,7 @@ export interface IcsEvent {
   end: string | null;
   allDay: boolean;
   location: string | null;
+  description: string | null;
 }
 
 function textValue(v: ParameterValue | undefined): string | null {
@@ -63,6 +64,7 @@ export async function fetchIcsEvents(icsUrl: string, daysAhead = 120, daysBack =
           end: inst.end ? inst.end.toISOString() : null,
           allDay: inst.isFullDay,
           location: textValue(inst.event.location),
+          description: textValue(inst.event.description)?.slice(0, 2000) ?? null,
         });
       }
     } else {
@@ -75,6 +77,7 @@ export async function fetchIcsEvents(icsUrl: string, daysAhead = 120, daysBack =
         end: e.end ? e.end.toISOString() : null,
         allDay: Boolean(e.start.dateOnly),
         location: textValue(e.location),
+        description: textValue(e.description)?.slice(0, 2000) ?? null,
       });
     }
   }
