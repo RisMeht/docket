@@ -11,7 +11,11 @@ const TEST_HOST = "test.docketplanner.me";
 /** The test site: test.docketplanner.me, or any preview (non-production)
  * deployment — Vercel tells us which environment we're running in. */
 function isTestHost(host: string): boolean {
-  return host === TEST_HOST || (process.env.VERCEL_ENV !== undefined && process.env.VERCEL_ENV !== "production");
+  if (host === TEST_HOST) return true;
+  // The staging branch's own address, by name — doesn't depend on Vercel
+  // exposing VERCEL_ENV to the proxy.
+  if (host.startsWith("docket-git-staging-") && host.endsWith(".vercel.app")) return true;
+  return process.env.VERCEL_ENV !== undefined && process.env.VERCEL_ENV !== "production";
 }
 
 function isLocalHost(host: string): boolean {
@@ -42,7 +46,11 @@ export async function proxy(request: NextRequest) {
   const host = request.headers.get("host") ?? "";
   const testSite = isTestHost(host);
   if (host && host !== CANONICAL_HOST && !isLocalHost(host) && !testSite) {
-    return NextResponse.redirect(new URL(`https://${CANONICAL_HOST}${pathname}${search}`, request.url), 308);
+    // Permanent (308) only for www — browsers cache permanent redirects
+    // forever, and a cached one on a *.vercel.app address is what kept the
+    // test site bouncing to the live one even after it was fixed.
+    const status = host === `www.${CANONICAL_HOST}` ? 308 : 307;
+    return NextResponse.redirect(new URL(`https://${CANONICAL_HOST}${pathname}${search}`, request.url), status);
   }
   // Keep the test site out of search results.
   const pass = () => {
