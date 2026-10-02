@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { DateTime } from "luxon";
-import { MapPin, ClipboardCheck } from "lucide-react";
+import { MapPin, ClipboardCheck, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export interface TimelineItem {
@@ -17,13 +17,13 @@ export interface TimelineItem {
   location?: string | null;
   href?: string | null;
   /** Assignments: drawn as a "due" chip ending at the due time. */
-  due?: { done: boolean; onOpen: () => void };
+  due?: { done: boolean; onOpen: () => void; onToggle?: () => void };
 }
 
-const HOUR = 60; // px per hour
+export const HOUR = 60; // px per hour
 
 /** Lay overlapping items side by side, like any good calendar. */
-function layout(items: TimelineItem[]) {
+export function layout(items: TimelineItem[]) {
   const sorted = [...items].sort((a, b) => a.start.toMillis() - b.start.toMillis() || b.end.toMillis() - a.end.toMillis());
   const out: { item: TimelineItem; col: number; cols: number }[] = [];
   let cluster: { item: TimelineItem; col: number }[] = [];
@@ -164,6 +164,178 @@ export function DayView({ day, items, tz }: { day: DateTime; items: TimelineItem
               <span className="h-[2px] flex-1 bg-danger" />
             </div>
           )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The week at a glance: seven columns, every assignment due that day as a
+ * full card on top (tap to open, tick to finish), and the timed events of
+ * every calendar laid out underneath.
+ */
+export function WeekView({ days, tz }: { days: { date: DateTime; items: TimelineItem[] }[]; tz: string }) {
+  const scroller = useRef<HTMLDivElement>(null);
+  const [now, setNow] = useState(() => DateTime.now().setZone(tz));
+  useEffect(() => {
+    const t = setInterval(() => setNow(DateTime.now().setZone(tz)), 60_000);
+    return () => clearInterval(t);
+  }, [tz]);
+  const columns = useMemo(
+    () =>
+      days.map((d) => ({
+        ...d,
+        due: d.items.filter((i) => i.due).sort((a, b) => a.end.toMillis() - b.end.toMillis()),
+        allDay: d.items.filter((i) => i.allDay && !i.due),
+        timed: layout(d.items.filter((i) => !i.allDay && !i.due)),
+      })),
+    [days]
+  );
+  const anyAllDay = columns.some((c) => c.allDay.length > 0);
+
+  // Start the grid around now (or the first event of the week).
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const firsts = columns.flatMap((c) => c.timed.map((t) => t.item.start.hour + t.item.start.minute / 60));
+    const target = columns.some((c) => c.date.hasSame(now, "day")) ? now.hour + now.minute / 60 - 1.5 : firsts.length ? Math.min(...firsts) - 0.5 : 7.5;
+    el.scrollTop = Math.max(0, target * HOUR);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [days[0]?.date.toISODate()]);
+
+  const cols = "3rem repeat(7, minmax(0, 1fr))";
+  return (
+    <div className="-mx-1 flex min-h-0 flex-1 flex-col overflow-x-auto">
+      <div className="flex min-h-0 min-w-[760px] flex-1 flex-col">
+        {/* Day headers */}
+        <div className="grid shrink-0 gap-1.5 pb-2" style={{ gridTemplateColumns: cols }}>
+          <span />
+          {columns.map((c) => {
+            const today = c.date.hasSame(now, "day");
+            const open = c.due.filter((d) => !d.due?.done).length;
+            return (
+              <div key={c.date.toISODate()} className="flex items-center gap-2 px-1">
+                <span className={cn("text-[11px] font-semibold uppercase tracking-wide", today ? "text-accent" : "text-foreground-subtle")}>{c.date.toFormat("ccc")}</span>
+                <span
+                  className={cn(
+                    "flex size-7 items-center justify-center rounded-full text-[14px] font-semibold tabular-nums",
+                    today ? "bg-accent text-accent-foreground shadow-[0_4px_12px_-4px_var(--accent)]" : "text-foreground"
+                  )}
+                >
+                  {c.date.day}
+                </span>
+                {open > 0 && <span className="ml-auto rounded-full bg-overlay-hover px-1.5 text-[10.5px] font-semibold tabular-nums text-foreground-muted">{open} due</span>}
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Due: every assignment, in full */}
+        <div className="grid max-h-[42%] shrink-0 gap-1.5 overflow-y-auto border-b border-border/60 pb-2" style={{ gridTemplateColumns: cols }}>
+          <span className="pt-1 text-right text-[10px] font-semibold uppercase tracking-wide text-foreground-subtle">Due</span>
+          {columns.map((c) => (
+            <div key={c.date.toISODate()} className="flex min-w-0 flex-col gap-1">
+              {c.due.length === 0 && <span className="px-1 pt-1 text-[11px] text-foreground-subtle/70">—</span>}
+              {c.due.map((i) => (
+                <div
+                  key={i.id}
+                  role="button"
+                  tabIndex={0}
+                  onClick={i.due!.onOpen}
+                  onKeyDown={(e) => e.key === "Enter" && i.due!.onOpen()}
+                  className={cn("day-item group flex cursor-pointer gap-1.5 rounded-[10px] py-1.5 pl-2 pr-1.5 text-left transition-[filter,transform] hover:brightness-[1.04] active:scale-[0.98]", i.due!.done && "opacity-55")}
+                  style={{ background: `color-mix(in srgb, ${i.color} 15%, var(--background))`, boxShadow: `inset 3px 0 0 ${i.color}` }}
+                >
+                  {i.due!.onToggle && (
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        i.due!.onToggle!();
+                      }}
+                      aria-label={i.due!.done ? "Mark not done" : "Mark done"}
+                      className={cn(
+                        "mt-px flex size-4 shrink-0 items-center justify-center rounded-full border-[1.5px] transition-colors",
+                        i.due!.done ? "border-success bg-success text-white" : "border-foreground-subtle hover:border-success"
+                      )}
+                    >
+                      {i.due!.done && <Check className="size-2.5" strokeWidth={3.5} />}
+                    </button>
+                  )}
+                  <span className="min-w-0 flex-1">
+                    <span className={cn("line-clamp-3 text-[12px] font-semibold leading-snug text-foreground", i.due!.done && "line-through")}>{i.title}</span>
+                    <span className="mt-0.5 block truncate text-[10.5px] text-foreground-muted">
+                      {i.end.hour === 23 && i.end.minute === 59 ? "11:59 PM" : i.end.toFormat(i.end.minute ? "h:mm a" : "h a")} · {i.source}
+                    </span>
+                  </span>
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+
+        {anyAllDay && (
+          <div className="grid shrink-0 gap-1.5 border-b border-border/60 py-1.5" style={{ gridTemplateColumns: cols }}>
+            <span className="pt-0.5 text-right text-[10px] font-semibold uppercase tracking-wide text-foreground-subtle">All day</span>
+            {columns.map((c) => (
+              <div key={c.date.toISODate()} className="flex min-w-0 flex-col gap-1">
+                {c.allDay.map((i) => (
+                  <a key={i.id} href={i.href ?? undefined} target={i.href ? "_blank" : undefined} rel="noopener noreferrer" className="truncate rounded-[7px] px-1.5 py-0.5 text-[11px] font-semibold" style={{ color: i.color, background: `color-mix(in srgb, ${i.color} 14%, transparent)` }}>
+                    {i.title}
+                  </a>
+                ))}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Timed events */}
+        <div ref={scroller} className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:thin]">
+          <div className="relative grid gap-1.5" style={{ gridTemplateColumns: cols, height: 24 * HOUR }}>
+            <div className="relative">
+              {Array.from({ length: 23 }, (_, h) => (
+                <span key={h} className="absolute right-1.5 -mt-[7px] text-[10px] font-medium tabular-nums text-foreground-subtle" style={{ top: (h + 1) * HOUR }}>
+                  {DateTime.fromObject({ hour: h + 1 }).toFormat("h a")}
+                </span>
+              ))}
+            </div>
+            {columns.map((c) => {
+              const start = c.date.startOf("day");
+              const y = (t: DateTime) => Math.max(0, Math.min(24, t.diff(start, "hours").hours)) * HOUR;
+              const today = c.date.hasSame(now, "day");
+              return (
+                <div key={c.date.toISODate()} className={cn("relative rounded-[8px]", today && "bg-accent/[0.04]")}>
+                  {Array.from({ length: 24 }, (_, h) => (
+                    <span key={h} className="absolute inset-x-0 h-px bg-border/60" style={{ top: h * HOUR }} />
+                  ))}
+                  {c.timed.map(({ item, col, cols: n }) => {
+                    const top = y(item.start);
+                    const height = Math.max(20, y(item.end) - top - 2);
+                    return (
+                      <a
+                        key={item.id}
+                        href={item.href ?? undefined}
+                        target={item.href ? "_blank" : undefined}
+                        rel="noopener noreferrer"
+                        title={`${item.title} · ${item.start.toFormat("h:mm")}–${item.end.toFormat("h:mm a")} · ${item.source}`}
+                        className="day-item absolute overflow-hidden rounded-[8px] px-1.5 py-0.5 transition-[filter] hover:brightness-[1.04]"
+                        style={{ top, height, left: `calc(${(col / n) * 100}% + 1px)`, width: `calc(${100 / n}% - 2px)`, background: `color-mix(in srgb, ${item.color} 22%, var(--background))`, boxShadow: `inset 2px 0 0 ${item.color}` }}
+                      >
+                        <span className="block truncate text-[11px] font-semibold leading-tight text-foreground">{item.title}</span>
+                        {height > 34 && <span className="block truncate text-[10px] text-foreground-muted">{item.start.toFormat("h:mm")} · {item.source}</span>}
+                      </a>
+                    );
+                  })}
+                  {today && (
+                    <div className="pointer-events-none absolute inset-x-0 z-10 flex items-center" style={{ top: y(now) }}>
+                      <span className="now-dot -ml-1 size-2.5 rounded-full bg-danger" />
+                      <span className="h-[2px] flex-1 bg-danger" />
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
         </div>
       </div>
     </div>

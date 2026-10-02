@@ -31,7 +31,7 @@ import { cn } from "@/lib/utils";
 const PAGES: Record<string, { title: string; subtitle: string }> = {
   "/today": { title: "Today", subtitle: "What's due this week, sorted by day" },
   "/upcoming": { title: "Upcoming", subtitle: "Everything coming up, soonest first" },
-  "/calendar": { title: "Calendar", subtitle: "Your month at a glance" },
+  "/calendar": { title: "Calendar", subtitle: "Everything coming up, at a glance" },
   "/missing": { title: "Missing", subtitle: "Past due and not turned in" },
   "/completed": { title: "Done", subtitle: "Everything you've finished" },
   "/inbox": { title: "Inbox", subtitle: "Announcements and messages from your teachers" },

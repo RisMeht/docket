@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import useSWR from "swr";
 import { DateTime } from "luxon";
-import { ChevronLeft, ChevronRight, MapPin, CheckCircle2, CalendarDays, LayoutGrid, ArrowRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, MapPin, CheckCircle2, CalendarDays, CalendarRange, LayoutGrid, ArrowRight } from "lucide-react";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
-import { DayView, type TimelineItem } from "@/components/calendar/day-view";
+import { DayView, WeekView, type TimelineItem } from "@/components/calendar/day-view";
 import { useIcsEvents } from "@/lib/ics-events";
 import { fetcher } from "@/lib/types";
 import { AssignmentRow } from "@/components/assignment/assignment-row";
@@ -22,7 +22,7 @@ export default function CalendarPage() {
   const tz = timezone ?? "America/New_York";
   const [cursor, setCursor] = useState(() => DateTime.now().setZone(tz).startOf("month"));
   const [selected, setSelected] = useState<string | null>(DateTime.now().setZone(tz).toISODate());
-  const [view, setView] = useState<"month" | "day">("month");
+  const [view, setView] = useState<"week" | "month" | "day">("week");
   // Which way the last move went, so the new month/day slides in from that side.
   const [dir, setDir] = useState<1 | -1>(1);
   const router = useRouter();
@@ -90,8 +90,9 @@ export default function CalendarPage() {
 
   const dayKey = selected ?? DateTime.now().setZone(tz).toISODate()!;
   const day = DateTime.fromISO(dayKey, { zone: tz });
-  const timeline = useMemo<TimelineItem[]>(() => {
-    if (view !== "day") return [];
+  // Everything happening on one day: events from every calendar, plus
+  // assignments as "due" items.
+  const itemsFor = useCallback((dayKey: string): TimelineItem[] => {
     const out: TimelineItem[] = [];
     const onDay = (d: DateTime) => d.isValid && d.setZone(tz).toISODate() === dayKey;
     const span = (start: DateTime, end: DateTime | null) => (end && end > start ? end : start.plus({ hours: 1 }));
@@ -120,17 +121,27 @@ export default function CalendarPage() {
         allDay: false,
         color: a.status === "missing" || a.status === "overdue" ? "var(--danger)" : a.course.color,
         source: a.course.courseCode ?? a.course.name,
-        due: { done: a.status === "completed" || a.status === "excused", onOpen: () => router.push(`${pathname}?assignment=${a.id}`, { scroll: false }) },
+        due: {
+          done: a.status === "completed" || a.status === "excused",
+          onOpen: () => router.push(`${pathname}?assignment=${a.id}`, { scroll: false }),
+          onToggle: () => toggleComplete(a.id, !(a.status === "completed" || a.status === "excused")),
+        },
       });
     }
     return out;
-  }, [view, google, ics, eventsByDay, byDay, dayKey, tz, router, pathname]);
+  }, [google, ics, eventsByDay, byDay, tz, router, pathname, toggleComplete]);
+  const timeline = useMemo(() => (view === "day" ? itemsFor(dayKey) : []), [view, itemsFor, dayKey]);
+  const weekDays = useMemo(
+    () => (view === "week" ? Array.from({ length: 7 }, (_, i) => { const date = day.plus({ days: i }); return { date, items: itemsFor(date.toISODate()!) }; }) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [view, itemsFor, dayKey]
+  );
 
   function move(step: 1 | -1) {
     setDir(step);
     if (view === "month") setCursor((c) => c.plus({ months: step }));
     else {
-      const next = day.plus({ days: step });
+      const next = day.plus({ days: view === "week" ? 7 * step : step });
       setSelected(next.toISODate());
       setCursor(next.startOf("month"));
     }
@@ -186,8 +197,13 @@ export default function CalendarPage() {
           is what made opening Calendar (and the sidebar pill) stutter. */}
       <div className="glass relative flex min-h-0 flex-1 flex-col rounded-[var(--radius-xl)] p-3 sm:p-4">
         <div className="mb-3 flex flex-wrap items-center gap-2 px-1">
-          <h2 key={view === "month" ? cursor.toISODate() : dayKey} className="cal-title min-w-0 flex-1 truncate text-[18px] font-semibold tracking-tight">
-            {view === "month" ? cursor.toFormat("MMMM yyyy") : (
+          <h2 key={view === "month" ? cursor.toISODate() : `${view}-${dayKey}`} className="cal-title min-w-0 flex-1 truncate text-[18px] font-semibold tracking-tight">
+            {view === "month" ? cursor.toFormat("MMMM yyyy") : view === "week" ? (
+              <>
+                {day.toFormat("LLL d")} – {day.plus({ days: 6 }).toFormat(day.plus({ days: 6 }).month === day.month ? "d" : "LLL d")}
+                <span className="font-medium text-foreground-muted"> · {day.toFormat("yyyy")}</span>
+              </>
+            ) : (
               <>
                 {day.toFormat("cccc")}
                 <span className="font-medium text-foreground-muted"> · {day.toFormat("LLLL d")}</span>
@@ -199,6 +215,7 @@ export default function CalendarPage() {
             value={view}
             onChange={(v) => setView(v)}
             options={[
+              { value: "week" as const, label: <><CalendarRange className="size-3.5" /> Week</> },
               { value: "month" as const, label: <><LayoutGrid className="size-3.5" /> Month</> },
               { value: "day" as const, label: <><CalendarDays className="size-3.5" /> Day</> },
             ]}
@@ -216,7 +233,11 @@ export default function CalendarPage() {
           </div>
         </div>
 
-        {view === "day" ? (
+        {view === "week" ? (
+          <div key={`w-${dayKey}`} className={cn("flex min-h-[70vh] flex-1 flex-col lg:min-h-0", dir === 1 ? "cal-slide-next" : "cal-slide-prev")}>
+            <WeekView days={weekDays} tz={tz} />
+          </div>
+        ) : view === "day" ? (
           <div key={`d-${dayKey}`} className={cn("flex min-h-[60vh] flex-1 flex-col lg:min-h-0", dir === 1 ? "cal-slide-next" : "cal-slide-prev")}>
             <DayView day={day} items={timeline} tz={tz} />
           </div>
@@ -340,7 +361,8 @@ export default function CalendarPage() {
         )}
       </div>
 
-      <div className="w-full shrink-0 lg:flex lg:min-h-0 lg:w-[18rem] xl:w-[22rem] lg:flex-col lg:overflow-y-auto lg:overscroll-contain lg:pb-4">
+      {/* The week view has every assignment in it, so it gets the full width. */}
+      <div className={cn("w-full shrink-0 lg:flex lg:min-h-0 lg:w-[18rem] xl:w-[22rem] lg:flex-col lg:overflow-y-auto lg:overscroll-contain lg:pb-4", view === "week" && "hidden lg:hidden")}>
         <div className="mb-2 flex items-center gap-2">
           <h3 className="glass-control inline-flex rounded-full px-4 py-1.5 text-[13.5px] font-semibold text-foreground">
             {view === "day" ? "Due this day" : selected ? DateTime.fromISO(selected).toFormat("EEEE, MMMM d") : "Select a day"}
