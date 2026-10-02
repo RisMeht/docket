@@ -5,6 +5,8 @@ import { DateTime } from "luxon";
 import { Check } from "lucide-react";
 import { layout, type TimelineItem } from "@/components/calendar/day-view";
 import { cn } from "@/lib/utils";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { AgendaList } from "@/components/calendar/calendar-data";
 
 const HOUR = 60; // px per hour
 const timeLabel = (d: DateTime) => d.toFormat(d.minute ? "h:mm" : "h a").replace(" ", " ");
@@ -73,7 +75,10 @@ export function TimeGrid({
           bottom = c.top + c.h;
         }
         for (const t of timed) t.shared = chips.some((c) => overlap(t.top, Math.max(t.end, t.top + 18 / HOUR), c.top, c.top + c.h));
-        return { date, top: items.filter((i) => i.allDay), timed, chips };
+        // Assignments live in each day's "due" pill, not the grid.
+        const dues = items.filter((i) => i.due).sort((a, b) => a.end.toMillis() - b.end.toMillis());
+        for (const t of timed) t.shared = false;
+        return { date, top: items.filter((i) => i.allDay), timed, chips: [] as typeof chips, dues };
       }),
     [days, itemsOn]
   );
@@ -98,12 +103,14 @@ export function TimeGrid({
           <span />
           {days.map((d) => {
             const isToday = d.hasSame(now, "day");
+            const dues = cols.find((c) => c.date.hasSame(d, "day"))?.dues ?? [];
+            const open = dues.filter((i) => !i.due!.done).length;
             return (
+              <div key={d.toISODate()} className="flex flex-col items-center gap-1">
               <button
-                key={d.toISODate()}
                 onClick={() => onPickDay?.(d)}
                 disabled={!onPickDay}
-                className="flex flex-col items-center gap-0.5 rounded-[10px] py-1 transition-colors enabled:hover:bg-overlay-hover"
+                className="flex flex-col items-center gap-0.5 rounded-[10px] px-2 py-1 transition-colors enabled:hover:bg-overlay-hover"
               >
                 <span className={cn("text-[11px] font-semibold uppercase tracking-wide", isToday ? "text-accent" : "text-foreground-subtle")}>{d.toFormat("ccc")}</span>
                 <span
@@ -115,6 +122,27 @@ export function TimeGrid({
                   {d.day}
                 </span>
               </button>
+              {dues.length > 0 ? (
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <button
+                      className={cn(
+                        "due-pill flex h-6 items-center gap-1 rounded-full px-2.5 text-[11px] font-semibold transition-[transform,filter] hover:brightness-105 active:scale-95",
+                        open ? "glass-tint text-accent-foreground" : "glass-control text-success"
+                      )}
+                    >
+                      {open ? `${open} due` : <><Check className="size-3" strokeWidth={3} /> All done</>}
+                    </button>
+                  </PopoverTrigger>
+                  <PopoverContent align="center" className="w-80 p-2">
+                    <p className="px-2 pb-1.5 pt-1 text-[12px] font-semibold uppercase tracking-wide text-foreground-subtle">Due {d.toFormat("cccc, LLL d")}</p>
+                    <AgendaList items={dues} />
+                  </PopoverContent>
+                </Popover>
+              ) : (
+                <span className="h-6" />
+              )}
+              </div>
             );
           })}
         </div>
