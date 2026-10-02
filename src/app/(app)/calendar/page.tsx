@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { usePathname, useRouter } from "next/navigation";
 import { DateTime } from "luxon";
 import { ChevronLeft, ChevronRight, CalendarDays, CalendarRange, LayoutGrid, Plus } from "lucide-react";
@@ -8,7 +9,7 @@ import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { type TimelineItem } from "@/components/calendar/day-view";
 import { TimeGrid } from "@/components/calendar/time-grid";
 import { NewEventDialog } from "@/components/calendar/new-event-dialog";
-import { EventDetailDialog } from "@/components/calendar/event-detail-dialog";
+import { EventDetailDialog, ItemDetails } from "@/components/calendar/event-detail-dialog";
 import { AgendaList, useCalendarItems } from "@/components/calendar/calendar-data";
 import { useAssignmentActions } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
@@ -30,13 +31,41 @@ export default function CalendarPage() {
   const [dir, setDir] = useState<1 | -1>(1);
   const [newEventOpen, setNewEventOpen] = useState(false);
   const [newEventAt, setNewEventAt] = useState<DateTime | null>(null);
-  const [openEvent, setOpenEvent] = useState<TimelineItem | null>(null);
+  // What the side panel shows: the selected event/assignment, or a day's list.
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const isWide = useSyncExternalStore(
+    (cb) => {
+      const mq = window.matchMedia("(min-width: 1024px)");
+      mq.addEventListener("change", cb);
+      return () => mq.removeEventListener("change", cb);
+    },
+    () => window.matchMedia("(min-width: 1024px)").matches,
+    () => true
+  );
 
   const openAssignment = useCallback((id: string) => router.push(`${pathname}?assignment=${id}`, { scroll: false }), [router, pathname]);
   const byDay = useCalendarItems({ tz, assignments, onOpenAssignment: openAssignment, onToggleAssignment: toggleComplete });
   const itemsOn = useCallback((d: DateTime): TimelineItem[] => byDay.get(d.toISODate()!) ?? [], [byDay]);
   const [todayKey] = useState(() => DateTime.now().toISODate()!);
   const today = DateTime.fromISO(todayKey, { zone: tz });
+  const [panelDayKey, setPanelDayKey] = useState(todayKey);
+  const panelDay = view === "day" ? anchor : DateTime.fromISO(panelDayKey, { zone: tz });
+  const selected = useMemo(() => {
+    if (!selectedId) return null;
+    for (const list of byDay.values()) {
+      const hit = list.find((i) => i.id === selectedId);
+      if (hit) return hit;
+    }
+    return null;
+  }, [byDay, selectedId]);
+  function select(item: TimelineItem) {
+    setSelectedId(item.id);
+    setPanelDayKey((item.due ? item.end : item.start).toISODate()!);
+  }
+  function showDay(d: DateTime) {
+    setSelectedId(null);
+    setPanelDayKey(d.toISODate()!);
+  }
 
   function startEvent(at: DateTime | null) {
     setNewEventAt(at);
@@ -68,6 +97,7 @@ export default function CalendarPage() {
       if (e.key === "ArrowLeft") keys.current.move(-1);
       else if (e.key === "ArrowRight") keys.current.move(1);
       else if (e.key.toLowerCase() === "t") keys.current.goToday();
+      else if (e.key === "Escape") setSelectedId(null);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -149,35 +179,92 @@ export default function CalendarPage() {
         </button>
       </div>
 
-      {view === "week" && (
-        <div key={`w-${weekStart.toISODate()}`} className={cn("glass flex h-[calc(100dvh-14rem)] min-h-[520px] flex-col rounded-[var(--radius-xl)] p-2 sm:p-3", dir === 1 ? "cal-slide-next" : "cal-slide-prev")}>
-          <TimeGrid days={weekDays} itemsOn={itemsOn} tz={tz} onSlot={startEvent} onPickDay={openDay} onOpenEvent={setOpenEvent} />
+      {/* The calendar, with a side panel that shows whatever you click. */}
+      <div className="flex items-start gap-4">
+        <div className="min-w-0 flex-1">
+          {view === "week" && (
+            <div key={`w-${weekStart.toISODate()}`} className={cn("glass flex h-[calc(100dvh-14rem)] min-h-[520px] flex-col rounded-[var(--radius-xl)] p-2 sm:p-3", dir === 1 ? "cal-slide-next" : "cal-slide-prev")}>
+              <TimeGrid days={weekDays} itemsOn={itemsOn} tz={tz} onSlot={startEvent} onPickDay={showDay} onOpenEvent={select} selectedId={selectedId} />
+            </div>
+          )}
+          {view === "month" && <MonthView anchor={anchor} today={today} itemsOn={itemsOn} dir={dir} onPick={showDay} selectedDay={panelDayKey} />}
+          {view === "day" && (
+            <div key={`d-${anchor.toISODate()}`} className={cn("glass flex h-[calc(100dvh-14rem)] min-h-[520px] flex-col rounded-[var(--radius-xl)] p-2 sm:p-3", dir === 1 ? "cal-slide-next" : "cal-slide-prev")}>
+              <TimeGrid days={[anchor]} itemsOn={itemsOn} tz={tz} onSlot={startEvent} onOpenEvent={select} selectedId={selectedId} />
+            </div>
+          )}
         </div>
-      )}
 
-      {view === "month" && <MonthView anchor={anchor} today={today} itemsOn={itemsOn} dir={dir} onPick={openDay} />}
+        <aside className="glass sticky top-4 hidden h-[calc(100dvh-14rem)] min-h-[520px] w-[21rem] shrink-0 flex-col overflow-hidden rounded-[var(--radius-xl)] lg:flex xl:w-[23rem]">
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={selected ? selected.id : `day-${panelDay.toISODate()}`}
+              initial={{ opacity: 0, x: 14 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -10 }}
+              transition={{ duration: 0.22, ease: [0.32, 0.72, 0, 1] }}
+              className="flex min-h-0 flex-1 flex-col"
+            >
+              {selected ? (
+                <>
+                  <button
+                    onClick={() => setSelectedId(null)}
+                    className="flex shrink-0 items-center gap-1 px-4 pt-3 text-[12.5px] font-semibold text-foreground-muted transition-colors hover:text-foreground"
+                  >
+                    <ChevronLeft className="size-4" /> {panelDay.hasSame(today, "day") ? "Today" : panelDay.toFormat("cccc, LLL d")}
+                  </button>
+                  <ItemDetails item={selected} />
+                </>
+              ) : (
+                <DayPanel day={panelDay} today={today} items={itemsOn(panelDay)} onSelect={select} onNewEvent={() => startEvent(panelDay.set({ hour: 9 }))} onOpenDay={view === "day" ? undefined : () => openDay(panelDay)} />
+              )}
+            </motion.div>
+          </AnimatePresence>
+        </aside>
+      </div>
 
-      {view === "day" && (
-        <div key={`d-${anchor.toISODate()}`} className={cn("grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]", dir === 1 ? "cal-slide-next" : "cal-slide-prev")}>
-          <div className="glass flex h-[calc(100dvh-14rem)] min-h-[520px] flex-col rounded-[var(--radius-xl)] p-2 sm:p-3">
-            <TimeGrid days={[anchor]} itemsOn={itemsOn} tz={tz} onSlot={startEvent} onOpenEvent={setOpenEvent} />
-          </div>
-          <aside className="glass h-fit rounded-[var(--radius-xl)] p-3">
-            <p className="px-2 pb-2 pt-1 text-[12px] font-semibold uppercase tracking-wide text-foreground-subtle">Everything this day</p>
-            {itemsOn(anchor).length ? <AgendaList items={itemsOn(anchor)} onOpenEvent={setOpenEvent} /> : <p className="px-2 py-8 text-center text-[13px] text-foreground-subtle">Nothing on this day.</p>}
-          </aside>
-        </div>
-      )}
-
-      <EventDetailDialog item={openEvent} onClose={() => setOpenEvent(null)} />
+      {/* Phones have no room for the panel — details open in a window. */}
+      <EventDetailDialog item={!isWide ? selected : null} onClose={() => setSelectedId(null)} />
       <NewEventDialog open={newEventOpen} onOpenChange={setNewEventOpen} at={newEventAt} tz={tz} />
     </div>
   );
 }
 
+/** The side panel's default: everything on one day, in time order. */
+function DayPanel({ day, today, items, onSelect, onNewEvent, onOpenDay }: { day: DateTime; today: DateTime; items: TimelineItem[]; onSelect: (i: TimelineItem) => void; onNewEvent: () => void; onOpenDay?: () => void }) {
+  const events = items.filter((i) => !i.due).length;
+  const open = items.filter((i) => i.due && !i.due.done).length;
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="shrink-0 px-5 pb-3 pt-5">
+        <p className={cn("text-[11.5px] font-semibold uppercase tracking-wide", day.hasSame(today, "day") ? "text-accent" : "text-foreground-subtle")}>
+          {day.hasSame(today, "day") ? "Today" : day.toFormat("cccc")}
+        </p>
+        <h3 className="text-[22px] font-semibold tracking-tight text-foreground">{day.toFormat("LLLL d")}</h3>
+        <p className="mt-0.5 text-[12.5px] text-foreground-muted">
+          {[events && `${events} event${events === 1 ? "" : "s"}`, open && `${open} due`].filter(Boolean).join(" · ") || "Nothing scheduled"}
+        </p>
+        <div className="mt-3 flex gap-2">
+          <button onClick={onNewEvent} className="glass-control flex h-8 items-center gap-1.5 rounded-full px-3 text-[12.5px] font-semibold text-foreground transition-[filter] hover:brightness-[1.03]">
+            <Plus className="size-3.5" /> Event
+          </button>
+          {onOpenDay && (
+            <button onClick={onOpenDay} className="flex h-8 items-center gap-1 rounded-full px-3 text-[12.5px] font-semibold text-accent transition-colors hover:bg-accent-soft">
+              Day view <ChevronRight className="size-3.5" />
+            </button>
+          )}
+        </div>
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto border-t border-border/60 px-2.5 py-2.5">
+        {items.length ? <AgendaList items={items} onOpenEvent={onSelect} /> : <p className="py-12 text-center text-[13px] text-foreground-subtle">A free day.</p>}
+      </div>
+    </div>
+  );
+}
+
 /** The month grid: each day shows its first few items in their colors;
- * tapping a day opens it. */
-function MonthView({ anchor, today, itemsOn, dir, onPick }: { anchor: DateTime; today: DateTime; itemsOn: (d: DateTime) => TimelineItem[]; dir: 1 | -1; onPick: (d: DateTime) => void }) {
+ * tapping a day shows it in the side panel. */
+function MonthView({ anchor, today, itemsOn, dir, onPick, selectedDay }: { anchor: DateTime; today: DateTime; itemsOn: (d: DateTime) => TimelineItem[]; dir: 1 | -1; onPick: (d: DateTime) => void; selectedDay: string }) {
   const monthStart = anchor.startOf("month");
   // Weeks start on Sunday (Luxon's weeks start on Monday).
   const gridStart = monthStart.minus({ days: monthStart.weekday % 7 });
@@ -202,7 +289,8 @@ function MonthView({ anchor, today, itemsOn, dir, onPick }: { anchor: DateTime; 
               className={cn(
                 "cal-cell flex min-h-[5.5rem] flex-col gap-1 overflow-hidden rounded-[12px] p-1.5 text-left transition-[transform,box-shadow] duration-200 hover:-translate-y-px active:scale-[0.98] sm:min-h-[7.5rem]",
                 !inMonth && "opacity-40",
-                isToday && "shadow-[0_0_0_2px_var(--accent)]"
+                isToday && "shadow-[0_0_0_2px_var(--accent)]",
+                d.toISODate() === selectedDay && !isToday && "shadow-[0_0_0_2px_var(--foreground-subtle)]"
               )}
             >
               <span className={cn("flex size-6 items-center justify-center rounded-full text-[12.5px] font-semibold tabular-nums", isToday ? "bg-accent text-accent-foreground" : "text-foreground")}>{d.day}</span>

@@ -22,6 +22,7 @@ export function TimeGrid({
   onSlot,
   onPickDay,
   onOpenEvent,
+  selectedId,
 }: {
   days: DateTime[];
   itemsOn: (d: DateTime) => TimelineItem[];
@@ -29,6 +30,7 @@ export function TimeGrid({
   onSlot?: (at: DateTime) => void;
   onPickDay?: (d: DateTime) => void;
   onOpenEvent?: (item: TimelineItem) => void;
+  selectedId?: string | null;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   const [stripOpen, setStripOpen] = useState(false);
@@ -42,7 +44,7 @@ export function TimeGrid({
   // a column where they actually overlap in time — then the class takes the
   // left part and the assignment the right. Anything with the time to itself
   // gets the full width.
-  const split = days.length === 1 ? 0.58 : 0.44;
+  const split = days.length === 1 ? 0.58 : 0.38;
   const cols = useMemo(
     () =>
       days.map((date) => {
@@ -213,7 +215,7 @@ export function TimeGrid({
                         key={item.id}
                         onClick={() => onOpenEvent?.(item)}
                         title={`${item.title}\n${item.start.toFormat("h:mm a")} – ${item.end.toFormat("h:mm a")}${item.location ? `\n${item.location}` : ""}\n${item.source}`}
-                        className="grid-event absolute overflow-hidden rounded-[6px] px-1.5 text-left text-white"
+                        className={cn("grid-event absolute overflow-hidden rounded-[6px] px-1.5 text-left text-white", selectedId === item.id && "is-selected")}
                         style={{ ...place, background: `color-mix(in srgb, ${item.color} 92%, black)`, boxShadow: "0 0 0 1px var(--background)" }}
                       >
                         {roomy ? (
@@ -240,10 +242,10 @@ export function TimeGrid({
                         key={item.id}
                         role="button"
                         tabIndex={0}
-                        onClick={due.onOpen}
-                        onKeyDown={(e) => e.key === "Enter" && due.onOpen()}
+                        onClick={() => (onOpenEvent ? onOpenEvent(item) : due.onOpen())}
+                        onKeyDown={(e) => e.key === "Enter" && (onOpenEvent ? onOpenEvent(item) : due.onOpen())}
                         title={`${item.title}\nDue ${item.end.toFormat("h:mm a")} · ${item.source}`}
-                        className={cn("due-chip grid-event absolute right-[3px] z-[12] flex cursor-pointer gap-1.5 overflow-hidden rounded-[8px] pl-1.5 pr-1.5", due.done ? "items-center opacity-55" : "items-start pt-[4px]")}
+                        className={cn(selectedId === item.id && "is-selected", "due-chip grid-event absolute right-[3px] z-[12] flex cursor-pointer gap-1.5 overflow-hidden rounded-[8px] pl-1.5 pr-1.5", due.done ? "items-center opacity-55" : "items-start pt-[4px]")}
                         style={{ top: top * HOUR, height: h * HOUR, left: shared ? `calc(${split * 100}% + 2px)` : "3px", animationDelay: `${120 + Math.min(idx, 8) * 30}ms`, ["--tag" as string]: item.color }}
                       >
                         <button

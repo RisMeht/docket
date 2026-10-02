@@ -111,6 +111,7 @@ export function useCalendarItems({
         allDay: false,
         color: !done && (a.status === "missing" || a.status === "overdue") ? "var(--danger)" : a.course.color,
         source: a.course.courseCode ?? a.course.name,
+        description: a.description,
         due: { done, onOpen: () => onOpenAssignment(a.id), onToggle: () => onToggleAssignment(a.id, !done) },
       });
     }
@@ -134,8 +135,8 @@ export function AgendaList({ items, compact = false, onOpenEvent }: { items: Tim
             key={i.id}
             role="button"
             tabIndex={0}
-            onClick={i.due.onOpen}
-            onKeyDown={(e) => e.key === "Enter" && i.due!.onOpen()}
+            onClick={() => (onOpenEvent ? onOpenEvent(i) : i.due!.onOpen())}
+            onKeyDown={(e) => e.key === "Enter" && (onOpenEvent ? onOpenEvent(i) : i.due!.onOpen())}
             className={cn(
               "agenda-row group flex cursor-pointer items-start gap-2 rounded-[12px] px-2 py-1.5 transition-[background-color,transform] hover:bg-overlay-hover active:scale-[0.985]",
               i.due.done && "opacity-60"
