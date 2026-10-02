@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { toast } from "sonner";
 import { CircleCheckBig, Loader2 } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { AnimatedNumber } from "@/components/motion/animated-number";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { useAssignments } from "@/lib/hooks";
@@ -11,6 +13,15 @@ import { needsCanvasSubmission } from "@/lib/status";
 import { useTour } from "@/components/onboarding/tour-context";
 
 const STORAGE_KEY = "docket-missing-tip-seen";
+const EASE = [0.22, 1, 0.36, 1] as const;
+
+// Each block rises in on its own (never a shared wrapper fade, which
+// would flatten the glass buttons' blur until it finished).
+const rise = (i: number) => ({
+  initial: { opacity: 0, y: 10 },
+  animate: { opacity: 1, y: 0 },
+  transition: { duration: 0.42, delay: 0.08 + i * 0.06, ease: EASE },
+});
 
 /**
  * One-time explainer shown right after the first-run tour: Canvas can only
@@ -24,6 +35,7 @@ export function MissingWorkTip() {
   const { assignments, mutate } = useAssignments();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [doneCount, setDoneCount] = useState<number | null>(null);
 
   const missing = assignments.filter((a) => a.status === "missing" || a.status === "overdue");
   const noSubmission = missing.filter((a) => !needsCanvasSubmission({ ...a, dueAt: null }));
@@ -43,6 +55,7 @@ export function MissingWorkTip() {
     if (seen) return;
     const t = setTimeout(() => {
       setCount(noSubmission.length);
+      setDoneCount(null);
       setOpen(true);
     }, 600);
     return () => clearTimeout(t);
@@ -63,9 +76,11 @@ export function MissingWorkTip() {
       const res = await fetch("/api/assignments/complete-missing", { method: "POST" });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Couldn't update those");
+      // Celebrate in place, let the count roll up, then close on its own.
+      setDoneCount(0);
+      requestAnimationFrame(() => setDoneCount(data.completed));
       await mutate();
-      toast.success(data.completed === 1 ? "Marked 1 assignment done" : `Marked ${data.completed} assignments done`);
-      close();
+      setTimeout(close, 1500);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Couldn't update those");
     } finally {
@@ -76,30 +91,72 @@ export function MissingWorkTip() {
   return (
     <Dialog open={open} onOpenChange={(v) => !v && !busy && close()}>
       <DialogContent className="max-w-md">
-        <DialogHeader>
-          <div className="flex size-9 items-center justify-center rounded-full bg-accent-soft">
-            <CircleCheckBig className="size-4 text-accent" />
-          </div>
-          <DialogTitle className="pt-2">Lots of “missing” work you already did?</DialogTitle>
-        </DialogHeader>
-        <div className="flex flex-col gap-2.5 text-[14px] leading-relaxed text-foreground-muted">
-          <p>
-            Canvas only counts an assignment as done when you submit something on it. Work done in class, on paper, or with nothing
-            to turn in never gets a submission, so Canvas keeps calling it missing.
-          </p>
-          <p>Docket keeps track of every assignment. Look through your missing list and check off anything you&apos;ve finished.</p>
-        </div>
-        <div className="mt-5 flex flex-col gap-2">
-          {count > 0 && (
-            <Button className="w-full" onClick={markAll} disabled={busy}>
-              {busy && <Loader2 className="animate-spin" />}
-              {count === 1 ? "Mark the 1 that doesn't need a submission as done" : `Mark all ${count} that don't need a submission as done`}
-            </Button>
+        <AnimatePresence mode="popLayout" initial={false}>
+          {doneCount === null ? (
+            <motion.div key="ask" exit={{ opacity: 0, scale: 0.97 }} transition={{ duration: 0.2, ease: EASE }}>
+              <DialogHeader>
+                <motion.div
+                  initial={{ scale: 0.4, rotate: -25, opacity: 0 }}
+                  animate={{ scale: 1, rotate: 0, opacity: 1 }}
+                  transition={{ type: "spring", stiffness: 420, damping: 18, delay: 0.05 }}
+                  className="flex size-9 items-center justify-center rounded-full bg-accent-soft"
+                >
+                  <CircleCheckBig className="size-4 text-accent" />
+                </motion.div>
+                <motion.div {...rise(0)}>
+                  <DialogTitle className="pt-2">Lots of “missing” work you already did?</DialogTitle>
+                </motion.div>
+              </DialogHeader>
+              <div className="flex flex-col gap-2.5 text-[14px] leading-relaxed text-foreground-muted">
+                <motion.p {...rise(1)}>
+                  Canvas only counts an assignment as done when you submit something on it. Work done in class, on paper, or with
+                  nothing to turn in never gets a submission, so Canvas keeps calling it missing.
+                </motion.p>
+                <motion.p {...rise(2)}>Docket keeps track of every assignment. Look through your missing list and check off anything you&apos;ve finished.</motion.p>
+              </div>
+              <div className="mt-5 flex flex-col gap-2">
+                {count > 0 && (
+                  <motion.div {...rise(3)} whileHover={{ scale: 1.015 }} whileTap={{ scale: 0.97 }}>
+                    <Button className="w-full" onClick={markAll} disabled={busy}>
+                      {busy && <Loader2 className="animate-spin" />}
+                      {count === 1 ? "Mark the 1 that doesn't need a submission as done" : `Mark all ${count} that don't need a submission as done`}
+                    </Button>
+                  </motion.div>
+                )}
+                <motion.div {...rise(count > 0 ? 4 : 3)} whileTap={{ scale: 0.97 }}>
+                  <Button className="w-full" variant={count > 0 ? "secondary" : "primary"} onClick={close} disabled={busy}>
+                    {count > 0 ? "I'll check them myself" : "Got it"}
+                  </Button>
+                </motion.div>
+              </div>
+            </motion.div>
+          ) : (
+            <motion.div
+              key="done"
+              initial={{ opacity: 0, scale: 0.94 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.36, ease: EASE }}
+              className="flex flex-col items-center gap-3 py-6 text-center"
+            >
+              <motion.span
+                initial={{ scale: 0.3 }}
+                animate={{ scale: 1 }}
+                transition={{ type: "spring", stiffness: 380, damping: 14 }}
+                className="flex size-16 items-center justify-center rounded-full bg-success text-white shadow-[0_10px_30px_-10px_var(--success)]"
+              >
+                <svg viewBox="0 0 24 24" className="size-8" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+                  <motion.path d="M5 12.5l4.5 4.5L19 7.5" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.45, delay: 0.15, ease: EASE }} />
+                </svg>
+              </motion.span>
+              <DialogTitle className="flex items-baseline gap-1.5 text-[19px]">
+                <AnimatedNumber value={doneCount} /> {doneCount === 1 ? "assignment" : "assignments"} marked done
+              </DialogTitle>
+              <motion.p {...rise(2)} className="text-[13.5px] text-foreground-muted">
+                Anything else that&apos;s really finished, just check it off.
+              </motion.p>
+            </motion.div>
           )}
-          <Button className="w-full" variant={count > 0 ? "secondary" : "primary"} onClick={close} disabled={busy}>
-            {count > 0 ? "I'll check them myself" : "Got it"}
-          </Button>
-        </div>
+        </AnimatePresence>
       </DialogContent>
     </Dialog>
   );

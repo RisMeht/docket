@@ -153,8 +153,8 @@ export function AssignmentRow({ assignment, timezone, onToggleComplete, onToggle
             {kind && (
               <>
                 <span aria-hidden="true" className="text-foreground-subtle">·</span>
-                <span title={kind.label} className="flex min-w-0 shrink items-center gap-1 text-foreground-subtle">
-                  <kind.icon className="size-3.5 shrink-0" />
+                <span title={kind.label} className="flex min-w-0 shrink items-center gap-1 text-foreground-subtle transition-colors duration-200 group-hover:text-foreground-muted">
+                  <kind.icon className="size-3.5 shrink-0 transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:scale-115" />
                   {!compact && <span className="hidden truncate sm:inline">{kind.label}</span>}
                 </span>
               </>

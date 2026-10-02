@@ -1,6 +1,7 @@
 "use client";
 
 import { PushSettings } from "@/components/push/push-controls";
+import { motion } from "framer-motion";
 import { Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
@@ -237,15 +238,27 @@ function SettingsForm() {
         <CardContent>
           {me?.canvasConnection ? (
             <div className="flex flex-col gap-4">
-              <div className="flex items-center gap-3 rounded-[var(--radius-md)] border border-success/20 bg-success-soft/40 p-3">
-                <CheckCircle2 className="size-5 shrink-0 text-success" />
+              <motion.div
+                initial={{ opacity: 0, y: 10, scale: 0.97 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+                className="flex items-center gap-3 rounded-[var(--radius-md)] border border-success/20 bg-success-soft/40 p-3"
+              >
+                <motion.span
+                  initial={{ scale: 0.3, rotate: -30 }}
+                  animate={{ scale: 1, rotate: 0 }}
+                  transition={{ type: "spring", stiffness: 420, damping: 15, delay: 0.1 }}
+                  className="shrink-0"
+                >
+                  <CheckCircle2 className="size-5 text-success" />
+                </motion.span>
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium text-foreground">
                     Connected as {me.canvasConnection.canvasName}
                   </p>
                   <p className="truncate text-xs text-foreground-subtle">{me.canvasConnection.baseUrl}</p>
                 </div>
-              </div>
+              </motion.div>
               <p className="text-xs text-foreground-subtle">
                 {relativeSyncLabel(me.canvasConnection.lastSyncedAt)}
                 {me.canvasConnection.lastSyncStatus === "error" && me.canvasConnection.lastSyncError && (
