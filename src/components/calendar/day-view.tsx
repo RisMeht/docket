@@ -17,6 +17,10 @@ export interface TimelineItem {
   location?: string | null;
   description?: string | null;
   href?: string | null;
+  /** Events only: the name a custom color is saved under. */
+  colorKey?: string;
+  /** The calendar's own color, before any class match or custom pick. */
+  baseColor?: string;
   /** Assignments: drawn as a "due" chip ending at the due time. */
   due?: { done: boolean; onOpen: () => void; onToggle?: () => void };
 }

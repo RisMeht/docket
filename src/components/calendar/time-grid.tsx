@@ -45,8 +45,10 @@ export function TimeGrid({
         return {
           date,
           top: items.filter((i) => i.allDay),
-          // Assignments sit in the grid at their due time, like everything else.
-          timed: layout(items.filter((i) => !i.allDay)),
+          // Classes and events get the full column width...
+          timed: layout(items.filter((i) => !i.allDay && !i.due)),
+          // ...and assignments float over them as tags pinned to their due time.
+          dues: items.filter((i) => i.due).sort((a, b) => a.end.toMillis() - b.end.toMillis()),
         };
       }),
     [days, itemsOn]
@@ -174,7 +176,7 @@ export function TimeGrid({
                   ))}
                   {c.timed.map(({ item, col, cols: n }, idx) => {
                     const top = y(item.start);
-                    const height = Math.max(item.due ? 22 : 18, y(item.end) - top - 1.5);
+                    const height = Math.max(18, y(item.end) - top - 1.5);
                     const roomy = height >= 40;
                     const place = {
                       top: top + 0.5,
@@ -183,37 +185,6 @@ export function TimeGrid({
                       width: `calc(${100 / n}% - 4px)`,
                       animationDelay: `${Math.min(idx, 10) * 25}ms`,
                     };
-                    if (item.due) {
-                      const due = item.due;
-                      return (
-                        <div
-                          key={item.id}
-                          role="button"
-                          tabIndex={0}
-                          onClick={due.onOpen}
-                          onKeyDown={(e) => e.key === "Enter" && due.onOpen()}
-                          title={`${item.title}\nDue ${item.end.toFormat("h:mm a")} · ${item.source}`}
-                          className={cn("grid-event grid-due absolute flex cursor-pointer items-start gap-1 overflow-hidden rounded-[6px] px-1 pt-[3px]", due.done && "opacity-60")}
-                          style={{ ...place, background: `color-mix(in srgb, ${item.color} 16%, var(--background))`, boxShadow: `inset 3px 0 0 ${item.color}, 0 0 0 1px color-mix(in srgb, ${item.color} 35%, transparent)` }}
-                        >
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              due.onToggle?.();
-                            }}
-                            aria-label={due.done ? "Mark not done" : "Mark done"}
-                            className={cn("ml-0.5 mt-px flex size-3 shrink-0 items-center justify-center rounded-full border-[1.5px] transition-colors", due.done ? "border-success bg-success text-white" : "hover:bg-success/20")}
-                            style={due.done ? undefined : { borderColor: item.color }}
-                          >
-                            {due.done && <Check className="size-2" strokeWidth={4} />}
-                          </button>
-                          <span className="min-w-0 flex-1">
-                            <span className={cn("block truncate text-[11px] font-semibold leading-tight text-foreground", due.done && "line-through")}>{item.title}</span>
-                            {roomy && <span className="block truncate text-[10px] leading-tight text-foreground-muted">Due {timeLabel(item.end)}</span>}
-                          </span>
-                        </div>
-                      );
-                    }
                     return (
                       <button
                         key={item.id}
@@ -239,6 +210,40 @@ export function TimeGrid({
                       </button>
                     );
                   })}
+                  {(() => {
+                    // Tags stack downward when several are due at the same time.
+                    let bottom = -Infinity;
+                    return c.dues.map((item, idx) => {
+                      const due = item.due!;
+                      const top = Math.max(y(item.end) - 11, bottom + 2);
+                      bottom = top + 22;
+                      return (
+                        <div
+                          key={item.id}
+                          role="button"
+                          tabIndex={0}
+                          onClick={due.onOpen}
+                          onKeyDown={(e) => e.key === "Enter" && due.onOpen()}
+                          className={cn("due-tag grid-event absolute left-1 right-1 z-[12] flex h-[22px] cursor-pointer items-center gap-1 rounded-full pl-1 pr-2", due.done && "is-done")}
+                          style={{ top, animationDelay: `${120 + Math.min(idx, 8) * 30}ms`, ["--tag" as string]: item.color }}
+                        >
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              due.onToggle?.();
+                            }}
+                            aria-label={due.done ? "Mark not done" : "Mark done"}
+                            className={cn("flex size-[15px] shrink-0 items-center justify-center rounded-full border-[1.5px] transition-colors", due.done ? "border-success bg-success text-white" : "bg-background hover:bg-success/20")}
+                            style={due.done ? undefined : { borderColor: item.color }}
+                          >
+                            {due.done && <Check className="size-2.5" strokeWidth={4} />}
+                          </button>
+                          <span className={cn("due-title min-w-0 flex-1 truncate text-[11px] font-semibold text-foreground", due.done && "line-through")}>{item.title}</span>
+                          <span className="due-time shrink-0 text-[10px] font-medium tabular-nums text-foreground-muted">{timeLabel(item.end)}</span>
+                        </div>
+                      );
+                    });
+                  })()}
                   {isToday && (
                     <div className="pointer-events-none absolute inset-x-0 z-20 flex items-center" style={{ top: y(now) }}>
                       <span className="now-dot -ml-[5px] size-2.5 rounded-full bg-danger" />

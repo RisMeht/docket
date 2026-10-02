@@ -6,7 +6,8 @@ import { DateTime } from "luxon";
 import { MapPin, Check, ExternalLink } from "lucide-react";
 import { fetcher } from "@/lib/types";
 import { useIcsEvents } from "@/lib/ics-events";
-import { useCanvasEvents, useIcsCalendars, useMe } from "@/lib/hooks";
+import { useCanvasEvents, useCourses, useIcsCalendars, useMe } from "@/lib/hooks";
+import { eventColorKey, matchCourse, useEventColors } from "@/lib/event-colors";
 import type { AssignmentDTO } from "@/lib/types";
 import type { TimelineItem } from "@/components/calendar/day-view";
 import { cn } from "@/lib/utils";
@@ -47,8 +48,17 @@ export function useCalendarItems({
   const { connections } = useIcsCalendars();
   const { data: ics } = useIcsEvents(connections.length > 0);
   const { events: canvas } = useCanvasEvents();
+  const { courses } = useCourses();
+  const custom = useEventColors();
 
   return useMemo(() => {
+    const active = courses.filter((c) => c.isActive && !c.archived);
+    // An event's color: the student's pick, else its class's color (matched
+    // by name), else its calendar's color.
+    const paint = (title: string, calendarColor: string, courseColor?: string | null) => {
+      const key = eventColorKey(title);
+      return { colorKey: key, baseColor: calendarColor, color: custom[key] ?? courseColor ?? matchCourse(title, active)?.color ?? calendarColor };
+    };
     const map = new Map<string, TimelineItem[]>();
     const add = (key: string | null, item: TimelineItem) => {
       if (!key) return;
@@ -65,7 +75,7 @@ export function useCalendarItems({
 
     for (const e of google?.events ?? []) {
       if (!e.start) continue;
-      const base = { title: e.title, color: e.color ?? "var(--accent)", source: e.calendar ?? "Google Calendar", location: e.location, description: e.description, href: e.htmlLink };
+      const base = { title: e.title, ...paint(e.title, e.color ?? "var(--accent)"), source: e.calendar ?? "Google Calendar", location: e.location, description: e.description, href: e.htmlLink };
       if (e.allDay) addAllDay(e.start, e.end, (d) => ({ ...base, id: `g-${e.id}-${d.toISODate()}`, start: d, end: d.endOf("day"), allDay: true }));
       else {
         const st = DateTime.fromISO(e.start).setZone(tz);
@@ -73,7 +83,7 @@ export function useCalendarItems({
       }
     }
     for (const e of ics?.events ?? []) {
-      const base = { title: e.title, color: e.color ?? "#8b5cf6", source: e.calendarLabel, location: e.location, description: e.description, href: null };
+      const base = { title: e.title, ...paint(e.title, e.color ?? "#8b5cf6"), source: e.calendarLabel, location: e.location, description: e.description, href: null };
       if (e.allDay) addAllDay(e.start, e.end, (d) => ({ ...base, id: `i-${e.id}-${d.toISODate()}`, start: d, end: d.endOf("day"), allDay: true }));
       else {
         const st = DateTime.fromISO(e.start).setZone(tz);
@@ -82,7 +92,7 @@ export function useCalendarItems({
     }
     for (const e of canvas) {
       if (!e.startAt) continue;
-      const base = { title: e.title, color: e.course?.color ?? "var(--accent)", source: e.course?.courseCode ?? e.contextName ?? "Canvas", location: e.location, description: e.description, href: e.htmlUrl };
+      const base = { title: e.title, ...paint(e.title, "var(--accent)", e.course?.color), source: e.course?.courseCode ?? e.contextName ?? "Canvas", location: e.location, description: e.description, href: e.htmlUrl };
       if (e.allDay) addAllDay(e.startAt, e.endAt, (d) => ({ ...base, id: `c-${e.id}-${d.toISODate()}`, start: d, end: d.endOf("day"), allDay: true }));
       else {
         const st = DateTime.fromISO(e.startAt).setZone(tz);
@@ -108,7 +118,7 @@ export function useCalendarItems({
     const at = (i: TimelineItem) => (i.allDay ? -1 : (i.due ? i.end : i.start).toMillis());
     for (const list of map.values()) list.sort((x, y) => at(x) - at(y));
     return map;
-  }, [google, ics, canvas, assignments, tz, onOpenAssignment, onToggleAssignment]);
+  }, [google, ics, canvas, assignments, tz, onOpenAssignment, onToggleAssignment, courses, custom]);
 }
 
 const timeLabel = (d: DateTime) => (d.hour === 23 && d.minute === 59 ? "11:59 PM" : d.toFormat(d.minute ? "h:mm a" : "h a"));

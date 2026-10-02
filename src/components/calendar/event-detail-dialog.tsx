@@ -1,7 +1,10 @@
 "use client";
 
 import { DateTime } from "luxon";
-import { CalendarDays, Clock, MapPin, ExternalLink, AlignLeft, X } from "lucide-react";
+import { CalendarDays, Clock, MapPin, ExternalLink, AlignLeft, X, Palette, Check } from "lucide-react";
+import { useCourses } from "@/lib/hooks";
+import { setEventColor, useEventColors } from "@/lib/event-colors";
+import { cn } from "@/lib/utils";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useLastDefined } from "@/lib/use-last-defined";
 import { sanitizeCanvasHtml } from "@/lib/sanitize";
@@ -21,22 +24,27 @@ export function EventDetailDialog({ item, onClose }: { item: TimelineItem | null
   const multiDay = shown && !shown.start.hasSame(shown.end.minus({ minutes: 1 }), "day");
   const opensIn = shown?.href?.includes("google.com") ? "Google Calendar" : shown?.href ? "Canvas" : null;
   const isHtml = shown?.description ? /<[a-z][\s\S]*>/i.test(shown.description) : false;
+  const { courses } = useCourses();
+  const custom = useEventColors();
+  const picked = shown?.colorKey ? custom[shown.colorKey] : undefined;
+  const classes = courses.filter((c) => c.isActive && !c.archived);
+  const PALETTE = ["#ef4444", "#f97316", "#eab308", "#22c55e", "#14b8a6", "#0ea5e9", "#3b82f6", "#8b5cf6", "#ec4899", "#64748b"];
 
   return (
     <Dialog open={!!item} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent showClose={false} className="max-w-md gap-0 overflow-hidden p-0">
+      <DialogContent showClose={false} className="flex max-h-[min(720px,calc(100dvh-2rem))] max-w-md flex-col gap-0 overflow-hidden p-0">
         {shown && (
           <>
             {/* A wash of the calendar's color, like the event block itself. */}
-            <div className="relative px-5 pb-4 pt-5" style={{ background: `linear-gradient(160deg, color-mix(in srgb, ${shown.color} 26%, transparent), transparent 75%)` }}>
+            <div className="relative px-5 pb-4 pt-5" style={{ background: `linear-gradient(160deg, color-mix(in srgb, ${picked ?? shown.color} 26%, transparent), transparent 75%)`, transition: "background 300ms ease" }}>
               <button onClick={onClose} aria-label="Close" className="glass-control absolute right-4 top-4 flex size-8 items-center justify-center rounded-full text-foreground-subtle hover:text-foreground" style={{ position: "absolute" }}>
                 <X className="size-3.5" />
               </button>
-              <span className="mb-3 block h-1.5 w-12 rounded-full" style={{ background: shown.color }} />
+              <span className="mb-3 block h-1.5 w-12 rounded-full transition-colors duration-300" style={{ background: picked ?? shown.color }} />
               <DialogTitle className="pr-10 text-[21px] font-semibold leading-snug tracking-tight">{shown.title}</DialogTitle>
             </div>
 
-            <div className="flex flex-col gap-3.5 px-5 pb-5 pt-1">
+            <div className="flex min-h-0 flex-col gap-3.5 overflow-y-auto px-5 pb-5 pt-1">
               <Row icon={<Clock className="size-4" />}>
                 <p className="text-[14px] font-medium text-foreground">
                   {shown.allDay
@@ -77,6 +85,47 @@ export function EventDetailDialog({ item, onClose }: { item: TimelineItem | null
                   ) : (
                     <p className="max-h-56 overflow-y-auto whitespace-pre-line text-[13.5px] leading-relaxed text-foreground-muted">{shown.description}</p>
                   )}
+                </Row>
+              )}
+
+              {shown.colorKey && (
+                <Row icon={<Palette className="size-4" />}>
+                  <p className="mb-2 text-[12.5px] text-foreground-muted">Color for every &ldquo;{shown.title}&rdquo; event</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    <button
+                      onClick={() => setEventColor(shown.title, null)}
+                      className={cn("h-7 rounded-full px-2.5 text-[12px] font-semibold transition-colors", !picked ? "bg-foreground text-background" : "bg-overlay-hover text-foreground-muted hover:text-foreground")}
+                    >
+                      Auto
+                    </button>
+                    {classes.map((c) => (
+                      <button
+                        key={c.id}
+                        onClick={() => setEventColor(shown.title, c.color)}
+                        title={c.name}
+                        className={cn(
+                          "flex h-7 max-w-[9rem] items-center gap-1.5 rounded-full px-2.5 text-[12px] font-medium transition-[background-color,box-shadow]",
+                          picked === c.color ? "bg-accent-soft text-foreground shadow-[inset_0_0_0_1.5px_var(--accent)]" : "bg-overlay-hover text-foreground-muted hover:text-foreground"
+                        )}
+                      >
+                        <span className="size-2.5 shrink-0 rounded-full" style={{ background: c.color }} />
+                        <span className="truncate">{c.courseCode ?? c.name}</span>
+                      </button>
+                    ))}
+                  </div>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {PALETTE.map((hex) => (
+                      <button
+                        key={hex}
+                        onClick={() => setEventColor(shown.title, hex)}
+                        aria-label={`Use ${hex}`}
+                        className="relative size-7 rounded-full transition-transform hover:scale-110 active:scale-95"
+                        style={{ background: hex, boxShadow: picked === hex ? `0 0 0 2px var(--background), 0 0 0 4px ${hex}` : undefined }}
+                      >
+                        {picked === hex && <Check className="absolute inset-0 m-auto size-3.5 text-white" strokeWidth={3} />}
+                      </button>
+                    ))}
+                  </div>
                 </Row>
               )}
 

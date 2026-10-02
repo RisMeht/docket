@@ -21,7 +21,12 @@ export default function CalendarPage() {
   const router = useRouter();
   const pathname = usePathname();
   const [view, setView] = useState<View>("week");
-  const [anchor, setAnchor] = useState<DateTime>(() => DateTime.now().setZone(tz).startOf("day"));
+  // The chosen date is kept as a plain date and rebuilt in the student's
+  // timezone every render — building it before the timezone had loaded left
+  // the grid on New York time, three hours off the events.
+  const [anchorKey, setAnchorKey] = useState(() => DateTime.now().toISODate()!);
+  const anchor = DateTime.fromISO(anchorKey, { zone: tz });
+  const setAnchor = (next: DateTime | ((a: DateTime) => DateTime)) => setAnchorKey((key) => (typeof next === "function" ? next(DateTime.fromISO(key, { zone: tz })) : next).toISODate()!);
   const [dir, setDir] = useState<1 | -1>(1);
   const [newEventOpen, setNewEventOpen] = useState(false);
   const [newEventAt, setNewEventAt] = useState<DateTime | null>(null);
@@ -30,7 +35,8 @@ export default function CalendarPage() {
   const openAssignment = useCallback((id: string) => router.push(`${pathname}?assignment=${id}`, { scroll: false }), [router, pathname]);
   const byDay = useCalendarItems({ tz, assignments, onOpenAssignment: openAssignment, onToggleAssignment: toggleComplete });
   const itemsOn = useCallback((d: DateTime): TimelineItem[] => byDay.get(d.toISODate()!) ?? [], [byDay]);
-  const [today] = useState<DateTime>(() => DateTime.now().setZone(tz).startOf("day"));
+  const [todayKey] = useState(() => DateTime.now().toISODate()!);
+  const today = DateTime.fromISO(todayKey, { zone: tz });
 
   function startEvent(at: DateTime | null) {
     setNewEventAt(at);
