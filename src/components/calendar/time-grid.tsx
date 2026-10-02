@@ -128,7 +128,7 @@ export function TimeGrid({
         {/* Assignments: a strip at the top of each day — when they're due
             matters less than what's due, so they never crowd the schedule. */}
         {cols.some((c) => c.dues.length) && (
-          <div className="grid shrink-0 border-b border-border/70 py-2" style={{ gridTemplateColumns: template }}>
+          <div className="due-strip my-1.5 grid shrink-0 py-2" style={{ gridTemplateColumns: template }}>
             <span className="pr-2 pt-1.5 text-right text-[10px] font-semibold uppercase leading-tight tracking-wide text-foreground-subtle">due</span>
             {cols.map((c) => {
               const open = c.dues.filter((i) => !i.due!.done);

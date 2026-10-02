@@ -256,7 +256,21 @@ function DayPanel({ day, today, items, onSelect, onNewEvent, onOpenDay }: { day:
         </div>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto border-t border-border/60 px-2.5 py-2.5">
-        {items.length ? <AgendaList items={items} onOpenEvent={onSelect} /> : <p className="py-12 text-center text-[13px] text-foreground-subtle">A free day.</p>}
+        {items.length === 0 && <p className="py-12 text-center text-[13px] text-foreground-subtle">A free day.</p>}
+        {items.some((i) => i.due) && (
+          <section className="mb-3">
+            <p className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-foreground-subtle">Due</p>
+            <div className="due-strip p-1">
+              <AgendaList items={[...items.filter((i) => i.due && !i.due.done), ...items.filter((i) => i.due?.done)]} />
+            </div>
+          </section>
+        )}
+        {items.some((i) => !i.due) && (
+          <section>
+            <p className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-foreground-subtle">Schedule</p>
+            <AgendaList items={items.filter((i) => !i.due)} onOpenEvent={onSelect} />
+          </section>
+        )}
       </div>
     </div>
   );
@@ -295,12 +309,13 @@ function MonthView({ anchor, today, itemsOn, dir, onPick, selectedDay }: { ancho
             >
               <span className={cn("flex size-6 items-center justify-center rounded-full text-[12.5px] font-semibold tabular-nums", isToday ? "bg-accent text-accent-foreground" : "text-foreground")}>{d.day}</span>
               <span className="hidden min-w-0 flex-col gap-0.5 sm:flex">
-                {items.slice(0, 3).map((i) => (
+                {[...items.filter((i) => i.due), ...items.filter((i) => !i.due)].slice(0, 3).map((i) => (
                   <span
                     key={i.id}
                     className={cn("flex min-w-0 items-center gap-1 rounded-[6px] px-1.5 py-[2px] text-[10.5px] font-medium leading-tight text-foreground", i.due?.done && "line-through opacity-60")}
                     style={{ background: `color-mix(in srgb, ${i.color} 15%, transparent)`, boxShadow: `inset 2px 0 0 ${i.color}` }}
                   >
+                    {i.due && <span className={cn("size-2 shrink-0 rounded-full border", i.due.done ? "border-success bg-success" : "")} style={i.due.done ? undefined : { borderColor: i.color }} />}
                     <span className="truncate">{i.title}</span>
                   </span>
                 ))}
