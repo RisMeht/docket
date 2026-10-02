@@ -196,17 +196,6 @@ export default function CalendarPage() {
         </div>
 
         <aside className="glass sticky top-4 hidden h-[calc(100dvh-14rem)] min-h-[520px] w-[21rem] shrink-0 flex-col overflow-hidden rounded-[var(--radius-xl)] lg:flex xl:w-[23rem]">
-          <MiniMonth
-            tz={tz}
-            today={today}
-            selected={panelDay}
-            itemsOn={itemsOn}
-            onPick={(d) => {
-              setDir(d >= anchor ? 1 : -1);
-              setAnchor(d);
-              showDay(d);
-            }}
-          />
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={selected ? selected.id : `day-${panelDay.toISODate()}`}
@@ -237,62 +226,6 @@ export default function CalendarPage() {
       {/* Phones have no room for the panel — details open in a window. */}
       <EventDetailDialog item={!isWide ? selected : null} onClose={() => setSelectedId(null)} />
       <NewEventDialog open={newEventOpen} onOpenChange={setNewEventOpen} at={newEventAt} tz={tz} />
-    </div>
-  );
-}
-
-/** A little month in the side panel: tap a date to jump there. Dots mark
- * days with something on them. */
-function MiniMonth({ tz, today, selected, itemsOn, onPick }: { tz: string; today: DateTime; selected: DateTime; itemsOn: (d: DateTime) => TimelineItem[]; onPick: (d: DateTime) => void }) {
-  const [monthKey, setMonthKey] = useState(() => selected.startOf("month").toISODate()!);
-  const [seen, setSeen] = useState(selected.toISODate());
-  // Follow the selected day into its month.
-  if (seen !== selected.toISODate()) {
-    setSeen(selected.toISODate());
-    setMonthKey(selected.startOf("month").toISODate()!);
-  }
-  const month = DateTime.fromISO(monthKey, { zone: tz });
-  const start = month.minus({ days: month.weekday % 7 });
-  const days = Array.from({ length: 42 }, (_, i) => start.plus({ days: i }));
-  return (
-    <div className="shrink-0 border-b border-border/60 px-4 pb-3 pt-3.5">
-      <div className="mb-1.5 flex items-center justify-between">
-        <span className="text-[13.5px] font-semibold text-foreground">{month.toFormat("LLLL yyyy")}</span>
-        <span className="flex">
-          <button onClick={() => setMonthKey(month.minus({ months: 1 }).toISODate()!)} aria-label="Previous month" className="flex size-7 items-center justify-center rounded-full text-foreground-muted hover:bg-overlay-hover">
-            <ChevronLeft className="size-4" />
-          </button>
-          <button onClick={() => setMonthKey(month.plus({ months: 1 }).toISODate()!)} aria-label="Next month" className="flex size-7 items-center justify-center rounded-full text-foreground-muted hover:bg-overlay-hover">
-            <ChevronRight className="size-4" />
-          </button>
-        </span>
-      </div>
-      <div className="grid grid-cols-7 text-center text-[10.5px] font-semibold text-foreground-subtle">
-        {["S", "M", "T", "W", "T", "F", "S"].map((d, i) => (
-          <span key={i} className="py-0.5">{d}</span>
-        ))}
-      </div>
-      <div className="grid grid-cols-7 gap-y-0.5">
-        {days.map((d) => {
-          const isSel = d.hasSame(selected, "day");
-          const isToday = d.hasSame(today, "day");
-          const items = itemsOn(d);
-          const due = items.some((i) => i.due && !i.due.done);
-          return (
-            <button
-              key={d.toISODate()}
-              onClick={() => onPick(d)}
-              className={cn(
-                "relative mx-auto flex size-8 items-center justify-center rounded-full text-[12.5px] tabular-nums transition-[background-color,color,transform] duration-200 active:scale-90",
-                isSel ? "bg-accent font-bold text-accent-foreground shadow-[0_4px_12px_-4px_var(--accent)]" : isToday ? "font-bold text-accent hover:bg-accent-soft" : d.month === month.month ? "text-foreground hover:bg-overlay-hover" : "text-foreground-subtle/60 hover:bg-overlay-hover"
-              )}
-            >
-              {d.day}
-              {items.length > 0 && !isSel && <span className={cn("absolute bottom-0.5 size-1 rounded-full", due ? "bg-accent" : "bg-foreground-subtle/60")} />}
-            </button>
-          );
-        })}
-      </div>
     </div>
   );
 }

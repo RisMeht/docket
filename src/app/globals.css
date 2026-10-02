@@ -2151,6 +2151,14 @@ html[data-perf="lite"] .page-in {
   white-space: nowrap;
 }
 
+.due-card {
+  background: color-mix(in srgb, var(--tag) 12%, var(--background));
+  box-shadow: inset 3px 0 0 var(--tag);
+}
+.due-card:hover {
+  background: color-mix(in srgb, var(--tag) 20%, var(--background));
+}
+
 /* Assignment cards in the calendar's due lane. */
 .due-chip {
   background: color-mix(in srgb, var(--tag) 13%, var(--background));

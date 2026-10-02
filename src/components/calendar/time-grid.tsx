@@ -103,8 +103,6 @@ export function TimeGrid({
           <span />
           {days.map((d) => {
             const isToday = d.hasSame(now, "day");
-            const dues = cols.find((c) => c.date.hasSame(d, "day"))?.dues ?? [];
-            const open = dues.filter((i) => !i.due!.done).length;
             return (
               <div key={d.toISODate()} className="flex flex-col items-center gap-1">
               <button
@@ -122,30 +120,64 @@ export function TimeGrid({
                   {d.day}
                 </span>
               </button>
-              {dues.length > 0 ? (
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <button
-                      className={cn(
-                        "due-pill flex h-6 items-center gap-1 rounded-full px-2.5 text-[11px] font-semibold transition-[transform,filter] hover:brightness-105 active:scale-95",
-                        open ? "glass-tint text-accent-foreground" : "glass-control text-success"
-                      )}
-                    >
-                      {open ? `${open} due` : <><Check className="size-3" strokeWidth={3} /> All done</>}
-                    </button>
-                  </PopoverTrigger>
-                  <PopoverContent align="center" className="w-80 p-2">
-                    <p className="px-2 pb-1.5 pt-1 text-[12px] font-semibold uppercase tracking-wide text-foreground-subtle">Due {d.toFormat("cccc, LLL d")}</p>
-                    <AgendaList items={dues} />
-                  </PopoverContent>
-                </Popover>
-              ) : (
-                <span className="h-6" />
-              )}
               </div>
             );
           })}
         </div>
+
+        {/* Assignments: a strip at the top of each day — when they're due
+            matters less than what's due, so they never crowd the schedule. */}
+        {cols.some((c) => c.dues.length) && (
+          <div className="grid shrink-0 border-b border-border/70 py-2" style={{ gridTemplateColumns: template }}>
+            <span className="pr-2 pt-1.5 text-right text-[10px] font-semibold uppercase leading-tight tracking-wide text-foreground-subtle">due</span>
+            {cols.map((c) => {
+              const open = c.dues.filter((i) => !i.due!.done);
+              const done = c.dues.filter((i) => i.due!.done);
+              const list = [...open, ...done];
+              const shown = list.slice(0, 4);
+              return (
+                <div key={c.date.toISODate()} className="flex min-w-0 flex-col gap-1 px-1">
+                  {shown.map((i, idx) => (
+                    <div
+                      key={i.id}
+                      role="button"
+                      tabIndex={0}
+                      onClick={i.due!.onOpen}
+                      onKeyDown={(e) => e.key === "Enter" && i.due!.onOpen()}
+                      title={`${i.title} · ${i.source}`}
+                      className={cn("due-card grid-event flex cursor-pointer items-start gap-1.5 rounded-[9px] px-1.5 py-1", i.due!.done && "opacity-50")}
+                      style={{ ["--tag" as string]: i.color, animationDelay: `${idx * 30}ms` }}
+                    >
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          i.due!.onToggle?.();
+                        }}
+                        aria-label={i.due!.done ? "Mark not done" : "Mark done"}
+                        className={cn("mt-[1px] flex size-[13px] shrink-0 items-center justify-center rounded-full border-[1.5px]", i.due!.done ? "border-success bg-success text-white" : "bg-background hover:bg-success/20")}
+                        style={i.due!.done ? undefined : { borderColor: i.color }}
+                      >
+                        {i.due!.done && <Check className="size-2" strokeWidth={4} />}
+                      </button>
+                      <span className={cn("min-w-0 flex-1 text-[11px] font-semibold leading-[1.25] text-foreground", i.due!.done ? "truncate line-through" : "line-clamp-2")}>{i.title}</span>
+                    </div>
+                  ))}
+                  {list.length > 4 && (
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <button className="rounded-[8px] px-1.5 py-0.5 text-left text-[11px] font-semibold text-accent hover:bg-accent-soft">+{list.length - 4} more</button>
+                      </PopoverTrigger>
+                      <PopoverContent align="start" className="w-80 p-2">
+                        <p className="px-2 pb-1.5 pt-1 text-[12px] font-semibold uppercase tracking-wide text-foreground-subtle">Due {c.date.toFormat("cccc, LLL d")}</p>
+                        <AgendaList items={list} />
+                      </PopoverContent>
+                    </Popover>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
 
         {/* All-day events and assignments due */}
         {cols.some((c) => c.top.length) && (
