@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { AnimatePresence, motion } from "framer-motion";
 import { usePathname, useRouter } from "next/navigation";
 import { DateTime } from "luxon";
-import { ChevronLeft, ChevronRight, CalendarDays, CalendarRange, LayoutGrid, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, CalendarDays, CalendarRange, LayoutGrid } from "lucide-react";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { type TimelineItem } from "@/components/calendar/day-view";
 import { TimeGrid } from "@/components/calendar/time-grid";
@@ -30,7 +30,7 @@ export default function CalendarPage() {
   const [dir, setDir] = useState<1 | -1>(1);
   // The side panel opens when you pick a day or an item, and closes again —
   // the week gets the full width the rest of the time.
-  const [panelOpen, setPanelOpen] = useState(false);
+  const [panelOpen, setPanelOpen] = useState(true);
   // What the side panel shows: the selected event/assignment, or a day's list.
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const isWide = useSyncExternalStore(
@@ -97,7 +97,6 @@ export default function CalendarPage() {
       else if (e.key.toLowerCase() === "t") keys.current.goToday();
       else if (e.key === "Escape") {
         setSelectedId(null);
-        setPanelOpen(false);
       }
     };
     window.addEventListener("keydown", onKey);
@@ -192,17 +191,6 @@ export default function CalendarPage() {
 
         {panelOpen && (
         <aside className="glass cal-panel-in relative sticky top-4 hidden h-[calc(100dvh-14rem)] min-h-[520px] w-[20rem] shrink-0 flex-col overflow-hidden rounded-[var(--radius-xl)] lg:flex xl:w-[22rem]">
-          <button
-            onClick={() => {
-              setPanelOpen(false);
-              setSelectedId(null);
-            }}
-            aria-label="Close panel"
-            className="glass-control right-3 top-3 z-10 flex size-7 items-center justify-center rounded-full text-foreground-subtle hover:text-foreground"
-            style={{ position: "absolute" }}
-          >
-            <X className="size-3.5" />
-          </button>
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={selected ? selected.id : `day-${panelDay.toISODate()}`}
