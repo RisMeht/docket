@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { getFreshCanvasToken } from "@/lib/canvas/token";
 import { adoptCanvasEmail } from "@/lib/canvas/profile-email";
 import { upsertConversations, upsertCanvasEvents } from "@/lib/canvas/inbox-sync";
+import { notifyNewSubmissionComments } from "@/lib/canvas/comment-notify";
 import { announcementPush, hasPush, sendPush, type PushPayload } from "@/lib/push";
 import {
   fetchCanvasAssignments,
@@ -176,7 +177,9 @@ export interface LightSyncResult {
  * (which carries grades/submissions), skipping announcements, discussions,
  * people, files, modules, and pages since those change far less often and
  * would multiply the Canvas API calls made every poll. */
-export async function syncCanvasAssignmentsLight(userId: string): Promise<LightSyncResult> {
+/** `comments: false` skips the teacher-comment check (one Canvas call per
+ * class) where speed matters most, like the first connect. */
+export async function syncCanvasAssignmentsLight(userId: string, { comments = true }: { comments?: boolean } = {}): Promise<LightSyncResult> {
   const connection = await prisma.canvasConnection.findUnique({ where: { userId } });
   if (!connection) return { status: "error", assignmentsFound: 0, errorMessage: "No Canvas connection" };
   // An extension connection has no token to self-fetch with — its data
@@ -201,6 +204,9 @@ export async function syncCanvasAssignmentsLight(userId: string): Promise<LightS
     // Canvas Inbox (teacher messages) — one request, plus details only for
     // threads that changed.
     await syncInbox(userId, connection.baseUrl, token, courseIdMap);
+    if (comments) {
+      await notifyNewSubmissionComments(userId, connection.baseUrl, token, courseIdMap, connection.canvasUserId).catch(() => {});
+    }
     await prisma.canvasConnection.update({
       where: { userId },
       data: { lastSyncedAt: new Date(), lastSyncStatus: "success", lastSyncError: null },
@@ -253,6 +259,7 @@ export async function syncCanvasForUser(userId: string): Promise<SyncResult> {
     ).catch(() => null);
     await upsertDiscussionsAndAnnouncements(userId, courseIdMap, discussionResults, announcements);
     await syncInbox(userId, connection.baseUrl, token, courseIdMap);
+    await notifyNewSubmissionComments(userId, connection.baseUrl, token, courseIdMap, connection.canvasUserId).catch(() => {});
     const self = connection.canvasUserId ? [`user_${connection.canvasUserId}`] : [];
     const events = await fetchCanvasCalendarEvents(connection.baseUrl, token, [...canvasCourses.map((cc) => `course_${cc.id}`), ...self]).catch(() => null);
     await upsertCanvasEvents(userId, events, courseIdMap);

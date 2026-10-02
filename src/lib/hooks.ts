@@ -4,6 +4,7 @@ import useSWR from "swr";
 import { toast } from "sonner";
 import { fetcher, type AssignmentDTO, type TaskDTO, type ListDTO, type NoteDTO, type CourseDTO, type DiscussionTopicDTO, type CoursePersonDTO, type CourseFileDTO, type CourseModuleDTO, type CoursePageDTO } from "@/lib/types";
 import { classifyAssignment } from "@/lib/status";
+import type { SubmissionView } from "@/lib/canvas/submissions";
 
 export function useMe() {
   const { data, error, isLoading, mutate } = useSWR<{
@@ -190,9 +191,18 @@ export function useCourseModules(courseId: string | undefined) {
 
 export function useMyNotifications() {
   const { data, error, isLoading, mutate } = useSWR<{
-    notifications: { id: string; title: string; body: string; createdAt: string; readAt: string | null }[];
+    notifications: { id: string; title: string; body: string; createdAt: string; readAt: string | null; batchId: string | null }[];
   }>("/api/notifications", fetcher, { refreshInterval: 5 * 60_000 });
   return { notifications: data?.notifications ?? [], error, isLoading, mutate };
+}
+
+/** Every assignment's Canvas submission + comment thread, warmed in the
+ * background (see SubmissionsWarmup) so assignment windows open complete. */
+export function useAllSubmissions() {
+  return useSWR<{ connected: boolean; byAssignment: Record<string, SubmissionView> }>("/api/submissions", fetcher, {
+    refreshInterval: 5 * 60_000,
+    revalidateOnFocus: false,
+  });
 }
 
 export function useCoursePages(courseId: string | undefined) {

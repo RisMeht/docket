@@ -9,10 +9,42 @@ export const Dialog = DialogPrimitive.Root;
 export const DialogTrigger = DialogPrimitive.Trigger;
 export const DialogClose = DialogPrimitive.Close;
 
+// Where the last click/tap landed, so a window can grow out of it.
+let lastPointer: { x: number; y: number; t: number } | null = null;
+if (typeof window !== "undefined") {
+  window.addEventListener(
+    "pointerdown",
+    (e) => {
+      lastPointer = { x: e.clientX, y: e.clientY, t: performance.now() };
+    },
+    { capture: true, passive: true }
+  );
+}
+
+/** Anchors the open/close scale on the spot that opened the window (a row,
+ * a button), so it grows out of it and shrinks back into it. Keyboard
+ * opens and stale clicks fall back to the center. */
+function anchorToPointer(el: HTMLElement | null | undefined) {
+  if (!el || !lastPointer || performance.now() - lastPointer.t > 1200) return;
+  // Measure the untransformed box (the open animation is scaling it).
+  const w = el.offsetWidth;
+  const h = el.offsetHeight;
+  const left = (window.innerWidth - w) / 2;
+  const top = (window.innerHeight - h) / 2;
+  const x = Math.min(Math.max(lastPointer.x - left, 0), w);
+  const y = Math.min(Math.max(lastPointer.y - top, 0), h);
+  el.style.transformOrigin = `${x}px ${y}px`;
+}
+
 // Count open dialogs on <html> (a cheap attribute selector instead of a
 // page-wide :has()), so CSS can pause the scene / hide floating buttons.
 let openDialogs = 0;
 function DialogOpenMarker() {
+  // Lives inside the content, so it mounts on every open (DialogContent
+  // itself stays mounted while closed).
+  const ref = React.useRef<HTMLSpanElement>(null);
+  // Radix attaches its own ref late, so find the window from inside it.
+  React.useLayoutEffect(() => anchorToPointer(ref.current?.parentElement), []);
   React.useEffect(() => {
     openDialogs++;
     document.documentElement.setAttribute("data-dialog-open", "");
@@ -21,7 +53,7 @@ function DialogOpenMarker() {
       if (!openDialogs) document.documentElement.removeAttribute("data-dialog-open");
     };
   }, []);
-  return null;
+  return <span ref={ref} hidden />;
 }
 
 export function DialogContent({

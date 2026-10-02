@@ -691,6 +691,26 @@ export async function fetchCanvasOwnSubmission(
   return res.json();
 }
 
+/** All of the student's own submissions in one course (one per
+ * assignment), with comments and optionally every past attempt — one
+ * paginated call instead of one per assignment. */
+export async function fetchCanvasCourseSubmissions(
+  baseUrl: string,
+  token: string,
+  courseId: number,
+  { history = false }: { history?: boolean } = {}
+): Promise<(CanvasOwnSubmission & { assignment_id: number })[]> {
+  return fetchAllPages({
+    baseUrl,
+    token,
+    path: `/courses/${courseId}/students/submissions`,
+    searchParams: {
+      "student_ids[]": "self",
+      "include[]": history ? ["submission_comments", "submission_history"] : ["submission_comments"],
+    },
+  });
+}
+
 /** Adds a comment from the student on their own submission — the same
  * comment thread teachers use to give feedback on an assignment. */
 export async function postCanvasSubmissionComment(

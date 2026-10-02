@@ -54,6 +54,7 @@ function usePage(): { title: string; subtitle?: string } {
 export function TopBar() {
   const { title, subtitle } = usePage();
   const router = useRouter();
+  const pathname = usePathname();
   const { data: me, mutate: mutateMe } = useMe();
   const { assignments, timezone: assignmentsTimezone, mutate: mutateAssignments } = useAssignments();
   const tz = assignmentsTimezone ?? "America/New_York";
@@ -349,15 +350,26 @@ export function TopBar() {
                 <>
                   <DropdownMenuSeparator />
                   <DropdownMenuLabel>Messages</DropdownMenuLabel>
-                  {notifications.slice(0, 5).map((n) => (
-                    <DropdownMenuItem key={n.id} className="flex-col items-start gap-0.5" onSelect={(e) => e.preventDefault()}>
+                  {notifications.slice(0, 5).map((n) => {
+                    // Teacher-comment notifications open their assignment.
+                    const commentOn = n.batchId?.startsWith("comment:") ? n.batchId.split(":")[1] : null;
+                    return (
+                    <DropdownMenuItem
+                      key={n.id}
+                      className="flex-col items-start gap-0.5"
+                      onSelect={(e) => {
+                        if (commentOn) router.push(`${pathname}?assignment=${commentOn}`, { scroll: false });
+                        else e.preventDefault();
+                      }}
+                    >
                       <span className="flex w-full items-center gap-1.5 font-medium text-foreground">
                         {!n.readAt && <span className="size-1.5 shrink-0 rounded-full bg-accent" />}
                         <span className="truncate">{n.title}</span>
                       </span>
                       <span className="w-full text-[12px] text-foreground-muted whitespace-normal">{n.body}</span>
                     </DropdownMenuItem>
-                  ))}
+                    );
+                  })}
                 </>
               )}
             </DropdownMenuContent>

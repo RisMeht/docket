@@ -668,8 +668,10 @@
   --animate-fade-out: fade-out 0.2s cubic-bezier(0.4, 0, 1, 1);
   --animate-slide-up: slide-up 0.3s cubic-bezier(0.16, 1, 0.3, 1);
   --animate-slide-down: slide-down 0.22s cubic-bezier(0.4, 0, 1, 1);
-  --animate-scale-in: scale-in 0.34s cubic-bezier(0.22, 1, 0.36, 1);
-  --animate-scale-out: scale-out 0.2s cubic-bezier(0.4, 0, 1, 1);
+  /* Windows grow out of whatever you clicked (dialog.tsx sets the
+     transform-origin) and shrink back into it when they close. */
+  --animate-scale-in: scale-in 0.42s cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-scale-out: scale-out 0.22s cubic-bezier(0.4, 0, 0.7, 0.2);
   /* Menus, popovers and selects grow out of what you clicked. */
   --animate-menu-in: menu-in 0.26s cubic-bezier(0.32, 0.72, 0, 1);
   --animate-menu-out: menu-out 0.18s cubic-bezier(0.4, 0, 1, 1);
@@ -745,24 +747,24 @@
   @keyframes scale-in {
     0% {
       opacity: 0;
-      transform: scale(0.96) translateY(8px);
+      transform: scale(0.86);
     }
-    60% {
+    40% {
       opacity: 1;
     }
     100% {
       opacity: 1;
-      transform: scale(1) translateY(0);
+      transform: scale(1);
     }
   }
   @keyframes scale-out {
     from {
       opacity: 1;
-      transform: scale(1) translateY(0);
+      transform: scale(1);
     }
     to {
       opacity: 0;
-      transform: scale(0.97) translateY(6px);
+      transform: scale(0.9);
     }
   }
 }
@@ -1908,6 +1910,24 @@ textarea.glass-field:focus {
 }
 .glass.dialog-surface {
   background: color-mix(in srgb, var(--surface-glass) 55%, var(--background));
+}
+/* As a window opens, its contents settle into place a beat behind the
+   frame, top to bottom. Transform only, so glass inside keeps its blur. */
+.dialog-surface[data-state="open"] > * {
+  animation: dialog-settle 0.52s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+.dialog-surface[data-state="open"] > :nth-child(2) { animation-delay: 35ms; }
+.dialog-surface[data-state="open"] > :nth-child(3) { animation-delay: 70ms; }
+.dialog-surface[data-state="open"] > :nth-child(n + 4) { animation-delay: 100ms; }
+@keyframes dialog-settle {
+  from {
+    transform: translateY(14px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dialog-surface[data-state="open"] > * {
+    animation: none;
+  }
 }
 
 .guide-target {

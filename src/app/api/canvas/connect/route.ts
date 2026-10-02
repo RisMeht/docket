@@ -33,7 +33,7 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    const result = await syncCanvasAssignmentsLight(user.id);
+    const result = await syncCanvasAssignmentsLight(user.id, { comments: false });
     after(() => syncCanvasForUser(user.id));
     return NextResponse.json({ canvasName: self.name, sync: result });
   } catch (err) {

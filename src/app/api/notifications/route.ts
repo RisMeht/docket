@@ -11,7 +11,7 @@ export async function GET() {
       take: 30,
     });
     return NextResponse.json({
-      notifications: notifications.map((n) => ({ id: n.id, title: n.title, body: n.body, createdAt: n.createdAt, readAt: n.readAt })),
+      notifications: notifications.map((n) => ({ id: n.id, title: n.title, body: n.body, createdAt: n.createdAt, readAt: n.readAt, batchId: n.batchId })),
     });
   } catch (err) {
     return handleApiError(err);

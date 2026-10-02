@@ -639,7 +639,7 @@ const INSTRUCTIONS = [
   "- Turning in an assignment: open it and use the Turn it in panel (files, a link or written text); drafts save automatically and submitting marks it done. Quizzes and discussions are done on Canvas (Open in Canvas).",
   "- Mark done: the circle on an assignment row, or Mark done in the assignment window. Priority (none/low/medium/high) and star are in the assignment window.",
   "- Past submissions: open a turned-in assignment; the Your submission card shows the files, text or link sent to Canvas and earlier attempts. Files of any size can be turned in.",
-  "- Teacher comments: open any assignment; the Comments card shows the Canvas comment thread and has a box to reply to the teacher.",
+  "- Teacher comments: open any assignment; the Comments card shows the Canvas comment thread and has a box to reply to the teacher. New teacher comments also show up in the notification bell (tap one to open the assignment) and as a push notification.",
   "- Each assignment row shows a small symbol for how it's turned in (file upload, quiz, discussion, on paper, no submission needed). Anything past its due time that wasn't turned in shows as missing/overdue right away, even earlier the same day.",
   "- Lots of missing work that was actually done: Canvas only completes work through a submission, so in-class, on-paper and no-submission assignments stay missing there. Check them off in Docket; right after the first-run tour Docket offers to mark all missing ones that don't need a submission as done.",
   "- Notes: the Notes page; notes save as you type and can be filed under a class.",
