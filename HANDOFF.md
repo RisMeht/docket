@@ -97,6 +97,11 @@ Read this whole file before doing anything. It's everything a fresh session need
 
 ## Where things were left (Oct 3, 2026)
 - **Oct 3, late: Rishaan said deploy, so `main` (docketplanner.me) and `staging` (test.docketplanner.me) are on the same commit.** Everything below is live.
+- **Oct 3, round after that (staging only, in progress):**
+  - Thinking orb: no more rings. It glows, spins, and three droplets break off and orbit it (`.ai-orb-sats` in globals.css, `living-orb.tsx`).
+  - Phone layout: `.app-frame` is `position: fixed; inset: 0` with html/body locked, so the UI always reaches the bottom and only `main` scrolls. The assistant sheet, launcher, bottom nav and toasts all respect `env(safe-area-inset-*)` (notch and home bar).
+  - Calendar: with no Google or ICS calendar connected, assignments sit in the time grid as blocks at their due time (`duesInGrid` on `TimeGrid`). Once a calendar is connected they move back to the Due lane.
+  - Still to do from this batch: workspace customization (color, logo upload, theme, delete) and sharing (built behind a flag; needs a prod migration), a full scene redesign, a redesigned assignment window and class page, and more landing page work.
 - **Oct 3 (on staging only):**
   - Teacher comments in the Inbox (Comments filter, reply there). Comment notifications, Today, search and the class page open the assignment window scrolled to that comment, with a brief outline.
   - Solar icons (duotone in nav and tiles).

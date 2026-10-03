@@ -160,7 +160,7 @@ export function AgentLauncher() {
             transition={{ type: "spring", stiffness: 320, damping: 30, mass: 0.9 }}
             style={{ transformOrigin: "bottom right" }}
             className={cn(
-              "ai-panel fixed bottom-48 right-4 z-[90] h-[min(680px,calc(100dvh-200px))] w-[440px] max-w-[calc(100vw-32px)] md:bottom-28 md:right-6 md:h-[min(680px,calc(100dvh-150px))]",
+              "ai-panel fixed inset-x-2 top-[calc(env(safe-area-inset-top)+0.5rem)] bottom-[calc(env(safe-area-inset-bottom)+5.6rem)] z-[90] md:inset-x-auto md:top-auto md:bottom-28 md:right-6 md:h-[min(680px,calc(100dvh-150px))] md:w-[440px]",
               loading && "is-thinking"
             )}
           >
@@ -341,11 +341,9 @@ export function AgentLauncher() {
                             animate={{ opacity: 1, y: 0 }}
                             exit={{ opacity: 0, height: 0, marginTop: -20 }}
                             transition={{ duration: 0.26, ease: [0.32, 0.72, 0, 1] }}
-                            className="flex items-center gap-2.5 overflow-hidden"
+                            className="-mx-3 -my-3 flex items-center gap-2.5 overflow-hidden px-3 py-3"
                           >
-                            <span className="ai-ripple relative flex">
-                              <LivingOrb thinking className="ai-orb-sm size-6" />
-                            </span>
+                            <LivingOrb thinking className="ai-orb-sm size-6" />
                             <ThinkingLine />
                           </motion.div>
                         )}
@@ -395,7 +393,7 @@ export function AgentLauncher() {
         whileHover="hover"
         whileTap={{ scale: 0.9 }}
         transition={{ type: "spring", stiffness: 380, damping: 22 }}
-        className={cn("agent-launcher group fixed bottom-28 right-4 z-[90] flex items-center md:bottom-6 md:right-6", loading && "is-thinking", open && "is-open")}
+        className={cn("agent-launcher group fixed bottom-[calc(env(safe-area-inset-bottom)+1rem)] right-3 z-[90] flex items-center md:bottom-6 md:right-6", loading && "is-thinking", open && "is-open")}
         aria-label={open ? "Close assistant" : "Ask Docket"}
       >
         <motion.span

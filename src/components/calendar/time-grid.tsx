@@ -27,6 +27,7 @@ export function TimeGrid({
   onOpenEvent,
   selectedId,
   selectedDay,
+  duesInGrid = false,
 }: {
   days: DateTime[];
   itemsOn: (d: DateTime) => TimelineItem[];
@@ -37,6 +38,10 @@ export function TimeGrid({
   selectedId?: string | null;
   /** The day shown in the side panel — highlighted so you can see which. */
   selectedDay?: string | null;
+  /** No calendars connected: assignments go right into the grid at their
+   * due time (there's nothing else to schedule around). With calendars,
+   * they move up to the Due lane so they don't bury your events. */
+  duesInGrid?: boolean;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   const [stripOpen, setStripOpen] = useState(false);
@@ -54,11 +59,14 @@ export function TimeGrid({
         const items = itemsOn(date);
         const dayStart = date.startOf("day");
         const hrs = (t: DateTime) => Math.max(0, Math.min(24, t.diff(dayStart, "hours").hours));
-        const timed = layout(items.filter((i) => !i.allDay && !i.due)).map((t) => ({ ...t, top: hrs(t.item.start) }));
-        const dues = items.filter((i) => i.due).sort((a, b) => a.end.toMillis() - b.end.toMillis());
+        // In-grid assignments get a 45-minute block ending at the due time.
+        const asBlock = (i: TimelineItem) => ({ ...i, start: i.end.minus({ minutes: 45 }) });
+        const gridDues = duesInGrid ? items.filter((i) => i.due && !i.allDay).map(asBlock) : [];
+        const timed = layout([...items.filter((i) => !i.allDay && !i.due), ...gridDues]).map((t) => ({ ...t, top: hrs(t.item.start) }));
+        const dues = items.filter((i) => i.due && (!duesInGrid || i.allDay)).sort((a, b) => a.end.toMillis() - b.end.toMillis());
         return { date, top: items.filter((i) => i.allDay && !i.due), timed, dues };
       }),
-    [days, itemsOn]
+    [days, itemsOn, duesInGrid]
   );
   const template = `3.25rem repeat(${days.length}, minmax(0, 1fr))`;
   const showsToday = days.some((d) => d.hasSame(now, "day"));
@@ -68,7 +76,8 @@ export function TimeGrid({
     const el = scroller.current;
     if (!el) return;
     const starts = cols.flatMap((c) => c.timed.map((t) => t.top));
-    const target = showsToday ? now.hour + now.minute / 60 - 1.5 : starts.length ? Math.min(...starts) - 0.5 : 7.5;
+    const first = starts.length ? Math.min(...starts) - 0.5 : 7.5;
+    const target = showsToday ? Math.min(now.hour + now.minute / 60 - 1.5, duesInGrid ? first : Infinity) : first;
     el.scrollTop = Math.max(0, target * HOUR);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [days[0]?.toISODate(), days.length]);
@@ -217,6 +226,43 @@ export function TimeGrid({
                     const top = y(item.start);
                     const height = Math.max(20, y(item.end) - top - 2);
                     const roomy = height >= 40;
+                    if (item.due) {
+                      const due = item.due;
+                      return (
+                        <div
+                          key={item.id}
+                          role="button"
+                          tabIndex={0}
+                          onClick={due.onOpen}
+                          onKeyDown={(e) => e.key === "Enter" && due.onOpen()}
+                          title={`${item.title} · due ${item.end.toFormat("h:mm a")} · ${item.source}`}
+                          className={cn("cal-event grid-event due-block absolute flex cursor-pointer gap-1.5 overflow-hidden rounded-[7px] py-[3px] pl-2 pr-1.5 text-left transition-opacity duration-300", due.done && "opacity-55", selectedId === item.id && "is-selected")}
+                          style={{
+                            top: top + 1,
+                            height,
+                            left: `calc(${(col / n) * 100}% + 2px)`,
+                            width: `calc(${100 / n}% - 4px)`,
+                            animationDelay: `${Math.min(idx, 10) * 25}ms`,
+                            ["--tag" as string]: item.color,
+                          }}
+                        >
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              due.onToggle?.();
+                            }}
+                            aria-label={due.done ? "Mark not done" : "Mark done"}
+                            className={cn("mt-[2px] flex size-[13px] shrink-0 items-center justify-center rounded-full border-[1.5px] transition-[background-color,border-color,transform] duration-300 active:scale-75", due.done ? "border-success bg-success text-white" : "border-current hover:bg-success/20")}
+                          >
+                            {due.done && <Check className="size-2" strokeWidth={4} />}
+                          </button>
+                          <span className="min-w-0">
+                            <span className={cn("block truncate text-[12px] font-semibold leading-tight", due.done && "line-through")}>{item.title}</span>
+                            {roomy && <span className="block truncate text-[11px] leading-tight opacity-75">Due {timeLabel(item.end)}</span>}
+                          </span>
+                        </div>
+                      );
+                    }
                     return (
                       <button
                         key={item.id}

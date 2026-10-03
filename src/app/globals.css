@@ -2783,8 +2783,8 @@ html.scene-swap .scene-backdrop {
   body {
     padding-top: env(titlebar-area-height, 0px);
   }
-  .app-frame {
-    height: calc(100dvh - env(titlebar-area-height, 0px));
+  html .app-frame {
+    top: env(titlebar-area-height, 0px);
   }
 }
 
@@ -2830,15 +2830,22 @@ html.scene-swap .scene-backdrop {
   pointer-events: none;
 }
 /* Soft coloured light spilling around the orb. */
+/* The glow is made of soft radial gradients — inherently round — rather
+   than a blurred shape: Chrome drops masks/rounded clips on blurred,
+   animating layers, which showed as a square box around the orb. */
 .ai-orb-glow {
-  inset: -6px;
-  /* Always a soft round glow, whatever the browser does with the blur. */
-  -webkit-mask-image: radial-gradient(closest-side, #000 55%, transparent 100%);
-  mask-image: radial-gradient(closest-side, #000 55%, transparent 100%);
-  background: conic-gradient(from var(--orb-angle), var(--siri-1), var(--siri-2), var(--siri-4), var(--siri-3), var(--siri-1));
-  filter: blur(14px);
+  inset: -38%;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 34% 36%, color-mix(in srgb, var(--siri-2) 85%, transparent) 0, transparent 46%),
+    radial-gradient(circle at 66% 64%, color-mix(in srgb, var(--siri-4) 80%, transparent) 0, transparent 46%),
+    radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--siri-1) 70%, transparent) 0, transparent 62%);
   opacity: 0.45;
   transition: opacity 400ms ease;
+  animation: orb-glow-turn 7s linear infinite;
+}
+@keyframes orb-glow-turn {
+  to { rotate: 360deg; }
 }
 .agent-launcher:hover .ai-orb-glow,
 .agent-launcher.is-thinking .ai-orb-glow,
@@ -3011,8 +3018,7 @@ html.scene-swap .scene-backdrop {
 
 /* Small orbs (avatars, headers): tighter glow and blur so they stay crisp. */
 .ai-orb-sm .ai-orb-glow {
-  inset: -3px;
-  filter: blur(6px);
+  inset: -30%;
 }
 .ai-orb-sm .ai-orb-rim {
   padding: 1px;
@@ -3126,27 +3132,61 @@ html.scene-swap .scene-backdrop {
     mask-position: 0 0;
   }
 }
-/* Ripples spreading off the orb while it works. */
-.ai-ripple::before,
-.ai-ripple::after {
-  content: "";
+/* Thinking: the orb spins its colours faster, glows brighter, and three
+   droplets split off it, orbit, and merge back in (Siri-style). */
+.ai-orb-shell.is-thinking .siri-blobs {
+  animation: orb-core-spin 2.2s linear infinite;
+}
+@keyframes orb-core-spin {
+  to { transform: rotate(360deg); }
+}
+.ai-orb-shell.is-thinking .ai-orb-glow {
+  opacity: 0.95;
+  animation: orb-glow-turn 1.6s linear infinite, orb-glow-beat 1.1s ease-in-out infinite alternate;
+}
+@keyframes orb-glow-beat {
+  from { scale: 0.92; }
+  to { scale: 1.15; }
+}
+.ai-orb-sats {
   position: absolute;
   inset: 0;
-  border-radius: 999px;
-  border: 1.5px solid var(--ai-c4, #bc82f3);
-  animation: ai-ripple 1.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
   pointer-events: none;
+  z-index: 3;
 }
-.ai-ripple::after {
-  animation-delay: 0.8s;
-  border-color: var(--ai-c3, #8d9fff);
+.ai-orb-sat {
+  position: absolute;
+  inset: 0;
+  animation: orb-sat-orbit 1.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  animation-delay: var(--d);
 }
-@keyframes ai-ripple {
-  from { transform: scale(1); opacity: 0.8; }
-  to { transform: scale(2.4); opacity: 0; }
+.ai-orb-sat::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 26%;
+  height: 26%;
+  margin: -13% 0 0 -13%;
+  border-radius: 999px;
+  background: radial-gradient(circle at 35% 30%, #ffffff, var(--c) 60%);
+  box-shadow: 0 0 6px 1px color-mix(in srgb, var(--c) 70%, transparent);
+  animation: orb-sat-drift 1.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  animation-delay: var(--d);
+}
+@keyframes orb-sat-orbit {
+  to { transform: rotate(360deg); }
+}
+/* Out from the centre, round the rim, back into the centre. */
+@keyframes orb-sat-drift {
+  0% { transform: translateY(0) scale(0.2); opacity: 0; }
+  20% { opacity: 1; }
+  45% { transform: translateY(-78%) scale(1); }
+  70% { transform: translateY(-70%) scale(0.85); opacity: 1; }
+  100% { transform: translateY(0) scale(0.2); opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ai-glow-ring, .ai-glow-halo, .ai-glow-inner, .ai-reveal, .ai-ripple::before, .ai-ripple::after { animation: none; }
+  .ai-glow-ring, .ai-glow-halo, .ai-glow-inner, .ai-reveal, .ai-orb-sat, .ai-orb-sat::before, .ai-orb-shell.is-thinking .siri-blobs { animation: none; }
 }
 /* Typing: the composer gets the same turning light as a ring. */
 .ai-composer {
@@ -3902,4 +3942,24 @@ html.scene-swap .scene-backdrop {
 }
 @media (prefers-reduced-motion: reduce) {
   .docket-toast[data-mounted="true"], .docket-toast-content, .toast-badge, .toast-check { animation: none; stroke-dashoffset: 0; }
+}
+
+/* The app shell is pinned to the whole screen and only its content area
+   scrolls. Without this, iOS let the page itself scroll/rubber-band, so the
+   UI could stop short of the bottom until you swiped it back. The landing
+   page (document scrolling) is unaffected. */
+.app-frame {
+  position: fixed;
+  inset: 0;
+  height: auto !important;
+}
+html:has(.app-frame),
+html:has(.app-frame) body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+.app-frame main {
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
 }

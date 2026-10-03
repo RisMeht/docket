@@ -46,7 +46,8 @@ export function AppToaster() {
     <Toaster
       theme={theme}
       position="top-center"
-      offset={14}
+      offset={{ top: "calc(14px + env(safe-area-inset-top))" }}
+      mobileOffset={{ top: "calc(10px + env(safe-area-inset-top))" }}
       gap={10}
       icons={{ success: SuccessIcon, error: ErrorIcon, info: InfoIcon, warning: ErrorIcon, loading: LoadingIcon }}
       toastOptions={{

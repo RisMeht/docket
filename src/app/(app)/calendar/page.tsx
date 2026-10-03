@@ -11,7 +11,7 @@ import { type TimelineItem } from "@/components/calendar/day-view";
 import { TimeGrid } from "@/components/calendar/time-grid";
 import { EventDetailDialog, ItemDetails } from "@/components/calendar/event-detail-dialog";
 import { AgendaList, useCalendarItems } from "@/components/calendar/calendar-data";
-import { useAssignmentActions } from "@/lib/hooks";
+import { useAssignmentActions, useIcsCalendars, useMe } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
 
 type View = "week" | "month" | "day";
@@ -46,6 +46,11 @@ export default function CalendarPage() {
   );
 
   const openAssignment = useCallback((id: string) => router.push(`${pathname}?assignment=${id}`, { scroll: false }), [router, pathname]);
+  // Any calendar connected (Google or an iCal link)? If not, assignments
+  // are the schedule and go right into the grid.
+  const { data: meData } = useMe();
+  const { connections: icsConnections } = useIcsCalendars();
+  const hasCalendars = Boolean(meData?.googleCalendarConnection) || icsConnections.length > 0;
   const byDay = useCalendarItems({ tz, assignments, onOpenAssignment: openAssignment, onToggleAssignment: toggleComplete });
   const itemsOn = useCallback((d: DateTime): TimelineItem[] => byDay.get(d.toISODate()!) ?? [], [byDay]);
   // "Today" in the student's timezone (not the computer's), everywhere.
@@ -186,7 +191,7 @@ export default function CalendarPage() {
             // (fading the whole card in and out read as a flash).
             <div className="glass flex h-[calc(100dvh-17rem)] min-h-[520px] flex-col overflow-hidden rounded-[var(--radius-xl)]">
               <div key={`w-${weekStart.toISODate()}`} className={cn("flex min-h-0 flex-1 flex-col", dir === 1 ? "cal-slide-next" : "cal-slide-prev")}>
-                <TimeGrid days={weekDays} itemsOn={itemsOn} tz={tz} onPickDay={showDay} onOpenEvent={select} selectedId={selectedId} selectedDay={pickedDayKey} />
+                <TimeGrid days={weekDays} itemsOn={itemsOn} tz={tz} onPickDay={showDay} onOpenEvent={select} selectedId={selectedId} selectedDay={pickedDayKey} duesInGrid={!hasCalendars} />
               </div>
             </div>
           )}
@@ -194,7 +199,7 @@ export default function CalendarPage() {
           {view === "day" && (
             <div className="glass flex h-[calc(100dvh-17rem)] min-h-[520px] flex-col overflow-hidden rounded-[var(--radius-xl)]">
               <div key={`d-${anchor.toISODate()}`} className={cn("flex min-h-0 flex-1 flex-col", dir === 1 ? "cal-slide-next" : "cal-slide-prev")}>
-                <TimeGrid days={[anchor]} itemsOn={itemsOn} tz={tz} onOpenEvent={select} selectedId={selectedId} />
+                <TimeGrid days={[anchor]} itemsOn={itemsOn} tz={tz} onOpenEvent={select} selectedId={selectedId} duesInGrid={!hasCalendars} />
               </div>
             </div>
           )}
