@@ -27,12 +27,12 @@ import {
   BookOpen,
   ArrowUp,
   X,
-} from "lucide-react";
+} from "@/components/icons";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { fetcher } from "@/lib/types";
 import { ChatMessageText } from "@/components/agent/chat-text";
 import { useAssignments, useCourses, useTasks } from "@/lib/hooks";
-import { useInboxFeed, type FeedItem } from "@/lib/inbox-feed";
+import { useInboxFeed, feedItemHref, type FeedItem } from "@/lib/inbox-feed";
 import { parseTask, describeDue } from "@/lib/parse-task";
 import { cn } from "@/lib/utils";
 import type { AssignmentDTO, CourseDTO, NoteDTO, TaskDTO } from "@/lib/types";
@@ -228,7 +228,7 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
   function open_(r: Result) {
     if (r.kind === "assignment") return go(`${pathname}?assignment=${r.a.id}`);
     if (r.kind === "class") return go(`/courses/${r.c.id}`);
-    if (r.kind === "inbox") return go(`/inbox?item=${r.i.id}`);
+    if (r.kind === "inbox") return go(r.i.kind === "comment" ? feedItemHref(r.i, pathname) : `/inbox?item=${r.i.id}`);
     if (r.kind === "task") return go("/today");
     if (r.kind === "note") return go("/notes");
     return go(`/courses/${r.p.courseId}?tab=people`);
@@ -276,7 +276,7 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
     });
     if (!res.ok) return toast.error("Couldn't add that task");
     void globalMutate("/api/tasks");
-    toast.success(parsed.due ? `Task added — ${describeDue(parsed.due).toLowerCase()}` : "Task added");
+    toast.success(parsed.due ? `Task added, ${describeDue(parsed.due).toLowerCase()}` : "Task added");
     close();
   }
 
@@ -351,7 +351,7 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
             {mode === "search" && q && (
               <button
                 onClick={() => ask(query)}
-                className="ai-orb hidden h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-[12.5px] font-semibold text-white sm:flex"
+                className="ai-orb hidden h-8 shrink-0 items-center gap-1.5 rounded-[var(--radius-pill)] px-3 text-[12.5px] font-semibold text-white sm:flex"
               >
                 <Sparkles className="size-3.5" /> Ask
               </button>
@@ -365,7 +365,7 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
                   key={s.key}
                   onClick={() => setScope(s.key)}
                   className={cn(
-                    "h-7 shrink-0 rounded-full px-3 text-[12px] font-semibold transition-[background-color,color,box-shadow] duration-200",
+                    "h-7 shrink-0 rounded-[var(--radius-pill)] px-3 text-[12px] font-semibold transition-[background-color,color,box-shadow] duration-200",
                     scope === s.key ? "bg-foreground text-background" : "glass-control text-foreground-muted hover:text-foreground"
                   )}
                 >
@@ -415,13 +415,13 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
                     value={followUp}
                     onChange={(e) => setFollowUp(e.target.value)}
                     placeholder="Ask a follow-up…"
-                    className="glass-field h-10 min-w-0 flex-1 rounded-full px-4 text-[14px] text-foreground outline-none placeholder:text-foreground-subtle"
+                    className="glass-field h-10 min-w-0 flex-1 rounded-[var(--radius-pill)] px-4 text-[14px] text-foreground outline-none placeholder:text-foreground-subtle"
                   />
                   <button
                     type="submit"
                     disabled={!followUp.trim() || asking}
                     aria-label="Send"
-                    className="glass-tint flex size-10 shrink-0 items-center justify-center rounded-full text-accent-foreground transition-[opacity,transform] active:scale-95 disabled:opacity-40"
+                    className="glass-tint flex size-10 shrink-0 items-center justify-center rounded-[var(--radius-pill)] text-accent-foreground transition-[opacity,transform] active:scale-95 disabled:opacity-40"
                   >
                     <ArrowUp className="size-4" />
                   </button>
@@ -664,14 +664,14 @@ function Preview({ r, tz, onOpen }: { r: Result; tz: string; onOpen: () => void 
       {facts.length > 0 && (
         <div className="mt-3 flex flex-wrap gap-1.5">
           {facts.filter(Boolean).map((f) => (
-            <span key={f} className="glass-control rounded-full px-2.5 py-1 text-[11.5px] font-medium text-foreground-muted">
+            <span key={f} className="glass-control rounded-[var(--radius-pill)] px-2.5 py-1 text-[11.5px] font-medium text-foreground-muted">
               {f}
             </span>
           ))}
         </div>
       )}
       {body && <p className="mt-3 line-clamp-[8] text-[12.5px] leading-relaxed text-foreground-muted">{body}</p>}
-      <button onClick={onOpen} className="glass-tint mt-auto flex h-9 items-center justify-center gap-1.5 rounded-full text-[13px] font-semibold text-accent-foreground transition-[filter,transform] hover:brightness-105 active:scale-[0.98]">
+      <button onClick={onOpen} className="glass-tint mt-auto flex h-9 items-center justify-center gap-1.5 rounded-[var(--radius-pill)] text-[13px] font-semibold text-accent-foreground transition-[filter,transform] hover:brightness-105 active:scale-[0.98]">
         Open <CornerDownLeft className="size-3.5" />
       </button>
     </div>

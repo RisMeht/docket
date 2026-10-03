@@ -2,7 +2,7 @@
 
 import useSWR from "swr";
 import { DateTime } from "luxon";
-import { CalendarDays } from "lucide-react";
+import { CalendarDays } from "@/components/icons";
 import { fetcher } from "@/lib/types";
 import { useMe } from "@/lib/hooks";
 

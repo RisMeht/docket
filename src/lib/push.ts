@@ -56,5 +56,5 @@ const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1) + "…"
 const plain = (html: string | null) => (html ?? "").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
 
 export function announcementPush(course: string, title: string, message: string | null): PushPayload {
-  return { title: `📣 ${course}`, body: clip(`${title} — ${plain(message)}`, 180), url: "/inbox", tag: `ann-${title}` };
+  return { title: course, body: clip(`${title}: ${plain(message)}`, 180), url: "/inbox", tag: `ann-${title}` };
 }

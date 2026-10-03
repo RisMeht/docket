@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { mutate } from "swr";
-import { RefreshCw } from "lucide-react";
+import { RefreshCw } from "@/components/icons";
 import { cn } from "@/lib/utils";
 
 const TRIGGER = 72;

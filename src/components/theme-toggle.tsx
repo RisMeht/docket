@@ -1,6 +1,6 @@
 "use client";
 
-import { Sun, Moon } from "lucide-react";
+import { Sun, Moon } from "@/components/icons";
 import { motion } from "framer-motion";
 import { useTheme } from "@/components/theme-provider";
 import { Button } from "@/components/ui/button";

@@ -1,7 +1,7 @@
 "use client";
 
 import { RowList } from "@/components/motion/presence";
-import { Star } from "lucide-react";
+import { Star } from "@/components/icons";
 import { AssignmentRow } from "@/components/assignment/assignment-row";
 import { TaskRow } from "@/components/task/task-row";
 import { useAssignmentActions, useTasks } from "@/lib/hooks";
@@ -64,7 +64,7 @@ export default function StarredPage() {
         <Star className="size-8 text-foreground-subtle" />
         <p className="text-[15px] font-medium text-foreground">Nothing starred</p>
         <p className="max-w-sm text-sm text-foreground-subtle">
-          Star anything important — an assignment or a personal task — to pin it here for quick access.
+          Star an assignment or task to keep it here.
         </p>
       </div>
     );

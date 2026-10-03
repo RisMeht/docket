@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Collapse } from "@/components/motion/presence";
-import { Download, Share, SquarePlus, X } from "lucide-react";
+import { Download, Share, SquarePlus, X } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 
 const DISMISS_KEY = "docket-install-dismissed";
@@ -69,7 +69,7 @@ export function InstallPrompt() {
           transition={{ duration: 0.28, ease: [0.32, 0.72, 0, 1] }}
           className="glass relative flex items-start gap-3 overflow-hidden rounded-[var(--radius-lg)] p-4"
         >
-          <div className="flex size-11 shrink-0 items-center justify-center rounded-[14px] bg-accent text-accent-foreground shadow-[0_6px_16px_-6px_var(--accent)]">
+          <div className="flex size-11 shrink-0 items-center justify-center rounded-[14px] bg-accent text-accent-foreground">
             <Download className="size-5" />
           </div>
           <div className="min-w-0 flex-1">

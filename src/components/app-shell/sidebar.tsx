@@ -11,7 +11,7 @@ import {
   Settings,
   ChevronDown,
   Mail,
-} from "lucide-react";
+} from "@/components/icons";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { useCourses, useAssignments, useTasks } from "@/lib/hooks";
@@ -57,12 +57,12 @@ function NavLink({
       data-active={active || undefined}
       className={cn(ROW, active ? "text-foreground" : "text-foreground-muted hover:bg-overlay-hover hover:text-foreground")}
     >
-      <Icon className={cn("size-4 shrink-0 transition-colors duration-200", active && "text-accent")} strokeWidth={2} />
+      <Icon className={cn("size-4 shrink-0 transition-colors duration-200", active && "text-accent")} weight={active ? "fill" : "regular"} />
       <span className="min-w-0 flex-1 truncate">{label}</span>
       {!!count && (
         <span
           className={cn(
-            "shrink-0 rounded-full px-1.5 py-px text-[10.5px] font-semibold tabular-nums",
+            "shrink-0 rounded-[var(--radius-pill)] px-1.5 py-px text-[10.5px] font-semibold tabular-nums",
             href === "/missing" ? "bg-danger-soft text-danger" : "bg-overlay-hover-strong text-foreground-muted"
           )}
         >

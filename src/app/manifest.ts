@@ -2,15 +2,17 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Docket — Your Canvas, actually organized",
+    name: "Docket",
     short_name: "Docket",
     description:
-      "Docket connects to Canvas LMS and turns your assignments into a calm, intelligent planner.",
+      "A free planner for Canvas.",
     id: "/today",
     start_url: "/today",
     scope: "/",
     display: "standalone",
-    display_override: ["standalone", "minimal-ui"],
+    // Desktop Chrome/Edge: no title bar with the page title in it — the app
+    // runs edge to edge with just the window buttons (see .wco-drag).
+    display_override: ["window-controls-overlay", "standalone", "minimal-ui"],
     categories: ["education", "productivity"],
     // Long-press the app icon.
     shortcuts: [

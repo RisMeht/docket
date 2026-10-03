@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Offline · Docket", robots: { index:
 export default function OfflinePage() {
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-background px-6 text-center">
-      <span className="flex size-16 items-center justify-center rounded-[20px] bg-accent text-white shadow-[0_12px_30px_-10px_var(--accent)]">
+      <span className="flex size-16 items-center justify-center rounded-[20px] bg-accent text-white">
         <svg width="34" height="34" viewBox="0 0 32 32" fill="none" aria-hidden>
           <path d="M9.5 16.6L13.8 20.8L22.5 11.4" stroke="white" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
         </svg>

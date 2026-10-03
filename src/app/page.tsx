@@ -21,23 +21,23 @@ export const metadata: Metadata = { alternates: { canonical: "/" } };
 const FAQ = [
   {
     q: "Is Docket free?",
-    a: "Yes. Docket is completely free for students, with no credit card and no trial.",
+    a: "Yes. There's nothing to pay for.",
   },
   {
     q: "Does Docket work with my school's Canvas?",
-    a: "If your school uses Canvas LMS, Docket works with it. You connect using your school's Canvas address and a personal access token you create in Canvas in about 20 seconds.",
+    a: "If your school uses Canvas, yes. You connect with your school's Canvas address and an access token you make in Canvas settings. Docket walks you through it.",
   },
   {
     q: "Is it safe to connect my Canvas account?",
-    a: "Your Canvas token is encrypted at rest and never sent back to the browser. Docket only reads your courses and assignments, and you can disconnect at any time from Settings.",
+    a: "Your Canvas token is encrypted on the server and never sent back to your browser. You can disconnect any time in Settings.",
   },
   {
     q: "Can I submit assignments from Docket?",
-    a: "Yes. You can upload files, text, or links and submit them straight to Canvas from any assignment in Docket.",
+    a: "Yes. Open an assignment and upload files, paste text or add a link. It goes straight to Canvas.",
   },
   {
     q: "Is Docket made by Instructure?",
-    a: "No. Docket is an independent student tool and is not affiliated with or endorsed by Instructure, the company behind Canvas.",
+    a: "No. A student made it. It isn't affiliated with Instructure, the company behind Canvas.",
   },
 ];
 
@@ -51,7 +51,7 @@ const JSON_LD = {
       applicationCategory: "EducationalApplication",
       operatingSystem: "Web, iOS, Android, macOS, Windows",
       description:
-        "A free planner for Canvas LMS that syncs every assignment, due date and grade into one calm to-do list.",
+        "A free planner for Canvas LMS. It pulls in your assignments, due dates and grades so you can see what's due in one place.",
       offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
     },
     {
@@ -84,7 +84,7 @@ export default async function LandingPage() {
               <Link href="/login">Log in</Link>
             </Button>
             <Button size="sm" asChild>
-              <Link href="/signup">Get Docket free</Link>
+              <Link href="/signup">Sign up</Link>
             </Button>
           </div>
         </div>
@@ -97,9 +97,8 @@ export default async function LandingPage() {
         <LandingSteps />
         <section id="faq" className="mx-auto max-w-3xl scroll-mt-20 px-5 pb-28 sm:px-6">
           <div className="mb-10 text-center">
-            <p className="text-[13px] font-semibold text-accent">FAQ</p>
-            <h2 className="mt-2 text-balance text-[32px] font-bold leading-tight tracking-[-0.03em] text-foreground md:text-[44px]">
-              Questions, answered.
+            <h2 className="text-balance text-[32px] font-bold leading-tight tracking-[-0.03em] text-foreground md:text-[40px]">
+              Questions
             </h2>
           </div>
           <div className="flex flex-col gap-3">
@@ -121,7 +120,7 @@ export default async function LandingPage() {
         <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 md:flex-row md:items-center">
           <div>
             <DocketWordmark size={22} />
-            <p className="mt-2 text-[13px] text-foreground-muted">The calm planner for Canvas.</p>
+            <p className="mt-2 text-[13px] text-foreground-muted">A planner for Canvas.</p>
           </div>
           <div className="flex gap-6 text-[13px] font-medium text-foreground-muted">
             <Link href="/signup" className="hover:text-foreground">Sign up</Link>
@@ -129,7 +128,7 @@ export default async function LandingPage() {
           </div>
         </div>
         <p className="mx-auto mt-8 max-w-6xl text-[12px] text-foreground-subtle">
-          Docket is an independent student productivity tool and is not affiliated with or endorsed by Instructure, Inc.
+          Docket isn&apos;t affiliated with or endorsed by Instructure, Inc.
         </p>
       </footer>
     </div>

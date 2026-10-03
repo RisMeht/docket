@@ -52,7 +52,7 @@ export async function exchangeGoogleCalendarCode(code: string, redirectUri: stri
   if (!tokenRes.ok) throw new Error("Google rejected the authorization code");
   const tokens = (await tokenRes.json()) as GoogleTokenResponse;
   if (!tokens.refresh_token) {
-    throw new Error("Google didn't grant offline access — try disconnecting any prior access at myaccount.google.com/permissions and reconnecting");
+    throw new Error("Google didn't grant offline access. Try disconnecting any prior access at myaccount.google.com/permissions and reconnecting");
   }
 
   const userRes = await fetch(GOOGLE_USERINFO_URL, { headers: { Authorization: `Bearer ${tokens.access_token}` } });
@@ -81,7 +81,7 @@ export async function refreshGoogleAccessToken(refreshToken: string): Promise<{ 
       grant_type: "refresh_token",
     }),
   });
-  if (!res.ok) throw new Error("Couldn't refresh your Google Calendar access — you may need to reconnect it in Settings");
+  if (!res.ok) throw new Error("Couldn't refresh your Google Calendar access. You may need to reconnect it in Settings.");
   const data = (await res.json()) as GoogleTokenResponse;
   return { accessToken: data.access_token, expiresAt: new Date(Date.now() + data.expires_in * 1000) };
 }
@@ -265,7 +265,7 @@ export async function createGoogleEvent(accessToken: string, e: NewGoogleEvent):
   });
   if (res.status === 403 || res.status === 401) {
     const text = await res.text();
-    if (/insufficient|scope|permission/i.test(text)) throw new GoogleScopeError("Docket needs permission to add events — reconnect Google Calendar in Settings.");
+    if (/insufficient|scope|permission/i.test(text)) throw new GoogleScopeError("Docket needs permission to add events. Reconnect Google Calendar in Settings.");
     throw new Error("Google didn't allow adding to that calendar.");
   }
   if (!res.ok) throw new Error(`Couldn't create the event (${res.status})`);

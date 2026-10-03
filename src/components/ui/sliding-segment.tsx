@@ -59,11 +59,11 @@ export function SlidingSegment<T extends string>({
   const drag = useDragSelect({ box, pill, itemSelector: "[data-seg]", onSelect: (el) => onChange(el.dataset.seg as T) });
   const tint = selected?.color;
   return (
-    <div ref={box} role="radiogroup" {...drag} className={cn("glass-control relative touch-pan-y select-none items-center rounded-full p-1", fill ? "flex w-full" : "inline-flex", className)}>
+    <div ref={box} role="radiogroup" {...drag} className={cn("glass-control relative touch-pan-y select-none items-center rounded-[calc(var(--radius-pill)+4px)] p-1", fill ? "flex w-full" : "inline-flex", className)}>
       <span
         ref={pill}
         aria-hidden
-        className="segment-pill pointer-events-none absolute bottom-1 left-0 top-1 rounded-full"
+        className="segment-pill pointer-events-none absolute bottom-1 left-0 top-1 rounded-[var(--radius-pill)]"
         style={
           tint
             ? { position: "absolute", background: `color-mix(in srgb, ${tint} 22%, var(--background))`, boxShadow: `0 0 0 1px color-mix(in srgb, ${tint} 35%, transparent), 0 4px 16px -4px color-mix(in srgb, ${tint} 60%, transparent)` }
@@ -81,7 +81,7 @@ export function SlidingSegment<T extends string>({
             data-seg={o.value}
             onClick={() => onChange(o.value)}
             className={cn(
-              "relative z-[1] flex items-center justify-center gap-1.5 rounded-full font-medium transition-colors duration-300",
+              "relative z-[1] flex items-center justify-center gap-1.5 rounded-[var(--radius-pill)] font-medium transition-colors duration-300",
               fill && "min-w-0 flex-1",
               size === "sm" ? "px-2.5 py-1 text-[12.5px]" : "px-3.5 py-1.5 text-[13px]",
               active ? "text-foreground" : "text-foreground-muted hover:text-foreground"

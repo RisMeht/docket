@@ -31,7 +31,7 @@ export async function notifyNewSubmissionComments(
   const byKey = new Map(assignments.map((a) => [`${a.courseId}:${a.canvasId}`, a]));
   const cutoff = Date.now() - WINDOW_MS;
 
-  const candidates: { batchId: string; assignmentId: string; assignmentName: string; author: string; text: string }[] = [];
+  const candidates: { batchId: string; commentId: number; assignmentId: string; assignmentName: string; author: string; text: string }[] = [];
   for (let i = 0; i < courseIds.length; i += 6) {
     const results = await Promise.all(
       courseIds.slice(i, i + 6).map(async (cid) => ({ cid, subs: await fetchCanvasCourseSubmissions(baseUrl, token, cid).catch(() => []) }))
@@ -44,7 +44,7 @@ export async function notifyNewSubmissionComments(
         for (const c of sub.submission_comments ?? []) {
           const mine = (canvasUserId && String(c.author_id) === canvasUserId) || (sub.user_id != null && c.author_id === sub.user_id);
           if (mine || Date.parse(c.created_at) < cutoff) continue;
-          candidates.push({ batchId: commentBatchId(a.id, c.id), assignmentId: a.id, assignmentName: a.name, author: c.author_name, text: c.comment });
+          candidates.push({ batchId: commentBatchId(a.id, c.id), commentId: c.id, assignmentId: a.id, assignmentName: a.name, author: c.author_name, text: c.comment });
         }
       }
     }
@@ -63,7 +63,7 @@ export async function notifyNewSubmissionComments(
     data: fresh.map((c) => ({
       userId,
       batchId: c.batchId,
-      title: `💬 ${c.author} commented on ${c.assignmentName}`,
+      title: `${c.author} commented on ${c.assignmentName}`,
       body: c.text.slice(0, 300),
     })),
   });
@@ -71,9 +71,9 @@ export async function notifyNewSubmissionComments(
   if (await hasPush(userId)) {
     for (const c of fresh.slice(0, 3)) {
       await sendPush(userId, {
-        title: `💬 ${c.author}`,
+        title: c.author,
         body: `${c.assignmentName}: ${c.text.slice(0, 140)}`,
-        url: `/today?assignment=${c.assignmentId}`,
+        url: `/today?assignment=${c.assignmentId}&comment=${c.commentId}`,
         tag: `comment-${c.batchId}`,
       });
     }

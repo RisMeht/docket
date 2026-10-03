@@ -3,7 +3,7 @@
 import { useState } from "react";
 import useSWR from "swr";
 import { toast } from "sonner";
-import { BarChart3, Mail, Users, Bell, Megaphone, Power, Trash2, UserPlus, Send, Bug, CheckCircle2 } from "lucide-react";
+import { BarChart3, Mail, Users, Bell, Megaphone, Power, Trash2, UserPlus, Send, Bug, CheckCircle2 } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Textarea } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -102,7 +102,7 @@ function UsersTab() {
                 <td className="px-4 py-2.5">
                   <span
                     className={cn(
-                      "rounded-full px-2 py-0.5 text-[11px] font-medium",
+                      "rounded-[var(--radius-pill)] px-2 py-0.5 text-[11px] font-medium",
                       u.isActive ? "bg-success-soft text-success" : "bg-danger-soft text-danger"
                     )}
                   >

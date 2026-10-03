@@ -5,7 +5,7 @@ import { AnimatedNumber } from "@/components/motion/animated-number";
 import { useEffect, useRef, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { toast } from "sonner";
-import { Search, Plus, Bell, RefreshCw, LogOut, Settings, AlertTriangle, Bug, Palette, Mail, Megaphone, Sun, Moon, BarChart3, ShieldCheck } from "lucide-react";
+import { Search, Plus, Bell, RefreshCw, LogOut, Settings, AlertTriangle, Bug, Palette, Mail, Megaphone, MessageSquare, Sun, Moon, BarChart3, ShieldCheck } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
@@ -23,7 +23,7 @@ import { KeyboardShortcutsDialog } from "@/components/app-shell/keyboard-shortcu
 import { ReportBugDialog } from "@/components/app-shell/report-bug-dialog";
 import { syncViaExtension } from "@/lib/extension-bridge";
 import { isMissingLike } from "@/lib/counts";
-import { useInboxFeed } from "@/lib/inbox-feed";
+import { useInboxFeed, feedItemHref, feedKindLabel, markFeedItemOpened } from "@/lib/inbox-feed";
 import { CustomizeDashboardDialog } from "@/components/dashboard/customize-dialog";
 import { useTheme } from "@/components/theme-provider";
 import { useMe, useAssignments, useMyNotifications } from "@/lib/hooks";
@@ -33,10 +33,10 @@ import { cn } from "@/lib/utils";
 const PAGES: Record<string, { title: string; subtitle: string }> = {
   "/today": { title: "Today", subtitle: "What's due this week, sorted by day" },
   "/upcoming": { title: "Upcoming", subtitle: "Everything coming up, soonest first" },
-  "/calendar": { title: "Calendar", subtitle: "Everything coming up, at a glance" },
+  "/calendar": { title: "Calendar", subtitle: "Your classes, events and due dates" },
   "/missing": { title: "Missing", subtitle: "Past due and not turned in" },
   "/completed": { title: "Done", subtitle: "Everything you've finished" },
-  "/inbox": { title: "Inbox", subtitle: "Announcements and messages from your teachers" },
+  "/inbox": { title: "Inbox", subtitle: "Announcements, messages and comments from your teachers" },
   "/grades": { title: "Grades", subtitle: "Your current grades in every class" },
   "/courses": { title: "Classes", subtitle: "All your Canvas classes" },
   "/starred": { title: "Starred", subtitle: "Things you've pinned to keep an eye on" },
@@ -201,7 +201,10 @@ export function TopBar() {
   });
   const unreadNotifications = notifications.filter((n) => !n.readAt).length;
   const { items: feed } = useInboxFeed();
-  const newFromTeachers = feed.filter((i) => i.unread);
+  // A teacher comment that already has its own notification row below
+  // isn't listed twice.
+  const notifiedComments = new Set(notifications.map((n) => (n.batchId?.startsWith("comment:") ? n.batchId.split(":")[1] : null)));
+  const newFromTeachers = feed.filter((i) => i.unread && !(i.kind === "comment" && notifiedComments.has(i.assignment.id)));
   const alertCount = missing.length + dueToday.length + unreadNotifications + newFromTeachers.length;
 
   async function onBellOpenChange(open: boolean) {
@@ -216,17 +219,17 @@ export function TopBar() {
     try {
       if (viaExtension) {
         const r = await syncViaExtension();
-        if (!r) throw new Error("Your Canvas is connected through the Docket extension — install or enable it in this browser to sync here.");
+        if (!r) throw new Error("Your Canvas is connected through the Docket extension. Install or turn it on in this browser to sync here.");
         if (!r.ok) throw new Error(r.needsLogin ? "Log into Docket in this browser, then sync again." : (r.error ?? "Sync failed"));
         await Promise.all([mutateAssignments(), mutateMe()]);
-        toast.success(`Synced — ${r.data?.assignmentsFound ?? 0} assignments up to date`);
+        toast.success(`Synced ${r.data?.assignmentsFound ?? 0} assignments`);
         return;
       }
       const res = await fetch("/api/canvas/sync", { method: "POST" });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Sync failed");
       await Promise.all([mutateAssignments(), mutateMe()]);
-      toast.success(`Synced — ${data.assignmentsFound ?? 0} assignments up to date`);
+      toast.success(`Synced ${data.assignmentsFound ?? 0} assignments`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Sync failed");
     } finally {
@@ -259,17 +262,15 @@ export function TopBar() {
         <div className="flex items-center gap-2">
           <button
             onClick={() => setPaletteOpen(true)}
-            className="glass-field hidden h-9 items-center gap-2 rounded-full px-3.5 text-[13px] text-foreground-subtle transition-colors hover:text-foreground-muted sm:flex"
+            className="glass-field hidden h-9 items-center gap-2 rounded-[var(--radius-pill)] px-3.5 text-[13px] text-foreground-subtle transition-colors hover:text-foreground-muted sm:flex"
           >
             <Search className="size-3.5" />
             <span className="hidden sm:inline">Search…</span>
             <kbd className="hidden rounded border border-border-strong px-1 text-[10px] sm:inline">⌘K</kbd>
           </button>
 
-          <Button size="sm" onClick={() => setQuickAddOpen(true)} aria-label="New task" data-tour="new-task" className="new-task-btn h-9 gap-1.5 pl-2.5 pr-3.5 sm:pr-4">
-            <span className="flex size-5 items-center justify-center rounded-full bg-white/25">
-              <Plus className="size-3.5" strokeWidth={3} />
-            </span>
+          <Button size="sm" onClick={() => setQuickAddOpen(true)} aria-label="New task" data-tour="new-task" className="h-8 gap-1.5 px-2.5 sm:pr-3">
+            <Plus className="size-4" strokeWidth={3} />
             <span className="hidden sm:inline">New task</span>
           </Button>
 
@@ -305,11 +306,18 @@ export function TopBar() {
               {newFromTeachers.length > 0 && (
                 <>
                   {newFromTeachers.slice(0, 4).map((i) => (
-                    <DropdownMenuItem key={i.id} onClick={() => router.push(`/inbox?item=${i.id}`)} className="flex-col items-start gap-0.5">
+                    <DropdownMenuItem
+                      key={i.id}
+                      onClick={() => {
+                        markFeedItemOpened(i);
+                        router.push(feedItemHref(i, pathname), { scroll: false });
+                      }}
+                      className="flex-col items-start gap-0.5"
+                    >
                       <span className="flex w-full items-center gap-1.5 text-[11px] font-medium text-accent">
-                        {i.kind === "message" ? <Mail className="size-3" /> : <Megaphone className="size-3" />}
+                        {i.kind === "message" ? <Mail className="size-3" /> : i.kind === "comment" ? <MessageSquare className="size-3" /> : <Megaphone className="size-3" />}
                         <span className="truncate">
-                          {i.kind === "message" ? "Message" : i.kind === "discussion" ? "Discussion" : "Announcement"}
+                          {i.kind === "comment" && i.from ? `${i.from} commented` : feedKindLabel(i.kind)}
                           {i.course ? ` · ${i.course.courseCode ?? i.course.name}` : ""}
                         </span>
                       </span>
@@ -357,20 +365,21 @@ export function TopBar() {
                   <DropdownMenuSeparator />
                   <DropdownMenuLabel>Messages</DropdownMenuLabel>
                   {notifications.slice(0, 5).map((n) => {
-                    // Teacher-comment notifications open their assignment.
-                    const commentOn = n.batchId?.startsWith("comment:") ? n.batchId.split(":")[1] : null;
+                    // Teacher-comment notifications open their assignment,
+                    // scrolled to that comment.
+                    const [, commentOn, commentId] = n.batchId?.startsWith("comment:") ? n.batchId.split(":") : [];
                     return (
                     <DropdownMenuItem
                       key={n.id}
                       className="flex-col items-start gap-0.5"
                       onSelect={(e) => {
-                        if (commentOn) router.push(`${pathname}?assignment=${commentOn}`, { scroll: false });
+                        if (commentOn) router.push(`${pathname}?assignment=${commentOn}${commentId ? `&comment=${commentId}` : ""}`, { scroll: false });
                         else e.preventDefault();
                       }}
                     >
                       <span className="flex w-full items-center gap-1.5 font-medium text-foreground">
                         {!n.readAt && <span className="size-1.5 shrink-0 rounded-full bg-accent" />}
-                        <span className="truncate">{n.title}</span>
+                        <span className="truncate">{n.title.replace(/^💬\s*/, "")}</span>
                       </span>
                       <span className="w-full text-[12px] text-foreground-muted whitespace-normal">{n.body}</span>
                     </DropdownMenuItem>

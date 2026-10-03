@@ -24,7 +24,7 @@ export async function GET(request: NextRequest) {
   const store = await cookies();
   const expected = store.get(STATE_COOKIE)?.value;
   store.delete(STATE_COOKIE);
-  if (!expected || expected !== state) return fail(origin, "That connection link expired — try again.");
+  if (!expected || expected !== state) return fail(origin, "That connection link expired. Try again.");
 
   try {
     const redirectUri = new URL("/api/google-calendar/callback", origin).toString();

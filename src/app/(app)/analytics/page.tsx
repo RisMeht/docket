@@ -4,7 +4,7 @@ import { AnimatedNumber } from "@/components/motion/animated-number";
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis, CartesianGrid } from "recharts";
 import { useAnalytics } from "@/lib/hooks";
 import { STATUS_LABEL, type AssignmentStatus } from "@/lib/status";
-import { AlertTriangle, CalendarRange, TrendingUp } from "lucide-react";
+import { AlertTriangle, CalendarRange, TrendingUp } from "@/components/icons";
 import type { ReactNode } from "react";
 
 const STATUS_COLOR: Record<string, string> = {
@@ -96,11 +96,6 @@ export default function AnalyticsPage() {
     <div className="mx-auto flex max-w-6xl flex-col gap-5 p-4 md:p-6">
       {/* Hero: how you're doing, at a glance. */}
       <section className="glass relative flex flex-col gap-6 overflow-hidden rounded-[var(--radius-xl)] p-5 sm:p-6 lg:flex-row lg:items-center">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 opacity-60"
-          style={{ background: "radial-gradient(60% 120% at 0% 0%, color-mix(in srgb, var(--success) 18%, transparent), transparent 70%)" }}
-        />
         <div className="relative flex items-center gap-5">
           <div className="relative">
             <Ring value={data.completionRate} />
@@ -114,7 +109,7 @@ export default function AnalyticsPage() {
               {completed} of {data.totalAssignments} done
             </p>
             <p className="mt-1 max-w-xs text-[13.5px] text-foreground-muted">
-              {missing ? `${missing} missing — knock those out first.` : "Nothing missing. You're on top of it."}
+              {missing ? `${missing} missing. Start with those.` : "Nothing missing."}
             </p>
           </div>
         </div>
@@ -125,7 +120,7 @@ export default function AnalyticsPage() {
         </div>
       </section>
 
-      <Card title="Workload — assignments due each week">
+      <Card title="Assignments due each week">
         <div className="h-64 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={data.workload} margin={{ left: -18, right: 4, top: 6 }}>

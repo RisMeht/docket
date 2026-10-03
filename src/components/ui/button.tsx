@@ -5,11 +5,11 @@ import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-semibold transition-[filter,color,background-color] duration-150 ease-out disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background [&_svg]:size-4 [&_svg]:shrink-0",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[var(--radius-pill)] text-sm font-medium transition-[filter,color,background-color] duration-150 ease-out disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
-        primary: "glass-tint text-accent-foreground hover:brightness-[1.06]",
+        primary: "glass-tint text-accent-foreground",
         secondary: "glass-control text-foreground hover:brightness-[1.04]",
         ghost: "text-foreground-muted hover:text-foreground hover:bg-overlay-hover",
         outline: "glass-control text-foreground hover:brightness-[1.04]",
@@ -41,9 +41,8 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     return (
       <motion.button
         ref={ref}
-        whileTap={{ scale: 0.96 }}
-        whileHover={{ scale: 1.015 }}
-        transition={{ type: "spring", stiffness: 320, damping: 24 }}
+        whileTap={{ scale: 0.97 }}
+        transition={{ type: "spring", stiffness: 500, damping: 30 }}
         className={cn(buttonVariants({ variant, size }), className)}
         {...props}
       />

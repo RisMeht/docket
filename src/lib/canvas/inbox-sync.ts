@@ -77,7 +77,7 @@ export async function upsertConversations(
     // recent gets a push — but never on the very first inbox sync.
     if (existing.length > 0 && changed && c.workflow_state === "unread" && lastMessageAt && lastMessageAt.getTime() > recentCutoff) {
       const from = lastAuthor ?? c.context_name ?? "Canvas";
-      pushes.push({ title: `✉️ ${from}`, body: `${c.subject?.trim() || "New message"} — ${(c.last_message ?? "").slice(0, 140)}`, url: "/inbox", tag: `msg-${canvasId}` });
+      pushes.push({ title: from, body: `${c.subject?.trim() || "New message"}: ${(c.last_message ?? "").slice(0, 140)}`, url: "/inbox", tag: `msg-${canvasId}` });
     }
 
     const data = {

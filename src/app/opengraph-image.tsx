@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 
-export const alt = "Docket — the free, calm planner for Canvas";
+export const alt = "Docket, a free planner for Canvas";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -41,12 +41,11 @@ export default function OpengraphImage() {
           <div style={{ fontSize: 40, fontWeight: 700, color: "#1f1e1b" }}>Docket</div>
         </div>
         <div style={{ display: "flex", flexDirection: "column" }}>
-          <div style={{ fontSize: 84, fontWeight: 800, color: "#1f1e1b", letterSpacing: -3, lineHeight: 1.02 }}>Your Canvas,</div>
+          <div style={{ fontSize: 84, fontWeight: 800, color: "#1f1e1b", letterSpacing: -3, lineHeight: 1.02 }}>See what&apos;s due,</div>
           <div style={{ display: "flex", alignItems: "center", fontSize: 84, fontWeight: 800, letterSpacing: -3, lineHeight: 1.1 }}>
-            <span style={{ color: "#1f1e1b" }}>actually&nbsp;</span>
-            <span style={{ color: "#1b76d0" }}>organized.</span>
+            <span style={{ color: "#1b76d0" }}>all in one place.</span>
           </div>
-          <div style={{ marginTop: 24, fontSize: 32, color: "#6b6a67" }}>Every assignment, due date and grade in one calm planner. Free.</div>
+          <div style={{ marginTop: 24, fontSize: 32, color: "#6b6a67" }}>Your Canvas assignments, due dates and grades in one list. Free.</div>
         </div>
       </div>
     ),

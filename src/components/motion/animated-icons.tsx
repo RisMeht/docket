@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Circle, CheckCircle2, Star } from "lucide-react";
+import { Circle, CheckCircle2, Star } from "@/components/icons";
 import { cn } from "@/lib/utils";
 
 export function AnimatedCheckToggle({

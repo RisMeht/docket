@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { AlertTriangle, BarChart3, CalendarDays, ChevronRight, GraduationCap, Settings, Star, StickyNote } from "lucide-react";
+import { AlertTriangle, BarChart3, CalendarDays, ChevronRight, GraduationCap, Settings, Star, StickyNote } from "@/components/icons";
 import { useAssignments } from "@/lib/hooks";
 import { countMissing } from "@/lib/counts";
 
@@ -48,7 +48,7 @@ export default function MorePage() {
                 </span>
                 <span className="flex-1 text-[15px] font-medium text-foreground">{item.label}</span>
                 {"count" in item && !!item.count && (
-                  <span className="rounded-full bg-danger px-2 py-0.5 text-[11.5px] font-semibold text-white">{item.count}</span>
+                  <span className="rounded-[var(--radius-pill)] bg-danger px-2 py-0.5 text-[11.5px] font-semibold text-white">{item.count}</span>
                 )}
                 <ChevronRight className="size-4 text-foreground-subtle" />
               </Link>

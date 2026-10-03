@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import useSWR from "swr";
 import { toast } from "sonner";
-import { Send, FlaskConical, Search, Check } from "lucide-react";
+import { Send, FlaskConical, Search, Check } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Textarea } from "@/components/ui/input";
 import { fetcher } from "@/lib/types";
@@ -151,7 +151,7 @@ export function EmailTab() {
                   key={s.id}
                   onClick={() => setSegment(s.id)}
                   className={cn(
-                    "rounded-full border px-3 py-1.5 text-[12.5px] font-medium transition-colors",
+                    "rounded-[var(--radius-pill)] border px-3 py-1.5 text-[12.5px] font-medium transition-colors",
                     segment === s.id ? "border-foreground bg-foreground text-background" : "border-border text-foreground-muted hover:text-foreground"
                   )}
                 >

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { collapseRow, useCollapseOnExit, useExpandOnEnter } from "@/components/motion/presence";
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff } from "@/components/icons";
 import { StatusBadge } from "@/components/status-badge";
 import { AnimatedCheckToggle, AnimatedStarToggle } from "@/components/motion/animated-icons";
 import { CompletionSweep } from "@/components/motion/completion-sweep";
@@ -184,7 +184,7 @@ export function AssignmentRow({ assignment, timezone, onToggleComplete, onToggle
               e.stopPropagation();
               onUpdated(assignment.id, { hidden: !assignment.hidden });
             }}
-            title={assignment.hidden ? "Unhide — bring this back to Missing alerts" : "Hide from Missing alerts (stays in the Missing list, grayed out)"}
+            title={assignment.hidden ? "Unhide (show it in Missing alerts again)" : "Hide from Missing alerts (stays in the Missing list, grayed out)"}
             aria-label={assignment.hidden ? "Unhide" : "Hide"}
             className={cn(
               "relative z-10 flex size-6 shrink-0 items-center justify-center rounded-[var(--radius-sm)] text-foreground-subtle transition-colors hover:bg-overlay-hover hover:text-foreground",

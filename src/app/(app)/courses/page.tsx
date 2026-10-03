@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { BookOpen } from "lucide-react";
+import { BookOpen } from "@/components/icons";
 import { useCourses, useAssignments } from "@/lib/hooks";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";

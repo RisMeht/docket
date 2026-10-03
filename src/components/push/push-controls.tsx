@@ -5,7 +5,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Collapse } from "@/components/motion/presence";
 import { toast } from "sonner";
-import { BellRing, Share, X } from "lucide-react";
+import { BellRing, Share, X } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { disablePush, enablePush, getPushState, refreshPushSubscription, type PushState } from "@/lib/push-client";
@@ -62,7 +62,7 @@ async function turnOn(setState: (s: PushState) => void) {
       toast.success("Notifications on");
       fetch("/api/push/test", { method: "POST" }).catch(() => {});
     } else if (s === "denied") {
-      toast.error("Notifications are blocked — allow them for docketplanner.me in your browser settings");
+      toast.error("Notifications are blocked. Allow them for docketplanner.me in your browser settings.");
     }
   } catch (err) {
     toast.error(err instanceof Error ? err.message : "Couldn't turn on notifications");
@@ -105,7 +105,7 @@ function PushSettingsInner({ state, setState }: { state: PushState; setState: (s
           </div>
           <span className="min-w-0">
             <span className="block text-[13.5px] font-medium text-foreground">On this device</span>
-            <span className="block text-[12px] leading-relaxed text-foreground-subtle">{state === "on" ? "On — you'll get a heads-up before things are due." : "Turn on to get nudges here, even with Docket closed."}</span>
+            <span className="block text-[12px] leading-relaxed text-foreground-subtle">{state === "on" ? "On. You'll get a reminder before things are due." : "Get reminders on this device, even with Docket closed."}</span>
           </span>
         </span>
         {(state === "on" || state === "off") && (
@@ -119,7 +119,7 @@ function PushSettingsInner({ state, setState }: { state: PushState; setState: (s
                   setBusy(true);
                   const res = await fetch("/api/push/test", { method: "POST" });
                   setBusy(false);
-                  if (res.ok) toast.success("Sent — check your notifications");
+                  if (res.ok) toast.success("Sent. Check your notifications.");
                   else toast.error((await res.json().catch(() => ({}))).error ?? "Couldn't send");
                 }}
               >

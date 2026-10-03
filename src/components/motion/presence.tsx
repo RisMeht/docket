@@ -236,7 +236,7 @@ export function FadeSwap({ id, children }: { id: string; children: ReactNode }) 
 function RevealSwap({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    if (ref.current) revealBlocks(ref.current, { distance: 12, stagger: 36, maxSteps: 5, duration: 440 });
+    if (ref.current) revealBlocks(ref.current, { distance: 8, stagger: 20, maxSteps: 4, duration: 280 });
   }, []);
   return <div ref={ref}>{children}</div>;
 }

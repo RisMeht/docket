@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { BellRing, CheckCircle2, CloudOff, Download, Share, Smartphone, SquarePlus, Zap } from "lucide-react";
+import { BellRing, CheckCircle2, CloudOff, Download, Share, Smartphone, SquarePlus, Zap } from "@/components/icons";
 import { Panel } from "@/components/settings/panel";
 import { Button } from "@/components/ui/button";
 import { promptInstall, useInstallState } from "@/lib/install";
@@ -17,7 +17,7 @@ const PERKS = [
 export function InstallAppPanel({ index = 0 }: { index?: number }) {
   const state = useInstallState();
   return (
-    <Panel icon={Smartphone} tint="var(--accent)" title="Get the Docket app" description="Docket installs like an app — no app store needed." index={index}>
+    <Panel icon={Smartphone} tint="var(--accent)" title="Get the Docket app" description="Add Docket to your home screen or dock. No app store needed." index={index}>
       <AnimatePresence mode="popLayout" initial={false}>
         {state === "installed" ? (
           <motion.div key="installed" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="flex items-center gap-3 rounded-[16px] border border-success/20 bg-success-soft/40 p-3.5">
@@ -48,13 +48,13 @@ export function InstallAppPanel({ index = 0 }: { index?: number }) {
                   Choose <SquarePlus className="mx-0.5 inline size-4 -translate-y-px text-accent" /> <b>Add to Home Screen</b>
                 </Step>
                 <Step n={3}>
-                  Tap <b>Add</b> — Docket shows up with your other apps
+                  Tap <b>Add</b> and Docket shows up with your other apps
                 </Step>
               </ol>
             )}
             {state === "other" && (
               <p className="text-[13.5px] leading-relaxed text-foreground-muted">
-                On your phone, open <b className="text-foreground">docketplanner.me</b> — in Safari on iPhone, tap Share → <b className="text-foreground">Add to Home Screen</b>; in
+                On your phone, open <b className="text-foreground">docketplanner.me</b>. In Safari on iPhone, tap Share → <b className="text-foreground">Add to Home Screen</b>; in
                 Chrome on Android, tap <b className="text-foreground">Install app</b>. On a computer, Chrome and Edge show an install button in the address bar.
               </p>
             )}

@@ -1,9 +1,10 @@
 "use client";
 
+import { WorkspaceBadge } from "@/components/app-shell/workspace-switcher";
 import { clearOfflineData } from "@/lib/offline-data";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Plus, Loader2, Check, Pencil, Layers } from "lucide-react";
+import { Plus, Loader2, Check, Pencil, Layers } from "@/components/icons";
 import { Panel } from "@/components/settings/panel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -53,9 +54,7 @@ function WorkspaceRow({ workspace, onRenamed }: { workspace: { id: string; label
 
   return (
     <div className="flex items-center gap-2.5 rounded-[var(--radius-md)] px-2.5 py-2 hover:bg-overlay-hover">
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-accent-soft text-[16px]">
-        {workspace.emoji ?? "📋"}
-      </span>
+      <WorkspaceBadge label={workspace.label} emoji={workspace.emoji} />
       {editing ? (
         <Input
           value={label}
@@ -99,7 +98,7 @@ export function WorkspacesCard({ index = 0 }: { index?: number }) {
       icon={Layers}
       tint="var(--success)"
       title="Workspaces"
-      description="Separate, fully independent spaces — each with its own Canvas connection and data. Switch instantly, no re-login."
+      description="Separate spaces, each with its own Canvas connection. Switch without logging out."
       index={index}
     >
       <div className="flex flex-col gap-1">

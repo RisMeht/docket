@@ -1,26 +1,19 @@
 import { splashStartupImages } from "@/lib/splash";
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
 import Script from "next/script";
 import { ThemeProvider, THEME_INIT_SCRIPT } from "@/components/theme-provider";
 import { SceneBackground } from "@/components/scene-background";
 import { AppToaster } from "@/components/app-toaster";
 import "./globals.css";
 
-const inter = Inter({
-  variable: "--font-inter",
-  subsets: ["latin"],
-  display: "swap",
-});
-
 const SITE_URL = "https://docketplanner.me";
 const DESCRIPTION =
-  "Docket is a free planner for Canvas LMS. It syncs every assignment, due date and grade from Canvas into one calm to-do list, so students always know what's due next.";
+  "Docket is a free planner for Canvas. It pulls in your assignments, due dates and grades, so you can see what's due and what's missing in one place.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "Docket — The free, calm planner for Canvas",
+    default: "Docket: a free planner for Canvas",
     template: "%s · Docket",
   },
   description: DESCRIPTION,
@@ -42,13 +35,13 @@ export const metadata: Metadata = {
     type: "website",
     url: SITE_URL,
     siteName: "Docket",
-    title: "Docket — The free, calm planner for Canvas",
+    title: "Docket: a free planner for Canvas",
     description: DESCRIPTION,
     locale: "en_US",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Docket — The free, calm planner for Canvas",
+    title: "Docket: a free planner for Canvas",
     description: DESCRIPTION,
   },
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large" } },
@@ -85,7 +78,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${inter.variable} h-full`} suppressHydrationWarning>
+    <html lang="en" className="h-full" suppressHydrationWarning>
       <head>
         <Script id="theme-init" strategy="beforeInteractive">
           {THEME_INIT_SCRIPT}
@@ -94,6 +87,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col bg-background text-foreground antialiased" suppressHydrationWarning>
         <ThemeProvider>
           <SceneBackground />
+          <div className="wco-drag" aria-hidden="true" />
           {children}
           <AppToaster />
         </ThemeProvider>

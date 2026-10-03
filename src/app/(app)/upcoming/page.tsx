@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays } from "lucide-react";
+import { CalendarDays } from "@/components/icons";
 import { FilteredAssignmentView } from "@/components/assignment/filtered-assignment-view";
 
 export default function UpcomingPage() {
@@ -12,8 +12,8 @@ export default function UpcomingPage() {
       // "Upcoming" should only show what's actually ahead.
       filter={(a) => a.status === "due_today" || (a.status === "upcoming" && a.dueAt !== null && a.dueAt >= now)}
       sort={(a, b) => (a.dueAt ?? "").localeCompare(b.dueAt ?? "")}
-      emptyTitle="Nothing on the horizon"
-      emptyDescription="New assignments will show up here as soon as they're posted or synced from Canvas."
+      emptyTitle="Nothing coming up"
+      emptyDescription="New assignments show up here once they're on Canvas."
       emptyIcon={<CalendarDays className="size-8 text-foreground-subtle" />}
     />
   );

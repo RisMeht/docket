@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Check, ClipboardPaste, ExternalLink, PlayCircle, ShieldCheck, Search, Loader2, GraduationCap, HelpCircle } from "lucide-react";
+import { Check, ClipboardPaste, ExternalLink, PlayCircle, ShieldCheck, Search, Loader2, GraduationCap, HelpCircle } from "@/components/icons";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -156,14 +156,14 @@ function SchoolFinder({ onBaseUrlChange, autoFocus }: { onBaseUrlChange: (v: str
                   <span className="block truncate text-[13.5px] font-semibold text-foreground">{h.name}</span>
                   <span className="block truncate text-[12px] text-foreground-muted">{h.domain}</span>
                 </span>
-                <span className="shrink-0 rounded-full bg-accent px-2.5 py-1 text-[11.5px] font-semibold text-accent-foreground">This one</span>
+                <span className="shrink-0 rounded-[var(--radius-pill)] bg-accent px-2.5 py-1 text-[11.5px] font-semibold text-accent-foreground">This one</span>
               </button>
             </li>
           ))}
         </ul>
       )}
       {q.length >= 2 && hits && hits.length === 0 && !searching && (
-        <p className="mt-2 text-[12.5px] text-foreground-muted">Couldn&apos;t find that school. Paste your Canvas web address instead — here&apos;s where to find it:</p>
+        <p className="mt-2 text-[12.5px] text-foreground-muted">Couldn&apos;t find that school. Paste your Canvas web address instead. Here&apos;s where to find it:</p>
       )}
 
       <button type="button" onClick={() => setShowHelp((v) => !v)} className="mt-2.5 flex items-center gap-1.5 text-[12.5px] font-medium text-accent hover:underline">
@@ -172,7 +172,7 @@ function SchoolFinder({ onBaseUrlChange, autoFocus }: { onBaseUrlChange: (v: str
       {(showHelp || (q.length >= 2 && hits?.length === 0 && !searching)) && (
         <div className="mt-2 rounded-[var(--radius-md)] border border-border bg-surface p-3 text-[12.5px] text-foreground-muted">
           <p className="mb-2">Open Canvas like you normally do and look at the address bar at the very top of your browser:</p>
-          <div className="flex items-center gap-1 overflow-hidden rounded-full border border-border bg-background px-3 py-1.5 font-mono text-[12px]">
+          <div className="flex items-center gap-1 overflow-hidden rounded-[var(--radius-pill)] border border-border bg-background px-3 py-1.5 font-mono text-[12px]">
             <span className="text-foreground-subtle">https://</span>
             <span className="rounded-md bg-accent px-1.5 py-0.5 font-semibold text-accent-foreground">yourschool.instructure.com</span>
             <span className="truncate text-foreground-subtle">/courses/12345</span>
@@ -195,7 +195,7 @@ export function CanvasConnectFields({ baseUrl, onBaseUrlChange, token, onTokenCh
     try {
       const text = (await navigator.clipboard.readText()).trim();
       if (text) onTokenChange(text);
-      else toast.error("Your clipboard is empty — copy the token in Canvas first");
+      else toast.error("Your clipboard is empty. Copy the token in Canvas first.");
     } catch {
       tokenRef.current?.focus();
       toast("Press ⌘V (or Ctrl+V) to paste");

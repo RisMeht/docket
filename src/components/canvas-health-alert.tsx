@@ -5,7 +5,7 @@ import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Collapse } from "@/components/motion/presence";
 import { DateTime } from "luxon";
-import { AlertTriangle, KeyRound, RefreshCw, Loader2 } from "lucide-react";
+import { AlertTriangle, KeyRound, RefreshCw, Loader2 } from "@/components/icons";
 import { mutate as globalMutate } from "swr";
 import { useMe } from "@/lib/hooks";
 
@@ -52,21 +52,21 @@ export function CanvasHealthAlert() {
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-[17px] font-bold tracking-tight text-foreground">
-            {tokenProblem ? "Your Canvas token expired — assignments aren't syncing" : stale ? "Canvas hasn't synced in over a day" : "Canvas isn't syncing"}
+            {tokenProblem ? "Your Canvas token expired, so assignments aren't syncing" : stale ? "Canvas hasn't synced in over a day" : "Canvas isn't syncing"}
           </p>
           <p className="mt-0.5 text-[13.5px] text-foreground-muted">
             {tokenProblem
               ? "Anything new from your teachers won't show up until you reconnect. It takes a minute in Settings."
-              : `What you see here may be out of date${c.lastSyncedAt ? ` — last synced ${DateTime.fromISO(c.lastSyncedAt).toRelative()}` : ""}.`}
+              : `What you see here may be out of date${c.lastSyncedAt ? ` (last synced ${DateTime.fromISO(c.lastSyncedAt).toRelative()})` : ""}.`}
           </p>
         </div>
         <div className="flex shrink-0 gap-2">
           {!tokenProblem && (
-            <button onClick={retry} disabled={retrying} className="glass-control flex h-10 items-center gap-1.5 rounded-full px-4 text-[13.5px] font-semibold text-foreground">
+            <button onClick={retry} disabled={retrying} className="glass-control flex h-10 items-center gap-1.5 rounded-[var(--radius-pill)] px-4 text-[13.5px] font-semibold text-foreground">
               {retrying ? <Loader2 className="size-4 animate-spin" /> : <RefreshCw className="size-4" />} Try again
             </button>
           )}
-          <Link href="/settings?tab=connections" className="flex h-10 items-center rounded-full bg-danger px-5 text-[13.5px] font-semibold text-white shadow-md transition-[filter] hover:brightness-110">
+          <Link href="/settings?tab=connections" className="flex h-10 items-center rounded-[var(--radius-pill)] bg-danger px-5 text-[13.5px] font-semibold text-white shadow-md transition-[filter] hover:brightness-110">
             {tokenProblem ? "Reconnect Canvas" : "Open Settings"}
           </Link>
         </div>

@@ -21,6 +21,7 @@ function DeepLink() {
   function close() {
     const next = new URLSearchParams(params.toString());
     next.delete("assignment");
+    next.delete("comment");
     const qs = next.toString();
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   }

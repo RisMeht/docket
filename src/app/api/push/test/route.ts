@@ -12,7 +12,7 @@ export async function POST() {
       url: "/today",
       tag: "test",
     });
-    if (!delivered) return jsonError("Couldn't reach this device — try turning notifications off and on again", 422);
+    if (!delivered) return jsonError("Couldn't reach this device. Try turning notifications off and on again.", 422);
     return NextResponse.json({ delivered });
   } catch (err) {
     return handleApiError(err);

@@ -2,7 +2,7 @@
 
 import { useLastDefined } from "@/lib/use-last-defined";
 import useSWR from "swr";
-import { Megaphone } from "lucide-react";
+import { Megaphone } from "@/components/icons";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { fetcher } from "@/lib/types";

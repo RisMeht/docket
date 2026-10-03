@@ -5,7 +5,7 @@ import { DateTime } from "luxon";
 import { useRouter } from "next/navigation";
 import { mutate as globalMutate } from "swr";
 import { motion, AnimatePresence } from "framer-motion";
-import { Sparkles, X, ArrowUp, CheckCircle2, Target, CheckCheck, ListPlus, SquarePen } from "lucide-react";
+import { MessageSquare, X, ArrowUp, CheckCircle2, Target, CheckCheck, ListPlus, SquarePen } from "@/components/icons";
 import { useMe, useAssignments } from "@/lib/hooks";
 import { useUiEvent } from "@/lib/ui-bus";
 import { useApplyAgentActions, type ClientAction } from "@/lib/agent-actions";
@@ -26,17 +26,15 @@ const SUGGESTIONS = [
   { text: "Add a task: buy new backpack", icon: ListPlus },
 ];
 
-/** Siri-style orb: soft pastel blobs drifting inside a glass circle,
- * blurred together. Only the blobs' transforms animate. */
-function SiriOrb({ className }: { className?: string }) {
+/** The assistant's mark: a small solid tile with a chat glyph — plain,
+ * like a contact photo, rather than a glowing "AI" orb. */
+function AssistantMark({ className }: { className?: string }) {
   return (
-    <span className={cn("siri-orb relative", className)} aria-hidden="true">
-      <span className="siri-blobs">
-        <span className="siri-blob siri-b1" />
-        <span className="siri-blob siri-b2" />
-        <span className="siri-blob siri-b3" />
-        <span className="siri-blob siri-b4" />
-      </span>
+    <span
+      className={cn("flex shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-foreground text-background", className)}
+      aria-hidden="true"
+    >
+      <MessageSquare className="size-[55%]" weight="fill" />
     </span>
   );
 }
@@ -148,16 +146,9 @@ export function AgentLauncher() {
             style={{ transformOrigin: "bottom right" }}
             className="fixed bottom-48 right-4 z-[90] h-[min(640px,calc(100dvh-200px))] w-[420px] max-w-[calc(100vw-32px)] md:bottom-24 md:right-6 md:h-[min(640px,calc(100dvh-140px))]"
           >
-            {/* Always mounted; fades in and out with loading instead of popping. */}
-            <div className={cn("siri-halo pointer-events-none absolute -inset-3 -z-10 rounded-[calc(var(--radius-xl)+12px)]", loading && "is-on")} aria-hidden="true">
-              <span className="siri-blob siri-b1" />
-              <span className="siri-blob siri-b2" />
-              <span className="siri-blob siri-b3" />
-              <span className="siri-blob siri-b4" />
-            </div>
             <div data-tour="assistant-panel" className="glass assistant-surface relative flex h-full flex-col overflow-hidden rounded-[var(--radius-xl)]">
               <header className="flex shrink-0 items-center gap-2.5 border-b border-border px-4 py-3">
-                <SiriOrb className="size-8" />
+                <AssistantMark className="size-8" />
                 <div className="min-w-0 flex-1">
                   <p className="text-[14.5px] font-semibold leading-tight text-foreground">Assistant</p>
                   <p className="relative h-4 overflow-hidden whitespace-nowrap text-[11.5px] text-foreground-subtle">
@@ -204,7 +195,7 @@ export function AgentLauncher() {
                       className="flex h-full flex-col justify-end gap-5 pb-1 pt-6"
                     >
                       <div className="flex flex-col items-center gap-4 text-center">
-                        <SiriOrb className="siri-orb-lg size-16" />
+                        <AssistantMark className="size-12 rounded-[var(--radius-md)]" />
                         <div>
                           <p className="text-[19px] font-semibold tracking-tight text-foreground">Hi{firstName ? ` ${firstName}` : ""}, how can I help?</p>
                           <p className="mt-1 text-[13px] leading-relaxed text-foreground-muted">Ask about what&apos;s due, mark things done, add tasks or notes, or open an assignment.</p>
@@ -218,9 +209,9 @@ export function AgentLauncher() {
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ duration: 0.36, delay: 0.08 + i * 0.06, ease: [0.22, 1, 0.36, 1] }}
                             onClick={() => send(sg.text)}
-                            className="group flex items-center gap-3 rounded-[14px] border border-border bg-surface/50 px-3.5 py-2.5 text-left text-[13.5px] font-medium text-foreground transition-[background-color,transform] duration-200 hover:bg-overlay-hover active:scale-[0.98]"
+                            className="group flex items-center gap-3 rounded-[var(--radius-md)] border border-border bg-surface/50 px-3.5 py-2.5 text-left text-[13.5px] font-medium text-foreground transition-[background-color,transform] duration-200 hover:bg-overlay-hover active:scale-[0.98]"
                           >
-                            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent">
+                            <span className="flex size-7 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-overlay-hover text-foreground-muted">
                               <sg.icon className="size-3.5" />
                             </span>
                             <span className="flex-1">{sg.text}</span>
@@ -240,9 +231,9 @@ export function AgentLauncher() {
                           style={{ transformOrigin: m.role === "user" ? "bottom right" : "bottom left" }}
                           className={cn("flex gap-2.5", m.role === "user" ? "justify-end" : "justify-start")}
                         >
-                          {m.role === "assistant" && <SiriOrb className="mt-0.5 size-6 shrink-0" />}
+                          {m.role === "assistant" && <AssistantMark className="mt-0.5 size-6" />}
                           {m.role === "user" ? (
-                            <div className="glass-tint max-w-[82%] rounded-[20px] rounded-br-md px-4 py-2.5 text-[14px] leading-relaxed text-accent-foreground">
+                            <div className="glass-tint max-w-[82%] rounded-[14px] rounded-br-[4px] px-3.5 py-2 text-[14px] leading-relaxed text-accent-foreground">
                               <ChatMessageText text={m.content} />
                             </div>
                           ) : (
@@ -271,7 +262,7 @@ export function AgentLauncher() {
                                             {a.dueAt ? ` · due ${DateTime.fromISO(a.dueAt).toFormat("ccc, LLL d")}` : ""}
                                           </span>
                                         </span>
-                                        <span className="shrink-0 rounded-full bg-accent-soft px-2.5 py-1 text-[11.5px] font-semibold text-accent transition-colors group-hover:bg-accent group-hover:text-accent-foreground">Open</span>
+                                        <span className="shrink-0 rounded-[var(--radius-pill)] bg-accent-soft px-2.5 py-1 text-[11.5px] font-semibold text-accent transition-colors group-hover:bg-accent group-hover:text-accent-foreground">Open</span>
                                       </motion.button>
                                     );
                                   })}
@@ -280,7 +271,7 @@ export function AgentLauncher() {
                               {m.actions && m.actions.length > 0 && (
                                 <div className="mt-2.5 flex flex-wrap gap-1.5">
                                   {m.actions.map((a, ai) => (
-                                    <span key={ai} className="inline-flex items-center gap-1.5 rounded-full bg-success/12 px-2.5 py-1 text-[11.5px] font-medium text-success">
+                                    <span key={ai} className="inline-flex items-center gap-1.5 rounded-[var(--radius-pill)] bg-success/12 px-2.5 py-1 text-[11.5px] font-medium text-success">
                                       <CheckCircle2 className="size-3 shrink-0" /> {a}
                                     </span>
                                   ))}
@@ -300,10 +291,10 @@ export function AgentLauncher() {
                             transition={{ duration: 0.26, ease: [0.32, 0.72, 0, 1] }}
                             className="flex items-center gap-2.5 overflow-hidden"
                           >
-                            <SiriOrb className="size-6 shrink-0" />
+                            <AssistantMark className="size-6" />
                             <span className="flex gap-1" aria-hidden="true">
                               {[0, 1, 2].map((d) => (
-                                <span key={d} className="ai-dot size-1.5 rounded-full bg-accent" style={{ animationDelay: `${d * 140}ms` }} />
+                                <span key={d} className="ai-dot size-1.5 rounded-full bg-foreground-subtle" style={{ animationDelay: `${d * 140}ms` }} />
                               ))}
                             </span>
                             <span className="text-[12.5px] font-medium text-foreground-muted">Thinking</span>
@@ -333,7 +324,7 @@ export function AgentLauncher() {
                     animate={{ scale: input.trim() ? 1 : 0.88, opacity: input.trim() && !loading ? 1 : 0.4 }}
                     whileTap={{ scale: 0.85 }}
                     transition={{ type: "spring", stiffness: 500, damping: 28 }}
-                    className="glass-tint flex size-8 shrink-0 items-center justify-center rounded-full text-accent-foreground"
+                    className="glass-tint flex size-8 shrink-0 items-center justify-center rounded-[var(--radius-pill)] text-accent-foreground"
                     aria-label="Send"
                   >
                     <ArrowUp className="size-4" strokeWidth={2.5} />
@@ -348,23 +339,21 @@ export function AgentLauncher() {
       <motion.button
         onClick={() => setOpen((v) => !v)}
         data-tour="assistant"
-        whileHover={{ scale: 1.06 }}
-        whileTap={{ scale: 0.92 }}
-        transition={{ type: "spring", stiffness: 320, damping: 22 }}
-        className="agent-launcher fixed bottom-28 right-4 z-[90] flex size-14 items-center justify-center rounded-full md:bottom-6 md:right-6"
+        whileTap={{ scale: 0.94 }}
+        transition={{ type: "spring", stiffness: 500, damping: 30 }}
+        className="agent-launcher fixed bottom-28 right-4 z-[90] flex size-12 items-center justify-center rounded-[14px] bg-foreground text-background shadow-[0_2px_6px_rgba(0,0,0,0.18),0_8px_24px_-8px_rgba(0,0,0,0.3)] md:bottom-6 md:right-6"
         aria-label={open ? "Close assistant" : "Open assistant"}
       >
-        <SiriOrb className="siri-orb-launcher absolute inset-0" />
-        <AnimatePresence mode="wait" initial={false}>
+                <AnimatePresence mode="wait" initial={false}>
           <motion.span
-            key={open ? "close" : "sparkle"}
-            initial={{ scale: 0.5, opacity: 0, rotate: -45 }}
-            animate={{ scale: 1, opacity: 1, rotate: 0 }}
-            exit={{ scale: 0.5, opacity: 0, rotate: 45 }}
-            transition={{ type: "spring", stiffness: 420, damping: 24 }}
-            className="relative flex items-center justify-center text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.35)]"
+            key={open ? "close" : "chat"}
+            initial={{ scale: 0.6, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            exit={{ scale: 0.6, opacity: 0 }}
+            transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+            className="relative flex items-center justify-center"
           >
-            {open ? <X className="size-5" /> : <Sparkles className="size-5" />}
+            {open ? <X className="size-5" weight="bold" /> : <MessageSquare className="size-[22px]" weight="fill" />}
           </motion.span>
         </AnimatePresence>
       </motion.button>

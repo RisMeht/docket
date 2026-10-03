@@ -24,7 +24,7 @@ export async function GET(request: NextRequest) {
   store.delete(STATE_COOKIE);
 
   if (!expectedNonce || expectedNonce !== nonce) {
-    return fail(origin, "That sign-in link expired — try again.");
+    return fail(origin, "That sign-in link expired. Try again.");
   }
 
   let timezone = "America/New_York";

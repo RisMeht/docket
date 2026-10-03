@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import useSWR from "swr";
-import { Search } from "lucide-react";
+import { Search } from "@/components/icons";
 import { fetcher } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -290,7 +290,7 @@ export function AnalyticsTab() {
               key={s}
               onClick={() => setSeg(s)}
               className={cn(
-                "rounded-full px-2.5 py-1 text-[12px] font-medium transition-colors",
+                "rounded-[var(--radius-pill)] px-2.5 py-1 text-[12px] font-medium transition-colors",
                 seg === s ? "bg-foreground text-background" : "text-foreground-muted hover:bg-overlay-hover"
               )}
             >
@@ -325,7 +325,7 @@ export function AnalyticsTab() {
                       <p className="truncate text-[11.5px] text-foreground-subtle">{r.email}</p>
                     </td>
                     <td className="px-3 py-2">
-                      <span className={cn("whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold", sg.cls)}>{sg.label}</span>
+                      <span className={cn("whitespace-nowrap rounded-[var(--radius-pill)] px-2 py-0.5 text-[11px] font-semibold", sg.cls)}>{sg.label}</span>
                     </td>
                     <td className="whitespace-nowrap px-3 py-2 text-foreground">
                       {r.online ? (r.online === "active" ? "now" : "idle now") : ago(r.lastSeen)}

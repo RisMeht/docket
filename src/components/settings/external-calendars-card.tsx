@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { CheckCircle2, Link2, Trash2, Plus, ExternalLink, ClipboardPaste, AlertCircle, Loader2, Lightbulb, CalendarPlus } from "lucide-react";
+import { CheckCircle2, Link2, Trash2, Plus, ExternalLink, ClipboardPaste, AlertCircle, Loader2, Lightbulb, CalendarPlus } from "@/components/icons";
 import { motion } from "framer-motion";
 import { Panel } from "@/components/settings/panel";
 import { useIcsCalendars, type IcsCalendarConnectionDTO } from "@/lib/hooks";
@@ -30,14 +30,14 @@ const STEPS: Record<Provider, { open?: { label: string; href: string }; steps: R
       <>Find <b>Secret address in iCal format</b> and click the copy button next to it.</>,
       <>Come back here and click <b>Paste link</b> below.</>,
     ],
-    tip: <>Use the <b>secret</b> address — the &ldquo;public address&rdquo; only works if the calendar is public. Add each calendar (School, Cross Country…) separately.</>,
+    tip: <>Use the <b>secret</b> address. The &ldquo;public address&rdquo; only works if the calendar is public. Add each calendar (School, Cross Country…) separately.</>,
   },
   apple: {
     steps: [
       <>Open the <b>Calendar</b> app on your Mac (or iCloud.com).</>,
       <>Right-click the calendar in the sidebar → <b>Share Calendar…</b></>,
       <>Tick <b>Public Calendar</b>, then copy the link that appears.</>,
-      <>Click <b>Paste link</b> below — Docket fixes the &ldquo;webcal://&rdquo; part automatically.</>,
+      <>Click <b>Paste link</b> below. Docket fixes the &ldquo;webcal://&rdquo; part automatically.</>,
     ],
   },
   outlook: {
@@ -100,7 +100,7 @@ export function ExternalCalendarsCard({ index = 0 }: { index?: number }) {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Couldn't connect that calendar");
       await mutate();
-      toast.success(`${label.trim() || PROVIDER_LABEL[provider]} connected — it's on your Calendar now`);
+      toast.success(`${label.trim() || PROVIDER_LABEL[provider]} is on your calendar now`);
       setIcsUrl("");
       setLabel("");
       setAdding(false);
@@ -127,7 +127,7 @@ export function ExternalCalendarsCard({ index = 0 }: { index?: number }) {
       icon={CalendarPlus}
       tint="#0ea5e9"
       title="Other calendars"
-      description="Show a school, team or personal calendar right inside Docket — no Google sign-in needed (great if your school blocks it). Takes about a minute."
+      description="Add a school, team or personal calendar with its iCal link. No Google sign-in needed, which helps if your school blocks it."
       index={index}
     >
         <div className="flex flex-col gap-3">
@@ -161,7 +161,7 @@ export function ExternalCalendarsCard({ index = 0 }: { index?: number }) {
                     type="button"
                     onClick={() => setProvider(p.key)}
                     className={cn(
-                      "relative h-8 rounded-full px-3.5 text-[13px] font-semibold transition-colors duration-300",
+                      "relative h-8 rounded-[var(--radius-pill)] px-3.5 text-[13px] font-semibold transition-colors duration-300",
                       provider === p.key ? "text-background" : "bg-overlay-hover text-foreground-muted hover:text-foreground"
                     )}
                   >
@@ -185,7 +185,7 @@ export function ExternalCalendarsCard({ index = 0 }: { index?: number }) {
                   href={guide.open.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="glass-control flex h-9 w-fit items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold text-foreground transition-[filter] hover:brightness-[1.03]"
+                  className="glass-control flex h-9 w-fit items-center gap-1.5 rounded-[var(--radius-pill)] px-3.5 text-[13px] font-semibold text-foreground transition-[filter] hover:brightness-[1.03]"
                 >
                   {guide.open.label} <ExternalLink className="size-3.5" />
                 </a>
@@ -214,12 +214,12 @@ export function ExternalCalendarsCard({ index = 0 }: { index?: number }) {
                     <ClipboardPaste className="size-4" /> Paste link
                   </button>
                 </div>
-                {looksWrong && <p className="text-[12px] font-medium text-danger">That doesn&apos;t look like a link — it should start with https:// or webcal://</p>}
-                {publicGoogle && <p className="text-[12px] font-medium text-warning">That&apos;s the public address — it only works for public calendars. Use the <b>secret</b> address if events don&apos;t show up.</p>}
+                {looksWrong && <p className="text-[12px] font-medium text-danger">That doesn&apos;t look like a link. It should start with https:// or webcal://</p>}
+                {publicGoogle && <p className="text-[12px] font-medium text-warning">That&apos;s the public address, which only works for public calendars. Use the <b>secret</b> address if events don&apos;t show up.</p>}
                 <input
                   value={label}
                   onChange={(e) => setLabel(e.target.value)}
-                  placeholder="Name it (optional) — e.g. School, Cross Country"
+                  placeholder="Name (optional), like School or Cross Country"
                   className="glass-field h-10 rounded-[12px] px-3.5 text-[13.5px] text-foreground outline-none placeholder:text-foreground-subtle"
                 />
               </div>
@@ -228,13 +228,13 @@ export function ExternalCalendarsCard({ index = 0 }: { index?: number }) {
                 <button
                   type="submit"
                   disabled={connecting || !icsUrl.trim() || looksWrong}
-                  className="glass-tint flex h-10 items-center gap-1.5 rounded-full px-5 text-[14px] font-semibold text-accent-foreground transition-[filter,opacity] hover:brightness-105 disabled:opacity-50"
+                  className="glass-tint flex h-10 items-center gap-1.5 rounded-[var(--radius-pill)] px-5 text-[14px] font-semibold text-accent-foreground transition-[filter,opacity] hover:brightness-105 disabled:opacity-50"
                 >
                   {connecting ? <Loader2 className="size-4 animate-spin" /> : <Link2 className="size-4" />}
                   {connecting ? "Connecting…" : "Connect calendar"}
                 </button>
                 {connections.length > 0 && (
-                  <button type="button" onClick={() => setAdding(false)} className="h-10 rounded-full px-4 text-[13.5px] font-semibold text-foreground-muted hover:bg-overlay-hover">
+                  <button type="button" onClick={() => setAdding(false)} className="h-10 rounded-[var(--radius-pill)] px-4 text-[13.5px] font-semibold text-foreground-muted hover:bg-overlay-hover">
                     Cancel
                   </button>
                 )}
@@ -243,7 +243,7 @@ export function ExternalCalendarsCard({ index = 0 }: { index?: number }) {
           ) : (
             <button
               onClick={() => setAdding(true)}
-              className="glass-control flex h-10 w-fit items-center gap-1.5 rounded-full px-4 text-[13.5px] font-semibold text-foreground"
+              className="glass-control flex h-10 w-fit items-center gap-1.5 rounded-[var(--radius-pill)] px-4 text-[13.5px] font-semibold text-foreground"
             >
               <Plus className="size-4" /> Add another calendar
             </button>

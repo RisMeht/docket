@@ -3,7 +3,7 @@
 import { clearOfflineData } from "@/lib/offline-data";
 import { useState } from "react";
 import { toast } from "sonner";
-import { ChevronsUpDown, Plus, Check, Loader2 } from "lucide-react";
+import { ChevronsUpDown, Plus, Check, Loader2 } from "@/components/icons";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -61,7 +61,7 @@ export function CreateWorkspaceDialog({ open, onOpenChange }: { open: boolean; o
         <DialogHeader>
           <DialogTitle>New workspace</DialogTitle>
           <DialogDescription>
-            A fully separate space — its own Canvas connection, courses, and tasks. Switch between workspaces anytime, no
+            A separate space with its own Canvas connection, classes and tasks. Switch between workspaces anytime, no
             re-login needed.
           </DialogDescription>
         </DialogHeader>
@@ -97,6 +97,25 @@ export function CreateWorkspaceDialog({ open, onOpenChange }: { open: boolean; o
   );
 }
 
+/** Initials on a neutral square (like a Notion/Linear workspace), or the
+ * emoji the user picked — never a stock clipboard emoji on a blue tile. */
+export function WorkspaceBadge({ label, emoji }: { label: string; emoji?: string | null }) {
+  if (emoji && emoji !== "📋") {
+    return <span className="flex size-[22px] shrink-0 items-center justify-center text-[15px] leading-none">{emoji}</span>;
+  }
+  const initials = label
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]!.toUpperCase())
+    .join("");
+  return (
+    <span className="flex size-[22px] shrink-0 items-center justify-center rounded-[5px] bg-foreground/85 text-[10.5px] font-semibold tracking-tight text-background">
+      {initials || "D"}
+    </span>
+  );
+}
+
 export function WorkspaceSwitcher() {
   const { data: me } = useMe();
   const { workspaces } = useWorkspaces();
@@ -128,10 +147,8 @@ export function WorkspaceSwitcher() {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <button className="glass relative mx-3 mb-3 flex items-center gap-2 rounded-[var(--radius-md)] px-2.5 py-2 text-left transition-colors hover:brightness-[1.03]">
-            <span className="flex size-6 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-accent-soft text-[14px]">
-              {currentEmoji ?? "📋"}
-            </span>
+          <button className="mx-3 mb-3 flex items-center gap-2.5 rounded-[var(--radius-sm)] px-2 py-1.5 text-left transition-colors hover:bg-overlay-hover">
+            <WorkspaceBadge label={currentLabel} emoji={currentEmoji} />
             <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-foreground">{currentLabel}</span>
             <ChevronsUpDown className="size-3.5 shrink-0 text-foreground-subtle" />
           </button>
@@ -144,9 +161,7 @@ export function WorkspaceSwitcher() {
               onClick={() => !w.isCurrent && switchTo(w.id)}
               className="flex items-center gap-2.5"
             >
-              <span className="flex size-6 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-overlay-hover text-[14px]">
-                {w.emoji ?? "📋"}
-              </span>
+              <WorkspaceBadge label={w.label} emoji={w.emoji} />
               <span className="min-w-0 flex-1 truncate">{w.label}</span>
               {switching === w.id ? (
                 <Loader2 className="size-3.5 shrink-0 animate-spin text-foreground-subtle" />

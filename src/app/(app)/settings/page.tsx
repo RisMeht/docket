@@ -7,7 +7,7 @@ import { Collapse } from "@/components/motion/presence";
 import { Suspense, useDeferredValue, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { CheckCircle2, RefreshCw, Unplug, PlayCircle, CalendarDays, Mail, MailWarning, UserRound, BellRing, Layers, Link2, LifeBuoy, Sparkles, Sun, CalendarRange } from "lucide-react";
+import { CheckCircle2, RefreshCw, Unplug, PlayCircle, CalendarDays, Mail, MailWarning, UserRound, BellRing, Layers, Link2, LifeBuoy, Sparkles, Sun, CalendarRange } from "@/components/icons";
 import { ExternalCalendarsCard } from "@/components/settings/external-calendars-card";
 import { WorkspacesCard } from "@/components/settings/workspaces-card";
 import { CanvasSyncProgress } from "@/components/canvas/canvas-sync-progress";
@@ -97,7 +97,7 @@ function SettingsForm() {
       body: JSON.stringify({ timezone }),
     });
     await mutate();
-    toast.success("Timezone updated — due dates will reflect it immediately");
+    toast.success("Timezone updated");
   }
 
 
@@ -125,7 +125,7 @@ function SettingsForm() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Couldn't connect");
-      toast.success(`Connected as ${data.canvasName} — ${data.sync.assignmentsFound} assignments synced`);
+      toast.success(`Connected as ${data.canvasName}. Synced ${data.sync.assignmentsFound} assignments.`);
       setBaseUrl("");
       setToken("");
       setJustConnected(true);
@@ -143,7 +143,7 @@ function SettingsForm() {
       const res = await fetch("/api/canvas/sync", { method: "POST" });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
-      toast.success(`Synced — ${data.assignmentsFound} assignments up to date`);
+      toast.success(`Synced ${data.assignmentsFound} assignments`);
       await mutate();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Sync failed");
@@ -188,7 +188,7 @@ function SettingsForm() {
         actions={
           <button
             onClick={() => selectTab("connections")}
-            className="glass-control flex h-10 items-center gap-2 rounded-full px-4 text-[13.5px] font-semibold text-foreground transition-[filter,transform] hover:brightness-[1.03] active:scale-[0.97]"
+            className="glass-control flex h-10 items-center gap-2 rounded-[var(--radius-pill)] px-4 text-[13.5px] font-semibold text-foreground transition-[filter,transform] hover:brightness-[1.03] active:scale-[0.97]"
           >
             <StatusDot state={canvasState} />
             {canvasState === "ok" ? "Canvas connected" : canvasState === "error" ? "Canvas needs a fix" : canvasState === "off" ? "Connect Canvas" : "Canvas"}
@@ -341,7 +341,7 @@ function SettingsForm() {
                 icon={CalendarDays}
                 tint="var(--success)"
                 title="Google Calendar"
-                description="See your schedule beside your homework. Docket never changes your events — it only adds ones you create in it."
+                description="See your schedule next to your homework. Docket doesn't change your events."
                 index={1}
                 action={me?.googleCalendarConnection ? <StatusPill state="ok" /> : undefined}
               >
@@ -365,7 +365,7 @@ function SettingsForm() {
                       </Button>
                       <p className="rounded-[12px] bg-overlay-hover px-3 py-2.5 text-[12.5px] leading-relaxed text-foreground-muted">
                         <b className="text-foreground">School Google account?</b> Many schools block outside apps, so Google may say “Access blocked”. Use{" "}
-                        <b className="text-foreground">Other calendars</b> below with your calendar&apos;s secret iCal link instead — no sign-in needed — or connect a personal Google account.
+                        <b className="text-foreground">Other calendars</b> below with your calendar&apos;s secret iCal link instead (no sign-in needed), or connect a personal Google account.
                       </p>
                     </motion.div>
                   )}
@@ -386,7 +386,7 @@ function SettingsForm() {
                   <PlayCircle /> Replay tour
                 </Button>
               </Panel>
-              <Panel icon={Sparkles} tint="#a855f7" title="Ask the assistant" description="Not sure where something lives? Tap the sparkle button and ask — it can open anything, change your theme, plan your night and answer questions about Docket." index={2} />
+              <Panel icon={Sparkles} tint="#a855f7" title="Ask the assistant" description="Not sure where something is? Tap the chat button in the corner and ask. It can open anything, change your theme, plan your night and answer questions about Docket." index={2} />
               <Panel icon={RefreshCw} tint="var(--success)" title="Canvas looks out of date?" description="Docket syncs on its own. To pull the latest now, use the sync button at the top, pull down on any page on your phone, or Sync now under Connections." index={3} />
             </>
           )}
@@ -445,7 +445,7 @@ function StatusPill({ state }: { state: "ok" | "error" }) {
       animate={{ opacity: 1, scale: 1 }}
       transition={{ type: "spring", stiffness: 420, damping: 24, delay: 0.2 }}
       className={cn(
-        "flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11.5px] font-semibold",
+        "flex items-center gap-1.5 rounded-[var(--radius-pill)] px-2.5 py-1 text-[11.5px] font-semibold",
         state === "ok" ? "bg-success/12 text-success" : "bg-danger/12 text-danger"
       )}
     >
@@ -635,7 +635,7 @@ function EmailSettingsInner() {
             <button
               onClick={() => sendNow(r.kind)}
               disabled={sending !== null}
-              className="hidden h-8 shrink-0 rounded-full px-3 text-[12.5px] font-semibold text-accent transition-colors hover:bg-accent-soft disabled:opacity-50 sm:block"
+              className="hidden h-8 shrink-0 rounded-[var(--radius-pill)] px-3 text-[12.5px] font-semibold text-accent transition-colors hover:bg-accent-soft disabled:opacity-50 sm:block"
             >
               {sending === r.kind ? "Sending…" : "Send one now"}
             </button>

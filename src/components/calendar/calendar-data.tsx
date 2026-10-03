@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useMemo } from "react";
 import useSWR from "swr";
 import { DateTime } from "luxon";
-import { MapPin, Check, ExternalLink } from "lucide-react";
+import { MapPin, Check, ExternalLink } from "@/components/icons";
 import { fetcher } from "@/lib/types";
 import { useIcsEvents } from "@/lib/ics-events";
 import { useCanvasEvents, useCourses, useIcsCalendars, useMe } from "@/lib/hooks";

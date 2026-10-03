@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { DateTime } from "luxon";
-import { Check } from "lucide-react";
+import { Check } from "@/components/icons";
 import { layout, type TimelineItem } from "@/components/calendar/day-view";
 import { AnimatePresence, motion } from "framer-motion";
 import { cn } from "@/lib/utils";
@@ -105,7 +105,7 @@ export function TimeGrid({
                 )}
                 <span
                   className={cn(
-                    "flex h-7 min-w-7 items-center justify-center rounded-full px-1 text-[17px] font-semibold tabular-nums tracking-tight",
+                    "flex h-7 min-w-7 items-center justify-center rounded-[var(--radius-pill)] px-1 text-[17px] font-semibold tabular-nums tracking-tight",
                     isToday ? "bg-accent text-accent-foreground" : "text-foreground"
                   )}
                 >
@@ -287,7 +287,7 @@ function LaneChip({ item, onOpenEvent, selected }: { item: TimelineItem; onOpenE
       tabIndex={0}
       onClick={due.onOpen}
       onKeyDown={(e) => e.key === "Enter" && due.onOpen()}
-      title={`${item.title} — due ${item.end.toFormat("h:mm a")} · ${item.source}`}
+      title={`${item.title} · due ${item.end.toFormat("h:mm a")} · ${item.source}`}
       className={cn("group flex min-w-0 cursor-pointer items-center gap-1.5 rounded-[6px] px-1 py-[3px] transition-[opacity,background-color] duration-300 hover:bg-overlay-hover", due.done && "opacity-50")}
     >
       <button

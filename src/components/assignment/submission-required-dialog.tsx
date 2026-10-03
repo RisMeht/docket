@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle, ExternalLink, Upload } from "lucide-react";
+import { AlertCircle, ExternalLink, Upload } from "@/components/icons";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 
@@ -28,7 +28,7 @@ export function SubmissionRequiredDialog({ open, onOpenChange, htmlUrl, onMarkDo
           </div>
           <DialogTitle className="pt-2">This needs a submission on Canvas</DialogTitle>
           <DialogDescription>
-            Checking it off here only tracks it in Docket — it won&apos;t actually turn anything in.
+            Checking it off here only marks it done in Docket. It doesn&apos;t turn anything in.
             {onOpenAssignment
               ? " Submit it right from here, on Canvas, or mark it done anyway if you're tracking it for your own reasons."
               : " Submit the real thing on Canvas, or mark it done here anyway if you're tracking it for your own reasons."}

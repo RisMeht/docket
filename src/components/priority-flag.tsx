@@ -1,6 +1,6 @@
 "use client";
 
-import { Flag } from "lucide-react";
+import { Flag } from "@/components/icons";
 import { motion, AnimatePresence } from "framer-motion";
 import { PRIORITY_META } from "@/components/status-badge";
 import { cn } from "@/lib/utils";

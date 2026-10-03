@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import useSWR, { mutate as globalMutate } from "swr";
 import { DateTime } from "luxon";
-import { ArrowUp, ChevronDown, ExternalLink, FileText, Link2, MessageSquare, Paperclip } from "lucide-react";
+import { ArrowUp, ChevronDown, ExternalLink, FileText, Link2, MessageSquare, Paperclip } from "@/components/icons";
 import { AnimatePresence, motion } from "framer-motion";
 import { fetcher } from "@/lib/types";
 import { sanitizeCanvasHtml } from "@/lib/sanitize";
@@ -172,14 +172,33 @@ function AttemptView({ attempt, timezone }: { attempt: Attempt; timezone: string
 
 /** The assignment's Canvas comment thread: teacher feedback, plus a box to
  * reply. Shown on every assignment, turned in or not. */
-/** The assignment's Canvas comment thread: teacher feedback, plus a box to
- * reply. Shown on every assignment, turned in or not. */
-export function AssignmentComments({ assignmentId, timezone }: { assignmentId: string; timezone: string }) {
+export function AssignmentComments({ assignmentId, timezone, className }: { assignmentId: string; timezone: string; className?: string }) {
   const { data: me } = useMe();
   const data = useSubmission(assignmentId);
   const [text, setText] = useState("");
   const [pending, setPending] = useState<string[]>([]);
   const [hadData] = useState(() => data !== undefined);
+  // Opened from a comment notification (?comment=<id>): bring that comment
+  // into view and mark it for a moment, once it has loaded.
+  const [focusId, setFocusId] = useState<number | null>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  const ready = Boolean(data?.comments.length);
+  useEffect(() => {
+    if (!ready) return;
+    const id = Number(new URLSearchParams(window.location.search).get("comment"));
+    if (!id) return;
+    const el = listRef.current?.querySelector<HTMLElement>(`[data-comment-id="${id}"]`);
+    if (!el) return;
+    const t1 = setTimeout(() => {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      setFocusId(id);
+    }, 350);
+    const t2 = setTimeout(() => setFocusId(null), 2600);
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+    };
+  }, [ready]);
 
   if (!me?.canvasConnection || me.canvasConnection.connectionSource === "extension") return null;
 
@@ -223,7 +242,7 @@ export function AssignmentComments({ assignmentId, timezone }: { assignmentId: s
   }
 
   return (
-    <section className="mt-9 flex flex-col gap-3">
+    <section className={cn("mt-9 flex flex-col gap-3", className)}>
       <h3 className="text-[11.5px] font-semibold uppercase tracking-[0.08em] text-foreground-subtle">
         Comments{items.length > 0 && <span className="ml-1.5 font-normal tracking-normal">· {items.length}</span>}
       </h3>
@@ -234,18 +253,23 @@ export function AssignmentComments({ assignmentId, timezone }: { assignmentId: s
           transition={{ duration: 0.3, ease: EASE }}
           className="flex flex-col gap-3"
         >
-          <ul className="flex flex-col gap-2">
+          <ul ref={listRef} className="flex flex-col gap-2">
             <AnimatePresence initial={false}>
               {items.map((c) => (
                 <motion.li
                   key={c.key}
+                  data-comment-id={c.id}
                   layout="position"
                   initial={{ opacity: 0, y: 8, scale: 0.94 }}
                   animate={{ opacity: c.sending ? 0.6 : 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.94 }}
                   transition={{ type: "spring", stiffness: 460, damping: 34 }}
                   style={{ transformOrigin: c.mine ? "bottom right" : "bottom left" }}
-                  className={cn("max-w-[85%] rounded-[16px] px-3.5 py-2", c.mine ? "self-end bg-accent-soft" : "self-start bg-overlay-hover")}
+                  className={cn(
+                    "max-w-[85%] rounded-[12px] px-3.5 py-2 transition-shadow duration-500",
+                    c.mine ? "self-end bg-accent-soft" : "self-start bg-overlay-hover",
+                    focusId === c.id && "shadow-[0_0_0_2px_var(--accent)]"
+                  )}
                 >
                   <p className="text-[11.5px] text-foreground-subtle">
                     <span className="font-semibold text-foreground-muted">{c.mine ? "You" : c.author}</span> ·{" "}
@@ -283,7 +307,7 @@ export function AssignmentComments({ assignmentId, timezone }: { assignmentId: s
               transition={{ type: "spring", stiffness: 520, damping: 30 }}
               onClick={() => void send()}
               aria-label="Send comment"
-              className="glass-tint flex size-7 shrink-0 items-center justify-center rounded-full text-accent-foreground"
+              className="glass-tint flex size-7 shrink-0 items-center justify-center rounded-[var(--radius-pill)] text-accent-foreground"
             >
               <ArrowUp className="size-3.5" strokeWidth={2.6} />
             </motion.button>

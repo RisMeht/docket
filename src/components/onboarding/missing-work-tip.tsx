@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { toast } from "sonner";
-import { CircleCheckBig, Loader2 } from "lucide-react";
+import { CircleCheckBig, Loader2 } from "@/components/icons";
 import { AnimatePresence, motion } from "framer-motion";
 import { AnimatedNumber } from "@/components/motion/animated-number";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";

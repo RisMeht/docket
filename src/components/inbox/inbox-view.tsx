@@ -4,7 +4,9 @@ import { useState } from "react";
 import { DateTime } from "luxon";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
-import { ArrowLeft, ExternalLink, Inbox, Mail, Megaphone, MessagesSquare, Paperclip, Send } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, ExternalLink, Inbox, Mail, Megaphone, MessageSquare, MessagesSquare, Paperclip, Send } from "@/components/icons";
+import { usePathname, useRouter } from "next/navigation";
+import { AssignmentComments } from "@/components/assignment/submission-history";
 import { Button } from "@/components/ui/button";
 import { useMe, type InboxThread } from "@/lib/hooks";
 import { useInboxFeed, markTopicRead, type FeedItem } from "@/lib/inbox-feed";
@@ -31,11 +33,11 @@ function MessageBody({ text }: { text: string }) {
   );
 }
 
-const KIND_LABEL = { announcement: "Announcement", discussion: "Discussion", message: "Message" } as const;
+const KIND_LABEL = { announcement: "Announcement", discussion: "Discussion", message: "Message", comment: "Comment" } as const;
 
 function FeedRow({ item, tz, active, onOpen }: { item: FeedItem; tz: string; active: boolean; onOpen: () => void }) {
   const when = item.at ? DateTime.fromISO(item.at).setZone(tz) : null;
-  const Icon = item.kind === "message" ? Mail : item.kind === "announcement" ? Megaphone : MessagesSquare;
+  const Icon = item.kind === "message" ? Mail : item.kind === "announcement" ? Megaphone : item.kind === "comment" ? MessageSquare : MessagesSquare;
   return (
     <button
       onClick={onOpen}
@@ -65,6 +67,40 @@ function FeedRow({ item, tz, active, onOpen }: { item: FeedItem; tz: string; act
         </span>
       </span>
     </button>
+  );
+}
+
+/** A teacher's comments on one of your assignments, with the reply box —
+ * the same thread as in the assignment window. */
+function CommentView({ item, tz, onBack }: { item: Extract<FeedItem, { kind: "comment" }>; tz: string; onBack: () => void }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  return (
+    <div className="flex h-full flex-col">
+      <div className="flex items-start gap-2 border-b border-border px-4 py-3">
+        <Button size="icon" variant="ghost" className="-ml-2 shrink-0 lg:hidden" onClick={onBack} aria-label="Back to inbox">
+          <ArrowLeft />
+        </Button>
+        <div className="min-w-0 flex-1">
+          <h2 className="text-[16px] font-semibold leading-snug text-foreground">{item.title}</h2>
+          <p className="mt-0.5 truncate text-[12.5px] text-foreground-muted">
+            {item.course.name}
+            {item.from && ` · ${item.from}`}
+          </p>
+        </div>
+        <Button
+          size="sm"
+          variant="secondary"
+          className="shrink-0"
+          onClick={() => router.push(`${pathname}?assignment=${item.assignment.id}&comment=${item.latestId}`, { scroll: false })}
+        >
+          Open assignment <ArrowUpRight />
+        </Button>
+      </div>
+      <div className="flex-1 overflow-y-auto p-4">
+        <AssignmentComments assignmentId={item.assignment.id} timezone={tz} className="mt-0" />
+      </div>
+    </div>
   );
 }
 
@@ -164,7 +200,7 @@ function ThreadView({ thread, tz, canReply, canvasUrl, onBack, onSent }: { threa
             {m.attachments.length > 0 && (
               <div className="mt-3 flex flex-wrap gap-2">
                 {m.attachments.map((a) => (
-                  <a key={a.url} href={a.url} target="_blank" rel="noopener noreferrer" className="glass-control inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12.5px] font-medium text-foreground">
+                  <a key={a.url} href={a.url} target="_blank" rel="noopener noreferrer" className="glass-control inline-flex items-center gap-1.5 rounded-[var(--radius-pill)] px-3 py-1.5 text-[12.5px] font-medium text-foreground">
                     <Paperclip className="size-3.5" /> {a.name}
                   </a>
                 ))}
@@ -199,7 +235,7 @@ function ThreadView({ thread, tz, canReply, canvasUrl, onBack, onSent }: { threa
   );
 }
 
-type Filter = "all" | "announcement" | "message" | "discussion";
+type Filter = "all" | "announcement" | "message" | "discussion" | "comment";
 
 /** Everything teachers send — announcements, discussions and Canvas Inbox
  * messages — in one list with a reading pane (stacked on phones). */
@@ -218,7 +254,9 @@ export function InboxView({ courseId, className, initialId }: { courseId?: strin
   function open(item: FeedItem) {
     setActiveId(item.id);
     if (!item.unread) return;
-    if (item.kind === "message") {
+    if (item.kind === "comment") {
+      markTopicRead(`${item.id}:${item.latestId}`);
+    } else if (item.kind === "message") {
       fetch(`/api/inbox/${item.id}`, { method: "PATCH" })
         .then(() => refreshThreads())
         .catch(() => {});
@@ -242,7 +280,7 @@ export function InboxView({ courseId, className, initialId }: { courseId?: strin
       <div className={cn("glass flex flex-col items-center gap-2 rounded-[var(--radius-lg)] px-6 py-14 text-center", className)}>
         <Inbox className="size-7 text-foreground-subtle" />
         <p className="text-[14px] font-semibold text-foreground">Nothing from your teachers yet</p>
-        <p className="max-w-sm text-[13px] text-foreground-muted">Announcements, discussions and Canvas messages show up here after the next sync.</p>
+        <p className="max-w-sm text-[13px] text-foreground-muted">Announcements, messages and comments on your work will show up here.</p>
       </div>
     );
   }
@@ -250,6 +288,7 @@ export function InboxView({ courseId, className, initialId }: { courseId?: strin
   const chips: [Filter, string][] = [
     ["all", "All"],
     ["announcement", "Announcements"],
+    ...(has("comment") ? ([["comment", "Comments"]] as [Filter, string][]) : []),
     ...(has("message") ? ([["message", "Messages"]] as [Filter, string][]) : []),
     ...(has("discussion") ? ([["discussion", "Discussions"]] as [Filter, string][]) : []),
   ];
@@ -264,7 +303,7 @@ export function InboxView({ courseId, className, initialId }: { courseId?: strin
                 key={v}
                 onClick={() => setFilter(v)}
                 className={cn(
-                  "rounded-full px-3 py-1 text-[12.5px] font-medium transition-colors",
+                  "rounded-[var(--radius-pill)] px-3 py-1 text-[12.5px] font-medium transition-colors",
                   filter === v ? "bg-foreground text-background" : "glass-control text-foreground-muted hover:text-foreground"
                 )}
               >
@@ -283,7 +322,9 @@ export function InboxView({ courseId, className, initialId }: { courseId?: strin
         <AnimatePresence mode="wait">
           {active ? (
             <motion.div key={active.id} initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }} className="h-full">
-              {active.kind === "message" ? (
+              {active.kind === "comment" ? (
+                <CommentView item={active} tz={tz} onBack={() => setActiveId(null)} />
+              ) : active.kind === "message" ? (
                 <ThreadView thread={active.thread} tz={tz} canReply={canReply} canvasUrl={connection?.baseUrl ?? null} onBack={() => setActiveId(null)} onSent={refreshThreads} />
               ) : (
                 <TopicView topic={active.topic} tz={tz} onBack={() => setActiveId(null)} />

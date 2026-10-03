@@ -95,7 +95,7 @@ export function FilteredAssignmentView({ filter, sort, group = true, emptyTitle,
     <GroupList className="stagger flex flex-col gap-6 p-4 md:p-6">
       {groups.map((g) => (
         <ExitGroup key={g.key} gap={24}>
-          {g.label && <h2 className="glass-control mb-2 inline-flex rounded-full px-4 py-1.5 text-[13.5px] font-semibold text-foreground">{g.label}</h2>}
+          {g.label && <h2 className="glass-control mb-2 inline-flex rounded-[var(--radius-pill)] px-4 py-1.5 text-[13.5px] font-semibold text-foreground">{g.label}</h2>}
           <RowList className="glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">
             {g.items.map((a) => (
               <AssignmentRow

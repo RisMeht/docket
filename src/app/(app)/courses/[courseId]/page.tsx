@@ -1,7 +1,7 @@
 "use client";
 
 import { useLastDefined } from "@/lib/use-last-defined";
-import { useParams, useSearchParams } from "next/navigation";
+import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useMemo, useState, type ReactNode } from "react";
 import {
   FileText,
@@ -21,7 +21,7 @@ import {
   PartyPopper,
   ScrollText,
   X,
-} from "lucide-react";
+} from "@/components/icons";
 import useSWR from "swr";
 import { InboxView } from "@/components/inbox/inbox-view";
 import { AnimatePresence } from "framer-motion";
@@ -34,7 +34,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { sanitizeCanvasHtml } from "@/lib/sanitize";
 import { fetcher } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { useInboxFeed } from "@/lib/inbox-feed";
+import { useInboxFeed, feedItemHref, feedKindLabel, markFeedItemOpened } from "@/lib/inbox-feed";
 import {
   useAssignmentActions,
   useCourses,
@@ -127,7 +127,7 @@ function PeopleDialog({ open, onOpenChange, people }: { open: boolean; onOpenCha
       <Avatar person={p} className="size-8 text-[12px]" />
       <p className="min-w-0 flex-1 truncate text-[13.5px] text-foreground">{p.name}</p>
       {p.role && p.role !== "student" && (
-        <span className="shrink-0 rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent">{ROLE_LABELS[p.role] ?? p.role}</span>
+        <span className="shrink-0 rounded-[var(--radius-pill)] bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent">{ROLE_LABELS[p.role] ?? p.role}</span>
       )}
     </div>
   );
@@ -166,7 +166,7 @@ function Avatar({ person, className }: { person: CoursePersonDTO; className?: st
 
 function SearchField({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder: string }) {
   return (
-    <label className="glass-control flex h-11 items-center gap-2.5 rounded-full px-4">
+    <label className="glass-control flex h-11 items-center gap-2.5 rounded-[var(--radius-pill)] px-4">
       <Search className="size-4 shrink-0 text-foreground-subtle" />
       <input
         value={value}
@@ -193,7 +193,7 @@ function Section({ title, count, tone, icon, action, children }: { title: string
           {title}
         </h3>
         {count != null && (
-          <span className="rounded-full bg-overlay-hover px-2 py-px text-[11.5px] font-semibold tabular-nums text-foreground-muted">
+          <span className="rounded-[var(--radius-pill)] bg-overlay-hover px-2 py-px text-[11.5px] font-semibold tabular-nums text-foreground-muted">
             <AnimatedNumber value={count} />
           </span>
         )}
@@ -207,6 +207,8 @@ function Section({ title, count, tone, icon, action, children }: { title: string
 
 function CourseDetailContent() {
   const params = useParams<{ courseId: string }>();
+  const router = useRouter();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
   const courseId = params.courseId;
   const { assignments, timezone, isLoading, toggleComplete, toggleStar, update } = useAssignmentActions();
@@ -302,17 +304,15 @@ function CourseDetailContent() {
       {/* The class at a glance: its name and teacher, your grade, and how
           much is left — in the class's own color. */}
       <header className="glass relative overflow-hidden rounded-[var(--radius-xl)] p-5 sm:p-7">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0"
-          style={{ background: `radial-gradient(90% 140% at 0% 0%, color-mix(in srgb, ${course.color} 30%, transparent), transparent 62%)` }}
-        />
+        {/* The class's color as a solid band across the top, like the tab
+            on a folder — a fact about the class, not a glow. */}
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[5px]" style={{ background: course.color }} />
         <div className="relative flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
             <Popover>
               <PopoverTrigger asChild>
-                <button className="glass-control inline-flex max-w-full items-center gap-2 rounded-full px-3 py-1 text-[12px] font-semibold text-foreground" aria-label="Change class color">
-                  <span className="size-2.5 shrink-0 rounded-full ring-2 ring-white/40" style={{ background: course.color }} />
+                <button className="-ml-1.5 inline-flex max-w-full items-center gap-2 rounded-[var(--radius-sm)] px-1.5 py-0.5 text-[12px] font-semibold uppercase tracking-wide text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground" aria-label="Change class color">
+                  <span className="size-2 shrink-0 rounded-[2px]" style={{ background: course.color }} />
                   <span className="truncate">{course.courseCode ?? "Class"}</span>
                   {course.term && <span className="hidden font-medium text-foreground-subtle sm:inline">· {course.term}</span>}
                 </button>
@@ -332,7 +332,7 @@ function CourseDetailContent() {
                 </div>
               </PopoverContent>
             </Popover>
-            <h1 className="mt-3 text-balance text-[26px] font-semibold leading-tight tracking-tight text-foreground sm:text-[30px]">{course.name}</h1>
+            <h1 className="mt-1.5 text-balance text-[26px] font-semibold leading-tight tracking-tight text-foreground sm:text-[30px]">{course.name}</h1>
             {/* The roster loads a beat after the page: its line holds a soft
                 placeholder, swaps to the teacher names in place, or closes
                 smoothly if the class has no roster. */}
@@ -360,7 +360,7 @@ function CourseDetailContent() {
           </div>
 
           {grade && (
-            <div className="glass-control flex shrink-0 flex-col items-start rounded-[var(--radius-lg)] px-4 py-3 sm:items-end">
+            <div className="flex shrink-0 flex-col items-start sm:items-end">
               <span className="text-[11px] font-semibold uppercase tracking-wide text-foreground-subtle">Current grade</span>
               <span className="mt-0.5 text-[28px] font-bold leading-none tracking-tight text-foreground">{grade}</span>
               {course.currentGrade && course.currentScore != null && (
@@ -392,7 +392,7 @@ function CourseDetailContent() {
           </TabsTrigger>
           <TabsTrigger value="updates" className="flex-1 sm:flex-none sm:px-5">
             Updates
-            {unreadCount > 0 && <span className="ml-1.5 rounded-full bg-accent px-1.5 text-[10.5px] font-bold text-accent-foreground">{unreadCount}</span>}
+            {unreadCount > 0 && <span className="ml-1.5 rounded-[var(--radius-pill)] bg-accent px-1.5 text-[10.5px] font-bold text-accent-foreground">{unreadCount}</span>}
           </TabsTrigger>
           {hasMaterials && (
             <TabsTrigger value="materials" className="flex-1 sm:flex-none sm:px-5">
@@ -405,7 +405,11 @@ function CourseDetailContent() {
           {/* The newest teacher post, one tap from here. */}
           {latest.length > 0 && tab === "work" && (
             <button
-              onClick={() => setTab("updates")}
+              onClick={() => {
+                if (latest[0].kind !== "comment") return setTab("updates");
+                markFeedItemOpened(latest[0]);
+                router.push(feedItemHref(latest[0], pathname), { scroll: false });
+              }}
               className="glass-control flex items-center gap-3 rounded-[var(--radius-lg)] px-4 py-3 text-left transition-[filter] hover:brightness-[1.03]"
             >
               <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent">
@@ -413,7 +417,7 @@ function CourseDetailContent() {
               </span>
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-1.5 text-[11.5px] font-semibold text-foreground-subtle">
-                  {latest[0].kind === "message" ? "Latest message" : "Latest announcement"}
+                  {latest[0].kind === "comment" ? `${latest[0].from ?? "Teacher"} commented` : `Latest ${feedKindLabel(latest[0].kind).toLowerCase()}`}
                   {latest[0].unread && <span className="size-1.5 rounded-full bg-accent" />}
                 </span>
                 <span className="block truncate text-[14px] font-semibold text-foreground">{latest[0].title}</span>
@@ -454,7 +458,7 @@ function CourseDetailContent() {
               action={
                 <button
                   onClick={() => setShowEarlier((v) => !v)}
-                  className="flex items-center gap-1 rounded-full px-2.5 py-1 text-[12.5px] font-semibold text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground"
+                  className="flex items-center gap-1 rounded-[var(--radius-pill)] px-2.5 py-1 text-[12.5px] font-semibold text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground"
                 >
                   {showEarlier ? "Hide" : "Show"}
                   <ChevronDown className={cn("size-3.5 transition-transform duration-300", showEarlier && "rotate-180")} />
@@ -476,7 +480,7 @@ function CourseDetailContent() {
 
         {hasMaterials && (
           <TabsContent value="materials" className="mt-4 flex flex-col gap-4">
-            <SearchField value={query} onChange={setQuery} placeholder="Find anything in this class — a handout, a page, a unit" />
+            <SearchField value={query} onChange={setQuery} placeholder="Search this class: handouts, pages, units" />
 
             {course.syllabusBody && !q && (
               <button
@@ -579,7 +583,7 @@ function CourseDetailContent() {
 
 function Stat({ icon, value, label, tone }: { icon: ReactNode; value: number; label: string; tone?: string }) {
   return (
-    <span className="glass-control inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] text-foreground-muted">
+    <span className="glass-control inline-flex items-center gap-1.5 rounded-[var(--radius-pill)] px-3 py-1.5 text-[13px] text-foreground-muted">
       <span style={{ color: tone ?? "var(--accent)" }}>{icon}</span>
       <span className="font-semibold text-foreground">
         <AnimatedNumber value={value} />

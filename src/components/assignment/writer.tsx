@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { AlertCircle, BookOpen, Check, ChevronLeft, Loader2, Upload } from "lucide-react";
+import { AlertCircle, BookOpen, Check, ChevronLeft, Loader2, Upload } from "@/components/icons";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { sanitizeCanvasHtml } from "@/lib/sanitize";

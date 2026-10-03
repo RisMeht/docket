@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { collapseRow, useCollapseOnExit, useExpandOnEnter } from "@/components/motion/presence";
-import { Trash2 } from "lucide-react";
+import { Trash2 } from "@/components/icons";
 import { cn } from "@/lib/utils";
 import { formatDueDate } from "@/lib/format";
 import { AnimatedCheckToggle, AnimatedStarToggle } from "@/components/motion/animated-icons";

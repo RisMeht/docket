@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowUpRight, FileText } from "lucide-react";
+import { ArrowUpRight, FileText } from "@/components/icons";
 import type { ReactNode } from "react";
 
 /*

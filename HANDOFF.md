@@ -6,6 +6,7 @@ Read this whole file before doing anything. It's everything a fresh session need
 - **Docket** (docketplanner.me) is a student planner built on top of Canvas LMS, made by Rishaan (a high-school student at The Nueva School, account `rismeht@nuevaschool.org`). It has real users.
 - **Goal:** a complete, *simpler* replacement for Canvas — "easier than Canvas."
 - **Look and feel:** Apple / Notion-inspired, liquid-glass UI, super smooth and quick animations, high contrast, as few buttons as possible.
+- **Must NOT look "vibe-coded" / AI-made** (Rishaan's strongest recurring complaint, Oct 3). See "Anti-AI-look rules" below before touching UI or copy.
 - **How Rishaan works:** usually sends screenshots, frequently says "revamp / make way better / smoother", and wants changes shipped (pushed live) every time.
 
 ## Stack and locations
@@ -18,9 +19,10 @@ Read this whole file before doing anything. It's everything a fresh session need
 ## Every change: the ship routine
 1. `npx tsc --noEmit -p .` and `npx eslint <changed paths>`. Fix new errors; a few lint errors/warnings are pre-existing.
 2. `npm run build`, then **always** `npx prisma generate` afterwards. The build regenerates the Postgres client and breaks local dev otherwise.
-3. Commit, ending the message with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`, then push to the **`staging`** branch (`git push origin HEAD:staging`). Vercel builds it as a preview at the staging test URL (`docket-git-staging-rishaandesigns-7518s-projects.vercel.app`, or `test.docketplanner.me` if that domain has been added). **Only push to `main` (production) when Rishaan says to deploy**, then fast-forward `main` to `staging`.
-4. The build kills the dev server. Restart it with `preview_start {name: "docket-dev"}` (from `.claude/launch.json`, port 3000).
-5. Tell the user to hard-refresh (⌘⇧R); open tabs keep running old code.
+3. Commit, ending the message with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`, then push to the **`staging`** branch (`git push origin HEAD:staging`). **Every change goes to the test site first: test.docketplanner.me** (Vercel preview of `staging`; also `docket-git-staging-rishaandesigns-7518s-projects.vercel.app`). **Only push to `main` (production, docketplanner.me) when Rishaan explicitly says to deploy/ship to main**, then fast-forward `main` to `staging`.
+4. **Update this HANDOFF.md in the same commit** whenever features, files, rules or open ideas change. Rishaan relies on it to start new chats (an old chat got deleted once).
+5. The build kills the dev server. Restart it with `preview_start {name: "docket-dev"}` (from `.claude/launch.json`, port 3000).
+6. Tell the user to hard-refresh (⌘⇧R); open tabs keep running old code.
 
 ## Hard rules
 - **Prod database changes** (`prisma db push` against Neon) need **fresh explicit consent via AskUserQuestion every time**. The protocol:
@@ -47,11 +49,26 @@ Read this whole file before doing anything. It's everything a fresh session need
 - **Postgres `contains` is case-sensitive.** Search filters in JS or on the client.
 - **Archived classes:** `course.isActive && !course.archived` filters everywhere (`isCurrentCanvasCourse` in `src/lib/canvas/client.ts`).
 
+## Anti-AI-look rules (Oct 3, 2026)
+Rishaan said the app looked "vibe-coded". What was changed, and what to keep doing:
+- **Icons:** Phosphor (`@phosphor-icons/react`), not Lucide. Always import from `@/components/icons` (it maps the old Lucide names to Phosphor, and turns `fill="currentColor"` into the filled weight and `strokeWidth >= 2.5` into bold). Add new icons there. Selected nav icons use `weight="fill"`.
+- **Font:** the system font (SF Pro on Apple). No Inter or other web font. The stack is `--font-system` in `globals.css`.
+- **No glows or gradients for decoration:** no coloured drop shadows (`shadow-[..._var(--accent)]`), no radial colour washes, no rainbow/conic borders, no Siri-style orbs. Primary buttons (`.glass-tint`) are a solid accent fill with a hairline edge. Class colour is shown as a solid band or dot, never a glow.
+- **No sparkle icons** for AI. The assistant is a plain solid tile with a chat bubble (`AssistantMark` in `agent-drawer.tsx`). `Sparkles` in the icon module maps to a chat icon.
+- **Corners:** radius tokens are restrained (`--radius-sm 6`, `md 9`, `lg 13`, `xl 17`). Buttons, chips and tabs use `rounded-[var(--radius-pill)]` (8px), not `rounded-full` capsules. Round is fine only for dots, avatars, switches and small circular icon buttons.
+- **Workspace badge:** initials on a neutral square, or the emoji the user picked (never a default clipboard emoji).
+- **Copy:** write like a person. No em dashes in UI text (use a comma or a period), no "calm, intelligent", "actually organized", "seamless", "you're all set", no slogans, no "Get started free →". Short, specific, plain. The landing page was rewritten this way; keep that voice. The assistant's prompt also tells it not to sound like a chatbot.
+- **Motion:** page reveal 320ms with a 22ms stagger, tabs 280ms, tab pill slide 260ms. Rishaan wants a little animation, not none.
+- **Installed desktop app:** the manifest uses `window-controls-overlay`, so Chrome shows no title bar. `.wco-drag` (in `app/layout.tsx` + `globals.css`) is the draggable strip, and `.app-frame` shrinks to fit. Already-installed apps pick this up when Chrome refreshes the manifest (or reinstall).
+
 ## Key features and files
 - **Today** — `src/app/(app)/today/page.tsx`:
   - Canvas health alert (`src/components/canvas-health-alert.tsx`) when the token has expired or sync fails.
   - Plan tomorrow (`src/components/plan-tomorrow/`) and Customize (`src/components/dashboard/customize-dialog.tsx`, two-pane studio).
 - **Assignment window** — `src/components/assignment/assignment-detail.tsx` plus `submit-panel.tsx` (turn in files/text/links; HEIC→JPEG conversion; auto-shrinks images to stay under Vercel's 4.5 MB limit; drafts autosave) and `writer.tsx` (full-screen writer). Deep link `?assignment=<id>` on any page opens it.
+- **Teacher comments** — fetched live from Canvas with the submissions (`/api/submissions`, `useAllSubmissions`), shown in the assignment window (`AssignmentComments` in `submission-history.tsx`, with reply box).
+  - **Inbox:** `src/lib/inbox-feed.ts` adds a `kind: "comment"` row per assignment with teacher comments (unread if newer than 7 days and not opened; read state in localStorage). The Inbox has a Comments filter and shows the thread with a reply box and an "Open assignment" button.
+  - **Opening one:** `?assignment=<id>&comment=<commentId>` opens the assignment window, scrolls to that comment and outlines it for ~2s. Used by the bell (comment notifications have `batchId` `comment:<assignmentId>:<commentId>`), push notifications (`comment-notify.ts`), Today's "From your teachers", search and the class page. Helpers: `feedItemHref`, `feedKindLabel`, `markFeedItemOpened`.
 - **Calendar** — `src/app/(app)/calendar/page.tsx`, the default view is Week.
   - **Data:** `src/components/calendar/calendar-data.tsx` (`useCalendarItems` merges Google, calendar links, Canvas events and assignments; `AgendaList`).
   - **Grid:** `time-grid.tsx` (Apple/Google-style; assignments are **not** in the grid — they're in a liquid-glass "due" strip under each day's date).
@@ -69,19 +86,17 @@ Read this whole file before doing anything. It's everything a fresh session need
   - Sidebar: `src/components/app-shell/sidebar.tsx`. Settings: `src/app/(app)/settings/page.tsx`.
 
 ## Where things were left (Oct 3, 2026)
-- `main` and `staging` are both at the same commit; everything below is live on docketplanner.me and test.docketplanner.me.
-- **Shipped Oct 2–3 (after the first version of this file):**
-  - Redesigned Today, assignment window, Plan tomorrow, Grades, Calendar and Notes; a shared glass `PageHeading`; Today's side column appears only when something is missing, starred or new; quieter due/missing/done stats.
-  - Settings tabs (Account, Notifications, Connections, Workspaces, Help); a note explaining that school Google accounts block calendar sign-in.
-  - Teacher comments plus comment notifications, uploads over 4 MB, late-by-the-hour, submission symbols, past submissions.
-  - A hands-on tutorial (spotlights the real controls, can be replayed from Settings or from the assistant) and a much more capable assistant: it can change scenes and themes, open pages, windows and items, search, edit notes and recolor classes.
-  - A real phone app: offline mode through the service worker (cache wiped on sign-out), a home-screen badge, pull-to-sync, haptics, iPhone launch screens, icon shortcuts, and "Get the Docket app" in Settings.
-  - Test site: `src/proxy.ts` recognizes staging by host (`test.docketplanner.me` and `docket-git-staging-*.vercel.app`) without redirecting to production, and `src/components/test-site-badge.tsx` shows an amber "test" tag there.
+- `main` = docketplanner.me, still at the commit before the anti-AI redesign. `staging` = test.docketplanner.me, which has everything below. **Waiting on Rishaan to say "deploy to main".**
+- **Oct 3 (on staging only):** the anti-AI redesign above (icons, font, flat buttons, corners, assistant button, no glows, plain copy across the app and landing page, faster page/tab switches), the mini-calendar selected day without a glow, the class page's colour band, Chrome app without a title bar, teacher comments in the Inbox plus notifications that open the exact comment.
+- **Earlier (live on main):** redesigned Today, assignment window, Plan tomorrow, Grades, Calendar and Notes; Settings tabs; teacher comments in the assignment window; uploads over 4 MB; tutorial; a more capable assistant; the phone app (offline mode, badge, pull to sync); the test-site badge and staging-host handling in `src/proxy.ts`.
 - **Open ideas the user might ask for next:**
+  - More de-AI work: the landing hero's floating tilted cards and the scene artwork weren't touched (Rishaan said he "kinda" likes the landing page).
   - Further calendar polish: when many events overlap, columns get narrow.
   - A left-sidebar revamp (they mentioned it once, unclear).
   - Docket-native events: would need a prod DB migration with consent.
 
 ## Cloud (claude.ai/code) sessions
-- The repo is cloned to `/home/user/docket` and there is no `preview_start` or Vercel login, so skip steps 4–5 of the ship routine there and verify with headless Chromium (Playwright, `/opt/pw-browsers`) against `npm run dev`.
+- The repo is cloned to `/home/user/docket` and there is no `preview_start` or Vercel login, so skip steps 5–6 of the ship routine there and verify with headless Chromium (Playwright, `/opt/pw-browsers/chromium`; install `playwright-core` in the scratchpad, not the repo) against `npx next dev`.
+- Local DB setup in a fresh container: write a `.env` (gitignored) with `DATABASE_URL="file:./dev.db"` plus random `SESSION_SECRET` / `CANVAS_TOKEN_ENCRYPTION_KEY` / `CRON_SECRET`, run `npx prisma migrate deploy`, then bring the file up to the current schema with `npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --script` applied through `better-sqlite3` (`prisma db push` asks for consent even locally). Sign up `smoketest@example.com` through `/api/auth/signup`, then `npx tsx prisma/seed.ts`. In the browser, set localStorage `docket-tour-seen`, `docket-missing-tip-seen` and `docket-install-dismissed` to `1` to skip pop-ups. Comments need a Canvas connection, so mock `/api/submissions` and `/api/auth/me` with Playwright routes.
+- npm here is older than Vercel's: if you add or remove a package, check that `package-lock.json` only changes the entries you touched (it can strip `libc` fields), and hand-edit it back if not.
 - Push to the session's own `claude/...` branch **and** `git push origin HEAD:staging` (so it deploys to test.docketplanner.me). Never push to `main` unless Rishaan says to deploy.

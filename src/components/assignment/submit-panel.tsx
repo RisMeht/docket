@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import { mutate as globalMutate } from "swr";
 import { AnimatePresence, motion } from "framer-motion";
-import { Upload, FileText, Link2, X, PenLine, Check, Camera, Plus, ArrowRight, AlertCircle, ExternalLink, Info } from "lucide-react";
+import { Upload, FileText, Link2, X, PenLine, Check, Camera, Plus, ArrowRight, AlertCircle, ExternalLink, Info } from "@/components/icons";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -79,7 +79,7 @@ async function convertHeic(file: File): Promise<File> {
     const blob = Array.isArray(out) ? out[0] : out;
     return new File([blob], `${file.name.replace(/\.[^.]+$/, "")}.jpg`, { type: "image/jpeg", lastModified: file.lastModified });
   } catch {
-    toast.error(`Couldn't convert ${file.name} — it'll upload as HEIC`);
+    toast.error(`Couldn't convert ${file.name}, so it'll upload as HEIC`);
     return file;
   }
 }
@@ -231,7 +231,7 @@ function send(
       } catch {}
       resolve({ ok: xhr.status >= 200 && xhr.status < 300, status: xhr.status, error });
     };
-    xhr.onerror = () => reject(new Error("Couldn't reach Docket — check your connection and try again"));
+    xhr.onerror = () => reject(new Error("Couldn't reach Docket. Check your connection and try again."));
     xhr.send(form);
   });
 }
@@ -385,7 +385,7 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
       if (!res.ok) {
         throw new Error(
           res.status === 413
-            ? "That's too big to send through Docket — turn it in on Canvas instead."
+            ? "That's too big to send through Docket. Turn it in on Canvas instead."
             : (res.error ?? "Canvas didn't accept that. Try again in a moment.")
         );
       }
@@ -580,7 +580,7 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
                   <button
                     type="button"
                     onClick={() => cameraInputRef.current?.click()}
-                    className="glass-control flex h-11 items-center justify-center gap-2 rounded-full text-[13.5px] font-semibold text-foreground md:hidden"
+                    className="glass-control flex h-11 items-center justify-center gap-2 rounded-[var(--radius-pill)] text-[13.5px] font-semibold text-foreground md:hidden"
                   >
                     <Camera className="size-4 text-accent" /> Take a photo
                   </button>
@@ -749,7 +749,7 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
         // In normal flow below the drop zone: pinning it to the bottom of
         // the scrolling panel made it slide over the drop zone.
         className={cn(
-          "turnin-btn z-10 flex h-12 w-full items-center justify-center gap-2 overflow-hidden rounded-full px-5 text-[14.5px] font-semibold transition-[transform,filter,color] duration-200",
+          "turnin-btn z-10 flex h-12 w-full items-center justify-center gap-2 overflow-hidden rounded-[var(--radius-pill)] px-5 text-[14.5px] font-semibold transition-[transform,filter,color] duration-200",
           ready || busy ? "glass-tint text-accent-foreground hover:brightness-105 active:scale-[0.98]" : "glass-control text-foreground-subtle"
         )}
       >
@@ -873,7 +873,7 @@ function FilePreview({ file, onClose }: { file: File | null; onClose: () => void
             <iframe src={fileUrl(f)} title={f.name} className="h-[60vh] w-full rounded-[12px] bg-white" />
           ) : (
             <p className="rounded-[12px] bg-overlay-hover px-4 py-10 text-center text-[13px] text-foreground-muted">
-              No preview for this kind of file — it&apos;ll upload exactly as it is ({formatBytes(f.size)}).
+              No preview for this kind of file. It&apos;ll upload as is ({formatBytes(f.size)}).
             </p>
           ))}
       </DialogContent>

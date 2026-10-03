@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Pause, Play, RotateCcw } from "lucide-react";
+import { Pause, Play, RotateCcw } from "@/components/icons";
 import { cn } from "@/lib/utils";
 
 /*
@@ -81,7 +81,7 @@ export function CanvasTokenGuide({ className }: { className?: string }) {
             }}
           />
         )}
-        <span className="absolute left-2 top-2 z-30 rounded-full bg-black/75 px-2.5 py-1 text-[11px] font-semibold text-white">
+        <span className="absolute left-2 top-2 z-30 rounded-[var(--radius-pill)] bg-black/75 px-2.5 py-1 text-[11px] font-semibold text-white">
           Step {step + 1} of {STEPS.length}
         </span>
 

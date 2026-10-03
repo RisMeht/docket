@@ -81,7 +81,7 @@ export async function refreshCanvasToken(baseUrl: string, refreshToken: string):
       refresh_token: refreshToken,
     }),
   });
-  if (!res.ok) throw new Error("Couldn't refresh the Canvas connection — it may have been revoked");
+  if (!res.ok) throw new Error("Couldn't refresh the Canvas connection. It may have been revoked.");
   const tokens = parseTokenResponse(await res.json());
   // The refresh grant doesn't always return a new refresh_token; keep using
   // the one we already have when it doesn't.

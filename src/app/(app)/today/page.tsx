@@ -7,10 +7,10 @@ import { PushPrompt } from "@/components/push/push-controls";
 import { InstallPrompt } from "@/components/install-prompt";
 import { CanvasHealthAlert } from "@/components/canvas-health-alert";
 import Link from "next/link";
-import { useInboxFeed } from "@/lib/inbox-feed";
+import { useInboxFeed, feedItemHref, feedKindLabel, markFeedItemOpened } from "@/lib/inbox-feed";
 import { useMemo, useState } from "react";
 import { AnimatePresence } from "framer-motion";
-import { AlertTriangle, SlidersHorizontal, Star, Mail } from "lucide-react";
+import { AlertTriangle, SlidersHorizontal, Star, Mail } from "@/components/icons";
 import { DateTime } from "luxon";
 import { AssignmentRow } from "@/components/assignment/assignment-row";
 import { TaskRow } from "@/components/task/task-row";
@@ -271,7 +271,7 @@ export default function TodayPage() {
               onClick={() => setCustomizeOpen(true)}
               aria-label="Customize Today"
               title="Customize"
-              className="glass-control flex size-9 items-center justify-center rounded-full text-foreground-muted transition-colors hover:text-foreground"
+              className="glass-control flex size-9 items-center justify-center rounded-[var(--radius-pill)] text-foreground-muted transition-colors hover:text-foreground"
             >
               <SlidersHorizontal className="size-4" />
             </button>
@@ -371,14 +371,16 @@ export default function TodayPage() {
                     {newFromTeachers.slice(0, 3).map((i) => (
                       <Collapse key={i.id}>
                         <Link
-                          href={`/inbox?item=${i.id}`}
+                          href={feedItemHref(i, "/today")}
+                          scroll={false}
+                          onClick={() => markFeedItemOpened(i)}
                           className="flex items-start gap-2.5 rounded-[var(--radius-md)] px-3 py-2.5 transition-colors hover:bg-overlay-hover"
                         >
                           <span className="mt-[7px] size-1.5 shrink-0 rounded-full bg-accent" />
                           <span className="min-w-0 flex-1">
                             <span className="block truncate text-[13.5px] font-semibold text-foreground">{i.title}</span>
                             <span className="block truncate text-[12px] text-foreground-muted">
-                              {i.from ?? (i.kind === "message" ? "Message" : i.kind === "discussion" ? "Discussion" : "Announcement")}
+                              {i.kind === "comment" ? `${i.from ?? "Teacher"} commented` : (i.from ?? feedKindLabel(i.kind))}
                               {i.course ? ` · ${i.course.courseCode ?? i.course.name}` : ""}
                             </span>
                           </span>
@@ -504,7 +506,7 @@ function StatTile({ value, label, alert, onClick }: { value: number; label: stri
     <button
       type="button"
       onClick={onClick}
-      className="flex items-baseline gap-1.5 rounded-full px-2 py-1 text-left transition-colors duration-200 hover:bg-overlay-hover"
+      className="flex items-baseline gap-1.5 rounded-[var(--radius-pill)] px-2 py-1 text-left transition-colors duration-200 hover:bg-overlay-hover"
     >
       {alert && <span aria-hidden className="size-1.5 shrink-0 -translate-y-0.5 self-center rounded-full bg-danger" />}
       <span className={cn("text-[15px] font-semibold tabular-nums tracking-tight", alert ? "text-danger" : "text-foreground")}>
@@ -519,12 +521,12 @@ function StatTile({ value, label, alert, onClick }: { value: number; label: stri
 function DayHeader({ title, date, count, highlight }: { title: string; date: string; count: number; highlight?: boolean }) {
   return (
     <div className="mb-2.5 flex items-center gap-2">
-      <div className="glass-lite flex items-baseline gap-2 rounded-full py-1.5 pl-3.5 pr-4">
+      <div className="glass-lite flex items-baseline gap-2 rounded-[var(--radius-pill)] py-1.5 pl-3.5 pr-4">
         {highlight && <span aria-hidden className="size-2 shrink-0 -translate-y-px self-center rounded-full bg-accent" />}
         <h3 className="text-[15px] font-semibold tracking-tight text-foreground">{title}</h3>
         <span className="text-[12.5px] font-medium text-foreground-muted">{date}</span>
       </div>
-      <span className="glass-lite ml-auto rounded-full px-2.5 py-1 text-[12px] font-semibold tabular-nums text-foreground">
+      <span className="glass-lite ml-auto rounded-[var(--radius-pill)] px-2.5 py-1 text-[12px] font-semibold tabular-nums text-foreground">
         <AnimatedNumber value={count} />
       </span>
     </div>

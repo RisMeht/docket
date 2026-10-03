@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { usePathname } from "next/navigation";
 import { toast } from "sonner";
-import { Bug } from "lucide-react";
+import { Bug } from "@/components/icons";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Textarea, Label } from "@/components/ui/input";
@@ -23,7 +23,7 @@ export function ReportBugDialog({ open, onOpenChange }: { open: boolean; onOpenC
         body: JSON.stringify({ message, pageUrl: pathname }),
       });
       if (!res.ok) throw new Error((await res.json()).error ?? "Couldn't send that");
-      toast.success("Thanks — sent to the team.");
+      toast.success("Thanks, got it.");
       setMessage("");
       onOpenChange(false);
     } catch (err) {
@@ -41,11 +41,11 @@ export function ReportBugDialog({ open, onOpenChange }: { open: boolean; onOpenC
             <Bug className="size-4 text-accent" />
           </div>
           <DialogTitle className="pt-2">Report a bug or request</DialogTitle>
-          <DialogDescription>Tell us what's wrong or what you'd like to see — it goes straight to the team.</DialogDescription>
+          <DialogDescription>Tell me what&apos;s broken or what you&apos;d like added.</DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="flex flex-col gap-4">
           <div>
-            <Label className="mb-1.5 block">What's going on?</Label>
+            <Label className="mb-1.5 block">What&apos;s going on?</Label>
             <Textarea
               value={message}
               onChange={(e) => setMessage(e.target.value)}

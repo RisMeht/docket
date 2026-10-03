@@ -1,5 +1,5 @@
-import { Upload, FileText, HelpCircle, MessageSquare, FileSignature, Link2, Mic, Users, Ban } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import { Upload, FileText, HelpCircle, MessageSquare, FileSignature, Link2, Mic, Users, Ban } from "@/components/icons";
+import type { LucideIcon } from "@/components/icons";
 
 /** Canvas's raw `submission_types` strings, mapped to something a student
  * can recognize at a glance without knowing Canvas's internal vocabulary. */

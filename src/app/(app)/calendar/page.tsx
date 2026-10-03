@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { AnimatePresence, motion } from "framer-motion";
 import { usePathname, useRouter } from "next/navigation";
 import { DateTime } from "luxon";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "@/components/icons";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { PageHeading } from "@/components/page-heading";
 import { type TimelineItem } from "@/components/calendar/day-view";
@@ -151,11 +151,11 @@ export default function CalendarPage() {
         titleKey={`${view}-${anchor.toISODate()}`}
         actions={
           <>
-            <div className="glass-control flex items-center rounded-full p-0.5">
+            <div className="glass-control flex items-center rounded-[calc(var(--radius-pill)+4px)] p-0.5">
               <button onClick={() => move(-1)} aria-label="Previous" className="flex size-8 items-center justify-center rounded-full text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground">
                 <ChevronLeft className="size-4" />
               </button>
-              <button onClick={goToday} className="h-8 rounded-full px-3 text-[13px] font-semibold text-foreground transition-colors hover:bg-overlay-hover">
+              <button onClick={goToday} className="h-8 rounded-[var(--radius-pill)] px-3 text-[13px] font-semibold text-foreground transition-colors hover:bg-overlay-hover">
                 Today
               </button>
               <button onClick={() => move(1)} aria-label="Next" className="flex size-8 items-center justify-center rounded-full text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground">
@@ -324,14 +324,14 @@ function MiniMonth({ month, today, selected, hasItems, onPick }: { month: DateTi
                   !inMonth && "text-foreground-subtle/60",
                   inMonth && !isSel && !isToday && "text-foreground hover:bg-overlay-hover",
                   isToday && !isSel && "font-semibold text-accent hover:bg-accent-soft",
-                  isSel && "font-semibold text-accent-foreground"
+                  isSel && (isToday ? "font-semibold text-accent-foreground" : "font-semibold text-background")
                 )}
               >
                 {isSel && (
                   <motion.span
                     layoutId="mini-sel"
                     aria-hidden
-                    className="absolute inset-0 rounded-full bg-accent shadow-[0_4px_12px_-4px_var(--accent)]"
+                    className={cn("absolute inset-[3px] rounded-full", isToday ? "bg-accent" : "bg-foreground")}
                     transition={{ type: "spring", stiffness: 520, damping: 38 }}
                   />
                 )}
@@ -363,7 +363,7 @@ function DayPanel({ day, today, items, onSelect, onOpenDay }: { day: DateTime; t
           </p>
         </div>
         {onOpenDay && (
-          <button onClick={onOpenDay} className="-mr-1 flex h-7 shrink-0 items-center gap-0.5 rounded-full px-2.5 text-[12px] font-semibold text-accent transition-colors hover:bg-accent-soft">
+          <button onClick={onOpenDay} className="-mr-1 flex h-7 shrink-0 items-center gap-0.5 rounded-[var(--radius-pill)] px-2.5 text-[12px] font-semibold text-accent transition-colors hover:bg-accent-soft">
             Open day <ChevronRight className="size-3.5" />
           </button>
         )}

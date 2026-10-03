@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2 } from "@/components/icons";
 import { FilteredAssignmentView } from "@/components/assignment/filtered-assignment-view";
 
 export default function CompletedPage() {
@@ -10,7 +10,7 @@ export default function CompletedPage() {
       sort={(a, b) => (b.completedAt ?? b.submittedAt ?? "").localeCompare(a.completedAt ?? a.submittedAt ?? "")}
       group={false}
       emptyTitle="Nothing completed yet"
-      emptyDescription="Assignments you finish — in Canvas or manually here — will show up in this list."
+      emptyDescription="Assignments you finish, in Canvas or here, show up in this list."
       emptyIcon={<CheckCircle2 className="size-8 text-foreground-subtle" />}
     />
   );
