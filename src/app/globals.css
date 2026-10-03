@@ -2804,7 +2804,8 @@ html.scene-swap .scene-backdrop {
   border-radius: 50%;
   animation: orb-morph 9s ease-in-out infinite, orb-turn 7s linear infinite;
 }
-.agent-launcher.is-thinking .ai-orb-shell {
+.agent-launcher.is-thinking .ai-orb-shell,
+.ai-orb-shell.is-thinking {
   animation: orb-morph 2.4s ease-in-out infinite, orb-turn 1.6s linear infinite, orb-pulse 1.2s ease-in-out infinite alternate;
 }
 @keyframes orb-morph {
@@ -2837,7 +2838,8 @@ html.scene-swap .scene-backdrop {
   transition: opacity 400ms ease;
 }
 .agent-launcher:hover .ai-orb-glow,
-.agent-launcher.is-thinking .ai-orb-glow {
+.agent-launcher.is-thinking .ai-orb-glow,
+.ai-orb-shell.is-thinking .ai-orb-glow {
   opacity: 0.8;
 }
 /* The iridescent rim: a 1.5px conic ring that keeps turning. */
@@ -2891,7 +2893,8 @@ html.scene-swap .scene-backdrop {
 }
 @media (prefers-reduced-motion: reduce) {
   .ai-orb-shell,
-  .agent-launcher.is-thinking .ai-orb-shell {
+  .agent-launcher.is-thinking .ai-orb-shell,
+.ai-orb-shell.is-thinking {
     animation: none;
   }
 }
@@ -2996,4 +2999,107 @@ html.scene-swap .scene-backdrop {
 }
 @media (prefers-reduced-motion: reduce) {
   .heading-in { animation: none; }
+}
+
+/* Small orbs (avatars, headers): tighter glow and blur so they stay crisp. */
+.ai-orb-sm .ai-orb-glow {
+  inset: -3px;
+  filter: blur(6px);
+}
+.ai-orb-sm .ai-orb-rim {
+  padding: 1px;
+}
+.ai-orb-sm .siri-blobs {
+  filter: blur(3px) saturate(1.35);
+}
+.ai-orb-sm .ai-orb-core {
+  box-shadow: inset 0 -3px 6px -3px rgba(40, 20, 90, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.8);
+}
+
+/* Assistant panel: an Apple-Intelligence-style iridescent light running
+   around its edge. Faint at rest, bright and quick while it thinks. */
+.ai-panel-edge {
+  position: absolute;
+  inset: -1.5px;
+  border-radius: calc(var(--radius-xl) + 6px);
+  padding: 1.5px;
+  background: conic-gradient(from var(--orb-angle), var(--siri-1), var(--siri-2), var(--siri-4), var(--siri-3), var(--siri-1));
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0.45;
+  animation: orb-turn 8s linear infinite;
+  transition: opacity 500ms ease;
+  pointer-events: none;
+}
+.ai-panel-bloom {
+  position: absolute;
+  inset: -14px;
+  border-radius: calc(var(--radius-xl) + 18px);
+  background: conic-gradient(from var(--orb-angle), var(--siri-1), var(--siri-2), var(--siri-4), var(--siri-3), var(--siri-1));
+  filter: blur(26px);
+  opacity: 0;
+  animation: orb-turn 8s linear infinite;
+  transition: opacity 600ms ease;
+  pointer-events: none;
+  z-index: -1;
+}
+.ai-panel.is-thinking .ai-panel-edge {
+  opacity: 1;
+  animation-duration: 1.8s;
+}
+.ai-panel.is-thinking .ai-panel-bloom {
+  opacity: 0.55;
+  animation-duration: 1.8s;
+}
+.ai-panel,
+.ai-panel-edge,
+.ai-panel-bloom {
+  --siri-1: var(--accent);
+  --siri-2: color-mix(in srgb, var(--accent) 55%, #c084fc);
+  --siri-3: color-mix(in srgb, var(--accent) 45%, #ffffff);
+  --siri-4: color-mix(in srgb, var(--accent-hover) 55%, #fb7185);
+}
+/* Typing: the composer gets the same turning light as a ring. */
+.ai-composer {
+  position: relative;
+}
+.ai-composer::before {
+  content: "";
+  position: absolute;
+  inset: -1.5px;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: conic-gradient(from var(--orb-angle), var(--siri-1), var(--siri-2), var(--siri-4), var(--siri-3), var(--siri-1));
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 300ms ease;
+  animation: orb-turn 4s linear infinite;
+  pointer-events: none;
+}
+.ai-composer:focus-within::before {
+  opacity: 1;
+}
+.ai-greeting {
+  background: linear-gradient(100deg, var(--foreground) 20%, color-mix(in srgb, var(--accent) 80%, #c084fc) 60%, color-mix(in srgb, var(--accent-hover) 50%, #fb7185));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.ai-thinking-text {
+  background: linear-gradient(90deg, var(--foreground-subtle) 0%, var(--foreground) 45%, var(--foreground-subtle) 90%);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: ai-shimmer 1.6s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ai-panel-edge, .ai-panel-bloom, .ai-composer::before, .ai-thinking-text { animation: none; }
 }

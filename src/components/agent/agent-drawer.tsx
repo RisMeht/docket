@@ -10,6 +10,7 @@ import { useMe, useAssignments } from "@/lib/hooks";
 import { useUiEvent } from "@/lib/ui-bus";
 import { useApplyAgentActions, type ClientAction } from "@/lib/agent-actions";
 import { ChatMessageText } from "@/components/agent/chat-text";
+import { LivingOrb } from "@/components/agent/living-orb";
 import { cn } from "@/lib/utils";
 
 interface AgentChatMessage {
@@ -25,21 +26,6 @@ const SUGGESTIONS = [
   { text: "Mark my oldest missing assignment done", icon: CheckCheck },
   { text: "Add a task: buy new backpack", icon: ListPlus },
 ];
-
-/** Siri-style orb: soft pastel blobs drifting inside a glass circle,
- * blurred together. Only the blobs' transforms animate. */
-function SiriOrb({ className }: { className?: string }) {
-  return (
-    <span className={cn("siri-orb relative", className)} aria-hidden="true">
-      <span className="siri-blobs">
-        <span className="siri-blob siri-b1" />
-        <span className="siri-blob siri-b2" />
-        <span className="siri-blob siri-b3" />
-        <span className="siri-blob siri-b4" />
-      </span>
-    </span>
-  );
-}
 
 export function AgentLauncher() {
   const router = useRouter();
@@ -141,28 +127,26 @@ export function AgentLauncher() {
         {shown && (
           <motion.div
             key="assistant"
-            initial={{ opacity: 0, y: 18, scale: 0.92 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 14, scale: 0.94, transition: { duration: 0.22, ease: [0.4, 0, 0.6, 1] } }}
-            transition={{ type: "spring", stiffness: 340, damping: 30, mass: 0.9 }}
+            initial={{ opacity: 0, y: 24, scale: 0.9, filter: "blur(6px)" }}
+            animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
+            exit={{ opacity: 0, y: 16, scale: 0.94, filter: "blur(4px)", transition: { duration: 0.22, ease: [0.4, 0, 0.6, 1] } }}
+            transition={{ type: "spring", stiffness: 320, damping: 30, mass: 0.9 }}
             style={{ transformOrigin: "bottom right" }}
-            className="fixed bottom-48 right-4 z-[90] h-[min(640px,calc(100dvh-200px))] w-[420px] max-w-[calc(100vw-32px)] md:bottom-24 md:right-6 md:h-[min(640px,calc(100dvh-140px))]"
+            className={cn(
+              "ai-panel fixed bottom-48 right-4 z-[90] h-[min(680px,calc(100dvh-200px))] w-[440px] max-w-[calc(100vw-32px)] md:bottom-28 md:right-6 md:h-[min(680px,calc(100dvh-150px))]",
+              loading && "is-thinking"
+            )}
           >
-            {/* Always mounted; fades in and out with loading instead of popping. */}
-            <div className={cn("siri-halo pointer-events-none absolute -inset-3 -z-10 rounded-[calc(var(--radius-xl)+12px)]", loading && "is-on")} aria-hidden="true">
-              <span className="siri-blob siri-b1" />
-              <span className="siri-blob siri-b2" />
-              <span className="siri-blob siri-b3" />
-              <span className="siri-blob siri-b4" />
-            </div>
-            <div data-tour="assistant-panel" className="glass assistant-surface relative flex h-full flex-col overflow-hidden rounded-[var(--radius-xl)]">
-              <header className="flex shrink-0 items-center gap-2.5 border-b border-border px-4 py-3">
-                <SiriOrb className="size-8" />
+            <span className="ai-panel-bloom" aria-hidden="true" />
+            <span className="ai-panel-edge" aria-hidden="true" />
+            <div data-tour="assistant-panel" className="glass assistant-surface relative flex h-full flex-col overflow-hidden rounded-[calc(var(--radius-xl)+4px)]">
+              <header className="flex shrink-0 items-center gap-2.5 px-4 pb-2 pt-3.5">
+                <LivingOrb thinking={loading} className="ai-orb-sm size-7" />
                 <div className="min-w-0 flex-1">
-                  <p className="text-[14.5px] font-semibold leading-tight text-foreground">Assistant</p>
+                  <p className="text-[14px] font-semibold leading-tight tracking-[-0.01em] text-foreground">Docket</p>
                   <p className="relative h-4 overflow-hidden whitespace-nowrap text-[11.5px] text-foreground-subtle">
                     <span className={cn("absolute inset-0 transition-[opacity,transform] duration-300", loading ? "-translate-y-2 opacity-0" : "opacity-100")}>Knows your classes and assignments</span>
-                    <span className={cn("absolute inset-0 transition-[opacity,transform] duration-300", loading ? "opacity-100" : "translate-y-2 opacity-0")}>Working on it…</span>
+                    <span className={cn("ai-thinking-text absolute inset-0 transition-[opacity,transform] duration-300", loading ? "opacity-100" : "translate-y-2 opacity-0")}>Thinking…</span>
                   </p>
                 </div>
                 <AnimatePresence initial={false}>
@@ -177,7 +161,7 @@ export function AgentLauncher() {
                       }}
                       title="New chat"
                       aria-label="New chat"
-                      className="flex size-8 items-center justify-center rounded-full text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground"
+                      className="glass-control flex size-8 items-center justify-center rounded-full text-foreground-muted transition-colors hover:text-foreground"
                     >
                       <SquarePen className="size-4" />
                     </motion.button>
@@ -185,7 +169,7 @@ export function AgentLauncher() {
                 </AnimatePresence>
                 <button
                   onClick={() => setOpen(false)}
-                  className="flex size-8 items-center justify-center rounded-full text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground"
+                  className="glass-control flex size-8 items-center justify-center rounded-full text-foreground-muted transition-colors hover:text-foreground"
                   aria-label="Close assistant"
                 >
                   <X className="size-4" />
@@ -197,57 +181,78 @@ export function AgentLauncher() {
                   {messages.length === 0 && !error ? (
                     <motion.div
                       key="welcome"
-                      initial={{ opacity: 0, y: 8 }}
+                      initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, scale: 0.98 }}
-                      transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-                      className="flex h-full flex-col justify-end gap-5 pb-1 pt-6"
+                      exit={{ opacity: 0, y: -8, filter: "blur(4px)" }}
+                      transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                      className="flex h-full flex-col justify-between gap-6 pb-1 pt-4"
                     >
-                      <div className="flex flex-col items-center gap-4 text-center">
-                        <SiriOrb className="siri-orb-lg size-16" />
+                      <div className="flex flex-1 flex-col items-center justify-center gap-5 text-center">
+                        <motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 220, damping: 18, delay: 0.05 }}>
+                          <LivingOrb className="size-24" />
+                        </motion.div>
                         <div>
-                          <p className="text-[19px] font-semibold tracking-tight text-foreground">Hi{firstName ? ` ${firstName}` : ""}, how can I help?</p>
-                          <p className="mt-1 text-[13px] leading-relaxed text-foreground-muted">Ask about what&apos;s due, mark things done, add tasks or notes, or open an assignment.</p>
+                          <motion.p
+                            initial={{ opacity: 0, y: 10, filter: "blur(8px)" }}
+                            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+                            transition={{ duration: 0.6, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
+                            className="ai-greeting text-[30px] font-semibold leading-[1.1] tracking-[-0.04em]"
+                          >
+                            Hi{firstName ? ` ${firstName}` : ""}.
+                            <br />
+                            What can I do?
+                          </motion.p>
+                          <motion.p
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            transition={{ duration: 0.5, delay: 0.3 }}
+                            className="mx-auto mt-2.5 max-w-[19rem] text-[13px] leading-relaxed text-foreground-muted"
+                          >
+                            Ask what&apos;s due, check things off, add tasks or notes, open any assignment, or change your theme.
+                          </motion.p>
                         </div>
                       </div>
-                      <div className="flex flex-col gap-1.5">
+                      <div className="grid grid-cols-2 gap-2">
                         {SUGGESTIONS.map((sg, i) => (
                           <motion.button
                             key={sg.text}
-                            initial={{ opacity: 0, y: 8 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ duration: 0.36, delay: 0.08 + i * 0.06, ease: [0.22, 1, 0.36, 1] }}
+                            initial={{ opacity: 0, y: 10, scale: 0.97 }}
+                            animate={{ opacity: 1, y: 0, scale: 1 }}
+                            transition={{ duration: 0.4, delay: 0.25 + i * 0.06, ease: [0.22, 1, 0.36, 1] }}
+                            whileHover={{ y: -2 }}
                             onClick={() => send(sg.text)}
-                            className="group flex items-center gap-3 rounded-[14px] border border-border bg-surface/50 px-3.5 py-2.5 text-left text-[13.5px] font-medium text-foreground transition-[background-color,transform] duration-200 hover:bg-overlay-hover active:scale-[0.98]"
+                            className={cn(
+                              "glass-control flex flex-col items-start gap-2 rounded-[18px] p-3 text-left text-[13px] font-medium leading-snug text-foreground transition-[filter] duration-200 hover:brightness-[1.04] active:scale-[0.98]",
+                              i === 0 && "col-span-2 flex-row items-center"
+                            )}
                           >
-                            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent">
-                              <sg.icon className="size-3.5" />
+                            <span className="flex size-8 shrink-0 items-center justify-center rounded-[10px] bg-accent-soft text-accent">
+                              <sg.icon className="size-4" />
                             </span>
                             <span className="flex-1">{sg.text}</span>
-                            <ArrowUp className="size-3.5 rotate-45 text-foreground-subtle transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                           </motion.button>
                         ))}
                       </div>
                     </motion.div>
                   ) : (
-                    <motion.div key="chat" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }} className="flex flex-col gap-4 pt-4">
+                    <motion.div key="chat" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }} className="flex flex-col gap-5 pt-3">
                       {messages.map((m, i) => (
                         <motion.div
                           key={i}
-                          initial={{ opacity: 0, y: 12, scale: 0.98 }}
-                          animate={{ opacity: 1, y: 0, scale: 1 }}
-                          transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                          initial={{ opacity: 0, y: 14, scale: 0.97, filter: "blur(4px)" }}
+                          animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
+                          transition={{ type: "spring", stiffness: 360, damping: 30 }}
                           style={{ transformOrigin: m.role === "user" ? "bottom right" : "bottom left" }}
                           className={cn("flex gap-2.5", m.role === "user" ? "justify-end" : "justify-start")}
                         >
-                          {m.role === "assistant" && <SiriOrb className="mt-0.5 size-6 shrink-0" />}
+                          {m.role === "assistant" && <LivingOrb className="ai-orb-sm mt-0.5 size-6" />}
                           {m.role === "user" ? (
-                            <div className="glass-tint max-w-[82%] rounded-[20px] rounded-br-md px-4 py-2.5 text-[14px] leading-relaxed text-accent-foreground">
+                            <div className="glass-tint max-w-[82%] rounded-[22px] rounded-br-[8px] px-4 py-2.5 text-[14px] leading-relaxed text-accent-foreground">
                               <ChatMessageText text={m.content} />
                             </div>
                           ) : (
                             // Assistant replies read like a document, not a bubble.
-                            <div className="min-w-0 flex-1 pt-0.5 text-[14px] leading-relaxed text-foreground">
+                            <div className="min-w-0 flex-1 pt-0.5 text-[14.5px] leading-relaxed text-foreground">
                               <ChatMessageText text={m.content} />
                               {m.opens && m.opens.length > 0 && (
                                 <div className="mt-3 flex flex-col gap-1.5">
@@ -261,7 +266,7 @@ export function AgentLauncher() {
                                         animate={{ opacity: 1, y: 0 }}
                                         transition={{ duration: 0.32, delay: 0.12 + oi * 0.06, ease: [0.22, 1, 0.36, 1] }}
                                         onClick={() => openAssignment(id)}
-                                        className="group flex items-center gap-3 rounded-[14px] border border-border bg-surface/60 px-3 py-2.5 text-left transition-[background-color,transform] duration-200 hover:bg-overlay-hover active:scale-[0.98]"
+                                        className="glass-control group flex items-center gap-3 rounded-[16px] px-3 py-2.5 text-left transition-[filter,transform] duration-200 hover:brightness-[1.04] active:scale-[0.98]"
                                       >
                                         <span className="h-8 w-[3px] shrink-0 rounded-full" style={{ background: a.course.color }} />
                                         <span className="min-w-0 flex-1">
@@ -280,9 +285,15 @@ export function AgentLauncher() {
                               {m.actions && m.actions.length > 0 && (
                                 <div className="mt-2.5 flex flex-wrap gap-1.5">
                                   {m.actions.map((a, ai) => (
-                                    <span key={ai} className="inline-flex items-center gap-1.5 rounded-full bg-success/12 px-2.5 py-1 text-[11.5px] font-medium text-success">
-                                      <CheckCircle2 className="size-3 shrink-0" /> {a}
-                                    </span>
+                                    <motion.span
+                                      key={ai}
+                                      initial={{ opacity: 0, scale: 0.8 }}
+                                      animate={{ opacity: 1, scale: 1 }}
+                                      transition={{ type: "spring", stiffness: 420, damping: 22, delay: 0.15 + ai * 0.06 }}
+                                      className="inline-flex items-center gap-1.5 rounded-full bg-success/12 px-2.5 py-1 text-[11.5px] font-medium text-success"
+                                    >
+                                      <CheckCircle2 className="size-3 shrink-0" weight="bold" /> {a}
+                                    </motion.span>
                                   ))}
                                 </div>
                               )}
@@ -296,17 +307,12 @@ export function AgentLauncher() {
                             key="thinking"
                             initial={{ opacity: 0, y: 8 }}
                             animate={{ opacity: 1, y: 0 }}
-                            exit={{ opacity: 0, height: 0, marginTop: -16 }}
+                            exit={{ opacity: 0, height: 0, marginTop: -20 }}
                             transition={{ duration: 0.26, ease: [0.32, 0.72, 0, 1] }}
                             className="flex items-center gap-2.5 overflow-hidden"
                           >
-                            <SiriOrb className="size-6 shrink-0" />
-                            <span className="flex gap-1" aria-hidden="true">
-                              {[0, 1, 2].map((d) => (
-                                <span key={d} className="ai-dot size-1.5 rounded-full bg-accent" style={{ animationDelay: `${d * 140}ms` }} />
-                              ))}
-                            </span>
-                            <span className="text-[12.5px] font-medium text-foreground-muted">Thinking</span>
+                            <LivingOrb thinking className="ai-orb-sm size-6" />
+                            <span className="ai-thinking-text text-[13.5px] font-medium">Thinking…</span>
                           </motion.div>
                         )}
                       </AnimatePresence>
@@ -316,15 +322,15 @@ export function AgentLauncher() {
                 </AnimatePresence>
               </div>
 
-              <div className="shrink-0 border-t border-border p-3">
-                <div className="glass-field flex items-end gap-2 rounded-[22px] py-1.5 pl-4 pr-1.5 transition-shadow focus-within:shadow-[0_0_0_3px_var(--accent-ring)]">
+              <div className="shrink-0 px-3 pb-3 pt-1">
+                <div className="ai-composer glass-field flex items-end gap-2 rounded-[24px] py-1.5 pl-4 pr-1.5">
                   <textarea
                     ref={inputRef}
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
                     onKeyDown={handleKeyDown}
                     rows={1}
-                    placeholder="Ask anything…"
+                    placeholder="Ask Docket anything…"
                     className="field-sizing-content max-h-28 min-h-6 flex-1 resize-none bg-transparent py-1.5 text-[14px] text-foreground placeholder:text-foreground-subtle focus:outline-none"
                   />
                   <motion.button
@@ -368,22 +374,8 @@ export function AgentLauncher() {
         >
           {open ? "Close" : "Ask Docket"}
         </motion.span>
-        <motion.span
-          variants={{ hover: { scale: 1.08 } }}
-          transition={{ type: "spring", stiffness: 380, damping: 18 }}
-          className="ai-orb-shell relative block size-14"
-        >
-          <span className="ai-orb-glow" aria-hidden="true" />
-          <span className="ai-orb-rim" aria-hidden="true" />
-          <span className="ai-orb-core" aria-hidden="true">
-            <span className="siri-blobs">
-              <span className="siri-blob siri-b1" />
-              <span className="siri-blob siri-b2" />
-              <span className="siri-blob siri-b3" />
-              <span className="siri-blob siri-b4" />
-            </span>
-            <span className="ai-orb-shine" />
-          </span>
+        <motion.span variants={{ hover: { scale: 1.08 } }} transition={{ type: "spring", stiffness: 380, damping: 18 }} className="relative block">
+          <LivingOrb thinking={loading} className="size-14">
           <AnimatePresence initial={false}>
             {open && (
               <motion.span
@@ -398,6 +390,7 @@ export function AgentLauncher() {
               </motion.span>
             )}
           </AnimatePresence>
+          </LivingOrb>
         </motion.span>
       </motion.button>
     </>

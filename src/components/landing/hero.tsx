@@ -13,7 +13,7 @@ const LINES = [["Everything", "due,"], ["in", "one", "place."]];
 function Headline() {
   let n = 0;
   return (
-    <h1 className="text-balance text-[clamp(48px,10vw,124px)] font-semibold leading-[0.95] tracking-[-0.055em] text-[#1d1d1f]">
+    <h1 className="text-balance text-[clamp(42px,min(7.6vw,10.5vh),100px)] font-semibold leading-[0.95] tracking-[-0.055em] text-[#1d1d1f]">
       {LINES.map((line, li) => (
         <span key={li} className="block">
           {line.map((w) => {
@@ -57,15 +57,15 @@ export function LandingHero() {
   const stage = useRef<HTMLDivElement>(null);
   // The product shot starts tipped back and lifts flat as it scrolls into
   // view, like a laptop lid opening.
-  const { scrollYProgress } = useScroll({ target: stage, offset: ["start end", "start 0.25"] });
-  const rotateX = useTransform(scrollYProgress, [0, 1], reduce ? [0, 0] : [24, 0]);
+  const { scrollYProgress } = useScroll({ target: stage, offset: ["start end", "start 0.15"] });
+  const rotateX = useTransform(scrollYProgress, [0, 1], reduce ? [0, 0] : [16, 0]);
   const scale = useTransform(scrollYProgress, [0, 1], reduce ? [1, 1] : [0.86, 1]);
-  const y = useTransform(scrollYProgress, [0, 1], reduce ? [0, 0] : [60, 0]);
+  const y = useTransform(scrollYProgress, [0, 1], reduce ? [0, 0] : [16, 0]);
   const fast = useTransform(scrollYProgress, [0, 1], [90, -10]);
   const slow = useTransform(scrollYProgress, [0, 1], [40, 0]);
 
   return (
-    <section className="relative isolate overflow-hidden px-5 pb-20 pt-36 sm:px-6 md:pt-44">
+    <section className="relative isolate overflow-hidden px-5 pb-20 pt-28 sm:px-6 md:pt-[min(8rem,15vh)]">
       {/* Slow-moving colour field behind everything (Stripe-like mesh). */}
       <div className="landing-aurora pointer-events-none absolute inset-x-0 top-0 -z-10 h-[1100px]" aria-hidden="true">
         <span className="aurora-a" />
@@ -79,7 +79,7 @@ export function LandingHero() {
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, ease: EASE }}
-          className="mx-auto mb-7 inline-flex items-center gap-2 rounded-full border border-black/[0.06] bg-white/70 py-1 pl-1.5 pr-3.5 text-[13px] font-medium text-[#1d1d1f]/70 shadow-[0_1px_2px_rgba(0,0,0,0.04)] backdrop-blur"
+          className="mx-auto mb-5 inline-flex items-center gap-2 rounded-full border border-black/[0.06] bg-white/70 py-1 pl-1.5 pr-3.5 text-[13px] font-medium text-[#1d1d1f]/70 shadow-[0_1px_2px_rgba(0,0,0,0.04)] backdrop-blur"
         >
           <span className="rounded-full bg-[#1d1d1f] px-2 py-0.5 text-[11px] font-semibold text-white">New</span>
           Teacher comments now land in your Inbox
@@ -89,7 +89,7 @@ export function LandingHero() {
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, delay: 0.55, ease: EASE }}
-          className="mx-auto mt-7 max-w-[34rem] text-balance text-[18px] leading-relaxed text-[#1d1d1f]/60 md:text-[20px]"
+          className="mx-auto mt-5 max-w-[34rem] text-balance text-[17px] leading-relaxed text-[#1d1d1f]/60 md:text-[19px]"
         >
           Docket pulls your assignments, grades and teacher comments out of Canvas, so you always know what&apos;s next.
         </motion.p>
@@ -97,7 +97,7 @@ export function LandingHero() {
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, delay: 0.7, ease: EASE }}
-          className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row"
+          className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row"
         >
           <Link
             href="/signup"
@@ -114,13 +114,13 @@ export function LandingHero() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 0.8, delay: 0.9 }}
-          className="mt-5 text-[13px] text-[#1d1d1f]/45"
+          className="mt-4 text-[13px] text-[#1d1d1f]/45"
         >
           Free · Works with any school on Canvas · Made by a student
         </motion.p>
       </div>
 
-      <div ref={stage} className="relative mx-auto mt-16 max-w-6xl [perspective:1800px] md:mt-24">
+      <div ref={stage} className="relative mx-auto mt-10 max-w-6xl [perspective:1800px] md:mt-9">
         <motion.div
           style={{ rotateX, scale, y, transformOrigin: "50% 0%" }}
           initial={{ opacity: 0 }}
