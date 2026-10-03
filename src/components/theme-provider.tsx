@@ -10,25 +10,25 @@ export type Scene = "classic" | "ocean" | "forest" | "beach" | "sunset" | "auror
 const STORAGE_KEY = "docket-theme";
 const SCENE_STORAGE_KEY = "docket-scene";
 const CUSTOM_THEME_KEY = "docket-custom-theme";
-export type SceneGroup = "Calm" | "Bold" | "Playful";
+export type SceneGroup = "Quiet" | "Cinematic" | "Living";
 export const SCENES: { id: Exclude<Scene, "custom">; label: string; group: SceneGroup }[] = [
-  { id: "classic", label: "Classic", group: "Calm" },
-  { id: "ocean", label: "Ocean", group: "Calm" },
-  { id: "alpine", label: "Alpine", group: "Calm" },
-  { id: "rain", label: "Rainy Window", group: "Calm" },
-  { id: "forest", label: "Forest", group: "Calm" },
-  { id: "aurora", label: "Aurora", group: "Calm" },
-  { id: "sunset", label: "Sunset", group: "Calm" },
-  { id: "racing", label: "Grand Prix", group: "Bold" },
-  { id: "city", label: "Night City", group: "Bold" },
-  { id: "synthwave", label: "Synthwave", group: "Bold" },
-  { id: "dragon", label: "Dragon", group: "Bold" },
-  { id: "space", label: "Galaxy", group: "Bold" },
-  { id: "garden", label: "Butterfly Garden", group: "Playful" },
-  { id: "sakura", label: "Sakura", group: "Playful" },
-  { id: "reef", label: "Coral Reef", group: "Playful" },
-  { id: "beach", label: "Beach", group: "Playful" },
-  { id: "dino", label: "Dinosaurs", group: "Playful" },
+  { id: "classic", label: "Studio", group: "Quiet" },
+  { id: "ocean", label: "Coast", group: "Quiet" },
+  { id: "alpine", label: "Alpine", group: "Quiet" },
+  { id: "rain", label: "Rainfall", group: "Quiet" },
+  { id: "forest", label: "Woodland", group: "Quiet" },
+  { id: "aurora", label: "Aurora", group: "Quiet" },
+  { id: "sunset", label: "Dusk", group: "Quiet" },
+  { id: "racing", label: "Circuit", group: "Cinematic" },
+  { id: "city", label: "Metropolis", group: "Cinematic" },
+  { id: "synthwave", label: "Night Drive", group: "Cinematic" },
+  { id: "dragon", label: "Ember", group: "Cinematic" },
+  { id: "space", label: "Deep Space", group: "Cinematic" },
+  { id: "garden", label: "Wildflower", group: "Living" },
+  { id: "sakura", label: "Blossom", group: "Living" },
+  { id: "reef", label: "Reef", group: "Living" },
+  { id: "beach", label: "Sol", group: "Living" },
+  { id: "dino", label: "Mesozoic", group: "Living" },
 ];
 
 function applyCustomTheme(custom: ExtractedTheme) {

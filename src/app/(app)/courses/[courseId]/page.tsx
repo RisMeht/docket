@@ -27,7 +27,7 @@ import { InboxView } from "@/components/inbox/inbox-view";
 import { AnimatePresence } from "framer-motion";
 import { RowList, Collapse } from "@/components/motion/presence";
 import { AnimatedNumber } from "@/components/motion/animated-number";
-import { CourseCover, ProgressRing, courseGlyph } from "@/components/course/course-cover";
+import { CourseCover, courseGlyph } from "@/components/course/course-cover";
 import { AssignmentRow } from "@/components/assignment/assignment-row";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
@@ -339,11 +339,10 @@ function CourseDetailContent() {
           <div className="min-w-0">
             {/* The class's icon sits half on the cover, like a page icon. */}
             <span
-              className="relative -mt-10 flex size-[76px] items-center justify-center rounded-[24px] text-[22px] font-bold tracking-[-0.03em] text-white"
+              className="relative -mt-9 flex size-[68px] items-center justify-center rounded-[20px] border border-white/35 text-[20px] font-semibold tracking-[-0.035em] text-white"
               style={{
-                background: `linear-gradient(155deg, color-mix(in srgb, ${course.color} 70%, white), ${course.color} 60%, color-mix(in srgb, ${course.color} 75%, black))`,
-                boxShadow: `0 0 0 4px var(--surface), 0 18px 34px -14px color-mix(in srgb, ${course.color} 70%, black), inset 0 1px 0 rgba(255,255,255,0.45)`,
-                textShadow: "0 1px 2px rgba(0,0,0,0.2)",
+                background: `linear-gradient(145deg, color-mix(in srgb, ${course.color} 72%, white), ${course.color} 76%)`,
+                boxShadow: "0 0 0 4px var(--surface), 0 8px 18px -12px rgba(15,23,42,0.55), inset 0 1px 0 rgba(255,255,255,0.38)",
               }}
             >
               {courseGlyph(course.courseCode, course.name)}
@@ -379,22 +378,21 @@ function CourseDetailContent() {
             </AnimatePresence>
           </div>
 
-          <div className="flex items-center gap-4">
-            <ProgressRing value={total ? done / total : 0} color={course.color}>
-              {grade ? (
-                <>
-                  <span className="text-[22px] font-bold tracking-[-0.03em] text-foreground">{grade}</span>
-                  {course.currentGrade && course.currentScore != null && (
-                    <span className="mt-1 text-[10.5px] font-medium tabular-nums text-foreground-subtle">{Math.round(course.currentScore * 10) / 10}%</span>
-                  )}
-                </>
+          <div className="flex items-center gap-4 sm:justify-end">
+            <div className="glass-control min-w-[156px] rounded-[18px] px-4 py-3.5">
+              <p className="text-[10.5px] font-semibold uppercase tracking-[0.12em] text-foreground-subtle">{grade ? "Current grade" : "Work complete"}</p>
+              <p className="mt-1 text-[27px] font-semibold leading-none tracking-[-0.045em] tabular-nums text-foreground">
+                {grade ?? `${total ? Math.round((done / total) * 100) : 0}%`}
+              </p>
+              <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-overlay-hover-strong" aria-label={`${done} of ${total} assignments complete`}>
+                <div className="h-full rounded-full transition-[width] duration-700 ease-out" style={{ width: `${total ? Math.round((done / total) * 100) : 0}%`, background: course.color }} />
+              </div>
+              {grade && course.currentGrade && course.currentScore != null ? (
+                <p className="mt-1.5 text-[11px] tabular-nums text-foreground-subtle">{Math.round(course.currentScore * 10) / 10}% by points</p>
               ) : (
-                <>
-                  <span className="text-[20px] font-bold tabular-nums tracking-[-0.03em] text-foreground">{total ? Math.round((done / total) * 100) : 0}%</span>
-                  <span className="mt-1 text-[10.5px] font-medium text-foreground-subtle">done</span>
-                </>
+                <p className="mt-1.5 text-[11px] text-foreground-subtle">{done} of {total} complete</p>
               )}
-            </ProgressRing>
+            </div>
           </div>
         </div>
 

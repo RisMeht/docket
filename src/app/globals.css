@@ -3744,6 +3744,18 @@ html.scene-swap .scene-backdrop {
   animation-play-state: running !important;
 }
 
+/* Assignment details are a reading surface first. Keep the sheet inside the
+   actual mobile viewport (including dynamic browser chrome and cutouts) so
+   its own content, rather than the page behind it, owns the scroll. */
+.assignment-detail-window {
+  max-height: calc(100dvh - max(0.75rem, env(safe-area-inset-top)) - max(0.75rem, env(safe-area-inset-bottom)));
+}
+@media (max-width: 767px) {
+  .assignment-detail-window {
+    width: calc(100vw - max(0.75rem, env(safe-area-inset-left)) - max(0.75rem, env(safe-area-inset-right)));
+  }
+}
+
 /* Sliders (Make your own): a thin track filled with the accent and a
    white glass thumb. --fill is set inline. */
 .docket-range {

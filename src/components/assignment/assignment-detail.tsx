@@ -201,7 +201,7 @@ export function AssignmentDetail({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         className={cn(
-          "flex max-h-[90vh] w-full max-w-2xl flex-col gap-0 overflow-y-auto p-0 lg:h-[86vh] lg:max-w-[1120px] lg:overflow-hidden",
+          "assignment-detail-window flex max-h-[90dvh] w-full max-w-2xl flex-col gap-0 overflow-y-auto p-0 lg:h-[86dvh] lg:max-w-[1120px] lg:overflow-hidden",
           completing && "done-closing"
         )}
         showClose={false}

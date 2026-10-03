@@ -109,15 +109,15 @@ export function LandingSteps() {
 /* ---------- Themes: Docket's living scenes drifting past ---------- */
 
 const SCENE_TILES = [
-  { id: "ocean", label: "Ocean" },
-  { id: "dragon", label: "Dragon" },
-  { id: "sakura", label: "Sakura" },
-  { id: "space", label: "Galaxy" },
-  { id: "forest", label: "Forest" },
-  { id: "sunset", label: "Sunset" },
+  { id: "ocean", label: "Coast" },
+  { id: "dragon", label: "Ember" },
+  { id: "sakura", label: "Blossom" },
+  { id: "space", label: "Deep Space" },
+  { id: "forest", label: "Woodland" },
+  { id: "sunset", label: "Dusk" },
   { id: "aurora", label: "Aurora" },
-  { id: "dino", label: "Dinosaurs" },
-  { id: "beach", label: "Beach" },
+  { id: "dino", label: "Mesozoic" },
+  { id: "beach", label: "Sol" },
 ] as const;
 
 export function LandingThemes() {
@@ -127,10 +127,10 @@ export function LandingThemes() {
       <Reveal className="mx-auto mb-12 max-w-6xl px-5 sm:px-6">
         <p className="text-[14px] font-semibold text-[#1b76d0]">Make it yours</p>
         <h2 className="mt-3 max-w-2xl text-balance text-[clamp(36px,5.4vw,64px)] font-semibold leading-[1.02] tracking-[-0.045em] text-[#1d1d1f]">
-          A planner you&apos;ll want to open.
+          A workspace that feels like yours.
         </h2>
         <p className="mt-4 max-w-xl text-[17px] leading-relaxed text-[#1d1d1f]/60">
-          Pick a scene and it lives behind everything. Waves roll, dragons fly, stars drift. Light or dark, with your own accent colour.
+          Choose an atmosphere, tune its colour and motion, or make a background from a photo. The same glass surfaces adapt to light and dark.
         </p>
       </Reveal>
       <div className="landing-marquee flex w-max gap-5 px-5">
@@ -138,10 +138,11 @@ export function LandingThemes() {
           <div
             key={`${t.id}-${i}`}
             data-scene={t.id}
-            className="relative isolate h-[260px] w-[360px] shrink-0 overflow-hidden rounded-[24px] shadow-[0_20px_50px_-25px_rgba(15,23,42,0.4)] ring-1 ring-black/[0.06]"
+            className="relative isolate h-[240px] w-[340px] shrink-0 overflow-hidden rounded-[22px] shadow-[0_24px_60px_-30px_rgba(15,23,42,0.46)] ring-1 ring-black/[0.08] sm:h-[280px] sm:w-[400px]"
           >
             <StaticScene scene={t.id} />
-            <span className="absolute bottom-4 left-4 rounded-full border border-white/50 bg-white/60 px-3 py-1 text-[13px] font-semibold text-[#1d1d1f] backdrop-blur-md">
+            <span aria-hidden className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/45 to-transparent" />
+            <span className="absolute bottom-4 left-4 rounded-full border border-white/35 bg-black/20 px-3.5 py-1.5 text-[13px] font-semibold text-white shadow-sm backdrop-blur-xl">
               {t.label}
             </span>
           </div>

@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { ACCENT_SWATCHES, getAccent, getStill, setAccent, setStill } from "@/lib/appearance-prefs";
 
-const SCENE_GROUPS = (["Calm", "Bold", "Playful"] as const).map((name) => ({ name, scenes: SCENES.filter((x) => x.group === name) }));
+const SCENE_GROUPS = (["Quiet", "Cinematic", "Living"] as const).map((name) => ({ name, scenes: SCENES.filter((x) => x.group === name) }));
 
 const WIDGET_ROWS: { key: "missingAlerts" | "starred" | "stats"; label: string; description: string }[] = [
   { key: "stats", label: "Quick stats", description: "Due today, missing, and completed-this-week counts" },
@@ -32,7 +32,7 @@ function SceneTile({ id, label, active, onPick }: { id: Exclude<Scene, "custom">
       aria-pressed={active}
       data-scene={id}
       className={cn(
-        "scene-tile group relative isolate aspect-[16/11] overflow-hidden rounded-[16px] text-left transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] hover:-translate-y-0.5 active:scale-[0.97]",
+        "scene-tile group relative isolate aspect-[16/10] overflow-hidden rounded-[18px] text-left transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] hover:-translate-y-0.5 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2",
         active
           ? "shadow-[0_0_0_2px_var(--background),0_0_0_4px_var(--accent),0_10px_30px_-8px_var(--accent)]"
           : "shadow-[0_1px_2px_rgba(0,0,0,0.12)] hover:shadow-[0_12px_28px_-12px_rgba(0,0,0,0.5)]"
@@ -47,9 +47,10 @@ function SceneTile({ id, label, active, onPick }: { id: Exclude<Scene, "custom">
           <span className="mt-auto h-3 w-8 rounded-full bg-accent" />
         </span>
       )}
-      <span className="absolute inset-x-1.5 bottom-1.5 flex items-center justify-between rounded-full border border-white/25 bg-black/30 px-2.5 py-1 text-[12px] font-semibold text-white backdrop-blur-md">
+      <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/65 via-black/15 to-transparent" />
+      <span className="absolute inset-x-2.5 bottom-2 flex items-center justify-between gap-2 text-left text-[13px] font-semibold tracking-[-0.01em] text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.6)]">
         <span className="truncate">{label}</span>
-        <span className={cn("flex size-4 shrink-0 items-center justify-center rounded-full bg-white text-black transition-[opacity,transform] duration-300", active ? "scale-100 opacity-100" : "scale-50 opacity-0")}>
+        <span className={cn("flex size-[18px] shrink-0 items-center justify-center rounded-full border border-white/70 bg-white text-black shadow-sm transition-[opacity,transform] duration-300", active ? "scale-100 opacity-100" : "scale-50 opacity-0")}>
           <Check className="size-2.5" strokeWidth={3.5} />
         </span>
       </span>
@@ -315,7 +316,7 @@ export function CustomizeDashboardDialog({
                   </div>
                 </Group>
 
-                <Group title="Scene" hint="The background behind everything.">
+                <Group title="Atmosphere" hint="Animated scenery behind your workspace.">
                   <div data-tour="scenes" className="flex flex-col gap-5">
                     {SCENE_GROUPS.map((g) => (
                       <div key={g.name}>
