@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { isAdminEmail } from "@/lib/admin";
 import { prisma } from "@/lib/prisma";
+import { getHomeContext } from "@/lib/workspace-access";
+import { parseAppearance } from "@/lib/workspace-appearance";
 
 export async function GET() {
   const user = await getCurrentUser();
@@ -25,6 +27,12 @@ export async function GET() {
     select: { googleEmail: true, createdAt: true },
   });
 
+  // In a shared workspace, say whose it is so the app can show a banner and
+  // hide what members can't change.
+  const home = await getHomeContext(user.id);
+  if (!home) return NextResponse.json({ user: null });
+  const viewer = home.viewing ? await prisma.user.findUnique({ where: { id: home.homeId }, select: { id: true, name: true } }) : null;
+
   return NextResponse.json({
     user: {
       id: user.id,
@@ -38,7 +46,10 @@ export async function GET() {
       notificationEmail: user.notificationEmail,
       workspaceLabel: user.workspaceLabel,
       workspaceEmoji: user.workspaceEmoji,
+      workspaceAppearance: parseAppearance(user.workspaceEmoji),
       inWorkspaceGroup: Boolean(user.workspaceGroupId),
+      // Set when you're viewing someone else's shared workspace.
+      sharedViewer: viewer ? { id: viewer.id, name: viewer.name } : null,
     },
     canvasConnection: connection,
     googleCalendarConnection,

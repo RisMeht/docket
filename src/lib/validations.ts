@@ -19,15 +19,32 @@ export const canvasConnectSchema = z.object({
 
 export const workspaceCreateSchema = z.object({
   label: z.string().trim().min(1, "Give this workspace a name").max(40),
-  emoji: z.string().trim().max(8).optional(),
+  color: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
 });
+
+export const workspaceAppearanceSchema = z
+  .object({
+    color: z.string().regex(/^#[0-9a-fA-F]{6}$/).nullable().optional(),
+    logo: z
+      .string()
+      .max(120_000, "That logo is too big")
+      .regex(/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/, "Logo must be an image")
+      .nullable()
+      .optional(),
+    scene: z.string().regex(/^[a-z-]{1,24}$/).nullable().optional(),
+  })
+  .strict();
 
 export const workspaceUpdateSchema = z
   .object({
     label: z.string().trim().min(1).max(40).optional(),
-    emoji: z.string().trim().max(8).nullable().optional(),
+    appearance: workspaceAppearanceSchema.optional(),
   })
   .strict();
+
+export const workspaceShareSchema = z.object({
+  email: z.string().trim().toLowerCase().email("Enter an email address"),
+});
 
 const priorityEnum = z.enum(["low", "medium", "high"]).nullable();
 

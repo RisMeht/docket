@@ -1,51 +1,27 @@
 "use client";
 
-import { clearOfflineData } from "@/lib/offline-data";
 import { useState } from "react";
+import { motion } from "framer-motion";
 import { toast } from "sonner";
-import { Plus, Loader2, Check, Pencil, Layers } from "@/components/icons";
+import { Plus, Loader2, Layers, Users, SlidersHorizontal, LogOut } from "@/components/icons";
 import { Panel } from "@/components/settings/panel";
 import { Monogram } from "@/components/app-shell/monogram";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { CreateWorkspaceDialog } from "@/components/app-shell/workspace-switcher";
-import { useWorkspaces } from "@/lib/hooks";
+import { WorkspaceDialog } from "@/components/workspace/workspace-dialog";
+import { switchWorkspace } from "@/components/workspace/switch";
+import { useMe, useWorkspaces, type WorkspaceDTO } from "@/lib/hooks";
+import { cn } from "@/lib/utils";
 
-function WorkspaceRow({ workspace, onRenamed }: { workspace: { id: string; label: string; emoji: string | null; canvasConnected: boolean; isCurrent: boolean }; onRenamed: () => void }) {
-  const [editing, setEditing] = useState(false);
-  const [label, setLabel] = useState(workspace.label);
-  const [saving, setSaving] = useState(false);
+const EASE = [0.22, 1, 0.36, 1] as const;
+
+function WorkspaceRow({ workspace, index, onEdit, onLeave }: { workspace: WorkspaceDTO; index: number; onEdit?: () => void; onLeave?: () => void }) {
   const [switching, setSwitching] = useState(false);
-
-  async function save() {
-    setSaving(true);
-    try {
-      const res = await fetch(`/api/workspaces/${workspace.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ label }),
-      });
-      if (!res.ok) throw new Error("Couldn't rename that workspace");
-      await onRenamed();
-      setEditing(false);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Couldn't rename that workspace");
-    } finally {
-      setSaving(false);
-    }
-  }
 
   async function switchTo() {
     setSwitching(true);
     try {
-      clearOfflineData();
-      const res = await fetch("/api/workspaces/switch", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId: workspace.id }),
-      });
-      if (!res.ok) throw new Error("Couldn't switch workspaces");
-      window.location.href = "/today";
+      await switchWorkspace(workspace.id);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Couldn't switch workspaces");
       setSwitching(false);
@@ -53,63 +29,101 @@ function WorkspaceRow({ workspace, onRenamed }: { workspace: { id: string; label
   }
 
   return (
-    <div className="flex items-center gap-2.5 rounded-[var(--radius-md)] px-2.5 py-2 hover:bg-overlay-hover">
-      <Monogram name={workspace.label} />
-      {editing ? (
-        <Input
-          value={label}
-          onChange={(e) => setLabel(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && save()}
-          autoFocus
-          className="h-8 flex-1"
-        />
-      ) : (
-        <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-foreground">{workspace.label}</span>
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.4, ease: EASE, delay: 0.04 * index }}
+      className={cn(
+        "group flex items-center gap-3.5 rounded-[18px] px-3 py-2.5 transition-colors",
+        workspace.isCurrent ? "bg-overlay-hover" : "hover:bg-overlay-hover"
       )}
-      {!workspace.canvasConnected && <span className="shrink-0 text-[11px] text-foreground-subtle">Canvas not connected</span>}
-      {editing ? (
-        <Button size="sm" variant="secondary" onClick={save} disabled={saving}>
-          {saving ? <Loader2 className="size-3 animate-spin" /> : "Save"}
-        </Button>
-      ) : (
-        <button onClick={() => setEditing(true)} className="shrink-0 text-foreground-subtle hover:text-foreground">
-          <Pencil className="size-3.5" />
-        </button>
-      )}
-      {workspace.isCurrent ? (
-        <span className="flex shrink-0 items-center gap-1 text-[12px] font-medium text-accent">
-          <Check className="size-3.5" /> Current
-        </span>
-      ) : (
-        <Button size="sm" variant="ghost" onClick={switchTo} disabled={switching}>
-          {switching ? <Loader2 className="size-3 animate-spin" /> : "Switch"}
+    >
+      <Monogram name={workspace.label} color={workspace.appearance?.color} logo={workspace.appearance?.logo} shape="tile" className="size-11 text-[15px]" />
+      <div className="min-w-0 flex-1 leading-tight">
+        <p className="flex items-center gap-2 truncate text-[14px] font-semibold tracking-[-0.01em] text-foreground">
+          <span className="truncate">{workspace.label}</span>
+          {workspace.isCurrent && <span className="shrink-0 rounded-full bg-accent/12 px-2 py-0.5 text-[10.5px] font-semibold text-accent">Current</span>}
+        </p>
+        <p className="mt-1 truncate text-[12px] text-foreground-subtle">
+          {workspace.ownerName ? `Shared by ${workspace.ownerName}` : workspace.canvasConnected ? "Connected to Canvas" : "Canvas not connected"}
+        </p>
+      </div>
+      {onEdit && (
+        <Button size="sm" variant="ghost" onClick={onEdit} aria-label={`Customize ${workspace.label}`}>
+          <SlidersHorizontal className="size-3.5" />
+          <span className="hidden sm:inline">Customize</span>
         </Button>
       )}
-    </div>
+      {onLeave && (
+        <Button size="sm" variant="ghost" onClick={onLeave}>
+          <LogOut className="size-3.5" />
+          <span className="hidden sm:inline">Leave</span>
+        </Button>
+      )}
+      {!workspace.isCurrent && (
+        <Button size="sm" variant="secondary" onClick={switchTo} disabled={switching}>
+          {switching ? <Loader2 className="size-3 animate-spin" /> : "Open"}
+        </Button>
+      )}
+    </motion.div>
   );
 }
 
 export function WorkspacesCard({ index = 0 }: { index?: number }) {
-  const { workspaces, mutate } = useWorkspaces();
+  const { data: me } = useMe();
+  const { workspaces, shared, mutate } = useWorkspaces();
   const [createOpen, setCreateOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const viewer = me?.user?.sharedViewer ?? null;
+  const editing = workspaces.find((w) => w.id === editingId) ?? null;
+
+  async function leave(w: WorkspaceDTO) {
+    if (!me?.user) return;
+    // You leave as whichever of your accounts it was shared with; the server
+    // checks that the account is yours.
+    const ids = workspaces.map((x) => x.id);
+    for (const memberId of ids) {
+      const res = await fetch(`/api/workspaces/${w.id}/members?memberId=${encodeURIComponent(memberId)}`, { method: "DELETE" });
+      if (!res.ok) return toast.error("Couldn't leave that workspace");
+    }
+    if (w.isCurrent && viewer) return switchWorkspace(viewer.id);
+    await mutate();
+    toast.success(`Left ${w.label}`);
+  }
 
   return (
-    <Panel
-      icon={Layers}
-      tint="var(--success)"
-      title="Workspaces"
-      description="Separate spaces, each with its own Canvas connection. Switch without logging out."
-      index={index}
-    >
-      <div className="flex flex-col gap-1">
-        {workspaces.map((w) => (
-          <WorkspaceRow key={w.id} workspace={w} onRenamed={async () => { await mutate(); }} />
-        ))}
-        <Button size="sm" variant="secondary" className="mt-2 self-start" onClick={() => setCreateOpen(true)}>
-          <Plus className="size-3.5" /> Add workspace
-        </Button>
-      </div>
+    <>
+      <Panel
+        icon={Layers}
+        tint="var(--success)"
+        title="Workspaces"
+        description="Separate spaces, each with its own Canvas connection, color and logo. Switch without logging out."
+        index={index}
+        action={
+          !viewer && (
+            <Button size="sm" variant="secondary" onClick={() => setCreateOpen(true)}>
+              <Plus className="size-3.5" /> New
+            </Button>
+          )
+        }
+      >
+        <div className="-mx-3 flex flex-col gap-1">
+          {workspaces.map((w, i) => (
+            <WorkspaceRow key={w.id} workspace={w} index={i} onEdit={viewer ? undefined : () => setEditingId(w.id)} />
+          ))}
+        </div>
+      </Panel>
+      {shared.length > 0 && (
+        <Panel icon={Users} tint="var(--accent)" title="Shared with you" description="You can read these and add your own tasks and notes." index={index + 1}>
+          <div className="-mx-3 flex flex-col gap-1">
+            {shared.map((w, i) => (
+              <WorkspaceRow key={w.id} workspace={w} index={i} onLeave={() => leave(w)} />
+            ))}
+          </div>
+        </Panel>
+      )}
       <CreateWorkspaceDialog open={createOpen} onOpenChange={setCreateOpen} />
-    </Panel>
+      <WorkspaceDialog workspace={editing} open={Boolean(editing)} onOpenChange={(v) => !v && setEditingId(null)} />
+    </>
   );
 }

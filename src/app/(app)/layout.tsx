@@ -17,6 +17,7 @@ import { IcsWarmup } from "@/components/calendar/ics-warmup";
 import { SubmissionsWarmup } from "@/components/assignment/submissions-warmup";
 import { TestSiteBadge } from "@/components/test-site-badge";
 import { AppearanceSync } from "@/components/appearance-sync";
+import { SharedWorkspaceBar, WorkspaceThemeSync } from "@/components/workspace/workspace-sync";
 import { MaintenanceScreen } from "@/components/maintenance-screen";
 import { getSiteSettings } from "@/lib/site-settings";
 import { isCurrentUserAdmin } from "@/lib/admin";
@@ -50,6 +51,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         <div className="flex min-w-0 flex-1 flex-col">
           <TopBar />
           <main className="content-scrim flex-1 overflow-x-hidden overflow-y-auto pb-[calc(7rem+env(safe-area-inset-bottom))] md:pb-0">
+            <SharedWorkspaceBar />
             <PageTransition>{children}</PageTransition>
           </main>
         </div>
@@ -64,6 +66,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       <SubmissionsWarmup />
       <TestSiteBadge />
       <AppearanceSync />
+      <WorkspaceThemeSync />
       <AppRuntime />
       <PullToRefresh />
     </TourProvider>

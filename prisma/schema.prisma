@@ -66,7 +66,13 @@ model User {
   workspaceGroupId String?
   workspaceGroup   WorkspaceGroup? @relation(fields: [workspaceGroupId], references: [id])
   workspaceLabel   String?
+  // Display settings as JSON: {"color":"#3b6fe0","logo":"data:image/webp…","scene":"aurora"}.
+  // Older rows may still hold a bare emoji, which is ignored.
   workspaceEmoji   String?
+  // Sharing: people this workspace is shared with, and workspaces shared
+  // with this account. See WorkspaceShare.
+  sharedWith       WorkspaceShare[] @relation("SharedWorkspace")
+  sharedToMe       WorkspaceShare[] @relation("SharedMember")
 
   canvasConnection        CanvasConnection?
   googleCalendarConnection GoogleCalendarConnection?
@@ -93,6 +99,23 @@ model WorkspaceGroup {
   id        String   @id @default(cuid())
   createdAt DateTime @default(now())
   users     User[]
+}
+
+// A workspace (User row) shared with another person's account. Members open
+// it read-only: they can see everything and add their own tasks and notes,
+// but can't submit to Canvas, comment or change settings (enforced in
+// src/proxy.ts via the session's `via` claim).
+model WorkspaceShare {
+  id          String   @id @default(cuid())
+  workspaceId String
+  workspace   User     @relation("SharedWorkspace", fields: [workspaceId], references: [id], onDelete: Cascade)
+  memberId    String
+  member      User     @relation("SharedMember", fields: [memberId], references: [id], onDelete: Cascade)
+  role        String   @default("viewer")
+  createdAt   DateTime @default(now())
+
+  @@unique([workspaceId, memberId])
+  @@index([memberId])
 }
 
 model GoogleCalendarConnection {

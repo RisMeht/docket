@@ -1,16 +1,5 @@
 import { cn } from "@/lib/utils";
-
-/** Soft two-stop gradients, picked by name so each workspace keeps its colour. */
-const GRADIENTS = [
-  ["#7aa7ff", "#3b6fe0"],
-  ["#8fd3b6", "#2f9e78"],
-  ["#ffb38a", "#e8693a"],
-  ["#c3a6ff", "#7b55e0"],
-  ["#ff9fb8", "#e04f78"],
-  ["#9fd8f0", "#2f8fbf"],
-  ["#f2cf7a", "#d1951f"],
-  ["#b9c0cc", "#7b8494"],
-];
+import { gradientFor, WORKSPACE_COLORS } from "@/lib/workspace-appearance";
 
 function hash(s: string) {
   let h = 0;
@@ -24,30 +13,57 @@ export function initialsOf(name: string) {
   return (parts.length === 1 ? parts[0].slice(0, 2) : parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
+/** The colour a name gets when none was picked, so it never changes. */
+export function defaultColorFor(name: string) {
+  return WORKSPACE_COLORS[hash(name) % WORKSPACE_COLORS.length].id;
+}
+
 /**
- * An Apple-ID-style monogram: initials in white on a lit gradient disc with
- * a fine inner highlight. Used for workspaces instead of emoji.
+ * A workspace's icon: its uploaded logo, or initials on a lit gradient.
+ * Workspaces are squircle tiles (like app icons); people stay round.
  */
-export function Monogram({ name, className }: { name: string; className?: string }) {
-  const [from, to] = GRADIENTS[hash(name) % GRADIENTS.length];
+export function Monogram({
+  name,
+  color,
+  logo,
+  shape = "circle",
+  className,
+}: {
+  name: string;
+  color?: string;
+  logo?: string;
+  shape?: "circle" | "tile";
+  className?: string;
+}) {
+  const [from, to] = gradientFor(color ?? defaultColorFor(name));
   return (
     <span
       aria-hidden="true"
       className={cn(
-        "relative flex size-8 shrink-0 select-none items-center justify-center overflow-hidden rounded-full text-[12px] font-semibold tracking-[-0.01em] text-white",
+        "relative flex size-8 shrink-0 select-none items-center justify-center overflow-hidden text-[12px] font-semibold tracking-[-0.01em] text-white",
+        shape === "tile" ? "rounded-[28%]" : "rounded-full",
         className
       )}
       style={{
-        background: `linear-gradient(160deg, ${from}, ${to})`,
-        boxShadow: "inset 0 1px 0 rgba(255,255,255,0.45), inset 0 -1px 2px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.12)",
+        background: logo ? "var(--surface, #fff)" : `linear-gradient(160deg, ${from}, ${to})`,
+        boxShadow: logo
+          ? "inset 0 0 0 1px color-mix(in srgb, var(--foreground, #000) 10%, transparent), 0 1px 2px rgba(0,0,0,0.12)"
+          : "inset 0 1px 0 rgba(255,255,255,0.45), inset 0 -1px 2px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.12)",
         textShadow: "0 1px 1px rgba(0,0,0,0.18)",
       }}
     >
-      <span
-        className="pointer-events-none absolute inset-x-0 top-0 h-1/2"
-        style={{ background: "linear-gradient(180deg, rgba(255,255,255,0.28), rgba(255,255,255,0))" }}
-      />
-      <span className="relative">{initialsOf(name)}</span>
+      {logo ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={logo} alt="" className="size-full object-cover" draggable={false} />
+      ) : (
+        <>
+          <span
+            className="pointer-events-none absolute inset-x-0 top-0 h-1/2"
+            style={{ background: "linear-gradient(180deg, rgba(255,255,255,0.28), rgba(255,255,255,0))" }}
+          />
+          <span className="relative">{initialsOf(name)}</span>
+        </>
+      )}
     </span>
   );
 }

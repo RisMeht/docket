@@ -35,8 +35,51 @@ async function hasValidSession(request: NextRequest): Promise<boolean> {
   }
 }
 
+/** What someone viewing a shared workspace may change: their tasks, notes
+ * and lists, plus housekeeping. Everything else (Canvas submissions,
+ * comments, settings, the assistant's actions) is read-only for them.
+ * Workspace routes check sharing themselves. */
+const SHARED_VIEWER_WRITABLE = [
+  "/api/tasks",
+  "/api/notes",
+  "/api/lists",
+  "/api/workspaces",
+  "/api/auth/logout",
+  "/api/activity",
+  "/api/analytics",
+  "/api/push",
+  "/api/bug-reports",
+  // Pulling fresh data from Canvas only reads from it.
+  "/api/canvas/sync",
+  "/api/canvas/sync-light",
+];
+
+async function sharedViewerBlocked(request: NextRequest): Promise<boolean> {
+  if (request.method === "GET" || request.method === "HEAD" || request.method === "OPTIONS") return false;
+  const { pathname } = request.nextUrl;
+  if (SHARED_VIEWER_WRITABLE.some((p) => pathname === p || pathname.startsWith(p + "/"))) return false;
+  const token = request.cookies.get(SESSION_COOKIE)?.value;
+  const secret = process.env.SESSION_SECRET;
+  if (!token || !secret) return false;
+  try {
+    const { payload } = await jwtVerify(token, new TextEncoder().encode(secret));
+    return typeof payload.via === "string";
+  } catch {
+    return false;
+  }
+}
+
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
+
+  // API routes do their own auth; the proxy only enforces that shared
+  // workspaces stay read-only.
+  if (pathname.startsWith("/api/")) {
+    if (await sharedViewerBlocked(request)) {
+      return NextResponse.json({ error: "This workspace was shared with you, so you can only add tasks and notes here." }, { status: 403 });
+    }
+    return NextResponse.next();
+  }
 
   // Canonicalize the production domain: docketplanner.me is the one true
   // host for the live site — docket-self.vercel.app, www.docketplanner.me
@@ -84,6 +127,6 @@ export const config = {
   // the PWA manifest and its icons: the browser (and iOS's "Add to Home
   // Screen") fetches those before the user is necessarily logged in.
   matcher: [
-    "/((?!api|_next/static|_next/image|favicon.ico|icon.svg|apple-icon|opengraph-image|twitter-image|sitemap.xml|robots.txt|manifest.webmanifest|sw.js|pwa-icon-|splash/).*)",
+    "/((?!_next/static|_next/image|favicon.ico|icon.svg|apple-icon|opengraph-image|twitter-image|sitemap.xml|robots.txt|manifest.webmanifest|sw.js|pwa-icon-|splash/).*)",
   ],
 };

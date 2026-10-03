@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { fetcher, type AssignmentDTO, type TaskDTO, type ListDTO, type NoteDTO, type CourseDTO, type DiscussionTopicDTO, type CoursePersonDTO, type CourseFileDTO, type CourseModuleDTO, type CoursePageDTO } from "@/lib/types";
 import { classifyAssignment } from "@/lib/status";
 import type { SubmissionView } from "@/lib/canvas/submissions";
+import type { WorkspaceAppearance } from "@/lib/workspace-appearance";
 
 export function useMe() {
   const { data, error, isLoading, mutate } = useSWR<{
@@ -20,7 +21,9 @@ export function useMe() {
       notificationEmail: string | null;
       workspaceLabel: string | null;
       workspaceEmoji: string | null;
+      workspaceAppearance?: WorkspaceAppearance;
       inWorkspaceGroup: boolean;
+      sharedViewer?: { id: string; name: string } | null;
     } | null;
     canvasConnection: {
       baseUrl: string;
@@ -39,14 +42,43 @@ export function useMe() {
 export interface WorkspaceDTO {
   id: string;
   label: string;
-  emoji: string | null;
+  appearance: WorkspaceAppearance;
   canvasConnected: boolean;
   isCurrent: boolean;
+  deletable: boolean;
+  /** Only on workspaces shared with you. */
+  ownerName?: string;
 }
 
 export function useWorkspaces() {
-  const { data, error, isLoading, mutate } = useSWR<{ workspaces: WorkspaceDTO[] }>("/api/workspaces", fetcher);
-  return { workspaces: data?.workspaces ?? [], error, isLoading, mutate };
+  const { data, error, isLoading, mutate } = useSWR<{ workspaces: WorkspaceDTO[]; shared?: WorkspaceDTO[]; sharingEnabled?: boolean; viewing?: boolean }>(
+    "/api/workspaces",
+    fetcher
+  );
+  return {
+    workspaces: data?.workspaces ?? [],
+    shared: data?.shared ?? [],
+    sharingEnabled: Boolean(data?.sharingEnabled),
+    viewing: Boolean(data?.viewing),
+    error,
+    isLoading,
+    mutate,
+  };
+}
+
+export interface WorkspaceMemberDTO {
+  id: string;
+  name: string;
+  email: string | null;
+  since: string;
+}
+
+export function useWorkspaceMembers(workspaceId: string | null) {
+  const { data, mutate, isLoading } = useSWR<{ members: WorkspaceMemberDTO[]; enabled: boolean }>(
+    workspaceId ? `/api/workspaces/${workspaceId}/members` : null,
+    fetcher
+  );
+  return { members: data?.members ?? [], enabled: data?.enabled ?? false, mutate, isLoading };
 }
 
 export interface IcsCalendarConnectionDTO {

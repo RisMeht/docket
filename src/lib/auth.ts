@@ -25,10 +25,13 @@ export type AuthMethod = "password" | "google" | "canvas" | "switch";
 interface SessionPayload {
   sub: string; // userId
   method?: AuthMethod;
+  // Set when viewing a workspace someone shared with you: the id of your own
+  // account. Such sessions are read-only apart from tasks and notes.
+  via?: string;
 }
 
-export async function createSessionToken(userId: string, method: AuthMethod): Promise<string> {
-  return new SignJWT({ sub: userId, method } satisfies SessionPayload)
+export async function createSessionToken(userId: string, method: AuthMethod, via?: string): Promise<string> {
+  return new SignJWT({ sub: userId, method, ...(via ? { via } : {}) } satisfies SessionPayload)
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime(`${SESSION_DURATION_SECONDS}s`)
@@ -38,6 +41,8 @@ export async function createSessionToken(userId: string, method: AuthMethod): Pr
 interface VerifiedSession {
   userId: string;
   method: AuthMethod | null;
+  /** Your own account id when this session is a shared workspace. */
+  via: string | null;
 }
 
 export async function verifySessionToken(token: string): Promise<VerifiedSession | null> {
@@ -46,14 +51,18 @@ export async function verifySessionToken(token: string): Promise<VerifiedSession
     if (typeof payload.sub !== "string") return null;
     const method = payload.method;
     const validMethods: AuthMethod[] = ["password", "google", "canvas", "switch"];
-    return { userId: payload.sub, method: validMethods.includes(method as AuthMethod) ? (method as AuthMethod) : null };
+    return {
+      userId: payload.sub,
+      method: validMethods.includes(method as AuthMethod) ? (method as AuthMethod) : null,
+      via: typeof payload.via === "string" ? payload.via : null,
+    };
   } catch {
     return null;
   }
 }
 
-export async function setSessionCookie(userId: string, method: AuthMethod): Promise<void> {
-  const token = await createSessionToken(userId, method);
+export async function setSessionCookie(userId: string, method: AuthMethod, via?: string): Promise<void> {
+  const token = await createSessionToken(userId, method, via);
   if (method !== "switch") {
     await prisma.user
       .update({ where: { id: userId }, data: { lastLoginAt: new Date(), lastLoginMethod: method, loginCount: { increment: 1 } } })

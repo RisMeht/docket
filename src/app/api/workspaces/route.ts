@@ -1,35 +1,48 @@
 import { NextRequest, NextResponse } from "next/server";
 import { randomBytes } from "node:crypto";
-import { requireUser, handleApiError } from "@/lib/api-helpers";
+import { requireUser, handleApiError, jsonError } from "@/lib/api-helpers";
 import { prisma } from "@/lib/prisma";
 import { workspaceCreateSchema } from "@/lib/validations";
+import { getHomeContext, sharingEnabled, workspaceDTO } from "@/lib/workspace-access";
+import { serializeAppearance } from "@/lib/workspace-appearance";
 
-async function listGroupWorkspaces(userId: string, workspaceGroupId: string | null) {
-  const users = workspaceGroupId
-    ? await prisma.user.findMany({
-        where: { workspaceGroupId },
-        select: { id: true, name: true, email: true, workspaceLabel: true, workspaceEmoji: true, canvasConnection: { select: { canvasName: true } } },
-        orderBy: { createdAt: "asc" },
-      })
-    : await prisma.user.findMany({
-        where: { id: userId },
-        select: { id: true, name: true, email: true, workspaceLabel: true, workspaceEmoji: true, canvasConnection: { select: { canvasName: true } } },
-      });
-
-  return users.map((u) => ({
-    id: u.id,
-    label: u.workspaceLabel ?? u.name,
-    emoji: u.workspaceEmoji,
-    canvasConnected: Boolean(u.canvasConnection),
-    isCurrent: u.id === userId,
-  }));
-}
+const select = {
+  id: true,
+  name: true,
+  workspaceLabel: true,
+  workspaceEmoji: true,
+  passwordHash: true,
+  canvasConnection: { select: { canvasName: true } },
+} as const;
 
 export async function GET() {
   try {
     const user = await requireUser();
-    const workspaces = await listGroupWorkspaces(user.id, user.workspaceGroupId);
-    return NextResponse.json({ workspaces });
+    const home = await getHomeContext(user.id);
+    if (!home) return jsonError("Unauthorized", 401);
+
+    const own = await prisma.user.findMany({
+      where: home.groupId ? { workspaceGroupId: home.groupId } : { id: home.homeId },
+      select,
+      orderBy: { createdAt: "asc" },
+    });
+    const workspaces = own.map((u) => workspaceDTO(u, user.id));
+
+    const enabled = await sharingEnabled();
+    let shared: (ReturnType<typeof workspaceDTO> & { ownerName: string })[] = [];
+    if (enabled) {
+      const shares = await prisma.workspaceShare.findMany({
+        where: { memberId: { in: own.map((u) => u.id) } },
+        include: { workspace: { select: { ...select, email: true, isActive: true } } },
+        orderBy: { createdAt: "asc" },
+      });
+      const seen = new Set<string>();
+      shared = shares
+        .filter((s) => s.workspace.isActive && !seen.has(s.workspaceId) && seen.add(s.workspaceId))
+        .map((s) => ({ ...workspaceDTO(s.workspace, user.id), deletable: false, ownerName: s.workspace.name }));
+    }
+
+    return NextResponse.json({ workspaces, shared, sharingEnabled: enabled, viewing: home.viewing });
   } catch (err) {
     return handleApiError(err);
   }
@@ -44,6 +57,8 @@ export async function GET() {
 export async function POST(request: NextRequest) {
   try {
     const user = await requireUser();
+    const home = await getHomeContext(user.id);
+    if (!home || home.viewing) return jsonError("Switch back to your own workspace first", 403);
     const body = workspaceCreateSchema.parse(await request.json());
 
     const groupId =
@@ -64,11 +79,11 @@ export async function POST(request: NextRequest) {
         timezone: user.timezone,
         workspaceGroupId: groupId,
         workspaceLabel: body.label,
-        workspaceEmoji: body.emoji ?? null,
+        workspaceEmoji: serializeAppearance({ color: body.color }),
       },
     });
 
-    return NextResponse.json({ id: workspace.id, label: workspace.workspaceLabel, emoji: workspace.workspaceEmoji }, { status: 201 });
+    return NextResponse.json({ id: workspace.id, label: workspace.workspaceLabel }, { status: 201 });
   } catch (err) {
     return handleApiError(err);
   }
