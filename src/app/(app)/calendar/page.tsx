@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { AnimatePresence, motion } from "framer-motion";
 import { usePathname, useRouter } from "next/navigation";
 import { DateTime } from "luxon";
-import { ChevronLeft, ChevronRight, CalendarDays, CalendarRange, LayoutGrid } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { type TimelineItem } from "@/components/calendar/day-view";
 import { TimeGrid } from "@/components/calendar/time-grid";
@@ -24,9 +24,10 @@ export default function CalendarPage() {
   // The chosen date is kept as a plain date and rebuilt in the student's
   // timezone every render — building it before the timezone had loaded left
   // the grid on New York time, three hours off the events.
-  const [anchorKey, setAnchorKey] = useState(() => DateTime.now().toISODate()!);
-  const anchor = DateTime.fromISO(anchorKey, { zone: tz });
-  const setAnchor = (next: DateTime | ((a: DateTime) => DateTime)) => setAnchorKey((key) => (typeof next === "function" ? next(DateTime.fromISO(key, { zone: tz })) : next).toISODate()!);
+  const [anchorKey, setAnchorKey] = useState<string | null>(null);
+  const anchor = anchorKey ? DateTime.fromISO(anchorKey, { zone: tz }) : DateTime.now().setZone(tz).startOf("day");
+  const setAnchor = (next: DateTime | ((a: DateTime) => DateTime)) =>
+    setAnchorKey((key) => (typeof next === "function" ? next(key ? DateTime.fromISO(key, { zone: tz }) : DateTime.now().setZone(tz).startOf("day")) : next).toISODate()!);
   const [dir, setDir] = useState<1 | -1>(1);
   // The side panel opens when you pick a day or an item, and closes again —
   // the week gets the full width the rest of the time.
@@ -46,9 +47,11 @@ export default function CalendarPage() {
   const openAssignment = useCallback((id: string) => router.push(`${pathname}?assignment=${id}`, { scroll: false }), [router, pathname]);
   const byDay = useCalendarItems({ tz, assignments, onOpenAssignment: openAssignment, onToggleAssignment: toggleComplete });
   const itemsOn = useCallback((d: DateTime): TimelineItem[] => byDay.get(d.toISODate()!) ?? [], [byDay]);
-  const [todayKey] = useState(() => DateTime.now().toISODate()!);
-  const today = DateTime.fromISO(todayKey, { zone: tz });
-  const [panelDayKey, setPanelDayKey] = useState(todayKey);
+  // "Today" in the student's timezone (not the computer's), everywhere.
+  const today = DateTime.now().setZone(tz).startOf("day");
+  const todayKey = today.toISODate()!;
+  const [pickedDayKey, setPanelDayKey] = useState<string | null>(null);
+  const panelDayKey = pickedDayKey ?? todayKey;
   const panelDay = view === "day" ? anchor : DateTime.fromISO(panelDayKey, { zone: tz });
   const selected = useMemo(() => {
     if (!selectedId) return null;
@@ -115,112 +118,181 @@ export default function CalendarPage() {
           ? weekStart.toFormat("LLLL yyyy")
           : `${weekStart.toFormat("LLL")} – ${weekEnd.toFormat("LLL yyyy")}`
         : anchor.toFormat("cccc, LLLL d");
-  const weekLoad = weekDays.reduce((n, d) => n + itemsOn(d).filter((i) => i.due && !i.due.done).length, 0);
+  const rangeDays = view === "week" ? weekDays : view === "day" ? [anchor] : [];
+  const rangeDue = rangeDays.reduce((n, d) => n + itemsOn(d).filter((i) => i.due && !i.due.done).length, 0);
+  const rangeEvents = rangeDays.reduce((n, d) => n + itemsOn(d).filter((i) => !i.due).length, 0);
   const subtitle =
-    view === "week"
-      ? weekLoad
-        ? `${weekLoad} assignment${weekLoad === 1 ? "" : "s"} due in these 7 days`
-        : "Nothing due in these 7 days"
-      : view === "day"
-        ? anchor.hasSame(today, "day")
-          ? "Today"
-          : (anchor.toRelativeCalendar({ base: today }) ?? "")
-        : "Tap any day to see everything on it";
+    view === "month"
+      ? "Pick a day to see everything on it"
+      : [
+          view === "day" && (anchor.hasSame(today, "day") ? "Today" : anchor.toRelativeCalendar({ base: today })),
+          rangeDue ? `${rangeDue} due` : "Nothing due",
+          rangeEvents ? `${rangeEvents} event${rangeEvents === 1 ? "" : "s"}` : null,
+        ]
+          .filter(Boolean)
+          .join(" · ");
 
   if (isLoading) {
     return (
-      <div className="flex flex-col gap-4 p-4 md:p-6">
-        <div className="h-16 animate-pulse rounded-[var(--radius-xl)] bg-overlay-hover" />
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
-          {Array.from({ length: 7 }).map((_, i) => (
-            <div key={i} className="h-72 animate-pulse rounded-[var(--radius-xl)] bg-overlay-hover" />
-          ))}
-        </div>
+      <div className="mx-auto w-full max-w-[1400px] px-4 pt-6 md:px-8 md:pt-9">
+        <div className="h-9 w-64 animate-pulse rounded-full bg-overlay-hover" />
+        <div className="mt-7 h-[calc(100dvh-15rem)] min-h-[520px] animate-pulse rounded-[var(--radius-xl)] bg-overlay-hover" />
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col gap-4 p-4 md:p-6">
-      {/* One toolbar for every view. */}
-      <div className="glass flex flex-wrap items-center gap-3 rounded-[var(--radius-xl)] px-4 py-3 sm:px-5">
-        <div className="min-w-0 flex-1">
-          <h2 key={`${view}-${anchor.toISODate()}`} className="cal-title truncate text-[20px] font-semibold tracking-tight text-foreground">
+    <div className="mx-auto flex w-full max-w-[1400px] flex-col px-4 pb-6 pt-6 md:px-8 md:pt-9">
+      {/* Header: where you are in time, and the few controls you need. */}
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          <p className="text-[12px] font-semibold uppercase tracking-[0.1em] text-foreground-subtle">{subtitle}</p>
+          <h1 key={`${view}-${anchor.toISODate()}`} className="cal-title mt-1.5 truncate text-[30px] font-semibold leading-[1.1] tracking-[-0.025em] text-foreground sm:text-[36px]">
             {title}
-          </h2>
-          <p className="text-[12.5px] text-foreground-muted">{subtitle.charAt(0).toUpperCase() + subtitle.slice(1)}</p>
+          </h1>
         </div>
-        <SlidingSegment
-          size="sm"
-          value={view}
-          onChange={setView}
-          options={[
-            { value: "week" as const, label: <><CalendarRange className="size-3.5" /> Week</> },
-            { value: "month" as const, label: <><LayoutGrid className="size-3.5" /> Month</> },
-            { value: "day" as const, label: <><CalendarDays className="size-3.5" /> Day</> },
-          ]}
-        />
-        <div className="glass-control flex items-center rounded-full p-0.5">
-          <button onClick={() => move(-1)} aria-label="Previous" className="flex size-8 items-center justify-center rounded-full text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground">
-            <ChevronLeft className="size-4" />
-          </button>
-          <button onClick={goToday} className="h-8 rounded-full px-3 text-[13px] font-semibold text-foreground transition-colors hover:bg-overlay-hover">
-            Today
-          </button>
-          <button onClick={() => move(1)} aria-label="Next" className="flex size-8 items-center justify-center rounded-full text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground">
-            <ChevronRight className="size-4" />
-          </button>
+        <div className="flex items-center gap-2">
+          <div className="glass-control flex items-center rounded-full p-0.5">
+            <button onClick={() => move(-1)} aria-label="Previous" className="flex size-8 items-center justify-center rounded-full text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground">
+              <ChevronLeft className="size-4" />
+            </button>
+            <button onClick={goToday} className="h-8 rounded-full px-3 text-[13px] font-semibold text-foreground transition-colors hover:bg-overlay-hover">
+              Today
+            </button>
+            <button onClick={() => move(1)} aria-label="Next" className="flex size-8 items-center justify-center rounded-full text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground">
+              <ChevronRight className="size-4" />
+            </button>
+          </div>
+          <SlidingSegment
+            size="sm"
+            value={view}
+            onChange={setView}
+            options={[
+              { value: "day" as const, label: "Day" },
+              { value: "week" as const, label: "Week" },
+              { value: "month" as const, label: "Month" },
+            ]}
+          />
         </div>
-      </div>
+      </header>
 
-      {/* The calendar, with a side panel that shows whatever you click. */}
-      <div className="flex items-start gap-4">
+      <div className="mt-6 flex items-start gap-5">
         <div className="min-w-0 flex-1">
           {view === "week" && (
-            <div key={`w-${weekStart.toISODate()}`} className={cn("glass flex h-[calc(100dvh-14rem)] min-h-[520px] flex-col rounded-[var(--radius-xl)] p-2 sm:p-3", dir === 1 ? "cal-slide-next" : "cal-slide-prev")}>
+            <div key={`w-${weekStart.toISODate()}`} className={cn("glass flex h-[calc(100dvh-15rem)] min-h-[520px] flex-col overflow-hidden rounded-[var(--radius-xl)]", dir === 1 ? "cal-slide-next" : "cal-slide-prev")}>
               <TimeGrid days={weekDays} itemsOn={itemsOn} tz={tz} onPickDay={showDay} onOpenEvent={select} selectedId={selectedId} />
             </div>
           )}
-          {view === "month" && <MonthView anchor={anchor} today={today} itemsOn={itemsOn} dir={dir} onPick={showDay} selectedDay={panelDayKey} />}
+          {view === "month" && <MonthView anchor={anchor} today={today} itemsOn={itemsOn} dir={dir} onPick={showDay} onOpenDay={openDay} selectedDay={panelDayKey} />}
           {view === "day" && (
-            <div key={`d-${anchor.toISODate()}`} className={cn("glass flex h-[calc(100dvh-14rem)] min-h-[520px] flex-col rounded-[var(--radius-xl)] p-2 sm:p-3", dir === 1 ? "cal-slide-next" : "cal-slide-prev")}>
+            <div key={`d-${anchor.toISODate()}`} className={cn("glass flex h-[calc(100dvh-15rem)] min-h-[520px] flex-col overflow-hidden rounded-[var(--radius-xl)]", dir === 1 ? "cal-slide-next" : "cal-slide-prev")}>
               <TimeGrid days={[anchor]} itemsOn={itemsOn} tz={tz} onOpenEvent={select} selectedId={selectedId} />
             </div>
           )}
         </div>
 
+        {/* Right rail: a mini month to jump anywhere, then whatever you
+            picked — a day's agenda, or one event's details. */}
         {panelOpen && (
-        <aside className="glass cal-panel-in relative sticky top-4 hidden h-[calc(100dvh-14rem)] min-h-[520px] w-[20rem] shrink-0 flex-col overflow-hidden rounded-[var(--radius-xl)] lg:flex xl:w-[22rem]">
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.div
-              key={selected ? selected.id : `day-${panelDay.toISODate()}`}
-              initial={{ opacity: 0, x: 14 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -10 }}
-              transition={{ duration: 0.22, ease: [0.32, 0.72, 0, 1] }}
-              className="flex min-h-0 flex-1 flex-col"
-            >
-              {selected ? (
-                <>
-                  <button
-                    onClick={() => setSelectedId(null)}
-                    className="flex shrink-0 items-center gap-1 px-4 pt-3 text-[12.5px] font-semibold text-foreground-muted transition-colors hover:text-foreground"
-                  >
-                    <ChevronLeft className="size-4" /> {panelDay.hasSame(today, "day") ? "Today" : panelDay.toFormat("cccc, LLL d")}
-                  </button>
-                  <ItemDetails item={selected} />
-                </>
-              ) : (
-                <DayPanel day={panelDay} today={today} items={itemsOn(panelDay)} onSelect={select} onOpenDay={view === "day" ? undefined : () => openDay(panelDay)} />
-              )}
-            </motion.div>
-          </AnimatePresence>
-        </aside>
+          <aside className="glass relative sticky top-4 hidden h-[calc(100dvh-15rem)] min-h-[520px] w-[19rem] shrink-0 flex-col overflow-hidden rounded-[var(--radius-xl)] lg:flex xl:w-[21rem]">
+            <MiniMonth
+              month={panelDay}
+              today={today}
+              selected={panelDay}
+              hasItems={(d) => itemsOn(d).length > 0}
+              onPick={(d) => {
+                setDir(d >= anchor ? 1 : -1);
+                setAnchor(d);
+                showDay(d);
+              }}
+            />
+            <div className="min-h-0 flex-1 border-t border-border">
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div
+                  key={selected ? selected.id : `day-${panelDay.toISODate()}`}
+                  initial={{ opacity: 0, x: 12 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -8 }}
+                  transition={{ duration: 0.22, ease: [0.32, 0.72, 0, 1] }}
+                  className="flex h-full min-h-0 flex-col"
+                >
+                  {selected ? (
+                    <>
+                      <button
+                        onClick={() => setSelectedId(null)}
+                        className="flex shrink-0 items-center gap-1 px-4 pt-3 text-[12.5px] font-semibold text-foreground-muted transition-colors hover:text-foreground"
+                      >
+                        <ChevronLeft className="size-4" /> {panelDay.hasSame(today, "day") ? "Today" : panelDay.toFormat("cccc, LLL d")}
+                      </button>
+                      <ItemDetails item={selected} />
+                    </>
+                  ) : (
+                    <DayPanel day={panelDay} today={today} items={itemsOn(panelDay)} onSelect={select} onOpenDay={view === "day" ? undefined : () => openDay(panelDay)} />
+                  )}
+                </motion.div>
+              </AnimatePresence>
+            </div>
+          </aside>
         )}
       </div>
 
       {/* Phones have no room for the panel — details open in a window. */}
       <EventDetailDialog item={!isWide ? selected : null} onClose={() => setSelectedId(null)} />
+    </div>
+  );
+}
+
+/** A small month for jumping around: dots on days with something on them. */
+function MiniMonth({ month, today, selected, hasItems, onPick }: { month: DateTime; today: DateTime; selected: DateTime; hasItems: (d: DateTime) => boolean; onPick: (d: DateTime) => void }) {
+  const [shownKey, setShownKey] = useState(() => month.startOf("month").toISODate()!);
+  // Follow the selected day into other months.
+  const [lastSel, setLastSel] = useState(selected.toISODate());
+  if (lastSel !== selected.toISODate()) {
+    setLastSel(selected.toISODate());
+    setShownKey(selected.startOf("month").toISODate()!);
+  }
+  const shown = DateTime.fromISO(shownKey, { zone: month.zone });
+  const start = shown.minus({ days: shown.weekday % 7 });
+  const days = Array.from({ length: 42 }, (_, i) => start.plus({ days: i }));
+  return (
+    <div className="shrink-0 px-4 pb-3 pt-4">
+      <div className="mb-2 flex items-center justify-between">
+        <p className="text-[13.5px] font-semibold text-foreground">{shown.toFormat("LLLL yyyy")}</p>
+        <div className="-mr-1.5 flex">
+          <button onClick={() => setShownKey(shown.minus({ months: 1 }).toISODate()!)} aria-label="Previous month" className="flex size-7 items-center justify-center rounded-full text-foreground-muted hover:bg-overlay-hover hover:text-foreground">
+            <ChevronLeft className="size-3.5" />
+          </button>
+          <button onClick={() => setShownKey(shown.plus({ months: 1 }).toISODate()!)} aria-label="Next month" className="flex size-7 items-center justify-center rounded-full text-foreground-muted hover:bg-overlay-hover hover:text-foreground">
+            <ChevronRight className="size-3.5" />
+          </button>
+        </div>
+      </div>
+      <div className="grid grid-cols-7 text-center text-[10.5px] font-semibold text-foreground-subtle">
+        {["S", "M", "T", "W", "T", "F", "S"].map((d, i) => (
+          <span key={i} className="pb-1">{d}</span>
+        ))}
+        {days.map((d) => {
+          const inMonth = d.month === shown.month;
+          const isToday = d.hasSame(today, "day");
+          const isSel = d.hasSame(selected, "day");
+          return (
+            <button
+              key={d.toISODate()}
+              onClick={() => onPick(d)}
+              className={cn(
+                "relative mx-auto flex size-8 flex-col items-center justify-center rounded-full text-[12.5px] font-medium tabular-nums transition-colors",
+                !inMonth && "text-foreground-subtle/60",
+                inMonth && !isSel && !isToday && "text-foreground hover:bg-overlay-hover",
+                isToday && !isSel && "font-semibold text-accent hover:bg-accent-soft",
+                isSel && "bg-accent font-semibold text-accent-foreground"
+              )}
+            >
+              {d.day}
+              {hasItems(d) && !isSel && <span className="absolute bottom-[3px] size-[3px] rounded-full bg-current opacity-50" />}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -231,30 +303,28 @@ function DayPanel({ day, today, items, onSelect, onOpenDay }: { day: DateTime; t
   const open = items.filter((i) => i.due && !i.due.done).length;
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="shrink-0 px-5 pb-3 pt-5">
-        <p className={cn("text-[11.5px] font-semibold uppercase tracking-wide", day.hasSame(today, "day") ? "text-accent" : "text-foreground-subtle")}>
-          {day.hasSame(today, "day") ? "Today" : day.toFormat("cccc")}
-        </p>
-        <h3 className="text-[22px] font-semibold tracking-tight text-foreground">{day.toFormat("LLLL d")}</h3>
-        <p className="mt-0.5 text-[12.5px] text-foreground-muted">
-          {[events && `${events} event${events === 1 ? "" : "s"}`, open && `${open} due`].filter(Boolean).join(" · ") || "Nothing scheduled"}
-        </p>
-        <div className="mt-3 flex gap-2">
-          {onOpenDay && (
-            <button onClick={onOpenDay} className="flex h-8 items-center gap-1 rounded-full px-3 text-[12.5px] font-semibold text-accent transition-colors hover:bg-accent-soft">
-              Day view <ChevronRight className="size-3.5" />
-            </button>
-          )}
+      <div className="flex shrink-0 items-start justify-between gap-2 px-4 pb-2 pt-3.5">
+        <div>
+          <h3 className="text-[15px] font-semibold tracking-tight text-foreground">
+            {day.hasSame(today, "day") ? "Today" : day.toFormat("cccc")}
+            <span className="ml-1.5 font-normal text-foreground-subtle">{day.toFormat("LLL d")}</span>
+          </h3>
+          <p className="text-[12px] text-foreground-muted">
+            {[events && `${events} event${events === 1 ? "" : "s"}`, open && `${open} due`].filter(Boolean).join(" · ") || "Nothing scheduled"}
+          </p>
         </div>
+        {onOpenDay && (
+          <button onClick={onOpenDay} className="-mr-1 flex h-7 shrink-0 items-center gap-0.5 rounded-full px-2.5 text-[12px] font-semibold text-accent transition-colors hover:bg-accent-soft">
+            Open day <ChevronRight className="size-3.5" />
+          </button>
+        )}
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto border-t border-border/60 px-2.5 py-2.5">
+      <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
         {items.length === 0 && <p className="py-12 text-center text-[13px] text-foreground-subtle">A free day.</p>}
         {items.some((i) => i.due) && (
           <section className="mb-3">
             <p className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-foreground-subtle">Due</p>
-            <div className="due-strip p-1">
-              <AgendaList items={[...items.filter((i) => i.due && !i.due.done), ...items.filter((i) => i.due?.done)]} />
-            </div>
+            <AgendaList items={[...items.filter((i) => i.due && !i.due.done), ...items.filter((i) => i.due?.done)]} />
           </section>
         )}
         {items.some((i) => !i.due) && (
@@ -268,57 +338,95 @@ function DayPanel({ day, today, items, onSelect, onOpenDay }: { day: DateTime; t
   );
 }
 
-/** The month grid: each day shows its first few items in their colors;
- * tapping a day shows it in the side panel. */
-function MonthView({ anchor, today, itemsOn, dir, onPick, selectedDay }: { anchor: DateTime; today: DateTime; itemsOn: (d: DateTime) => TimelineItem[]; dir: 1 | -1; onPick: (d: DateTime) => void; selectedDay: string }) {
+/** The month: one surface ruled into days (no floating tiles). Each day
+ * shows its first few items on single lines; tap a day to see it in the
+ * panel, double-tap to open it. */
+function MonthView({
+  anchor,
+  today,
+  itemsOn,
+  dir,
+  onPick,
+  onOpenDay,
+  selectedDay,
+}: {
+  anchor: DateTime;
+  today: DateTime;
+  itemsOn: (d: DateTime) => TimelineItem[];
+  dir: 1 | -1;
+  onPick: (d: DateTime) => void;
+  onOpenDay: (d: DateTime) => void;
+  selectedDay: string;
+}) {
   const monthStart = anchor.startOf("month");
   // Weeks start on Sunday (Luxon's weeks start on Monday).
   const gridStart = monthStart.minus({ days: monthStart.weekday % 7 });
   const weeks = Math.ceil((monthStart.endOf("month").startOf("day").diff(gridStart, "days").days + 1) / 7);
   const days = Array.from({ length: weeks * 7 }, (_, i) => gridStart.plus({ days: i }));
   return (
-    <div key={`m-${monthStart.toISODate()}`} className={cn("glass rounded-[var(--radius-xl)] p-3 sm:p-4", dir === 1 ? "cal-slide-next" : "cal-slide-prev")}>
-      <div className="grid grid-cols-7 gap-1.5 pb-1.5 text-center text-[11px] font-semibold uppercase tracking-wide text-foreground-subtle">
+    <div
+      key={`m-${monthStart.toISODate()}`}
+      className={cn("glass flex h-[calc(100dvh-15rem)] min-h-[520px] flex-col overflow-hidden rounded-[var(--radius-xl)]", dir === 1 ? "cal-slide-next" : "cal-slide-prev")}
+    >
+      <div className="grid shrink-0 grid-cols-7 border-b border-border">
         {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
-          <span key={d}>{d}</span>
+          <span key={d} className="px-2.5 py-2 text-[11.5px] font-semibold uppercase tracking-[0.06em] text-foreground-subtle">
+            {d}
+          </span>
         ))}
       </div>
-      <div className="grid grid-cols-7 gap-1.5">
-        {days.map((d) => {
-          const items = itemsOn(d);
+      <div className="grid min-h-0 flex-1 grid-cols-7" style={{ gridTemplateRows: `repeat(${weeks}, minmax(0, 1fr))` }}>
+        {days.map((d, idx) => {
+          const items = [...itemsOn(d).filter((i) => !i.due), ...itemsOn(d).filter((i) => i.due && !i.due.done), ...itemsOn(d).filter((i) => i.due?.done)];
           const inMonth = d.month === monthStart.month;
           const isToday = d.hasSame(today, "day");
+          const isSel = d.toISODate() === selectedDay;
+          const max = weeks > 5 ? 2 : 3;
           return (
-            <button
+            <div
               key={d.toISODate()}
+              role="button"
+              tabIndex={0}
               onClick={() => onPick(d)}
+              onDoubleClick={() => onOpenDay(d)}
+              onKeyDown={(e) => e.key === "Enter" && onPick(d)}
               className={cn(
-                "cal-cell flex min-h-[5.5rem] flex-col gap-1 overflow-hidden rounded-[12px] p-1.5 text-left transition-[transform,box-shadow] duration-200 hover:-translate-y-px active:scale-[0.98] sm:min-h-[7.5rem]",
-                !inMonth && "opacity-40",
-                isToday && "shadow-[0_0_0_2px_var(--accent)]",
-                d.toISODate() === selectedDay && !isToday && "shadow-[0_0_0_2px_var(--foreground-subtle)]"
+                "flex min-h-0 min-w-0 cursor-pointer flex-col gap-[3px] overflow-hidden border-border p-1.5 text-left outline-none transition-colors",
+                idx % 7 !== 0 && "border-l",
+                idx >= 7 && "border-t",
+                d.weekday >= 6 && "bg-overlay-hover/40",
+                isSel ? "bg-accent-soft/60" : "hover:bg-overlay-hover"
               )}
             >
-              <span className={cn("flex size-6 items-center justify-center rounded-full text-[12.5px] font-semibold tabular-nums", isToday ? "bg-accent text-accent-foreground" : "text-foreground")}>{d.day}</span>
-              <span className="hidden min-w-0 flex-col gap-0.5 sm:flex">
-                {[...items.filter((i) => i.due), ...items.filter((i) => !i.due)].slice(0, 3).map((i) => (
-                  <span
-                    key={i.id}
-                    className={cn("flex min-w-0 items-center gap-1 rounded-[6px] px-1.5 py-[2px] text-[10.5px] font-medium leading-tight text-foreground", i.due?.done && "line-through opacity-60")}
-                    style={{ background: `color-mix(in srgb, ${i.color} 15%, transparent)`, boxShadow: `inset 2px 0 0 ${i.color}` }}
-                  >
-                    {i.due && <span className={cn("size-2 shrink-0 rounded-full border", i.due.done ? "border-success bg-success" : "")} style={i.due.done ? undefined : { borderColor: i.color }} />}
-                    <span className="truncate">{i.title}</span>
-                  </span>
-                ))}
-                {items.length > 3 && <span className="px-1 text-[10.5px] font-semibold text-foreground-subtle">+{items.length - 3} more</span>}
+              <span
+                className={cn(
+                  "mb-0.5 flex size-6 shrink-0 items-center justify-center rounded-full text-[12.5px] font-semibold tabular-nums",
+                  isToday ? "bg-accent text-accent-foreground" : inMonth ? "text-foreground" : "text-foreground-subtle/60"
+                )}
+              >
+                {d.day}
+              </span>
+              <span className={cn("hidden min-w-0 flex-col gap-[3px] sm:flex", !inMonth && "opacity-50")}>
+                {items.slice(0, max).map((i) =>
+                  i.due ? (
+                    <span key={i.id} className={cn("flex min-w-0 items-center gap-1.5 px-0.5 text-[11px] font-medium leading-tight text-foreground", i.due.done && "line-through opacity-50")}>
+                      <span className="size-[7px] shrink-0 rounded-full border-[1.5px]" style={{ borderColor: i.color, background: i.due.done ? i.color : undefined }} />
+                      <span className="truncate">{i.title}</span>
+                    </span>
+                  ) : (
+                    <span key={i.id} className="lane-chip truncate rounded-[5px] px-1.5 py-[1px] text-[11px] font-semibold leading-tight" style={{ ["--tag" as string]: i.color }}>
+                      {i.title}
+                    </span>
+                  )
+                )}
+                {items.length > max && <span className="px-0.5 text-[10.5px] font-semibold text-foreground-subtle">+{items.length - max} more</span>}
               </span>
               <span className="flex flex-wrap gap-1 sm:hidden">
                 {items.slice(0, 5).map((i) => (
                   <span key={i.id} className="size-1.5 rounded-full" style={{ background: i.color }} />
                 ))}
               </span>
-            </button>
+            </div>
           );
         })}
       </div>

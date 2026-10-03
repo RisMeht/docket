@@ -67,6 +67,15 @@ export function DialogContent({
       <DialogPrimitive.Overlay className="dialog-overlay fixed inset-0 z-50 backdrop-blur-sm data-[state=open]:animate-fade-in data-[state=closed]:animate-fade-out" />
       <DialogPrimitive.Content
         onCloseAutoFocus={(e) => e.preventDefault()}
+        // Radix focuses the first button on open, which drew a focus ring on
+        // it (the star, the close button) every time. Focus the window
+        // itself instead — keyboard users are still inside it, nothing is
+        // ringed — unless something inside asked for focus (autoFocus).
+        onOpenAutoFocus={(e) => {
+          e.preventDefault();
+          const el = e.currentTarget as HTMLElement | null;
+          if (el && !el.contains(document.activeElement)) el.focus({ preventScroll: true });
+        }}
         className={cn(
           "glass dialog-surface fixed left-1/2 top-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto overscroll-contain rounded-[var(--radius-xl)] p-6 outline-none",
           "data-[state=open]:animate-scale-in data-[state=closed]:animate-scale-out",

@@ -7,13 +7,13 @@ import { CanvasHealthAlert } from "@/components/canvas-health-alert";
 import Link from "next/link";
 import { useInboxFeed } from "@/lib/inbox-feed";
 import { useMemo, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { AlertTriangle, Sunrise, Sun, MoonStar, SlidersHorizontal, Star, CalendarClock, CheckCircle2, Mail } from "lucide-react";
+import { AnimatePresence } from "framer-motion";
+import { AlertTriangle, SlidersHorizontal, Star, Mail } from "lucide-react";
 import { DateTime } from "luxon";
 import { AssignmentRow } from "@/components/assignment/assignment-row";
 import { TaskRow } from "@/components/task/task-row";
 import { priorityRank } from "@/components/priority-flag";
-import { RowList, ExitGroup, GroupList, FadeSwap, EASE, Collapse } from "@/components/motion/presence";
+import { RowList, ExitGroup, GroupList, FadeSwap, Collapse } from "@/components/motion/presence";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { PlanTomorrowTrigger } from "@/components/plan-tomorrow/plan-tomorrow-dialog";
 import { CustomizeDashboardDialog } from "@/components/dashboard/customize-dialog";
@@ -230,306 +230,337 @@ export default function TodayPage() {
 
   if (isLoading) {
     return (
-      <div className="mx-auto max-w-2xl p-4 md:p-8">
-        <div className="h-24 animate-pulse rounded-[var(--radius-lg)] bg-surface" />
+      <div className="mx-auto w-full max-w-6xl px-4 pt-6 md:px-8 md:pt-9">
+        <div className="h-3 w-40 animate-pulse rounded-full bg-overlay-hover" />
+        <div className="mt-3 h-9 w-80 max-w-full animate-pulse rounded-full bg-overlay-hover" />
       </div>
     );
   }
 
+  const showStats = widgets.stats && (dueThisWeekCount > 0 || missingCount > 0 || completedThisWeekCount > 0);
+  const missingPreview = missingAlerts.slice(0, 5);
+
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-6 p-4 md:p-8">
-      <CanvasHealthAlert />
-      <InstallPrompt />
-      <PushPrompt />
-      {/* The page entrance (PageTransition) already brings these in; a
-          second fade of their own made them start blank and land late. */}
-      <div
-        className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between"
-      >
-        <div className="glass relative flex min-w-0 items-center gap-3 rounded-[var(--radius-lg)] px-4 py-3">
-          <div className="flex size-11 shrink-0 items-center justify-center rounded-[var(--radius-lg)] bg-gradient-to-br from-accent-soft to-accent/15 text-accent">
-            {greeting === "Good morning" ? (
-              <Sunrise className="size-5" strokeWidth={1.75} />
-            ) : greeting === "Good afternoon" ? (
-              <Sun className="size-5" strokeWidth={1.75} />
-            ) : (
-              <MoonStar className="size-5" strokeWidth={1.75} />
-            )}
-          </div>
-          <div className="min-w-0">
-            <p className="text-sm text-foreground-subtle">{now.toFormat("EEEE, MMMM d")}</p>
-            <h2 className="text-balance text-[26px] font-semibold leading-tight tracking-tight text-foreground sm:text-[30px] md:text-[34px]">
-              {greeting}
-              {firstName ? `, ${firstName}` : ""}.
-            </h2>
-          </div>
+    <div className="mx-auto w-full max-w-6xl px-4 pb-10 pt-6 md:px-8 md:pt-9">
+      {/* Header: plain type, no boxes. The date, the greeting, and one line
+          that sums up the week. */}
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <p className="text-[12px] font-semibold uppercase tracking-[0.1em] text-foreground-subtle">{now.toFormat("cccc, LLLL d")}</p>
+          <h1 className="mt-1.5 text-balance text-[30px] font-semibold leading-[1.1] tracking-[-0.025em] text-foreground sm:text-[36px]">
+            {greeting}
+            {firstName ? `, ${firstName}` : ""}
+          </h1>
+          {showStats && (
+            <p className="mt-2.5 flex flex-wrap items-baseline gap-x-1.5 gap-y-1 text-[14.5px] text-foreground-muted">
+              <SummaryStat value={dueThisWeekCount} label="due this week" />
+              <span aria-hidden className="text-foreground-subtle">·</span>
+              <SummaryStat value={missingCount} label="missing" tone={missingCount > 0 ? "var(--danger)" : undefined} onClick={missingCount > 0 ? () => setTab("missing") : undefined} />
+              <span aria-hidden className="text-foreground-subtle">·</span>
+              <SummaryStat value={completedThisWeekCount} label="done this week" tone="var(--success)" />
+            </p>
+          )}
         </div>
-        <div className="flex shrink-0 flex-row items-end gap-2 self-end sm:flex-col sm:self-auto">
+        <div className="flex shrink-0 items-center gap-2">
           <PlanTomorrowTrigger />
           <button
             onClick={() => setCustomizeOpen(true)}
-            className="glass-control flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium text-foreground-muted transition-colors hover:text-foreground"
+            aria-label="Customize Today"
+            title="Customize"
+            className="glass-control flex size-9 items-center justify-center rounded-full text-foreground-muted transition-colors hover:text-foreground"
           >
-            <SlidersHorizontal className="size-4" /> Customize
+            <SlidersHorizontal className="size-4" />
           </button>
         </div>
-      </div>
+      </header>
 
       <CustomizeDashboardDialog open={customizeOpen} onOpenChange={setCustomizeOpen} />
 
-      {widgets.stats && (dueThisWeekCount > 0 || missingCount > 0 || completedThisWeekCount > 0) && (
-        <div className="grid grid-cols-3 gap-2.5">
-          <div className="glass relative flex flex-col items-center gap-1.5 rounded-[var(--radius-lg)] py-4">
-            <div className="flex size-8 items-center justify-center rounded-full bg-accent-soft text-accent">
-              <CalendarClock className="size-4" strokeWidth={2} />
-            </div>
-            <span className="text-[26px] font-bold leading-none tabular-nums text-accent"><AnimatedNumber value={dueThisWeekCount} /></span>
-            <span className="text-[11px] font-medium text-foreground-subtle">Due this week</span>
-          </div>
-          <div className="glass relative flex flex-col items-center gap-1.5 rounded-[var(--radius-lg)] py-4">
-            <div className="flex size-8 items-center justify-center rounded-full bg-danger-soft text-danger">
-              <AlertTriangle className="size-4" strokeWidth={2} />
-            </div>
-            <span className="text-[26px] font-bold leading-none tabular-nums text-danger"><AnimatedNumber value={missingCount} /></span>
-            <span className="text-[11px] font-medium text-foreground-subtle">Missing</span>
-          </div>
-          <div className="glass relative flex flex-col items-center gap-1.5 rounded-[var(--radius-lg)] py-4">
-            <div className="flex size-8 items-center justify-center rounded-full bg-success-soft text-success">
-              <CheckCircle2 className="size-4" strokeWidth={2} />
-            </div>
-            <span className="text-[26px] font-bold leading-none tabular-nums text-success"><AnimatedNumber value={completedThisWeekCount} /></span>
-            <span className="text-[11px] font-medium text-foreground-subtle">Done this week</span>
-          </div>
-        </div>
-      )}
+      <div className="mt-6 flex flex-col gap-4 empty:hidden">
+        <CanvasHealthAlert />
+        <InstallPrompt />
+        <PushPrompt />
+      </div>
 
-      <AnimatePresence initial={false}>
-      {widgets.starred && starredCount > 0 && (
-        <Collapse key="starred" group>
-        <motion.section
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.32, ease: EASE }}
-          className="glass relative overflow-hidden rounded-[var(--radius-lg)]"
-        >
-          <div className="flex items-center gap-2 border-l-[3px] border-warning px-3.5 py-2.5">
-            <Star className="size-3.5 shrink-0 fill-warning text-warning" />
-            <h3 className="text-[13px] font-semibold text-foreground">Starred · {starredCount}</h3>
-          </div>
-          <RowList className="flex flex-col gap-0.5 border-t border-border p-1">
-            {starredAssignments.slice(0, 5).map((a) => (
-              <AssignmentRow
-            leavesOnToggle
-                key={a.id}
-                assignment={a}
-                timezone={tz}
-                onToggleComplete={toggleComplete}
-                onToggleStar={toggleStar}
-                onUpdated={(id, patch) => update(id, patch)}
-              />
-            ))}
-            {starredTasks.slice(0, 5).map((t) => (
-              <TaskRow
-            leavesOnToggle
-                key={t.id}
-                task={t}
-                timezone={tz}
-                onToggleComplete={toggleTask}
-                onToggleStar={toggleTaskStar}
-                onDelete={deleteTask}
-                onUpdated={updateTask}
-              />
-            ))}
-          </RowList>
-        </motion.section>
-</Collapse>
-      )}
-      </AnimatePresence>
+      <div className="mt-7 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_330px] lg:items-start">
+        {/* Side column: what needs you, at a glance. Above the list on
+            phones, beside it on wide screens. */}
+        <aside className="flex flex-col gap-5 lg:sticky lg:top-6 lg:order-2">
+          <AnimatePresence initial={false}>
+            {widgets.missingAlerts && missingAlerts.length > 0 && (
+              <Collapse key="missing-alerts" group>
+                <SidePanel
+                  tone="danger"
+                  icon={<AlertTriangle className="size-3.5" />}
+                  title="Needs attention"
+                  count={missingAlerts.length}
+                  action={missingAlerts.length > missingPreview.length ? { label: "See all", onClick: () => setTab("missing") } : undefined}
+                >
+                  <RowList className="flex flex-col gap-0.5 p-1">
+                    {missingPreview.map((a) => (
+                      <AssignmentRow
+                        leavesOnToggle
+                        compact
+                        key={a.id}
+                        assignment={a}
+                        timezone={tz}
+                        onToggleComplete={toggleComplete}
+                        onToggleStar={toggleStar}
+                        onUpdated={(id, patch) => update(id, patch)}
+                      />
+                    ))}
+                  </RowList>
+                </SidePanel>
+              </Collapse>
+            )}
+          </AnimatePresence>
 
-      <AnimatePresence initial={false}>
-      {/* Stays put on every tab: hiding it on the Missing tab moved the tabs
-          out from under the click, and back again when you left. */}
-      {widgets.missingAlerts && missingAlerts.length > 0 && (
-        <Collapse key="missing-alerts" group>
-        <motion.section
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.32, ease: EASE }}
-          className="glass relative overflow-hidden rounded-[var(--radius-lg)]"
-        >
-          <div className="flex items-center gap-2 border-l-[3px] border-danger px-3.5 py-2.5">
-            <AlertTriangle className="size-3.5 shrink-0 text-danger" />
-            <h3 className="text-[13px] font-semibold text-danger">
-              Missing — needs attention · {missingAlerts.length}
-            </h3>
-          </div>
-          <RowList className="flex flex-col gap-0.5 border-t border-border p-1">
-            {missingAlerts.map((a) => (
-              <AssignmentRow
-            leavesOnToggle
-                key={a.id}
-                assignment={a}
-                timezone={tz}
-                onToggleComplete={toggleComplete}
-                onToggleStar={toggleStar}
-                onUpdated={(id, patch) => update(id, patch)}
-              />
-            ))}
-          </RowList>
-        </motion.section>
-</Collapse>
-      )}
-      </AnimatePresence>
+          <AnimatePresence initial={false}>
+            {widgets.starred && starredCount > 0 && (
+              <Collapse key="starred" group>
+                <SidePanel tone="warning" icon={<Star className="size-3.5 fill-current" />} title="Starred" count={starredCount}>
+                  <RowList className="flex flex-col gap-0.5 p-1">
+                    {starredAssignments.slice(0, 5).map((a) => (
+                      <AssignmentRow
+                        leavesOnToggle
+                        compact
+                        key={a.id}
+                        assignment={a}
+                        timezone={tz}
+                        onToggleComplete={toggleComplete}
+                        onToggleStar={toggleStar}
+                        onUpdated={(id, patch) => update(id, patch)}
+                      />
+                    ))}
+                    {starredTasks.slice(0, 5).map((t) => (
+                      <TaskRow
+                        leavesOnToggle
+                        key={t.id}
+                        task={t}
+                        timezone={tz}
+                        onToggleComplete={toggleTask}
+                        onToggleStar={toggleTaskStar}
+                        onDelete={deleteTask}
+                        onUpdated={updateTask}
+                      />
+                    ))}
+                  </RowList>
+                </SidePanel>
+              </Collapse>
+            )}
+          </AnimatePresence>
 
-      <AnimatePresence initial={false}>
-        {newFromTeachers.length > 0 && (
-          <Collapse key="teacher-updates">
-          <motion.section
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.32, ease: EASE }}
-            className="glass relative overflow-hidden rounded-[var(--radius-lg)]"
-          >
-            <div className="flex items-center gap-2 border-l-[3px] border-accent px-3.5 py-2.5">
-              <Mail className="size-3.5 shrink-0 text-accent" />
-              <h3 className="flex-1 text-[13px] font-semibold text-foreground">New from your teachers · {newFromTeachers.length}</h3>
-              <Link href="/inbox" prefetch className="text-[12.5px] font-medium text-accent hover:underline">
-                Open Inbox
-              </Link>
-            </div>
-            <RowList className="flex flex-col gap-0.5 border-t border-border p-1">
-              {newFromTeachers.slice(0, 3).map((i) => (
-                <Collapse key={i.id}>
-                  <Link
-                    href={`/inbox?item=${i.id}`}
-                    className="flex items-start gap-3 rounded-[var(--radius-md)] px-3 py-2.5 transition-colors hover:bg-overlay-hover"
-                  >
-                    <span className="mt-1.5 size-2 shrink-0 rounded-full bg-accent" />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[14px] font-semibold text-foreground">{i.title}</span>
-                      <span className="block truncate text-[12.5px] text-foreground-muted">
-                        {i.kind === "message" ? "Message" : i.kind === "discussion" ? "Discussion" : "Announcement"}
-                        {i.from ? ` from ${i.from}` : ""}
-                        {i.course ? ` · ${i.course.courseCode ?? i.course.name}` : ""}
-                      </span>
-                    </span>
-                  </Link>
-                </Collapse>
-              ))}
-            </RowList>
-          </motion.section>
-</Collapse>
-        )}
-      </AnimatePresence>
+          <AnimatePresence initial={false}>
+            {newFromTeachers.length > 0 && (
+              <Collapse key="teacher-updates">
+                <SidePanel
+                  tone="accent"
+                  icon={<Mail className="size-3.5" />}
+                  title="From your teachers"
+                  count={newFromTeachers.length}
+                  action={{ label: "Inbox", href: "/inbox" }}
+                >
+                  <RowList className="flex flex-col gap-0.5 p-1">
+                    {newFromTeachers.slice(0, 3).map((i) => (
+                      <Collapse key={i.id}>
+                        <Link
+                          href={`/inbox?item=${i.id}`}
+                          className="flex items-start gap-2.5 rounded-[var(--radius-md)] px-3 py-2.5 transition-colors hover:bg-overlay-hover"
+                        >
+                          <span className="mt-[7px] size-1.5 shrink-0 rounded-full bg-accent" />
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-[13.5px] font-semibold text-foreground">{i.title}</span>
+                            <span className="block truncate text-[12px] text-foreground-muted">
+                              {i.from ?? (i.kind === "message" ? "Message" : i.kind === "discussion" ? "Discussion" : "Announcement")}
+                              {i.course ? ` · ${i.course.courseCode ?? i.course.name}` : ""}
+                            </span>
+                          </span>
+                        </Link>
+                      </Collapse>
+                    ))}
+                  </RowList>
+                </SidePanel>
+              </Collapse>
+            )}
+          </AnimatePresence>
+        </aside>
 
-      <Tabs value={tab} onValueChange={setTab}>
-        <TabsList>
-          <TabsTrigger value="todo">This week</TabsTrigger>
-          <TabsTrigger value="all">Everything</TabsTrigger>
-          <TabsTrigger value="completed">Done</TabsTrigger>
-          <TabsTrigger value="missing">Missing</TabsTrigger>
-        </TabsList>
+        <div className="min-w-0 lg:order-1">
+        <Tabs value={tab} onValueChange={setTab}>
+          <TabsList>
+            <TabsTrigger value="todo">This week</TabsTrigger>
+            <TabsTrigger value="all">Everything</TabsTrigger>
+            <TabsTrigger value="completed">Done</TabsTrigger>
+            <TabsTrigger value="missing">Missing</TabsTrigger>
+          </TabsList>
 
-        <TabsContent value="todo" className="mt-4">
-          <FadeSwap id={totalTodo === 0 ? "empty" : "list"}>
-          {totalTodo === 0 ? (
-            <div className="glass rounded-[var(--radius-lg)] p-10 text-center">
-              <p className="text-sm text-foreground-subtle">Nothing due in the next 7 days. Enjoy the breathing room.</p>
-            </div>
-          ) : (
-            <GroupList className="stagger flex flex-col gap-5">
-              {days.map((day) => {
-                if (day.assignments.length === 0 && day.tasks.length === 0) return null;
-                const isToday = day.dt.hasSame(now, "day");
-                return (
-                  <ExitGroup key={day.key} gap={20}>
-                    <div className="mb-2 flex items-center gap-3">
-                      <div className="glass-control inline-flex items-center gap-2.5 rounded-full py-1 pl-1 pr-4">
-                      <div
-                        className={`flex w-10 shrink-0 flex-col items-center rounded-full py-1.5 leading-none ${
-                          isToday ? "glass-tint text-accent-foreground" : "bg-overlay-hover text-foreground"
-                        }`}
-                      >
-                        <span className="text-[9px] font-bold uppercase tracking-wider opacity-80">{day.dt.toFormat("ccc")}</span>
-                        <span className="mt-0.5 text-[17px] font-bold tabular-nums">{day.dt.toFormat("d")}</span>
-                      </div>
-                      <h3 className={`text-[15px] font-semibold tracking-tight text-foreground`}>
-                        {isToday ? "Today" : day.dt.hasSame(now.plus({ days: 1 }), "day") ? "Tomorrow" : day.dt.toFormat("EEEE")}
-                      </h3>
-                      </div>
-                      <span className="glass-control ml-auto rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums text-foreground">
-                        <AnimatedNumber value={day.assignments.length + day.tasks.length} />
-                      </span>
-                    </div>
+          <TabsContent value="todo" className="mt-5">
+            <FadeSwap id={totalTodo === 0 ? "empty" : "list"}>
+            {totalTodo === 0 ? (
+              <div className="glass rounded-[var(--radius-lg)] px-6 py-12 text-center">
+                <p className="text-[14px] text-foreground-muted">Nothing due in the next 7 days. Enjoy the breathing room.</p>
+              </div>
+            ) : (
+              <GroupList className="flex flex-col gap-7">
+                {days.map((day) => {
+                  if (day.assignments.length === 0 && day.tasks.length === 0) return null;
+                  const isToday = day.dt.hasSame(now, "day");
+                  return (
+                    <ExitGroup key={day.key} gap={28}>
+                      <DayHeader
+                        title={isToday ? "Today" : day.dt.hasSame(now.plus({ days: 1 }), "day") ? "Tomorrow" : day.dt.toFormat("EEEE")}
+                        date={isToday || day.dt.hasSame(now.plus({ days: 1 }), "day") ? day.dt.toFormat("ccc, LLL d") : day.dt.toFormat("LLL d")}
+                        count={day.assignments.length + day.tasks.length}
+                        highlight={isToday}
+                      />
+                      <RowList className="glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">
+                        {day.assignments.map((a) => renderRow({ kind: "assignment", item: a }))}
+                        {day.tasks.map((t) => renderRow({ kind: "task", item: t }))}
+                      </RowList>
+                    </ExitGroup>
+                  );
+                })}
+                {(anytimeAssignments.length > 0 || anytimeTasks.length > 0) && (
+                  <ExitGroup key="anytime" gap={28}>
+                    <DayHeader title="Anytime" date="No due date" count={anytimeAssignments.length + anytimeTasks.length} />
                     <RowList className="glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">
-                      {day.assignments.map((a) => renderRow({ kind: "assignment", item: a }))}
-                      {day.tasks.map((t) => renderRow({ kind: "task", item: t }))}
+                      {anytimeAssignments.map((a) => renderRow({ kind: "assignment", item: a }))}
+                      {anytimeTasks.map((t) => renderRow({ kind: "task", item: t }))}
                     </RowList>
                   </ExitGroup>
-                );
-              })}
-              {(anytimeAssignments.length > 0 || anytimeTasks.length > 0) && (
-                <ExitGroup key="anytime" gap={20}>
-                  <h3 className="glass-control mb-2 inline-flex rounded-full px-4 py-1.5 text-[14px] font-semibold text-foreground">Anytime</h3>
-                  <RowList className="glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">
-                    {anytimeAssignments.map((a) => renderRow({ kind: "assignment", item: a }))}
-                    {anytimeTasks.map((t) => renderRow({ kind: "task", item: t }))}
-                  </RowList>
-                </ExitGroup>
-              )}
-            </GroupList>
-          )}
-          </FadeSwap>
-        </TabsContent>
+                )}
+              </GroupList>
+            )}
+            </FadeSwap>
+          </TabsContent>
 
-        <TabsContent value="all" className="mt-4">
-          <FadeSwap id={allRows.length === 0 ? "empty" : "list"}>
-          {allRows.length === 0 ? (
-            <div className="glass rounded-[var(--radius-lg)] p-10 text-center">
-              <p className="text-sm text-foreground-subtle">Nothing on your plate at all. Impressive.</p>
-            </div>
-          ) : (
-            <RowList className="glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">{allRows.map(renderRow)}</RowList>
-          )}
-          </FadeSwap>
-        </TabsContent>
+          <TabsContent value="all" className="mt-5">
+            <FadeSwap id={allRows.length === 0 ? "empty" : "list"}>
+            {allRows.length === 0 ? (
+              <div className="glass rounded-[var(--radius-lg)] px-6 py-12 text-center">
+                <p className="text-[14px] text-foreground-muted">Nothing on your plate at all. Impressive.</p>
+              </div>
+            ) : (
+              <RowList className="glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">{allRows.map(renderRow)}</RowList>
+            )}
+            </FadeSwap>
+          </TabsContent>
 
-        <TabsContent value="completed" className="mt-4">
-          <FadeSwap id={completedRows.length === 0 ? "empty" : "list"}>
-          {completedRows.length === 0 ? (
-            <div className="glass rounded-[var(--radius-lg)] p-10 text-center">
-              <p className="text-sm text-foreground-subtle">Nothing completed yet.</p>
-            </div>
-          ) : (
-            <RowList className="glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">{completedRows.map(renderRow)}</RowList>
-          )}
-          </FadeSwap>
-        </TabsContent>
+          <TabsContent value="completed" className="mt-5">
+            <FadeSwap id={completedRows.length === 0 ? "empty" : "list"}>
+            {completedRows.length === 0 ? (
+              <div className="glass rounded-[var(--radius-lg)] px-6 py-12 text-center">
+                <p className="text-[14px] text-foreground-muted">Nothing completed yet.</p>
+              </div>
+            ) : (
+              <RowList className="glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">{completedRows.map(renderRow)}</RowList>
+            )}
+            </FadeSwap>
+          </TabsContent>
 
-        <TabsContent value="missing" className="mt-4">
-          <FadeSwap id={missingAll.length === 0 ? "empty" : "list"}>
-          {missingAll.length === 0 ? (
-            <div className="glass rounded-[var(--radius-lg)] p-10 text-center">
-              <p className="text-sm text-foreground-subtle">Nothing missing. Every submission-worthy item is either turned in, excused, or not due yet.</p>
-            </div>
-          ) : (
-            <RowList className="glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">
-              {missingAll.map((a) => (
-                <AssignmentRow
-            leavesOnToggle
-                  key={a.id}
-                  assignment={a}
-                  timezone={tz}
-                  onToggleComplete={toggleComplete}
-                  onToggleStar={toggleStar}
-                  onUpdated={(id, patch) => update(id, patch)}
-                />
-              ))}
-            </RowList>
-          )}
-          </FadeSwap>
-        </TabsContent>
-      </Tabs>
+          <TabsContent value="missing" className="mt-5">
+            <FadeSwap id={missingAll.length === 0 ? "empty" : "list"}>
+            {missingAll.length === 0 ? (
+              <div className="glass rounded-[var(--radius-lg)] px-6 py-12 text-center">
+                <p className="text-[14px] text-foreground-muted">Nothing missing. Every submission-worthy item is either turned in, excused, or not due yet.</p>
+              </div>
+            ) : (
+              <RowList className="glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">
+                {missingAll.map((a) => (
+                  <AssignmentRow
+              leavesOnToggle
+                    key={a.id}
+                    assignment={a}
+                    timezone={tz}
+                    onToggleComplete={toggleComplete}
+                    onToggleStar={toggleStar}
+                    onUpdated={(id, patch) => update(id, patch)}
+                  />
+                ))}
+              </RowList>
+            )}
+            </FadeSwap>
+          </TabsContent>
+        </Tabs>
+        </div>
+      </div>
     </div>
+  );
+}
+
+function SummaryStat({ value, label, tone, onClick }: { value: number; label: string; tone?: string; onClick?: () => void }) {
+  const body = (
+    <>
+      <span className="font-semibold tabular-nums text-foreground" style={tone ? { color: tone } : undefined}>
+        <AnimatedNumber value={value} />
+      </span>{" "}
+      {label}
+    </>
+  );
+  return onClick ? (
+    <button type="button" onClick={onClick} className="rounded-sm underline-offset-4 hover:underline">
+      {body}
+    </button>
+  ) : (
+    <span>{body}</span>
+  );
+}
+
+function DayHeader({ title, date, count, highlight }: { title: string; date: string; count: number; highlight?: boolean }) {
+  return (
+    <div className="mb-2.5 flex items-baseline gap-2 px-1">
+      {highlight && <span aria-hidden className="size-2 shrink-0 -translate-y-px self-center rounded-full bg-accent" />}
+      <h3 className="text-[16px] font-semibold tracking-tight text-foreground">{title}</h3>
+      <span className="text-[13px] text-foreground-subtle">{date}</span>
+      <span className="ml-auto text-[12.5px] font-medium tabular-nums text-foreground-subtle">
+        <AnimatedNumber value={count} />
+      </span>
+    </div>
+  );
+}
+
+const TONES = {
+  danger: "var(--danger)",
+  warning: "var(--warning)",
+  accent: "var(--accent)",
+} as const;
+
+function SidePanel({
+  tone,
+  icon,
+  title,
+  count,
+  action,
+  children,
+}: {
+  tone: keyof typeof TONES;
+  icon: React.ReactNode;
+  title: string;
+  count: number;
+  action?: { label: string; onClick?: () => void; href?: string };
+  children: React.ReactNode;
+}) {
+  const color = TONES[tone];
+  return (
+    <section className="glass relative overflow-hidden rounded-[var(--radius-lg)]">
+      <div className="flex items-center gap-2 px-4 pb-1 pt-3.5">
+        <span className="flex size-6 items-center justify-center rounded-full" style={{ color, background: `color-mix(in srgb, ${color} 14%, transparent)` }}>
+          {icon}
+        </span>
+        <h2 className="text-[13.5px] font-semibold text-foreground">{title}</h2>
+        <span className="text-[12.5px] font-medium tabular-nums text-foreground-subtle">{count}</span>
+        {action &&
+          (action.href ? (
+            <Link href={action.href} prefetch className="ml-auto text-[12.5px] font-medium text-accent hover:underline">
+              {action.label}
+            </Link>
+          ) : (
+            <button type="button" onClick={action.onClick} className="ml-auto text-[12.5px] font-medium text-accent hover:underline">
+              {action.label}
+            </button>
+          ))}
+      </div>
+      {children}
+    </section>
   );
 }

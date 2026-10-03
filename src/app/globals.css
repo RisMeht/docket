@@ -769,8 +769,13 @@
   }
 }
 
-* {
-  border-color: var(--border);
+/* In the base layer so border-color utilities (border-transparent,
+   border-danger/30, …) can override it — unlayered, it silently beat them
+   all, which is why list rows always showed a faint box. */
+@layer base {
+  * {
+    border-color: var(--border);
+  }
 }
 
 html {
@@ -1008,6 +1013,11 @@ html[data-theme="dark"] body {
 /* Turning work in. The drop zone is a soft glass well with a dashed rim
    that lights up on hover; while files are dragged anywhere over the
    window, a full-screen overlay says where they'll go. */
+/* In the assignment window's side panel the drop zone shares the column
+   with the details, so it's a little shorter there. */
+.turn-in-card .drop-zone {
+  min-height: 9rem;
+}
 .drop-zone {
   position: relative;
   display: flex;
@@ -2100,10 +2110,14 @@ html[data-perf="lite"] .page-in {
 }
 
 /* Plan tomorrow: a little night sky with twinkling stars. */
-.plan-sky {
+.plan-night {
   background:
-    radial-gradient(120% 140% at 85% 0%, rgba(253, 230, 138, 0.22), transparent 45%),
-    linear-gradient(160deg, #1e1b4b 0%, #312e81 45%, #6d28d9 100%);
+    radial-gradient(90% 60% at 30% 0%, rgba(253, 230, 138, 0.16), transparent 60%),
+    linear-gradient(170deg, #17153b 0%, #24205a 45%, #3b2a7a 100%);
+}
+.plan-moon {
+  background: radial-gradient(circle at 35% 32%, #fffbea, #fde68a 55%, #eab64a);
+  box-shadow: 0 0 36px 6px rgba(253, 230, 138, 0.28);
 }
 .plan-star {
   opacity: 0.85;
@@ -2208,6 +2222,20 @@ html[data-perf="lite"] .page-in {
   box-shadow:
     inset 3px 0 0 var(--tag),
     0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+/* Calendar events: a soft wash of the calendar's color with a solid edge
+   and dark text — calmer than solid blocks, and readable in any theme. */
+.cal-event,
+.lane-chip {
+  color: color-mix(in srgb, var(--tag) 42%, var(--foreground));
+  background: color-mix(in srgb, var(--tag) 16%, var(--background));
+  box-shadow: inset 3px 0 0 var(--tag);
+}
+.cal-event:hover,
+.lane-chip:hover {
+  filter: none !important;
+  background: color-mix(in srgb, var(--tag) 22%, var(--background));
 }
 
 /* The selected block in the calendar grid. */
@@ -2390,6 +2418,62 @@ html[data-perf="lite"] .dialog-overlay {
   .ai-glow::after {
     animation: none;
   }
+}
+
+/* AI summary in the assignment window. A soft accent wash with a thin,
+   slowly turning rim — drawn inside the card (mask on the border box), so
+   nothing ever spills past the rounded corners. No backdrop blur of its
+   own: it sits on glass already, and fading a blur is what flashed. */
+.ai-summary {
+  isolation: isolate;
+  background:
+    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 60%),
+    color-mix(in srgb, var(--accent) 5%, var(--surface));
+  box-shadow: 0 6px 22px -14px color-mix(in srgb, var(--accent) 60%, transparent);
+}
+.ai-summary::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from var(--ai-angle),
+    color-mix(in srgb, var(--accent) 70%, transparent),
+    color-mix(in srgb, #c084fc 55%, transparent),
+    color-mix(in srgb, var(--accent) 20%, transparent),
+    color-mix(in srgb, #fb7185 45%, transparent),
+    color-mix(in srgb, var(--accent) 70%, transparent)
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  animation: ai-rim 8s linear infinite;
+}
+.ai-shimmer {
+  display: block;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--accent) 10%, transparent) 0%,
+    color-mix(in srgb, var(--accent) 24%, transparent) 50%,
+    color-mix(in srgb, var(--accent) 10%, transparent) 100%
+  );
+  background-size: 200% 100%;
+  animation: ai-shimmer 1.4s ease-in-out infinite;
+}
+@keyframes ai-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
+}
+.ai-sparkle-pulse {
+  animation: ai-sparkle 1.2s ease-in-out infinite;
+}
+@keyframes ai-sparkle {
+  50% { transform: scale(1.18) rotate(12deg); opacity: 0.7; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ai-summary::before, .ai-shimmer, .ai-sparkle-pulse { animation: none; }
 }
 
 /* Page switches (PageTransition): old page slips away fast, new page

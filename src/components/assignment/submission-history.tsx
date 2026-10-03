@@ -223,7 +223,10 @@ export function AssignmentComments({ assignmentId, timezone }: { assignmentId: s
   }
 
   return (
-    <div className="glass-control mt-4 flex flex-col gap-3 rounded-[var(--radius-xl)] px-5 py-4">
+    <section className="mt-9 flex flex-col gap-3">
+      <h3 className="text-[11.5px] font-semibold uppercase tracking-[0.08em] text-foreground-subtle">
+        Comments{items.length > 0 && <span className="ml-1.5 font-normal tracking-normal">· {items.length}</span>}
+      </h3>
       {items.length > 0 && (
         <motion.div
           initial={hadData ? false : { opacity: 0 }}
@@ -231,9 +234,6 @@ export function AssignmentComments({ assignmentId, timezone }: { assignmentId: s
           transition={{ duration: 0.3, ease: EASE }}
           className="flex flex-col gap-3"
         >
-          <h3 className="flex items-center gap-1.5 text-[14px] font-semibold text-foreground">
-            <MessageSquare className="size-4 text-foreground-subtle" /> Comments
-          </h3>
           <ul className="flex flex-col gap-2">
             <AnimatePresence initial={false}>
               {items.map((c) => (
@@ -258,8 +258,8 @@ export function AssignmentComments({ assignmentId, timezone }: { assignmentId: s
           </ul>
         </motion.div>
       )}
-      <div className="flex items-end gap-2">
-        {items.length === 0 && <MessageSquare className="mb-[5px] size-4 shrink-0 text-foreground-subtle" />}
+      <div className="glass-field flex items-end gap-2 rounded-[14px] px-3.5 py-2.5">
+        <MessageSquare className="mb-[5px] size-4 shrink-0 text-foreground-subtle" />
         <textarea
           value={text}
           onChange={(e) => setText(e.target.value)}
@@ -290,6 +290,6 @@ export function AssignmentComments({ assignmentId, timezone }: { assignmentId: s
           )}
         </AnimatePresence>
       </div>
-    </div>
+    </section>
   );
 }

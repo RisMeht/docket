@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { mutate as globalMutate } from "swr";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { X, ExternalLink, Star, CheckCircle2, Circle, Sparkles, Loader2, CalendarClock, Award, CloudCheck, Flag, NotebookPen } from "lucide-react";
+import { X, ExternalLink, Star, CheckCircle2, Circle, Sparkles, CalendarClock, CloudCheck, Flag, NotebookPen } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
 import { DateTime } from "luxon";
@@ -36,18 +36,6 @@ const PRIORITIES: { key: "low" | "medium" | "high" | null; label: string }[] = [
   { key: "medium", label: "Medium" },
   { key: "high", label: "High" },
 ];
-
-/** A small "icon + value" fact, the way Apple's own detail screens (Health,
- * Wallet, Settings) lay out metadata — read top to bottom at a glance,
- * instead of a row of same-weight chips competing for attention. */
-function Fact({ icon: Icon, children }: { icon: typeof CalendarClock; children: ReactNode }) {
-  return (
-    <span className="glass-control inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12.5px] font-medium text-foreground">
-      <Icon className="size-3.5 text-foreground-muted" />
-      {children}
-    </span>
-  );
-}
 
 export function AssignmentDetail({
   assignment,
@@ -121,7 +109,6 @@ export function AssignmentDetail({
   const locked = Boolean(assignment.lockAt && DateTime.fromISO(assignment.lockAt) < DateTime.now());
   const [resubmitting, setResubmitting] = useState(false);
   const canTurnIn = (needsSubmission && docketTypes.length > 0) || (alreadySubmitted && resubmitting);
-  const showAside = needsSubmission || alreadySubmitted;
 
   // Reset per assignment only — not on every personalNotes change, so a
   // background refresh can't overwrite what's being typed.
@@ -207,47 +194,55 @@ export function AssignmentDetail({
     });
   }
 
+  const color = assignment.course.color;
+
   return (
     <>
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={cn("flex max-h-[88vh] w-full max-w-2xl flex-col gap-0 overflow-y-auto p-0 lg:max-w-6xl lg:overflow-hidden", showAside && "lg:h-[86vh]", completing && "done-closing")} showClose={false}>
-        {/* Header: a soft wash of the course's color behind glass chips,
-            so each class feels like its own place. */}
-        <div className="relative shrink-0 overflow-hidden px-6 pb-4 pt-5">
+      <DialogContent
+        className={cn(
+          "flex max-h-[90vh] w-full max-w-2xl flex-col gap-0 overflow-y-auto p-0 lg:h-[86vh] lg:max-w-[1120px] lg:overflow-hidden",
+          completing && "done-closing"
+        )}
+        showClose={false}
+      >
+        {/* Header: class, title, the one primary action. Everything else
+            (dates, points, priority) lives in the details panel. */}
+        <header className="relative shrink-0 overflow-hidden border-b border-border px-6 pb-5 pt-5 sm:px-8">
           <div
             aria-hidden
-            className="pointer-events-none absolute inset-0 opacity-70"
-            style={{ background: `radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, ${assignment.course.color} 26%, transparent), transparent 60%)` }}
+            className="pointer-events-none absolute inset-0"
+            style={{ background: `linear-gradient(180deg, color-mix(in srgb, ${color} 9%, transparent), transparent 85%)` }}
           />
           <div className={cn("done-bar absolute inset-x-0 top-0 h-1 bg-[#22c55e]", completing && "is-on")} />
 
-          <div className="relative flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <span className="glass-control inline-flex max-w-full items-center gap-2 rounded-full px-3 py-1 text-[12px] font-semibold text-foreground">
-                <span className="size-2 shrink-0 rounded-full" style={{ background: assignment.course.color }} />
-                <span className="truncate">{assignment.course.name}</span>
-              </span>
-              <DialogTitle className="mt-3 text-balance text-[24px] font-semibold leading-tight tracking-tight sm:text-[26px]">
-                {assignment.name}
-              </DialogTitle>
-              {dueRelative && (
-                <p className={cn("mt-1 text-[14px] font-medium", overdueish ? "text-danger" : "text-foreground-muted")}>{dueRelative}</p>
+          <div className="relative flex items-center justify-between gap-3">
+            <span className="flex min-w-0 items-center gap-2 text-[13px] font-medium text-foreground-muted">
+              <span className="size-2 shrink-0 rounded-full" style={{ background: color }} />
+              <span className="truncate">{assignment.course.name}</span>
+            </span>
+            <div className="-mr-1.5 flex shrink-0 items-center gap-0.5">
+              <IconButton
+                label={assignment.starred ? "Unstar" : "Star"}
+                onClick={() => onToggleStar(assignment.id, !assignment.starred)}
+                className={assignment.starred ? "text-warning" : undefined}
+              >
+                <Star className={cn("size-[17px] transition-transform duration-300", assignment.starred && "scale-110 fill-warning")} />
+              </IconButton>
+              {assignment.htmlUrl && (
+                <IconButton label="Open in Canvas" href={assignment.htmlUrl}>
+                  <ExternalLink className="size-[17px]" />
+                </IconButton>
               )}
+              <DialogPrimitiveClose />
             </div>
-            <DialogPrimitiveClose />
           </div>
 
-          <div className="relative mt-3 flex flex-wrap items-center gap-2">
-            <StatusBadge status={assignment.status} className="glass-control rounded-full px-3 py-1.5 text-[12.5px]" />
-            <Fact icon={CalendarClock}>{formatDueDate(assignment.dueAt, timezone)}</Fact>
-            {assignment.pointsPossible != null && (
-              <Fact icon={Award}>
-                {assignment.score != null ? `${assignment.score} / ${assignment.pointsPossible} pts` : `${assignment.pointsPossible} pts`}
-              </Fact>
-            )}
-          </div>
+          <DialogTitle className="relative mt-2 max-w-[44ch] text-balance text-[25px] font-semibold leading-[1.15] tracking-[-0.02em] sm:text-[28px]">
+            {assignment.name}
+          </DialogTitle>
 
-          <div className="relative mt-4 flex flex-wrap items-center gap-2">
+          <div className="relative mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
             <button
               onClick={() => {
                 if (completing) return;
@@ -263,7 +258,7 @@ export function AssignmentDetail({
                 }
               }}
               className={cn(
-                "relative isolate flex items-center gap-2 overflow-hidden rounded-full px-4 py-2 text-[13.5px] font-semibold transition-[color,box-shadow,transform] duration-300 active:scale-[0.97]",
+                "relative isolate flex h-10 items-center gap-2 overflow-hidden rounded-full px-4.5 text-[14px] font-semibold transition-[color,box-shadow,transform] duration-300 active:scale-[0.97]",
                 isDone && !completing ? "glass-control text-success" : "glass-tint text-accent-foreground hover:brightness-105",
                 completing && "text-white shadow-[0_8px_24px_rgba(34,197,94,0.35)]"
               )}
@@ -284,144 +279,143 @@ export function AssignmentDetail({
                 <span className={cn("done-label col-start-1 row-start-1", completing ? "is-in" : "is-hidden")}>Done</span>
               </span>
             </button>
-            <button
-              onClick={() => onToggleStar(assignment.id, !assignment.starred)}
-              aria-label={assignment.starred ? "Unstar" : "Star"}
-              title={assignment.starred ? "Starred" : "Star"}
-              className={cn(
-                "glass-control flex size-9 items-center justify-center rounded-full transition-[color,transform] duration-200 active:scale-90",
-                assignment.starred ? "text-warning" : "text-foreground-muted hover:text-foreground"
-              )}
-            >
-              <Star className={cn("size-4 transition-transform duration-300", assignment.starred && "scale-110 fill-warning")} />
-            </button>
-            {assignment.htmlUrl && (
-              <a
-                href={assignment.htmlUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Open in Canvas"
-                title="Open in Canvas"
-                className="glass-control flex size-9 items-center justify-center rounded-full text-foreground-muted transition-colors hover:text-foreground"
-              >
-                <ExternalLink className="size-4" />
-              </a>
+            {dueRelative && (
+              <span className={cn("flex items-center gap-1.5 text-[13.5px] font-medium", overdueish ? "text-danger" : "text-foreground-muted")}>
+                <CalendarClock className="size-4" />
+                {dueRelative}
+              </span>
             )}
-            <SlidingSegment
-              className="sm:ml-auto"
-              size="sm"
-              value={assignment.priority ?? "none"}
-              onChange={(v) => setPriority(v === "none" ? null : (v as "low" | "medium" | "high"))}
-              options={PRIORITIES.map((p) => ({
-                value: p.key ?? "none",
-                color: p.key ? PRIORITY_META[p.key].color : undefined,
-                label: (
-                  <>
-                    {p.key ? <Flag className="size-3" style={{ fill: "currentColor" }} /> : null}
-                    {p.key ? p.label : "None"}
-                  </>
-                ),
-              }))}
-            />
           </div>
+        </header>
 
-        </div>
-
-        {/* Instructions lead; turning it in sits right beside them on
-            wide screens and directly below on phones. */}
-        {/* Phones scroll the whole sheet (header included) so the header
-            doesn't eat half the screen; wide screens scroll each column. */}
-        <div className={cn("flex flex-col lg:min-h-0 lg:flex-1 lg:overflow-y-auto", showAside && "lg:grid lg:grid-cols-[minmax(0,1fr)_420px] lg:overflow-hidden")}>
-          <div className="p-4 sm:p-5 lg:overflow-y-auto">
-            <div className="glass-control rounded-[var(--radius-xl)] p-5 sm:p-6">
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-baseline gap-2">
-                <h3 className="text-[15px] font-semibold text-foreground">Instructions</h3>
-                {assignment.description && <span className="text-[12px] text-foreground-subtle">{readMins} min read</span>}
-              </div>
-              {assignment.description && (
-                <div className="flex items-center gap-1">
-                  {/* One tap cycles the reading size: regular → large → larger. */}
-                  <button
-                    type="button"
-                    aria-label="Text size"
-                    title="Text size"
-                    onClick={cycleSize}
-                    className="flex h-8 items-center gap-px rounded-full px-2.5 font-semibold text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground"
-                  >
-                    <span className="text-[11px]">A</span>
-                    <span className="text-[15px]">A</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={summarize}
-                    disabled={summarizing}
-                    className="ml-1 flex items-center gap-1.5 rounded-full bg-accent-soft px-3 py-1.5 text-[12px] font-semibold text-accent transition-colors hover:brightness-95 disabled:opacity-50"
-                  >
-                    {summarizing ? <Loader2 className="size-3 animate-spin" /> : <Sparkles className="size-3" />}
-                    {summarizing ? "Summarizing…" : "Summarize"}
-                  </button>
-                </div>
-              )}
-            </div>
-            <AnimatePresence>
-              {aiSummary && (
-                <motion.div
-                  // Clip only while it grows/shrinks: left on, the clip cut
-                  // the soft glow around the card into a hard rectangle.
-                  initial={{ opacity: 0, height: 0, marginBottom: 0, overflow: "hidden" }}
-                  animate={{ opacity: 1, height: "auto", marginBottom: 20, transitionEnd: { overflow: "visible" } }}
-                  exit={{ opacity: 0, height: 0, marginBottom: 0, overflow: "hidden" }}
-                  transition={{ duration: 0.4, ease: [0.32, 0.72, 0, 1] }}
-                >
-                  <div className="ai-glow relative flex items-start gap-2.5 rounded-[var(--radius-lg)] p-4 text-[14px] leading-relaxed text-foreground">
-                    <Sparkles className="mt-0.5 size-3.5 shrink-0 text-accent" />
-                    {aiSummary}
+        {/* Body: reading on the left; details and turning it in on the right
+            (stacked below on phones, where the whole sheet scrolls). */}
+        <div className="flex flex-col lg:grid lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_380px]">
+          <div className="min-w-0 px-6 py-6 sm:px-8 lg:overflow-y-auto lg:overscroll-contain">
+            <section>
+              <div className="mb-3 flex min-h-8 flex-wrap items-center justify-between gap-2">
+                <SectionLabel>
+                  Instructions
+                  {assignment.description && <span className="ml-2 font-normal normal-case tracking-normal text-foreground-subtle">· {readMins} min read</span>}
+                </SectionLabel>
+                {assignment.description && (
+                  <div className="flex items-center gap-1">
+                    {/* One tap cycles the reading size: regular → large → larger. */}
+                    <button
+                      type="button"
+                      aria-label="Text size"
+                      title="Text size"
+                      onClick={cycleSize}
+                      className="flex h-8 items-center gap-px rounded-full px-2.5 font-semibold text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground"
+                    >
+                      <span className="text-[11px]">A</span>
+                      <span className="text-[15px]">A</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={summarize}
+                      disabled={summarizing}
+                      className="flex h-8 items-center gap-1.5 rounded-full bg-accent-soft px-3 text-[12.5px] font-semibold text-accent transition-[filter] hover:brightness-95 disabled:opacity-60"
+                    >
+                      <Sparkles className="size-3.5" />
+                      {aiSummary ? "Summarize again" : "Summarize"}
+                    </button>
                   </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-            {assignment.description ? (
-              <div
-                className="canvas-content max-w-[68ch] leading-[1.75] text-foreground"
-                style={{ fontSize: textSize }}
-                dangerouslySetInnerHTML={{ __html: sanitizeCanvasHtml(assignment.description) }}
-              />
-            ) : (
-              <p className="rounded-[var(--radius-md)] bg-overlay-hover px-4 py-6 text-center text-[13.5px] text-foreground-muted">
-                Your teacher didn&apos;t add instructions for this one.
-                {assignment.htmlUrl && (
-                  <>
-                    {" "}
-                    <a href={assignment.htmlUrl} target="_blank" rel="noopener noreferrer" className="font-medium text-accent hover:underline">
-                      Check it in Canvas
-                    </a>
-                  </>
                 )}
-              </p>
-            )}
-            </div>
-            <label className="glass-control mt-4 flex items-start gap-3 rounded-[var(--radius-xl)] px-5 py-4">
-              <NotebookPen className="mt-[3px] size-4 shrink-0 text-foreground-subtle" />
-              <textarea
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                onBlur={() => void persistNotes(assignment.id, notes)}
-                placeholder="Add a private note…"
-                rows={1}
-                className="field-sizing-content min-h-6 w-full resize-none bg-transparent text-[14px] leading-relaxed text-foreground outline-none placeholder:text-foreground-subtle"
-              />
-            </label>
+              </div>
+
+              <AiSummary loading={summarizing} text={aiSummary} onDismiss={() => setAiSummary(null)} />
+
+              {assignment.description ? (
+                <div
+                  className="canvas-content max-w-[68ch] leading-[1.75] text-foreground"
+                  style={{ fontSize: textSize }}
+                  dangerouslySetInnerHTML={{ __html: sanitizeCanvasHtml(assignment.description) }}
+                />
+              ) : (
+                <p className="rounded-[var(--radius-md)] bg-overlay-hover px-4 py-5 text-[13.5px] text-foreground-muted">
+                  Your teacher didn&apos;t add instructions for this one.
+                  {assignment.htmlUrl && (
+                    <>
+                      {" "}
+                      <a href={assignment.htmlUrl} target="_blank" rel="noopener noreferrer" className="font-medium text-accent hover:underline">
+                        Check it in Canvas
+                      </a>
+                    </>
+                  )}
+                </p>
+              )}
+            </section>
+
+            <section className="mt-9">
+              <SectionLabel>Private note</SectionLabel>
+              <label className="glass-field mt-3 flex items-start gap-3 rounded-[14px] px-3.5 py-3">
+                <NotebookPen className="mt-[3px] size-4 shrink-0 text-foreground-subtle" />
+                <textarea
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  onBlur={() => void persistNotes(assignment.id, notes)}
+                  placeholder="Only you can see this…"
+                  rows={1}
+                  className="field-sizing-content min-h-6 w-full resize-none bg-transparent text-[14px] leading-relaxed text-foreground outline-none placeholder:text-foreground-subtle"
+                />
+              </label>
+            </section>
+
             <AssignmentComments assignmentId={assignment.id} timezone={timezone} />
           </div>
 
-          {showAside && (
-          <aside className="flex flex-col gap-3 p-4 pt-0 sm:p-5 sm:pt-0 lg:overflow-y-auto lg:overscroll-contain lg:pl-0 lg:pt-5">
+          <aside className="flex flex-col gap-5 border-t border-border bg-overlay-hover/40 px-6 py-6 sm:px-8 lg:overflow-y-auto lg:overscroll-contain lg:border-l lg:border-t-0 lg:px-6">
+            {/* Details, read like a properties panel: label left, value right. */}
+            <section>
+              <SectionLabel>Details</SectionLabel>
+              <dl className="mt-2 divide-y divide-border border-b-0 text-[13.5px]">
+                <Property label="Status">
+                  <StatusBadge status={assignment.status} className="text-[13px]" />
+                </Property>
+                <Property label="Due">{assignment.dueAt ? formatDueDate(assignment.dueAt, timezone) : "No due date"}</Property>
+                {assignment.pointsPossible != null && (
+                  <Property label={assignment.score != null ? "Score" : "Points"}>
+                    <span className="tabular-nums">
+                      {assignment.score != null ? `${assignment.score} / ${assignment.pointsPossible}` : assignment.pointsPossible}
+                    </span>
+                  </Property>
+                )}
+                {submissionType && !canTurnIn && (
+                  <Property label="Turn in">
+                    <span className="flex items-center gap-1.5">
+                      <submissionType.icon className="size-3.5 text-foreground-subtle" />
+                      {submissionType.label}
+                    </span>
+                  </Property>
+                )}
+              </dl>
+              <div className="flex min-h-10 items-center justify-between gap-3 border-t border-border pt-2 text-[13.5px]">
+                <span className="shrink-0 text-foreground-subtle">Priority</span>
+                <SlidingSegment
+                  className="min-w-0"
+                  size="sm"
+                  value={assignment.priority ?? "none"}
+                  onChange={(v) => setPriority(v === "none" ? null : (v as "low" | "medium" | "high"))}
+                  options={PRIORITIES.map((p) => ({
+                    value: p.key ?? "none",
+                    color: p.key ? PRIORITY_META[p.key].color : undefined,
+                    label: (
+                      <>
+                        {p.key ? <Flag className="size-3" style={{ fill: "currentColor" }} /> : null}
+                        {p.key ? p.label : "None"}
+                      </>
+                    ),
+                  }))}
+                />
+              </div>
+            </section>
+
             {canTurnIn ? (
-              <div className="glass-control flex shrink-0 flex-col rounded-[var(--radius-xl)] p-5">
+              <div className="turn-in-card glass-control flex shrink-0 flex-col rounded-[var(--radius-xl)] p-5">
                 <div className="mb-4 flex items-start justify-between gap-3">
                   <div>
-                    <h3 className="text-[18px] font-semibold tracking-tight text-foreground">{alreadySubmitted ? "Submit again" : "Turn it in"}</h3>
+                    <h3 className="text-[17px] font-semibold tracking-tight text-foreground">{alreadySubmitted ? "Submit again" : "Turn it in"}</h3>
                     <p className="mt-0.5 text-[12.5px] text-foreground-subtle">Goes straight to Canvas · drafts save as you go</p>
                   </div>
                   {alreadySubmitted && (
@@ -444,59 +438,61 @@ export function AssignmentDetail({
                 />
               </div>
             ) : alreadySubmitted ? (
-              <div className="glass-control flex shrink-0 flex-col items-center gap-2 rounded-[var(--radius-xl)] px-5 py-7 text-center">
-                <span className="flex size-12 items-center justify-center rounded-full bg-success-soft text-success">
-                  <CloudCheck className="size-6" />
+              <div className="glass-control flex shrink-0 items-center gap-3.5 rounded-[var(--radius-xl)] p-4">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-success-soft text-success">
+                  <CloudCheck className="size-5" />
                 </span>
-                <p className="mt-1 text-[17px] font-semibold tracking-tight text-foreground">Turned in</p>
-                <p className="text-[13px] text-foreground-muted">
-                  {submittedAt ? `Submitted ${submittedAt.toRelative()}` : "Canvas has your submission"}
-                  {submittedLate && <span className="font-medium text-warning"> · late</span>}
-                </p>
-                {assignment.score != null && assignment.pointsPossible != null && (
-                  <p className="mt-1 rounded-full bg-overlay-hover px-3 py-1 text-[13px] font-semibold tabular-nums text-foreground">
-                    Graded · {assignment.score} / {assignment.pointsPossible}
+                <div className="min-w-0 flex-1">
+                  <p className="text-[15px] font-semibold tracking-tight text-foreground">Turned in</p>
+                  <p className="text-[12.5px] text-foreground-muted">
+                    {submittedAt ? `Submitted ${submittedAt.toRelative()}` : "Canvas has your submission"}
+                    {submittedLate && <span className="font-medium text-warning"> · late</span>}
                   </p>
-                )}
+                </div>
                 {docketTypes.length > 0 && !locked && (
                   <button
                     onClick={() => setResubmitting(true)}
-                    className="mt-2 rounded-full px-3 py-1.5 text-[13px] font-semibold text-accent transition-colors hover:bg-accent-soft"
+                    className="shrink-0 rounded-full px-3 py-1.5 text-[12.5px] font-semibold text-accent transition-colors hover:bg-accent-soft"
                   >
                     Submit again
                   </button>
                 )}
               </div>
-            ) : null}
-            {alreadySubmitted && !resubmitting && <SubmissionHistory assignmentId={assignment.id} timezone={timezone} />}
-            {!canTurnIn && !alreadySubmitted && (
+            ) : needsSubmission ? (
               // Quizzes, discussions, recordings… still happen on Canvas —
               // say so plainly and make it one tap away.
-              <div className="glass-control flex shrink-0 flex-col items-center gap-2 rounded-[var(--radius-xl)] px-5 py-7 text-center">
-                {submissionType && (
-                  <span className="flex size-12 items-center justify-center rounded-full bg-accent-soft text-accent">
-                    <submissionType.icon className="size-5" />
-                  </span>
-                )}
-                <p className="mt-1 text-[17px] font-semibold tracking-tight text-foreground">Turn it in on Canvas</p>
-                <p className="max-w-[32ch] text-[13px] text-foreground-muted">
-                  {submissionType ? `This one's a ${submissionType.label.toLowerCase()}, ` : "This one "}
-                  which Canvas handles itself. It&apos;ll show as done here once you finish.
-                </p>
+              <div className="glass-control flex shrink-0 flex-col gap-3 rounded-[var(--radius-xl)] p-5">
+                <div className="flex items-start gap-3">
+                  {submissionType && (
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent">
+                      <submissionType.icon className="size-[18px]" />
+                    </span>
+                  )}
+                  <div>
+                    <p className="text-[15px] font-semibold tracking-tight text-foreground">Turn it in on Canvas</p>
+                    <p className="mt-0.5 text-[12.5px] leading-snug text-foreground-muted">
+                      {submissionType ? `${submissionType.label}s happen on Canvas. ` : ""}It&apos;ll show as done here once you finish.
+                    </p>
+                  </div>
+                </div>
                 {assignment.htmlUrl && (
                   <a
                     href={assignment.htmlUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="glass-tint mt-3 flex h-11 items-center gap-2 rounded-full px-5 text-[14px] font-semibold text-accent-foreground transition-[filter,transform] hover:brightness-105 active:scale-[0.98]"
+                    className="glass-tint flex h-10 items-center justify-center gap-2 rounded-full px-5 text-[13.5px] font-semibold text-accent-foreground transition-[filter,transform] hover:brightness-105 active:scale-[0.98]"
                   >
                     Open in Canvas <ExternalLink className="size-4" />
                   </a>
                 )}
               </div>
+            ) : (
+              <p className="rounded-[var(--radius-lg)] bg-overlay-hover px-4 py-3 text-[12.5px] leading-snug text-foreground-muted">
+                Nothing to hand in on Canvas for this one. Check it off when it&apos;s done.
+              </p>
             )}
+            {alreadySubmitted && !resubmitting && <SubmissionHistory assignmentId={assignment.id} timezone={timezone} />}
           </aside>
-          )}
         </div>
       </DialogContent>
     </Dialog>
@@ -517,13 +513,133 @@ export function AssignmentDetail({
   );
 }
 
+function SectionLabel({ children }: { children: ReactNode }) {
+  return <h3 className="text-[11.5px] font-semibold uppercase tracking-[0.08em] text-foreground-subtle">{children}</h3>;
+}
+
+function Property({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex min-h-10 items-center justify-between gap-4 py-2">
+      <dt className="shrink-0 text-foreground-subtle">{label}</dt>
+      <dd className="min-w-0 truncate text-right font-medium text-foreground">{children}</dd>
+    </div>
+  );
+}
+
+function IconButton({ label, onClick, href, className, children }: { label: string; onClick?: () => void; href?: string; className?: string; children: ReactNode }) {
+  const cls = cn(
+    "flex size-9 items-center justify-center rounded-full text-foreground-muted transition-[color,background-color,transform] duration-200 hover:bg-overlay-hover hover:text-foreground active:scale-90",
+    className
+  );
+  return href ? (
+    <a href={href} target="_blank" rel="noopener noreferrer" aria-label={label} title={label} className={cls}>
+      {children}
+    </a>
+  ) : (
+    <button type="button" onClick={onClick} aria-label={label} title={label} className={cls}>
+      {children}
+    </button>
+  );
+}
+
+/**
+ * The AI summary: opens the moment you ask (with a soft shimmer while the
+ * model thinks), then the text fades in as the card glides to its height.
+ * Everything stays inside the rounded card — no glow spilling past the
+ * corners, and no fading wrapper that flattens it mid-animation.
+ */
+function AiSummary({ loading, text, onDismiss }: { loading: boolean; text: string | null; onDismiss: () => void }) {
+  const open = loading || !!text;
+  return (
+    <AnimatePresence initial={false}>
+      {open && (
+        <motion.div
+          key="ai-summary"
+          initial={{ height: 0 }}
+          animate={{ height: "auto" }}
+          exit={{ height: 0 }}
+          transition={{ duration: 0.42, ease: [0.32, 0.72, 0, 1] }}
+          className="overflow-hidden"
+        >
+          <motion.div
+            initial={{ opacity: 0, y: -4, scale: 0.985 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.985 }}
+            transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+            className="ai-summary relative mb-5 rounded-[16px] px-4 pb-4 pt-3.5"
+          >
+            <div className="mb-1.5 flex items-center justify-between">
+              <span className="flex items-center gap-1.5 text-[12px] font-semibold text-accent">
+                <Sparkles className={cn("size-3.5", loading && "ai-sparkle-pulse")} />
+                {loading ? "Reading the instructions…" : "Summary"}
+              </span>
+              {!loading && (
+                <button
+                  type="button"
+                  onClick={onDismiss}
+                  aria-label="Hide summary"
+                  className="-mr-1.5 flex size-6 items-center justify-center rounded-full text-foreground-subtle transition-colors hover:bg-overlay-hover hover:text-foreground"
+                >
+                  <X className="size-3.5" />
+                </button>
+              )}
+            </div>
+            <SmoothHeight>
+              <AnimatePresence mode="popLayout" initial={false}>
+                {loading ? (
+                  <motion.div key="shimmer" exit={{ opacity: 0 }} transition={{ duration: 0.18 }} className="flex flex-col gap-2 py-1">
+                    <span className="ai-shimmer h-3 w-[92%] rounded-full" />
+                    <span className="ai-shimmer h-3 w-[78%] rounded-full" />
+                    <span className="ai-shimmer h-3 w-[55%] rounded-full" />
+                  </motion.div>
+                ) : (
+                  <motion.p
+                    key="text"
+                    initial={{ opacity: 0, y: 4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1], delay: 0.05 }}
+                    className="text-[14px] leading-relaxed text-foreground"
+                  >
+                    {text}
+                  </motion.p>
+                )}
+              </AnimatePresence>
+            </SmoothHeight>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+
+/** Glides its height as its content changes (shimmer → text) instead of snapping. */
+function SmoothHeight({ children }: { children: ReactNode }) {
+  const inner = useRef<HTMLDivElement>(null);
+  const [h, setH] = useState<number | "auto">("auto");
+  useEffect(() => {
+    const el = inner.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setH(el.offsetHeight));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return (
+    <motion.div initial={false} animate={{ height: h }} transition={{ duration: 0.38, ease: [0.32, 0.72, 0, 1] }} className="overflow-hidden">
+      <div ref={inner}>{children}</div>
+    </motion.div>
+  );
+}
+
 // Radix's own Close needs the primitive directly (DialogContent renders its
 // own by default, disabled above via showClose so this header can control
 // its position inline with the title instead of absolutely in the corner).
 function DialogPrimitiveClose() {
   return (
-    <DialogPrimitive.Close className="glass-control flex size-8 shrink-0 items-center justify-center rounded-full text-foreground-subtle transition-colors hover:text-foreground">
-      <X className="size-3.5" />
+    <DialogPrimitive.Close
+      aria-label="Close"
+      className="flex size-9 shrink-0 items-center justify-center rounded-full text-foreground-muted transition-[color,background-color,transform] duration-200 hover:bg-overlay-hover hover:text-foreground active:scale-90"
+    >
+      <X className="size-[18px]" />
     </DialogPrimitive.Close>
   );
 }

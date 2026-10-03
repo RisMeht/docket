@@ -164,7 +164,7 @@ export function AssignmentRow({ assignment, timezone, onToggleComplete, onToggle
 
         {/* Only statuses that need attention get a badge; "Upcoming" on
             every row was just noise. */}
-        {(assignment.status === "due_today" || assignment.status === "missing" || assignment.status === "overdue") && (
+        {!compact && (assignment.status === "due_today" || assignment.status === "missing" || assignment.status === "overdue") && (
           <StatusBadge status={assignment.status} className="relative z-10 hidden shrink-0 sm:inline-flex" />
         )}
 
