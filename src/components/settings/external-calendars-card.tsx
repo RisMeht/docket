@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { CheckCircle2, Link2, Trash2, Plus, ExternalLink, ClipboardPaste, AlertCircle, Loader2, Lightbulb } from "lucide-react";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
+import { CheckCircle2, Link2, Trash2, Plus, ExternalLink, ClipboardPaste, AlertCircle, Loader2, Lightbulb, CalendarPlus } from "lucide-react";
+import { motion } from "framer-motion";
+import { Panel } from "@/components/settings/panel";
 import { useIcsCalendars, type IcsCalendarConnectionDTO } from "@/lib/hooks";
 import { relativeSyncLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -60,7 +61,7 @@ function detectProvider(url: string): Provider | null {
   return null;
 }
 
-export function ExternalCalendarsCard() {
+export function ExternalCalendarsCard({ index = 0 }: { index?: number }) {
   const { connections, mutate } = useIcsCalendars();
   const [adding, setAdding] = useState(connections.length === 0);
   const [provider, setProvider] = useState<Provider>("google");
@@ -122,14 +123,13 @@ export function ExternalCalendarsCard() {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Your calendars</CardTitle>
-        <CardDescription>
-          Show your school, team or personal calendar right inside Docket — no Google sign-in needed (great if your school blocks it). Takes about a minute.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
+    <Panel
+      icon={CalendarPlus}
+      tint="#0ea5e9"
+      title="Other calendars"
+      description="Show a school, team or personal calendar right inside Docket — no Google sign-in needed (great if your school blocks it). Takes about a minute."
+      index={index}
+    >
         <div className="flex flex-col gap-3">
           {connections.map((c) => (
             <div key={c.id} className="flex items-center gap-3 rounded-[14px] border border-border bg-overlay-hover/40 px-3.5 py-3">
@@ -161,11 +161,12 @@ export function ExternalCalendarsCard() {
                     type="button"
                     onClick={() => setProvider(p.key)}
                     className={cn(
-                      "h-8 rounded-full px-3.5 text-[13px] font-semibold transition-colors",
-                      provider === p.key ? "bg-foreground text-background" : "bg-overlay-hover text-foreground-muted hover:text-foreground"
+                      "relative h-8 rounded-full px-3.5 text-[13px] font-semibold transition-colors duration-300",
+                      provider === p.key ? "text-background" : "bg-overlay-hover text-foreground-muted hover:text-foreground"
                     )}
                   >
-                    {p.label}
+                    {provider === p.key && <motion.span layoutId="ics-provider" className="absolute inset-0 rounded-full bg-foreground" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
+                    <span className="relative">{p.label}</span>
                   </button>
                 ))}
               </div>
@@ -248,7 +249,6 @@ export function ExternalCalendarsCard() {
             </button>
           )}
         </div>
-      </CardContent>
-    </Card>
+    </Panel>
   );
 }

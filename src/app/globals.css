@@ -1918,6 +1918,24 @@ textarea.glass-field:focus {
 :root[data-theme="dark"] .dialog-overlay {
   background: rgba(0, 0, 0, 0.6);
 }
+.glass-lite {
+  /* Frosted look without a live backdrop blur — for small labels that sit
+     on scenes (day headings, counts). Dozens of real blurs on one page is
+     what made scrolling and page switches feel heavy. */
+  background: color-mix(in srgb, var(--surface) 84%, transparent);
+  box-shadow:
+    inset 0 1px 0 0 var(--glass-rim-strong),
+    0 1px 2px rgba(15, 23, 42, 0.06),
+    0 4px 14px -8px rgba(15, 23, 42, 0.18);
+}
+:root[data-theme="dark"] .glass-lite {
+  background: color-mix(in srgb, var(--surface) 78%, transparent);
+}
+.glass.assistant-surface {
+  /* The assistant floats over busy pages: frosted but nearly solid, so the
+     page behind never reads through the conversation. */
+  background: linear-gradient(var(--surface-glass), var(--surface-glass)), var(--background);
+}
 .glass.dialog-surface {
   background: color-mix(in srgb, var(--surface-glass) 55%, var(--background));
 }

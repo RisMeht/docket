@@ -1,5 +1,6 @@
 "use client";
 
+import { AnimatePresence, motion } from "framer-motion";
 import { useMemo } from "react";
 import useSWR from "swr";
 import { DateTime } from "luxon";
@@ -129,8 +130,11 @@ const timeLabel = (d: DateTime) => (d.hour === 23 && d.minute === 59 ? "11:59 PM
 export function AgendaList({ items, compact = false, onOpenEvent }: { items: TimelineItem[]; compact?: boolean; onOpenEvent?: (item: TimelineItem) => void }) {
   return (
     <div className="flex flex-col gap-1">
-      {items.map((i) =>
-        i.due ? (
+      <AnimatePresence initial={false}>
+      {items.map((i) => (
+        // Rows glide when ticking one done moves it to the bottom.
+        <motion.div key={i.id} layout="position" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.32, ease: [0.32, 0.72, 0, 1] }}>
+        {i.due ? (
           <div
             key={i.id}
             role="button"
@@ -187,8 +191,10 @@ export function AgendaList({ items, compact = false, onOpenEvent }: { items: Tim
             </span>
             {i.href && !compact && <ExternalLink className="mt-1 size-3 shrink-0 text-foreground-subtle opacity-0 transition-opacity group-hover:opacity-100" />}
           </a>
-        )
-      )}
+        )}
+        </motion.div>
+      ))}
+      </AnimatePresence>
     </div>
   );
 }

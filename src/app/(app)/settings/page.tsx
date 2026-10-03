@@ -3,25 +3,25 @@
 import { PushSettings } from "@/components/push/push-controls";
 import { AnimatePresence, motion } from "framer-motion";
 import { Collapse } from "@/components/motion/presence";
-import { Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Suspense, useDeferredValue, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { CheckCircle2, RefreshCw, Unplug, PlayCircle, CalendarDays, Mail, MailWarning, UserRound, BellRing, Layers, Link2, CalendarPlus } from "lucide-react";
+import { CheckCircle2, RefreshCw, Unplug, PlayCircle, CalendarDays, Mail, MailWarning, UserRound, BellRing, Layers, Link2, LifeBuoy, Sparkles, Sun, CalendarRange } from "lucide-react";
 import { ExternalCalendarsCard } from "@/components/settings/external-calendars-card";
 import { WorkspacesCard } from "@/components/settings/workspaces-card";
 import { CanvasSyncProgress } from "@/components/canvas/canvas-sync-progress";
 import { CanvasConnectFields } from "@/components/canvas/canvas-connect-fields";
 import { cn } from "@/lib/utils";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
+import { PageHeading } from "@/components/page-heading";
+import { Panel, SettingRow } from "@/components/settings/panel";
 import { Button } from "@/components/ui/button";
-import { Input, Label } from "@/components/ui/input";
+import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { useMe } from "@/lib/hooks";
 import { relativeSyncLabel } from "@/lib/format";
 import { COMMON_TIMEZONES } from "@/lib/timezones";
 import { useTour } from "@/components/onboarding/tour-context";
-import { StaggerGroup, StaggerItem } from "@/components/motion/stagger";
 
 function SettingsForm() {
   const { data: me, mutate } = useMe();
@@ -55,10 +55,10 @@ function SettingsForm() {
     if (connected) {
       toast.success("Google Calendar connected");
       mutate();
-      router.replace("/settings");
+      router.replace("/settings?tab=connections");
     } else if (error) {
       toast.error(error);
-      router.replace("/settings");
+      router.replace("/settings?tab=connections");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
@@ -163,294 +163,365 @@ function SettingsForm() {
     }
   }
 
+  // The tab you tap shows at once (local state); the URL just remembers it.
+  const [picked, setPicked] = useState<TabId | null>(null);
+  const tab = picked ?? currentTab(searchParams);
+  // The menu pill moves first; the tab's cards render just behind it, in
+  // the background, so building them never stalls the glide.
+  const shownTab = useDeferredValue(tab);
+  function selectTab(id: TabId) {
+    setPicked(id);
+    window.history.replaceState(null, "", id === "account" ? "/settings" : `/settings?tab=${id}`);
+    document.querySelector("main")?.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  const conn = me?.canvasConnection;
+  const canvasState: Status = !me ? "none" : !conn ? "off" : conn.lastSyncStatus === "error" ? "error" : "ok";
+  const nameDirty = name.trim() !== "" && name.trim() !== (me?.user?.name ?? "");
+
   return (
-    <div className="mx-auto grid max-w-5xl gap-6 p-4 md:p-8 lg:grid-cols-[210px_minmax(0,1fr)]">
-      <SettingsNav />
-    <StaggerGroup className="flex min-w-0 flex-col gap-6">
-      <StaggerItem id="settings-profile" className="scroll-mt-4">
-      <Card>
-        <CardHeader>
-          <CardTitle>Profile</CardTitle>
-          <CardDescription>Your name and timezone — timezone controls how due dates are classified.</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          <div>
-            <Label className="mb-1.5 block">Name</Label>
-            <Input value={name || me?.user?.name || ""} onChange={(e) => setName(e.target.value)} />
-          </div>
-          <div>
-            <Label className="mb-1.5 block">Email</Label>
-            <Input value={me?.user?.email ?? ""} disabled />
-            {me?.user && !me.user.emailVerified && !me.user.email.endsWith("@docket.local") && (
-              <div className="mt-2 flex items-center justify-between gap-3 rounded-[var(--radius-md)] border border-warning/25 bg-warning-soft/60 px-3 py-2">
-                <span className="flex items-center gap-1.5 text-[12.5px] text-foreground">
-                  <MailWarning className="size-3.5 shrink-0 text-warning" /> Email not verified yet
-                </span>
-                <Button size="sm" variant="secondary" onClick={resendVerification} disabled={resendingVerification}>
-                  {resendingVerification ? "Sending…" : "Resend"}
-                </Button>
-              </div>
-            )}
-          </div>
-          <div>
-            <Label className="mb-1.5 block">Timezone</Label>
-            <Select value={me?.user?.timezone ?? ""} onValueChange={updateTimezone}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {COMMON_TIMEZONES.map((tz) => (
-                  <SelectItem key={tz.value} value={tz.value}>
-                    {tz.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        </CardContent>
-        <CardFooter>
-          <Button size="sm" onClick={saveProfile} disabled={savingProfile}>
-            {savingProfile ? "Saving…" : "Save changes"}
-          </Button>
-        </CardFooter>
-      </Card>
-      </StaggerItem>
+    <div className="mx-auto w-full max-w-5xl px-4 pb-12 pt-6 md:px-8 md:pt-8">
+      <PageHeading
+        eyebrow="Settings"
+        title={me?.user?.name ? `Hi, ${me.user.name.split(" ")[0]}` : "Settings"}
+        subtitle={me?.user ? <p>Signed in as <span className="font-medium text-foreground">{displayEmail(me.user.email)}</span></p> : undefined}
+        actions={
+          <button
+            onClick={() => selectTab("connections")}
+            className="glass-control flex h-10 items-center gap-2 rounded-full px-4 text-[13.5px] font-semibold text-foreground transition-[filter,transform] hover:brightness-[1.03] active:scale-[0.97]"
+          >
+            <StatusDot state={canvasState} />
+            {canvasState === "ok" ? "Canvas connected" : canvasState === "error" ? "Canvas needs a fix" : canvasState === "off" ? "Connect Canvas" : "Canvas"}
+          </button>
+        }
+      />
 
-      <StaggerItem id="settings-notifications" className="scroll-mt-4">
-      <Card>
-        <CardHeader>
-          <CardTitle>Notifications</CardTitle>
-          <CardDescription>Notifications and emails so nothing sneaks up on you.</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          <PushSettings />
-          <EmailSettings />
-        </CardContent>
-      </Card>
-      </StaggerItem>
+      <div className="mt-5 grid gap-5 lg:grid-cols-[230px_minmax(0,1fr)]">
+        <SettingsNav tab={tab} onSelect={selectTab} canvasState={canvasState} />
 
-      <StaggerItem id="settings-workspaces" className="scroll-mt-4">
-        <WorkspacesCard />
-      </StaggerItem>
-
-      <StaggerItem id="settings-canvas" className="scroll-mt-4">
-      <Card>
-        <CardHeader>
-          <CardTitle>Canvas</CardTitle>
-          <CardDescription>Connect your Canvas account to pull in courses and assignments automatically.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {me?.canvasConnection ? (
-            <div className="flex flex-col gap-4">
-              <motion.div
-                initial={justConnected ? { opacity: 0, y: 10, scale: 0.97 } : false}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-                className="flex items-center gap-3 rounded-[var(--radius-md)] border border-success/20 bg-success-soft/40 p-3"
-              >
-                <motion.span
-                  initial={justConnected ? { scale: 0.3, rotate: -30 } : false}
-                  animate={{ scale: 1, rotate: 0 }}
-                  transition={{ type: "spring", stiffness: 420, damping: 15, delay: 0.1 }}
-                  className="shrink-0"
-                >
-                  <CheckCircle2 className="size-5 text-success" />
-                </motion.span>
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-medium text-foreground">
-                    Connected as {me.canvasConnection.canvasName}
-                  </p>
-                  <p className="truncate text-xs text-foreground-subtle">{me.canvasConnection.baseUrl}</p>
+        {/* Each tab's cards animate themselves in; keyed so a switch replays it. */}
+        <div key={shownTab} className="flex min-w-0 flex-col gap-5">
+          {shownTab === "account" && (
+            <>
+              <Panel icon={UserRound} title="Profile" description="How Docket greets you, and the clock it plans by." index={0}>
+                <div className="divide-y divide-border border-t border-border">
+                  <SettingRow label="Name">
+                    <form
+                      className="flex gap-2"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        if (nameDirty) saveProfile();
+                      }}
+                    >
+                      <Input value={name || me?.user?.name || ""} onChange={(e) => setName(e.target.value)} placeholder="Your name" />
+                      <AnimatePresence initial={false}>
+                        {nameDirty && (
+                          <motion.span
+                            initial={{ opacity: 0, width: 0, scale: 0.9 }}
+                            animate={{ opacity: 1, width: "auto", scale: 1 }}
+                            exit={{ opacity: 0, width: 0, scale: 0.9 }}
+                            transition={{ duration: 0.32, ease: EASE }}
+                            className="flex shrink-0 overflow-hidden"
+                          >
+                            <Button type="submit" disabled={savingProfile}>
+                              {savingProfile ? "Saving…" : "Save"}
+                            </Button>
+                          </motion.span>
+                        )}
+                      </AnimatePresence>
+                    </form>
+                  </SettingRow>
+                  <SettingRow label="Email" hint="Where your account lives. Change where emails go under Notifications.">
+                    <div className="glass-field flex h-10 items-center rounded-[var(--radius-md)] px-3 text-[13.5px] text-foreground-muted">
+                      <span className="truncate">{me?.user ? displayEmail(me.user.email) : ""}</span>
+                    </div>
+                    {me?.user && !me.user.emailVerified && !me.user.email.endsWith("@docket.local") && (
+                      <div className="mt-2 flex items-center justify-between gap-3 rounded-[var(--radius-md)] border border-warning/25 bg-warning-soft/60 px-3 py-2">
+                        <span className="flex items-center gap-1.5 text-[12.5px] text-foreground">
+                          <MailWarning className="size-3.5 shrink-0 text-warning" /> Not verified yet
+                        </span>
+                        <Button size="sm" variant="secondary" onClick={resendVerification} disabled={resendingVerification}>
+                          {resendingVerification ? "Sending…" : "Resend"}
+                        </Button>
+                      </div>
+                    )}
+                  </SettingRow>
+                  <SettingRow label="Timezone" hint="Decides when something counts as due today, or missing.">
+                    <Select value={me?.user?.timezone ?? ""} onValueChange={updateTimezone}>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {COMMON_TIMEZONES.map((tz) => (
+                          <SelectItem key={tz.value} value={tz.value}>
+                            {tz.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </SettingRow>
                 </div>
-              </motion.div>
-              <p className="text-xs text-foreground-subtle">
-                {relativeSyncLabel(me.canvasConnection.lastSyncedAt)}
-                {me.canvasConnection.lastSyncStatus === "error" && me.canvasConnection.lastSyncError && (
-                  <span className="text-danger"> — {me.canvasConnection.lastSyncError}</span>
-                )}
-              </p>
-              <div className="flex gap-2">
-                <Button size="sm" variant="secondary" onClick={sync} disabled={syncing}>
-                  <RefreshCw className={syncing ? "animate-spin" : ""} /> {syncing ? "Syncing…" : "Sync now"}
-                </Button>
-                <Button size="sm" variant="outline" className="text-danger" onClick={disconnect} disabled={disconnecting}>
-                  <Unplug /> Disconnect
-                </Button>
-              </div>
-            </div>
-          ) : (
-            connecting ? (
-              <CanvasSyncProgress />
-            ) : (
-              <div className="flex flex-col gap-4">
-                <CanvasConnectFields baseUrl={baseUrl} onBaseUrlChange={setBaseUrl} token={token} onTokenChange={setToken} />
-                <Button onClick={connectCanvas} disabled={!baseUrl || !token}>
-                  Connect Canvas
-                </Button>
-              </div>
-            )
+              </Panel>
+            </>
           )}
-        </CardContent>
-      </Card>
-      </StaggerItem>
 
-      <StaggerItem id="settings-google" className="scroll-mt-4">
-      <Card>
-        <CardHeader>
-          <CardTitle>Google Calendar</CardTitle>
-          <CardDescription>Connect your Google Calendar to see your schedule alongside your assignments.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {me?.googleCalendarConnection ? (
-            <div className="flex flex-col gap-4">
-              <div className="flex items-center gap-3 rounded-[var(--radius-md)] border border-success/20 bg-success-soft/40 p-3">
-                <CheckCircle2 className="size-5 shrink-0 text-success" />
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-medium text-foreground">Connected</p>
-                  <p className="truncate text-xs text-foreground-subtle">{me.googleCalendarConnection.googleEmail}</p>
-                </div>
-              </div>
-              <Button
-                size="sm"
-                variant="outline"
-                className="self-start text-danger"
-                onClick={disconnectGoogleCalendar}
-                disabled={gcalDisconnecting}
+          {shownTab === "notifications" && (
+            <>
+              <Panel icon={BellRing} tint="var(--warning)" title="Push notifications" description="Due-soon nudges, new announcements and teacher comments. Never blocked by school email." index={0}>
+                <PushSettings />
+              </Panel>
+              <Panel icon={Mail} tint="var(--accent)" title="Email" description="A morning heads-up and a Sunday recap. Turn either off any time." index={1}>
+                <EmailSettings />
+              </Panel>
+            </>
+          )}
+
+          {shownTab === "connections" && (
+            <>
+              <Panel
+                id="settings-canvas"
+                icon={Link2}
+                tint="var(--danger)"
+                title="Canvas"
+                description="Pulls in your classes, assignments, grades and announcements on its own."
+                index={0}
+                action={canvasState === "ok" || canvasState === "error" ? <StatusPill state={canvasState} /> : undefined}
               >
-                <Unplug /> Disconnect
-              </Button>
-            </div>
-          ) : (
-            <div className="flex flex-col gap-3">
-              <p className="text-[13px] text-foreground-muted">
-                Read-only access to your primary calendar — Docket never creates, edits, or deletes events.
-              </p>
-              <Button asChild className="self-start">
-                <a href="/api/google-calendar/connect">
-                  <CalendarDays /> Connect Google Calendar
-                </a>
-              </Button>
-            </div>
+                <AnimatePresence mode="popLayout" initial={false}>
+                  {conn ? (
+                    <motion.div key="connected" {...SWAP} className="flex flex-col gap-4">
+                      <motion.div
+                        initial={justConnected ? { opacity: 0, y: 10, scale: 0.97 } : false}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        transition={{ duration: 0.45, ease: EASE }}
+                        className="flex items-center gap-3 rounded-[16px] border border-success/20 bg-success-soft/40 p-3.5"
+                      >
+                        <motion.span
+                          initial={justConnected ? { scale: 0.3, rotate: -30 } : false}
+                          animate={{ scale: 1, rotate: 0 }}
+                          transition={{ type: "spring", stiffness: 420, damping: 15, delay: 0.1 }}
+                          className="shrink-0"
+                        >
+                          <CheckCircle2 className="size-5 text-success" />
+                        </motion.span>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-[14px] font-semibold text-foreground">{conn.canvasName}</p>
+                          <p className="truncate text-[12px] text-foreground-subtle">{conn.baseUrl.replace(/^https?:\/\//, "")}</p>
+                        </div>
+                        <span className="hidden shrink-0 text-[12px] text-foreground-subtle sm:block">{relativeSyncLabel(conn.lastSyncedAt)}</span>
+                      </motion.div>
+                      {conn.lastSyncStatus === "error" && conn.lastSyncError && (
+                        <p className="rounded-[12px] bg-danger/10 px-3 py-2.5 text-[12.5px] leading-relaxed text-danger">{conn.lastSyncError}</p>
+                      )}
+                      <div className="flex flex-wrap gap-2">
+                        <Button size="sm" variant="secondary" onClick={sync} disabled={syncing}>
+                          <RefreshCw className={syncing ? "animate-spin" : ""} /> {syncing ? "Syncing…" : "Sync now"}
+                        </Button>
+                        <Button size="sm" variant="ghost" className="text-danger" onClick={disconnect} disabled={disconnecting}>
+                          <Unplug /> Disconnect
+                        </Button>
+                      </div>
+                    </motion.div>
+                  ) : connecting ? (
+                    <motion.div key="connecting" {...SWAP}>
+                      <CanvasSyncProgress />
+                    </motion.div>
+                  ) : (
+                    <motion.div key="connect" {...SWAP} className="flex flex-col gap-4">
+                      <CanvasConnectFields baseUrl={baseUrl} onBaseUrlChange={setBaseUrl} token={token} onTokenChange={setToken} />
+                      <Button onClick={connectCanvas} disabled={!baseUrl || !token}>
+                        Connect Canvas
+                      </Button>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </Panel>
+
+              <Panel
+                icon={CalendarDays}
+                tint="var(--success)"
+                title="Google Calendar"
+                description="See your schedule beside your homework. Read-only — Docket never changes your events."
+                index={1}
+                action={me?.googleCalendarConnection ? <StatusPill state="ok" /> : undefined}
+              >
+                <AnimatePresence mode="popLayout" initial={false}>
+                  {me?.googleCalendarConnection ? (
+                    <motion.div key="on" {...SWAP} className="flex flex-wrap items-center justify-between gap-3 rounded-[16px] border border-border bg-overlay-hover/40 p-3.5">
+                      <div className="min-w-0">
+                        <p className="truncate text-[14px] font-semibold text-foreground">{me.googleCalendarConnection.googleEmail}</p>
+                        <p className="text-[12px] text-foreground-subtle">Your primary calendar</p>
+                      </div>
+                      <Button size="sm" variant="ghost" className="text-danger" onClick={disconnectGoogleCalendar} disabled={gcalDisconnecting}>
+                        <Unplug /> Disconnect
+                      </Button>
+                    </motion.div>
+                  ) : (
+                    <motion.div key="off" {...SWAP}>
+                      <Button asChild>
+                        <a href="/api/google-calendar/connect">
+                          <CalendarDays /> Connect Google Calendar
+                        </a>
+                      </Button>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </Panel>
+
+              <ExternalCalendarsCard index={2} />
+            </>
           )}
-        </CardContent>
-      </Card>
-      </StaggerItem>
 
-      <StaggerItem id="settings-calendars" className="scroll-mt-4">
-        <ExternalCalendarsCard />
-      </StaggerItem>
+          {shownTab === "workspaces" && <WorkspacesCard index={0} />}
 
-      <StaggerItem id="settings-tour" className="scroll-mt-4">
-      <Card>
-        <CardHeader>
-          <CardTitle>Tour</CardTitle>
-          <CardDescription>Walk through the sync button and every section of the sidebar again.</CardDescription>
-        </CardHeader>
-        <CardFooter>
-          <Button size="sm" variant="secondary" onClick={startTour}>
-            <PlayCircle /> Replay tutorial
-          </Button>
-        </CardFooter>
-      </Card>
-      </StaggerItem>
-    </StaggerGroup>
+          {shownTab === "help" && (
+            <>
+              <Panel icon={PlayCircle} tint="var(--accent)" title="Take the tour again" description="A quick walk through the sync button and every part of the sidebar." index={0}>
+                <Button variant="secondary" onClick={startTour}>
+                  <PlayCircle /> Replay tour
+                </Button>
+              </Panel>
+              <Panel icon={Sparkles} tint="#a855f7" title="Ask the assistant" description="Not sure where something lives? Tap the sparkle button and ask — it can open assignments, plan your night and answer questions about Docket." index={1} />
+              <Panel icon={RefreshCw} tint="var(--success)" title="Canvas looks out of date?" description="Docket syncs on its own, but you can always pull the latest from the sync button at the top, or Sync now under Connections." index={2} />
+            </>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
 
-const SECTIONS = [
-  { id: "profile", label: "Profile", icon: UserRound },
-  { id: "notifications", label: "Notifications", icon: BellRing },
-  { id: "workspaces", label: "Workspaces", icon: Layers },
-  { id: "canvas", label: "Canvas", icon: Link2 },
-  { id: "google", label: "Google Calendar", icon: CalendarDays },
-  { id: "calendars", label: "Other calendars", icon: CalendarPlus },
-  { id: "tour", label: "Tour", icon: PlayCircle },
+type TabId = "account" | "notifications" | "connections" | "workspaces" | "help";
+type Status = "ok" | "error" | "off" | "none";
+
+const TABS: { id: TabId; label: string; hint: string; icon: typeof UserRound; tint: string }[] = [
+  { id: "account", label: "Account", hint: "Name, email, timezone", icon: UserRound, tint: "var(--accent)" },
+  { id: "notifications", label: "Notifications", hint: "Push and email", icon: BellRing, tint: "var(--warning)" },
+  { id: "connections", label: "Connections", hint: "Canvas and calendars", icon: Link2, tint: "var(--danger)" },
+  { id: "workspaces", label: "Workspaces", hint: "Separate spaces", icon: Layers, tint: "var(--success)" },
+  { id: "help", label: "Help", hint: "Tour and tips", icon: LifeBuoy, tint: "#a855f7" },
 ];
 
-/** Sticky glass menu that glides to each settings section. */
-function SettingsNav() {
-  const [active, setActive] = useState("profile");
-  const listRef = useRef<HTMLDivElement>(null);
+const EASE = [0.22, 1, 0.36, 1] as const;
+const SWAP = {
+  initial: { opacity: 0, y: 8 },
+  animate: { opacity: 1, y: 0 },
+  exit: { opacity: 0, y: -6 },
+  transition: { duration: 0.35, ease: EASE },
+} as const;
+
+function currentTab(params: URLSearchParams | ReturnType<typeof useSearchParams>): TabId {
+  const t = params.get("tab");
+  if (TABS.some((x) => x.id === t)) return t as TabId;
+  if (params.get("gcal_connected") || params.get("gcal_error")) return "connections";
+  return "account";
+}
+
+const displayEmail = (e: string) => (e.endsWith("@docket.local") ? "your Canvas account" : e);
+
+function StatusDot({ state }: { state: Status }) {
+  return (
+    <span className="relative flex size-2.5">
+      {state === "error" && <span className="absolute inset-0 animate-ping rounded-full bg-danger/60" />}
+      <span
+        className={cn(
+          "relative size-2.5 rounded-full transition-colors duration-500",
+          state === "ok" ? "bg-success" : state === "error" ? "bg-danger" : "bg-foreground-subtle/50"
+        )}
+      />
+    </span>
+  );
+}
+
+function StatusPill({ state }: { state: "ok" | "error" }) {
+  return (
+    <motion.span
+      initial={{ opacity: 0, scale: 0.8 }}
+      animate={{ opacity: 1, scale: 1 }}
+      transition={{ type: "spring", stiffness: 420, damping: 24, delay: 0.2 }}
+      className={cn(
+        "flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11.5px] font-semibold",
+        state === "ok" ? "bg-success/12 text-success" : "bg-danger/12 text-danger"
+      )}
+    >
+      <StatusDot state={state} /> {state === "ok" ? "Connected" : "Needs a fix"}
+    </motion.span>
+  );
+}
+
+/** Tab menu: a sticky glass list on wide screens, a swipeable row on
+ * phones. One pill glides to whichever tab you pick. */
+function SettingsNav({ tab, onSelect, canvasState }: { tab: TabId; onSelect: (id: TabId) => void; canvasState: Status }) {
+  const rowRef = useRef<HTMLDivElement>(null);
   const pillRef = useRef<HTMLSpanElement>(null);
   const placed = useRef(false);
-  // While a click-scroll is in flight, the tracker shouldn't fight it.
-  const locked = useRef(false);
 
-  // Track by scroll position: the section whose top has passed a line near
-  // the top of the view wins, and hitting the bottom always selects the
-  // last section (short final sections can never reach the top).
-  useEffect(() => {
-    const scroller = document.querySelector("main");
-    if (!scroller) return;
-    const update = () => {
-      if (locked.current) return;
-      const atBottom = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 8;
-      if (atBottom) return setActive(SECTIONS[SECTIONS.length - 1].id);
-      const line = scroller.getBoundingClientRect().top + 140;
-      let current = SECTIONS[0].id;
-      for (const sct of SECTIONS) {
-        const el = document.getElementById(`settings-${sct.id}`);
-        if (el && el.getBoundingClientRect().top <= line) current = sct.id;
-      }
-      setActive(current);
-    };
-    update();
-    scroller.addEventListener("scroll", update, { passive: true });
-    return () => scroller.removeEventListener("scroll", update);
-  }, []);
-
-  // One pill that glides between items (compositor transform only).
+  // One pill glides to the picked tab. Plain transforms (not a shared
+  // layout animation) so the sticky menu can't throw its measurements off.
   useLayoutEffect(() => {
-    const list = listRef.current;
+    const row = rowRef.current;
     const pill = pillRef.current;
-    const el = list?.querySelector<HTMLElement>(`[data-section="${active}"]`);
-    if (!list || !pill || !el) return;
-    pill.style.transition = placed.current ? "transform 420ms cubic-bezier(0.32,0.72,0,1), height 420ms cubic-bezier(0.32,0.72,0,1)" : "none";
-    pill.style.transform = `translateY(${el.offsetTop}px)`;
-    pill.style.height = `${el.offsetHeight}px`;
+    const el = row?.querySelector<HTMLElement>("[aria-current=page]");
+    if (!row || !pill || !el) return;
+    const place = () => {
+      pill.style.transform = `translate(${el.offsetLeft}px, ${el.offsetTop}px)`;
+      pill.style.width = `${el.offsetWidth}px`;
+      pill.style.height = `${el.offsetHeight}px`;
+    };
+    const glide = "transform 460ms cubic-bezier(0.32,0.72,0,1), width 460ms cubic-bezier(0.32,0.72,0,1), height 460ms cubic-bezier(0.32,0.72,0,1)";
+    pill.style.transition = placed.current ? glide : "none";
+    place();
     pill.style.opacity = "1";
     placed.current = true;
-  }, [active]);
-
-  function go(id: string) {
-    setActive(id);
-    // Hold the highlight on the clicked item until the smooth scroll has
-    // actually finished — releasing early made it flick back and forth.
-    locked.current = true;
-    const scroller = document.querySelector("main");
-    let done = false;
-    const release = () => {
-      if (done) return;
-      done = true;
-      locked.current = false;
-      scroller?.removeEventListener("scrollend", release);
-    };
-    scroller?.addEventListener("scrollend", release);
-    setTimeout(release, 1600);
-    document.getElementById(`settings-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }
-
+    // Phones: keep the picked tab in view in the swipeable row.
+    if (row.scrollWidth > row.clientWidth) row.scrollTo({ left: el.offsetLeft - (row.clientWidth - el.offsetWidth) / 2, behavior: "smooth" });
+    // The menu changes shape at the wide breakpoint; follow it without gliding.
+    let size = `${row.clientWidth}x${row.clientHeight}`;
+    const ro = new ResizeObserver(() => {
+      const next = `${row.clientWidth}x${row.clientHeight}`;
+      if (next === size) return; // the first report just confirms the size
+      size = next;
+      pill.style.transition = "none";
+      place();
+    });
+    ro.observe(row);
+    return () => ro.disconnect();
+  }, [tab]);
   return (
-    <nav className="hidden lg:block">
-      {/* Inline: the glass material's own position rule would beat the
-          sticky utility, letting the menu scroll away. */}
-      <div ref={listRef} className="glass top-4 flex flex-col gap-0.5 rounded-[var(--radius-xl)] p-2" style={{ position: "sticky" }}>
-        <span ref={pillRef} aria-hidden className="segment-pill pointer-events-none left-2 right-2 top-0 rounded-[10px] opacity-0" style={{ position: "absolute" }} />
-        {SECTIONS.map((sct) => (
-          <button
-            key={sct.id}
-            data-section={sct.id}
-            onClick={() => go(sct.id)}
-            className={cn(
-              "relative z-[1] flex items-center gap-2.5 rounded-[10px] px-3 py-2 text-left text-[13.5px] font-medium transition-colors duration-300",
-              active === sct.id ? "text-foreground" : "text-foreground-muted hover:bg-overlay-hover hover:text-foreground"
-            )}
-          >
-            <sct.icon className={cn("size-4 shrink-0 transition-colors duration-300", active === sct.id && "text-accent")} />
-            {sct.label}
-          </button>
-        ))}
+    <nav className="min-w-0">
+      <div
+        ref={rowRef}
+        className="glass -mx-1 flex gap-1 overflow-x-auto rounded-[var(--radius-xl)] p-1.5 [scrollbar-width:none] lg:mx-0 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:p-2"
+        style={{ position: "sticky", top: "1rem" }}
+      >
+        <span ref={pillRef} aria-hidden className="segment-pill pointer-events-none left-0 top-0 rounded-[14px] opacity-0" style={{ position: "absolute" }} />
+        {TABS.map((t) => {
+          const on = t.id === tab;
+          return (
+            <button
+              key={t.id}
+              onClick={() => onSelect(t.id)}
+              aria-current={on ? "page" : undefined}
+              className={cn(
+                "relative z-[1] flex shrink-0 items-center gap-3 rounded-[14px] px-3 py-2 text-left transition-colors duration-300 lg:py-2.5",
+                on ? "text-foreground" : "text-foreground-muted hover:bg-overlay-hover hover:text-foreground"
+              )}
+            >
+              <span
+                className="relative flex size-8 shrink-0 items-center justify-center rounded-[10px] transition-transform duration-300"
+                style={{ background: `color-mix(in srgb, ${t.tint} ${on ? 18 : 11}%, transparent)`, color: t.tint }}
+              >
+                <t.icon className="size-4" />
+              </span>
+              <span className="relative min-w-0">
+                <span className="flex items-center gap-2 text-[13.5px] font-semibold">
+                  {t.label}
+                  {t.id === "connections" && canvasState !== "none" && canvasState !== "ok" && <StatusDot state={canvasState} />}
+                </span>
+                <span className="hidden text-[11.5px] text-foreground-subtle lg:block">{t.hint}</span>
+              </span>
+            </button>
+          );
+        })}
       </div>
     </nav>
   );
@@ -512,53 +583,63 @@ function EmailSettingsInner() {
   }
 
   if (!user) return null;
-  const rows: { key: "emailNotificationsEnabled" | "weeklySummaryEnabled"; title: string; desc: string; kind: "day_ahead" | "weekly" }[] = [
-    { key: "emailNotificationsEnabled", title: "Daily day-ahead email", desc: "Each morning: what's due today, tomorrow, this week, and anything missing", kind: "day_ahead" },
-    { key: "weeklySummaryEnabled", title: "Weekly summary", desc: "Sunday mornings: what you finished, what's missing, and the week ahead", kind: "weekly" },
+  const rows: { key: "emailNotificationsEnabled" | "weeklySummaryEnabled"; title: string; desc: string; kind: "day_ahead" | "weekly"; icon: typeof Sun }[] = [
+    { key: "emailNotificationsEnabled", title: "Morning email", desc: "What's due today, tomorrow and this week, plus anything missing.", kind: "day_ahead", icon: Sun },
+    { key: "weeklySummaryEnabled", title: "Weekly recap", desc: "Sunday mornings: what you finished, what's missing, the week ahead.", kind: "weekly", icon: CalendarRange },
   ];
 
   return (
-    <div className="flex flex-col gap-4">
-      <div>
-        <Label className="mb-1.5 block">Send emails to</Label>
+    <div className="divide-y divide-border border-t border-border">
+      <SettingRow label="Send emails to" hint={synthetic && !user.notificationEmail ? <span className="text-warning">You signed in with Canvas, so add an address to get emails.</span> : "Your personal email is the most reliable."}>
         <form
           className="flex gap-2"
           onSubmit={(e) => {
             e.preventDefault();
             patch({ notificationEmail: current.trim() }, current.trim() ? "Email address saved" : "Email address cleared");
+            setAddress(null);
           }}
         >
           <Input type="email" placeholder="you@school.edu" value={current} onChange={(e) => setAddress(e.target.value)} />
-          <Button type="submit" variant="secondary" disabled={address === null}>
-            Save
-          </Button>
+          <AnimatePresence initial={false}>
+            {address !== null && (
+              <motion.span
+                initial={{ opacity: 0, width: 0, scale: 0.9 }}
+                animate={{ opacity: 1, width: "auto", scale: 1 }}
+                exit={{ opacity: 0, width: 0, scale: 0.9 }}
+                transition={{ duration: 0.32, ease: EASE }}
+                className="flex shrink-0 overflow-hidden"
+              >
+                <Button type="submit">Save</Button>
+              </motion.span>
+            )}
+          </AnimatePresence>
         </form>
-        {synthetic && !user.notificationEmail && (
-          <p className="mt-1.5 text-[12px] text-warning">You signed in with Canvas, so add an address here to get emails.</p>
-        )}
-      </div>
-      {rows.map((r) => (
-        <div key={r.key} className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border border-border p-3">
-          <span className="flex min-w-0 flex-1 items-center gap-2.5">
-            <div className="flex size-8 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-accent-soft text-accent">
-              <Mail className="size-4" />
-            </div>
-            <span className="min-w-0">
-              <span className="block text-[13px] font-medium text-foreground">{r.title}</span>
-              <span className="block text-[12px] text-foreground-subtle">{r.desc}</span>
+      </SettingRow>
+      {rows.map((r) => {
+        const on = user[r.key] ?? true;
+        return (
+          <div key={r.key} className="flex items-center gap-3.5 py-3.5">
+            <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-[11px] transition-colors duration-300", on ? "bg-accent-soft text-accent" : "bg-overlay-hover text-foreground-subtle")}>
+              <r.icon className="size-4" />
             </span>
-          </span>
-          <div className="flex items-center gap-2">
-            <Button size="sm" variant="secondary" onClick={() => sendNow(r.kind)} disabled={sending !== null}>
-              {sending === r.kind ? "Sending…" : "Email me now"}
-            </Button>
-            <Switch checked={user[r.key] ?? true} onCheckedChange={(v) => patch({ [r.key]: v }, v ? `${r.title} on` : `${r.title} off`)} />
+            <span className="min-w-0 flex-1">
+              <span className="block text-[13.5px] font-medium text-foreground">{r.title}</span>
+              <span className="block text-[12px] leading-relaxed text-foreground-subtle">{r.desc}</span>
+            </span>
+            <button
+              onClick={() => sendNow(r.kind)}
+              disabled={sending !== null}
+              className="hidden h-8 shrink-0 rounded-full px-3 text-[12.5px] font-semibold text-accent transition-colors hover:bg-accent-soft disabled:opacity-50 sm:block"
+            >
+              {sending === r.kind ? "Sending…" : "Send one now"}
+            </button>
+            <Switch checked={on} onCheckedChange={(v) => patch({ [r.key]: v }, v ? `${r.title} on` : `${r.title} off`)} />
           </div>
-        </div>
-      ))}
-      <p className="rounded-[var(--radius-md)] bg-overlay-hover px-3 py-2.5 text-[12.5px] leading-relaxed text-foreground-muted">
-        <b className="text-foreground">Not seeing Docket emails?</b> Check Spam or Trash, open one and click <b className="text-foreground">Not spam</b>, then add{" "}
-        <b className="text-foreground">hello@docketplanner.me</b> to your contacts. School accounts sometimes filter outside email; your personal email always works.
+        );
+      })}
+      <p className="pt-3.5 text-[12.5px] leading-relaxed text-foreground-muted">
+        <b className="text-foreground">Not seeing them?</b> Check Spam, open one and tap <b className="text-foreground">Not spam</b>, then add{" "}
+        <b className="text-foreground">hello@docketplanner.me</b> to your contacts. School accounts sometimes filter outside email.
       </p>
     </div>
   );

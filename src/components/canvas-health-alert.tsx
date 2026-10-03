@@ -66,7 +66,7 @@ export function CanvasHealthAlert() {
               {retrying ? <Loader2 className="size-4 animate-spin" /> : <RefreshCw className="size-4" />} Try again
             </button>
           )}
-          <Link href="/settings#settings-canvas" className="flex h-10 items-center rounded-full bg-danger px-5 text-[13.5px] font-semibold text-white shadow-md transition-[filter] hover:brightness-110">
+          <Link href="/settings?tab=connections" className="flex h-10 items-center rounded-full bg-danger px-5 text-[13.5px] font-semibold text-white shadow-md transition-[filter] hover:brightness-110">
             {tokenProblem ? "Reconnect Canvas" : "Open Settings"}
           </Link>
         </div>

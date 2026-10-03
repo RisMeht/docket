@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { DateTime } from "luxon";
 import { Check } from "lucide-react";
 import { layout, type TimelineItem } from "@/components/calendar/day-view";
+import { AnimatePresence, motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { AgendaList } from "@/components/calendar/calendar-data";
@@ -25,6 +26,7 @@ export function TimeGrid({
   onPickDay,
   onOpenEvent,
   selectedId,
+  selectedDay,
 }: {
   days: DateTime[];
   itemsOn: (d: DateTime) => TimelineItem[];
@@ -33,6 +35,8 @@ export function TimeGrid({
   onPickDay?: (d: DateTime) => void;
   onOpenEvent?: (item: TimelineItem) => void;
   selectedId?: string | null;
+  /** The day shown in the side panel — highlighted so you can see which. */
+  selectedDay?: string | null;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   const [stripOpen, setStripOpen] = useState(false);
@@ -87,10 +91,18 @@ export function TimeGrid({
                 onClick={() => onPickDay?.(d)}
                 disabled={!onPickDay}
                 className={cn(
-                  "flex items-baseline gap-1.5 border-l border-border px-2.5 pb-2.5 pt-3 text-left transition-colors first-of-type:border-l-0 enabled:hover:bg-overlay-hover",
+                  "relative flex items-baseline gap-1.5 border-l border-border px-2.5 pb-2.5 pt-3 text-left transition-colors first-of-type:border-l-0 enabled:hover:bg-overlay-hover",
                   weekend && "bg-overlay-hover/40"
                 )}
               >
+                {days.length > 1 && selectedDay === d.toISODate() && (
+                  <motion.span
+                    layoutId="week-sel"
+                    aria-hidden
+                    className="pointer-events-none absolute inset-x-1 bottom-0 h-[3px] rounded-full bg-accent"
+                    transition={{ type: "spring", stiffness: 460, damping: 38 }}
+                  />
+                )}
                 <span
                   className={cn(
                     "flex h-7 min-w-7 items-center justify-center rounded-full px-1 text-[17px] font-semibold tabular-nums tracking-tight",
@@ -111,14 +123,37 @@ export function TimeGrid({
           <div className="grid shrink-0 border-b border-border" style={{ gridTemplateColumns: template }}>
             <span className="pr-2 pt-2.5 text-right text-[10.5px] font-semibold uppercase tracking-[0.06em] text-foreground-subtle">Due</span>
             {cols.map((c) => {
-              const list = [...c.top, ...c.dues.filter((i) => !i.due!.done), ...c.dues.filter((i) => i.due!.done)];
+              // Stable order: ticking one done fills its check in place rather
+              // than sending it below the fold ("+N more").
+              const list = [...c.top, ...c.dues];
               const limit = stripOpen ? list.length : 3;
               const shown = list.slice(0, limit);
               return (
-                <div key={c.date.toISODate()} className={cn("flex min-w-0 flex-col gap-[3px] border-l border-border px-1 py-1.5", c.date.weekday >= 6 && "bg-overlay-hover/40")}>
-                  {shown.map((i) => (
-                    <LaneChip key={i.id} item={i} onOpenEvent={onOpenEvent} selected={selectedId === i.id} />
-                  ))}
+                <div
+                  key={c.date.toISODate()}
+                  className={cn(
+                    "flex min-w-0 flex-col gap-[3px] border-l border-border px-1 py-1.5 transition-colors duration-300",
+                    c.date.weekday >= 6 && "bg-overlay-hover/40",
+                    days.length > 1 && selectedDay === c.date.toISODate() && "bg-accent/[0.06]"
+                  )}
+                >
+                  {/* Ticking one done glides it to the bottom instead of
+                      everything jumping; ones that move past the cut fade. */}
+                  <AnimatePresence initial={false} mode="popLayout">
+                    {shown.map((i) => (
+                      <motion.div
+                        key={i.id}
+                        layout="position"
+                        initial={{ opacity: 0, scale: 0.96 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0, scale: 0.96 }}
+                        transition={{ duration: 0.32, ease: [0.32, 0.72, 0, 1] }}
+                        className="min-w-0"
+                      >
+                        <LaneChip item={i} onOpenEvent={onOpenEvent} selected={selectedId === i.id} />
+                      </motion.div>
+                    ))}
+                  </AnimatePresence>
                   {list.length > limit && (
                     <Popover>
                       <PopoverTrigger asChild>
@@ -163,7 +198,12 @@ export function TimeGrid({
               return (
                 <div
                   key={c.date.toISODate()}
-                  className={cn("relative border-l border-border", c.date.weekday >= 6 && "bg-overlay-hover/40", onSlot && "cursor-pointer")}
+                  className={cn(
+                    "relative border-l border-border transition-colors duration-300",
+                    c.date.weekday >= 6 && "bg-overlay-hover/40",
+                    days.length > 1 && selectedDay === c.date.toISODate() && "bg-accent/[0.06]",
+                    onSlot && "cursor-pointer"
+                  )}
                   onClick={(e) => {
                     if (!onSlot || e.target !== e.currentTarget) return;
                     const hours = (e.clientY - e.currentTarget.getBoundingClientRect().top) / HOUR;
@@ -248,7 +288,7 @@ function LaneChip({ item, onOpenEvent, selected }: { item: TimelineItem; onOpenE
       onClick={due.onOpen}
       onKeyDown={(e) => e.key === "Enter" && due.onOpen()}
       title={`${item.title} — due ${item.end.toFormat("h:mm a")} · ${item.source}`}
-      className={cn("group flex min-w-0 cursor-pointer items-center gap-1.5 rounded-[6px] px-1 py-[3px] transition-colors hover:bg-overlay-hover", due.done && "opacity-50")}
+      className={cn("group flex min-w-0 cursor-pointer items-center gap-1.5 rounded-[6px] px-1 py-[3px] transition-[opacity,background-color] duration-300 hover:bg-overlay-hover", due.done && "opacity-50")}
     >
       <button
         onClick={(e) => {
@@ -256,12 +296,12 @@ function LaneChip({ item, onOpenEvent, selected }: { item: TimelineItem; onOpenE
           due.onToggle?.();
         }}
         aria-label={due.done ? "Mark not done" : "Mark done"}
-        className={cn("flex size-[13px] shrink-0 items-center justify-center rounded-full border-[1.5px] transition-colors", due.done ? "border-success bg-success text-white" : "hover:bg-success/20")}
+        className={cn("flex size-[13px] shrink-0 items-center justify-center rounded-full border-[1.5px] transition-[background-color,border-color,transform] duration-300 active:scale-75", due.done ? "border-success bg-success text-white" : "hover:bg-success/20")}
         style={due.done ? undefined : { borderColor: item.color }}
       >
         {due.done && <Check className="size-2" strokeWidth={4} />}
       </button>
-      <span className={cn("truncate text-[11.5px] font-medium text-foreground", due.done && "line-through")}>{item.title}</span>
+      <span className={cn("truncate text-[11.5px] font-medium text-foreground decoration-foreground-subtle transition-[text-decoration-color] duration-300", due.done ? "line-through" : "no-underline")}>{item.title}</span>
     </div>
   );
 }

@@ -13,6 +13,9 @@ import type { CourseDTO, NoteDTO } from "@/lib/types";
 
 type Editing = NoteDTO | "new" | null;
 
+const EASE = [0.32, 0.72, 0, 1] as const;
+const PILL = { type: "spring", stiffness: 420, damping: 34 } as const;
+
 /** Wide screens get the two-pane notes layout; phones keep list → sheet. */
 function useWide() {
   return useSyncExternalStore(
@@ -40,6 +43,13 @@ export default function NotesPage() {
   // editor (and your cursor) when it gets its id.
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [editorKey, setEditorKey] = useState<string>("none");
+  // Each new note gets a draft number. Its row in the list keeps the draft's
+  // key after it's saved, so the "New note" row simply fills in rather than
+  // being swapped for a fresh one.
+  const [draftN, setDraftN] = useState(0);
+  const [draftKeys, setDraftKeys] = useState<Record<string, string>>({});
+  // Phones: the note a new-note sheet has just created, for pin/delete.
+  const [createdId, setCreatedId] = useState<string | null>(null);
 
   const q = query.trim().toLowerCase();
   const shown = useMemo(
@@ -57,9 +67,13 @@ export default function NotesPage() {
 
   // On wide screens, something is always open: the first note by default.
   const firstId = pinned[0]?.id ?? rest[0]?.id ?? null;
-  const activeId = editorKey === "new" ? selectedId : (selectedId ?? firstId);
+  const isNew = editorKey.startsWith("new");
+  const activeId = isNew ? selectedId : (selectedId ?? firstId);
   const activeNote = activeId ? (notes.find((n) => n.id === activeId) ?? null) : null;
-  const activeKey = editorKey === "new" ? "new" : (activeNote?.id ?? "none");
+  const activeKey = isNew ? editorKey : (activeNote?.id ?? "none");
+  const draftKey = `draft-${draftN}`;
+  // Kept until the saved note is in the list, so the row never blinks out.
+  const showDraft = wide && isNew && (!selectedId || !notes.some((n) => n.id === selectedId));
 
   function open(n: NoteDTO) {
     if (wide) {
@@ -68,10 +82,21 @@ export default function NotesPage() {
     } else setEditing(n);
   }
   function startNew() {
+    if (wide && isNew && !selectedId) return; // already on a blank note
+    const n = draftN + 1;
+    setDraftN(n);
     if (wide) {
       setSelectedId(null);
-      setEditorKey("new");
-    } else setEditing("new");
+      setEditorKey(`new-${n}`);
+    } else {
+      setCreatedId(null);
+      setEditing("new");
+    }
+  }
+  function created(id: string) {
+    setDraftKeys((k) => ({ ...k, [id]: draftKey }));
+    if (wide) setSelectedId(id);
+    else setCreatedId(id);
   }
 
   async function togglePin(note: NoteDTO) {
@@ -132,12 +157,13 @@ export default function NotesPage() {
                   key={c.id ?? "all"}
                   onClick={() => setClassFilter(c.id)}
                   className={cn(
-                    "flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-medium transition-colors",
-                    on ? "bg-foreground text-background" : "text-foreground-muted hover:bg-overlay-hover hover:text-foreground"
+                    "relative flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-medium transition-colors duration-300",
+                    on ? "text-background" : "text-foreground-muted hover:bg-overlay-hover hover:text-foreground"
                   )}
                 >
-                  {c.color && <span className="size-1.5 rounded-full" style={{ background: c.color }} />}
-                  {c.label}
+                  {on && <motion.span layoutId="notes-filter-pill" className="absolute inset-0 rounded-full bg-foreground" transition={PILL} />}
+                  {c.color && <span className="relative size-1.5 rounded-full" style={{ background: c.color }} />}
+                  <span className="relative">{c.label}</span>
                 </button>
               );
             })}
@@ -145,13 +171,10 @@ export default function NotesPage() {
         )}
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto p-1.5">
-        {shown.length === 0 ? (
+        {shown.length === 0 && !showDraft ? (
           <p className="px-4 py-10 text-center text-[13px] text-foreground-subtle">{q ? `No notes match “${query.trim()}”.` : "No notes here yet."}</p>
         ) : (
-          <>
-            {pinned.length > 0 && <NoteList title="Pinned" notes={pinned} activeId={wide ? activeId : null} onOpen={open} />}
-            <NoteList title={pinned.length ? "Notes" : undefined} notes={rest} activeId={wide ? activeId : null} onOpen={open} />
-          </>
+          <NoteList pinned={pinned} rest={rest} draftKey={showDraft ? draftKey : null} keys={draftKeys} activeId={wide ? activeId : null} onOpen={open} />
         )}
       </div>
     </div>
@@ -175,7 +198,7 @@ export default function NotesPage() {
 
       {isLoading ? (
         <div className="mt-5 h-[60vh] animate-pulse rounded-[var(--radius-lg)] bg-overlay-hover" />
-      ) : notes.length === 0 && editorKey !== "new" ? (
+      ) : notes.length === 0 && !isNew ? (
         <div className="glass mt-5 flex flex-col items-center justify-center gap-3 rounded-[var(--radius-xl)] px-6 py-20 text-center">
           <span className="flex size-14 items-center justify-center rounded-[18px] bg-accent-soft text-accent">
             <StickyNote className="size-6" />
@@ -204,7 +227,7 @@ export default function NotesPage() {
             ) : (
               <AnimatePresence mode="wait" initial={false}>
               <motion.div
-                key={activeKey === "new" ? "new" : activeKey}
+                key={activeKey}
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -4 }}
@@ -214,12 +237,12 @@ export default function NotesPage() {
               <EditorBody
                 key={activeKey}
                 inline
-                note={activeKey === "new" ? null : activeNote}
+                note={activeNote}
                 open
                 courses={courses}
                 onClose={() => {}}
                 onChanged={() => mutate()}
-                onCreated={(id) => setSelectedId(id)}
+                onCreated={created}
                 onDelete={deleteNote}
                 onTogglePin={togglePin}
               />
@@ -232,59 +255,114 @@ export default function NotesPage() {
         <div className="glass relative mt-5 flex min-h-[60vh] flex-col overflow-hidden rounded-[var(--radius-xl)]">{list}</div>
       )}
 
-      <NoteEditor editing={editing && editing !== "new" ? (notes.find((n) => n.id === editing.id) ?? editing) : editing} courses={courses} onClose={() => setEditing(null)} onChanged={() => mutate()} onDelete={deleteNote} onTogglePin={togglePin} />
+      <NoteEditor
+        editing={editing && editing !== "new" ? (notes.find((n) => n.id === editing.id) ?? editing) : editing}
+        created={createdId ? (notes.find((n) => n.id === createdId) ?? null) : null}
+        courses={courses}
+        onClose={() => setEditing(null)}
+        onChanged={() => mutate()}
+        onCreated={created}
+        onDelete={deleteNote}
+        onTogglePin={togglePin}
+      />
     </div>
   );
 }
 
-function NoteList({ title, notes, activeId, onOpen }: { title?: string; notes: NoteDTO[]; activeId: string | null; onOpen: (n: NoteDTO) => void }) {
-  if (notes.length === 0) return null;
+type Row = { kind: "head"; key: string; label: string } | { kind: "note"; key: string; note: NoteDTO } | { kind: "draft"; key: string };
+
+/** The sidebar list. Everything lives in one animated list — headings,
+ * pinned notes, the rest — so pinning a note glides it up into place,
+ * new notes slide in and deleted ones fold away. */
+function NoteList({
+  pinned,
+  rest,
+  draftKey,
+  keys,
+  activeId,
+  onOpen,
+}: {
+  pinned: NoteDTO[];
+  rest: NoteDTO[];
+  draftKey: string | null;
+  keys: Record<string, string>;
+  activeId: string | null;
+  onOpen: (n: NoteDTO) => void;
+}) {
+  const rows: Row[] = [];
+  const note = (n: NoteDTO): Row => ({ kind: "note", key: keys[n.id] ?? n.id, note: n });
+  if (pinned.length) rows.push({ kind: "head", key: "h-pinned", label: "Pinned" }, ...pinned.map(note));
+  if (pinned.length && (rest.length || draftKey)) rows.push({ kind: "head", key: "h-notes", label: "Notes" });
+  if (draftKey) rows.push({ kind: "draft", key: draftKey });
+  rows.push(...rest.map(note));
   return (
-    <section className="mb-1">
-      {title && <h2 className="px-3 pb-1 pt-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-foreground-subtle">{title}</h2>}
-      <ul className="flex flex-col gap-0.5">
-        <AnimatePresence initial={false}>
-        {notes.map((n) => {
-          const on = n.id === activeId;
-          const snippet = n.body.replace(/\s+/g, " ").trim();
-          return (
-            <motion.li
-              key={n.id}
-              layout="position"
-              initial={{ opacity: 0, height: 0, y: -6 }}
-              animate={{ opacity: 1, height: "auto", y: 0 }}
-              exit={{ opacity: 0, height: 0, scale: 0.97 }}
-              transition={{ duration: 0.32, ease: [0.32, 0.72, 0, 1] }}
-              className="overflow-hidden"
-            >
-              <button
-                onClick={() => onOpen(n)}
-                className={cn(
-                  "flex w-full flex-col gap-0.5 rounded-[12px] px-3 py-2.5 text-left transition-colors duration-150",
-                  on ? "bg-accent-soft" : "hover:bg-overlay-hover"
-                )}
+    <ul className="flex flex-col">
+      <AnimatePresence initial={false}>
+        {rows.map((r) => (
+          <motion.li
+            key={r.key}
+            layout="position"
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.38, ease: EASE, layout: { type: "spring", stiffness: 380, damping: 36 } }}
+            className="overflow-hidden"
+          >
+            {r.kind === "head" ? (
+              <h2 className="px-3 pb-1 pt-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-foreground-subtle">{r.label}</h2>
+            ) : r.kind === "draft" ? (
+              <div className="py-px">
+                <div className="flex w-full flex-col gap-0.5 rounded-[12px] bg-accent-soft px-3 py-2.5">
+                  <span className="truncate text-[14px] font-semibold text-foreground-muted">New note</span>
+                  <span className="text-[12.5px] text-foreground-subtle">Start typing — it saves itself</span>
+                </div>
+              </div>
+            ) : (
+              <NoteRow n={r.note} on={r.note.id === activeId} onOpen={onOpen} />
+            )}
+          </motion.li>
+        ))}
+      </AnimatePresence>
+    </ul>
+  );
+}
+
+function NoteRow({ n, on, onOpen }: { n: NoteDTO; on: boolean; onOpen: (n: NoteDTO) => void }) {
+  const snippet = n.body.replace(/\s+/g, " ").trim();
+  return (
+    <div className="py-px">
+      <button
+        onClick={() => onOpen(n)}
+        className={cn("flex w-full flex-col gap-0.5 rounded-[12px] px-3 py-2.5 text-left transition-colors duration-200", on ? "bg-accent-soft" : "hover:bg-overlay-hover")}
+      >
+        <span className="flex items-center">
+          <AnimatePresence initial={false}>
+            {n.pinned && (
+              <motion.span
+                initial={{ width: 0, opacity: 0, scale: 0.4, rotate: -45 }}
+                animate={{ width: 18, opacity: 1, scale: 1, rotate: 0 }}
+                exit={{ width: 0, opacity: 0, scale: 0.4, rotate: 45 }}
+                transition={{ type: "spring", stiffness: 420, damping: 26 }}
+                className="flex shrink-0 items-center"
               >
-                <span className="flex items-center gap-1.5">
-                  {n.pinned && <Pin className="size-3 shrink-0 fill-warning text-warning" />}
-                  <span className="truncate text-[14px] font-semibold text-foreground">{n.title || "Untitled note"}</span>
-                </span>
-                <span className="flex min-w-0 items-center gap-1.5 text-[12.5px]">
-                  <span className="shrink-0 text-foreground-subtle">{shortTime(n.updatedAt)}</span>
-                  <span className="truncate text-foreground-muted">{snippet || "No text"}</span>
-                </span>
-                {n.course && (
-                  <span className="mt-0.5 flex items-center gap-1.5 text-[11.5px] text-foreground-subtle">
-                    <span className="size-1.5 rounded-full" style={{ background: n.course.color }} />
-                    <span className="truncate">{n.course.courseCode ?? n.course.name}</span>
-                  </span>
-                )}
-              </button>
-            </motion.li>
-          );
-        })}
-        </AnimatePresence>
-      </ul>
-    </section>
+                <Pin className="size-3 fill-warning text-warning" />
+              </motion.span>
+            )}
+          </AnimatePresence>
+          <span className="truncate text-[14px] font-semibold text-foreground">{n.title || "Untitled note"}</span>
+        </span>
+        <span className="flex min-w-0 items-center gap-1.5 text-[12.5px]">
+          <span className="shrink-0 text-foreground-subtle">{shortTime(n.updatedAt)}</span>
+          <span className="truncate text-foreground-muted">{snippet || "No text"}</span>
+        </span>
+        {n.course && (
+          <span className="mt-0.5 flex items-center gap-1.5 text-[11.5px] text-foreground-subtle">
+            <span className="size-1.5 rounded-full" style={{ background: n.course.color }} />
+            <span className="truncate">{n.course.courseCode ?? n.course.name}</span>
+          </span>
+        )}
+      </button>
+    </div>
   );
 }
 
@@ -300,16 +378,21 @@ function shortTime(iso: string) {
  * there's no Save button to forget. */
 function NoteEditor({
   editing,
+  created,
   courses,
   onClose,
   onChanged,
+  onCreated,
   onDelete,
   onTogglePin,
 }: {
   editing: Editing;
+  /** The note a "new" sheet has saved, so its pin and delete show up. */
+  created: NoteDTO | null;
   courses: CourseDTO[];
   onClose: () => void;
   onChanged: () => void;
+  onCreated: (id: string) => void;
   onDelete: (id: string) => void;
   onTogglePin: (n: NoteDTO) => void;
 }) {
@@ -319,7 +402,7 @@ function NoteEditor({
   return (
     <Dialog open={!!editing} onOpenChange={(v) => !v && onClose()}>
       <DialogContent showClose={false} className="flex h-[min(640px,calc(100dvh-2rem))] max-w-2xl flex-col gap-0 overflow-hidden p-0">
-        {shown && <EditorBody key={key} note={shown === "new" ? null : shown} open={!!editing} courses={courses} onClose={onClose} onChanged={onChanged} onDelete={onDelete} onTogglePin={onTogglePin} />}
+        {shown && <EditorBody key={key} note={shown === "new" ? created : shown} open={!!editing} courses={courses} onClose={onClose} onChanged={onChanged} onCreated={onCreated} onDelete={onDelete} onTogglePin={onTogglePin} />}
       </DialogContent>
     </Dialog>
   );
@@ -411,26 +494,43 @@ function EditorBody({
             "Saves as you type"
           )}
         </span>
-        {note && (
-          <>
-            <button
-              onClick={() => onTogglePin(note)}
-              aria-label={note.pinned ? "Unpin" : "Pin"}
-              title={note.pinned ? "Unpin" : "Pin"}
-              className={cn("glass-control flex size-9 items-center justify-center rounded-full transition-colors", note.pinned ? "text-warning" : "text-foreground-muted hover:text-foreground")}
+        <AnimatePresence initial={false}>
+          {note && (
+            <motion.span
+              key="actions"
+              initial={{ opacity: 0, scale: 0.85, x: 8 }}
+              animate={{ opacity: 1, scale: 1, x: 0 }}
+              exit={{ opacity: 0, scale: 0.85 }}
+              transition={{ duration: 0.32, ease: EASE }}
+              className="flex items-center gap-2"
             >
-              <Pin className={cn("size-4", note.pinned && "fill-warning")} />
-            </button>
-            <button
-              onClick={() => onDelete(note.id)}
-              aria-label="Delete note"
-              title="Delete"
-              className="glass-control flex size-9 items-center justify-center rounded-full text-foreground-muted transition-colors hover:text-danger"
-            >
-              <Trash2 className="size-4" />
-            </button>
-          </>
-        )}
+              <button
+                onClick={() => onTogglePin(note)}
+                aria-label={note.pinned ? "Unpin" : "Pin"}
+                title={note.pinned ? "Unpin" : "Pin"}
+                className={cn("glass-control flex size-9 items-center justify-center rounded-full transition-colors duration-300 active:scale-90", note.pinned ? "text-warning" : "text-foreground-muted hover:text-foreground")}
+              >
+                <motion.span
+                  key={note.pinned ? "on" : "off"}
+                  initial={{ rotate: note.pinned ? -40 : 40, scale: 0.6, y: note.pinned ? -4 : 0 }}
+                  animate={{ rotate: 0, scale: 1, y: 0 }}
+                  transition={{ type: "spring", stiffness: 500, damping: 18 }}
+                  className="flex"
+                >
+                  <Pin className={cn("size-4 transition-[fill] duration-300", note.pinned ? "fill-warning" : "fill-transparent")} />
+                </motion.span>
+              </button>
+              <button
+                onClick={() => onDelete(note.id)}
+                aria-label="Delete note"
+                title="Delete"
+                className="glass-control flex size-9 items-center justify-center rounded-full text-foreground-muted transition-colors hover:text-danger active:scale-90"
+              >
+                <Trash2 className="size-4" />
+              </button>
+            </motion.span>
+          )}
+        </AnimatePresence>
         {!inline && (
           <button onClick={onClose} className="glass-tint ml-1 h-9 rounded-full px-4 text-[13.5px] font-semibold text-accent-foreground transition-[filter] hover:brightness-105">
             Done
@@ -455,7 +555,7 @@ function EditorBody({
           // DialogTitle needs the sheet around it; beside the list it's a plain field.
           return inline ? input : <DialogTitle asChild>{input}</DialogTitle>;
         })()}
-        {note && <p className="mt-1 text-[12px] text-foreground-subtle">Edited {DateTime.fromISO(note.updatedAt).toRelative()}</p>}
+        {note && <p className="animate-fade-in mt-1 text-[12px] text-foreground-subtle">Edited {DateTime.fromISO(note.updatedAt).toRelative()}</p>}
         <textarea
           value={body}
           onChange={(e) => {
@@ -480,12 +580,13 @@ function EditorBody({
                 setStatus("idle");
               }}
               className={cn(
-                "flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[12.5px] font-medium transition-colors",
-                on ? "bg-foreground text-background" : "glass-control text-foreground-muted hover:text-foreground"
+                "relative flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[12.5px] font-medium transition-colors duration-300",
+                on ? "text-background" : "glass-control text-foreground-muted hover:text-foreground"
               )}
             >
-              {c.color && <span className="size-2 rounded-full" style={{ background: c.color }} />}
-              <span className="max-w-[12rem] truncate">{c.label}</span>
+              {on && <motion.span layoutId={inline ? "note-class-pill" : "note-class-pill-sheet"} className="absolute inset-0 rounded-full bg-foreground" transition={PILL} />}
+              {c.color && <span className="relative size-2 rounded-full" style={{ background: c.color }} />}
+              <span className="relative max-w-[12rem] truncate">{c.label}</span>
             </button>
           );
         })}

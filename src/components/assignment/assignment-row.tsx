@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { collapseRow, useCollapseOnExit } from "@/components/motion/presence";
+import { collapseRow, useCollapseOnExit, useExpandOnEnter } from "@/components/motion/presence";
 import { Eye, EyeOff } from "lucide-react";
 import { StatusBadge } from "@/components/status-badge";
 import { AnimatedCheckToggle, AnimatedStarToggle } from "@/components/motion/animated-icons";
@@ -38,6 +38,8 @@ export function AssignmentRow({ assignment, timezone, onToggleComplete, onToggle
   const rowRef = useRef<HTMLDivElement>(null);
   // Removed by the list (another view, a filter): close up smoothly.
   useCollapseOnExit(rowRef, true);
+  // Added to a list that's already showing (starred, un-done…): slide in.
+  useExpandOnEnter(rowRef, { fade: true });
   // Toggled in a list it no longer belongs in: close all the way up —
   // gap and all — and only then save, so the list has nothing left to jump.
   useEffect(() => {

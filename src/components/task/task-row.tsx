@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { collapseRow, useCollapseOnExit } from "@/components/motion/presence";
+import { collapseRow, useCollapseOnExit, useExpandOnEnter } from "@/components/motion/presence";
 import { Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatDueDate } from "@/lib/format";
@@ -30,6 +30,8 @@ export function TaskRow({ task, timezone, onToggleComplete, onToggleStar, onDele
   const rowRef = useRef<HTMLDivElement>(null);
   // Removed by the list (another view, a filter): close up smoothly.
   useCollapseOnExit(rowRef, true);
+  // Added to a list that's already showing (starred, un-done…): slide in.
+  useExpandOnEnter(rowRef, { fade: true });
   // Toggled in a list it no longer belongs in: close all the way up —
   // gap and all — and only then save, so the list has nothing left to jump.
   useEffect(() => {

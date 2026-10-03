@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { cn } from "@/lib/utils";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Collapse } from "@/components/motion/presence";
 import { toast } from "sonner";
@@ -9,27 +10,48 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { disablePush, enablePush, getPushState, refreshPushSubscription, type PushState } from "@/lib/push-client";
 
-// Last known state, kept for the session: checking it is async, so
-// without this every visit to Today drew the page first and then dropped
-// the notifications card in on top, shoving everything down.
+// Last known state. Checking it is async, so without a remembered answer
+// Today drew first and then dropped the notifications card in on top. It's
+// kept in memory for the session and in storage across visits, and read
+// before the first paint (layout effect) so the card is simply there.
+const STATE_KEY = "docket-push-state";
 let knownPushState: PushState | null = null;
+function remember(s: PushState) {
+  knownPushState = s;
+  try {
+    localStorage.setItem(STATE_KEY, s);
+  } catch {}
+}
+
+const noSubscribe = () => () => {};
+function readCached(): PushState | null {
+  try {
+    return localStorage.getItem(STATE_KEY) as PushState | null;
+  } catch {
+    return null;
+  }
+}
 
 function usePushState() {
-  const [state, setStateRaw] = useState<PushState | null>(knownPushState);
+  // The remembered answer is available on the very first client render
+  // (the server renders nothing), then the live check confirms it.
+  const cached = useSyncExternalStore(noSubscribe, readCached, () => null);
+  const [live, setLive] = useState<PushState | null>(knownPushState);
   const setState = (s: PushState) => {
-    knownPushState = s;
-    setStateRaw(s);
+    remember(s);
+    setLive(s);
   };
   useEffect(() => {
     getPushState()
       .then((s) => {
-        knownPushState = s;
-        setStateRaw(s);
+        remember(s);
+        setLive(s);
       })
-      .catch(() => setStateRaw("unsupported"));
+      .catch(() => setLive("unsupported"));
     refreshPushSubscription();
   }, []);
-  return [state, setState] as const;
+  // fromCache: the card can just be there, no entrance.
+  return [live ?? cached, setState, cached !== null] as const;
 }
 
 async function turnOn(setState: (s: PushState) => void) {
@@ -75,15 +97,15 @@ function PushSettingsInner({ state, setState }: { state: PushState; setState: (s
   const [busy, setBusy] = useState(false);
 
   return (
-    <div className="flex flex-col gap-2 rounded-[var(--radius-md)] border border-border p-3">
+    <div className="flex flex-col gap-3 border-t border-border pt-3.5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <span className="flex min-w-0 flex-1 items-center gap-2.5">
-          <div className="flex size-8 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-accent-soft text-accent">
+        <span className="flex min-w-0 flex-1 items-center gap-3.5">
+          <div className={cn("flex size-9 shrink-0 items-center justify-center rounded-[11px] transition-colors duration-300", state === "on" ? "bg-accent-soft text-accent" : "bg-overlay-hover text-foreground-subtle")}>
             <BellRing className="size-4" />
           </div>
           <span className="min-w-0">
-            <span className="block text-[13px] font-medium text-foreground">Phone &amp; browser notifications</span>
-            <span className="block text-[12px] text-foreground-subtle">Due-soon nudges, new announcements and teacher messages. Never blocked by school email.</span>
+            <span className="block text-[13.5px] font-medium text-foreground">On this device</span>
+            <span className="block text-[12px] leading-relaxed text-foreground-subtle">{state === "on" ? "On — you'll get a heads-up before things are due." : "Turn on to get nudges here, even with Docket closed."}</span>
           </span>
         </span>
         {(state === "on" || state === "off") && (
@@ -142,7 +164,7 @@ const DISMISS_KEY = "docket-push-prompt-dismissed";
 
 /** A one-time card inviting the student to turn notifications on. */
 export function PushPrompt() {
-  const [state, setState] = usePushState();
+  const [state, setState, fromCache] = usePushState();
   // Nothing renders until the push state loads client-side, so reading
   // storage here can't cause a hydration mismatch.
   const [dismissed, setDismissed] = useState(() => {
@@ -167,9 +189,9 @@ export function PushPrompt() {
   return (
     <AnimatePresence initial={false}>
       {show && (
-        <Collapse>
+        <Collapse noEnter={fromCache}>
         <motion.div
-          initial={{ opacity: 0, y: -6 }}
+          initial={fromCache ? false : { opacity: 0, y: -6 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
           className="glass relative flex items-start gap-3 rounded-[var(--radius-lg)] p-4"

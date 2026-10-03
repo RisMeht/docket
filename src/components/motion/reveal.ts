@@ -17,7 +17,7 @@ const GLASS = ".glass, .glass-control, .glass-tint, .glass-field, .ai-glow, .seg
 
 export function revealBlocks(
   root: HTMLElement,
-  { distance = 18, stagger = 45, maxSteps = 7, duration = 620 }: { distance?: number; stagger?: number; maxSteps?: number; duration?: number } = {}
+  { distance = 16, stagger = 40, maxSteps = 6, duration = 540 }: { distance?: number; stagger?: number; maxSteps?: number; duration?: number } = {}
 ) {
   if (typeof window === "undefined" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const lite = document.documentElement.dataset.perf === "lite";
@@ -55,7 +55,7 @@ export function revealBlocks(
       [
         // Never from fully invisible: the first frame of a new page used to be
         // blank (every block at 0), which read as a flash between pages.
-        { opacity: 0.3, transform: lite ? `translateY(${distance / 2}px)` : `translateY(${distance}px) scale(0.985)` },
+        { opacity: 0.3, transform: lite ? `translateY(${distance / 2}px)` : `translateY(${distance}px)` },
         { opacity: 1, transform: "none" },
       ],
       { duration, delay: step * stagger, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "backwards" }

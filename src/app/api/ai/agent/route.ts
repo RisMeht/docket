@@ -579,7 +579,7 @@ async function runTool(user: User, name: string, args: Record<string, unknown>):
       if (!connection) {
         return {
           result: { error: "No Canvas account connected. Direct them to Settings to paste their Canvas URL and access token." },
-          clientAction: { type: "navigate", path: "/settings" },
+          clientAction: { type: "navigate", path: "/settings?tab=connections" },
         };
       }
       const syncResult = await syncCanvasForUser(user.id);
@@ -629,7 +629,7 @@ const INSTRUCTIONS = [
   "DOCKET GUIDE (the only source of truth for how Docket works):",
   "- Class color: open the class (sidebar → Classes → the class), tap the class chip at the top of its page, pick a color. Changes everywhere that class appears.",
   "- Calendar: Week (default), Month and Day views via the Day/Week/Month switch at the top right of Calendar; ← → move, T jumps to today. The panel on the right has a mini month to jump to any date and shows the picked day's agenda (or an event's details). Assignments sit in each day's Due row at the top of the week; double-click a day in Month to open it. Google Calendar events use the colors set in Google Calendar itself (change them there); events from other linked calendars show in purple. Canvas assignments use their class color.",
-  "- Connect Google Calendar: Settings → Google Calendar → Connect. Every calendar switched on in Google Calendar shows. Other calendars (Outlook, Apple, any iCal link): Settings → Other calendars → Add a calendar.",
+  "- Connect Google Calendar: Settings → Connections → Google Calendar → Connect. Every calendar switched on in Google Calendar shows. Other calendars (Outlook, Apple, any iCal link): Settings → Connections → Other calendars → Add a calendar.",
   "- Light/dark mode: the avatar menu (initials, top right) → Dark mode / Light mode, or Today → Customize → Appearance, or ask you (set_theme).",
   "- Background scene, accent color, pausing the animated background: Today → Customize → Appearance (also avatar menu → Themes & Today layout). A custom scene can be made from an uploaded photo there.",
   "- Today page widgets (the summary line, missing alerts, starred): Today → Customize (the sliders icon beside Plan tomorrow) → Widgets. When there's anything missing, starred or new from teachers, it shows in a column to the right of the week.",
@@ -645,8 +645,8 @@ const INSTRUCTIONS = [
   "- Notes: the Notes page — New note button at the top right; the list on the left (search, filter by class, pinned first) and the open note beside it on wide screens; notes save as you type and can be filed under a class.",
   "- Grades: the Grades page — a card per class with the letter grade, percentage and recent graded work (Show all for the rest). Teacher announcements and Canvas messages: the Inbox page (also on each class page under Updates).",
   "- Notifications (phone and browser): Settings → Notifications. On iPhone, add Docket to the Home Screen first.",
-  "- Canvas connection and syncing: Settings → Canvas; the sync button in the top bar syncs now. Past/archived classes are hidden automatically.",
-  "- Insights (completion stats): avatar menu → Insights. Replay the tour: Settings → Tour. Switch workspace: the switcher at the top of the sidebar.",
+  "- Canvas connection and syncing: Settings → Connections → Canvas; the sync button in the top bar syncs now. Past/archived classes are hidden automatically.",
+  "- Insights (completion stats): avatar menu → Insights. Replay the tour: Settings → Help → Replay tour. Name, email and timezone: Settings → Account. Workspaces: Settings → Workspaces. Switch workspace: the switcher at the top of the sidebar.",
 ].join("\n");
 
 const clip = (s: string | null | undefined, n: number) => (s ? (s.length > n ? s.slice(0, n) + "…" : s) : "");

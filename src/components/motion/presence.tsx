@@ -167,18 +167,37 @@ export function useCollapseOnExit(ref: RefObject<HTMLElement | null>, slide = fa
   }, [isPresent]);
 }
 
-/** A block that collapses away when it leaves an AnimatePresence. */
-export function Collapse({ children, group, ...rest }: HTMLAttributes<HTMLDivElement> & { group?: boolean }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useCollapseOnExit(ref);
-  // Entering after the list was already showing (AnimatePresence marks
-  // first-render children with initial === false): open smoothly too.
+/**
+ * Inside AnimatePresence: when this mounts *after* the list was already
+ * showing (a row starred, a note added), open its space smoothly and fade
+ * it in — instead of it popping into place and shoving the rest down.
+ * First-render children (AnimatePresence initial={false}) stay put.
+ * `fade` is for plain rows; glass blocks fade themselves.
+ */
+export function useExpandOnEnter(ref: RefObject<HTMLElement | null>, { fade = false, skip = false }: { fade?: boolean; skip?: boolean } = {}) {
   const presence = useContext(PresenceContext);
-  const entering = presence !== null && presence.initial !== false;
+  const entering = !skip && presence !== null && presence.initial !== false;
   useLayoutEffect(() => {
-    if (entering && ref.current) expandElement(ref.current);
+    const el = ref.current;
+    if (!entering || !el) return;
+    expandElement(el);
+    if (fade && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      el.animate([{ opacity: 0, transform: "translateY(-6px) scale(0.985)" }, { opacity: 1, transform: "none" }], {
+        duration: 420,
+        delay: 60,
+        easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+        fill: "backwards",
+      });
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+}
+
+/** A block that collapses away when it leaves an AnimatePresence. */
+export function Collapse({ children, group, noEnter, ...rest }: HTMLAttributes<HTMLDivElement> & { group?: boolean; noEnter?: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useCollapseOnExit(ref);
+  useExpandOnEnter(ref, { skip: noEnter });
   return (
     <div ref={ref} data-collapse-group={group || undefined} {...rest}>
       {children}

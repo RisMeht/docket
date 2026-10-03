@@ -10,7 +10,7 @@ import Link from "next/link";
 import { useInboxFeed } from "@/lib/inbox-feed";
 import { useMemo, useState } from "react";
 import { AnimatePresence } from "framer-motion";
-import { AlertTriangle, SlidersHorizontal, Star, Mail } from "lucide-react";
+import { AlertTriangle, SlidersHorizontal, Star, Mail, CalendarClock, CheckCircle2 } from "lucide-react";
 import { DateTime } from "luxon";
 import { AssignmentRow } from "@/components/assignment/assignment-row";
 import { TaskRow } from "@/components/task/task-row";
@@ -255,13 +255,11 @@ export default function TodayPage() {
         }
         subtitle={
           showStats ? (
-            <p className="flex flex-wrap items-baseline gap-x-1.5 gap-y-1">
-              <SummaryStat value={dueThisWeekCount} label="due this week" />
-              <span aria-hidden className="text-foreground-subtle">·</span>
-              <SummaryStat value={missingCount} label="missing" tone={missingCount > 0 ? "var(--danger)" : undefined} onClick={missingCount > 0 ? () => setTab("missing") : undefined} />
-              <span aria-hidden className="text-foreground-subtle">·</span>
-              <SummaryStat value={completedThisWeekCount} label="done this week" tone="var(--success)" />
-            </p>
+            <div className="mt-1.5 flex flex-wrap gap-2">
+              <StatTile value={dueThisWeekCount} label="due this week" tone="var(--accent)" icon={<CalendarClock className="size-4" />} onClick={() => setTab("todo")} />
+              <StatTile value={missingCount} label="missing" tone={missingCount > 0 ? "var(--danger)" : "var(--foreground-subtle)"} icon={<AlertTriangle className="size-4" />} onClick={() => setTab("missing")} />
+              <StatTile value={completedThisWeekCount} label="done this week" tone="var(--success)" icon={<CheckCircle2 className="size-4" />} onClick={() => setTab("completed")} />
+            </div>
           ) : undefined
         }
         actions={
@@ -495,21 +493,26 @@ export default function TodayPage() {
   );
 }
 
-function SummaryStat({ value, label, tone, onClick }: { value: number; label: string; tone?: string; onClick?: () => void }) {
-  const body = (
-    <>
-      <span className="font-semibold tabular-nums text-foreground" style={tone ? { color: tone } : undefined}>
-        <AnimatedNumber value={value} />
-      </span>{" "}
-      {label}
-    </>
-  );
-  return onClick ? (
-    <button type="button" onClick={onClick} className="rounded-sm underline-offset-4 hover:underline">
-      {body}
+/** One of the three numbers under the greeting: tinted in its color, big
+ * enough to read at a glance, and a shortcut to the matching tab. */
+function StatTile({ value, label, tone, icon, onClick }: { value: number; label: string; tone: string; icon: React.ReactNode; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="group flex items-center gap-2.5 rounded-[16px] py-2 pl-2 pr-4 text-left transition-[transform,background-color] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] hover:-translate-y-0.5 active:scale-[0.97]"
+      style={{ background: `color-mix(in srgb, ${tone} 11%, transparent)` }}
+    >
+      <span className="flex size-8 items-center justify-center rounded-[11px] text-white shadow-sm" style={{ background: tone }}>
+        {icon}
+      </span>
+      <span className="flex flex-col leading-none">
+        <span className="text-[22px] font-semibold tabular-nums tracking-tight" style={{ color: tone }}>
+          <AnimatedNumber value={value} />
+        </span>
+        <span className="mt-1 text-[12px] font-medium text-foreground-muted">{label}</span>
+      </span>
     </button>
-  ) : (
-    <span>{body}</span>
   );
 }
 
@@ -517,12 +520,12 @@ function SummaryStat({ value, label, tone, onClick }: { value: number; label: st
 function DayHeader({ title, date, count, highlight }: { title: string; date: string; count: number; highlight?: boolean }) {
   return (
     <div className="mb-2.5 flex items-center gap-2">
-      <div className="glass-control flex items-baseline gap-2 rounded-full py-1.5 pl-3.5 pr-4">
+      <div className="glass-lite flex items-baseline gap-2 rounded-full py-1.5 pl-3.5 pr-4">
         {highlight && <span aria-hidden className="size-2 shrink-0 -translate-y-px self-center rounded-full bg-accent" />}
         <h3 className="text-[15px] font-semibold tracking-tight text-foreground">{title}</h3>
         <span className="text-[12.5px] font-medium text-foreground-muted">{date}</span>
       </div>
-      <span className="glass-control ml-auto rounded-full px-2.5 py-1 text-[12px] font-semibold tabular-nums text-foreground">
+      <span className="glass-lite ml-auto rounded-full px-2.5 py-1 text-[12px] font-semibold tabular-nums text-foreground">
         <AnimatedNumber value={count} />
       </span>
     </div>

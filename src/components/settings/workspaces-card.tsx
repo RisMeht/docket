@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { Plus, Loader2, Check, Pencil } from "lucide-react";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
+import { Plus, Loader2, Check, Pencil, Layers } from "lucide-react";
+import { Panel } from "@/components/settings/panel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CreateWorkspaceDialog } from "@/components/app-shell/workspace-switcher";
@@ -88,25 +88,27 @@ function WorkspaceRow({ workspace, onRenamed }: { workspace: { id: string; label
   );
 }
 
-export function WorkspacesCard() {
+export function WorkspacesCard({ index = 0 }: { index?: number }) {
   const { workspaces, mutate } = useWorkspaces();
   const [createOpen, setCreateOpen] = useState(false);
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Workspaces</CardTitle>
-        <CardDescription>Separate, fully independent spaces — each with its own Canvas connection and data. Switch instantly, no re-login.</CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-1">
+    <Panel
+      icon={Layers}
+      tint="var(--success)"
+      title="Workspaces"
+      description="Separate, fully independent spaces — each with its own Canvas connection and data. Switch instantly, no re-login."
+      index={index}
+    >
+      <div className="flex flex-col gap-1">
         {workspaces.map((w) => (
           <WorkspaceRow key={w.id} workspace={w} onRenamed={async () => { await mutate(); }} />
         ))}
         <Button size="sm" variant="secondary" className="mt-2 self-start" onClick={() => setCreateOpen(true)}>
           <Plus className="size-3.5" /> Add workspace
         </Button>
-      </CardContent>
+      </div>
       <CreateWorkspaceDialog open={createOpen} onOpenChange={setCreateOpen} />
-    </Card>
+    </Panel>
   );
 }

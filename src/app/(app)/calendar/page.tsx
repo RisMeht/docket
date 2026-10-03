@@ -179,14 +179,20 @@ export default function CalendarPage() {
       <div className="mt-5 flex items-start gap-5">
         <div className="min-w-0 flex-1">
           {view === "week" && (
-            <div key={`w-${weekStart.toISODate()}`} className={cn("glass flex h-[calc(100dvh-17rem)] min-h-[520px] flex-col overflow-hidden rounded-[var(--radius-xl)]", dir === 1 ? "cal-slide-next" : "cal-slide-prev")}>
-              <TimeGrid days={weekDays} itemsOn={itemsOn} tz={tz} onPickDay={showDay} onOpenEvent={select} selectedId={selectedId} />
+            // The glass card stays put; only what's inside slides to the new week
+            // (fading the whole card in and out read as a flash).
+            <div className="glass flex h-[calc(100dvh-17rem)] min-h-[520px] flex-col overflow-hidden rounded-[var(--radius-xl)]">
+              <div key={`w-${weekStart.toISODate()}`} className={cn("flex min-h-0 flex-1 flex-col", dir === 1 ? "cal-slide-next" : "cal-slide-prev")}>
+                <TimeGrid days={weekDays} itemsOn={itemsOn} tz={tz} onPickDay={showDay} onOpenEvent={select} selectedId={selectedId} selectedDay={pickedDayKey} />
+              </div>
             </div>
           )}
           {view === "month" && <MonthView anchor={anchor} today={today} itemsOn={itemsOn} dir={dir} onPick={showDay} onOpenDay={openDay} selectedDay={panelDayKey} />}
           {view === "day" && (
-            <div key={`d-${anchor.toISODate()}`} className={cn("glass flex h-[calc(100dvh-17rem)] min-h-[520px] flex-col overflow-hidden rounded-[var(--radius-xl)]", dir === 1 ? "cal-slide-next" : "cal-slide-prev")}>
-              <TimeGrid days={[anchor]} itemsOn={itemsOn} tz={tz} onOpenEvent={select} selectedId={selectedId} />
+            <div className="glass flex h-[calc(100dvh-17rem)] min-h-[520px] flex-col overflow-hidden rounded-[var(--radius-xl)]">
+              <div key={`d-${anchor.toISODate()}`} className={cn("flex min-h-0 flex-1 flex-col", dir === 1 ? "cal-slide-next" : "cal-slide-prev")}>
+                <TimeGrid days={[anchor]} itemsOn={itemsOn} tz={tz} onOpenEvent={select} selectedId={selectedId} />
+              </div>
             </div>
           )}
         </div>
@@ -242,27 +248,50 @@ export default function CalendarPage() {
   );
 }
 
-/** A small month for jumping around: dots on days with something on them. */
+/** A small month for jumping around: dots on days with something on them.
+ * The selection circle glides from day to day; months slide in from the
+ * side you moved toward. */
 function MiniMonth({ month, today, selected, hasItems, onPick }: { month: DateTime; today: DateTime; selected: DateTime; hasItems: (d: DateTime) => boolean; onPick: (d: DateTime) => void }) {
   const [shownKey, setShownKey] = useState(() => month.startOf("month").toISODate()!);
+  const [slide, setSlide] = useState<1 | -1>(1);
   // Follow the selected day into other months.
   const [lastSel, setLastSel] = useState(selected.toISODate());
   if (lastSel !== selected.toISODate()) {
     setLastSel(selected.toISODate());
-    setShownKey(selected.startOf("month").toISODate()!);
+    const target = selected.startOf("month").toISODate()!;
+    if (target !== shownKey) {
+      setSlide(target > shownKey ? 1 : -1);
+      setShownKey(target);
+    }
   }
   const shown = DateTime.fromISO(shownKey, { zone: month.zone });
   const start = shown.minus({ days: shown.weekday % 7 });
   const days = Array.from({ length: 42 }, (_, i) => start.plus({ days: i }));
+  const step = (n: 1 | -1) => {
+    setSlide(n);
+    setShownKey(shown.plus({ months: n }).toISODate()!);
+  };
   return (
-    <div className="shrink-0 px-4 pb-3 pt-4">
+    <div className="shrink-0 overflow-hidden px-4 pb-3 pt-4">
       <div className="mb-2 flex items-center justify-between">
-        <p className="text-[13.5px] font-semibold text-foreground">{shown.toFormat("LLLL yyyy")}</p>
+        <AnimatePresence mode="popLayout" initial={false} custom={slide}>
+          <motion.p
+            key={shownKey}
+            custom={slide}
+            initial={{ opacity: 0, y: slide * 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: slide * -8 }}
+            transition={{ duration: 0.28, ease: [0.32, 0.72, 0, 1] }}
+            className="text-[13.5px] font-semibold text-foreground"
+          >
+            {shown.toFormat("LLLL yyyy")}
+          </motion.p>
+        </AnimatePresence>
         <div className="-mr-1.5 flex">
-          <button onClick={() => setShownKey(shown.minus({ months: 1 }).toISODate()!)} aria-label="Previous month" className="flex size-7 items-center justify-center rounded-full text-foreground-muted hover:bg-overlay-hover hover:text-foreground">
+          <button onClick={() => step(-1)} aria-label="Previous month" className="flex size-7 items-center justify-center rounded-full text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground active:scale-90">
             <ChevronLeft className="size-3.5" />
           </button>
-          <button onClick={() => setShownKey(shown.plus({ months: 1 }).toISODate()!)} aria-label="Next month" className="flex size-7 items-center justify-center rounded-full text-foreground-muted hover:bg-overlay-hover hover:text-foreground">
+          <button onClick={() => step(1)} aria-label="Next month" className="flex size-7 items-center justify-center rounded-full text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground active:scale-90">
             <ChevronRight className="size-3.5" />
           </button>
         </div>
@@ -271,28 +300,48 @@ function MiniMonth({ month, today, selected, hasItems, onPick }: { month: DateTi
         {["S", "M", "T", "W", "T", "F", "S"].map((d, i) => (
           <span key={i} className="pb-1">{d}</span>
         ))}
-        {days.map((d) => {
-          const inMonth = d.month === shown.month;
-          const isToday = d.hasSame(today, "day");
-          const isSel = d.hasSame(selected, "day");
-          return (
-            <button
-              key={d.toISODate()}
-              onClick={() => onPick(d)}
-              className={cn(
-                "relative mx-auto flex size-8 flex-col items-center justify-center rounded-full text-[12.5px] font-medium tabular-nums transition-colors",
-                !inMonth && "text-foreground-subtle/60",
-                inMonth && !isSel && !isToday && "text-foreground hover:bg-overlay-hover",
-                isToday && !isSel && "font-semibold text-accent hover:bg-accent-soft",
-                isSel && "bg-accent font-semibold text-accent-foreground"
-              )}
-            >
-              {d.day}
-              {hasItems(d) && !isSel && <span className="absolute bottom-[3px] size-[3px] rounded-full bg-current opacity-50" />}
-            </button>
-          );
-        })}
       </div>
+      <AnimatePresence mode="popLayout" initial={false} custom={slide}>
+        <motion.div
+          key={shownKey}
+          custom={slide}
+          initial={{ opacity: 0, x: slide * 36 }}
+          animate={{ opacity: 1, x: 0 }}
+          exit={{ opacity: 0, x: slide * -36 }}
+          transition={{ duration: 0.34, ease: [0.32, 0.72, 0, 1] }}
+          className="grid grid-cols-7 text-center"
+        >
+          {days.map((d) => {
+            const inMonth = d.month === shown.month;
+            const isToday = d.hasSame(today, "day");
+            const isSel = d.hasSame(selected, "day");
+            return (
+              <button
+                key={d.toISODate()}
+                onClick={() => onPick(d)}
+                className={cn(
+                  "relative mx-auto flex size-8 flex-col items-center justify-center rounded-full text-[12.5px] font-medium tabular-nums transition-colors duration-200",
+                  !inMonth && "text-foreground-subtle/60",
+                  inMonth && !isSel && !isToday && "text-foreground hover:bg-overlay-hover",
+                  isToday && !isSel && "font-semibold text-accent hover:bg-accent-soft",
+                  isSel && "font-semibold text-accent-foreground"
+                )}
+              >
+                {isSel && (
+                  <motion.span
+                    layoutId="mini-sel"
+                    aria-hidden
+                    className="absolute inset-0 rounded-full bg-accent shadow-[0_4px_12px_-4px_var(--accent)]"
+                    transition={{ type: "spring", stiffness: 520, damping: 38 }}
+                  />
+                )}
+                <span className="relative">{d.day}</span>
+                {hasItems(d) && !isSel && <span className="absolute bottom-[3px] size-[3px] rounded-full bg-current opacity-50" />}
+              </button>
+            );
+          })}
+        </motion.div>
+      </AnimatePresence>
     </div>
   );
 }
@@ -364,10 +413,7 @@ function MonthView({
   const weeks = Math.ceil((monthStart.endOf("month").startOf("day").diff(gridStart, "days").days + 1) / 7);
   const days = Array.from({ length: weeks * 7 }, (_, i) => gridStart.plus({ days: i }));
   return (
-    <div
-      key={`m-${monthStart.toISODate()}`}
-      className={cn("glass flex h-[calc(100dvh-17rem)] min-h-[520px] flex-col overflow-hidden rounded-[var(--radius-xl)]", dir === 1 ? "cal-slide-next" : "cal-slide-prev")}
-    >
+    <div className="glass flex h-[calc(100dvh-17rem)] min-h-[520px] flex-col overflow-hidden rounded-[var(--radius-xl)]">
       <div className="grid shrink-0 grid-cols-7 border-b border-border">
         {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
           <span key={d} className="px-2.5 py-2 text-[11.5px] font-semibold uppercase tracking-[0.06em] text-foreground-subtle">
@@ -375,7 +421,11 @@ function MonthView({
           </span>
         ))}
       </div>
-      <div className="grid min-h-0 flex-1 grid-cols-7" style={{ gridTemplateRows: `repeat(${weeks}, minmax(0, 1fr))` }}>
+      <div
+        key={`m-${monthStart.toISODate()}`}
+        className={cn("grid min-h-0 flex-1 grid-cols-7", dir === 1 ? "cal-slide-next" : "cal-slide-prev")}
+        style={{ gridTemplateRows: `repeat(${weeks}, minmax(0, 1fr))` }}
+      >
         {days.map((d, idx) => {
           const items = [...itemsOn(d).filter((i) => !i.due), ...itemsOn(d).filter((i) => i.due && !i.due.done), ...itemsOn(d).filter((i) => i.due?.done)];
           const inMonth = d.month === monthStart.month;
@@ -395,18 +445,20 @@ function MonthView({
                 idx % 7 !== 0 && "border-l",
                 idx >= 7 && "border-t",
                 d.weekday >= 6 && "bg-overlay-hover/40",
-                isSel ? "bg-accent-soft/60" : "hover:bg-overlay-hover"
+                "relative",
+                !isSel && "hover:bg-overlay-hover"
               )}
             >
+              {isSel && <motion.span layoutId="month-sel" aria-hidden className="pointer-events-none absolute inset-0.5 rounded-[10px] bg-accent-soft/70 ring-1 ring-accent/40" transition={{ type: "spring", stiffness: 420, damping: 36 }} />}
               <span
                 className={cn(
-                  "mb-0.5 flex size-6 shrink-0 items-center justify-center rounded-full text-[12.5px] font-semibold tabular-nums",
+                  "relative mb-0.5 flex size-6 shrink-0 items-center justify-center rounded-full text-[12.5px] font-semibold tabular-nums",
                   isToday ? "bg-accent text-accent-foreground" : inMonth ? "text-foreground" : "text-foreground-subtle/60"
                 )}
               >
                 {d.day}
               </span>
-              <span className={cn("hidden min-w-0 flex-col gap-[3px] sm:flex", !inMonth && "opacity-50")}>
+              <span className={cn("relative hidden min-w-0 flex-col gap-[3px] sm:flex", !inMonth && "opacity-50")}>
                 {items.slice(0, max).map((i) =>
                   i.due ? (
                     <span key={i.id} className={cn("flex min-w-0 items-center gap-1.5 px-0.5 text-[11px] font-medium leading-tight text-foreground", i.due.done && "line-through opacity-50")}>
