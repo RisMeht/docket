@@ -15,7 +15,11 @@ import { cn } from "@/lib/utils";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { ACCENT_SWATCHES, getAccent, getStill, setAccent, setStill } from "@/lib/appearance-prefs";
 
-const SCENE_GROUPS = (["Quiet", "Cinematic", "Living"] as const).map((name) => ({ name, scenes: SCENES.filter((x) => x.group === name) }));
+const SCENE_GROUPS = [
+  { name: "Quiet", note: "Soft landscapes and changing light." },
+  { name: "Cinematic", note: "Deep colour, city light, and scale." },
+  { name: "Living", note: "Organic forms and brighter colour." },
+].map((group) => ({ ...group, scenes: SCENES.filter((scene) => scene.group === group.name) }));
 
 const WIDGET_ROWS: { key: "missingAlerts" | "starred" | "stats"; label: string; description: string }[] = [
   { key: "stats", label: "Quick stats", description: "Due today, missing, and completed-this-week counts" },
@@ -34,8 +38,8 @@ function SceneTile({ id, label, active, onPick }: { id: Exclude<Scene, "custom">
       className={cn(
         "scene-tile group relative isolate aspect-[16/10] overflow-hidden rounded-[18px] text-left transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] hover:-translate-y-0.5 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2",
         active
-          ? "shadow-[0_0_0_2px_var(--background),0_0_0_4px_var(--accent),0_10px_30px_-8px_var(--accent)]"
-          : "shadow-[0_1px_2px_rgba(0,0,0,0.12)] hover:shadow-[0_12px_28px_-12px_rgba(0,0,0,0.5)]"
+          ? "ring-2 ring-accent ring-offset-2 ring-offset-background shadow-[0_8px_20px_-14px_rgba(15,23,42,0.5)]"
+          : "shadow-[0_5px_16px_-12px_rgba(15,23,42,0.45)] hover:shadow-[0_12px_26px_-14px_rgba(15,23,42,0.5)]"
       )}
       style={id === "classic" ? { background: "linear-gradient(160deg, var(--background-elevated), var(--surface-2))" } : undefined}
     >
@@ -93,7 +97,7 @@ function CustomMaker() {
           className={cn(
             "group relative flex aspect-[16/11] flex-col items-center justify-center gap-1.5 overflow-hidden rounded-[16px] text-[12.5px] font-semibold transition-[transform,box-shadow] duration-300 hover:-translate-y-0.5 active:scale-[0.97]",
             isPhoto
-              ? "text-white shadow-[0_0_0_2px_var(--background),0_0_0_4px_var(--accent)]"
+              ? "text-white ring-2 ring-accent ring-offset-2 ring-offset-background"
               : "border-2 border-dashed border-border-strong bg-overlay-hover text-foreground-muted hover:border-accent hover:text-accent"
           )}
           style={customTheme && !customTheme.css ? { backgroundImage: `url(${customTheme.image})`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}
@@ -117,7 +121,7 @@ function CustomMaker() {
                 onClick={() => setCustomTheme({ image: "", css: b.css, accent: b.accent, accentHover: b.accentHover, isDark: b.isDark })}
                 className={cn(
                   "relative rounded-[12px] transition-[transform,box-shadow] duration-300 hover:-translate-y-0.5 hover:scale-[1.04] active:scale-95",
-                  on ? "shadow-[0_0_0_2px_var(--background),0_0_0_4px_var(--accent)]" : "shadow-[inset_0_0_0_1px_rgba(0,0,0,0.08)]"
+                  on ? "ring-2 ring-foreground ring-offset-2 ring-offset-background" : "shadow-[inset_0_0_0_1px_rgba(0,0,0,0.08)]"
                 )}
                 style={{ background: b.css }}
               >
@@ -264,8 +268,8 @@ export function CustomizeDashboardDialog({
       <DialogContent showClose={false} onOpenAutoFocus={(e) => e.preventDefault()} className="flex h-[min(680px,calc(100dvh-2rem))] max-w-4xl flex-col gap-0 overflow-hidden p-0 md:flex-row">
         <aside className="flex shrink-0 flex-col gap-4 border-b border-border bg-overlay-hover/40 p-4 md:w-[290px] md:border-b-0 md:border-r md:p-5">
           <div>
-            <DialogTitle className="text-[20px] font-semibold tracking-tight">Make it yours</DialogTitle>
-            <p className="mt-0.5 text-[12.5px] text-foreground-muted">Changes apply instantly.</p>
+            <DialogTitle className="text-[20px] font-semibold tracking-tight">Theme studio</DialogTitle>
+            <p className="mt-0.5 text-[12.5px] text-foreground-muted">Shape the backdrop and colour of your workspace.</p>
           </div>
           <SlidingSegment
             fill
@@ -298,7 +302,7 @@ export function CustomizeDashboardDialog({
                         aria-pressed={theme === m}
                         className={cn(
                           "group flex flex-col gap-2 rounded-[18px] p-2 text-left transition-[box-shadow,transform] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] hover:-translate-y-0.5 active:scale-[0.97]",
-                          theme === m ? "shadow-[0_0_0_2px_var(--accent),0_10px_28px_-12px_var(--accent)]" : "glass-control"
+                          theme === m ? "ring-2 ring-accent ring-offset-2 ring-offset-background shadow-md" : "glass-control"
                         )}
                       >
                         <span className={cn("flex h-20 flex-col gap-1.5 rounded-[12px] p-2.5", m === "light" ? "bg-[#f4f7fb]" : "bg-[#141821]")}>
@@ -320,7 +324,10 @@ export function CustomizeDashboardDialog({
                   <div data-tour="scenes" className="flex flex-col gap-5">
                     {SCENE_GROUPS.map((g) => (
                       <div key={g.name}>
-                        <p className="mb-2 text-[11.5px] font-semibold uppercase tracking-[0.1em] text-foreground-subtle">{g.name}</p>
+                        <div className="mb-2 flex items-baseline justify-between gap-2">
+                          <p className="text-[11.5px] font-semibold uppercase tracking-[0.1em] text-foreground-subtle">{g.name}</p>
+                          <p className="text-[11px] text-foreground-subtle">{g.note}</p>
+                        </div>
                         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                           {g.scenes.map(({ id, label }) => (
                             <SceneTile key={id} id={id} label={label} active={scene === id} onPick={() => setScene(id)} />
@@ -417,7 +424,7 @@ function AccentAndMotion() {
               className="relative size-9 rounded-full transition-transform duration-200 hover:scale-110 active:scale-95"
               style={{
                 background: `radial-gradient(circle at 30% 25%, color-mix(in srgb, ${hex} 55%, white), ${hex} 70%)`,
-                boxShadow: accent?.toLowerCase() === hex ? `0 0 0 2px var(--background), 0 0 0 4px ${hex}, 0 6px 16px -4px ${hex}` : "inset 0 1px 0 rgba(255,255,255,0.4)",
+                boxShadow: accent?.toLowerCase() === hex ? "0 0 0 2px var(--background), 0 0 0 3px var(--foreground)" : "inset 0 1px 0 rgba(255,255,255,0.4)",
               }}
             >
               {accent?.toLowerCase() === hex && <Check className="absolute inset-0 m-auto size-4 text-white drop-shadow" strokeWidth={3} />}
@@ -426,7 +433,7 @@ function AccentAndMotion() {
           <label
             className="glass-control relative flex size-9 cursor-pointer items-center justify-center overflow-hidden rounded-full"
             title="Pick any color"
-            style={accent && !ACCENT_SWATCHES.includes(accent.toLowerCase()) ? { boxShadow: `0 0 0 2px var(--background), 0 0 0 4px ${accent}` } : undefined}
+            style={accent && !ACCENT_SWATCHES.includes(accent.toLowerCase()) ? { boxShadow: "0 0 0 2px var(--background), 0 0 0 3px var(--foreground)" } : undefined}
           >
             <span className="size-5 rounded-full" style={{ background: "conic-gradient(red, orange, yellow, lime, cyan, blue, magenta, red)" }} />
             <input type="color" value={accent ?? "#2383e2"} onChange={(e) => pick(e.target.value)} className="absolute inset-0 cursor-pointer opacity-0" />
