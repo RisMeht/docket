@@ -1,9 +1,9 @@
 import { prisma } from "@/lib/prisma";
-import { courseCodeOverrides } from "@/lib/workspace-appearance";
 import { getFreshCanvasToken } from "@/lib/canvas/token";
 import { adoptCanvasEmail } from "@/lib/canvas/profile-email";
 import { upsertConversations, upsertCanvasEvents } from "@/lib/canvas/inbox-sync";
 import { notifyNewSubmissionComments } from "@/lib/canvas/comment-notify";
+import { classBadgeLabels, courseCodeOverrides } from "@/lib/workspace-appearance";
 import { announcementPush, hasPush, sendPush, type PushPayload } from "@/lib/push";
 import {
   fetchCanvasAssignments,
@@ -64,8 +64,10 @@ export async function upsertCoursesAndAssignments(
   let created = 0;
   let updated = 0;
   let assignmentsFound = 0;
-  const owner = await prisma.user.findUnique({ where: { id: userId }, select: { workspaceEmoji: true } });
-  const manualCourseCodes = courseCodeOverrides(owner?.workspaceEmoji);
+  const account = await prisma.user.findUnique({ where: { id: userId }, select: { workspaceEmoji: true } });
+  const legacyCodes = courseCodeOverrides(account?.workspaceEmoji);
+  const badgeLabels = classBadgeLabels(account?.workspaceEmoji);
+  let migratedLabels = false;
 
   // courseId -> Docket Course.id, needed to scope assignment upserts
   const courseIdMap = new Map<number, string>();
@@ -80,6 +82,11 @@ export async function upsertCoursesAndAssignments(
       const existing = await prisma.course.findUnique({
         where: { userId_canvasId: { userId, canvasId: String(cc.id) } },
       });
+      if (existing && legacyCodes[existing.id] && badgeLabels[existing.id] === undefined) {
+        badgeLabels[existing.id] = legacyCodes[existing.id];
+        delete legacyCodes[existing.id];
+        migratedLabels = true;
+      }
       const current = isCurrentCanvasCourse(cc);
       const studentEnrollment = cc.enrollments?.find((e) => e.type === "student") ?? cc.enrollments?.[0] ?? null;
       const gradeFields = {
@@ -102,7 +109,7 @@ export async function upsertCoursesAndAssignments(
         },
         update: {
           name: cc.name,
-          courseCode: manualCourseCodes[existing?.id ?? ""] ? existing?.courseCode : cc.course_code,
+          courseCode: cc.course_code,
           term: cc.term?.name ?? null,
           isActive: current,
           ...gradeFields,
@@ -111,6 +118,18 @@ export async function upsertCoursesAndAssignments(
       if (existing) updated++;
       else created++;
       courseIdMap.set(cc.id, course.id);
+    }
+
+    if (migratedLabels) {
+      let appearance: Record<string, unknown> = {};
+      try {
+        const parsed: unknown = JSON.parse(account?.workspaceEmoji ?? "null");
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) appearance = parsed as Record<string, unknown>;
+      } catch {}
+      if (Object.keys(legacyCodes).length) appearance.courseCodeOverrides = legacyCodes;
+      else delete appearance.courseCodeOverrides;
+      appearance.classBadgeLabels = badgeLabels;
+      await prisma.user.update({ where: { id: userId }, data: { workspaceEmoji: JSON.stringify(appearance) } });
     }
 
     // A course whose assignments request fails (403/404/timeout) is left

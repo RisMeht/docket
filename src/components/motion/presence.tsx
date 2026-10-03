@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence, PresenceContext, usePresence } from "framer-motion";
+import { AnimatePresence, motion, PresenceContext, usePresence } from "framer-motion";
 import { revealBlocks } from "@/components/motion/reveal";
 import { useContext, useEffect, useLayoutEffect, useRef, type HTMLAttributes, type ReactNode, type RefObject } from "react";
 
@@ -209,11 +209,11 @@ export function Collapse({ children, group, noEnter, ...rest }: HTMLAttributes<H
   );
 }
 
-export function RowList({ children, className }: { children: ReactNode; className?: string }) {
+export function RowList({ children, className, layout = false, mode = "sync" }: { children: ReactNode; className?: string; layout?: boolean; mode?: "sync" | "wait" | "popLayout" }) {
   return (
-    <div className={className}>
-      <AnimatePresence initial={false}>{children}</AnimatePresence>
-    </div>
+    <motion.div layout={layout || undefined} className={className}>
+      <AnimatePresence initial={false} mode={mode}>{children}</AnimatePresence>
+    </motion.div>
   );
 }
 
@@ -231,17 +231,17 @@ export function GroupList({ children, className }: { children: ReactNode; classN
   );
 }
 
-export function FadeSwap({ id, children }: { id: string; children: ReactNode }) {
-  return <RevealSwap key={id}>{children}</RevealSwap>;
+export function FadeSwap({ id, children, quiet = false }: { id: string; children: ReactNode; quiet?: boolean }) {
+  return <RevealSwap key={id} quiet={quiet}>{children}</RevealSwap>;
 }
 
 // Each list/empty state rises in on its own (no wrapper fade, which would
 // strip the glass of its blur until the fade finished).
-function RevealSwap({ children }: { children: ReactNode }) {
+function RevealSwap({ children, quiet = false }: { children: ReactNode; quiet?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    if (ref.current) revealBlocks(ref.current, { distance: 8, stagger: 20, maxSteps: 4, duration: 280 });
-  }, []);
+    if (!quiet && ref.current) revealBlocks(ref.current, { distance: 8, stagger: 20, maxSteps: 4, duration: 280 });
+  }, [quiet]);
   return <div ref={ref}>{children}</div>;
 }
 

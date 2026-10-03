@@ -208,7 +208,7 @@ export default function TodayPage() {
 
   function renderRow(r: Row) {
     return (
-      <motion.div key={rowKey(r)} layout="position" layoutId={`today-row-${rowKey(r)}`} initial={{ opacity: 0, y: 7 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -5 }} transition={DASHBOARD_SPRING}>
+      <motion.div key={rowKey(r)} layout="position" initial={false} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.14, ease: "easeOut" } }} transition={DASHBOARD_SPRING}>
         {r.kind === "assignment" ? (
           <AssignmentRow animateLayout assignment={r.item} timezone={tz} onToggleComplete={toggleComplete} onToggleStar={toggleStar} onUpdated={update} />
         ) : (
@@ -233,59 +233,19 @@ export default function TodayPage() {
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pb-10 pt-6 md:px-8 md:pt-8">
-      <PageHeading
-        eyebrow={now.toFormat("cccc, LLLL d")}
-        title={
-          <>
-            {greeting}
-            {firstName ? `, ${firstName}` : ""}
-          </>
-        }
-        subtitle={
-          showStats ? (
-            <div className="-ml-2 mt-0.5 flex flex-wrap items-center">
-              <StatTile value={dueThisWeekCount} label="due this week" onClick={() => setTab("todo")} />
-              <span aria-hidden className="mx-1 h-3.5 w-px bg-border-strong" />
-              <StatTile value={missingCount} label="missing" alert={missingCount > 0} onClick={() => setTab("missing")} />
-              <span aria-hidden className="mx-1 h-3.5 w-px bg-border-strong" />
-              <StatTile value={completedThisWeekCount} label="done" onClick={() => setTab("completed")} />
-            </div>
-          ) : undefined
-        }
-        actions={
-          <>
-            <PlanTomorrowTrigger />
-            <button
-              onClick={() => setCustomizeOpen(true)}
-              aria-label="Customize Today"
-              title="Customize"
-              className="glass-control flex size-9 items-center justify-center rounded-full text-foreground-muted transition-colors hover:text-foreground"
-            >
-              <SlidersHorizontal className="size-4" />
-            </button>
-          </>
-        }
-      />
-
       <CustomizeDashboardDialog open={customizeOpen} onOpenChange={setCustomizeOpen} />
-
-      <div className="mt-5 flex flex-col gap-4 empty:hidden">
-        <CanvasHealthAlert />
-        <InstallPrompt />
-        <PushPrompt />
-      </div>
 
       {/* The side column only exists when it has something to show; with
           nothing starred, missing or new, the week takes a centered column. */}
       <LayoutGroup id="today-layout">
-      <motion.div layout className={cn("mt-6 grid grid-cols-1 gap-8 lg:items-start", hasSide && "lg:grid-cols-[minmax(0,760px)_330px] lg:justify-between")} transition={DASHBOARD_SPRING}>
-        {/* Side column: what needs you, at a glance. Above the list on
-            phones, beside it on wide screens. */}
+      <motion.div layout className={cn("mt-6 grid grid-cols-1 gap-8 lg:items-start", hasSide ? "lg:grid-cols-[minmax(0,760px)_330px] lg:justify-between" : "lg:justify-center")} transition={DASHBOARD_SPRING}>
+        {/* Side column: what needs you, at a glance. It follows the main
+            column on phones and sits beside it on wide screens. */}
         <AnimatePresence initial={false} mode="popLayout">
-        {hasSide && <motion.aside layout="position" initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -12, scale: 0.985 }} transition={DASHBOARD_SPRING} className="flex flex-col gap-5 lg:sticky lg:top-6 lg:order-2">
+        {hasSide && <motion.aside layout="position" initial={false} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.16, ease: "easeOut" } }} transition={DASHBOARD_SPRING} className="order-2 flex flex-col gap-5 lg:sticky lg:top-6 lg:order-2">
           <AnimatePresence initial={false}>
           {widgets.missingAlerts && missingAlerts.length > 0 && (
-              <motion.div layout="position" key="missing-alerts" initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -8, scale: 0.99 }} transition={DASHBOARD_SPRING}>
+              <motion.div layout="position" key="missing-alerts" initial={false} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.14 } }} transition={DASHBOARD_SPRING}>
                 <SidePanel
                   tone="danger"
                   icon={<AlertTriangle className="size-3.5" />}
@@ -293,9 +253,9 @@ export default function TodayPage() {
                   count={missingAlerts.length}
                   action={missingAlerts.length > missingPreview.length ? { label: "See all", onClick: () => setTab("missing") } : undefined}
                 >
-                  <RowList className="flex flex-col gap-0.5 p-1">
+                  <RowList layout mode="popLayout" className="flex flex-col gap-0.5 p-1">
                     {missingPreview.map((a) => (
-                      <motion.div key={a.id} layout="position" initial={{ opacity: 0, x: 7, scale: 0.99 }} animate={{ opacity: 1, x: 0, scale: 1 }} exit={{ opacity: 0, x: -10, scale: 0.975 }} transition={DASHBOARD_SPRING}>
+                      <motion.div key={a.id} layout="position" initial={false} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.14 } }} transition={DASHBOARD_SPRING}>
                       <AssignmentRow
                         animateLayout
                         compact
@@ -315,11 +275,11 @@ export default function TodayPage() {
             )}
 
             {widgets.starred && starredCount > 0 && (
-              <motion.div layout="position" key="starred" initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -8, scale: 0.99 }} transition={DASHBOARD_SPRING}>
+              <motion.div layout="position" key="starred" initial={false} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.14 } }} transition={DASHBOARD_SPRING}>
                 <SidePanel tone="warning" icon={<Star className="size-3.5 fill-current" />} title="Starred" count={starredCount}>
-                  <RowList className="flex flex-col gap-0.5 p-1">
+                  <RowList layout mode="popLayout" className="flex flex-col gap-0.5 p-1">
                     {starredAssignments.slice(0, 5).map((a) => (
-                      <motion.div key={a.id} layout="position" initial={{ opacity: 0, x: 7, scale: 0.99 }} animate={{ opacity: 1, x: 0, scale: 1 }} exit={{ opacity: 0, x: -10, scale: 0.975 }} transition={DASHBOARD_SPRING}>
+                      <motion.div key={a.id} layout="position" initial={false} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.14 } }} transition={DASHBOARD_SPRING}>
                       <AssignmentRow
                         animateLayout
                         compact
@@ -334,7 +294,7 @@ export default function TodayPage() {
                       </motion.div>
                     ))}
                     {starredTasks.slice(0, 5).map((t) => (
-                      <motion.div key={`task:${t.id}`} layout="position" initial={{ opacity: 0, x: 7, scale: 0.99 }} animate={{ opacity: 1, x: 0, scale: 1 }} exit={{ opacity: 0, x: -10, scale: 0.975 }} transition={DASHBOARD_SPRING}>
+                      <motion.div key={`task:${t.id}`} layout="position" initial={false} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.14 } }} transition={DASHBOARD_SPRING}>
                       <TaskRow
                         animateLayout
                         glideOnMove={false}
@@ -354,7 +314,7 @@ export default function TodayPage() {
             )}
 
             {newFromTeachers.length > 0 && (
-              <motion.div layout="position" key="teacher-updates" initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -8, scale: 0.99 }} transition={DASHBOARD_SPRING}>
+              <motion.div layout="position" key="teacher-updates" initial={false} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.14 } }} transition={DASHBOARD_SPRING}>
                 <SidePanel
                   tone="accent"
                   icon={<Mail className="size-3.5" />}
@@ -364,7 +324,7 @@ export default function TodayPage() {
                 >
                   <RowList className="flex flex-col gap-0.5 p-1">
                     {newFromTeachers.slice(0, 3).map((i) => (
-                      <motion.div key={i.id} layout="position" initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={DASHBOARD_SPRING}>
+                      <motion.div key={i.id} layout="position" initial={false} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.12 } }} transition={DASHBOARD_SPRING}>
                         <Link
                           href={feedItemHref(i, "/today")}
                           scroll={false}
@@ -390,17 +350,34 @@ export default function TodayPage() {
         </motion.aside>}
         </AnimatePresence>
 
-        <motion.div layout transition={DASHBOARD_SPRING} className={cn("min-w-0 w-full lg:order-1", hasSide ? "lg:mx-0" : "lg:mx-auto lg:max-w-[760px]")}>
+        <motion.div layout transition={DASHBOARD_SPRING} className={cn("order-1 min-w-0 w-full lg:order-1", hasSide ? "lg:mx-0" : "lg:mx-auto lg:max-w-[760px]")}>
+        <PageHeading
+          eyebrow={now.toFormat("cccc, LLLL d")}
+          title={<>{greeting}{firstName ? `, ${firstName}` : ""}</>}
+          subtitle={showStats ? (
+            <div className="-ml-2 mt-0.5 flex flex-wrap items-center">
+              <StatTile value={dueThisWeekCount} label="due this week" onClick={() => setTab("todo")} />
+              <span aria-hidden className="mx-1 h-3.5 w-px bg-border-strong" />
+              <StatTile value={missingCount} label="missing" alert={missingCount > 0} onClick={() => setTab("missing")} />
+              <span aria-hidden className="mx-1 h-3.5 w-px bg-border-strong" />
+              <StatTile value={completedThisWeekCount} label="done" onClick={() => setTab("completed")} />
+            </div>
+          ) : undefined}
+          actions={<><PlanTomorrowTrigger /><button onClick={() => setCustomizeOpen(true)} aria-label="Customize Today" title="Customize" className="glass-control flex size-9 items-center justify-center rounded-full text-foreground-muted transition-colors hover:text-foreground"><SlidersHorizontal className="size-4" /></button></>}
+        />
+        <div className="mt-5 flex flex-col gap-4 empty:hidden">
+          <CanvasHealthAlert /><InstallPrompt /><PushPrompt />
+        </div>
         <Tabs value={tab} onValueChange={setTab}>
-          <TabsList>
+          <TabsList className="today-tabs">
             <TabsTrigger value="todo">This week</TabsTrigger>
             <TabsTrigger value="all">Everything</TabsTrigger>
             <TabsTrigger value="completed">Done</TabsTrigger>
             <TabsTrigger value="missing">Missing</TabsTrigger>
           </TabsList>
 
-          <TabsContent value="todo" className="mt-5">
-            <FadeSwap id={totalTodo === 0 ? "empty" : "list"}>
+          <TabsContent value="todo" data-no-reveal className="mt-5">
+            <FadeSwap quiet id={totalTodo === 0 ? "empty" : "list"}>
             {totalTodo === 0 ? (
               <div className="glass rounded-[var(--radius-lg)] px-6 py-12 text-center">
                 <p className="text-[14px] text-foreground-muted">Nothing due in the next 7 days.</p>
@@ -419,7 +396,7 @@ export default function TodayPage() {
                         count={day.assignments.length + day.tasks.length}
                         highlight={isToday}
                       />
-                      <RowList className="glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">
+                      <RowList layout mode="popLayout" className="glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">
                         {day.assignments.map((a) => renderRow({ kind: "assignment", item: a }))}
                         {day.tasks.map((t) => renderRow({ kind: "task", item: t }))}
                       </RowList>
@@ -430,7 +407,7 @@ export default function TodayPage() {
                 {(anytimeAssignments.length > 0 || anytimeTasks.length > 0) && (
                   <motion.section key="anytime" layout="position" initial={{ opacity: 0, y: 9 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -7 }} transition={DASHBOARD_SPRING}>
                     <DayHeader title="Anytime" date="No due date" count={anytimeAssignments.length + anytimeTasks.length} />
-                    <RowList className="glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">
+                    <RowList layout mode="popLayout" className="glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">
                       {anytimeAssignments.map((a) => renderRow({ kind: "assignment", item: a }))}
                       {anytimeTasks.map((t) => renderRow({ kind: "task", item: t }))}
                     </RowList>
@@ -441,38 +418,38 @@ export default function TodayPage() {
             </FadeSwap>
           </TabsContent>
 
-          <TabsContent value="all" className="mt-5">
-            <FadeSwap id={allRows.length === 0 ? "empty" : "list"}>
+          <TabsContent value="all" data-no-reveal className="mt-5">
+            <FadeSwap quiet id={allRows.length === 0 ? "empty" : "list"}>
             {allRows.length === 0 ? (
               <div className="glass rounded-[var(--radius-lg)] px-6 py-12 text-center">
                 <p className="text-[14px] text-foreground-muted">Nothing to do right now.</p>
               </div>
             ) : (
-              <RowList className="glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">{allRows.map(renderRow)}</RowList>
+              <RowList layout mode="popLayout" className="glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">{allRows.map(renderRow)}</RowList>
             )}
             </FadeSwap>
           </TabsContent>
 
-          <TabsContent value="completed" className="mt-5">
-            <FadeSwap id={completedRows.length === 0 ? "empty" : "list"}>
+          <TabsContent value="completed" data-no-reveal className="mt-5">
+            <FadeSwap quiet id={completedRows.length === 0 ? "empty" : "list"}>
             {completedRows.length === 0 ? (
               <div className="glass rounded-[var(--radius-lg)] px-6 py-12 text-center">
                 <p className="text-[14px] text-foreground-muted">Nothing completed yet.</p>
               </div>
             ) : (
-              <RowList className="glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">{completedRows.map(renderRow)}</RowList>
+              <RowList layout mode="popLayout" className="glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">{completedRows.map(renderRow)}</RowList>
             )}
             </FadeSwap>
           </TabsContent>
 
-          <TabsContent value="missing" className="mt-5">
-            <FadeSwap id={missingAll.length === 0 ? "empty" : "list"}>
+          <TabsContent value="missing" data-no-reveal className="mt-5">
+            <FadeSwap quiet id={missingAll.length === 0 ? "empty" : "list"}>
             {missingAll.length === 0 ? (
               <div className="glass rounded-[var(--radius-lg)] px-6 py-12 text-center">
                 <p className="text-[14px] text-foreground-muted">Nothing missing. Everything is turned in, excused or not due yet.</p>
               </div>
             ) : (
-              <RowList className="glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">
+              <RowList layout mode="popLayout" className="glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">
                 {missingAll.map((a) => renderRow({ kind: "assignment", item: a }))}
               </RowList>
             )}
@@ -486,8 +463,6 @@ export default function TodayPage() {
   );
 }
 
-/** One of the three numbers under the greeting: tinted in its color, big
- * enough to read at a glance, and a shortcut to the matching tab. */
 /** One quiet figure in the greeting: number, then what it counts. Only
  * missing work earns a color. */
 function StatTile({ value, label, alert, onClick }: { value: number; label: string; alert?: boolean; onClick: () => void }) {

@@ -3,7 +3,7 @@ import { requireUser, handleApiError, jsonError } from "@/lib/api-helpers";
 import { prisma } from "@/lib/prisma";
 import { workspaceUpdateSchema } from "@/lib/validations";
 import { getHomeContext, homeAccountIds } from "@/lib/workspace-access";
-import { courseCodeOverrides, parseAppearance, serializeAppearance } from "@/lib/workspace-appearance";
+import { classBadgeLabels, courseCodeOverrides, parseAppearance, serializeAppearance } from "@/lib/workspace-appearance";
 
 /** The workspace, if it's one of your own (never a shared one). */
 async function ownWorkspace(userId: string, id: string) {
@@ -32,9 +32,15 @@ export async function PATCH(request: NextRequest, ctx: RouteContext<"/api/worksp
       }
       workspaceEmoji = serializeAppearance(next);
       const overrides = courseCodeOverrides(target.workspaceEmoji);
+      const badgeLabels = classBadgeLabels(target.workspaceEmoji);
       if (Object.keys(overrides).length) {
         const saved = workspaceEmoji ? JSON.parse(workspaceEmoji) as Record<string, unknown> : {};
         saved.courseCodeOverrides = overrides;
+        workspaceEmoji = JSON.stringify(saved);
+      }
+      if (Object.keys(badgeLabels).length) {
+        const saved = workspaceEmoji ? JSON.parse(workspaceEmoji) as Record<string, unknown> : {};
+        saved.classBadgeLabels = badgeLabels;
         workspaceEmoji = JSON.stringify(saved);
       }
     }

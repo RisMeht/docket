@@ -1589,6 +1589,12 @@ textarea.glass-field:focus {
     transform 260ms cubic-bezier(0.32, 0.72, 0, 1),
     width 260ms cubic-bezier(0.32, 0.72, 0, 1);
 }
+.today-tabs .tab-indicator {
+  transition-duration: 190ms;
+}
+.today-tabs [role="tab"] {
+  transition-duration: 170ms;
+}
 
 /* Canvas connect progress (canvas-sync-progress.tsx) */
 .sync-progress {

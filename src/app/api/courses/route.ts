@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireUser, handleApiError } from "@/lib/api-helpers";
 import { prisma } from "@/lib/prisma";
+import { classBadgeLabels } from "@/lib/workspace-appearance";
 
 export async function GET() {
   try {
@@ -10,7 +11,8 @@ export async function GET() {
       include: { _count: { select: { assignments: { where: { deletedAt: null } } } } },
       orderBy: [{ isActive: "desc" }, { name: "asc" }],
     });
-    return NextResponse.json({ courses });
+    const labels = classBadgeLabels(user.workspaceEmoji);
+    return NextResponse.json({ courses: courses.map((course) => ({ ...course, badgeLabel: labels[course.id] ?? course.courseCode })) });
   } catch (err) {
     return handleApiError(err);
   }

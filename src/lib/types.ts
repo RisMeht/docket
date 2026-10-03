@@ -5,6 +5,8 @@ export interface CourseDTO {
   canvasId: string;
   name: string;
   courseCode: string | null;
+  /** Per-user text shown only in the class's square badge. */
+  badgeLabel?: string | null;
   term: string | null;
   isActive: boolean;
   color: string;

@@ -203,12 +203,29 @@ function searchRank(query: string, ...parts: (string | null | undefined)[]): num
   if (!q || !text) return 0;
   const title = normalize(parts[0] ?? "");
   if (text.includes(q)) return 120 + (title.includes(q) ? 55 : 0);
-  const terms = [...new Set(q.split(" ").filter((term) => term.length > 1 && !SEARCH_STOP_WORDS.has(term)))];
+  const stem = (term: string) => term.endsWith("ies") && term.length > 4 ? `${term.slice(0, -3)}y` : term.endsWith("s") && term.length > 4 ? term.slice(0, -1) : term;
+  const terms = [...new Set(q.split(" ").filter((term) => term.length > 1 && !SEARCH_STOP_WORDS.has(term)).map(stem))];
   if (!terms.length) return 0;
-  const found = terms.filter((term) => text.split(" ").some((word) => word.startsWith(term) || (term.length >= 4 && word.includes(term))));
-  const coverage = found.length / terms.length;
-  if (!found.length || (terms.length >= 3 && coverage < 0.5)) return 0;
-  return Math.round(coverage * 80 + found.length * 4 + (found.some((term) => title.includes(term)) ? 16 : 0) + (parts.some((part) => /https?:\/\//i.test(part ?? "")) ? 5 : 0));
+  const words = text.split(" ");
+  const titleWords = title.split(" ");
+  const found = terms.filter((term) => words.some((word) => word === term || word.startsWith(term)));
+  // For names and topic searches, require every meaningful word to be backed
+  // by the same Canvas record. Partial matches were returning a different
+  // teacher's link when one generic word (like "tutorial") happened to match.
+  if (found.length !== terms.length) return 0;
+  const titleHits = terms.filter((term) => titleWords.some((word) => word === term || word.startsWith(term))).length;
+  const directUrl = parts.some((part) => /https?:\/\//i.test(part ?? ""));
+  return 70 + terms.length * 5 + titleHits * 12 + (directUrl ? 5 : 0);
+}
+
+function preserveSearchSubjects(query: string, message: string): string {
+  const ignored = new Set(["the", "a", "an", "my", "our", "their", "this", "that", "assignment", "assignments", "class", "course", "teacher", "link", "page", "resource", "tutorial", "announcement", "message", "mr", "mrs", "ms", "dr"]);
+  const subjects = [...message.matchAll(/\b(?:for|from|by|about|regarding|named|called)\s+(?:the\s+|my\s+)?([a-z][a-z'-]{2,})/gi)]
+    .map((match) => match[1].toLowerCase())
+    .filter((word) => !ignored.has(word));
+  const current = new Set(query.toLowerCase().match(/[a-z0-9]+/g) ?? []);
+  const missing = [...new Set(subjects)].filter((word) => !current.has(word));
+  return missing.length ? `${query} ${missing.join(" ")}`.trim() : query;
 }
 
 function textSnippet(html: string | null, query: string, radius = 160): string {
@@ -779,9 +796,10 @@ const INSTRUCTIONS = [
   "You can run almost all of Docket: set_appearance for any look request (\"dragon theme\" = scene dragon, \"galaxy\" = space, \"dinosaurs\" = dino, \"F1\"/\"cars\"/\"racing\" = racing, \"retro\"/\"80s\" = synthwave, \"night city\"/\"neon\" = city, \"snow\"/\"mountains\" = alpine, \"underwater\"/\"fish\" = reef, \"rain\"/\"cozy\" = rain, \"butterflies\"/\"flowers\" = garden; a color = accent), open_page for any page or window (plan tomorrow, new task, search, themes, settings tabs), open_item for any assignment, inbox item, note or class, search for finding anything. If something truly isn't possible, say so in one line.",
   "Show, don't tell: whenever the student wants to see, open, find, check or pull up something (a page, a class section, an assignment, an announcement or message), OPEN it with open_page or open_item in the same turn, then reply in one short line. Never just describe where it is.",
   "For anything teachers posted or sent (announcements, messages, discussions, links they shared), use list_inbox or search.",
+  "Names and requested topics are constraints, not hints. For a named person/topic, use only a result that matches every meaningful search term in that same result. Never substitute a different teacher, person, class or link. If nothing matches exactly, say you couldn't find that specific item; don't invent a link or claim you found it.",
   "Never claim an action you didn't complete with a tool this turn. Never invent assignments, dates, grades, people or links.",
   "For dates in tasks pass the student's phrase verbatim in dueAtText; never compute dates yourself.",
-  "For vague content questions (a teacher's link, a topic, a file, what a teacher said) use search once with the useful names/topics together; search ranks multi-word matches and returns links, so don't spend extra turns repeating near-identical searches. If it finds nothing, try one shorter distinctive keyword.",
+  "For vague content questions (a teacher's link, a topic, a file, what a teacher said) make one precise search with the useful names/topics together. The student's own named person/topic is included in the search; don't spend another model turn repeating or shortening the same search. If no result matches, say so clearly.",
   "Share every URL as a markdown link [short title](url) — never bold a link, never paste a bare URL. For lists use '- ' bullets, one item per line, with a short intro line first.",
   "To connect Canvas the student uses Settings (open_page settings); you can never handle their token.",
   "HOW-TO QUESTIONS (\"how do I…\", \"where is…\", \"can Docket…\"): answer ONLY from the DOCKET GUIDE below, giving the exact steps. If the guide doesn't cover it, say plainly that Docket doesn't have that (or that you're not sure) — never invent a setting, button, menu or page. Only open a page if the guide says that's where it lives.",
@@ -892,6 +910,10 @@ export async function POST(request: NextRequest) {
           args = JSON.parse(call.function.arguments || "{}");
         } catch {
           // malformed args — let the tool handler's default branch report it
+        }
+        if (call.function.name === "search") {
+          const lastUserMessage = [...history].reverse().find((message) => message.role === "user")?.content ?? "";
+          args.query = preserveSearchSubjects(String(args.query ?? ""), lastUserMessage);
         }
         let toolResult: ToolResult;
         try {

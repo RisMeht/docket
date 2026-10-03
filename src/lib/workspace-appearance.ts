@@ -53,6 +53,19 @@ export function courseCodeOverrides(raw: string | null | undefined): Record<stri
   }
 }
 
+/** Per-user labels that appear only inside each class's square badge. */
+export function classBadgeLabels(raw: string | null | undefined): Record<string, string> {
+  try {
+    const value = JSON.parse(raw ?? "null") as { classBadgeLabels?: unknown };
+    if (!value || typeof value.classBadgeLabels !== "object" || !value.classBadgeLabels || Array.isArray(value.classBadgeLabels)) return {};
+    return Object.fromEntries(
+      Object.entries(value.classBadgeLabels).filter(([, label]) => typeof label === "string" && label.length <= 20)
+    ) as Record<string, string>;
+  } catch {
+    return {};
+  }
+}
+
 export function serializeAppearance(a: WorkspaceAppearance): string | null {
   const clean = Object.fromEntries(Object.entries(a).filter(([, v]) => v));
   return Object.keys(clean).length ? JSON.stringify(clean) : null;

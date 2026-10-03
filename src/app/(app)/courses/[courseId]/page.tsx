@@ -4,7 +4,6 @@ import { useLastDefined } from "@/lib/use-last-defined";
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useMemo, useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import { mutate as revalidate } from "swr";
 import {
   FileText,
   BookOpen,
@@ -283,17 +282,17 @@ function CourseDetailContent() {
     mutateCourses();
   }
 
-  async function saveCourseCode() {
+  async function saveCourseCode(value = editedCode.trim()) {
     if (!course) return;
     try {
       const res = await fetch(`/api/courses/${course.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ courseCode: editedCode.trim() || null }),
+        body: JSON.stringify({ badgeLabel: value }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Couldn't update the class shorthand");
-      await Promise.all([mutateCourses(), revalidate("/api/assignments")]);
+      await mutateCourses();
       setEditCodeOpen(false);
       toast.success("Class shorthand updated");
     } catch (err) {
@@ -363,25 +362,23 @@ function CourseDetailContent() {
         <div className="relative flex flex-col gap-5 px-5 pb-5 sm:flex-row sm:items-end sm:justify-between sm:px-7 sm:pb-6">
           <div className="min-w-0">
             {/* The class's icon sits half on the cover, like a page icon. */}
-            <span
-              className="relative -mt-9 flex size-[68px] items-center justify-center rounded-[20px] border border-white/35 text-[20px] font-semibold tracking-[-0.035em] text-white"
+            <button
+              type="button"
+              onClick={() => { setEditedCode(course.badgeLabel ?? course.courseCode ?? ""); setEditCodeOpen(true); }}
+              title="Edit the square class label"
+              aria-label="Edit the square class label"
+              className="group relative -mt-9 flex size-[68px] items-center justify-center rounded-[20px] border border-white/35 text-[20px] font-semibold tracking-[-0.035em] text-white"
               style={{
                 background: `linear-gradient(145deg, color-mix(in srgb, ${course.color} 72%, white), ${course.color} 76%)`,
                 boxShadow: "0 0 0 4px var(--surface), 0 8px 18px -12px rgba(15,23,42,0.55), inset 0 1px 0 rgba(255,255,255,0.38)",
               }}
             >
-              {courseGlyph(course.courseCode, course.name)}
-            </span>
+              {courseGlyph(course.badgeLabel ?? course.courseCode, course.name)}
+              <span className="pointer-events-none absolute inset-0 rounded-[20px] bg-black/0 transition-colors group-hover:bg-black/10 group-focus-visible:bg-black/10" />
+              <Pencil className="pointer-events-none absolute bottom-1.5 right-1.5 size-3 opacity-0 transition-opacity group-hover:opacity-90 group-focus-visible:opacity-90" />
+            </button>
             <p className="mt-4 flex items-center gap-2 text-[12.5px] font-semibold uppercase tracking-[0.08em] text-foreground-subtle">
-              <button
-                className="group/code inline-flex items-center gap-1.5 rounded-md px-1.5 py-0.5 text-left transition-colors hover:bg-overlay-hover hover:text-foreground"
-                onClick={() => { setEditedCode(course.courseCode ?? ""); setEditCodeOpen(true); }}
-                title="Edit the rounded class label"
-                aria-label="Edit the rounded class label"
-              >
-                {course.courseCode ?? "Class"}
-                <Pencil className="size-3 opacity-0 transition-opacity group-hover/code:opacity-70" />
-              </button>
+              {course.courseCode ?? "Class"}
               {course.term && <span className="font-medium normal-case tracking-normal">· {course.term}</span>}
             </p>
             <h1 className="mt-1 text-balance text-[28px] font-semibold leading-[1.08] tracking-[-0.035em] text-foreground sm:text-[36px]">{course.name}</h1>
@@ -633,11 +630,11 @@ function CourseDetailContent() {
         <DialogContent className="max-w-sm">
           <DialogHeader>
             <DialogTitle>Class display label</DialogTitle>
-            <p className="text-[13px] text-foreground-muted">This changes only the short label shown in the rounded badge and class references. The full Canvas class name stays unchanged.</p>
+            <p className="text-[13px] text-foreground-muted">This changes only the letters inside the square class badge. The Canvas class name and every other label stay unchanged.</p>
           </DialogHeader>
           <Input autoFocus maxLength={20} value={editedCode} onChange={(e) => setEditedCode(e.target.value)} placeholder="For example, HIST" onKeyDown={(e) => e.key === "Enter" && void saveCourseCode()} />
           <div className="mt-1 flex justify-end gap-2">
-            <Button variant="ghost" onClick={() => setEditedCode("")}>Use Canvas name</Button>
+          <Button variant="ghost" onClick={() => void saveCourseCode("")}>Reset to default</Button>
             <Button onClick={() => void saveCourseCode()}>Save</Button>
           </div>
         </DialogContent>

@@ -81,7 +81,9 @@ export function TabsTrigger({ className, ...props }: React.ComponentPropsWithout
 export function TabsContent({ className, ...props }: React.ComponentPropsWithoutRef<typeof TabsPrimitive.Content>) {
   const ref = React.useRef<HTMLDivElement>(null);
   React.useLayoutEffect(() => {
-    if (ref.current) revealBlocks(ref.current, { distance: 8, stagger: 20, maxSteps: 4, duration: 280 });
+    if (ref.current && !ref.current.hasAttribute("data-no-reveal")) {
+      revealBlocks(ref.current, { distance: 8, stagger: 20, maxSteps: 4, duration: 280 });
+    }
   }, []);
   return <TabsPrimitive.Content ref={ref} className={cn("outline-none", className)} {...props} />;
 }
