@@ -32,6 +32,11 @@ export async function POST(request: Request) {
     if (!itemIds.length) return NextResponse.json({ ok: true });
 
     const readAt = new Date();
+    // Markers older than the unread window can never affect the feed again;
+    // remove them during a real write so this auxiliary table stays small.
+    await prisma.feedReadState.deleteMany({
+      where: { userId: readStateOwnerId, readAt: { lt: new Date(readAt.getTime() - READ_WINDOW_MS) } },
+    });
     await Promise.all(itemIds.map((itemId) => prisma.feedReadState.upsert({
       where: { userId_itemId: { userId: readStateOwnerId, itemId } },
       create: { userId: readStateOwnerId, itemId, readAt },
