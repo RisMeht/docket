@@ -341,7 +341,7 @@ function SettingsForm() {
                 icon={CalendarDays}
                 tint="var(--success)"
                 title="Google Calendar"
-                description="See your schedule beside your homework. Read-only — Docket never changes your events."
+                description="See your schedule beside your homework. Docket never changes your events — it only adds ones you create in it."
                 index={1}
                 action={me?.googleCalendarConnection ? <StatusPill state="ok" /> : undefined}
               >
@@ -357,12 +357,16 @@ function SettingsForm() {
                       </Button>
                     </motion.div>
                   ) : (
-                    <motion.div key="off" {...SWAP}>
-                      <Button asChild>
+                    <motion.div key="off" {...SWAP} className="flex flex-col gap-3">
+                      <Button asChild className="self-start">
                         <a href="/api/google-calendar/connect">
                           <CalendarDays /> Connect Google Calendar
                         </a>
                       </Button>
+                      <p className="rounded-[12px] bg-overlay-hover px-3 py-2.5 text-[12.5px] leading-relaxed text-foreground-muted">
+                        <b className="text-foreground">School Google account?</b> Many schools block outside apps, so Google may say “Access blocked”. Use{" "}
+                        <b className="text-foreground">Other calendars</b> below with your calendar&apos;s secret iCal link instead — no sign-in needed — or connect a personal Google account.
+                      </p>
                     </motion.div>
                   )}
                 </AnimatePresence>
