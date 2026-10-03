@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { collapseRow, useCollapseOnExit, useExpandOnEnter } from "@/components/motion/presence";
+import { collapseRow, useCollapseOnExit, useExpandOnEnter, useFlipOnMove } from "@/components/motion/presence";
 import { Eye, EyeOff } from "@/components/icons";
 import { StatusBadge } from "@/components/status-badge";
 import { AnimatedCheckToggle, AnimatedStarToggle } from "@/components/motion/animated-icons";
@@ -40,6 +40,8 @@ export function AssignmentRow({ assignment, timezone, onToggleComplete, onToggle
   useCollapseOnExit(rowRef, true);
   // Added to a list that's already showing (starred, un-done…): slide in.
   useExpandOnEnter(rowRef, { fade: true });
+  // Re-sorted after a sync, or moved to another day: glide there.
+  useFlipOnMove(rowRef, assignment.id);
   // Toggled in a list it no longer belongs in: close all the way up —
   // gap and all — and only then save, so the list has nothing left to jump.
   useEffect(() => {

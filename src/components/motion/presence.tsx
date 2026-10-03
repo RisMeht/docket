@@ -74,6 +74,8 @@ export function collapseElement(el: HTMLElement, { slide = false }: { slide?: bo
     ],
     { duration: reduce ? 1 : COLLAPSE_MS, easing: COLLAPSE_EASE, fill: "forwards" }
   );
+  // Tagged so moving rows (useFlipOnMove) leave sliding sections alone.
+  anim.id = "row-size";
   return anim.finished.then(
     () => {
       el.dataset.collapsed = "1";
@@ -132,6 +134,8 @@ export function expandElement(el: HTMLElement) {
     ],
     { duration: COLLAPSE_MS + 40, easing: COLLAPSE_EASE }
   );
+  // Tagged so moving rows (useFlipOnMove) leave sliding sections alone.
+  anim.id = "row-size";
   const done = () => {
     el.style.overflow = "";
   };
@@ -239,4 +243,85 @@ function RevealSwap({ children }: { children: ReactNode }) {
     if (ref.current) revealBlocks(ref.current, { distance: 8, stagger: 20, maxSteps: 4, duration: 280 });
   }, []);
   return <div ref={ref}>{children}</div>;
+}
+
+/* ---------- Rows glide to their new spot instead of teleporting ---------- */
+
+// Last known layout position of each row by id, so a row that moves to
+// another section (remounting there) can glide from where it was.
+const lastPos = new Map<string, { x: number; y: number }>();
+let lastPath = "";
+
+/** Position from layout alone (offsetTop chain): unaffected by transforms
+ * (page reveals, a glide already running) and by scrolling. */
+function layoutPos(el: HTMLElement) {
+  let x = 0;
+  let y = 0;
+  let n: HTMLElement | null = el;
+  while (n) {
+    x += n.offsetLeft;
+    y += n.offsetTop;
+    n = n.offsetParent as HTMLElement | null;
+  }
+  return { x, y };
+}
+
+const sectionsSliding = (self: HTMLElement) =>
+  document.getAnimations().some((a) => a.id === "row-size" && a.playState === "running" && (a.effect as KeyframeEffect | null)?.target !== self);
+
+/**
+ * FLIP for list rows: after each render, compare the row's layout position
+ * with the one from its previous render and glide from old to new. Covers a
+ * list re-sorting after a sync and items moving between days. While a
+ * section is collapsing/expanding, rows already move with it, so the glide
+ * steps aside.
+ */
+export function useFlipOnMove(ref: RefObject<HTMLElement | null>, id?: string) {
+  const prev = useRef<{ x: number; y: number } | null>(null);
+  const anim = useRef<Animation | null>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || el.dataset.collapsed) return;
+    const pos = layoutPos(el);
+    // Positions only mean something on the page they were taken on.
+    const path = window.location.pathname;
+    if (path !== lastPath) {
+      lastPos.clear();
+      lastPath = path;
+    }
+    const stayed = prev.current !== null;
+    // Freshly mounted (e.g. moved to another day): start from where this
+    // item was last seen on this page.
+    const before = prev.current ?? (id ? (lastPos.get(id) ?? null) : null);
+    prev.current = pos;
+    if (id) lastPos.set(id, pos);
+    if (!before) return;
+    const dx = before.x - pos.x;
+    const dy = before.y - pos.y;
+    if (Math.abs(dx) < 2 && Math.abs(dy) < 2) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // A row that stayed put while a section above slid open or shut is
+    // already moving with it; don't fight that.
+    if (stayed && sectionsSliding(el)) return;
+    // Start from wherever a running glide has it right now.
+    let ox = 0;
+    let oy = 0;
+    if (anim.current && anim.current.playState === "running") {
+      const m = new DOMMatrixReadOnly(getComputedStyle(el).transform === "none" ? undefined : getComputedStyle(el).transform);
+      ox = m.m41;
+      oy = m.m42;
+      anim.current.cancel();
+    }
+    anim.current = el.animate([{ transform: `translate(${dx + ox}px, ${dy + oy}px)` }, { transform: "translate(0, 0)" }], {
+      duration: Math.min(700, 380 + Math.hypot(dx, dy) * 0.4),
+      easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+    });
+  });
+  // On the way out, note where it was (it may reappear in another day).
+  useEffect(() => {
+    const el = ref.current;
+    return () => {
+      if (id && el && el.isConnected && window.location.pathname === lastPath) lastPos.set(id, layoutPos(el));
+    };
+  }, [ref, id]);
 }

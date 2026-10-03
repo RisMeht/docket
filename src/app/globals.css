@@ -3774,34 +3774,36 @@ html.scene-swap .scene-backdrop {
   margin: 0 auto;
   left: 0;
   right: 0;
-  padding: 8px 18px 8px 8px;
+  padding: 7px 16px 7px 7px;
   border-radius: 999px;
   color: var(--foreground);
-  background: color-mix(in srgb, var(--surface-glass) 78%, transparent);
-  backdrop-filter: blur(24px) saturate(1.9);
-  -webkit-backdrop-filter: blur(24px) saturate(1.9);
+  /* Quiet frosted capsule: mostly solid, a hairline edge and a soft shadow,
+     no bright rim. */
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  backdrop-filter: blur(14px) saturate(1.3);
+  -webkit-backdrop-filter: blur(14px) saturate(1.3);
   box-shadow:
-    inset 0 1px 0 0 var(--glass-rim-strong),
-    inset 0 -1px 0 0 var(--glass-rim-weak),
-    0 0 0 0.5px var(--glass-border),
-    0 12px 34px -10px rgba(0, 0, 0, 0.35),
-    0 2px 6px rgba(0, 0, 0, 0.08);
+    0 0 0 0.5px var(--border-strong),
+    0 8px 24px -10px rgba(0, 0, 0, 0.22),
+    0 1px 3px rgba(0, 0, 0, 0.06);
   font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   font-size: 13.5px;
   font-weight: 600;
   letter-spacing: -0.01em;
 }
-/* Grows out of a small pill, like the island making room. */
+/* In: grows out of a small pill, like the island making room. */
 .docket-toast[data-mounted="true"] {
-  animation: toast-island 0.62s cubic-bezier(0.34, 1.3, 0.5, 1) both;
+  animation: toast-island 0.55s cubic-bezier(0.34, 1.25, 0.5, 1) backwards;
 }
+/* Out: shrinks back into a pill and lifts away. Sonner unmounts a toast
+   about 200ms after it starts closing, so this must finish inside that. */
 .docket-toast[data-removed="true"] {
-  animation: toast-island-out 0.28s cubic-bezier(0.4, 0, 1, 1) both;
+  animation: toast-island-out 0.19s cubic-bezier(0.4, 0, 1, 1) forwards;
 }
 @keyframes toast-island {
   0% {
     clip-path: inset(0 calc(50% - 20px) round 999px);
-    transform: translateY(-14px) scale(0.85);
+    transform: translateY(-12px) scale(0.88);
     opacity: 0;
   }
   35% {
@@ -3814,9 +3816,14 @@ html.scene-swap .scene-backdrop {
   }
 }
 @keyframes toast-island-out {
+  from {
+    clip-path: inset(0 0 round 999px);
+    transform: none;
+    opacity: 1;
+  }
   to {
-    clip-path: inset(0 calc(50% - 20px) round 999px);
-    transform: translateY(-10px) scale(0.9);
+    clip-path: inset(0 calc(50% - 18px) round 999px);
+    transform: translateY(-10px) scale(0.92);
     opacity: 0;
   }
 }
@@ -3854,7 +3861,7 @@ html.scene-swap .scene-backdrop {
   border-radius: 999px;
   color: #fff;
   animation: toast-badge-pop 0.5s 0.08s cubic-bezier(0.34, 1.6, 0.5, 1) both;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 2px 8px -2px currentColor;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
 }
 .toast-badge-success { background: linear-gradient(180deg, #34d27b, #1fa860); }
 .toast-badge-error { background: linear-gradient(180deg, #ff6b6b, #e03e3e); animation-name: toast-badge-shake; }
