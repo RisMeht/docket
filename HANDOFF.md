@@ -95,6 +95,11 @@ Read this whole file before doing anything. It's everything a fresh session need
   - Class pages: `src/app/(app)/courses/[courseId]/page.tsx` (Work / Updates / Materials).
   - Sidebar: `src/components/app-shell/sidebar.tsx`. Settings: `src/app/(app)/settings/page.tsx`.
 
+## Moving the test site to production
+- GitHub website: open a pull request with base `main` and compare `staging`, then click "Merge". Vercel deploys docketplanner.me in about 2 minutes.
+- Terminal: `git fetch origin && git push origin origin/staging:main`.
+- Or tell Claude "deploy to main".
+
 ## Where things were left (Oct 3, 2026)
 - **Oct 3, late: Rishaan said deploy, so `main` (docketplanner.me) and `staging` (test.docketplanner.me) are on the same commit.** Everything below is live.
 - **Oct 3, round after that (staging only, in progress):**
