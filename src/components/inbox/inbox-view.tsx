@@ -8,6 +8,7 @@ import { ArrowLeft, ArrowUpRight, ExternalLink, Inbox, Mail, Megaphone, MessageS
 import { usePathname, useRouter } from "next/navigation";
 import { AssignmentComments } from "@/components/assignment/submission-history";
 import { Button } from "@/components/ui/button";
+import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { useMe, type InboxThread } from "@/lib/hooks";
 import { useInboxFeed, markTopicRead, type FeedItem } from "@/lib/inbox-feed";
 import { sanitizeCanvasHtml } from "@/lib/sanitize";
@@ -312,21 +313,10 @@ export function InboxView({ courseId, className, initialId }: { courseId?: strin
   return (
     <div className={cn("glass relative flex min-h-[520px] overflow-hidden rounded-[var(--radius-lg)] lg:h-[calc(100dvh-10rem)]", className)}>
       <div className={cn("flex w-full shrink-0 flex-col lg:w-[360px] lg:border-r lg:border-border", active && "hidden lg:flex")}>
-        {chips.length > 2 && (
-          <div className="flex flex-wrap gap-1.5 border-b border-border p-2.5">
-            {chips.map(([v, label]) => (
-              <button
-                key={v}
-                onClick={() => setFilter(v)}
-                className={cn(
-                  "relative isolate rounded-full px-3 py-1 text-[12.5px] font-medium transition-colors duration-300",
-                  filter === v ? "text-background" : "glass-control text-foreground-muted hover:text-foreground"
-                )}
-              >
-                {filter === v && <motion.span layoutId="inbox-filter-pill" transition={SPRING} className="absolute inset-0 -z-10 rounded-full bg-foreground" />}
-                {label}
-              </button>
-            ))}
+        {chips.length > 1 && (
+          // The same draggable liquid-glass slider used across Docket.
+          <div className="overflow-x-auto border-b border-border p-2.5 [scrollbar-width:none]">
+            <SlidingSegment size="sm" value={filter} onChange={setFilter} options={chips.map(([v, label]) => ({ value: v, label }))} />
           </div>
         )}
         {/* Switching filters: rows that stay glide to their new spot, the

@@ -27,6 +27,33 @@ const SUGGESTIONS = [
   { text: "Add a task: buy new backpack", icon: ListPlus },
 ];
 
+const THINKING_LINES = ["Thinking…", "Checking your classes…", "Looking at what's due…", "Putting it together…"];
+
+/** "Thinking…", then what it's doing, one line at a time. */
+function ThinkingLine() {
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setI((n) => Math.min(n + 1, THINKING_LINES.length - 1)), 1400);
+    return () => clearInterval(id);
+  }, []);
+  return (
+    <span className="relative h-5 overflow-hidden">
+      <AnimatePresence mode="popLayout" initial={false}>
+        <motion.span
+          key={i}
+          initial={{ y: 14, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          exit={{ y: -14, opacity: 0 }}
+          transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+          className="ai-thinking-text block whitespace-nowrap text-[13.5px] font-medium"
+        >
+          {THINKING_LINES[i]}
+        </motion.span>
+      </AnimatePresence>
+    </span>
+  );
+}
+
 export function AgentLauncher() {
   const router = useRouter();
   const applyActions = useApplyAgentActions();
@@ -127,9 +154,9 @@ export function AgentLauncher() {
         {shown && (
           <motion.div
             key="assistant"
-            initial={{ opacity: 0, y: 24, scale: 0.9, filter: "blur(6px)" }}
-            animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
-            exit={{ opacity: 0, y: 16, scale: 0.94, filter: "blur(4px)", transition: { duration: 0.22, ease: [0.4, 0, 0.6, 1] } }}
+            initial={{ opacity: 0, y: 24, scale: 0.9 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 16, scale: 0.94, transition: { duration: 0.22, ease: [0.4, 0, 0.6, 1] } }}
             transition={{ type: "spring", stiffness: 320, damping: 30, mass: 0.9 }}
             style={{ transformOrigin: "bottom right" }}
             className={cn(
@@ -137,9 +164,14 @@ export function AgentLauncher() {
               loading && "is-thinking"
             )}
           >
-            <span className="ai-panel-bloom" aria-hidden="true" />
-            <span className="ai-panel-edge" aria-hidden="true" />
+            {/* Apple-Intelligence-style light: a soft halo blooming outside
+                the edges and a crisp iridescent rim. Faint at rest; while it
+                thinks they flare up and turn. (No filter on any ancestor —
+                that's what made the old glow glitch.) */}
+            <span className="ai-glow-halo" aria-hidden="true" />
+            <span className="ai-glow-ring" aria-hidden="true" />
             <div data-tour="assistant-panel" className="glass assistant-surface relative flex h-full flex-col overflow-hidden rounded-[calc(var(--radius-xl)+4px)]">
+              <span className="ai-glow-inner" aria-hidden="true" />
               <header className="flex shrink-0 items-center gap-2.5 px-4 pb-2 pt-3.5">
                 <LivingOrb thinking={loading} className="ai-orb-sm size-7" />
                 <div className="min-w-0 flex-1">
@@ -252,7 +284,7 @@ export function AgentLauncher() {
                             </div>
                           ) : (
                             // Assistant replies read like a document, not a bubble.
-                            <div className="min-w-0 flex-1 pt-0.5 text-[14.5px] leading-relaxed text-foreground">
+                            <div className={cn("min-w-0 flex-1 pt-0.5 text-[14.5px] leading-relaxed text-foreground", i === messages.length - 1 && "ai-reveal")}>
                               <ChatMessageText text={m.content} />
                               {m.opens && m.opens.length > 0 && (
                                 <div className="mt-3 flex flex-col gap-1.5">
@@ -311,8 +343,10 @@ export function AgentLauncher() {
                             transition={{ duration: 0.26, ease: [0.32, 0.72, 0, 1] }}
                             className="flex items-center gap-2.5 overflow-hidden"
                           >
-                            <LivingOrb thinking className="ai-orb-sm size-6" />
-                            <span className="ai-thinking-text text-[13.5px] font-medium">Thinking…</span>
+                            <span className="ai-ripple relative flex">
+                              <LivingOrb thinking className="ai-orb-sm size-6" />
+                            </span>
+                            <ThinkingLine />
                           </motion.div>
                         )}
                       </AnimatePresence>

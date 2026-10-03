@@ -2,7 +2,7 @@
 
 import { useLastDefined } from "@/lib/use-last-defined";
 import { Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { Plus, Pin, StickyNote, Trash2, Search, X, Check, Loader2 } from "@/components/icons";
+import { Plus, Pin, StickyNote, Trash2, Search, X, Check, Loader2, PenLine } from "@/components/icons";
 import { DateTime } from "luxon";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -170,9 +170,13 @@ function NotesView() {
             onClick={startNew}
             aria-label="New note"
             title="New note"
-            className="glass-tint flex size-9 shrink-0 items-center justify-center rounded-full text-accent-foreground transition-[filter,transform] hover:brightness-105 active:scale-95"
+            className="glass-tint relative flex size-9 shrink-0 items-center justify-center rounded-full text-accent-foreground transition-[filter,transform] hover:brightness-105 active:scale-90"
           >
-            <Plus className="size-4" />
+            {/* A ripple bursts out and the plus spins each time you start one. */}
+            <span key={`burst-${draftN}`} aria-hidden className={cn("pointer-events-none absolute inset-0 rounded-full", draftN > 0 && "note-burst")} />
+            <motion.span key={`plus-${draftN}`} initial={draftN > 0 ? { rotate: -90, scale: 0.6 } : false} animate={{ rotate: 0, scale: 1 }} transition={{ type: "spring", stiffness: 420, damping: 16 }} className="flex">
+              <Plus className="size-4" strokeWidth={2.5} />
+            </motion.span>
           </button>
         </div>
         {noteClasses.length > 0 && (
@@ -255,10 +259,13 @@ function NotesView() {
               <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={activeKey}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -4 }}
-                transition={{ duration: 0.24, ease: [0.32, 0.72, 0, 1] }}
+                // A new note swings in like a turned page; opening an
+                // existing one just settles into place.
+                initial={activeKey.startsWith("new-") ? { opacity: 0, x: 36, rotateY: -14, scale: 0.97 } : { opacity: 0, y: 8 }}
+                animate={{ opacity: 1, x: 0, y: 0, rotateY: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -4, transition: { duration: 0.15 } }}
+                transition={activeKey.startsWith("new-") ? { type: "spring", stiffness: 240, damping: 24 } : { duration: 0.24, ease: [0.32, 0.72, 0, 1] }}
+                style={{ transformPerspective: 1400, transformOrigin: "0% 50%" }}
                 className="flex min-h-0 flex-1 flex-col"
               >
               <EditorBody
@@ -338,11 +345,23 @@ function NoteList({
             {r.kind === "head" ? (
               <h2 className="px-3 pb-1 pt-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-foreground-subtle">{r.label}</h2>
             ) : r.kind === "draft" ? (
-              <div className="py-px">
-                <div className="flex w-full flex-col gap-0.5 rounded-[12px] bg-accent-soft px-3 py-2.5">
-                  <span className="truncate text-[14px] font-semibold text-foreground-muted">New note</span>
+              <div className="py-px [perspective:700px]">
+                {/* A fresh page flips down into the list, a shine runs across it. */}
+                <motion.div
+                  initial={{ rotateX: -80, y: -12, opacity: 0, scale: 0.94 }}
+                  animate={{ rotateX: 0, y: 0, opacity: 1, scale: 1 }}
+                  transition={{ type: "spring", stiffness: 260, damping: 20, mass: 0.8 }}
+                  style={{ transformOrigin: "50% 0%" }}
+                  className="note-sheen relative flex w-full flex-col gap-0.5 overflow-hidden rounded-[12px] bg-accent-soft px-3 py-2.5"
+                >
+                  <span className="flex items-center gap-1.5 truncate text-[14px] font-semibold text-foreground">
+                    <motion.span initial={{ rotate: -30, y: -4 }} animate={{ rotate: [-30, 12, -6, 0], y: 0 }} transition={{ duration: 0.8, delay: 0.15 }} className="flex text-accent">
+                      <PenLine className="size-3.5" />
+                    </motion.span>
+                    New note
+                  </span>
                   <span className="text-[12.5px] text-foreground-subtle">Start typing. It saves as you go.</span>
-                </div>
+                </motion.div>
               </div>
             ) : (
               <NoteRow n={r.note} on={r.note.id === activeId} onOpen={onOpen} />
