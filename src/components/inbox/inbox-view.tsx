@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { DateTime } from "luxon";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
@@ -35,6 +35,9 @@ function MessageBody({ text }: { text: string }) {
 
 const KIND_LABEL = { announcement: "Announcement", discussion: "Discussion", message: "Message", comment: "Comment" } as const;
 
+const SPRING = { type: "spring", stiffness: 520, damping: 42, mass: 0.9 } as const;
+const EASE_OUT = [0.22, 1, 0.36, 1] as const;
+
 function FeedRow({ item, tz, active, onOpen }: { item: FeedItem; tz: string; active: boolean; onOpen: () => void }) {
   const when = item.at ? DateTime.fromISO(item.at).setZone(tz) : null;
   const Icon = item.kind === "message" ? Mail : item.kind === "announcement" ? Megaphone : item.kind === "comment" ? MessageSquare : MessagesSquare;
@@ -42,10 +45,12 @@ function FeedRow({ item, tz, active, onOpen }: { item: FeedItem; tz: string; act
     <button
       onClick={onOpen}
       className={cn(
-        "flex w-full items-start gap-3 rounded-[var(--radius-md)] px-3 py-3 text-left transition-colors",
-        active ? "bg-accent-soft" : "hover:bg-overlay-hover"
+        "relative flex w-full items-start gap-3 rounded-[var(--radius-md)] px-3 py-3 text-left transition-[background-color,transform] duration-200 active:scale-[0.985]",
+        !active && "hover:bg-overlay-hover"
       )}
     >
+      {/* The selection glides from row to row instead of jumping. */}
+      {active && <motion.span layoutId="inbox-active-row" transition={SPRING} className="absolute inset-0 -z-10 rounded-[var(--radius-md)] bg-accent-soft" />}
       <span className={cn("mt-1.5 size-2 shrink-0 rounded-full", item.unread ? "bg-accent" : "bg-transparent")} />
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline gap-2">
@@ -186,12 +191,12 @@ function ThreadView({ thread, tz, canReply, canvasUrl, onBack, onSent }: { threa
 
       <div className="flex-1 space-y-3 overflow-y-auto p-4">
         {thread.messages.length === 0 && thread.preview && (
-          <div className="glass rounded-[var(--radius-lg)] p-4">
+          <div className="glass-lite rounded-[var(--radius-lg)] p-4">
             <MessageBody text={thread.preview} />
           </div>
         )}
         {thread.messages.map((m) => (
-          <div key={m.id} className="glass rounded-[var(--radius-lg)] p-4">
+          <div key={m.id} className="glass-lite rounded-[var(--radius-lg)] p-4">
             <div className="mb-2 flex items-baseline gap-2">
               <span className="text-[13px] font-semibold text-foreground">{m.author}</span>
               <span className="ml-auto text-[11.5px] text-foreground-subtle">{DateTime.fromISO(m.createdAt).setZone(tz).toFormat("MMM d, h:mm a")}</span>
@@ -241,6 +246,17 @@ type Filter = "all" | "announcement" | "message" | "discussion" | "comment";
  * messages — in one list with a reading pane (stacked on phones). */
 export function InboxView({ courseId, className, initialId }: { courseId?: string; className?: string; initialId?: string | null }) {
   const { items, isLoading, refreshThreads } = useInboxFeed(courseId);
+  // Phones show the list and the reading pane one at a time, so the pane
+  // slides in from the side like an iOS push; on wide screens it settles.
+  const isPhone = useSyncExternalStore(
+    (cb) => {
+      const mq = window.matchMedia("(max-width: 1023px)");
+      mq.addEventListener("change", cb);
+      return () => mq.removeEventListener("change", cb);
+    },
+    () => window.matchMedia("(max-width: 1023px)").matches,
+    () => false
+  );
   const { data: me } = useMe();
   const tz = me?.user?.timezone ?? "America/New_York";
   const connection = me?.canvasConnection;
@@ -303,25 +319,46 @@ export function InboxView({ courseId, className, initialId }: { courseId?: strin
                 key={v}
                 onClick={() => setFilter(v)}
                 className={cn(
-                  "rounded-full px-3 py-1 text-[12.5px] font-medium transition-colors",
-                  filter === v ? "bg-foreground text-background" : "glass-control text-foreground-muted hover:text-foreground"
+                  "relative isolate rounded-full px-3 py-1 text-[12.5px] font-medium transition-colors duration-300",
+                  filter === v ? "text-background" : "glass-control text-foreground-muted hover:text-foreground"
                 )}
               >
+                {filter === v && <motion.span layoutId="inbox-filter-pill" transition={SPRING} className="absolute inset-0 -z-10 rounded-full bg-foreground" />}
                 {label}
               </button>
             ))}
           </div>
         )}
-        <div className="min-h-0 flex-1 overflow-y-auto p-1.5">
-          {shown.map((i) => (
-            <FeedRow key={i.id} item={i} tz={tz} active={i.id === activeId} onOpen={() => open(i)} />
-          ))}
+        {/* Switching filters: rows that stay glide to their new spot, the
+            rest fade and shrink away, new ones rise in one after another. */}
+        <div className="isolate min-h-0 flex-1 overflow-y-auto p-1.5">
+          <AnimatePresence initial={false} mode="popLayout">
+            {shown.map((i, idx) => (
+              <motion.div
+                key={i.id}
+                layout="position"
+                initial={{ opacity: 0, y: 10, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1, transition: { duration: 0.32, ease: EASE_OUT, delay: Math.min(idx, 8) * 0.025 } }}
+                exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.16 } }}
+                transition={SPRING}
+              >
+                <FeedRow item={i} tz={tz} active={i.id === activeId} onOpen={() => open(i)} />
+              </motion.div>
+            ))}
+          </AnimatePresence>
         </div>
       </div>
       <div className={cn("min-w-0 flex-1", !active && "hidden lg:flex lg:items-center lg:justify-center")}>
-        <AnimatePresence mode="wait">
+        <AnimatePresence mode="popLayout" initial={false}>
           {active ? (
-            <motion.div key={active.id} initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }} className="h-full">
+            <motion.div
+              key={active.id}
+              initial={{ opacity: 0, x: isPhone ? 40 : 14, scale: isPhone ? 1 : 0.995 }}
+              animate={{ opacity: 1, x: 0, scale: 1 }}
+              exit={{ opacity: 0, x: isPhone ? 40 : -10, transition: { duration: 0.16, ease: [0.4, 0, 1, 1] } }}
+              transition={{ duration: 0.36, ease: EASE_OUT }}
+              className="h-full"
+            >
               {active.kind === "comment" ? (
                 <CommentView item={active} tz={tz} onBack={() => setActiveId(null)} />
               ) : active.kind === "message" ? (
@@ -331,7 +368,17 @@ export function InboxView({ courseId, className, initialId }: { courseId?: strin
               )}
             </motion.div>
           ) : (
-            <p className="text-[13px] text-foreground-subtle">Pick something to read it</p>
+            <motion.div
+              key="empty"
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.3, ease: EASE_OUT }}
+              className="flex flex-col items-center gap-2 text-center"
+            >
+              <Inbox className="size-7 text-foreground-subtle/70" weight="duotone" />
+              <p className="text-[13px] text-foreground-subtle">Pick something to read</p>
+            </motion.div>
           )}
         </AnimatePresence>
       </div>

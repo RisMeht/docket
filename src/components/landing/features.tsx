@@ -1,123 +1,242 @@
 "use client";
 
-import { motion } from "framer-motion";
-import { Flag, Lock, ShieldCheck, RefreshCw, Layers, BarChart3 } from "@/components/icons";
+import { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { Check, CheckCircle2, FileText, Moon, Star, Upload } from "@/components/icons";
+import { Reveal } from "@/components/landing/sections";
+import { cn } from "@/lib/utils";
 
-const SYNC_ROWS = [
-  { name: "Problem Set 4", course: "CS 101", dot: "var(--danger)", label: "Missing" },
-  { name: "Lab Report 3", course: "PHYS 140", dot: "var(--warning)", label: "Due today" },
-  { name: "Reading Response", course: "ENG 210", dot: "var(--foreground-subtle)", label: "Upcoming" },
-];
+const EASE = [0.22, 1, 0.36, 1] as const;
 
-const WORKLOAD_BARS = [3, 5, 2, 7, 4, 8, 3];
-
-function SyncMock() {
+/** A bento card: big title, a line of plain copy, then a live demo. */
+function Card({ title, body, className, children, dark }: { title: string; body: string; className?: string; children: React.ReactNode; dark?: boolean }) {
   return (
-    <div className="flex flex-col gap-1 rounded-[var(--radius-lg)] border border-border bg-background p-3">
-      {SYNC_ROWS.map((r) => (
-        <div key={r.name} className="flex items-center gap-2.5 rounded-[var(--radius-sm)] px-2 py-1.5">
-          <span className="size-1.5 shrink-0 rounded-full" style={{ background: r.dot }} />
-          <span className="min-w-0 flex-1 truncate text-[12.5px] text-foreground">{r.name}</span>
-          <span className="shrink-0 text-[11px] text-foreground-subtle">{r.course}</span>
+    <Reveal
+      className={cn(
+        "group relative flex flex-col overflow-hidden rounded-[28px] p-7 ring-1 md:p-8",
+        dark ? "bg-[#0e0e12] text-white ring-white/[0.06]" : "bg-[#f5f5f7] text-[#1d1d1f] ring-black/[0.04]",
+        className
+      )}
+    >
+      <h3 className="text-[24px] font-semibold leading-tight tracking-[-0.03em]">{title}</h3>
+      <p className={cn("mt-2 max-w-sm text-[15.5px] leading-relaxed", dark ? "text-white/55" : "text-[#1d1d1f]/55")}>{body}</p>
+      <div className="relative mt-8 flex flex-1 items-end">{children}</div>
+    </Reveal>
+  );
+}
+
+/** Loops forever while on screen: rows check themselves off one by one. */
+function TodayDemo() {
+  const rows = [
+    { t: "Cell Respiration Lab", c: "#34d399", m: "AP Bio · 11:59 PM" },
+    { t: "Problem Set 7", c: "#4c7eff", m: "Calculus BC · 11:59 PM" },
+    { t: "Gatsby Ch. 5 Response", c: "#f5a524", m: "English 11 · Wed" },
+    { t: "Reconstruction DBQ", c: "#a78bfa", m: "US History · Fri" },
+  ];
+  const [done, setDone] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setDone((d) => (d + 1) % (rows.length + 2)), 1100);
+    return () => clearInterval(id);
+  }, [rows.length]);
+  return (
+    <div className="w-full rounded-2xl bg-white p-2 shadow-[0_20px_40px_-24px_rgba(15,23,42,0.35)]">
+      {rows.map((r, i) => {
+        const on = i < done;
+        return (
+          <div key={r.t} className="flex items-center gap-3 rounded-xl px-3 py-2.5">
+            <span className="h-8 w-[3px] rounded-full" style={{ background: r.c }} />
+            <motion.span
+              animate={{ backgroundColor: on ? "#2f9e5b" : "rgba(0,0,0,0)", borderColor: on ? "#2f9e5b" : "rgba(0,0,0,0.22)", scale: on ? [1, 1.25, 1] : 1 }}
+              transition={{ duration: 0.4, ease: EASE }}
+              className="flex size-[18px] shrink-0 items-center justify-center rounded-full border-[1.5px] text-white"
+            >
+              {on && <Check className="size-3" strokeWidth={3.5} />}
+            </motion.span>
+            <div className="min-w-0 flex-1">
+              <p className={cn("truncate text-[14px] font-medium transition-colors duration-500", on ? "text-black/35 line-through" : "text-[#1d1d1f]")}>{r.t}</p>
+              <p className="truncate text-[11.5px] text-black/40">{r.m}</p>
+            </div>
+            <Star className="size-4 text-black/20" />
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** A file drops in, uploads, and lands in Canvas. */
+function TurnInDemo() {
+  const [phase, setPhase] = useState<0 | 1 | 2>(0);
+  useEffect(() => {
+    const id = setInterval(() => setPhase((p) => ((p + 1) % 3) as 0 | 1 | 2), 1600);
+    return () => clearInterval(id);
+  }, []);
+  return (
+    <div className="w-full rounded-2xl border-[1.5px] border-dashed border-black/15 bg-white/70 p-5">
+      <div className="flex items-center gap-3">
+        <span className="flex size-10 items-center justify-center rounded-xl bg-[#e8f0fd] text-[#1b76d0]">
+          <FileText className="size-5" weight="duotone" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[14px] font-semibold text-[#1d1d1f]">Lab_Report_Final.pdf</p>
+          <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-black/[0.07]">
+            <motion.div animate={{ width: phase === 0 ? "8%" : "100%" }} transition={{ duration: phase === 1 ? 1.2 : 0.3, ease: EASE }} className="h-full rounded-full bg-[#1b76d0]" />
+          </div>
+        </div>
+      </div>
+      <AnimatePresence mode="wait">
+        <motion.p
+          key={phase}
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: 0.3 }}
+          className={cn("mt-4 flex items-center gap-1.5 text-[13px] font-semibold", phase === 2 ? "text-[#2f9e5b]" : "text-black/45")}
+        >
+          {phase === 2 ? <CheckCircle2 className="size-4" weight="bold" /> : <Upload className="size-4" />}
+          {phase === 0 ? "Drop your work here" : phase === 1 ? "Sending to Canvas…" : "Turned in on Canvas"}
+        </motion.p>
+      </AnimatePresence>
+    </div>
+  );
+}
+
+/** A teacher's comment arrives, and your reply goes back. */
+function CommentDemo() {
+  return (
+    <div className="flex w-full flex-col gap-2.5">
+      <motion.div
+        initial={{ opacity: 0, y: 10, scale: 0.96 }}
+        whileInView={{ opacity: 1, y: 0, scale: 1 }}
+        viewport={{ once: true }}
+        transition={{ duration: 0.5, delay: 0.2, ease: EASE }}
+        className="max-w-[85%] self-start rounded-[18px] rounded-bl-md bg-white/10 px-4 py-2.5"
+      >
+        <p className="text-[11px] font-semibold text-white/50">Mr. Okafor · Cell Respiration Lab</p>
+        <p className="mt-0.5 text-[14px] text-white/90">Great data. Add units to table 2 and you&apos;re set.</p>
+      </motion.div>
+      <motion.div
+        initial={{ opacity: 0, y: 10, scale: 0.96 }}
+        whileInView={{ opacity: 1, y: 0, scale: 1 }}
+        viewport={{ once: true }}
+        transition={{ duration: 0.5, delay: 0.8, ease: EASE }}
+        className="max-w-[70%] self-end rounded-[18px] rounded-br-md bg-[#1b76d0] px-4 py-2.5 text-[14px] text-white"
+      >
+        Fixed, thanks!
+      </motion.div>
+    </div>
+  );
+}
+
+/** The real assistant orb, with a question and its answer. */
+function AssistantDemo() {
+  return (
+    <div className="flex w-full items-end gap-4">
+      <span className="agent-launcher relative block shrink-0" style={{ position: "relative" }}>
+        <span className="ai-orb-shell relative block size-24">
+          <span className="ai-orb-glow" />
+          <span className="ai-orb-rim" />
+          <span className="ai-orb-core">
+            <span className="siri-blobs">
+              <span className="siri-blob siri-b1" />
+              <span className="siri-blob siri-b2" />
+              <span className="siri-blob siri-b3" />
+              <span className="siri-blob siri-b4" />
+            </span>
+            <span className="ai-orb-shine" />
+          </span>
+        </span>
+      </span>
+      <div className="flex min-w-0 flex-1 flex-col gap-2">
+        <span className="self-end rounded-[16px] rounded-br-md bg-[#1d1d1f] px-3.5 py-2 text-[13.5px] text-white">What should I do first tonight?</span>
+        <span className="rounded-[16px] rounded-bl-md bg-white px-3.5 py-2 text-[13.5px] leading-snug text-[#1d1d1f] shadow-[0_8px_20px_-12px_rgba(0,0,0,0.25)]">
+          Start with Problem Set 7. It&apos;s due at 11:59 and worth the most.
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function PlanDemo() {
+  return (
+    <div className="relative w-full overflow-hidden rounded-2xl bg-[linear-gradient(160deg,#1a1f3d,#0b0d1c)] p-5">
+      <Moon className="absolute right-4 top-4 size-6 text-[#f5e6a8]" weight="bold" />
+      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/40">Tomorrow</p>
+      {["Problem Set 7", "Gatsby Ch. 5", "Study for bio quiz"].map((t, i) => (
+        <motion.p
+          key={t}
+          initial={{ opacity: 0, x: -10 }}
+          whileInView={{ opacity: 1, x: 0 }}
+          viewport={{ once: true }}
+          transition={{ delay: 0.2 + i * 0.12, duration: 0.5, ease: EASE }}
+          className="mt-2.5 flex items-center gap-2.5 text-[14px] font-medium text-white/90"
+        >
+          <span className="flex size-5 items-center justify-center rounded-full bg-white/10 text-[11px] font-semibold">{i + 1}</span>
+          {t}
+        </motion.p>
+      ))}
+    </div>
+  );
+}
+
+function GradesDemo() {
+  const g = [
+    { c: "AP Bio", v: 94, col: "#34d399" },
+    { c: "Calculus BC", v: 96, col: "#4c7eff" },
+    { c: "English 11", v: 89, col: "#f5a524" },
+  ];
+  return (
+    <div className="flex w-full flex-col gap-3">
+      {g.map((x, i) => (
+        <div key={x.c}>
+          <div className="flex justify-between text-[13px] font-medium text-[#1d1d1f]">
+            <span>{x.c}</span>
+            <span className="tabular-nums text-black/50">{x.v}%</span>
+          </div>
+          <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-black/[0.06]">
+            <motion.div
+              initial={{ width: 0 }}
+              whileInView={{ width: `${x.v}%` }}
+              viewport={{ once: true }}
+              transition={{ duration: 1.1, delay: 0.2 + i * 0.12, ease: EASE }}
+              className="h-full rounded-full"
+              style={{ background: x.col }}
+            />
+          </div>
         </div>
       ))}
     </div>
   );
 }
 
-function PriorityMock() {
-  return (
-    <div className="flex items-center gap-3 rounded-[var(--radius-lg)] border border-border bg-background p-4">
-      <div className="flex size-8 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-danger-soft">
-        <Flag className="size-3.5" style={{ color: "var(--danger)", fill: "var(--danger)" }} />
-      </div>
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-[13px] text-foreground">Group Project Proposal</p>
-        <p className="text-[11px] text-foreground-subtle">Marked high priority · note added</p>
-      </div>
-    </div>
-  );
-}
-
-function WorkloadMock() {
-  const max = Math.max(...WORKLOAD_BARS);
-  return (
-    <div className="flex h-20 items-end gap-1.5 rounded-[var(--radius-lg)] border border-border bg-background p-3">
-      {WORKLOAD_BARS.map((v, i) => (
-        <motion.div
-          key={i}
-          initial={{ height: 0 }}
-          whileInView={{ height: `${(v / max) * 100}%` }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.5, delay: 0.1 + i * 0.05, ease: [0.16, 1, 0.3, 1] }}
-          className="flex-1 rounded-[3px]"
-          style={{ background: i === 5 ? "var(--accent)" : "var(--overlay-hover-strong)" }}
-        />
-      ))}
-    </div>
-  );
-}
-
-function SecurityMock() {
-  return (
-    <div className="flex items-center gap-3 rounded-[var(--radius-lg)] border border-border bg-background p-4">
-      <div className="flex size-8 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-success-soft">
-        <Lock className="size-3.5 text-success" />
-      </div>
-      <div className="min-w-0 flex-1">
-        <p className="text-[13px] text-foreground">AES-256 encrypted</p>
-        <p className="text-[11px] text-foreground-subtle">Never sent back to the browser</p>
-      </div>
-      <ShieldCheck className="size-4 shrink-0 text-success" />
-    </div>
-  );
-}
-
-const TILES = [
-  { eyebrow: "Sync", icon: RefreshCw, tint: "#2383e2", headline: "Updates from Canvas on its own, all day.", mock: SyncMock },
-  { eyebrow: "Your notes", icon: Layers, tint: "#e5484d", headline: "Star things, set priorities, add notes. Canvas never sees them.", mock: PriorityMock },
-  { eyebrow: "Workload", icon: BarChart3, tint: "#8b5cf6", headline: "Spot the heavy weeks before you're in them.", mock: WorkloadMock },
-  { eyebrow: "Privacy", icon: ShieldCheck, tint: "#16a34a", headline: "Your Canvas token is encrypted and never leaves the server.", mock: SecurityMock },
-];
-
 export function LandingFeatures() {
   return (
-    <section id="features" className="mx-auto max-w-5xl scroll-mt-20 px-5 pb-28 sm:px-6">
-      <motion.div
-        initial={{ opacity: 0, y: 16 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: "-80px" }}
-        transition={{ duration: 0.45 }}
-        className="mx-auto mb-12 max-w-xl text-center"
-      >
-        <p className="text-[13px] font-semibold text-accent">What it does</p>
-        <h2 className="mt-2 text-balance text-[32px] font-bold leading-tight tracking-[-0.03em] text-foreground md:text-[44px]">
-          Canvas has everything. Docket makes it easy to find.
+    <section id="features" className="mx-auto max-w-6xl scroll-mt-28 px-5 pb-32 sm:px-6">
+      <Reveal className="mb-14 max-w-2xl">
+        <p className="text-[14px] font-semibold text-[#1b76d0]">Features</p>
+        <h2 className="mt-3 text-balance text-[clamp(36px,5.4vw,64px)] font-semibold leading-[1.02] tracking-[-0.045em] text-[#1d1d1f]">
+          Everything you open Canvas for. Faster.
         </h2>
-      </motion.div>
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        {TILES.map((t, i) => (
-          <motion.div
-            key={t.headline}
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: "-80px" }}
-            whileHover={{ y: -3 }}
-            transition={{ duration: 0.45, delay: i * 0.08, ease: [0.16, 1, 0.3, 1] }}
-            className="glass relative flex flex-col gap-4 rounded-[var(--radius-xl)] p-6 transition-shadow hover:shadow-[var(--shadow-lg)]"
-          >
-            <div>
-              <span className="mb-4 flex size-10 items-center justify-center rounded-xl" style={{ background: `${t.tint}1f`, color: t.tint }}>
-                <t.icon className="size-5" weight="duotone" />
-              </span>
-              <p className="text-[13px] font-semibold" style={{ color: t.tint }}>{t.eyebrow}</p>
-              <h3 className="mt-1 text-[20px] font-semibold leading-snug tracking-tight text-foreground">
-                {t.headline}
-              </h3>
-            </div>
-            <t.mock />
-          </motion.div>
-        ))}
+      </Reveal>
+      <div className="grid gap-4 md:grid-cols-6">
+        <Card className="md:col-span-4" title="Today, sorted." body="What's due this week, grouped by day. Missing work comes first, and checking things off feels good.">
+          <TodayDemo />
+        </Card>
+        <Card className="md:col-span-2" title="Turn it in here." body="Files, links or text go straight to Canvas.">
+          <TurnInDemo />
+        </Card>
+        <Card className="md:col-span-2" dark title="Hear from teachers." body="Comments, messages and announcements in one Inbox. Reply without leaving.">
+          <CommentDemo />
+        </Card>
+        <Card className="md:col-span-4" title="Ask Docket." body="It knows your classes. Ask what's due, mark things done, or have it plan your night.">
+          <AssistantDemo />
+        </Card>
+        <Card className="md:col-span-3" dark title="Plan tomorrow." body="Two minutes before bed: wrap up today, pick your top three.">
+          <PlanDemo />
+        </Card>
+        <Card className="md:col-span-3" title="Grades at a glance." body="Every class, current grade, recent scores.">
+          <GradesDemo />
+        </Card>
       </div>
     </section>
   );

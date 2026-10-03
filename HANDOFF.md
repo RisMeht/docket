@@ -54,6 +54,11 @@ Read this whole file before doing anything. It's everything a fresh session need
 - What stayed from that round: functional work (comments in the Inbox, comment deep links), faster tab/page switching, the Chrome app with no title bar, the new icons and the plain-language copy.
 - **Icons:** Solar (`@solar-icons/react`). Always import from `@/components/icons`, which maps the old Lucide-style names to Solar and takes `weight="linear" | "bold" | "duotone"` (default linear; `fill="currentColor"` turns into bold). Add new icons to that file with explicit named imports (never index the Solar module dynamically; it has ~8,800 icons). Sidebar and phone nav use duotone, with bold for the selected page; settings panel tiles and landing feature tiles use duotone. Lucide ("vibe-coded") and Phosphor ("old and weird") were both rejected.
 - **Copy:** write like a person. No em dashes in UI text (use a comma or a period), no slogans or filler ("calm, intelligent", "actually organized", "Enjoy the breathing room", "Impressive"), no cute error pages. Short, specific, plain. The landing page and most app text were rewritten this way; keep that voice. The assistant's prompt also tells it not to sound like a chatbot.
+- **Inspiration Rishaan points to:** Apple, Notion, Superlist (his favourite), Stripe, ClickUp, landonorris.com, igloo.inc. In practice: huge tight display type, scroll-driven reveals, bento feature grids, soft moving colour fields, smooth springy motion, all on top of the existing glass.
+- **Landing page** (`src/app/page.tsx` + `src/components/landing/`): floating glass nav that tightens on scroll (`nav.tsx`); hero with word-by-word blur-in headline "Everything due, in one place." over a drifting aurora + faint grid, and a realistic Docket window (`app-mock.tsx`) that tilts flat as you scroll, with parallax chips; a statement whose words light up on scroll; a bento of live demos (`features.tsx`); a marquee of scenes; steps; FAQ accordion; dark closing CTA. CSS lives under "Landing page" at the end of `globals.css`.
+- **Assistant launcher:** a living orb (`.ai-orb-shell` in `globals.css`, markup in `agent-drawer.tsx`): Siri blobs in a glass sphere, an iridescent conic rim that turns (`--orb-angle`), a liquid morphing outline, and a glow. Hover shows an "Ask Docket" label; `is-thinking` spins it faster and pulses.
+- **Workspace switcher:** Apple-ID-style gradient monogram (`app-shell/monogram.tsx`) with the name and the Canvas host underneath. No emoji anywhere (the create dialog no longer asks for one).
+- **Page headings** (`page-heading.tsx`): 42px display titles that rise out of a blur (`.heading-in`), plus an accent glow in the card's corner (`.heading-glow`).
 - **Motion:** page reveal 320ms with a 22ms stagger, tab content 280ms, tab pill slide 260ms. He liked the faster switching; keep some animation.
 - **Installed desktop app:** the manifest uses `window-controls-overlay`, so Chrome shows no title bar. `.wco-drag` (in `app/layout.tsx` + `globals.css`) is the draggable strip, and `.app-frame` shrinks to fit. Already-installed apps pick this up when Chrome refreshes the manifest (or reinstall).
 
@@ -88,11 +93,14 @@ Read this whole file before doing anything. It's everything a fresh session need
   - Solar icons (duotone in nav and tiles).
   - Plain-language copy across the landing page and the app (no em dashes).
   - Faster page and tab switching.
+  - New landing page, living-orb assistant button, monogram workspace switcher, bigger page headings with an accent glow.
+  - Inbox animations: sliding filter pill, rows glide when filters change, the selection slides between rows, and the reading pane slides in (an iOS-style push on phones). Message cards in the pane use `glass-lite` so fading them never breaks blur.
+  - Calendar: the Today button also selects today (mini month, side panel, highlighted column).
   - Chrome app without a title bar.
   - Everything else visual is the original design.
 - **Earlier (live on main):** redesigned Today, assignment window, Plan tomorrow, Grades, Calendar and Notes; Settings tabs; teacher comments in the assignment window; uploads over 4 MB; tutorial; a more capable assistant; the phone app (offline mode, badge, pull to sync); the test-site badge and staging-host handling in `src/proxy.ts`.
 - **Open ideas the user might ask for next:**
-  - "Make it look like an Apple designer made it" while keeping liquid glass. Go in small steps with screenshots, and build on the current look rather than replacing it.
+  - More in-app polish in the landing page's style (he asked for "a little more"): keep building on the glass, in small steps with screenshots.
   - Further calendar polish: when many events overlap, columns get narrow.
   - A left-sidebar revamp (they mentioned it once, unclear).
   - Docket-native events: would need a prod DB migration with consent.

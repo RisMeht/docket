@@ -16,12 +16,11 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { useMe, useWorkspaces } from "@/lib/hooks";
-
-const EMOJI_PRESETS = ["🏠", "🏫", "🎓", "📚", "💼", "🧑‍🎓", "🔬", "🎨"];
+import { Monogram } from "@/components/app-shell/monogram";
+import { cn } from "@/lib/utils";
 
 export function CreateWorkspaceDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
   const [label, setLabel] = useState("");
-  const [emoji, setEmoji] = useState(EMOJI_PRESETS[0]);
   const [creating, setCreating] = useState(false);
 
   async function create() {
@@ -30,7 +29,7 @@ export function CreateWorkspaceDialog({ open, onOpenChange }: { open: boolean; o
       const res = await fetch("/api/workspaces", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ label, emoji }),
+        body: JSON.stringify({ label }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Couldn't create that workspace");
@@ -70,23 +69,6 @@ export function CreateWorkspaceDialog({ open, onOpenChange }: { open: boolean; o
             <Label className="mb-1.5 block">Name</Label>
             <Input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="e.g. Nueva, Home" autoFocus />
           </div>
-          <div>
-            <Label className="mb-1.5 block">Icon</Label>
-            <div className="flex flex-wrap gap-1.5">
-              {EMOJI_PRESETS.map((e) => (
-                <button
-                  key={e}
-                  type="button"
-                  onClick={() => setEmoji(e)}
-                  className={`flex size-9 items-center justify-center rounded-[var(--radius-md)] border text-[17px] transition-colors ${
-                    emoji === e ? "border-accent bg-accent-soft" : "border-border-strong hover:bg-overlay-hover"
-                  }`}
-                >
-                  {e}
-                </button>
-              ))}
-            </div>
-          </div>
           <Button onClick={create} disabled={!label.trim() || creating}>
             {creating ? <Loader2 className="size-3.5 animate-spin" /> : <Plus className="size-3.5" />}
             {creating ? "Creating…" : "Create workspace"}
@@ -104,7 +86,9 @@ export function WorkspaceSwitcher() {
   const [switching, setSwitching] = useState<string | null>(null);
 
   const currentLabel = me?.user?.workspaceLabel ?? me?.user?.name ?? "Docket";
-  const currentEmoji = me?.user?.workspaceEmoji;
+  // "nueva.instructure.com" → "nueva.instructure.com", shown as the
+  // workspace's subtitle so you can tell spaces apart at a glance.
+  const canvasHost = me?.canvasConnection?.baseUrl ? me.canvasConnection.baseUrl.replace(/^https?:\/\//, "").replace(/\/.*$/, "") : null;
 
   async function switchTo(userId: string) {
     if (switching) return;
@@ -128,12 +112,16 @@ export function WorkspaceSwitcher() {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <button className="glass relative mx-3 mb-3 flex items-center gap-2 rounded-[var(--radius-md)] px-2.5 py-2 text-left transition-colors hover:brightness-[1.03]">
-            <span className="flex size-6 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-accent-soft text-[14px]">
-              {currentEmoji ?? "📋"}
+          <button className="group mx-2 mb-3 flex items-center gap-2.5 rounded-[var(--radius-lg)] p-1.5 pr-2.5 text-left transition-[background-color,transform] duration-200 hover:bg-overlay-hover active:scale-[0.98] data-[state=open]:bg-overlay-hover">
+            <Monogram name={currentLabel} className="size-9 text-[13px]" />
+            <span className="min-w-0 flex-1 leading-tight">
+              <span className="block truncate text-[13.5px] font-semibold tracking-[-0.01em] text-foreground">{currentLabel}</span>
+              <span className="mt-0.5 flex items-center gap-1.5 truncate text-[11.5px] text-foreground-subtle">
+                <span className={cn("size-1.5 shrink-0 rounded-full", canvasHost ? "bg-success" : "bg-foreground-subtle/50")} />
+                <span className="truncate">{canvasHost ?? "Canvas not connected"}</span>
+              </span>
             </span>
-            <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-foreground">{currentLabel}</span>
-            <ChevronsUpDown className="size-3.5 shrink-0 text-foreground-subtle" />
+            <ChevronsUpDown className="size-3.5 shrink-0 text-foreground-subtle transition-colors group-hover:text-foreground-muted" />
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" className="w-64">
@@ -144,9 +132,7 @@ export function WorkspaceSwitcher() {
               onClick={() => !w.isCurrent && switchTo(w.id)}
               className="flex items-center gap-2.5"
             >
-              <span className="flex size-6 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-overlay-hover text-[14px]">
-                {w.emoji ?? "📋"}
-              </span>
+              <Monogram name={w.label} className="size-6 text-[10px]" />
               <span className="min-w-0 flex-1 truncate">{w.label}</span>
               {switching === w.id ? (
                 <Loader2 className="size-3.5 shrink-0 animate-spin text-foreground-subtle" />

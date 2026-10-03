@@ -5,6 +5,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Plus, Loader2, Check, Pencil, Layers } from "@/components/icons";
 import { Panel } from "@/components/settings/panel";
+import { Monogram } from "@/components/app-shell/monogram";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CreateWorkspaceDialog } from "@/components/app-shell/workspace-switcher";
@@ -53,9 +54,7 @@ function WorkspaceRow({ workspace, onRenamed }: { workspace: { id: string; label
 
   return (
     <div className="flex items-center gap-2.5 rounded-[var(--radius-md)] px-2.5 py-2 hover:bg-overlay-hover">
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-accent-soft text-[16px]">
-        {workspace.emoji ?? "📋"}
-      </span>
+      <Monogram name={workspace.label} />
       {editing ? (
         <Input
           value={label}

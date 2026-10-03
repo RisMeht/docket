@@ -5,7 +5,7 @@ import { DateTime } from "luxon";
 import { useRouter } from "next/navigation";
 import { mutate as globalMutate } from "swr";
 import { motion, AnimatePresence } from "framer-motion";
-import { Sparkles, X, ArrowUp, CheckCircle2, Target, CheckCheck, ListPlus, SquarePen } from "@/components/icons";
+import { X, ArrowUp, CheckCircle2, Target, CheckCheck, ListPlus, SquarePen } from "@/components/icons";
 import { useMe, useAssignments } from "@/lib/hooks";
 import { useUiEvent } from "@/lib/ui-bus";
 import { useApplyAgentActions, type ClientAction } from "@/lib/agent-actions";
@@ -345,28 +345,60 @@ export function AgentLauncher() {
         )}
       </AnimatePresence>
 
+      {/* The assistant: a living orb. Coloured light swirls inside a glass
+          sphere, an iridescent rim turns around it, and the whole thing
+          slowly changes shape like a drop of liquid. Hovering wakes it up
+          and slides out a label; while it's working the rim spins faster. */}
       <motion.button
         onClick={() => setOpen((v) => !v)}
         data-tour="assistant"
-        whileHover={{ scale: 1.06 }}
-        whileTap={{ scale: 0.92 }}
-        transition={{ type: "spring", stiffness: 320, damping: 22 }}
-        className="agent-launcher fixed bottom-28 right-4 z-[90] flex size-14 items-center justify-center rounded-full md:bottom-6 md:right-6"
-        aria-label={open ? "Close assistant" : "Open assistant"}
+        whileHover="hover"
+        whileTap={{ scale: 0.9 }}
+        transition={{ type: "spring", stiffness: 380, damping: 22 }}
+        className={cn("agent-launcher group fixed bottom-28 right-4 z-[90] flex items-center md:bottom-6 md:right-6", loading && "is-thinking", open && "is-open")}
+        aria-label={open ? "Close assistant" : "Ask Docket"}
       >
-        <SiriOrb className="siri-orb-launcher absolute inset-0" />
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.span
-            key={open ? "close" : "sparkle"}
-            initial={{ scale: 0.5, opacity: 0, rotate: -45 }}
-            animate={{ scale: 1, opacity: 1, rotate: 0 }}
-            exit={{ scale: 0.5, opacity: 0, rotate: 45 }}
-            transition={{ type: "spring", stiffness: 420, damping: 24 }}
-            className="relative flex items-center justify-center text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.35)]"
-          >
-            {open ? <X className="size-5" /> : <Sparkles className="size-5" />}
-          </motion.span>
-        </AnimatePresence>
+        <motion.span
+          variants={{ hover: { opacity: 1, x: 0, filter: "blur(0px)" } }}
+          initial={{ opacity: 0, x: 10, filter: "blur(4px)" }}
+          transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+          className="glass-lite pointer-events-none mr-3 hidden whitespace-nowrap rounded-full px-3 py-1.5 text-[12.5px] font-semibold text-foreground md:block"
+          style={{ position: "relative" }}
+          aria-hidden="true"
+        >
+          {open ? "Close" : "Ask Docket"}
+        </motion.span>
+        <motion.span
+          variants={{ hover: { scale: 1.08 } }}
+          transition={{ type: "spring", stiffness: 380, damping: 18 }}
+          className="ai-orb-shell relative block size-14"
+        >
+          <span className="ai-orb-glow" aria-hidden="true" />
+          <span className="ai-orb-rim" aria-hidden="true" />
+          <span className="ai-orb-core" aria-hidden="true">
+            <span className="siri-blobs">
+              <span className="siri-blob siri-b1" />
+              <span className="siri-blob siri-b2" />
+              <span className="siri-blob siri-b3" />
+              <span className="siri-blob siri-b4" />
+            </span>
+            <span className="ai-orb-shine" />
+          </span>
+          <AnimatePresence initial={false}>
+            {open && (
+              <motion.span
+                key="close"
+                initial={{ scale: 0.4, opacity: 0, rotate: -90 }}
+                animate={{ scale: 1, opacity: 1, rotate: 0 }}
+                exit={{ scale: 0.4, opacity: 0, rotate: 90 }}
+                transition={{ type: "spring", stiffness: 420, damping: 24 }}
+                className="absolute inset-0 flex items-center justify-center text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.35)]"
+              >
+                <X className="size-5" strokeWidth={2.6} />
+              </motion.span>
+            )}
+          </AnimatePresence>
+        </motion.span>
       </motion.button>
     </>
   );

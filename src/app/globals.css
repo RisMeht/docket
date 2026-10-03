@@ -1663,7 +1663,8 @@ textarea.glass-field:focus {
 /* Blob colors follow the active theme: its accent, plus lighter, deeper
    and warmer variations of it. */
 .siri-orb,
-.siri-halo {
+.siri-halo,
+.ai-orb-shell {
   --siri-1: var(--accent);
   --siri-2: color-mix(in srgb, var(--accent) 55%, #c084fc);
   --siri-3: color-mix(in srgb, var(--accent) 45%, #ffffff);
@@ -2785,4 +2786,214 @@ html.scene-swap .scene-backdrop {
   .app-frame {
     height: calc(100dvh - env(titlebar-area-height, 0px));
   }
+}
+
+/* ============================================================
+   Assistant launcher (agent-drawer.tsx): a living orb.
+   Shell morphs its outline like a drop of liquid; the rim is an
+   iridescent conic ring that turns; the core is the Siri blobs
+   under a glass highlight. Only transforms, opacity and a
+   custom-property angle animate.
+   ============================================================ */
+@property --orb-angle {
+  syntax: "<angle>";
+  inherits: true;
+  initial-value: 0deg;
+}
+.ai-orb-shell {
+  border-radius: 50%;
+  animation: orb-morph 9s ease-in-out infinite, orb-turn 7s linear infinite;
+}
+.agent-launcher.is-thinking .ai-orb-shell {
+  animation: orb-morph 2.4s ease-in-out infinite, orb-turn 1.6s linear infinite, orb-pulse 1.2s ease-in-out infinite alternate;
+}
+@keyframes orb-morph {
+  0%, 100% { border-radius: 50% 50% 50% 50% / 50% 50% 50% 50%; }
+  25% { border-radius: 54% 46% 52% 48% / 47% 55% 45% 53%; }
+  50% { border-radius: 47% 53% 46% 54% / 54% 46% 54% 46%; }
+  75% { border-radius: 52% 48% 55% 45% / 46% 52% 48% 54%; }
+}
+@keyframes orb-turn {
+  to { --orb-angle: 360deg; }
+}
+@keyframes orb-pulse {
+  from { scale: 0.96; }
+  to { scale: 1.05; }
+}
+.ai-orb-glow,
+.ai-orb-rim,
+.ai-orb-core {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+/* Soft coloured light spilling around the orb. */
+.ai-orb-glow {
+  inset: -6px;
+  background: conic-gradient(from var(--orb-angle), var(--siri-1), var(--siri-2), var(--siri-4), var(--siri-3), var(--siri-1));
+  filter: blur(14px);
+  opacity: 0.45;
+  transition: opacity 400ms ease;
+}
+.agent-launcher:hover .ai-orb-glow,
+.agent-launcher.is-thinking .ai-orb-glow {
+  opacity: 0.8;
+}
+/* The iridescent rim: a 1.5px conic ring that keeps turning. */
+.ai-orb-rim {
+  padding: 1.5px;
+  background: conic-gradient(from var(--orb-angle), #ffffff, var(--siri-2), var(--siri-1), #ffffff 45%, var(--siri-4), var(--siri-3), #ffffff);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0.9;
+  z-index: 2;
+}
+/* The sphere: blobs of the theme's colours drifting behind glass. */
+.ai-orb-core {
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 60%, #f8f5ff, #e6def8);
+  box-shadow:
+    inset 0 -6px 14px -6px rgba(40, 20, 90, 0.35),
+    inset 0 2px 3px rgba(255, 255, 255, 0.9),
+    0 10px 28px -10px color-mix(in srgb, var(--accent) 70%, transparent);
+  z-index: 1;
+}
+:root[data-theme="dark"] .ai-orb-core {
+  background: radial-gradient(circle at 50% 60%, #241c3c, #0c0a14);
+  box-shadow:
+    inset 0 -6px 14px -6px rgba(0, 0, 0, 0.6),
+    inset 0 1px 2px rgba(255, 255, 255, 0.25),
+    0 10px 30px -10px color-mix(in srgb, var(--accent) 80%, transparent);
+}
+.ai-orb-core .siri-blobs {
+  filter: blur(7px) saturate(1.35);
+}
+.agent-launcher.is-thinking .siri-blob {
+  animation-duration: 2.2s, 2.2s;
+}
+/* Glass: a bright specular highlight up top and a faint rim of light
+   at the bottom, so the core reads as a sphere, not a flat disc. */
+.ai-orb-shine {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    radial-gradient(60% 40% at 34% 22%, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0) 70%),
+    radial-gradient(80% 30% at 50% 100%, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0) 70%);
+  mix-blend-mode: screen;
+}
+.agent-launcher.is-open .siri-blobs {
+  filter: blur(9px) saturate(1.1) brightness(0.85);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ai-orb-shell,
+  .agent-launcher.is-thinking .ai-orb-shell {
+    animation: none;
+  }
+}
+
+/* ============================================================
+   Landing page (components/landing)
+   ============================================================ */
+.landing-aurora:not(.landing-aurora-dark) {
+  mask-image: linear-gradient(to bottom, #000 55%, transparent);
+}
+.landing-aurora > span {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(80px);
+  opacity: 0.55;
+  will-change: transform;
+}
+.landing-aurora .aurora-a {
+  width: 620px;
+  height: 520px;
+  left: 8%;
+  top: 40px;
+  background: #b9d4ff;
+  animation: aurora-drift-a 18s ease-in-out infinite alternate;
+}
+.landing-aurora .aurora-b {
+  width: 560px;
+  height: 480px;
+  right: 6%;
+  top: 120px;
+  background: #e2cfff;
+  animation: aurora-drift-b 22s ease-in-out infinite alternate;
+}
+.landing-aurora .aurora-c {
+  width: 520px;
+  height: 420px;
+  left: 38%;
+  top: 380px;
+  background: #ffd9c7;
+  animation: aurora-drift-a 26s ease-in-out -6s infinite alternate-reverse;
+}
+.landing-aurora-dark > span {
+  opacity: 0.35;
+}
+.landing-aurora-dark .aurora-a { background: #2f5fd0; top: -120px; }
+.landing-aurora-dark .aurora-b { background: #7b3fe0; top: auto; bottom: -160px; }
+.landing-aurora-dark .aurora-c { background: #e04f78; top: 30%; opacity: 0.22; }
+@keyframes aurora-drift-a {
+  to { transform: translate(80px, 60px) scale(1.15); }
+}
+@keyframes aurora-drift-b {
+  to { transform: translate(-90px, 40px) scale(0.9); }
+}
+.landing-grid {
+  background-image:
+    linear-gradient(to right, rgba(0, 0, 0, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 0, 0, 0.035) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(70% 60% at 50% 0%, #000 30%, transparent 75%);
+}
+.landing-marquee {
+  animation: landing-marquee 60s linear infinite;
+}
+.landing-marquee:hover {
+  animation-play-state: paused;
+}
+@keyframes landing-marquee {
+  to { transform: translateX(-50%); }
+}
+.landing-upload-bar {
+  animation: landing-upload 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+@keyframes landing-upload {
+  0% { width: 6%; }
+  70%, 100% { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing-aurora > span,
+  .landing-marquee,
+  .landing-upload-bar {
+    animation: none;
+  }
+}
+
+/* Page headings (page-heading.tsx): display-size titles that rise out of a
+   soft blur, and an accent glow in the card's corner. */
+.heading-in {
+  animation: heading-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes heading-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.25em);
+    filter: blur(8px);
+  }
+}
+.heading-glow {
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 22%, transparent), transparent);
+}
+:root[data-theme="dark"] .heading-glow {
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 28%, transparent), transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .heading-in { animation: none; }
 }

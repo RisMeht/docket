@@ -77,9 +77,12 @@ export default function CalendarPage() {
     setDir(step);
     setAnchor((a) => (view === "month" ? a.plus({ months: step }).startOf("month") : a.plus({ days: view === "week" ? 7 * step : step })));
   }
+  // "Today" jumps there and selects it: the mini month, the week's
+  // highlighted column and the side panel all move to today.
   function goToday() {
     setDir(today >= anchor ? 1 : -1);
     setAnchor(today);
+    showDay(today);
   }
   function openDay(d: DateTime) {
     setDir(d >= anchor ? 1 : -1);

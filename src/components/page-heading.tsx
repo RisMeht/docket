@@ -23,14 +23,17 @@ export function PageHeading({
   titleKey?: string;
 }) {
   return (
-    <header className={cn("glass relative flex flex-col gap-4 rounded-[var(--radius-xl)] px-5 py-4 sm:flex-row sm:items-end sm:justify-between sm:px-6 sm:py-5", className)}>
+    <header className={cn("glass relative flex flex-col gap-4 overflow-hidden rounded-[var(--radius-xl)] px-5 py-5 sm:flex-row sm:items-end sm:justify-between sm:px-7 sm:py-6", className)}>
+      {/* A soft wash of the theme's accent in the corner, like light
+          catching the glass. */}
+      <span aria-hidden className="heading-glow pointer-events-none absolute -right-24 -top-28 -z-10 size-72 rounded-full" />
       <div className="min-w-0">
         {eyebrow && <p className="text-[11.5px] font-semibold uppercase tracking-[0.1em] text-foreground-subtle">{eyebrow}</p>}
         <h1
           key={titleKey}
           className={cn(
-            "text-balance text-[28px] font-semibold leading-[1.1] tracking-[-0.025em] text-foreground sm:text-[34px]",
-            eyebrow && "mt-1.5",
+            "heading-in text-balance text-[30px] font-semibold leading-[1.05] tracking-[-0.04em] text-foreground sm:text-[42px]",
+            eyebrow && "mt-2",
             titleKey && "cal-title"
           )}
         >
