@@ -65,7 +65,7 @@ export function DialogContent({
 }: React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & { showClose?: boolean }) {
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay className="dialog-overlay fixed inset-0 z-50 backdrop-blur-sm data-[state=open]:animate-fade-in data-[state=closed]:animate-fade-out" />
+      <DialogPrimitive.Overlay className="dialog-overlay fixed inset-0 z-50 backdrop-blur-md backdrop-saturate-150 data-[state=open]:animate-fade-in data-[state=closed]:animate-fade-out" />
       <DialogPrimitive.Content
         onCloseAutoFocus={(e) => e.preventDefault()}
         // Radix focuses the first button on open, which drew a focus ring on
@@ -78,7 +78,7 @@ export function DialogContent({
           if (el && !el.contains(document.activeElement)) el.focus({ preventScroll: true });
         }}
         className={cn(
-          "glass dialog-surface fixed left-1/2 top-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto overscroll-contain rounded-[var(--radius-xl)] p-6 outline-none",
+          "glass dialog-surface fixed left-1/2 top-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto overscroll-contain rounded-[calc(var(--radius-xl)+6px)] p-6 outline-none",
           "data-[state=open]:animate-scale-in data-[state=closed]:animate-scale-out",
           className
         )}
@@ -92,7 +92,7 @@ export function DialogContent({
         <DialogOpenMarker />
         {children}
         {showClose && (
-          <DialogPrimitive.Close className="absolute right-3.5 top-3.5 flex size-7 items-center justify-center rounded-full bg-overlay-hover text-foreground-subtle transition-colors hover:bg-overlay-hover-strong hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-ring)]">
+          <DialogPrimitive.Close style={{ position: "absolute" }} className="glass-control right-4 top-4 flex size-8 items-center justify-center rounded-full text-foreground-subtle transition-[color,transform] duration-200 hover:rotate-90 hover:text-foreground active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-ring)]">
             <X className="size-3.5" />
           </DialogPrimitive.Close>
         )}
@@ -102,21 +102,21 @@ export function DialogContent({
 }
 
 export function DialogHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("flex flex-col gap-1.5 mb-4", className)} {...props} />;
+  return <div className={cn("mb-5 flex flex-col gap-1.5 pr-8", className)} {...props} />;
 }
 
 export function DialogTitle({
   className,
   ...props
 }: React.ComponentPropsWithoutRef<typeof DialogPrimitive.Title>) {
-  return <DialogPrimitive.Title className={cn("text-lg font-semibold tracking-tight", className)} {...props} />;
+  return <DialogPrimitive.Title className={cn("text-[22px] font-semibold leading-tight tracking-[-0.03em]", className)} {...props} />;
 }
 
 export function DialogDescription({
   className,
   ...props
 }: React.ComponentPropsWithoutRef<typeof DialogPrimitive.Description>) {
-  return <DialogPrimitive.Description className={cn("text-sm text-foreground-muted", className)} {...props} />;
+  return <DialogPrimitive.Description className={cn("text-[14px] leading-relaxed text-foreground-muted", className)} {...props} />;
 }
 
 export function DialogFooter({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {

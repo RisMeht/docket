@@ -253,7 +253,8 @@ export function TopBar() {
 
   return (
     <>
-      <header className="glass glass-edge-b sticky top-0 z-30 flex h-[calc(4rem+env(safe-area-inset-top))] shrink-0 items-center justify-between px-4 pt-[env(safe-area-inset-top)] md:px-6">
+      <header className="sticky top-0 z-30 shrink-0 px-3 pt-[calc(0.75rem+env(safe-area-inset-top))] md:px-4">
+        <div className="glass flex h-[58px] items-center justify-between rounded-[20px] pl-4 pr-2.5 md:pl-5">
         <div className="min-w-0">
           <h1 className="truncate text-[21px] font-bold leading-tight tracking-tight sm:text-[17px] sm:font-semibold">{title}</h1>
           {subtitle && <p className="hidden truncate text-[12.5px] text-foreground-muted sm:block">{subtitle}</p>}
@@ -448,6 +449,7 @@ export function TopBar() {
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
+        </div>
         </div>
       </header>
 

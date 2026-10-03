@@ -159,7 +159,10 @@ export function Sidebar() {
   );
 
   return (
-    <aside onClickCapture={onNav} className="glass glass-edge-r relative z-10 hidden w-[256px] shrink-0 flex-col py-4 md:flex">
+    // A floating glass panel with breathing room around it (macOS / Superlist
+    // style) rather than a bar glued to the window edge.
+    <aside onClickCapture={onNav} className="relative z-10 hidden w-[268px] shrink-0 py-3 pl-3 md:flex">
+      <div className="glass flex w-full flex-col rounded-[24px] py-4">
       <Link href="/today" prefetch className="px-5 pb-3">
         <DocketWordmark size={26} />
       </Link>
@@ -206,6 +209,7 @@ export function Sidebar() {
         <PillGroup watch={current} className="flex flex-col gap-px">
           {BOTTOM.map(link)}
         </PillGroup>
+      </div>
       </div>
     </aside>
   );
