@@ -1,3 +1,4 @@
+import type React from "react";
 import { type RGB, rgbToHsl, rgbToHex, adjustForContrast, contrastRatio } from "@/lib/color";
 
 export interface ExtractedTheme {
@@ -7,7 +8,40 @@ export interface ExtractedTheme {
   accent: string;
   accentHover: string;
   isDark: boolean;
+  /** A CSS background (colour blend) used instead of the photo. */
+  css?: string;
+  /** Photo softness in px (default 3) and brightness (default 0.75 dark / 0.95 light). */
+  blur?: number;
+  dim?: number;
 }
+
+/** The full-screen style for a custom theme: its photo or colour blend,
+ * softened and dimmed so glass panels stay readable over it. */
+export function customBackgroundStyle(t: ExtractedTheme): React.CSSProperties {
+  const blur = t.blur ?? 3;
+  const dim = t.dim ?? (t.isDark ? 0.75 : 0.95);
+  return t.css
+    ? { background: t.css }
+    : {
+        backgroundImage: `url(${t.image})`,
+        backgroundSize: "cover",
+        backgroundPosition: "center",
+        filter: `blur(${blur}px) brightness(${dim})`,
+        transform: blur > 0 ? "scale(1.04)" : undefined,
+      };
+}
+
+/** One-tap colour blends for "Make your own". */
+export const BLENDS: { name: string; css: string; accent: string; accentHover: string; isDark: boolean }[] = [
+  { name: "Peach", isDark: false, accent: "#e8590c", accentHover: "#c2410c", css: "radial-gradient(at 15% 20%, #ffd6a5 0, transparent 55%), radial-gradient(at 85% 25%, #ffadad 0, transparent 50%), radial-gradient(at 50% 95%, #fdffb6 0, transparent 55%), #fff1e6" },
+  { name: "Lavender", isDark: false, accent: "#7048e8", accentHover: "#5f3dc4", css: "radial-gradient(at 20% 15%, #e0c3fc 0, transparent 55%), radial-gradient(at 85% 35%, #8ec5fc 0, transparent 50%), radial-gradient(at 40% 100%, #fbc2eb 0, transparent 55%), #f3eefe" },
+  { name: "Mint", isDark: false, accent: "#2b8a3e", accentHover: "#237032", css: "radial-gradient(at 15% 25%, #d4fc79 0, transparent 55%), radial-gradient(at 85% 20%, #96e6a1 0, transparent 50%), radial-gradient(at 60% 100%, #a1e3f9 0, transparent 55%), #effbf1" },
+  { name: "Cotton Candy", isDark: false, accent: "#d6336c", accentHover: "#a61e4d", css: "radial-gradient(at 20% 20%, #fbc2eb 0, transparent 55%), radial-gradient(at 80% 30%, #a6c1ee 0, transparent 50%), radial-gradient(at 50% 100%, #ffe1f0 0, transparent 55%), #fdf0f7" },
+  { name: "Deep Sea", isDark: true, accent: "#3bc9db", accentHover: "#66d9e8", css: "radial-gradient(at 20% 15%, #12456b 0, transparent 55%), radial-gradient(at 85% 40%, #0b6b6b 0, transparent 50%), radial-gradient(at 40% 100%, #1b2a6b 0, transparent 55%), #060d1a" },
+  { name: "Midnight", isDark: true, accent: "#74c0fc", accentHover: "#a5d8ff", css: "radial-gradient(at 15% 20%, #243b55 0, transparent 55%), radial-gradient(at 85% 30%, #3a2a6b 0, transparent 50%), radial-gradient(at 50% 100%, #141e30 0, transparent 55%), #0a0e18" },
+  { name: "Ember", isDark: true, accent: "#ff8787", accentHover: "#ffa8a8", css: "radial-gradient(at 20% 20%, #6f0000 0, transparent 55%), radial-gradient(at 85% 35%, #8a2c0d 0, transparent 50%), radial-gradient(at 40% 100%, #3a0230 0, transparent 55%), #120206" },
+  { name: "Nebula", isDark: true, accent: "#da77f2", accentHover: "#e599f7", css: "radial-gradient(at 15% 20%, #4b1a7a 0, transparent 55%), radial-gradient(at 85% 30%, #1b5e5a 0, transparent 50%), radial-gradient(at 50% 100%, #7a1a4b 0, transparent 55%), #0b0614" },
+];
 
 const MAX_DIMENSION = 1600; // stored/displayed background image
 const SAMPLE_SIZE = 80; // analysis canvas — small on purpose, only need the palette

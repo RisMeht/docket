@@ -2,7 +2,10 @@
 
 import type { ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { useTheme } from "@/components/theme-provider";
+import { useTheme, type Scene } from "@/components/theme-provider";
+import { customBackgroundStyle } from "@/lib/image-theme";
+import { VB_W, VB_H, VIEWBOX, ux, uy, ulen, StaticLayer, Stars } from "@/components/scenes/kit";
+import { RacingScene, SynthwaveScene, CityScene, AlpineScene, ReefScene, RainScene, GardenScene } from "@/components/scenes/new-scenes";
 
 /*
  * Performance model: an SVG that animates any child gets repainted in full
@@ -17,22 +20,6 @@ import { useTheme } from "@/components/theme-provider";
  * Positions use scene units (the 1440x900 space the art was drawn in)
  * scaled by --u, matching what an SVG viewBox with "slice" would do.
  */
-
-const VB_W = 1440;
-const VB_H = 900;
-const VIEWBOX = `0 0 ${VB_W} ${VB_H}`;
-
-const ux = (x: number) => `calc(50% + ${x - VB_W / 2} * var(--u))`;
-const uy = (y: number) => `calc(50% + ${y - VB_H / 2} * var(--u))`;
-const ulen = (n: number) => `calc(${n} * var(--u))`;
-
-function StaticLayer({ children }: { children: ReactNode }) {
-  return (
-    <svg className="scene-layer" viewBox={VIEWBOX} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      {children}
-    </svg>
-  );
-}
 
 function Sky({ id, glowX = 720, glowY = 560 }: { id: string; glowX?: number; glowY?: number }) {
   return (
@@ -315,35 +302,6 @@ function SunBody({ id, cx, cy, r }: { id: string; cx: number; cy: number; r: num
 
 /** Twinkling stars, dark mode only. Each is a tiny element of its own so
  * its twinkle is a compositor animation. */
-function Stars({ seed, bandHeight }: { seed: number; bandHeight: number }) {
-  const stars = Array.from({ length: 36 }, (_, i) => {
-    const x = (i * 97 + seed * 149) % VB_W;
-    const y = (i * 53 + seed * 71) % bandHeight;
-    const r = 0.7 + ((i * 31 + seed) % 10) / 10;
-    const duration = 2.4 + ((i * 17) % 10) / 2.2;
-    const delay = -((i * 23 + seed) % 12);
-    return { x, y, r, duration, delay };
-  });
-  return (
-    <div className="scene-stars" aria-hidden="true">
-      {stars.map((s, i) => (
-        <span
-          key={i}
-          className="scene-star-dot"
-          style={{
-            left: ux(s.x - s.r),
-            top: uy(s.y - s.r),
-            width: ulen(s.r * 2),
-            height: ulen(s.r * 2),
-            animationDuration: `${s.duration}s`,
-            animationDelay: `${s.delay}s`,
-          }}
-        />
-      ))}
-    </div>
-  );
-}
-
 const CLOUD_SPECS = [
   { cx: 220, dy: 0, scale: 1, duration: 80, delay: 0 },
   { cx: 860, dy: 46, scale: 1.3, duration: 105, delay: -35 },
@@ -1014,7 +972,7 @@ function SpaceScene() {
 /** Always-on scene for places outside the app shell (the landing page),
  * independent of the viewer's saved scene. Wrap it in an element with
  * data-scene set so the palette tokens resolve. */
-export function StaticScene({ scene, className }: { scene: "ocean" | "forest" | "beach" | "sunset" | "aurora" | "dragon" | "sakura" | "dino" | "space"; className?: string }) {
+export function StaticScene({ scene, className }: { scene: Exclude<Scene, "classic" | "custom">; className?: string }) {
   return (
     <div className={`scene-backdrop scene-contained ${className ?? ""}`} aria-hidden="true">
       <div className="scene-stage">
@@ -1027,8 +985,23 @@ export function StaticScene({ scene, className }: { scene: "ocean" | "forest" | 
         {scene === "sakura" && <SakuraScene />}
         {scene === "dino" && <DinoScene />}
         {scene === "space" && <SpaceScene />}
+        <NewScenes scene={scene} />
       </div>
     </div>
+  );
+}
+
+function NewScenes({ scene }: { scene: Scene }) {
+  return (
+    <>
+      {scene === "racing" && <RacingScene />}
+      {scene === "synthwave" && <SynthwaveScene />}
+      {scene === "city" && <CityScene />}
+      {scene === "alpine" && <AlpineScene />}
+      {scene === "reef" && <ReefScene />}
+      {scene === "rain" && <RainScene />}
+      {scene === "garden" && <GardenScene />}
+    </>
   );
 }
 
@@ -1043,18 +1016,7 @@ export function SceneBackground() {
       <div
         className="scene-backdrop"
         aria-hidden="true"
-        style={{
-          backgroundImage: `url(${customTheme.image})`,
-          backgroundSize: "cover",
-          backgroundPosition: "center",
-          // A slight blur + dim reads as the photo sitting behind frosted
-          // glass panels rather than competing with foreground text —
-          // the same "wallpaper behind Control Center" effect this is
-          // modeled on. filter, not backdrop-filter: nothing sits behind
-          // this div for it to sample.
-          filter: customTheme.isDark ? "blur(3px) brightness(0.75)" : "blur(3px) brightness(0.95)",
-          transform: "scale(1.03)",
-        }}
+        style={customBackgroundStyle(customTheme)}
       />
     );
   }
@@ -1071,6 +1033,7 @@ export function SceneBackground() {
         {scene === "sakura" && <SakuraScene />}
         {scene === "dino" && <DinoScene />}
         {scene === "space" && <SpaceScene />}
+        <NewScenes scene={scene} />
       </div>
     </div>
   );

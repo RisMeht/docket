@@ -1,31 +1,21 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Check, X, Palette, LayoutDashboard, BarChart3, AlertTriangle, Star, Sun, Moon, Waves, Trees, Palmtree, Sunset, Sparkle, ImagePlus, Loader2, RefreshCw, Flame, Flower2, Footprints, Orbit } from "@/components/icons";
+import { Check, X, Palette, LayoutDashboard, BarChart3, AlertTriangle, Star, Sun, Moon, ImagePlus, Loader2, RefreshCw } from "@/components/icons";
 import { toast } from "sonner";
 import { DialogClose } from "@radix-ui/react-dialog";
 import { AnimatePresence, motion } from "framer-motion";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import { useTheme, SCENES, type Scene } from "@/components/theme-provider";
-import { extractThemeFromImage } from "@/lib/image-theme";
+import { extractThemeFromImage, customBackgroundStyle, BLENDS } from "@/lib/image-theme";
+import { StaticScene } from "@/components/scene-background";
 import { useDashboardWidgets } from "@/lib/dashboard-widgets";
 import { cn } from "@/lib/utils";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { ACCENT_SWATCHES, getAccent, getStill, setAccent, setStill } from "@/lib/appearance-prefs";
 
-const SCENE_META: Record<Exclude<Scene, "custom">, { icon: typeof Waves; gradient: string }> = {
-  classic: { icon: Sun, gradient: "linear-gradient(135deg, #2383e2, #0b6fcc)" },
-  ocean: { icon: Waves, gradient: "linear-gradient(135deg, #0ea5b7, #2563eb, #22d3ee)" },
-  forest: { icon: Trees, gradient: "linear-gradient(135deg, #166534, #65a30d, #ca8a04)" },
-  beach: { icon: Palmtree, gradient: "linear-gradient(135deg, #f97316, #fbbf24, #06b6d4)" },
-  sunset: { icon: Sunset, gradient: "linear-gradient(135deg, #7c5295, #db4a6b, #ffcf6b)" },
-  aurora: { icon: Sparkle, gradient: "linear-gradient(135deg, #10b981, #06b6d4, #8b5cf6)" },
-  dragon: { icon: Flame, gradient: "linear-gradient(135deg, #2a0a08, #b91c1c, #fb923c)" },
-  sakura: { icon: Flower2, gradient: "linear-gradient(135deg, #f9a8d4, #f472b6, #fde2ec)" },
-  dino: { icon: Footprints, gradient: "linear-gradient(135deg, #3f6212, #84cc16, #f59e0b)" },
-  space: { icon: Orbit, gradient: "linear-gradient(135deg, #1e1b4b, #6d28d9, #db2777)" },
-};
+const SCENE_GROUPS = (["Calm", "Bold", "Playful"] as const).map((name) => ({ name, scenes: SCENES.filter((x) => x.group === name) }));
 
 const WIDGET_ROWS: { key: "missingAlerts" | "starred" | "stats"; label: string; description: string }[] = [
   { key: "stats", label: "Quick stats", description: "Due today, missing, and completed-this-week counts" },
@@ -33,11 +23,48 @@ const WIDGET_ROWS: { key: "missingAlerts" | "starred" | "stats"; label: string; 
   { key: "starred", label: "Starred", description: "Your starred assignments and tasks" },
 ];
 
-function CustomSceneTile() {
+/** A scene tile: the real scene, in miniature. It holds still until you
+ * hover it, so a grid of them costs nothing. */
+function SceneTile({ id, label, active, onPick }: { id: Exclude<Scene, "custom">; label: string; active: boolean; onPick: () => void }) {
+  return (
+    <button
+      onClick={onPick}
+      aria-pressed={active}
+      data-scene={id}
+      className={cn(
+        "scene-tile group relative isolate aspect-[16/11] overflow-hidden rounded-[16px] text-left transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] hover:-translate-y-0.5 active:scale-[0.97]",
+        active
+          ? "shadow-[0_0_0_2px_var(--background),0_0_0_4px_var(--accent),0_10px_30px_-8px_var(--accent)]"
+          : "shadow-[0_1px_2px_rgba(0,0,0,0.12)] hover:shadow-[0_12px_28px_-12px_rgba(0,0,0,0.5)]"
+      )}
+      style={id === "classic" ? { background: "linear-gradient(160deg, var(--background-elevated), var(--surface-2))" } : undefined}
+    >
+      {id !== "classic" && <StaticScene scene={id} />}
+      {id === "classic" && (
+        <span aria-hidden className="absolute inset-3 flex flex-col gap-1.5 rounded-[10px] bg-surface/80 p-2 shadow-sm">
+          <span className="h-1.5 w-10 rounded-full bg-foreground/50" />
+          <span className="h-1 w-14 rounded-full bg-foreground/20" />
+          <span className="mt-auto h-3 w-8 rounded-full bg-accent" />
+        </span>
+      )}
+      <span className="absolute inset-x-1.5 bottom-1.5 flex items-center justify-between rounded-full border border-white/25 bg-black/30 px-2.5 py-1 text-[12px] font-semibold text-white backdrop-blur-md">
+        <span className="truncate">{label}</span>
+        <span className={cn("flex size-4 shrink-0 items-center justify-center rounded-full bg-white text-black transition-[opacity,transform] duration-300", active ? "scale-100 opacity-100" : "scale-50 opacity-0")}>
+          <Check className="size-2.5" strokeWidth={3.5} />
+        </span>
+      </span>
+    </button>
+  );
+}
+
+/** "Make your own": a photo (with softness and brightness), or one tap on
+ * a colour blend. */
+function CustomMaker() {
   const { scene, customTheme, setCustomTheme, setScene } = useTheme();
   const [analyzing, setAnalyzing] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
-  const active = scene === "custom";
+  const active = scene === "custom" && !!customTheme;
+  const isPhoto = active && !customTheme?.css;
 
   async function handleFile(file: File | undefined) {
     if (!file) return;
@@ -49,7 +76,7 @@ function CustomSceneTile() {
     try {
       const extracted = await extractThemeFromImage(file);
       setCustomTheme(extracted);
-      toast.success("Theme generated from your photo");
+      toast.success("Your photo is now your background");
     } catch {
       toast.error("Couldn't read that image. Try a different one.");
     } finally {
@@ -58,53 +85,95 @@ function CustomSceneTile() {
   }
 
   return (
-    <button
-      onClick={() => (customTheme ? setScene("custom") : inputRef.current?.click())}
-      aria-pressed={active}
-      className={cn(
-        "group relative aspect-[16/11] overflow-hidden rounded-[16px] text-left transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] hover:-translate-y-0.5 active:scale-[0.97]",
-        active
-          ? "shadow-[0_0_0_2px_var(--background),0_0_0_4px_var(--accent),0_10px_30px_-8px_var(--accent)]"
-          : customTheme
-            ? "shadow-[0_1px_2px_rgba(0,0,0,0.12)]"
-            : "border-2 border-dashed border-border-strong bg-overlay-hover hover:border-accent"
-      )}
-      style={customTheme ? { backgroundImage: `url(${customTheme.image})`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}
-    >
-      <input ref={inputRef} type="file" accept="image/*" className="hidden" onChange={(e) => handleFile(e.target.files?.[0])} />
-      <span className="absolute left-1/2 top-[38%] -translate-x-1/2 -translate-y-1/2">
-        {analyzing ? (
-          <Loader2 className="size-6 animate-spin text-foreground-muted" />
-        ) : customTheme ? (
-          <span
-            role="button"
-            aria-label="Replace photo"
-            onClick={(e) => {
-              e.stopPropagation();
-              inputRef.current?.click();
-            }}
-            className="flex size-9 items-center justify-center rounded-full bg-black/0 text-transparent transition-colors group-hover:bg-black/40 group-hover:text-white"
+    <div className="flex flex-col gap-4">
+      <div className="grid grid-cols-[1.3fr_2fr] gap-3">
+        <button
+          onClick={() => (customTheme && !customTheme.css && scene !== "custom" ? setScene("custom") : inputRef.current?.click())}
+          className={cn(
+            "group relative flex aspect-[16/11] flex-col items-center justify-center gap-1.5 overflow-hidden rounded-[16px] text-[12.5px] font-semibold transition-[transform,box-shadow] duration-300 hover:-translate-y-0.5 active:scale-[0.97]",
+            isPhoto
+              ? "text-white shadow-[0_0_0_2px_var(--background),0_0_0_4px_var(--accent)]"
+              : "border-2 border-dashed border-border-strong bg-overlay-hover text-foreground-muted hover:border-accent hover:text-accent"
+          )}
+          style={customTheme && !customTheme.css ? { backgroundImage: `url(${customTheme.image})`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}
+        >
+          <input ref={inputRef} type="file" accept="image/*" className="hidden" onChange={(e) => handleFile(e.target.files?.[0])} />
+          {customTheme && !customTheme.css && <span aria-hidden className="absolute inset-0 bg-black/25" />}
+          <span className="relative flex flex-col items-center gap-1.5">
+            {analyzing ? <Loader2 className="size-6 animate-spin" /> : customTheme && !customTheme.css ? <RefreshCw className="size-5" /> : <ImagePlus className="size-6" weight="duotone" />}
+            {analyzing ? "Reading colours…" : customTheme && !customTheme.css ? (scene === "custom" ? "Change photo" : "Use my photo") : "Upload a photo"}
+          </span>
+        </button>
+        <div className="grid grid-cols-4 gap-2">
+          {BLENDS.map((b) => {
+            const on = active && customTheme?.css === b.css;
+            return (
+              <button
+                key={b.name}
+                title={b.name}
+                aria-label={`${b.name} colour blend`}
+                aria-pressed={on}
+                onClick={() => setCustomTheme({ image: "", css: b.css, accent: b.accent, accentHover: b.accentHover, isDark: b.isDark })}
+                className={cn(
+                  "relative rounded-[12px] transition-[transform,box-shadow] duration-300 hover:-translate-y-0.5 hover:scale-[1.04] active:scale-95",
+                  on ? "shadow-[0_0_0_2px_var(--background),0_0_0_4px_var(--accent)]" : "shadow-[inset_0_0_0_1px_rgba(0,0,0,0.08)]"
+                )}
+                style={{ background: b.css }}
+              >
+                {on && <Check className="absolute inset-0 m-auto size-4 drop-shadow" style={{ color: b.isDark ? "#fff" : "#111" }} strokeWidth={3} />}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      <AnimatePresence initial={false}>
+        {isPhoto && customTheme && (
+          <motion.div
+            key="sliders"
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+            className="overflow-hidden"
           >
-            <RefreshCw className="size-4" />
-          </span>
-        ) : (
-          <ImagePlus className="size-7 text-foreground-subtle transition-colors group-hover:text-accent" />
+            <div className="glass-control grid gap-3 rounded-[16px] px-4 py-3.5">
+              <Slider label="Softness" min={0} max={16} step={1} value={customTheme.blur ?? 3} onChange={(v) => setCustomTheme({ ...customTheme, blur: v })} format={(v) => (v === 0 ? "Sharp" : `${v}px`)} />
+              <Slider label="Brightness" min={0.4} max={1.1} step={0.05} value={customTheme.dim ?? (customTheme.isDark ? 0.75 : 0.95)} onChange={(v) => setCustomTheme({ ...customTheme, dim: v })} format={(v) => `${Math.round(v * 100)}%`} />
+              <div className="flex items-center justify-between">
+                <span className="text-[12.5px] font-medium text-foreground-muted">Panels</span>
+                <SlidingSegment
+                  value={customTheme.isDark ? "dark" : "light"}
+                  onChange={(v) => setCustomTheme({ ...customTheme, isDark: v === "dark" })}
+                  options={[
+                    { value: "light" as const, label: <span className="px-1 text-[12px]">Light</span> },
+                    { value: "dark" as const, label: <span className="px-1 text-[12px]">Dark</span> },
+                  ]}
+                />
+              </div>
+            </div>
+          </motion.div>
         )}
-      </span>
-      <span
-        className={cn(
-          "absolute inset-x-2 bottom-2 flex items-center justify-between rounded-full px-3 py-1.5 text-[12.5px] font-semibold",
-          customTheme ? "border border-white/25 bg-black/25 text-white backdrop-blur-md" : "text-foreground-muted"
-        )}
-      >
-        {customTheme ? "Your photo" : "Upload a photo"}
-        {active && (
-          <span className="flex size-4 items-center justify-center rounded-full bg-white text-black">
-            <Check className="size-2.5" strokeWidth={3.5} />
-          </span>
-        )}
-      </span>
-    </button>
+      </AnimatePresence>
+    </div>
+  );
+}
+
+function Slider({ label, min, max, step, value, onChange, format }: { label: string; min: number; max: number; step: number; value: number; onChange: (v: number) => void; format: (v: number) => string }) {
+  return (
+    <label className="flex items-center gap-3">
+      <span className="w-20 shrink-0 text-[12.5px] font-medium text-foreground-muted">{label}</span>
+      <input
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+        className="docket-range h-1.5 flex-1 cursor-pointer"
+        style={{ ["--fill" as string]: `${((value - min) / (max - min)) * 100}%` }}
+      />
+      <span className="w-12 shrink-0 text-right text-[12px] tabular-nums text-foreground-subtle">{format(value)}</span>
+    </label>
   );
 }
 
@@ -116,13 +185,12 @@ const WIDGET_ICONS = { stats: BarChart3, missingAlerts: AlertTriangle, starred: 
 function LivePreview() {
   const { scene, customTheme, theme } = useTheme();
   const [widgets] = useDashboardWidgets();
-  const bg =
-    scene === "custom" && customTheme
-      ? { backgroundImage: `url(${customTheme.image})`, backgroundSize: "cover", backgroundPosition: "center" }
-      : { background: SCENE_META[scene === "custom" ? "classic" : scene].gradient };
+  const bg = scene === "custom" && customTheme ? customBackgroundStyle(customTheme) : scene === "classic" ? { background: "var(--background-elevated)" } : undefined;
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-[20px] shadow-[0_12px_32px_-14px_rgba(0,0,0,0.45)]" style={{ ...bg, transition: "background 500ms ease" }}>
-      <span aria-hidden className="absolute inset-0 bg-[radial-gradient(120%_80%_at_20%_0%,rgba(255,255,255,0.35),transparent_55%)]" />
+    <div className="relative isolate flex min-h-0 flex-1 flex-col overflow-hidden rounded-[20px] shadow-[0_12px_32px_-14px_rgba(0,0,0,0.45)]">
+      <span aria-hidden className="absolute inset-0 -z-10" style={bg}>
+        {scene !== "custom" && scene !== "classic" && <StaticScene key={scene} scene={scene} />}
+      </span>
       <div className="relative flex flex-col gap-2 p-3">
         <div className="glass rounded-[12px] px-3 py-2.5">
           <span className="block h-1.5 w-12 rounded-full bg-foreground/20" />
@@ -248,36 +316,22 @@ export function CustomizeDashboardDialog({
                 </Group>
 
                 <Group title="Scene" hint="The background behind everything.">
-                  <div data-tour="scenes" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                    {SCENES.map(({ id, label }) => {
-                      const meta = SCENE_META[id];
-                      const active = scene === id;
-                      return (
-                        <button
-                          key={id}
-                          onClick={() => setScene(id)}
-                          aria-pressed={active}
-                          className={cn(
-                            "group relative aspect-[16/11] overflow-hidden rounded-[16px] text-left transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] hover:-translate-y-0.5 active:scale-[0.97]",
-                            active
-                              ? "shadow-[0_0_0_2px_var(--background),0_0_0_4px_var(--accent),0_10px_30px_-8px_var(--accent)]"
-                              : "shadow-[0_1px_2px_rgba(0,0,0,0.12)] hover:shadow-[0_10px_24px_-10px_rgba(0,0,0,0.45)]"
-                          )}
-                          style={{ background: meta.gradient }}
-                        >
-                          <span aria-hidden className="absolute inset-0 bg-[radial-gradient(120%_80%_at_20%_0%,rgba(255,255,255,0.35),transparent_55%)]" />
-                          <meta.icon className="absolute left-1/2 top-[40%] size-6 -translate-x-1/2 -translate-y-1/2 text-white/95 drop-shadow-[0_2px_6px_rgba(0,0,0,0.35)] transition-transform duration-300 group-hover:scale-110" />
-                          <span className="absolute inset-x-1.5 bottom-1.5 flex items-center justify-between rounded-full border border-white/25 bg-black/25 px-2.5 py-1 text-[12px] font-semibold text-white backdrop-blur-md">
-                            {label}
-                            <span className={cn("flex size-4 items-center justify-center rounded-full bg-white text-black transition-[opacity,transform] duration-300", active ? "scale-100 opacity-100" : "scale-50 opacity-0")}>
-                              <Check className="size-2.5" strokeWidth={3.5} />
-                            </span>
-                          </span>
-                        </button>
-                      );
-                    })}
-                    <CustomSceneTile />
+                  <div data-tour="scenes" className="flex flex-col gap-5">
+                    {SCENE_GROUPS.map((g) => (
+                      <div key={g.name}>
+                        <p className="mb-2 text-[11.5px] font-semibold uppercase tracking-[0.1em] text-foreground-subtle">{g.name}</p>
+                        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                          {g.scenes.map(({ id, label }) => (
+                            <SceneTile key={id} id={id} label={label} active={scene === id} onPick={() => setScene(id)} />
+                          ))}
+                        </div>
+                      </div>
+                    ))}
                   </div>
+                </Group>
+
+                <Group title="Make your own" hint="Your photo, or a colour blend.">
+                  <CustomMaker />
                 </Group>
 
                 <AccentAndMotion />
