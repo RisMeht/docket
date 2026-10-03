@@ -101,7 +101,7 @@ Read this whole file before doing anything. It's everything a fresh session need
 - Or tell Claude "deploy to main".
 
 ## Where things were left (Oct 3, 2026)
-- **Oct 3, late: Rishaan said deploy, so `main` (docketplanner.me) and `staging` (test.docketplanner.me) are on the same commit.** Everything below is live.
+- **Oct 3, late: `main` (docketplanner.me) and `staging` (test.docketplanner.me) were briefly aligned at `f303b07`.** They have since diverged. Current session baseline was `main` at `93630dc` and `staging` at `02a47d9`; changes in this session are on `staging` only.
 - **Oct 3, round after that (staging only):**
   - Thinking orb: no more rings. It glows, spins, and three droplets break off and orbit it (`.ai-orb-sats` in globals.css, `living-orb.tsx`).
   - Phone layout: `.app-frame` is `position: fixed; inset: 0` with html/body locked, so the UI always reaches the bottom and only `main` scrolls. The assistant sheet, launcher, bottom nav and toasts all respect `env(safe-area-inset-*)` (notch and home bar).
@@ -141,4 +141,5 @@ Read this whole file before doing anything. It's everything a fresh session need
 ## Oct 3, 2026, current session
 - The local checkout was behind GitHub. Fetch first, then work from `staging`; Vercel uses that branch for `test.docketplanner.me`.
 - Rishaan asked for every change to go to staging/test first and said to wait for explicit instruction before deploying to production. Keep this instruction in force even if older chat text says “deploy to main.”
-- Latest visual work updates the scene naming and picker presentation, landing theme gallery, assignment sheet safe-area sizing, and class grade/progress treatment. Review the staging site on a phone and desktop after deploy; do not run a production DB migration without fresh consent.
+- Latest visual work updates the scene naming and picker presentation, landing theme gallery, assignment sheet safe-area sizing, and class grade/progress treatment. Review on a phone and desktop for feedback; do not run a production DB migration without fresh consent.
+- Commit `42083ce` passed the production build and is live on `test.docketplanner.me` (Vercel preview, Ready). The test alias returned HTTP 200 and served the updated landing copy. `main` remains untouched; no database migration was run.
