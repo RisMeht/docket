@@ -191,7 +191,7 @@ export default function CalendarPage() {
             // (fading the whole card in and out read as a flash).
             <div className="glass flex h-[calc(100dvh-17rem)] min-h-[520px] flex-col overflow-hidden rounded-[var(--radius-xl)]">
               <div key={`w-${weekStart.toISODate()}`} className={cn("flex min-h-0 flex-1 flex-col", dir === 1 ? "cal-slide-next" : "cal-slide-prev")}>
-                <TimeGrid days={weekDays} itemsOn={itemsOn} tz={tz} onPickDay={showDay} onOpenEvent={select} selectedId={selectedId} selectedDay={pickedDayKey} duesInGrid={!hasCalendars} />
+                <TimeGrid days={weekDays} itemsOn={itemsOn} tz={tz} onPickDay={showDay} onOpenDay={openDay} onOpenEvent={select} selectedId={selectedId} selectedDay={pickedDayKey} duesInGrid={!hasCalendars} />
               </div>
             </div>
           )}
@@ -214,6 +214,7 @@ export default function CalendarPage() {
               today={today}
               selected={panelDay}
               hasItems={(d) => itemsOn(d).length > 0}
+              onOpenDay={openDay}
               onPick={(d) => {
                 setDir(d >= anchor ? 1 : -1);
                 setAnchor(d);
@@ -259,7 +260,7 @@ export default function CalendarPage() {
 /** A small month for jumping around: dots on days with something on them.
  * The selection circle glides from day to day; months slide in from the
  * side you moved toward. */
-function MiniMonth({ month, today, selected, hasItems, onPick }: { month: DateTime; today: DateTime; selected: DateTime; hasItems: (d: DateTime) => boolean; onPick: (d: DateTime) => void }) {
+function MiniMonth({ month, today, selected, hasItems, onPick, onOpenDay }: { month: DateTime; today: DateTime; selected: DateTime; hasItems: (d: DateTime) => boolean; onPick: (d: DateTime) => void; onOpenDay: (d: DateTime) => void }) {
   const [shownKey, setShownKey] = useState(() => month.startOf("month").toISODate()!);
   const [slide, setSlide] = useState<1 | -1>(1);
   // Follow the selected day into other months.
@@ -327,6 +328,7 @@ function MiniMonth({ month, today, selected, hasItems, onPick }: { month: DateTi
               <button
                 key={d.toISODate()}
                 onClick={() => onPick(d)}
+                onDoubleClick={() => onOpenDay(d)}
                 className={cn(
                   "relative mx-auto flex size-8 flex-col items-center justify-center rounded-full text-[12.5px] font-medium tabular-nums transition-colors duration-200",
                   !inMonth && "text-foreground-subtle/60",

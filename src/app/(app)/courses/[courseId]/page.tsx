@@ -3,6 +3,8 @@
 import { useLastDefined } from "@/lib/use-last-defined";
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useMemo, useState, type ReactNode } from "react";
+import { toast } from "sonner";
+import { mutate as revalidate } from "swr";
 import {
   FileText,
   BookOpen,
@@ -35,6 +37,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { sanitizeCanvasHtml } from "@/lib/sanitize";
 import { fetcher } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import { useInboxFeed, feedItemHref, feedKindLabel, markFeedItemOpened } from "@/lib/inbox-feed";
 import {
   useAssignmentActions,
@@ -226,6 +230,8 @@ function CourseDetailContent() {
   const [syllabusOpen, setSyllabusOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [openModules, setOpenModules] = useState<Set<string> | null>(null);
+  const [editCodeOpen, setEditCodeOpen] = useState(false);
+  const [editedCode, setEditedCode] = useState("");
   const tz = timezone ?? "America/New_York";
 
   const course = courses.find((c) => c.id === courseId);
@@ -274,6 +280,24 @@ function CourseDetailContent() {
       body: JSON.stringify({ color }),
     });
     mutateCourses();
+  }
+
+  async function saveCourseCode() {
+    if (!course) return;
+    try {
+      const res = await fetch(`/api/courses/${course.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ courseCode: editedCode.trim() || null }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Couldn't update the class shorthand");
+      await Promise.all([mutateCourses(), revalidate("/api/assignments")]);
+      setEditCodeOpen(false);
+      toast.success("Class shorthand updated");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Couldn't update the class shorthand");
+    }
   }
 
   if (isLoading || !course) {
@@ -348,14 +372,18 @@ function CourseDetailContent() {
               {courseGlyph(course.courseCode, course.name)}
             </span>
             <p className="mt-4 flex items-center gap-2 text-[12.5px] font-semibold uppercase tracking-[0.08em] text-foreground-subtle">
-              <span>{course.courseCode ?? "Class"}</span>
+              <button
+                className="rounded px-1 text-left transition-colors hover:bg-overlay-hover hover:text-foreground"
+                onClick={() => { setEditedCode(course.courseCode ?? ""); setEditCodeOpen(true); }}
+                title="Edit class shorthand"
+              >{course.courseCode ?? "Class"} · Edit</button>
               {course.term && <span className="font-medium normal-case tracking-normal">· {course.term}</span>}
             </p>
             <h1 className="mt-1 text-balance text-[28px] font-semibold leading-[1.08] tracking-[-0.035em] text-foreground sm:text-[36px]">{course.name}</h1>
             {/* The roster loads a beat after the page: its line holds a soft
                 placeholder, swaps to the teacher names in place, or closes
                 smoothly if the class has no roster. */}
-            <AnimatePresence initial={false}>
+      <AnimatePresence initial={false}>
               {(peopleLoading || people.length > 0) && (
                 <Collapse key="roster" className="mt-2.5">
                   {peopleLoading ? (
@@ -593,6 +621,19 @@ function CourseDetailContent() {
             {course.syllabusBody && (
               <div className="canvas-content max-w-[68ch] text-[15px] leading-[1.75] text-foreground" dangerouslySetInnerHTML={{ __html: sanitizeCanvasHtml(course.syllabusBody) }} />
             )}
+          </div>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={editCodeOpen} onOpenChange={setEditCodeOpen}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Class shorthand</DialogTitle>
+            <p className="text-[13px] text-foreground-muted">Choose the label Docket uses for this class. It will stay yours after Canvas syncs.</p>
+          </DialogHeader>
+          <Input autoFocus maxLength={20} value={editedCode} onChange={(e) => setEditedCode(e.target.value)} placeholder="For example, HIST" onKeyDown={(e) => e.key === "Enter" && void saveCourseCode()} />
+          <div className="mt-1 flex justify-end gap-2">
+            <Button variant="ghost" onClick={() => setEditedCode("")}>Use Canvas name</Button>
+            <Button onClick={() => void saveCourseCode()}>Save</Button>
           </div>
         </DialogContent>
       </Dialog>

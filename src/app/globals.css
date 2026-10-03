@@ -3132,61 +3132,32 @@ html.scene-swap .scene-backdrop {
     mask-position: 0 0;
   }
 }
-/* Thinking: the orb spins its colours faster, glows brighter, and three
-   droplets split off it, orbit, and merge back in (Siri-style). */
+/* Thinking: a single Siri-like aurora lens, with colour moving inside the
+   glass and a soft bloom breathing around its edge. */
 .ai-orb-shell.is-thinking .siri-blobs {
-  animation: orb-core-spin 2.2s linear infinite;
+  animation: orb-core-spin 3.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
 }
 @keyframes orb-core-spin {
   to { transform: rotate(360deg); }
 }
 .ai-orb-shell.is-thinking .ai-orb-glow {
-  opacity: 0.95;
-  animation: orb-glow-turn 1.6s linear infinite, orb-glow-beat 1.1s ease-in-out infinite alternate;
+  opacity: 0.88;
+  animation: orb-glow-turn 4.8s linear infinite, orb-glow-beat 2.4s ease-in-out infinite alternate;
 }
 @keyframes orb-glow-beat {
-  from { scale: 0.92; }
-  to { scale: 1.15; }
+  from { scale: 0.94; }
+  to { scale: 1.12; }
 }
-.ai-orb-sats {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 3;
+.ai-orb-shell.is-thinking .ai-orb-rim {
+  opacity: 1;
+  animation: orb-rim-breathe 2.4s ease-in-out infinite alternate;
 }
-.ai-orb-sat {
-  position: absolute;
-  inset: 0;
-  animation: orb-sat-orbit 1.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
-  animation-delay: var(--d);
-}
-.ai-orb-sat::before {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 26%;
-  height: 26%;
-  margin: -13% 0 0 -13%;
-  border-radius: 999px;
-  background: radial-gradient(circle at 35% 30%, #ffffff, var(--c) 60%);
-  box-shadow: 0 0 6px 1px color-mix(in srgb, var(--c) 70%, transparent);
-  animation: orb-sat-drift 1.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
-  animation-delay: var(--d);
-}
-@keyframes orb-sat-orbit {
-  to { transform: rotate(360deg); }
-}
-/* Out from the centre, round the rim, back into the centre. */
-@keyframes orb-sat-drift {
-  0% { transform: translateY(0) scale(0.2); opacity: 0; }
-  20% { opacity: 1; }
-  45% { transform: translateY(-78%) scale(1); }
-  70% { transform: translateY(-70%) scale(0.85); opacity: 1; }
-  100% { transform: translateY(0) scale(0.2); opacity: 0; }
+@keyframes orb-rim-breathe {
+  from { filter: brightness(1); }
+  to { filter: brightness(1.32); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ai-glow-ring, .ai-glow-halo, .ai-glow-inner, .ai-reveal, .ai-orb-sat, .ai-orb-sat::before, .ai-orb-shell.is-thinking .siri-blobs { animation: none; }
+  .ai-glow-ring, .ai-glow-halo, .ai-glow-inner, .ai-reveal, .ai-orb-shell.is-thinking .siri-blobs, .ai-orb-shell.is-thinking .ai-orb-glow, .ai-orb-shell.is-thinking .ai-orb-rim { animation: none; }
 }
 /* Typing: the composer gets the same turning light as a ring. */
 .ai-composer {

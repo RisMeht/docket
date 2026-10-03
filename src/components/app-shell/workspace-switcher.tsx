@@ -112,7 +112,7 @@ export function WorkspaceSwitcher() {
 
   const row = (w: WorkspaceDTO) => (
     <DropdownMenuItem key={w.id} onClick={() => !w.isCurrent && switchTo(w.id)} className="flex items-center gap-2.5 py-2">
-      <Monogram name={w.label} color={w.appearance?.color} logo={w.appearance?.logo} shape="tile" className="size-7 text-[10.5px]" />
+      <Monogram name={w.appearance?.shortName || w.label} color={w.appearance?.color} logo={w.appearance?.logo} shape="tile" className="size-7 text-[10.5px]" />
       <span className="min-w-0 flex-1 leading-tight">
         <span className="block truncate">{w.label}</span>
         {w.ownerName && w.ownerName !== w.label && <span className="block truncate text-[11px] text-foreground-subtle">{w.ownerName}</span>}
@@ -130,7 +130,7 @@ export function WorkspaceSwitcher() {
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button className="group mx-2 mb-3 flex items-center gap-2.5 rounded-[var(--radius-lg)] p-1.5 pr-2.5 text-left transition-[background-color,transform] duration-200 hover:bg-overlay-hover active:scale-[0.98] data-[state=open]:bg-overlay-hover">
-            <Monogram name={currentLabel} color={look.color} logo={look.logo} shape="tile" className="size-9 text-[13px]" />
+            <Monogram name={look.shortName || currentLabel} color={look.color} logo={look.logo} shape="tile" className="size-9 text-[13px]" />
             <span className="min-w-0 flex-1 leading-tight">
               <span className="block truncate text-[13.5px] font-semibold tracking-[-0.01em] text-foreground">{currentLabel}</span>
               <span className="mt-0.5 flex items-center gap-1.5 truncate text-[11.5px] text-foreground-subtle">

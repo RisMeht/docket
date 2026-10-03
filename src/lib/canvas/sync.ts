@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { courseCodeOverrides } from "@/lib/workspace-appearance";
 import { getFreshCanvasToken } from "@/lib/canvas/token";
 import { adoptCanvasEmail } from "@/lib/canvas/profile-email";
 import { upsertConversations, upsertCanvasEvents } from "@/lib/canvas/inbox-sync";
@@ -63,6 +64,8 @@ export async function upsertCoursesAndAssignments(
   let created = 0;
   let updated = 0;
   let assignmentsFound = 0;
+  const owner = await prisma.user.findUnique({ where: { id: userId }, select: { workspaceEmoji: true } });
+  const manualCourseCodes = courseCodeOverrides(owner?.workspaceEmoji);
 
   // courseId -> Docket Course.id, needed to scope assignment upserts
   const courseIdMap = new Map<number, string>();
@@ -99,7 +102,7 @@ export async function upsertCoursesAndAssignments(
         },
         update: {
           name: cc.name,
-          courseCode: cc.course_code,
+          courseCode: manualCourseCodes[existing?.id ?? ""] ? existing?.courseCode : cc.course_code,
           term: cc.term?.name ?? null,
           isActive: current,
           ...gradeFields,

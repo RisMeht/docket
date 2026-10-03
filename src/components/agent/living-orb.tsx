@@ -19,14 +19,6 @@ export function LivingOrb({ className, thinking, children }: { className?: strin
         </span>
         <span className="ai-orb-shine" />
       </span>
-      {/* While thinking, three droplets split off, orbit and merge back in. */}
-      {thinking && (
-        <span className="ai-orb-sats">
-          <span className="ai-orb-sat" style={{ ["--d" as string]: "0s", ["--c" as string]: "var(--siri-2)" }} />
-          <span className="ai-orb-sat" style={{ ["--d" as string]: "-0.6s", ["--c" as string]: "var(--siri-4)" }} />
-          <span className="ai-orb-sat" style={{ ["--d" as string]: "-1.2s", ["--c" as string]: "var(--siri-3)" }} />
-        </span>
-      )}
       {children}
     </span>
   );

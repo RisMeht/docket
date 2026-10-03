@@ -24,6 +24,7 @@ export function TimeGrid({
   tz,
   onSlot,
   onPickDay,
+  onOpenDay,
   onOpenEvent,
   selectedId,
   selectedDay,
@@ -34,6 +35,7 @@ export function TimeGrid({
   tz: string;
   onSlot?: (at: DateTime) => void;
   onPickDay?: (d: DateTime) => void;
+  onOpenDay?: (d: DateTime) => void;
   onOpenEvent?: (item: TimelineItem) => void;
   selectedId?: string | null;
   /** The day shown in the side panel — highlighted so you can see which. */
@@ -98,6 +100,7 @@ export function TimeGrid({
               <button
                 key={d.toISODate()}
                 onClick={() => onPickDay?.(d)}
+                onDoubleClick={() => onOpenDay?.(d)}
                 disabled={!onPickDay}
                 className={cn(
                   "relative flex items-baseline gap-1.5 border-l border-border px-2.5 pb-2.5 pt-3 text-left transition-colors first-of-type:border-l-0 enabled:hover:bg-overlay-hover",

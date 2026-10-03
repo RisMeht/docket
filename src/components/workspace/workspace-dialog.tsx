@@ -188,7 +188,8 @@ export function WorkspaceDialog({ workspace, open, onOpenChange }: { workspace: 
     label.trim() !== workspace.label ||
     (look.color ?? null) !== (workspace.appearance?.color ?? null) ||
     (look.logo ?? null) !== (workspace.appearance?.logo ?? null) ||
-    (look.scene ?? null) !== (workspace.appearance?.scene ?? null);
+    (look.scene ?? null) !== (workspace.appearance?.scene ?? null) ||
+    (look.shortName ?? null) !== (workspace.appearance?.shortName ?? null);
 
   async function pickFile(file: File | undefined) {
     if (!file) return;
@@ -209,7 +210,7 @@ export function WorkspaceDialog({ workspace, open, onOpenChange }: { workspace: 
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           label: label.trim() || workspace.label,
-          appearance: { color: look.color ?? null, logo: look.logo ?? null, scene: look.scene ?? null },
+          appearance: { color: look.color ?? null, logo: look.logo ?? null, scene: look.scene ?? null, shortName: look.shortName ?? null },
         }),
       });
       const data = await res.json();
@@ -258,7 +259,7 @@ export function WorkspaceDialog({ workspace, open, onOpenChange }: { workspace: 
         >
           <div className="flex items-center gap-4">
             <motion.div key={look.logo ? "logo" : color} initial={{ scale: 0.85, opacity: 0.4 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.45, ease: EASE }}>
-              <Monogram name={label || workspace.label} color={color} logo={look.logo} shape="tile" className="size-16 text-[22px] shadow-[0_14px_30px_-12px_rgba(0,0,0,0.45)]" />
+              <Monogram name={look.shortName || label || workspace.label} color={color} logo={look.logo} shape="tile" className="size-16 text-[22px] shadow-[0_14px_30px_-12px_rgba(0,0,0,0.45)]" />
             </motion.div>
             <div className="min-w-0 flex-1">
               <DialogTitle className="truncate text-[22px] font-semibold tracking-[-0.03em]">{label || workspace.label}</DialogTitle>
@@ -272,6 +273,10 @@ export function WorkspaceDialog({ workspace, open, onOpenChange }: { workspace: 
 
         <Section title="Name">
           <Input value={label} onChange={(e) => setLabel(e.target.value)} maxLength={40} placeholder="Workspace name" />
+        </Section>
+
+        <Section title="Short name" hint="Used on the workspace tile">
+          <Input value={look.shortName ?? ""} onChange={(e) => setLook((l) => ({ ...l, shortName: e.target.value.trimStart().toUpperCase().slice(0, 12) || undefined }))} maxLength={12} placeholder="For example, AP Bio" />
         </Section>
 
         <Section title="Color">

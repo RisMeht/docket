@@ -308,6 +308,7 @@ export default function TodayPage() {
                       <AssignmentRow
                         leavesOnToggle
                         compact
+                        glideOnMove={false}
                         key={a.id}
                         assignment={a}
                         timezone={tz}

@@ -7,6 +7,7 @@ export interface WorkspaceAppearance {
   color?: string;
   logo?: string;
   scene?: string;
+  shortName?: string;
 }
 
 /** Hand-picked swatches, each a two-stop gradient (light to deep). */
@@ -33,7 +34,20 @@ export function parseAppearance(raw: string | null | undefined): WorkspaceAppear
     if (typeof v.color === "string" && /^#[0-9a-f]{6}$/i.test(v.color)) out.color = v.color;
     if (typeof v.logo === "string" && v.logo.startsWith("data:image/")) out.logo = v.logo;
     if (typeof v.scene === "string" && /^[a-z-]{1,24}$/.test(v.scene)) out.scene = v.scene;
+    if (typeof v.shortName === "string" && v.shortName.length <= 12) out.shortName = v.shortName;
     return out;
+  } catch {
+    return {};
+  }
+}
+
+/** Manual class-code overrides live beside workspace appearance in the
+ * legacy JSON column, avoiding a schema migration while surviving Canvas sync. */
+export function courseCodeOverrides(raw: string | null | undefined): Record<string, string> {
+  try {
+    const value = JSON.parse(raw ?? "null") as { courseCodeOverrides?: unknown };
+    if (!value || typeof value.courseCodeOverrides !== "object" || !value.courseCodeOverrides) return {};
+    return Object.fromEntries(Object.entries(value.courseCodeOverrides).filter(([k, v]) => typeof k === "string" && typeof v === "string"));
   } catch {
     return {};
   }

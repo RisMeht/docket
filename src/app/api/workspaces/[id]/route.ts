@@ -3,7 +3,7 @@ import { requireUser, handleApiError, jsonError } from "@/lib/api-helpers";
 import { prisma } from "@/lib/prisma";
 import { workspaceUpdateSchema } from "@/lib/validations";
 import { getHomeContext, homeAccountIds } from "@/lib/workspace-access";
-import { parseAppearance, serializeAppearance } from "@/lib/workspace-appearance";
+import { courseCodeOverrides, parseAppearance, serializeAppearance } from "@/lib/workspace-appearance";
 
 /** The workspace, if it's one of your own (never a shared one). */
 async function ownWorkspace(userId: string, id: string) {
@@ -25,12 +25,18 @@ export async function PATCH(request: NextRequest, ctx: RouteContext<"/api/worksp
     let workspaceEmoji: string | null | undefined;
     if (body.appearance) {
       const next = { ...parseAppearance(target.workspaceEmoji) };
-      for (const k of ["color", "logo", "scene"] as const) {
+      for (const k of ["color", "logo", "scene", "shortName"] as const) {
         const v = body.appearance[k];
         if (v === null) delete next[k];
         else if (v !== undefined) next[k] = v;
       }
       workspaceEmoji = serializeAppearance(next);
+      const overrides = courseCodeOverrides(target.workspaceEmoji);
+      if (Object.keys(overrides).length) {
+        const saved = workspaceEmoji ? JSON.parse(workspaceEmoji) as Record<string, unknown> : {};
+        saved.courseCodeOverrides = overrides;
+        workspaceEmoji = JSON.stringify(saved);
+      }
     }
 
     const updated = await prisma.user.update({

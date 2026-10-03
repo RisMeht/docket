@@ -32,6 +32,7 @@ export const workspaceAppearanceSchema = z
       .nullable()
       .optional(),
     scene: z.string().regex(/^[a-z-]{1,24}$/).nullable().optional(),
+    shortName: z.string().trim().max(12).nullable().optional(),
   })
   .strict();
 
@@ -112,5 +113,6 @@ export const courseUpdateSchema = z
   .object({
     color: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
     archived: z.boolean().optional(),
+    courseCode: z.string().trim().max(20).nullable().optional(),
   })
   .strict();

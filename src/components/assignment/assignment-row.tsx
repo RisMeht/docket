@@ -30,9 +30,12 @@ interface AssignmentRowProps {
    * it collapses itself first, then saves — so the list update has nothing
    * left to animate and can't jump. */
   leavesOnToggle?: boolean;
+  /** Duplicate previews (Today side rail, for example) share an assignment id
+   * with its primary row and must not FLIP across the whole page. */
+  glideOnMove?: boolean;
 }
 
-export function AssignmentRow({ assignment, timezone, onToggleComplete, onToggleStar, onUpdated, compact, leavesOnToggle }: AssignmentRowProps) {
+export function AssignmentRow({ assignment, timezone, onToggleComplete, onToggleStar, onUpdated, compact, leavesOnToggle, glideOnMove = true }: AssignmentRowProps) {
   const [leaving, setLeaving] = useState<boolean | null>(null);
   const committed = useRef(false);
   const rowRef = useRef<HTMLDivElement>(null);
@@ -41,7 +44,7 @@ export function AssignmentRow({ assignment, timezone, onToggleComplete, onToggle
   // Added to a list that's already showing (starred, un-done…): slide in.
   useExpandOnEnter(rowRef, { fade: true });
   // Re-sorted after a sync, or moved to another day: glide there.
-  useFlipOnMove(rowRef, assignment.id);
+  useFlipOnMove(rowRef, glideOnMove ? assignment.id : undefined);
   // Toggled in a list it no longer belongs in: close all the way up —
   // gap and all — and only then save, so the list has nothing left to jump.
   useEffect(() => {
