@@ -27,6 +27,7 @@ import { InboxView } from "@/components/inbox/inbox-view";
 import { AnimatePresence } from "framer-motion";
 import { RowList, Collapse } from "@/components/motion/presence";
 import { AnimatedNumber } from "@/components/motion/animated-number";
+import { CourseCover, ProgressRing, courseGlyph } from "@/components/course/course-cover";
 import { AssignmentRow } from "@/components/assignment/assignment-row";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
@@ -303,87 +304,105 @@ function CourseDetailContent() {
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 p-4 md:p-6">
       {/* The class at a glance: its name and teacher, your grade, and how
           much is left — in the class's own color. */}
-      <header className="glass relative overflow-hidden rounded-[var(--radius-xl)] p-5 sm:p-7">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0"
-          style={{ background: `radial-gradient(90% 140% at 0% 0%, color-mix(in srgb, ${course.color} 30%, transparent), transparent 62%)` }}
-        />
-        <div className="relative flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+      <header className="glass relative overflow-hidden rounded-[var(--radius-xl)]">
+        {/* Cover: generated art in the class color (Notion-style cover). */}
+        <div className="relative h-[120px] overflow-hidden sm:h-[148px]">
+          <CourseCover seed={course.id} color={course.color} className="absolute inset-0 size-full" />
+          <Popover>
+            <PopoverTrigger asChild>
+              <button
+                className="absolute right-3 top-3 flex h-8 items-center gap-1.5 rounded-full bg-black/20 px-3 text-[12px] font-semibold text-white backdrop-blur-md transition-colors hover:bg-black/30"
+                aria-label="Change class color"
+              >
+                <span className="size-2.5 rounded-full ring-2 ring-white/70" style={{ background: course.color }} />
+                Color
+              </button>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto" align="end">
+              <p className="mb-2 text-[12px] text-foreground-muted">Class color</p>
+              <div className="grid grid-cols-5 gap-2">
+                {SWATCHES.map((c) => (
+                  <button
+                    key={c}
+                    onClick={() => setColor(c)}
+                    aria-label={`Use ${c}`}
+                    className="size-7 rounded-full transition-transform hover:scale-110"
+                    style={{ background: c, outline: course.color === c ? "2px solid var(--foreground)" : "none", outlineOffset: 2 }}
+                  />
+                ))}
+              </div>
+            </PopoverContent>
+          </Popover>
+        </div>
+
+        <div className="relative flex flex-col gap-5 px-5 pb-5 sm:flex-row sm:items-end sm:justify-between sm:px-7 sm:pb-6">
           <div className="min-w-0">
-            <Popover>
-              <PopoverTrigger asChild>
-                <button className="glass-control inline-flex max-w-full items-center gap-2 rounded-full px-3 py-1 text-[12px] font-semibold text-foreground" aria-label="Change class color">
-                  <span className="size-2.5 shrink-0 rounded-full ring-2 ring-white/40" style={{ background: course.color }} />
-                  <span className="truncate">{course.courseCode ?? "Class"}</span>
-                  {course.term && <span className="hidden font-medium text-foreground-subtle sm:inline">· {course.term}</span>}
-                </button>
-              </PopoverTrigger>
-              <PopoverContent className="w-auto" align="start">
-                <p className="mb-2 text-[12px] text-foreground-muted">Class color</p>
-                <div className="grid grid-cols-5 gap-2">
-                  {SWATCHES.map((c) => (
-                    <button
-                      key={c}
-                      onClick={() => setColor(c)}
-                      aria-label={`Use ${c}`}
-                      className="size-7 rounded-full transition-transform hover:scale-110"
-                      style={{ background: c, outline: course.color === c ? "2px solid var(--foreground)" : "none", outlineOffset: 2 }}
-                    />
-                  ))}
-                </div>
-              </PopoverContent>
-            </Popover>
-            <h1 className="mt-3 text-balance text-[26px] font-semibold leading-tight tracking-tight text-foreground sm:text-[30px]">{course.name}</h1>
+            {/* The class's icon sits half on the cover, like a page icon. */}
+            <span
+              className="relative -mt-10 flex size-[76px] items-center justify-center rounded-[24px] text-[22px] font-bold tracking-[-0.03em] text-white"
+              style={{
+                background: `linear-gradient(155deg, color-mix(in srgb, ${course.color} 70%, white), ${course.color} 60%, color-mix(in srgb, ${course.color} 75%, black))`,
+                boxShadow: `0 0 0 4px var(--surface), 0 18px 34px -14px color-mix(in srgb, ${course.color} 70%, black), inset 0 1px 0 rgba(255,255,255,0.45)`,
+                textShadow: "0 1px 2px rgba(0,0,0,0.2)",
+              }}
+            >
+              {courseGlyph(course.courseCode, course.name)}
+            </span>
+            <p className="mt-4 flex items-center gap-2 text-[12.5px] font-semibold uppercase tracking-[0.08em] text-foreground-subtle">
+              <span>{course.courseCode ?? "Class"}</span>
+              {course.term && <span className="font-medium normal-case tracking-normal">· {course.term}</span>}
+            </p>
+            <h1 className="mt-1 text-balance text-[28px] font-semibold leading-[1.08] tracking-[-0.035em] text-foreground sm:text-[36px]">{course.name}</h1>
             {/* The roster loads a beat after the page: its line holds a soft
                 placeholder, swaps to the teacher names in place, or closes
                 smoothly if the class has no roster. */}
             <AnimatePresence initial={false}>
               {(peopleLoading || people.length > 0) && (
-                <Collapse key="roster" className="mt-2">
+                <Collapse key="roster" className="mt-2.5">
                   {peopleLoading ? (
                     <span aria-hidden className="block h-6 w-56 animate-pulse rounded-full bg-overlay-hover" />
                   ) : (
-              <button onClick={() => setPeopleOpen(true)} className="fade-in-soft group flex h-6 items-center gap-2 text-[13.5px] text-foreground-muted transition-colors hover:text-foreground">
-                <span className="flex -space-x-2">
-                  {(teachers.length ? teachers : people).slice(0, 3).map((p) => (
-                    <Avatar key={p.id} person={p} className="size-6 text-[10px] ring-2 ring-[var(--background)]" />
-                  ))}
-                </span>
-                <span className="truncate">
-                  {teachers.length ? teachers.map((t) => t.name).join(", ") : "Class roster"}
-                  <span className="text-foreground-subtle"> · {people.length} people</span>
-                </span>
-              </button>
+                    <button onClick={() => setPeopleOpen(true)} className="fade-in-soft group flex h-6 items-center gap-2 text-[13.5px] text-foreground-muted transition-colors hover:text-foreground">
+                      <span className="flex -space-x-2">
+                        {(teachers.length ? teachers : people).slice(0, 3).map((p) => (
+                          <Avatar key={p.id} person={p} className="size-6 text-[10px] ring-2 ring-[var(--background)]" />
+                        ))}
+                      </span>
+                      <span className="truncate">
+                        {teachers.length ? teachers.map((t) => t.name).join(", ") : "Class roster"}
+                        <span className="text-foreground-subtle"> · {people.length} people</span>
+                      </span>
+                    </button>
                   )}
                 </Collapse>
               )}
             </AnimatePresence>
           </div>
 
-          {grade && (
-            <div className="glass-control flex shrink-0 flex-col items-start rounded-[var(--radius-lg)] px-4 py-3 sm:items-end">
-              <span className="text-[11px] font-semibold uppercase tracking-wide text-foreground-subtle">Current grade</span>
-              <span className="mt-0.5 text-[28px] font-bold leading-none tracking-tight text-foreground">{grade}</span>
-              {course.currentGrade && course.currentScore != null && (
-                <span className="mt-1 text-[12px] tabular-nums text-foreground-muted">{Math.round(course.currentScore * 10) / 10}%</span>
+          <div className="flex items-center gap-4">
+            <ProgressRing value={total ? done / total : 0} color={course.color}>
+              {grade ? (
+                <>
+                  <span className="text-[22px] font-bold tracking-[-0.03em] text-foreground">{grade}</span>
+                  {course.currentGrade && course.currentScore != null && (
+                    <span className="mt-1 text-[10.5px] font-medium tabular-nums text-foreground-subtle">{Math.round(course.currentScore * 10) / 10}%</span>
+                  )}
+                </>
+              ) : (
+                <>
+                  <span className="text-[20px] font-bold tabular-nums tracking-[-0.03em] text-foreground">{total ? Math.round((done / total) * 100) : 0}%</span>
+                  <span className="mt-1 text-[10.5px] font-medium text-foreground-subtle">done</span>
+                </>
               )}
-            </div>
-          )}
+            </ProgressRing>
+          </div>
         </div>
 
-        <div className="relative mt-5 flex flex-wrap items-center gap-2">
-          <Stat icon={<CalendarClock className="size-3.5" />} value={upNext.length} label="to do" />
-          {missing.length > 0 && <Stat icon={<AlertTriangle className="size-3.5" />} value={missing.length} label="missing" tone="var(--danger)" />}
-          <Stat icon={<CheckCircle2 className="size-3.5" />} value={done} label="done" tone="var(--success)" />
-          {total > 0 && (
-            <div className="ml-auto hidden h-1.5 w-40 overflow-hidden rounded-full bg-overlay-hover sm:block" title={`${done} of ${total} done`}>
-              <div
-                className="h-full rounded-full"
-                style={{ width: `${(done / total) * 100}%`, background: course.color, transition: "width 700ms cubic-bezier(0.32,0.72,0,1)" }}
-              />
-            </div>
-          )}
+        {/* Numbers strip: Stripe-style figures split by hairlines. */}
+        <div className="grid grid-cols-3 border-t border-border/70">
+          <Stat value={upNext.length} label="To do" tone="var(--accent)" icon={<CalendarClock className="size-3.5" />} />
+          <Stat value={missing.length} label="Missing" tone={missing.length ? "var(--danger)" : undefined} icon={<AlertTriangle className="size-3.5" />} />
+          <Stat value={done} label="Done" tone="var(--success)" icon={<CheckCircle2 className="size-3.5" />} />
         </div>
       </header>
 
@@ -585,13 +604,15 @@ function CourseDetailContent() {
 
 function Stat({ icon, value, label, tone }: { icon: ReactNode; value: number; label: string; tone?: string }) {
   return (
-    <span className="glass-control inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] text-foreground-muted">
-      <span style={{ color: tone ?? "var(--accent)" }}>{icon}</span>
-      <span className="font-semibold text-foreground">
+    <div className="flex flex-col gap-1 border-l border-border/70 px-5 py-3.5 first:border-l-0 sm:px-7">
+      <span className="flex items-center gap-1.5 text-[12px] font-medium text-foreground-subtle">
+        <span style={{ color: tone ?? "var(--foreground-subtle)" }}>{icon}</span>
+        {label}
+      </span>
+      <span className="text-[26px] font-semibold leading-none tracking-[-0.04em] tabular-nums" style={{ color: value && tone ? tone : "var(--foreground)" }}>
         <AnimatedNumber value={value} />
       </span>
-      {label}
-    </span>
+    </div>
   );
 }
 
