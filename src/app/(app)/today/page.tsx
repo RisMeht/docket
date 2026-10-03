@@ -1,6 +1,8 @@
 "use client";
 
 import { AnimatedNumber } from "@/components/motion/animated-number";
+import { PageHeading } from "@/components/page-heading";
+import { cn } from "@/lib/utils";
 import { PushPrompt } from "@/components/push/push-controls";
 import { InstallPrompt } from "@/components/install-prompt";
 import { CanvasHealthAlert } from "@/components/canvas-health-alert";
@@ -239,53 +241,58 @@ export default function TodayPage() {
 
   const showStats = widgets.stats && (dueThisWeekCount > 0 || missingCount > 0 || completedThisWeekCount > 0);
   const missingPreview = missingAlerts.slice(0, 5);
+  const hasSide = (widgets.missingAlerts && missingAlerts.length > 0) || (widgets.starred && starredCount > 0) || newFromTeachers.length > 0;
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 pb-10 pt-6 md:px-8 md:pt-9">
-      {/* Header: plain type, no boxes. The date, the greeting, and one line
-          that sums up the week. */}
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="min-w-0">
-          <p className="text-[12px] font-semibold uppercase tracking-[0.1em] text-foreground-subtle">{now.toFormat("cccc, LLLL d")}</p>
-          <h1 className="mt-1.5 text-balance text-[30px] font-semibold leading-[1.1] tracking-[-0.025em] text-foreground sm:text-[36px]">
+    <div className={cn("mx-auto w-full px-4 pb-10 pt-6 transition-[max-width] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] md:px-8 md:pt-8", hasSide ? "max-w-6xl" : "max-w-3xl")}>
+      <PageHeading
+        eyebrow={now.toFormat("cccc, LLLL d")}
+        title={
+          <>
             {greeting}
             {firstName ? `, ${firstName}` : ""}
-          </h1>
-          {showStats && (
-            <p className="mt-2.5 flex flex-wrap items-baseline gap-x-1.5 gap-y-1 text-[14.5px] text-foreground-muted">
+          </>
+        }
+        subtitle={
+          showStats ? (
+            <p className="flex flex-wrap items-baseline gap-x-1.5 gap-y-1">
               <SummaryStat value={dueThisWeekCount} label="due this week" />
               <span aria-hidden className="text-foreground-subtle">·</span>
               <SummaryStat value={missingCount} label="missing" tone={missingCount > 0 ? "var(--danger)" : undefined} onClick={missingCount > 0 ? () => setTab("missing") : undefined} />
               <span aria-hidden className="text-foreground-subtle">·</span>
               <SummaryStat value={completedThisWeekCount} label="done this week" tone="var(--success)" />
             </p>
-          )}
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
-          <PlanTomorrowTrigger />
-          <button
-            onClick={() => setCustomizeOpen(true)}
-            aria-label="Customize Today"
-            title="Customize"
-            className="glass-control flex size-9 items-center justify-center rounded-full text-foreground-muted transition-colors hover:text-foreground"
-          >
-            <SlidersHorizontal className="size-4" />
-          </button>
-        </div>
-      </header>
+          ) : undefined
+        }
+        actions={
+          <>
+            <PlanTomorrowTrigger />
+            <button
+              onClick={() => setCustomizeOpen(true)}
+              aria-label="Customize Today"
+              title="Customize"
+              className="glass-control flex size-9 items-center justify-center rounded-full text-foreground-muted transition-colors hover:text-foreground"
+            >
+              <SlidersHorizontal className="size-4" />
+            </button>
+          </>
+        }
+      />
 
       <CustomizeDashboardDialog open={customizeOpen} onOpenChange={setCustomizeOpen} />
 
-      <div className="mt-6 flex flex-col gap-4 empty:hidden">
+      <div className="mt-5 flex flex-col gap-4 empty:hidden">
         <CanvasHealthAlert />
         <InstallPrompt />
         <PushPrompt />
       </div>
 
-      <div className="mt-7 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_330px] lg:items-start">
+      {/* The side column only exists when it has something to show; with
+          nothing starred, missing or new, the week takes a centered column. */}
+      <div className={cn("mt-6 grid grid-cols-1 gap-8 lg:items-start", hasSide && "lg:grid-cols-[minmax(0,1fr)_330px]")}>
         {/* Side column: what needs you, at a glance. Above the list on
             phones, beside it on wide screens. */}
-        <aside className="flex flex-col gap-5 lg:sticky lg:top-6 lg:order-2">
+        <aside className={cn("flex flex-col gap-5 lg:sticky lg:top-6 lg:order-2", !hasSide && "hidden")}>
           <AnimatePresence initial={false}>
             {widgets.missingAlerts && missingAlerts.length > 0 && (
               <Collapse key="missing-alerts" group>
@@ -506,13 +513,16 @@ function SummaryStat({ value, label, tone, onClick }: { value: number; label: st
   );
 }
 
+/** A day's heading on a small glass pill, so it reads over any scene. */
 function DayHeader({ title, date, count, highlight }: { title: string; date: string; count: number; highlight?: boolean }) {
   return (
-    <div className="mb-2.5 flex items-baseline gap-2 px-1">
-      {highlight && <span aria-hidden className="size-2 shrink-0 -translate-y-px self-center rounded-full bg-accent" />}
-      <h3 className="text-[16px] font-semibold tracking-tight text-foreground">{title}</h3>
-      <span className="text-[13px] text-foreground-subtle">{date}</span>
-      <span className="ml-auto text-[12.5px] font-medium tabular-nums text-foreground-subtle">
+    <div className="mb-2.5 flex items-center gap-2">
+      <div className="glass-control flex items-baseline gap-2 rounded-full py-1.5 pl-3.5 pr-4">
+        {highlight && <span aria-hidden className="size-2 shrink-0 -translate-y-px self-center rounded-full bg-accent" />}
+        <h3 className="text-[15px] font-semibold tracking-tight text-foreground">{title}</h3>
+        <span className="text-[12.5px] font-medium text-foreground-muted">{date}</span>
+      </div>
+      <span className="glass-control ml-auto rounded-full px-2.5 py-1 text-[12px] font-semibold tabular-nums text-foreground">
         <AnimatedNumber value={count} />
       </span>
     </div>

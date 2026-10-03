@@ -746,9 +746,8 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
         onClick={() => void submit()}
         disabled={!canSubmit}
         aria-busy={busy}
-        // Inline so it beats the glass material's own position rule: the
-        // button stays pinned in view while the column scrolls.
-        style={{ position: "sticky", bottom: 0 }}
+        // In normal flow below the drop zone: pinning it to the bottom of
+        // the scrolling panel made it slide over the drop zone.
         className={cn(
           "turnin-btn z-10 flex h-12 w-full items-center justify-center gap-2 overflow-hidden rounded-full px-5 text-[14.5px] font-semibold transition-[transform,filter,color] duration-200",
           ready || busy ? "glass-tint text-accent-foreground hover:brightness-105 active:scale-[0.98]" : "glass-control text-foreground-subtle"

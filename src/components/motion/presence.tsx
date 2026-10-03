@@ -18,7 +18,7 @@ export const EASE = [0.32, 0.72, 0, 1] as const;
 /** Collapse timing, shared by every row, card and section. A symmetric
  * ease-in-out: a decelerating curve crawls through the last few pixels,
  * which reads as "stopped early, then snapped shut". */
-export const COLLAPSE_MS = 340;
+export const COLLAPSE_MS = 400;
 const COLLAPSE_EASE = "cubic-bezier(0.65, 0, 0.35, 1)";
 
 /**
@@ -217,7 +217,7 @@ export function FadeSwap({ id, children }: { id: string; children: ReactNode }) 
 function RevealSwap({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    if (ref.current) revealBlocks(ref.current, { distance: 6, stagger: 22, maxSteps: 4, duration: 280 });
+    if (ref.current) revealBlocks(ref.current, { distance: 12, stagger: 36, maxSteps: 5, duration: 440 });
   }, []);
   return <div ref={ref}>{children}</div>;
 }

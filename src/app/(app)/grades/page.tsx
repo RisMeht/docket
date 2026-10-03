@@ -1,16 +1,18 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronRight, GraduationCap } from "lucide-react";
-import { DateTime } from "luxon";
+import { ChevronDown, GraduationCap } from "lucide-react";
 import { useCourses, useAssignments } from "@/lib/hooks";
+import { StaggerGroup, StaggerItem } from "@/components/motion/stagger";
 import { AnimatedNumber } from "@/components/motion/animated-number";
-import type { AssignmentDTO, CourseDTO } from "@/lib/types";
+import { PageHeading } from "@/components/page-heading";
+import type { AssignmentDTO } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const EASE = [0.32, 0.72, 0, 1] as const;
+const PREVIEW = 4;
 
 function letterFromScore(score: number | null): string | null {
   if (score == null) return null;
@@ -39,34 +41,23 @@ const pct = (a: AssignmentDTO) => (a.score != null && a.pointsPossible ? (a.scor
 
 export default function GradesPage() {
   const { courses, isLoading } = useCourses();
-  const { assignments, timezone } = useAssignments();
-  const [open, setOpen] = useState<string | null>(null);
-
-  const active = useMemo(() => courses.filter((c) => c.isActive && !c.archived), [courses]);
-  const graded = useMemo(() => assignments.filter((a) => a.score != null && !a.excused), [assignments]);
-  const byCourse = useMemo(() => {
-    const m = new Map<string, AssignmentDTO[]>();
-    for (const a of graded) m.set(a.courseId, [...(m.get(a.courseId) ?? []), a]);
-    for (const list of m.values()) list.sort((x, y) => (y.dueAt ?? "").localeCompare(x.dueAt ?? ""));
-    return m;
-  }, [graded]);
-  const scored = active.filter((c) => c.currentScore != null);
-  const average = scored.length ? scored.reduce((s, c) => s + (c.currentScore ?? 0), 0) / scored.length : null;
-  const recent = useMemo(
-    () => [...graded].sort((x, y) => (y.submittedAt ?? y.dueAt ?? "").localeCompare(x.submittedAt ?? x.dueAt ?? "")).slice(0, 6),
-    [graded]
-  );
-  // Best first, ungraded classes last.
-  const ordered = [...active].sort((a, b) => (b.currentScore ?? -1) - (a.currentScore ?? -1));
+  const { assignments } = useAssignments();
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
 
   if (isLoading) {
     return (
-      <div className="mx-auto w-full max-w-6xl px-4 pt-6 md:px-8 md:pt-9">
-        <div className="h-9 w-48 animate-pulse rounded-full bg-overlay-hover" />
-        <div className="mt-7 h-80 animate-pulse rounded-[var(--radius-lg)] bg-overlay-hover" />
+      <div className="mx-auto w-full max-w-6xl px-4 pt-6 md:px-8 md:pt-8">
+        <div className="h-28 animate-pulse rounded-[var(--radius-xl)] bg-overlay-hover" />
+        <div className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-2">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="h-56 animate-pulse rounded-[var(--radius-xl)] bg-overlay-hover" />
+          ))}
+        </div>
       </div>
     );
   }
+
+  const active = courses.filter((c) => c.isActive && !c.archived);
 
   if (active.length === 0) {
     return (
@@ -78,216 +69,148 @@ export default function GradesPage() {
     );
   }
 
+  const scored = active.filter((c) => c.currentScore != null);
+  const average = scored.length ? scored.reduce((s, c) => s + (c.currentScore ?? 0), 0) / scored.length : null;
+
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 pb-10 pt-6 md:px-8 md:pt-9">
-      <header>
-        <p className="text-[12px] font-semibold uppercase tracking-[0.1em] text-foreground-subtle">{active.length} classes</p>
-        <h1 className="mt-1.5 text-[30px] font-semibold leading-[1.1] tracking-[-0.025em] text-foreground sm:text-[36px]">Grades</h1>
-        {average != null && (
-          <p className="mt-2.5 text-[14.5px] text-foreground-muted">
-            Averaging{" "}
-            <span className="font-semibold tabular-nums" style={{ color: gradeColor(average) }}>
-              {average.toFixed(1)}%
-            </span>{" "}
-            across {scored.length} graded {scored.length === 1 ? "class" : "classes"}
-          </p>
-        )}
-      </header>
+    <div className="mx-auto w-full max-w-6xl px-4 pb-10 pt-6 md:px-8 md:pt-8">
+      <PageHeading
+        eyebrow={`${active.length} classes`}
+        title="Grades"
+        subtitle={
+          average != null ? (
+            <p>
+              Averaging{" "}
+              <span className="font-semibold tabular-nums" style={{ color: gradeColor(average) }}>
+                {average.toFixed(1)}% ({letterFromScore(average)})
+              </span>{" "}
+              across {scored.length} graded {scored.length === 1 ? "class" : "classes"}
+            </p>
+          ) : undefined
+        }
+      />
 
-      <div className="mt-7 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_330px] lg:items-start">
-        {/* Every class in one list: a bar for the percentage, the letter
-            big on the right. Tap one to see what was graded. */}
-        <section className="glass relative overflow-hidden rounded-[var(--radius-lg)]">
-          <ul>
-            {ordered.map((c, i) => (
-              <CourseRow
-                key={c.id}
-                course={c}
-                graded={byCourse.get(c.id) ?? []}
-                open={open === c.id}
-                onToggle={() => setOpen((cur) => (cur === c.id ? null : c.id))}
-                first={i === 0}
-                timezone={timezone ?? "America/New_York"}
-              />
-            ))}
-          </ul>
-        </section>
+      <StaggerGroup className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-2">
+        {active.map((c) => {
+          const graded = assignments
+            .filter((a) => a.courseId === c.id && (a.score != null || a.excused))
+            .sort((a, b) => (b.dueAt ?? "").localeCompare(a.dueAt ?? ""));
+          const score = c.currentScore;
+          const grade = c.currentGrade ?? letterFromScore(score);
+          const color = gradeColor(score);
+          const open = expanded.has(c.id);
+          const first = graded.slice(0, PREVIEW);
+          const more = graded.slice(PREVIEW);
 
-        <aside className="flex flex-col gap-5 lg:sticky lg:top-6">
-          {average != null && (
-            <section className="glass relative flex items-center gap-4 rounded-[var(--radius-lg)] p-5">
-              <Ring value={average} />
-              <div className="min-w-0">
-                <p className="text-[13px] font-medium text-foreground-subtle">Overall</p>
-                <p className="text-[26px] font-semibold leading-tight tracking-tight" style={{ color: gradeColor(average) }}>
-                  {letterFromScore(average)}
-                </p>
-                <p className="text-[12.5px] text-foreground-muted">Average of your class grades</p>
-              </div>
-            </section>
-          )}
+          return (
+            <StaggerItem key={c.id}>
+              <motion.section
+                whileHover={{ y: -2 }}
+                transition={{ type: "spring", stiffness: 260, damping: 26 }}
+                className="glass relative flex h-full flex-col overflow-hidden rounded-[var(--radius-xl)]"
+              >
+                {/* The class's color as a soft wash at the top. */}
+                <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-24" style={{ background: `linear-gradient(180deg, color-mix(in srgb, ${c.color} 12%, transparent), transparent)` }} />
 
-          {recent.length > 0 && (
-            <section className="glass relative overflow-hidden rounded-[var(--radius-lg)]">
-              <h2 className="px-4 pb-1.5 pt-3.5 text-[13.5px] font-semibold text-foreground">Recently graded</h2>
-              <ul className="pb-1.5">
-                {recent.map((a) => {
-                  const p = pct(a);
-                  return (
-                    <li key={a.id}>
-                      <Link
-                        href={`/grades?assignment=${a.id}`}
-                        scroll={false}
-                        className="flex items-center gap-3 px-4 py-2 transition-colors hover:bg-overlay-hover"
-                      >
-                        <span className="size-1.5 shrink-0 rounded-full" style={{ background: a.course.color }} />
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-[13.5px] font-medium text-foreground">{a.name}</span>
-                          <span className="block truncate text-[12px] text-foreground-subtle">{a.course.courseCode ?? a.course.name}</span>
-                        </span>
-                        <span className="shrink-0 text-right">
-                          <span className="block text-[13px] font-semibold tabular-nums text-foreground">
-                            {a.score}/{a.pointsPossible ?? "—"}
-                          </span>
-                          {p != null && (
-                            <span className="block text-[11.5px] tabular-nums" style={{ color: gradeColor(p) }}>
-                              {Math.round(p)}%
-                            </span>
-                          )}
-                        </span>
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          )}
-        </aside>
-      </div>
+                <div className="relative flex items-start justify-between gap-4 px-5 pb-4 pt-5">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="size-2.5 shrink-0 rounded-full" style={{ background: c.color }} />
+                      <h2 className="truncate text-[15.5px] font-semibold text-foreground">{c.courseCode ?? c.name}</h2>
+                    </div>
+                    {c.courseCode && c.courseCode !== c.name && <p className="mt-0.5 truncate pl-[18px] text-[12.5px] text-foreground-muted">{c.name}</p>}
+                  </div>
+                  <div className="flex shrink-0 flex-col items-end">
+                    <span className="text-[30px] font-semibold leading-none tracking-tight tabular-nums" style={{ color }}>
+                      {grade ?? "—"}
+                    </span>
+                    <span className="mt-1 text-[12px] font-medium tabular-nums text-foreground-subtle">
+                      {score != null ? <><AnimatedNumber value={score.toFixed(1)} />%</> : "No grade yet"}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="relative px-5">
+                  <div className="h-1.5 overflow-hidden rounded-full bg-overlay-hover-strong">
+                    <motion.div
+                      className="h-full origin-left rounded-full"
+                      style={{ background: color }}
+                      initial={{ scaleX: 0 }}
+                      animate={{ scaleX: Math.min(1, (score ?? 0) / 100) }}
+                      transition={{ duration: 0.9, ease: EASE, delay: 0.15 }}
+                    />
+                  </div>
+                </div>
+
+                <div className="relative mt-4 flex flex-1 flex-col border-t border-border px-2 pb-2 pt-1.5">
+                  {graded.length === 0 ? (
+                    <p className="px-3 py-4 text-[13px] text-foreground-subtle">No graded assignments yet.</p>
+                  ) : (
+                    <>
+                      <ul>
+                        {first.map((a) => (
+                          <GradeRow key={a.id} a={a} />
+                        ))}
+                      </ul>
+                      <AnimatePresence initial={false}>
+                        {open && more.length > 0 && (
+                          <motion.ul
+                            initial={{ height: 0, opacity: 0 }}
+                            animate={{ height: "auto", opacity: 1 }}
+                            exit={{ height: 0, opacity: 0 }}
+                            transition={{ duration: 0.4, ease: EASE }}
+                            className="overflow-hidden"
+                          >
+                            {more.map((a) => (
+                              <GradeRow key={a.id} a={a} />
+                            ))}
+                          </motion.ul>
+                        )}
+                      </AnimatePresence>
+                      {more.length > 0 && (
+                        <button
+                          onClick={() =>
+                            setExpanded((cur) => {
+                              const next = new Set(cur);
+                              if (next.has(c.id)) next.delete(c.id);
+                              else next.add(c.id);
+                              return next;
+                            })
+                          }
+                          className="mt-1 flex items-center gap-1 self-start rounded-full px-3 py-1.5 text-[12.5px] font-semibold text-accent transition-colors hover:bg-accent-soft"
+                        >
+                          {open ? "Show less" : `Show all ${graded.length}`}
+                          <ChevronDown className={cn("size-3.5 transition-transform duration-300", open && "rotate-180")} />
+                        </button>
+                      )}
+                    </>
+                  )}
+                </div>
+              </motion.section>
+            </StaggerItem>
+          );
+        })}
+      </StaggerGroup>
     </div>
   );
 }
 
-function CourseRow({
-  course,
-  graded,
-  open,
-  onToggle,
-  first,
-  timezone,
-}: {
-  course: CourseDTO;
-  graded: AssignmentDTO[];
-  open: boolean;
-  onToggle: () => void;
-  first: boolean;
-  timezone: string;
-}) {
-  const score = course.currentScore;
-  const letter = course.currentGrade ?? letterFromScore(score);
-  const color = gradeColor(score);
+/** One graded assignment: name, a small bar for how it went, the score. */
+function GradeRow({ a }: { a: AssignmentDTO }) {
+  const p = pct(a);
   return (
-    <li className={cn(!first && "border-t border-border")}>
-      <button
-        type="button"
-        onClick={onToggle}
-        aria-expanded={open}
-        className="group flex w-full items-center gap-4 px-5 py-4 text-left transition-colors hover:bg-overlay-hover"
-      >
-        <span className="h-9 w-[3px] shrink-0 rounded-full" style={{ background: course.color }} />
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-[15px] font-semibold text-foreground">{course.name}</span>
-          <span className="mt-2 flex items-center gap-3">
-            <span className="h-1.5 max-w-[320px] flex-1 overflow-hidden rounded-full bg-overlay-hover-strong">
-              <motion.span
-                className="block h-full origin-left rounded-full"
-                style={{ background: color }}
-                initial={{ scaleX: 0 }}
-                animate={{ scaleX: Math.min(1, (score ?? 0) / 100) }}
-                transition={{ duration: 0.8, ease: EASE }}
-              />
-            </span>
-            <span className="shrink-0 text-[12.5px] tabular-nums text-foreground-subtle">
-              {score != null ? `${score.toFixed(1)}%` : "No grade yet"}
-              {graded.length > 0 && ` · ${graded.length} graded`}
-            </span>
+    <li>
+      <Link href={`/grades?assignment=${a.id}`} scroll={false} className="flex items-center gap-3 rounded-[12px] px-3 py-2 transition-colors hover:bg-overlay-hover">
+        <span className="min-w-0 flex-1 truncate text-[13.5px] text-foreground">{a.name}</span>
+        {p != null && !a.excused && (
+          <span className="hidden h-1 w-16 shrink-0 overflow-hidden rounded-full bg-overlay-hover-strong sm:block">
+            <span className="block h-full rounded-full" style={{ width: `${Math.min(100, p)}%`, background: gradeColor(p) }} />
           </span>
-        </span>
-        <span className="w-12 shrink-0 text-right text-[24px] font-semibold tabular-nums tracking-tight" style={{ color }}>
-          {letter ?? "—"}
-        </span>
-        <ChevronRight className={cn("size-4 shrink-0 text-foreground-subtle transition-transform duration-300", open && "rotate-90")} />
-      </button>
-      <AnimatePresence initial={false}>
-        {open && (
-          <motion.div
-            initial={{ height: 0 }}
-            animate={{ height: "auto" }}
-            exit={{ height: 0 }}
-            transition={{ duration: 0.36, ease: EASE }}
-            className="overflow-hidden"
-          >
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }} className="px-5 pb-4 pl-12">
-              {graded.length === 0 ? (
-                <p className="py-2 text-[13px] text-foreground-subtle">Nothing graded yet in this class.</p>
-              ) : (
-                <ul className="overflow-hidden rounded-[14px] border border-border">
-                  {graded.slice(0, 12).map((a) => {
-                    const p = pct(a);
-                    return (
-                      <li key={a.id} className="border-b border-border last:border-b-0">
-                        <Link href={`/grades?assignment=${a.id}`} scroll={false} className="flex items-center gap-3 px-3.5 py-2.5 transition-colors hover:bg-overlay-hover">
-                          <span className="min-w-0 flex-1">
-                            <span className="block truncate text-[13.5px] text-foreground">{a.name}</span>
-                            {a.dueAt && <span className="block text-[11.5px] text-foreground-subtle">{DateTime.fromISO(a.dueAt).setZone(timezone).toFormat("LLL d")}</span>}
-                          </span>
-                          {p != null && (
-                            <span className="hidden h-1 w-20 overflow-hidden rounded-full bg-overlay-hover-strong sm:block">
-                              <span className="block h-full rounded-full" style={{ width: `${Math.min(100, p)}%`, background: gradeColor(p) }} />
-                            </span>
-                          )}
-                          <span className="w-16 shrink-0 text-right text-[13px] font-semibold tabular-nums text-foreground">
-                            {a.pointsPossible != null ? `${a.score}/${a.pointsPossible}` : (a.grade ?? a.score)}
-                          </span>
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </motion.div>
-          </motion.div>
         )}
-      </AnimatePresence>
+        <span className={cn("w-16 shrink-0 text-right text-[13px] font-semibold tabular-nums", a.excused ? "text-foreground-subtle" : "text-foreground")}>
+          {a.excused ? "Excused" : a.pointsPossible != null ? `${a.score}/${a.pointsPossible}` : (a.grade ?? a.score)}
+        </span>
+      </Link>
     </li>
-  );
-}
-
-/** Overall average as a ring that fills on load. */
-function Ring({ value }: { value: number }) {
-  const r = 30;
-  const c = 2 * Math.PI * r;
-  return (
-    <div className="relative size-[76px] shrink-0">
-      <svg viewBox="0 0 76 76" className="size-full -rotate-90">
-        <circle cx="38" cy="38" r={r} fill="none" stroke="var(--overlay-hover-strong)" strokeWidth="7" />
-        <motion.circle
-          cx="38"
-          cy="38"
-          r={r}
-          fill="none"
-          stroke={gradeColor(value)}
-          strokeWidth="7"
-          strokeLinecap="round"
-          strokeDasharray={c}
-          initial={{ strokeDashoffset: c }}
-          animate={{ strokeDashoffset: c * (1 - Math.min(1, value / 100)) }}
-          transition={{ duration: 1, ease: EASE }}
-        />
-      </svg>
-      <span className="absolute inset-0 flex items-center justify-center text-[15px] font-semibold tabular-nums text-foreground">
-        <AnimatedNumber value={Math.round(value)} />%
-      </span>
-    </div>
   );
 }

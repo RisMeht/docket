@@ -5,6 +5,8 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import { Plus, Pin, StickyNote, Trash2, Search, X, Check, Loader2 } from "lucide-react";
 import { DateTime } from "luxon";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { AnimatePresence, motion } from "framer-motion";
+import { PageHeading } from "@/components/page-heading";
 import { useNotes, useCourses } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
 import type { CourseDTO, NoteDTO } from "@/lib/types";
@@ -156,32 +158,42 @@ export default function NotesPage() {
   );
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col px-4 pb-6 pt-6 md:px-8 md:pt-9">
-      <header className="flex items-end justify-between gap-4">
-        <div>
-          <p className="text-[12px] font-semibold uppercase tracking-[0.1em] text-foreground-subtle">
-            {notes.length} {notes.length === 1 ? "note" : "notes"}
-          </p>
-          <h1 className="mt-1.5 text-[30px] font-semibold leading-[1.1] tracking-[-0.025em] text-foreground sm:text-[36px]">Notes</h1>
-        </div>
-      </header>
+    <div className="mx-auto flex w-full max-w-6xl flex-col px-4 pb-6 pt-6 md:px-8 md:pt-8">
+      <PageHeading
+        eyebrow={`${notes.length} ${notes.length === 1 ? "note" : "notes"}`}
+        title="Notes"
+        subtitle={<p>Your own notes, saved as you type. File them under a class if you like.</p>}
+        actions={
+          <button
+            onClick={startNew}
+            className="glass-tint flex h-10 items-center gap-2 rounded-full px-5 text-[14px] font-semibold text-accent-foreground transition-[filter,transform] hover:brightness-105 active:scale-[0.97]"
+          >
+            <Plus className="size-4" /> New note
+          </button>
+        }
+      />
 
       {isLoading ? (
-        <div className="mt-7 h-[60vh] animate-pulse rounded-[var(--radius-lg)] bg-overlay-hover" />
+        <div className="mt-5 h-[60vh] animate-pulse rounded-[var(--radius-lg)] bg-overlay-hover" />
       ) : notes.length === 0 && editorKey !== "new" ? (
-        <button
-          onClick={startNew}
-          className="glass mt-7 flex flex-col items-center justify-center gap-3 rounded-[var(--radius-xl)] px-6 py-20 text-center transition-[filter] hover:brightness-[1.02]"
-        >
+        <div className="glass mt-5 flex flex-col items-center justify-center gap-3 rounded-[var(--radius-xl)] px-6 py-20 text-center">
           <span className="flex size-14 items-center justify-center rounded-[18px] bg-accent-soft text-accent">
             <StickyNote className="size-6" />
           </span>
-          <span className="text-[17px] font-semibold text-foreground">Your first note</span>
-          <span className="max-w-sm text-[13.5px] text-foreground-muted">Reading notes, exam prep, anything worth remembering — file it under a class if you like.</span>
-        </button>
+          <span className="text-[18px] font-semibold text-foreground">No notes yet</span>
+          <span className="max-w-sm text-[13.5px] leading-relaxed text-foreground-muted">
+            Reading notes, exam prep, anything worth remembering. Start one and it saves as you type.
+          </span>
+          <button
+            onClick={startNew}
+            className="glass-tint mt-2 flex h-11 items-center gap-2 rounded-full px-6 text-[14.5px] font-semibold text-accent-foreground transition-[filter,transform] hover:brightness-105 active:scale-[0.97]"
+          >
+            <Plus className="size-4" /> Write your first note
+          </button>
+        </div>
       ) : wide ? (
         // Two panes: the list, and the open note right beside it.
-        <div className="glass relative mt-7 grid h-[max(520px,calc(100dvh-236px))] grid-cols-[300px_minmax(0,1fr)] overflow-hidden rounded-[var(--radius-xl)]">
+        <div className="glass relative mt-5 grid h-[max(520px,calc(100dvh-270px))] grid-cols-[300px_minmax(0,1fr)] overflow-hidden rounded-[var(--radius-xl)]">
           <div className="flex min-h-0 flex-col border-r border-border">{list}</div>
           <div className="flex min-h-0 flex-col">
             {activeKey === "none" ? (
@@ -190,6 +202,15 @@ export default function NotesPage() {
                 Pick a note, or start a new one.
               </div>
             ) : (
+              <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={activeKey === "new" ? "new" : activeKey}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.24, ease: [0.32, 0.72, 0, 1] }}
+                className="flex min-h-0 flex-1 flex-col"
+              >
               <EditorBody
                 key={activeKey}
                 inline
@@ -202,11 +223,13 @@ export default function NotesPage() {
                 onDelete={deleteNote}
                 onTogglePin={togglePin}
               />
+              </motion.div>
+              </AnimatePresence>
             )}
           </div>
         </div>
       ) : (
-        <div className="glass relative mt-6 flex min-h-[60vh] flex-col overflow-hidden rounded-[var(--radius-xl)]">{list}</div>
+        <div className="glass relative mt-5 flex min-h-[60vh] flex-col overflow-hidden rounded-[var(--radius-xl)]">{list}</div>
       )}
 
       <NoteEditor editing={editing && editing !== "new" ? (notes.find((n) => n.id === editing.id) ?? editing) : editing} courses={courses} onClose={() => setEditing(null)} onChanged={() => mutate()} onDelete={deleteNote} onTogglePin={togglePin} />
@@ -220,11 +243,20 @@ function NoteList({ title, notes, activeId, onOpen }: { title?: string; notes: N
     <section className="mb-1">
       {title && <h2 className="px-3 pb-1 pt-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-foreground-subtle">{title}</h2>}
       <ul className="flex flex-col gap-0.5">
+        <AnimatePresence initial={false}>
         {notes.map((n) => {
           const on = n.id === activeId;
           const snippet = n.body.replace(/\s+/g, " ").trim();
           return (
-            <li key={n.id}>
+            <motion.li
+              key={n.id}
+              layout="position"
+              initial={{ opacity: 0, height: 0, y: -6 }}
+              animate={{ opacity: 1, height: "auto", y: 0 }}
+              exit={{ opacity: 0, height: 0, scale: 0.97 }}
+              transition={{ duration: 0.32, ease: [0.32, 0.72, 0, 1] }}
+              className="overflow-hidden"
+            >
               <button
                 onClick={() => onOpen(n)}
                 className={cn(
@@ -247,9 +279,10 @@ function NoteList({ title, notes, activeId, onOpen }: { title?: string; notes: N
                   </span>
                 )}
               </button>
-            </li>
+            </motion.li>
           );
         })}
+        </AnimatePresence>
       </ul>
     </section>
   );

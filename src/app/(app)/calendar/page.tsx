@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { DateTime } from "luxon";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
+import { PageHeading } from "@/components/page-heading";
 import { type TimelineItem } from "@/components/calendar/day-view";
 import { TimeGrid } from "@/components/calendar/time-grid";
 import { EventDetailDialog, ItemDetails } from "@/components/calendar/event-detail-dialog";
@@ -136,56 +137,55 @@ export default function CalendarPage() {
     return (
       <div className="mx-auto w-full max-w-[1400px] px-4 pt-6 md:px-8 md:pt-9">
         <div className="h-9 w-64 animate-pulse rounded-full bg-overlay-hover" />
-        <div className="mt-7 h-[calc(100dvh-15rem)] min-h-[520px] animate-pulse rounded-[var(--radius-xl)] bg-overlay-hover" />
+        <div className="mt-7 h-[calc(100dvh-17rem)] min-h-[520px] animate-pulse rounded-[var(--radius-xl)] bg-overlay-hover" />
       </div>
     );
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-[1400px] flex-col px-4 pb-6 pt-6 md:px-8 md:pt-9">
+    <div className="mx-auto flex w-full max-w-[1400px] flex-col px-4 pb-6 pt-6 md:px-8 md:pt-8">
       {/* Header: where you are in time, and the few controls you need. */}
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0">
-          <p className="text-[12px] font-semibold uppercase tracking-[0.1em] text-foreground-subtle">{subtitle}</p>
-          <h1 key={`${view}-${anchor.toISODate()}`} className="cal-title mt-1.5 truncate text-[30px] font-semibold leading-[1.1] tracking-[-0.025em] text-foreground sm:text-[36px]">
-            {title}
-          </h1>
-        </div>
-        <div className="flex items-center gap-2">
-          <div className="glass-control flex items-center rounded-full p-0.5">
-            <button onClick={() => move(-1)} aria-label="Previous" className="flex size-8 items-center justify-center rounded-full text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground">
-              <ChevronLeft className="size-4" />
-            </button>
-            <button onClick={goToday} className="h-8 rounded-full px-3 text-[13px] font-semibold text-foreground transition-colors hover:bg-overlay-hover">
-              Today
-            </button>
-            <button onClick={() => move(1)} aria-label="Next" className="flex size-8 items-center justify-center rounded-full text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground">
-              <ChevronRight className="size-4" />
-            </button>
-          </div>
-          <SlidingSegment
-            size="sm"
-            value={view}
-            onChange={setView}
-            options={[
-              { value: "day" as const, label: "Day" },
-              { value: "week" as const, label: "Week" },
-              { value: "month" as const, label: "Month" },
-            ]}
-          />
-        </div>
-      </header>
+      <PageHeading
+        eyebrow={subtitle}
+        title={title}
+        titleKey={`${view}-${anchor.toISODate()}`}
+        actions={
+          <>
+            <div className="glass-control flex items-center rounded-full p-0.5">
+              <button onClick={() => move(-1)} aria-label="Previous" className="flex size-8 items-center justify-center rounded-full text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground">
+                <ChevronLeft className="size-4" />
+              </button>
+              <button onClick={goToday} className="h-8 rounded-full px-3 text-[13px] font-semibold text-foreground transition-colors hover:bg-overlay-hover">
+                Today
+              </button>
+              <button onClick={() => move(1)} aria-label="Next" className="flex size-8 items-center justify-center rounded-full text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground">
+                <ChevronRight className="size-4" />
+              </button>
+            </div>
+            <SlidingSegment
+              size="sm"
+              value={view}
+              onChange={setView}
+              options={[
+                { value: "day" as const, label: "Day" },
+                { value: "week" as const, label: "Week" },
+                { value: "month" as const, label: "Month" },
+              ]}
+            />
+          </>
+        }
+      />
 
-      <div className="mt-6 flex items-start gap-5">
+      <div className="mt-5 flex items-start gap-5">
         <div className="min-w-0 flex-1">
           {view === "week" && (
-            <div key={`w-${weekStart.toISODate()}`} className={cn("glass flex h-[calc(100dvh-15rem)] min-h-[520px] flex-col overflow-hidden rounded-[var(--radius-xl)]", dir === 1 ? "cal-slide-next" : "cal-slide-prev")}>
+            <div key={`w-${weekStart.toISODate()}`} className={cn("glass flex h-[calc(100dvh-17rem)] min-h-[520px] flex-col overflow-hidden rounded-[var(--radius-xl)]", dir === 1 ? "cal-slide-next" : "cal-slide-prev")}>
               <TimeGrid days={weekDays} itemsOn={itemsOn} tz={tz} onPickDay={showDay} onOpenEvent={select} selectedId={selectedId} />
             </div>
           )}
           {view === "month" && <MonthView anchor={anchor} today={today} itemsOn={itemsOn} dir={dir} onPick={showDay} onOpenDay={openDay} selectedDay={panelDayKey} />}
           {view === "day" && (
-            <div key={`d-${anchor.toISODate()}`} className={cn("glass flex h-[calc(100dvh-15rem)] min-h-[520px] flex-col overflow-hidden rounded-[var(--radius-xl)]", dir === 1 ? "cal-slide-next" : "cal-slide-prev")}>
+            <div key={`d-${anchor.toISODate()}`} className={cn("glass flex h-[calc(100dvh-17rem)] min-h-[520px] flex-col overflow-hidden rounded-[var(--radius-xl)]", dir === 1 ? "cal-slide-next" : "cal-slide-prev")}>
               <TimeGrid days={[anchor]} itemsOn={itemsOn} tz={tz} onOpenEvent={select} selectedId={selectedId} />
             </div>
           )}
@@ -194,7 +194,7 @@ export default function CalendarPage() {
         {/* Right rail: a mini month to jump anywhere, then whatever you
             picked — a day's agenda, or one event's details. */}
         {panelOpen && (
-          <aside className="glass relative sticky top-4 hidden h-[calc(100dvh-15rem)] min-h-[520px] w-[19rem] shrink-0 flex-col overflow-hidden rounded-[var(--radius-xl)] lg:flex xl:w-[21rem]">
+          <aside className="glass relative sticky top-4 hidden h-[calc(100dvh-17rem)] min-h-[520px] w-[19rem] shrink-0 flex-col overflow-hidden rounded-[var(--radius-xl)] lg:flex xl:w-[21rem]">
             <MiniMonth
               month={panelDay}
               today={today}
@@ -366,7 +366,7 @@ function MonthView({
   return (
     <div
       key={`m-${monthStart.toISODate()}`}
-      className={cn("glass flex h-[calc(100dvh-15rem)] min-h-[520px] flex-col overflow-hidden rounded-[var(--radius-xl)]", dir === 1 ? "cal-slide-next" : "cal-slide-prev")}
+      className={cn("glass flex h-[calc(100dvh-17rem)] min-h-[520px] flex-col overflow-hidden rounded-[var(--radius-xl)]", dir === 1 ? "cal-slide-next" : "cal-slide-prev")}
     >
       <div className="grid shrink-0 grid-cols-7 border-b border-border">
         {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (

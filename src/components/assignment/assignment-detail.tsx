@@ -250,7 +250,7 @@ export function AssignmentDetail({
                   // Close first, save after the window has faded (the row may
                   // leave the list, e.g. the Done tab).
                   onOpenChange(false);
-                  completeTimers.current.push(setTimeout(() => onToggleComplete(assignment.id, false), 240));
+                  completeTimers.current.push(setTimeout(() => onToggleComplete(assignment.id, false), 320));
                 } else if (needsSubmission) {
                   setConfirmOpen(true);
                 } else {
