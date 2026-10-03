@@ -10,7 +10,7 @@ import Link from "next/link";
 import { useInboxFeed } from "@/lib/inbox-feed";
 import { useMemo, useState } from "react";
 import { AnimatePresence } from "framer-motion";
-import { AlertTriangle, SlidersHorizontal, Star, Mail, CalendarClock, CheckCircle2 } from "lucide-react";
+import { AlertTriangle, SlidersHorizontal, Star, Mail } from "lucide-react";
 import { DateTime } from "luxon";
 import { AssignmentRow } from "@/components/assignment/assignment-row";
 import { TaskRow } from "@/components/task/task-row";
@@ -255,10 +255,12 @@ export default function TodayPage() {
         }
         subtitle={
           showStats ? (
-            <div className="mt-1.5 flex flex-wrap gap-2">
-              <StatTile value={dueThisWeekCount} label="due this week" tone="var(--accent)" icon={<CalendarClock className="size-4" />} onClick={() => setTab("todo")} />
-              <StatTile value={missingCount} label="missing" tone={missingCount > 0 ? "var(--danger)" : "var(--foreground-subtle)"} icon={<AlertTriangle className="size-4" />} onClick={() => setTab("missing")} />
-              <StatTile value={completedThisWeekCount} label="done this week" tone="var(--success)" icon={<CheckCircle2 className="size-4" />} onClick={() => setTab("completed")} />
+            <div className="-ml-2 mt-0.5 flex flex-wrap items-center">
+              <StatTile value={dueThisWeekCount} label="due this week" onClick={() => setTab("todo")} />
+              <span aria-hidden className="mx-1 h-3.5 w-px bg-border-strong" />
+              <StatTile value={missingCount} label="missing" alert={missingCount > 0} onClick={() => setTab("missing")} />
+              <span aria-hidden className="mx-1 h-3.5 w-px bg-border-strong" />
+              <StatTile value={completedThisWeekCount} label="done" onClick={() => setTab("completed")} />
             </div>
           ) : undefined
         }
@@ -495,23 +497,20 @@ export default function TodayPage() {
 
 /** One of the three numbers under the greeting: tinted in its color, big
  * enough to read at a glance, and a shortcut to the matching tab. */
-function StatTile({ value, label, tone, icon, onClick }: { value: number; label: string; tone: string; icon: React.ReactNode; onClick: () => void }) {
+/** One quiet figure in the greeting: number, then what it counts. Only
+ * missing work earns a color. */
+function StatTile({ value, label, alert, onClick }: { value: number; label: string; alert?: boolean; onClick: () => void }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="group flex items-center gap-2.5 rounded-[16px] py-2 pl-2 pr-4 text-left transition-[transform,background-color] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] hover:-translate-y-0.5 active:scale-[0.97]"
-      style={{ background: `color-mix(in srgb, ${tone} 11%, transparent)` }}
+      className="flex items-baseline gap-1.5 rounded-full px-2 py-1 text-left transition-colors duration-200 hover:bg-overlay-hover"
     >
-      <span className="flex size-8 items-center justify-center rounded-[11px] text-white shadow-sm" style={{ background: tone }}>
-        {icon}
+      {alert && <span aria-hidden className="size-1.5 shrink-0 -translate-y-0.5 self-center rounded-full bg-danger" />}
+      <span className={cn("text-[15px] font-semibold tabular-nums tracking-tight", alert ? "text-danger" : "text-foreground")}>
+        <AnimatedNumber value={value} />
       </span>
-      <span className="flex flex-col leading-none">
-        <span className="text-[22px] font-semibold tabular-nums tracking-tight" style={{ color: tone }}>
-          <AnimatedNumber value={value} />
-        </span>
-        <span className="mt-1 text-[12px] font-medium text-foreground-muted">{label}</span>
-      </span>
+      <span className="text-[13.5px] text-foreground-muted">{label}</span>
     </button>
   );
 }
