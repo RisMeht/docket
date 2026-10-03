@@ -33,41 +33,45 @@ export function useDragSelect({
   });
   useEffect(() => () => cleanup.current?.(), []);
 
-  const items = () => [...(box.current?.querySelectorAll<HTMLElement>(itemSelector) ?? [])];
-
   function onPointerDown(e: ReactPointerEvent) {
     cleanup.current?.();
     const p = pill.current;
     const b = box.current;
-    if (e.button !== 0 || !p || !b) return;
+    if (!e.isPrimary || e.button !== 0 || !p || !b) return;
     // Only the selected option (the one under the pill) can be dragged;
     // pressing any other option is always a plain tap.
     const item = (e.target as Element).closest<HTMLElement>(itemSelector);
     if (!item || !b.contains(item)) return;
-    const pill0 = new DOMMatrixReadOnly(getComputedStyle(p).transform).m41;
-    const w0 = p.offsetWidth;
-    const center = pill0 + w0 / 2;
-    if (center < item.offsetLeft || center > item.offsetLeft + item.offsetWidth) return;
+    // Read geometry once at pointer-down. Pointer moves then only write the
+    // pill transform, with no repeated layout measurement.
+    const nodes = [...b.querySelectorAll<HTMLElement>(itemSelector)];
+    const metrics = nodes.map((node) => ({ node, left: node.offsetLeft, width: node.offsetWidth, center: node.offsetLeft + node.offsetWidth / 2 }));
+    const current = metrics.find((m) => m.node === item);
+    if (!current) return;
+    const pillTransform = getComputedStyle(p).transform;
+    const pillLeft = pillTransform === "none" ? current.left : new DOMMatrixReadOnly(pillTransform).m41;
+    const pillCenter = pillLeft + p.getBoundingClientRect().width / 2;
+    if (pillCenter < current.left || pillCenter > current.left + current.width) return;
 
     const pointerId = e.pointerId;
     const x0 = e.clientX;
     let dragging = false;
     let over: HTMLElement = item;
+    let latestX = x0;
+    let frame = 0;
 
-    const place = (clientX: number) => {
-      const list = items();
-      const first = list[0];
-      const last = list[list.length - 1];
+    const place = () => {
+      frame = 0;
+      const first = metrics[0];
+      const last = metrics.at(-1);
       if (!first || !last) return;
-      const c = center + (clientX - x0);
-      over = list.reduce((best, el) =>
-        Math.abs(el.offsetLeft + el.offsetWidth / 2 - c) < Math.abs(best.offsetLeft + best.offsetWidth / 2 - c) ? el : best
-      );
-      const w = over.offsetWidth;
-      const x = Math.min(last.offsetLeft + last.offsetWidth - w, Math.max(first.offsetLeft, c - w / 2));
-      p.style.setProperty("width", `${w}px`);
+      const center = pillCenter + (latestX - x0);
+      over = metrics.reduce((best, candidate) => Math.abs(candidate.center - center) < Math.abs(best.center - center) ? candidate : best).node;
+      const target = metrics.find((m) => m.node === over)!;
+      const x = Math.min(last.left + last.width - target.width, Math.max(first.left, center - target.width / 2));
+      p.style.setProperty("width", `${target.width}px`);
       p.style.setProperty("transform", `translateX(${x}px)`);
-      for (const el of list) el.toggleAttribute("data-drag-over", el === over);
+      for (const { node } of metrics) node.toggleAttribute("data-drag-over", node === over);
     };
 
     const move = (ev: PointerEvent) => {
@@ -76,14 +80,19 @@ export function useDragSelect({
         if (Math.abs(ev.clientX - x0) < 8) return;
         dragging = true;
         p.classList.add("is-dragging");
-        p.style.setProperty("transition", "scale 220ms cubic-bezier(0.32,0.72,0,1), width 180ms cubic-bezier(0.32,0.72,0,1)");
+        p.style.setProperty("transition", "scale 220ms cubic-bezier(0.32,0.72,0,1), width 160ms cubic-bezier(0.32,0.72,0,1)");
       }
       ev.preventDefault();
-      place(ev.clientX);
+      latestX = ev.clientX;
+      if (!frame) frame = requestAnimationFrame(place);
     };
 
     const finish = (ev?: Event) => {
       if (ev instanceof PointerEvent && ev.pointerId !== pointerId) return;
+      if (dragging && frame) {
+        cancelAnimationFrame(frame);
+        place();
+      }
       stop();
       if (!dragging) return;
       swallowClick.current = true;
@@ -91,11 +100,14 @@ export function useDragSelect({
       // the swallow armed for the next real tap.
       setTimeout(() => (swallowClick.current = false), 0);
       p.classList.remove("is-dragging");
-      for (const el of items()) el.removeAttribute("data-drag-over");
+      for (const { node } of metrics) node.removeAttribute("data-drag-over");
       p.style.setProperty("transition", "");
       // Snap to the option under the pill — always, wherever the pointer is.
-      p.style.setProperty("transform", `translateX(${over.offsetLeft}px)`);
-      p.style.setProperty("width", `${over.offsetWidth}px`);
+      const target = metrics.find((m) => m.node === over);
+      if (target) {
+        p.style.setProperty("transform", `translateX(${target.left}px)`);
+        p.style.setProperty("width", `${target.width}px`);
+      }
       onSelectRef.current(over);
     };
 
@@ -104,6 +116,7 @@ export function useDragSelect({
       window.removeEventListener("pointerup", finish);
       window.removeEventListener("pointercancel", finish);
       window.removeEventListener("blur", finish);
+      if (frame) cancelAnimationFrame(frame);
       cleanup.current = null;
     };
     window.addEventListener("pointermove", move, { passive: false });

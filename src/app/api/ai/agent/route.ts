@@ -69,8 +69,9 @@ const TOOLS: ToolDef[] = [
   }, ["noteId"]),
   fn("set_class_color", "Change a class's color (hex).", { courseId: ID, color: { type: "string" } }, ["courseId", "color"]),
   fn("get_course_overview", "Teachers, grade, syllabus text and contents of one course.", { courseId: ID }, ["courseId"]),
-  fn("search", "Search EVERYTHING for a word/phrase: assignments, notes, tasks, classes, events, announcements, discussions, messages, pages, files, modules. Returns ids to open.", {
+  fn("search", "Search assignments, notes, tasks, classes, events, announcements, discussions, messages, pages, files and modules. Handles several keywords and ranks direct links first; one search is usually enough.", {
     query: { type: "string" },
+    limit: { type: "number", description: "Max results, 1 to 20. Defaults to 12." },
   }, ["query"]),
   fn("find_people", "Find teachers/TAs/classmates by name across courses.", { query: { type: "string" } }, ["query"]),
   fn("list_inbox", "The student's Inbox: announcements, discussions and Canvas messages from teachers, newest first, with any links in them. Optionally one course.", { courseId: ID, limit: { type: "number" } }),
@@ -190,10 +191,33 @@ async function getWeather(locationInput: string | undefined, timezone: string): 
   };
 }
 
+function plainText(html: string | null): string {
+  return (html ?? "").replace(/<[^>]+>/g, " ").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/\s+/g, " ").trim();
+}
+
+const SEARCH_STOP_WORDS = new Set(["the", "a", "an", "for", "to", "of", "in", "on", "and", "or", "is", "was", "where", "find", "look", "search", "link", "can", "you", "your", "my", "me", "please", "tell", "show", "get", "do", "does", "did", "how", "what", "which", "who", "about", "need", "should", "could", "would", "check", "anything", "any", "her", "his", "their"]);
+function searchRank(query: string, ...parts: (string | null | undefined)[]): number {
+  const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const q = normalize(query);
+  const text = normalize(parts.filter(Boolean).join(" "));
+  if (!q || !text) return 0;
+  const title = normalize(parts[0] ?? "");
+  if (text.includes(q)) return 120 + (title.includes(q) ? 55 : 0);
+  const terms = [...new Set(q.split(" ").filter((term) => term.length > 1 && !SEARCH_STOP_WORDS.has(term)))];
+  if (!terms.length) return 0;
+  const found = terms.filter((term) => text.split(" ").some((word) => word.startsWith(term) || (term.length >= 4 && word.includes(term))));
+  const coverage = found.length / terms.length;
+  if (!found.length || (terms.length >= 3 && coverage < 0.5)) return 0;
+  return Math.round(coverage * 80 + found.length * 4 + (found.some((term) => title.includes(term)) ? 16 : 0) + (parts.some((part) => /https?:\/\//i.test(part ?? "")) ? 5 : 0));
+}
+
 function textSnippet(html: string | null, query: string, radius = 160): string {
   if (!html) return "";
-  const text = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
-  const idx = text.toLowerCase().indexOf(query.toLowerCase());
+  const text = plainText(html);
+  const normalized = text.toLowerCase();
+  const tokens = query.toLowerCase().split(/\s+/).filter((term) => term.length > 2 && !SEARCH_STOP_WORDS.has(term));
+  const positions = [normalized.indexOf(query.toLowerCase()), ...tokens.map((term) => normalized.indexOf(term))].filter((idx) => idx >= 0);
+  const idx = positions.length ? Math.min(...positions) : -1;
   if (idx === -1) return text.slice(0, radius);
   const start = Math.max(0, idx - radius / 2);
   return (start > 0 ? "…" : "") + text.slice(start, start + radius) + "…";
@@ -209,19 +233,25 @@ async function searchMine(user: User, q: string) {
     }),
     prisma.note.findMany({ where: { userId: user.id }, select: { id: true, title: true, body: true } }),
     prisma.task.findMany({ where: { userId: user.id }, select: { id: true, title: true, description: true, completed: true } }),
-    prisma.course.findMany({ where: { userId: user.id, isActive: true, archived: false }, select: { id: true, name: true, courseCode: true } }),
+    prisma.course.findMany({ where: { userId: user.id, isActive: true, archived: false }, select: { id: true, name: true, courseCode: true, syllabusBody: true } }),
     prisma.canvasEvent.findMany({ where: { userId: user.id, deletedAt: null }, select: { title: true, description: true, startAt: true, htmlUrl: true } }),
   ]);
-  const has = (...parts: (string | null | undefined)[]) => parts.some((p) => p?.toLowerCase().includes(q));
   const when = (d: Date | null) => (d ? DateTime.fromJSDate(d).setZone(user.timezone).toFormat("EEE MMM d") : "");
   return [
-    ...courses.filter((c) => has(c.name, c.courseCode)).map((c) => ({ type: "class", id: c.id, course: c.courseCode ?? c.name, title: c.name, snippet: "", links: [], url: null })),
+    ...courses.flatMap((c) => {
+      const classRank = searchRank(q, c.courseCode, c.name);
+      const syllabusRank = searchRank(q, c.courseCode, c.name, plainText(c.syllabusBody));
+      return [
+        ...(classRank ? [{ type: "class", id: c.id, course: c.courseCode ?? c.name, title: c.name, snippet: "", links: [], url: null, rank: classRank }] : []),
+        ...(!classRank && syllabusRank ? [{ type: "syllabus", id: c.id, course: c.courseCode ?? c.name, title: `${c.courseCode ?? c.name} syllabus`, snippet: textSnippet(c.syllabusBody, q, 120), links: extractLinks(c.syllabusBody), url: null, rank: syllabusRank }] : []),
+      ];
+    }),
     ...assignments
-      .filter((x) => has(x.name, x.description))
-      .map((x) => ({ type: "assignment", id: x.id, course: x.course.courseCode ?? x.course.name, title: x.name, snippet: has(x.name) ? when(x.dueAt) : textSnippet(x.description, q, 100), links: [], url: null })),
-    ...notes.filter((n) => has(n.title, n.body)).map((n) => ({ type: "note", id: n.id, course: "", title: n.title, snippet: textSnippet(n.body, q, 100), links: [], url: null })),
-    ...tasks.filter((t) => has(t.title, t.description)).map((t) => ({ type: t.completed ? "task (done)" : "task", id: t.id, course: "", title: t.title, snippet: "", links: [], url: null })),
-    ...events.filter((e) => has(e.title, e.description)).map((e) => ({ type: "event", course: "", title: e.title, snippet: when(e.startAt), links: [], url: e.htmlUrl })),
+      .filter((x) => searchRank(q, x.name, x.course.courseCode, x.course.name, plainText(x.description)))
+      .map((x) => ({ type: "assignment", id: x.id, course: x.course.courseCode ?? x.course.name, title: x.name, snippet: searchRank(q, x.name) ? when(x.dueAt) : textSnippet(x.description, q, 100), links: extractLinks(x.description), url: null, rank: searchRank(q, x.name, x.course.courseCode, x.course.name, plainText(x.description)) })),
+    ...notes.filter((n) => searchRank(q, n.title, plainText(n.body))).map((n) => ({ type: "note", id: n.id, course: "", title: n.title, snippet: textSnippet(n.body, q, 100), links: extractLinks(n.body), url: null, rank: searchRank(q, n.title, plainText(n.body)) })),
+    ...tasks.filter((t) => searchRank(q, t.title, plainText(t.description))).map((t) => ({ type: t.completed ? "task (done)" : "task", id: t.id, course: "", title: t.title, snippet: "", links: [], url: null, rank: searchRank(q, t.title, plainText(t.description)) })),
+    ...events.filter((e) => searchRank(q, e.title, plainText(e.description))).map((e) => ({ type: "event", course: "", title: e.title, snippet: `${when(e.startAt)}${e.description ? ` · ${textSnippet(e.description, q, 100)}` : ""}`, links: [...extractLinks(e.description), ...(e.htmlUrl ? [e.htmlUrl] : [])], url: e.htmlUrl, rank: searchRank(q, e.title, plainText(e.description)) })),
   ];
 }
 
@@ -294,7 +324,7 @@ async function runTool(user: User, name: string, args: Record<string, unknown>):
     case "search": {
       const query = String(args.query ?? "").trim();
       if (!query) return { result: { error: "query is required" } };
-      const limit = typeof args.limit === "number" ? Math.min(args.limit, 25) : 10;
+      const limit = typeof args.limit === "number" ? Math.min(Math.max(Math.floor(args.limit), 1), 20) : 12;
       const q = query.toLowerCase();
 
       const [mine, topics, pages, files, modules, threads] = await Promise.all([
@@ -306,12 +336,12 @@ async function runTool(user: User, name: string, args: Record<string, unknown>):
         prisma.canvasConversation.findMany({ where: { userId: user.id, deletedAt: null }, include: { course: true } }),
       ]);
 
-      type Match = { type: string; id?: string; course: string; title: string; snippet: string; links: string[]; url: string | null };
+      type Match = { type: string; id?: string; course: string; title: string; snippet: string; links: string[]; url: string | null; rank?: number };
       const matches: Match[] = [...mine];
 
       for (const t of topics) {
-        const haystack = `${t.title} ${t.message ?? ""} ${t.authorName ?? ""}`.toLowerCase();
-        if (!haystack.includes(q)) continue;
+        const rank = searchRank(query, t.title, t.course.courseCode, t.course.name, t.authorName, plainText(t.message));
+        if (!rank) continue;
         matches.push({
           type: t.isAnnouncement ? "announcement" : "discussion",
           id: t.id,
@@ -320,11 +350,15 @@ async function runTool(user: User, name: string, args: Record<string, unknown>):
           snippet: textSnippet(t.message, query),
           links: extractLinks(t.message),
           url: t.htmlUrl,
+          rank,
         });
       }
       for (const t of threads) {
-        const body = (JSON.parse(t.messagesJson) as { body: string }[]).map((m) => m.body).join("\n") || (t.preview ?? "");
-        if (!`${t.subject} ${body} ${t.participants}`.toLowerCase().includes(q)) continue;
+        let messages: { body: string }[] = [];
+        try { messages = JSON.parse(t.messagesJson) as { body: string }[]; } catch { /* Search older records by their preview. */ }
+        const body = messages.map((m) => m.body).join("\n") || (t.preview ?? "");
+        const rank = searchRank(query, t.subject, t.course?.courseCode, t.course?.name, t.contextName, t.participants, plainText(body));
+        if (!rank) continue;
         matches.push({
           type: "inbox message",
           id: t.id,
@@ -333,51 +367,64 @@ async function runTool(user: User, name: string, args: Record<string, unknown>):
           snippet: textSnippet(body, query),
           links: extractLinks(body),
           url: null,
+          rank,
         });
       }
       for (const p of pages) {
-        const haystack = `${p.title} ${p.body ?? ""}`.toLowerCase();
-        if (!haystack.includes(q)) continue;
+        const rank = searchRank(query, p.title, p.course.courseCode, p.course.name, plainText(p.body));
+        if (!rank) continue;
         matches.push({
           type: "page",
+          id: p.id,
           course: p.course.courseCode ?? p.course.name,
           title: p.title,
           snippet: textSnippet(p.body, query),
           links: extractLinks(p.body),
           url: p.htmlUrl,
+          rank,
         });
       }
       for (const f of files) {
-        if (!f.displayName.toLowerCase().includes(q)) continue;
+        const rank = searchRank(query, f.displayName, f.course.courseCode, f.course.name);
+        if (!rank) continue;
         matches.push({
           type: "file",
+          id: f.id,
           course: f.course.courseCode ?? f.course.name,
           title: f.displayName,
           snippet: "",
           links: [f.url],
           url: f.url,
+          rank: rank + 5,
         });
       }
       for (const m of modules) {
         const items = JSON.parse(m.itemsJson) as { title: string; htmlUrl: string | null }[];
-        const nameMatch = m.name.toLowerCase().includes(q);
-        const itemMatches = items.filter((i) => i.title.toLowerCase().includes(q));
-        if (nameMatch && itemMatches.length === 0) {
-          matches.push({ type: "module", course: m.course.courseCode ?? m.course.name, title: m.name, snippet: "", links: [], url: null });
+        const nameRank = searchRank(query, m.name, m.course.courseCode, m.course.name);
+        const itemMatches = items.map((item) => ({ item, rank: searchRank(query, item.title, m.name, m.course.courseCode, m.course.name) })).filter((x) => x.rank > 0);
+        if (nameRank && itemMatches.length === 0) {
+          matches.push({ type: "module", id: m.id, course: m.course.courseCode ?? m.course.name, title: m.name, snippet: "", links: [], url: null, rank: nameRank });
         }
-        for (const i of itemMatches) {
+        for (const { item: i, rank } of itemMatches) {
           matches.push({
             type: "module item",
+            id: m.id,
             course: m.course.courseCode ?? m.course.name,
             title: `${m.name} → ${i.title}`,
             snippet: "",
             links: i.htmlUrl ? [i.htmlUrl] : [],
             url: i.htmlUrl,
+            rank,
           });
         }
       }
 
-      return { result: { matches: matches.slice(0, limit), totalMatching: matches.length } };
+      matches.sort((a, b) => (b.rank ?? 0) - (a.rank ?? 0) || a.title.localeCompare(b.title));
+      const ranked = matches.slice(0, limit).map((match) => {
+        match.rank = undefined;
+        return match;
+      });
+      return { result: { matches: ranked, totalMatching: matches.length } };
     }
     case "get_course_overview": {
       const courseId = String(args.courseId ?? "");
@@ -734,7 +781,7 @@ const INSTRUCTIONS = [
   "For anything teachers posted or sent (announcements, messages, discussions, links they shared), use list_inbox or search.",
   "Never claim an action you didn't complete with a tool this turn. Never invent assignments, dates, grades, people or links.",
   "For dates in tasks pass the student's phrase verbatim in dueAtText; never compute dates yourself.",
-  "For vague content questions (a teacher's link, a topic, a file, what a teacher said) use search; try a shorter keyword if nothing matches.",
+  "For vague content questions (a teacher's link, a topic, a file, what a teacher said) use search once with the useful names/topics together; search ranks multi-word matches and returns links, so don't spend extra turns repeating near-identical searches. If it finds nothing, try one shorter distinctive keyword.",
   "Share every URL as a markdown link [short title](url) — never bold a link, never paste a bare URL. For lists use '- ' bullets, one item per line, with a short intro line first.",
   "To connect Canvas the student uses Settings (open_page settings); you can never handle their token.",
   "HOW-TO QUESTIONS (\"how do I…\", \"where is…\", \"can Docket…\"): answer ONLY from the DOCKET GUIDE below, giving the exact steps. If the guide doesn't cover it, say plainly that Docket doesn't have that (or that you're not sure) — never invent a setting, button, menu or page. Only open a page if the guide says that's where it lives.",
@@ -742,6 +789,7 @@ const INSTRUCTIONS = [
   "",
   "DOCKET GUIDE (the only source of truth for how Docket works):",
   "- Class color: open the class (sidebar → Classes → the class), tap the class code above the class name at the top of its page, pick a color. Changes everywhere that class appears.",
+  "- Class display label: on the class page, tap the short label above the full Canvas class name. This changes only the short label used in Docket; it never renames the Canvas class.",
   "- Calendar: Week (default), Month and Day views via the Day/Week/Month switch at the top right of Calendar; ← → move, T jumps to today. The panel on the right has a mini month to jump to any date and shows the picked day's agenda (or an event's details). Assignments sit in each day's Due row at the top of the week; double-click a day in Month to open it. Google Calendar events use the colors set in Google Calendar itself (change them there); events from other linked calendars show in purple. Canvas assignments use their class color.",
   "- Connect Google Calendar: Settings → Connections → Google Calendar → Connect. Every calendar switched on in Google Calendar shows. Other calendars (Outlook, Apple, any iCal link): Settings → Connections → Other calendars → Add a calendar. If Google says \"Access blocked\" (school accounts often block outside apps), use Other calendars with the calendar's secret iCal link, or a personal Google account.",
   "- Light/dark mode: the avatar menu (initials, top right) → Dark mode / Light mode, or Today → Customize → Appearance, or ask you.",

@@ -7,32 +7,14 @@ import { ArrowRight, CheckCircle2, GraduationCap, Upload } from "@/components/ic
 import { AppMock } from "@/components/landing/app-mock";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
-const LINES = [["Everything", "due,"], ["in", "one", "place."]];
-
-/** Each word rises out of a soft blur, one after another (Apple keynote style). */
+/** Large editorial type with one quiet color accent, then straight to the product. */
 function Headline() {
-  let n = 0;
   return (
-    <h1 className="text-balance text-[clamp(42px,min(7.6vw,10.5vh),100px)] font-semibold leading-[0.95] tracking-[-0.055em] text-[#1d1d1f]">
-      {LINES.map((line, li) => (
-        <span key={li} className="block">
-          {line.map((w) => {
-            const i = n++;
-            return (
-              <motion.span
-                key={w + i}
-                initial={{ opacity: 0, y: "0.35em", filter: "blur(12px)" }}
-                animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-                transition={{ duration: 0.9, delay: 0.1 + i * 0.08, ease: EASE }}
-                className={li === 1 ? "inline-block bg-[linear-gradient(100deg,#1b76d0,#7b55e0_55%,#e04f78)] bg-clip-text pr-[0.04em] text-transparent" : "inline-block"}
-              >
-                {w}
-                {" "}
-              </motion.span>
-            );
-          })}
-        </span>
-      ))}
+    <h1 className="mx-auto max-w-[1050px] text-balance text-[clamp(44px,min(7.4vw,10.2vh),104px)] font-semibold leading-[0.96] tracking-[-0.065em] text-[#151719]">
+      <motion.span initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.72, delay: 0.08, ease: EASE }} className="block">Everything due,</motion.span>
+      <motion.span initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.72, delay: 0.16, ease: EASE }} className="mt-1 block">
+        <span>in </span><span className="landing-headline-accent">one place.</span>
+      </motion.span>
     </h1>
   );
 }
@@ -79,34 +61,34 @@ export function LandingHero() {
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, ease: EASE }}
-          className="mx-auto mb-5 inline-flex items-center gap-2 rounded-full border border-black/[0.06] bg-white/70 py-1 pl-1.5 pr-3.5 text-[13px] font-medium text-[#1d1d1f]/70 shadow-[0_1px_2px_rgba(0,0,0,0.04)] backdrop-blur"
+          className="mx-auto mb-6 inline-flex items-center gap-2 rounded-full border border-[#202124]/[0.08] bg-white/80 py-1 pl-1.5 pr-3.5 text-[12.5px] font-medium text-[#202124]/70 shadow-[0_2px_8px_rgba(28,40,55,0.055)] backdrop-blur"
         >
-          <span className="rounded-full bg-[#1d1d1f] px-2 py-0.5 text-[11px] font-semibold text-white">New</span>
-          Teacher comments now land in your Inbox
+          <span className="rounded-full bg-[#e5f2ff] px-2 py-0.5 text-[10.5px] font-semibold text-[#1769aa]">Made for Canvas</span>
+          A simpler view of your classes and assignments
         </motion.p>
         <Headline />
         <motion.p
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 0.55, ease: EASE }}
-          className="mx-auto mt-5 max-w-[34rem] text-balance text-[17px] leading-relaxed text-[#1d1d1f]/60 md:text-[19px]"
+          transition={{ duration: 0.7, delay: 0.3, ease: EASE }}
+          className="mx-auto mt-6 max-w-[35rem] text-balance text-[16.5px] leading-[1.55] text-[#3e4247]/70 md:text-[18px]"
         >
           Docket pulls your assignments, grades and teacher comments out of Canvas, so you always know what&apos;s next.
         </motion.p>
         <motion.div
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 0.7, ease: EASE }}
+          transition={{ duration: 0.7, delay: 0.38, ease: EASE }}
           className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row"
         >
           <Link
             href="/signup"
-            className="group inline-flex h-12 items-center gap-2 rounded-full bg-[#1d1d1f] pl-6 pr-5 text-[15.5px] font-semibold text-white shadow-[0_10px_30px_-10px_rgba(0,0,0,0.5)] transition-[transform,background-color] duration-200 hover:bg-black active:scale-[0.97]"
+            className="group inline-flex h-12 items-center gap-2 rounded-[14px] bg-[#2383e2] pl-5 pr-4 text-[15px] font-semibold text-white shadow-[0_3px_10px_-4px_rgba(35,131,226,0.5)] transition-[transform,background-color,box-shadow] duration-200 hover:bg-[#1876d1] hover:shadow-[0_6px_18px_-7px_rgba(35,131,226,0.55)] active:scale-[0.98]"
           >
             Get started, it&apos;s free
             <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-0.5" />
           </Link>
-          <Link href="/login" className="inline-flex h-12 items-center rounded-full px-5 text-[15.5px] font-semibold text-[#1d1d1f] transition-colors hover:bg-black/[0.05]">
+          <Link href="/login" className="inline-flex h-12 items-center rounded-[14px] border border-[#202124]/[0.12] bg-white/75 px-5 text-[15px] font-semibold text-[#202124] shadow-[0_1px_2px_rgba(0,0,0,0.035)] transition-[background-color,transform] hover:bg-white active:scale-[0.98]">
             Log in
           </Link>
         </motion.div>
@@ -114,13 +96,13 @@ export function LandingHero() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 0.8, delay: 0.9 }}
-          className="mt-4 text-[13px] text-[#1d1d1f]/45"
+          className="mt-4 text-[12px] font-medium tracking-[0.01em] text-[#454a50]/50"
         >
           Free · Works with any school on Canvas · Made by a student
         </motion.p>
       </div>
 
-      <div ref={stage} className="relative mx-auto mt-10 max-w-6xl [perspective:1800px] md:mt-9">
+      <div ref={stage} className="relative mx-auto mt-11 max-w-6xl [perspective:1800px] md:mt-10">
         <motion.div
           style={{ rotateX, scale, y, transformOrigin: "50% 0%" }}
           initial={{ opacity: 0 }}

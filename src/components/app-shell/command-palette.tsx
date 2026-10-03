@@ -77,22 +77,23 @@ const SUGGESTIONS = ["What's due this week?", "What should I work on first?", "S
 const RECENT_KEY = "docket-recent-searches";
 const QUESTION = /\?\s*$|^(what|whats|what's|when|where|which|who|how|why|should|do|does|did|can|could|is|are|am|summari[sz]e|explain|help|plan|tell|give)\b/i;
 
-/** Case-insensitive score: whole-word starts beat starts, which beat
- * anywhere; a loose in-order letter match still counts, just lower. */
+/** Favor phrase/title matches, then reward coverage of the words the
+ * student typed. Diacritics and punctuation never block a useful result. */
 function score(text: string | null | undefined, q: string): number {
   if (!text) return 0;
-  const t = text.toLowerCase();
-  const i = t.indexOf(q);
-  if (i === 0) return 100;
-  if (i > 0) return /[\s\-_/(]/.test(t[i - 1]) ? 80 : 60;
-  if (q.length < 3) return 0;
-  let pos = 0;
-  for (const ch of q.replace(/\s+/g, "")) {
-    pos = t.indexOf(ch, pos);
-    if (pos === -1) return 0;
-    pos++;
-  }
-  return 25;
+  const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const t = normalize(text);
+  const query = normalize(q);
+  if (!query) return 0;
+  if (t === query) return 130;
+  if (t.includes(query)) return t.startsWith(query) ? 112 : 88;
+  const terms = [...new Set(query.split(" ").filter((term) => term.length > 1 && !["the", "a", "an", "for", "to", "of", "in", "on", "and", "or", "is", "was", "can", "you", "your", "my", "me", "please", "tell", "show", "get", "do", "does", "did", "how", "what", "which", "who", "about", "need", "should", "could", "would", "check", "anything", "any"].includes(term)))];
+  if (!terms.length) return 0;
+  const words = t.split(" ");
+  const found = terms.filter((term) => words.some((word) => word.startsWith(term) || (term.length >= 4 && word.includes(term))));
+  const coverage = found.length / terms.length;
+  if (!found.length || (terms.length > 2 && coverage < 0.5)) return 0;
+  return Math.round(coverage * 72 + found.length * 7);
 }
 
 function Highlight({ text, q }: { text: string; q: string }) {
@@ -324,7 +325,7 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
                 <ArrowLeft className="size-4" />
               </button>
             ) : (
-              <Search className="size-5 shrink-0 text-foreground-subtle" />
+                <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-full bg-overlay-hover text-foreground-muted"><Search className="size-4" /></span>
             )}
             {mode === "search" ? (
               <Command.Input
@@ -334,8 +335,9 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
                   setQuery(v);
                   setSelected("");
                 }}
-                placeholder="Search, or ask Docket anything…"
-                className="min-w-0 flex-1 bg-transparent text-[18px] font-medium text-foreground outline-none placeholder:font-normal placeholder:text-foreground-subtle"
+                aria-label="Search your classes and planner"
+                placeholder="Search classes, assignments, notes…"
+                className="min-w-0 flex-1 bg-transparent text-[17px] font-medium tracking-[-0.02em] text-foreground outline-none placeholder:font-normal placeholder:text-foreground-subtle sm:text-[18px]"
               />
             ) : (
               <p className="min-w-0 flex-1 truncate text-[16px] font-semibold text-foreground">
@@ -364,6 +366,7 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
                 <button
                   key={s.key}
                   onClick={() => setScope(s.key)}
+                  aria-pressed={scope === s.key}
                   className={cn(
                     "h-7 shrink-0 rounded-full px-3 text-[12px] font-semibold transition-[background-color,color,box-shadow] duration-200",
                     scope === s.key ? "bg-foreground text-background" : "glass-control text-foreground-muted hover:text-foreground"
@@ -518,6 +521,12 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
                         </Command.Group>
                       )}
                       {!looksLikeQuestion && <Command.Group heading="Assistant">{askItem}</Command.Group>}
+                      {results.length === 0 && (
+                        <div className="mx-2 my-3 rounded-2xl border border-border/60 bg-surface/45 px-4 py-5 text-center">
+                          <p className="text-[13.5px] font-medium text-foreground">No matches yet</p>
+                          <p className="mt-1 text-[12px] text-foreground-muted">Try a class name, a shorter phrase, or ask Docket to search course materials and teacher posts.</p>
+                        </div>
+                      )}
                       <Command.Group heading="Actions">
                         <Command.Item value="create" onSelect={createTask} className="search-item">
                           <ResultIcon>

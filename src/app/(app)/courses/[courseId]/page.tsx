@@ -376,7 +376,8 @@ function CourseDetailContent() {
               <button
                 className="group/code inline-flex items-center gap-1.5 rounded-md px-1.5 py-0.5 text-left transition-colors hover:bg-overlay-hover hover:text-foreground"
                 onClick={() => { setEditedCode(course.courseCode ?? ""); setEditCodeOpen(true); }}
-                title="Edit class shorthand"
+                title="Edit the rounded class label"
+                aria-label="Edit the rounded class label"
               >
                 {course.courseCode ?? "Class"}
                 <Pencil className="size-3 opacity-0 transition-opacity group-hover/code:opacity-70" />
@@ -631,8 +632,8 @@ function CourseDetailContent() {
       <Dialog open={editCodeOpen} onOpenChange={setEditCodeOpen}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
-            <DialogTitle>Class shorthand</DialogTitle>
-            <p className="text-[13px] text-foreground-muted">Choose the label Docket uses for this class. It will stay yours after Canvas syncs.</p>
+            <DialogTitle>Class display label</DialogTitle>
+            <p className="text-[13px] text-foreground-muted">This changes only the short label shown in the rounded badge and class references. The full Canvas class name stays unchanged.</p>
           </DialogHeader>
           <Input autoFocus maxLength={20} value={editedCode} onChange={(e) => setEditedCode(e.target.value)} placeholder="For example, HIST" onKeyDown={(e) => e.key === "Enter" && void saveCourseCode()} />
           <div className="mt-1 flex justify-end gap-2">

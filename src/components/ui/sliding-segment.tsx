@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { useDragSelect } from "@/lib/use-drag-select";
 
@@ -36,6 +36,18 @@ export function SlidingSegment<T extends string>({
   const placed = useRef(false);
   const selected = options.find((o) => o.value === value);
 
+  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    const current = options.findIndex((option) => option.value === value);
+    const direction = event.key === "ArrowRight" || event.key === "ArrowDown" ? 1 : event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 0;
+    const nextIndex = event.key === "Home" ? 0 : event.key === "End" ? options.length - 1 : direction ? (current + direction + options.length) % options.length : -1;
+    if (nextIndex < 0) return;
+    event.preventDefault();
+    const next = options[nextIndex];
+    if (!next) return;
+    onChange(next.value);
+    requestAnimationFrame(() => box.current?.querySelector<HTMLButtonElement>(`[data-seg="${next.value}"]`)?.focus());
+  }
+
   useLayoutEffect(() => {
     const b = box.current;
     const p = pill.current;
@@ -59,7 +71,7 @@ export function SlidingSegment<T extends string>({
   const drag = useDragSelect({ box, pill, itemSelector: "[data-seg]", onSelect: (el) => onChange(el.dataset.seg as T) });
   const tint = selected?.color;
   return (
-    <div ref={box} role="radiogroup" {...drag} className={cn("glass-control relative touch-pan-y select-none items-center rounded-full p-1", fill ? "flex w-full" : "inline-flex", className)}>
+    <div ref={box} role="radiogroup" onKeyDown={onKeyDown} {...drag} className={cn("glass-control relative touch-pan-y select-none items-center rounded-full p-1", fill ? "flex w-full" : "inline-flex", className)}>
       <span
         ref={pill}
         aria-hidden

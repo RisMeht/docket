@@ -278,14 +278,14 @@ export default function TodayPage() {
       {/* The side column only exists when it has something to show; with
           nothing starred, missing or new, the week takes a centered column. */}
       <LayoutGroup id="today-layout">
-      <div className={cn("mt-6 grid grid-cols-1 gap-8 lg:items-start", hasSide && "lg:grid-cols-[minmax(0,760px)_330px] lg:justify-between")}>
+      <motion.div layout className={cn("mt-6 grid grid-cols-1 gap-8 lg:items-start", hasSide && "lg:grid-cols-[minmax(0,760px)_330px] lg:justify-between")} transition={DASHBOARD_SPRING}>
         {/* Side column: what needs you, at a glance. Above the list on
             phones, beside it on wide screens. */}
-        <AnimatePresence initial={false}>
-        {hasSide && <motion.aside layout="position" initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 12 }} transition={DASHBOARD_SPRING} className="flex flex-col gap-5 lg:sticky lg:top-6 lg:order-2">
+        <AnimatePresence initial={false} mode="popLayout">
+        {hasSide && <motion.aside layout="position" initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -12, scale: 0.985 }} transition={DASHBOARD_SPRING} className="flex flex-col gap-5 lg:sticky lg:top-6 lg:order-2">
           <AnimatePresence initial={false}>
           {widgets.missingAlerts && missingAlerts.length > 0 && (
-              <motion.div layout="position" key="missing-alerts" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={DASHBOARD_SPRING}>
+              <motion.div layout="position" key="missing-alerts" initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -8, scale: 0.99 }} transition={DASHBOARD_SPRING}>
                 <SidePanel
                   tone="danger"
                   icon={<AlertTriangle className="size-3.5" />}
@@ -295,7 +295,7 @@ export default function TodayPage() {
                 >
                   <RowList className="flex flex-col gap-0.5 p-1">
                     {missingPreview.map((a) => (
-                      <motion.div key={a.id} layout="position" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={DASHBOARD_SPRING}>
+                      <motion.div key={a.id} layout="position" initial={{ opacity: 0, x: 7, scale: 0.99 }} animate={{ opacity: 1, x: 0, scale: 1 }} exit={{ opacity: 0, x: -10, scale: 0.975 }} transition={DASHBOARD_SPRING}>
                       <AssignmentRow
                         animateLayout
                         compact
@@ -315,11 +315,11 @@ export default function TodayPage() {
             )}
 
             {widgets.starred && starredCount > 0 && (
-              <motion.div layout="position" key="starred" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={DASHBOARD_SPRING}>
+              <motion.div layout="position" key="starred" initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -8, scale: 0.99 }} transition={DASHBOARD_SPRING}>
                 <SidePanel tone="warning" icon={<Star className="size-3.5 fill-current" />} title="Starred" count={starredCount}>
                   <RowList className="flex flex-col gap-0.5 p-1">
                     {starredAssignments.slice(0, 5).map((a) => (
-                      <motion.div key={a.id} layout="position" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={DASHBOARD_SPRING}>
+                      <motion.div key={a.id} layout="position" initial={{ opacity: 0, x: 7, scale: 0.99 }} animate={{ opacity: 1, x: 0, scale: 1 }} exit={{ opacity: 0, x: -10, scale: 0.975 }} transition={DASHBOARD_SPRING}>
                       <AssignmentRow
                         animateLayout
                         compact
@@ -334,7 +334,7 @@ export default function TodayPage() {
                       </motion.div>
                     ))}
                     {starredTasks.slice(0, 5).map((t) => (
-                      <motion.div key={`task:${t.id}`} layout="position" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={DASHBOARD_SPRING}>
+                      <motion.div key={`task:${t.id}`} layout="position" initial={{ opacity: 0, x: 7, scale: 0.99 }} animate={{ opacity: 1, x: 0, scale: 1 }} exit={{ opacity: 0, x: -10, scale: 0.975 }} transition={DASHBOARD_SPRING}>
                       <TaskRow
                         animateLayout
                         glideOnMove={false}
@@ -354,7 +354,7 @@ export default function TodayPage() {
             )}
 
             {newFromTeachers.length > 0 && (
-              <motion.div layout="position" key="teacher-updates" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={DASHBOARD_SPRING}>
+              <motion.div layout="position" key="teacher-updates" initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -8, scale: 0.99 }} transition={DASHBOARD_SPRING}>
                 <SidePanel
                   tone="accent"
                   icon={<Mail className="size-3.5" />}
@@ -390,7 +390,7 @@ export default function TodayPage() {
         </motion.aside>}
         </AnimatePresence>
 
-        <motion.div layout="position" transition={DASHBOARD_SPRING} className={cn("min-w-0 w-full lg:order-1", hasSide ? "lg:mx-0" : "lg:mx-auto lg:max-w-[760px]")}>
+        <motion.div layout transition={DASHBOARD_SPRING} className={cn("min-w-0 w-full lg:order-1", hasSide ? "lg:mx-0" : "lg:mx-auto lg:max-w-[760px]")}>
         <Tabs value={tab} onValueChange={setTab}>
           <TabsList>
             <TabsTrigger value="todo">This week</TabsTrigger>
@@ -480,7 +480,7 @@ export default function TodayPage() {
           </TabsContent>
         </Tabs>
         </motion.div>
-      </div>
+      </motion.div>
       </LayoutGroup>
     </div>
   );

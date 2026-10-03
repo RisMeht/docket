@@ -301,13 +301,24 @@ export function TopBar() {
                 )}
               </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-80">
-              <DropdownMenuLabel>Needs attention</DropdownMenuLabel>
+            <DropdownMenuContent align="end" className="notification-popover max-h-[min(76dvh,620px)] w-[min(25rem,calc(100vw-1rem))] overflow-y-auto p-2.5">
+              <DropdownMenuLabel className="flex items-center gap-3 rounded-2xl px-3 py-3 normal-case tracking-normal">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-[14px] bg-accent-soft text-accent"><Bell className="size-4" /></span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[14px] font-semibold text-foreground">Updates</span>
+                  <span className="mt-0.5 block text-[11.5px] font-normal text-foreground-muted">{alertCount ? `${alertCount} things to check` : "You’re all caught up"}</span>
+                </span>
+                {alertCount > 0 && <span className="rounded-full bg-accent-soft px-2 py-1 text-[11px] font-semibold tabular-nums text-accent">{alertCount > 99 ? "99+" : alertCount}</span>}
+              </DropdownMenuLabel>
               {alertCount === 0 && (
-                <p className="px-2.5 py-4 text-center text-[13px] text-foreground-subtle">You&apos;re all caught up.</p>
+                <div className="mx-1 mb-1 rounded-2xl border border-border/55 bg-surface/45 px-4 py-5 text-center">
+                  <p className="text-[13px] font-medium text-foreground">Nothing needs your attention.</p>
+                  <p className="mt-1 text-[11.5px] text-foreground-muted">New work and teacher messages will show here.</p>
+                </div>
               )}
               {newFromTeachers.length > 0 && (
                 <>
+                  <DropdownMenuLabel className="px-3 pb-1 pt-3">From your teachers</DropdownMenuLabel>
                   {newFromTeachers.slice(0, 4).map((i) => (
                     <DropdownMenuItem
                       key={i.id}
@@ -315,7 +326,7 @@ export function TopBar() {
                         markFeedItemOpened(i);
                         router.push(feedItemHref(i, pathname), { scroll: false });
                       }}
-                      className="flex-col items-start gap-0.5"
+                      className="notification-menu-row mx-1 my-0.5 flex-col items-start gap-1.5 rounded-2xl border border-border/55 bg-surface/40 px-3 py-2.5"
                     >
                       <span className="flex w-full items-center gap-1.5 text-[11px] font-medium text-accent">
                         {i.kind === "message" ? <Mail className="size-3" /> : i.kind === "comment" ? <MessageSquare className="size-3" /> : <Megaphone className="size-3" />}
@@ -324,7 +335,8 @@ export function TopBar() {
                           {i.course ? ` · ${i.course.courseCode ?? i.course.name}` : ""}
                         </span>
                       </span>
-                      <span className="w-full truncate">{i.title}</span>
+                      <span className="w-full truncate text-[13px] font-medium">{i.title}</span>
+                      {i.preview && <span className="line-clamp-2 w-full whitespace-normal text-[11.5px] leading-relaxed text-foreground-muted">{i.preview}</span>}
                     </DropdownMenuItem>
                   ))}
                   {newFromTeachers.length > 4 && (
@@ -335,16 +347,18 @@ export function TopBar() {
                   {(missing.length > 0 || dueToday.length > 0) && <DropdownMenuSeparator />}
                 </>
               )}
+              {missing.length > 0 && <DropdownMenuLabel className="px-3 pb-1 pt-3">Missing work</DropdownMenuLabel>}
               {missing.slice(0, 4).map((a) => (
-                <DropdownMenuItem key={a.id} onClick={() => router.push(`/missing`)} className="flex-col items-start gap-0.5">
+                <DropdownMenuItem key={a.id} onClick={() => router.push(`/missing`)} className="notification-menu-row mx-1 my-0.5 flex-col items-start gap-1 rounded-2xl border border-border/55 bg-surface/40 px-3 py-2.5">
                   <span className="flex items-center gap-1.5 text-danger text-[11px] font-medium">
                     <AlertTriangle className="size-3" /> Missing
                   </span>
                   <span className="truncate w-full">{a.name}</span>
                 </DropdownMenuItem>
               ))}
+              {dueToday.length > 0 && <DropdownMenuLabel className="px-3 pb-1 pt-3">Due today</DropdownMenuLabel>}
               {dueToday.slice(0, 4).map((a) => (
-                <DropdownMenuItem key={a.id} onClick={() => router.push(`/today`)} className="flex-col items-start gap-0.5">
+                <DropdownMenuItem key={a.id} onClick={() => router.push(`/today`)} className="notification-menu-row mx-1 my-0.5 flex-col items-start gap-1 rounded-2xl border border-border/55 bg-surface/40 px-3 py-2.5">
                   <span className="text-accent text-[11px] font-medium">Due today</span>
                   <span className="truncate w-full">{a.name}</span>
                 </DropdownMenuItem>
@@ -352,9 +366,9 @@ export function TopBar() {
               {dueSoon.length > 0 && (
                 <>
                   <DropdownMenuSeparator />
-                  <DropdownMenuLabel>Coming up (48h)</DropdownMenuLabel>
+                  <DropdownMenuLabel className="px-3 pb-1 pt-3">Coming up</DropdownMenuLabel>
                   {dueSoon.slice(0, 4).map((a) => (
-                    <DropdownMenuItem key={a.id} onClick={() => router.push(`/upcoming`)} className="flex-col items-start gap-0.5">
+                    <DropdownMenuItem key={a.id} onClick={() => router.push(`/upcoming`)} className="notification-menu-row mx-1 my-0.5 flex-col items-start gap-1 rounded-2xl border border-border/55 bg-surface/40 px-3 py-2.5">
                       <span className="text-foreground-muted text-[11px] font-medium">
                         {formatDueDate(a.dueAt, tz)}
                       </span>
@@ -366,7 +380,7 @@ export function TopBar() {
               {notifications.length > 0 && (
                 <>
                   <DropdownMenuSeparator />
-                  <DropdownMenuLabel>Messages</DropdownMenuLabel>
+                  <DropdownMenuLabel className="px-3 pb-1 pt-3">Messages</DropdownMenuLabel>
                   {notifications.slice(0, 5).map((n) => {
                     // Teacher-comment notifications open their assignment,
                     // scrolled to that comment.
@@ -374,7 +388,7 @@ export function TopBar() {
                     return (
                     <DropdownMenuItem
                       key={n.id}
-                      className="flex-col items-start gap-0.5"
+                      className="notification-menu-row mx-1 my-0.5 flex-col items-start gap-1 rounded-2xl border border-border/55 bg-surface/40 px-3 py-2.5"
                       onSelect={(e) => {
                         if (commentOn) router.push(`${pathname}?assignment=${commentOn}${commentId ? `&comment=${commentId}` : ""}`, { scroll: false });
                         else e.preventDefault();
