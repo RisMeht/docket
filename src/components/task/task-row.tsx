@@ -22,9 +22,11 @@ interface Props {
    * it collapses itself first, then saves — so the list update has nothing
    * left to animate and can't jump. */
   leavesOnToggle?: boolean;
+  /** Duplicate previews don't share FLIP history with the primary task row. */
+  glideOnMove?: boolean;
 }
 
-export function TaskRow({ task, timezone, onToggleComplete, onToggleStar, onDelete, onUpdated, leavesOnToggle }: Props) {
+export function TaskRow({ task, timezone, onToggleComplete, onToggleStar, onDelete, onUpdated, leavesOnToggle, glideOnMove = true }: Props) {
   const [leaving, setLeaving] = useState<boolean | null>(null);
   const committed = useRef(false);
   const rowRef = useRef<HTMLDivElement>(null);
@@ -33,7 +35,7 @@ export function TaskRow({ task, timezone, onToggleComplete, onToggleStar, onDele
   // Added to a list that's already showing (starred, un-done…): slide in.
   useExpandOnEnter(rowRef, { fade: true });
   // Re-sorted after a sync, or moved to another day: glide there.
-  useFlipOnMove(rowRef, `task-${task.id}`);
+  useFlipOnMove(rowRef, glideOnMove ? `task-${task.id}` : undefined);
   // Toggled in a list it no longer belongs in: close all the way up —
   // gap and all — and only then save, so the list has nothing left to jump.
   useEffect(() => {

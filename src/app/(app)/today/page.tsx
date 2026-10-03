@@ -332,6 +332,7 @@ export default function TodayPage() {
                       <AssignmentRow
                         leavesOnToggle
                         compact
+                        glideOnMove={false}
                         key={a.id}
                         assignment={a}
                         timezone={tz}
@@ -343,6 +344,7 @@ export default function TodayPage() {
                     {starredTasks.slice(0, 5).map((t) => (
                       <TaskRow
                         leavesOnToggle
+                        glideOnMove={false}
                         key={t.id}
                         task={t}
                         timezone={tz}

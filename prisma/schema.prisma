@@ -92,6 +92,7 @@ model User {
   notes            Note[]
   syncLogs         SyncLog[]
   notifications    AdminNotification[]
+  feedReadStates   FeedReadState[]
   bugReports       BugReport[]
 }
 
@@ -450,6 +451,20 @@ model AdminNotification {
 
   @@index([userId])
   @@index([batchId])
+}
+
+// Per-account read state for Canvas announcements, discussions and
+// assignment-comment updates. Rows are short identifiers only; Canvas
+// content remains in its existing source tables.
+model FeedReadState {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  itemId    String
+  readAt    DateTime @default(now())
+
+  @@unique([userId, itemId])
+  @@index([userId, readAt])
 }
 
 model BugReport {

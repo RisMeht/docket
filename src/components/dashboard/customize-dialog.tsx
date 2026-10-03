@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { memo, useRef, useState } from "react";
 import { Check, X, Palette, LayoutDashboard, BarChart3, AlertTriangle, Star, Sun, Moon, ImagePlus, Loader2, RefreshCw } from "@/components/icons";
 import { toast } from "sonner";
 import { DialogClose } from "@radix-ui/react-dialog";
@@ -29,7 +29,7 @@ const WIDGET_ROWS: { key: "missingAlerts" | "starred" | "stats"; label: string; 
 
 /** A scene tile: the real scene, in miniature. It holds still until you
  * hover it, so a grid of them costs nothing. */
-function SceneTile({ id, label, active, onPick }: { id: Exclude<Scene, "custom">; label: string; active: boolean; onPick: () => void }) {
+const SceneTile = memo(function SceneTile({ id, label, active, onPick }: { id: Exclude<Scene, "custom">; label: string; active: boolean; onPick: () => void }) {
   return (
     <button
       onClick={onPick}
@@ -60,7 +60,7 @@ function SceneTile({ id, label, active, onPick }: { id: Exclude<Scene, "custom">
       </span>
     </button>
   );
-}
+}, (before, after) => before.id === after.id && before.label === after.label && before.active === after.active);
 
 /** "Make your own": a photo (with softness and brightness), or one tap on
  * a colour blend. */

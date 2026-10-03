@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useMemo, useState } from "react";
+import useSWR, { mutate as mutateSWR } from "swr";
 import { useAllSubmissions, useAssignments, useDiscussions, useInbox, type InboxThread } from "@/lib/hooks";
-import type { AssignmentDTO, DiscussionTopicDTO } from "@/lib/types";
+import { fetcher, type AssignmentDTO, type DiscussionTopicDTO } from "@/lib/types";
 import type { SubmissionCommentView } from "@/lib/canvas/submissions";
 
 /** One row in the unified Inbox: an announcement, a discussion, a Canvas
@@ -12,50 +13,23 @@ export type FeedItem =
   | { kind: "announcement" | "discussion"; id: string; title: string; from: string | null; at: string | null; preview: string; unread: boolean; course: DiscussionTopicDTO["course"]; topic: DiscussionTopicDTO }
   | { kind: "message"; id: string; title: string; from: string | null; at: string | null; preview: string; unread: boolean; course: InboxThread["course"]; thread: InboxThread };
 
-// Canvas doesn't give us a per-student read state for announcements, so
-// "read" lives in this browser. Only recent posts can be unread, so a new
-// account doesn't start with a wall of old unread announcements.
-const READ_KEY = "docket-read-topics";
+// Canvas doesn't provide per-student read state for announcements. Docket
+// stores lightweight IDs on the account and checks occasionally while Inbox
+// is open, so reads sync between devices without a realtime connection.
+const READ_KEY = "/api/feed/read-state";
 const UNREAD_WINDOW_MS = 7 * 86400_000;
-const listeners = new Set<() => void>();
-
-function readSet(): Set<string> {
-  try {
-    return new Set(JSON.parse(localStorage.getItem(READ_KEY) ?? "[]") as string[]);
-  } catch {
-    return new Set();
-  }
-}
-
-let snapshot = "";
-function getSnapshot() {
-  try {
-    snapshot = localStorage.getItem(READ_KEY) ?? "[]";
-  } catch {
-    // storage unavailable: everything counts as read-state unknown
-  }
-  return snapshot;
-}
-
-function subscribe(cb: () => void) {
-  listeners.add(cb);
-  window.addEventListener("storage", cb);
-  return () => {
-    listeners.delete(cb);
-    window.removeEventListener("storage", cb);
-  };
-}
 
 export function markTopicRead(id: string) {
-  const s = readSet();
-  if (s.has(id)) return;
-  s.add(id);
-  try {
-    localStorage.setItem(READ_KEY, JSON.stringify([...s].slice(-500)));
-  } catch {
-    // ignore
-  }
-  listeners.forEach((l) => l());
+  void mutateSWR<{ itemIds: string[] }>(READ_KEY, (current) => ({
+    itemIds: [...new Set([...(current?.itemIds ?? []), id])],
+  }), { revalidate: false });
+  void fetch(READ_KEY, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ itemIds: [id] }),
+  }).then((response) => {
+    if (!response.ok) void mutateSWR(READ_KEY);
+  }).catch(() => void mutateSWR(READ_KEY));
 }
 
 /** Inbox id for an assignment's comment thread (also used in ?item=). */
@@ -68,11 +42,14 @@ export function useInboxFeed(courseId?: string) {
   const { threads, isLoading: threadsLoading, mutate } = useInbox(courseId);
   const { assignments } = useAssignments();
   const { data: subs } = useAllSubmissions();
-  const readJson = useSyncExternalStore(subscribe, getSnapshot, () => "[]");
+  const { data: readState } = useSWR<{ itemIds: string[] }>(READ_KEY, fetcher, {
+    refreshInterval: 5 * 60_000,
+    refreshWhenHidden: false,
+  });
   const [mountedAt] = useState(() => Date.now());
 
   const items = useMemo(() => {
-    const read = new Set(JSON.parse(readJson) as string[]);
+    const read = new Set(readState?.itemIds ?? []);
     const cutoff = mountedAt - UNREAD_WINDOW_MS;
     const out: FeedItem[] = [];
     for (const t of topics) {
@@ -129,7 +106,7 @@ export function useInboxFeed(courseId?: string) {
       });
     }
     return out.sort((a, b) => (b.at ?? "").localeCompare(a.at ?? ""));
-  }, [topics, threads, assignments, subs, courseId, readJson, mountedAt]);
+  }, [topics, threads, assignments, subs, courseId, readState?.itemIds, mountedAt]);
 
   const unreadCount = items.filter((i) => i.unread).length;
   const refreshThreads = useCallback(() => mutate(), [mutate]);

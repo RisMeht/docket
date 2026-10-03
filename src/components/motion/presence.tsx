@@ -282,6 +282,13 @@ export function useFlipOnMove(ref: RefObject<HTMLElement | null>, id?: string) {
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el || el.dataset.collapsed) return;
+    // A preview copy can share the same domain ID with a row elsewhere on the
+    // page. Undefined opts that copy out of FLIP completely, including its
+    // per-instance position history, so it cannot inherit another row's path.
+    if (!id) {
+      prev.current = null;
+      return;
+    }
     const pos = layoutPos(el);
     // Positions only mean something on the page they were taken on.
     const path = window.location.pathname;
@@ -292,9 +299,9 @@ export function useFlipOnMove(ref: RefObject<HTMLElement | null>, id?: string) {
     const stayed = prev.current !== null;
     // Freshly mounted (e.g. moved to another day): start from where this
     // item was last seen on this page.
-    const before = prev.current ?? (id ? (lastPos.get(id) ?? null) : null);
+    const before = prev.current ?? (lastPos.get(id) ?? null);
     prev.current = pos;
-    if (id) lastPos.set(id, pos);
+    lastPos.set(id, pos);
     if (!before) return;
     const dx = before.x - pos.x;
     const dy = before.y - pos.y;

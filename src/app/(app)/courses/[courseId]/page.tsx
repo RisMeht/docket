@@ -23,6 +23,7 @@ import {
   PartyPopper,
   ScrollText,
   X,
+  Pencil,
 } from "@/components/icons";
 import useSWR from "swr";
 import { InboxView } from "@/components/inbox/inbox-view";
@@ -373,10 +374,13 @@ function CourseDetailContent() {
             </span>
             <p className="mt-4 flex items-center gap-2 text-[12.5px] font-semibold uppercase tracking-[0.08em] text-foreground-subtle">
               <button
-                className="rounded px-1 text-left transition-colors hover:bg-overlay-hover hover:text-foreground"
+                className="group/code inline-flex items-center gap-1.5 rounded-md px-1.5 py-0.5 text-left transition-colors hover:bg-overlay-hover hover:text-foreground"
                 onClick={() => { setEditedCode(course.courseCode ?? ""); setEditCodeOpen(true); }}
                 title="Edit class shorthand"
-              >{course.courseCode ?? "Class"} · Edit</button>
+              >
+                {course.courseCode ?? "Class"}
+                <Pencil className="size-3 opacity-0 transition-opacity group-hover/code:opacity-70" />
+              </button>
               {course.term && <span className="font-medium normal-case tracking-normal">· {course.term}</span>}
             </p>
             <h1 className="mt-1 text-balance text-[28px] font-semibold leading-[1.08] tracking-[-0.035em] text-foreground sm:text-[36px]">{course.name}</h1>
