@@ -1,6 +1,7 @@
 "use client";
 
 import useSWR from "swr";
+import { useCallback } from "react";
 import { toast } from "sonner";
 import { fetcher, type AssignmentDTO, type TaskDTO, type ListDTO, type NoteDTO, type CourseDTO, type DiscussionTopicDTO, type CoursePersonDTO, type CourseFileDTO, type CourseModuleDTO, type CoursePageDTO } from "@/lib/types";
 import { classifyAssignment } from "@/lib/status";
@@ -111,7 +112,7 @@ export function useAssignments() {
 export function useAssignmentActions() {
   const { assignments, timezone, isLoading, mutate } = useAssignments();
 
-  async function patch(id: string, body: Record<string, unknown>) {
+  const patch = useCallback(async (id: string, body: Record<string, unknown>) => {
     // Shared by optimisticData *and* the updater's resolved value — if the
     // updater returned stale `current` instead, SWR would briefly revert to
     // the pre-update state the instant the request resolved (before the
@@ -155,16 +156,20 @@ export function useAssignmentActions() {
         revalidate: true,
       }
     );
-  }
+  }, [mutate]);
+
+  const toggleComplete = useCallback((id: string, next: boolean) => patch(id, { completedOverride: next }), [patch]);
+  const toggleStar = useCallback((id: string, next: boolean) => patch(id, { starred: next }), [patch]);
+  const update = useCallback((id: string, body: Record<string, unknown>) => patch(id, body), [patch]);
 
   return {
     assignments,
     timezone,
     isLoading,
     mutate,
-    toggleComplete: (id: string, next: boolean) => patch(id, { completedOverride: next }),
-    toggleStar: (id: string, next: boolean) => patch(id, { starred: next }),
-    update: (id: string, body: Record<string, unknown>) => patch(id, body),
+    toggleComplete,
+    toggleStar,
+    update,
   };
 }
 

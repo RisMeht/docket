@@ -8,14 +8,14 @@ import { InstallPrompt } from "@/components/install-prompt";
 import { CanvasHealthAlert } from "@/components/canvas-health-alert";
 import Link from "next/link";
 import { useInboxFeed, feedItemHref, feedKindLabel, markFeedItemOpened } from "@/lib/inbox-feed";
-import { useMemo, useState } from "react";
-import { AnimatePresence } from "framer-motion";
+import { useCallback, useMemo, useState } from "react";
+import { AnimatePresence, LayoutGroup, motion } from "framer-motion";
 import { AlertTriangle, SlidersHorizontal, Star, Mail } from "@/components/icons";
 import { DateTime } from "luxon";
 import { AssignmentRow } from "@/components/assignment/assignment-row";
 import { TaskRow } from "@/components/task/task-row";
 import { priorityRank } from "@/components/priority-flag";
-import { RowList, ExitGroup, GroupList, FadeSwap, Collapse } from "@/components/motion/presence";
+import { RowList, FadeSwap } from "@/components/motion/presence";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { PlanTomorrowTrigger } from "@/components/plan-tomorrow/plan-tomorrow-dialog";
 import { CustomizeDashboardDialog } from "@/components/dashboard/customize-dialog";
@@ -26,6 +26,7 @@ import type { AssignmentDTO, TaskDTO } from "@/lib/types";
 import type { AssignmentStatus } from "@/lib/status";
 
 const WINDOW_DAYS = 7;
+const DASHBOARD_SPRING = { type: "spring" as const, stiffness: 360, damping: 34, mass: 0.8 };
 
 const STATUS_RANK: Partial<Record<AssignmentStatus, number>> = {
   missing: 0,
@@ -150,7 +151,7 @@ export default function TodayPage() {
     return rows;
   }, [completedAssignments, completedTasks]);
 
-  async function toggleTask(id: string, completed: boolean) {
+  const toggleTask = useCallback(async (id: string, completed: boolean) => {
     function computeUpdated(current: { tasks: TaskDTO[] } | undefined) {
       if (!current) return { tasks: [] };
       // Mirrors the server: marking something done clears its flag/star
@@ -169,16 +170,16 @@ export default function TodayPage() {
       },
       { optimisticData: computeUpdated, rollbackOnError: true, revalidate: true }
     );
-  }
-  async function toggleTaskStar(id: string, starred: boolean) {
+  }, [mutateTasks]);
+  const toggleTaskStar = useCallback(async (id: string, starred: boolean) => {
     await fetch(`/api/tasks/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ starred }),
     });
     mutateTasks();
-  }
-  async function deleteTask(id: string) {
+  }, [mutateTasks]);
+  const deleteTask = useCallback(async (id: string) => {
     // Optimistic, so the row starts leaving the instant you click.
     await mutateTasks(
       async (current) => {
@@ -187,8 +188,8 @@ export default function TodayPage() {
       },
       { optimisticData: (current) => (current ? { tasks: current.tasks.filter((t) => t.id !== id) } : { tasks: [] }), rollbackOnError: true, revalidate: true }
     );
-  }
-  async function updateTask(id: string, patch: Partial<TaskDTO>) {
+  }, [mutateTasks]);
+  const updateTask = useCallback(async (id: string, patch: Partial<TaskDTO>) => {
     function computeUpdated(current: { tasks: TaskDTO[] } | undefined) {
       return current ? { tasks: current.tasks.map((t) => (t.id === id ? { ...t, ...patch } : t)) } : { tasks: [] };
     }
@@ -203,30 +204,17 @@ export default function TodayPage() {
       },
       { optimisticData: computeUpdated, rollbackOnError: true, revalidate: true }
     );
-  }
+  }, [mutateTasks]);
 
   function renderRow(r: Row) {
-    return r.kind === "assignment" ? (
-      <AssignmentRow
-            leavesOnToggle
-        key={rowKey(r)}
-        assignment={r.item}
-        timezone={tz}
-        onToggleComplete={toggleComplete}
-        onToggleStar={toggleStar}
-        onUpdated={(id, patch) => update(id, patch)}
-      />
-    ) : (
-      <TaskRow
-            leavesOnToggle
-        key={rowKey(r)}
-        task={r.item}
-        timezone={tz}
-        onToggleComplete={toggleTask}
-        onToggleStar={toggleTaskStar}
-        onDelete={deleteTask}
-        onUpdated={updateTask}
-      />
+    return (
+      <motion.div key={rowKey(r)} layout="position" layoutId={`today-row-${rowKey(r)}`} initial={{ opacity: 0, y: 7 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -5 }} transition={DASHBOARD_SPRING}>
+        {r.kind === "assignment" ? (
+          <AssignmentRow animateLayout assignment={r.item} timezone={tz} onToggleComplete={toggleComplete} onToggleStar={toggleStar} onUpdated={update} />
+        ) : (
+          <TaskRow animateLayout task={r.item} timezone={tz} onToggleComplete={toggleTask} onToggleStar={toggleTaskStar} onDelete={deleteTask} onUpdated={updateTask} />
+        )}
+      </motion.div>
     );
   }
 
@@ -244,7 +232,7 @@ export default function TodayPage() {
   const hasSide = (widgets.missingAlerts && missingAlerts.length > 0) || (widgets.starred && starredCount > 0) || newFromTeachers.length > 0;
 
   return (
-    <div className={cn("mx-auto w-full px-4 pb-10 pt-6 transition-[max-width] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] md:px-8 md:pt-8", hasSide ? "max-w-6xl" : "max-w-3xl")}>
+    <div className="mx-auto w-full max-w-6xl px-4 pb-10 pt-6 md:px-8 md:pt-8">
       <PageHeading
         eyebrow={now.toFormat("cccc, LLLL d")}
         title={
@@ -289,13 +277,15 @@ export default function TodayPage() {
 
       {/* The side column only exists when it has something to show; with
           nothing starred, missing or new, the week takes a centered column. */}
-      <div className={cn("mt-6 grid grid-cols-1 gap-8 lg:items-start", hasSide && "lg:grid-cols-[minmax(0,1fr)_330px]")}>
+      <LayoutGroup id="today-layout">
+      <div className={cn("mt-6 grid grid-cols-1 gap-8 lg:items-start", hasSide && "lg:grid-cols-[minmax(0,760px)_330px] lg:justify-between")}>
         {/* Side column: what needs you, at a glance. Above the list on
             phones, beside it on wide screens. */}
-        <aside className={cn("flex flex-col gap-5 lg:sticky lg:top-6 lg:order-2", !hasSide && "hidden")}>
+        <AnimatePresence initial={false}>
+        {hasSide && <motion.aside layout="position" initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 12 }} transition={DASHBOARD_SPRING} className="flex flex-col gap-5 lg:sticky lg:top-6 lg:order-2">
           <AnimatePresence initial={false}>
-            {widgets.missingAlerts && missingAlerts.length > 0 && (
-              <Collapse key="missing-alerts" group>
+          {widgets.missingAlerts && missingAlerts.length > 0 && (
+              <motion.div layout="position" key="missing-alerts" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={DASHBOARD_SPRING}>
                 <SidePanel
                   tone="danger"
                   icon={<AlertTriangle className="size-3.5" />}
@@ -305,8 +295,9 @@ export default function TodayPage() {
                 >
                   <RowList className="flex flex-col gap-0.5 p-1">
                     {missingPreview.map((a) => (
+                      <motion.div key={a.id} layout="position" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={DASHBOARD_SPRING}>
                       <AssignmentRow
-                        leavesOnToggle
+                        animateLayout
                         compact
                         glideOnMove={false}
                         key={a.id}
@@ -314,23 +305,23 @@ export default function TodayPage() {
                         timezone={tz}
                         onToggleComplete={toggleComplete}
                         onToggleStar={toggleStar}
-                        onUpdated={(id, patch) => update(id, patch)}
+                        onUpdated={update}
                       />
+                      </motion.div>
                     ))}
                   </RowList>
                 </SidePanel>
-              </Collapse>
+              </motion.div>
             )}
-          </AnimatePresence>
 
-          <AnimatePresence initial={false}>
             {widgets.starred && starredCount > 0 && (
-              <Collapse key="starred" group>
+              <motion.div layout="position" key="starred" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={DASHBOARD_SPRING}>
                 <SidePanel tone="warning" icon={<Star className="size-3.5 fill-current" />} title="Starred" count={starredCount}>
                   <RowList className="flex flex-col gap-0.5 p-1">
                     {starredAssignments.slice(0, 5).map((a) => (
+                      <motion.div key={a.id} layout="position" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={DASHBOARD_SPRING}>
                       <AssignmentRow
-                        leavesOnToggle
+                        animateLayout
                         compact
                         glideOnMove={false}
                         key={a.id}
@@ -338,12 +329,14 @@ export default function TodayPage() {
                         timezone={tz}
                         onToggleComplete={toggleComplete}
                         onToggleStar={toggleStar}
-                        onUpdated={(id, patch) => update(id, patch)}
+                        onUpdated={update}
                       />
+                      </motion.div>
                     ))}
                     {starredTasks.slice(0, 5).map((t) => (
+                      <motion.div key={`task:${t.id}`} layout="position" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={DASHBOARD_SPRING}>
                       <TaskRow
-                        leavesOnToggle
+                        animateLayout
                         glideOnMove={false}
                         key={t.id}
                         task={t}
@@ -353,16 +346,15 @@ export default function TodayPage() {
                         onDelete={deleteTask}
                         onUpdated={updateTask}
                       />
+                      </motion.div>
                     ))}
                   </RowList>
                 </SidePanel>
-              </Collapse>
+              </motion.div>
             )}
-          </AnimatePresence>
 
-          <AnimatePresence initial={false}>
             {newFromTeachers.length > 0 && (
-              <Collapse key="teacher-updates">
+              <motion.div layout="position" key="teacher-updates" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={DASHBOARD_SPRING}>
                 <SidePanel
                   tone="accent"
                   icon={<Mail className="size-3.5" />}
@@ -372,7 +364,7 @@ export default function TodayPage() {
                 >
                   <RowList className="flex flex-col gap-0.5 p-1">
                     {newFromTeachers.slice(0, 3).map((i) => (
-                      <Collapse key={i.id}>
+                      <motion.div key={i.id} layout="position" initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={DASHBOARD_SPRING}>
                         <Link
                           href={feedItemHref(i, "/today")}
                           scroll={false}
@@ -388,16 +380,17 @@ export default function TodayPage() {
                             </span>
                           </span>
                         </Link>
-                      </Collapse>
+                      </motion.div>
                     ))}
                   </RowList>
                 </SidePanel>
-              </Collapse>
+              </motion.div>
             )}
           </AnimatePresence>
-        </aside>
+        </motion.aside>}
+        </AnimatePresence>
 
-        <div className="min-w-0 lg:order-1">
+        <motion.div layout="position" transition={DASHBOARD_SPRING} className={cn("min-w-0 w-full lg:order-1", hasSide ? "lg:mx-0" : "lg:mx-auto lg:max-w-[760px]")}>
         <Tabs value={tab} onValueChange={setTab}>
           <TabsList>
             <TabsTrigger value="todo">This week</TabsTrigger>
@@ -413,12 +406,13 @@ export default function TodayPage() {
                 <p className="text-[14px] text-foreground-muted">Nothing due in the next 7 days.</p>
               </div>
             ) : (
-              <GroupList className="flex flex-col gap-7">
+              <div className="flex flex-col gap-7">
+                <AnimatePresence initial={false}>
                 {days.map((day) => {
                   if (day.assignments.length === 0 && day.tasks.length === 0) return null;
                   const isToday = day.dt.hasSame(now, "day");
                   return (
-                    <ExitGroup key={day.key} gap={28}>
+                    <motion.section key={day.key} layout="position" initial={{ opacity: 0, y: 9 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -7 }} transition={DASHBOARD_SPRING}>
                       <DayHeader
                         title={isToday ? "Today" : day.dt.hasSame(now.plus({ days: 1 }), "day") ? "Tomorrow" : day.dt.toFormat("EEEE")}
                         date={isToday || day.dt.hasSame(now.plus({ days: 1 }), "day") ? day.dt.toFormat("ccc, LLL d") : day.dt.toFormat("LLL d")}
@@ -429,19 +423,20 @@ export default function TodayPage() {
                         {day.assignments.map((a) => renderRow({ kind: "assignment", item: a }))}
                         {day.tasks.map((t) => renderRow({ kind: "task", item: t }))}
                       </RowList>
-                    </ExitGroup>
+                    </motion.section>
                   );
                 })}
+                </AnimatePresence>
                 {(anytimeAssignments.length > 0 || anytimeTasks.length > 0) && (
-                  <ExitGroup key="anytime" gap={28}>
+                  <motion.section key="anytime" layout="position" initial={{ opacity: 0, y: 9 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -7 }} transition={DASHBOARD_SPRING}>
                     <DayHeader title="Anytime" date="No due date" count={anytimeAssignments.length + anytimeTasks.length} />
                     <RowList className="glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">
                       {anytimeAssignments.map((a) => renderRow({ kind: "assignment", item: a }))}
                       {anytimeTasks.map((t) => renderRow({ kind: "task", item: t }))}
                     </RowList>
-                  </ExitGroup>
+                  </motion.section>
                 )}
-              </GroupList>
+              </div>
             )}
             </FadeSwap>
           </TabsContent>
@@ -478,24 +473,15 @@ export default function TodayPage() {
               </div>
             ) : (
               <RowList className="glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">
-                {missingAll.map((a) => (
-                  <AssignmentRow
-              leavesOnToggle
-                    key={a.id}
-                    assignment={a}
-                    timezone={tz}
-                    onToggleComplete={toggleComplete}
-                    onToggleStar={toggleStar}
-                    onUpdated={(id, patch) => update(id, patch)}
-                  />
-                ))}
+                {missingAll.map((a) => renderRow({ kind: "assignment", item: a }))}
               </RowList>
             )}
             </FadeSwap>
           </TabsContent>
         </Tabs>
-        </div>
+        </motion.div>
       </div>
+      </LayoutGroup>
     </div>
   );
 }

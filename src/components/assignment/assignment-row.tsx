@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { collapseRow, useCollapseOnExit, useExpandOnEnter, useFlipOnMove } from "@/components/motion/presence";
 import { Eye, EyeOff } from "@/components/icons";
 import { StatusBadge } from "@/components/status-badge";
@@ -33,18 +33,20 @@ interface AssignmentRowProps {
   /** Duplicate previews (Today side rail, for example) share an assignment id
    * with its primary row and must not FLIP across the whole page. */
   glideOnMove?: boolean;
+  /** Parent owns transform/opacity layout motion (Today dashboard). */
+  animateLayout?: boolean;
 }
 
-export function AssignmentRow({ assignment, timezone, onToggleComplete, onToggleStar, onUpdated, compact, leavesOnToggle, glideOnMove = true }: AssignmentRowProps) {
+export const AssignmentRow = memo(function AssignmentRow({ assignment, timezone, onToggleComplete, onToggleStar, onUpdated, compact, leavesOnToggle, glideOnMove = true, animateLayout = false }: AssignmentRowProps) {
   const [leaving, setLeaving] = useState<boolean | null>(null);
   const committed = useRef(false);
   const rowRef = useRef<HTMLDivElement>(null);
   // Removed by the list (another view, a filter): close up smoothly.
-  useCollapseOnExit(rowRef, true);
+  useCollapseOnExit(rowRef, true, !animateLayout);
   // Added to a list that's already showing (starred, un-done…): slide in.
-  useExpandOnEnter(rowRef, { fade: true });
+  useExpandOnEnter(rowRef, { fade: true, skip: animateLayout });
   // Re-sorted after a sync, or moved to another day: glide there.
-  useFlipOnMove(rowRef, glideOnMove ? assignment.id : undefined);
+  useFlipOnMove(rowRef, !animateLayout && glideOnMove ? assignment.id : undefined);
   // Toggled in a list it no longer belongs in: close all the way up —
   // gap and all — and only then save, so the list has nothing left to jump.
   useEffect(() => {
@@ -229,4 +231,4 @@ export function AssignmentRow({ assignment, timezone, onToggleComplete, onToggle
       />
     </>
   );
-}
+});

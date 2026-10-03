@@ -3963,3 +3963,24 @@ html:has(.app-frame) body {
   overscroll-behavior-y: contain;
   -webkit-overflow-scrolling: touch;
 }
+/* The assistant lens keeps all color inside the sphere: no external gradient
+   halo, spinning conic ring, or blur layer outside the clipped core. */
+.ai-orb-shell { border-radius: 50%; isolation: isolate; animation: none; }
+.ai-orb-glow { display: none !important; }
+.ai-orb-rim { inset: 0; padding: 0; border: 1px solid color-mix(in srgb, white 58%, var(--accent)); background: none; opacity: .7; animation: none; -webkit-mask: none; mask: none; box-shadow: inset 0 0 0 1px color-mix(in srgb, white 12%, transparent); }
+.ai-orb-core { inset: 1px; clip-path: circle(50% at 50% 50%); background: radial-gradient(circle at 38% 26%, #fbfdff 0%, color-mix(in srgb, var(--accent) 15%, #f5f4ff) 47%, color-mix(in srgb, var(--accent) 38%, #b9a8df) 100%); box-shadow: inset 0 1px 1px rgba(255,255,255,.9), inset 0 -9px 17px -12px rgba(32,35,75,.45); }
+.ai-orb-core::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: radial-gradient(55% 34% at 32% 18%, rgba(255,255,255,.7), transparent 76%), radial-gradient(70% 46% at 68% 84%, color-mix(in srgb, var(--siri-4) 24%, transparent), transparent 78%); opacity: .56; transition: opacity 360ms ease; }
+.ai-orb-core .siri-blobs { inset: -12%; filter: blur(7px) saturate(1.25); transform-origin: 50% 50%; animation: orb-current 18s cubic-bezier(.45,0,.55,1) infinite alternate; }
+.ai-orb-core .siri-blob { opacity: .78; mix-blend-mode: screen; }
+.ai-orb-shell.is-thinking .siri-blobs { animation: orb-current 4.6s cubic-bezier(.45,0,.55,1) infinite alternate, orb-current-turn 10s linear infinite; }
+.ai-orb-shell.is-thinking .siri-blob { animation-duration: 4.2s, 5s, 5.6s, 6.3s; opacity: .96; }
+.ai-orb-shell.is-thinking .ai-orb-core::after { opacity: .92; }
+.ai-orb-shell.is-responding { animation: orb-reply 780ms cubic-bezier(.2,.8,.2,1) 2 alternate; }
+.ai-orb-shell.is-responding .siri-blobs { animation: orb-current 2.2s cubic-bezier(.22,.8,.24,1) 2 alternate, orb-current-turn 2.8s cubic-bezier(.22,.8,.24,1) 1; }
+.ai-orb-shell.is-responding .ai-orb-core::after { opacity: .98; }
+.ai-orb-sm .ai-orb-rim { border-width: .8px; }
+.ai-orb-sm .ai-orb-core .siri-blobs { inset: -17%; filter: blur(3.5px) saturate(1.25); }
+@keyframes orb-current { 0% { transform: rotate(-14deg) scale(.91) translate3d(-2%,1%,0); } 50% { transform: rotate(8deg) scale(1.03) translate3d(2%,-1%,0); } 100% { transform: rotate(19deg) scale(.96) translate3d(-1%,2%,0); } }
+@keyframes orb-current-turn { to { rotate: 360deg; } }
+@keyframes orb-reply { from { transform: scale(.96); } to { transform: scale(1.045); } }
+@media (prefers-reduced-motion: reduce) { .ai-orb-shell, .ai-orb-shell.is-thinking .siri-blobs, .ai-orb-shell.is-thinking .siri-blob, .ai-orb-shell.is-responding, .ai-orb-shell.is-responding .siri-blobs { animation: none; } }

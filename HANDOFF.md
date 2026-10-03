@@ -161,3 +161,7 @@ Read this whole file before doing anything. It's everything a fresh session need
 - Class shorthand is editable in the class header; its edit affordance is a quiet icon. Workspace shorthand/name/color/logo/theme stay in the existing appearance JSON, with no schema expansion.
 - Theme studio, assignment detail, class cover, landing hero, and the fixed safe-area phone frame were already redesigned in the preceding staging pass; preserve their existing polished layouts and motion. `SceneTile` is memoized so selecting one scene does not repaint every scene preview.
 - Commit `3d9d26c` built successfully (`npm run build`, `npx tsc --noEmit`, and targeted ESLint) and is deployed to `staging` at `test.docketplanner.me` (Vercel Ready, HTTP 200). The unauthenticated read-state endpoint returns 401, confirming it is live and protected. `main` remains untouched.
+
+## Oct 3, 2026, scope reset
+- Per Rishaan's latest instruction, the current batch was rolled back except for the refreshed AI orb animation and the rebuilt Today view transitions. The class/workspace shorthand edits, theme redesign, and landing-page redesign from that batch were reverted to the previous version.
+- No Neon or other database schema changes were made in this batch. Keep deployment on `staging` / `test.docketplanner.me`; do not deploy to `main` without explicit instruction.

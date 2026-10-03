@@ -65,6 +65,8 @@ export function AgentLauncher() {
   const [messages, setMessages] = useState<AgentChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
+  const [orbState, setOrbState] = useState<"idle" | "thinking" | "responding">("idle");
+  const responseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [error, setError] = useState<string | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -84,6 +86,10 @@ export function AgentLauncher() {
   useEffect(() => {
     if (open) setTimeout(() => inputRef.current?.focus(), 150);
   }, [open]);
+
+  useEffect(() => () => {
+    if (responseTimer.current) clearTimeout(responseTimer.current);
+  }, []);
 
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" });
@@ -106,6 +112,8 @@ export function AgentLauncher() {
     setMessages(nextHistory);
     setInput("");
     setLoading(true);
+    setOrbState("thinking");
+    if (responseTimer.current) clearTimeout(responseTimer.current);
     try {
       const res = await fetch("/api/ai/agent", {
         method: "POST",
@@ -122,6 +130,8 @@ export function AgentLauncher() {
         .map((a) => a.path.slice("?assignment=".length));
       const otherActions = (data.actions as string[] | undefined)?.filter((a) => !(opens.length && a.startsWith("Opened "))) ?? [];
       setMessages((cur) => [...cur, { role: "assistant", content: data.reply, actions: otherActions, opens }]);
+      setOrbState("responding");
+      responseTimer.current = setTimeout(() => setOrbState("idle"), 1500);
       if (data.actions?.length > 0) {
         globalMutate("/api/assignments");
         globalMutate("/api/tasks");
@@ -131,6 +141,7 @@ export function AgentLauncher() {
       applyActions(clientActions);
       if (opens.length === 1) setTimeout(() => openAssignment(opens[0]), 350);
     } catch (err) {
+      setOrbState("idle");
       setError(err instanceof Error ? err.message : "Something went wrong");
       setMessages((cur) => cur.slice(0, -1));
       setInput(trimmed);
@@ -161,7 +172,8 @@ export function AgentLauncher() {
             style={{ transformOrigin: "bottom right" }}
             className={cn(
               "ai-panel fixed inset-x-2 top-[calc(env(safe-area-inset-top)+0.5rem)] bottom-[calc(env(safe-area-inset-bottom)+5.6rem)] z-[90] md:inset-x-auto md:top-auto md:bottom-28 md:right-6 md:h-[min(680px,calc(100dvh-150px))] md:w-[440px]",
-              loading && "is-thinking"
+              loading && "is-thinking",
+              orbState === "responding" && "is-responding"
             )}
           >
             {/* Apple-Intelligence-style light: a soft halo blooming outside
@@ -173,7 +185,7 @@ export function AgentLauncher() {
             <div data-tour="assistant-panel" className="glass assistant-surface relative flex h-full flex-col overflow-hidden rounded-[calc(var(--radius-xl)+4px)]">
               <span className="ai-glow-inner" aria-hidden="true" />
               <header className="flex shrink-0 items-center gap-2.5 px-4 pb-2 pt-3.5">
-                <LivingOrb thinking={loading} className="ai-orb-sm size-7" />
+                <LivingOrb state={orbState} className="ai-orb-sm size-7" />
                 <div className="min-w-0 flex-1">
                   <p className="text-[14px] font-semibold leading-tight tracking-[-0.01em] text-foreground">Docket</p>
                   <p className="relative h-4 overflow-hidden whitespace-nowrap text-[11.5px] text-foreground-subtle">
@@ -277,7 +289,7 @@ export function AgentLauncher() {
                           style={{ transformOrigin: m.role === "user" ? "bottom right" : "bottom left" }}
                           className={cn("flex gap-2.5", m.role === "user" ? "justify-end" : "justify-start")}
                         >
-                          {m.role === "assistant" && <LivingOrb className="ai-orb-sm mt-0.5 size-6" />}
+                          {m.role === "assistant" && <LivingOrb state={i === messages.length - 1 && orbState === "responding" ? "responding" : "idle"} className="ai-orb-sm mt-0.5 size-6" />}
                           {m.role === "user" ? (
                             <div className="glass-tint max-w-[82%] rounded-[22px] rounded-br-[8px] px-4 py-2.5 text-[14px] leading-relaxed text-accent-foreground">
                               <ChatMessageText text={m.content} />
@@ -343,7 +355,7 @@ export function AgentLauncher() {
                             transition={{ duration: 0.26, ease: [0.32, 0.72, 0, 1] }}
                             className="-mx-3 -my-3 flex items-center gap-2.5 overflow-hidden px-3 py-3"
                           >
-                            <LivingOrb thinking className="ai-orb-sm size-6" />
+                            <LivingOrb state="thinking" className="ai-orb-sm size-6" />
                             <ThinkingLine />
                           </motion.div>
                         )}
@@ -407,7 +419,7 @@ export function AgentLauncher() {
           {open ? "Close" : "Ask Docket"}
         </motion.span>
         <motion.span variants={{ hover: { scale: 1.08 } }} transition={{ type: "spring", stiffness: 380, damping: 18 }} className="relative block">
-          <LivingOrb thinking={loading} className="size-14">
+          <LivingOrb state={orbState} className="size-14">
           <AnimatePresence initial={false}>
             {open && (
               <motion.span

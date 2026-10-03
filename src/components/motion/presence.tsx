@@ -157,10 +157,10 @@ export function collapseRow(row: HTMLElement): Promise<void> {
 }
 
 /** Inside AnimatePresence: collapse (as above) before being removed. */
-export function useCollapseOnExit(ref: RefObject<HTMLElement | null>, slide = false) {
+export function useCollapseOnExit(ref: RefObject<HTMLElement | null>, slide = false, enabled = true) {
   const [isPresent, safeToRemove] = usePresence();
   useEffect(() => {
-    if (isPresent) return;
+    if (isPresent || !enabled) return;
     const el = ref.current;
     if (!el) {
       safeToRemove?.();
@@ -168,7 +168,7 @@ export function useCollapseOnExit(ref: RefObject<HTMLElement | null>, slide = fa
     }
     void collapseElement(el, { slide }).then(() => safeToRemove?.());
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isPresent]);
+  }, [isPresent, enabled]);
 }
 
 /**

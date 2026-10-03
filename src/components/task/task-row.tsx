@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { collapseRow, useCollapseOnExit, useExpandOnEnter, useFlipOnMove } from "@/components/motion/presence";
 import { Trash2 } from "@/components/icons";
 import { cn } from "@/lib/utils";
@@ -24,18 +24,20 @@ interface Props {
   leavesOnToggle?: boolean;
   /** Duplicate previews don't share FLIP history with the primary task row. */
   glideOnMove?: boolean;
+  /** Parent owns transform/opacity layout motion (Today dashboard). */
+  animateLayout?: boolean;
 }
 
-export function TaskRow({ task, timezone, onToggleComplete, onToggleStar, onDelete, onUpdated, leavesOnToggle, glideOnMove = true }: Props) {
+export const TaskRow = memo(function TaskRow({ task, timezone, onToggleComplete, onToggleStar, onDelete, onUpdated, leavesOnToggle, glideOnMove = true, animateLayout = false }: Props) {
   const [leaving, setLeaving] = useState<boolean | null>(null);
   const committed = useRef(false);
   const rowRef = useRef<HTMLDivElement>(null);
   // Removed by the list (another view, a filter): close up smoothly.
-  useCollapseOnExit(rowRef, true);
+  useCollapseOnExit(rowRef, true, !animateLayout);
   // Added to a list that's already showing (starred, un-done…): slide in.
-  useExpandOnEnter(rowRef, { fade: true });
+  useExpandOnEnter(rowRef, { fade: true, skip: animateLayout });
   // Re-sorted after a sync, or moved to another day: glide there.
-  useFlipOnMove(rowRef, glideOnMove ? `task-${task.id}` : undefined);
+  useFlipOnMove(rowRef, !animateLayout && glideOnMove ? `task-${task.id}` : undefined);
   // Toggled in a list it no longer belongs in: close all the way up —
   // gap and all — and only then save, so the list has nothing left to jump.
   useEffect(() => {
@@ -133,4 +135,4 @@ export function TaskRow({ task, timezone, onToggleComplete, onToggleStar, onDele
       </button>
     </div>
   );
-}
+});
