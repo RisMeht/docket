@@ -1,6 +1,6 @@
 import { resolveNaturalDate } from "@/lib/natural-date";
 
-const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
+const OPENROUTER_URL = process.env.OPENROUTER_URL || "https://openrouter.ai/api/v1/chat/completions";
 const DEFAULT_MODEL = "openai/gpt-4o-mini";
 
 export function isAiConfigured(): boolean {

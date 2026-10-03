@@ -60,6 +60,7 @@ export function DialogContent({
   className,
   children,
   showClose = true,
+  onInteractOutside,
   ...props
 }: React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & { showClose?: boolean }) {
   return (
@@ -81,6 +82,11 @@ export function DialogContent({
           "data-[state=open]:animate-scale-in data-[state=closed]:animate-scale-out",
           className
         )}
+        // The guided tour floats above windows; tapping it mustn't close them.
+        onInteractOutside={(e) => {
+          if ((e.target as Element | null)?.closest?.("[data-tour-ui]")) e.preventDefault();
+          onInteractOutside?.(e);
+        }}
         {...props}
       >
         <DialogOpenMarker />

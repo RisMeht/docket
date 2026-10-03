@@ -85,7 +85,8 @@ export function TaskRow({ task, timezone, onToggleComplete, onToggleStar, onDele
   return (
     <div
       ref={rowRef}
-        data-row
+      data-row
+      data-task-id={task.id}
       className="group relative flex items-center gap-3 overflow-hidden rounded-[var(--radius-md)] border border-transparent py-3 pl-3.5 pr-3 hover:border-border hover:bg-overlay-hover"
     >
       <span

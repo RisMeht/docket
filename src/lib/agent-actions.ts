@@ -1,0 +1,35 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useTheme, type Scene } from "@/components/theme-provider";
+import { openUi, type UiTarget } from "@/lib/ui-bus";
+import { setAccent, setStill } from "@/lib/appearance-prefs";
+
+/** Things the assistant does on the student's screen (the server can't). */
+export type ClientAction =
+  | { type: "navigate"; path: string }
+  | { type: "appearance"; mode?: "light" | "dark"; scene?: Scene; accent?: string | null; still?: boolean }
+  | { type: "ui"; target: UiTarget; path?: string };
+
+/** Carries out the assistant's on-screen actions. Opening an assignment
+ * (`?assignment=`) is left to the caller, which decides how to show it. */
+export function useApplyAgentActions() {
+  const router = useRouter();
+  const { setTheme, setScene } = useTheme();
+  return (actions: ClientAction[]) => {
+    for (const action of actions) {
+      if (action.type === "navigate" && !action.path.startsWith("?assignment=")) router.push(action.path);
+      if (action.type === "appearance") {
+        if (action.scene) setScene(action.scene);
+        // One crossfade at a time: let the scene land before the mode flips.
+        if (action.mode) setTimeout(() => setTheme(action.mode!), action.scene ? 450 : 0);
+        if (action.accent !== undefined) setAccent(action.accent);
+        if (action.still !== undefined) setStill(action.still);
+      }
+      if (action.type === "ui") {
+        if (action.path && window.location.pathname !== action.path) router.push(action.path);
+        setTimeout(() => openUi(action.target), 250);
+      }
+    }
+  };
+}

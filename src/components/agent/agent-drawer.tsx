@@ -7,7 +7,8 @@ import { mutate as globalMutate } from "swr";
 import { motion, AnimatePresence } from "framer-motion";
 import { Sparkles, X, ArrowUp, CheckCircle2, Target, CheckCheck, ListPlus, SquarePen } from "lucide-react";
 import { useMe, useAssignments } from "@/lib/hooks";
-import { useTheme } from "@/components/theme-provider";
+import { useUiEvent } from "@/lib/ui-bus";
+import { useApplyAgentActions, type ClientAction } from "@/lib/agent-actions";
 import { ChatMessageText } from "@/components/agent/chat-text";
 import { cn } from "@/lib/utils";
 
@@ -18,8 +19,6 @@ interface AgentChatMessage {
   /** Assignments this reply pulled up, shown as cards to open. */
   opens?: string[];
 }
-
-type ClientAction = { type: "set_theme"; theme: "light" | "dark" } | { type: "navigate"; path: string };
 
 const SUGGESTIONS = [
   { text: "What should I focus on today?", icon: Target },
@@ -44,11 +43,12 @@ function SiriOrb({ className }: { className?: string }) {
 
 export function AgentLauncher() {
   const router = useRouter();
-  const { setTheme } = useTheme();
+  const applyActions = useApplyAgentActions();
   const { data: me } = useMe();
   const { assignments } = useAssignments();
   const firstName = me?.user?.name?.split(" ")[0];
   const [open, setOpen] = useState(false);
+  useUiEvent("assistant", () => setOpen(true));
   const [messages, setMessages] = useState<AgentChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -115,10 +115,7 @@ export function AgentLauncher() {
         globalMutate("/api/notes");
         globalMutate("/api/auth/me");
       }
-      for (const action of clientActions) {
-        if (action.type === "set_theme") setTheme(action.theme);
-        if (action.type === "navigate" && !action.path.startsWith("?assignment=")) router.push(action.path);
-      }
+      applyActions(clientActions);
       if (opens.length === 1) setTimeout(() => openAssignment(opens[0]), 350);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");
@@ -158,7 +155,7 @@ export function AgentLauncher() {
               <span className="siri-blob siri-b3" />
               <span className="siri-blob siri-b4" />
             </div>
-            <div className="glass assistant-surface relative flex h-full flex-col overflow-hidden rounded-[var(--radius-xl)]">
+            <div data-tour="assistant-panel" className="glass assistant-surface relative flex h-full flex-col overflow-hidden rounded-[var(--radius-xl)]">
               <header className="flex shrink-0 items-center gap-2.5 border-b border-border px-4 py-3">
                 <SiriOrb className="size-8" />
                 <div className="min-w-0 flex-1">
@@ -350,6 +347,7 @@ export function AgentLauncher() {
 
       <motion.button
         onClick={() => setOpen((v) => !v)}
+        data-tour="assistant"
         whileHover={{ scale: 1.06 }}
         whileTap={{ scale: 0.92 }}
         transition={{ type: "spring", stiffness: 320, damping: 22 }}

@@ -248,7 +248,7 @@ export function CustomizeDashboardDialog({
                 </Group>
 
                 <Group title="Scene" hint="The living background behind your glass.">
-                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                  <div data-tour="scenes" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                     {SCENES.map(({ id, label }) => {
                       const meta = SCENE_META[id];
                       const active = scene === id;

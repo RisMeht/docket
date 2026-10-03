@@ -12,7 +12,12 @@ import { DateTime } from "luxon";
 
 export const maxDuration = 60;
 
-type ClientAction = { type: "set_theme"; theme: "light" | "dark" } | { type: "navigate"; path: string };
+type ClientAction =
+  | { type: "navigate"; path: string }
+  | { type: "appearance"; mode?: "light" | "dark"; scene?: string; accent?: string | null; still?: boolean }
+  | { type: "ui"; target: "new-task" | "search" | "themes" | "plan-tomorrow" | "tour"; path?: string };
+
+const SCENE_IDS = ["classic", "ocean", "forest", "beach", "sunset", "aurora", "dragon", "sakura", "dino", "space"];
 
 // Kept terse on purpose: the whole tool list is re-sent on every model
 // round, so every word here is paid for many times over.
@@ -53,24 +58,42 @@ const TOOLS: ToolDef[] = [
     delete: { type: "boolean" },
   }, ["taskId"]),
   fn("create_note", "Create a note, optionally in a course.", { title: { type: "string" }, body: { type: "string" }, courseId: ID }, ["title", "body"]),
+  fn("update_note", "Edit, add to, pin, refile or delete a note.", {
+    noteId: ID,
+    title: { type: "string" },
+    body: { type: "string", description: "Replaces the text." },
+    append: { type: "string", description: "Adds to the end." },
+    pinned: { type: "boolean" },
+    courseId: { type: ["string", "null"] },
+    delete: { type: "boolean" },
+  }, ["noteId"]),
+  fn("set_class_color", "Change a class's color (hex).", { courseId: ID, color: { type: "string" } }, ["courseId", "color"]),
   fn("get_course_overview", "Teachers, grade, syllabus text and contents of one course.", { courseId: ID }, ["courseId"]),
-  fn("search_canvas", "Search announcements, discussions, inbox messages, pages, files and modules for a word or phrase (teacher links, topics, files, Zoom links...).", {
+  fn("search", "Search EVERYTHING for a word/phrase: assignments, notes, tasks, classes, events, announcements, discussions, messages, pages, files, modules. Returns ids to open.", {
     query: { type: "string" },
   }, ["query"]),
   fn("find_people", "Find teachers/TAs/classmates by name across courses.", { query: { type: "string" } }, ["query"]),
   fn("list_inbox", "The student's Inbox: announcements, discussions and Canvas messages from teachers, newest first, with any links in them. Optionally one course.", { courseId: ID, limit: { type: "number" } }),
-  fn("open_item", "Open one specific thing on the student's screen: an assignment (its detail view) or an Inbox item (announcement/message/discussion). Use whenever they want to see/open/pull up a specific item.", {
-    kind: { type: "string", enum: ["assignment", "inbox"] },
+  fn("open_item", "Open one specific thing on screen: an assignment, an Inbox item (announcement/message/discussion), a note or a class.", {
+    kind: { type: "string", enum: ["assignment", "inbox", "note", "course"] },
     id: ID,
   }, ["kind", "id"]),
   fn("list_events", "Canvas calendar events (field trips, test days...) in the next N days.", { days: { type: "number" } }),
-  fn("open_page", "Take the student to a page in Docket.", {
-    page: { type: "string", enum: ["today", "upcoming", "calendar", "missing", "inbox", "announcements", "grades", "starred", "notes", "insights", "settings", "course"] },
+  fn("open_page", "Open a page or window in Docket. Windows: plan_tomorrow, new_task, search, themes (scene/appearance picker), new_note, tour (the hands-on tutorial).", {
+    page: {
+      type: "string",
+      enum: ["today", "everything", "done", "calendar", "missing", "inbox", "grades", "starred", "notes", "new_note", "insights", "settings", "settings_notifications", "settings_connections", "settings_workspaces", "settings_help", "course", "plan_tomorrow", "new_task", "search", "themes", "tour"],
+    },
     courseId: ID,
     section: { type: "string", enum: ["assignments", "inbox", "modules", "pages", "syllabus", "people", "files"] },
   }, ["page"]),
   fn("sync_canvas", "Pull the latest from Canvas now."),
-  fn("set_theme", "Switch light/dark mode.", { theme: { type: "string", enum: ["light", "dark"] } }, ["theme"]),
+  fn("set_appearance", "Change how Docket looks: light/dark mode, background scene, accent color, or pause the moving background.", {
+    mode: { type: "string", enum: ["light", "dark"] },
+    scene: { type: "string", enum: SCENE_IDS, description: "dino = dinosaurs, space = galaxy." },
+    accent: { type: ["string", "null"], description: "Hex like #ec4899; null resets." },
+    still: { type: "boolean" },
+  }),
   fn("get_weather", "Current weather + today's forecast. Omit location to use the student's region.", { location: { type: "string" } }),
 ];
 
@@ -176,6 +199,32 @@ function textSnippet(html: string | null, query: string, radius = 160): string {
   return (start > 0 ? "…" : "") + text.slice(start, start + radius) + "…";
 }
 
+/** The student's own things that match: assignments, notes, tasks,
+ * classes and calendar events, each with an id the model can open. */
+async function searchMine(user: User, q: string) {
+  const [assignments, notes, tasks, courses, events] = await Promise.all([
+    prisma.assignment.findMany({
+      where: { userId: user.id, deletedAt: null, course: { isActive: true, archived: false } },
+      select: { id: true, name: true, description: true, dueAt: true, course: { select: { courseCode: true, name: true } } },
+    }),
+    prisma.note.findMany({ where: { userId: user.id }, select: { id: true, title: true, body: true } }),
+    prisma.task.findMany({ where: { userId: user.id }, select: { id: true, title: true, description: true, completed: true } }),
+    prisma.course.findMany({ where: { userId: user.id, isActive: true, archived: false }, select: { id: true, name: true, courseCode: true } }),
+    prisma.canvasEvent.findMany({ where: { userId: user.id, deletedAt: null }, select: { title: true, description: true, startAt: true, htmlUrl: true } }),
+  ]);
+  const has = (...parts: (string | null | undefined)[]) => parts.some((p) => p?.toLowerCase().includes(q));
+  const when = (d: Date | null) => (d ? DateTime.fromJSDate(d).setZone(user.timezone).toFormat("EEE MMM d") : "");
+  return [
+    ...courses.filter((c) => has(c.name, c.courseCode)).map((c) => ({ type: "class", id: c.id, course: c.courseCode ?? c.name, title: c.name, snippet: "", links: [], url: null })),
+    ...assignments
+      .filter((x) => has(x.name, x.description))
+      .map((x) => ({ type: "assignment", id: x.id, course: x.course.courseCode ?? x.course.name, title: x.name, snippet: has(x.name) ? when(x.dueAt) : textSnippet(x.description, q, 100), links: [], url: null })),
+    ...notes.filter((n) => has(n.title, n.body)).map((n) => ({ type: "note", id: n.id, course: "", title: n.title, snippet: textSnippet(n.body, q, 100), links: [], url: null })),
+    ...tasks.filter((t) => has(t.title, t.description)).map((t) => ({ type: t.completed ? "task (done)" : "task", id: t.id, course: "", title: t.title, snippet: "", links: [], url: null })),
+    ...events.filter((e) => has(e.title, e.description)).map((e) => ({ type: "event", course: "", title: e.title, snippet: when(e.startAt), links: [], url: e.htmlUrl })),
+  ];
+}
+
 async function setAssignmentDone(user: User, id: string, completed: boolean): Promise<string | null> {
   const existing = await prisma.assignment.findUnique({ where: { id } });
   if (!existing || existing.userId !== user.id) return null;
@@ -242,13 +291,14 @@ async function runTool(user: User, name: string, args: Record<string, unknown>):
         }));
       return { result: { matches } };
     }
-    case "search_canvas": {
+    case "search": {
       const query = String(args.query ?? "").trim();
       if (!query) return { result: { error: "query is required" } };
       const limit = typeof args.limit === "number" ? Math.min(args.limit, 25) : 10;
       const q = query.toLowerCase();
 
-      const [topics, pages, files, modules, threads] = await Promise.all([
+      const [mine, topics, pages, files, modules, threads] = await Promise.all([
+        searchMine(user, q),
         prisma.discussionTopic.findMany({ where: { userId: user.id, deletedAt: null }, include: { course: true } }),
         prisma.coursePage.findMany({ where: { userId: user.id, deletedAt: null }, include: { course: true } }),
         prisma.courseFile.findMany({ where: { userId: user.id, deletedAt: null }, include: { course: true } }),
@@ -256,14 +306,15 @@ async function runTool(user: User, name: string, args: Record<string, unknown>):
         prisma.canvasConversation.findMany({ where: { userId: user.id, deletedAt: null }, include: { course: true } }),
       ]);
 
-      type Match = { type: string; course: string; title: string; snippet: string; links: string[]; url: string | null };
-      const matches: Match[] = [];
+      type Match = { type: string; id?: string; course: string; title: string; snippet: string; links: string[]; url: string | null };
+      const matches: Match[] = [...mine];
 
       for (const t of topics) {
         const haystack = `${t.title} ${t.message ?? ""} ${t.authorName ?? ""}`.toLowerCase();
         if (!haystack.includes(q)) continue;
         matches.push({
           type: t.isAnnouncement ? "announcement" : "discussion",
+          id: t.id,
           course: t.course.courseCode ?? t.course.name,
           title: t.title,
           snippet: textSnippet(t.message, query),
@@ -276,6 +327,7 @@ async function runTool(user: User, name: string, args: Record<string, unknown>):
         if (!`${t.subject} ${body} ${t.participants}`.toLowerCase().includes(q)) continue;
         matches.push({
           type: "inbox message",
+          id: t.id,
           course: t.course?.courseCode ?? t.course?.name ?? t.contextName ?? "",
           title: t.subject,
           snippet: textSnippet(body, query),
@@ -464,6 +516,16 @@ async function runTool(user: User, name: string, args: Record<string, unknown>):
         if (!a || a.userId !== user.id) return { result: { error: "Assignment not found" } };
         return { result: { ok: true }, actionSummary: `Opened "${a.name}"`, clientAction: { type: "navigate", path: `?assignment=${id}` } };
       }
+      if (args.kind === "note") {
+        const n = await prisma.note.findUnique({ where: { id } });
+        if (!n || n.userId !== user.id) return { result: { error: "Note not found" } };
+        return { result: { ok: true }, actionSummary: `Opened "${n.title}"`, clientAction: { type: "navigate", path: `/notes?note=${id}` } };
+      }
+      if (args.kind === "course") {
+        const c = await prisma.course.findUnique({ where: { id } });
+        if (!c || c.userId !== user.id) return { result: { error: "Class not found" } };
+        return { result: { ok: true }, actionSummary: `Opened ${c.courseCode ?? c.name}`, clientAction: { type: "navigate", path: `/courses/${id}` } };
+      }
       const topic = await prisma.discussionTopic.findUnique({ where: { id } });
       const thread = topic ? null : await prisma.canvasConversation.findUnique({ where: { id } });
       const owner = topic?.userId ?? thread?.userId;
@@ -486,10 +548,21 @@ async function runTool(user: User, name: string, args: Record<string, unknown>):
     }
     case "open_page": {
       const PAGES: Record<string, string> = {
-        today: "/today", upcoming: "/upcoming", calendar: "/calendar", missing: "/missing", inbox: "/inbox",
-        announcements: "/inbox", grades: "/grades", starred: "/starred", notes: "/notes", insights: "/analytics", settings: "/settings",
+        today: "/today", everything: "/upcoming", upcoming: "/upcoming", done: "/completed", calendar: "/calendar", missing: "/missing", inbox: "/inbox",
+        announcements: "/inbox", grades: "/grades", starred: "/starred", notes: "/notes", new_note: "/notes?new=1", insights: "/analytics", settings: "/settings",
+        settings_notifications: "/settings?tab=notifications", settings_connections: "/settings?tab=connections",
+        settings_workspaces: "/settings?tab=workspaces", settings_help: "/settings?tab=help",
+      };
+      const WINDOWS: Record<string, { target: "new-task" | "search" | "themes" | "plan-tomorrow" | "tour"; path?: string; label: string }> = {
+        tour: { target: "tour", label: "the tour" },
+        plan_tomorrow: { target: "plan-tomorrow", path: "/today", label: "Plan tomorrow" },
+        new_task: { target: "new-task", label: "New task" },
+        search: { target: "search", label: "Search" },
+        themes: { target: "themes", label: "Themes" },
       };
       const page = String(args.page ?? "");
+      const win = WINDOWS[page];
+      if (win) return { result: { ok: true }, actionSummary: `Opened ${win.label}`, clientAction: { type: "ui", target: win.target, path: win.path } };
       if (page === "course") {
         const courseId = String(args.courseId ?? "");
         const course = await prisma.course.findUnique({ where: { id: courseId } });
@@ -591,10 +664,50 @@ async function runTool(user: User, name: string, args: Record<string, unknown>):
         actionSummary: `Synced Canvas — ${syncResult.assignmentsFound} assignments up to date`,
       };
     }
-    case "set_theme": {
-      const theme = args.theme === "dark" ? "dark" : args.theme === "light" ? "light" : null;
-      if (!theme) return { result: { error: "theme must be 'light' or 'dark'" } };
-      return { result: { ok: true }, actionSummary: `Switched to ${theme} mode`, clientAction: { type: "set_theme", theme } };
+    case "set_appearance": {
+      const mode = args.mode === "dark" || args.mode === "light" ? args.mode : undefined;
+      const scene = typeof args.scene === "string" && SCENE_IDS.includes(args.scene) ? args.scene : undefined;
+      const accent = args.accent === null ? null : typeof args.accent === "string" && /^#[0-9a-f]{6}$/i.test(args.accent) ? args.accent : undefined;
+      const still = typeof args.still === "boolean" ? args.still : undefined;
+      if (!mode && !scene && accent === undefined && still === undefined) return { result: { error: "Nothing to change" } };
+      const NAMES: Record<string, string> = { dino: "Dinosaur", space: "Galaxy" };
+      const said = [
+        scene && `${NAMES[scene] ?? scene[0].toUpperCase() + scene.slice(1)} scene`,
+        mode && `${mode} mode`,
+        accent !== undefined && (accent ? `accent ${accent}` : "default accent"),
+        still !== undefined && (still ? "paused background" : "moving background"),
+      ].filter(Boolean);
+      return { result: { ok: true }, actionSummary: `Switched to ${said.join(", ")}`, clientAction: { type: "appearance", mode, scene, accent, still } };
+    }
+    case "update_note": {
+      const id = String(args.noteId ?? "");
+      const note = await prisma.note.findUnique({ where: { id } });
+      if (!note || note.userId !== user.id) return { result: { error: "Note not found" } };
+      if (args.delete === true) {
+        await prisma.note.delete({ where: { id } });
+        return { result: { ok: true }, actionSummary: `Deleted note "${note.title}"` };
+      }
+      const data: { title?: string; body?: string; pinned?: boolean; courseId?: string | null } = {};
+      if (typeof args.title === "string" && args.title.trim()) data.title = args.title.trim();
+      if (typeof args.body === "string") data.body = args.body;
+      if (typeof args.append === "string" && args.append) data.body = `${data.body ?? note.body}${note.body ? "\n" : ""}${args.append}`;
+      if (typeof args.pinned === "boolean") data.pinned = args.pinned;
+      if (args.courseId === null) data.courseId = null;
+      else if (typeof args.courseId === "string") {
+        const c = await prisma.course.findUnique({ where: { id: args.courseId } });
+        if (!c || c.userId !== user.id) return { result: { error: "Class not found" } };
+        data.courseId = c.id;
+      }
+      await prisma.note.update({ where: { id }, data });
+      return { result: { ok: true }, actionSummary: `Updated note "${data.title ?? note.title}"` };
+    }
+    case "set_class_color": {
+      const c = await prisma.course.findUnique({ where: { id: String(args.courseId ?? "") } });
+      if (!c || c.userId !== user.id) return { result: { error: "Class not found" } };
+      const color = String(args.color ?? "");
+      if (!/^#[0-9a-f]{6}$/i.test(color)) return { result: { error: "color must be a hex like #3b82f6" } };
+      await prisma.course.update({ where: { id: c.id }, data: { color } });
+      return { result: { ok: true }, actionSummary: `Changed ${c.courseCode ?? c.name}'s color` };
     }
     case "get_weather": {
       try {
@@ -615,12 +728,13 @@ const MAX_TURNS = 4;
 const INSTRUCTIONS = [
   "You are Docket's assistant inside a student planner synced with Canvas. Be brief and friendly: 1-4 sentences, plain text, short bullet lists only when listing items.",
   "The SNAPSHOT message has the student's courses, upcoming + missing assignments, open tasks, unread inbox and upcoming events with ids. Answer from it directly when you can; call tools only for anything not in it or to take an action.",
-  "Act, don't ask: when the student asks you to do something (mark done, star, prioritize, add/reschedule/delete a task, open a page, sync), do it right away with the tool. Ask only if two items genuinely match.",
+  "Act, don't ask: when the student asks you to do something (mark done, star, prioritize, add/edit/delete a task or note, recolor a class, change the theme/scene/mode/accent, open a page or window, sync), do it right away with the tool. Ask only if two items genuinely match.",
+  "You can run almost all of Docket: set_appearance for any look request (\"dragon theme\" = scene dragon, \"galaxy\" = space, \"dinosaurs\" = dino; a color = accent), open_page for any page or window (plan tomorrow, new task, search, themes, settings tabs), open_item for any assignment, inbox item, note or class, search for finding anything. If something truly isn't possible, say so in one line.",
   "Show, don't tell: whenever the student wants to see, open, find, check or pull up something (a page, a class section, an assignment, an announcement or message), OPEN it with open_page or open_item in the same turn, then reply in one short line. Never just describe where it is.",
-  "For anything teachers posted or sent (announcements, messages, discussions, links they shared), use list_inbox or search_canvas.",
+  "For anything teachers posted or sent (announcements, messages, discussions, links they shared), use list_inbox or search.",
   "Never claim an action you didn't complete with a tool this turn. Never invent assignments, dates, grades, people or links.",
   "For dates in tasks pass the student's phrase verbatim in dueAtText; never compute dates yourself.",
-  "For vague content questions (a teacher's link, a topic, a file, what a teacher said) use search_canvas; try a shorter keyword if nothing matches.",
+  "For vague content questions (a teacher's link, a topic, a file, what a teacher said) use search; try a shorter keyword if nothing matches.",
   "Share every URL as a markdown link [short title](url) — never bold a link, never paste a bare URL. For lists use '- ' bullets, one item per line, with a short intro line first.",
   "To connect Canvas the student uses Settings (open_page settings); you can never handle their token.",
   "HOW-TO QUESTIONS (\"how do I…\", \"where is…\", \"can Docket…\"): answer ONLY from the DOCKET GUIDE below, giving the exact steps. If the guide doesn't cover it, say plainly that Docket doesn't have that (or that you're not sure) — never invent a setting, button, menu or page. Only open a page if the guide says that's where it lives.",
@@ -630,8 +744,8 @@ const INSTRUCTIONS = [
   "- Class color: open the class (sidebar → Classes → the class), tap the class chip at the top of its page, pick a color. Changes everywhere that class appears.",
   "- Calendar: Week (default), Month and Day views via the Day/Week/Month switch at the top right of Calendar; ← → move, T jumps to today. The panel on the right has a mini month to jump to any date and shows the picked day's agenda (or an event's details). Assignments sit in each day's Due row at the top of the week; double-click a day in Month to open it. Google Calendar events use the colors set in Google Calendar itself (change them there); events from other linked calendars show in purple. Canvas assignments use their class color.",
   "- Connect Google Calendar: Settings → Connections → Google Calendar → Connect. Every calendar switched on in Google Calendar shows. Other calendars (Outlook, Apple, any iCal link): Settings → Connections → Other calendars → Add a calendar.",
-  "- Light/dark mode: the avatar menu (initials, top right) → Dark mode / Light mode, or Today → Customize → Appearance, or ask you (set_theme).",
-  "- Background scene, accent color, pausing the animated background: Today → Customize → Appearance (also avatar menu → Themes & Today layout). A custom scene can be made from an uploaded photo there.",
+  "- Light/dark mode: the avatar menu (initials, top right) → Dark mode / Light mode, or Today → Customize → Appearance, or ask you.",
+  "- Background scene (Classic, Ocean, Forest, Beach, Sunset, Aurora, Dragon, Sakura, Dinosaur, Galaxy), accent color, pausing the animated background: avatar menu → Themes & Today layout (also Today → Customize → Appearance), or ask you. A custom scene can be made from an uploaded photo there (only the student can upload it).",
   "- Today page widgets (the summary line, missing alerts, starred): Today → Customize (the sliders icon beside Plan tomorrow) → Widgets. When there's anything missing, starred or new from teachers, it shows in a column to the right of the week.",
   "- Plan tomorrow: the Plan tomorrow button on Today (wrap up today, preview tomorrow and the week, pick a top 3 to star).",
   "- New task: the New task button in the top bar; type naturally, e.g. \"essay friday 5pm high priority\" and the date/priority fill in.",

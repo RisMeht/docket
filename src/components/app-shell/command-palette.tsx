@@ -1,5 +1,6 @@
 "use client";
 
+import { useApplyAgentActions, type ClientAction } from "@/lib/agent-actions";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import useSWR, { mutate as globalMutate } from "swr";
@@ -29,7 +30,6 @@ import {
 } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { fetcher } from "@/lib/types";
-import { useTheme } from "@/components/theme-provider";
 import { ChatMessageText } from "@/components/agent/chat-text";
 import { useAssignments, useCourses, useTasks } from "@/lib/hooks";
 import { useInboxFeed, type FeedItem } from "@/lib/inbox-feed";
@@ -130,7 +130,7 @@ function saveRecent(q: string) {
 export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
   const router = useRouter();
   const pathname = usePathname();
-  const { setTheme } = useTheme();
+  const applyActions = useApplyAgentActions();
   const [query, setQuery] = useState("");
   const [scope, setScope] = useState<Scope>("all");
   const [selected, setSelected] = useState("");
@@ -254,13 +254,11 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
       if (!res.ok) throw new Error(data.error ?? "Couldn't get an answer");
       setChat((c) => [...c, { role: "assistant", content: data.reply }]);
       if (data.actions?.length > 0) for (const k of ["/api/assignments", "/api/tasks", "/api/notes", "/api/auth/me"]) void globalMutate(k);
-      for (const action of (data.clientActions ?? []) as ({ type: "set_theme"; theme: "light" | "dark" } | { type: "navigate"; path: string })[]) {
-        if (action.type === "set_theme") setTheme(action.theme);
-        if (action.type === "navigate") {
-          close();
-          router.push(action.path);
-        }
-      }
+      const actions = (data.clientActions ?? []) as ClientAction[];
+      if (actions.some((x) => x.type !== "appearance")) close();
+      const opened = actions.find((x): x is Extract<ClientAction, { type: "navigate" }> => x.type === "navigate" && x.path.startsWith("?assignment="));
+      if (opened) router.push(`${window.location.pathname}${opened.path}`, { scroll: false });
+      applyActions(actions);
     } catch (err) {
       setAskError(err instanceof Error ? err.message : "Couldn't get an answer");
     } finally {

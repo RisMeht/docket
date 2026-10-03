@@ -2,6 +2,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
+import { signal } from "@/lib/ui-bus";
 import { AnimatePresence, motion } from "framer-motion";
 import { DateTime } from "luxon";
 import { CalendarClock, Flag, X, Loader2, AlignLeft, CornerDownLeft, Sun, Sunrise, CalendarRange, CalendarDays, Circle } from "lucide-react";
@@ -80,6 +81,8 @@ export function QuickAddDialog({ open, onOpenChange }: Props) {
         }),
       });
       if (!res.ok) throw new Error();
+      const made = await res.json().catch(() => null);
+      if (made?.task?.id) signal({ name: "task-created", id: made.task.id });
       void mutate();
       toast.success(due ? `Added — ${describeDue(due).toLowerCase()}` : "Task added");
       onOpenChange(false);

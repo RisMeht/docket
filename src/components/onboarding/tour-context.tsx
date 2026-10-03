@@ -2,45 +2,207 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
+import { useUiEvent } from "@/lib/ui-bus";
+
+/** What the tour knows while it runs (e.g. the practice task you added). */
+export interface TourVars {
+  taskId?: string;
+  scene?: string;
+}
+
+/** How a step moves on:
+ *  - "next": a Next button
+ *  - "click": the student taps the highlighted thing
+ *  - a check: polled until true (a page opened, a window closed…) */
+export type Advance = "next" | "click" | ((ctx: { vars: TourVars; start: { path: string; scene: string } }) => boolean);
 
 export interface TourStep {
-  target: string;
+  id: string;
+  /** CSS selector (first visible match). None = a centered card. */
+  target?: string | ((vars: TourVars) => string | null);
   title: string;
-  description: string;
+  body: string;
+  /** Short "do this" line for action steps. */
+  hint?: string;
+  advance: Advance;
+  /** The page this step happens on; the tour takes you there. */
+  route?: string;
+  /** Skip quietly if there's nothing to point at (e.g. no assignments yet). */
+  optional?: boolean;
+  /** Counts toward the "you did it" recap at the end. */
+  recap?: string;
+  /** Only makes sense if this is true when the step starts (e.g. a window
+   * is open); otherwise it's skipped straight away. */
+  needs?: (vars: TourVars) => boolean;
 }
+
+const dialogOpen = () => document.documentElement.hasAttribute("data-dialog-open");
+const exists = (sel: string) => !!document.querySelector(sel);
+const scene = () => document.documentElement.dataset.scene ?? "classic";
 
 export const TOUR_STEPS: TourStep[] = [
   {
-    target: "today-nav",
-    title: "Today",
-    description: "Everything due this week, sorted by day. Tabs here show everything ahead, what's done, and what's missing.",
+    id: "welcome",
+    title: "Welcome to Docket",
+    body: "Let's learn it by doing — you'll tap real buttons and change real things. It takes about two minutes, and you can skip any step.",
+    advance: "next",
+    route: "/today",
   },
   {
-    target: "calendar-nav",
-    title: "Calendar",
-    description: "Your whole month at a glance — click any day to see what's due.",
+    id: "sync",
+    target: "[data-tour=sync]",
+    title: "Docket keeps up with Canvas",
+    body: "It syncs on its own, all day. When you want the newest stuff right now, this is the button.",
+    hint: "Tap Sync",
+    advance: "click",
+    route: "/today",
+    optional: true,
+    recap: "Synced with Canvas",
   },
   {
-    target: "updates-nav",
-    title: "Inbox",
-    description: "Announcements and messages from your teachers, all in one place.",
+    id: "new-task",
+    target: "[data-tour=new-task]",
+    title: "Add your own to-dos",
+    body: "Not everything lives in Canvas — practice, errands, club stuff. Add it here and it sits right next to your assignments.",
+    hint: "Tap New task",
+    advance: "click",
+    route: "/today",
+    recap: "Added a task",
   },
   {
-    target: "notes-nav",
-    title: "Notes",
-    description: "Free-form notes for anything else on your mind.",
+    id: "type-task",
+    target: "[role=dialog]",
+    title: "Just type it like a text",
+    body: "Try “Study for quiz tomorrow 4pm” — Docket picks up the date, time and priority for you. Press Enter to add it.",
+    hint: "Type a task, then press Enter",
+    advance: () => !dialogOpen(),
+    needs: () => dialogOpen(),
   },
   {
-    target: "themes",
+    id: "check-task",
+    target: (v) => (v.taskId ? `[data-task-id="${v.taskId}"] > button` : null),
+    needs: (v) => !!v.taskId,
+    title: "There it is — now check it off",
+    body: "Done with something? Tap the circle. Doing that feels good, and it keeps your list honest.",
+    hint: "Tap the circle",
+    advance: "click",
+    route: "/today",
+    optional: true,
+    recap: "Checked something off",
+  },
+  {
+    id: "star",
+    target: "main [data-row]:not([data-task-id]) button[aria-label=Star]",
+    title: "Star what matters",
+    body: "Big test? Star it. Starred work gets its own spot on Today so it never slips past you.",
+    hint: "Tap a star",
+    advance: "click",
+    route: "/today",
+    optional: true,
+    recap: "Starred an assignment",
+  },
+  {
+    id: "open-assignment",
+    target: "main [data-row]:not([data-task-id])",
+    title: "Open an assignment",
+    body: "Every assignment opens into one clean window — no digging through Canvas.",
+    hint: "Tap an assignment",
+    advance: () => dialogOpen(),
+    route: "/today",
+    optional: true,
+    recap: "Opened an assignment",
+  },
+  {
+    id: "inside-assignment",
+    target: "[role=dialog]",
+    title: "Everything in one place",
+    body: "Instructions, a quick AI summary, turning it in (files, links or text), and your teacher's comments — you can reply right here.",
+    hint: "Close it when you're ready",
+    advance: () => !dialogOpen(),
+    optional: true,
+    needs: () => dialogOpen(),
+  },
+  {
+    id: "calendar",
+    target: "[data-tour=calendar-nav], nav [role=link][aria-label=Calendar]",
+    title: "See your whole week",
+    body: "Calendar puts assignments, tests and your own events together.",
+    hint: "Tap Calendar",
+    advance: ({ start }) => location.pathname.startsWith("/calendar") && !start.path.startsWith("/calendar"),
+    recap: "Explored the calendar",
+  },
+  {
+    id: "month",
+    target: "[data-seg=month]",
+    title: "Zoom out",
+    body: "Switch between Day, Week and Month any time. Month is great for spotting busy weeks early.",
+    hint: "Tap Month",
+    advance: "click",
+    route: "/calendar",
+    optional: true,
+  },
+  {
+    id: "menu",
+    target: "[data-tour=themes]",
     title: "Make it yours",
-    description: "Your menu: pick a living theme, switch light and dark, see your insights, and change settings. Docket syncs with Canvas on its own.",
+    body: "Your menu holds themes, dark mode, insights and settings.",
+    hint: "Tap your initials",
+    advance: () => exists("[data-tour=themes-item]"),
+  },
+  {
+    id: "themes-item",
+    target: "[data-tour=themes-item]",
+    title: "Open Themes",
+    body: "Living backgrounds, light or dark, and your own accent color.",
+    hint: "Tap Themes",
+    advance: () => exists("[data-tour=scenes]"),
+    needs: () => exists("[data-tour=themes-item]"),
+  },
+  {
+    id: "scene",
+    target: "[data-tour=scenes]",
+    title: "Pick a scene",
+    body: "Each one is alive — waves roll, dragons fly, stars drift. Try Dragon or Galaxy.",
+    hint: "Tap any scene",
+    advance: ({ start }) => scene() !== start.scene,
+    recap: "Picked a theme",
+    needs: () => exists("[data-tour=scenes]"),
+  },
+  {
+    id: "close-themes",
+    target: "[role=dialog]",
+    title: "Looking good",
+    body: "Change it whenever you like — or just ask the assistant for “the dragon theme”.",
+    hint: "Close the window",
+    advance: () => !dialogOpen(),
+    needs: () => dialogOpen(),
+  },
+  {
+    id: "assistant",
+    target: "[data-tour=assistant]",
+    title: "Meet your assistant",
+    body: "It knows your classes and can do almost anything in Docket for you.",
+    hint: "Tap the orb",
+    advance: () => exists("[data-tour=assistant-panel]"),
+    recap: "Met the assistant",
+  },
+  {
+    id: "assistant-tips",
+    target: "[data-tour=assistant-panel]",
+    title: "Just ask",
+    body: "“What's due Friday?” · “Open my missing work” · “Plan tomorrow” · “Switch to the galaxy theme” · “Find the Zoom link from my teacher”.",
+    advance: "next",
+    needs: () => exists("[data-tour=assistant-panel]"),
+  },
+  {
+    id: "done",
+    title: "You're all set",
+    body: "That's Docket. Replay this tour any time from Settings → Help.",
+    advance: "next",
   },
 ];
 
 const STORAGE_KEY = "docket-tour-seen";
-// People who finished the tour before the themes step existed get shown
-// just that one step, once.
-const THEMES_KEY = "docket-themes-tip-seen";
 
 interface TourContextValue {
   active: boolean;
@@ -48,6 +210,11 @@ interface TourContextValue {
   completed: boolean;
   stepIndex: number;
   step: TourStep | null;
+  vars: TourVars;
+  setVars: (patch: Partial<TourVars>) => void;
+  /** Recap lines for steps the student actually did. */
+  done: string[];
+  markDone: (id: string) => void;
   start: () => void;
   next: () => void;
   back: () => void;
@@ -59,11 +226,13 @@ const TourContext = createContext<TourContextValue | null>(null);
 export function TourProvider({ children }: { children: ReactNode }) {
   const [active, setActive] = useState(false);
   const [stepIndex, setStepIndex] = useState(0);
+  const [vars, setVarsState] = useState<TourVars>({});
+  const [done, setDone] = useState<string[]>([]);
   // Only read in effects (never rendered), so reading storage up front
   // can't cause a hydration mismatch.
   const [completed, setCompleted] = useState(() => {
     try {
-      return typeof window !== "undefined" && localStorage.getItem(STORAGE_KEY) === "1" && localStorage.getItem(THEMES_KEY) === "1";
+      return typeof window !== "undefined" && localStorage.getItem(STORAGE_KEY) === "1";
     } catch {
       return false;
     }
@@ -73,39 +242,36 @@ export function TourProvider({ children }: { children: ReactNode }) {
   // which means nothing while they're still connecting Canvas.
   const onboarding = pathname?.startsWith("/onboarding") ?? false;
 
+  const start = useCallback(() => {
+    setStepIndex(0);
+    setVarsState({});
+    setDone([]);
+    setActive(true);
+  }, []);
+  useUiEvent("tour", start);
+
   useEffect(() => {
     if (onboarding) return;
     let seen = true;
-    let themesSeen = true;
     try {
       seen = localStorage.getItem(STORAGE_KEY) === "1";
-      themesSeen = localStorage.getItem(THEMES_KEY) === "1";
     } catch {
       // localStorage unavailable — skip the auto-tour, replay still works
     }
-    if (!seen || !themesSeen) {
-      const t = setTimeout(() => {
-        setStepIndex(seen ? TOUR_STEPS.length - 1 : 0);
-        setActive(true);
-      }, seen ? 1800 : 900);
+    if (!seen) {
+      const t = setTimeout(start, 900);
       return () => clearTimeout(t);
     }
-  }, [onboarding]);
+  }, [onboarding, start]);
 
   const finish = useCallback(() => {
     setActive(false);
     setCompleted(true);
     try {
       localStorage.setItem(STORAGE_KEY, "1");
-      localStorage.setItem(THEMES_KEY, "1");
     } catch {
       // best-effort persistence only
     }
-  }, []);
-
-  const start = useCallback(() => {
-    setStepIndex(0);
-    setActive(true);
   }, []);
 
   const next = useCallback(() => {
@@ -118,9 +284,9 @@ export function TourProvider({ children }: { children: ReactNode }) {
     });
   }, [finish]);
 
-  const back = useCallback(() => {
-    setStepIndex((i) => Math.max(0, i - 1));
-  }, []);
+  const back = useCallback(() => setStepIndex((i) => Math.max(0, i - 1)), []);
+  const setVars = useCallback((patch: Partial<TourVars>) => setVarsState((v) => ({ ...v, ...patch })), []);
+  const markDone = useCallback((id: string) => setDone((d) => (d.includes(id) ? d : [...d, id])), []);
 
   const value = useMemo<TourContextValue>(
     () => ({
@@ -128,12 +294,16 @@ export function TourProvider({ children }: { children: ReactNode }) {
       completed,
       stepIndex,
       step: active ? TOUR_STEPS[stepIndex] : null,
+      vars,
+      setVars,
+      done,
+      markDone,
       start,
       next,
       back,
       skip: finish,
     }),
-    [active, completed, stepIndex, start, next, back, finish]
+    [active, completed, stepIndex, vars, setVars, done, markDone, start, next, back, finish]
   );
 
   return <TourContext.Provider value={value}>{children}</TourContext.Provider>;

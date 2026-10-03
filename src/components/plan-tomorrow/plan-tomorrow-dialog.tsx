@@ -1,5 +1,6 @@
 "use client";
 
+import { useUiEvent } from "@/lib/ui-bus";
 import { useMemo, useState } from "react";
 import { DateTime } from "luxon";
 import { AnimatePresence, motion } from "framer-motion";
@@ -21,6 +22,7 @@ const EASE = [0.32, 0.72, 0, 1] as const;
 
 export function PlanTomorrowTrigger() {
   const [open, setOpen] = useState(false);
+  useUiEvent("plan-tomorrow", () => setOpen(true));
   return (
     <>
       <button

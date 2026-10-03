@@ -1,9 +1,10 @@
 "use client";
 
 import { useLastDefined } from "@/lib/use-last-defined";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Plus, Pin, StickyNote, Trash2, Search, X, Check, Loader2 } from "lucide-react";
 import { DateTime } from "luxon";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { AnimatePresence, motion } from "framer-motion";
 import { PageHeading } from "@/components/page-heading";
@@ -30,6 +31,14 @@ function useWide() {
 }
 
 export default function NotesPage() {
+  return (
+    <Suspense>
+      <NotesView />
+    </Suspense>
+  );
+}
+
+function NotesView() {
   const { notes, isLoading, mutate } = useNotes();
   const { courses: allCourses } = useCourses();
   // Only current classes are offered when filing a note.
@@ -98,6 +107,24 @@ export default function NotesPage() {
     if (wide) setSelectedId(id);
     else setCreatedId(id);
   }
+
+  // Links like /notes?note=… or /notes?new=1 (the assistant uses them)
+  // open that note, or a blank one, once the list has loaded.
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  useEffect(() => {
+    const id = searchParams.get("note");
+    const fresh = searchParams.get("new");
+    if (isLoading || (!id && !fresh)) return;
+    const t = setTimeout(() => {
+      const n = id ? notes.find((x) => x.id === id) : null;
+      if (n) open(n);
+      else if (fresh) startNew();
+      router.replace("/notes", { scroll: false });
+    }, 0);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams, isLoading]);
 
   async function togglePin(note: NoteDTO) {
     mutate((d) => (d ? { notes: d.notes.map((n) => (n.id === note.id ? { ...n, pinned: !n.pinned } : n)) } : d), { revalidate: false });

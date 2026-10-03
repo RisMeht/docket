@@ -2741,3 +2741,22 @@ html.scene-swap .scene-backdrop {
     opacity: 0;
   }
 }
+
+/* Guided tour: a soft pulse around the thing to tap, and a nudging pointer. */
+.tour-ping {
+  animation: tour-ping 1.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+@keyframes tour-ping {
+  0% { opacity: 0.9; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.12); }
+}
+.tour-nudge {
+  animation: tour-nudge 1.2s ease-in-out infinite;
+}
+@keyframes tour-nudge {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(2px, 2px) scale(0.92); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tour-ping, .tour-nudge { animation: none; }
+}

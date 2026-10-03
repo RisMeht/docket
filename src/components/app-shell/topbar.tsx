@@ -16,6 +16,7 @@ import {
   DropdownMenuLabel,
 } from "@/components/ui/dropdown-menu";
 import { CommandPalette } from "@/components/app-shell/command-palette";
+import { useUiEvent } from "@/lib/ui-bus";
 import { QuickAddDialog } from "@/components/app-shell/quick-add-dialog";
 import { KeyboardShortcutsDialog } from "@/components/app-shell/keyboard-shortcuts";
 import { ReportBugDialog } from "@/components/app-shell/report-bug-dialog";
@@ -64,6 +65,9 @@ export function TopBar() {
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [themesOpen, setThemesOpen] = useState(false);
   const [bugReportOpen, setBugReportOpen] = useState(false);
+  useUiEvent("new-task", () => setQuickAddOpen(true));
+  useUiEvent("search", () => setPaletteOpen(true));
+  useUiEvent("themes", () => setThemesOpen(true));
   const [syncing, setSyncing] = useState(false);
 
   const pendingG = useRef(false);
@@ -260,7 +264,7 @@ export function TopBar() {
             <kbd className="hidden rounded border border-border-strong px-1 text-[10px] sm:inline">⌘K</kbd>
           </button>
 
-          <Button size="sm" onClick={() => setQuickAddOpen(true)} aria-label="New task" className="new-task-btn h-9 gap-1.5 pl-2.5 pr-3.5 sm:pr-4">
+          <Button size="sm" onClick={() => setQuickAddOpen(true)} aria-label="New task" data-tour="new-task" className="new-task-btn h-9 gap-1.5 pl-2.5 pr-3.5 sm:pr-4">
             <span className="flex size-5 items-center justify-center rounded-full bg-white/25">
               <Plus className="size-3.5" strokeWidth={3} />
             </span>
@@ -404,7 +408,7 @@ export function TopBar() {
                 <DropdownMenuItem onClick={handleSync} disabled={syncing}>
                   <RefreshCw className={cn("size-3.5", syncing && "animate-spin")} /> Sync with Canvas
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setThemesOpen(true)}>
+                <DropdownMenuItem data-tour="themes-item" onClick={() => setThemesOpen(true)}>
                   <Palette className="size-3.5" /> Themes &amp; Today layout
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={toggleTheme}>
