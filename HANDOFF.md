@@ -68,9 +68,20 @@ Read this whole file before doing anything. It's everything a fresh session need
   - Class pages: `src/app/(app)/courses/[courseId]/page.tsx` (Work / Updates / Materials).
   - Sidebar: `src/components/app-shell/sidebar.tsx`. Settings: `src/app/(app)/settings/page.tsx`.
 
-## Where things were left (Oct 2, 2026)
-- All work is committed and pushed; the last commit is the Canvas alert, collapsible calendar panel and event-creation removal.
+## Where things were left (Oct 3, 2026)
+- `main` and `staging` are both at the same commit; everything below is live on docketplanner.me and test.docketplanner.me.
+- **Shipped Oct 2–3 (after the first version of this file):**
+  - Redesigned Today, assignment window, Plan tomorrow, Grades, Calendar and Notes; a shared glass `PageHeading`; Today's side column appears only when something is missing, starred or new; quieter due/missing/done stats.
+  - Settings tabs (Account, Notifications, Connections, Workspaces, Help); a note explaining that school Google accounts block calendar sign-in.
+  - Teacher comments plus comment notifications, uploads over 4 MB, late-by-the-hour, submission symbols, past submissions.
+  - A hands-on tutorial (spotlights the real controls, can be replayed from Settings or from the assistant) and a much more capable assistant: it can change scenes and themes, open pages, windows and items, search, edit notes and recolor classes.
+  - A real phone app: offline mode through the service worker (cache wiped on sign-out), a home-screen badge, pull-to-sync, haptics, iPhone launch screens, icon shortcuts, and "Get the Docket app" in Settings.
+  - Test site: `src/proxy.ts` recognizes staging by host (`test.docketplanner.me` and `docket-git-staging-*.vercel.app`) without redirecting to production, and `src/components/test-site-badge.tsx` shows an amber "test" tag there.
 - **Open ideas the user might ask for next:**
-  - Further calendar polish: it still felt "compacted"; when many events overlap, columns get narrow.
+  - Further calendar polish: when many events overlap, columns get narrow.
   - A left-sidebar revamp (they mentioned it once, unclear).
   - Docket-native events: would need a prod DB migration with consent.
+
+## Cloud (claude.ai/code) sessions
+- The repo is cloned to `/home/user/docket` and there is no `preview_start` or Vercel login, so skip steps 4–5 of the ship routine there and verify with headless Chromium (Playwright, `/opt/pw-browsers`) against `npm run dev`.
+- Push to the session's own `claude/...` branch **and** `git push origin HEAD:staging` (so it deploys to test.docketplanner.me). Never push to `main` unless Rishaan says to deploy.
