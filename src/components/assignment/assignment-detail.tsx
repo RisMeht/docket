@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { mutate as globalMutate } from "swr";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { X, ExternalLink, Star, CheckCircle2, Circle, AlignLeft, CalendarClock, CloudCheck, Flag, NotebookPen } from "@/components/icons";
+import { X, ExternalLink, Star, CheckCircle2, Circle, Sparkles, CalendarClock, CloudCheck, Flag, NotebookPen } from "@/components/icons";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
 import { DateTime } from "luxon";
@@ -258,7 +258,7 @@ export function AssignmentDetail({
                 }
               }}
               className={cn(
-                "relative isolate flex h-10 items-center gap-2 overflow-hidden rounded-[var(--radius-pill)] px-4.5 text-[14px] font-semibold transition-[color,box-shadow,transform] duration-300 active:scale-[0.97]",
+                "relative isolate flex h-10 items-center gap-2 overflow-hidden rounded-full px-4.5 text-[14px] font-semibold transition-[color,box-shadow,transform] duration-300 active:scale-[0.97]",
                 isDone && !completing ? "glass-control text-success" : "glass-tint text-accent-foreground hover:brightness-105",
                 completing && "text-white shadow-[0_8px_24px_rgba(34,197,94,0.35)]"
               )}
@@ -306,7 +306,7 @@ export function AssignmentDetail({
                       aria-label="Text size"
                       title="Text size"
                       onClick={cycleSize}
-                      className="flex h-8 items-center gap-px rounded-[var(--radius-pill)] px-2.5 font-semibold text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground"
+                      className="flex h-8 items-center gap-px rounded-full px-2.5 font-semibold text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground"
                     >
                       <span className="text-[11px]">A</span>
                       <span className="text-[15px]">A</span>
@@ -315,9 +315,9 @@ export function AssignmentDetail({
                       type="button"
                       onClick={summarize}
                       disabled={summarizing}
-                      className="flex h-8 items-center gap-1.5 rounded-[var(--radius-pill)] bg-accent-soft px-3 text-[12.5px] font-semibold text-accent transition-[filter] hover:brightness-95 disabled:opacity-60"
+                      className="flex h-8 items-center gap-1.5 rounded-full bg-accent-soft px-3 text-[12.5px] font-semibold text-accent transition-[filter] hover:brightness-95 disabled:opacity-60"
                     >
-                      <AlignLeft className="size-3.5" />
+                      <Sparkles className="size-3.5" />
                       {aiSummary ? "Summarize again" : "Summarize"}
                     </button>
                   </div>
@@ -419,7 +419,7 @@ export function AssignmentDetail({
                     <p className="mt-0.5 text-[12.5px] text-foreground-subtle">Goes straight to Canvas · drafts save as you go</p>
                   </div>
                   {alreadySubmitted && (
-                    <button onClick={() => setResubmitting(false)} className="rounded-[var(--radius-pill)] px-2.5 py-1 text-[12.5px] font-semibold text-foreground-muted hover:bg-overlay-hover hover:text-foreground">
+                    <button onClick={() => setResubmitting(false)} className="rounded-full px-2.5 py-1 text-[12.5px] font-semibold text-foreground-muted hover:bg-overlay-hover hover:text-foreground">
                       Cancel
                     </button>
                   )}
@@ -452,7 +452,7 @@ export function AssignmentDetail({
                 {docketTypes.length > 0 && !locked && (
                   <button
                     onClick={() => setResubmitting(true)}
-                    className="shrink-0 rounded-[var(--radius-pill)] px-3 py-1.5 text-[12.5px] font-semibold text-accent transition-colors hover:bg-accent-soft"
+                    className="shrink-0 rounded-full px-3 py-1.5 text-[12.5px] font-semibold text-accent transition-colors hover:bg-accent-soft"
                   >
                     Submit again
                   </button>
@@ -480,7 +480,7 @@ export function AssignmentDetail({
                     href={assignment.htmlUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="glass-tint flex h-10 items-center justify-center gap-2 rounded-[var(--radius-pill)] px-5 text-[13.5px] font-semibold text-accent-foreground transition-[filter,transform] hover:brightness-105 active:scale-[0.98]"
+                    className="glass-tint flex h-10 items-center justify-center gap-2 rounded-full px-5 text-[13.5px] font-semibold text-accent-foreground transition-[filter,transform] hover:brightness-105 active:scale-[0.98]"
                   >
                     Open in Canvas <ExternalLink className="size-4" />
                   </a>
@@ -570,7 +570,7 @@ function AiSummary({ loading, text, onDismiss }: { loading: boolean; text: strin
           >
             <div className="mb-1.5 flex items-center justify-between">
               <span className="flex items-center gap-1.5 text-[12px] font-semibold text-accent">
-                <AlignLeft className={cn("size-3.5", loading && "ai-sparkle-pulse")} />
+                <Sparkles className={cn("size-3.5", loading && "ai-sparkle-pulse")} />
                 {loading ? "Reading the instructions…" : "Summary"}
               </span>
               {!loading && (

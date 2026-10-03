@@ -233,12 +233,12 @@ export function WeekView({ days, tz, onSlot }: { days: { date: DateTime; items: 
                 <span
                   className={cn(
                     "flex size-7 items-center justify-center rounded-full text-[14px] font-semibold tabular-nums",
-                    today ? "bg-accent text-accent-foreground" : "text-foreground"
+                    today ? "bg-accent text-accent-foreground shadow-[0_4px_12px_-4px_var(--accent)]" : "text-foreground"
                   )}
                 >
                   {c.date.day}
                 </span>
-                {open > 0 && <span className="ml-auto rounded-[var(--radius-pill)] bg-overlay-hover px-1.5 text-[10.5px] font-semibold tabular-nums text-foreground-muted">{open} due</span>}
+                {open > 0 && <span className="ml-auto rounded-full bg-overlay-hover px-1.5 text-[10.5px] font-semibold tabular-nums text-foreground-muted">{open} due</span>}
               </div>
             );
           })}

@@ -45,7 +45,7 @@ export function TabsList({ className, children, ...props }: React.ComponentProps
   return (
     <TabsPrimitive.List
       ref={ref}
-      className={cn("glass-field relative inline-flex touch-pan-y select-none items-center gap-1 rounded-[calc(var(--radius-pill)+4px)] p-1", className)}
+      className={cn("glass-field relative inline-flex touch-pan-y select-none items-center gap-1 rounded-full p-1", className)}
       {...drag}
       {...props}
     >
@@ -53,7 +53,7 @@ export function TabsList({ className, children, ...props }: React.ComponentProps
         <span
           ref={pill}
           aria-hidden="true"
-          className="tab-indicator pointer-events-none absolute bottom-1 left-0 top-1 rounded-[var(--radius-pill)]"
+          className="tab-indicator pointer-events-none absolute bottom-1 left-0 top-1 rounded-full"
           style={{ width: box.w, transform: `translateX(${box.x}px)` }}
         />
       )}
@@ -66,7 +66,7 @@ export function TabsTrigger({ className, ...props }: React.ComponentPropsWithout
   return (
     <TabsPrimitive.Trigger
       className={cn(
-        "relative z-10 rounded-[var(--radius-pill)] px-3.5 py-1.5 text-[13px] font-medium text-foreground-muted transition-colors duration-300",
+        "relative z-10 rounded-full px-3.5 py-1.5 text-[13px] font-medium text-foreground-muted transition-colors duration-300",
         "data-[state=active]:text-foreground",
         "hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent-ring)]",
         className

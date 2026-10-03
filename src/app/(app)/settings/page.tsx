@@ -188,7 +188,7 @@ function SettingsForm() {
         actions={
           <button
             onClick={() => selectTab("connections")}
-            className="glass-control flex h-10 items-center gap-2 rounded-[var(--radius-pill)] px-4 text-[13.5px] font-semibold text-foreground transition-[filter,transform] hover:brightness-[1.03] active:scale-[0.97]"
+            className="glass-control flex h-10 items-center gap-2 rounded-full px-4 text-[13.5px] font-semibold text-foreground transition-[filter,transform] hover:brightness-[1.03] active:scale-[0.97]"
           >
             <StatusDot state={canvasState} />
             {canvasState === "ok" ? "Canvas connected" : canvasState === "error" ? "Canvas needs a fix" : canvasState === "off" ? "Connect Canvas" : "Canvas"}
@@ -203,7 +203,7 @@ function SettingsForm() {
         <div key={shownTab} className="flex min-w-0 flex-col gap-5">
           {shownTab === "account" && (
             <>
-              <Panel icon={UserRound} title="Profile" description="How Docket greets you, and the clock it plans by." index={0}>
+              <Panel icon={UserRound} title="Profile" description="Your name and time zone." index={0}>
                 <div className="divide-y divide-border border-t border-border">
                   <SettingRow label="Name">
                     <form
@@ -231,7 +231,7 @@ function SettingsForm() {
                       </AnimatePresence>
                     </form>
                   </SettingRow>
-                  <SettingRow label="Email" hint="Where your account lives. Change where emails go under Notifications.">
+                  <SettingRow label="Email" hint="The email you sign in with. Change where emails go under Notifications.">
                     <div className="glass-field flex h-10 items-center rounded-[var(--radius-md)] px-3 text-[13.5px] text-foreground-muted">
                       <span className="truncate">{me?.user ? displayEmail(me.user.email) : ""}</span>
                     </div>
@@ -386,7 +386,7 @@ function SettingsForm() {
                   <PlayCircle /> Replay tour
                 </Button>
               </Panel>
-              <Panel icon={Sparkles} tint="#a855f7" title="Ask the assistant" description="Not sure where something is? Tap the chat button in the corner and ask. It can open anything, change your theme, plan your night and answer questions about Docket." index={2} />
+              <Panel icon={Sparkles} tint="#a855f7" title="Ask the assistant" description="Not sure where something is? Tap the assistant button in the corner and ask. It can open anything, change your theme, plan your night and answer questions about Docket." index={2} />
               <Panel icon={RefreshCw} tint="var(--success)" title="Canvas looks out of date?" description="Docket syncs on its own. To pull the latest now, use the sync button at the top, pull down on any page on your phone, or Sync now under Connections." index={3} />
             </>
           )}
@@ -445,7 +445,7 @@ function StatusPill({ state }: { state: "ok" | "error" }) {
       animate={{ opacity: 1, scale: 1 }}
       transition={{ type: "spring", stiffness: 420, damping: 24, delay: 0.2 }}
       className={cn(
-        "flex items-center gap-1.5 rounded-[var(--radius-pill)] px-2.5 py-1 text-[11.5px] font-semibold",
+        "flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11.5px] font-semibold",
         state === "ok" ? "bg-success/12 text-success" : "bg-danger/12 text-danger"
       )}
     >
@@ -635,7 +635,7 @@ function EmailSettingsInner() {
             <button
               onClick={() => sendNow(r.kind)}
               disabled={sending !== null}
-              className="hidden h-8 shrink-0 rounded-[var(--radius-pill)] px-3 text-[12.5px] font-semibold text-accent transition-colors hover:bg-accent-soft disabled:opacity-50 sm:block"
+              className="hidden h-8 shrink-0 rounded-full px-3 text-[12.5px] font-semibold text-accent transition-colors hover:bg-accent-soft disabled:opacity-50 sm:block"
             >
               {sending === r.kind ? "Sending…" : "Send one now"}
             </button>

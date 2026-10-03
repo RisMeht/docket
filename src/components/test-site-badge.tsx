@@ -15,7 +15,7 @@ export function TestSiteBadge() {
   if (!show) return null;
   return (
     <div
-      className="pointer-events-none fixed left-1/2 top-2 z-[60] flex -translate-x-1/2 items-center gap-1.5 rounded-[var(--radius-pill)] border border-warning/40 bg-warning-soft px-3 py-1 text-[11.5px] font-semibold text-warning shadow-sm backdrop-blur-md"
+      className="pointer-events-none fixed left-1/2 top-2 z-[60] flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-warning/40 bg-warning-soft px-3 py-1 text-[11.5px] font-semibold text-warning shadow-sm backdrop-blur-md"
       style={{ animation: "hero-fade-up 0.4s cubic-bezier(0.16, 1, 0.3, 1) both" }}
     >
       <FlaskConical className="size-3.5" /> Test site

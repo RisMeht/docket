@@ -127,7 +127,7 @@ function PeopleDialog({ open, onOpenChange, people }: { open: boolean; onOpenCha
       <Avatar person={p} className="size-8 text-[12px]" />
       <p className="min-w-0 flex-1 truncate text-[13.5px] text-foreground">{p.name}</p>
       {p.role && p.role !== "student" && (
-        <span className="shrink-0 rounded-[var(--radius-pill)] bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent">{ROLE_LABELS[p.role] ?? p.role}</span>
+        <span className="shrink-0 rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent">{ROLE_LABELS[p.role] ?? p.role}</span>
       )}
     </div>
   );
@@ -166,7 +166,7 @@ function Avatar({ person, className }: { person: CoursePersonDTO; className?: st
 
 function SearchField({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder: string }) {
   return (
-    <label className="glass-control flex h-11 items-center gap-2.5 rounded-[var(--radius-pill)] px-4">
+    <label className="glass-control flex h-11 items-center gap-2.5 rounded-full px-4">
       <Search className="size-4 shrink-0 text-foreground-subtle" />
       <input
         value={value}
@@ -193,7 +193,7 @@ function Section({ title, count, tone, icon, action, children }: { title: string
           {title}
         </h3>
         {count != null && (
-          <span className="rounded-[var(--radius-pill)] bg-overlay-hover px-2 py-px text-[11.5px] font-semibold tabular-nums text-foreground-muted">
+          <span className="rounded-full bg-overlay-hover px-2 py-px text-[11.5px] font-semibold tabular-nums text-foreground-muted">
             <AnimatedNumber value={count} />
           </span>
         )}
@@ -304,15 +304,17 @@ function CourseDetailContent() {
       {/* The class at a glance: its name and teacher, your grade, and how
           much is left — in the class's own color. */}
       <header className="glass relative overflow-hidden rounded-[var(--radius-xl)] p-5 sm:p-7">
-        {/* The class's color as a solid band across the top, like the tab
-            on a folder — a fact about the class, not a glow. */}
-        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[5px]" style={{ background: course.color }} />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0"
+          style={{ background: `radial-gradient(90% 140% at 0% 0%, color-mix(in srgb, ${course.color} 30%, transparent), transparent 62%)` }}
+        />
         <div className="relative flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
             <Popover>
               <PopoverTrigger asChild>
-                <button className="-ml-1.5 inline-flex max-w-full items-center gap-2 rounded-[var(--radius-sm)] px-1.5 py-0.5 text-[12px] font-semibold uppercase tracking-wide text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground" aria-label="Change class color">
-                  <span className="size-2 shrink-0 rounded-[2px]" style={{ background: course.color }} />
+                <button className="glass-control inline-flex max-w-full items-center gap-2 rounded-full px-3 py-1 text-[12px] font-semibold text-foreground" aria-label="Change class color">
+                  <span className="size-2.5 shrink-0 rounded-full ring-2 ring-white/40" style={{ background: course.color }} />
                   <span className="truncate">{course.courseCode ?? "Class"}</span>
                   {course.term && <span className="hidden font-medium text-foreground-subtle sm:inline">· {course.term}</span>}
                 </button>
@@ -332,7 +334,7 @@ function CourseDetailContent() {
                 </div>
               </PopoverContent>
             </Popover>
-            <h1 className="mt-1.5 text-balance text-[26px] font-semibold leading-tight tracking-tight text-foreground sm:text-[30px]">{course.name}</h1>
+            <h1 className="mt-3 text-balance text-[26px] font-semibold leading-tight tracking-tight text-foreground sm:text-[30px]">{course.name}</h1>
             {/* The roster loads a beat after the page: its line holds a soft
                 placeholder, swaps to the teacher names in place, or closes
                 smoothly if the class has no roster. */}
@@ -360,7 +362,7 @@ function CourseDetailContent() {
           </div>
 
           {grade && (
-            <div className="flex shrink-0 flex-col items-start sm:items-end">
+            <div className="glass-control flex shrink-0 flex-col items-start rounded-[var(--radius-lg)] px-4 py-3 sm:items-end">
               <span className="text-[11px] font-semibold uppercase tracking-wide text-foreground-subtle">Current grade</span>
               <span className="mt-0.5 text-[28px] font-bold leading-none tracking-tight text-foreground">{grade}</span>
               {course.currentGrade && course.currentScore != null && (
@@ -392,7 +394,7 @@ function CourseDetailContent() {
           </TabsTrigger>
           <TabsTrigger value="updates" className="flex-1 sm:flex-none sm:px-5">
             Updates
-            {unreadCount > 0 && <span className="ml-1.5 rounded-[var(--radius-pill)] bg-accent px-1.5 text-[10.5px] font-bold text-accent-foreground">{unreadCount}</span>}
+            {unreadCount > 0 && <span className="ml-1.5 rounded-full bg-accent px-1.5 text-[10.5px] font-bold text-accent-foreground">{unreadCount}</span>}
           </TabsTrigger>
           {hasMaterials && (
             <TabsTrigger value="materials" className="flex-1 sm:flex-none sm:px-5">
@@ -458,7 +460,7 @@ function CourseDetailContent() {
               action={
                 <button
                   onClick={() => setShowEarlier((v) => !v)}
-                  className="flex items-center gap-1 rounded-[var(--radius-pill)] px-2.5 py-1 text-[12.5px] font-semibold text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground"
+                  className="flex items-center gap-1 rounded-full px-2.5 py-1 text-[12.5px] font-semibold text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground"
                 >
                   {showEarlier ? "Hide" : "Show"}
                   <ChevronDown className={cn("size-3.5 transition-transform duration-300", showEarlier && "rotate-180")} />
@@ -583,7 +585,7 @@ function CourseDetailContent() {
 
 function Stat({ icon, value, label, tone }: { icon: ReactNode; value: number; label: string; tone?: string }) {
   return (
-    <span className="glass-control inline-flex items-center gap-1.5 rounded-[var(--radius-pill)] px-3 py-1.5 text-[13px] text-foreground-muted">
+    <span className="glass-control inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] text-foreground-muted">
       <span style={{ color: tone ?? "var(--accent)" }}>{icon}</span>
       <span className="font-semibold text-foreground">
         <AnimatedNumber value={value} />

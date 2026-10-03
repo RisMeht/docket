@@ -105,7 +105,7 @@ export function TimeGrid({
                 )}
                 <span
                   className={cn(
-                    "flex h-7 min-w-7 items-center justify-center rounded-[var(--radius-pill)] px-1 text-[17px] font-semibold tabular-nums tracking-tight",
+                    "flex h-7 min-w-7 items-center justify-center rounded-full px-1 text-[17px] font-semibold tabular-nums tracking-tight",
                     isToday ? "bg-accent text-accent-foreground" : "text-foreground"
                   )}
                 >

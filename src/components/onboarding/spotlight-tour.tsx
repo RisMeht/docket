@@ -4,8 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { X, ArrowRight, Check, MousePointerClick } from "@/components/icons";
-import { DocketMark } from "@/components/logo";
+import { X, ArrowRight, Check, MousePointerClick, Sparkles } from "@/components/icons";
 import { useTour, TOUR_STEPS, type TourStep, type TourVars } from "@/components/onboarding/tour-context";
 import { onSignal } from "@/lib/ui-bus";
 import { cn } from "@/lib/utils";
@@ -209,10 +208,10 @@ export function SpotlightTour() {
             ) : (
               <>
                 <div className="flex items-center justify-between gap-3">
-                  <span className="rounded-[var(--radius-pill)] bg-accent-soft px-2.5 py-1 text-[11.5px] font-semibold tabular-nums text-accent">
+                  <span className="rounded-full bg-accent-soft px-2.5 py-1 text-[11.5px] font-semibold tabular-nums text-accent">
                     {counted} of {COUNTED}
                   </span>
-                  <button onClick={skip} className="flex items-center gap-1 rounded-[var(--radius-pill)] px-2 py-1 text-[12px] font-medium text-foreground-subtle transition-colors hover:bg-overlay-hover hover:text-foreground" aria-label="End tour">
+                  <button onClick={skip} className="flex items-center gap-1 rounded-full px-2 py-1 text-[12px] font-medium text-foreground-subtle transition-colors hover:bg-overlay-hover hover:text-foreground" aria-label="End tour">
                     End tour <X className="size-3.5" />
                   </button>
                 </div>
@@ -226,14 +225,14 @@ export function SpotlightTour() {
                 )}
                 <div className="mt-4 flex items-center justify-between gap-2">
                   {isAction ? (
-                    <button onClick={() => next()} className="rounded-[var(--radius-pill)] px-2.5 py-1.5 text-[12.5px] font-medium text-foreground-subtle transition-colors hover:bg-overlay-hover hover:text-foreground">
+                    <button onClick={() => next()} className="rounded-full px-2.5 py-1.5 text-[12.5px] font-medium text-foreground-subtle transition-colors hover:bg-overlay-hover hover:text-foreground">
                       Skip this step
                     </button>
                   ) : (
                     <span />
                   )}
                   {(!isAction || stuck) && (
-                    <button onClick={() => next()} className="flex h-9 items-center gap-1.5 rounded-[var(--radius-pill)] bg-accent px-4 text-[13.5px] font-semibold text-white transition-[filter,transform] hover:brightness-110 active:scale-[0.97]">
+                    <button onClick={() => next()} className="flex h-9 items-center gap-1.5 rounded-full bg-accent px-4 text-[13.5px] font-semibold text-white transition-[filter,transform] hover:brightness-110 active:scale-[0.97]">
                       Next <ArrowRight className="size-3.5" />
                     </button>
                   )}
@@ -255,19 +254,19 @@ function Welcome({ onStart, onSkip }: { onStart: () => void; onSkip: () => void 
   return (
     <div className="flex flex-col items-center text-center">
       <motion.span
-        initial={{ scale: 0.8, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1], delay: 0.05 }}
-        className="mt-1 flex"
+        initial={{ scale: 0.4, rotate: -20, opacity: 0 }}
+        animate={{ scale: 1, rotate: 0, opacity: 1 }}
+        transition={{ type: "spring", stiffness: 320, damping: 16, delay: 0.1 }}
+        className="mt-1 flex size-14 items-center justify-center rounded-[18px] bg-accent text-white shadow-[0_10px_30px_-8px_var(--accent)]"
       >
-        <DocketMark size={48} />
+        <Sparkles className="size-7" />
       </motion.span>
       <p className="mt-4 text-[21px] font-semibold tracking-[-0.02em] text-foreground">Welcome to Docket</p>
       <p className="mt-2 text-[14px] leading-relaxed text-foreground-muted">
         You&apos;ll learn it by using it: tap the real buttons as we go. It takes about two minutes and you can skip any step.
       </p>
       <div className="mt-5 flex w-full flex-col gap-2">
-        <button onClick={onStart} className="flex h-11 items-center justify-center gap-2 rounded-[var(--radius-pill)] bg-accent text-[15px] font-semibold text-white transition-[filter,transform] hover:brightness-110 active:scale-[0.98]">
+        <button onClick={onStart} className="flex h-11 items-center justify-center gap-2 rounded-full bg-accent text-[15px] font-semibold text-white transition-[filter,transform] hover:brightness-110 active:scale-[0.98]">
           Show me around <ArrowRight className="size-4" />
         </button>
         <button onClick={onSkip} className="h-9 rounded-full text-[13px] font-medium text-foreground-subtle transition-colors hover:text-foreground">

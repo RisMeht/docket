@@ -200,7 +200,7 @@ function ThreadView({ thread, tz, canReply, canvasUrl, onBack, onSent }: { threa
             {m.attachments.length > 0 && (
               <div className="mt-3 flex flex-wrap gap-2">
                 {m.attachments.map((a) => (
-                  <a key={a.url} href={a.url} target="_blank" rel="noopener noreferrer" className="glass-control inline-flex items-center gap-1.5 rounded-[var(--radius-pill)] px-3 py-1.5 text-[12.5px] font-medium text-foreground">
+                  <a key={a.url} href={a.url} target="_blank" rel="noopener noreferrer" className="glass-control inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12.5px] font-medium text-foreground">
                     <Paperclip className="size-3.5" /> {a.name}
                   </a>
                 ))}
@@ -303,7 +303,7 @@ export function InboxView({ courseId, className, initialId }: { courseId?: strin
                 key={v}
                 onClick={() => setFilter(v)}
                 className={cn(
-                  "rounded-[var(--radius-pill)] px-3 py-1 text-[12.5px] font-medium transition-colors",
+                  "rounded-full px-3 py-1 text-[12.5px] font-medium transition-colors",
                   filter === v ? "bg-foreground text-background" : "glass-control text-foreground-muted hover:text-foreground"
                 )}
               >

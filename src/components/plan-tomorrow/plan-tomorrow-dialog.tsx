@@ -4,7 +4,7 @@ import { useUiEvent } from "@/lib/ui-bus";
 import { useMemo, useState } from "react";
 import { DateTime } from "luxon";
 import { AnimatePresence, motion } from "framer-motion";
-import { Moon, ArrowRight, ArrowLeft, Star, Check, CheckCheck, X } from "@/components/icons";
+import { Moon, ArrowRight, ArrowLeft, Star, Check, Sparkles, X } from "@/components/icons";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { AnimatedCheckToggle } from "@/components/motion/animated-icons";
 import { useAssignmentActions, useTasks } from "@/lib/hooks";
@@ -27,7 +27,7 @@ export function PlanTomorrowTrigger() {
     <>
       <button
         onClick={() => setOpen(true)}
-        className="glass-control flex h-9 items-center gap-1.5 rounded-[var(--radius-pill)] px-3.5 text-[13px] font-medium text-foreground transition-colors hover:text-accent"
+        className="glass-control flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium text-foreground transition-colors hover:text-accent"
       >
         <Moon className="size-3.5" /> Plan tomorrow
       </button>
@@ -153,7 +153,7 @@ function PlanTomorrowDialog({ open, onOpenChange }: { open: boolean; onOpenChang
         ? { eyebrow: "Step 2 of 3", title: `${tomorrow.toFormat("cccc")} at a glance`, sub: tomorrowItems.length ? `${tomorrowItems.length} due ${tomorrow.toFormat("cccc")} · ${load.toLowerCase()}` : `Nothing due ${tomorrow.toFormat("cccc")}.` }
         : step === "focus"
           ? { eyebrow: "Step 3 of 3", title: "Pick your top 3", sub: "They get starred, so they lead your Today page." }
-          : { eyebrow: "All set", title: `${tomorrow.toFormat("cccc")}'s set`, sub: "Rest up. It'll all be waiting, in order." };
+          : { eyebrow: "All set", title: `${tomorrow.toFormat("cccc")}'s set`, sub: "That's it for tonight." };
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
@@ -204,7 +204,7 @@ function PlanTomorrowDialog({ open, onOpenChange }: { open: boolean; onOpenChang
               );
             })}
           </ol>
-          <p className="relative mt-auto hidden text-[12px] leading-relaxed text-white/55 md:block">Two minutes tonight, a calmer morning.</p>
+          <p className="relative mt-auto hidden text-[12px] leading-relaxed text-white/55 md:block">Takes about two minutes.</p>
         </aside>
 
         <section className="relative flex min-h-0 min-w-0 flex-1 flex-col">
@@ -323,7 +323,7 @@ function PlanTomorrowDialog({ open, onOpenChange }: { open: boolean; onOpenChang
                             key={i}
                             className={cn(
                               "flex h-[68px] flex-col justify-between rounded-[14px] px-3 py-2.5 transition-[background-color,box-shadow,border-color] duration-300",
-                              item ? "border border-transparent bg-accent text-accent-foreground" : "border border-dashed border-border-strong text-foreground-subtle"
+                              item ? "border border-transparent bg-accent text-accent-foreground shadow-[0_8px_20px_-12px_var(--accent)]" : "border border-dashed border-border-strong text-foreground-subtle"
                             )}
                           >
                             <span className="text-[11px] font-bold opacity-80">{i + 1}</span>
@@ -333,7 +333,7 @@ function PlanTomorrowDialog({ open, onOpenChange }: { open: boolean; onOpenChang
                       })}
                     </div>
                     {candidates.length === 0 ? (
-                      <Empty icon={<CheckCheck className="size-5" />} text="Nothing to prioritize." />
+                      <Empty icon={<Sparkles className="size-5" />} text="Nothing to prioritize." />
                     ) : (
                       <ul className="plan-list overflow-hidden rounded-[16px] border border-border">
                         {candidates.map((item) => {
@@ -398,7 +398,7 @@ function PlanTomorrowDialog({ open, onOpenChange }: { open: boolean; onOpenChang
             {step !== "wrap-up" && step !== "done" && (
               <button
                 onClick={() => go(step === "focus" ? "preview" : "wrap-up")}
-                className="flex h-10 items-center gap-1.5 rounded-[var(--radius-pill)] px-3.5 text-[13.5px] font-semibold text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground"
+                className="flex h-10 items-center gap-1.5 rounded-full px-3.5 text-[13.5px] font-semibold text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground"
               >
                 <ArrowLeft className="size-4" /> Back
               </button>
@@ -407,7 +407,7 @@ function PlanTomorrowDialog({ open, onOpenChange }: { open: boolean; onOpenChang
             <button
               onClick={() => (step === "wrap-up" ? go("preview") : step === "preview" ? go("focus") : step === "focus" ? finish() : handleOpenChange(false))}
               disabled={saving}
-              className="glass-tint flex h-10 items-center gap-1.5 rounded-[var(--radius-pill)] px-5 text-[14px] font-semibold text-accent-foreground transition-[filter,transform] hover:brightness-105 active:scale-[0.97]"
+              className="glass-tint flex h-10 items-center gap-1.5 rounded-full px-5 text-[14px] font-semibold text-accent-foreground transition-[filter,transform] hover:brightness-105 active:scale-[0.97]"
             >
               {step === "focus" ? (focusIds.length ? "Set my focus" : "Skip") : step === "done" ? "Good night" : "Next"}
               {step === "done" ? <Moon className="size-4" /> : step === "focus" ? <Check className="size-4" /> : <ArrowRight className="size-4" />}

@@ -16,7 +16,6 @@
     "db:push:prod": "node prisma/build-production-schema.mjs && prisma db push --schema=prisma/schema.production.prisma"
   },
   "dependencies": {
-    "@phosphor-icons/react": "^2.1.10",
     "@prisma/adapter-better-sqlite3": "^7.9.1",
     "@prisma/adapter-pg": "^7.9.1",
     "@prisma/client": "^7.9.1",
@@ -33,6 +32,7 @@
     "@radix-ui/react-switch": "^1.3.7",
     "@radix-ui/react-tabs": "^1.1.21",
     "@radix-ui/react-tooltip": "^1.2.16",
+    "@solar-icons/react": "^2.3.2",
     "bcryptjs": "^3.0.3",
     "chrono-node": "^2.10.1",
     "class-variance-authority": "^0.7.1",

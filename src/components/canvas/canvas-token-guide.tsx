@@ -16,7 +16,7 @@ const STEPS = [
   { caption: "Scroll down and click “+ New Access Token”", ms: 3400 },
   { caption: "Type “Docket” as the purpose, then Generate Token", ms: 3800 },
   { caption: "Copy the long token Canvas shows you", ms: 3200 },
-  { caption: "Come back here and paste it. Done!", ms: 3200 },
+  { caption: "Come back here and paste it.", ms: 3200 },
 ] as const;
 
 // Cursor targets per step, as % of the stage (x, y).
@@ -81,7 +81,7 @@ export function CanvasTokenGuide({ className }: { className?: string }) {
             }}
           />
         )}
-        <span className="absolute left-2 top-2 z-30 rounded-[var(--radius-pill)] bg-black/75 px-2.5 py-1 text-[11px] font-semibold text-white">
+        <span className="absolute left-2 top-2 z-30 rounded-full bg-black/75 px-2.5 py-1 text-[11px] font-semibold text-white">
           Step {step + 1} of {STEPS.length}
         </span>
 

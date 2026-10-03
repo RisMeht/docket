@@ -19,7 +19,7 @@ export function ExternalCalendarsWidget({ timezone, selectedDate }: { timezone: 
 
   return (
     <div className="mt-5 glass-edge-t border-border/60 pt-4">
-      <h3 className="glass-control mb-2 inline-flex items-center gap-1.5 rounded-[var(--radius-pill)] px-3.5 py-1.5 text-[13px] font-semibold text-foreground">
+      <h3 className="glass-control mb-2 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-semibold text-foreground">
         <CalendarDays className="size-3.5 text-accent" /> Your calendars
       </h3>
       {!data ? (

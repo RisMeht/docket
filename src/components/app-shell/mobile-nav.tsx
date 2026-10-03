@@ -40,7 +40,7 @@ export function MobileNav() {
   return (
     <div className="fixed inset-x-3 z-40 md:hidden" style={{ bottom: "calc(0.75rem + env(safe-area-inset-bottom))" }}>
       <nav
-        className="glass relative mx-auto max-w-md select-none rounded-[22px] p-1.5 shadow-[var(--shadow-lg)]"
+        className="glass relative mx-auto max-w-md select-none rounded-full p-1.5 shadow-[var(--shadow-lg)]"
         style={{ touchAction: "none" }}
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId);
@@ -73,7 +73,7 @@ export function MobileNav() {
                 transition: "transform 260ms cubic-bezier(0.32, 0.72, 0, 1)",
               }}
             >
-              <div className="size-full rounded-[16px] bg-accent-soft" />
+              <div className="size-full rounded-full bg-accent-soft" />
             </div>
           )}
           {ITEMS.map((item, i) => {
@@ -88,7 +88,7 @@ export function MobileNav() {
               >
                 <item.icon
                   className={cn("size-5 transition-colors", active ? "text-accent" : "text-foreground-subtle")}
-                  weight={active ? "fill" : "regular"}
+                  weight={active ? "bold" : "duotone"}
                 />
                 <span className={cn("transition-colors", active ? "text-accent" : "text-foreground-subtle")}>{item.label}</span>
               </div>

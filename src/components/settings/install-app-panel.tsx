@@ -22,7 +22,7 @@ export function InstallAppPanel({ index = 0 }: { index?: number }) {
         {state === "installed" ? (
           <motion.div key="installed" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="flex items-center gap-3 rounded-[16px] border border-success/20 bg-success-soft/40 p-3.5">
             <CheckCircle2 className="size-5 shrink-0 text-success" />
-            <p className="text-[14px] font-semibold text-foreground">You&apos;re using the app. Nice.</p>
+            <p className="text-[14px] font-semibold text-foreground">You&apos;re using the app.</p>
           </motion.div>
         ) : (
           <motion.div key={state ?? "loading"} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="flex flex-col gap-4">

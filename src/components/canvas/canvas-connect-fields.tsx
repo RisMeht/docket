@@ -156,7 +156,7 @@ function SchoolFinder({ onBaseUrlChange, autoFocus }: { onBaseUrlChange: (v: str
                   <span className="block truncate text-[13.5px] font-semibold text-foreground">{h.name}</span>
                   <span className="block truncate text-[12px] text-foreground-muted">{h.domain}</span>
                 </span>
-                <span className="shrink-0 rounded-[var(--radius-pill)] bg-accent px-2.5 py-1 text-[11.5px] font-semibold text-accent-foreground">This one</span>
+                <span className="shrink-0 rounded-full bg-accent px-2.5 py-1 text-[11.5px] font-semibold text-accent-foreground">This one</span>
               </button>
             </li>
           ))}
@@ -172,7 +172,7 @@ function SchoolFinder({ onBaseUrlChange, autoFocus }: { onBaseUrlChange: (v: str
       {(showHelp || (q.length >= 2 && hits?.length === 0 && !searching)) && (
         <div className="mt-2 rounded-[var(--radius-md)] border border-border bg-surface p-3 text-[12.5px] text-foreground-muted">
           <p className="mb-2">Open Canvas like you normally do and look at the address bar at the very top of your browser:</p>
-          <div className="flex items-center gap-1 overflow-hidden rounded-[var(--radius-pill)] border border-border bg-background px-3 py-1.5 font-mono text-[12px]">
+          <div className="flex items-center gap-1 overflow-hidden rounded-full border border-border bg-background px-3 py-1.5 font-mono text-[12px]">
             <span className="text-foreground-subtle">https://</span>
             <span className="rounded-md bg-accent px-1.5 py-0.5 font-semibold text-accent-foreground">yourschool.instructure.com</span>
             <span className="truncate text-foreground-subtle">/courses/12345</span>

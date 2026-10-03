@@ -64,7 +64,7 @@ function CustomSceneTile() {
       className={cn(
         "group relative aspect-[16/11] overflow-hidden rounded-[16px] text-left transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] hover:-translate-y-0.5 active:scale-[0.97]",
         active
-          ? "shadow-[0_0_0_2px_var(--background),0_0_0_4px_var(--accent)]"
+          ? "shadow-[0_0_0_2px_var(--background),0_0_0_4px_var(--accent),0_10px_30px_-8px_var(--accent)]"
           : customTheme
             ? "shadow-[0_1px_2px_rgba(0,0,0,0.12)]"
             : "border-2 border-dashed border-border-strong bg-overlay-hover hover:border-accent"
@@ -93,7 +93,7 @@ function CustomSceneTile() {
       </span>
       <span
         className={cn(
-          "absolute inset-x-2 bottom-2 flex items-center justify-between rounded-[var(--radius-pill)] px-3 py-1.5 text-[12.5px] font-semibold",
+          "absolute inset-x-2 bottom-2 flex items-center justify-between rounded-full px-3 py-1.5 text-[12.5px] font-semibold",
           customTheme ? "border border-white/25 bg-black/25 text-white backdrop-blur-md" : "text-foreground-muted"
         )}
       >
@@ -164,10 +164,10 @@ function LivePreview() {
               <span className="h-1.5 rounded-full bg-foreground/30" style={{ width: `${w * 100}%` }} />
             </div>
           ))}
-          <span className="mt-0.5 h-5 w-16 self-end rounded-full bg-accent" />
+          <span className="mt-0.5 h-5 w-16 self-end rounded-full bg-accent shadow-[0_4px_10px_-4px_var(--accent)]" />
         </div>
       </div>
-      <span className="relative mt-auto m-3 self-start rounded-[var(--radius-pill)] border border-white/25 bg-black/25 px-3 py-1 text-[11.5px] font-semibold text-white backdrop-blur-md">
+      <span className="relative mt-auto m-3 self-start rounded-full border border-white/25 bg-black/25 px-3 py-1 text-[11.5px] font-semibold text-white backdrop-blur-md">
         {scene === "custom" ? "Your photo" : (SCENES.find((x) => x.id === scene)?.label ?? "Classic")} · {theme === "dark" ? "Dark" : "Light"}
       </span>
     </div>
@@ -214,7 +214,7 @@ export function CustomizeDashboardDialog({
 
         <div className="relative flex min-h-0 flex-1 flex-col">
           {/* Inline position: the glass material's own rule would beat "absolute". */}
-          <DialogClose style={{ position: "absolute" }} className="glass-control right-4 top-4 z-10 flex size-8 items-center justify-center rounded-[var(--radius-pill)] text-foreground-subtle transition-colors hover:text-foreground">
+          <DialogClose style={{ position: "absolute" }} className="glass-control right-4 top-4 z-10 flex size-8 items-center justify-center rounded-full text-foreground-subtle transition-colors hover:text-foreground">
             <X className="size-3.5" />
           </DialogClose>
           <div key={section} className="cust-in min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-6 pt-5 md:px-7">
@@ -229,7 +229,7 @@ export function CustomizeDashboardDialog({
                         aria-pressed={theme === m}
                         className={cn(
                           "group flex flex-col gap-2 rounded-[18px] p-2 text-left transition-[box-shadow,transform] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] hover:-translate-y-0.5 active:scale-[0.97]",
-                          theme === m ? "shadow-[0_0_0_2px_var(--accent)]" : "glass-control"
+                          theme === m ? "shadow-[0_0_0_2px_var(--accent),0_10px_28px_-12px_var(--accent)]" : "glass-control"
                         )}
                       >
                         <span className={cn("flex h-20 flex-col gap-1.5 rounded-[12px] p-2.5", m === "light" ? "bg-[#f4f7fb]" : "bg-[#141821]")}>
@@ -247,7 +247,7 @@ export function CustomizeDashboardDialog({
                   </div>
                 </Group>
 
-                <Group title="Scene" hint="The living background behind your glass.">
+                <Group title="Scene" hint="The background behind everything.">
                   <div data-tour="scenes" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                     {SCENES.map(({ id, label }) => {
                       const meta = SCENE_META[id];
@@ -260,14 +260,14 @@ export function CustomizeDashboardDialog({
                           className={cn(
                             "group relative aspect-[16/11] overflow-hidden rounded-[16px] text-left transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] hover:-translate-y-0.5 active:scale-[0.97]",
                             active
-                              ? "shadow-[0_0_0_2px_var(--background),0_0_0_4px_var(--accent)]"
+                              ? "shadow-[0_0_0_2px_var(--background),0_0_0_4px_var(--accent),0_10px_30px_-8px_var(--accent)]"
                               : "shadow-[0_1px_2px_rgba(0,0,0,0.12)] hover:shadow-[0_10px_24px_-10px_rgba(0,0,0,0.45)]"
                           )}
                           style={{ background: meta.gradient }}
                         >
                           <span aria-hidden className="absolute inset-0 bg-[radial-gradient(120%_80%_at_20%_0%,rgba(255,255,255,0.35),transparent_55%)]" />
                           <meta.icon className="absolute left-1/2 top-[40%] size-6 -translate-x-1/2 -translate-y-1/2 text-white/95 drop-shadow-[0_2px_6px_rgba(0,0,0,0.35)] transition-transform duration-300 group-hover:scale-110" />
-                          <span className="absolute inset-x-1.5 bottom-1.5 flex items-center justify-between rounded-[var(--radius-pill)] border border-white/25 bg-black/25 px-2.5 py-1 text-[12px] font-semibold text-white backdrop-blur-md">
+                          <span className="absolute inset-x-1.5 bottom-1.5 flex items-center justify-between rounded-full border border-white/25 bg-black/25 px-2.5 py-1 text-[12px] font-semibold text-white backdrop-blur-md">
                             {label}
                             <span className={cn("flex size-4 items-center justify-center rounded-full bg-white text-black transition-[opacity,transform] duration-300", active ? "scale-100 opacity-100" : "scale-50 opacity-0")}>
                               <Check className="size-2.5" strokeWidth={3.5} />
@@ -348,7 +348,7 @@ function AccentAndMotion() {
           <button
             onClick={() => pick(null)}
             className={cn(
-              "flex h-9 items-center rounded-[var(--radius-pill)] px-3.5 text-[12.5px] font-semibold transition-[box-shadow] duration-200",
+              "flex h-9 items-center rounded-full px-3.5 text-[12.5px] font-semibold transition-[box-shadow] duration-200",
               accent === null ? "glass-tint text-accent-foreground" : "glass-control text-foreground-muted hover:text-foreground"
             )}
           >
@@ -369,7 +369,7 @@ function AccentAndMotion() {
             </button>
           ))}
           <label
-            className="glass-control relative flex size-9 cursor-pointer items-center justify-center overflow-hidden rounded-[var(--radius-pill)]"
+            className="glass-control relative flex size-9 cursor-pointer items-center justify-center overflow-hidden rounded-full"
             title="Pick any color"
             style={accent && !ACCENT_SWATCHES.includes(accent.toLowerCase()) ? { boxShadow: `0 0 0 2px var(--background), 0 0 0 4px ${accent}` } : undefined}
           >

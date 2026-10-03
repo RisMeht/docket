@@ -580,7 +580,7 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
                   <button
                     type="button"
                     onClick={() => cameraInputRef.current?.click()}
-                    className="glass-control flex h-11 items-center justify-center gap-2 rounded-[var(--radius-pill)] text-[13.5px] font-semibold text-foreground md:hidden"
+                    className="glass-control flex h-11 items-center justify-center gap-2 rounded-full text-[13.5px] font-semibold text-foreground md:hidden"
                   >
                     <Camera className="size-4 text-accent" /> Take a photo
                   </button>
@@ -749,7 +749,7 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
         // In normal flow below the drop zone: pinning it to the bottom of
         // the scrolling panel made it slide over the drop zone.
         className={cn(
-          "turnin-btn z-10 flex h-12 w-full items-center justify-center gap-2 overflow-hidden rounded-[var(--radius-pill)] px-5 text-[14.5px] font-semibold transition-[transform,filter,color] duration-200",
+          "turnin-btn z-10 flex h-12 w-full items-center justify-center gap-2 overflow-hidden rounded-full px-5 text-[14.5px] font-semibold transition-[transform,filter,color] duration-200",
           ready || busy ? "glass-tint text-accent-foreground hover:brightness-105 active:scale-[0.98]" : "glass-control text-foreground-subtle"
         )}
       >

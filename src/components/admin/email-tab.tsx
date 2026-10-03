@@ -151,7 +151,7 @@ export function EmailTab() {
                   key={s.id}
                   onClick={() => setSegment(s.id)}
                   className={cn(
-                    "rounded-[var(--radius-pill)] border px-3 py-1.5 text-[12.5px] font-medium transition-colors",
+                    "rounded-full border px-3 py-1.5 text-[12.5px] font-medium transition-colors",
                     segment === s.id ? "border-foreground bg-foreground text-background" : "border-border text-foreground-muted hover:text-foreground"
                   )}
                 >

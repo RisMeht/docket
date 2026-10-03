@@ -152,7 +152,7 @@ function NotesView() {
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex flex-col gap-2.5 border-b border-border p-3">
         <div className="flex items-center gap-2">
-          <label className="glass-field flex h-9 min-w-0 flex-1 items-center gap-2 rounded-[var(--radius-pill)] px-3">
+          <label className="glass-field flex h-9 min-w-0 flex-1 items-center gap-2 rounded-full px-3">
             <Search className="size-3.5 shrink-0 text-foreground-subtle" />
             <input
               value={query}
@@ -170,7 +170,7 @@ function NotesView() {
             onClick={startNew}
             aria-label="New note"
             title="New note"
-            className="glass-tint flex size-9 shrink-0 items-center justify-center rounded-[var(--radius-pill)] text-accent-foreground transition-[filter,transform] hover:brightness-105 active:scale-95"
+            className="glass-tint flex size-9 shrink-0 items-center justify-center rounded-full text-accent-foreground transition-[filter,transform] hover:brightness-105 active:scale-95"
           >
             <Plus className="size-4" />
           </button>
@@ -184,7 +184,7 @@ function NotesView() {
                   key={c.id ?? "all"}
                   onClick={() => setClassFilter(c.id)}
                   className={cn(
-                    "relative flex shrink-0 items-center gap-1.5 rounded-[var(--radius-pill)] px-2.5 py-1 text-[12px] font-medium transition-colors duration-300",
+                    "relative flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-medium transition-colors duration-300",
                     on ? "text-background" : "text-foreground-muted hover:bg-overlay-hover hover:text-foreground"
                   )}
                 >
@@ -216,7 +216,7 @@ function NotesView() {
         actions={
           <button
             onClick={startNew}
-            className="glass-tint flex h-10 items-center gap-2 rounded-[var(--radius-pill)] px-5 text-[14px] font-semibold text-accent-foreground transition-[filter,transform] hover:brightness-105 active:scale-[0.97]"
+            className="glass-tint flex h-10 items-center gap-2 rounded-full px-5 text-[14px] font-semibold text-accent-foreground transition-[filter,transform] hover:brightness-105 active:scale-[0.97]"
           >
             <Plus className="size-4" /> New note
           </button>
@@ -236,7 +236,7 @@ function NotesView() {
           </span>
           <button
             onClick={startNew}
-            className="glass-tint mt-2 flex h-11 items-center gap-2 rounded-[var(--radius-pill)] px-6 text-[14.5px] font-semibold text-accent-foreground transition-[filter,transform] hover:brightness-105 active:scale-[0.97]"
+            className="glass-tint mt-2 flex h-11 items-center gap-2 rounded-full px-6 text-[14.5px] font-semibold text-accent-foreground transition-[filter,transform] hover:brightness-105 active:scale-[0.97]"
           >
             <Plus className="size-4" /> Write your first note
           </button>
@@ -535,7 +535,7 @@ function EditorBody({
                 onClick={() => onTogglePin(note)}
                 aria-label={note.pinned ? "Unpin" : "Pin"}
                 title={note.pinned ? "Unpin" : "Pin"}
-                className={cn("glass-control flex size-9 items-center justify-center rounded-[var(--radius-pill)] transition-colors duration-300 active:scale-90", note.pinned ? "text-warning" : "text-foreground-muted hover:text-foreground")}
+                className={cn("glass-control flex size-9 items-center justify-center rounded-full transition-colors duration-300 active:scale-90", note.pinned ? "text-warning" : "text-foreground-muted hover:text-foreground")}
               >
                 <motion.span
                   key={note.pinned ? "on" : "off"}
@@ -551,7 +551,7 @@ function EditorBody({
                 onClick={() => onDelete(note.id)}
                 aria-label="Delete note"
                 title="Delete"
-                className="glass-control flex size-9 items-center justify-center rounded-[var(--radius-pill)] text-foreground-muted transition-colors hover:text-danger active:scale-90"
+                className="glass-control flex size-9 items-center justify-center rounded-full text-foreground-muted transition-colors hover:text-danger active:scale-90"
               >
                 <Trash2 className="size-4" />
               </button>
@@ -559,7 +559,7 @@ function EditorBody({
           )}
         </AnimatePresence>
         {!inline && (
-          <button onClick={onClose} className="glass-tint ml-1 h-9 rounded-[var(--radius-pill)] px-4 text-[13.5px] font-semibold text-accent-foreground transition-[filter] hover:brightness-105">
+          <button onClick={onClose} className="glass-tint ml-1 h-9 rounded-full px-4 text-[13.5px] font-semibold text-accent-foreground transition-[filter] hover:brightness-105">
             Done
           </button>
         )}
@@ -607,7 +607,7 @@ function EditorBody({
                 setStatus("idle");
               }}
               className={cn(
-                "relative flex shrink-0 items-center gap-1.5 rounded-[var(--radius-pill)] px-3 py-1.5 text-[12.5px] font-medium transition-colors duration-300",
+                "relative flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[12.5px] font-medium transition-colors duration-300",
                 on ? "text-background" : "glass-control text-foreground-muted hover:text-foreground"
               )}
             >

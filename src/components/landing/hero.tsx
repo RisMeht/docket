@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { AlertTriangle, Circle, CheckCircle2, Upload, Flame, GraduationCap } from "@/components/icons";
+import { ArrowRight, Sparkles, AlertTriangle, Circle, CheckCircle2, Upload, Flame, GraduationCap } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { StaticScene } from "@/components/scene-background";
@@ -52,7 +52,7 @@ function RotatingWord() {
         ))}
       </span>
       <span
-        className="hero-pill relative inline-flex h-[1.08em] items-center overflow-hidden rounded-[0.16em]"
+        className="hero-pill relative inline-flex h-[1.08em] items-center overflow-hidden rounded-full"
         style={{ width: widths[i] ? widths[i] : undefined }}
       >
         <span className="grid">
@@ -67,7 +67,7 @@ function RotatingWord() {
                   slot === 0 ? "pill-word-out" : prev != null && "pill-word-in"
                 )}
               >
-                <span className="size-[0.26em] shrink-0 rounded-full" style={{ background: ROTATING_WORDS[idx].dot }} />
+                <span className="size-[0.32em] shrink-0 rounded-full" style={{ background: ROTATING_WORDS[idx].dot }} />
                 {ROTATING_WORDS[idx].word}
               </span>
             )
@@ -98,7 +98,7 @@ function HeroOrnaments() {
       </div>
 
       <div className="hero-float glass absolute right-[7%] top-[140px] flex items-center gap-2.5 rounded-2xl px-3.5 py-3 rotate-6 shadow-[var(--shadow-lg)]" style={{ animationDelay: "-2s" }}>
-        <span className="flex size-9 items-center justify-center rounded-[var(--radius-sm)] bg-[#8b5cf6] text-white">
+        <span className="flex size-9 items-center justify-center rounded-xl bg-[#8b5cf6] text-white">
           <GraduationCap className="size-5" />
         </span>
         <div className="text-left">
@@ -107,8 +107,8 @@ function HeroOrnaments() {
         </div>
       </div>
 
-      <div className="hero-float glass absolute right-[11%] top-[410px] flex items-center gap-2.5 rounded-[var(--radius-md)] py-2 pl-2 pr-4 -rotate-3 shadow-[var(--shadow-lg)]" style={{ animationDelay: "-4.5s" }}>
-        <span className="flex size-7 items-center justify-center rounded-[var(--radius-sm)] bg-[#16a34a] text-white">
+      <div className="hero-float glass absolute right-[11%] top-[410px] flex items-center gap-2.5 rounded-full py-2 pl-2 pr-4 -rotate-3 shadow-[var(--shadow-lg)]" style={{ animationDelay: "-4.5s" }}>
+        <span className="flex size-7 items-center justify-center rounded-full bg-[#16a34a] text-white">
           <CheckCircle2 className="size-4" />
         </span>
         <p className="text-[13px] font-semibold text-foreground">Submitted to Canvas</p>
@@ -116,6 +116,8 @@ function HeroOrnaments() {
     </div>
   );
 }
+
+const VALUE_PROPS = ["Free", "Two-minute setup", "Works with any school on Canvas"];
 
 export function LandingHero() {
   return (
@@ -128,9 +130,11 @@ export function LandingHero() {
 
 
       <div className="relative mx-auto max-w-6xl text-center">
-        <p className="animate-hero-fade-up mb-6 text-[14px] font-medium text-foreground-muted">
-          Made by a high school student who got tired of digging through Canvas
-        </p>
+        <div
+          className="animate-hero-fade-up mx-auto mb-8 inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-3.5 py-1.5 text-[13px] font-medium text-foreground-muted shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
+        >
+          <Sparkles className="size-3 text-accent" /> Made by a student who got tired of digging through Canvas
+        </div>
         <h1
           className="animate-hero-fade-up text-[clamp(42px,9vw,88px)] font-bold leading-[1.02] tracking-[-0.045em] text-foreground"
           style={{ animationDelay: "80ms" }}
@@ -147,25 +151,31 @@ export function LandingHero() {
           style={{ animationDelay: "160ms" }}
         >
           Docket pulls your assignments, due dates and grades out of Canvas and puts them in one list.
-          You can plan tomorrow, check things off, and turn work in without opening Canvas.
+          Plan tomorrow, check things off, and turn work in without opening Canvas.
         </p>
         <div
           className="animate-hero-fade-up mt-9 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center"
           style={{ animationDelay: "240ms" }}
         >
           <Button size="lg" asChild>
-            <Link href="/signup">Sign up</Link>
+            <Link href="/signup">
+              Sign up free <ArrowRight />
+            </Link>
           </Button>
           <Button size="lg" variant="secondary" asChild>
             <Link href="/login">Log in</Link>
           </Button>
         </div>
-        <p
-          className="animate-hero-fade-up mt-5 text-[13px] text-foreground-subtle"
+        <div
+          className="animate-hero-fade-up mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5 text-[13px] font-medium text-foreground-muted"
           style={{ animationDelay: "320ms" }}
         >
-          Free. Works with any school that uses Canvas.
-        </p>
+          {VALUE_PROPS.map((v) => (
+            <span key={v} className="flex items-center gap-1.5">
+              <CheckCircle2 className="size-3.5 text-success" /> {v}
+            </span>
+          ))}
+        </div>
       </div>
 
       <motion.div
@@ -173,7 +183,7 @@ export function LandingHero() {
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.7, delay: 0.3, ease: [0.16, 1, 0.3, 1] }}
         data-scene="ocean"
-        className="relative isolate mx-auto mt-16 max-w-5xl overflow-hidden rounded-[var(--radius-xl)] px-4 pb-10 pt-12 shadow-[0_30px_80px_-30px_rgba(15,40,60,0.45)] ring-1 ring-black/5 sm:px-10 md:mt-20 md:px-16 md:pb-16 md:pt-20"
+        className="relative isolate mx-auto mt-16 max-w-5xl overflow-hidden rounded-[28px] px-4 pb-10 pt-12 shadow-[0_30px_80px_-30px_rgba(15,40,60,0.45)] ring-1 ring-black/5 sm:px-10 md:mt-20 md:px-16 md:pb-16 md:pt-20"
       >
         <StaticScene scene="ocean" />
         <div className="relative mx-auto max-w-4xl">
@@ -226,7 +236,7 @@ export function LandingHero() {
                     </p>
                     <p className="text-[11px] text-foreground-subtle">{item.course}</p>
                   </div>
-                  <span className="shrink-0 rounded-[var(--radius-pill)] bg-overlay-hover px-2 py-0.5 text-[10px] text-foreground-muted">
+                  <span className="shrink-0 rounded-full bg-overlay-hover px-2 py-0.5 text-[10px] text-foreground-muted">
                     {item.tag}
                   </span>
                 </motion.div>
@@ -244,7 +254,7 @@ export function LandingHero() {
           transition={{ delay: 1.1, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
           className="glass absolute -bottom-6 -right-4 hidden items-center gap-2.5 rounded-[var(--radius-lg)] px-4 py-3 shadow-[var(--shadow-lg)] sm:flex md:-right-10"
         >
-          <div className="flex size-8 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-accent text-white">
+          <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent text-white">
             <Upload className="size-3.5" />
           </div>
           <div className="text-left">

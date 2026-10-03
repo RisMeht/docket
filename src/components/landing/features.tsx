@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Flag, Lock, ShieldCheck } from "@/components/icons";
+import { Flag, Lock, ShieldCheck, RefreshCw, Layers, BarChart3 } from "@/components/icons";
 
 const SYNC_ROWS = [
   { name: "Problem Set 4", course: "CS 101", dot: "var(--danger)", label: "Missing" },
@@ -74,10 +74,10 @@ function SecurityMock() {
 }
 
 const TILES = [
-  { eyebrow: "Sync", headline: "Keeps itself up to date with Canvas through the day.", mock: SyncMock },
-  { eyebrow: "Your notes", headline: "Star things, set priorities and add notes. None of it changes Canvas.", mock: PriorityMock },
-  { eyebrow: "Workload", headline: "Shows which weeks are going to be heavy, before you're in them.", mock: WorkloadMock },
-  { eyebrow: "Privacy", headline: "Your Canvas token is encrypted on the server and never shown again.", mock: SecurityMock },
+  { eyebrow: "Sync", icon: RefreshCw, tint: "#2383e2", headline: "Updates from Canvas on its own, all day.", mock: SyncMock },
+  { eyebrow: "Your notes", icon: Layers, tint: "#e5484d", headline: "Star things, set priorities, add notes. Canvas never sees them.", mock: PriorityMock },
+  { eyebrow: "Workload", icon: BarChart3, tint: "#8b5cf6", headline: "Spot the heavy weeks before you're in them.", mock: WorkloadMock },
+  { eyebrow: "Privacy", icon: ShieldCheck, tint: "#16a34a", headline: "Your Canvas token is encrypted and never leaves the server.", mock: SecurityMock },
 ];
 
 export function LandingFeatures() {
@@ -90,8 +90,9 @@ export function LandingFeatures() {
         transition={{ duration: 0.45 }}
         className="mx-auto mb-12 max-w-xl text-center"
       >
-        <h2 className="text-balance text-[32px] font-bold leading-tight tracking-[-0.03em] text-foreground md:text-[40px]">
-          What it does
+        <p className="text-[13px] font-semibold text-accent">What it does</p>
+        <h2 className="mt-2 text-balance text-[32px] font-bold leading-tight tracking-[-0.03em] text-foreground md:text-[44px]">
+          Canvas has everything. Docket makes it easy to find.
         </h2>
       </motion.div>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -101,11 +102,15 @@ export function LandingFeatures() {
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: "-80px" }}
+            whileHover={{ y: -3 }}
             transition={{ duration: 0.45, delay: i * 0.08, ease: [0.16, 1, 0.3, 1] }}
-            className="glass relative flex flex-col gap-4 rounded-[var(--radius-xl)] p-6"
+            className="glass relative flex flex-col gap-4 rounded-[var(--radius-xl)] p-6 transition-shadow hover:shadow-[var(--shadow-lg)]"
           >
             <div>
-              <p className="text-[13px] font-medium text-foreground-subtle">{t.eyebrow}</p>
+              <span className="mb-4 flex size-10 items-center justify-center rounded-xl" style={{ background: `${t.tint}1f`, color: t.tint }}>
+                <t.icon className="size-5" weight="duotone" />
+              </span>
+              <p className="text-[13px] font-semibold" style={{ color: t.tint }}>{t.eyebrow}</p>
               <h3 className="mt-1 text-[20px] font-semibold leading-snug tracking-tight text-foreground">
                 {t.headline}
               </h3>

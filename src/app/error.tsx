@@ -36,7 +36,7 @@ export default function Error({ error, retry }: { error: Error & { digest?: stri
         </>
       }
     >
-      <button onClick={() => retry()} className="glass-tint rounded-[var(--radius-pill)] px-5 py-2.5 text-[14px] font-semibold text-accent-foreground">
+      <button onClick={() => retry()} className="glass-tint rounded-full px-5 py-2.5 text-[14px] font-semibold text-accent-foreground">
         Try again now
       </button>
     </StatusPage>

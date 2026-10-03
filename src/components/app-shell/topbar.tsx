@@ -39,11 +39,11 @@ const PAGES: Record<string, { title: string; subtitle: string }> = {
   "/inbox": { title: "Inbox", subtitle: "Announcements, messages and comments from your teachers" },
   "/grades": { title: "Grades", subtitle: "Your current grades in every class" },
   "/courses": { title: "Classes", subtitle: "All your Canvas classes" },
-  "/starred": { title: "Starred", subtitle: "Things you've pinned to keep an eye on" },
+  "/starred": { title: "Starred", subtitle: "Assignments and tasks you starred" },
   "/notes": { title: "Notes", subtitle: "Your own notes, separate from Canvas" },
   "/analytics": { title: "Insights", subtitle: "Your workload and progress over time" },
   "/more": { title: "More", subtitle: "Everything else in Docket" },
-  "/settings": { title: "Settings", subtitle: "Your account, Canvas connection, and emails" },
+  "/settings": { title: "Settings", subtitle: "Your account, Canvas and notifications" },
 };
 
 function usePage(): { title: string; subtitle?: string } {
@@ -262,15 +262,17 @@ export function TopBar() {
         <div className="flex items-center gap-2">
           <button
             onClick={() => setPaletteOpen(true)}
-            className="glass-field hidden h-9 items-center gap-2 rounded-[var(--radius-pill)] px-3.5 text-[13px] text-foreground-subtle transition-colors hover:text-foreground-muted sm:flex"
+            className="glass-field hidden h-9 items-center gap-2 rounded-full px-3.5 text-[13px] text-foreground-subtle transition-colors hover:text-foreground-muted sm:flex"
           >
             <Search className="size-3.5" />
             <span className="hidden sm:inline">Search…</span>
             <kbd className="hidden rounded border border-border-strong px-1 text-[10px] sm:inline">⌘K</kbd>
           </button>
 
-          <Button size="sm" onClick={() => setQuickAddOpen(true)} aria-label="New task" data-tour="new-task" className="h-8 gap-1.5 px-2.5 sm:pr-3">
-            <Plus className="size-4" strokeWidth={3} />
+          <Button size="sm" onClick={() => setQuickAddOpen(true)} aria-label="New task" data-tour="new-task" className="new-task-btn h-9 gap-1.5 pl-2.5 pr-3.5 sm:pr-4">
+            <span className="flex size-5 items-center justify-center rounded-full bg-white/25">
+              <Plus className="size-3.5" strokeWidth={3} />
+            </span>
             <span className="hidden sm:inline">New task</span>
           </Button>
 

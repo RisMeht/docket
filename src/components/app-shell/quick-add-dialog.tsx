@@ -184,7 +184,7 @@ export function QuickAddDialog({ open, onOpenChange }: Props) {
                   type="button"
                   onClick={() => setDueOverride(activePreset === p.key ? null : p.at)}
                   className={cn(
-                    "flex h-8 items-center gap-1.5 rounded-[var(--radius-pill)] px-3 text-[12.5px] font-medium transition-[background-color,color,transform] duration-200 active:scale-95",
+                    "flex h-8 items-center gap-1.5 rounded-full px-3 text-[12.5px] font-medium transition-[background-color,color,transform] duration-200 active:scale-95",
                     activePreset === p.key ? "glass-tint text-accent-foreground" : "glass-control text-foreground-muted hover:text-foreground"
                   )}
                 >
@@ -194,7 +194,7 @@ export function QuickAddDialog({ open, onOpenChange }: Props) {
               ))}
               <label
                 className={cn(
-                  "glass-control flex h-8 cursor-pointer items-center gap-1.5 rounded-[var(--radius-pill)] px-3 text-[12.5px] font-medium transition-colors",
+                  "glass-control flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[12.5px] font-medium transition-colors",
                   due && !activePreset ? "text-accent" : "text-foreground-muted hover:text-foreground"
                 )}
               >
@@ -232,7 +232,7 @@ export function QuickAddDialog({ open, onOpenChange }: Props) {
             <button
               type="button"
               onClick={() => setShowNotes((v) => !v)}
-              className={cn("flex h-9 items-center gap-1.5 rounded-[var(--radius-pill)] px-3 text-[13px] font-medium transition-colors hover:bg-overlay-hover", showNotes ? "text-accent" : "text-foreground-muted")}
+              className={cn("flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium transition-colors hover:bg-overlay-hover", showNotes ? "text-accent" : "text-foreground-muted")}
             >
               <AlignLeft className="size-4" /> Notes
             </button>
@@ -244,7 +244,7 @@ export function QuickAddDialog({ open, onOpenChange }: Props) {
               type="submit"
               disabled={!title || submitting}
               className={cn(
-                "flex h-10 items-center gap-2 rounded-[var(--radius-pill)] px-5 text-[14px] font-semibold transition-[filter,transform,opacity] duration-200 active:scale-[0.97]",
+                "flex h-10 items-center gap-2 rounded-full px-5 text-[14px] font-semibold transition-[filter,transform,opacity] duration-200 active:scale-[0.97]",
                 title ? "glass-tint text-accent-foreground hover:brightness-105" : "glass-control text-foreground-subtle"
               )}
             >
@@ -266,7 +266,7 @@ function Chip({ children, icon, tone, onClear }: { children: React.ReactNode; ic
       animate={{ opacity: 1, scale: 1 }}
       exit={{ opacity: 0, scale: 0.85 }}
       transition={{ duration: 0.25, ease: EASE }}
-      className="flex h-7 items-center gap-1.5 rounded-[var(--radius-pill)] pl-2.5 pr-1 text-[12.5px] font-semibold"
+      className="flex h-7 items-center gap-1.5 rounded-full pl-2.5 pr-1 text-[12.5px] font-semibold"
       style={{ color: tone, background: `color-mix(in srgb, ${tone} 13%, transparent)`, boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${tone} 25%, transparent)` }}
     >
       {icon}

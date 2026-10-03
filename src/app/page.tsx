@@ -84,7 +84,7 @@ export default async function LandingPage() {
               <Link href="/login">Log in</Link>
             </Button>
             <Button size="sm" asChild>
-              <Link href="/signup">Sign up</Link>
+              <Link href="/signup">Sign up free</Link>
             </Button>
           </div>
         </div>
@@ -97,7 +97,8 @@ export default async function LandingPage() {
         <LandingSteps />
         <section id="faq" className="mx-auto max-w-3xl scroll-mt-20 px-5 pb-28 sm:px-6">
           <div className="mb-10 text-center">
-            <h2 className="text-balance text-[32px] font-bold leading-tight tracking-[-0.03em] text-foreground md:text-[40px]">
+            <p className="text-[13px] font-semibold text-accent">FAQ</p>
+            <h2 className="mt-2 text-balance text-[32px] font-bold leading-tight tracking-[-0.03em] text-foreground md:text-[44px]">
               Questions
             </h2>
           </div>
@@ -120,7 +121,7 @@ export default async function LandingPage() {
         <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 md:flex-row md:items-center">
           <div>
             <DocketWordmark size={22} />
-            <p className="mt-2 text-[13px] text-foreground-muted">A planner for Canvas.</p>
+            <p className="mt-2 text-[13px] text-foreground-muted">A planner for Canvas, made by a student.</p>
           </div>
           <div className="flex gap-6 text-[13px] font-medium text-foreground-muted">
             <Link href="/signup" className="hover:text-foreground">Sign up</Link>

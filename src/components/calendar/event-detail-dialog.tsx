@@ -56,7 +56,7 @@ export function ItemDetails({ item, onClose, title: Title = "h2" }: { item: Time
           <TitleTag className={cn("text-[19px] font-semibold leading-snug tracking-tight text-foreground", due?.done && "line-through decoration-foreground-subtle")}>{item.title}</TitleTag>
         </div>
         {onClose && (
-          <button onClick={onClose} aria-label="Close" className="glass-control right-4 top-4 flex size-8 items-center justify-center rounded-[var(--radius-pill)] text-foreground-subtle hover:text-foreground" style={{ position: "absolute" }}>
+          <button onClick={onClose} aria-label="Close" className="glass-control right-4 top-4 flex size-8 items-center justify-center rounded-full text-foreground-subtle hover:text-foreground" style={{ position: "absolute" }}>
             <X className="size-3.5" />
           </button>
         )}
@@ -89,7 +89,7 @@ export function ItemDetails({ item, onClose, title: Title = "h2" }: { item: Time
               <button
                 onClick={due.onToggle}
                 className={cn(
-                  "flex h-10 items-center justify-center gap-1.5 rounded-[var(--radius-pill)] text-[13.5px] font-semibold transition-[filter,transform,background-color] active:scale-[0.97]",
+                  "flex h-10 items-center justify-center gap-1.5 rounded-full text-[13.5px] font-semibold transition-[filter,transform,background-color] active:scale-[0.97]",
                   due.done ? "glass-control text-foreground-muted" : "bg-success text-white hover:brightness-105"
                 )}
               >
@@ -97,7 +97,7 @@ export function ItemDetails({ item, onClose, title: Title = "h2" }: { item: Time
               </button>
               <button
                 onClick={due.onOpen}
-                className="glass-tint flex h-10 items-center justify-center gap-1.5 rounded-[var(--radius-pill)] text-[13.5px] font-semibold text-accent-foreground transition-[filter,transform] hover:brightness-105 active:scale-[0.97]"
+                className="glass-tint flex h-10 items-center justify-center gap-1.5 rounded-full text-[13.5px] font-semibold text-accent-foreground transition-[filter,transform] hover:brightness-105 active:scale-[0.97]"
               >
                 Open <ArrowUpRight className="size-4" />
               </button>
@@ -146,7 +146,7 @@ export function ItemDetails({ item, onClose, title: Title = "h2" }: { item: Time
                 <div className="flex flex-wrap items-center gap-1.5">
                   <button
                     onClick={() => setEventColor(item.title, null)}
-                    className={cn("h-6 rounded-[var(--radius-pill)] px-2 text-[11.5px] font-semibold transition-colors", !picked ? "bg-foreground text-background" : "bg-overlay-hover text-foreground-muted hover:text-foreground")}
+                    className={cn("h-6 rounded-full px-2 text-[11.5px] font-semibold transition-colors", !picked ? "bg-foreground text-background" : "bg-overlay-hover text-foreground-muted hover:text-foreground")}
                   >
                     Auto
                   </button>
@@ -185,7 +185,7 @@ export function ItemDetails({ item, onClose, title: Title = "h2" }: { item: Time
                 href={item.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="glass-tint mt-1 flex h-10 items-center justify-center gap-2 rounded-[var(--radius-pill)] text-[14px] font-semibold text-accent-foreground transition-[filter,transform] hover:brightness-105 active:scale-[0.98]"
+                className="glass-tint mt-1 flex h-10 items-center justify-center gap-2 rounded-full text-[14px] font-semibold text-accent-foreground transition-[filter,transform] hover:brightness-105 active:scale-[0.98]"
               >
                 Open in {opensIn} <ExternalLink className="size-4" />
               </a>

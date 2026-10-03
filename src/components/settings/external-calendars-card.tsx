@@ -161,7 +161,7 @@ export function ExternalCalendarsCard({ index = 0 }: { index?: number }) {
                     type="button"
                     onClick={() => setProvider(p.key)}
                     className={cn(
-                      "relative h-8 rounded-[var(--radius-pill)] px-3.5 text-[13px] font-semibold transition-colors duration-300",
+                      "relative h-8 rounded-full px-3.5 text-[13px] font-semibold transition-colors duration-300",
                       provider === p.key ? "text-background" : "bg-overlay-hover text-foreground-muted hover:text-foreground"
                     )}
                   >
@@ -185,7 +185,7 @@ export function ExternalCalendarsCard({ index = 0 }: { index?: number }) {
                   href={guide.open.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="glass-control flex h-9 w-fit items-center gap-1.5 rounded-[var(--radius-pill)] px-3.5 text-[13px] font-semibold text-foreground transition-[filter] hover:brightness-[1.03]"
+                  className="glass-control flex h-9 w-fit items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold text-foreground transition-[filter] hover:brightness-[1.03]"
                 >
                   {guide.open.label} <ExternalLink className="size-3.5" />
                 </a>
@@ -228,13 +228,13 @@ export function ExternalCalendarsCard({ index = 0 }: { index?: number }) {
                 <button
                   type="submit"
                   disabled={connecting || !icsUrl.trim() || looksWrong}
-                  className="glass-tint flex h-10 items-center gap-1.5 rounded-[var(--radius-pill)] px-5 text-[14px] font-semibold text-accent-foreground transition-[filter,opacity] hover:brightness-105 disabled:opacity-50"
+                  className="glass-tint flex h-10 items-center gap-1.5 rounded-full px-5 text-[14px] font-semibold text-accent-foreground transition-[filter,opacity] hover:brightness-105 disabled:opacity-50"
                 >
                   {connecting ? <Loader2 className="size-4 animate-spin" /> : <Link2 className="size-4" />}
                   {connecting ? "Connecting…" : "Connect calendar"}
                 </button>
                 {connections.length > 0 && (
-                  <button type="button" onClick={() => setAdding(false)} className="h-10 rounded-[var(--radius-pill)] px-4 text-[13.5px] font-semibold text-foreground-muted hover:bg-overlay-hover">
+                  <button type="button" onClick={() => setAdding(false)} className="h-10 rounded-full px-4 text-[13.5px] font-semibold text-foreground-muted hover:bg-overlay-hover">
                     Cancel
                   </button>
                 )}
@@ -243,7 +243,7 @@ export function ExternalCalendarsCard({ index = 0 }: { index?: number }) {
           ) : (
             <button
               onClick={() => setAdding(true)}
-              className="glass-control flex h-10 w-fit items-center gap-1.5 rounded-[var(--radius-pill)] px-4 text-[13.5px] font-semibold text-foreground"
+              className="glass-control flex h-10 w-fit items-center gap-1.5 rounded-full px-4 text-[13.5px] font-semibold text-foreground"
             >
               <Plus className="size-4" /> Add another calendar
             </button>

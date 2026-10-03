@@ -271,7 +271,7 @@ export default function TodayPage() {
               onClick={() => setCustomizeOpen(true)}
               aria-label="Customize Today"
               title="Customize"
-              className="glass-control flex size-9 items-center justify-center rounded-[var(--radius-pill)] text-foreground-muted transition-colors hover:text-foreground"
+              className="glass-control flex size-9 items-center justify-center rounded-full text-foreground-muted transition-colors hover:text-foreground"
             >
               <SlidersHorizontal className="size-4" />
             </button>
@@ -407,7 +407,7 @@ export default function TodayPage() {
             <FadeSwap id={totalTodo === 0 ? "empty" : "list"}>
             {totalTodo === 0 ? (
               <div className="glass rounded-[var(--radius-lg)] px-6 py-12 text-center">
-                <p className="text-[14px] text-foreground-muted">Nothing due in the next 7 days. Enjoy the breathing room.</p>
+                <p className="text-[14px] text-foreground-muted">Nothing due in the next 7 days.</p>
               </div>
             ) : (
               <GroupList className="flex flex-col gap-7">
@@ -447,7 +447,7 @@ export default function TodayPage() {
             <FadeSwap id={allRows.length === 0 ? "empty" : "list"}>
             {allRows.length === 0 ? (
               <div className="glass rounded-[var(--radius-lg)] px-6 py-12 text-center">
-                <p className="text-[14px] text-foreground-muted">Nothing on your plate at all. Impressive.</p>
+                <p className="text-[14px] text-foreground-muted">Nothing to do right now.</p>
               </div>
             ) : (
               <RowList className="glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">{allRows.map(renderRow)}</RowList>
@@ -471,7 +471,7 @@ export default function TodayPage() {
             <FadeSwap id={missingAll.length === 0 ? "empty" : "list"}>
             {missingAll.length === 0 ? (
               <div className="glass rounded-[var(--radius-lg)] px-6 py-12 text-center">
-                <p className="text-[14px] text-foreground-muted">Nothing missing. Every submission-worthy item is either turned in, excused, or not due yet.</p>
+                <p className="text-[14px] text-foreground-muted">Nothing missing. Everything is turned in, excused or not due yet.</p>
               </div>
             ) : (
               <RowList className="glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">
@@ -506,7 +506,7 @@ function StatTile({ value, label, alert, onClick }: { value: number; label: stri
     <button
       type="button"
       onClick={onClick}
-      className="flex items-baseline gap-1.5 rounded-[var(--radius-pill)] px-2 py-1 text-left transition-colors duration-200 hover:bg-overlay-hover"
+      className="flex items-baseline gap-1.5 rounded-full px-2 py-1 text-left transition-colors duration-200 hover:bg-overlay-hover"
     >
       {alert && <span aria-hidden className="size-1.5 shrink-0 -translate-y-0.5 self-center rounded-full bg-danger" />}
       <span className={cn("text-[15px] font-semibold tabular-nums tracking-tight", alert ? "text-danger" : "text-foreground")}>
@@ -521,12 +521,12 @@ function StatTile({ value, label, alert, onClick }: { value: number; label: stri
 function DayHeader({ title, date, count, highlight }: { title: string; date: string; count: number; highlight?: boolean }) {
   return (
     <div className="mb-2.5 flex items-center gap-2">
-      <div className="glass-lite flex items-baseline gap-2 rounded-[var(--radius-pill)] py-1.5 pl-3.5 pr-4">
+      <div className="glass-lite flex items-baseline gap-2 rounded-full py-1.5 pl-3.5 pr-4">
         {highlight && <span aria-hidden className="size-2 shrink-0 -translate-y-px self-center rounded-full bg-accent" />}
         <h3 className="text-[15px] font-semibold tracking-tight text-foreground">{title}</h3>
         <span className="text-[12.5px] font-medium text-foreground-muted">{date}</span>
       </div>
-      <span className="glass-lite ml-auto rounded-[var(--radius-pill)] px-2.5 py-1 text-[12px] font-semibold tabular-nums text-foreground">
+      <span className="glass-lite ml-auto rounded-full px-2.5 py-1 text-[12px] font-semibold tabular-nums text-foreground">
         <AnimatedNumber value={count} />
       </span>
     </div>

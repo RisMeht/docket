@@ -78,7 +78,7 @@ export function AppRuntime() {
         >
           <span
             className={
-              "flex items-center gap-2 rounded-[var(--radius-pill)] px-4 py-2 text-[13px] font-semibold shadow-[0_10px_30px_-10px_rgba(0,0,0,0.4)] " +
+              "flex items-center gap-2 rounded-full px-4 py-2 text-[13px] font-semibold shadow-[0_10px_30px_-10px_rgba(0,0,0,0.4)] " +
               (online ? "bg-success text-white" : "bg-foreground text-background")
             }
           >

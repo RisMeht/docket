@@ -6,7 +6,7 @@ Read this whole file before doing anything. It's everything a fresh session need
 - **Docket** (docketplanner.me) is a student planner built on top of Canvas LMS, made by Rishaan (a high-school student at The Nueva School, account `rismeht@nuevaschool.org`). It has real users.
 - **Goal:** a complete, *simpler* replacement for Canvas — "easier than Canvas."
 - **Look and feel:** Apple / Notion-inspired, liquid-glass UI, super smooth and quick animations, high contrast, as few buttons as possible.
-- **Must NOT look "vibe-coded" / AI-made** (Rishaan's strongest recurring complaint, Oct 3). See "Anti-AI-look rules" below before touching UI or copy.
+- **He likes the original liquid-glass look.** A flat "less AI" redesign was rejected and reverted on Oct 3. See "Design direction" below before touching UI or copy.
 - **How Rishaan works:** usually sends screenshots, frequently says "revamp / make way better / smoother", and wants changes shipped (pushed live) every time.
 
 ## Stack and locations
@@ -49,16 +49,12 @@ Read this whole file before doing anything. It's everything a fresh session need
 - **Postgres `contains` is case-sensitive.** Search filters in JS or on the client.
 - **Archived classes:** `course.isActive && !course.archived` filters everywhere (`isCurrentCanvasCourse` in `src/lib/canvas/client.ts`).
 
-## Anti-AI-look rules (Oct 3, 2026)
-Rishaan said the app looked "vibe-coded". What was changed, and what to keep doing:
-- **Icons:** Phosphor (`@phosphor-icons/react`), not Lucide. Always import from `@/components/icons` (it maps the old Lucide names to Phosphor, and turns `fill="currentColor"` into the filled weight and `strokeWidth >= 2.5` into bold). Add new icons there. Selected nav icons use `weight="fill"`.
-- **Font:** the system font (SF Pro on Apple). No Inter or other web font. The stack is `--font-system` in `globals.css`.
-- **No glows or gradients for decoration:** no coloured drop shadows (`shadow-[..._var(--accent)]`), no radial colour washes, no rainbow/conic borders, no Siri-style orbs. Primary buttons (`.glass-tint`) are a solid accent fill with a hairline edge. Class colour is shown as a solid band or dot, never a glow.
-- **No sparkle icons** for AI. The assistant is a plain solid tile with a chat bubble (`AssistantMark` in `agent-drawer.tsx`). `Sparkles` in the icon module maps to a chat icon.
-- **Corners:** radius tokens are restrained (`--radius-sm 6`, `md 9`, `lg 13`, `xl 17`). Buttons, chips and tabs use `rounded-[var(--radius-pill)]` (8px), not `rounded-full` capsules. Round is fine only for dots, avatars, switches and small circular icon buttons.
-- **Workspace badge:** initials on a neutral square, or the emoji the user picked (never a default clipboard emoji).
-- **Copy:** write like a person. No em dashes in UI text (use a comma or a period), no "calm, intelligent", "actually organized", "seamless", "you're all set", no slogans, no "Get started free →". Short, specific, plain. The landing page was rewritten this way; keep that voice. The assistant's prompt also tells it not to sound like a chatbot.
-- **Motion:** page reveal 320ms with a 22ms stagger, tabs 280ms, tab pill slide 260ms. Rishaan wants a little animation, not none.
+## Design direction (updated Oct 3, 2026, read this before any visual change)
+- **Rishaan likes the original liquid-glass look.** On Oct 3 a "less AI-looking" redesign (flat buttons, system font, square-ish pills, no glows, plain assistant tile, class colour band) was shipped to staging. He said **everything looked worse**, and it was **fully reverted**. Don't flatten, de-glow or de-round the UI again. When asked to make things look "better" or "more Apple", build on the existing glass style; never strip it back.
+- What stayed from that round: functional work (comments in the Inbox, comment deep links), faster tab/page switching, the Chrome app with no title bar, the new icons and the plain-language copy.
+- **Icons:** Solar (`@solar-icons/react`). Always import from `@/components/icons`, which maps the old Lucide-style names to Solar and takes `weight="linear" | "bold" | "duotone"` (default linear; `fill="currentColor"` turns into bold). Add new icons to that file with explicit named imports (never index the Solar module dynamically; it has ~8,800 icons). Sidebar and phone nav use duotone, with bold for the selected page; settings panel tiles and landing feature tiles use duotone. Lucide ("vibe-coded") and Phosphor ("old and weird") were both rejected.
+- **Copy:** write like a person. No em dashes in UI text (use a comma or a period), no slogans or filler ("calm, intelligent", "actually organized", "Enjoy the breathing room", "Impressive"), no cute error pages. Short, specific, plain. The landing page and most app text were rewritten this way; keep that voice. The assistant's prompt also tells it not to sound like a chatbot.
+- **Motion:** page reveal 320ms with a 22ms stagger, tab content 280ms, tab pill slide 260ms. He liked the faster switching; keep some animation.
 - **Installed desktop app:** the manifest uses `window-controls-overlay`, so Chrome shows no title bar. `.wco-drag` (in `app/layout.tsx` + `globals.css`) is the draggable strip, and `.app-frame` shrinks to fit. Already-installed apps pick this up when Chrome refreshes the manifest (or reinstall).
 
 ## Key features and files
@@ -86,11 +82,17 @@ Rishaan said the app looked "vibe-coded". What was changed, and what to keep doi
   - Sidebar: `src/components/app-shell/sidebar.tsx`. Settings: `src/app/(app)/settings/page.tsx`.
 
 ## Where things were left (Oct 3, 2026)
-- `main` = docketplanner.me, still at the commit before the anti-AI redesign. `staging` = test.docketplanner.me, which has everything below. **Waiting on Rishaan to say "deploy to main".**
-- **Oct 3 (on staging only):** the anti-AI redesign above (icons, font, flat buttons, corners, assistant button, no glows, plain copy across the app and landing page, faster page/tab switches), the mini-calendar selected day without a glow, the class page's colour band, Chrome app without a title bar, teacher comments in the Inbox plus notifications that open the exact comment.
+- `main` = docketplanner.me (still the pre-Oct-3 version). `staging` = test.docketplanner.me, which has everything below. **Waiting on Rishaan to say "deploy to main".**
+- **Oct 3 (on staging only):**
+  - Teacher comments in the Inbox (Comments filter, reply there). Comment notifications, Today, search and the class page open the assignment window scrolled to that comment, with a brief outline.
+  - Solar icons (duotone in nav and tiles).
+  - Plain-language copy across the landing page and the app (no em dashes).
+  - Faster page and tab switching.
+  - Chrome app without a title bar.
+  - Everything else visual is the original design.
 - **Earlier (live on main):** redesigned Today, assignment window, Plan tomorrow, Grades, Calendar and Notes; Settings tabs; teacher comments in the assignment window; uploads over 4 MB; tutorial; a more capable assistant; the phone app (offline mode, badge, pull to sync); the test-site badge and staging-host handling in `src/proxy.ts`.
 - **Open ideas the user might ask for next:**
-  - More de-AI work: the landing hero's floating tilted cards and the scene artwork weren't touched (Rishaan said he "kinda" likes the landing page).
+  - "Make it look like an Apple designer made it" while keeping liquid glass. Go in small steps with screenshots, and build on the current look rather than replacing it.
   - Further calendar polish: when many events overlap, columns get narrow.
   - A left-sidebar revamp (they mentioned it once, unclear).
   - Docket-native events: would need a prod DB migration with consent.

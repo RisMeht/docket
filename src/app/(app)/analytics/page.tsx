@@ -96,6 +96,11 @@ export default function AnalyticsPage() {
     <div className="mx-auto flex max-w-6xl flex-col gap-5 p-4 md:p-6">
       {/* Hero: how you're doing, at a glance. */}
       <section className="glass relative flex flex-col gap-6 overflow-hidden rounded-[var(--radius-xl)] p-5 sm:p-6 lg:flex-row lg:items-center">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 opacity-60"
+          style={{ background: "radial-gradient(60% 120% at 0% 0%, color-mix(in srgb, var(--success) 18%, transparent), transparent 70%)" }}
+        />
         <div className="relative flex items-center gap-5">
           <div className="relative">
             <Ring value={data.completionRate} />

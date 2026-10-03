@@ -1,6 +1,5 @@
 "use client";
 
-import { WorkspaceBadge } from "@/components/app-shell/workspace-switcher";
 import { clearOfflineData } from "@/lib/offline-data";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -54,7 +53,9 @@ function WorkspaceRow({ workspace, onRenamed }: { workspace: { id: string; label
 
   return (
     <div className="flex items-center gap-2.5 rounded-[var(--radius-md)] px-2.5 py-2 hover:bg-overlay-hover">
-      <WorkspaceBadge label={workspace.label} emoji={workspace.emoji} />
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-accent-soft text-[16px]">
+        {workspace.emoji ?? "📋"}
+      </span>
       {editing ? (
         <Input
           value={label}

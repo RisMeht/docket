@@ -113,7 +113,7 @@ async function dayAhead(user: Recipient, appUrl: string, requireContent: boolean
   const body =
     p(
       total === 0
-        ? `Hi ${esc(firstName(user.name))} — nothing due in the next week and nothing missing. Enjoy the breathing room.`
+        ? `Hi ${esc(firstName(user.name))} — nothing due in the next week and nothing missing. `
         : `Morning, ${esc(firstName(user.name))}. Here's what's on your plate, so nothing sneaks up on you.`
     ) +
     stats([

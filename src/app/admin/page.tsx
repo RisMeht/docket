@@ -102,7 +102,7 @@ function UsersTab() {
                 <td className="px-4 py-2.5">
                   <span
                     className={cn(
-                      "rounded-[var(--radius-pill)] px-2 py-0.5 text-[11px] font-medium",
+                      "rounded-full px-2 py-0.5 text-[11px] font-medium",
                       u.isActive ? "bg-success-soft text-success" : "bg-danger-soft text-danger"
                     )}
                   >

@@ -6,7 +6,7 @@ export function MaintenanceScreen({ message }: { message: string | null }) {
       <DocketWordmark size={30} />
       <h1 className="mt-2 text-[20px] font-semibold tracking-tight text-foreground">We&apos;ll be right back</h1>
       <p className="max-w-sm text-[14px] leading-relaxed text-foreground-muted">
-        {message || "Docket is undergoing some quick maintenance. Check back in a few minutes."}
+        {message || "Docket is down for a quick update. Check back in a few minutes."}
       </p>
     </div>
   );

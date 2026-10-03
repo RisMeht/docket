@@ -1,6 +1,9 @@
+import { useId } from "react";
 import { cn } from "@/lib/utils";
 
 export function DocketMark({ className, size = 28 }: { className?: string; size?: number }) {
+  const uid = useId();
+  const bgId = `docket-bg-${uid}`;
   return (
     <svg
       width={size}
@@ -10,7 +13,14 @@ export function DocketMark({ className, size = 28 }: { className?: string; size?
       xmlns="http://www.w3.org/2000/svg"
       className={cn("shrink-0", className)}
     >
-      <rect width="32" height="32" rx="8" fill="var(--accent)" />
+      <defs>
+        <linearGradient id={bgId} x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="var(--accent)" />
+          <stop offset="100%" stopColor="var(--accent-hover)" />
+        </linearGradient>
+      </defs>
+      <rect width="32" height="32" rx="9" fill={`url(#${bgId})`} />
+      <rect x="1" y="1" width="30" height="30" rx="8" fill="none" stroke="white" strokeOpacity="0.14" />
       <path
         d="M9.5 16.6L13.8 20.8L22.5 11.4"
         stroke="white"

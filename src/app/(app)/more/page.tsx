@@ -48,7 +48,7 @@ export default function MorePage() {
                 </span>
                 <span className="flex-1 text-[15px] font-medium text-foreground">{item.label}</span>
                 {"count" in item && !!item.count && (
-                  <span className="rounded-[var(--radius-pill)] bg-danger px-2 py-0.5 text-[11.5px] font-semibold text-white">{item.count}</span>
+                  <span className="rounded-full bg-danger px-2 py-0.5 text-[11.5px] font-semibold text-white">{item.count}</span>
                 )}
                 <ChevronRight className="size-4 text-foreground-subtle" />
               </Link>

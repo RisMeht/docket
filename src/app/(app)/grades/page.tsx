@@ -110,7 +110,7 @@ export default function GradesPage() {
                 className="glass relative flex h-full flex-col overflow-hidden rounded-[var(--radius-xl)]"
               >
                 {/* The class's color as a soft wash at the top. */}
-                <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[4px]" style={{ background: c.color }} />
+                <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-24" style={{ background: `linear-gradient(180deg, color-mix(in srgb, ${c.color} 12%, transparent), transparent)` }} />
 
                 <div className="relative flex items-start justify-between gap-4 px-5 pb-4 pt-5">
                   <div className="min-w-0">
@@ -177,7 +177,7 @@ export default function GradesPage() {
                               return next;
                             })
                           }
-                          className="mt-1 flex items-center gap-1 self-start rounded-[var(--radius-pill)] px-3 py-1.5 text-[12.5px] font-semibold text-accent transition-colors hover:bg-accent-soft"
+                          className="mt-1 flex items-center gap-1 self-start rounded-full px-3 py-1.5 text-[12.5px] font-semibold text-accent transition-colors hover:bg-accent-soft"
                         >
                           {open ? "Show less" : `Show all ${graded.length}`}
                           <ChevronDown className={cn("size-3.5 transition-transform duration-300", open && "rotate-180")} />

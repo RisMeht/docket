@@ -3,6 +3,7 @@
 import type { ComponentType, ReactNode } from "react";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
+import type { IconWeight } from "@/components/icons";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -23,7 +24,7 @@ export function Panel({
   children,
 }: {
   id?: string;
-  icon: ComponentType<{ className?: string }>;
+  icon: ComponentType<{ className?: string; weight?: IconWeight }>;
   tint?: string;
   title: ReactNode;
   description?: ReactNode;
@@ -46,7 +47,7 @@ export function Panel({
           className="flex size-10 shrink-0 items-center justify-center rounded-[13px]"
           style={{ background: `color-mix(in srgb, ${tint} 15%, transparent)`, color: tint }}
         >
-          <Icon className="size-[19px]" />
+          <Icon className="size-[19px]" weight="duotone" />
         </span>
         <div className="min-w-0 flex-1 pt-0.5">
           <h2 className="text-[16px] font-semibold tracking-[-0.01em] text-foreground">{title}</h2>

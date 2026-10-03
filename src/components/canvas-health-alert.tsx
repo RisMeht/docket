@@ -62,11 +62,11 @@ export function CanvasHealthAlert() {
         </div>
         <div className="flex shrink-0 gap-2">
           {!tokenProblem && (
-            <button onClick={retry} disabled={retrying} className="glass-control flex h-10 items-center gap-1.5 rounded-[var(--radius-pill)] px-4 text-[13.5px] font-semibold text-foreground">
+            <button onClick={retry} disabled={retrying} className="glass-control flex h-10 items-center gap-1.5 rounded-full px-4 text-[13.5px] font-semibold text-foreground">
               {retrying ? <Loader2 className="size-4 animate-spin" /> : <RefreshCw className="size-4" />} Try again
             </button>
           )}
-          <Link href="/settings?tab=connections" className="flex h-10 items-center rounded-[var(--radius-pill)] bg-danger px-5 text-[13.5px] font-semibold text-white shadow-md transition-[filter] hover:brightness-110">
+          <Link href="/settings?tab=connections" className="flex h-10 items-center rounded-full bg-danger px-5 text-[13.5px] font-semibold text-white shadow-md transition-[filter] hover:brightness-110">
             {tokenProblem ? "Reconnect Canvas" : "Open Settings"}
           </Link>
         </div>

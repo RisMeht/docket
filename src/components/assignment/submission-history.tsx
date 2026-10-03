@@ -266,7 +266,7 @@ export function AssignmentComments({ assignmentId, timezone, className }: { assi
                   transition={{ type: "spring", stiffness: 460, damping: 34 }}
                   style={{ transformOrigin: c.mine ? "bottom right" : "bottom left" }}
                   className={cn(
-                    "max-w-[85%] rounded-[12px] px-3.5 py-2 transition-shadow duration-500",
+                    "max-w-[85%] rounded-[16px] px-3.5 py-2 transition-shadow duration-500",
                     c.mine ? "self-end bg-accent-soft" : "self-start bg-overlay-hover",
                     focusId === c.id && "shadow-[0_0_0_2px_var(--accent)]"
                   )}
@@ -307,7 +307,7 @@ export function AssignmentComments({ assignmentId, timezone, className }: { assi
               transition={{ type: "spring", stiffness: 520, damping: 30 }}
               onClick={() => void send()}
               aria-label="Send comment"
-              className="glass-tint flex size-7 shrink-0 items-center justify-center rounded-[var(--radius-pill)] text-accent-foreground"
+              className="glass-tint flex size-7 shrink-0 items-center justify-center rounded-full text-accent-foreground"
             >
               <ArrowUp className="size-3.5" strokeWidth={2.6} />
             </motion.button>
