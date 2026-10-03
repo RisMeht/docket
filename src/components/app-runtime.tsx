@@ -1,0 +1,92 @@
+"use client";
+
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { CloudOff } from "lucide-react";
+import { useAssignments } from "@/lib/hooks";
+import { openUi, type UiTarget } from "@/lib/ui-bus";
+// Imported early so the browser's one-time install offer is never missed.
+import "@/lib/install";
+
+const ACTIONS: Record<string, UiTarget> = { "new-task": "new-task", search: "search", plan: "plan-tomorrow", assistant: "assistant" };
+
+/**
+ * The bits that make Docket behave like an installed app:
+ *  - the service worker (offline + notifications) is always on
+ *  - an "Offline" pill when there's no signal
+ *  - the home-screen icon shows a badge: due today + missing
+ *  - icon shortcuts (long-press the app icon) open the right window
+ */
+export function AppRuntime() {
+  const online = useSyncExternalStore(
+    (cb) => {
+      window.addEventListener("online", cb);
+      window.addEventListener("offline", cb);
+      return () => {
+        window.removeEventListener("online", cb);
+        window.removeEventListener("offline", cb);
+      };
+    },
+    () => navigator.onLine,
+    () => true
+  );
+  const [backOnline, setBackOnline] = useState(false);
+  const { assignments } = useAssignments();
+
+  useEffect(() => {
+    if (!("serviceWorker" in navigator) || process.env.NODE_ENV !== "production") return;
+    navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {});
+  }, []);
+
+  // A quick "Back online" after a dropout.
+  useEffect(() => {
+    if (online) return;
+    return () => {
+      setBackOnline(true);
+      setTimeout(() => setBackOnline(false), 2200);
+    };
+  }, [online]);
+
+  // Home-screen badge.
+  useEffect(() => {
+    const nav = navigator as Navigator & { setAppBadge?: (n: number) => Promise<void>; clearAppBadge?: () => Promise<void> };
+    if (!nav.setAppBadge) return;
+    const n = assignments.filter((a) => !a.hidden && (a.status === "missing" || a.status === "overdue" || a.status === "due_today")).length;
+    (n > 0 ? nav.setAppBadge(n) : nav.clearAppBadge?.())?.catch(() => {});
+  }, [assignments]);
+
+  // ?action=new-task etc. (from the app icon's shortcuts menu).
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const target = ACTIONS[url.searchParams.get("action") ?? ""];
+    if (!target) return;
+    url.searchParams.delete("action");
+    window.history.replaceState(null, "", url.pathname + url.search);
+    setTimeout(() => openUi(target), 400);
+  }, []);
+
+  const show = !online || backOnline;
+  return (
+    <AnimatePresence>
+      {show && (
+        <motion.div
+          initial={{ opacity: 0, y: -16, scale: 0.9 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: -16, scale: 0.9 }}
+          transition={{ type: "spring", stiffness: 420, damping: 30 }}
+          className="pointer-events-none fixed left-1/2 top-[calc(env(safe-area-inset-top)+10px)] z-[150] -translate-x-1/2"
+        >
+          <span
+            className={
+              "flex items-center gap-2 rounded-full px-4 py-2 text-[13px] font-semibold shadow-[0_10px_30px_-10px_rgba(0,0,0,0.4)] " +
+              (online ? "bg-success text-white" : "bg-foreground text-background")
+            }
+          >
+            {!online && <CloudOff className="size-4" />}
+            {online ? "Back online" : "Offline — showing your saved Docket"}
+          </span>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}

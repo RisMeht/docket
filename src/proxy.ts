@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { jwtVerify } from "jose";
 import { SESSION_COOKIE } from "@/lib/auth";
 
-const PUBLIC_PATHS = new Set(["/", "/login", "/signup"]);
+const PUBLIC_PATHS = new Set(["/", "/login", "/signup", "/offline"]);
 
 const CANONICAL_HOST = "docketplanner.me";
 
@@ -84,6 +84,6 @@ export const config = {
   // the PWA manifest and its icons: the browser (and iOS's "Add to Home
   // Screen") fetches those before the user is necessarily logged in.
   matcher: [
-    "/((?!api|_next/static|_next/image|favicon.ico|icon.svg|apple-icon|opengraph-image|twitter-image|sitemap.xml|robots.txt|manifest.webmanifest|sw.js|pwa-icon-).*)",
+    "/((?!api|_next/static|_next/image|favicon.ico|icon.svg|apple-icon|opengraph-image|twitter-image|sitemap.xml|robots.txt|manifest.webmanifest|sw.js|pwa-icon-|splash/).*)",
   ],
 };

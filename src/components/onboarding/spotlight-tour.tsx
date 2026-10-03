@@ -309,7 +309,7 @@ function Finish({ done, onFinish }: { done: string[]; onFinish: () => void }) {
           ))}
         </ul>
       )}
-      <p className="mt-3 text-[13px] leading-relaxed text-foreground-muted">Replay this tour any time from Settings → Help.</p>
+      <p className="mt-3 text-[13px] leading-relaxed text-foreground-muted">Replay this tour any time from Settings → App &amp; help.</p>
       <button onClick={onFinish} className="mt-4 flex h-11 w-full items-center justify-center rounded-full bg-accent text-[15px] font-semibold text-white transition-[filter,transform] hover:brightness-110 active:scale-[0.98]">
         Start using Docket
       </button>

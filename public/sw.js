@@ -1,6 +1,118 @@
-/* Docket service worker — push notifications only (no offline caching). */
-self.addEventListener("install", () => self.skipWaiting());
-self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
+/* Docket service worker: makes the installed app work like an app.
+ *  - Opens with no signal: pages and your data (assignments, classes,
+ *    notes, tasks…) come from the last time you were online.
+ *  - Push notifications.
+ * Everything is network-first, so online you always see fresh data; the
+ * cache is only a fallback. Bump VERSION to drop old caches. */
+const VERSION = "v2";
+const STATIC = `docket-static-${VERSION}`;
+const PAGES = `docket-pages-${VERSION}`;
+const DATA = `docket-data-${VERSION}`;
+const OFFLINE_URL = "/offline";
+
+// Data that's safe and useful to keep for offline viewing.
+const DATA_PATHS = [
+  "/api/assignments",
+  "/api/courses",
+  "/api/tasks",
+  "/api/notes",
+  "/api/auth/me",
+  "/api/inbox",
+  "/api/discussions",
+  "/api/ics-calendars",
+  "/api/google-calendar/events",
+  "/api/workspaces",
+  "/api/notifications",
+  "/api/lists",
+];
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches
+      .open(STATIC)
+      .then((c) => c.addAll([OFFLINE_URL, "/pwa-icon-192", "/icon.svg"]))
+      .catch(() => {})
+      .then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith("docket-") && !k.endsWith(VERSION)).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
+});
+
+// Signing out (or switching accounts) wipes the saved data.
+self.addEventListener("message", (event) => {
+  if (event.data === "clear-data") {
+    event.waitUntil(Promise.all([caches.delete(DATA), caches.delete(PAGES)]));
+  }
+});
+
+function cacheable(res) {
+  return res && res.ok && res.type === "basic" && !res.redirected;
+}
+
+/** Network first; on failure (or a slow network) fall back to the cache. */
+async function networkFirst(request, cacheName, timeoutMs) {
+  const cache = await caches.open(cacheName);
+  try {
+    const res = await (timeoutMs
+      ? Promise.race([fetch(request), new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), timeoutMs))])
+      : fetch(request));
+    if (cacheable(res)) cache.put(request, res.clone());
+    return res;
+  } catch (err) {
+    const hit = await cache.match(request, { ignoreVary: true });
+    if (hit) return hit;
+    throw err;
+  }
+}
+
+async function cacheFirst(request) {
+  const cache = await caches.open(STATIC);
+  const hit = await cache.match(request);
+  if (hit) return hit;
+  const res = await fetch(request);
+  if (cacheable(res)) cache.put(request, res.clone());
+  return res;
+}
+
+self.addEventListener("fetch", (event) => {
+  const req = event.request;
+  if (req.method !== "GET") return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+  // Next's in-app navigation payloads: always live (never cached here).
+  if (req.headers.get("RSC") || req.headers.get("Next-Router-State-Tree") || url.searchParams.has("_rsc")) return;
+
+  // Built JS/CSS/fonts and icons never change under the same URL.
+  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/pwa-icon-") || url.pathname.startsWith("/splash/") || url.pathname === "/icon.svg") {
+    event.respondWith(cacheFirst(req));
+    return;
+  }
+
+  if (DATA_PATHS.some((p) => url.pathname === p || url.pathname.startsWith(p + "/"))) {
+    event.respondWith(networkFirst(req, DATA, 8000));
+    return;
+  }
+
+  if (req.mode === "navigate") {
+    event.respondWith(
+      networkFirst(req, PAGES, 6000).catch(async () => {
+        const cache = await caches.open(PAGES);
+        return (
+          (await cache.match("/today", { ignoreSearch: true })) ||
+          (await caches.match(OFFLINE_URL)) ||
+          new Response("You're offline.", { status: 503, headers: { "Content-Type": "text/plain" } })
+        );
+      })
+    );
+  }
+});
 
 self.addEventListener("push", (event) => {
   let data = {};

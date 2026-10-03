@@ -17,7 +17,11 @@ export function AnimatedCheckToggle({
   // "wait for one to leave, then show the other" left a blank gap.
   return (
     <button
-      onClick={onClick}
+      onClick={(e) => {
+        // A light tap on phones that support it (Android).
+        navigator.vibrate?.(10);
+        onClick(e);
+      }}
       className={cn(
         "relative grid size-5 shrink-0 place-items-center text-foreground-subtle transition-[color,transform] duration-150 hover:text-accent active:scale-[0.85]",
         className
@@ -51,7 +55,11 @@ export function AnimatedStarToggle({
 }) {
   return (
     <motion.button
-      onClick={onClick}
+      onClick={(e) => {
+        // A light tap on phones that support it (Android).
+        navigator.vibrate?.(10);
+        onClick(e);
+      }}
       whileTap={{ scale: 0.8, rotate: -15 }}
       className={cn("shrink-0 text-foreground-subtle transition-colors hover:text-warning", className)}
       aria-label={starred ? "Unstar" : "Star"}

@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { PullToRefresh } from "@/components/pull-to-refresh";
+import { AppRuntime } from "@/components/app-runtime";
 import { redirect } from "next/navigation";
 import { Sidebar } from "@/components/app-shell/sidebar";
 import { TopBar } from "@/components/app-shell/topbar";
@@ -62,6 +64,8 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       <SubmissionsWarmup />
       <TestSiteBadge />
       <AppearanceSync />
+      <AppRuntime />
+      <PullToRefresh />
     </TourProvider>
   );
 }

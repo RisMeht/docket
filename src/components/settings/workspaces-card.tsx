@@ -1,5 +1,6 @@
 "use client";
 
+import { clearOfflineData } from "@/lib/offline-data";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Plus, Loader2, Check, Pencil, Layers } from "lucide-react";
@@ -36,6 +37,7 @@ function WorkspaceRow({ workspace, onRenamed }: { workspace: { id: string; label
   async function switchTo() {
     setSwitching(true);
     try {
+      clearOfflineData();
       const res = await fetch("/api/workspaces/switch", {
         method: "POST",
         headers: { "Content-Type": "application/json" },

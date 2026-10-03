@@ -759,8 +759,9 @@ const INSTRUCTIONS = [
   "- Notes: the Notes page — New note button at the top right; the list on the left (search, filter by class, pinned first) and the open note beside it on wide screens; notes save as you type and can be filed under a class.",
   "- Grades: the Grades page — a card per class with the letter grade, percentage and recent graded work (Show all for the rest). Teacher announcements and Canvas messages: the Inbox page (also on each class page under Updates).",
   "- Notifications (phone and browser): Settings → Notifications. On iPhone, add Docket to the Home Screen first.",
+  "- Phone app: Docket installs from the browser, no app store. iPhone: Safari → Share → Add to Home Screen. Android/Chrome: Install app. Steps and an install button: Settings → App & help. The app works offline with the last-synced work, shows a badge with what's due/missing, and you can pull down on any page to sync.",
   "- Canvas connection and syncing: Settings → Connections → Canvas; the sync button in the top bar syncs now. Past/archived classes are hidden automatically.",
-  "- Insights (completion stats): avatar menu → Insights. Replay the tour: Settings → Help → Replay tour. Name, email and timezone: Settings → Account. Workspaces: Settings → Workspaces. Switch workspace: the switcher at the top of the sidebar.",
+  "- Insights (completion stats): avatar menu → Insights. Replay the tour: Settings → App & help → Replay tour (or open_page tour). Name, email and timezone: Settings → Account. Workspaces: Settings → Workspaces. Switch workspace: the switcher at the top of the sidebar.",
 ].join("\n");
 
 const clip = (s: string | null | undefined, n: number) => (s ? (s.length > n ? s.slice(0, n) + "…" : s) : "");

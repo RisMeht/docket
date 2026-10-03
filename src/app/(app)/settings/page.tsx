@@ -1,5 +1,6 @@
 "use client";
 
+import { InstallAppPanel } from "@/components/settings/install-app-panel";
 import { PushSettings } from "@/components/push/push-controls";
 import { AnimatePresence, motion } from "framer-motion";
 import { Collapse } from "@/components/motion/presence";
@@ -375,13 +376,14 @@ function SettingsForm() {
 
           {shownTab === "help" && (
             <>
-              <Panel icon={PlayCircle} tint="var(--accent)" title="Take the tour again" description="A quick walk through the sync button and every part of the sidebar." index={0}>
+              <InstallAppPanel index={0} />
+              <Panel icon={PlayCircle} tint="var(--accent)" title="Take the tour again" description="A hands-on walk-through: you tap the real buttons as you go." index={1}>
                 <Button variant="secondary" onClick={startTour}>
                   <PlayCircle /> Replay tour
                 </Button>
               </Panel>
-              <Panel icon={Sparkles} tint="#a855f7" title="Ask the assistant" description="Not sure where something lives? Tap the sparkle button and ask — it can open assignments, plan your night and answer questions about Docket." index={1} />
-              <Panel icon={RefreshCw} tint="var(--success)" title="Canvas looks out of date?" description="Docket syncs on its own, but you can always pull the latest from the sync button at the top, or Sync now under Connections." index={2} />
+              <Panel icon={Sparkles} tint="#a855f7" title="Ask the assistant" description="Not sure where something lives? Tap the sparkle button and ask — it can open anything, change your theme, plan your night and answer questions about Docket." index={2} />
+              <Panel icon={RefreshCw} tint="var(--success)" title="Canvas looks out of date?" description="Docket syncs on its own. To pull the latest now, use the sync button at the top, pull down on any page on your phone, or Sync now under Connections." index={3} />
             </>
           )}
         </div>
@@ -398,7 +400,7 @@ const TABS: { id: TabId; label: string; hint: string; icon: typeof UserRound; ti
   { id: "notifications", label: "Notifications", hint: "Push and email", icon: BellRing, tint: "var(--warning)" },
   { id: "connections", label: "Connections", hint: "Canvas and calendars", icon: Link2, tint: "var(--danger)" },
   { id: "workspaces", label: "Workspaces", hint: "Separate spaces", icon: Layers, tint: "var(--success)" },
-  { id: "help", label: "Help", hint: "Tour and tips", icon: LifeBuoy, tint: "#a855f7" },
+  { id: "help", label: "App & help", hint: "Get the app, tour, tips", icon: LifeBuoy, tint: "#a855f7" },
 ];
 
 const EASE = [0.22, 1, 0.36, 1] as const;

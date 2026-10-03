@@ -1,3 +1,4 @@
+import { splashStartupImages } from "@/lib/splash";
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import Script from "next/script";
@@ -60,6 +61,8 @@ export const metadata: Metadata = {
     // top safe-area inset (added on TopBar/MobileNav) keeps real content
     // clear of the notch/status-bar itself.
     statusBarStyle: "black-translucent",
+    // Launch screens, so opening the app never flashes blank white.
+    startupImage: splashStartupImages(),
   },
 };
 

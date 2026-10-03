@@ -12,11 +12,15 @@ export default function manifest(): MetadataRoute.Manifest {
     display: "standalone",
     display_override: ["standalone", "minimal-ui"],
     categories: ["education", "productivity"],
+    // Long-press the app icon.
     shortcuts: [
-      { name: "Today", short_name: "Today", url: "/today", icons: [{ src: "/pwa-icon-192", sizes: "192x192" }] },
-      { name: "Inbox", short_name: "Inbox", url: "/inbox", icons: [{ src: "/pwa-icon-192", sizes: "192x192" }] },
+      { name: "New task", short_name: "New task", url: "/today?action=new-task", icons: [{ src: "/pwa-icon-192", sizes: "192x192" }] },
+      { name: "Plan tomorrow", short_name: "Plan", url: "/today?action=plan", icons: [{ src: "/pwa-icon-192", sizes: "192x192" }] },
       { name: "Calendar", short_name: "Calendar", url: "/calendar", icons: [{ src: "/pwa-icon-192", sizes: "192x192" }] },
+      { name: "Inbox", short_name: "Inbox", url: "/inbox", icons: [{ src: "/pwa-icon-192", sizes: "192x192" }] },
     ],
+    // Opening it again (or a notification) reuses the open app window.
+    launch_handler: { client_mode: ["navigate-existing", "auto"] },
     orientation: "portrait",
     background_color: "#191919",
     theme_color: "#191919",

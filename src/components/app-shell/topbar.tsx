@@ -1,5 +1,6 @@
 "use client";
 
+import { clearOfflineData } from "@/lib/offline-data";
 import { AnimatedNumber } from "@/components/motion/animated-number";
 import { useEffect, useRef, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
@@ -235,6 +236,7 @@ export function TopBar() {
 
   async function handleLogout() {
     await fetch("/api/auth/logout", { method: "POST" });
+    clearOfflineData();
     router.push("/login");
     router.refresh();
   }

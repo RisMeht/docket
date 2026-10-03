@@ -197,7 +197,7 @@ export const TOUR_STEPS: TourStep[] = [
   {
     id: "done",
     title: "You're all set",
-    body: "That's Docket. Replay this tour any time from Settings → Help.",
+    body: "That's Docket. Replay this tour any time from Settings → App & help.",
     advance: "next",
   },
 ];

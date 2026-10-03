@@ -1,5 +1,6 @@
 "use client";
 
+import { clearOfflineData } from "@/lib/offline-data";
 import { useState } from "react";
 import { toast } from "sonner";
 import { ChevronsUpDown, Plus, Check, Loader2 } from "lucide-react";
@@ -33,6 +34,8 @@ export function CreateWorkspaceDialog({ open, onOpenChange }: { open: boolean; o
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Couldn't create that workspace");
+
+      clearOfflineData();
 
       const switchRes = await fetch("/api/workspaces/switch", {
         method: "POST",
@@ -107,6 +110,7 @@ export function WorkspaceSwitcher() {
     if (switching) return;
     setSwitching(userId);
     try {
+      clearOfflineData();
       const res = await fetch("/api/workspaces/switch", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
