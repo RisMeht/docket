@@ -5,6 +5,7 @@
  * globals.css), so the compositor runs it without repainting. Colours come
  * from --scene-* variables set per scene for light and dark.
  */
+import { Landscape, meadowFlowers } from "@/components/scenes/landscape";
 import { VB_W, VB_H, ux, uy, ulen, StaticLayer, Stars, rand } from "@/components/scenes/kit";
 
 function SkyGradient({ id, stops }: { id: string; stops: [number, string][] }) {
@@ -265,21 +266,29 @@ export function AlpineScene() {
       <Glow cx={360} cy={180} r={160} color="var(--scene-sun-glow)" opacity={0.8} />
       <StaticLayer>
         <circle cx="360" cy="180" r="40" fill="var(--scene-sun)" />
-        <path d="M0 620 L180 380 L300 470 L470 260 L640 470 L760 400 L900 520 L1040 300 L1200 470 L1320 400 L1440 480 L1440 900 L0 900 Z" fill="var(--scene-mountain-1)" />
-        <path d="M470 260 L530 340 L500 330 L470 360 L440 330 L410 340 Z M1040 300 L1100 380 L1070 372 L1040 400 L1010 372 L980 380 Z M180 380 L220 430 L180 420 L150 432 Z" fill="var(--scene-snow)" />
-        <path d="M0 700 C300 640 520 690 760 650 C1000 610 1220 660 1440 630 L1440 900 L0 900 Z" fill="var(--scene-mountain-2)" />
-        <path d="M0 790 C320 740 640 790 900 760 C1120 735 1300 770 1440 750 L1440 900 L0 900 Z" fill="var(--scene-snow-ground)" />
-        {[60, 150, 230, 1160, 1250, 1330, 1400].map((x, i) => (
-          <SnowPine key={x} x={x} y={800 + (i % 2) * 14} s={0.9 + (i % 3) * 0.2} />
-        ))}
-        {/* Cabin */}
-        <rect x="960" y="720" width="120" height="70" fill="var(--scene-cabin)" />
-        <path d="M944 724 L1020 664 L1096 724 Z" fill="var(--scene-snow)" />
-        <rect x="986" y="742" width="26" height="22" rx="2" fill="var(--scene-window)" />
-        <rect x="1030" y="742" width="26" height="22" rx="2" fill="var(--scene-window)" />
-        <rect x="1052" y="650" width="14" height="40" fill="var(--scene-cabin)" />
       </StaticLayer>
-      <Glow cx={1020} cy={754} r={90} color="var(--scene-window)" opacity={0.45} className="scene-sun-glow" />
+      <Landscape
+        id="alp-land"
+        ridges={[
+          { y: 400, amp: 190, seed: 5, sharp: true, scale: 1.5, color: "var(--land-1)", snowLine: 380, haze: 200 },
+          { y: 520, amp: 150, seed: 11, sharp: true, scale: 1.1, color: "var(--land-2)", snowLine: 470, haze: 140 },
+          { y: 650, amp: 60, seed: 17, scale: 1.2, color: "var(--land-3)", pines: 54, haze: 110 },
+          { y: 740, amp: 36, seed: 23, scale: 1, color: "var(--land-4)", pines: 96 },
+        ]}
+      />
+      <StaticLayer>
+        <path d="M0 800 C320 760 640 800 900 778 C1120 760 1300 786 1440 770 L1440 900 L0 900 Z" fill="var(--scene-snow-ground)" />
+        {[60, 150, 230, 1160, 1250, 1330, 1400].map((x, i) => (
+          <SnowPine key={x} x={x} y={820 + (i % 2) * 14} s={0.9 + (i % 3) * 0.2} />
+        ))}
+        {/* Cabin, lit from inside */}
+        <rect x="960" y="740" width="120" height="70" fill="var(--scene-cabin)" />
+        <path d="M944 744 L1020 684 L1096 744 Z" fill="var(--scene-snow)" />
+        <rect x="986" y="762" width="26" height="22" rx="2" fill="var(--scene-window)" />
+        <rect x="1030" y="762" width="26" height="22" rx="2" fill="var(--scene-window)" />
+        <rect x="1052" y="670" width="14" height="40" fill="var(--scene-cabin)" />
+      </StaticLayer>
+      <Glow cx={1020} cy={774} r={90} color="var(--scene-window)" opacity={0.45} className="scene-sun-glow" />
       {flakes.map((f, i) => (
         <span
           key={i}
@@ -420,10 +429,10 @@ function Flower({ x, y, s, c }: { x: number; y: number; s: number; c: string }) 
 }
 
 export function GardenScene() {
-  const flowers = Array.from({ length: 22 }, (_, i) => ({
-    x: 30 + i * 66 + rand(i, 51) * 30,
+  const flowers = Array.from({ length: 12 }, (_, i) => ({
+    x: 40 + i * 122 + rand(i, 51) * 60,
     y: 840 + rand(i, 53) * 40,
-    s: 0.7 + rand(i, 57) * 0.6,
+    s: 0.5 + rand(i, 57) * 0.35,
     c: ["var(--scene-flower-1)", "var(--scene-flower-2)", "var(--scene-flower-3)"][i % 3],
   }));
   const petals = Array.from({ length: 10 }, (_, i) => ({ left: `${rand(i, 61) * 100}%`, duration: 14 + rand(i, 63) * 10, delay: -rand(i, 67) * 20 }));
@@ -434,12 +443,38 @@ export function GardenScene() {
       <Glow cx={1100} cy={200} r={200} color="var(--scene-sun-glow)" opacity={0.85} className="scene-sun-glow" />
       <StaticLayer>
         <circle cx="1100" cy="200" r="60" fill="var(--scene-sun)" />
-        <path d="M0 640 C260 560 520 620 760 590 C1000 560 1220 600 1440 570 L1440 900 L0 900 Z" fill="var(--scene-hill-1)" />
-        <path d="M0 730 C300 680 600 730 880 700 C1120 676 1300 700 1440 690 L1440 900 L0 900 Z" fill="var(--scene-hill-2)" />
-        {flowers.map((f, i) => (
-          <Flower key={i} {...f} />
-        ))}
       </StaticLayer>
+      <Landscape
+        id="garden-land"
+        ridges={[
+          { y: 540, amp: 70, seed: 41, scale: 1.8, color: "var(--land-1)", haze: 140 },
+          { y: 610, amp: 46, seed: 43, scale: 1.4, color: "var(--land-2)", pines: 30, haze: 100 },
+          {
+            y: 700,
+            amp: 40,
+            seed: 47,
+            scale: 1.3,
+            color: "var(--land-3)",
+            haze: 80,
+            extra: (at) => meadowFlowers(at, 3, 160, 70, ["var(--scene-flower-1)", "var(--scene-flower-2)", "var(--scene-flower-3)", "#ffffff"]),
+          },
+          {
+            y: 810,
+            amp: 30,
+            seed: 53,
+            scale: 1.1,
+            color: "var(--land-4)",
+            extra: (at) => (
+              <>
+                {meadowFlowers(at, 9, 220, 90, ["var(--scene-flower-1)", "var(--scene-flower-2)", "var(--scene-flower-3)", "#ffffff"])}
+                {flowers.map((f, i) => (
+                  <Flower key={i} {...f} y={at(f.x) + 50 + (i % 3) * 18} />
+                ))}
+              </>
+            ),
+          },
+        ]}
+      />
       <Butterfly y={360} duration={34} delay={-4} scale={1.1} color="var(--scene-butterfly-1)" />
       <Butterfly y={470} duration={44} delay={-22} scale={0.8} color="var(--scene-butterfly-2)" />
       <Butterfly y={280} duration={52} delay={-36} scale={0.7} color="var(--scene-butterfly-3)" />

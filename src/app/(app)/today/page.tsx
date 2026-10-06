@@ -235,14 +235,24 @@ export default function TodayPage() {
     <div className="mx-auto w-full max-w-6xl px-4 pb-10 pt-6 md:px-8 md:pt-8">
       <CustomizeDashboardDialog open={customizeOpen} onOpenChange={setCustomizeOpen} />
 
-      {/* Fixed two-column layout on wide screens. The side column keeps its
-          place even when it's empty (a quiet hint shows instead), so starring
-          or finishing something only adds or removes one row: nothing else
-          on the page moves. Panels and rows enter and leave by height
-          (Collapse), never by fading or scaling a glass card, which is what
-          made this page smear and jump before. */}
-      <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_330px] lg:items-start">
-        <aside className={cn("order-2 flex flex-col lg:sticky lg:top-6", !hasSide && "hidden lg:flex")}>
+      {/* Nothing pinned: the week sits centered. The moment something is
+          pinned (starred, missing, new from teachers), the column glides
+          left and the side panel slides in from the right; it reverses when
+          the last one goes. Both move by transform only (layout="position"
+          and x), never by fading or scaling: either would strip the glass
+          of its blur mid-animation. The main column is the same width in
+          both layouts, so nothing reflows. */}
+      <div className={cn("mt-6 grid grid-cols-1 gap-8 lg:items-start", hasSide && "lg:grid-cols-[minmax(0,720px)_330px] lg:justify-between")}>
+        <AnimatePresence initial={false} mode="popLayout">
+        {hasSide && (
+        <motion.aside
+          key="side"
+          initial={{ x: 460 }}
+          animate={{ x: 0 }}
+          exit={{ x: 460, transition: { duration: 0.32, ease: [0.4, 0, 1, 1] } }}
+          transition={{ type: "spring", stiffness: 260, damping: 30, mass: 0.9 }}
+          className="order-2 flex flex-col lg:sticky lg:top-6"
+        >
           <AnimatePresence initial={false}>
             {widgets.missingAlerts && missingAlerts.length > 0 && (
               <Collapse key="missing-alerts" group className="pb-5">
@@ -317,20 +327,16 @@ export default function TodayPage() {
               </Collapse>
             )}
 
-            {!hasSide && widgets.starred && (
-              <Collapse key="side-empty" group>
-                <div className="flex items-center gap-3 rounded-[var(--radius-xl)] border border-dashed border-border-strong px-4 py-4">
-                  <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-warning/15 text-warning">
-                    <Star className="size-3.5" />
-                  </span>
-                  <p className="text-[13px] leading-snug text-foreground-muted">Star anything to pin it here.</p>
-                </div>
-              </Collapse>
-            )}
           </AnimatePresence>
-        </aside>
+        </motion.aside>
+        )}
+        </AnimatePresence>
 
-        <div className="order-1 min-w-0">
+        <motion.div
+          layout="position"
+          transition={{ type: "spring", stiffness: 260, damping: 32, mass: 0.9 }}
+          className={cn("order-1 w-full min-w-0 lg:max-w-[720px]", !hasSide && "lg:mx-auto")}
+        >
         <PageHeading
           eyebrow={now.toFormat("cccc, LLLL d")}
           title={<>{greeting}{firstName ? `, ${firstName}` : ""}</>}
@@ -436,7 +442,7 @@ export default function TodayPage() {
             </FadeSwap>
           </TabsContent>
         </Tabs>
-        </div>
+        </motion.div>
       </div>
     </div>
   );

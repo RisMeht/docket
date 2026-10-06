@@ -185,6 +185,16 @@
   --scene-tree-2: #24592f;
   --scene-tree-3: #163d20;
   --scene-leaf: #6b9e3f;
+  --scene-sky-top: #b9d8cf;
+  --scene-sky-bottom: #f7efd9;
+  --scene-sun-glow: #fff1c9;
+  --land-1: #a7c4bd;
+  --land-2: #7aa392;
+  --land-3: #568470;
+  --land-4: #34614d;
+  --land-5: #1c3c2f;
+  --land-haze: #f4ecd6;
+  --land-snow: #ffffff;
 }
 :root[data-theme="dark"][data-scene="forest"],
 :root[data-theme="dark"] [data-scene="forest"] {
@@ -207,6 +217,13 @@
   --scene-tree-2: #0b2012;
   --scene-tree-3: #06140b;
   --scene-leaf: #3d6b2f;
+  --land-1: #1c3a35;
+  --land-2: #15302a;
+  --land-3: #102620;
+  --land-4: #0b1d18;
+  --land-5: #06120e;
+  --land-haze: #24463c;
+  --land-snow: #c9dcd6;
 }
 
 [data-scene="beach"] {
@@ -4160,4 +4177,40 @@ html:has(.app-frame) body {
 }
 .docket-attachments .docket-file:hover {
   background: var(--overlay-hover-strong);
+}
+
+/* Layered-landscape palettes (scenes/landscape.tsx): far to near. */
+[data-scene="alpine"] {
+  --land-1: #cddbeb;
+  --land-2: #a3b8cf;
+  --land-3: #6d8c98;
+  --land-4: #45666c;
+  --land-haze: #eef4fb;
+  --land-snow: #ffffff;
+}
+:root[data-theme="dark"][data-scene="alpine"],
+:root[data-theme="dark"] [data-scene="alpine"] {
+  --land-1: #2b3754;
+  --land-2: #212b44;
+  --land-3: #182335;
+  --land-4: #101827;
+  --land-haze: #36436a;
+  --land-snow: #c9d6ec;
+}
+[data-scene="garden"] {
+  --land-1: #d6e6cf;
+  --land-2: #b2d6a2;
+  --land-3: #8cc27b;
+  --land-4: #64a35a;
+  --land-haze: #fdf2f6;
+  --land-snow: #ffffff;
+}
+:root[data-theme="dark"][data-scene="garden"],
+:root[data-theme="dark"] [data-scene="garden"] {
+  --land-1: #2e2d4c;
+  --land-2: #233b37;
+  --land-3: #1a302b;
+  --land-4: #12231f;
+  --land-haze: #3b3358;
+  --land-snow: #d9d4f0;
 }

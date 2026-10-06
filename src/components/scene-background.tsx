@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useTheme, type Scene } from "@/components/theme-provider";
 import { customBackgroundStyle } from "@/lib/image-theme";
 import { VB_W, VB_H, VIEWBOX, ux, uy, ulen, StaticLayer, Stars } from "@/components/scenes/kit";
+import { Landscape } from "@/components/scenes/landscape";
 import { RacingScene, SynthwaveScene, CityScene, AlpineScene, ReefScene, RainScene, GardenScene } from "@/components/scenes/new-scenes";
 
 /*
@@ -436,17 +437,24 @@ function ForestScene() {
       <SunGlow id="forest-sun" cx={1150} cy={190} glowR={170} />
       <StaticLayer>
         <SunBody id="forest-sun" cx={1150} cy={190} r={50} />
-        <path
-          d="M0,600 L120,520 240,580 400,470 560,560 720,500 900,570 1080,490 1260,565 1440,510 L1440,900 L0,900 Z"
-          fill="var(--scene-tree-1)"
-          opacity={0.35}
-        />
       </StaticLayer>
-      <TreeRow color="var(--scene-tree-1)" baseY={640} spacing={210} scale={1.1} count={9} offset={-60} />
-      <Mist id="forest-mist-1" y={640} width={1400} duration={60} delay={-15} opacity={0.35} />
-      <TreeRow color="var(--scene-tree-2)" baseY={710} spacing={190} scale={1.35} count={9} offset={60} />
-      <Mist id="forest-mist-2" y={730} width={1200} duration={45} delay={-30} opacity={0.25} />
-      <TreeRow color="var(--scene-tree-3)" baseY={800} spacing={230} scale={1.7} count={8} offset={-20} />
+      <Landscape
+        id="forest-land"
+        ridges={[
+          { y: 470, amp: 120, seed: 3, sharp: true, scale: 1.4, color: "var(--land-1)", haze: 160 },
+          { y: 590, amp: 46, seed: 8, scale: 1.2, color: "var(--land-2)", pines: 44, haze: 110 },
+        ]}
+      />
+      <Mist id="forest-mist-1" y={600} width={1400} duration={60} delay={-15} opacity={0.4} />
+      <Landscape
+        id="forest-land-2"
+        ridges={[
+          { y: 670, amp: 40, seed: 14, scale: 1, color: "var(--land-3)", pines: 72, haze: 90 },
+          { y: 760, amp: 34, seed: 21, scale: 0.9, color: "var(--land-4)", pines: 112 },
+        ]}
+      />
+      <Mist id="forest-mist-2" y={760} width={1200} duration={45} delay={-30} opacity={0.25} />
+      <Landscape id="forest-land-3" ridges={[{ y: 860, amp: 22, seed: 33, scale: 0.8, color: "var(--land-5)", pines: 190 }]} />
       <Fireflies seed={5} count={16} top={560} bottom={860} />
       {leaves.map((leaf, i) => (
         <span
