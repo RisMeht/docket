@@ -19,6 +19,11 @@ export async function docketEventsEnabled(): Promise<boolean> {
   return probe.ok;
 }
 
+/** After creating the table, so the next request sees events as on. */
+export function resetDocketEventsProbe() {
+  probe = null;
+}
+
 export const docketEventSchema = z
   .object({
     title: z.string().trim().min(1, "Give the event a name").max(200),

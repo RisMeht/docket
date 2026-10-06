@@ -343,9 +343,44 @@ function SiteSettingsTab() {
   }
 
   const maintenanceOn = data?.settings.maintenanceMode ?? false;
+  const { data: events, mutate: mutateEvents } = useSWR<{ enabled: boolean }>("/api/admin/setup-events", fetcher);
+  const [turningOn, setTurningOn] = useState(false);
+
+  async function turnOnEvents() {
+    setTurningOn(true);
+    try {
+      const res = await fetch("/api/admin/setup-events", { method: "POST" });
+      const body = await res.json();
+      if (!res.ok || !body.enabled) throw new Error(body.error ?? "Couldn't turn events on");
+      await mutateEvents(body, { revalidate: false });
+      toast.success("Calendar events are on");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Couldn't turn events on");
+    } finally {
+      setTurningOn(false);
+    }
+  }
 
   return (
     <div className="flex flex-col gap-6">
+      <div className="flex items-center justify-between gap-4 rounded-[var(--radius-lg)] border border-border bg-surface p-5">
+        <div>
+          <p className="text-[14px] font-semibold text-foreground">Calendar events</p>
+          <p className="mt-0.5 text-[12.5px] text-foreground-subtle">
+            {events?.enabled
+              ? "On. Everyone can add their own events from the calendar."
+              : "Off. Turning it on adds one new table to this deployment's database. Nothing existing changes."}
+          </p>
+        </div>
+        {events?.enabled ? (
+          <span className="shrink-0 rounded-full bg-success/15 px-3 py-1 text-[12.5px] font-semibold text-success">On</span>
+        ) : (
+          <Button size="sm" className="shrink-0" onClick={turnOnEvents} disabled={turningOn || !events}>
+            {turningOn ? "Turning on…" : "Turn on"}
+          </Button>
+        )}
+      </div>
+
       <div className="flex items-center justify-between rounded-[var(--radius-lg)] border border-border bg-surface p-5">
         <div>
           <p className="text-[14px] font-semibold text-foreground">Maintenance mode</p>

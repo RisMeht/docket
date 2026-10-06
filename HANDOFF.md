@@ -22,10 +22,10 @@ You know nothing about this project yet. Read this section, then the rest of the
 - Keep the liquid-glass look. Never animate opacity, filter, mask or framer `layout` (size) on anything that contains `.glass`: it kills the blur and smears. Transform-only motion (`layout="position"`, `x`) and height collapses (`Collapse` in `src/components/motion/presence.tsx`) are safe.
 
 **Waiting on Rishaan (things an agent can't do alone)**
-- **Docket events** (calendar "+ Event") are built but OFF until the `DocketEvent` table exists in Neon. It's additive, one table. Ask him, then run the protocol under Hard rules (`prisma db push --schema=prisma/schema.production.prisma`). The feature switches itself on once the table exists (`src/lib/docket-events.ts`).
+- **Docket events** (calendar "+ Event"): Rishaan approved turning them on (Oct 6). There's an admin-only "Calendar events → Turn on" button in Admin → Site (`/api/admin/setup-events`). It runs `CREATE TABLE IF NOT EXISTS "DocketEvent"` plus its index and foreign key against that deployment's own database. It's idempotent and touches nothing existing. He clicks it once on test.docketplanner.me/admin, and again on docketplanner.me/admin if production uses a different database.
 - **Workspace sharing:** the `WorkspaceShare` table was pushed to Neon on Oct 3 (Codex session), so sharing works wherever the code is deployed.
 - **Neon cost:** ask him to set Neon > project settings > history retention (instant restore) to 1 day. The cron and sync were fixed on Oct 6 (see the "Neon cost fix" section).
-- **AI model:** the default is now `google/gemini-2.5-flash-lite` (cheaper than the old gpt-4o-mini). If Vercel has an `OPENROUTER_MODEL` env var set, it overrides this.
+- **AI model:** the default is now `google/gemini-2.5-flash-lite` (cheaper than the old gpt-4o-mini). The override env var is now `DOCKET_AI_MODEL`; the old `OPENROUTER_MODEL` is ignored on purpose, so it can be deleted from Vercel any time.
 - He has ~$1 of OpenRouter credit and ~15 users, so keep AI calls cheap.
 
 **Recently finished (Oct 6, all on staging)**
@@ -245,7 +245,7 @@ You know nothing about this project yet. Read this section, then the rest of the
 - Today layout (Oct 6, Claude, revised per Rishaan): when nothing is pinned the week is centered. When something is pinned (starred, missing, new from teachers), the 720px main column glides left (`layout="position"`) and the side panel slides in from the right (`x`), and it reverses when the last one goes. Rishaan didn't want an empty-state hint. The main column is the same width in both layouts, so nothing reflows. Panels and rows enter/leave by height via `Collapse` (`src/components/motion/presence.tsx`), never by fading or scaling glass. Don't put framer `layout` (size) on anything that contains `.glass`: it scales the card and smears the blur, which was the glitch in the user's recordings. `layout="position"` on rows is fine.
 - Assistant (Oct 6, Claude):
   - Orb is a Siri-style dark glass sphere with four colored light bands orbiting inside (`.siri-v2`, `.orb-ribbon`, `.orb-streak` at the end of globals.css; `living-orb.tsx`). Thinking speeds the bands up and runs a white streak round the rim.
-  - Default model is `google/gemini-2.5-flash-lite` (cheaper than gpt-4o-mini and better at tools; `src/lib/ai.ts`). If Vercel has `OPENROUTER_MODEL` set, that wins, so clear it there for the change to apply.
+  - Default model is `google/gemini-2.5-flash-lite` (cheaper than gpt-4o-mini and better at tools; `src/lib/ai.ts`). Override with `DOCKET_AI_MODEL` (the old `OPENROUTER_MODEL` is ignored).
   - `MAX_TURNS` is 5 and `max_tokens` is 800.
   - Search (`runSearch` in `src/app/api/ai/agent/route.ts`) tries an every-word match first. If that finds nothing, it falls back to `searchRankLoose` and marks the results `partial`.
 - Inbox attachments (Oct 6, Claude): announcement/discussion files from Canvas (`attachments[]`) are appended to the stored message HTML as `<div class="docket-attachments">` links (`withAttachments` in `src/lib/canvas/sync.ts`, chip styles at the end of globals.css). Existing posts pick them up on the next sync. Message threads that were stored preview-only (past the 20-per-sync detail cap) now get their full messages and attachments fetched on later syncs.

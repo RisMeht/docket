@@ -3,7 +3,8 @@ import { resolveNaturalDate } from "@/lib/natural-date";
 const OPENROUTER_URL = process.env.OPENROUTER_URL || "https://openrouter.ai/api/v1/chat/completions";
 // Cheaper than gpt-4o-mini on OpenRouter ($0.10/$0.40 vs $0.15/$0.60 per
 // million tokens) and noticeably better at picking and calling tools.
-// OPENROUTER_MODEL overrides it (set it back to openai/gpt-4o-mini to undo).
+// DOCKET_AI_MODEL overrides it. The older OPENROUTER_MODEL variable is
+// deliberately ignored so a stale value in Vercel can't pin the old model.
 const DEFAULT_MODEL = "google/gemini-2.5-flash-lite";
 
 export function isAiConfigured(): boolean {
@@ -27,7 +28,7 @@ export async function parseTaskText(text: string, nowIso: string, timezone: stri
     throw new Error("AI parsing is not configured");
   }
 
-  const model = process.env.OPENROUTER_MODEL || DEFAULT_MODEL;
+  const model = process.env.DOCKET_AI_MODEL || DEFAULT_MODEL;
   const res = await fetch(OPENROUTER_URL, {
     method: "POST",
     headers: {
@@ -107,7 +108,7 @@ export interface ToolDef {
 /** One turn of a tool-calling conversation — returns the raw assistant message, which may carry tool_calls instead of (or alongside) content. */
 export async function chatWithTools(messages: AgentMessage[], tools: ToolDef[]): Promise<AgentMessage> {
   if (!isAiConfigured()) throw new Error("AI is not configured");
-  const model = process.env.OPENROUTER_MODEL || DEFAULT_MODEL;
+  const model = process.env.DOCKET_AI_MODEL || DEFAULT_MODEL;
 
   const res = await fetch(OPENROUTER_URL, {
     method: "POST",
@@ -137,7 +138,7 @@ export async function chatWithTools(messages: AgentMessage[], tools: ToolDef[]):
 
 async function chat(systemPrompt: string, userPrompt: string, maxTokens = 300): Promise<string> {
   if (!isAiConfigured()) throw new Error("AI is not configured");
-  const model = process.env.OPENROUTER_MODEL || DEFAULT_MODEL;
+  const model = process.env.DOCKET_AI_MODEL || DEFAULT_MODEL;
 
   const res = await fetch(OPENROUTER_URL, {
     method: "POST",
