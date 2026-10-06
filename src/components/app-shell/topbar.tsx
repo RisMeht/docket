@@ -199,6 +199,9 @@ export function TopBar() {
     const hoursOut = (new Date(a.dueAt).getTime() - Date.now()) / 3_600_000;
     return hoursOut > 0 && hoursOut <= 48;
   });
+  // Rows in the Updates menu open the assignment itself, on whatever page
+  // you're on (AssignmentDeepLink in the app layout handles ?assignment=).
+  const openAssignment = (id: string) => router.push(`${pathname}?assignment=${id}`, { scroll: false });
   const unreadNotifications = notifications.filter((n) => !n.readAt).length;
   const { items: feed } = useInboxFeed();
   // A teacher comment that already has its own notification row below
@@ -349,7 +352,7 @@ export function TopBar() {
               )}
               {missing.length > 0 && <DropdownMenuLabel className="px-3 pb-1 pt-3">Missing work</DropdownMenuLabel>}
               {missing.slice(0, 4).map((a) => (
-                <DropdownMenuItem key={a.id} onClick={() => router.push(`/missing`)} className="notification-menu-row mx-1 my-0.5 flex-col items-start gap-1 rounded-2xl border border-border/55 bg-surface/40 px-3 py-2.5">
+                <DropdownMenuItem key={a.id} onClick={() => openAssignment(a.id)} className="notification-menu-row mx-1 my-0.5 flex-col items-start gap-1 rounded-2xl border border-border/55 bg-surface/40 px-3 py-2.5">
                   <span className="flex items-center gap-1.5 text-danger text-[11px] font-medium">
                     <AlertTriangle className="size-3" /> Missing
                   </span>
@@ -358,7 +361,7 @@ export function TopBar() {
               ))}
               {dueToday.length > 0 && <DropdownMenuLabel className="px-3 pb-1 pt-3">Due today</DropdownMenuLabel>}
               {dueToday.slice(0, 4).map((a) => (
-                <DropdownMenuItem key={a.id} onClick={() => router.push(`/today`)} className="notification-menu-row mx-1 my-0.5 flex-col items-start gap-1 rounded-2xl border border-border/55 bg-surface/40 px-3 py-2.5">
+                <DropdownMenuItem key={a.id} onClick={() => openAssignment(a.id)} className="notification-menu-row mx-1 my-0.5 flex-col items-start gap-1 rounded-2xl border border-border/55 bg-surface/40 px-3 py-2.5">
                   <span className="text-accent text-[11px] font-medium">Due today</span>
                   <span className="truncate w-full">{a.name}</span>
                 </DropdownMenuItem>
@@ -368,7 +371,7 @@ export function TopBar() {
                   <DropdownMenuSeparator />
                   <DropdownMenuLabel className="px-3 pb-1 pt-3">Coming up</DropdownMenuLabel>
                   {dueSoon.slice(0, 4).map((a) => (
-                    <DropdownMenuItem key={a.id} onClick={() => router.push(`/upcoming`)} className="notification-menu-row mx-1 my-0.5 flex-col items-start gap-1 rounded-2xl border border-border/55 bg-surface/40 px-3 py-2.5">
+                    <DropdownMenuItem key={a.id} onClick={() => openAssignment(a.id)} className="notification-menu-row mx-1 my-0.5 flex-col items-start gap-1 rounded-2xl border border-border/55 bg-surface/40 px-3 py-2.5">
                       <span className="text-foreground-muted text-[11px] font-medium">
                         {formatDueDate(a.dueAt, tz)}
                       </span>
