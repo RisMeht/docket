@@ -377,6 +377,19 @@ function OceanScene() {
       <StaticLayer>
         <SunBody id="ocean-sun" cx={1180} cy={210} r={44} />
       </StaticLayer>
+      <Landscape
+        id="coast-land"
+        ridges={[
+          {
+            y: 600,
+            amp: 70,
+            seed: 131,
+            scale: 1.4,
+            color: "var(--land-1)",
+            haze: 120,
+          },
+        ]}
+      />
       <WaveLayer color="var(--scene-wave-1)" baseY={560} amplitude={18} waveLength={480} duration={34} opacity={0.55} />
       <Sailboat x={420} y={585} scale={0.9} />
       <WaveLayer color="var(--scene-wave-2)" baseY={630} amplitude={22} waveLength={360} duration={24} opacity={0.7} />
@@ -528,13 +541,16 @@ function SunsetScene() {
       <SunGlow id="sunset-sun" cx={720} cy={480} glowR={260} />
       <StaticLayer>
         <SunBody id="sunset-sun" cx={720} cy={480} r={80} />
-        {/* Rolling hills reuse the wave-path generator — the same smooth,
-            evenly-tiling undulation reads as a skyline instead of the sea
-            simply by dropping the horizontal-scroll animation. */}
-        <path d={wavePath(420, 60, 640)} fill="var(--scene-hill-1)" opacity={0.85} />
-        <path d={wavePath(360, 70, 730)} fill="var(--scene-hill-2)" opacity={0.9} />
-        <path d={wavePath(300, 55, 810)} fill="var(--scene-hill-3)" />
       </StaticLayer>
+      <Landscape
+        id="dusk-land"
+        ridges={[
+          { y: 560, amp: 120, seed: 101, sharp: true, scale: 1.5, color: "var(--land-1)", haze: 200 },
+          { y: 650, amp: 50, seed: 103, scale: 1.6, color: "var(--land-2)", haze: 130 },
+          { y: 730, amp: 40, seed: 105, scale: 1.2, color: "var(--land-3)", pines: 40, haze: 90 },
+          { y: 830, amp: 26, seed: 107, scale: 1, color: "var(--land-4)", pines: 90 },
+        ]}
+      />
     </>
   );
 }
@@ -632,11 +648,15 @@ function AuroraScene() {
       <AuroraCurtain id="aur-a" baseY={420} height={330} amplitude={46} waveLength={640} low="var(--scene-aurora-1)" high="var(--scene-aurora-3)" duration={16} delay={0} />
       <AuroraCurtain id="aur-b" baseY={330} height={260} amplitude={36} waveLength={520} low="var(--scene-aurora-2)" high="var(--scene-aurora-3)" duration={21} delay={-7} rayGap={12} />
       <AuroraCurtain id="aur-c" baseY={500} height={200} amplitude={28} waveLength={760} low="var(--scene-aurora-1)" high="var(--scene-aurora-2)" duration={13} delay={-4} rayGap={20} />
-      <StaticLayer>
-        <path d={jaggedRange(700, [[80, 610], [190, 660], [320, 540], [440, 650], [560, 590], [700, 660], [830, 520], [950, 640], [1090, 580], [1230, 650], [1350, 560]])} fill="var(--scene-mountain-1)" />
-                <path d={jaggedRange(790, [[60, 720], [220, 760], [380, 680], [540, 760], [700, 710], [880, 770], [1040, 690], [1200, 760], [1360, 700]])} fill="var(--scene-mountain-2)" />
-        <path d={wavePath(280, 25, 860)} fill="var(--scene-mountain-3)" />
-      </StaticLayer>
+      <Landscape
+        id="aurora-land"
+        ridges={[
+          { y: 600, amp: 150, seed: 111, sharp: true, scale: 1.3, color: "var(--land-1)", snowLine: 560, haze: 160 },
+          { y: 700, amp: 60, seed: 113, sharp: true, scale: 1, color: "var(--land-2)", haze: 110 },
+          { y: 790, amp: 30, seed: 115, scale: 1.1, color: "var(--land-3)", pines: 70, haze: 70 },
+          { y: 870, amp: 18, seed: 117, scale: 1, color: "var(--land-4)", pines: 130 },
+        ]}
+      />
     </>
   );
 }
@@ -684,9 +704,6 @@ function Embers() {
   );
 }
 
-function jaggedRange(baseY: number, peaks: [number, number][]) {
-  return `M0,${VB_H} L0,${baseY} ${peaks.map(([x, y]) => `L${x},${y}`).join(" ")} L${VB_W},${baseY} L${VB_W},${VB_H} Z`;
-}
 
 function DragonScene() {
   return (
@@ -699,11 +716,15 @@ function DragonScene() {
       </StaticLayer>
       <Dragon y={110} duration={44} delay={-12} scale={1.25} />
       <Dragon y={300} duration={66} delay={-45} scale={0.6} />
-      <StaticLayer>
-        <path d={jaggedRange(640, [[90, 560], [180, 610], [300, 470], [410, 590], [520, 520], [640, 600], [760, 430], [860, 560], [980, 500], [1120, 590], [1240, 480], [1360, 580]])} fill="var(--scene-mountain-1)" opacity={0.9} />
-        <path d={jaggedRange(740, [[60, 660], [210, 720], [340, 600], [470, 700], [600, 640], [760, 720], [900, 610], [1040, 700], [1180, 630], [1330, 710]])} fill="var(--scene-mountain-2)" />
-        <path d={jaggedRange(830, [[120, 780], [280, 820], [420, 760], [620, 820], [780, 770], [960, 830], [1120, 780], [1300, 820]])} fill="var(--scene-mountain-3)" />
-      </StaticLayer>
+      <Landscape
+        id="ember-land"
+        ridges={[
+          { y: 560, amp: 150, seed: 121, sharp: true, scale: 1.2, color: "var(--land-1)", haze: 220 },
+          { y: 670, amp: 110, seed: 123, sharp: true, scale: 0.9, color: "var(--land-2)", haze: 150 },
+          { y: 770, amp: 70, seed: 125, sharp: true, scale: 0.7, color: "var(--land-3)", haze: 100 },
+          { y: 860, amp: 30, seed: 127, sharp: true, scale: 0.6, color: "var(--land-4)" },
+        ]}
+      />
       <Embers />
     </>
   );

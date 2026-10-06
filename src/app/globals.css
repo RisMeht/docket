@@ -4274,3 +4274,57 @@ html:has(.app-frame) body {
   --scene-nebula-1: #e879f9;
   --scene-nebula-2: #60a5fa;
 }
+[data-scene="ocean"] { --land-1: #a7cfd9; --land-haze: #eef9fb; --land-snow: #ffffff; }
+:root[data-theme="dark"][data-scene="ocean"],
+:root[data-theme="dark"] [data-scene="ocean"] { --land-1: #0b2a35; --land-haze: #0f3d4b; --land-snow: #9fd8e8; }
+[data-scene="sunset"] {
+  --land-1: #b98aa8;
+  --land-2: #9a5f8a;
+  --land-3: #6f4373;
+  --land-4: #3f264d;
+  --land-haze: #ffc591;
+  --land-snow: #ffe9d6;
+}
+:root[data-theme="dark"][data-scene="sunset"],
+:root[data-theme="dark"] [data-scene="sunset"] {
+  --land-1: #3e2244;
+  --land-2: #2e1836;
+  --land-3: #211029;
+  --land-4: #13091a;
+  --land-haze: #5a2a32;
+  --land-snow: #d9b8c8;
+}
+[data-scene="aurora"] {
+  --land-1: #9fb0d4;
+  --land-2: #7486b3;
+  --land-3: #4a5a86;
+  --land-4: #2a3557;
+  --land-haze: #c9d6f0;
+  --land-snow: #f4f7ff;
+}
+:root[data-theme="dark"][data-scene="aurora"],
+:root[data-theme="dark"] [data-scene="aurora"] {
+  --land-1: #0e1d2b;
+  --land-2: #0a1520;
+  --land-3: #060e16;
+  --land-4: #03070c;
+  --land-haze: #0f3440;
+  --land-snow: #b9d4e3;
+}
+[data-scene="dragon"] {
+  --land-1: #b4483a;
+  --land-2: #8e1f1a;
+  --land-3: #5c0f0f;
+  --land-4: #2e0606;
+  --land-haze: #ffb08a;
+  --land-snow: #ffd2b8;
+}
+:root[data-theme="dark"][data-scene="dragon"],
+:root[data-theme="dark"] [data-scene="dragon"] {
+  --land-1: #4a130f;
+  --land-2: #3a0f0c;
+  --land-3: #240807;
+  --land-4: #120404;
+  --land-haze: #7a1c10;
+  --land-snow: #ff9a6b;
+}
