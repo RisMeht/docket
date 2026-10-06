@@ -354,7 +354,7 @@ export default function TodayPage() {
         <div className="mt-5 flex flex-col gap-4 empty:hidden">
           <CanvasHealthAlert /><InstallPrompt /><PushPrompt />
         </div>
-        <Tabs value={tab} onValueChange={setTab}>
+        <Tabs value={tab} onValueChange={setTab} className="mt-6">
           <TabsList className="today-tabs">
             <TabsTrigger value="todo">This week</TabsTrigger>
             <TabsTrigger value="all">Everything</TabsTrigger>

@@ -4033,20 +4033,22 @@ html:has(.app-frame) body {
    brighter, plus a streak of white light running round the rim.
    Clipped by clip-path on .ai-orb-core, so blur never leaks square.
    ============================================================ */
+/* Colors follow the theme: the accent leads, with two neighbours on the
+   color wheel and a light tint, so the orb always belongs to the scene. */
 .siri-v2 {
-  --orb-a: #ff3d9a;
-  --orb-b: #33c6ff;
-  --orb-c: #7c5cff;
-  --orb-d: #3dffc5;
+  --orb-a: var(--accent);
+  --orb-b: color-mix(in oklch, var(--accent) 55%, #33c6ff);
+  --orb-c: color-mix(in oklch, var(--accent) 55%, #ff4fa3);
+  --orb-d: color-mix(in srgb, var(--accent) 45%, #ffffff);
 }
 .siri-v2 .ai-orb-core,
 :root[data-theme="dark"] .siri-v2 .ai-orb-core,
 .agent-launcher .siri-v2 .ai-orb-core {
-  background: radial-gradient(circle at 50% 42%, #1a1630 0%, #07060e 70%);
+  background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--accent) 22%, #0d0c16) 0%, #07060e 72%);
   box-shadow:
-    inset 0 -5px 12px -4px rgba(120, 90, 255, 0.45),
+    inset 0 -5px 12px -4px color-mix(in srgb, var(--accent) 55%, transparent),
     inset 0 1px 2px rgba(255, 255, 255, 0.35),
-    0 10px 26px -10px rgba(60, 40, 160, 0.55);
+    0 10px 26px -10px color-mix(in srgb, var(--accent) 60%, transparent);
 }
 .siri-v2 .ai-orb-rim {
   background: none;
