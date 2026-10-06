@@ -293,3 +293,21 @@ Rishaan asked for themes that "look like professional designers made them, not A
   - Coast is brighter in both modes.
 - **Assistant:** its guide and the "Switched to … scene" message now use the real picker names (Coast, Woodland, Mesozoic …).
 - **To review all scenes,** screenshot `/today` per scene (localStorage `docket-scene` and `docket-theme`) in both modes and tile the shots into one contact sheet.
+
+## Oct 6, 2026: Updates menu fix + assistant formatting (Claude)
+- **Updates menu (bell).** Tapping a Missing, Due today or Coming up row now opens that assignment on the current page (`openAssignment` in `topbar.tsx` sets `?assignment=`, which `AssignmentDeepLink` opens). Before, it jumped to `/missing`, `/today` or `/upcoming` and opened nothing.
+- **Assistant formatting**
+  - The prompt (`INSTRUCTIONS` in `api/ai/agent/route.ts`) now asks for markdown: a one-line answer first, then bullets written as `- [name](#a:ID) CODE · due … · why`.
+  - It also has a rule for prioritizing work, a limit of about 120 words, and no tables.
+  - `tidyReply()` strips em dashes and filler sign-offs on the server.
+- **Renderer (`components/agent/chat-text.tsx`, also used by the ⌘K palette)**
+  - A bullet that starts with `[name](#a:ID)` renders as a tappable assignment row card.
+  - Inline `#a:` links become underlined names in the class color.
+  - An ID the student doesn't have renders as plain bold text, so a made-up ID can't produce a dead link.
+  - It also supports nested bullets (indented) and `> ` quotes.
+- **Snapshot**
+  - Each date carries a relative day ("tomorrow", "in 4 days", "3 days ago").
+  - Each assignment shows its points and how it's turned in.
+  - There's a RECENTLY GRADED list and the end-of-week date.
+  - This makes answers more accurate without more model calls. The model is still `gemini-2.5-flash-lite`, to keep cost down.
+- **Testing without a key:** point `OPENROUTER_URL` at a local server that returns canned replies.

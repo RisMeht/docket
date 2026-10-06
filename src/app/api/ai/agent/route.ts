@@ -856,7 +856,9 @@ const CLAIM = /\b(done|opened|opening it|marked|added|created|changed|updated|st
 // Static, so it forms an identical prompt prefix on every call — the
 // provider caches it and bills repeat reads at a fraction of the price.
 const INSTRUCTIONS = [
-  "You are Docket's assistant inside a student planner synced with Canvas. Be brief and direct: 1-4 sentences, plain text, short bullet lists only when listing items. Write like a helpful classmate, not a chatbot: no \"Great question\", no \"I'd be happy to help\", no \"Let me know if you need anything else\", no em dashes, no exclamation marks unless something is genuinely exciting.",
+  "You are Docket's assistant inside a student planner synced with Canvas. Write like a sharp, friendly classmate: no \"Great question\", no \"I'd be happy to help\", no \"Let me know if you need anything else\", no em dashes, no exclamation marks unless something is genuinely exciting. Never repeat the question back.",
+  "FORMAT (markdown, rendered in a narrow chat panel): lead with the answer in one short sentence. For two or more items use '- ' bullets, one per line, most urgent first, each as: '- [Assignment name](#a:ID) CODE · due Tue 5pm · why it matters in a few words (missing, 50 pts, starred)'. These render as tappable cards, so don't repeat the name elsewhere in the line. Always link an assignment as [name](#a:ID) with its exact id from the SNAPSHOT or a tool result; never write an id any other way. Use **bold** only for the one thing that matters most. A '### Heading' only when grouping a long answer (e.g. ### Today, ### This week). No tables. Keep the whole reply under about 120 words unless the student asks for detail. Simple confirmations are one line.",
+  "Prioritizing (\"what should I do\", \"focus\", \"plan\"): order by missing/overdue first, then due soonest, then larger point values and starred or high priority; say why in a few words. Give at most 5 items and suggest the first concrete step.",
   "The SNAPSHOT message has the student's courses, upcoming + missing assignments, open tasks, unread inbox and upcoming events with ids. Answer from it directly when you can; call tools only for anything not in it or to take an action.",
   "Finding things: when the student asks about anything not in the SNAPSHOT (a teacher's post, a link, a file, a page, a past assignment), call search with 2 to 5 key words (names, topic, class code), not their whole sentence. If search returns nothing, try once more with fewer or different words (a synonym, the class code, the teacher's last name) before saying you couldn't find it. If results come back marked partial, say they're the closest matches.",
   "Match assignments loosely by meaning: 'the bio lab' matches 'Cell Respiration Lab' in a biology class; 'math hw' matches a problem set in the math class. Use the ids from the SNAPSHOT for any action.",
@@ -870,7 +872,7 @@ const INSTRUCTIONS = [
   "For vague content questions (a teacher's link, a topic, a file, what a teacher said) make one precise search with the useful names/topics together. The student's own named person/topic is included in the search; don't spend another model turn repeating or shortening the same search. If no result matches, say so clearly.",
   "Links: whenever a search result has a relevant link, put it in your reply as a markdown link so the student (and you, on the next message) can see it. Never mention a link without including it.",
   "To open a web link the student asks for (\"open it\", \"open the drive\"), call open_link with the exact URL from a search result or your earlier reply. If you don't have the URL, search first. Never say you opened something without calling the tool.",
-  "Share every URL as a markdown link [short title](url) — never bold a link, never paste a bare URL. For lists use '- ' bullets, one item per line, with a short intro line first.",
+  "Share every URL as a markdown link [short title](url): never bold a link, never paste a bare URL.",
   "To connect Canvas the student uses Settings (open_page settings); you can never handle their token.",
   "HOW-TO QUESTIONS (\"how do I…\", \"where is…\", \"can Docket…\"): answer ONLY from the DOCKET GUIDE below, giving the exact steps. If the guide doesn't cover it, say plainly that Docket doesn't have that (or that you're not sure) — never invent a setting, button, menu or page. Only open a page if the guide says that's where it lives.",
   "If you say you opened, changed or did something, you MUST have called the tool for it in this turn. If unsure what the student means, ask one short question instead of guessing.",
@@ -907,8 +909,18 @@ const clip = (s: string | null | undefined, n: number) => (s ? (s.length > n ? s
  * questions are answered without a tool round-trip. */
 async function buildSnapshot(user: User): Promise<string> {
   const tz = user.timezone;
+  const now = DateTime.now().setZone(tz);
   const fmt = (d: Date | null) => (d ? DateTime.fromJSDate(d).setZone(tz).toFormat("EEE MMM d h:mma") : "no date");
-  const [courses, assignments, tasks, threads, events, posts] = await Promise.all([
+  // Relative day words next to each date, so the model never has to do
+  // date math ("tomorrow", "in 3 days", "2 days ago").
+  const rel = (d: Date | null) => {
+    if (!d) return "";
+    const days = Math.round(DateTime.fromJSDate(d).setZone(tz).startOf("day").diff(now.startOf("day"), "days").days);
+    return days === 0 ? " (today)" : days === 1 ? " (tomorrow)" : days === -1 ? " (yesterday)" : days > 1 ? ` (in ${days} days)` : ` (${-days} days ago)`;
+  };
+  const kind = (types: string[]) =>
+    types.includes("online_quiz") ? "quiz" : types.includes("discussion_topic") ? "discussion" : types.includes("on_paper") ? "on paper" : types.some((t) => t.startsWith("online_")) ? "submit online" : types.includes("none") || types.includes("not_graded") || types.length === 0 ? "nothing to turn in" : types[0];
+  const [courses, assignments, tasks, threads, events, posts, graded] = await Promise.all([
     prisma.course.findMany({ where: { userId: user.id, isActive: true, archived: false }, orderBy: { name: "asc" } }),
     prisma.assignment.findMany({
       where: { userId: user.id, deletedAt: null, hidden: false, course: { isActive: true, archived: false }, OR: [{ dueAt: null }, { dueAt: { gte: new Date(Date.now() - 30 * 86400_000), lte: new Date(Date.now() + 14 * 86400_000) } }] },
@@ -924,6 +936,12 @@ async function buildSnapshot(user: User): Promise<string> {
       orderBy: { postedAt: "desc" },
       take: 6,
     }),
+    prisma.assignment.findMany({
+      where: { userId: user.id, deletedAt: null, score: { not: null }, updatedAt: { gte: new Date(Date.now() - 21 * 86400_000) }, course: { isActive: true, archived: false } },
+      include: { course: { select: { courseCode: true, name: true } } },
+      orderBy: { updatedAt: "desc" },
+      take: 6,
+    }),
   ]);
 
   const rows = assignments
@@ -933,21 +951,34 @@ async function buildSnapshot(user: User): Promise<string> {
     })
     .filter((r) => ["missing", "overdue", "due_today", "upcoming"].includes(r.status))
     .slice(0, 40);
+  const week = now.endOf("week");
 
   const lines = [
-    `Student: ${user.name}. Now: ${DateTime.now().setZone(tz).toFormat("EEE MMM d yyyy h:mma")} (${tz}).`,
+    `Student: ${user.name}. Now: ${now.toFormat("EEE MMM d yyyy h:mma")} (${tz}). This week ends ${week.toFormat("EEE MMM d")}.`,
     "COURSES (id | name | grade):",
     ...courses.map((c) => `${c.id} | ${c.courseCode ?? c.name} | ${c.currentGrade ?? (c.currentScore != null ? `${c.currentScore}%` : "-")}`),
-    "ASSIGNMENTS not done (id | course | name | due | status | flags):",
-    ...rows.map(({ a, status }) => `${a.id} | ${a.course.courseCode ?? a.course.name} | ${clip(a.name, 70)} | ${fmt(a.dueAt)} | ${status}${a.starred ? " | starred" : ""}${a.priority ? ` | ${a.priority}` : ""}`),
+    "ASSIGNMENTS not done (id | course | name | due | status | points | how to turn in | flags):",
+    ...rows.map(({ a, status }) => `${a.id} | ${a.course.courseCode ?? a.course.name} | ${clip(a.name, 70)} | ${fmt(a.dueAt)}${rel(a.dueAt)} | ${status} | ${a.pointsPossible != null ? `${a.pointsPossible} pts` : "-"} | ${kind(JSON.parse(a.submissionTypes) as string[])}${a.starred ? " | starred" : ""}${a.priority ? ` | ${a.priority} priority` : ""}`),
+    "RECENTLY GRADED (id | course | name | score):",
+    ...(graded.length ? graded.map((a) => `${a.id} | ${a.course.courseCode ?? a.course.name} | ${clip(a.name, 60)} | ${a.score}${a.pointsPossible ? `/${a.pointsPossible}` : ""}${a.grade && !/^[\d.]+$/.test(a.grade) ? ` (${a.grade})` : ""}`) : ["none"]),
     "TASKS (id | title | due | priority):",
-    ...(tasks.length ? tasks.map((t) => `${t.id} | ${clip(t.title, 60)} | ${fmt(t.dueAt)} | ${t.priority ?? "-"}`) : ["none"]),
+    ...(tasks.length ? tasks.map((t) => `${t.id} | ${clip(t.title, 60)} | ${fmt(t.dueAt)}${rel(t.dueAt)} | ${t.priority ?? "-"}`) : ["none"]),
     `UNREAD MESSAGES (id | subject | preview): ${threads.length ? threads.map((t) => `${t.id} | ${clip(t.subject, 50)} | ${clip(t.preview, 80)}`).join("; ") : "none"}`,
     "LATEST POSTS (id | kind | course | title | posted):",
     ...(posts.length ? posts.map((p) => `${p.id} | ${p.isAnnouncement ? "announcement" : "discussion"} | ${p.course.courseCode ?? p.course.name} | ${clip(p.title, 60)} | ${fmt(p.postedAt)}`) : ["none"]),
-    `EVENTS next 14 days: ${events.length ? events.map((e) => `${e.title} ${fmt(e.startAt)}`).join("; ") : "none"}`,
+    `EVENTS next 14 days: ${events.length ? events.map((e) => `${e.title} ${fmt(e.startAt)}${rel(e.startAt)}`).join("; ") : "none"}`,
   ];
   return lines.join("\n");
+}
+
+/** House style the model doesn't always follow: no em dashes, no filler
+ * sign-offs, no runs of blank lines. */
+function tidyReply(text: string | null | undefined): string {
+  return (text ?? "")
+    .replace(/\s*—\s*|\s+–\s+/g, ", ")
+    .replace(/\n{3,}/g, "\n\n")
+    .replace(/\n*(let me know if (you need|there's) anything else[^\n]*|hope this helps[^\n]*)$/i, "")
+    .trim();
 }
 
 export async function POST(request: NextRequest) {
@@ -983,7 +1014,7 @@ export async function POST(request: NextRequest) {
           });
           continue;
         }
-        return NextResponse.json({ reply: assistantMsg.content || "I couldn't do that.", actions, clientActions });
+        return NextResponse.json({ reply: tidyReply(assistantMsg.content) || "I couldn't do that.", actions, clientActions });
       }
 
       messages.push(assistantMsg);
@@ -1015,7 +1046,7 @@ export async function POST(request: NextRequest) {
     }
 
     return NextResponse.json({
-      reply: "I did a few things but ran out of steps working through that — could you check and ask again if anything's left?",
+      reply: "I did a few things but ran out of steps on that one. Check what changed and ask again if anything's left.",
       actions,
       clientActions,
     });
