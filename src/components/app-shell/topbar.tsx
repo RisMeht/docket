@@ -86,7 +86,7 @@ export function TopBar() {
   // syncing is kept gentle: every 5 min while visible, full sync every
   // ~15 min, plus a catch-up when you come back to the tab (throttled).
   const LIGHT_SYNC_INTERVAL_MS = 5 * 60 * 1000;
-  const FULL_SYNC_EVERY_N_TICKS = 3;
+  const FULL_SYNC_EVERY_N_TICKS = 6;
   const lastSyncAt = useRef(0);
   const hasCanvasConnection = Boolean(me?.canvasConnection);
   const viaExtension = me?.canvasConnection?.connectionSource === "extension";

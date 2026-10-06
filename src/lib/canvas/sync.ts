@@ -5,6 +5,7 @@ import { upsertConversations, upsertCanvasEvents } from "@/lib/canvas/inbox-sync
 import { notifyNewSubmissionComments } from "@/lib/canvas/comment-notify";
 import { classBadgeLabels, courseCodeOverrides } from "@/lib/workspace-appearance";
 import { announcementPush, hasPush, sendPush, type PushPayload } from "@/lib/push";
+import { planWrites, runBatched, without } from "@/lib/canvas/write-changed";
 import {
   fetchCanvasAssignments,
   fetchCanvasCourses,
@@ -72,6 +73,9 @@ export async function upsertCoursesAndAssignments(
   // courseId -> Docket Course.id, needed to scope assignment upserts
   const courseIdMap = new Map<number, string>();
 
+    const storedCourses = await prisma.course.findMany({ where: { userId } });
+    const storedByCanvasId = new Map(storedCourses.map((c) => [c.canvasId, c]));
+    const courseRows = [];
     for (const cc of canvasCourses) {
       // Canvas returns a minimal stub — just { id, access_restricted_by_date:
       // true } with no name/course_code/workflow_state at all — for a course
@@ -79,45 +83,35 @@ export async function upsertCoursesAndAssignments(
       // (not started yet, view window over, etc). Nothing usable to sync.
       if (!cc.name) continue;
 
-      const existing = await prisma.course.findUnique({
-        where: { userId_canvasId: { userId, canvasId: String(cc.id) } },
-      });
+      const existing = storedByCanvasId.get(String(cc.id));
       if (existing && legacyCodes[existing.id] && badgeLabels[existing.id] === undefined) {
         badgeLabels[existing.id] = legacyCodes[existing.id];
         delete legacyCodes[existing.id];
         migratedLabels = true;
       }
-      const current = isCurrentCanvasCourse(cc);
       const studentEnrollment = cc.enrollments?.find((e) => e.type === "student") ?? cc.enrollments?.[0] ?? null;
-      const gradeFields = {
+      courseRows.push({
+        userId,
+        canvasId: String(cc.id),
+        name: cc.name,
+        courseCode: cc.course_code ?? null,
+        term: cc.term?.name ?? null,
+        isActive: isCurrentCanvasCourse(cc),
         currentGrade: studentEnrollment?.computed_current_grade ?? null,
         currentScore: studentEnrollment?.computed_current_score ?? null,
         finalGrade: studentEnrollment?.computed_final_grade ?? null,
         finalScore: studentEnrollment?.computed_final_score ?? null,
         syllabusBody: cc.syllabus_body ?? null,
-      };
-      const course = await prisma.course.upsert({
-        where: { userId_canvasId: { userId, canvasId: String(cc.id) } },
-        create: {
-          userId,
-          canvasId: String(cc.id),
-          name: cc.name,
-          courseCode: cc.course_code,
-          term: cc.term?.name ?? null,
-          isActive: current,
-          ...gradeFields,
-        },
-        update: {
-          name: cc.name,
-          courseCode: cc.course_code,
-          term: cc.term?.name ?? null,
-          isActive: current,
-          ...gradeFields,
-        },
       });
-      if (existing) updated++;
-      else created++;
-      courseIdMap.set(cc.id, course.id);
+    }
+    const coursePlan = planWrites(storedCourses, courseRows, (r) => r.canvasId);
+    const newCourses = coursePlan.creates.length ? await prisma.course.createManyAndReturn({ data: coursePlan.creates }) : [];
+    await runBatched(coursePlan.updates.map(([id, data]) => prisma.course.update({ where: { id }, data })));
+    created += newCourses.length;
+    updated += coursePlan.updates.length;
+    for (const c of [...storedCourses, ...newCourses]) {
+      const canvasNumber = Number(c.canvasId);
+      if (courseRows.some((r) => r.canvasId === c.canvasId)) courseIdMap.set(canvasNumber, c.id);
     }
 
     if (migratedLabels) {
@@ -148,33 +142,28 @@ export async function upsertCoursesAndAssignments(
     });
 
     const seenAssignmentCanvasIds = new Set<string>();
-
+    const assignmentRows = [];
     for (const { courseCanvasId, assignments } of assignmentResults) {
       const courseId = courseIdMap.get(courseCanvasId);
       if (!courseId) continue;
-
       for (const a of assignments) {
         if (a.workflow_state === "deleted") continue;
         assignmentsFound++;
         const canvasId = String(a.id);
         seenAssignmentCanvasIds.add(canvasId);
-
-        const existing = await prisma.assignment.findUnique({
-          where: { userId_canvasId: { userId, canvasId } },
-        });
-
-        const data = canvasAssignmentToRow(a);
-
-        await prisma.assignment.upsert({
-          where: { userId_canvasId: { userId, canvasId } },
-          create: { userId, courseId, canvasId, ...data },
-          update: { courseId, ...data, deletedAt: null },
-        });
-
-        if (existing) updated++;
-        else created++;
+        assignmentRows.push({ userId, courseId, canvasId, ...canvasAssignmentToRow(a), deletedAt: null as Date | null });
       }
     }
+    // Only the columns sync owns are compared, so user fields (starred,
+    // notes, priority...) never count as a change and are never touched.
+    const storedAssignments = await prisma.assignment.findMany({
+      where: { userId, canvasId: { in: [...seenAssignmentCanvasIds] } },
+    });
+    const assignmentPlan = planWrites(storedAssignments, assignmentRows, (r) => r.canvasId, (r) => without(r, "userId", "canvasId"));
+    if (assignmentPlan.creates.length) await prisma.assignment.createMany({ data: assignmentPlan.creates });
+    await runBatched(assignmentPlan.updates.map(([id, data]) => prisma.assignment.update({ where: { id }, data })));
+    created += assignmentPlan.creates.length;
+    updated += assignmentPlan.updates.length;
 
     await prisma.assignment.updateMany({
       where: {
@@ -292,41 +281,34 @@ export async function syncCanvasForUser(userId: string): Promise<SyncResult> {
       return { courseCanvasId: cc.id, people };
     });
 
-    const seenPersonCanvasIds = new Set<string>();
-
+    const peopleRows = [];
     for (const { courseCanvasId, people } of peopleResults) {
       const courseId = courseIdMap.get(courseCanvasId);
       if (!courseId || !people) continue;
-
       for (const p of people) {
-        const canvasId = String(p.id);
-        seenPersonCanvasIds.add(`${courseId}:${canvasId}`);
-        const data = {
+        peopleRows.push({
+          userId,
+          courseId,
+          canvasId: String(p.id),
           name: p.name,
           sortableName: p.sortable_name ?? null,
           avatarUrl: p.avatar_url ?? null,
           role: canvasEnrollmentRole(p),
-        };
-        await prisma.coursePerson.upsert({
-          where: { userId_courseId_canvasId: { userId, courseId, canvasId } },
-          create: { userId, courseId, canvasId, ...data },
-          update: { ...data, deletedAt: null },
+          deletedAt: null as Date | null,
         });
       }
     }
-
-    for (const { courseCanvasId, people } of peopleResults) {
-      const courseId = courseIdMap.get(courseCanvasId);
-      if (!courseId || !people) continue;
-      const existingPeople = await prisma.coursePerson.findMany({ where: { userId, courseId, deletedAt: null }, select: { canvasId: true } });
-      const staleIds = existingPeople.filter((p) => !seenPersonCanvasIds.has(`${courseId}:${p.canvasId}`)).map((p) => p.canvasId);
-      if (staleIds.length > 0) {
-        await prisma.coursePerson.updateMany({
-          where: { userId, courseId, canvasId: { in: staleIds } },
-          data: { deletedAt: new Date() },
-        });
-      }
-    }
+    const okPeopleCourses = peopleResults.filter((r) => r.people).map((r) => courseIdMap.get(r.courseCanvasId)).filter((id): id is string => Boolean(id));
+    const storedPeople = await prisma.coursePerson.findMany({ where: { userId, courseId: { in: okPeopleCourses } } });
+    const personKey = (r: { courseId: string; canvasId: string }) => `${r.courseId}:${r.canvasId}`;
+    const peoplePlan = planWrites(storedPeople, peopleRows, personKey, (r) => without(r, "userId", "courseId", "canvasId"));
+    const seenPeople = new Set(peopleRows.map(personKey));
+    const stalePeople = storedPeople.filter((p) => !p.deletedAt && !seenPeople.has(personKey(p))).map((p) => p.id);
+    if (peoplePlan.creates.length) await prisma.coursePerson.createMany({ data: peoplePlan.creates });
+    await runBatched([
+      ...peoplePlan.updates.map(([id, data]) => prisma.coursePerson.update({ where: { id }, data })),
+      ...(stalePeople.length ? [prisma.coursePerson.updateMany({ where: { id: { in: stalePeople } }, data: { deletedAt: new Date() } })] : []),
+    ]);
 
     // Files per course.
     const fileResults = await mapWithConcurrency(canvasCourses, COURSE_CONCURRENCY, async (cc) => {
@@ -335,28 +317,30 @@ export async function syncCanvasForUser(userId: string): Promise<SyncResult> {
     });
 
     const seenFileCanvasIds = new Set<string>();
-
+    const fileRows = [];
     for (const { courseCanvasId, files } of fileResults) {
       const courseId = courseIdMap.get(courseCanvasId);
       if (!courseId || !files) continue;
-
       for (const f of files) {
         const canvasId = String(f.id);
         seenFileCanvasIds.add(canvasId);
-        const data = {
+        fileRows.push({
+          userId,
+          courseId,
+          canvasId,
           displayName: f.display_name,
           url: f.url,
           contentType: f["content-type"] ?? null,
           size: f.size ?? null,
           canvasUpdatedAt: f.updated_at ? new Date(f.updated_at) : null,
-        };
-        await prisma.courseFile.upsert({
-          where: { userId_canvasId: { userId, canvasId } },
-          create: { userId, courseId, canvasId, ...data },
-          update: { courseId, ...data, deletedAt: null },
+          deletedAt: null as Date | null,
         });
       }
     }
+    const storedFiles = await prisma.courseFile.findMany({ where: { userId, canvasId: { in: [...seenFileCanvasIds] } } });
+    const filePlan = planWrites(storedFiles, fileRows, (r) => r.canvasId, (r) => without(r, "userId", "canvasId"));
+    if (filePlan.creates.length) await prisma.courseFile.createMany({ data: filePlan.creates });
+    await runBatched(filePlan.updates.map(([id, data]) => prisma.courseFile.update({ where: { id }, data })));
 
     const okFileCourses = fileResults.filter((r) => r.files).map((r) => courseIdMap.get(r.courseCanvasId)).filter((id): id is string => Boolean(id));
     await prisma.courseFile.updateMany({
@@ -376,11 +360,10 @@ export async function syncCanvasForUser(userId: string): Promise<SyncResult> {
     });
 
     const seenModuleCanvasIds = new Set<string>();
-
+    const moduleRows = [];
     for (const { courseCanvasId, modules } of moduleResults) {
       const courseId = courseIdMap.get(courseCanvasId);
       if (!courseId || !modules) continue;
-
       for (const m of modules) {
         const canvasId = String(m.id);
         seenModuleCanvasIds.add(canvasId);
@@ -395,19 +378,22 @@ export async function syncCanvasForUser(userId: string): Promise<SyncResult> {
           completionRequirementType: i.completion_requirement?.type ?? null,
           completionDone: i.completion_requirement?.completed ?? null,
         }));
-        const data = {
+        moduleRows.push({
+          userId,
+          courseId,
+          canvasId,
           name: m.name,
           position: m.position,
           state: m.state ?? null,
           itemsJson: JSON.stringify(items),
-        };
-        await prisma.courseModule.upsert({
-          where: { userId_canvasId: { userId, canvasId } },
-          create: { userId, courseId, canvasId, ...data },
-          update: { courseId, ...data, deletedAt: null },
+          deletedAt: null as Date | null,
         });
       }
     }
+    const storedModules = await prisma.courseModule.findMany({ where: { userId, canvasId: { in: [...seenModuleCanvasIds] } } });
+    const modulePlan = planWrites(storedModules, moduleRows, (r) => r.canvasId, (r) => without(r, "userId", "canvasId"));
+    if (modulePlan.creates.length) await prisma.courseModule.createMany({ data: modulePlan.creates });
+    await runBatched(modulePlan.updates.map(([id, data]) => prisma.courseModule.update({ where: { id }, data })));
 
     const okModuleCourses = moduleResults.filter((r) => r.modules).map((r) => courseIdMap.get(r.courseCanvasId)).filter((id): id is string => Boolean(id));
     await prisma.courseModule.updateMany({
@@ -428,41 +414,34 @@ export async function syncCanvasForUser(userId: string): Promise<SyncResult> {
       return { courseCanvasId: cc.id, pages };
     });
 
-    const seenPageCanvasIds = new Set<string>();
-
+    const pageRows = [];
     for (const { courseCanvasId, pages } of pageResults) {
       const courseId = courseIdMap.get(courseCanvasId);
       if (!courseId || !pages) continue;
-
       for (const p of pages) {
-        const canvasId = p.url;
-        seenPageCanvasIds.add(`${courseId}:${canvasId}`);
-        const data = {
+        pageRows.push({
+          userId,
+          courseId,
+          canvasId: p.url,
           title: p.title,
           htmlUrl: p.html_url,
           published: p.published,
           canvasUpdatedAt: p.updated_at ? new Date(p.updated_at) : null,
-        };
-        await prisma.coursePage.upsert({
-          where: { userId_courseId_canvasId: { userId, courseId, canvasId } },
-          create: { userId, courseId, canvasId, ...data },
-          update: { ...data, deletedAt: null },
+          deletedAt: null as Date | null,
         });
       }
     }
-
-    for (const { courseCanvasId, pages } of pageResults) {
-      const courseId = courseIdMap.get(courseCanvasId);
-      if (!courseId || !pages) continue;
-      const existingPages = await prisma.coursePage.findMany({ where: { userId, courseId, deletedAt: null }, select: { canvasId: true } });
-      const stalePageIds = existingPages.filter((p) => !seenPageCanvasIds.has(`${courseId}:${p.canvasId}`)).map((p) => p.canvasId);
-      if (stalePageIds.length > 0) {
-        await prisma.coursePage.updateMany({
-          where: { userId, courseId, canvasId: { in: stalePageIds } },
-          data: { deletedAt: new Date() },
-        });
-      }
-    }
+    const okPageCourses = pageResults.filter((r) => r.pages).map((r) => courseIdMap.get(r.courseCanvasId)).filter((id): id is string => Boolean(id));
+    const storedPages = await prisma.coursePage.findMany({ where: { userId, courseId: { in: okPageCourses } } });
+    const pageKey = (r: { courseId: string; canvasId: string }) => `${r.courseId}:${r.canvasId}`;
+    const pagePlan = planWrites(storedPages, pageRows, pageKey, (r) => without(r, "userId", "courseId", "canvasId"));
+    const seenPages = new Set(pageRows.map(pageKey));
+    const stalePages = storedPages.filter((p) => !p.deletedAt && !seenPages.has(pageKey(p))).map((p) => p.id);
+    if (pagePlan.creates.length) await prisma.coursePage.createMany({ data: pagePlan.creates });
+    await runBatched([
+      ...pagePlan.updates.map(([id, data]) => prisma.coursePage.update({ where: { id }, data })),
+      ...(stalePages.length ? [prisma.coursePage.updateMany({ where: { id: { in: stalePages } }, data: { deletedAt: new Date() } })] : []),
+    ]);
 
     await prisma.canvasConnection.update({
       where: { userId },
@@ -505,31 +484,29 @@ export async function upsertDiscussionsAndAnnouncements(
   announcements: CanvasDiscussionTopic[] | null
 ) {
   // Announcements seen for the first time and posted recently get a push.
-  const known = new Set(
-    (await prisma.discussionTopic.findMany({ where: { userId }, select: { canvasId: true } })).map((t) => t.canvasId)
-  );
+  const storedTopics = await prisma.discussionTopic.findMany({ where: { userId } });
+  const known = new Set(storedTopics.map((t) => t.canvasId));
+  const hadAny = known.size > 0;
   const courseNames = new Map(
     (await prisma.course.findMany({ where: { userId }, select: { id: true, name: true, courseCode: true } })).map((c) => [c.id, c.courseCode ?? c.name])
   );
   const fresh: PushPayload[] = [];
   const recentCutoff = Date.now() - 6 * 3600_000;
+  const rows: (ReturnType<typeof canvasDiscussionTopicToRow> & { userId: string; courseId: string; canvasId: string; deletedAt: Date | null })[] = [];
 
-  async function upsertTopic(courseId: string, t: CanvasDiscussionTopic, isAnnouncement: boolean) {
+  function addTopic(courseId: string, t: CanvasDiscussionTopic, isAnnouncement: boolean) {
     if (t.workflow_state === "deleted") return null;
     const canvasId = String(t.id);
     const data = { ...canvasDiscussionTopicToRow(t), isAnnouncement };
-    if (isAnnouncement && known.size > 0 && !known.has(canvasId) && data.postedAt && data.postedAt.getTime() > recentCutoff) {
+    if (isAnnouncement && hadAny && !known.has(canvasId) && data.postedAt && data.postedAt.getTime() > recentCutoff) {
       fresh.push(announcementPush(courseNames.get(courseId) ?? "New announcement", t.title, t.message ?? null));
     }
     known.add(canvasId);
-    await prisma.discussionTopic.upsert({
-      where: { userId_canvasId: { userId, canvasId } },
-      create: { userId, courseId, canvasId, ...data },
-      update: { courseId, ...data, deletedAt: null },
-    });
+    rows.push({ userId, courseId, canvasId, ...data, deletedAt: null });
     return canvasId;
   }
 
+  const staleOps = [];
   if (discussionResults) {
     for (const { courseCanvasId, topics } of discussionResults) {
       const courseId = courseIdMap.get(courseCanvasId);
@@ -537,13 +514,15 @@ export async function upsertDiscussionsAndAnnouncements(
       const seen: string[] = [];
       for (const t of topics) {
         if (t.is_announcement) continue;
-        const id = await upsertTopic(courseId, t, false);
+        const id = addTopic(courseId, t, false);
         if (id) seen.push(id);
       }
-      await prisma.discussionTopic.updateMany({
-        where: { userId, courseId, isAnnouncement: false, deletedAt: null, canvasId: { notIn: seen } },
-        data: { deletedAt: new Date() },
-      });
+      staleOps.push(
+        prisma.discussionTopic.updateMany({
+          where: { userId, courseId, isAnnouncement: false, deletedAt: null, canvasId: { notIn: seen } },
+          data: { deletedAt: new Date() },
+        })
+      );
     }
   }
 
@@ -553,14 +532,20 @@ export async function upsertDiscussionsAndAnnouncements(
       const contextCourseId = t.context_code?.startsWith("course_") ? Number(t.context_code.slice(7)) : null;
       const courseId = contextCourseId != null ? courseIdMap.get(contextCourseId) : undefined;
       if (!courseId) continue;
-      const id = await upsertTopic(courseId, t, true);
+      const id = addTopic(courseId, t, true);
       if (id) seen.push(id);
     }
-    await prisma.discussionTopic.updateMany({
-      where: { userId, isAnnouncement: true, deletedAt: null, canvasId: { notIn: seen }, courseId: { in: [...courseIdMap.values()] } },
-      data: { deletedAt: new Date() },
-    });
+    staleOps.push(
+      prisma.discussionTopic.updateMany({
+        where: { userId, isAnnouncement: true, deletedAt: null, canvasId: { notIn: seen }, courseId: { in: [...courseIdMap.values()] } },
+        data: { deletedAt: new Date() },
+      })
+    );
   }
+
+  const plan = planWrites(storedTopics, rows, (r) => r.canvasId, (r) => without(r, "userId", "canvasId"));
+  if (plan.creates.length) await prisma.discussionTopic.createMany({ data: plan.creates });
+  await runBatched([...plan.updates.map(([id, data]) => prisma.discussionTopic.update({ where: { id }, data })), ...staleOps]);
 
   if (fresh.length && (await hasPush(userId))) {
     const batch = fresh.length > 3 ? [{ title: "📣 New announcements", body: `${fresh.length} new posts from your teachers`, url: "/inbox", tag: "ann-batch" }] : fresh;

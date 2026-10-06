@@ -1,21 +1,23 @@
 # Vercel's free cron only runs daily, so this pings Docket's tick endpoint
-# hourly during waking hours (6am–10pm Pacific) — every run wakes the
-# database, which is billed by awake time: quick Canvas sync + push notifications (due-soon,
-# reminders, new announcements/messages, 7am summary).
+# every 2 hours from 7am to 9pm Pacific (UTC hours below; 7am PDT = 14 UTC,
+# which is when the morning summary goes out). Each run wakes the database,
+# which is billed by awake time, so the tick only syncs people the open app
+# hasn't synced in the last 45 minutes, writes only changed rows, and stops
+# starting new syncs after 90 seconds.
 name: Docket tick
 
 on:
   schedule:
-    - cron: "0 13-23,0-5 * * *"
+    - cron: "0 0,2,4,14,16,18,20,22 * * *"
   workflow_dispatch:
 
 jobs:
   tick:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 5
     steps:
       - name: Call tick endpoint
         run: |
-          curl --fail-with-body -sS --max-time 320 \
+          curl --fail-with-body -sS --max-time 240 \
             -H "Authorization: Bearer ${{ secrets.TICK_SECRET }}" \
             https://docketplanner.me/api/cron/tick

@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { hasPush, sendPush, type PushPayload } from "@/lib/push";
+import { planWrites, runBatched, without } from "@/lib/canvas/write-changed";
 import type { CanvasCalendarEvent, CanvasConversation, CanvasConversationMessage } from "@/lib/canvas/client";
 
 export interface StoredMessage {
@@ -34,15 +35,13 @@ export async function upsertConversations(
   isFullList = true
 ): Promise<void> {
   if (!conversations) return;
-  const existing = await prisma.canvasConversation.findMany({
-    where: { userId },
-    select: { canvasId: true, lastMessageAt: true, messageCount: true, messagesJson: true },
-  });
+  const existing = await prisma.canvasConversation.findMany({ where: { userId } });
   const byId = new Map(existing.map((e) => [e.canvasId, e]));
 
   let fetches = 0;
   const pushes: PushPayload[] = [];
   const recentCutoff = Date.now() - 6 * 3600_000;
+  const rows: { userId: string; canvasId: string; subject: string; preview: string | null; participants: string; messagesJson: string; messageCount: number; workflowState: string; contextName: string | null; lastMessageAt: Date | null; courseId: string | null; deletedAt: Date | null }[] = [];
   const work = conversations.map(async (c) => {
     const canvasId = String(c.id);
     const prev = byId.get(canvasId);
@@ -92,14 +91,15 @@ export async function upsertConversations(
       courseId: courseIdFromContext(c.context_code, courseIdMap),
       deletedAt: null,
     };
-    await prisma.canvasConversation.upsert({
-      where: { userId_canvasId: { userId, canvasId } },
-      create: { userId, canvasId, ...data },
-      update: data,
-    });
+    rows.push({ userId, canvasId, ...data });
   });
-  // Small batches keep Canvas + the DB from being hammered in parallel.
+  // Small batches keep Canvas from being hammered in parallel.
   for (let i = 0; i < work.length; i += 5) await Promise.all(work.slice(i, i + 5));
+
+  // Most syncs change nothing here; only new or changed threads are written.
+  const plan = planWrites(existing, rows, (r) => r.canvasId, (r) => without(r, "userId", "canvasId"));
+  if (plan.creates.length) await prisma.canvasConversation.createMany({ data: plan.creates });
+  await runBatched(plan.updates.map(([id, data]) => prisma.canvasConversation.update({ where: { id }, data })));
 
   if (pushes.length && (await hasPush(userId))) {
     for (const p of pushes.slice(0, 3)) await sendPush(userId, p);
@@ -117,30 +117,24 @@ export async function upsertConversations(
 export async function upsertCanvasEvents(userId: string, events: CanvasCalendarEvent[] | null, courseIdMap: Map<number, string>): Promise<void> {
   if (!events) return;
   const live = events.filter((e) => e.workflow_state !== "deleted" && e.title);
-  for (let i = 0; i < live.length; i += 10) {
-    await Promise.all(
-      live.slice(i, i + 10).map((e) => {
-        const canvasId = String(e.id);
-        const data = {
-          title: e.title,
-          description: e.description,
-          startAt: e.start_at ? new Date(e.start_at) : null,
-          endAt: e.end_at ? new Date(e.end_at) : null,
-          allDay: Boolean(e.all_day),
-          location: e.location_name || null,
-          htmlUrl: e.html_url ?? null,
-          contextName: e.context_name ?? null,
-          courseId: courseIdFromContext(e.context_code, courseIdMap),
-          deletedAt: null,
-        };
-        return prisma.canvasEvent.upsert({
-          where: { userId_canvasId: { userId, canvasId } },
-          create: { userId, canvasId, ...data },
-          update: data,
-        });
-      })
-    );
-  }
+  const rows = live.map((e) => ({
+    userId,
+    canvasId: String(e.id),
+    title: e.title,
+    description: e.description ?? null,
+    startAt: e.start_at ? new Date(e.start_at) : null,
+    endAt: e.end_at ? new Date(e.end_at) : null,
+    allDay: Boolean(e.all_day),
+    location: e.location_name || null,
+    htmlUrl: e.html_url ?? null,
+    contextName: e.context_name ?? null,
+    courseId: courseIdFromContext(e.context_code, courseIdMap),
+    deletedAt: null as Date | null,
+  }));
+  const stored = await prisma.canvasEvent.findMany({ where: { userId, canvasId: { in: rows.map((r) => r.canvasId) } } });
+  const plan = planWrites(stored, rows, (r) => r.canvasId, (r) => without(r, "userId", "canvasId"));
+  if (plan.creates.length) await prisma.canvasEvent.createMany({ data: plan.creates });
+  await runBatched(plan.updates.map(([id, data]) => prisma.canvasEvent.update({ where: { id }, data })));
   const windowStart = new Date(Date.now() - 30 * 86400_000);
   await prisma.canvasEvent.updateMany({
     where: { userId, deletedAt: null, startAt: { gte: windowStart }, canvasId: { notIn: live.map((e) => String(e.id)) } },

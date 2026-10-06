@@ -8,9 +8,10 @@ import { isPushConfigured, sendPush } from "@/lib/push";
 export const maxDuration = 300;
 
 const ACTIVE = new Set(["due_today", "upcoming"]);
+const SYNC_BUDGET_MS = 90_000;
 
 /**
- * Runs every ~30 min (GitHub Actions — see .github/workflows/tick.yml,
+ * Runs every 2 hours in the daytime (GitHub Actions — see .github/workflows/tick.yml,
  * since Vercel's free cron is daily-only). For everyone with push on:
  *  1. quick Canvas sync, which pushes new announcements/messages itself
  *  2. "due in a few hours" nudges
@@ -27,10 +28,23 @@ export async function GET(request: NextRequest) {
   const userIds = subs.map((s) => s.userId);
   const users = await prisma.user.findMany({ where: { id: { in: userIds }, isActive: true }, select: { id: true, timezone: true, lastMorningPushAt: true } });
 
-  // 1. Sync (4 at a time).
+  // 1. Sync, 8 at a time, skipping anyone the open app synced recently
+  // (it syncs every few minutes while visible). A time budget keeps one
+  // slow Canvas from holding the database awake: whoever doesn't fit is
+  // picked up next run.
+  const started = Date.now();
+  const recent = new Set(
+    (
+      await prisma.canvasConnection.findMany({
+        where: { userId: { in: users.map((u) => u.id) }, lastSyncedAt: { gte: new Date(started - 45 * 60_000) } },
+        select: { userId: true },
+      })
+    ).map((c) => c.userId)
+  );
+  const toSync = users.filter((u) => !recent.has(u.id));
   let synced = 0;
-  for (let i = 0; i < users.length; i += 4) {
-    const r = await Promise.allSettled(users.slice(i, i + 4).map((u) => syncCanvasAssignmentsLight(u.id)));
+  for (let i = 0; i < toSync.length && Date.now() - started < SYNC_BUDGET_MS; i += 8) {
+    const r = await Promise.allSettled(toSync.slice(i, i + 8).map((u) => syncCanvasAssignmentsLight(u.id)));
     synced += r.filter((x) => x.status === "fulfilled" && x.value.status === "success").length;
   }
 
