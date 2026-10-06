@@ -258,6 +258,7 @@ export interface CanvasDiscussionTopic {
   author?: { display_name: string | null } | null;
   workflow_state: string; // active | unpublished | deleted
   context_code?: string; // e.g. "course_123" — only present on /announcements responses
+  attachments?: { display_name: string; url: string; "content-type"?: string; size?: number }[] | null;
 }
 
 /** Regular (non-announcement) discussion topics for one course. */

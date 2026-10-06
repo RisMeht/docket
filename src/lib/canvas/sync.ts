@@ -581,7 +581,7 @@ export function canvasAssignmentToRow(a: CanvasAssignment) {
 export function canvasDiscussionTopicToRow(t: CanvasDiscussionTopic) {
   return {
     title: t.title,
-    message: t.message,
+    message: withAttachments(t.message, t.attachments),
     htmlUrl: t.html_url,
     authorName: t.author?.display_name ?? null,
     isAnnouncement: t.is_announcement,
@@ -594,4 +594,19 @@ export function canvasDiscussionTopicToRow(t: CanvasDiscussionTopic) {
 async function syncInbox(userId: string, baseUrl: string, token: string, courseIdMap: Map<number, string>) {
   const conversations = await fetchCanvasConversations(baseUrl, token).catch(() => null);
   await upsertConversations(userId, conversations, courseIdMap, (id) => fetchCanvasConversationDetail(baseUrl, token, id));
+}
+
+const escapeHtml = (v: string) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+/** Files a teacher attached to an announcement or discussion aren't part of
+ * its message HTML, so they're appended as a row of links (styled as file
+ * chips by `.docket-attachments` in globals.css). Stored inside the message,
+ * so no schema change and every place that shows the post gets them. */
+function withAttachments(message: string | null, attachments: CanvasDiscussionTopic["attachments"]): string | null {
+  const files = (attachments ?? []).filter((a) => a?.url && a.display_name);
+  if (!files.length) return message;
+  const links = files
+    .map((a) => `<a class="docket-file" href="${escapeHtml(a.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(a.display_name)}</a>`)
+    .join("");
+  return `${message ?? ""}<div class="docket-attachments">${links}</div>`;
 }

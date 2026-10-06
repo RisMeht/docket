@@ -52,7 +52,10 @@ export async function upsertConversations(
     let participants = (c.participants ?? []).map((p) => p.name);
     let lastAuthor: string | null = null;
     let detail: Detail | null = inlineDetails?.[canvasId] ?? null;
-    if (!detail && changed && getDetail && fetches < MAX_DETAIL_FETCHES) {
+    // Threads past the per-sync cap were stored with only a preview; they
+    // get their full messages (and attachments) on a later sync.
+    const neverFetched = Boolean(prev) && (prev?.messagesJson ?? "[]") === "[]";
+    if (!detail && (changed || neverFetched) && getDetail && fetches < MAX_DETAIL_FETCHES) {
       fetches++;
       detail = await getDetail(canvasId).catch(() => null);
     }
