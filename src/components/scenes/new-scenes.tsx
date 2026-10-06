@@ -104,6 +104,13 @@ export function RacingScene() {
       <SkyGradient id="race-sky" stops={[[0, "var(--scene-sky-top)"], [70, "var(--scene-sky-bottom)"], [100, "var(--scene-sky-bottom)"]]} />
       <Stars seed={21} bandHeight={300} />
       <Glow cx={720} cy={560} r={620} color="var(--scene-sun-glow)" opacity={0.55} />
+      <Landscape
+        id="race-hills"
+        ridges={[
+          { y: 470, amp: 90, seed: 141, sharp: true, scale: 1.5, color: "var(--land-1)", haze: 160 },
+          { y: 530, amp: 40, seed: 143, scale: 1.2, color: "var(--land-2)", pines: 30, haze: 110 },
+        ]}
+      />
       <StaticLayer>
         {far.map((b, i) => (
           <rect key={i} x={b.x} y={b.y} width={b.w} height={b.h + 20} fill="var(--scene-city-1)" />
@@ -196,8 +203,11 @@ export function SynthwaveScene() {
 /* ---------------------------- Night City ---------------------------- */
 
 export function CityScene() {
+  const far = skyline(660, 31, 220, 500, 40);
   const back = skyline(720, 11, 180, 420, 64);
   const front = skyline(820, 23, 120, 330, 80);
+  // Spires on the tallest towers, each with a red aircraft light.
+  const spires = [...back].sort((a, b) => b.h - a.h).slice(0, 4);
   const signs = [
     { x: 260, y: 520, w: 70, c: "var(--scene-neon)" },
     { x: 700, y: 470, w: 90, c: "var(--scene-neon-2)" },
@@ -211,10 +221,28 @@ export function CityScene() {
       <Glow cx={720} cy={720} r={760} color="var(--scene-neon)" opacity={0.28} />
       <StaticLayer>
         <circle cx="1160" cy="150" r="46" fill="var(--scene-sun)" />
+        <defs>
+          <linearGradient id="city-haze" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="var(--scene-sky-bottom)" stopOpacity="0" />
+            <stop offset="1" stopColor="var(--scene-sky-bottom)" stopOpacity="0.75" />
+          </linearGradient>
+        </defs>
+        {/* Distant towers, faded into the haze. */}
+        {far.map((b, i) => (
+          <rect key={`f${i}`} x={b.x} y={b.y} width={b.w} height={b.h + 300} fill="color-mix(in srgb, var(--scene-city-1) 45%, var(--scene-sky-bottom))" />
+        ))}
+        <rect x={0} y={380} width={VB_W} height={360} fill="url(#city-haze)" />
+        {spires.map((b, i) => (
+          <g key={`s${i}`}>
+            <rect x={b.x + b.w / 2 - 2} y={b.y - 60 - i * 8} width={4} height={60 + i * 8} fill="var(--scene-city-1)" />
+            <circle cx={b.x + b.w / 2} cy={b.y - 62 - i * 8} r={3.5} fill="#ff4d4d" />
+          </g>
+        ))}
         {back.map((b, i) => (
           <rect key={i} x={b.x} y={b.y} width={b.w} height={b.h + 200} fill="var(--scene-city-1)" />
         ))}
         <Windows blocks={back} seed={11} color="var(--scene-window)" density={0.22} />
+        <rect x={0} y={560} width={VB_W} height={260} fill="url(#city-haze)" opacity={0.6} />
         {front.map((b, i) => (
           <rect key={i} x={b.x} y={b.y} width={b.w} height={b.h + 100} fill="var(--scene-city-2)" />
         ))}

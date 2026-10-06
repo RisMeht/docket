@@ -4328,3 +4328,6 @@ html:has(.app-frame) body {
   --land-haze: #7a1c10;
   --land-snow: #ff9a6b;
 }
+[data-scene="racing"] { --land-1: #b7c7d6; --land-2: #8fa6b4; --land-haze: #f2f4f6; --land-snow: #ffffff; }
+:root[data-theme="dark"][data-scene="racing"],
+:root[data-theme="dark"] [data-scene="racing"] { --land-1: #1a2230; --land-2: #131a26; --land-haze: #2a3346; --land-snow: #b9c4d6; }
