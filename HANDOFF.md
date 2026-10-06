@@ -197,3 +197,15 @@ Read this whole file before doing anything. It's everything a fresh session need
   - `MAX_TURNS` is 5 and `max_tokens` is 800.
   - Search (`runSearch` in `src/app/api/ai/agent/route.ts`) tries an every-word match first. If that finds nothing, it falls back to `searchRankLoose` and marks the results `partial`.
 - Inbox attachments (Oct 6, Claude): announcement/discussion files from Canvas (`attachments[]`) are appended to the stored message HTML as `<div class="docket-attachments">` links (`withAttachments` in `src/lib/canvas/sync.ts`, chip styles at the end of globals.css). Existing posts pick them up on the next sync. Message threads that were stored preview-only (past the 20-per-sync detail cap) now get their full messages and attachments fetched on later syncs.
+- Calendar (Oct 6, Claude): the week/day grid's top lane is now two rows. "All day" holds all-day events and "Due" holds assignments (`time-grid.tsx`), so all-day events no longer mix with assignments.
+- **Docket events: built, but OFF in production until one database update runs.**
+  - New model `DocketEvent` (additive: one table and one index).
+  - API: `src/app/api/events` (GET/POST) and `[id]` (PATCH/DELETE).
+  - `src/lib/docket-events.ts` contains `docketEventsEnabled()`, which probes for the table. Events turn on by themselves once the table exists. Until then the dialog says "Events turn on after a quick server update".
+  - UI pieces:
+    - The "+ Event" button in the calendar header.
+    - Clicking an empty slot in week or day view.
+    - "Edit or delete" in an event's details.
+    - `src/components/calendar/docket-event-dialog.tsx`.
+  - The items are merged into the calendar in `calendar-data.tsx` with source "Docket". Shared-workspace viewers can't write them, because `/api/events` isn't in the proxy's viewer allow-list.
+  - **To switch it on** (from Rishaan's Mac, with his OK; nothing is deleted): `npx vercel env pull .env.production.local --environment=production --yes`, then `node prisma/build-production-schema.mjs`, then `DATABASE_URL="<the DATABASE_URL from that file>" npx prisma db push --schema=prisma/schema.production.prisma`.

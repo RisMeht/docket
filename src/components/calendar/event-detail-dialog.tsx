@@ -1,7 +1,7 @@
 "use client";
 
 import { DateTime } from "luxon";
-import { CalendarDays, Clock, MapPin, ExternalLink, AlignLeft, X, Palette, Check, ClipboardCheck, ArrowUpRight } from "@/components/icons";
+import { CalendarDays, Clock, MapPin, ExternalLink, AlignLeft, X, Palette, Check, ClipboardCheck, ArrowUpRight, PenLine } from "@/components/icons";
 import { useCourses } from "@/lib/hooks";
 import { setEventColor, useEventColors } from "@/lib/event-colors";
 import { cn } from "@/lib/utils";
@@ -140,7 +140,15 @@ export function ItemDetails({ item, onClose, title: Title = "h2" }: { item: Time
                 )}
               </Row>
             )}
-            {item.colorKey && (
+            {item.docket && (
+              <button
+                onClick={item.docket.onEdit}
+                className="glass-tint mt-1 flex h-10 items-center justify-center gap-2 rounded-full text-[14px] font-semibold text-accent-foreground transition-[filter,transform] hover:brightness-105 active:scale-[0.98]"
+              >
+                <PenLine className="size-4" /> Edit or delete
+              </button>
+            )}
+            {item.colorKey && !item.docket && (
               <Row icon={<Palette className="size-4" />}>
                 <p className="mb-2 text-[12.5px] text-foreground-muted">Color</p>
                 <div className="flex flex-wrap items-center gap-1.5">

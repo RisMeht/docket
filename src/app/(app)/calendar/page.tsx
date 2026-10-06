@@ -4,14 +4,15 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { AnimatePresence, motion } from "framer-motion";
 import { usePathname, useRouter } from "next/navigation";
 import { DateTime } from "luxon";
-import { ChevronLeft, ChevronRight } from "@/components/icons";
+import { ChevronLeft, ChevronRight, Plus } from "@/components/icons";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { PageHeading } from "@/components/page-heading";
 import { type TimelineItem } from "@/components/calendar/day-view";
 import { TimeGrid } from "@/components/calendar/time-grid";
 import { EventDetailDialog, ItemDetails } from "@/components/calendar/event-detail-dialog";
+import { DocketEventDialog } from "@/components/calendar/docket-event-dialog";
 import { AgendaList, useCalendarItems } from "@/components/calendar/calendar-data";
-import { useAssignmentActions, useIcsCalendars, useMe } from "@/lib/hooks";
+import { useAssignmentActions, useDocketEvents, useIcsCalendars, useMe } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
 
 type View = "week" | "month" | "day";
@@ -51,7 +52,12 @@ export default function CalendarPage() {
   const { data: meData } = useMe();
   const { connections: icsConnections } = useIcsCalendars();
   const hasCalendars = Boolean(meData?.googleCalendarConnection) || icsConnections.length > 0;
-  const byDay = useCalendarItems({ tz, assignments, onOpenAssignment: openAssignment, onToggleAssignment: toggleComplete });
+  // New / edit event window (Docket's own events).
+  const [eventDialog, setEventDialog] = useState<{ open: boolean; id: string | null; at: DateTime | null }>({ open: false, id: null, at: null });
+  const { events: docketEvents } = useDocketEvents();
+  const editEvent = useCallback((id: string) => setEventDialog({ open: true, id, at: null }), []);
+  const newEventAt = useCallback((at: DateTime | null) => setEventDialog({ open: true, id: null, at }), []);
+  const byDay = useCalendarItems({ tz, assignments, onOpenAssignment: openAssignment, onToggleAssignment: toggleComplete, onEditEvent: editEvent });
   const itemsOn = useCallback((d: DateTime): TimelineItem[] => byDay.get(d.toISODate()!) ?? [], [byDay]);
   // "Today" in the student's timezone (not the computer's), everywhere.
   const today = DateTime.now().setZone(tz).startOf("day");
@@ -159,6 +165,12 @@ export default function CalendarPage() {
         titleKey={`${view}-${anchor.toISODate()}`}
         actions={
           <>
+            <button
+              onClick={() => newEventAt(null)}
+              className="glass-control flex h-9 items-center gap-1.5 rounded-full pl-3 pr-3.5 text-[13px] font-semibold text-foreground transition-[filter] hover:brightness-[1.04]"
+            >
+              <Plus className="size-4" /> Event
+            </button>
             <div className="glass-control flex items-center rounded-full p-0.5">
               <button onClick={() => move(-1)} aria-label="Previous" className="flex size-8 items-center justify-center rounded-full text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground">
                 <ChevronLeft className="size-4" />
@@ -191,7 +203,7 @@ export default function CalendarPage() {
             // (fading the whole card in and out read as a flash).
             <div className="glass flex h-[calc(100dvh-17rem)] min-h-[520px] flex-col overflow-hidden rounded-[var(--radius-xl)]">
               <div key={`w-${weekStart.toISODate()}`} className={cn("flex min-h-0 flex-1 flex-col", dir === 1 ? "cal-slide-next" : "cal-slide-prev")}>
-                <TimeGrid days={weekDays} itemsOn={itemsOn} tz={tz} onPickDay={showDay} onOpenDay={openDay} onOpenEvent={select} selectedId={selectedId} selectedDay={pickedDayKey} duesInGrid={!hasCalendars} />
+                <TimeGrid days={weekDays} itemsOn={itemsOn} tz={tz} onPickDay={showDay} onOpenDay={openDay} onSlot={newEventAt} onOpenEvent={select} selectedId={selectedId} selectedDay={pickedDayKey} duesInGrid={!hasCalendars} />
               </div>
             </div>
           )}
@@ -199,7 +211,7 @@ export default function CalendarPage() {
           {view === "day" && (
             <div className="glass flex h-[calc(100dvh-17rem)] min-h-[520px] flex-col overflow-hidden rounded-[var(--radius-xl)]">
               <div key={`d-${anchor.toISODate()}`} className={cn("flex min-h-0 flex-1 flex-col", dir === 1 ? "cal-slide-next" : "cal-slide-prev")}>
-                <TimeGrid days={[anchor]} itemsOn={itemsOn} tz={tz} onOpenEvent={select} selectedId={selectedId} duesInGrid={!hasCalendars} />
+                <TimeGrid days={[anchor]} itemsOn={itemsOn} tz={tz} onSlot={newEventAt} onOpenEvent={select} selectedId={selectedId} duesInGrid={!hasCalendars} />
               </div>
             </div>
           )}
@@ -253,6 +265,16 @@ export default function CalendarPage() {
 
       {/* Phones have no room for the panel — details open in a window. */}
       <EventDetailDialog item={!isWide ? selected : null} onClose={() => setSelectedId(null)} />
+      <DocketEventDialog
+        open={eventDialog.open}
+        onOpenChange={(open) => {
+          setEventDialog((d) => ({ ...d, open }));
+          if (!open) setSelectedId(null);
+        }}
+        tz={tz}
+        event={eventDialog.id ? (docketEvents.find((e) => e.id === eventDialog.id) ?? null) : null}
+        at={eventDialog.at}
+      />
     </div>
   );
 }

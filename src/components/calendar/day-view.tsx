@@ -21,6 +21,8 @@ export interface TimelineItem {
   colorKey?: string;
   /** The calendar's own color, before any class match or custom pick. */
   baseColor?: string;
+  /** Events made in Docket: editable and deletable. */
+  docket?: { id: string; onEdit: () => void };
   /** Assignments: drawn as a "due" chip ending at the due time. */
   due?: { done: boolean; onOpen: () => void; onToggle?: () => void };
 }

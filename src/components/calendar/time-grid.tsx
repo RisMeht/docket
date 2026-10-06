@@ -84,8 +84,6 @@ export function TimeGrid({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [days[0]?.toISODate(), days.length]);
 
-  const lanes = cols.some((c) => c.dues.length || c.top.length);
-
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-x-auto">
       <div className={cn("flex min-h-0 flex-1 flex-col", days.length > 1 && "min-w-[720px]")}>
@@ -129,68 +127,75 @@ export function TimeGrid({
           })}
         </div>
 
-        {/* Due + all-day: one tidy lane of single-line chips per day, so a
-            busy day never pushes the schedule off screen. */}
-        {lanes && (
-          <div className="grid shrink-0 border-b border-border" style={{ gridTemplateColumns: template }}>
-            <span className="pr-2 pt-2.5 text-right text-[10.5px] font-semibold uppercase tracking-[0.06em] text-foreground-subtle">Due</span>
-            {cols.map((c) => {
-              // Stable order: ticking one done fills its check in place rather
-              // than sending it below the fold ("+N more").
-              const list = [...c.top, ...c.dues];
-              const limit = stripOpen ? list.length : 3;
-              const shown = list.slice(0, limit);
-              return (
-                <div
-                  key={c.date.toISODate()}
-                  className={cn(
-                    "flex min-w-0 flex-col gap-[3px] border-l border-border px-1 py-1.5 transition-colors duration-300",
-                    c.date.weekday >= 6 && "bg-overlay-hover/40",
-                    days.length > 1 && selectedDay === c.date.toISODate() && "bg-accent/[0.06]"
-                  )}
+        {/* Two tidy lanes above the hours: all-day events, then what's due.
+            Kept apart so a field trip never reads like an assignment.
+            Single-line chips, so a busy day never pushes the schedule off
+            screen. A lane only shows when some day in view has something. */}
+        {(
+          [
+            { key: "allday", label: "All day", pick: (c: (typeof cols)[number]) => c.top },
+            { key: "due", label: "Due", pick: (c: (typeof cols)[number]) => c.dues },
+          ] as const
+        ).map((lane) =>
+          cols.some((c) => lane.pick(c).length) ? (
+            <div key={lane.key} className="grid shrink-0 border-b border-border" style={{ gridTemplateColumns: template }}>
+              <span className="pr-2 pt-2.5 text-right text-[10.5px] font-semibold uppercase leading-tight tracking-[0.06em] text-foreground-subtle">{lane.label}</span>
+              {cols.map((c) => {
+                // Stable order: ticking one done fills its check in place rather
+                // than sending it below the fold ("+N more").
+                const list = lane.pick(c);
+                const limit = stripOpen ? list.length : lane.key === "allday" ? 2 : 3;
+                const shown = list.slice(0, limit);
+                return (
+                  <div
+                    key={c.date.toISODate()}
+                    className={cn(
+                      "flex min-w-0 flex-col gap-[3px] border-l border-border px-1 py-1.5 transition-colors duration-300",
+                      c.date.weekday >= 6 && "bg-overlay-hover/40",
+                      days.length > 1 && selectedDay === c.date.toISODate() && "bg-accent/[0.06]"
+                    )}
+                  >
+                    <AnimatePresence initial={false} mode="popLayout">
+                      {shown.map((i) => (
+                        <motion.div
+                          key={i.id}
+                          layout="position"
+                          initial={{ opacity: 0, scale: 0.96 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          exit={{ opacity: 0, scale: 0.96 }}
+                          transition={{ duration: 0.32, ease: [0.32, 0.72, 0, 1] }}
+                          className="min-w-0"
+                        >
+                          <LaneChip item={i} onOpenEvent={onOpenEvent} selected={selectedId === i.id} />
+                        </motion.div>
+                      ))}
+                    </AnimatePresence>
+                    {list.length > limit && (
+                      <Popover>
+                        <PopoverTrigger asChild>
+                          <button className="rounded-[6px] px-1.5 py-0.5 text-left text-[11px] font-semibold text-foreground-subtle transition-colors hover:bg-overlay-hover hover:text-foreground">
+                            +{list.length - limit} more
+                          </button>
+                        </PopoverTrigger>
+                        <PopoverContent align="start" className="w-80 p-2">
+                          <p className="px-2 pb-1.5 pt-1 text-[12px] font-semibold text-foreground">{c.date.toFormat("cccc, LLL d")}</p>
+                          <AgendaList items={list} onOpenEvent={onOpenEvent} />
+                        </PopoverContent>
+                      </Popover>
+                    )}
+                  </div>
+                );
+              })}
+              {lane.key === "due" && cols.some((c) => c.dues.length > 3 || c.top.length > 2) && (
+                <button
+                  onClick={() => setStripOpen((v) => !v)}
+                  className="col-span-full justify-self-end px-3 pb-1.5 text-[11px] font-semibold text-foreground-subtle transition-colors hover:text-foreground"
                 >
-                  {/* Ticking one done glides it to the bottom instead of
-                      everything jumping; ones that move past the cut fade. */}
-                  <AnimatePresence initial={false} mode="popLayout">
-                    {shown.map((i) => (
-                      <motion.div
-                        key={i.id}
-                        layout="position"
-                        initial={{ opacity: 0, scale: 0.96 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        exit={{ opacity: 0, scale: 0.96 }}
-                        transition={{ duration: 0.32, ease: [0.32, 0.72, 0, 1] }}
-                        className="min-w-0"
-                      >
-                        <LaneChip item={i} onOpenEvent={onOpenEvent} selected={selectedId === i.id} />
-                      </motion.div>
-                    ))}
-                  </AnimatePresence>
-                  {list.length > limit && (
-                    <Popover>
-                      <PopoverTrigger asChild>
-                        <button className="rounded-[6px] px-1.5 py-0.5 text-left text-[11px] font-semibold text-foreground-subtle transition-colors hover:bg-overlay-hover hover:text-foreground">
-                          +{list.length - limit} more
-                        </button>
-                      </PopoverTrigger>
-                      <PopoverContent align="start" className="w-80 p-2">
-                        <p className="px-2 pb-1.5 pt-1 text-[12px] font-semibold text-foreground">{c.date.toFormat("cccc, LLL d")}</p>
-                        <AgendaList items={list} onOpenEvent={onOpenEvent} />
-                      </PopoverContent>
-                    </Popover>
-                  )}
-                </div>
-              );
-            })}
-            {cols.some((c) => c.top.length + c.dues.length > 3) && (
-              <button
-                onClick={() => setStripOpen((v) => !v)}
-                className="col-span-full justify-self-end px-3 pb-1.5 text-[11px] font-semibold text-foreground-subtle transition-colors hover:text-foreground"
-              >
-                {stripOpen ? "Show less" : "Show all"}
-              </button>
-            )}
-          </div>
+                  {stripOpen ? "Show less" : "Show all"}
+                </button>
+              )}
+            </div>
+          ) : null
         )}
 
         {/* Hours */}

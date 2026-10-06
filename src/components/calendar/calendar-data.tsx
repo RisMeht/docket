@@ -7,7 +7,7 @@ import { DateTime } from "luxon";
 import { MapPin, Check, ExternalLink } from "@/components/icons";
 import { fetcher } from "@/lib/types";
 import { useIcsEvents } from "@/lib/ics-events";
-import { useCanvasEvents, useCourses, useIcsCalendars, useMe } from "@/lib/hooks";
+import { useCanvasEvents, useCourses, useDocketEvents, useIcsCalendars, useMe } from "@/lib/hooks";
 import { eventColorKey, matchCourse, useEventColors } from "@/lib/event-colors";
 import type { AssignmentDTO } from "@/lib/types";
 import type { TimelineItem } from "@/components/calendar/day-view";
@@ -36,11 +36,13 @@ export function useCalendarItems({
   assignments,
   onOpenAssignment,
   onToggleAssignment,
+  onEditEvent,
 }: {
   tz: string;
   assignments: AssignmentDTO[];
   onOpenAssignment: (id: string) => void;
   onToggleAssignment: (id: string, next: boolean) => void;
+  onEditEvent?: (id: string) => void;
 }) {
   const { data: me } = useMe();
   const { data: google } = useSWR<{ events: GoogleEvent[] }>(me?.googleCalendarConnection ? "/api/google-calendar/events" : null, fetcher, {
@@ -49,6 +51,7 @@ export function useCalendarItems({
   const { connections } = useIcsCalendars();
   const { data: ics } = useIcsEvents(connections.length > 0);
   const { events: canvas } = useCanvasEvents();
+  const { events: mine } = useDocketEvents();
   const { courses } = useCourses();
   const custom = useEventColors();
 
@@ -100,6 +103,15 @@ export function useCalendarItems({
         add(st.toISODate(), { ...base, id: `c-${e.id}`, start: st, end: span(st, e.endAt ? DateTime.fromISO(e.endAt).setZone(tz) : null), allDay: false });
       }
     }
+    for (const e of mine) {
+      const color = e.color ?? "#3b82f6";
+      const base = { title: e.title, color, baseColor: color, source: "Docket", location: e.location, description: e.notes, href: null, docket: { id: e.id, onEdit: () => onEditEvent?.(e.id) } };
+      if (e.allDay) addAllDay(e.startAt, DateTime.fromISO(e.endAt).setZone(tz).toISODate(), (d) => ({ ...base, id: `d-${e.id}-${d.toISODate()}`, start: d, end: d.endOf("day"), allDay: true }));
+      else {
+        const st = DateTime.fromISO(e.startAt).setZone(tz);
+        add(st.toISODate(), { ...base, id: `d-${e.id}`, start: st, end: span(st, DateTime.fromISO(e.endAt).setZone(tz)), allDay: false });
+      }
+    }
     for (const a of assignments) {
       if (!a.dueAt) continue;
       const due = DateTime.fromISO(a.dueAt).setZone(tz);
@@ -120,7 +132,7 @@ export function useCalendarItems({
     const at = (i: TimelineItem) => (i.allDay ? -1 : (i.due ? i.end : i.start).toMillis());
     for (const list of map.values()) list.sort((x, y) => at(x) - at(y));
     return map;
-  }, [google, ics, canvas, assignments, tz, onOpenAssignment, onToggleAssignment, courses, custom]);
+  }, [google, ics, canvas, mine, assignments, tz, onOpenAssignment, onToggleAssignment, onEditEvent, courses, custom]);
 }
 
 const timeLabel = (d: DateTime) => (d.hour === 23 && d.minute === 59 ? "11:59 PM" : d.toFormat(d.minute ? "h:mm a" : "h a"));

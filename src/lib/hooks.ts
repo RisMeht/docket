@@ -311,3 +311,20 @@ export function useCanvasEvents() {
   const { data, error, isLoading } = useSWR<{ events: CanvasEventDTO[] }>("/api/canvas/events", fetcher, { refreshInterval: 5 * 60_000 });
   return { events: data?.events ?? [], error, isLoading };
 }
+
+export interface DocketEventDTO {
+  id: string;
+  title: string;
+  startAt: string;
+  endAt: string;
+  allDay: boolean;
+  location: string | null;
+  notes: string | null;
+  color: string | null;
+}
+
+/** Events made in Docket. `enabled` is false until the server update runs. */
+export function useDocketEvents() {
+  const { data, mutate, isLoading } = useSWR<{ events: DocketEventDTO[]; enabled: boolean }>("/api/events", fetcher);
+  return { events: data?.events ?? [], enabled: data?.enabled ?? false, mutate, isLoading };
+}
