@@ -1,7 +1,10 @@
 import { resolveNaturalDate } from "@/lib/natural-date";
 
 const OPENROUTER_URL = process.env.OPENROUTER_URL || "https://openrouter.ai/api/v1/chat/completions";
-const DEFAULT_MODEL = "openai/gpt-4o-mini";
+// Cheaper than gpt-4o-mini on OpenRouter ($0.10/$0.40 vs $0.15/$0.60 per
+// million tokens) and noticeably better at picking and calling tools.
+// OPENROUTER_MODEL overrides it (set it back to openai/gpt-4o-mini to undo).
+const DEFAULT_MODEL = "google/gemini-2.5-flash-lite";
 
 export function isAiConfigured(): boolean {
   return Boolean(process.env.OPENROUTER_API_KEY);
@@ -117,7 +120,7 @@ export async function chatWithTools(messages: AgentMessage[], tools: ToolDef[]):
     body: JSON.stringify({
       model,
       temperature: 0.2,
-      max_tokens: 500,
+      max_tokens: 800,
       messages,
       tools,
       tool_choice: "auto",

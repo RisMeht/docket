@@ -191,3 +191,8 @@ Read this whole file before doing anything. It's everything a fresh session need
 - Client auto-sync: light every 5 min while visible, full every 30 min.
 - Neon setting to change by hand: Project settings > Instant restore / history retention > 1 day (cuts restore storage cost).
 - Today layout (Oct 6, Claude): fixed two-column grid on wide screens. The side column always keeps its place (a dashed "Star anything to pin it here" hint when empty, desktop only), so starring/finishing only adds or removes one row. Panels and rows enter/leave by height via `Collapse` (`src/components/motion/presence.tsx`), never by fading or scaling glass. Don't put framer `layout` (size) on anything that contains `.glass`: it scales the card and smears the blur, which was the glitch in the user's recordings. `layout="position"` on rows is fine.
+- Assistant (Oct 6, Claude):
+  - Orb is a Siri-style dark glass sphere with four colored light bands orbiting inside (`.siri-v2`, `.orb-ribbon`, `.orb-streak` at the end of globals.css; `living-orb.tsx`). Thinking speeds the bands up and runs a white streak round the rim.
+  - Default model is `google/gemini-2.5-flash-lite` (cheaper than gpt-4o-mini and better at tools; `src/lib/ai.ts`). If Vercel has `OPENROUTER_MODEL` set, that wins, so clear it there for the change to apply.
+  - `MAX_TURNS` is 5 and `max_tokens` is 800.
+  - Search (`runSearch` in `src/app/api/ai/agent/route.ts`) tries an every-word match first. If that finds nothing, it falls back to `searchRankLoose` and marks the results `partial`.

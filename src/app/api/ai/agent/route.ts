@@ -218,6 +218,27 @@ function searchRank(query: string, ...parts: (string | null | undefined)[]): num
   return 70 + terms.length * 5 + titleHits * 12 + (directUrl ? 5 : 0);
 }
 
+/** Fallback when nothing matches every word: rank by how many of the
+ * meaningful words a record has (at least half, and at least one in its
+ * title or two overall). Results are marked partial so the model says so. */
+function searchRankLoose(query: string, ...parts: (string | null | undefined)[]): number {
+  const strict = searchRank(query, ...parts);
+  if (strict) return strict;
+  const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const stem = (term: string) => term.endsWith("ies") && term.length > 4 ? `${term.slice(0, -3)}y` : term.endsWith("s") && term.length > 4 ? term.slice(0, -1) : term;
+  const terms = [...new Set(normalize(query).split(" ").filter((t) => t.length > 1 && !SEARCH_STOP_WORDS.has(t)).map(stem))];
+  if (terms.length < 2) return 0;
+  const words = normalize(parts.filter(Boolean).join(" ")).split(" ");
+  const titleWords = normalize(parts[0] ?? "").split(" ");
+  const hit = (list: string[], t: string) => list.some((w) => w === t || w.startsWith(t));
+  const found = terms.filter((t) => hit(words, t)).length;
+  const inTitle = terms.filter((t) => hit(titleWords, t)).length;
+  if (found * 2 < terms.length || (inTitle === 0 && found < 2)) return 0;
+  return 10 + Math.round((found / terms.length) * 40) + inTitle * 8;
+}
+
+type Ranker = typeof searchRank;
+
 function preserveSearchSubjects(query: string, message: string): string {
   const ignored = new Set(["the", "a", "an", "my", "our", "their", "this", "that", "assignment", "assignments", "class", "course", "teacher", "link", "page", "resource", "tutorial", "announcement", "message", "mr", "mrs", "ms", "dr"]);
   const subjects = [...message.matchAll(/\b(?:for|from|by|about|regarding|named|called)\s+(?:the\s+|my\s+)?([a-z][a-z'-]{2,})/gi)]
@@ -242,7 +263,7 @@ function textSnippet(html: string | null, query: string, radius = 160): string {
 
 /** The student's own things that match: assignments, notes, tasks,
  * classes and calendar events, each with an id the model can open. */
-async function searchMine(user: User, q: string) {
+async function searchMine(user: User, q: string, searchRank: Ranker) {
   const [assignments, notes, tasks, courses, events] = await Promise.all([
     prisma.assignment.findMany({
       where: { userId: user.id, deletedAt: null, course: { isActive: true, archived: false } },
@@ -270,6 +291,107 @@ async function searchMine(user: User, q: string) {
     ...tasks.filter((t) => searchRank(q, t.title, plainText(t.description))).map((t) => ({ type: t.completed ? "task (done)" : "task", id: t.id, course: "", title: t.title, snippet: "", links: [], url: null, rank: searchRank(q, t.title, plainText(t.description)) })),
     ...events.filter((e) => searchRank(q, e.title, plainText(e.description))).map((e) => ({ type: "event", course: "", title: e.title, snippet: `${when(e.startAt)}${e.description ? ` · ${textSnippet(e.description, q, 100)}` : ""}`, links: [...extractLinks(e.description), ...(e.htmlUrl ? [e.htmlUrl] : [])], url: e.htmlUrl, rank: searchRank(q, e.title, plainText(e.description)) })),
   ];
+}
+
+async function runSearch(user: User, query: string, q: string, limit: number, searchRank: Ranker) {
+  const [mine, topics, pages, files, modules, threads] = await Promise.all([
+    searchMine(user, q, searchRank),
+    prisma.discussionTopic.findMany({ where: { userId: user.id, deletedAt: null }, include: { course: true } }),
+    prisma.coursePage.findMany({ where: { userId: user.id, deletedAt: null }, include: { course: true } }),
+    prisma.courseFile.findMany({ where: { userId: user.id, deletedAt: null }, include: { course: true } }),
+    prisma.courseModule.findMany({ where: { userId: user.id, deletedAt: null }, include: { course: true } }),
+    prisma.canvasConversation.findMany({ where: { userId: user.id, deletedAt: null }, include: { course: true } }),
+  ]);
+
+  type Match = { type: string; id?: string; course: string; title: string; snippet: string; links: string[]; url: string | null; rank?: number };
+  const matches: Match[] = [...mine];
+
+  for (const t of topics) {
+    const rank = searchRank(query, t.title, t.course.courseCode, t.course.name, t.authorName, plainText(t.message));
+    if (!rank) continue;
+    matches.push({
+      type: t.isAnnouncement ? "announcement" : "discussion",
+      id: t.id,
+      course: t.course.courseCode ?? t.course.name,
+      title: t.title,
+      snippet: textSnippet(t.message, query),
+      links: extractLinks(t.message),
+      url: t.htmlUrl,
+      rank,
+    });
+  }
+  for (const t of threads) {
+    let messages: { body: string }[] = [];
+    try { messages = JSON.parse(t.messagesJson) as { body: string }[]; } catch { /* Search older records by their preview. */ }
+    const body = messages.map((m) => m.body).join("\n") || (t.preview ?? "");
+    const rank = searchRank(query, t.subject, t.course?.courseCode, t.course?.name, t.contextName, t.participants, plainText(body));
+    if (!rank) continue;
+    matches.push({
+      type: "inbox message",
+      id: t.id,
+      course: t.course?.courseCode ?? t.course?.name ?? t.contextName ?? "",
+      title: t.subject,
+      snippet: textSnippet(body, query),
+      links: extractLinks(body),
+      url: null,
+      rank,
+    });
+  }
+  for (const p of pages) {
+    const rank = searchRank(query, p.title, p.course.courseCode, p.course.name, plainText(p.body));
+    if (!rank) continue;
+    matches.push({
+      type: "page",
+      id: p.id,
+      course: p.course.courseCode ?? p.course.name,
+      title: p.title,
+      snippet: textSnippet(p.body, query),
+      links: extractLinks(p.body),
+      url: p.htmlUrl,
+      rank,
+    });
+  }
+  for (const f of files) {
+    const rank = searchRank(query, f.displayName, f.course.courseCode, f.course.name);
+    if (!rank) continue;
+    matches.push({
+      type: "file",
+      id: f.id,
+      course: f.course.courseCode ?? f.course.name,
+      title: f.displayName,
+      snippet: "",
+      links: [f.url],
+      url: f.url,
+      rank: rank + 5,
+    });
+  }
+  for (const m of modules) {
+    const items = JSON.parse(m.itemsJson) as { title: string; htmlUrl: string | null }[];
+    const nameRank = searchRank(query, m.name, m.course.courseCode, m.course.name);
+    const itemMatches = items.map((item) => ({ item, rank: searchRank(query, item.title, m.name, m.course.courseCode, m.course.name) })).filter((x) => x.rank > 0);
+    if (nameRank && itemMatches.length === 0) {
+      matches.push({ type: "module", id: m.id, course: m.course.courseCode ?? m.course.name, title: m.name, snippet: "", links: [], url: null, rank: nameRank });
+    }
+    for (const { item: i, rank } of itemMatches) {
+      matches.push({
+        type: "module item",
+        id: m.id,
+        course: m.course.courseCode ?? m.course.name,
+        title: `${m.name} → ${i.title}`,
+        snippet: "",
+        links: i.htmlUrl ? [i.htmlUrl] : [],
+        url: i.htmlUrl,
+        rank,
+      });
+    }
+  }
+
+  matches.sort((a, b) => (b.rank ?? 0) - (a.rank ?? 0) || a.title.localeCompare(b.title));
+  const ranked = matches.slice(0, limit).map((match) => {
+    match.rank = undefined;
+    return match;
+  });
+  return { matches: ranked, totalMatching: matches.length };
 }
 
 async function setAssignmentDone(user: User, id: string, completed: boolean): Promise<string | null> {
@@ -344,104 +466,14 @@ async function runTool(user: User, name: string, args: Record<string, unknown>):
       const limit = typeof args.limit === "number" ? Math.min(Math.max(Math.floor(args.limit), 1), 20) : 12;
       const q = query.toLowerCase();
 
-      const [mine, topics, pages, files, modules, threads] = await Promise.all([
-        searchMine(user, q),
-        prisma.discussionTopic.findMany({ where: { userId: user.id, deletedAt: null }, include: { course: true } }),
-        prisma.coursePage.findMany({ where: { userId: user.id, deletedAt: null }, include: { course: true } }),
-        prisma.courseFile.findMany({ where: { userId: user.id, deletedAt: null }, include: { course: true } }),
-        prisma.courseModule.findMany({ where: { userId: user.id, deletedAt: null }, include: { course: true } }),
-        prisma.canvasConversation.findMany({ where: { userId: user.id, deletedAt: null }, include: { course: true } }),
-      ]);
-
-      type Match = { type: string; id?: string; course: string; title: string; snippet: string; links: string[]; url: string | null; rank?: number };
-      const matches: Match[] = [...mine];
-
-      for (const t of topics) {
-        const rank = searchRank(query, t.title, t.course.courseCode, t.course.name, t.authorName, plainText(t.message));
-        if (!rank) continue;
-        matches.push({
-          type: t.isAnnouncement ? "announcement" : "discussion",
-          id: t.id,
-          course: t.course.courseCode ?? t.course.name,
-          title: t.title,
-          snippet: textSnippet(t.message, query),
-          links: extractLinks(t.message),
-          url: t.htmlUrl,
-          rank,
-        });
-      }
-      for (const t of threads) {
-        let messages: { body: string }[] = [];
-        try { messages = JSON.parse(t.messagesJson) as { body: string }[]; } catch { /* Search older records by their preview. */ }
-        const body = messages.map((m) => m.body).join("\n") || (t.preview ?? "");
-        const rank = searchRank(query, t.subject, t.course?.courseCode, t.course?.name, t.contextName, t.participants, plainText(body));
-        if (!rank) continue;
-        matches.push({
-          type: "inbox message",
-          id: t.id,
-          course: t.course?.courseCode ?? t.course?.name ?? t.contextName ?? "",
-          title: t.subject,
-          snippet: textSnippet(body, query),
-          links: extractLinks(body),
-          url: null,
-          rank,
-        });
-      }
-      for (const p of pages) {
-        const rank = searchRank(query, p.title, p.course.courseCode, p.course.name, plainText(p.body));
-        if (!rank) continue;
-        matches.push({
-          type: "page",
-          id: p.id,
-          course: p.course.courseCode ?? p.course.name,
-          title: p.title,
-          snippet: textSnippet(p.body, query),
-          links: extractLinks(p.body),
-          url: p.htmlUrl,
-          rank,
-        });
-      }
-      for (const f of files) {
-        const rank = searchRank(query, f.displayName, f.course.courseCode, f.course.name);
-        if (!rank) continue;
-        matches.push({
-          type: "file",
-          id: f.id,
-          course: f.course.courseCode ?? f.course.name,
-          title: f.displayName,
-          snippet: "",
-          links: [f.url],
-          url: f.url,
-          rank: rank + 5,
-        });
-      }
-      for (const m of modules) {
-        const items = JSON.parse(m.itemsJson) as { title: string; htmlUrl: string | null }[];
-        const nameRank = searchRank(query, m.name, m.course.courseCode, m.course.name);
-        const itemMatches = items.map((item) => ({ item, rank: searchRank(query, item.title, m.name, m.course.courseCode, m.course.name) })).filter((x) => x.rank > 0);
-        if (nameRank && itemMatches.length === 0) {
-          matches.push({ type: "module", id: m.id, course: m.course.courseCode ?? m.course.name, title: m.name, snippet: "", links: [], url: null, rank: nameRank });
-        }
-        for (const { item: i, rank } of itemMatches) {
-          matches.push({
-            type: "module item",
-            id: m.id,
-            course: m.course.courseCode ?? m.course.name,
-            title: `${m.name} → ${i.title}`,
-            snippet: "",
-            links: i.htmlUrl ? [i.htmlUrl] : [],
-            url: i.htmlUrl,
-            rank,
-          });
-        }
-      }
-
-      matches.sort((a, b) => (b.rank ?? 0) - (a.rank ?? 0) || a.title.localeCompare(b.title));
-      const ranked = matches.slice(0, limit).map((match) => {
-        match.rank = undefined;
-        return match;
-      });
-      return { result: { matches: ranked, totalMatching: matches.length } };
+      const strict = await runSearch(user, query, q, limit, searchRank);
+      if (strict.totalMatching > 0) return { result: strict };
+      const loose = await runSearch(user, query, q, limit, searchRankLoose);
+      return {
+        result: loose.totalMatching
+          ? { ...loose, partial: true, note: "Nothing matched every word. These share some of the words: tell the student it isn't an exact match, and only call one of them what they asked for if it clearly is." }
+          : loose,
+      };
     }
     case "get_course_overview": {
       const courseId = String(args.courseId ?? "");
@@ -785,13 +817,15 @@ async function runTool(user: User, name: string, args: Record<string, unknown>):
   }
 }
 
-const MAX_TURNS = 4;
+const MAX_TURNS = 5;
 
 // Static, so it forms an identical prompt prefix on every call — the
 // provider caches it and bills repeat reads at a fraction of the price.
 const INSTRUCTIONS = [
   "You are Docket's assistant inside a student planner synced with Canvas. Be brief and direct: 1-4 sentences, plain text, short bullet lists only when listing items. Write like a helpful classmate, not a chatbot: no \"Great question\", no \"I'd be happy to help\", no \"Let me know if you need anything else\", no em dashes, no exclamation marks unless something is genuinely exciting.",
   "The SNAPSHOT message has the student's courses, upcoming + missing assignments, open tasks, unread inbox and upcoming events with ids. Answer from it directly when you can; call tools only for anything not in it or to take an action.",
+  "Finding things: when the student asks about anything not in the SNAPSHOT (a teacher's post, a link, a file, a page, a past assignment), call search with 2 to 5 key words (names, topic, class code), not their whole sentence. If search returns nothing, try once more with fewer or different words (a synonym, the class code, the teacher's last name) before saying you couldn't find it. If results come back marked partial, say they're the closest matches.",
+  "Match assignments loosely by meaning: 'the bio lab' matches 'Cell Respiration Lab' in a biology class; 'math hw' matches a problem set in the math class. Use the ids from the SNAPSHOT for any action.",
   "Act, don't ask: when the student asks you to do something (mark done, star, prioritize, add/edit/delete a task or note, recolor a class, change the theme/scene/mode/accent, open a page or window, sync), do it right away with the tool. Ask only if two items genuinely match.",
   "You can run almost all of Docket: set_appearance for any look request (\"dragon theme\" = scene dragon, \"galaxy\" = space, \"dinosaurs\" = dino, \"F1\"/\"cars\"/\"racing\" = racing, \"retro\"/\"80s\" = synthwave, \"night city\"/\"neon\" = city, \"snow\"/\"mountains\" = alpine, \"underwater\"/\"fish\" = reef, \"rain\"/\"cozy\" = rain, \"butterflies\"/\"flowers\" = garden; a color = accent), open_page for any page or window (plan tomorrow, new task, search, themes, settings tabs), open_item for any assignment, inbox item, note or class, search for finding anything. If something truly isn't possible, say so in one line.",
   "Show, don't tell: whenever the student wants to see, open, find, check or pull up something (a page, a class section, an assignment, an announcement or message), OPEN it with open_page or open_item in the same turn, then reply in one short line. Never just describe where it is.",
