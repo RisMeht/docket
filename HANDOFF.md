@@ -269,3 +269,8 @@ You know nothing about this project yet. Read this section, then the rest of the
   - Claim guard: if a reply claims an action (`CLAIM` regex) but no tool ran this turn, the server runs one more round telling the model nothing happened.
   - The prompt now requires found links to be written into replies, so follow-ups like "open it" have the URL.
   - Tested against a mock OpenRouter: point `OPENROUTER_URL` at a local server, see `/tmp/claude-0/mock/server.mjs` in the session notes.
+- Today tabs (Oct 6, Claude, Rishaan's pick):
+  - The tabs are This week (today through Sunday, by day, no undated items), Next week (Mon to Sun), Later (grouped "Week of …", then "No due date") and Done.
+  - Missing has no permanent tab. Tapping the missing count in the greeting shows a Missing tab.
+  - The "due this week" stat counts the This week tab.
+- Tab animation fix (all tabs app-wide): Radix keeps `TabsContent` mounted and only swaps its children, so the old reveal effect ran once at page load and never again. The reveal now lives in `RevealOnOpen` (a `display: contents` child, `src/components/ui/tabs.tsx`) that mounts each time a tab opens. `revealBlocks` takes `fromOpacity`/`fromScale`.

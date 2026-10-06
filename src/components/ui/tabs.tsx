@@ -77,13 +77,28 @@ export function TabsTrigger({ className, ...props }: React.ComponentPropsWithout
 }
 
 /** Switching tabs: the new panel's cards rise in (glass stays glass —
- * see reveal.ts). Radix mounts a panel when it becomes active. */
-export function TabsContent({ className, ...props }: React.ComponentPropsWithoutRef<typeof TabsPrimitive.Content>) {
+ * see reveal.ts). Radix keeps this component mounted but only renders its
+ * children while the tab is active, so the reveal lives in a child that
+ * mounts every time the tab opens (an effect here would only run once). */
+export function TabsContent({ className, children, ...props }: React.ComponentPropsWithoutRef<typeof TabsPrimitive.Content>) {
+  const noReveal = (props as Record<string, unknown>)["data-no-reveal"] !== undefined;
+  return (
+    <TabsPrimitive.Content className={cn("outline-none", className)} {...props}>
+      {noReveal ? children : <RevealOnOpen>{children}</RevealOnOpen>}
+    </TabsPrimitive.Content>
+  );
+}
+
+function RevealOnOpen({ children }: { children: React.ReactNode }) {
   const ref = React.useRef<HTMLDivElement>(null);
   React.useLayoutEffect(() => {
-    if (ref.current && !ref.current.hasAttribute("data-no-reveal")) {
-      revealBlocks(ref.current, { distance: 8, stagger: 20, maxSteps: 4, duration: 280 });
-    }
+    // Visible but quick: each card rises out of a light fade, one after
+    // another.
+    if (ref.current) revealBlocks(ref.current, { distance: 14, stagger: 45, maxSteps: 5, duration: 380, fromOpacity: 0.12, fromScale: 0.985 });
   }, []);
-  return <TabsPrimitive.Content ref={ref} className={cn("outline-none", className)} {...props} />;
+  return (
+    <div ref={ref} className="contents">
+      {children}
+    </div>
+  );
 }
