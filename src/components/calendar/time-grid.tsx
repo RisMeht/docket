@@ -1,15 +1,46 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { DateTime } from "luxon";
 import { Check } from "@/components/icons";
 import { layout, type TimelineItem } from "@/components/calendar/day-view";
 import { AnimatePresence, motion } from "framer-motion";
 import { cn } from "@/lib/utils";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { AgendaList } from "@/components/calendar/calendar-data";
 
 const HOUR = 60; // px per hour
+
+/* "Show everything due" is a remembered setting (per device), so a student
+   who wants every assignment in view sets it once. Read through
+   useSyncExternalStore so server and client agree on the first render. */
+const SHOW_ALL_KEY = "docket-cal-show-all";
+const showAllListeners = new Set<() => void>();
+function readShowAll() {
+  try {
+    return localStorage.getItem(SHOW_ALL_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+function setShowAll(v: boolean) {
+  try {
+    localStorage.setItem(SHOW_ALL_KEY, v ? "1" : "0");
+  } catch {
+    // storage blocked: it still applies until the page reloads
+  }
+  memShowAll = v;
+  showAllListeners.forEach((l) => l());
+}
+let memShowAll: boolean | null = null;
+function useShowAll() {
+  return useSyncExternalStore(
+    (cb) => {
+      showAllListeners.add(cb);
+      return () => showAllListeners.delete(cb);
+    },
+    () => memShowAll ?? readShowAll(),
+    () => false
+  );
+}
 const timeLabel = (d: DateTime) => d.toFormat(d.minute ? "h:mm" : "h a").replace(" ", " ");
 
 /**
@@ -46,7 +77,7 @@ export function TimeGrid({
   duesInGrid?: boolean;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
-  const [stripOpen, setStripOpen] = useState(false);
+  const stripOpen = useShowAll();
   const [now, setNow] = useState(() => DateTime.now().setZone(tz));
   useEffect(() => {
     const t = setInterval(() => setNow(DateTime.now().setZone(tz)), 60_000);
@@ -131,6 +162,9 @@ export function TimeGrid({
             Kept apart so a field trip never reads like an assignment.
             Single-line chips, so a busy day never pushes the schedule off
             screen. A lane only shows when some day in view has something. */}
+        {/* Expanded, the lanes can get tall: they scroll on their own so the
+            hours below always stay on screen. */}
+        <div className={cn("shrink-0", stripOpen && "max-h-[min(46vh,440px)] overflow-y-auto overscroll-contain [scrollbar-width:thin]")}>
         {(
           [
             { key: "allday", label: "All day", pick: (c: (typeof cols)[number]) => c.top },
@@ -166,36 +200,36 @@ export function TimeGrid({
                           transition={{ duration: 0.32, ease: [0.32, 0.72, 0, 1] }}
                           className="min-w-0"
                         >
-                          <LaneChip item={i} onOpenEvent={onOpenEvent} selected={selectedId === i.id} />
+                          <LaneChip item={i} onOpenEvent={onOpenEvent} selected={selectedId === i.id} full={stripOpen} />
                         </motion.div>
                       ))}
                     </AnimatePresence>
                     {list.length > limit && (
-                      <Popover>
-                        <PopoverTrigger asChild>
-                          <button className="rounded-[6px] px-1.5 py-0.5 text-left text-[11px] font-semibold text-foreground-subtle transition-colors hover:bg-overlay-hover hover:text-foreground">
-                            +{list.length - limit} more
-                          </button>
-                        </PopoverTrigger>
-                        <PopoverContent align="start" className="w-80 p-2">
-                          <p className="px-2 pb-1.5 pt-1 text-[12px] font-semibold text-foreground">{c.date.toFormat("cccc, LLL d")}</p>
-                          <AgendaList items={list} onOpenEvent={onOpenEvent} />
-                        </PopoverContent>
-                      </Popover>
+                      <button
+                        onClick={() => setShowAll(true)}
+                        className="rounded-[6px] px-1.5 py-0.5 text-left text-[11px] font-semibold text-accent transition-colors hover:bg-accent-soft"
+                      >
+                        +{list.length - limit} more
+                      </button>
                     )}
                   </div>
                 );
               })}
-              {lane.key === "due" && cols.some((c) => c.dues.length > 3 || c.top.length > 2) && (
-                <button
-                  onClick={() => setStripOpen((v) => !v)}
-                  className="col-span-full justify-self-end px-3 pb-1.5 text-[11px] font-semibold text-foreground-subtle transition-colors hover:text-foreground"
-                >
-                  {stripOpen ? "Show less" : "Show all"}
-                </button>
-              )}
             </div>
           ) : null
+        )}
+        </div>
+        {(stripOpen || cols.some((c) => c.dues.length > 3 || c.top.length > 2)) && (
+          <div className="flex shrink-0 items-center justify-end gap-2 border-b border-border px-3 py-1">
+            <span className="text-[11px] text-foreground-subtle">{stripOpen ? "Showing everything due" : "Some days have more"}</span>
+            <button
+              onClick={() => setShowAll(!stripOpen)}
+              aria-pressed={stripOpen}
+              className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold text-accent transition-colors hover:bg-accent-soft"
+            >
+              {stripOpen ? "Show less" : "Show all"}
+            </button>
+          </div>
         )}
 
         {/* Hours */}
@@ -321,7 +355,9 @@ export function TimeGrid({
 
 /** One line in a day's Due lane: a check for assignments, a color bar for
  * all-day events. Never wraps. */
-function LaneChip({ item, onOpenEvent, selected }: { item: TimelineItem; onOpenEvent?: (item: TimelineItem) => void; selected?: boolean }) {
+/** One line normally; with "Show all" on, titles wrap to two lines and
+ * assignments show their due time, so the expanded lane reads as a list. */
+function LaneChip({ item, onOpenEvent, selected, full }: { item: TimelineItem; onOpenEvent?: (item: TimelineItem) => void; selected?: boolean; full?: boolean }) {
   const due = item.due;
   if (!due) {
     return (
@@ -331,7 +367,7 @@ function LaneChip({ item, onOpenEvent, selected }: { item: TimelineItem; onOpenE
         className={cn("lane-chip grid-event flex min-w-0 items-center gap-1.5 rounded-[6px] px-1.5 py-[3px] text-left", selected && "is-selected")}
         style={{ ["--tag" as string]: item.color }}
       >
-        <span className="truncate text-[11.5px] font-semibold">{item.title}</span>
+        <span className={cn("text-[11.5px] font-semibold", full ? "line-clamp-2 break-words" : "truncate")}>{item.title}</span>
       </button>
     );
   }
@@ -342,7 +378,7 @@ function LaneChip({ item, onOpenEvent, selected }: { item: TimelineItem; onOpenE
       onClick={due.onOpen}
       onKeyDown={(e) => e.key === "Enter" && due.onOpen()}
       title={`${item.title} · due ${item.end.toFormat("h:mm a")} · ${item.source}`}
-      className={cn("group flex min-w-0 cursor-pointer items-center gap-1.5 rounded-[6px] px-1 py-[3px] transition-[opacity,background-color] duration-300 hover:bg-overlay-hover", due.done && "opacity-50")}
+      className={cn("group flex min-w-0 cursor-pointer gap-1.5 rounded-[6px] px-1 py-[3px]", full ? "items-start" : "items-center", " transition-[opacity,background-color] duration-300 hover:bg-overlay-hover", due.done && "opacity-50")}
     >
       <button
         onClick={(e) => {
@@ -350,12 +386,15 @@ function LaneChip({ item, onOpenEvent, selected }: { item: TimelineItem; onOpenE
           due.onToggle?.();
         }}
         aria-label={due.done ? "Mark not done" : "Mark done"}
-        className={cn("flex size-[13px] shrink-0 items-center justify-center rounded-full border-[1.5px] transition-[background-color,border-color,transform] duration-300 active:scale-75", due.done ? "border-success bg-success text-white" : "hover:bg-success/20")}
+        className={cn("flex size-[13px] shrink-0 items-center justify-center rounded-full border-[1.5px]", full && "mt-[2px]", " transition-[background-color,border-color,transform] duration-300 active:scale-75", due.done ? "border-success bg-success text-white" : "hover:bg-success/20")}
         style={due.done ? undefined : { borderColor: item.color }}
       >
         {due.done && <Check className="size-2" strokeWidth={4} />}
       </button>
-      <span className={cn("truncate text-[11.5px] font-medium text-foreground decoration-foreground-subtle transition-[text-decoration-color] duration-300", due.done ? "line-through" : "no-underline")}>{item.title}</span>
+      <span className="min-w-0 flex-1">
+        <span className={cn("block text-[11.5px] font-medium text-foreground decoration-foreground-subtle transition-[text-decoration-color] duration-300", full ? "line-clamp-2 break-words" : "truncate", due.done ? "line-through" : "no-underline")}>{item.title}</span>
+        {full && !item.allDay && <span className="block text-[10.5px] tabular-nums text-foreground-subtle">{item.end.toFormat("h:mm a")}</span>}
+      </span>
     </div>
   );
 }

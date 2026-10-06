@@ -208,7 +208,7 @@ export function CanvasConnectFields({ baseUrl, onBaseUrlChange, token, onTokenCh
         <SchoolFinder onBaseUrlChange={onBaseUrlChange} autoFocus={autoFocusUrl} />
       </StepCard>
 
-      <StepCard n={2} title="Get your Canvas token (watch this, 20 sec)" done={tokenLooksRight}>
+      <StepCard n={2} title="Get your Canvas token (watch this, 30 sec)" done={tokenLooksRight}>
         {readyToOpen ? (
           <a
             href={`https://${host}/profile/settings`}

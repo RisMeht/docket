@@ -13,19 +13,29 @@ import { cn } from "@/lib/utils";
 
 const STEPS = [
   { caption: "In Canvas, click Account, then Settings", ms: 3600 },
-  { caption: "Scroll down and click “+ New Access Token”", ms: 3400 },
-  { caption: "Type “Docket” as the purpose, then Generate Token", ms: 3800 },
-  { caption: "Copy the long token Canvas shows you", ms: 3200 },
-  { caption: "Come back here and paste it.", ms: 3200 },
+  { caption: "Scroll to Approved Integrations and click “+ New Access Token”", ms: 3600 },
+  { caption: "Purpose: type “Docket”", ms: 3000 },
+  { caption: "Expiration: leave it blank, or pick the latest date allowed. Then Generate Token", ms: 4600 },
+  { caption: "Copy the token now. Canvas only shows it once", ms: 3400 },
+  { caption: "Come back here and paste it", ms: 3200 },
 ] as const;
 
 // Cursor targets per step, as % of the stage (x, y).
 const CURSOR: [number, number][][] = [
   [[60, 60], [7, 24], [7, 24], [20, 32]],
   [[40, 30], [87, 26], [87, 26]],
-  [[50, 50], [53, 52], [79, 61], [79, 61]],
+  [[50, 50], [56, 45], [56, 45]],
+  [[56, 45], [43, 57], [43, 57], [79, 66]],
   [[50, 50], [83, 57], [83, 57]],
   [[50, 50], [50, 53], [50, 53]],
+];
+
+/** The things people actually get stuck on, said plainly. */
+const NOTES = [
+  "No expiration date means the token keeps working until you delete it.",
+  "Some schools make you pick a date. Choose the latest one Canvas allows, like the last day of school.",
+  "When a token expires, Docket tells you and you make a new one the same way. Nothing is lost.",
+  "Lost the token before pasting it? Delete it in Canvas and make a new one.",
 ];
 
 export function CanvasTokenGuide({ className }: { className?: string }) {
@@ -62,15 +72,15 @@ export function CanvasTokenGuide({ className }: { className?: string }) {
         <span className="size-2 rounded-full bg-[#febc2e]" />
         <span className="size-2 rounded-full bg-[#28c840]" />
         <span className="ml-2 min-w-0 flex-1 truncate rounded-md bg-background px-2 py-0.5 text-[10px] text-foreground-subtle">
-          {step === 4 ? "docketplanner.me" : "yourschool.instructure.com/profile/settings"}
+          {step === 5 ? "docketplanner.me" : "yourschool.instructure.com/profile/settings"}
         </span>
       </div>
 
       <div className="relative aspect-[16/10] overflow-hidden bg-white text-[#2d3b45] [container-type:size]" aria-hidden="true">
-        {step < 4 ? <CanvasMock step={step} phase={phase} /> : <DocketMock phase={phase} />}
+        {step < 5 ? <CanvasMock step={step} phase={phase} /> : <DocketMock phase={phase} />}
 
         {/* Where to click in this step: a pulsing ring on the target. */}
-        {step < 4 && (
+        {step < 5 && (
           <span
             key={`ring-${step}`}
             className="guide-target pointer-events-none absolute z-10 size-[9cqw] rounded-full border-[3px] border-[#1b76d0]"
@@ -146,6 +156,17 @@ export function CanvasTokenGuide({ className }: { className?: string }) {
           </li>
         ))}
       </ol>
+      <div className="mx-3 mb-2.5 rounded-[10px] bg-overlay-hover px-3 py-2.5">
+        <p className="mb-1 text-[12px] font-semibold text-foreground">Good to know</p>
+        <ul className="flex flex-col gap-1 text-[12px] leading-snug text-foreground-muted">
+          {NOTES.map((n) => (
+            <li key={n} className="flex gap-2">
+              <span className="mt-[0.5em] size-1 shrink-0 rounded-full bg-foreground-subtle" />
+              {n}
+            </li>
+          ))}
+        </ul>
+      </div>
       <div className="flex gap-1 px-3 pb-2.5">
         {STEPS.map((_, i) => (
           <button key={i} type="button" onClick={() => go(i)} aria-label={`Step ${i + 1}`} className="h-1 flex-1 overflow-hidden rounded-full bg-overlay-hover-strong">
@@ -165,10 +186,12 @@ function CanvasMock({ step, phase }: { step: number; phase: number }) {
   const accountOpen = step === 0 && phase >= 2;
   const onSettings = step > 0 || (step === 0 && phase >= 3);
   const scrolled = step >= 1 && (step > 1 || phase >= 1);
-  const modal = step === 2;
-  const typed = step === 2 && phase >= 1;
-  const tokenShown = step === 3;
-  const copied = step === 3 && phase >= 2;
+  const modal = step === 2 || step === 3;
+  const typed = step === 3 || (step === 2 && phase >= 1);
+  const pickingDate = step === 3 && phase >= 1 && phase < 3;
+  const generating = step === 3 && phase >= 3;
+  const tokenShown = step === 4;
+  const copied = step === 4 && phase >= 2;
 
   return (
     <div className="absolute inset-0 flex text-[1.6cqw]" style={{ containerType: "size" }}>
@@ -227,18 +250,31 @@ function CanvasMock({ step, phase }: { step: number; phase: number }) {
               <p className="mb-[2cqh] text-[2.2cqw] font-bold">{tokenShown ? "Access Token Details" : "New Access Token"}</p>
               {modal ? (
                 <>
-                  <p className="mb-[0.8cqh] text-[1.5cqw] text-[#6b7780]">Purpose</p>
-                  <div className="mb-[3cqh] h-[6cqh] rounded border-2 border-[#0374b5] px-[1.2cqw] text-[1.9cqw] leading-[5.4cqh]">
-                    <span className={typed ? "guide-type" : "opacity-0"}>Docket</span>
+                  <p className="mb-[0.8cqh] text-[1.5cqw] text-[#6b7780]">Purpose *</p>
+                  <div className={cn("mb-[2.4cqh] h-[6cqh] rounded border-2 px-[1.2cqw] text-[1.9cqw] leading-[5.4cqh]", step === 2 ? "border-[#0374b5]" : "border-[#c7cdd1]")}>
+                    <span className={typed ? (step === 2 ? "guide-type" : "") : "opacity-0"}>Docket</span>
+                  </div>
+                  <div className="mb-[3cqh] flex gap-[1.5cqw]">
+                    <div className="flex-[3]">
+                      <p className="mb-[0.8cqh] text-[1.5cqw] text-[#6b7780]">Expiration date</p>
+                      <div className={cn("h-[6cqh] rounded border-2 px-[1.2cqw] text-[1.7cqw] leading-[5.4cqh] text-[#8b969e]", pickingDate ? "border-[#0374b5]" : "border-[#c7cdd1]")}>
+                        {pickingDate ? "Blank = never expires" : "Optional"}
+                      </div>
+                    </div>
+                    <div className="flex-[2]">
+                      <p className="mb-[0.8cqh] text-[1.5cqw] text-[#6b7780]">Expiration time</p>
+                      <div className="h-[6cqh] rounded border-2 border-[#c7cdd1]" />
+                    </div>
                   </div>
                   <div className="flex justify-end">
-                    <span className={cn("rounded bg-[#0374b5] px-[1.6cqw] py-[1cqh] text-[1.7cqw] font-semibold text-white transition-transform", phase >= 2 && "scale-95")}>
+                    <span className={cn("rounded bg-[#0374b5] px-[1.6cqw] py-[1cqh] text-[1.7cqw] font-semibold text-white transition-transform", generating && "scale-95")}>
                       Generate Token
                     </span>
                   </div>
                 </>
               ) : (
                 <>
+                  <p className="mb-[1.6cqh] rounded bg-[#fff6e5] px-[1.2cqw] py-[1cqh] text-[1.5cqw] text-[#8a5300]">Copy this now. You won&apos;t be able to see it again.</p>
                   <p className="mb-[0.8cqh] text-[1.5cqw] text-[#6b7780]">Token</p>
                   <div className="flex items-center gap-[1cqw] rounded bg-[#f2f3f4] px-[1.2cqw] py-[1.2cqh]">
                     <span className="min-w-0 flex-1 truncate font-mono text-[1.6cqw]">7~Gx4Yq29aLpK3mZrT8vBnW1cD6fH0jE5uS</span>
