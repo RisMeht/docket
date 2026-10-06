@@ -1,6 +1,58 @@
-# Docket — handoff for a new Claude session
+# Docket: handoff for any new AI session (Claude, Codex, anything)
 
-Read this whole file before doing anything. It's everything a fresh session needs to keep working on Docket the same way.
+## START HERE (status as of Oct 6, 2026)
+You know nothing about this project yet. Read this section, then the rest of the file as reference. Rishaan (the owner, a high-school student) usually sends screenshots and short messages. Ship changes to the test site every time. Never touch production unless he says so.
+
+**Where things are**
+- GitHub repo `RisMeht/docket`. Branches: `staging` deploys to the test site **test.docketplanner.me**. `main` deploys to production **docketplanner.me**. Both deploy automatically on Vercel when pushed.
+- `staging` is ahead of `main` with everything below. Rishaan promotes it himself (see "Moving the test site to production").
+- Stack: Next.js 16 App Router (read `node_modules/next/dist/docs/` before unfamiliar APIs), React 19, Tailwind v4, framer-motion, SWR, luxon, Prisma 7 (SQLite locally, Neon Postgres in prod), OpenRouter for AI.
+
+**Ship routine (every change)**
+1. `npx tsc --noEmit` and `npx eslint <changed files>`.
+2. `npm run build`, then `npx prisma generate` (the build swaps the Prisma client to Postgres).
+3. Commit, then `git push origin HEAD:staging`.
+4. Update this file in the same commit.
+
+**Rules**
+- Never push to `main` unless Rishaan explicitly says deploy.
+- Never change the production database without asking him first, every time (protocol under Hard rules).
+- Never handle passwords or tokens.
+- UI copy: plain and human, no em dashes, no AI-sounding filler.
+- Keep the liquid-glass look. Never animate opacity, filter, mask or framer `layout` (size) on anything that contains `.glass`: it kills the blur and smears. Transform-only motion (`layout="position"`, `x`) and height collapses (`Collapse` in `src/components/motion/presence.tsx`) are safe.
+
+**Waiting on Rishaan (things an agent can't do alone)**
+- **Docket events** (calendar "+ Event") are built but OFF until the `DocketEvent` table exists in Neon. It's additive, one table. Ask him, then run the protocol under Hard rules (`prisma db push --schema=prisma/schema.production.prisma`). The feature switches itself on once the table exists (`src/lib/docket-events.ts`).
+- **Workspace sharing:** the `WorkspaceShare` table was pushed to Neon on Oct 3 (Codex session), so sharing works wherever the code is deployed.
+- **Neon cost:** ask him to set Neon > project settings > history retention (instant restore) to 1 day. The cron and sync were fixed on Oct 6 (see the "Neon cost fix" section).
+- **AI model:** the default is now `google/gemini-2.5-flash-lite` (cheaper than the old gpt-4o-mini). If Vercel has an `OPENROUTER_MODEL` env var set, it overrides this.
+- He has ~$1 of OpenRouter credit and ~15 users, so keep AI calls cheap.
+
+**Recently finished (Oct 6, all on staging)**
+- Sync only writes changed rows, and the tick runs every 2h with a time budget (cost fix).
+- Today: centered until something is pinned, then the side panel slides in.
+- Siri-style assistant orb, a better assistant search fallback, and the cheaper model.
+- Inbox shows files attached to announcements and messages.
+- Calendar: a separate All day row, plus Docket events (pending the DB update).
+- Landing headline capsule fixed.
+- Assignment window redesign.
+- Layered-landscape scenes.
+
+**Open ideas he may ask for next**
+- More scenes on the landscape kit: Coast, Dusk, Aurora, Ember, Circuit, Metropolis and Night Drive still use the older art.
+- Assistant: more regression testing with a real `OPENROUTER_API_KEY` (none in the cloud container).
+- Docket events: repeat rules, and showing them to the assistant.
+
+**Running it locally (any machine or cloud container)**
+- `npm ci`.
+- Write `.env` with `DATABASE_URL="file:./dev.db"` plus random `SESSION_SECRET`, `CANVAS_TOKEN_ENCRYPTION_KEY` and `CRON_SECRET`.
+- `npx prisma migrate deploy`.
+- Bring the DB up to the current schema: `npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --script > /tmp/d.sql`, then run that SQL with `better-sqlite3` (`prisma db push` asks for consent even locally).
+- `npx next dev -p 3000`.
+- Sign up a test user via `/api/auth/signup`, then `npx tsx prisma/seed.ts`.
+- Screenshot with Playwright/headless Chromium using the `docket_session` cookie. See "Cloud sessions" at the bottom.
+
+---
 
 ## What Docket is
 - **Docket** (docketplanner.me) is a student planner built on top of Canvas LMS, made by Rishaan (a high-school student at The Nueva School, account `rismeht@nuevaschool.org`). It has real users.
@@ -13,8 +65,8 @@ Read this whole file before doing anything. It's everything a fresh session need
 - **Repo:** `/Users/rismeht30/Developer/docket` (GitHub, branch `main`; pushing to `main` deploys to Vercel production automatically). New work goes to the `staging` branch first for testing (see the ship routine).
 - **Framework:** Next.js 16 (App Router, *new conventions — read `node_modules/next/dist/docs/` before unfamiliar APIs*), React 19, Tailwind v4, framer-motion, SWR, luxon, Prisma 7.
 - **Database:** dev is SQLite (`dev.db`); prod is **Neon Postgres** via the Vercel marketplace (project `neon-cinnabar-globe`, Launch plan, compute capped at 0.25 CU, scale-to-zero, chosen to keep cost low).
-- **AI:** OpenRouter, model `openai/gpt-4o-mini` (cheap on purpose); see `src/lib/ai.ts`. The assistant lives at `src/app/api/ai/agent/route.ts`. Its `INSTRUCTIONS` contain a **DOCKET GUIDE** — keep that guide updated whenever features or menus change.
-- **Push notifications:** web-push with VAPID env vars; service worker at `public/sw.js`. A GitHub Actions cron (`.github/workflows/tick.yml`) calls `/api/cron/tick` hourly.
+- **AI:** OpenRouter, default model `google/gemini-2.5-flash-lite` (cheap on purpose; was gpt-4o-mini until Oct 6); see `src/lib/ai.ts`. The assistant lives at `src/app/api/ai/agent/route.ts`. Its `INSTRUCTIONS` contain a **DOCKET GUIDE** — keep that guide updated whenever features or menus change.
+- **Push notifications:** web-push with VAPID env vars; service worker at `public/sw.js`. A GitHub Actions cron (`.github/workflows/tick.yml`) calls `/api/cron/tick` every 2 hours from 7am to 9pm Pacific.
 
 ## Every change: the ship routine
 1. `npx tsc --noEmit -p .` and `npx eslint <changed paths>`. Fix new errors; a few lint errors/warnings are pre-existing.
@@ -55,9 +107,9 @@ Read this whole file before doing anything. It's everything a fresh session need
 - **Icons:** Solar (`@solar-icons/react`). Always import from `@/components/icons`, which maps the old Lucide-style names to Solar and takes `weight="linear" | "bold" | "duotone"` (default linear; `fill="currentColor"` turns into bold). Add new icons to that file with explicit named imports (never index the Solar module dynamically; it has ~8,800 icons). Sidebar and phone nav use duotone, with bold for the selected page; settings panel tiles and landing feature tiles use duotone. Lucide ("vibe-coded") and Phosphor ("old and weird") were both rejected.
 - **Copy:** write like a person. No em dashes in UI text (use a comma or a period), no slogans or filler ("calm, intelligent", "actually organized", "Enjoy the breathing room", "Impressive"), no cute error pages. Short, specific, plain. The landing page and most app text were rewritten this way; keep that voice. The assistant's prompt also tells it not to sound like a chatbot.
 - **Inspiration Rishaan points to:** Apple, Notion, Superlist (his favourite), Stripe, ClickUp, landonorris.com, igloo.inc. In practice: huge tight display type, scroll-driven reveals, bento feature grids, soft moving colour fields, smooth springy motion, all on top of the existing glass.
-- **Landing page** (`src/app/page.tsx` + `src/components/landing/`): floating glass nav that tightens on scroll (`nav.tsx`); hero with word-by-word blur-in headline "Everything due, in one place." over a drifting aurora + faint grid, and a realistic Docket window (`app-mock.tsx`) that tilts flat as you scroll, with parallax chips; a statement whose words light up on scroll; a bento of live demos (`features.tsx`); a marquee of scenes; steps; FAQ accordion; dark closing CTA. CSS lives under "Landing page" at the end of `globals.css`.
-- **Assistant launcher:** a living orb (`.ai-orb-shell` in `globals.css`, markup in `agent-drawer.tsx`): Siri blobs in a glass sphere, an iridescent conic rim that turns (`--orb-angle`), a liquid morphing outline, and a glow. Hover shows an "Ask Docket" label; `is-thinking` spins it faster and pulses.
-- **Workspace switcher:** Apple-ID-style gradient monogram (`app-shell/monogram.tsx`) with the name and the Canvas host underneath. No emoji anywhere (the create dialog no longer asks for one).
+- **Landing page** (`src/app/page.tsx` + `src/components/landing/`): floating glass nav that tightens on scroll (`nav.tsx`); a Notion-style hero ("Your schoolwork, all [in order]." with a cycling tinted word capsule; every word shares one grid cell so the capsule never changes width), and a realistic Docket window (`app-mock.tsx`) that tilts flat as you scroll, with parallax chips; a statement whose words light up on scroll; a bento of live demos (`features.tsx`); a marquee of scenes; steps; FAQ accordion; dark closing CTA. CSS lives under "Landing page" at the end of `globals.css`.
+- **Assistant launcher:** a Siri-style orb (`living-orb.tsx`, `.siri-v2` / `.orb-ribbon` / `.orb-streak` at the end of `globals.css`): a dark glass sphere with colored light bands orbiting inside. `is-thinking` speeds them up and runs a white streak round the rim.
+- **Workspace switcher:** squircle tile per workspace (`app-shell/monogram.tsx`, `shape="tile"`) using the workspace's color or uploaded logo, with the name and Canvas host underneath. Customize sheet: `components/workspace/workspace-dialog.tsx`.
 - **App shell:** the sidebar (`sidebar.tsx`) and top bar (`topbar.tsx`) are floating glass panels with rounded corners and a gap from the window edge, like the landing nav.
 - **Dialogs** (`ui/dialog.tsx`): Apple-sheet feel, with a stronger blurred backdrop, larger radius, 22px titles and a glass close button that turns on hover. Pass `p-0` for custom layouts. Don't add responsive padding to the base, or it beats `p-0` on wide screens.
 - **Assistant panel** (`agent-drawer.tsx`, orb in `agent/living-orb.tsx`): iridescent edge light (`.ai-panel-edge` / `.ai-panel-bloom`) that brightens and speeds up while it's thinking, a big orb and gradient greeting on the welcome screen, suggestion cards, orb avatars, shimmering "Thinking…", and a turning-light ring on the composer when focused.
@@ -81,11 +133,11 @@ Read this whole file before doing anything. It's everything a fresh session need
   - **Opening one:** `?assignment=<id>&comment=<commentId>` opens the assignment window, scrolls to that comment and outlines it for ~2s. Used by the bell (comment notifications have `batchId` `comment:<assignmentId>:<commentId>`), push notifications (`comment-notify.ts`), Today's "From your teachers", search and the class page. Helpers: `feedItemHref`, `feedKindLabel`, `markFeedItemOpened`.
 - **Calendar** — `src/app/(app)/calendar/page.tsx`, the default view is Week.
   - **Data:** `src/components/calendar/calendar-data.tsx` (`useCalendarItems` merges Google, calendar links, Canvas events and assignments; `AgendaList`).
-  - **Grid:** `time-grid.tsx` (Apple/Google-style; assignments are **not** in the grid — they're in a liquid-glass "due" strip under each day's date).
+  - **Grid:** `time-grid.tsx` (Apple/Google-style). Two lanes sit above the hours: "All day" for all-day events and "Due" for assignments. With no calendar connected, assignments sit in the grid at their due time (`duesInGrid`). Click an empty slot to add an event; double-click a day header to open Day view.
   - **Side panel:** always showing (the user prefers it); a Due section first, then Schedule.
   - **Details:** `event-detail-dialog.tsx` (`ItemDetails`; colour picker; assignments open the regular assignment window).
   - **Event colours:** `src/lib/event-colors.ts` (auto-match class by name; per-event-name overrides stored in localStorage).
-  - **Event creation:** removed (the school's Google admin blocks OAuth). `new-event-dialog.tsx` still exists but is unused.
+  - **Event creation:** Docket's own events (`docket-event-dialog.tsx`, `/api/events`), since the school blocks writing to Google. The old Google `new-event-dialog.tsx` is unused.
 - **Calendar links (ICS)** — `src/lib/ics-calendar.ts` (60 days back to 120 days ahead, no cap) and `src/components/settings/external-calendars-card.tsx` (step-by-step "Secret address in iCal format" guide). This is how Rishaan's school and Cross Country calendars come in.
 - **Google Calendar OAuth** — `src/lib/google-calendar.ts` (all visible calendars). It's blocked for Nueva accounts, so effectively unused for him.
 - **Other pages and components:**
