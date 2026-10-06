@@ -4214,3 +4214,61 @@ html:has(.app-frame) body {
   --land-haze: #3b3358;
   --land-snow: #d9d4f0;
 }
+[data-scene="dino"] {
+  --land-1: #c9a98a;
+  --land-2: #9fae6a;
+  --land-3: #6f8a3d;
+  --land-4: #3f5a1f;
+  --land-haze: #fde8c4;
+  --land-snow: #fff7e6;
+}
+:root[data-theme="dark"][data-scene="dino"],
+:root[data-theme="dark"] [data-scene="dino"] {
+  --land-1: #2a1a12;
+  --land-2: #1f2b12;
+  --land-3: #15200b;
+  --land-4: #0b1205;
+  --land-haze: #4a2a14;
+  --land-snow: #ffb36b;
+}
+[data-scene="sakura"] {
+  --land-1: #c9c3dc;
+  --land-2: #f3c3d6;
+  --land-3: #ec9fbe;
+  --land-4: #c7678f;
+  --land-haze: #fff3f7;
+  --land-snow: #ffffff;
+}
+:root[data-theme="dark"][data-scene="sakura"],
+:root[data-theme="dark"] [data-scene="sakura"] {
+  --land-1: #2c2244;
+  --land-2: #3a1f3d;
+  --land-3: #5a2a52;
+  --land-4: #1a0c1f;
+  --land-haze: #4a2547;
+  --land-snow: #e8d6ee;
+}
+[data-scene="reef"] {
+  --land-1: #3fa6c4;
+  --land-2: #2a87a6;
+  --land-3: #1d6a86;
+  --land-haze: #7fe0ef;
+  --land-snow: #ffffff;
+}
+:root[data-theme="dark"][data-scene="reef"],
+:root[data-theme="dark"] [data-scene="reef"] {
+  --land-1: #08364a;
+  --land-2: #062a3b;
+  --land-3: #041e2b;
+  --land-haze: #0f5a75;
+  --land-snow: #9fd8e8;
+}
+/* Deep Space reads as space in light mode too: a deep indigo twilight
+   instead of a pastel wash, so the stars and the black hole show. */
+[data-scene="space"] {
+  --scene-sky-top: #0d1238;
+  --scene-sky-bottom: #3b2a78;
+  --scene-sun-glow: #7a5cd6;
+  --scene-nebula-1: #e879f9;
+  --scene-nebula-2: #60a5fa;
+}

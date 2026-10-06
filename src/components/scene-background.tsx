@@ -1,6 +1,5 @@
 "use client";
 
-import type { ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { useTheme, type Scene } from "@/components/theme-provider";
 import { customBackgroundStyle } from "@/lib/image-theme";
@@ -386,38 +385,6 @@ function OceanScene() {
   );
 }
 
-function pineTree(cx: number, baseY: number, scale: number) {
-  const w = 90 * scale;
-  const h = 190 * scale;
-  const trunkH = 26 * scale;
-  return `M${cx - 6 * scale},${baseY} L${cx - 6 * scale},${baseY - trunkH} L${cx + 6 * scale},${baseY - trunkH} L${cx + 6 * scale},${baseY} Z
-    M${cx},${baseY - trunkH - h} L${cx + w / 2},${baseY - trunkH - h * 0.35} L${cx + w / 3},${baseY - trunkH - h * 0.35} L${cx + w / 1.7},${baseY - trunkH} L${cx - w / 1.7},${baseY - trunkH} L${cx - w / 3},${baseY - trunkH - h * 0.35} L${cx - w / 2},${baseY - trunkH - h * 0.35} Z`;
-}
-
-/** A row of trees that sways as one, rotating around the bottom-center of
- * its bounding box — the layer itself rotates (compositor), the trees are
- * drawn once. */
-function TreeRow({ color, baseY, spacing, scale, count, offset }: { color: string; baseY: number; spacing: number; scale: number; count: number; offset: number }) {
-  const trees = Array.from({ length: count }, (_, i) => i * spacing + offset);
-  const halfWidth = (90 * scale) / 1.7;
-  const originX = (trees[0] - halfWidth + trees[trees.length - 1] + halfWidth) / 2;
-  return (
-    <svg
-      className="scene-layer scene-sway"
-      viewBox={VIEWBOX}
-      preserveAspectRatio="xMidYMid slice"
-      aria-hidden="true"
-      style={{ transformOrigin: `${ux(originX)} ${uy(baseY)}` }}
-    >
-      <g fill={color}>
-        {trees.map((cx, i) => (
-          <path key={i} d={pineTree(cx, baseY, scale)} />
-        ))}
-      </g>
-    </svg>
-  );
-}
-
 function ForestScene() {
   const leaves = [
     { left: "8%", size: 10, duration: 16, delay: -2 },
@@ -742,26 +709,6 @@ function DragonScene() {
   );
 }
 
-function BlossomTree({ x, y, scale }: { x: number; y: number; scale: number }) {
-  const clusters = [
-    [0, -150, 60], [-60, -120, 48], [60, -118, 50], [-100, -80, 40], [100, -80, 42], [-30, -190, 44], [40, -180, 40], [0, -95, 46],
-  ];
-  return (
-    <g>
-      <path
-        d={`M${x - 8 * scale},${y} C${x - 4 * scale},${y - 50 * scale} ${x - 12 * scale},${y - 80 * scale} ${x},${y - 120 * scale} M${x},${y - 90 * scale} C${x + 30 * scale},${y - 100 * scale} ${x + 60 * scale},${y - 90 * scale} ${x + 80 * scale},${y - 80 * scale} M${x - 2 * scale},${y - 70 * scale} C${x - 30 * scale},${y - 80 * scale} ${x - 60 * scale},${y - 75 * scale} ${x - 85 * scale},${y - 70 * scale}`}
-        stroke="var(--scene-trunk)"
-        strokeWidth={12 * scale}
-        strokeLinecap="round"
-        fill="none"
-      />
-      {clusters.map(([dx, dy, r], i) => (
-        <circle key={i} cx={x + dx * scale} cy={y + dy * scale} r={r * scale} fill={i % 3 === 0 ? "var(--scene-blossom-2)" : "var(--scene-blossom)"} opacity={0.92} />
-      ))}
-    </g>
-  );
-}
-
 function SakuraScene() {
   const petals = Array.from({ length: 12 }, (_, i) => ({
     left: `${(i * 29 + 5) % 100}%`,
@@ -778,13 +725,29 @@ function SakuraScene() {
         <SunBody id="sakura-sun" cx={380} cy={220} r={52} />
       </StaticLayer>
       <Birds y={260} duration={85} delay={-30} scale={0.8} />
-      <StaticLayer>
-        <path d={wavePath(480, 40, 650)} fill="var(--scene-hill-1)" opacity={0.85} />
-        <BlossomTree x={1120} y={700} scale={1.25} />
-        <path d={wavePath(360, 45, 740)} fill="var(--scene-hill-2)" />
-        <BlossomTree x={180} y={800} scale={1.45} />
-        <path d={wavePath(300, 30, 830)} fill="var(--scene-hill-3)" />
-      </StaticLayer>
+      <Landscape
+        id="sakura-land"
+        ridges={[
+          {
+            y: 600,
+            amp: 30,
+            seed: 81,
+            scale: 2,
+            color: "var(--land-1)",
+            haze: 170,
+            extra: () => (
+              <>
+                {/* A distant snow-capped cone, Fuji-style. */}
+                <path d="M640 610 C760 520 880 380 940 330 L990 330 C1050 380 1170 520 1290 610 Z" fill="var(--land-1)" />
+                <path d="M940 330 C918 352 900 372 884 392 C904 388 914 400 930 394 C946 406 958 392 972 398 C986 390 1000 400 1012 392 C1028 396 1040 390 1048 394 C1032 372 1012 350 990 330 Z" fill="var(--land-snow)" />
+              </>
+            ),
+          },
+          { y: 680, amp: 34, seed: 83, scale: 1.3, color: "var(--land-2)", haze: 110 },
+          { y: 760, amp: 26, seed: 85, scale: 0.16, color: "var(--land-3)", haze: 80 },
+          { y: 850, amp: 22, seed: 87, scale: 0.9, color: "var(--land-4)" },
+        ]}
+      />
       {petals.map((leaf, i) => (
         <span
           key={i}
@@ -863,9 +826,28 @@ function DinoScene() {
       <SunGlow id="dino-sun" cx={1040} cy={230} glowR={200} />
       <StaticLayer>
         <SunBody id="dino-sun" cx={1040} cy={230} r={64} />
-        <path d="M430 620 L600 380 L630 372 L660 380 L830 620 Z" fill="var(--scene-volcano)" />
-        <path d="M600 380 L615 400 L630 386 L645 402 L660 380 Z" fill="var(--scene-sun)" opacity={0.7} />
       </StaticLayer>
+      <Landscape
+        id="dino-far"
+        ridges={[
+          {
+            y: 560,
+            amp: 70,
+            seed: 61,
+            sharp: true,
+            scale: 1.7,
+            color: "var(--land-1)",
+            haze: 180,
+            extra: () => (
+              <>
+                {/* The volcano: a broad cone with a glowing crater. */}
+                <path d="M380 640 C470 560 560 420 604 372 L656 372 C700 420 790 560 880 640 Z" fill="var(--land-1)" />
+                <path d="M604 372 L618 392 L630 380 L644 394 L656 372 Z" fill="var(--scene-sun)" opacity={0.75} />
+              </>
+            ),
+          },
+        ]}
+      />
       <div className="absolute inset-0" aria-hidden="true">
         {smoke.map((p, i) => (
           <span
@@ -877,17 +859,28 @@ function DinoScene() {
       </div>
       <Pterodactyl y={140} duration={40} delay={-8} />
       <Pterodactyl y={210} duration={55} delay={-30} scale={0.7} />
-      <StaticLayer>
-        <path d={wavePath(480, 35, 610)} fill="var(--scene-hill-1)" />
-      </StaticLayer>
+      <Landscape id="dino-mid" ridges={[{ y: 640, amp: 26, seed: 63, scale: 0.18, color: "var(--land-2)", haze: 110 }]} />
       <Sauropod y={660} duration={120} delay={-40} scale={0.9} />
-      <StaticLayer>
-        <path d={wavePath(360, 40, 700)} fill="var(--scene-hill-2)" />
-        <Fern x={120} y={760} scale={1.3} />
-        <Fern x={1320} y={780} scale={1.1} />
-        <Fern x={900} y={800} scale={0.8} />
-        <path d={wavePath(300, 25, 810)} fill="var(--scene-hill-3)" />
-      </StaticLayer>
+      <Landscape
+        id="dino-near"
+        ridges={[
+          { y: 730, amp: 24, seed: 67, scale: 0.24, color: "var(--land-3)", haze: 80 },
+          {
+            y: 830,
+            amp: 22,
+            seed: 71,
+            scale: 0.9,
+            color: "var(--land-4)",
+            extra: (at) => (
+              <>
+                <Fern x={120} y={at(120) + 8} scale={1.3} />
+                <Fern x={1320} y={at(1320) + 8} scale={1.1} />
+                <Fern x={900} y={at(900) + 8} scale={0.8} />
+              </>
+            ),
+          },
+        ]}
+      />
     </>
   );
 }
@@ -968,6 +961,22 @@ function SpaceScene() {
           <ellipse cx={220} cy={180} rx={46} ry={14} fill="var(--scene-nebula-2)" opacity={0.5} transform="rotate(-25 220 180)" />
           <circle cx={220} cy={180} r={5} fill="#fff" opacity={0.9} />
         </g>
+      </StaticLayer>
+      {/* A planet's limb along the bottom, with a thin lit atmosphere. */}
+      <StaticLayer>
+        <defs>
+          <radialGradient id="planet-body" cx="720" cy="2150" r="1420" gradientUnits="userSpaceOnUse">
+            <stop offset="0.9" stopColor="#120c2e" />
+            <stop offset="1" stopColor="#2c2167" />
+          </radialGradient>
+          <radialGradient id="planet-air" cx="720" cy="2150" r="1480" gradientUnits="userSpaceOnUse">
+            <stop offset="0.93" stopColor="var(--scene-nebula-2)" stopOpacity="0" />
+            <stop offset="0.965" stopColor="var(--scene-nebula-2)" stopOpacity="0.55" />
+            <stop offset="1" stopColor="var(--scene-nebula-2)" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+        <circle cx={720} cy={2150} r={1480} fill="url(#planet-air)" />
+        <circle cx={720} cy={2150} r={1420} fill="url(#planet-body)" />
       </StaticLayer>
       <GalaxyStars count={90} seed={7} />
       <BlackHole cx={1230} cy={250} r={72} />

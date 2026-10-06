@@ -343,15 +343,29 @@ export function ReefScene() {
       <Fish y={360} duration={42} delay={-20} scale={0.8} color="var(--scene-fish-2)" />
       <Fish y={470} duration={30} delay={-12} scale={1} color="var(--scene-fish-3)" flip />
       <Fish y={230} duration={50} delay={-34} scale={0.7} color="var(--scene-fish-2)" flip />
-      <StaticLayer>
-        <path d="M0 820 C240 780 420 810 640 790 C880 770 1100 800 1440 780 L1440 900 L0 900 Z" fill="var(--scene-sand)" />
-        {/* Coral fans and brain coral */}
-        <path d="M180 800 C150 720 120 690 140 640 M180 800 C190 720 220 680 210 620 M180 800 C220 740 270 720 280 670" stroke="var(--scene-coral-1)" strokeWidth="16" strokeLinecap="round" fill="none" />
-        <circle cx="1220" cy="790" r="56" fill="var(--scene-coral-2)" />
-        <path d="M1180 780 C1200 760 1240 760 1260 780 M1176 800 C1200 784 1240 784 1264 800" stroke="var(--scene-sky-bottom)" strokeOpacity="0.35" strokeWidth="4" fill="none" />
-        <path d="M980 800 C960 740 990 700 1010 690 C1030 700 1060 740 1040 800 Z" fill="var(--scene-coral-3)" />
-        <path d="M420 810 C410 760 430 720 450 700 C470 720 490 760 480 810 Z" fill="var(--scene-coral-2)" />
-      </StaticLayer>
+      <Landscape
+        id="reef-floor"
+        ridges={[
+          { y: 640, amp: 60, seed: 91, sharp: true, scale: 1.5, color: "var(--land-1)", haze: 200 },
+          { y: 720, amp: 40, seed: 93, scale: 0.35, color: "var(--land-2)", haze: 120 },
+          {
+            y: 810,
+            amp: 24,
+            seed: 95,
+            scale: 0.6,
+            color: "var(--land-3)",
+            haze: 80,
+            extra: (at) => (
+              <>
+                {/* Coral silhouettes growing out of the near reef. */}
+                <path d={`M180 ${at(180)} C150 ${at(180) - 80} 120 ${at(180) - 110} 140 ${at(180) - 160} M180 ${at(180)} C190 ${at(180) - 80} 220 ${at(180) - 120} 210 ${at(180) - 180} M180 ${at(180)} C220 ${at(180) - 60} 270 ${at(180) - 80} 280 ${at(180) - 130}`} stroke="var(--scene-coral-1)" strokeWidth="14" strokeLinecap="round" fill="none" />
+                <path d={`M980 ${at(1010)} C960 ${at(1010) - 60} 990 ${at(1010) - 100} 1010 ${at(1010) - 110} C1030 ${at(1010) - 100} 1060 ${at(1010) - 60} 1040 ${at(1010)} Z`} fill="var(--scene-coral-3)" />
+              </>
+            ),
+          },
+          { y: 870, amp: 12, seed: 97, scale: 1.4, color: "var(--scene-sand)" },
+        ]}
+      />
       {[80, 330, 560, 760, 1340].map((x, i) => (
         <div key={x} className="scene-sprite scene-sway" aria-hidden="true" style={{ left: ux(x), top: uy(560), width: ulen(40), height: ulen(260), transformOrigin: "50% 100%", animationDelay: `${-i * 1.4}s` }}>
           <svg viewBox="0 0 40 260" className="size-full">
