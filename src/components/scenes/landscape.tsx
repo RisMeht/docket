@@ -142,7 +142,7 @@ export function meadowFlowers(at: (x: number) => number, seed: number, count: nu
         const x = rand(i, seed) * VB_W;
         const y = at(x) + 6 + rand(i, seed + 1) * depth;
         const r = 1.6 + rand(i, seed + 2) * 2.6 * (0.6 + (y - at(x)) / depth);
-        return <circle key={i} cx={r1(x)} cy={r1(y)} r={r1(r)} fill={colors[i % colors.length]} opacity={0.9} />;
+        return <circle key={i} cx={r1(x)} cy={r1(y)} r={r1(r)} fill={colors[i % colors.length]} opacity={0.75} />;
       })}
     </g>
   );

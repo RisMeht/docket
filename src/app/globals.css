@@ -134,15 +134,15 @@
   --glass-border: rgba(255, 255, 255, 0.7);
   --glass-highlight: rgba(255, 255, 255, 0.8);
   --glass-sheen: rgba(224, 250, 255, 0.5);
-  --scene-sky-top: #bfe8f5;
-  --scene-sky-bottom: #eef9fb;
-  --scene-sun: #ffcf5c;
-  --scene-sun-highlight: #fffdf0;
-  --scene-sun-shade: #f5a623;
-  --scene-sun-glow: #fff3c4;
-  --scene-wave-1: #7fd4e6;
-  --scene-wave-2: #4fb8d6;
-  --scene-wave-3: #2892b8;
+  --scene-sky-top: #9fd6ee;
+  --scene-sky-bottom: #f4fbfd;
+  --scene-sun: #ffe6a3;
+  --scene-sun-highlight: #fffef6;
+  --scene-sun-shade: #f5c35a;
+  --scene-sun-glow: #fff6d8;
+  --scene-wave-1: #c7ecf4;
+  --scene-wave-2: #96d6e8;
+  --scene-wave-3: #66bcd8;
 }
 :root[data-theme="dark"][data-scene="ocean"],
 :root[data-theme="dark"] [data-scene="ocean"] {
@@ -155,15 +155,15 @@
   --glass-border: rgba(148, 226, 245, 0.16);
   --glass-highlight: rgba(180, 236, 250, 0.18);
   --glass-sheen: rgba(103, 232, 249, 0.07);
-  --scene-sky-top: #041521;
-  --scene-sky-bottom: #0a2c38;
-  --scene-sun: #bdeef9;
+  --scene-sky-top: #071d30;
+  --scene-sky-bottom: #154a5e;
+  --scene-sun: #cdeffa;
   --scene-sun-highlight: #ffffff;
   --scene-sun-shade: #4fa8c2;
-  --scene-sun-glow: #1f6b82;
-  --scene-wave-1: #0f3d4b;
-  --scene-wave-2: #0b2e3a;
-  --scene-wave-3: #071e27;
+  --scene-sun-glow: #2b7f99;
+  --scene-wave-1: #1a5466;
+  --scene-wave-2: #123f4f;
+  --scene-wave-3: #0b2c39;
 }
 
 [data-scene="forest"] {
@@ -556,17 +556,6 @@
   to {
     transform: translateY(var(--aurora-ty)) scaleY(1.12);
     opacity: 0.85;
-  }
-}
-.scene-sway {
-  animation: tree-sway 7s ease-in-out infinite alternate;
-}
-@keyframes tree-sway {
-  from {
-    transform: rotate(-0.8deg);
-  }
-  to {
-    transform: rotate(0.8deg);
   }
 }
 .scene-leaf {
@@ -1650,22 +1639,6 @@ textarea.glass-field:focus {
   animation: sync-breathe 0.9s ease-in-out infinite alternate;
 }
 
-.scene-dragon {
-  position: absolute;
-  animation: dragon-fly linear infinite;
-}
-@keyframes dragon-fly {
-  0% { transform: translate(calc(var(--u) * -320), 0); }
-  50% { transform: translate(calc(var(--u) * 700), calc(var(--u) * -40)); }
-  100% { transform: translate(calc(var(--u) * 1750), calc(var(--u) * 10)); }
-}
-.scene-dragon-wing {
-  animation: dragon-flap 1.1s ease-in-out infinite alternate;
-}
-@keyframes dragon-flap {
-  from { transform: scaleY(1); }
-  to { transform: scaleY(0.35); }
-}
 .scene-ember {
   position: absolute;
   bottom: -4%;
@@ -1837,21 +1810,6 @@ textarea.glass-field:focus {
   100% { transform: translateX(calc(var(--u) * 40)) scaleY(1.08); opacity: 0.85; }
 }
 
-.scene-walker {
-  position: absolute;
-  animation: walker linear infinite;
-}
-@keyframes walker {
-  from { transform: translateX(calc(var(--u) * -420)); }
-  to { transform: translateX(calc(var(--u) * 1700)); }
-}
-.scene-walker-bob {
-  animation: walker-bob 1.6s ease-in-out infinite alternate;
-}
-@keyframes walker-bob {
-  from { transform: translateY(0); }
-  to { transform: translateY(calc(var(--u) * 3)); }
-}
 .scene-smoke {
   position: absolute;
   border-radius: 9999px;
@@ -3249,14 +3207,6 @@ html.scene-swap .scene-backdrop {
 /* ============================================================
    Scenes, part two (components/scenes/new-scenes.tsx)
    ============================================================ */
-.scene-f1 {
-  animation: f1-pass 7s cubic-bezier(0.5, 0, 0.5, 1) infinite;
-}
-@keyframes f1-pass {
-  0% { transform: translateX(calc(var(--u) * -420)); }
-  45% { transform: translateX(calc(var(--u) * 1600)); }
-  100% { transform: translateX(calc(var(--u) * 1600)); }
-}
 .scene-light-streak {
   border-radius: 999px;
   background: linear-gradient(90deg, transparent, var(--scene-car-trail), transparent);
@@ -3266,16 +3216,6 @@ html.scene-swap .scene-backdrop {
 @keyframes streak-pass {
   from { transform: translateX(calc(var(--u) * -400)); }
   to { transform: translateX(calc(var(--u) * 1600)); }
-}
-.scene-flood-cone {
-  background: conic-gradient(from 160deg at 50% 0%, transparent 0deg, color-mix(in srgb, var(--scene-flood) 55%, transparent) 20deg, transparent 40deg);
-  filter: blur(6px);
-  opacity: 0.55;
-  animation: flood-breathe 5s ease-in-out infinite alternate;
-}
-@keyframes flood-breathe {
-  from { opacity: 0.35; }
-  to { opacity: 0.7; }
 }
 .scene-grid-wrap {
   position: absolute;
@@ -3350,22 +3290,6 @@ html.scene-swap .scene-backdrop {
   from { transform: rotate(-8deg); opacity: 0.35; }
   to { transform: rotate(8deg); opacity: 0.7; }
 }
-.scene-fish {
-  animation: fish-swim linear infinite;
-}
-.scene-fish-rev {
-  animation: fish-swim-rev linear infinite;
-}
-@keyframes fish-swim {
-  0% { transform: translate(calc(var(--u) * 1560), 0); }
-  50% { transform: translate(calc(var(--u) * 700), calc(var(--u) * -30)); }
-  100% { transform: translate(calc(var(--u) * -200), calc(var(--u) * 10)); }
-}
-@keyframes fish-swim-rev {
-  0% { transform: translate(calc(var(--u) * -200), 0); }
-  50% { transform: translate(calc(var(--u) * 700), calc(var(--u) * 26)); }
-  100% { transform: translate(calc(var(--u) * 1560), calc(var(--u) * -10)); }
-}
 .scene-bubble {
   position: absolute;
   bottom: -4%;
@@ -3401,28 +3325,13 @@ html.scene-swap .scene-backdrop {
   inset: 0;
   background: radial-gradient(120% 90% at 50% 45%, transparent 55%, rgba(0, 0, 0, 0.35));
 }
-.scene-butterfly {
-  animation: butterfly-fly linear infinite;
-}
-@keyframes butterfly-fly {
-  0% { transform: translate(calc(var(--u) * -100), 0); }
-  20% { transform: translate(calc(var(--u) * 260), calc(var(--u) * -60)); }
-  40% { transform: translate(calc(var(--u) * 560), calc(var(--u) * 30)); }
-  60% { transform: translate(calc(var(--u) * 860), calc(var(--u) * -50)); }
-  80% { transform: translate(calc(var(--u) * 1180), calc(var(--u) * 20)); }
-  100% { transform: translate(calc(var(--u) * 1560), calc(var(--u) * -30)); }
-}
-.scene-wing-l,
-.scene-wing-r {
-  animation: wing-flap 0.32s ease-in-out infinite alternate;
-}
 @keyframes wing-flap {
   from { transform: scaleX(1); }
   to { transform: scaleX(0.25); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .scene-f1, .scene-light-streak, .scene-grid-plane, .scene-rain, .scene-snowflake, .scene-fish, .scene-fish-rev,
-  .scene-bubble, .scene-drop, .scene-butterfly, .scene-wing-l, .scene-wing-r, .scene-ray, .scene-neon-flicker {
+  .scene-light-streak, .scene-grid-plane, .scene-rain, .scene-snowflake,
+  .scene-bubble, .scene-drop, .scene-ray, .scene-neon-flicker {
     animation: none;
   }
 }
@@ -4098,10 +4007,6 @@ html:has(.app-frame) body {
   50% { transform: rotate(-180deg) scale(1.05, 0.74); }
   100% { transform: rotate(-360deg) scale(0.78, 1); }
 }
-@keyframes orb-core-breathe {
-  from { transform: scale(0.8); opacity: 0.25; }
-  to { transform: scale(1.1); opacity: 0.45; }
-}
 /* The streak: a narrow arc of white light that races round the edge. */
 .orb-streak {
   position: absolute;
@@ -4274,9 +4179,9 @@ html:has(.app-frame) body {
   --scene-nebula-1: #e879f9;
   --scene-nebula-2: #60a5fa;
 }
-[data-scene="ocean"] { --land-1: #a7cfd9; --land-haze: #eef9fb; --land-snow: #ffffff; }
+[data-scene="ocean"] { --land-1: #b4d9e2; --land-haze: #f4fbfd; --land-snow: #ffffff; }
 :root[data-theme="dark"][data-scene="ocean"],
-:root[data-theme="dark"] [data-scene="ocean"] { --land-1: #0b2a35; --land-haze: #0f3d4b; --land-snow: #9fd8e8; }
+:root[data-theme="dark"] [data-scene="ocean"] { --land-1: #123a48; --land-haze: #1b5568; --land-snow: #9fd8e8; }
 [data-scene="sunset"] {
   --land-1: #b98aa8;
   --land-2: #9a5f8a;
@@ -4340,4 +4245,41 @@ html:has(.app-frame) body {
 }
 .hero-glow {
   transition: --hero-glow 1200ms ease-out;
+}
+
+/* Shared finish on every scene (see <Atmosphere> in scene-background.tsx):
+   fine static grain plus a soft vignette. Both static, no animation. */
+.scene-grain {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.07;
+  mix-blend-mode: soft-light;
+  pointer-events: none;
+}
+:root[data-theme="dark"] .scene-grain {
+  opacity: 0.1;
+}
+.scene-vignette-soft {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(140% 105% at 50% 38%, transparent 58%, rgba(20, 28, 48, 0.14));
+}
+:root[data-theme="dark"] .scene-vignette-soft {
+  background: radial-gradient(140% 105% at 50% 38%, transparent 52%, rgba(0, 0, 0, 0.32));
+}
+/* Sol: golden-hour dunes in place of the old flat sand strip. */
+[data-scene="beach"] {
+  --land-2: #f6c99a;
+  --land-3: #eab585;
+  --land-haze: #ffe3c4;
+  --land-snow: #ffffff;
+}
+:root[data-theme="dark"][data-scene="beach"],
+:root[data-theme="dark"] [data-scene="beach"] {
+  --land-2: #4a2a18;
+  --land-3: #331c10;
+  --land-haze: #6b3517;
+  --land-snow: #ffd9a8;
 }

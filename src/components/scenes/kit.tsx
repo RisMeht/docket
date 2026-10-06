@@ -55,3 +55,38 @@ export function Stars({ seed, bandHeight }: { seed: number; bandHeight: number }
     </div>
   );
 }
+
+/** The sun (or moon) as light, not an object: a wide atmospheric bloom,
+ * a tighter halo, and a bright disc whose edge melts into the halo. No
+ * outlines or surface details, so it reads like a photo, not clip art.
+ * Static; the slow breathing corona is <SunGlow>. */
+export function SunBody({ id, cx, cy, r }: { id: string; cx: number; cy: number; r: number }) {
+  const bloomId = `${id}-bloom`;
+  const haloId = `${id}-halo`;
+  const discId = `${id}-disc`;
+  return (
+    <g>
+      <defs>
+        <radialGradient id={bloomId} cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="var(--scene-sun-glow)" stopOpacity="0.5" />
+          <stop offset="35%" stopColor="var(--scene-sun-glow)" stopOpacity="0.18" />
+          <stop offset="100%" stopColor="var(--scene-sun-glow)" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id={haloId} cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="var(--scene-sun-highlight, #ffffff)" stopOpacity="0.9" />
+          <stop offset="40%" stopColor="var(--scene-sun)" stopOpacity="0.45" />
+          <stop offset="100%" stopColor="var(--scene-sun)" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id={discId} cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="var(--scene-sun-highlight, #ffffff)" />
+          <stop offset="62%" stopColor="var(--scene-sun-highlight, #ffffff)" />
+          <stop offset="88%" stopColor="var(--scene-sun)" />
+          <stop offset="100%" stopColor="var(--scene-sun)" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <circle cx={cx} cy={cy} r={r * 6} fill={`url(#${bloomId})`} />
+      <circle cx={cx} cy={cy} r={r * 2.2} fill={`url(#${haloId})`} />
+      <circle cx={cx} cy={cy} r={r * 1.06} fill={`url(#${discId})`} />
+    </g>
+  );
+}

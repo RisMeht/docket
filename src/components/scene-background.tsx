@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useTheme, type Scene } from "@/components/theme-provider";
 import { customBackgroundStyle } from "@/lib/image-theme";
-import { VB_W, VB_H, VIEWBOX, ux, uy, ulen, StaticLayer, Stars } from "@/components/scenes/kit";
+import { VB_W, VB_H, VIEWBOX, ux, uy, ulen, StaticLayer, Stars, SunBody } from "@/components/scenes/kit";
 import { Landscape } from "@/components/scenes/landscape";
 import { RacingScene, SynthwaveScene, CityScene, AlpineScene, ReefScene, RainScene, GardenScene } from "@/components/scenes/new-scenes";
 
@@ -74,57 +74,6 @@ function SunRays({ id, cx, cy, r }: { id: string; cx: number; cy: number; r: num
   );
 }
 
-/** A small flock of gull silhouettes drifting across the sky, each wing
- * pair gently flapping. Daytime only. */
-function Birds({ y, duration, delay = 0, scale = 1 }: { y: number; duration: number; delay?: number; scale?: number }) {
-  const flock = [
-    { x: 0, y: 0, s: 1 },
-    { x: 34, y: 14, s: 0.8 },
-    { x: 62, y: -8, s: 0.7 },
-    { x: 18, y: 30, s: 0.6 },
-  ];
-  return (
-    <div
-      className="scene-day-only scene-birds"
-      aria-hidden="true"
-      style={{ top: uy(y), left: 0, width: ulen(100 * scale), height: ulen(50 * scale), animationDuration: `${duration}s`, animationDelay: `${delay}s` }}
-    >
-      <svg viewBox="0 0 100 50" className="size-full overflow-visible">
-        {flock.map((b, i) => (
-          <path
-            key={i}
-            className="scene-wing"
-            style={{ animationDelay: `${-i * 0.23}s`, transformOrigin: `${b.x + 8 * b.s}px ${b.y + 10}px` }}
-            d={`M${b.x},${b.y + 10} q${4 * b.s},${-5 * b.s} ${8 * b.s},0 q${4 * b.s},${-5 * b.s} ${8 * b.s},0`}
-            fill="none"
-            stroke="var(--scene-bird, rgba(30, 50, 70, 0.55))"
-            strokeWidth={1.6}
-            strokeLinecap="round"
-          />
-        ))}
-      </svg>
-    </div>
-  );
-}
-
-function Sailboat({ x, y, scale = 1 }: { x: number; y: number; scale?: number }) {
-  const w = 60 * scale;
-  const h = 70 * scale;
-  return (
-    <svg
-      className="scene-sprite scene-bob"
-      viewBox="0 0 60 70"
-      aria-hidden="true"
-      style={{ left: ux(x - w / 2), top: uy(y - h), width: ulen(w), height: ulen(h) }}
-    >
-      <path d="M30 4 L30 52 L8 52 Z" fill="var(--scene-sail, #ffffff)" opacity="0.95" />
-      <path d="M33 14 L33 52 L50 52 Z" fill="var(--scene-sail, #ffffff)" opacity="0.8" />
-      <path d="M6 55 L54 55 L46 64 L14 64 Z" fill="var(--scene-hull, #1e3a5f)" />
-    </svg>
-  );
-}
-
-/** Wide, soft fog bank baked blurred into its own sprite; drifts slowly. */
 function Mist({ id, y, width, duration, delay, opacity }: { id: string; y: number; width: number; duration: number; delay: number; opacity: number }) {
   const h = 120;
   return (
@@ -255,48 +204,21 @@ function SunGlow({ id, cx, cy, glowR }: { id: string; cx: number; cy: number; gl
   );
 }
 
-/** A layered, glossy sphere rather than a flat filled circle: gradient
- * orb (off-center highlight), soft limb-darkened rim for roundness, a
- * few low-opacity "surface" spots (craters in moon mode, sunspots in
- * sun mode — same trick, reads as either), a small glint, and a
- * multi-stop corona instead of one blurred blob. Static; the animated
- * corona is <SunGlow>. */
-function SunBody({ id, cx, cy, r }: { id: string; cx: number; cy: number; r: number }) {
-  const glowId = `${id}-glow`;
-  const orbId = `${id}-orb`;
-  const rimId = `${id}-rim`;
+/** Shared finish on every scene: a fine static film grain (one SVG noise
+ * tile, drawn once) and a soft vignette. This is what takes the art from
+ * "vector illustration" to "wallpaper". Both are static layers. */
+function Atmosphere() {
   return (
-    <g>
-      <defs>
-        <radialGradient id={glowId} cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="var(--scene-sun-glow)" stopOpacity="0.55" />
-          <stop offset="45%" stopColor="var(--scene-sun-glow)" stopOpacity="0.22" />
-          <stop offset="100%" stopColor="var(--scene-sun-glow)" stopOpacity="0" />
-        </radialGradient>
-        <radialGradient id={orbId} cx="33%" cy="30%" r="78%">
-          <stop offset="0%" stopColor="var(--scene-sun-highlight)" />
-          <stop offset="30%" stopColor="var(--scene-sun)" />
-          <stop offset="75%" stopColor="var(--scene-sun)" />
-          <stop offset="100%" stopColor="var(--scene-sun-shade)" />
-        </radialGradient>
-        <radialGradient id={rimId} cx="33%" cy="30%" r="78%">
-          <stop offset="80%" stopColor="var(--scene-sun-shade)" stopOpacity="0" />
-          <stop offset="96%" stopColor="var(--scene-sun-shade)" stopOpacity="0.4" />
-          <stop offset="100%" stopColor="var(--scene-sun-shade)" stopOpacity="0.65" />
-        </radialGradient>
-      </defs>
-      <circle cx={cx} cy={cy} r={r * 1.5} fill={`url(#${glowId})`} opacity={0.55} />
-      <circle cx={cx} cy={cy} r={r} fill={`url(#${orbId})`} />
-      <g opacity={0.26} fill="var(--scene-sun-shade)">
-        <ellipse cx={cx + r * 0.3} cy={cy + r * 0.14} rx={r * 0.15} ry={r * 0.11} />
-        <ellipse cx={cx - r * 0.08} cy={cy + r * 0.44} rx={r * 0.1} ry={r * 0.075} />
-        <ellipse cx={cx + r * 0.44} cy={cy - r * 0.26} rx={r * 0.075} ry={r * 0.06} />
-        <ellipse cx={cx - r * 0.36} cy={cy + r * 0.1} rx={r * 0.06} ry={r * 0.05} />
-      </g>
-      <circle cx={cx} cy={cy} r={r} fill={`url(#${rimId})`} />
-      <circle cx={cx - r * 0.33} cy={cy - r * 0.37} r={r * 0.1} fill="var(--scene-sun-highlight)" opacity={0.85} />
-      <circle cx={cx - r * 0.18} cy={cy - r * 0.2} r={r * 0.035} fill="var(--scene-sun-highlight)" opacity={0.6} />
-    </g>
+    <>
+      <div className="scene-vignette-soft" aria-hidden="true" />
+      <svg className="scene-grain" aria-hidden="true">
+        <filter id="scene-grain-f">
+          <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch" />
+          <feColorMatrix type="saturate" values="0" />
+        </filter>
+        <rect width="100%" height="100%" filter="url(#scene-grain-f)" />
+      </svg>
+    </>
   );
 }
 
@@ -371,8 +293,6 @@ function OceanScene() {
       <ShootingStar x={300} y={120} delay={-3} />
       <SunRays id="ocean-rays" cx={1180} cy={210} r={330} />
       <Clouds id="ocean-cloud" y={140} />
-      <Birds y={250} duration={70} delay={-20} />
-      <Birds y={180} duration={95} delay={-60} scale={0.7} />
       <SunGlow id="ocean-sun" cx={1180} cy={210} glowR={150} />
       <StaticLayer>
         <SunBody id="ocean-sun" cx={1180} cy={210} r={44} />
@@ -391,7 +311,6 @@ function OceanScene() {
         ]}
       />
       <WaveLayer color="var(--scene-wave-1)" baseY={560} amplitude={18} waveLength={480} duration={34} opacity={0.55} />
-      <Sailboat x={420} y={585} scale={0.9} />
       <WaveLayer color="var(--scene-wave-2)" baseY={630} amplitude={22} waveLength={360} duration={24} opacity={0.7} />
       <WaveLayer color="var(--scene-wave-3)" baseY={710} amplitude={26} waveLength={288} duration={16} />
     </>
@@ -413,7 +332,6 @@ function ForestScene() {
       <Stars seed={29} bandHeight={420} />
       <ShootingStar x={200} y={90} delay={-7} />
       <SunRays id="forest-rays" cx={1150} cy={190} r={360} />
-      <Birds y={230} duration={80} delay={-10} />
       <SunGlow id="forest-sun" cx={1150} cy={190} glowR={170} />
       <StaticLayer>
         <SunBody id="forest-sun" cx={1150} cy={190} r={50} />
@@ -455,30 +373,6 @@ function ForestScene() {
   );
 }
 
-function PalmTree({ x, y, scale }: { x: number; y: number; scale: number }) {
-  const leafPaths = [-70, -35, 0, 35, 70].map((angle) => {
-    const rad = (angle * Math.PI) / 180;
-    const len = 130 * scale;
-    const dx = Math.sin(rad) * len;
-    const dy = -Math.cos(rad) * len * 0.7;
-    return `M${x},${y} Q${x + dx * 0.5},${y + dy * 0.3} ${x + dx},${y + dy}`;
-  });
-  return (
-    <g>
-      <path
-        d={`M${x + 6 * scale},${y} C${x + 30 * scale},${y - 40 * scale} ${x - 10 * scale},${y - 90 * scale} ${x},${y - 140 * scale}`}
-        stroke="var(--scene-palm)"
-        strokeWidth={10 * scale}
-        fill="none"
-        strokeLinecap="round"
-      />
-      {leafPaths.map((d, i) => (
-        <path key={i} d={d} stroke="var(--scene-palm-leaf)" strokeWidth={14 * scale} fill="none" strokeLinecap="round" />
-      ))}
-    </g>
-  );
-}
-
 function BeachScene() {
   const sparkles = [
     { cx: 860, cy: 640, r: 3, duration: 3.2, delay: -0.5 },
@@ -494,14 +388,11 @@ function BeachScene() {
       <ShootingStar x={1000} y={100} delay={-2} />
       <SunRays id="beach-rays" cx={720} cy={520} r={460} />
       <Clouds id="beach-cloud" y={110} />
-      <Birds y={200} duration={75} delay={-35} />
-      <Birds y={290} duration={110} delay={-5} scale={0.75} />
       <SunGlow id="beach-sun" cx={720} cy={520} glowR={230} />
       <StaticLayer>
         <SunBody id="beach-sun" cx={720} cy={520} r={70} />
       </StaticLayer>
       <WaveLayer color="var(--scene-wave-1)" baseY={580} amplitude={16} waveLength={480} duration={30} opacity={0.6} />
-      <Sailboat x={1080} y={600} scale={0.75} />
       <WaveLayer color="var(--scene-wave-2)" baseY={650} amplitude={20} waveLength={360} duration={20} opacity={0.75} />
       {sparkles.map((s, i) => (
         <span
@@ -520,11 +411,13 @@ function BeachScene() {
         />
       ))}
       <WaveLayer color="var(--scene-wave-3)" baseY={730} amplitude={16} waveLength={288} duration={14} />
-      <StaticLayer>
-        <rect y={800} width={VB_W} height={100} fill="var(--scene-sand)" />
-        <PalmTree x={110} y={800} scale={1} />
-        <PalmTree x={1330} y={820} scale={0.8} />
-      </StaticLayer>
+      <Landscape
+        id="beach-dunes"
+        ridges={[
+          { y: 812, amp: 18, seed: 151, scale: 1.8, color: "var(--land-2)", haze: 70 },
+          { y: 868, amp: 14, seed: 153, scale: 1.3, color: "var(--land-3)" },
+        ]}
+      />
     </>
   );
 }
@@ -536,8 +429,6 @@ function SunsetScene() {
       <Stars seed={61} bandHeight={340} />
       <ShootingStar x={250} y={110} delay={-5} />
       <SunRays id="sunset-rays" cx={720} cy={480} r={520} />
-      <Birds y={260} duration={65} delay={-25} />
-      <Birds y={330} duration={90} delay={-50} scale={0.65} />
       <SunGlow id="sunset-sun" cx={720} cy={480} glowR={260} />
       <StaticLayer>
         <SunBody id="sunset-sun" cx={720} cy={480} r={80} />
@@ -661,29 +552,6 @@ function AuroraScene() {
   );
 }
 
-/** The classic dragon silhouette: two big bat wings raised in a V, a
- * solid body, curved neck and horned head, and a long tail ending in a
- * spade. The wings flap around the shoulders (compositor transform). */
-function Dragon({ y, duration, delay = 0, scale = 1 }: { y: number; duration: number; delay?: number; scale?: number }) {
-  return (
-    <div
-      className="scene-dragon"
-      aria-hidden="true"
-      style={{ top: uy(y), left: 0, width: ulen(240 * scale), height: ulen(96 * scale), opacity: 0.85, animationDuration: `${duration}s`, animationDelay: `${delay}s` }}
-    >
-      <svg viewBox="0 0 200 80" className="size-full overflow-visible" fill="var(--scene-dragon)">
-        <g className="scene-dragon-wing" style={{ transformOrigin: "124px 44px", animationDelay: "-0.12s" }} opacity={0.75}>
-          <path d="M120 44 C128 28 142 14 164 4 C152 20 144 32 138 48 Z" />
-        </g>
-        <path d="M0 58 C30 56 62 50 92 44 C112 40 128 40 142 34 C152 29 160 22 170 18 L184 19 L172 26 C162 34 152 46 134 52 C114 58 92 58 70 60 C44 63 20 64 0 58 Z" />
-        <g className="scene-dragon-wing" style={{ transformOrigin: "108px 46px" }}>
-          <path d="M112 44 C104 28 90 12 64 2 C80 18 90 32 96 50 Z" />
-        </g>
-      </svg>
-    </div>
-  );
-}
-
 function Embers() {
   const embers = Array.from({ length: 16 }, (_, i) => ({
     left: `${(i * 37 + 11) % 100}%`,
@@ -714,8 +582,6 @@ function DragonScene() {
       <StaticLayer>
         <SunBody id="dragon-sun" cx={1080} cy={250} r={78} />
       </StaticLayer>
-      <Dragon y={110} duration={44} delay={-12} scale={1.25} />
-      <Dragon y={300} duration={66} delay={-45} scale={0.6} />
       <Landscape
         id="ember-land"
         ridges={[
@@ -745,7 +611,6 @@ function SakuraScene() {
       <StaticLayer>
         <SunBody id="sakura-sun" cx={380} cy={220} r={52} />
       </StaticLayer>
-      <Birds y={260} duration={85} delay={-30} scale={0.8} />
       <Landscape
         id="sakura-land"
         ridges={[
@@ -785,56 +650,6 @@ function SakuraScene() {
         />
       ))}
     </>
-  );
-}
-
-/** Long-necked sauropod silhouette walking slowly across; vague shape,
- * gentle bob. */
-function Sauropod({ y, duration, delay = 0, scale = 1 }: { y: number; duration: number; delay?: number; scale?: number }) {
-  return (
-    <div
-      className="scene-walker"
-      aria-hidden="true"
-      style={{ top: uy(y - 120 * scale), left: 0, width: ulen(260 * scale), height: ulen(130 * scale), animationDuration: `${duration}s`, animationDelay: `${delay}s` }}
-    >
-      <svg viewBox="0 0 260 130" className="scene-walker-bob size-full overflow-visible" fill="var(--scene-dino)">
-        <path d="M0 96 C30 94 56 86 80 78 C96 62 130 58 156 66 C170 70 180 64 188 50 C196 34 204 18 214 10 C222 4 234 6 238 12 C232 14 224 16 220 24 C212 40 204 60 196 76 C190 90 178 98 164 100 L166 128 L154 128 L150 104 L112 104 L110 128 L98 128 L96 102 C80 104 50 104 0 96 Z" />
-      </svg>
-    </div>
-  );
-}
-
-function Pterodactyl({ y, duration, delay = 0, scale = 1 }: { y: number; duration: number; delay?: number; scale?: number }) {
-  return (
-    <div
-      className="scene-dragon"
-      aria-hidden="true"
-      style={{ top: uy(y), left: 0, width: ulen(110 * scale), height: ulen(46 * scale), animationDuration: `${duration}s`, animationDelay: `${delay}s` }}
-    >
-      <svg viewBox="0 0 110 46" className="size-full overflow-visible" fill="var(--scene-ptero)">
-        <g className="scene-dragon-wing" style={{ transformOrigin: "55px 26px" }}>
-          <path d="M55 26 C44 16 26 8 2 6 C18 14 30 22 40 30 Z M55 26 C66 16 84 8 108 6 C92 14 80 22 70 30 Z" />
-        </g>
-        <path d="M44 28 C50 24 60 24 66 26 L80 22 L70 30 C62 34 52 34 44 28 Z" />
-      </svg>
-    </div>
-  );
-}
-
-function Fern({ x, y, scale }: { x: number; y: number; scale: number }) {
-  const fronds = [-60, -35, -12, 12, 35, 60].map((deg) => {
-    const r = (deg * Math.PI) / 180;
-    const len = 90 * scale;
-    const ex = x + Math.sin(r) * len;
-    const ey = y - Math.cos(r) * len;
-    return `M${x},${y} Q${x + Math.sin(r) * len * 0.4},${y - Math.cos(r) * len * 0.8} ${ex},${ey}`;
-  });
-  return (
-    <g stroke="var(--scene-hill-3)" strokeWidth={10 * scale} strokeLinecap="round" fill="none">
-      {fronds.map((d, i) => (
-        <path key={i} d={d} />
-      ))}
-    </g>
   );
 }
 
@@ -878,10 +693,7 @@ function DinoScene() {
           />
         ))}
       </div>
-      <Pterodactyl y={140} duration={40} delay={-8} />
-      <Pterodactyl y={210} duration={55} delay={-30} scale={0.7} />
       <Landscape id="dino-mid" ridges={[{ y: 640, amp: 26, seed: 63, scale: 0.18, color: "var(--land-2)", haze: 110 }]} />
-      <Sauropod y={660} duration={120} delay={-40} scale={0.9} />
       <Landscape
         id="dino-near"
         ridges={[
@@ -892,13 +704,6 @@ function DinoScene() {
             seed: 71,
             scale: 0.9,
             color: "var(--land-4)",
-            extra: (at) => (
-              <>
-                <Fern x={120} y={at(120) + 8} scale={1.3} />
-                <Fern x={1320} y={at(1320) + 8} scale={1.1} />
-                <Fern x={900} y={at(900) + 8} scale={0.8} />
-              </>
-            ),
           },
         ]}
       />
@@ -1024,6 +829,7 @@ export function StaticScene({ scene, className }: { scene: Exclude<Scene, "class
         {scene === "dino" && <DinoScene />}
         {scene === "space" && <SpaceScene />}
         <NewScenes scene={scene} />
+        <Atmosphere />
       </div>
     </div>
   );
@@ -1072,6 +878,7 @@ export function SceneBackground() {
         {scene === "dino" && <DinoScene />}
         {scene === "space" && <SpaceScene />}
         <NewScenes scene={scene} />
+        <Atmosphere />
       </div>
     </div>
   );

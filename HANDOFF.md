@@ -37,9 +37,10 @@ You know nothing about this project yet. Read this section, then the rest of the
 - Landing headline capsule fixed.
 - Assignment window redesign.
 - Layered-landscape scenes.
+- Themes in an Apple-wallpaper style (Oct 6): no cartoon objects, soft sun bloom, shared film grain and vignette, brighter Coast.
 
 **Open ideas he may ask for next**
-- More scenes on the landscape kit: Coast, Dusk, Aurora, Ember, Circuit, Metropolis and Night Drive still use the older art.
+- Further theme polish if he flags a specific scene (contact-sheet script idea below).
 - Assistant: more regression testing with a real `OPENROUTER_API_KEY` (none in the cloud container).
 - Docket events: repeat rules, and showing them to the assistant.
 
@@ -275,3 +276,20 @@ You know nothing about this project yet. Read this section, then the rest of the
   - The "due this week" stat counts the This week tab.
 - Tab animation fix (all tabs app-wide): Radix keeps `TabsContent` mounted and only swaps its children, so the old reveal effect ran once at page load and never again. The reveal now lives in `RevealOnOpen` (a `display: contents` child, `src/components/ui/tabs.tsx`) that mounts each time a tab opens. `revealBlocks` takes `fromOpacity`/`fromScale`.
 - Landing "teleport" fix: the cycling word's state lives in `<Headline>` only, so the hero never re-renders. A re-render made framer re-measure `useScroll` and the preview snapped to a new tilt. The glow color is set as `--hero-glow` on a ref (registered `@property`, so it fades), and the tilt values run through `useSpring`.
+
+## Oct 6, 2026: themes in an Apple-wallpaper style (Claude)
+Rishaan asked for themes that "look like professional designers made them, not AI slop" and picked the Apple-wallpaper direction: rich gradients, layered landscapes, real light and haze, grain, slow motion, no cartoon objects.
+- **Removed every clip-art sprite:**
+  - birds, the sailboat, palm trees, the dragon sprite, the sauropod, pterodactyls and ferns (`scene-background.tsx`);
+  - the F1 car, floodlights and crowd, the cabin and snow pines, fish, coral shapes, seaweed, butterflies and the stalk flowers (`scenes/new-scenes.tsx`).
+  
+  Their CSS and keyframes were deleted too. Do not add objects back. Depth comes from `Landscape` ridges, haze and light.
+- **`SunBody` now lives in `scenes/kit.tsx`.** It draws the sun or moon as light: a wide bloom, a halo and a disc with a soft edge, with no craters or glints. All scenes use it, including Alpine, Wildflower and the Metropolis moon. If a scene doesn't define `--scene-sun-highlight`, it falls back to white. Without that fallback the disc rendered as a black ring.
+- **`<Atmosphere>`** in `scene-background.tsx` is a static film grain (`.scene-grain`, an SVG `feTurbulence` at about 7% soft-light) plus a soft vignette (`.scene-vignette-soft`). Every scene and the landing previews get it.
+- **Per-scene changes:**
+  - Sol (beach) has golden-hour dunes (`--land-2/3` for beach).
+  - Circuit is a twilight track with tail-light streaks only.
+  - Wildflower uses sparse dotted flowers.
+  - Coast is brighter in both modes.
+- **Assistant:** its guide and the "Switched to … scene" message now use the real picker names (Coast, Woodland, Mesozoic …).
+- **To review all scenes,** screenshot `/today` per scene (localStorage `docket-scene` and `docket-theme`) in both modes and tile the shots into one contact sheet.
