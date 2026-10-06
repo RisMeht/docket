@@ -9,13 +9,13 @@ import { CanvasHealthAlert } from "@/components/canvas-health-alert";
 import Link from "next/link";
 import { useInboxFeed, feedItemHref, feedKindLabel, markFeedItemOpened } from "@/lib/inbox-feed";
 import { useCallback, useMemo, useState } from "react";
-import { AnimatePresence, LayoutGroup, motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import { AlertTriangle, SlidersHorizontal, Star, Mail } from "@/components/icons";
 import { DateTime } from "luxon";
 import { AssignmentRow } from "@/components/assignment/assignment-row";
 import { TaskRow } from "@/components/task/task-row";
 import { priorityRank } from "@/components/priority-flag";
-import { RowList, FadeSwap } from "@/components/motion/presence";
+import { RowList, FadeSwap, Collapse } from "@/components/motion/presence";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { PlanTomorrowTrigger } from "@/components/plan-tomorrow/plan-tomorrow-dialog";
 import { CustomizeDashboardDialog } from "@/components/dashboard/customize-dialog";
@@ -235,17 +235,17 @@ export default function TodayPage() {
     <div className="mx-auto w-full max-w-6xl px-4 pb-10 pt-6 md:px-8 md:pt-8">
       <CustomizeDashboardDialog open={customizeOpen} onOpenChange={setCustomizeOpen} />
 
-      {/* The side column only exists when it has something to show; with
-          nothing starred, missing or new, the week takes a centered column. */}
-      <LayoutGroup id="today-layout">
-      <motion.div layout className={cn("mt-6 grid grid-cols-1 gap-8 lg:items-start", hasSide ? "lg:grid-cols-[minmax(0,760px)_330px] lg:justify-between" : "lg:justify-center")} transition={DASHBOARD_SPRING}>
-        {/* Side column: what needs you, at a glance. It follows the main
-            column on phones and sits beside it on wide screens. */}
-        <AnimatePresence initial={false} mode="popLayout">
-        {hasSide && <motion.aside layout="position" initial={false} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.16, ease: "easeOut" } }} transition={DASHBOARD_SPRING} className="order-2 flex flex-col gap-5 lg:sticky lg:top-6 lg:order-2">
+      {/* Fixed two-column layout on wide screens. The side column keeps its
+          place even when it's empty (a quiet hint shows instead), so starring
+          or finishing something only adds or removes one row: nothing else
+          on the page moves. Panels and rows enter and leave by height
+          (Collapse), never by fading or scaling a glass card, which is what
+          made this page smear and jump before. */}
+      <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_330px] lg:items-start">
+        <aside className={cn("order-2 flex flex-col lg:sticky lg:top-6", !hasSide && "hidden lg:flex")}>
           <AnimatePresence initial={false}>
-          {widgets.missingAlerts && missingAlerts.length > 0 && (
-              <motion.div layout="position" key="missing-alerts" initial={false} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.14 } }} transition={DASHBOARD_SPRING}>
+            {widgets.missingAlerts && missingAlerts.length > 0 && (
+              <Collapse key="missing-alerts" group className="pb-5">
                 <SidePanel
                   tone="danger"
                   icon={<AlertTriangle className="size-3.5" />}
@@ -253,68 +253,38 @@ export default function TodayPage() {
                   count={missingAlerts.length}
                   action={missingAlerts.length > missingPreview.length ? { label: "See all", onClick: () => setTab("missing") } : undefined}
                 >
-                  <RowList layout mode="popLayout" className="flex flex-col gap-0.5 p-1">
+                  <RowList className="flex flex-col gap-0.5 p-1">
                     {missingPreview.map((a) => (
-                      <motion.div key={a.id} layout="position" initial={false} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.14 } }} transition={DASHBOARD_SPRING}>
-                      <AssignmentRow
-                        animateLayout
-                        compact
-                        glideOnMove={false}
-                        key={a.id}
-                        assignment={a}
-                        timezone={tz}
-                        onToggleComplete={toggleComplete}
-                        onToggleStar={toggleStar}
-                        onUpdated={update}
-                      />
-                      </motion.div>
+                      <Collapse key={a.id}>
+                        <AssignmentRow compact glideOnMove={false} assignment={a} timezone={tz} onToggleComplete={toggleComplete} onToggleStar={toggleStar} onUpdated={update} />
+                      </Collapse>
                     ))}
                   </RowList>
                 </SidePanel>
-              </motion.div>
+              </Collapse>
             )}
 
             {widgets.starred && starredCount > 0 && (
-              <motion.div layout="position" key="starred" initial={false} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.14 } }} transition={DASHBOARD_SPRING}>
+              <Collapse key="starred" group className="pb-5">
                 <SidePanel tone="warning" icon={<Star className="size-3.5 fill-current" />} title="Starred" count={starredCount}>
-                  <RowList layout mode="popLayout" className="flex flex-col gap-0.5 p-1">
+                  <RowList className="flex flex-col gap-0.5 p-1">
                     {starredAssignments.slice(0, 5).map((a) => (
-                      <motion.div key={a.id} layout="position" initial={false} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.14 } }} transition={DASHBOARD_SPRING}>
-                      <AssignmentRow
-                        animateLayout
-                        compact
-                        glideOnMove={false}
-                        key={a.id}
-                        assignment={a}
-                        timezone={tz}
-                        onToggleComplete={toggleComplete}
-                        onToggleStar={toggleStar}
-                        onUpdated={update}
-                      />
-                      </motion.div>
+                      <Collapse key={a.id}>
+                        <AssignmentRow compact glideOnMove={false} assignment={a} timezone={tz} onToggleComplete={toggleComplete} onToggleStar={toggleStar} onUpdated={update} />
+                      </Collapse>
                     ))}
                     {starredTasks.slice(0, 5).map((t) => (
-                      <motion.div key={`task:${t.id}`} layout="position" initial={false} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.14 } }} transition={DASHBOARD_SPRING}>
-                      <TaskRow
-                        animateLayout
-                        glideOnMove={false}
-                        key={t.id}
-                        task={t}
-                        timezone={tz}
-                        onToggleComplete={toggleTask}
-                        onToggleStar={toggleTaskStar}
-                        onDelete={deleteTask}
-                        onUpdated={updateTask}
-                      />
-                      </motion.div>
+                      <Collapse key={`task:${t.id}`}>
+                        <TaskRow glideOnMove={false} task={t} timezone={tz} onToggleComplete={toggleTask} onToggleStar={toggleTaskStar} onDelete={deleteTask} onUpdated={updateTask} />
+                      </Collapse>
                     ))}
                   </RowList>
                 </SidePanel>
-              </motion.div>
+              </Collapse>
             )}
 
             {newFromTeachers.length > 0 && (
-              <motion.div layout="position" key="teacher-updates" initial={false} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.14 } }} transition={DASHBOARD_SPRING}>
+              <Collapse key="teacher-updates" group className="pb-5">
                 <SidePanel
                   tone="accent"
                   icon={<Mail className="size-3.5" />}
@@ -324,7 +294,7 @@ export default function TodayPage() {
                 >
                   <RowList className="flex flex-col gap-0.5 p-1">
                     {newFromTeachers.slice(0, 3).map((i) => (
-                      <motion.div key={i.id} layout="position" initial={false} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.12 } }} transition={DASHBOARD_SPRING}>
+                      <Collapse key={i.id}>
                         <Link
                           href={feedItemHref(i, "/today")}
                           scroll={false}
@@ -340,17 +310,27 @@ export default function TodayPage() {
                             </span>
                           </span>
                         </Link>
-                      </motion.div>
+                      </Collapse>
                     ))}
                   </RowList>
                 </SidePanel>
-              </motion.div>
+              </Collapse>
+            )}
+
+            {!hasSide && widgets.starred && (
+              <Collapse key="side-empty" group>
+                <div className="flex items-center gap-3 rounded-[var(--radius-xl)] border border-dashed border-border-strong px-4 py-4">
+                  <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-warning/15 text-warning">
+                    <Star className="size-3.5" />
+                  </span>
+                  <p className="text-[13px] leading-snug text-foreground-muted">Star anything to pin it here.</p>
+                </div>
+              </Collapse>
             )}
           </AnimatePresence>
-        </motion.aside>}
-        </AnimatePresence>
+        </aside>
 
-        <motion.div layout transition={DASHBOARD_SPRING} className={cn("order-1 min-w-0 w-full lg:order-1", hasSide ? "lg:mx-0" : "lg:mx-auto lg:max-w-[760px]")}>
+        <div className="order-1 min-w-0">
         <PageHeading
           eyebrow={now.toFormat("cccc, LLLL d")}
           title={<>{greeting}{firstName ? `, ${firstName}` : ""}</>}
@@ -396,7 +376,7 @@ export default function TodayPage() {
                         count={day.assignments.length + day.tasks.length}
                         highlight={isToday}
                       />
-                      <RowList layout mode="popLayout" className="glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">
+                      <RowList mode="popLayout" className="glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">
                         {day.assignments.map((a) => renderRow({ kind: "assignment", item: a }))}
                         {day.tasks.map((t) => renderRow({ kind: "task", item: t }))}
                       </RowList>
@@ -407,7 +387,7 @@ export default function TodayPage() {
                 {(anytimeAssignments.length > 0 || anytimeTasks.length > 0) && (
                   <motion.section key="anytime" layout="position" initial={{ opacity: 0, y: 9 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -7 }} transition={DASHBOARD_SPRING}>
                     <DayHeader title="Anytime" date="No due date" count={anytimeAssignments.length + anytimeTasks.length} />
-                    <RowList layout mode="popLayout" className="glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">
+                    <RowList mode="popLayout" className="glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">
                       {anytimeAssignments.map((a) => renderRow({ kind: "assignment", item: a }))}
                       {anytimeTasks.map((t) => renderRow({ kind: "task", item: t }))}
                     </RowList>
@@ -425,7 +405,7 @@ export default function TodayPage() {
                 <p className="text-[14px] text-foreground-muted">Nothing to do right now.</p>
               </div>
             ) : (
-              <RowList layout mode="popLayout" className="glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">{allRows.map(renderRow)}</RowList>
+              <RowList mode="popLayout" className="glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">{allRows.map(renderRow)}</RowList>
             )}
             </FadeSwap>
           </TabsContent>
@@ -437,7 +417,7 @@ export default function TodayPage() {
                 <p className="text-[14px] text-foreground-muted">Nothing completed yet.</p>
               </div>
             ) : (
-              <RowList layout mode="popLayout" className="glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">{completedRows.map(renderRow)}</RowList>
+              <RowList mode="popLayout" className="glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">{completedRows.map(renderRow)}</RowList>
             )}
             </FadeSwap>
           </TabsContent>
@@ -449,16 +429,15 @@ export default function TodayPage() {
                 <p className="text-[14px] text-foreground-muted">Nothing missing. Everything is turned in, excused or not due yet.</p>
               </div>
             ) : (
-              <RowList layout mode="popLayout" className="glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">
+              <RowList mode="popLayout" className="glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">
                 {missingAll.map((a) => renderRow({ kind: "assignment", item: a }))}
               </RowList>
             )}
             </FadeSwap>
           </TabsContent>
         </Tabs>
-        </motion.div>
-      </motion.div>
-      </LayoutGroup>
+        </div>
+      </div>
     </div>
   );
 }
