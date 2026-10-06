@@ -4331,3 +4331,13 @@ html:has(.app-frame) body {
 [data-scene="racing"] { --land-1: #b7c7d6; --land-2: #8fa6b4; --land-haze: #f2f4f6; --land-snow: #ffffff; }
 :root[data-theme="dark"][data-scene="racing"],
 :root[data-theme="dark"] [data-scene="racing"] { --land-1: #1a2230; --land-2: #131a26; --land-haze: #2a3346; --land-snow: #b9c4d6; }
+
+/* Landing hero glow: a registered color so it fades between word colors. */
+@property --hero-glow {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: #efe7ff;
+}
+.hero-glow {
+  transition: --hero-glow 1200ms ease-out;
+}

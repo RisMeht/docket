@@ -274,3 +274,4 @@ You know nothing about this project yet. Read this section, then the rest of the
   - Missing has no permanent tab. Tapping the missing count in the greeting shows a Missing tab.
   - The "due this week" stat counts the This week tab.
 - Tab animation fix (all tabs app-wide): Radix keeps `TabsContent` mounted and only swaps its children, so the old reveal effect ran once at page load and never again. The reveal now lives in `RevealOnOpen` (a `display: contents` child, `src/components/ui/tabs.tsx`) that mounts each time a tab opens. `revealBlocks` takes `fromOpacity`/`fromScale`.
+- Landing "teleport" fix: the cycling word's state lives in `<Headline>` only, so the hero never re-renders. A re-render made framer re-measure `useScroll` and the preview snapped to a new tilt. The glow color is set as `--hero-glow` on a ref (registered `@property`, so it fades), and the tilt values run through `useSpring`.

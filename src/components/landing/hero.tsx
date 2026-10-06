@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
+import { motion, useReducedMotion, useScroll, useSpring, useTransform } from "framer-motion";
 import { ArrowRight } from "@/components/icons";
 import { AppMock } from "@/components/landing/app-mock";
 
@@ -20,7 +20,15 @@ const WORDS = [
  * longest one (no jumping) and "all", the capsule and the period share
  * one baseline. Words slide up through the capsule at full strength.
  */
-function Headline({ active }: { active: number }) {
+function Headline({ onWord }: { onWord: (i: number) => void }) {
+  const [active, setActive] = useState(0);
+  const reduce = useReducedMotion();
+  useEffect(() => {
+    if (reduce) return;
+    const timer = window.setInterval(() => setActive((v) => (v + 1) % WORDS.length), 2600);
+    return () => window.clearInterval(timer);
+  }, [reduce]);
+  useEffect(() => onWord(active), [active, onWord]);
   const word = WORDS[active];
   return (
     <h1 className="mx-auto max-w-[1100px] text-[clamp(44px,8.4vw,104px)] font-semibold leading-[1] tracking-[-0.065em] text-[#101114]">
@@ -54,17 +62,22 @@ function Headline({ active }: { active: number }) {
 
 export function LandingHero() {
   const reduce = useReducedMotion();
-  const [active, setActive] = useState(0);
-  useEffect(() => {
-    if (reduce) return;
-    const timer = window.setInterval(() => setActive((v) => (v + 1) % WORDS.length), 2600);
-    return () => window.clearInterval(timer);
-  }, [reduce]);
+  // The cycling word lives in <Headline>, so changing it never re-renders
+  // the hero. Re-rendering made framer re-measure the scroll stage and the
+  // product window snapped to a new tilt ("teleported"). The glow color is
+  // set straight on the element instead.
+  const glow = useRef<HTMLDivElement>(null);
+  const onWord = useCallback((i: number) => {
+    glow.current?.style.setProperty("--hero-glow", WORDS[i].bg);
+  }, []);
   const stage = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({ target: stage, offset: ["start end", "start 0.15"] });
-  const rotateX = useTransform(scrollYProgress, [0, 1], reduce ? [0, 0] : [10, 0]);
-  const scale = useTransform(scrollYProgress, [0, 1], reduce ? [1, 1] : [0.94, 1]);
-  const y = useTransform(scrollYProgress, [0, 1], reduce ? [0, 0] : [12, 0]);
+  // Springs: if layout shifts and the scroll stage is re-measured, the tilt
+  // glides to its new value instead of jumping.
+  const smooth = { stiffness: 140, damping: 28, mass: 0.6 };
+  const rotateX = useSpring(useTransform(scrollYProgress, [0, 1], reduce ? [0, 0] : [10, 0]), smooth);
+  const scale = useSpring(useTransform(scrollYProgress, [0, 1], reduce ? [1, 1] : [0.94, 1]), smooth);
+  const y = useSpring(useTransform(scrollYProgress, [0, 1], reduce ? [0, 0] : [12, 0]), smooth);
 
   return (
     <section className="relative isolate overflow-hidden bg-white px-5 pb-12 pt-28 text-center sm:px-6 md:pt-36">
@@ -78,7 +91,7 @@ export function LandingHero() {
           A clearer way to keep up with school
         </motion.p>
         <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.04, ease: EASE }}>
-          <Headline active={active} />
+          <Headline onWord={onWord} />
         </motion.div>
         <motion.p
           initial={{ opacity: 0, y: 10 }}
@@ -108,8 +121,9 @@ export function LandingHero() {
             Only its color changes (no blur animation), so it's cheap. */}
         <div
           aria-hidden
-          className="pointer-events-none absolute -inset-x-24 -top-24 bottom-1/3 -z-10 transition-[background] duration-[1200ms] ease-out"
-          style={{ background: `radial-gradient(60% 55% at 50% 40%, ${WORDS[active].bg}, transparent 70%)` }}
+          className="hero-glow pointer-events-none absolute -inset-x-24 -top-24 bottom-1/3 -z-10"
+          ref={glow}
+          style={{ background: "radial-gradient(60% 55% at 50% 40%, var(--hero-glow, #efe7ff), transparent 70%)" }}
         />
         <motion.div
           style={{ rotateX, scale, y, transformOrigin: "50% 0%" }}
