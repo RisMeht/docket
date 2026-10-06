@@ -20,14 +20,7 @@ const WORDS = [
  * longest one (no jumping) and "all", the capsule and the period share
  * one baseline. Words slide up through the capsule at full strength.
  */
-function Headline() {
-  const [active, setActive] = useState(0);
-  const reduce = useReducedMotion();
-  useEffect(() => {
-    if (reduce) return;
-    const timer = window.setInterval(() => setActive((v) => (v + 1) % WORDS.length), 2600);
-    return () => window.clearInterval(timer);
-  }, [reduce]);
+function Headline({ active }: { active: number }) {
   const word = WORDS[active];
   return (
     <h1 className="mx-auto max-w-[1100px] text-[clamp(44px,8.4vw,104px)] font-semibold leading-[1] tracking-[-0.065em] text-[#101114]">
@@ -61,6 +54,12 @@ function Headline() {
 
 export function LandingHero() {
   const reduce = useReducedMotion();
+  const [active, setActive] = useState(0);
+  useEffect(() => {
+    if (reduce) return;
+    const timer = window.setInterval(() => setActive((v) => (v + 1) % WORDS.length), 2600);
+    return () => window.clearInterval(timer);
+  }, [reduce]);
   const stage = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({ target: stage, offset: ["start end", "start 0.15"] });
   const rotateX = useTransform(scrollYProgress, [0, 1], reduce ? [0, 0] : [10, 0]);
@@ -79,7 +78,7 @@ export function LandingHero() {
           A clearer way to keep up with school
         </motion.p>
         <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.04, ease: EASE }}>
-          <Headline />
+          <Headline active={active} />
         </motion.div>
         <motion.p
           initial={{ opacity: 0, y: 10 }}
@@ -105,6 +104,13 @@ export function LandingHero() {
       </div>
 
       <div ref={stage} className="relative mx-auto mt-12 max-w-[1180px] [perspective:1800px] md:mt-14">
+        {/* A soft light behind the window in the headline word's color.
+            Only its color changes (no blur animation), so it's cheap. */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -inset-x-24 -top-24 bottom-1/3 -z-10 transition-[background] duration-[1200ms] ease-out"
+          style={{ background: `radial-gradient(60% 55% at 50% 40%, ${WORDS[active].bg}, transparent 70%)` }}
+        />
         <motion.div
           style={{ rotateX, scale, y, transformOrigin: "50% 0%" }}
           initial={{ opacity: 0, y: 12 }}

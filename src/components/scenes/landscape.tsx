@@ -44,10 +44,10 @@ export function ridgeAt(r: Ridge) {
     if (r.sharp) {
       // Ridged noise: sharp crests, soft valleys.
       const n = 0.62 * (1 - Math.abs(Math.sin(t * 0.9 + p[0]))) ** 1.6 + 0.28 * (1 - Math.abs(Math.sin(t * 2.1 + p[1]))) ** 2 + 0.1 * Math.sin(t * 5.3 + p[2]);
-      return r.y - r.amp * (n - 0.35) * 1.8;
+      return Math.round((r.y - r.amp * (n - 0.35) * 1.8) * 10) / 10;
     }
     const n = 0.55 * Math.sin(t * 0.8 + p[0]) + 0.28 * Math.sin(t * 1.9 + p[1]) + 0.12 * Math.sin(t * 4.1 + p[2]) + 0.05 * Math.sin(t * 9 + p[3]);
-    return r.y - r.amp * n;
+    return Math.round((r.y - r.amp * n) * 10) / 10;
   };
 }
 
@@ -58,8 +58,14 @@ function linePath(at: (x: number) => number, step = 8) {
 }
 
 /** Narrow pine silhouettes standing on the ridge, varied in height. */
+/** Coordinates rounded to 0.1 so server and browser render identical
+ * strings (Math.sin can differ in the last bits between engines, which
+ * caused a hydration mismatch). */
+const r1 = (n: number) => Math.round(n * 10) / 10;
+
+/** Narrow pine silhouettes standing on the ridge, varied in height. */
 function pinesPath(at: (x: number) => number, height: number, seed: number) {
-  let d = "";
+  const parts: string[] = [];
   let x = -20;
   let i = 0;
   while (x < VB_W + 20) {
@@ -67,11 +73,16 @@ function pinesPath(at: (x: number) => number, height: number, seed: number) {
     const w = h * (0.26 + rand(i, seed + 9) * 0.1);
     const base = at(x) + 4;
     // Three stacked tiers, slightly ragged, read as a conifer at any size.
-    d += ` M${x - w / 2},${base} L${x - w * 0.18},${base - h * 0.42} L${x - w * 0.36},${base - h * 0.42} L${x - w * 0.1},${base - h * 0.72} L${x - w * 0.24},${base - h * 0.72} L${x},${base - h} L${x + w * 0.24},${base - h * 0.72} L${x + w * 0.1},${base - h * 0.72} L${x + w * 0.36},${base - h * 0.42} L${x + w * 0.18},${base - h * 0.42} L${x + w / 2},${base} Z`;
+    const pts: [number, number][] = [
+      [x - w / 2, base], [x - w * 0.18, base - h * 0.42], [x - w * 0.36, base - h * 0.42], [x - w * 0.1, base - h * 0.72],
+      [x - w * 0.24, base - h * 0.72], [x, base - h], [x + w * 0.24, base - h * 0.72], [x + w * 0.1, base - h * 0.72],
+      [x + w * 0.36, base - h * 0.42], [x + w * 0.18, base - h * 0.42], [x + w / 2, base],
+    ];
+    parts.push("M" + pts.map(([px, py]) => `${r1(px)},${r1(py)}`).join(" L") + " Z");
     x += w * (0.55 + rand(i, seed + 11) * 0.7);
     i++;
   }
-  return d;
+  return parts.join(" ");
 }
 
 export function Landscape({ id, ridges }: { id: string; ridges: Ridge[] }) {
@@ -79,7 +90,7 @@ export function Landscape({ id, ridges }: { id: string; ridges: Ridge[] }) {
     <StaticLayer>
       <defs>
         {ridges.map((r, i) => (
-          <linearGradient key={i} id={`${id}-g${i}`} x1="0" y1={r.y - r.amp * 1.2} x2="0" y2={VB_H} gradientUnits="userSpaceOnUse">
+          <linearGradient key={i} id={`${id}-g${i}`} x1="0" y1={r1(r.y - r.amp * 1.2)} x2="0" y2={VB_H} gradientUnits="userSpaceOnUse">
             <stop offset="0" stopColor={r.color} />
             <stop offset="1" stopColor={`color-mix(in srgb, ${r.color} 78%, black)`} />
           </linearGradient>
@@ -131,7 +142,7 @@ export function meadowFlowers(at: (x: number) => number, seed: number, count: nu
         const x = rand(i, seed) * VB_W;
         const y = at(x) + 6 + rand(i, seed + 1) * depth;
         const r = 1.6 + rand(i, seed + 2) * 2.6 * (0.6 + (y - at(x)) / depth);
-        return <circle key={i} cx={x} cy={y} r={r} fill={colors[i % colors.length]} opacity={0.9} />;
+        return <circle key={i} cx={r1(x)} cy={r1(y)} r={r1(r)} fill={colors[i % colors.length]} opacity={0.9} />;
       })}
     </g>
   );
