@@ -2,19 +2,83 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 
 let probe: { at: number; ok: boolean } | null = null;
+let triedCreate = false;
+
+/* The DocketEvent table, created on demand (Rishaan approved turning events
+   on, Oct 6). Additive and idempotent: IF NOT EXISTS everywhere, nothing
+   existing is touched. Postgres in production, SQLite locally. */
+const POSTGRES_SQL = [
+  `CREATE TABLE IF NOT EXISTS "DocketEvent" (
+    "id" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "title" TEXT NOT NULL,
+    "startAt" TIMESTAMP(3) NOT NULL,
+    "endAt" TIMESTAMP(3) NOT NULL,
+    "allDay" BOOLEAN NOT NULL DEFAULT false,
+    "location" TEXT,
+    "notes" TEXT,
+    "color" TEXT,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+    CONSTRAINT "DocketEvent_pkey" PRIMARY KEY ("id")
+  )`,
+  `CREATE INDEX IF NOT EXISTS "DocketEvent_userId_startAt_idx" ON "DocketEvent"("userId", "startAt")`,
+  `DO $$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'DocketEvent_userId_fkey') THEN
+      ALTER TABLE "DocketEvent" ADD CONSTRAINT "DocketEvent_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+    END IF;
+  END $$`,
+];
+
+const SQLITE_SQL = [
+  `CREATE TABLE IF NOT EXISTS "DocketEvent" (
+    "id" TEXT NOT NULL PRIMARY KEY,
+    "userId" TEXT NOT NULL,
+    "title" TEXT NOT NULL,
+    "startAt" DATETIME NOT NULL,
+    "endAt" DATETIME NOT NULL,
+    "allDay" BOOLEAN NOT NULL DEFAULT false,
+    "location" TEXT,
+    "notes" TEXT,
+    "color" TEXT,
+    "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" DATETIME NOT NULL,
+    CONSTRAINT "DocketEvent_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User" ("id") ON DELETE CASCADE ON UPDATE CASCADE
+  )`,
+  `CREATE INDEX IF NOT EXISTS "DocketEvent_userId_startAt_idx" ON "DocketEvent"("userId", "startAt")`,
+];
+
+
+export async function ensureDocketEventsTable() {
+  const sqlite = (process.env.DATABASE_URL ?? "").startsWith("file:");
+  for (const statement of sqlite ? SQLITE_SQL : POSTGRES_SQL) await prisma.$executeRawUnsafe(statement);
+}
 
 /**
- * Docket events need the DocketEvent table, which production only gets
- * after a one-time `prisma db push` (see HANDOFF). Until then the calendar
- * explains that events turn on soon instead of erroring.
+ * Whether the DocketEvent table exists. The first time it's found missing,
+ * this creates it (once per server instance), so events just turn on.
  */
 export async function docketEventsEnabled(): Promise<boolean> {
   if (probe && (probe.ok || Date.now() - probe.at < 60_000)) return probe.ok;
-  try {
+  const check = async () => {
     await prisma.docketEvent.findFirst({ select: { id: true } });
+  };
+  try {
+    await check();
     probe = { at: Date.now(), ok: true };
   } catch {
-    probe = { at: Date.now(), ok: false };
+    let ok = false;
+    if (!triedCreate) {
+      triedCreate = true;
+      try {
+        await ensureDocketEventsTable();
+        await check();
+        ok = true;
+      } catch {
+        // Stays off; the admin button can retry.
+      }
+    }
+    probe = { at: Date.now(), ok };
   }
   return probe.ok;
 }
