@@ -2,48 +2,58 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
+import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { ArrowRight } from "@/components/icons";
 import { AppMock } from "@/components/landing/app-mock";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
-const HEADLINE_STATES = [
-  { text: "in sync", color: "#e4f3ff", dot: "#1689e8" },
-  { text: "in view", color: "#e9f5e7", dot: "#438c4b" },
-  { text: "in order", color: "#f2eaff", dot: "#8759d8" },
+const WORDS = [
+  { text: "in order", bg: "#efe7ff", fg: "#5b34b8" },
+  { text: "on time", bg: "#e2f1ff", fg: "#0a5cad" },
+  { text: "sorted", bg: "#e5f5e6", fg: "#2c6e33" },
+  { text: "handled", bg: "#fff0dc", fg: "#9a5205" },
 ];
 
+/**
+ * Notion-style headline: one cycling word in a tinted capsule. Every word
+ * sits in the same grid cell, so the capsule is always as wide as the
+ * longest one (no jumping) and "all", the capsule and the period share
+ * one baseline. Words slide up through the capsule at full strength.
+ */
 function Headline() {
   const [active, setActive] = useState(0);
   const reduce = useReducedMotion();
   useEffect(() => {
     if (reduce) return;
-    const timer = window.setInterval(() => setActive((value) => (value + 1) % HEADLINE_STATES.length), 2800);
+    const timer = window.setInterval(() => setActive((v) => (v + 1) % WORDS.length), 2600);
     return () => window.clearInterval(timer);
   }, [reduce]);
-
-  const state = HEADLINE_STATES[active];
+  const word = WORDS[active];
   return (
-    <h1 className="mx-auto max-w-[1100px] text-balance text-[clamp(45px,8.6vw,104px)] font-semibold leading-[0.94] tracking-[-0.072em] text-[#101114]">
-      <span className="block">Your schoolwork</span>
-      <span className="mt-1 flex flex-wrap items-center justify-center gap-x-3">
-        <span>all</span>
-        <span className="relative inline-flex min-h-[0.94em] min-w-[3.9em] items-center justify-center overflow-hidden rounded-full px-[0.23em] align-middle text-[0.78em] font-medium tracking-[-0.065em] transition-colors duration-500 sm:min-w-[4.1em]" style={{ backgroundColor: state.color }}>
-          <span className="mr-[0.14em] size-[0.14em] shrink-0 rounded-full transition-colors duration-500" style={{ backgroundColor: state.dot }} />
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.span
-              key={state.text}
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.24, ease: EASE }}
-              className="whitespace-nowrap"
+    <h1 className="mx-auto max-w-[1100px] text-[clamp(44px,8.4vw,104px)] font-semibold leading-[1] tracking-[-0.065em] text-[#101114]">
+      <span className="block">Your schoolwork,</span>
+      <span className="mt-[0.06em] block whitespace-nowrap">
+        all{" "}
+        <span
+          className="relative inline-grid overflow-hidden rounded-[0.22em] px-[0.2em] pb-[0.06em] align-baseline transition-colors duration-500 ease-out"
+          style={{ backgroundColor: word.bg }}
+        >
+          {WORDS.map((w, i) => (
+            <span
+              key={w.text}
+              aria-hidden={i !== active}
+              className="col-start-1 row-start-1 whitespace-nowrap text-center transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+              style={{
+                color: w.fg,
+                opacity: i === active ? 1 : 0,
+                transform: i === active ? "translateY(0)" : (i - active + WORDS.length) % WORDS.length === 1 ? "translateY(105%)" : "translateY(-105%)",
+              }}
             >
-              {state.text}
-            </motion.span>
-          </AnimatePresence>
+              {w.text}
+            </span>
+          ))}
         </span>
-        <span>.</span>
+        .
       </span>
     </h1>
   );
