@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { assertCanvasWritable } from "@/lib/canvas/read-only";
 import { requireUser, handleApiError, jsonError } from "@/lib/api-helpers";
 import { prisma } from "@/lib/prisma";
 import { getFreshCanvasToken } from "@/lib/canvas/token";
@@ -20,6 +21,7 @@ const bodySchema = z.discriminatedUnion("action", [
 export async function POST(request: NextRequest, ctx: RouteContext<"/api/assignments/[id]/upload">) {
   try {
     const user = await requireUser();
+    await assertCanvasWritable(user.id);
     const { id } = await ctx.params;
     const body = bodySchema.parse(await request.json());
 

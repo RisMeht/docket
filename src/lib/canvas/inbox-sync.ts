@@ -99,6 +99,14 @@ export async function upsertConversations(
   // Small batches keep Canvas from being hammered in parallel.
   for (let i = 0; i < work.length; i += 5) await Promise.all(work.slice(i, i + 5));
 
+  // A thread read in Docket stays read until a new message arrives, even if
+  // Canvas still calls it unread (the read-only setting skips telling
+  // Canvas, and the best-effort mark-read can fail).
+  for (const r of rows) {
+    const prev = byId.get(r.canvasId);
+    if (prev?.workflowState === "read" && r.workflowState === "unread" && (prev.lastMessageAt?.getTime() ?? 0) === (r.lastMessageAt?.getTime() ?? 0)) r.workflowState = "read";
+  }
+
   // Most syncs change nothing here; only new or changed threads are written.
   const plan = planWrites(existing, rows, (r) => r.canvasId, (r) => without(r, "userId", "canvasId"));
   if (plan.creates.length) await prisma.canvasConversation.createMany({ data: plan.creates });

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { assertCanvasWritable } from "@/lib/canvas/read-only";
 import { requireUser, handleApiError, jsonError } from "@/lib/api-helpers";
 import { prisma } from "@/lib/prisma";
 import { getFreshCanvasToken } from "@/lib/canvas/token";
@@ -9,6 +10,7 @@ import { upsertConversations } from "@/lib/canvas/inbox-sync";
 export async function POST(request: Request, ctx: RouteContext<"/api/inbox/[id]/reply">) {
   try {
     const user = await requireUser();
+    await assertCanvasWritable(user.id);
     const { id } = await ctx.params;
     const body = String((await request.json())?.body ?? "").trim();
     if (!body) return jsonError("Write a message first", 422);

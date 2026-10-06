@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { assertCanvasWritable } from "@/lib/canvas/read-only";
 import { requireUser, handleApiError, jsonError } from "@/lib/api-helpers";
 import { prisma } from "@/lib/prisma";
 import { getFreshCanvasToken } from "@/lib/canvas/token";
@@ -20,6 +21,7 @@ function textToSafeHtml(text: string): string {
 export async function POST(request: NextRequest, ctx: RouteContext<"/api/assignments/[id]/submit">) {
   try {
     const user = await requireUser();
+    await assertCanvasWritable(user.id);
     const { id } = await ctx.params;
 
     const assignment = await prisma.assignment.findUnique({ where: { id }, include: { course: true } });

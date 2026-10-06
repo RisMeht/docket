@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { getFreshCanvasToken } from "@/lib/canvas/token";
+import { isCanvasReadOnly } from "@/lib/canvas/read-only";
 import { markCanvasModuleItemDone, unmarkCanvasModuleItemDone } from "@/lib/canvas/client";
 
 interface ModuleItem {
@@ -37,6 +38,7 @@ export async function markModuleItemDoneOnCanvas(
   courseId: string,
   assignmentCanvasId: string
 ): Promise<{ marked: boolean }> {
+  if (await isCanvasReadOnly(userId)) return { marked: false };
   const found = await findEligibleModuleItem(userId, courseId, assignmentCanvasId);
   if (!found) return { marked: false };
   if (found.item.completionDone) return { marked: false };
@@ -64,6 +66,7 @@ export async function unmarkModuleItemDoneOnCanvas(
   courseId: string,
   assignmentCanvasId: string
 ): Promise<{ unmarked: boolean }> {
+  if (await isCanvasReadOnly(userId)) return { unmarked: false };
   const found = await findEligibleModuleItem(userId, courseId, assignmentCanvasId);
   if (!found) return { unmarked: false };
   if (!found.item.completionDone) return { unmarked: false };

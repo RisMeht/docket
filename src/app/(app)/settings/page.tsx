@@ -12,6 +12,7 @@ import { ExternalCalendarsCard } from "@/components/settings/external-calendars-
 import { WorkspacesCard } from "@/components/settings/workspaces-card";
 import { CanvasSyncProgress } from "@/components/canvas/canvas-sync-progress";
 import { CanvasConnectFields } from "@/components/canvas/canvas-connect-fields";
+import { CanvasReadOnlyToggle } from "@/components/canvas/canvas-read-only-toggle";
 import { cn } from "@/lib/utils";
 import { PageHeading } from "@/components/page-heading";
 import { Panel, SettingRow } from "@/components/settings/panel";
@@ -321,6 +322,7 @@ function SettingsForm() {
                           <Unplug /> Disconnect
                         </Button>
                       </div>
+                      <CanvasReadOnlyToggle />
                     </motion.div>
                   ) : connecting ? (
                     <motion.div key="connecting" {...SWAP}>

@@ -3,7 +3,7 @@ import { requireUser, handleApiError, jsonError } from "@/lib/api-helpers";
 import { prisma } from "@/lib/prisma";
 import { workspaceUpdateSchema } from "@/lib/validations";
 import { getHomeContext, homeAccountIds } from "@/lib/workspace-access";
-import { classBadgeLabels, courseCodeOverrides, parseAppearance, serializeAppearance } from "@/lib/workspace-appearance";
+import { parseAppearance, serializeAppearance } from "@/lib/workspace-appearance";
 
 /** The workspace, if it's one of your own (never a shared one). */
 async function ownWorkspace(userId: string, id: string) {
@@ -30,19 +30,16 @@ export async function PATCH(request: NextRequest, ctx: RouteContext<"/api/worksp
         if (v === null) delete next[k];
         else if (v !== undefined) next[k] = v;
       }
-      workspaceEmoji = serializeAppearance(next);
-      const overrides = courseCodeOverrides(target.workspaceEmoji);
-      const badgeLabels = classBadgeLabels(target.workspaceEmoji);
-      if (Object.keys(overrides).length) {
-        const saved = workspaceEmoji ? JSON.parse(workspaceEmoji) as Record<string, unknown> : {};
-        saved.courseCodeOverrides = overrides;
-        workspaceEmoji = JSON.stringify(saved);
-      }
-      if (Object.keys(badgeLabels).length) {
-        const saved = workspaceEmoji ? JSON.parse(workspaceEmoji) as Record<string, unknown> : {};
-        saved.classBadgeLabels = badgeLabels;
-        workspaceEmoji = JSON.stringify(saved);
-      }
+      // Rebuild only the appearance keys; everything else stored in this
+      // JSON (class labels, code overrides, the Canvas read-only flag) stays.
+      let raw: Record<string, unknown> = {};
+      try {
+        const parsed: unknown = JSON.parse(target.workspaceEmoji ?? "null");
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) raw = parsed as Record<string, unknown>;
+      } catch {}
+      for (const k of ["color", "logo", "scene", "shortName"]) delete raw[k];
+      const merged = { ...raw, ...JSON.parse(serializeAppearance(next) ?? "{}") };
+      workspaceEmoji = Object.keys(merged).length ? JSON.stringify(merged) : null;
     }
 
     const updated = await prisma.user.update({

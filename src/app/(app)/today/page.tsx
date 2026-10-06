@@ -340,12 +340,17 @@ export default function TodayPage() {
           <CanvasHealthAlert /><InstallPrompt /><PushPrompt />
         </div>
         <Tabs value={tab} onValueChange={setTab} className="mt-6">
-          <TabsList className="today-tabs">
-            <TabsTrigger value="todo">This week</TabsTrigger>
-            <TabsTrigger value="next">Next week</TabsTrigger>
+          <TabsList className="today-tabs max-w-full [&_button]:whitespace-nowrap max-sm:[&_button]:px-2.5 max-sm:[&_button]:text-[13px]">
+            <TabsTrigger value="todo"><span className="sm:hidden">Week</span><span className="max-sm:hidden">This week</span></TabsTrigger>
+            <TabsTrigger value="next"><span className="sm:hidden">Next</span><span className="max-sm:hidden">Next week</span></TabsTrigger>
             <TabsTrigger value="later">Later</TabsTrigger>
+            {/* Always there (it used to appear only while open, so it popped
+                in and out of the bar). */}
+            <TabsTrigger value="missing">
+              Missing
+              {missingCount > 0 && <span className="ml-1.5 rounded-full bg-danger/12 px-1.5 text-[11px] font-semibold tabular-nums text-danger">{missingCount}</span>}
+            </TabsTrigger>
             <TabsTrigger value="completed">Done</TabsTrigger>
-            {tab === "missing" && <TabsTrigger value="missing">Missing</TabsTrigger>}
           </TabsList>
 
           {(

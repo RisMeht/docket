@@ -311,3 +311,22 @@ Rishaan asked for themes that "look like professional designers made them, not A
   - There's a RECENTLY GRADED list and the end-of-week date.
   - This makes answers more accurate without more model calls. The model is still `gemini-2.5-flash-lite`, to keep cost down.
 - **Testing without a key:** point `OPENROUTER_URL` at a local server that returns canned replies.
+
+## Oct 6, 2026: calendar Due lane, token guide, Canvas read-only, Missing tab (Claude)
+- **Calendar Due lane** (`components/calendar/time-grid.tsx`)
+  - "+N more" no longer opens a popover, which was getting cut off. It turns on Show all, which expands every day in place.
+  - The expanded lanes scroll on their own (max about 46vh), so the hours stay on screen.
+  - Expanded chips wrap to two lines and show the due time.
+  - Show all is remembered per device (localStorage `docket-cal-show-all`, read with `useSyncExternalStore`).
+- **Canvas token guide** (`canvas/canvas-token-guide.tsx`) now matches the real Canvas form.
+  - Steps: Purpose, then Expiration date (leave blank, or the latest date the school allows), Generate, then "copy now, shown once".
+  - A "Good to know" box covers expiry and lost tokens. The existing `CanvasHealthAlert` already shows a "token expired, reconnect" alert.
+- **"Don't change anything on Canvas"** is for alt or test accounts that share a real student's Canvas login.
+  - Stored as `canvasReadOnly: true` in the `User.workspaceEmoji` settings JSON, so there's no migration. Toggle in Settings → Connections (when Canvas is connected); API `/api/canvas/read-only`.
+  - Enforced in `lib/canvas/read-only.ts`:
+    - submit, upload, comment and inbox reply return 403 with a plain message;
+    - planner and module completion and inbox mark-read skip Canvas silently.
+  - Inbox sync now keeps a thread read in Docket unless a new message arrived.
+  - **Any new Canvas write must call `assertCanvasWritable` or `isCanvasReadOnly`.**
+  - The workspace PATCH now keeps every other key in that JSON. Before, it dropped unknown keys.
+- **Today:** Missing is a permanent tab with a count, ordered This week, Next week, Later, Missing, Done. Before, it popped in and out of the bar. On phones the labels shorten to "Week" and "Next".

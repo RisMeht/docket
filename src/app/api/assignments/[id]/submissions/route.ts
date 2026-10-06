@@ -1,3 +1,4 @@
+import { assertCanvasWritable } from "@/lib/canvas/read-only";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { requireUser, handleApiError, jsonError } from "@/lib/api-helpers";
@@ -36,6 +37,7 @@ const commentSchema = z.object({ text: z.string().trim().min(1).max(5000) });
 export async function POST(request: NextRequest, ctx: RouteContext<"/api/assignments/[id]/submissions">) {
   try {
     const user = await requireUser();
+    await assertCanvasWritable(user.id);
     const { id } = await ctx.params;
     const { text } = commentSchema.parse(await request.json());
 

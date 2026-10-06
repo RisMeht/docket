@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { getFreshCanvasToken } from "@/lib/canvas/token";
+import { isCanvasReadOnly } from "@/lib/canvas/read-only";
 import { setPlannerItemComplete } from "@/lib/canvas/client";
 
 /**
@@ -15,6 +16,7 @@ export async function syncAssignmentPlannerComplete(
   assignmentCanvasId: string,
   markedComplete: boolean
 ): Promise<void> {
+  if (await isCanvasReadOnly(userId)) return;
   const connection = await prisma.canvasConnection.findUnique({ where: { userId } });
   if (!connection) return;
 
