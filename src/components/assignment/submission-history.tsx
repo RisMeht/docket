@@ -243,8 +243,8 @@ export function AssignmentComments({ assignmentId, timezone, className }: { assi
 
   return (
     <section className={cn("mt-9 flex flex-col gap-3", className)}>
-      <h3 className="text-[11.5px] font-semibold uppercase tracking-[0.08em] text-foreground-subtle">
-        Comments{items.length > 0 && <span className="ml-1.5 font-normal tracking-normal">· {items.length}</span>}
+      <h3 className="text-[15px] font-semibold tracking-[-0.01em] text-foreground">
+        Comments{items.length > 0 && <span className="ml-1.5 font-normal tracking-normal text-foreground-subtle">· {items.length}</span>}
       </h3>
       {items.length > 0 && (
         <motion.div

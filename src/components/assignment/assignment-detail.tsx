@@ -9,7 +9,6 @@ import { toast } from "sonner";
 import { DateTime } from "luxon";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { StatusBadge, PRIORITY_META } from "@/components/status-badge";
-import { formatDueDate } from "@/lib/format";
 import { sanitizeCanvasHtml } from "@/lib/sanitize";
 import { needsCanvasSubmission } from "@/lib/status";
 import { primarySubmissionType } from "@/lib/submission-types";
@@ -217,8 +216,13 @@ export function AssignmentDetail({
           <div className={cn("done-bar absolute inset-x-0 top-0 h-1 bg-[#22c55e]", completing && "is-on")} />
 
           <div className="relative flex items-center justify-between gap-3">
-            <span className="flex min-w-0 items-center gap-2 text-[13px] font-medium text-foreground-muted">
-              <span className="size-2 shrink-0 rounded-full" style={{ background: color }} />
+            <span
+              className="flex min-w-0 items-center gap-2 rounded-full py-1 pl-1 pr-3 text-[12.5px] font-semibold"
+              style={{ background: `color-mix(in srgb, ${color} 13%, transparent)`, color: `color-mix(in srgb, ${color} 72%, var(--foreground))` }}
+            >
+              <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 text-[10px] font-bold text-white" style={{ background: color }}>
+                {(assignment.course.courseCode ?? assignment.course.name).replace(/[^A-Za-z0-9 ]/g, "").split(/\s+/)[0]?.slice(0, 6) || "•"}
+              </span>
               <span className="truncate">{assignment.course.name}</span>
             </span>
             <div className="-mr-1.5 flex shrink-0 items-center gap-0.5">
@@ -238,11 +242,11 @@ export function AssignmentDetail({
             </div>
           </div>
 
-          <DialogTitle className="relative mt-2 max-w-[44ch] text-balance text-[25px] font-semibold leading-[1.15] tracking-[-0.02em] sm:text-[28px]">
+          <DialogTitle className="relative mt-3.5 max-w-[40ch] text-balance text-[26px] font-semibold leading-[1.1] tracking-[-0.03em] sm:text-[32px]">
             {assignment.name}
           </DialogTitle>
 
-          <div className="relative mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+          <div className="relative mt-5 flex flex-wrap items-center gap-x-3 gap-y-2.5">
             <button
               onClick={() => {
                 if (completing) return;
@@ -279,12 +283,27 @@ export function AssignmentDetail({
                 <span className={cn("done-label col-start-1 row-start-1", completing ? "is-in" : "is-hidden")}>Done</span>
               </span>
             </button>
-            {dueRelative && (
-              <span className={cn("flex items-center gap-1.5 text-[13.5px] font-medium", overdueish ? "text-danger" : "text-foreground-muted")}>
-                <CalendarClock className="size-4" />
-                {dueRelative}
-              </span>
-            )}
+            {/* Properties as quiet chips, like a Superlist/Linear task. */}
+            <div className="flex flex-wrap items-center gap-1.5">
+              <StatusBadge status={assignment.status} className="h-7 rounded-full bg-overlay-hover px-2.5 text-[12.5px]" />
+              {dueRelative && (
+                <PropChip tone={overdueish ? "var(--danger)" : undefined}>
+                  <CalendarClock className="size-3.5" />
+                  {dueRelative}
+                </PropChip>
+              )}
+              {assignment.pointsPossible != null && (
+                <PropChip>
+                  <span className="tabular-nums">{assignment.score != null ? `${assignment.score} / ${assignment.pointsPossible}` : assignment.pointsPossible}</span> pts
+                </PropChip>
+              )}
+              {submissionType && (
+                <PropChip>
+                  <submissionType.icon className="size-3.5" />
+                  {submissionType.label}
+                </PropChip>
+              )}
+            </div>
           </div>
         </header>
 
@@ -368,29 +387,30 @@ export function AssignmentDetail({
           <aside className="flex flex-col gap-5 border-t border-border bg-overlay-hover/40 px-6 py-6 sm:px-8 lg:overflow-y-auto lg:overscroll-contain lg:border-l lg:border-t-0 lg:px-6">
             {/* Details, read like a properties panel: label left, value right. */}
             <section>
-              <SectionLabel>Details</SectionLabel>
-              <dl className="mt-2 divide-y divide-border border-b-0 text-[13.5px]">
-                <Property label="Status">
-                  <StatusBadge status={assignment.status} className="text-[13px]" />
-                </Property>
-                <Property label="Due">{assignment.dueAt ? formatDueDate(assignment.dueAt, timezone) : "No due date"}</Property>
-                {assignment.pointsPossible != null && (
-                  <Property label={assignment.score != null ? "Score" : "Points"}>
-                    <span className="tabular-nums">
-                      {assignment.score != null ? `${assignment.score} / ${assignment.pointsPossible}` : assignment.pointsPossible}
-                    </span>
-                  </Property>
+              {/* When it's due, as a calendar tile, plus the score once graded. */}
+              <div className="flex items-stretch gap-3">
+                {due ? (
+                  <div className="flex flex-1 items-center gap-3.5 rounded-[18px] bg-[var(--surface)]/70 p-3 shadow-[inset_0_0_0_1px_var(--border)]">
+                    <div className="flex w-[52px] shrink-0 flex-col overflow-hidden rounded-[12px] bg-[var(--surface)] text-center shadow-[0_6px_16px_-10px_rgba(0,0,0,0.35),inset_0_0_0_1px_var(--border)]">
+                      <span className="py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] text-white" style={{ background: overdueish ? "var(--danger)" : color }}>
+                        {due.toFormat("LLL")}
+                      </span>
+                      <span className="py-1 text-[22px] font-semibold leading-none tracking-[-0.03em] text-foreground">{due.toFormat("d")}</span>
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-[14px] font-semibold text-foreground">{due.toFormat("cccc")}</p>
+                      <p className="text-[12.5px] text-foreground-muted">{due.toFormat("h:mm a")}</p>
+                      {dueRelative && <p className={cn("mt-0.5 text-[12px] font-medium", overdueish ? "text-danger" : "text-foreground-subtle")}>{dueRelative}</p>}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex flex-1 items-center rounded-[18px] bg-[var(--surface)]/70 p-3 text-[13px] text-foreground-muted shadow-[inset_0_0_0_1px_var(--border)]">No due date</div>
                 )}
-                {submissionType && !canTurnIn && (
-                  <Property label="Turn in">
-                    <span className="flex items-center gap-1.5">
-                      <submissionType.icon className="size-3.5 text-foreground-subtle" />
-                      {submissionType.label}
-                    </span>
-                  </Property>
-                )}
-              </dl>
-              <div className="flex min-h-10 items-center justify-between gap-3 border-t border-border pt-2 text-[13.5px]">
+                {assignment.score != null && assignment.pointsPossible ? (
+                  <ScoreRing value={assignment.score / assignment.pointsPossible} color={color} label={assignment.grade ?? `${Math.round((assignment.score / assignment.pointsPossible) * 100)}%`} />
+                ) : null}
+              </div>
+              <div className="mt-3 flex min-h-10 flex-wrap items-center justify-between gap-x-3 gap-y-2 text-[13.5px]">
                 <span className="shrink-0 text-foreground-subtle">Priority</span>
                 <SlidingSegment
                   className="min-w-0"
@@ -514,17 +534,47 @@ export function AssignmentDetail({
 }
 
 function SectionLabel({ children }: { children: ReactNode }) {
-  return <h3 className="text-[11.5px] font-semibold uppercase tracking-[0.08em] text-foreground-subtle">{children}</h3>;
+  return <h3 className="text-[15px] font-semibold tracking-[-0.01em] text-foreground">{children}</h3>;
 }
 
-function Property({ label, children }: { label: string; children: ReactNode }) {
+function PropChip({ children, tone }: { children: ReactNode; tone?: string }) {
   return (
-    <div className="flex min-h-10 items-center justify-between gap-4 py-2">
-      <dt className="shrink-0 text-foreground-subtle">{label}</dt>
-      <dd className="min-w-0 truncate text-right font-medium text-foreground">{children}</dd>
+    <span
+      className="inline-flex h-7 items-center gap-1.5 rounded-full bg-overlay-hover px-2.5 text-[12.5px] font-medium text-foreground-muted"
+      style={tone ? { color: tone, background: `color-mix(in srgb, ${tone} 11%, transparent)` } : undefined}
+    >
+      {children}
+    </span>
+  );
+}
+
+/** Graded: the score as a small ring in the class color. */
+function ScoreRing({ value, color, label }: { value: number; color: string; label: string }) {
+  const r = 26;
+  const c = 2 * Math.PI * r;
+  return (
+    <div className="relative flex size-[76px] shrink-0 items-center justify-center rounded-[18px] bg-[var(--surface)]/70 shadow-[inset_0_0_0_1px_var(--border)]">
+      <svg width="64" height="64" className="-rotate-90">
+        <circle cx="32" cy="32" r={r} fill="none" stroke="var(--overlay-hover-strong)" strokeWidth="6" />
+        <motion.circle
+          cx="32"
+          cy="32"
+          r={r}
+          fill="none"
+          stroke={color}
+          strokeWidth="6"
+          strokeLinecap="round"
+          strokeDasharray={c}
+          initial={{ strokeDashoffset: c }}
+          animate={{ strokeDashoffset: c * (1 - Math.max(0, Math.min(1, value))) }}
+          transition={{ duration: 1, ease: [0.22, 1, 0.36, 1], delay: 0.15 }}
+        />
+      </svg>
+      <span className="absolute text-[12.5px] font-bold tabular-nums tracking-[-0.02em] text-foreground">{label}</span>
     </div>
   );
 }
+
 
 function IconButton({ label, onClick, href, className, children }: { label: string; onClick?: () => void; href?: string; className?: string; children: ReactNode }) {
   const cls = cn(
