@@ -15,7 +15,8 @@ export const maxDuration = 60;
 type ClientAction =
   | { type: "navigate"; path: string }
   | { type: "appearance"; mode?: "light" | "dark"; scene?: string; accent?: string | null; still?: boolean }
-  | { type: "ui"; target: "new-task" | "search" | "themes" | "plan-tomorrow" | "tour"; path?: string };
+  | { type: "ui"; target: "new-task" | "search" | "themes" | "plan-tomorrow" | "tour"; path?: string }
+  | { type: "open_url"; url: string; title?: string };
 
 const SCENE_IDS = ["classic", "ocean", "forest", "beach", "sunset", "aurora", "dragon", "sakura", "dino", "space", "racing", "synthwave", "city", "alpine", "reef", "rain", "garden"];
 
@@ -79,6 +80,10 @@ const TOOLS: ToolDef[] = [
     kind: { type: "string", enum: ["assignment", "inbox", "note", "course"] },
     id: ID,
   }, ["kind", "id"]),
+  fn("open_link", "Open a web link (Google Drive, a doc, a video...) that came from the student's Canvas data or an earlier reply, in a new tab.", {
+    url: { type: "string" },
+    title: { type: "string", description: "Short name for the link." },
+  }, ["url"]),
   fn("list_events", "Canvas calendar events (field trips, test days...) in the next N days.", { days: { type: "number" } }),
   fn("open_page", "Open a page or window in Docket. Windows: plan_tomorrow, new_task, search, themes (scene/appearance picker), new_note, tour (the hands-on tutorial).", {
     page: {
@@ -394,6 +399,24 @@ async function runSearch(user: User, query: string, q: string, limit: number, se
   return { matches: ranked, totalMatching: matches.length };
 }
 
+/** A link may only be opened if it really appears in the student's own
+ * Canvas data, so the model can't invent one. */
+async function linkIsFromStudentData(user: User, url: string): Promise<boolean> {
+  const has = { contains: url };
+  const hits = await Promise.all([
+    prisma.discussionTopic.count({ where: { userId: user.id, message: has } }),
+    prisma.canvasConversation.count({ where: { userId: user.id, messagesJson: has } }),
+    prisma.coursePage.count({ where: { userId: user.id, body: has } }),
+    prisma.courseFile.count({ where: { userId: user.id, url } }),
+    prisma.courseModule.count({ where: { userId: user.id, itemsJson: has } }),
+    prisma.course.count({ where: { userId: user.id, syllabusBody: has } }),
+    prisma.assignment.count({ where: { userId: user.id, OR: [{ description: has }, { htmlUrl: url }] } }),
+    prisma.canvasEvent.count({ where: { userId: user.id, OR: [{ description: has }, { htmlUrl: url }] } }),
+    prisma.note.count({ where: { userId: user.id, body: has } }),
+  ]);
+  return hits.some((n) => n > 0);
+}
+
 async function setAssignmentDone(user: User, id: string, completed: boolean): Promise<string | null> {
   const existing = await prisma.assignment.findUnique({ where: { id } });
   if (!existing || existing.userId !== user.id) return null;
@@ -628,6 +651,15 @@ async function runTool(user: User, name: string, args: Record<string, unknown>):
       if (!owner || owner !== user.id) return { result: { error: "Inbox item not found" } };
       return { result: { ok: true }, actionSummary: `Opened "${topic?.title ?? thread?.subject}"`, clientAction: { type: "navigate", path: `/inbox?item=${id}` } };
     }
+    case "open_link": {
+      const url = String(args.url ?? "").trim();
+      if (!/^https?:\/\//i.test(url)) return { result: { error: "Not a web link" } };
+      if (!(await linkIsFromStudentData(user, url))) {
+        return { result: { error: "That link isn't in the student's Canvas data. Search for it first and only open links that search returned." } };
+      }
+      const title = String(args.title ?? "").trim().slice(0, 80) || undefined;
+      return { result: { ok: true }, actionSummary: `Opened ${title ?? "the link"}`, clientAction: { type: "open_url", url, title } };
+    }
     case "list_events": {
       const days = typeof args.days === "number" ? Math.min(Math.max(args.days, 1), 120) : 14;
       const events = await prisma.canvasEvent.findMany({
@@ -818,6 +850,8 @@ async function runTool(user: User, name: string, args: Record<string, unknown>):
 }
 
 const MAX_TURNS = 5;
+// Replies that claim an action ("Done.", "I opened it", "Marked it done").
+const CLAIM = /\b(done|opened|opening it|marked|added|created|changed|updated|starred|deleted|switched|set it)\b/i;
 
 // Static, so it forms an identical prompt prefix on every call — the
 // provider caches it and bills repeat reads at a fraction of the price.
@@ -834,6 +868,8 @@ const INSTRUCTIONS = [
   "Never claim an action you didn't complete with a tool this turn. Never invent assignments, dates, grades, people or links.",
   "For dates in tasks pass the student's phrase verbatim in dueAtText; never compute dates yourself.",
   "For vague content questions (a teacher's link, a topic, a file, what a teacher said) make one precise search with the useful names/topics together. The student's own named person/topic is included in the search; don't spend another model turn repeating or shortening the same search. If no result matches, say so clearly.",
+  "Links: whenever a search result has a relevant link, put it in your reply as a markdown link so the student (and you, on the next message) can see it. Never mention a link without including it.",
+  "To open a web link the student asks for (\"open it\", \"open the drive\"), call open_link with the exact URL from a search result or your earlier reply. If you don't have the URL, search first. Never say you opened something without calling the tool.",
   "Share every URL as a markdown link [short title](url) — never bold a link, never paste a bare URL. For lists use '- ' bullets, one item per line, with a short intro line first.",
   "To connect Canvas the student uses Settings (open_page settings); you can never handle their token.",
   "HOW-TO QUESTIONS (\"how do I…\", \"where is…\", \"can Docket…\"): answer ONLY from the DOCKET GUIDE below, giving the exact steps. If the guide doesn't cover it, say plainly that Docket doesn't have that (or that you're not sure) — never invent a setting, button, menu or page. Only open a page if the guide says that's where it lives.",
@@ -930,11 +966,23 @@ export async function POST(request: NextRequest) {
     const actions: string[] = [];
     const clientActions: ClientAction[] = [];
 
+    let nudged = false;
     for (let turn = 0; turn < MAX_TURNS; turn++) {
       const assistantMsg = await chatWithTools(messages, TOOLS);
 
       if (!assistantMsg.tool_calls || assistantMsg.tool_calls.length === 0) {
-        return NextResponse.json({ reply: assistantMsg.content || "Done.", actions, clientActions });
+        // It said it did something but called no tool this turn: give it one
+        // more round to actually do it (or admit it can't), instead of
+        // letting a made-up "Done." through.
+        if (!nudged && actions.length === 0 && CLAIM.test(assistantMsg.content ?? "") && turn < MAX_TURNS - 1) {
+          nudged = true;
+          messages.push(assistantMsg, {
+            role: "system",
+            content: "You said you did something but called no tool, so nothing happened. Call the right tool now, or tell the student plainly what you couldn't do.",
+          });
+          continue;
+        }
+        return NextResponse.json({ reply: assistantMsg.content || "I couldn't do that.", actions, clientActions });
       }
 
       messages.push(assistantMsg);

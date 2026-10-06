@@ -19,6 +19,7 @@ interface AgentChatMessage {
   actions?: string[];
   /** Assignments this reply pulled up, shown as cards to open. */
   opens?: string[];
+  links?: { url: string; title?: string }[];
 }
 
 const SUGGESTIONS = [
@@ -129,7 +130,10 @@ export function AgentLauncher() {
         .filter((a): a is { type: "navigate"; path: string } => a.type === "navigate" && a.path.startsWith("?assignment="))
         .map((a) => a.path.slice("?assignment=".length));
       const otherActions = (data.actions as string[] | undefined)?.filter((a) => !(opens.length && a.startsWith("Opened "))) ?? [];
-      setMessages((cur) => [...cur, { role: "assistant", content: data.reply, actions: otherActions, opens }]);
+      const links = clientActions
+        .filter((a): a is { type: "open_url"; url: string; title?: string } => a.type === "open_url")
+        .map((a) => ({ url: a.url, title: a.title }));
+      setMessages((cur) => [...cur, { role: "assistant", content: data.reply, actions: otherActions, opens, links }]);
       setOrbState("responding");
       responseTimer.current = setTimeout(() => setOrbState("idle"), 1500);
       if (data.actions?.length > 0) {
@@ -324,6 +328,28 @@ export function AgentLauncher() {
                                       </motion.button>
                                     );
                                   })}
+                                </div>
+                              )}
+                              {m.links && m.links.length > 0 && (
+                                <div className="mt-3 flex flex-col gap-1.5">
+                                  {m.links.map((l, li) => (
+                                    <motion.a
+                                      key={l.url}
+                                      href={l.url}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      initial={{ opacity: 0, y: 6 }}
+                                      animate={{ opacity: 1, y: 0 }}
+                                      transition={{ duration: 0.32, delay: 0.12 + li * 0.06, ease: [0.22, 1, 0.36, 1] }}
+                                      className="glass-control group flex items-center gap-3 rounded-[16px] px-3 py-2.5 text-left transition-[filter,transform] duration-200 hover:brightness-[1.04] active:scale-[0.98]"
+                                    >
+                                      <span className="min-w-0 flex-1">
+                                        <span className="block truncate text-[13.5px] font-semibold text-foreground">{l.title || "Link"}</span>
+                                        <span className="block truncate text-[12px] text-foreground-muted">{l.url.replace(/^https?:\/\//, "").slice(0, 60)}</span>
+                                      </span>
+                                      <span className="shrink-0 rounded-full bg-accent-soft px-2.5 py-1 text-[11.5px] font-semibold text-accent transition-colors group-hover:bg-accent group-hover:text-accent-foreground">Open ↗</span>
+                                    </motion.a>
+                                  ))}
                                 </div>
                               )}
                               {m.actions && m.actions.length > 0 && (

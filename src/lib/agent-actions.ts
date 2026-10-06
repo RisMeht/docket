@@ -9,7 +9,8 @@ import { setAccent, setStill } from "@/lib/appearance-prefs";
 export type ClientAction =
   | { type: "navigate"; path: string }
   | { type: "appearance"; mode?: "light" | "dark"; scene?: Scene; accent?: string | null; still?: boolean }
-  | { type: "ui"; target: UiTarget; path?: string };
+  | { type: "ui"; target: UiTarget; path?: string }
+  | { type: "open_url"; url: string; title?: string };
 
 /** Carries out the assistant's on-screen actions. Opening an assignment
  * (`?assignment=`) is left to the caller, which decides how to show it. */
@@ -26,6 +27,9 @@ export function useApplyAgentActions() {
         if (action.accent !== undefined) setAccent(action.accent);
         if (action.still !== undefined) setStill(action.still);
       }
+      // Opens in a new tab when the browser allows it (it can block a tab
+      // opened after a network wait); the chat also shows an Open button.
+      if (action.type === "open_url") window.open(action.url, "_blank", "noopener,noreferrer");
       if (action.type === "ui") {
         if (action.path && window.location.pathname !== action.path) router.push(action.path);
         setTimeout(() => openUi(action.target), 250);
