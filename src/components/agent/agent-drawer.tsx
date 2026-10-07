@@ -25,7 +25,7 @@ interface AgentChatMessage {
 const SUGGESTIONS = [
   { text: "What should I focus on today?", icon: Target },
   { text: "Mark my oldest missing assignment done", icon: CheckCheck },
-  { text: "Add a task: buy new backpack", icon: ListPlus },
+  { text: "Quiz me on what's due this week", icon: ListPlus },
 ];
 
 const THINKING_LINES = ["Thinking…", "Checking your classes…", "Looking at what's due…", "Putting it together…"];
@@ -141,6 +141,7 @@ export function AgentLauncher() {
         globalMutate("/api/tasks");
         globalMutate("/api/notes");
         globalMutate("/api/auth/me");
+        for (const k of ["/api/events", "/api/calendar/hidden", "/api/inbox", "/api/lists", "/api/courses"]) globalMutate(k);
       }
       applyActions(clientActions);
       if (opens.length === 1) setTimeout(() => openAssignment(opens[0]), 350);

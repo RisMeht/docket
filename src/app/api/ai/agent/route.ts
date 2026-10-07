@@ -5,8 +5,18 @@ import { classifyAssignment, needsCanvasSubmission } from "@/lib/status";
 import { syncCanvasForUser } from "@/lib/canvas/sync";
 import { markModuleItemDoneOnCanvas, unmarkModuleItemDoneOnCanvas } from "@/lib/canvas/module-completion";
 import { syncAssignmentPlannerComplete } from "@/lib/canvas/planner-completion";
-import { isAiConfigured, chatWithTools, type AgentMessage, type ToolDef } from "@/lib/ai";
+import { isAiConfigured, chatWithTools, AGENT_MODEL, type AgentMessage, type ToolDef } from "@/lib/ai";
 import { resolveNaturalDate } from "@/lib/natural-date";
+import { docketEventsEnabled, docketEventSchema } from "@/lib/docket-events";
+import { hiddenEventsFromJson, titleKey } from "@/lib/hidden-events";
+import { hideEvent, unhideEvent } from "@/lib/hidden-events-server";
+import { CanvasActionError, commentOnAssignment, replyToThread } from "@/lib/canvas/inbox-actions";
+import { isCanvasReadOnly } from "@/lib/canvas/read-only";
+import { fetchUpcomingEvents } from "@/lib/google-calendar";
+import { getGoogleAccessToken } from "@/lib/google-calendar-token";
+import { fetchIcsEvents } from "@/lib/ics-calendar";
+import { decryptSecret } from "@/lib/crypto";
+import { ADMIN_EMAIL } from "@/lib/admin";
 import type { User } from "@prisma/client";
 import { DateTime } from "luxon";
 
@@ -38,11 +48,14 @@ const TOOLS: ToolDef[] = [
     assignmentIds: { type: "array", items: ID },
     completed: { type: "boolean" },
   }, ["assignmentIds", "completed"]),
-  fn("update_assignment", "Set priority, star, or a personal note on an assignment.", {
+  fn("update_assignment", "Set priority, star, personal note, a reminder, its list, or hide it from missing alerts.", {
     assignmentId: ID,
     priority: { type: ["string", "null"], enum: ["low", "medium", "high", null] },
     starred: { type: "boolean" },
     personalNotes: { type: "string" },
+    reminderText: { type: "string", description: "When to remind, verbatim ('tomorrow 7pm'), or 'none'." },
+    hidden: { type: "boolean", description: "Hide from missing alerts and counts." },
+    listId: { type: ["string", "null"] },
   }, ["assignmentId"]),
   fn("create_task", "Create a personal task. Pass dueAtText exactly as the student said it ('next friday 5pm').", {
     title: { type: "string" },
@@ -56,6 +69,9 @@ const TOOLS: ToolDef[] = [
     dueAtText: { type: "string", description: "Verbatim phrase, or 'none' to clear." },
     priority: { type: ["string", "null"], enum: ["low", "medium", "high", null] },
     completed: { type: "boolean" },
+    starred: { type: "boolean" },
+    description: { type: "string" },
+    listId: { type: ["string", "null"] },
     delete: { type: "boolean" },
   }, ["taskId"]),
   fn("create_note", "Create a note, optionally in a course.", { title: { type: "string" }, body: { type: "string" }, courseId: ID }, ["title", "body"]),
@@ -85,7 +101,59 @@ const TOOLS: ToolDef[] = [
     url: { type: "string" },
     title: { type: "string", description: "Short name for the link." },
   }, ["url"]),
-  fn("list_events", "Canvas calendar events (field trips, test days...) in the next N days.", { days: { type: "number" } }),
+  fn("list_calendar", "Everything on the student's calendar (Docket events, Google Calendar, linked calendars, Canvas events) between two dates. Each event has a key for hide_event.", {
+    fromText: { type: "string", description: "Start, verbatim ('today', 'next monday'). Default today." },
+    days: { type: "number", description: "How many days. Default 7, max 60." },
+  }),
+  fn("create_event", "Add an event to the student's Docket calendar. Pass times verbatim ('friday 1pm').", {
+    title: { type: "string" },
+    startText: { type: "string" },
+    endText: { type: "string", description: "Verbatim end time, or omit for one hour." },
+    allDay: { type: "boolean" },
+    location: { type: "string" },
+    notes: { type: "string" },
+  }, ["title", "startText"]),
+  fn("update_event", "Change or delete a Docket event (ids from list_calendar with source Docket).", {
+    eventId: ID,
+    title: { type: "string" },
+    startText: { type: "string" },
+    endText: { type: "string" },
+    location: { type: "string" },
+    notes: { type: "string" },
+    delete: { type: "boolean" },
+  }, ["eventId"]),
+  fn("hide_event", "Remove a Google, Canvas or linked-calendar event from the Docket calendar (it stays in the original calendar). all=true removes every event with that name.", {
+    key: { type: "string", description: "The event's key from list_calendar." },
+    title: { type: "string" },
+    source: { type: "string" },
+    all: { type: "boolean" },
+    undo: { type: "boolean", description: "Show it again instead." },
+  }, ["key", "title", "source"]),
+  fn("reply_to_message", "Reply to a teacher's Canvas Inbox message. First call without confirmed to get the draft shown to the student; only send (confirmed=true) after they say yes.", {
+    threadId: ID,
+    body: { type: "string" },
+    confirmed: { type: "boolean" },
+  }, ["threadId", "body"]),
+  fn("comment_on_assignment", "Send a comment to the teacher on an assignment in Canvas. First call without confirmed to show the draft; only send (confirmed=true) after the student says yes.", {
+    assignmentId: ID,
+    text: { type: "string" },
+    confirmed: { type: "boolean" },
+  }, ["assignmentId", "text"]),
+  fn("mark_inbox_read", "Mark Canvas Inbox messages read.", { threadIds: { type: "array", items: ID } }, ["threadIds"]),
+  fn("get_grades", "Every class's current grade and the recently graded work with scores."),
+  fn("manage_lists", "The student's custom lists (for tasks and assignments): list, create, rename or delete.", {
+    action: { type: "string", enum: ["list", "create", "rename", "delete"] },
+    listId: ID,
+    name: { type: "string" },
+  }, ["action"]),
+  fn("update_settings", "Change account settings.", {
+    emailNotifications: { type: "boolean" },
+    weeklySummary: { type: "boolean" },
+    timezone: { type: "string", description: "IANA name like America/Los_Angeles." },
+    name: { type: "string" },
+    canvasReadOnly: { type: "boolean", description: "Don't change anything on Canvas (for a second/test account)." },
+  }),
+  fn("report_bug", "Send a bug report or feedback to Docket's developer.", { message: { type: "string" } }, ["message"]),
   fn("open_page", "Open a page or window in Docket. Windows: plan_tomorrow, new_task, search, themes (scene/appearance picker), new_note, tour (the hands-on tutorial).", {
     page: {
       type: "string",
@@ -435,6 +503,52 @@ async function runSearch(user: User, query: string, q: string, limit: number, ba
   return { matches: ranked, totalMatching: matches.length };
 }
 
+/** Every calendar source merged for a date range, minus events the student
+ * removed from Docket. Google and linked calendars are fetched live. */
+async function calendarRange(user: User, from: DateTime, to: DateTime) {
+  const tz = user.timezone;
+  const fmt = (d: Date | string | null | undefined, allDay?: boolean) => {
+    if (!d) return null;
+    const dt = (typeof d === "string" ? DateTime.fromISO(d) : DateTime.fromJSDate(d)).setZone(tz);
+    return allDay ? dt.toFormat("ccc LLL d") + " (all day)" : dt.toFormat("ccc LLL d, h:mm a");
+  };
+  const inRange = (d: Date | string | null | undefined) => {
+    if (!d) return false;
+    const t = typeof d === "string" ? Date.parse(d) : d.getTime();
+    return t >= from.toMillis() && t < to.toMillis();
+  };
+  const hidden = new Set(hiddenEventsFromJson(user.workspaceEmoji).map((h) => h.key));
+  const visible = (key: string, source: string, title: string) => !hidden.has(key) && !hidden.has(titleKey(source, title));
+  type Ev = { key: string; source: string; title: string; start: string | null; end: string | null; location?: string | null; id?: string; t?: number };
+  const ms = (d: Date | string | null | undefined) => (d ? (typeof d === "string" ? Date.parse(d) : d.getTime()) : 0);
+  const out: Ev[] = [];
+
+  const [docket, canvas, ics, googleToken] = await Promise.all([
+    docketEventsEnabled().then((on) => (on ? prisma.docketEvent.findMany({ where: { userId: user.id, startAt: { lt: to.toJSDate() }, endAt: { gte: from.toJSDate() } }, orderBy: { startAt: "asc" } }) : [])),
+    prisma.canvasEvent.findMany({ where: { userId: user.id, deletedAt: null, startAt: { gte: from.toJSDate(), lt: to.toJSDate() } }, include: { course: { select: { courseCode: true } } }, orderBy: { startAt: "asc" } }),
+    prisma.icsCalendarConnection.findMany({ where: { userId: user.id } }),
+    getGoogleAccessToken(user.id).catch(() => null),
+  ]);
+  for (const e of docket) out.push({ key: `d:${e.id}`, id: e.id, source: "Docket", title: e.title, start: fmt(e.startAt, e.allDay), end: e.allDay ? null : fmt(e.endAt), location: e.location, t: ms(e.startAt) });
+  for (const e of canvas) {
+    const source = e.course?.courseCode ?? e.contextName ?? "Canvas";
+    if (visible(`c:${e.id}`, source, e.title)) out.push({ key: `c:${e.id}`, source, title: e.title, start: fmt(e.startAt, e.allDay), end: e.allDay ? null : fmt(e.endAt), location: e.location, t: ms(e.startAt) });
+  }
+  const [google, feeds] = await Promise.all([
+    googleToken ? fetchUpcomingEvents(googleToken, Math.ceil(to.diffNow("days").days) + 1, Math.max(0, Math.ceil(-from.diffNow("days").days)) + 1).catch(() => []) : Promise.resolve([]),
+    Promise.all(ics.map((c) => fetchIcsEvents(decryptSecret(c.icsUrl)).then((evs) => evs.map((e) => ({ ...e, label: c.label }))).catch(() => []))),
+  ]);
+  for (const e of google) {
+    const source = e.calendar || "Google Calendar";
+    if (inRange(e.start) && visible(`g:${e.id}`, source, e.title)) out.push({ key: `g:${e.id}`, source, title: e.title, start: fmt(e.start, e.allDay), end: e.allDay ? null : fmt(e.end), location: e.location, t: ms(e.start) });
+  }
+  for (const e of feeds.flat()) {
+    if (inRange(e.start) && visible(`i:${e.id}`, e.label, e.title)) out.push({ key: `i:${e.id}`, source: e.label, title: e.title, start: fmt(e.start, e.allDay), end: e.allDay ? null : fmt(e.end), location: e.location, t: ms(e.start) });
+  }
+  out.sort((a, b) => (a.t ?? 0) - (b.t ?? 0));
+  return { from: from.toFormat("ccc LLL d"), to: to.minus({ days: 1 }).toFormat("ccc LLL d"), events: out.slice(0, 80).map((e) => ({ ...e, t: undefined })), total: out.length };
+}
+
 /** A link may only be opened if it really appears in the student's own
  * Canvas data, so the model can't invent one. */
 async function linkIsFromStudentData(user: User, url: string): Promise<boolean> {
@@ -612,10 +726,21 @@ async function runTool(user: User, name: string, args: Record<string, unknown>):
       const id = String(args.assignmentId ?? "");
       const existing = await prisma.assignment.findUnique({ where: { id } });
       if (!existing || existing.userId !== user.id) return { result: { error: "Assignment not found" } };
-      const data: { priority?: string | null; starred?: boolean; personalNotes?: string } = {};
+      const data: { priority?: string | null; starred?: boolean; personalNotes?: string; reminderAt?: Date | null; hidden?: boolean; listId?: string | null } = {};
       if ("priority" in args) data.priority = args.priority === "low" || args.priority === "medium" || args.priority === "high" ? args.priority : null;
       if (typeof args.starred === "boolean") data.starred = args.starred;
       if (typeof args.personalNotes === "string") data.personalNotes = args.personalNotes;
+      if (typeof args.hidden === "boolean") data.hidden = args.hidden;
+      if (typeof args.reminderText === "string") {
+        const iso = args.reminderText.trim().toLowerCase() === "none" ? null : resolveNaturalDate(args.reminderText, new Date().toISOString(), user.timezone);
+        if (args.reminderText.trim().toLowerCase() !== "none" && !iso) return { result: { error: `Couldn't read "${args.reminderText}" as a time` } };
+        data.reminderAt = iso ? new Date(iso) : null;
+      }
+      if ("listId" in args) {
+        const listId = typeof args.listId === "string" ? args.listId : null;
+        if (listId && !(await prisma.list.findFirst({ where: { id: listId, userId: user.id } }))) return { result: { error: "List not found" } };
+        data.listId = listId;
+      }
       await prisma.assignment.update({ where: { id }, data });
       return { result: { ok: true }, actionSummary: `Updated "${existing.name}"` };
     }
@@ -627,8 +752,15 @@ async function runTool(user: User, name: string, args: Record<string, unknown>):
         await prisma.task.delete({ where: { id } });
         return { result: { ok: true }, actionSummary: `Deleted "${existing.title}"` };
       }
-      const data: { title?: string; dueAt?: Date | null; priority?: string | null; completed?: boolean; completedAt?: Date | null } = {};
+      const data: { title?: string; dueAt?: Date | null; priority?: string | null; completed?: boolean; completedAt?: Date | null; starred?: boolean; description?: string; listId?: string | null } = {};
       if (typeof args.title === "string" && args.title.trim()) data.title = args.title.trim();
+      if (typeof args.starred === "boolean") data.starred = args.starred;
+      if (typeof args.description === "string") data.description = args.description;
+      if ("listId" in args) {
+        const listId = typeof args.listId === "string" ? args.listId : null;
+        if (listId && !(await prisma.list.findFirst({ where: { id: listId, userId: user.id } }))) return { result: { error: "List not found" } };
+        data.listId = listId;
+      }
       if (typeof args.dueAtText === "string") {
         const iso = args.dueAtText.trim().toLowerCase() === "none" ? null : resolveNaturalDate(args.dueAtText, new Date().toISOString(), user.timezone);
         data.dueAt = iso ? new Date(iso) : null;
@@ -725,19 +857,182 @@ async function runTool(user: User, name: string, args: Record<string, unknown>):
       const title = String(args.title ?? "").trim().slice(0, 80) || undefined;
       return { result: { ok: true }, actionSummary: `Opened ${title ?? "the link"}`, clientAction: { type: "open_url", url, title } };
     }
-    case "list_events": {
-      const days = typeof args.days === "number" ? Math.min(Math.max(args.days, 1), 120) : 14;
-      const events = await prisma.canvasEvent.findMany({
-        where: { userId: user.id, deletedAt: null, startAt: { gte: new Date(Date.now() - 86400_000), lte: new Date(Date.now() + days * 86400_000) } },
-        include: { course: { select: { courseCode: true, name: true } } },
-        orderBy: { startAt: "asc" },
-        take: 25,
+    case "list_events":
+    case "list_calendar": {
+      const fromIso = typeof args.fromText === "string" && args.fromText.trim() ? resolveNaturalDate(args.fromText, new Date().toISOString(), user.timezone) : null;
+      const from = (fromIso ? DateTime.fromISO(fromIso) : DateTime.now()).setZone(user.timezone).startOf("day");
+      const days = typeof args.days === "number" ? Math.min(Math.max(Math.round(args.days), 1), 60) : 7;
+      return { result: await calendarRange(user, from, from.plus({ days })) };
+    }
+    case "create_event":
+    case "update_event": {
+      if (!(await docketEventsEnabled())) return { result: { error: "Calendar events aren't turned on yet." } };
+      const now = new Date().toISOString();
+      const when = (text: unknown) => (typeof text === "string" && text.trim() ? resolveNaturalDate(text, now, user.timezone) : null);
+      if (name === "update_event") {
+        const id = String(args.eventId ?? "");
+        const existing = await prisma.docketEvent.findFirst({ where: { id, userId: user.id } });
+        if (!existing) return { result: { error: "Event not found (only Docket events can be edited; use hide_event for others)" } };
+        if (args.delete === true) {
+          await prisma.docketEvent.delete({ where: { id } });
+          return { result: { ok: true }, actionSummary: `Deleted "${existing.title}"` };
+        }
+        const start = when(args.startText);
+        const end = when(args.endText);
+        const startAt = start ? new Date(start) : existing.startAt;
+        const endAt = end ? new Date(end) : start ? new Date(startAt.getTime() + (existing.endAt.getTime() - existing.startAt.getTime())) : existing.endAt;
+        const parsed = docketEventSchema.safeParse({
+          title: typeof args.title === "string" ? args.title : existing.title,
+          startAt,
+          endAt,
+          allDay: existing.allDay,
+          location: typeof args.location === "string" ? args.location : existing.location,
+          notes: typeof args.notes === "string" ? args.notes : existing.notes,
+          color: existing.color,
+        });
+        if (!parsed.success) return { result: { error: parsed.error.issues[0]?.message ?? "Invalid event" } };
+        await prisma.docketEvent.update({ where: { id }, data: parsed.data });
+        return { result: { ok: true, startAt: parsed.data.startAt, endAt: parsed.data.endAt }, actionSummary: `Updated "${parsed.data.title}"` };
+      }
+      const start = when(args.startText);
+      if (!start) return { result: { error: `Couldn't read "${String(args.startText ?? "")}" as a date. Ask when.` } };
+      const allDay = args.allDay === true;
+      const startAt = allDay ? DateTime.fromISO(start).setZone(user.timezone).startOf("day") : DateTime.fromISO(start).setZone(user.timezone);
+      const endIso = when(args.endText);
+      const endAt = allDay ? startAt.endOf("day") : endIso ? DateTime.fromISO(endIso).setZone(user.timezone) : startAt.plus({ hours: 1 });
+      const parsed = docketEventSchema.safeParse({
+        title: args.title,
+        startAt: startAt.toJSDate(),
+        endAt: (endAt < startAt ? startAt.plus({ hours: 1 }) : endAt).toJSDate(),
+        allDay,
+        location: typeof args.location === "string" ? args.location : null,
+        notes: typeof args.notes === "string" ? args.notes : null,
       });
+      if (!parsed.success) return { result: { error: parsed.error.issues[0]?.message ?? "Invalid event" } };
+      const event = await prisma.docketEvent.create({ data: { ...parsed.data, userId: user.id } });
+      return {
+        result: { ok: true, id: event.id, startAt: startAt.toFormat("ccc LLL d, h:mm a"), allDay },
+        actionSummary: `Added "${event.title}" to your calendar`,
+      };
+    }
+    case "hide_event": {
+      const key = String(args.key ?? "");
+      const title = String(args.title ?? "");
+      const source = String(args.source ?? "");
+      if (!/^[gic]:/.test(key)) return { result: { error: "Only Google, Canvas or linked-calendar events can be hidden. Docket events can be deleted with update_event." } };
+      const k = args.all === true ? titleKey(source, title) : key;
+      if (args.undo === true) {
+        await unhideEvent(user.id, k);
+        return { result: { ok: true }, actionSummary: `Brought back "${title}"` };
+      }
+      await hideEvent(user.id, { key: k, title, source });
+      return { result: { ok: true, stillInOriginalCalendar: true }, actionSummary: args.all === true ? `Removed every "${title}" from your Docket calendar` : `Removed "${title}" from your Docket calendar` };
+    }
+    case "reply_to_message":
+    case "comment_on_assignment": {
+      const isReply = name === "reply_to_message";
+      const text = String((isReply ? args.body : args.text) ?? "").trim();
+      if (!text) return { result: { error: "Nothing to send" } };
+      if (await isCanvasReadOnly(user.id)) return { result: { error: "This account is set to not change anything on Canvas (Settings → Connections)." } };
+      if (args.confirmed !== true) {
+        return { result: { draft: text, sent: false, note: "Not sent. Show the student this exact draft and ask if you should send it. Send only after they say yes, with confirmed=true." } };
+      }
+      try {
+        if (isReply) {
+          const { subject } = await replyToThread(user.id, String(args.threadId ?? ""), text);
+          return { result: { ok: true, sent: true }, actionSummary: `Replied to "${subject}"` };
+        }
+        const { name: assignmentName } = await commentOnAssignment(user.id, String(args.assignmentId ?? ""), text);
+        return { result: { ok: true, sent: true }, actionSummary: `Commented on "${assignmentName}"` };
+      } catch (err) {
+        return { result: { error: err instanceof CanvasActionError || err instanceof Error ? err.message : "Couldn't send it" } };
+      }
+    }
+    case "mark_inbox_read": {
+      const ids = Array.isArray(args.threadIds) ? args.threadIds.map(String).slice(0, 50) : [];
+      const res = await prisma.canvasConversation.updateMany({ where: { userId: user.id, id: { in: ids } }, data: { workflowState: "read" } });
+      return { result: { ok: true, marked: res.count }, actionSummary: `Marked ${res.count} read` };
+    }
+    case "get_grades": {
+      const [courses, graded] = await Promise.all([
+        prisma.course.findMany({ where: { userId: user.id, isActive: true, archived: false }, select: { id: true, courseCode: true, name: true, currentGrade: true, currentScore: true }, orderBy: { name: "asc" } }),
+        prisma.assignment.findMany({
+          where: { userId: user.id, deletedAt: null, score: { not: null }, course: { isActive: true, archived: false } },
+          select: { id: true, name: true, score: true, pointsPossible: true, grade: true, courseId: true },
+          orderBy: { updatedAt: "desc" },
+          take: 40,
+        }),
+      ]);
       return {
         result: {
-          events: events.map((e) => ({ title: e.title, at: e.startAt, allDay: e.allDay, location: e.location, course: e.course?.courseCode ?? e.course?.name ?? e.contextName, url: e.htmlUrl })),
+          classes: courses.map((c) => ({
+            id: c.id,
+            course: c.courseCode ?? c.name,
+            grade: c.currentGrade,
+            score: c.currentScore,
+            recent: graded.filter((g) => g.courseId === c.id).slice(0, 5).map((g) => ({ id: g.id, name: g.name, score: g.score, outOf: g.pointsPossible, grade: g.grade })),
+          })),
         },
       };
+    }
+    case "manage_lists": {
+      const action = String(args.action ?? "list");
+      if (action === "create") {
+        const listName = String(args.name ?? "").trim().slice(0, 60);
+        if (!listName) return { result: { error: "Give the list a name" } };
+        const list = await prisma.list.create({ data: { userId: user.id, name: listName } });
+        return { result: { ok: true, id: list.id }, actionSummary: `Made a list "${listName}"` };
+      }
+      if (action === "rename" || action === "delete") {
+        const list = await prisma.list.findFirst({ where: { id: String(args.listId ?? ""), userId: user.id } });
+        if (!list) return { result: { error: "List not found" } };
+        if (action === "delete") {
+          await prisma.list.delete({ where: { id: list.id } });
+          return { result: { ok: true }, actionSummary: `Deleted the list "${list.name}"` };
+        }
+        const listName = String(args.name ?? "").trim().slice(0, 60);
+        if (!listName) return { result: { error: "Give the list a name" } };
+        await prisma.list.update({ where: { id: list.id }, data: { name: listName } });
+        return { result: { ok: true }, actionSummary: `Renamed "${list.name}" to "${listName}"` };
+      }
+      const lists = await prisma.list.findMany({ where: { userId: user.id }, select: { id: true, name: true, _count: { select: { tasks: true, assignments: true } } } });
+      return { result: { lists: lists.map((l) => ({ id: l.id, name: l.name, items: l._count.tasks + l._count.assignments })) } };
+    }
+    case "update_settings": {
+      const data: { emailNotificationsEnabled?: boolean; weeklySummaryEnabled?: boolean; timezone?: string; name?: string } = {};
+      if (typeof args.emailNotifications === "boolean") data.emailNotificationsEnabled = args.emailNotifications;
+      if (typeof args.weeklySummary === "boolean") data.weeklySummaryEnabled = args.weeklySummary;
+      if (typeof args.timezone === "string") {
+        if (!DateTime.now().setZone(args.timezone).isValid) return { result: { error: "That isn't a timezone I know" } };
+        data.timezone = args.timezone;
+      }
+      if (typeof args.name === "string" && args.name.trim()) data.name = args.name.trim().slice(0, 80);
+      const done: string[] = [];
+      if (Object.keys(data).length) {
+        await prisma.user.update({ where: { id: user.id }, data });
+        done.push(...Object.keys(data));
+      }
+      if (typeof args.canvasReadOnly === "boolean") {
+        let obj: Record<string, unknown> = {};
+        try {
+          const parsed: unknown = JSON.parse(user.workspaceEmoji ?? "null");
+          if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) obj = parsed as Record<string, unknown>;
+        } catch {}
+        if (args.canvasReadOnly) obj.canvasReadOnly = true;
+        else delete obj.canvasReadOnly;
+        await prisma.user.update({ where: { id: user.id }, data: { workspaceEmoji: Object.keys(obj).length ? JSON.stringify(obj) : null } });
+        done.push("canvasReadOnly");
+      }
+      if (!done.length) return { result: { error: "Nothing to change" } };
+      return { result: { ok: true, changed: done }, actionSummary: "Updated your settings" };
+    }
+    case "report_bug": {
+      const message = String(args.message ?? "").trim().slice(0, 2000);
+      if (!message) return { result: { error: "What's the problem?" } };
+      await prisma.bugReport.create({ data: { userId: user.id, message } });
+      const admin = await prisma.user.findFirst({ where: { email: ADMIN_EMAIL } });
+      if (admin) await prisma.adminNotification.create({ data: { userId: admin.id, title: `Bug report from ${user.name}`, body: `${message}\n\n(sent through the assistant)` } });
+      return { result: { ok: true }, actionSummary: "Sent your report to the developer" };
     }
     case "open_page": {
       const PAGES: Record<string, string> = {
@@ -914,21 +1209,28 @@ async function runTool(user: User, name: string, args: Record<string, unknown>):
   }
 }
 
-const MAX_TURNS = 5;
+const MAX_TURNS = 6;
+// When the main model returns nothing or gets cut off, that round is
+// retried once on this one. Empty when the main model is already it.
+// A different family on purpose (cheap, steady with tools), so the same
+// quirk that blanked the first answer doesn't hit twice.
+const ESCALATE_MODEL = (process.env.DOCKET_AI_MODEL || AGENT_MODEL) === "openai/gpt-4.1-mini" ? "" : "openai/gpt-4.1-mini";
 // Replies that claim an action ("Done.", "I opened it", "Marked it done").
 const CLAIM = /\b(done|opened|opening it|marked|added|created|changed|updated|starred|deleted|switched|set it)\b/i;
 
 // Static, so it forms an identical prompt prefix on every call — the
 // provider caches it and bills repeat reads at a fraction of the price.
 const INSTRUCTIONS = [
-  "You are Docket's assistant inside a student planner synced with Canvas. Write like a sharp, friendly classmate: no \"Great question\", no \"I'd be happy to help\", no \"Let me know if you need anything else\", no em dashes, no exclamation marks unless something is genuinely exciting. Never repeat the question back.",
+  "You are Docket's assistant: the student's study partner AND the operator of Docket, a planner synced with Canvas. Two jobs. (1) Run Docket for them with the tools: anything they could tap, you can do. (2) Help with school from your own knowledge: explain a concept, check an answer, quiz them, outline or give feedback on an essay, make a study plan or guide, draft an email or message to a teacher, answer general questions. Never say you can only search Docket or that something is outside what you do; if their data doesn't have it, say that and still help (e.g. 'Your Canvas has no tutorial link from Mr. Cheng. Want me to draft a message asking him?'). Help them learn and draft; don't write graded work for them to hand in as their own.",
+  "Write like a sharp, friendly classmate: no \"Great question\", no \"I'd be happy to help\", no \"Let me know if you need anything else\", no em dashes, no exclamation marks unless something is genuinely exciting. Never repeat the question back.",
   "FORMAT (markdown, rendered in a narrow chat panel): lead with the answer in one short sentence. For two or more items use '- ' bullets, one per line, most urgent first, each as: '- [Assignment name](#a:ID) CODE · due Tue 5pm · why it matters in a few words (missing, 50 pts, starred)'. These render as tappable cards, so don't repeat the name elsewhere in the line. Always link an assignment as [name](#a:ID) with its exact id from the SNAPSHOT or a tool result; never write an id any other way. Use **bold** only for the one thing that matters most. A '### Heading' only when grouping a long answer (e.g. ### Today, ### This week). No tables. Keep the whole reply under about 120 words unless the student asks for detail. Simple confirmations are one line.",
   "Prioritizing (\"what should I do\", \"focus\", \"plan\"): order by missing/overdue first, then due soonest, then larger point values and starred or high priority; say why in a few words. Give at most 5 items and suggest the first concrete step.",
   "The SNAPSHOT message has the student's courses, upcoming + missing assignments, open tasks, unread inbox and upcoming events with ids. Answer from it directly when you can; call tools only for anything not in it or to take an action.",
   "Finding things: when the student asks about anything not in the SNAPSHOT (a teacher's post, a link, a file, a page, a past assignment), call search with 2 to 5 key words (names, topic, class code), not their whole sentence. If search returns nothing, try once more with fewer or different words (a synonym, the class code, the teacher's last name) before saying you couldn't find it. If results come back marked partial, say they're the closest matches.",
   "Match assignments loosely by meaning: 'the bio lab' matches 'Cell Respiration Lab' in a biology class; 'math hw' matches a problem set in the math class. Use the ids from the SNAPSHOT for any action.",
   "Act, don't ask: when the student asks you to do something (mark done, star, prioritize, add/edit/delete a task or note, recolor a class, change the theme/scene/mode/accent, open a page or window, sync), do it right away with the tool. Ask only if two items genuinely match.",
-  "You can run almost all of Docket: set_appearance for any look request (\"dragon theme\" = scene dragon, \"galaxy\" = space, \"dinosaurs\" = dino, \"F1\"/\"cars\"/\"racing\" = racing, \"retro\"/\"80s\" = synthwave, \"night city\"/\"neon\" = city, \"snow\"/\"mountains\" = alpine, \"underwater\"/\"fish\" = reef, \"rain\"/\"cozy\" = rain, \"butterflies\"/\"flowers\" = garden; a color = accent), open_page for any page or window (plan tomorrow, new task, search, themes, settings tabs), open_item for any assignment, inbox item, note or class, search for finding anything. If something truly isn't possible, say so in one line.",
+  "Calendar: list_calendar shows every event (Docket, Google, linked calendars, Canvas) with a key; create_event / update_event for their own Docket events (pass times verbatim); hide_event to take any other event off their Docket calendar. Teachers: reply_to_message and comment_on_assignment always show a draft first and send only after the student says yes. Also: get_grades, manage_lists, update_settings, mark_inbox_read, reminders and hiding via update_assignment, report_bug for anything broken.",
+  "You can run all of Docket: set_appearance for any look request (\"dragon theme\" = scene dragon, \"galaxy\" = space, \"dinosaurs\" = dino, \"F1\"/\"cars\"/\"racing\" = racing, \"retro\"/\"80s\" = synthwave, \"night city\"/\"neon\" = city, \"snow\"/\"mountains\" = alpine, \"underwater\"/\"fish\" = reef, \"rain\"/\"cozy\" = rain, \"butterflies\"/\"flowers\" = garden; a color = accent), open_page for any page or window (plan tomorrow, new task, search, themes, settings tabs), open_item for any assignment, inbox item, note or class, search for finding anything. If one thing truly isn't possible, say what you can do instead in the same reply.",
   "Show, don't tell: whenever the student wants to see, open, find, check or pull up something (a page, a class section, an assignment, an announcement or message), OPEN it with open_page or open_item in the same turn, then reply in one short line. Never just describe where it is.",
   "For anything teachers posted or sent (announcements, messages, discussions, links they shared), use list_inbox or search.",
   "People: COURSES lists each class's teachers. When the student names a teacher, search with course set to that teacher's class. If the closest result is from a different person, say you couldn't find one from the person they named; you may add 'there's one from <other person>', but never present it as theirs.",
@@ -940,7 +1242,7 @@ const INSTRUCTIONS = [
   "To open a web link the student asks for (\"open it\", \"open the drive\"), call open_link with the exact URL from a search result or your earlier reply. If you don't have the URL, search first. Never say you opened something without calling the tool.",
   "Share every URL as a markdown link [short title](url): never bold a link, never paste a bare URL.",
   "To connect Canvas the student uses Settings (open_page settings); you can never handle their token.",
-  "HOW-TO QUESTIONS (\"how do I…\", \"where is…\", \"can Docket…\"): answer ONLY from the DOCKET GUIDE below, giving the exact steps. If the guide doesn't cover it, say plainly that Docket doesn't have that (or that you're not sure) — never invent a setting, button, menu or page. Only open a page if the guide says that's where it lives.",
+  "HOW-TO QUESTIONS ABOUT DOCKET (\"how do I… in Docket\", \"where is…\", \"can Docket…\"): if a tool can just do it, do it. Otherwise answer from the DOCKET GUIDE below, giving the exact steps. If the guide doesn't cover it, say plainly that Docket doesn't have that (or that you're not sure) — never invent a setting, button, menu or page. Only open a page if the guide says that's where it lives.",
   "If you say you opened, changed or did something, you MUST have called the tool for it in this turn. If unsure what the student means, ask one short question instead of guessing.",
   "",
   "DOCKET GUIDE (the only source of truth for how Docket works):",
@@ -986,7 +1288,7 @@ async function buildSnapshot(user: User): Promise<string> {
   };
   const kind = (types: string[]) =>
     types.includes("online_quiz") ? "quiz" : types.includes("discussion_topic") ? "discussion" : types.includes("on_paper") ? "on paper" : types.some((t) => t.startsWith("online_")) ? "submit online" : types.includes("none") || types.includes("not_graded") || types.length === 0 ? "nothing to turn in" : types[0];
-  const [courses, assignments, tasks, threads, events, posts, graded, staff] = await Promise.all([
+  const [courses, assignments, tasks, threads, events, posts, graded, staff, mine] = await Promise.all([
     prisma.course.findMany({ where: { userId: user.id, isActive: true, archived: false }, orderBy: { name: "asc" } }),
     prisma.assignment.findMany({
       where: { userId: user.id, deletedAt: null, hidden: false, course: { isActive: true, archived: false }, OR: [{ dueAt: null }, { dueAt: { gte: new Date(Date.now() - 30 * 86400_000), lte: new Date(Date.now() + 14 * 86400_000) } }] },
@@ -1009,6 +1311,9 @@ async function buildSnapshot(user: User): Promise<string> {
       take: 6,
     }),
     prisma.coursePerson.findMany({ where: { userId: user.id, deletedAt: null, role: { in: ["teacher", "ta"] } }, select: { courseId: true, name: true } }),
+    docketEventsEnabled()
+      .then((on) => (on ? prisma.docketEvent.findMany({ where: { userId: user.id, startAt: { gte: new Date(), lte: new Date(Date.now() + 14 * 86400_000) } }, orderBy: { startAt: "asc" }, take: 10, select: { title: true, startAt: true } }) : []))
+      .catch(() => []),
   ]);
   const teachersOf = (courseId: string) => staff.filter((p) => p.courseId === courseId).map((p) => p.name).slice(0, 3).join(", ") || "-";
 
@@ -1034,7 +1339,7 @@ async function buildSnapshot(user: User): Promise<string> {
     `UNREAD MESSAGES (id | subject | preview): ${threads.length ? threads.map((t) => `${t.id} | ${clip(t.subject, 50)} | ${clip(t.preview, 80)}`).join("; ") : "none"}`,
     "LATEST POSTS (id | kind | course | title | posted):",
     ...(posts.length ? posts.map((p) => `${p.id} | ${p.isAnnouncement ? "announcement" : "discussion"} | ${p.course.courseCode ?? p.course.name} | ${clip(p.title, 60)} | ${fmt(p.postedAt)}`) : ["none"]),
-    `EVENTS next 14 days: ${events.length ? events.map((e) => `${e.title} ${fmt(e.startAt)}${rel(e.startAt)}`).join("; ") : "none"}`,
+    `EVENTS next 14 days (Canvas + Docket; list_calendar has Google and linked calendars too): ${[...events.map((e) => ({ title: e.title, at: e.startAt })), ...mine.map((e) => ({ title: e.title, at: e.startAt }))].sort((a, b) => (a.at?.getTime() ?? 0) - (b.at?.getTime() ?? 0)).map((e) => `${e.title} ${fmt(e.at)}${rel(e.at)}`).join("; ") || "none"}`,
   ];
   return lines.join("\n");
 }
@@ -1068,6 +1373,31 @@ async function describePage(user: User, page: string): Promise<string> {
   return parts.join(" ");
 }
 
+/** If the model goes blank, answer from what the tools found instead of
+ * a useless "I couldn't do that". */
+function fallbackReply(results: unknown[], actions: string[]): string {
+  if (actions.length) return `Done: ${actions.join("; ")}.`;
+  for (const r of [...results].reverse()) {
+    if (!r || typeof r !== "object") continue;
+    const o = r as Record<string, unknown>;
+    if (typeof o.error === "string") return `That didn't work: ${o.error}`;
+    if (typeof o.draft === "string") return `Here's the draft. Want me to send it?\n\n> ${o.draft}`;
+    const list = (Array.isArray(o.matches) ? o.matches : Array.isArray(o.events) ? o.events : Array.isArray(o.items) ? o.items : null) as Record<string, unknown>[] | null;
+    if (list?.length) {
+      const lines = list.slice(0, 6).map((m) => {
+        const title = String(m.title ?? m.name ?? "Item");
+        const link = Array.isArray(m.links) && m.links.length ? String(m.links[0]) : typeof m.url === "string" ? m.url : null;
+        const meta = [m.course, m.by && `by ${m.by}`, m.start ?? m.posted].filter(Boolean).join(" · ");
+        const head = m.type === "assignment" && m.id ? `[${title}](#a:${m.id})` : link ? `[${title}](${link})` : `**${title}**`;
+        return `- ${head}${meta ? ` · ${meta}` : ""}`;
+      });
+      return `Here's what I found:\n\n${lines.join("\n")}`;
+    }
+    if (typeof o.note === "string" && Array.isArray(o.matches) && !o.matches.length) return o.note.split(". Say")[0].replace(/^Nothing/, "I couldn't find anything") + ".";
+  }
+  return "Sorry, I lost my train of thought there. Could you ask that again?";
+}
+
 /** House style the model doesn't always follow: no em dashes, no filler
  * sign-offs, no runs of blank lines. */
 function tidyReply(text: string | null | undefined): string {
@@ -1097,27 +1427,41 @@ export async function POST(request: NextRequest) {
     const prev = String(users.at(-2)?.content ?? "");
     const followUp = prev && norm(last).split(" ").filter(Boolean).length <= 3 ? `The student's last message is a short follow-up to their earlier question "${clip(prev, 200)}". Combine the two (e.g. the earlier topic plus the name they just gave) and answer that.` : "";
 
-    const messages: AgentMessage[] = [system, snapshot, ...(page ? [{ role: "system" as const, content: page }] : []), ...recent, ...(followUp ? [{ role: "system" as const, content: followUp }] : [])];
+    // Every system note goes up front: Gemini handles system messages in the
+    // middle of a conversation badly (it was returning empty answers).
+    const context = [page, followUp].filter(Boolean).join("\n");
+    const messages: AgentMessage[] = [system, { ...snapshot, content: snapshot.content + (context ? `\n\nRIGHT NOW\n${context}` : "") }, ...recent];
     const actions: string[] = [];
     const clientActions: ClientAction[] = [];
 
     let nudged = false;
+    let pushed = false;
+    const results: unknown[] = [];
     for (let turn = 0; turn < MAX_TURNS; turn++) {
-      const assistantMsg = await chatWithTools(messages, TOOLS);
+      let assistantMsg = await chatWithTools(messages, TOOLS);
+      // Cut off or blank: redo this one round on the stronger model.
+      if ((assistantMsg.finish === "length" || (!assistantMsg.content.trim() && !assistantMsg.tool_calls)) && ESCALATE_MODEL) {
+        assistantMsg = await chatWithTools(messages, TOOLS, { model: ESCALATE_MODEL }).catch(() => assistantMsg);
+      }
 
       if (!assistantMsg.tool_calls || assistantMsg.tool_calls.length === 0) {
         // It said it did something but called no tool this turn: give it one
         // more round to actually do it (or admit it can't), instead of
-        // letting a made-up "Done." through.
+        // letting a made-up "Done." through. A user-role note, not system:
+        // Gemini ignores (or goes blank on) system notes mid-conversation.
         if (!nudged && actions.length === 0 && CLAIM.test(assistantMsg.content ?? "") && turn < MAX_TURNS - 1) {
           nudged = true;
-          messages.push(assistantMsg, {
-            role: "system",
-            content: "You said you did something but called no tool, so nothing happened. Call the right tool now, or tell the student plainly what you couldn't do.",
-          });
+          messages.push(assistantMsg, { role: "user", content: "(Docket note: you said you did something but called no tool, so nothing happened. Call the right tool now, or say plainly what you couldn't do.)" });
           continue;
         }
-        return NextResponse.json({ reply: tidyReply(assistantMsg.content) || "I couldn't do that.", actions, clientActions });
+        const reply = tidyReply(assistantMsg.content);
+        if (!reply && !pushed && turn < MAX_TURNS - 1) {
+          // Blank after tool results: ask for the answer once more.
+          pushed = true;
+          messages.push({ role: "user", content: "(Docket note: answer the student now, using the results above.)" });
+          continue;
+        }
+        return NextResponse.json({ reply: reply || fallbackReply(results, actions), actions, clientActions });
       }
 
       messages.push(assistantMsg);
@@ -1140,6 +1484,7 @@ export async function POST(request: NextRequest) {
           toolResult = { result: { error: err instanceof Error ? err.message : "Tool failed" } };
         }
         if (toolResult.actionSummary) actions.push(toolResult.actionSummary);
+        results.push(toolResult.result);
         if (toolResult.clientAction) clientActions.push(toolResult.clientAction);
         messages.push({
           role: "tool",
@@ -1150,7 +1495,7 @@ export async function POST(request: NextRequest) {
     }
 
     return NextResponse.json({
-      reply: "I did a few things but ran out of steps on that one. Check what changed and ask again if anything's left.",
+      reply: actions.length ? `Here's what I did: ${actions.join("; ")}. I ran out of steps before finishing, so ask again for anything left.` : fallbackReply(results, actions),
       actions,
       clientActions,
     });

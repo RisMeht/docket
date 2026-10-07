@@ -105,35 +105,66 @@ export interface ToolDef {
   function: { name: string; description: string; parameters: Record<string, unknown> };
 }
 
-/** One turn of a tool-calling conversation — returns the raw assistant message, which may carry tool_calls instead of (or alongside) content. */
-export async function chatWithTools(messages: AgentMessage[], tools: ToolDef[]): Promise<AgentMessage> {
+/** The assistant's model: smarter than Lite at multi-step tool use, still a
+ * fraction of a cent per question. DOCKET_AI_MODEL overrides it. Task
+ * parsing and summaries stay on the cheaper DEFAULT_MODEL. */
+export const AGENT_MODEL = "google/gemini-2.5-flash";
+
+export type AgentReply = AgentMessage & { finish?: string };
+
+/** One turn of a tool-calling conversation — returns the raw assistant
+ * message, which may carry tool_calls instead of (or alongside) content.
+ * Retries once on a transient failure or an empty answer. */
+export async function chatWithTools(messages: AgentMessage[], tools: ToolDef[], opts: { model?: string } = {}): Promise<AgentReply> {
   if (!isAiConfigured()) throw new Error("AI is not configured");
-  const model = process.env.DOCKET_AI_MODEL || DEFAULT_MODEL;
+  const model = opts.model || process.env.DOCKET_AI_MODEL || AGENT_MODEL;
 
-  const res = await fetch(OPENROUTER_URL, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
-      "Content-Type": "application/json",
-      "HTTP-Referer": "https://docket.app",
-      "X-Title": "Docket",
-    },
-    body: JSON.stringify({
-      model,
-      temperature: 0.2,
-      max_tokens: 800,
-      messages,
-      tools,
-      tool_choice: "auto",
-    }),
-    signal: AbortSignal.timeout(25_000),
-  });
-
-  if (!res.ok) throw new Error(`OpenRouter request failed (${res.status})`);
-  const data = await res.json();
-  const message = data?.choices?.[0]?.message;
-  if (!message) throw new Error("OpenRouter returned no message");
-  return { role: "assistant", content: message.content ?? "", tool_calls: message.tool_calls };
+  let lastError: Error | null = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    let res: Response;
+    try {
+      res = await fetch(OPENROUTER_URL, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
+          "Content-Type": "application/json",
+          "HTTP-Referer": "https://docket.app",
+          "X-Title": "Docket",
+        },
+        body: JSON.stringify({
+          model,
+          temperature: 0.2,
+          max_tokens: 1200,
+          // Thinking off: it's slower and pricier, and tool use doesn't need it.
+          reasoning: { enabled: false },
+          messages,
+          tools,
+          tool_choice: "auto",
+        }),
+        signal: AbortSignal.timeout(30_000),
+      });
+    } catch (err) {
+      lastError = err instanceof Error ? err : new Error("Couldn't reach the AI");
+      continue;
+    }
+    if (res.status === 429 || res.status >= 500) {
+      lastError = new Error(`OpenRouter request failed (${res.status})`);
+      continue;
+    }
+    if (!res.ok) throw new Error(`OpenRouter request failed (${res.status})`);
+    const data = await res.json();
+    const choice = data?.choices?.[0];
+    const message = choice?.message;
+    if (!message) {
+      lastError = new Error(data?.error?.message ? `AI error: ${data.error.message}` : "OpenRouter returned no message");
+      continue;
+    }
+    const reply: AgentReply = { role: "assistant", content: message.content ?? "", tool_calls: message.tool_calls?.length ? message.tool_calls : undefined, finish: choice.finish_reason };
+    // An empty answer with no tool call is a hiccup: ask once more.
+    if (!reply.content.trim() && !reply.tool_calls && attempt === 0) continue;
+    return reply;
+  }
+  throw lastError ?? new Error("The AI didn't answer");
 }
 
 async function chat(systemPrompt: string, userPrompt: string, maxTokens = 300): Promise<string> {

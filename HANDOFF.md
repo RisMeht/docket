@@ -25,7 +25,7 @@ You know nothing about this project yet. Read this section, then the rest of the
 - **Docket events** (calendar "+ Event"): approved by Rishaan (Oct 6) and now automatic. The first time `docketEventsEnabled()` (`src/lib/docket-events.ts`) finds the table missing, it runs `ensureDocketEventsTable()`: `CREATE TABLE IF NOT EXISTS "DocketEvent"` plus its index and foreign key. It's idempotent, touches nothing existing, and runs once per server instance. Admin → Site → "Calendar events → Turn on" is a manual fallback.
 - **Workspace sharing:** the `WorkspaceShare` table was pushed to Neon on Oct 3 (Codex session), so sharing works wherever the code is deployed.
 - **Neon cost:** ask him to set Neon > project settings > history retention (instant restore) to 1 day. The cron and sync were fixed on Oct 6 (see the "Neon cost fix" section).
-- **AI model:** the default is now `google/gemini-2.5-flash-lite` (cheaper than the old gpt-4o-mini). The override env var is now `DOCKET_AI_MODEL`; the old `OPENROUTER_MODEL` is ignored on purpose, so it can be deleted from Vercel any time.
+- **AI model (Oct 7):** the assistant uses `google/gemini-2.5-flash` with thinking off (`AGENT_MODEL` in `src/lib/ai.ts`). A blank or cut-off round is retried once on `openai/gpt-4.1-mini`. Task parsing and summaries stay on `google/gemini-2.5-flash-lite`. The override env var is now `DOCKET_AI_MODEL`; the old `OPENROUTER_MODEL` is ignored on purpose, so it can be deleted from Vercel any time.
 - He has ~$1 of OpenRouter credit and ~15 users, so keep AI calls cheap.
 
 **Recently finished (Oct 6, all on staging)**
@@ -66,7 +66,7 @@ You know nothing about this project yet. Read this section, then the rest of the
 - **Repo:** `/Users/rismeht30/Developer/docket` (GitHub, branch `main`; pushing to `main` deploys to Vercel production automatically). New work goes to the `staging` branch first for testing (see the ship routine).
 - **Framework:** Next.js 16 (App Router, *new conventions — read `node_modules/next/dist/docs/` before unfamiliar APIs*), React 19, Tailwind v4, framer-motion, SWR, luxon, Prisma 7.
 - **Database:** dev is SQLite (`dev.db`); prod is **Neon Postgres** via the Vercel marketplace (project `neon-cinnabar-globe`, Launch plan, compute capped at 0.25 CU, scale-to-zero, chosen to keep cost low).
-- **AI:** OpenRouter, default model `google/gemini-2.5-flash-lite` (cheap on purpose; was gpt-4o-mini until Oct 6); see `src/lib/ai.ts`. The assistant lives at `src/app/api/ai/agent/route.ts`. Its `INSTRUCTIONS` contain a **DOCKET GUIDE** — keep that guide updated whenever features or menus change.
+- **AI:** OpenRouter. The assistant uses `google/gemini-2.5-flash` (`AGENT_MODEL`); small jobs use `google/gemini-2.5-flash-lite`; see `src/lib/ai.ts`. The assistant lives at `src/app/api/ai/agent/route.ts`. Its `INSTRUCTIONS` contain a **DOCKET GUIDE** — keep that guide updated whenever features or menus change.
 - **Push notifications:** web-push with VAPID env vars; service worker at `public/sw.js`. A GitHub Actions cron (`.github/workflows/tick.yml`) calls `/api/cron/tick` every 2 hours from 7am to 9pm Pacific.
 
 ## Every change: the ship routine
@@ -346,3 +346,30 @@ Rishaan asked for themes that "look like professional designers made them, not A
   - Keys: `g:` / `i:` / `c:` plus the raw id for one event, and `t:source|title` for every event with that name.
   - UI: "Remove from Docket" and "Remove every '<title>'" in the event details (with an Undo toast). The calendar side panel footer (phones: below the calendar) shows "N removed from Docket · Show", which lists them with Show again.
   - `useHiddenEvents` in `components/calendar/hidden-events.tsx` does optimistic SWR updates.
+
+## Oct 7, 2026: assistant can do (almost) anything (Claude)
+Rishaan saw "I couldn't do that." for "tutorial link for william" and for Veena's post, and a refusal ("I can only search…"). He asked for it to do anything and allowed a better model.
+
+- **Why the replies were empty**
+  - The model returned blank text, which became the fallback string.
+  - System notes placed mid-conversation (the follow-up hint, the nudge) make Gemini go blank.
+- **Fixes**
+  - All system context now goes in the first two messages. The page line and follow-up hint are under "RIGHT NOW" in the snapshot message, and the nudges are user-role "(Docket note: …)" messages.
+  - `chatWithTools` retries once on a 429 or 5xx, an in-body error, or a blank answer. It returns `finish`.
+  - The route retries a blank or `length` round on `ESCALATE_MODEL` (`openai/gpt-4.1-mini`), then asks once more ("answer now"). After that, `fallbackReply()` builds an answer from the tool results: matches as links or assignment cards, a draft, an error, or the actions done. It never says "I couldn't do that".
+- **Model:** `google/gemini-2.5-flash` with `reasoning: { enabled: false }`, max_tokens 1200, MAX_TURNS 6. That's roughly 3x Lite per call, still a fraction of a cent. `DOCKET_AI_MODEL` overrides it.
+- **Prompt:** two jobs, Docket operator plus study partner. It answers general questions from its own knowledge (explain, quiz, outline, give essay feedback, draft emails to teachers) and never refuses with "I can only search". It helps the student learn and draft, but doesn't write graded work.
+- **New tools**
+  - Calendar:
+    - `list_calendar`: Docket, Canvas, live Google and ICS events, minus hidden ones (`calendarRange()`).
+    - `create_event` / `update_event`: Docket events, times passed verbatim to `resolveNaturalDate`.
+    - `hide_event`: with all/undo, via `lib/hidden-events-server.ts`.
+  - Canvas:
+    - `reply_to_message` / `comment_on_assignment`: return a draft unless `confirmed: true`, use `lib/canvas/inbox-actions.ts` and respect read-only.
+    - `mark_inbox_read`.
+  - Account:
+    - `get_grades`, `manage_lists`, `update_settings` (email, weekly summary, timezone, name, Canvas read-only), `report_bug`.
+  - Extended: `update_assignment` (`reminderText`, `hidden`, `listId`) and `update_task` (`starred`, `description`, `listId`).
+- **Snapshot:** EVENTS now includes Docket events.
+- **Refactor:** `/api/inbox/[id]/reply` and `/api/calendar/hidden` now call the shared helpers.
+- **Testing without a key:** a scripted mock OpenRouter that returns canned tool calls and replies per request, then `curl /api/ai/agent`. Covered: blank chain, general answer, create, list and hide events, comment draft then confirm, grades, lists.
