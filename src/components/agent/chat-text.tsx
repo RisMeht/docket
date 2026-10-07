@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { ArrowUpRight, FileText } from "@/components/icons";
 import { useAssignments } from "@/lib/hooks";
 import type { ReactNode } from "react";
+import { INLINE_SOURCE, ROW_START, parse } from "@/components/agent/chat-parse";
 
 /*
  * A small, safe markdown renderer for assistant replies: paragraphs,
@@ -16,7 +17,6 @@ import type { ReactNode } from "react";
  * nested bullets (indented "- ") and "> " quotes.
  */
 
-const INLINE_SOURCE = /\*\*(.+?)\*\*|\[([^\]]+)\]\(((?:https?:\/\/|\/|#a:)[^\s)]+)\)|(https?:\/\/[^\s<>"')\]]+)|`([^`]+)`|(?<![*\w])\*([^*\n]+)\*(?!\*)/g;
 
 function host(url: string) {
   try {
@@ -54,7 +54,6 @@ function AssignmentChip({ id, label }: { id: string; label: string }) {
 
 /** A list item that starts with an assignment becomes a small row card:
  * class color bar, name, then the rest of the line as detail. */
-const ROW_START = /^\*{0,2}\[([^\]]+)\]\(#a:([^)\s]+)\)\*{0,2}[\s,:.;-]*(.*)$/;
 
 function AssignmentRow({ id, label, rest, sub, k }: { id: string; label: string; rest: string; sub: string[]; k: string }) {
   const { assignments } = useAssignments();
@@ -131,52 +130,6 @@ function inline(text: string, key: string): ReactNode[] {
   }
   if (last < text.length) out.push(text.slice(last));
   return out;
-}
-
-type Item = { text: string; sub: string[] };
-type Block = { kind: "p" | "h" | "q"; text: string } | { kind: "ul" | "ol"; items: Item[] };
-
-function parse(text: string): Block[] {
-  const blocks: Block[] = [];
-  let para: string[] = [];
-  const flush = () => {
-    if (para.length) blocks.push({ kind: "p", text: para.join(" ") });
-    para = [];
-  };
-  for (const raw of text.replace(/\r/g, "").split("\n")) {
-    const line = raw.trim();
-    if (!line || /^(-{3,}|\*{3,}|_{3,})$/.test(line)) {
-      flush();
-      continue;
-    }
-    const indented = /^(\s{2,}|\t)/.test(raw);
-    const h = /^#{1,4}\s+(.*)$/.exec(line);
-    const q = /^>\s?(.*)$/.exec(line);
-    const ul = /^(?:[-*•])\s+(.*)$/.exec(line);
-    const ol = /^\d+[.)]\s+(.*)$/.exec(line);
-    const prev = blocks[blocks.length - 1];
-    if (h) {
-      flush();
-      blocks.push({ kind: "h", text: h[1].replace(/^\*\*(.*)\*\*$/, "$1") });
-    } else if (q) {
-      flush();
-      if (prev && prev.kind === "q") prev.text += " " + q[1];
-      else blocks.push({ kind: "q", text: q[1] });
-    } else if ((ul || ol) && indented && !para.length && prev && "items" in prev && prev.items.length) {
-      // An indented bullet under a list item: a sub-point of that item.
-      prev.items[prev.items.length - 1].sub.push((ul ?? ol)![1]);
-    } else if (ul || ol) {
-      flush();
-      const kind = ul ? "ul" : "ol";
-      const item = { text: (ul ?? ol)![1], sub: [] };
-      if (prev && prev.kind === kind) prev.items.push(item);
-      else blocks.push({ kind, items: [item] });
-    } else {
-      para.push(line);
-    }
-  }
-  flush();
-  return blocks;
 }
 
 export function ChatMessageText({ text }: { text: string }) {

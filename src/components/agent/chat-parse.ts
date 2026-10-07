@@ -1,0 +1,55 @@
+/* Pure markdown parsing for assistant replies (rendered by chat-text.tsx,
+   unit-tested in src/test/assistant.test.ts). */
+
+export const INLINE_SOURCE = /\*\*(.+?)\*\*|\[((?:[^\[\]]|\[[^\]]*\])+)\]\(((?:https?:\/\/|\/|#a:)[^\s)]+)\)|(https?:\/\/[^\s<>"')\]]+)|`([^`]+)`|(?<![*\w])\*([^*\n]+)\*(?!\*)/g;
+
+/** A list item that starts with an assignment link: rendered as a card.
+ * Allows one level of [brackets] inside the name. */
+export const ROW_START = /^\*{0,2}\[((?:[^\[\]]|\[[^\]]*\])+)\]\(#a:([^)\s]+)\)\*{0,2}[\s,:.;·-]*(.*)$/;
+
+export type Item = { text: string; sub: string[] };
+export type Block = { kind: "p" | "h" | "q"; text: string } | { kind: "ul" | "ol"; items: Item[] };
+
+export function parse(text: string): Block[] {
+  const blocks: Block[] = [];
+  let para: string[] = [];
+  const flush = () => {
+    if (para.length) blocks.push({ kind: "p", text: para.join(" ") });
+    para = [];
+  };
+  for (const raw of text.replace(/\r/g, "").split("\n")) {
+    const line = raw.trim();
+    if (!line || /^(-{3,}|\*{3,}|_{3,})$/.test(line)) {
+      flush();
+      continue;
+    }
+    const indented = /^(\s{2,}|\t)/.test(raw);
+    const h = /^#{1,4}\s+(.*)$/.exec(line);
+    const q = /^>\s?(.*)$/.exec(line);
+    const ul = /^(?:[-*•])\s+(.*)$/.exec(line);
+    const ol = /^\d+[.)]\s+(.*)$/.exec(line);
+    const prev = blocks[blocks.length - 1];
+    if (h) {
+      flush();
+      blocks.push({ kind: "h", text: h[1].replace(/^\*\*(.*)\*\*$/, "$1") });
+    } else if (q) {
+      flush();
+      if (prev && prev.kind === "q") prev.text += " " + q[1];
+      else blocks.push({ kind: "q", text: q[1] });
+    } else if ((ul || ol) && indented && !para.length && prev && "items" in prev && prev.items.length) {
+      // An indented bullet under a list item: a sub-point of that item.
+      prev.items[prev.items.length - 1].sub.push((ul ?? ol)![1]);
+    } else if (ul || ol) {
+      flush();
+      const kind = ul ? "ul" : "ol";
+      const item = { text: (ul ?? ol)![1], sub: [] };
+      if (prev && prev.kind === kind) prev.items.push(item);
+      else blocks.push({ kind, items: [item] });
+    } else {
+      para.push(line);
+    }
+  }
+  flush();
+  return blocks;
+}
+

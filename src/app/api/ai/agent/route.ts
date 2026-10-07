@@ -18,6 +18,7 @@ import { fetchIcsEvents } from "@/lib/ics-calendar";
 import { decryptSecret } from "@/lib/crypto";
 import { ADMIN_EMAIL } from "@/lib/admin";
 import { adminTablesReady, siteFlags } from "@/lib/admin-tables";
+import { plainText, norm, SEARCH_STOP_WORDS, searchRank, searchRankLoose, preserveSearchSubjects, fallbackReply, tidyReply, isActionRequest, claimsAction, daysKey, type Ranker } from "@/lib/assistant/helpers";
 import type { User } from "@prisma/client";
 import { DateTime } from "luxon";
 
@@ -40,8 +41,10 @@ const fn = (name: string, description: string, properties: Record<string, unknow
 const ID = { type: "string" };
 
 const TOOLS: ToolDef[] = [
-  fn("list_assignments", "List assignments by status. The snapshot already has upcoming + missing; use this for other statuses or more items.", {
+  fn("list_assignments", "List assignments, optionally due on a day or in a range, by status or class. Use for any 'what's due <when>' you can't read straight off the SNAPSHOT.", {
+    dueText: { type: "string", description: "Verbatim: 'thursday', 'day after tomorrow', 'this weekend', 'next week', 'oct 20'." },
     status: { type: "string", enum: ["missing", "overdue", "due_today", "upcoming", "completed", "no_due_date", "all"] },
+    course: { type: "string", description: "Class code or id." },
     limit: { type: "number" },
   }),
   fn("get_assignment", "One assignment's full details and instructions.", { assignmentId: ID }, ["assignmentId"]),
@@ -264,68 +267,6 @@ async function getWeather(locationInput: string | undefined, timezone: string): 
       },
     },
   };
-}
-
-function plainText(html: string | null): string {
-  return (html ?? "").replace(/<[^>]+>/g, " ").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/\s+/g, " ").trim();
-}
-
-const norm = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-const SEARCH_STOP_WORDS = new Set(["the", "a", "an", "for", "to", "of", "in", "on", "and", "or", "is", "was", "where", "find", "look", "search", "link", "can", "you", "your", "my", "me", "please", "tell", "show", "get", "do", "does", "did", "how", "what", "which", "who", "about", "need", "should", "could", "would", "check", "anything", "any", "her", "his", "their"]);
-function searchRank(query: string, ...parts: (string | null | undefined)[]): number {
-  const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-  const q = normalize(query);
-  const text = normalize(parts.filter(Boolean).join(" "));
-  if (!q || !text) return 0;
-  const title = normalize(parts[0] ?? "");
-  if (text.includes(q)) return 120 + (title.includes(q) ? 55 : 0);
-  const stem = (term: string) => term.endsWith("ies") && term.length > 4 ? `${term.slice(0, -3)}y` : term.endsWith("s") && term.length > 4 ? term.slice(0, -1) : term;
-  const terms = [...new Set(q.split(" ").filter((term) => term.length > 1 && !SEARCH_STOP_WORDS.has(term)).map(stem))];
-  if (!terms.length) return 0;
-  const words = text.split(" ");
-  const titleWords = title.split(" ");
-  const found = terms.filter((term) => words.some((word) => word === term || word.startsWith(term)));
-  // For names and topic searches, require every meaningful word to be backed
-  // by the same Canvas record. Partial matches were returning a different
-  // teacher's link when one generic word (like "tutorial") happened to match.
-  if (found.length !== terms.length) return 0;
-  const titleHits = terms.filter((term) => titleWords.some((word) => word === term || word.startsWith(term))).length;
-  const directUrl = parts.some((part) => /https?:\/\//i.test(part ?? ""));
-  return 70 + terms.length * 5 + titleHits * 12 + (directUrl ? 5 : 0);
-}
-
-/** Fallback when nothing matches every word: rank by how many of the
- * meaningful words a record has (at least half, and at least one in its
- * title or two overall). Results are marked partial so the model says so. */
-function searchRankLoose(query: string, ...parts: (string | null | undefined)[]): number {
-  const strict = searchRank(query, ...parts);
-  if (strict) return strict;
-  const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-  const stem = (term: string) => term.endsWith("ies") && term.length > 4 ? `${term.slice(0, -3)}y` : term.endsWith("s") && term.length > 4 ? term.slice(0, -1) : term;
-  const terms = [...new Set(normalize(query).split(" ").filter((t) => t.length > 1 && !SEARCH_STOP_WORDS.has(t)).map(stem))];
-  if (terms.length < 2) return 0;
-  const words = normalize(parts.filter(Boolean).join(" ")).split(" ");
-  const titleWords = normalize(parts[0] ?? "").split(" ");
-  const hit = (list: string[], t: string) => list.some((w) => w === t || w.startsWith(t));
-  const found = terms.filter((t) => hit(words, t)).length;
-  const inTitle = terms.filter((t) => hit(titleWords, t)).length;
-  if (found * 2 < terms.length || (inTitle === 0 && found < 2)) return 0;
-  return 10 + Math.round((found / terms.length) * 40) + inTitle * 8;
-}
-
-type Ranker = typeof searchRank;
-
-function preserveSearchSubjects(query: string, message: string): string {
-  const ignored = new Set(["the", "a", "an", "my", "our", "their", "this", "that", "assignment", "assignments", "class", "course", "teacher", "link", "page", "resource", "tutorial", "announcement", "message", "mr", "mrs", "ms", "dr"]);
-  const subjects = [...message.matchAll(/\b(?:for|from|by|with|about|regarding|named|called)\s+(?:the\s+|my\s+|mr\.?\s+|mrs\.?\s+|ms\.?\s+|dr\.?\s+)?([a-z][a-z'-]{2,})/gi)]
-    .map((match) => match[1].toLowerCase())
-    .filter((word) => !ignored.has(word));
-  // A short reply ("william!", "the spanish one") is itself the subject.
-  const bare = norm(message).split(" ").filter(Boolean);
-  if (bare.length <= 3) subjects.push(...bare.filter((w) => w.length > 2 && !SEARCH_STOP_WORDS.has(w) && !ignored.has(w)));
-  const current = new Set(query.toLowerCase().match(/[a-z0-9]+/g) ?? []);
-  const missing = [...new Set(subjects)].filter((word) => !current.has(word));
-  return missing.length ? `${query} ${missing.join(" ")}`.trim() : query;
 }
 
 function textSnippet(html: string | null, query: string, radius = 160): string {
@@ -1076,10 +1017,22 @@ async function runTool(user: User, name: string, args: Record<string, unknown>):
         const submissionTypes = JSON.parse(a.submissionTypes) as string[];
         return { ...a, submissionTypes, status: classifyAssignment({ ...a, submissionTypes }, user.timezone) };
       });
-      const filtered = status === "all" ? withStatus.filter((a) => a.status !== "excused") : withStatus.filter((a) => a.status === status);
+      let filtered = status === "all" ? withStatus.filter((a) => a.status !== "excused") : withStatus.filter((a) => a.status === status);
+      if (typeof args.course === "string" && args.course.trim()) {
+        const c = norm(args.course);
+        filtered = filtered.filter((a) => a.courseId === args.course || norm(a.course.courseCode ?? "").startsWith(c) || norm(a.course.name).includes(c));
+      }
+      let range: { from: DateTime; to: DateTime } | null = null;
+      if (typeof args.dueText === "string" && args.dueText.trim()) {
+        range = dueRange(args.dueText, user.timezone);
+        if (!range) return { result: { error: `Couldn't read "${args.dueText}" as a date` } };
+        filtered = filtered.filter((a) => a.dueAt && a.dueAt.getTime() >= range!.from.toMillis() && a.dueAt.getTime() < range!.to.toMillis());
+        // "What's due Thursday" means still to do: leave finished work out unless asked.
+        if (status === "all") filtered = filtered.filter((a) => a.status !== "completed");
+      }
       const compact = filtered.slice(0, limit).map((a) => ({
         id: a.id,
-        name: a.name,
+        name: linkSafe(a.name),
         course: a.course.courseCode ?? a.course.name,
         dueAt: a.dueAt,
         status: a.status,
@@ -1087,7 +1040,7 @@ async function runTool(user: User, name: string, args: Record<string, unknown>):
         starred: a.starred,
         points: a.pointsPossible,
       }));
-      return { result: { assignments: compact, totalMatching: filtered.length } };
+      return { result: { ...(range ? { range: `${range.from.toFormat("ccc LLL d")}${range.to.diff(range.from, "days").days > 1 ? ` to ${range.to.minus({ days: 1 }).toFormat("ccc LLL d")}` : ""}` } : {}), assignments: compact, totalMatching: filtered.length } };
     }
     case "get_assignment": {
       const id = String(args.assignmentId ?? "");
@@ -1216,13 +1169,14 @@ const MAX_TURNS = 6;
 // A different family on purpose (cheap, steady with tools), so the same
 // quirk that blanked the first answer doesn't hit twice.
 const ESCALATE_MODEL = (process.env.DOCKET_AI_MODEL || AGENT_MODEL) === "openai/gpt-4.1-mini" ? "" : "openai/gpt-4.1-mini";
-// Replies that claim an action ("Done.", "I opened it", "Marked it done").
-const CLAIM = /\b(done|opened|opening it|marked|added|created|changed|updated|starred|deleted|switched|set it)\b/i;
 
 // Static, so it forms an identical prompt prefix on every call — the
 // provider caches it and bills repeat reads at a fraction of the price.
 const INSTRUCTIONS = [
   "You are Docket's assistant: the student's study partner AND the operator of Docket, a planner synced with Canvas. Two jobs. (1) Run Docket for them with the tools: anything they could tap, you can do. (2) Help with school from your own knowledge: explain a concept, check an answer, quiz them, outline or give feedback on an essay, make a study plan or guide, draft an email or message to a teacher, answer general questions. Never say you can only search Docket or that something is outside what you do; if their data doesn't have it, say that and still help (e.g. 'Your Canvas has no tutorial link from Mr. Cheng. Want me to draft a message asking him?'). Help them learn and draft; don't write graded work for them to hand in as their own.",
+  "Never ask permission to look something up or use a tool: just do it and answer. Never mention tool names, ids, the SNAPSHOT or 'my tools' to the student, and never apologise for how you found something. If the answer is already in the SNAPSHOT, answer straight away.",
+  "Dates: 'tomorrow', 'day after tomorrow', 'Thursday', 'this weekend', 'next week' come from the DAYS line. 'This week' means through Sunday. For what's due on a day, list only work not done yet; if the SNAPSHOT may be missing items, call list_assignments with dueText.",
+  "After an action, confirm in one line naming exactly what changed ('Starred Lab Report 2', 'Moved Essay to Friday 5pm').",
   "Write like a sharp, friendly classmate: no \"Great question\", no \"I'd be happy to help\", no \"Let me know if you need anything else\", no em dashes, no exclamation marks unless something is genuinely exciting. Never repeat the question back.",
   "FORMAT (markdown, rendered in a narrow chat panel): lead with the answer in one short sentence. For two or more items use '- ' bullets, one per line, most urgent first, each as: '- [Assignment name](#a:ID) CODE · due Tue 5pm · why it matters in a few words (missing, 50 pts, starred)'. These render as tappable cards, so don't repeat the name elsewhere in the line. Always link an assignment as [name](#a:ID) with its exact id from the SNAPSHOT or a tool result; never write an id any other way. Use **bold** only for the one thing that matters most. A '### Heading' only when grouping a long answer (e.g. ### Today, ### This week). No tables. Keep the whole reply under about 120 words unless the student asks for detail. Simple confirmations are one line.",
   "Prioritizing (\"what should I do\", \"focus\", \"plan\"): order by missing/overdue first, then due soonest, then larger point values and starred or high priority; say why in a few words. Give at most 5 items and suggest the first concrete step.",
@@ -1325,14 +1279,14 @@ async function buildSnapshot(user: User): Promise<string> {
     })
     .filter((r) => ["missing", "overdue", "due_today", "upcoming"].includes(r.status))
     .slice(0, 40);
-  const week = now.endOf("week");
 
   const lines = [
-    `Student: ${user.name}. Now: ${now.toFormat("EEE MMM d yyyy h:mma")} (${tz}). This week ends ${week.toFormat("EEE MMM d")}.`,
+    `Student: ${user.name}. Now: ${now.toFormat("EEE MMM d yyyy h:mma")} (${tz}).`,
+    `DAYS (read dates from here, never compute them): ${daysKey(now)}`,
     "COURSES (id | name | teachers | grade):",
     ...courses.map((c) => `${c.id} | ${c.courseCode ?? c.name} | ${teachersOf(c.id)} | ${c.currentGrade ?? (c.currentScore != null ? `${c.currentScore}%` : "-")}`),
     "ASSIGNMENTS not done (id | course | name | due | status | points | how to turn in | flags):",
-    ...rows.map(({ a, status }) => `${a.id} | ${a.course.courseCode ?? a.course.name} | ${clip(a.name, 70)} | ${fmt(a.dueAt)}${rel(a.dueAt)} | ${status} | ${a.pointsPossible != null ? `${a.pointsPossible} pts` : "-"} | ${kind(JSON.parse(a.submissionTypes) as string[])}${a.starred ? " | starred" : ""}${a.priority ? ` | ${a.priority} priority` : ""}`),
+    ...rows.map(({ a, status }) => `${a.id} | ${a.course.courseCode ?? a.course.name} | ${clip(linkSafe(a.name), 70)} | ${fmt(a.dueAt)}${rel(a.dueAt)} | ${status} | ${a.pointsPossible != null ? `${a.pointsPossible} pts` : "-"} | ${kind(JSON.parse(a.submissionTypes) as string[])}${a.starred ? " | starred" : ""}${a.priority ? ` | ${a.priority} priority` : ""}`),
     "RECENTLY GRADED (id | course | name | score):",
     ...(graded.length ? graded.map((a) => `${a.id} | ${a.course.courseCode ?? a.course.name} | ${clip(a.name, 60)} | ${a.score}${a.pointsPossible ? `/${a.pointsPossible}` : ""}${a.grade && !/^[\d.]+$/.test(a.grade) ? ` (${a.grade})` : ""}`) : ["none"]),
     "TASKS (id | title | due | priority):",
@@ -1343,6 +1297,32 @@ async function buildSnapshot(user: User): Promise<string> {
     `EVENTS next 14 days (Canvas + Docket; list_calendar has Google and linked calendars too): ${[...events.map((e) => ({ title: e.title, at: e.startAt })), ...mine.map((e) => ({ title: e.title, at: e.startAt }))].sort((a, b) => (a.at?.getTime() ?? 0) - (b.at?.getTime() ?? 0)).map((e) => `${e.title} ${fmt(e.at)}${rel(e.at)}`).join("; ") || "none"}`,
   ];
   return lines.join("\n");
+}
+
+/** Names go inside [name](#a:id) links: square brackets in a name would
+ * break the markdown, so they become round ones. */
+const linkSafe = (name: string) => name.replace(/\[/g, "(").replace(/\]/g, ")");
+
+/** A day or range from a phrase: "thursday" → that day, "this weekend",
+ * "this/next week", otherwise the day resolveNaturalDate lands on. */
+function dueRange(text: string, tz: string): { from: DateTime; to: DateTime } | null {
+  const now = DateTime.now().setZone(tz);
+  const t = text.trim().toLowerCase();
+  const today = now.startOf("day");
+  if (/this weekend|the weekend|weekend/.test(t)) {
+    const sat = today.plus({ days: (6 - today.weekday + 7) % 7 });
+    return { from: sat, to: sat.plus({ days: 2 }) };
+  }
+  if (/next week/.test(t)) {
+    const mon = today.endOf("week").plus({ days: 1 }).startOf("day");
+    return { from: mon, to: mon.plus({ days: 7 }) };
+  }
+  if (/this week|rest of the week/.test(t)) return { from: today, to: today.endOf("week").plus({ milliseconds: 1 }) };
+  if (/^(today|tonight)$/.test(t)) return { from: today, to: today.plus({ days: 1 }) };
+  const iso = resolveNaturalDate(text, now.toISO()!, tz);
+  if (!iso) return null;
+  const d = DateTime.fromISO(iso).setZone(tz).startOf("day");
+  return { from: d, to: d.plus({ days: 1 }) };
 }
 
 /** One line telling the model where the student is right now, so "this
@@ -1374,41 +1354,6 @@ async function describePage(user: User, page: string): Promise<string> {
   return parts.join(" ");
 }
 
-/** If the model goes blank, answer from what the tools found instead of
- * a useless "I couldn't do that". */
-function fallbackReply(results: unknown[], actions: string[]): string {
-  if (actions.length) return `Done: ${actions.join("; ")}.`;
-  for (const r of [...results].reverse()) {
-    if (!r || typeof r !== "object") continue;
-    const o = r as Record<string, unknown>;
-    if (typeof o.error === "string") return `That didn't work: ${o.error}`;
-    if (typeof o.draft === "string") return `Here's the draft. Want me to send it?\n\n> ${o.draft}`;
-    const list = (Array.isArray(o.matches) ? o.matches : Array.isArray(o.events) ? o.events : Array.isArray(o.items) ? o.items : null) as Record<string, unknown>[] | null;
-    if (list?.length) {
-      const lines = list.slice(0, 6).map((m) => {
-        const title = String(m.title ?? m.name ?? "Item");
-        const link = Array.isArray(m.links) && m.links.length ? String(m.links[0]) : typeof m.url === "string" ? m.url : null;
-        const meta = [m.course, m.by && `by ${m.by}`, m.start ?? m.posted].filter(Boolean).join(" · ");
-        const head = m.type === "assignment" && m.id ? `[${title}](#a:${m.id})` : link ? `[${title}](${link})` : `**${title}**`;
-        return `- ${head}${meta ? ` · ${meta}` : ""}`;
-      });
-      return `Here's what I found:\n\n${lines.join("\n")}`;
-    }
-    if (typeof o.note === "string" && Array.isArray(o.matches) && !o.matches.length) return o.note.split(". Say")[0].replace(/^Nothing/, "I couldn't find anything") + ".";
-  }
-  return "Sorry, I lost my train of thought there. Could you ask that again?";
-}
-
-/** House style the model doesn't always follow: no em dashes, no filler
- * sign-offs, no runs of blank lines. */
-function tidyReply(text: string | null | undefined): string {
-  return (text ?? "")
-    .replace(/\s*—\s*|\s+–\s+/g, ", ")
-    .replace(/\n{3,}/g, "\n\n")
-    .replace(/\n*(let me know if (you need|there's) anything else[^\n]*|hope this helps[^\n]*)$/i, "")
-    .trim();
-}
-
 export async function POST(request: NextRequest) {
   try {
     const user = await requireUser();
@@ -1426,6 +1371,7 @@ export async function POST(request: NextRequest) {
     // A very short reply ("william!") refines the question before it.
     const users = history.filter((m) => m.role === "user");
     const last = String(users.at(-1)?.content ?? "");
+    const lastUser = last;
     const prev = String(users.at(-2)?.content ?? "");
     const followUp = prev && norm(last).split(" ").filter(Boolean).length <= 3 ? `The student's last message is a short follow-up to their earlier question "${clip(prev, 200)}". Combine the two (e.g. the earlier topic plus the name they just gave) and answer that.` : "";
 
@@ -1472,9 +1418,11 @@ export async function POST(request: NextRequest) {
         // more round to actually do it (or admit it can't), instead of
         // letting a made-up "Done." through. A user-role note, not system:
         // Gemini ignores (or goes blank on) system notes mid-conversation.
-        if (!nudged && actions.length === 0 && CLAIM.test(assistantMsg.content ?? "") && turn < MAX_TURNS - 1) {
+        // Only when the student asked for an action AND the reply claims it
+        // was done ("15 done" in a list must never trigger this).
+        if (!nudged && actions.length === 0 && isActionRequest(lastUser) && claimsAction(assistantMsg.content ?? "") && turn < MAX_TURNS - 1) {
           nudged = true;
-          messages.push(assistantMsg, { role: "user", content: "(Docket note: you said you did something but called no tool, so nothing happened. Call the right tool now, or say plainly what you couldn't do.)" });
+          messages.push(assistantMsg, { role: "user", content: "(Docket note: nothing was changed yet. If the student asked you to do something, call the tool now; otherwise just answer the question.)" });
           continue;
         }
         const reply = tidyReply(assistantMsg.content);
