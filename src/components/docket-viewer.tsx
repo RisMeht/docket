@@ -99,7 +99,7 @@ export function DocketViewer() {
   );
 }
 
-type FileInfo = { name: string; contentType: string | null; size: number | null; viewUrl: string | null; downloadUrl: string; fallbackUrl: string };
+type FileInfo = { name: string; contentType: string | null; size: number | null; rawUrl: string | null; viewUrl: string | null; downloadUrl: string; fallbackUrl: string };
 
 const OFFICE = /(msword|officedocument|ms-excel|ms-powerpoint|opendocument)/;
 
@@ -114,20 +114,22 @@ function FileViewer({ file: current, onClose }: { file: { fileId: string; name?:
   const { data, error } = useSWR<FileInfo>(current ? `/api/files/${current.fileId}?mode=info` : null, fetcher, { revalidateOnFocus: false, dedupingInterval: 60_000 });
   const info = current && data ? data : null;
   const type = info?.contentType ?? "";
-  const view = info?.viewUrl;
+  const raw = info?.rawUrl;
   const name = info?.name ?? file?.name ?? "File";
 
+  // Previews come from Docket (?mode=raw, served inline), never Canvas's
+  // links, which always force a download. Office files use Microsoft's
+  // viewer. Nothing downloads until the Download button is pressed.
   let body: React.ReactNode;
   if (error) body = <NoPreview text="Couldn't load this file." />;
   else if (!info) body = <Loader2 className="m-auto size-6 animate-spin text-foreground-subtle" />;
-  else if (!view) body = <NoPreview text="Preview isn't available for this file, but you can download it." />;
   // eslint-disable-next-line @next/next/no-img-element
-  else if (type.startsWith("image/")) body = <img src={view} alt={name} className="m-auto max-h-full max-w-full object-contain" />;
-  else if (type.startsWith("video/")) body = <video src={view} controls className="m-auto max-h-full max-w-full" />;
-  else if (type.startsWith("audio/")) body = <audio src={view} controls className="m-auto w-full max-w-md" />;
-  else if (type === "application/pdf" || type.startsWith("text/")) body = <iframe src={view} title={name} className="size-full rounded-[12px] bg-white" />;
-  else if (OFFICE.test(type)) body = <iframe src={`https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(view)}`} title={name} className="size-full rounded-[12px] bg-white" />;
-  else body = <NoPreview text="This kind of file can't be previewed, but you can download it." />;
+  else if (raw && type.startsWith("image/")) body = <img src={raw} alt={name} className="m-auto max-h-full max-w-full object-contain" />;
+  else if (raw && type.startsWith("video/")) body = <video src={raw} controls className="m-auto max-h-full max-w-full" />;
+  else if (raw && type.startsWith("audio/")) body = <audio src={raw} controls className="m-auto w-full max-w-md" />;
+  else if (raw) body = <iframe src={raw} title={name} className="size-full rounded-[12px] bg-white" />;
+  else if (info.viewUrl && OFFICE.test(type)) body = <iframe src={`https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(info.viewUrl)}`} title={name} className="size-full rounded-[12px] bg-white" />;
+  else body = <NoPreview text="This kind of file can't be previewed here, but you can download it." />;
 
   return (
     <Dialog open={!!current} onOpenChange={(v) => !v && onClose()}>

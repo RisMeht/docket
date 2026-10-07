@@ -4,20 +4,26 @@ import { prisma } from "@/lib/prisma";
 import { getFreshCanvasToken } from "@/lib/canvas/token";
 
 /**
- * A Canvas file, without going to Canvas. Docket asks Canvas (with the
- * student's token) for a short-lived direct link to the file's storage and
- * sends the browser there, so the file downloads or previews straight
- * away and no file bytes pass through Docket's server (cheap, and no size
- * limit).
+ * A Canvas file, without going to Canvas. Downloads redirect to a
+ * short-lived direct link to the file's storage (no bytes through Docket).
+ * Previews stream through Docket (?mode=raw) because Canvas's links always
+ * say "download", which made the viewer download files instead of showing
+ * them.
  *
- *   ?mode=info      JSON for the in-app viewer: name, type, size, viewUrl
- *   ?mode=view      redirect to an inline (previewable) link
+ *   ?mode=info      JSON for the in-app viewer: name, type, size, rawUrl, viewUrl
+ *   ?mode=raw       the file itself, served inline from Docket so the viewer
+ *                   can show it (Canvas's own links always force a download)
+ *   ?mode=view      redirect to Canvas's direct link (for the Office viewer)
  *   (default)       redirect to a download link
  *
  * Extension connections have no token: they fall back to the stored
  * Canvas download link, which works while the student is signed in to
  * Canvas in the same browser.
  */
+/** Types the browser can show safely (no HTML or SVG: those could run script). */
+const INLINE = /^(application\/pdf|image\/(png|jpe?g|gif|webp|avif|bmp)|video\/(mp4|webm|ogg|quicktime)|audio\/(mpeg|mp3|mp4|wav|ogg|webm|x-m4a|aac)|text\/(plain|csv|markdown))$/;
+const OFFICE = /(msword|officedocument|ms-excel|ms-powerpoint|opendocument)/;
+
 type Meta = { display_name?: string; filename?: string; "content-type"?: string; size?: number; url?: string };
 
 async function directLink(canvasUrl: string, token: string, inline: boolean): Promise<string | null> {
@@ -61,8 +67,31 @@ export async function GET(request: NextRequest, ctx: { params: Promise<{ fileId:
     const canvasUrl = meta?.url ?? null;
 
     if (mode === "info") {
-      const viewUrl = token && canvasUrl ? await directLink(canvasUrl, token, true) : null;
-      return NextResponse.json({ name, contentType, size, viewUrl, downloadUrl: `/api/files/${fileId}`, fallbackUrl: canvasUrl ?? fallbackUrl });
+      const office = !!contentType && OFFICE.test(contentType);
+      // Office files are shown by Microsoft's viewer, which needs a link it
+      // can fetch itself; everything else streams through Docket.
+      const viewUrl = office && token && canvasUrl ? await directLink(canvasUrl, token, true) : null;
+      const rawUrl = token && canvasUrl && contentType && INLINE.test(contentType) ? `/api/files/${fileId}?mode=raw` : null;
+      return NextResponse.json({ name, contentType, size, rawUrl, viewUrl, downloadUrl: `/api/files/${fileId}`, fallbackUrl: canvasUrl ?? fallbackUrl });
+    }
+    if (mode === "raw") {
+      if (!token || !canvasUrl) return jsonError("Preview isn't available for this file", 404);
+      const upstream = await fetch(canvasUrl, { headers: { Authorization: `Bearer ${token}` }, redirect: "follow", cache: "no-store" }).catch(() => null);
+      if (!upstream?.ok || !upstream.body) return jsonError("Couldn't load this file from Canvas", 502);
+      const type = (contentType ?? upstream.headers.get("content-type") ?? "application/octet-stream").split(";")[0].trim();
+      const safe = INLINE.test(type);
+      const headers = new Headers({
+        "Content-Type": safe ? type : "application/octet-stream",
+        "Content-Disposition": `${safe ? "inline" : "attachment"}; filename*=UTF-8''${encodeURIComponent(name)}`,
+        "Cache-Control": "private, max-age=600",
+        "X-Content-Type-Options": "nosniff",
+      });
+      // Teachers' files are untrusted: text can never run script on Docket.
+      // (Not on PDFs: Chrome won't show a PDF in a sandboxed frame.)
+      if (type.startsWith("text/")) headers.set("Content-Security-Policy", "sandbox; default-src 'none'");
+      const len = upstream.headers.get("content-length");
+      if (len) headers.set("Content-Length", len);
+      return new Response(upstream.body, { status: 200, headers });
     }
     const target = (token && canvasUrl ? await directLink(canvasUrl, token, mode === "view") : null) ?? canvasUrl ?? fallbackUrl;
     return NextResponse.redirect(target, { status: 302, headers: { "Cache-Control": "private, no-store" } });
