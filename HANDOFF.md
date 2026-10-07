@@ -482,3 +482,28 @@ What changed:
 - Tiles and the preview now use `animation: none` unless hovered (`.scene-tile:not(:hover)`, `.scene-still`). Tile groups below the fold use `content-visibility: auto`. The studio now has about 100 layers.
 - The background swaps instantly while any dialog is open (it's blurred anyway). The crossfade only runs with no window open, and the outgoing layer (`.scene-leaving`) drops its sprite animations.
 - To measure: CDP `LayerTree` (see the approach in this note; count `drawsContent` layers).
+
+## Oct 7, 2026 (later): background switching without glitches (Claude)
+
+In a 60fps recording, each theme click showed one or two broken frames:
+- the Theme studio as a blank white box;
+- the window's glass missing.
+
+The cause: the new full-screen scene was drawn for the first time in the same frame it appeared, and the window's backdrop blur sampled undrawn areas. A light/dark switch repainted the whole background in place in one frame.
+
+How `SceneBackground` works now (`scene-background.tsx`):
+- **prep:**
+  - The new scene mounts at `opacity: 0.01` (`.scene-prep`) on top of the old one. Two frames plus 90ms later it's revealed.
+  - The reveal is instant if a window is open (it's blurred, and it avoids two scenes on the GPU); otherwise it's a 520ms crossfade.
+  - Fast clicking drops any layer still in prep.
+- **Light/dark is a layer change too:**
+  - Each layer pins its own mode with `data-scene-theme`.
+  - Every `:root[data-theme="dark"] [data-scene="x"]` palette rule became `...:not([data-scene-theme="light"]), [data-scene-theme="dark"][data-scene="x"]`, and the dark `.scene-stars/.scene-day-only/.scene-grain/.scene-vignette-soft` rules were scoped the same way.
+  - **New dark palette rules must follow this pattern.**
+- **First paint:**
+  - Before hydration there's no scene element (the scene is in localStorage), so `html[data-scene] body` paints the scene's sky gradient.
+  - The scene fades in over it instead of popping in.
+- **Verified with Playwright:**
+  - Stage traces (prep → in → shown) for scene clicks, rapid clicks, light/dark inside and outside the studio, and reload.
+  - No console errors.
+  - Studio GPU layers stay at about 106.

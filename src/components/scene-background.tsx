@@ -917,8 +917,8 @@ function NewScenes({ scene }: { scene: Scene }) {
   );
 }
 
-function SceneLayer({ scene, customTheme, phase, onDone }: { scene: Scene; customTheme: ExtractedTheme | null; phase: "in" | "out" | "leaving" | "still"; onDone?: () => void }) {
-  const cls = `scene-backdrop${phase === "in" ? " scene-in" : phase === "out" ? " scene-out" : phase === "leaving" ? " scene-leaving" : ""}`;
+function SceneLayer({ scene, customTheme, mode, phase, onDone }: { scene: Scene; customTheme: ExtractedTheme | null; mode: "light" | "dark"; phase: "in" | "out" | "prep" | "still"; onDone?: () => void }) {
+  const cls = `scene-backdrop${phase === "in" ? " scene-in" : phase === "out" ? " scene-out" : phase === "prep" ? " scene-prep" : ""}`;
   // Each layer carries its own data-scene so the outgoing one keeps its
   // palette while the new one fades in over it.
   if (scene === "classic") return null;
@@ -927,7 +927,7 @@ function SceneLayer({ scene, customTheme, phase, onDone }: { scene: Scene; custo
     return <div className={cls} data-scene="custom" aria-hidden="true" style={customBackgroundStyle(customTheme)} onAnimationEnd={(e) => e.target === e.currentTarget && onDone?.()} />;
   }
   return (
-    <div className={cls} data-scene={scene} aria-hidden="true" onAnimationEnd={(e) => e.target === e.currentTarget && onDone?.()}>
+    <div className={cls} data-scene={scene} data-scene-theme={mode} aria-hidden="true" onAnimationEnd={(e) => e.target === e.currentTarget && onDone?.()}>
       <SceneArt scene={scene} />
     </div>
   );
@@ -953,46 +953,87 @@ const SceneArt = memo(function SceneArt({ scene }: { scene: Exclude<Scene, "clas
   );
 });
 
-type Layer = { key: number; scene: Scene; custom: ExtractedTheme | null };
+type Stage = "prep" | "in" | "shown";
+type Layer = { key: number; scene: Scene; custom: ExtractedTheme | null; mode: "light" | "dark"; stage: Stage };
 
+const isEmpty = (l: Layer) => l.scene === "classic" || (l.scene === "custom" && !l.custom);
+
+/**
+ * The background, switched without glitches:
+ * 1. "prep": the new scene mounts almost invisible (opacity 0.01) on top of
+ *    the old one, so the browser draws it before anyone sees it. Showing a
+ *    full-screen scene in the same frame it's first drawn is what made
+ *    open windows flash white (their blur sampled undrawn areas).
+ * 2. A few frames later it's revealed: instantly behind an open window
+ *    (blurred anyway, and no two scenes on the GPU), otherwise a 520ms
+ *    crossfade on the compositor.
+ * 3. "shown": the old layer is removed.
+ */
 export function SceneBackground() {
-  const { scene, customTheme } = useTheme();
+  const { scene, customTheme, theme: mode } = useTheme();
   const pathname = usePathname();
-  // The scene on screen, plus the one it's fading from during a switch.
-  const [layers, setLayers] = useState<Layer[]>(() => [{ key: 0, scene, custom: customTheme }]);
+  const [layers, setLayers] = useState<Layer[]>(() => [{ key: 0, scene, custom: customTheme, mode, stage: "shown" }]);
   const top = layers[layers.length - 1];
-  if (top.scene !== scene || top.custom !== customTheme) {
-    // Adjusting state during render (React's documented pattern): the new
-    // layer mounts in the same commit as the theme change, no extra frame.
-    // Behind an open window the scene is blurred anyway: swap it outright,
-    // so two full scenes are never on the GPU while the window is up.
-    const behindWindow = typeof document !== "undefined" && document.documentElement.hasAttribute("data-dialog-open");
-    setLayers(behindWindow ? [{ key: top.key + 1, scene, custom: customTheme }] : [...layers.slice(-1), { key: top.key + 1, scene, custom: customTheme }]);
+  // Light/dark counts as a new layer too: each layer pins its own mode
+  // (data-scene-theme), so the old one keeps its colours while the new one
+  // is drawn underneath instead of everything repainting in one frame.
+  if (top.scene !== scene || top.custom !== customTheme || top.mode !== mode) {
+    // Adjusting state during render (React's documented pattern). Keep the
+    // scene that's actually on screen; drop any earlier one still preparing
+    // (fast clicking through tiles).
+    const onScreen = layers.filter((l) => l.stage !== "prep").slice(-1);
+    setLayers([...onScreen.map((l) => ({ ...l, stage: "shown" as Stage })), { key: top.key + 1, scene, custom: customTheme, mode, stage: "prep" }]);
   }
-  // Backstop for animationend (skipped when the tab is hidden, or the
-  // browser drops the animation): never leave two scenes mounted.
-  const fadingCount = layers.length;
+
+  const prepKey = top.stage === "prep" ? top.key : null;
   useEffect(() => {
-    if (fadingCount < 2) return;
-    const t = setTimeout(() => setLayers((l) => l.slice(-1)), 700);
+    if (prepKey === null) return;
+    let raf = 0;
+    let timer = 0;
+    // Two frames to paint it, plus a beat for raster to finish.
+    raf = requestAnimationFrame(() => {
+      raf = requestAnimationFrame(() => {
+        timer = window.setTimeout(() => {
+          const behindWindow = document.documentElement.hasAttribute("data-dialog-open") || document.hidden;
+          setLayers((ls) => {
+            const t = ls[ls.length - 1];
+            if (t.key !== prepKey) return ls;
+            if (behindWindow || ls.length === 1) return [{ ...t, stage: "shown" }];
+            return [...ls.slice(0, -1), { ...t, stage: "in" }];
+          });
+        }, 90);
+      });
+    });
+    return () => {
+      cancelAnimationFrame(raf);
+      clearTimeout(timer);
+    };
+  }, [prepKey]);
+
+  // Backstop for animationend: never leave two scenes mounted.
+  const fadeKey = top.stage === "in" ? top.key : null;
+  useEffect(() => {
+    if (fadeKey === null) return;
+    const t = setTimeout(() => setLayers((ls) => (ls[ls.length - 1].key === fadeKey ? [{ ...ls[ls.length - 1], stage: "shown" }] : ls)), 700);
     return () => clearTimeout(t);
-  }, [fadingCount, top.key]);
+  }, [fadeKey]);
+
   if (pathname === "/") return null;
 
-  const incoming = layers[layers.length - 1];
-  const fading = layers.length > 1;
-  // Fading to Studio (nothing drawn): fade the old scene out instead.
-  const toEmpty = incoming.scene === "classic" || (incoming.scene === "custom" && !incoming.custom);
-  const settle = () => setLayers((l) => l.slice(-1));
+  const fading = top.stage === "in";
+  const toEmpty = isEmpty(top);
+  const settle = () => setLayers((ls) => [{ ...ls[ls.length - 1], stage: "shown" }]);
   return (
     <>
       {layers.map((l, i) => {
         const last = i === layers.length - 1;
-        const phase = !fading ? "still" : last ? "in" : toEmpty ? "out" : "leaving";
-        // Whoever animates reports the end of the fade; with nothing to fade
-        // in, the outgoing layer does.
+        let phase: "in" | "out" | "prep" | "still" = "still";
+        if (last && l.stage === "prep") phase = "prep";
+        else if (fading && last) phase = toEmpty ? "still" : "in";
+        else if (fading && toEmpty) phase = "out";
+        // Whoever animates reports the end of the fade.
         const reports = fading && (last ? !toEmpty : toEmpty && i === layers.length - 2);
-        return <SceneLayer key={l.key} scene={l.scene} customTheme={l.custom} phase={phase} onDone={reports ? settle : undefined} />;
+        return <SceneLayer key={l.key} scene={l.scene} customTheme={l.custom} mode={l.mode} phase={phase} onDone={reports ? settle : undefined} />;
       })}
     </>
   );
