@@ -530,3 +530,23 @@ How `SceneBackground` works now (`scene-background.tsx`):
 - It now also runs behind open windows.
 - The studio preview does the same (`.preview-settle`).
 - `data-perf="lite"` and reduced motion shorten it.
+
+## Oct 7, 2026 (late): backgrounds are pictures + live details (Claude)
+
+**Root cause of every background/theme flash:**
+- Chrome was evicting GPU raster tiles (blank rectangles, even outside the Theme studio's rounded edges).
+- The fully animated SVG scenes were about 87 full-screen composited layers: about 380 MB at a MacBook viewport (1512×982 @2x), about 700 MB mid-switch, over Chrome's budget.
+
+**Now** (`scene-background.tsx`, CSS block "App background" in `globals.css`):
+- Each scene is a picture, `public/scenes/<id>-<mode>-bg.webp` (2880×1800, 42–104 KB, 1.7 MB for all 32).
+- It drifts very slowly (`scene-drift`, 80s).
+- On top, the real scene component renders inside `.scene-details`, where CSS hides and stills everything except small sprites: fireflies, embers, leaves/petals, bubbles, snowflakes, drops, shooting stars, twinkles, birds, rain. The whitelist is in that CSS block.
+- Measured at a MacBook viewport: about 113 MB still and about 221 MB mid-switch.
+- **Switching:**
+  - A new layer stays hidden (`.scene-prep`) until `img.decode()` resolves (4s backstop).
+  - Then a 650ms crossfade (`.scene-in`), with the picture settling from 1.035x.
+  - Then the old layer is removed (900ms backstop).
+- **Preload:** `THEME_INIT_SCRIPT` preloads the saved scene's picture.
+- **Pause background:** `html[data-still]` now uses `animation: none`.
+- **Regenerate pictures after any scene art change:** `ONLY=-bg npm run scenes:thumbs` (see `scripts/scene-thumbs.mjs`). The page it photographs is `/scene-shot?scene=&mode=&bake=1`, which is dev only; `bake` leaves the live details out.
+- The landing page still uses live `StaticScene`.

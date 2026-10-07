@@ -2716,60 +2716,111 @@ body {
   outline: none;
 }
 
-/* "Pause background" (Customize → Appearance): the scene stays, frozen. */
-html[data-still] .scene-backdrop,
-html[data-still] .scene-backdrop * {
-  animation-play-state: paused !important;
+/* ── App background ──────────────────────────────────────────────────
+   Each scene is a pre-rendered picture (public/scenes/<id>-<mode>-bg.webp,
+   made by scripts/scene-thumbs.mjs) that drifts very slowly, plus a few
+   small live details (fireflies, embers, petals, stars, birds, rain) drawn
+   by the real scene component with everything else switched off. The
+   fully animated SVG scenes were ~90 full-screen GPU layers (380-700 MB on
+   a MacBook), over Chrome's budget, so it threw away screen tiles: the
+   white flashes. This is ~5-10 layers. See SceneBackground. */
+.scene-picture {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  animation: scene-drift 80s ease-in-out infinite alternate;
+  transform-origin: 50% 55%;
+}
+@keyframes scene-drift {
+  from {
+    transform: scale(1.02);
+  }
+  to {
+    transform: scale(1.06) translate(-0.6%, -0.4%);
+  }
 }
 
-/* Scene change: the new scene settles in over the old one — it drifts in
-   from slightly larger while fading up, and the old one drifts forward
-   (never below 1x, so no edges show), like a focus pull. Transform and opacity only, so it runs on the compositor.
-   SceneBackground keeps both mounted for the length of this. */
-.scene-backdrop.scene-in {
-  animation: scene-swap-in 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  will-change: opacity, transform;
+/* Live details: only these small sprites run; everything else in the
+   scene component is hidden and still, so it neither paints nor gets a
+   GPU layer (the picture already shows it). */
+.scene-details :not(:is(.scene-firefly, .scene-ember, .scene-leaf, .scene-bubble, .scene-snowflake, .scene-drop, .scene-shooting, .scene-twinkle, .scene-star-dot, .scene-flock, .scene-flap, .scene-rain), :is(.scene-firefly, .scene-ember, .scene-leaf, .scene-bubble, .scene-snowflake, .scene-drop, .scene-shooting, .scene-twinkle, .scene-star-dot, .scene-flock, .scene-flap, .scene-rain) *) {
+  animation: none !important;
+  will-change: auto !important;
+  visibility: hidden;
 }
-.scene-backdrop.scene-under {
-  animation: scene-swap-under 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  will-change: transform;
+.scene-details :is(.scene-firefly, .scene-ember, .scene-leaf, .scene-bubble, .scene-snowflake, .scene-drop, .scene-shooting, .scene-twinkle, .scene-star-dot, .scene-flock, .scene-flap, .scene-rain),
+.scene-details :is(.scene-firefly, .scene-ember, .scene-leaf, .scene-bubble, .scene-snowflake, .scene-drop, .scene-shooting, .scene-twinkle, .scene-star-dot, .scene-flock, .scene-flap, .scene-rain) * {
+  visibility: visible;
+}
+/* Photographing scenes (src/app/scene-shot): everything still. */
+.scene-shot *,
+.scene-shot .scene-backdrop {
+  animation: none !important;
+}
+/* Photographing the picture: the live details are left out of it. */
+.scene-bake :is(.scene-firefly, .scene-ember, .scene-leaf, .scene-bubble, .scene-snowflake, .scene-drop, .scene-shooting, .scene-twinkle, .scene-star-dot, .scene-flock, .scene-flap, .scene-rain) {
+  display: none !important;
+}
+
+/* Switching: the new layer is invisible until its picture has decoded,
+   then crossfades in over the old one; the picture settles a touch. */
+.scene-backdrop.scene-prep {
+  opacity: 0;
+  visibility: hidden;
+}
+.scene-backdrop.scene-in {
+  animation: scene-fade-in 650ms cubic-bezier(0.4, 0, 0.2, 1) both;
 }
 .scene-backdrop.scene-out {
-  animation: scene-swap-out 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  will-change: opacity, transform;
+  animation: scene-fade-out 500ms cubic-bezier(0.4, 0, 0.2, 1) both;
 }
-@keyframes scene-swap-in {
+.scene-backdrop.scene-in .scene-picture {
+  animation:
+    scene-settle 900ms cubic-bezier(0.22, 1, 0.36, 1) both,
+    scene-drift 80s ease-in-out 900ms infinite alternate;
+}
+@keyframes scene-fade-in {
   from {
     opacity: 0;
-    transform: scale(1.08);
   }
 }
-@keyframes scene-swap-under {
-  to {
-    transform: scale(1.05);
-  }
-}
-@keyframes scene-swap-out {
+@keyframes scene-fade-out {
   to {
     opacity: 0;
-    transform: scale(1.04);
   }
 }
-/* The studio preview does the same, in miniature. */
+@keyframes scene-settle {
+  from {
+    transform: scale(1.035);
+  }
+  to {
+    transform: scale(1.02);
+  }
+}
+/* The studio preview crossfades the same way. */
 .preview-settle {
-  animation: scene-swap-in 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: scene-fade-in 500ms cubic-bezier(0.4, 0, 0.2, 1) both;
 }
-html[data-perf="lite"] .scene-backdrop.scene-in,
-html[data-perf="lite"] .scene-backdrop.scene-out {
-  animation-duration: 350ms;
+
+/* "Pause background": no motion at all (animation: none, not paused —
+   paused animations still hold GPU layers). */
+html[data-still] .scene-backdrop:not(.scene-in, .scene-out),
+html[data-still] .scene-backdrop * {
+  animation: none !important;
 }
-html[data-perf="lite"] .scene-backdrop.scene-under {
+html[data-perf="lite"] .scene-picture {
   animation: none;
 }
 @media (prefers-reduced-motion: reduce) {
+  .scene-picture,
+  .scene-backdrop.scene-in .scene-picture {
+    animation: none;
+  }
   .scene-backdrop.scene-in,
   .scene-backdrop.scene-out,
-  .scene-backdrop.scene-under,
   .preview-settle {
     animation-duration: 1ms;
   }
@@ -3706,26 +3757,6 @@ html[data-perf="lite"] .scene-backdrop.scene-under {
   --scene-trunk: #f0e6ff;
 }
 
-/* Scene picker tiles and the studio preview are still pictures until
-   hovered. A paused animation still gets its own GPU layer, and 16 tiles of
-   animated sprites (800 layers, over 1 GB at retina) made Chrome drop
-   parts of the screen while switching themes. animation: none keeps them
-   as plain painted content. */
-.scene-tile:not(:hover) .scene-backdrop *,
-.scene-tile:not(:hover) .scene-backdrop,
-.scene-still .scene-backdrop *,
-.scene-still .scene-backdrop {
-  animation: none !important;
-  will-change: auto !important;
-}
-/* Each tile (and the preview) is its own GPU surface, drawn once. Theme
-   changes recolour the window around them; without this every click
-   re-rasterised all 16 detailed scenes inside the window's surface (about
-   a second of raster), and Chrome showed the window half-drawn (blank). */
-.scene-tile .scene-backdrop,
-.scene-still .scene-backdrop {
-  will-change: transform !important;
-}
 /* Tile groups below the fold aren't drawn until scrolled to. */
 .scene-group {
   content-visibility: auto;

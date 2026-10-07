@@ -119,6 +119,15 @@ export const THEME_INIT_SCRIPT = `
     }
     document.documentElement.setAttribute('data-theme', t);
     document.documentElement.setAttribute('data-scene', s);
+    // Start downloading the background picture now, before the app loads.
+    if (s !== 'classic' && s !== 'custom' && location.pathname !== '/') {
+      var pre = document.createElement('link');
+      pre.rel = 'preload';
+      pre.as = 'image';
+      pre.href = '/scenes/' + s + '-' + t + '-bg.webp';
+      pre.setAttribute('fetchpriority', 'high');
+      document.head.appendChild(pre);
+    }
   } catch (e) {}
 })();
 `;

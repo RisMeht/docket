@@ -1,7 +1,9 @@
 /**
- * Photographs every scene (light and dark) into public/scenes/ for the
- * Theme studio: <id>-<mode>.webp (tile, 640x400) and <id>-<mode>-tall.webp
- * (preview, 480x900). Re-run after changing any scene's art:
+ * Photographs every scene (light and dark) into public/scenes/:
+ * <id>-<mode>-bg.webp (the app background, 2880x1800, small live details
+ * left out), <id>-<mode>.webp (studio tile, 640x400) and
+ * <id>-<mode>-tall.webp (studio preview, 480x900). Re-run after changing
+ * any scene's art (ONLY=-bg,tile,-tall to limit):
  *
  *   npm run dev   (then, in another terminal)
  *   node scripts/scene-thumbs.mjs
@@ -22,11 +24,16 @@ fs.mkdirSync(out, { recursive: true });
 
 const browser = await pw.chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 const shots = [
+  // The app background: full size at 2x, live details left out (bake).
+  { suffix: "-bg", w: 1440, h: 900, outW: 2880, outH: 1800, scale: 2, bake: true, quality: 82 },
+  // Theme studio tile and preview.
   { suffix: "", w: 1440, h: 900, outW: 640, outH: 400 },
   { suffix: "-tall", w: 480, h: 900, outW: 480, outH: 900 },
 ];
+const only = process.env.ONLY?.split(",");
 for (const shot of shots) {
-  const ctx = await browser.newContext({ viewport: { width: shot.w, height: shot.h } });
+  if (only && !only.includes(shot.suffix || "tile")) continue;
+  const ctx = await browser.newContext({ viewport: { width: shot.w, height: shot.h }, deviceScaleFactor: shot.scale ?? 1 });
   if (process.env.DOCKET_COOKIE) {
     const [name, ...v] = process.env.DOCKET_COOKIE.split("=");
     await ctx.addCookies([{ name, value: v.join("="), url: BASE }]);
@@ -38,12 +45,12 @@ for (const shot of shots) {
   const page = await ctx.newPage();
   for (const id of ids) {
     for (const mode of ["light", "dark"]) {
-      await page.goto(`${BASE}/scene-shot?scene=${id}&mode=${mode}`, { waitUntil: "networkidle", timeout: 120000 });
+      await page.goto(`${BASE}/scene-shot?scene=${id}&mode=${mode}${shot.bake ? "&bake=1" : ""}`, { waitUntil: "networkidle", timeout: 120000 });
       await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" });
       await page.waitForTimeout(300);
       const png = await page.screenshot();
       const file = path.join(out, `${id}-${mode}${shot.suffix}.webp`);
-      await sharp(png).resize(shot.outW, shot.outH, { fit: "cover" }).webp({ quality: 78 }).toFile(file);
+      await sharp(png).resize(shot.outW, shot.outH, { fit: "cover" }).webp({ quality: shot.quality ?? 78 }).toFile(file);
       console.log(file, Math.round(fs.statSync(file).size / 1024) + "KB");
     }
   }

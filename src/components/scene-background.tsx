@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useEffect, useState } from "react";
+import { memo, useEffect, useEffectEvent, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useTheme, type Scene } from "@/components/theme-provider";
 import { customBackgroundStyle, type ExtractedTheme } from "@/lib/image-theme";
@@ -917,24 +917,67 @@ function NewScenes({ scene }: { scene: Scene }) {
   );
 }
 
-function SceneLayer({ scene, customTheme, mode, phase, onDone }: { scene: Scene; customTheme: ExtractedTheme | null; mode: "light" | "dark"; phase: "in" | "out" | "prep" | "under" | "still"; onDone?: () => void }) {
-  const cls = `scene-backdrop${phase === "in" ? " scene-in" : phase === "out" ? " scene-out" : phase === "prep" ? " scene-prep" : phase === "under" ? " scene-under" : ""}`;
-  // Each layer carries its own data-scene so the outgoing one keeps its
-  // palette while the new one fades in over it.
+/** The picture of a scene (scripts/scene-thumbs.mjs, "-bg"). */
+export const scenePicture = (scene: string, mode: "light" | "dark") => `/scenes/${scene}-${mode}-bg.webp`;
+
+type Phase = "in" | "out" | "prep" | "still";
+
+/**
+ * One background layer: the scene's picture, drifting slowly, plus the
+ * real scene component in "details" mode, where CSS hides and stills
+ * everything but a few small sprites (fireflies, embers, stars...). Each
+ * layer pins its own scene and light/dark (data-scene, data-scene-theme),
+ * so an outgoing layer keeps its colours while the next one fades in.
+ */
+function SceneLayer({ scene, customTheme, mode, phase, onReady, onDone }: { scene: Scene; customTheme: ExtractedTheme | null; mode: "light" | "dark"; phase: Phase; onReady?: () => void; onDone?: () => void }) {
+  const cls = `scene-backdrop${phase === "in" ? " scene-in" : phase === "out" ? " scene-out" : phase === "prep" ? " scene-prep" : ""}`;
+  const fireReady = useEffectEvent(() => onReady?.());
+  const imgRef = useRef<HTMLImageElement>(null);
+  const isScene = scene !== "classic" && scene !== "custom";
+  const src = isScene ? scenePicture(scene, mode) : null;
+  useEffect(() => {
+    // Ready to show once the picture is decoded (never half-drawn); a
+    // missing or broken picture still reveals rather than hanging.
+    if (!src) {
+      fireReady();
+      return;
+    }
+    const img = imgRef.current;
+    let live = true;
+    const go = () => {
+      if (live) fireReady();
+    };
+    if (!img) {
+      go();
+      return;
+    }
+    (img.complete ? img.decode() : new Promise<void>((res) => img.addEventListener("load", () => res(img.decode()), { once: true })))
+      .catch(() => {})
+      .then(go);
+    img.addEventListener("error", go, { once: true });
+    return () => {
+      live = false;
+    };
+  }, [src]);
+  const end = (e: React.AnimationEvent) => e.target === e.currentTarget && onDone?.();
   if (scene === "classic") return null;
   if (scene === "custom") {
     if (!customTheme) return null;
-    return <div className={cls} data-scene="custom" aria-hidden="true" style={customBackgroundStyle(customTheme)} onAnimationEnd={(e) => e.target === e.currentTarget && onDone?.()} />;
+    return <div className={cls} data-scene="custom" aria-hidden="true" style={customBackgroundStyle(customTheme)} onAnimationEnd={end} />;
   }
   return (
-    <div className={cls} data-scene={scene} data-scene-theme={mode} aria-hidden="true" onAnimationEnd={(e) => e.target === e.currentTarget && onDone?.()}>
-      <SceneArt scene={scene} />
+    <div className={cls} data-scene={scene} data-scene-theme={mode} aria-hidden="true" onAnimationEnd={end}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img ref={imgRef} className="scene-picture" src={src!} alt="" decoding="async" fetchPriority="high" draggable={false} />
+      <div className="scene-details absolute inset-0">
+        <SceneArt scene={scene} />
+      </div>
     </div>
   );
 }
 
-/** The scene itself, memoized so a crossfade or any parent re-render never
- * rebuilds the SVG. */
+/** The scene component, memoized so a crossfade or any parent re-render
+ * never rebuilds it. In the app it only supplies the live details. */
 const SceneArt = memo(function SceneArt({ scene }: { scene: Exclude<Scene, "classic" | "custom"> }) {
   return (
     <div className="scene-stage">
@@ -948,7 +991,6 @@ const SceneArt = memo(function SceneArt({ scene }: { scene: Exclude<Scene, "clas
       {scene === "dino" && <DinoScene />}
       {scene === "space" && <SpaceScene />}
       <NewScenes scene={scene} />
-      <Atmosphere />
     </div>
   );
 });
@@ -959,62 +1001,44 @@ type Layer = { key: number; scene: Scene; custom: ExtractedTheme | null; mode: "
 const isEmpty = (l: Layer) => l.scene === "classic" || (l.scene === "custom" && !l.custom);
 
 /**
- * The background, switched without glitches:
- * 1. "prep": the new scene mounts almost invisible (opacity 0.01) on top of
- *    the old one, so the browser draws it before anyone sees it. Showing a
- *    full-screen scene in the same frame it's first drawn is what made
- *    open windows flash white (their blur sampled undrawn areas).
- * 2. A few frames later it's revealed with a 900ms "focus pull" (new
- *    scene drifts in from 1.08x while fading up, old one drifts forward to
- *    1.05x), transform and opacity only.
- * 3. "shown": the old layer is removed.
+ * The app background. A change (scene, light/dark, custom photo) mounts a
+ * new layer hidden ("prep"); when its picture has decoded it crossfades in
+ * over the old one ("in"), then the old one is removed ("shown"). Fast
+ * clicking keeps only the layer on screen plus the newest pick.
  */
 export function SceneBackground() {
   const { scene, customTheme, theme: mode } = useTheme();
   const pathname = usePathname();
   const [layers, setLayers] = useState<Layer[]>(() => [{ key: 0, scene, custom: customTheme, mode, stage: "shown" }]);
   const top = layers[layers.length - 1];
-  // Light/dark counts as a new layer too: each layer pins its own mode
-  // (data-scene-theme), so the old one keeps its colours while the new one
-  // is drawn underneath instead of everything repainting in one frame.
   if (top.scene !== scene || top.custom !== customTheme || top.mode !== mode) {
-    // Adjusting state during render (React's documented pattern). Keep the
-    // scene that's actually on screen; drop any earlier one still preparing
-    // (fast clicking through tiles).
+    // Adjusting state during render (React's documented pattern).
     const onScreen = layers.filter((l) => l.stage !== "prep").slice(-1);
     setLayers([...onScreen.map((l) => ({ ...l, stage: "shown" as Stage })), { key: top.key + 1, scene, custom: customTheme, mode, stage: "prep" }]);
   }
 
+  const reveal = (key: number) =>
+    setLayers((ls) => {
+      const t = ls[ls.length - 1];
+      if (t.key !== key || t.stage !== "prep") return ls;
+      // Nothing under it, or the tab is hidden: just show it.
+      if (ls.length === 1 || document.hidden) return [{ ...t, stage: "shown" }];
+      return [...ls.slice(0, -1), { ...t, stage: "in" }];
+    });
+  const settle = () => setLayers((ls) => [{ ...ls[ls.length - 1], stage: "shown" }]);
+
+  // Backstops: a picture that never decodes still shows; a fade whose
+  // animationend is skipped still finishes.
   const prepKey = top.stage === "prep" ? top.key : null;
   useEffect(() => {
     if (prepKey === null) return;
-    let raf = 0;
-    let timer = 0;
-    // Two frames to paint it, plus a beat for raster to finish.
-    raf = requestAnimationFrame(() => {
-      raf = requestAnimationFrame(() => {
-        timer = window.setTimeout(() => {
-          const behindWindow = document.hidden;
-          setLayers((ls) => {
-            const t = ls[ls.length - 1];
-            if (t.key !== prepKey) return ls;
-            if (behindWindow || ls.length === 1) return [{ ...t, stage: "shown" }];
-            return [...ls.slice(0, -1), { ...t, stage: "in" }];
-          });
-        }, 90);
-      });
-    });
-    return () => {
-      cancelAnimationFrame(raf);
-      clearTimeout(timer);
-    };
+    const t = setTimeout(() => reveal(prepKey), 4000);
+    return () => clearTimeout(t);
   }, [prepKey]);
-
-  // Backstop for animationend: never leave two scenes mounted.
   const fadeKey = top.stage === "in" ? top.key : null;
   useEffect(() => {
     if (fadeKey === null) return;
-    const t = setTimeout(() => setLayers((ls) => (ls[ls.length - 1].key === fadeKey ? [{ ...ls[ls.length - 1], stage: "shown" }] : ls)), 1100);
+    const t = setTimeout(() => setLayers((ls) => (ls[ls.length - 1].key === fadeKey ? [{ ...ls[ls.length - 1], stage: "shown" }] : ls)), 900);
     return () => clearTimeout(t);
   }, [fadeKey]);
 
@@ -1022,18 +1046,27 @@ export function SceneBackground() {
 
   const fading = top.stage === "in";
   const toEmpty = isEmpty(top);
-  const settle = () => setLayers((ls) => [{ ...ls[ls.length - 1], stage: "shown" }]);
   return (
     <>
       {layers.map((l, i) => {
         const last = i === layers.length - 1;
-        let phase: "in" | "out" | "prep" | "under" | "still" = "still";
+        let phase: Phase = "still";
         if (last && l.stage === "prep") phase = "prep";
         else if (fading && last) phase = toEmpty ? "still" : "in";
-        else if (fading) phase = toEmpty ? "out" : "under";
+        else if (fading && toEmpty) phase = "out";
         // Whoever animates reports the end of the fade.
         const reports = fading && (last ? !toEmpty : toEmpty && i === layers.length - 2);
-        return <SceneLayer key={l.key} scene={l.scene} customTheme={l.custom} mode={l.mode} phase={phase} onDone={reports ? settle : undefined} />;
+        return (
+          <SceneLayer
+            key={l.key}
+            scene={l.scene}
+            customTheme={l.custom}
+            mode={l.mode}
+            phase={phase}
+            onReady={last && l.stage === "prep" ? () => reveal(l.key) : undefined}
+            onDone={reports ? settle : undefined}
+          />
+        );
       })}
     </>
   );
