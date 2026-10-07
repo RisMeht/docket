@@ -24,6 +24,7 @@ import { MaintenanceScreen } from "@/components/maintenance-screen";
 import { getSiteSettings } from "@/lib/site-settings";
 import { isCurrentUserAdmin } from "@/lib/admin";
 import { getCurrentUser } from "@/lib/auth";
+import { SwrProvider } from "@/components/swr-provider";
 
 export const dynamic = "force-dynamic";
 
@@ -46,6 +47,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   }
 
   return (
+    <SwrProvider>
     <TourProvider>
       <div className="app-frame flex h-dvh w-full overflow-hidden">
       <ActivityPing />
@@ -76,5 +78,6 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       <AppRuntime />
       <PullToRefresh />
     </TourProvider>
+    </SwrProvider>
   );
 }

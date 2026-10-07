@@ -22,7 +22,7 @@ export function GoogleCalendarWidget({ timezone, selectedDate }: { timezone: str
   const { data: me } = useMe();
   const connected = Boolean(me?.googleCalendarConnection);
   const { data, error } = useSWR<{ events: GoogleEvent[] }>(connected ? "/api/google-calendar/events" : null, fetcher, {
-    refreshInterval: 5 * 60_000,
+    refreshInterval: 15 * 60_000,
   });
 
   const dayEvents = (data?.events ?? []).filter(

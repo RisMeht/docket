@@ -456,3 +456,29 @@ Rishaan picked the "cinematic painted" direction (Firewatch / Alto's Odyssey key
 - Theme and scene switches no longer use `document.startViewTransition`. Its whole-page snapshot was captured half-painted behind the glass Theme studio (missing title, blank tiles, blur dropping out). Switches now apply in one frame with transitions off (`.theme-switching`).
 - `SceneBackground` crossfades the scene itself. The outgoing layer stays mounted with its own `data-scene` while the new one fades in (`.scene-in` / `.scene-out`, 520ms), with a 700ms timer backstop. The art is memoized (`SceneArt`).
 - Removed the rule that paused every scene animation while a dialog was open. Flipping `animation-play-state` on all sprites made the background jump each time an assignment opened.
+
+## Oct 7, 2026: Vercel over its free CPU limit + theme studio GPU fix (Claude)
+
+**Vercel Hobby limits matter.**
+- Fluid Active CPU was at 6h 53m of the 4h monthly allowance (rolling 30 days). Docket was 99.8% of it, climbing from Sep 26.
+- Hobby accounts that stay over get **paused**: the site goes offline and nothing deploys until usage drops back under 4h and Rishaan asks Vercel to unpause (vercel.com/help).
+- Keep server work rare.
+
+What changed:
+- **Auto-sync** (`src/lib/auto-sync.ts`, `topbar.tsx`):
+  - Light sync at most every 15 minutes and full sync every 3 hours, only while the student is active (input in the last 10 minutes), shared across tabs via localStorage.
+  - It used to full-sync on every page load and light-sync every 5 minutes, plus on every refocus.
+- **Server throttle:** `/api/canvas/sync` and `/sync-light` skip if any sync finished in the last 5 minutes. Buttons the student presses send `?force=1` (topbar, Settings, pull to refresh, command palette, health alert).
+- **Crons:**
+  - The daily `/api/cron/sync` now light-syncs only students active in the last 14 days who haven't synced in 6 hours, 6 at a time. It used to full-sync every account ever connected.
+  - The tick only covers students active in the last 14 days and skips anyone synced in the last 90 minutes.
+- **Polling:**
+  - Student SWR polls run every 15 minutes, plus a global `SwrProvider` that throttles refocus refetches to once every 2 minutes (SWR's default was 5 seconds).
+  - Admin polls run every 60 seconds.
+- **Deploys:** `vercel.json` `git.deploymentEnabled` turns off deploys for `claude/*` branches, so each change builds once (staging), not twice.
+
+**Theme studio GPU:**
+- The studio had about 800 composited layers (about 1.1 GB at 2x), because every scene tile's paused sprite animations still got GPU layers. Chrome on Mac dropped raster tiles, so headings and tiles went blank mid-switch.
+- Tiles and the preview now use `animation: none` unless hovered (`.scene-tile:not(:hover)`, `.scene-still`). Tile groups below the fold use `content-visibility: auto`. The studio now has about 100 layers.
+- The background swaps instantly while any dialog is open (it's blurred anyway). The crossfade only runs with no window open, and the outgoing layer (`.scene-leaving`) drops its sprite animations.
+- To measure: CDP `LayerTree` (see the approach in this note; count `drawsContent` layers).

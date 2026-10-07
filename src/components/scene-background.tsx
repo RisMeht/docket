@@ -917,8 +917,8 @@ function NewScenes({ scene }: { scene: Scene }) {
   );
 }
 
-function SceneLayer({ scene, customTheme, phase, onDone }: { scene: Scene; customTheme: ExtractedTheme | null; phase: "in" | "out" | "still"; onDone?: () => void }) {
-  const cls = `scene-backdrop${phase === "in" ? " scene-in" : phase === "out" ? " scene-out" : ""}`;
+function SceneLayer({ scene, customTheme, phase, onDone }: { scene: Scene; customTheme: ExtractedTheme | null; phase: "in" | "out" | "leaving" | "still"; onDone?: () => void }) {
+  const cls = `scene-backdrop${phase === "in" ? " scene-in" : phase === "out" ? " scene-out" : phase === "leaving" ? " scene-leaving" : ""}`;
   // Each layer carries its own data-scene so the outgoing one keeps its
   // palette while the new one fades in over it.
   if (scene === "classic") return null;
@@ -964,7 +964,10 @@ export function SceneBackground() {
   if (top.scene !== scene || top.custom !== customTheme) {
     // Adjusting state during render (React's documented pattern): the new
     // layer mounts in the same commit as the theme change, no extra frame.
-    setLayers([...layers.slice(-1), { key: top.key + 1, scene, custom: customTheme }]);
+    // Behind an open window the scene is blurred anyway: swap it outright,
+    // so two full scenes are never on the GPU while the window is up.
+    const behindWindow = typeof document !== "undefined" && document.documentElement.hasAttribute("data-dialog-open");
+    setLayers(behindWindow ? [{ key: top.key + 1, scene, custom: customTheme }] : [...layers.slice(-1), { key: top.key + 1, scene, custom: customTheme }]);
   }
   // Backstop for animationend (skipped when the tab is hidden, or the
   // browser drops the animation): never leave two scenes mounted.
@@ -985,7 +988,7 @@ export function SceneBackground() {
     <>
       {layers.map((l, i) => {
         const last = i === layers.length - 1;
-        const phase = !fading ? "still" : last ? "in" : toEmpty ? "out" : "still";
+        const phase = !fading ? "still" : last ? "in" : toEmpty ? "out" : "leaving";
         // Whoever animates reports the end of the fade; with nothing to fade
         // in, the outgoing layer does.
         const reports = fading && (last ? !toEmpty : toEmpty && i === layers.length - 2);

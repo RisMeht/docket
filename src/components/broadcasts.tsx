@@ -76,7 +76,7 @@ export function PopupCard({ b, onClose, onCta, Title = "h2" }: { b: BroadcastIte
  * broadcasting to this student, and reports seen / dismissed / clicked. */
 export function Broadcasts() {
   const router = useRouter();
-  const { data, mutate } = useSWR<{ broadcasts: BroadcastItem[] }>("/api/broadcasts", fetcher, { refreshInterval: 5 * 60_000, revalidateOnFocus: true });
+  const { data, mutate } = useSWR<{ broadcasts: BroadcastItem[] }>("/api/broadcasts", fetcher, { refreshInterval: 15 * 60_000, revalidateOnFocus: true });
   const [closed, setClosed] = useState<Set<string>>(new Set());
   const seen = useRef(new Set<string>());
   const list = (data?.broadcasts ?? []).filter((b) => !closed.has(b.id));

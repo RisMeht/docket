@@ -43,7 +43,7 @@ export function useInboxFeed(courseId?: string) {
   const { assignments } = useAssignments();
   const { data: subs } = useAllSubmissions();
   const { data: readState } = useSWR<{ itemIds: string[] }>(READ_KEY, fetcher, {
-    refreshInterval: 5 * 60_000,
+    refreshInterval: 15 * 60_000,
     refreshWhenHidden: false,
   });
   const [mountedAt] = useState(() => Date.now());

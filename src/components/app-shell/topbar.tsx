@@ -1,6 +1,7 @@
 "use client";
 
 
+import { markSynced, pickAutoSync, readSyncTimes } from "@/lib/auto-sync";
 import { clearOfflineData } from "@/lib/offline-data";
 import { AnimatedNumber } from "@/components/motion/animated-number";
 import { useEffect, useRef, useState } from "react";
@@ -75,42 +76,38 @@ export function TopBar() {
   const pendingG = useRef(false);
   const pendingGTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const autoSyncInFlight = useRef(false);
-  const lightSyncTick = useRef(0);
 
-  // Light sync (courses + assignments/grades — the stuff that actually
-  // changes minute-to-minute) runs every 30s. A full sync (announcements,
-  // discussions, people, files, modules, pages) is much more expensive in
-  // Canvas API calls, so it only runs every 10th tick (~5 min) — those
-  // rarely change, and a 30s cadence there risks tripping Canvas's own
-  // rate limiter instead of actually feeling more real-time.
-  // Every request wakes the database (billed by awake-time), so background
-  // syncing is kept gentle: every 5 min while visible, full sync every
-  // ~15 min, plus a catch-up when you come back to the tab (throttled).
-  const LIGHT_SYNC_INTERVAL_MS = 5 * 60 * 1000;
-  const FULL_SYNC_EVERY_N_TICKS = 6;
-  const lastSyncAt = useRef(0);
+  // Background syncing is rare on purpose (see src/lib/auto-sync.ts): a
+  // sync is the heaviest thing the server does, and Vercel Hobby allows 4
+  // CPU hours a month for everyone. Light sync at most every 15 min, full
+  // every 3 hours, only while the student is using the page, shared
+  // across tabs. The sync button and pull-to-refresh are always immediate.
   const hasCanvasConnection = Boolean(me?.canvasConnection);
   const viaExtension = me?.canvasConnection?.connectionSource === "extension";
 
   useEffect(() => {
     if (!hasCanvasConnection) return;
+    let lastInput = Date.now();
+    const onInput = () => {
+      lastInput = Date.now();
+    };
 
     async function runAutoSync() {
       if (autoSyncInFlight.current || document.hidden) return;
-      if (Date.now() - lastSyncAt.current < 2 * 60 * 1000) return;
-      lastSyncAt.current = Date.now();
+      const kind = pickAutoSync({ now: Date.now(), lastInput, ...readSyncTimes() });
+      if (!kind) return;
+      // Claim it before the request so other tabs don't start one too.
+      markSynced(kind);
       autoSyncInFlight.current = true;
       try {
-        const tick = lightSyncTick.current++;
-        const full = tick % FULL_SYNC_EVERY_N_TICKS === 0;
         if (viaExtension) {
-          // The extension reads Canvas in the browser; ask it every ~5 min.
-          if (!full) return;
+          // The extension reads Canvas in the browser; only on full ticks.
+          if (kind !== "full") return;
           const r = await syncViaExtension();
           if (r?.ok) await Promise.all([mutateAssignments(), mutateMe()]);
           return;
         }
-        const res = await fetch(full ? "/api/canvas/sync" : "/api/canvas/sync-light", { method: "POST" });
+        const res = await fetch(kind === "full" ? "/api/canvas/sync" : "/api/canvas/sync-light", { method: "POST" });
         if (res.ok) await Promise.all([mutateAssignments(), mutateMe()]);
       } catch {
         // silent — the manual sync button and lastSyncedAt/lastSyncError in Settings surface real failures
@@ -119,26 +116,25 @@ export function TopBar() {
       }
     }
 
-    // setInterval alone leaves two staleness gaps: (1) nothing syncs until
-    // the first tick, ~30s after every page load; (2) the doc.hidden guard
-    // above means a backgrounded tab — e.g. while the student is off in
-    // Canvas itself submitting something — doesn't sync AT ALL until they
-    // switch back, and then only once the next 30s tick happens to land.
-    // Syncing right on mount, and again the instant the tab regains focus,
-    // closes both: the moment you tab back into Docket after doing
-    // anything on Canvas, it's already re-checking.
+    // On open and when the tab comes back (the student may have just
+    // submitted something on Canvas), then on a slow interval.
     runAutoSync();
     function onVisible() {
-      if (!document.hidden) runAutoSync();
+      if (!document.hidden) {
+        lastInput = Date.now();
+        runAutoSync();
+      }
     }
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("focus", onVisible);
+    for (const ev of ["pointerdown", "keydown", "wheel", "touchstart"]) window.addEventListener(ev, onInput, { passive: true });
 
-    const id = setInterval(runAutoSync, LIGHT_SYNC_INTERVAL_MS);
+    const id = setInterval(runAutoSync, 60_000);
     return () => {
       clearInterval(id);
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("focus", onVisible);
+      for (const ev of ["pointerdown", "keydown", "wheel", "touchstart"]) window.removeEventListener(ev, onInput);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hasCanvasConnection, viaExtension]);
@@ -229,7 +225,7 @@ export function TopBar() {
         toast.success(`Synced ${r.data?.assignmentsFound ?? 0} assignments`);
         return;
       }
-      const res = await fetch("/api/canvas/sync", { method: "POST" });
+      const res = await fetch("/api/canvas/sync?force=1", { method: "POST" });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Sync failed");
       await Promise.all([mutateAssignments(), mutateMe()]);

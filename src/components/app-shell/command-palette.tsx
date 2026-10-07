@@ -496,7 +496,7 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
                           value="act:sync"
                           onSelect={() => {
                             close();
-                            void fetch("/api/canvas/sync", { method: "POST" }).then(() => globalMutate("/api/assignments"));
+                            void fetch("/api/canvas/sync?force=1", { method: "POST" }).then(() => globalMutate("/api/assignments"));
                             toast.success("Syncing with Canvas…");
                           }}
                           className="search-item"

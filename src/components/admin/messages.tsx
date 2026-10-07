@@ -15,7 +15,7 @@ type Msg = { id: string; fromAdmin: boolean; body: string; createdAt: string; re
 /** `preset`: students picked elsewhere (Users bulk action); the parent
  * re-keys this section when it changes, so it opens straight to compose. */
 export function MessagesSection({ preset }: { preset: string[] | null }) {
-  const { data, mutate } = useSWR<{ threads: Thread[] }>("/api/admin/messages", fetcher, { refreshInterval: 15_000 });
+  const { data, mutate } = useSWR<{ threads: Thread[] }>("/api/admin/messages", fetcher, { refreshInterval: 60_000 });
   const threads = data?.threads ?? [];
   const [open, setOpen] = useState<string | null>(null);
   const [composeFor, setComposeFor] = useState<string[] | null>(preset);
@@ -77,7 +77,7 @@ export function MessagesSection({ preset }: { preset: string[] | null }) {
 }
 
 function Conversation({ userId, name, onChange }: { userId: string; name: string; onChange: () => void }) {
-  const { data, mutate } = useSWR<{ messages: Msg[] }>(`/api/admin/messages/${userId}`, fetcher, { refreshInterval: 10_000 });
+  const { data, mutate } = useSWR<{ messages: Msg[] }>(`/api/admin/messages/${userId}`, fetcher, { refreshInterval: 60_000 });
   const [text, setText] = useState("");
   const [push, setPush] = useState(false);
   useEffect(() => {

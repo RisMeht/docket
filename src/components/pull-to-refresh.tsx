@@ -63,7 +63,7 @@ export function PullToRefresh() {
       pull = 64;
       paint(true);
       try {
-        await fetch("/api/canvas/sync", { method: "POST" }).catch(() => null);
+        await fetch("/api/canvas/sync?force=1", { method: "POST" }).catch(() => null);
         await mutate(() => true);
       } finally {
         busy.current = false;

@@ -26,7 +26,9 @@ export async function GET(request: NextRequest) {
 
   const subs = await prisma.pushSubscription.findMany({ select: { userId: true }, distinct: ["userId"] });
   const userIds = subs.map((s) => s.userId);
-  const users = await prisma.user.findMany({ where: { id: { in: userIds }, isActive: true }, select: { id: true, timezone: true, lastMorningPushAt: true } });
+  // Only students who opened Docket in the last two weeks: syncing people
+  // who stopped using it is server CPU spent on nobody.
+  const users = await prisma.user.findMany({ where: { id: { in: userIds }, isActive: true, lastActiveAt: { gte: new Date(Date.now() - 14 * 86400_000) } }, select: { id: true, timezone: true, lastMorningPushAt: true } });
 
   // 1. Sync, 8 at a time, skipping anyone the open app synced recently
   // (it syncs every few minutes while visible). A time budget keeps one
@@ -36,7 +38,7 @@ export async function GET(request: NextRequest) {
   const recent = new Set(
     (
       await prisma.canvasConnection.findMany({
-        where: { userId: { in: users.map((u) => u.id) }, lastSyncedAt: { gte: new Date(started - 45 * 60_000) } },
+        where: { userId: { in: users.map((u) => u.id) }, lastSyncedAt: { gte: new Date(started - 90 * 60_000) } },
         select: { userId: true },
       })
     ).map((c) => c.userId)

@@ -28,7 +28,7 @@ export function CanvasHealthAlert() {
   async function retry() {
     setRetrying(true);
     try {
-      await fetch("/api/canvas/sync", { method: "POST" });
+      await fetch("/api/canvas/sync?force=1", { method: "POST" });
       await Promise.all([mutate(), globalMutate("/api/assignments")]);
     } finally {
       setRetrying(false);

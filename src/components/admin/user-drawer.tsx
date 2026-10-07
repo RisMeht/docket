@@ -76,7 +76,7 @@ export function UserDrawer({ userId, onClose, onPopup }: { userId: string | null
 }
 
 function DrawerBody({ userId, onClose, onPopup }: { userId: string; onClose: () => void; onPopup: (ids: string[]) => void }) {
-  const { data: p, mutate } = useSWR<Profile>(`/api/admin/users/${userId}/profile`, fetcher, { refreshInterval: 20_000 });
+  const { data: p, mutate } = useSWR<Profile>(`/api/admin/users/${userId}/profile`, fetcher, { refreshInterval: 60_000 });
   const [busy, setBusy] = useState<string | null>(null);
   const [pushOpen, setPushOpen] = useState(false);
   const [pushTitle, setPushTitle] = useState("");

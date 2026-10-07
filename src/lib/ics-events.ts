@@ -40,7 +40,7 @@ export function useIcsEvents(enabled: boolean) {
     revalidateOnMount: true,
     revalidateOnFocus: false,
     dedupingInterval: 60_000,
-    refreshInterval: 10 * 60_000,
+    refreshInterval: 20 * 60_000,
     keepPreviousData: true,
     onSuccess: (data) => {
       try {

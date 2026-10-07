@@ -141,7 +141,7 @@ function SettingsForm() {
   async function sync() {
     setSyncing(true);
     try {
-      const res = await fetch("/api/canvas/sync", { method: "POST" });
+      const res = await fetch("/api/canvas/sync?force=1", { method: "POST" });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
       toast.success(`Synced ${data.assignmentsFound} assignments`);

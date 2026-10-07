@@ -31,7 +31,7 @@ const KINDS = [
 const local = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 
 export function BroadcastsSection({ preset }: { preset: string[] | null }) {
-  const { data, mutate } = useSWR<{ broadcasts: Row[] }>("/api/admin/broadcasts", fetcher, { refreshInterval: 20_000 });
+  const { data, mutate } = useSWR<{ broadcasts: Row[] }>("/api/admin/broadcasts", fetcher, { refreshInterval: 60_000 });
   const { data: a } = useAnalytics();
   const users = a?.users ?? [];
   const [kind, setKind] = useState<"popup" | "banner" | "urgent">("popup");

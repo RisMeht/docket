@@ -193,7 +193,7 @@ function LivePreview() {
   const bg = scene === "custom" && customTheme ? customBackgroundStyle(customTheme) : scene === "classic" ? { background: "var(--background-elevated)" } : undefined;
   return (
     <div className="relative isolate flex min-h-0 flex-1 flex-col overflow-hidden rounded-[20px] shadow-[0_12px_32px_-14px_rgba(0,0,0,0.45)]">
-      <span aria-hidden className="absolute inset-0 -z-10" style={bg}>
+      <span aria-hidden className="scene-still absolute inset-0 -z-10" style={bg}>
         {scene !== "custom" && scene !== "classic" && <StaticScene key={scene} scene={scene} />}
       </span>
       <div className="relative flex flex-col gap-2 p-3">
@@ -323,7 +323,8 @@ export function CustomizeDashboardDialog({
                 <Group title="Atmosphere" hint="Animated scenery behind your workspace.">
                   <div data-tour="scenes" className="flex flex-col gap-5">
                     {SCENE_GROUPS.map((g) => (
-                      <div key={g.name}>
+                      // Padding keeps the active ring inside the group's paint clip.
+                      <div key={g.name} className="scene-group -m-2 p-2">
                         <div className="mb-2 flex items-baseline justify-between gap-2">
                           <p className="text-[11.5px] font-semibold uppercase tracking-[0.1em] text-foreground-subtle">{g.name}</p>
                           <p className="text-[11px] text-foreground-subtle">{g.note}</p>

@@ -67,7 +67,7 @@ const ACTION_LABEL: Record<string, string> = {
 };
 
 export function AuditSection({ openUser }: { openUser: (id: string) => void }) {
-  const { data } = useSWR<Audit>("/api/admin/audit", fetcher, { refreshInterval: 30_000 });
+  const { data } = useSWR<Audit>("/api/admin/audit", fetcher, { refreshInterval: 60_000 });
   const entries = data?.entries ?? [];
   return (
     <Card title={<span className="flex items-center gap-2"><ScrollText className="size-4" /> Everything you&apos;ve done in admin</span>}>

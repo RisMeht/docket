@@ -65,8 +65,8 @@ export interface Overview {
 }
 
 export function useAnalytics() {
-  return useSWR<Analytics>("/api/admin/analytics", fetcher, { refreshInterval: 15_000 });
+  return useSWR<Analytics>("/api/admin/analytics", fetcher, { refreshInterval: 60_000 });
 }
 export function useOverview() {
-  return useSWR<Overview>("/api/admin/overview", fetcher, { refreshInterval: 30_000 });
+  return useSWR<Overview>("/api/admin/overview", fetcher, { refreshInterval: 60_000 });
 }

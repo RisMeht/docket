@@ -48,7 +48,7 @@ export function useCalendarItems({
 }) {
   const { data: me } = useMe();
   const { data: google } = useSWR<{ events: GoogleEvent[] }>(me?.googleCalendarConnection ? "/api/google-calendar/events" : null, fetcher, {
-    refreshInterval: 5 * 60_000,
+    refreshInterval: 15 * 60_000,
   });
   const { connections } = useIcsCalendars();
   const { data: ics } = useIcsEvents(connections.length > 0);
