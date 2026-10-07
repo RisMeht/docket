@@ -2722,35 +2722,55 @@ html[data-still] .scene-backdrop * {
   animation-play-state: paused !important;
 }
 
-/* Scene change: the new scene fades in over the old one (SceneBackground
-   keeps both mounted for the length of this), on the compositor. */
+/* Scene change: the new scene settles in over the old one — it drifts in
+   from slightly larger while fading up, and the old one drifts forward
+   (never below 1x, so no edges show), like a focus pull. Transform and opacity only, so it runs on the compositor.
+   SceneBackground keeps both mounted for the length of this. */
 .scene-backdrop.scene-in {
-  animation: scene-swap-in 520ms cubic-bezier(0.25, 0.8, 0.25, 1) both;
-  will-change: opacity;
+  animation: scene-swap-in 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: opacity, transform;
+}
+.scene-backdrop.scene-under {
+  animation: scene-swap-under 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform;
 }
 .scene-backdrop.scene-out {
-  animation: scene-swap-out 520ms cubic-bezier(0.25, 0.8, 0.25, 1) both;
-  will-change: opacity;
-}
-/* A new scene is drawn almost invisibly for a few frames before it's
-   revealed (see SceneBackground), so it never appears half-drawn. */
-.scene-backdrop.scene-prep {
-  opacity: 0.01;
-  will-change: opacity;
+  animation: scene-swap-out 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: opacity, transform;
 }
 @keyframes scene-swap-in {
   from {
     opacity: 0;
+    transform: scale(1.08);
+  }
+}
+@keyframes scene-swap-under {
+  to {
+    transform: scale(1.05);
   }
 }
 @keyframes scene-swap-out {
   to {
     opacity: 0;
+    transform: scale(1.04);
   }
+}
+/* The studio preview does the same, in miniature. */
+.preview-settle {
+  animation: scene-swap-in 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+html[data-perf="lite"] .scene-backdrop.scene-in,
+html[data-perf="lite"] .scene-backdrop.scene-out {
+  animation-duration: 350ms;
+}
+html[data-perf="lite"] .scene-backdrop.scene-under {
+  animation: none;
 }
 @media (prefers-reduced-motion: reduce) {
   .scene-backdrop.scene-in,
-  .scene-backdrop.scene-out {
+  .scene-backdrop.scene-out,
+  .scene-backdrop.scene-under,
+  .preview-settle {
     animation-duration: 1ms;
   }
 }
@@ -3697,6 +3717,14 @@ html[data-still] .scene-backdrop * {
 .scene-still .scene-backdrop {
   animation: none !important;
   will-change: auto !important;
+}
+/* Each tile (and the preview) is its own GPU surface, drawn once. Theme
+   changes recolour the window around them; without this every click
+   re-rasterised all 16 detailed scenes inside the window's surface (about
+   a second of raster), and Chrome showed the window half-drawn (blank). */
+.scene-tile .scene-backdrop,
+.scene-still .scene-backdrop {
+  will-change: transform !important;
 }
 /* Tile groups below the fold aren't drawn until scrolled to. */
 .scene-group {

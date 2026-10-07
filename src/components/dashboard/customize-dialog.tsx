@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { Check, X, Palette, LayoutDashboard, BarChart3, AlertTriangle, Star, Sun, Moon, ImagePlus, Loader2, RefreshCw } from "@/components/icons";
 import { toast } from "sonner";
 import { DialogClose } from "@radix-ui/react-dialog";
@@ -9,7 +9,6 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import { useTheme, SCENES, type Scene } from "@/components/theme-provider";
 import { extractThemeFromImage, customBackgroundStyle, BLENDS } from "@/lib/image-theme";
-import { StaticScene } from "@/components/scene-background";
 import { useDashboardWidgets } from "@/lib/dashboard-widgets";
 import { cn } from "@/lib/utils";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
@@ -27,9 +26,13 @@ const WIDGET_ROWS: { key: "missingAlerts" | "starred" | "stats"; label: string; 
   { key: "starred", label: "Starred", description: "Your starred assignments and tasks" },
 ];
 
-/** A scene tile: the real scene, in miniature. It holds still until you
- * hover it, so a grid of them costs nothing. */
-const SceneTile = memo(function SceneTile({ id, label, active, onPick }: { id: Exclude<Scene, "custom">; label: string; active: boolean; onPick: () => void }) {
+/** Pre-rendered scene pictures (scripts/scene-thumbs.mjs). Live SVG scenes
+ * here meant every theme click re-drew 17 detailed scenes inside the
+ * window, which Chrome showed half-drawn (the white flashes). */
+const sceneImage = (id: string, mode: "light" | "dark", tall = false) => `/scenes/${id}-${mode}${tall ? "-tall" : ""}.webp`;
+
+/** A scene tile: a picture of the real scene. */
+const SceneTile = memo(function SceneTile({ id, label, active, mode, onPick }: { id: Exclude<Scene, "custom">; label: string; active: boolean; mode: "light" | "dark"; onPick: () => void }) {
   return (
     <button
       onClick={onPick}
@@ -43,7 +46,8 @@ const SceneTile = memo(function SceneTile({ id, label, active, onPick }: { id: E
       )}
       style={id === "classic" ? { background: "linear-gradient(160deg, var(--background-elevated), var(--surface-2))" } : undefined}
     >
-      {id !== "classic" && <StaticScene scene={id} />}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {id !== "classic" && <img src={sceneImage(id, mode)} alt="" draggable={false} decoding="async" className="absolute inset-0 size-full object-cover" />}
       {id === "classic" && (
         <span aria-hidden className="absolute inset-3 flex flex-col gap-1.5 rounded-[10px] bg-surface/80 p-2 shadow-sm">
           <span className="h-1.5 w-10 rounded-full bg-foreground/50" />
@@ -60,7 +64,7 @@ const SceneTile = memo(function SceneTile({ id, label, active, onPick }: { id: E
       </span>
     </button>
   );
-}, (before, after) => before.id === after.id && before.label === after.label && before.active === after.active);
+}, (before, after) => before.id === after.id && before.label === after.label && before.active === after.active && before.mode === after.mode);
 
 /** "Make your own": a photo (with softness and brightness), or one tap on
  * a colour blend. */
@@ -186,6 +190,31 @@ type Section = "appearance" | "today";
 
 const WIDGET_ICONS = { stats: BarChart3, missingAlerts: AlertTriangle, starred: Star } as const;
 
+/** The preview's picture: a new scene settles in over the old one (a soft
+ * zoom and fade on the compositor), then the old one is dropped. */
+function PreviewPictures({ src }: { src: string | null }) {
+  const [shown, setShown] = useState<{ src: string | null; key: number }[]>(() => [{ src, key: 0 }]);
+  const last = shown[shown.length - 1];
+  if (last.src !== src) setShown(src && last.src ? [last, { src, key: last.key + 1 }] : [{ src, key: last.key + 1 }]);
+  return (
+    <>
+      {shown.map((p, i) =>
+        p.src ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            key={p.key}
+            src={p.src}
+            alt=""
+            draggable={false}
+            className={cn("absolute inset-0 size-full object-cover", i === shown.length - 1 && shown.length > 1 && "preview-settle")}
+            onAnimationEnd={() => setShown((s) => s.slice(-1))}
+          />
+        ) : null
+      )}
+    </>
+  );
+}
+
 /** A miniature Today page in the chosen scene — every change shows here first. */
 function LivePreview() {
   const { scene, customTheme, theme } = useTheme();
@@ -193,8 +222,8 @@ function LivePreview() {
   const bg = scene === "custom" && customTheme ? customBackgroundStyle(customTheme) : scene === "classic" ? { background: "var(--background-elevated)" } : undefined;
   return (
     <div className="relative isolate flex min-h-0 flex-1 flex-col overflow-hidden rounded-[20px] shadow-[0_12px_32px_-14px_rgba(0,0,0,0.45)]">
-      <span aria-hidden className="scene-still absolute inset-0 -z-10" style={bg}>
-        {scene !== "custom" && scene !== "classic" && <StaticScene key={scene} scene={scene} />}
+      <span aria-hidden className="absolute inset-0 -z-10 overflow-hidden" style={bg}>
+        <PreviewPictures src={scene !== "custom" && scene !== "classic" ? sceneImage(scene, theme, true) : null} />
       </span>
       <div className="relative flex flex-col gap-2 p-3">
         <div className="glass rounded-[12px] px-3 py-2.5">
@@ -257,6 +286,18 @@ export function CustomizeDashboardDialog({
   initialTab?: "widgets" | "appearance";
 }) {
   const { theme, setTheme, scene, setScene } = useTheme();
+  // Warm the picture cache so switching scenes or light/dark never waits
+  // on a download (about 600KB for every scene, both modes).
+  useEffect(() => {
+    if (!open) return;
+    for (const { id } of SCENES) {
+      if (id === "classic") continue;
+      for (const m of ["light", "dark"] as const) {
+        new Image().src = sceneImage(id, m);
+        new Image().src = sceneImage(id, m, true);
+      }
+    }
+  }, [open]);
   const [widgets, updateWidgets] = useDashboardWidgets();
   const [section, setSection] = useState<Section>(initialTab === "appearance" ? "appearance" : "today");
   const shownWidgets = WIDGET_ROWS.filter((r) => widgets[r.key]).length;
@@ -331,7 +372,7 @@ export function CustomizeDashboardDialog({
                         </div>
                         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                           {g.scenes.map(({ id, label }) => (
-                            <SceneTile key={id} id={id} label={label} active={scene === id} onPick={() => setScene(id)} />
+                            <SceneTile key={id} id={id} label={label} active={scene === id} mode={theme} onPick={() => setScene(id)} />
                           ))}
                         </div>
                       </div>

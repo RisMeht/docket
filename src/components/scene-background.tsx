@@ -917,8 +917,8 @@ function NewScenes({ scene }: { scene: Scene }) {
   );
 }
 
-function SceneLayer({ scene, customTheme, mode, phase, onDone }: { scene: Scene; customTheme: ExtractedTheme | null; mode: "light" | "dark"; phase: "in" | "out" | "prep" | "still"; onDone?: () => void }) {
-  const cls = `scene-backdrop${phase === "in" ? " scene-in" : phase === "out" ? " scene-out" : phase === "prep" ? " scene-prep" : ""}`;
+function SceneLayer({ scene, customTheme, mode, phase, onDone }: { scene: Scene; customTheme: ExtractedTheme | null; mode: "light" | "dark"; phase: "in" | "out" | "prep" | "under" | "still"; onDone?: () => void }) {
+  const cls = `scene-backdrop${phase === "in" ? " scene-in" : phase === "out" ? " scene-out" : phase === "prep" ? " scene-prep" : phase === "under" ? " scene-under" : ""}`;
   // Each layer carries its own data-scene so the outgoing one keeps its
   // palette while the new one fades in over it.
   if (scene === "classic") return null;
@@ -964,9 +964,9 @@ const isEmpty = (l: Layer) => l.scene === "classic" || (l.scene === "custom" && 
  *    the old one, so the browser draws it before anyone sees it. Showing a
  *    full-screen scene in the same frame it's first drawn is what made
  *    open windows flash white (their blur sampled undrawn areas).
- * 2. A few frames later it's revealed: instantly behind an open window
- *    (blurred anyway, and no two scenes on the GPU), otherwise a 520ms
- *    crossfade on the compositor.
+ * 2. A few frames later it's revealed with a 900ms "focus pull" (new
+ *    scene drifts in from 1.08x while fading up, old one drifts forward to
+ *    1.05x), transform and opacity only.
  * 3. "shown": the old layer is removed.
  */
 export function SceneBackground() {
@@ -994,7 +994,7 @@ export function SceneBackground() {
     raf = requestAnimationFrame(() => {
       raf = requestAnimationFrame(() => {
         timer = window.setTimeout(() => {
-          const behindWindow = document.documentElement.hasAttribute("data-dialog-open") || document.hidden;
+          const behindWindow = document.hidden;
           setLayers((ls) => {
             const t = ls[ls.length - 1];
             if (t.key !== prepKey) return ls;
@@ -1014,7 +1014,7 @@ export function SceneBackground() {
   const fadeKey = top.stage === "in" ? top.key : null;
   useEffect(() => {
     if (fadeKey === null) return;
-    const t = setTimeout(() => setLayers((ls) => (ls[ls.length - 1].key === fadeKey ? [{ ...ls[ls.length - 1], stage: "shown" }] : ls)), 700);
+    const t = setTimeout(() => setLayers((ls) => (ls[ls.length - 1].key === fadeKey ? [{ ...ls[ls.length - 1], stage: "shown" }] : ls)), 1100);
     return () => clearTimeout(t);
   }, [fadeKey]);
 
@@ -1027,10 +1027,10 @@ export function SceneBackground() {
     <>
       {layers.map((l, i) => {
         const last = i === layers.length - 1;
-        let phase: "in" | "out" | "prep" | "still" = "still";
+        let phase: "in" | "out" | "prep" | "under" | "still" = "still";
         if (last && l.stage === "prep") phase = "prep";
         else if (fading && last) phase = toEmpty ? "still" : "in";
-        else if (fading && toEmpty) phase = "out";
+        else if (fading) phase = toEmpty ? "out" : "under";
         // Whoever animates reports the end of the fade.
         const reports = fading && (last ? !toEmpty : toEmpty && i === layers.length - 2);
         return <SceneLayer key={l.key} scene={l.scene} customTheme={l.custom} mode={l.mode} phase={phase} onDone={reports ? settle : undefined} />;

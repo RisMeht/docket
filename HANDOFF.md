@@ -507,3 +507,26 @@ How `SceneBackground` works now (`scene-background.tsx`):
   - Stage traces (prep → in → shown) for scene clicks, rapid clicks, light/dark inside and outside the studio, and reload.
   - No console errors.
   - Studio GPU layers stay at about 106.
+
+## Oct 7, 2026 (evening): Theme studio uses scene pictures + "focus pull" switch (Claude)
+
+**Cause of the remaining white flashes:**
+- A trace showed each scene click cost about 1s of raster and a 156ms style recalc.
+- Every recolour of the Theme studio window re-drew all 16 live scene tiles plus the preview, all inside the window's surface. Chrome kept producing frames for the animated background and showed the window half-drawn.
+
+**Fix:**
+- Tiles and the preview are now pictures: `public/scenes/<id>-<light|dark>.webp` (640x400) and `-tall.webp` (480x900) for the preview, about 600KB for all 64.
+- They're preloaded when the studio opens.
+- **Regenerate them after any scene art change:**
+  - Run `npm run dev`.
+  - In another terminal, run `DOCKET_COOKIE="docket_session=..." npm run scenes:thumbs`.
+  - In cloud sessions, also set `PLAYWRIGHT_CORE=<path to playwright-core/index.mjs> CHROMIUM_PATH=/opt/pw-browsers/chromium`.
+  - It photographs `/scene-shot?scene=&mode=` (a dev-only page; 404 in production).
+- After the change, per click: paint 5ms, style 36ms; the studio has about 90 GPU layers.
+
+**Switch animation:**
+- The new scene drifts in from 1.08x while fading up, and the old one drifts forward to 1.05x (never below 1x, so no edges show).
+- Timing: 900ms, `cubic-bezier(0.22, 1, 0.36, 1)`, transform and opacity only.
+- It now also runs behind open windows.
+- The studio preview does the same (`.preview-settle`).
+- `data-perf="lite"` and reduced motion shorten it.
