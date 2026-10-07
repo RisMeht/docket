@@ -550,3 +550,27 @@ How `SceneBackground` works now (`scene-background.tsx`):
 - **Pause background:** `html[data-still]` now uses `animation: none`.
 - **Regenerate pictures after any scene art change:** `ONLY=-bg npm run scenes:thumbs` (see `scripts/scene-thumbs.mjs`). The page it photographs is `/scene-shot?scene=&mode=&bake=1`, which is dev only; `bake` leaves the live details out.
 - The landing page still uses live `StaticScene`.
+
+## Oct 7, 2026: Docket keeps students out of Canvas (Claude)
+
+- **`src/lib/canvas/links.ts`:** `parseCanvasLink(href, canvasBaseUrl, docketOrigin)` recognises Canvas URLs (absolute on the student's host or any `*.instructure.com`, or relative): files, assignments, pages, announcements/discussions, module items and courses. Docket's own cuid paths never match. Tests are in `src/test/canvas-links.test.ts`.
+- **`src/lib/canvas/resolve-link.ts`, `POST /api/canvas/resolve`:** map a link to a Docket target:
+  - a file goes to the viewer;
+  - an assignment goes to `?assignment=`;
+  - a topic goes to `/inbox?item=`;
+  - a page goes to the page reader;
+  - a module item resolves via `itemsJson` (contentId; for Page items, the title);
+  - a course goes to `/courses/<id>`.
+  - Quizzes and LTI tools return "none", so the original Canvas link opens.
+- **`GET /api/files/[canvasFileId]`:**
+  - It asks Canvas (with the token) for the file, then redirects to the short-lived storage link. No bytes pass through Docket.
+  - `?mode=view` gives an inline link; `?mode=info` returns JSON for the viewer.
+  - Extension connections (no token) fall back to the stored Canvas download link.
+- **`src/components/docket-viewer.tsx`** (mounted in the app layout):
+  - One capture-phase click listener catches every Canvas link app-wide: teacher HTML, Inbox attachments, materials, module items, assistant replies.
+  - It opens the file viewer (PDF, image, video, audio and text inline; Office files via the Office web viewer; a Download button) or the page reader.
+  - Links whose label says "Canvas" (the deliberate "Open in Canvas" buttons) are left alone.
+- **Assistant:**
+  - `open_link` resolves Canvas links first and returns `clientAction {type: "open_target"}`.
+  - New prompt rule: never send students to Canvas for files, pages or materials; only quizzes, discussion replies and outside tools need Canvas.
+- **Tested end to end** against a mock Canvas server: PDF viewer, image viewer, download, module File/Page items, a relative file link inside a page, and assistant `open_link`. No Canvas tabs opened.

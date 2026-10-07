@@ -4,13 +4,16 @@ import { useRouter } from "next/navigation";
 import { useTheme, type Scene } from "@/components/theme-provider";
 import { openUi, type UiTarget } from "@/lib/ui-bus";
 import { setAccent, setStill } from "@/lib/appearance-prefs";
+import { openDocketTarget } from "@/components/docket-viewer";
+import type { DocketTarget } from "@/lib/canvas/links";
 
 /** Things the assistant does on the student's screen (the server can't). */
 export type ClientAction =
   | { type: "navigate"; path: string }
   | { type: "appearance"; mode?: "light" | "dark"; scene?: Scene; accent?: string | null; still?: boolean }
   | { type: "ui"; target: UiTarget; path?: string }
-  | { type: "open_url"; url: string; title?: string };
+  | { type: "open_url"; url: string; title?: string }
+  | { type: "open_target"; target: DocketTarget };
 
 /** Carries out the assistant's on-screen actions. Opening an assignment
  * (`?assignment=`) is left to the caller, which decides how to show it. */
@@ -30,6 +33,8 @@ export function useApplyAgentActions() {
       // Opens in a new tab when the browser allows it (it can block a tab
       // opened after a network wait); the chat also shows an Open button.
       if (action.type === "open_url") window.open(action.url, "_blank", "noopener,noreferrer");
+      // Canvas files, pages and posts: shown inside Docket.
+      if (action.type === "open_target") openDocketTarget(action.target);
       if (action.type === "ui") {
         if (action.path && window.location.pathname !== action.path) router.push(action.path);
         setTimeout(() => openUi(action.target), 250);

@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { resolveCanvasLink } from "@/lib/canvas/resolve-link";
+import type { DocketTarget } from "@/lib/canvas/links";
 import { requireUser, handleApiError, jsonError } from "@/lib/api-helpers";
 import { prisma } from "@/lib/prisma";
 import { classifyAssignment, needsCanvasSubmission } from "@/lib/status";
@@ -28,7 +30,8 @@ type ClientAction =
   | { type: "navigate"; path: string }
   | { type: "appearance"; mode?: "light" | "dark"; scene?: string; accent?: string | null; still?: boolean }
   | { type: "ui"; target: "new-task" | "search" | "themes" | "plan-tomorrow" | "tour"; path?: string }
-  | { type: "open_url"; url: string; title?: string };
+  | { type: "open_url"; url: string; title?: string }
+  | { type: "open_target"; target: DocketTarget };
 
 const SCENE_IDS = ["classic", "ocean", "forest", "beach", "sunset", "aurora", "dragon", "sakura", "dino", "space", "racing", "synthwave", "city", "alpine", "reef", "rain", "garden"];
 
@@ -101,7 +104,7 @@ const TOOLS: ToolDef[] = [
     kind: { type: "string", enum: ["assignment", "inbox", "note", "course"] },
     id: ID,
   }, ["kind", "id"]),
-  fn("open_link", "Open a web link (Google Drive, a doc, a video...) that came from the student's Canvas data or an earlier reply, in a new tab.", {
+  fn("open_link", "Open a link from the student's Canvas data or an earlier reply. Canvas files, pages, assignments and posts open inside Docket (files in Docket's viewer with a download button); other links (Google Drive, a video...) open in a new tab.", {
     url: { type: "string" },
     title: { type: "string", description: "Short name for the link." },
   }, ["url"]),
@@ -793,10 +796,15 @@ async function runTool(user: User, name: string, args: Record<string, unknown>):
     case "open_link": {
       const url = String(args.url ?? "").trim();
       if (!/^https?:\/\//i.test(url)) return { result: { error: "Not a web link" } };
+      const title = String(args.title ?? "").trim().slice(0, 80) || undefined;
+      // Canvas files, pages, assignments and posts open inside Docket.
+      const target = await resolveCanvasLink(user.id, url);
+      if (target.kind !== "none") {
+        return { result: { ok: true, openedIn: "Docket" }, actionSummary: `Opened ${title ?? "it"}`, clientAction: { type: "open_target", target } };
+      }
       if (!(await linkIsFromStudentData(user, url))) {
         return { result: { error: "That link isn't in the student's Canvas data. Search for it first and only open links that search returned." } };
       }
-      const title = String(args.title ?? "").trim().slice(0, 80) || undefined;
       return { result: { ok: true }, actionSummary: `Opened ${title ?? "the link"}`, clientAction: { type: "open_url", url, title } };
     }
     case "list_events":
@@ -1196,6 +1204,7 @@ const INSTRUCTIONS = [
   "Links: whenever a search result has a relevant link, put it in your reply as a markdown link so the student (and you, on the next message) can see it. Never mention a link without including it.",
   "To open a web link the student asks for (\"open it\", \"open the drive\"), call open_link with the exact URL from a search result or your earlier reply. If you don't have the URL, search first. Never say you opened something without calling the tool.",
   "Share every URL as a markdown link [short title](url): never bold a link, never paste a bare URL.",
+  "Docket opens Canvas files, pages, assignments, announcements and module items itself: a Canvas link the student clicks shows the file in Docket's viewer (with a Download button) or the page right here. So never tell the student to go to Canvas to get a file, handout, page or material, and never call it a Canvas link; say \"open it here\". Only quizzes, replying to a discussion and outside tools still need Canvas.",
   "To connect Canvas the student uses Settings (open_page settings); you can never handle their token.",
   "HOW-TO QUESTIONS ABOUT DOCKET (\"how do I… in Docket\", \"where is…\", \"can Docket…\"): if a tool can just do it, do it. Otherwise answer from the DOCKET GUIDE below, giving the exact steps. If the guide doesn't cover it, say plainly that Docket doesn't have that (or that you're not sure) — never invent a setting, button, menu or page. Only open a page if the guide says that's where it lives.",
   "If you say you opened, changed or did something, you MUST have called the tool for it in this turn. If unsure what the student means, ask one short question instead of guessing.",
@@ -1212,7 +1221,7 @@ const INSTRUCTIONS = [
   "- Plan tomorrow: the Plan tomorrow button on Today (wrap up today, preview tomorrow and the week, pick a top 3 to star).",
   "- New task: the New task button in the top bar; type naturally, e.g. \"essay friday 5pm high priority\" and the date/priority fill in.",
   "- Search: the Search pill or ⌘K; Tab asks the assistant.",
-  "- Turning in an assignment: open it and use the Turn it in panel (files, a link or written text); drafts save automatically and submitting marks it done. Quizzes and discussions are done on Canvas (Open in Canvas).",
+  "- Turning in an assignment: open it and use the Turn it in panel (files, a link or written text); drafts save automatically and submitting marks it done. Files, pages and materials open right in Docket. Only quizzes and discussion replies are done on Canvas (Open in Canvas).",
   "- Mark done: the circle on an assignment row, or Mark done in the assignment window. Priority (none/low/medium/high) and star are in the assignment window.",
   "- Past submissions: open a turned-in assignment; the Your submission card shows the files, text or link sent to Canvas and earlier attempts. Files of any size can be turned in.",
   "- Teacher comments: open any assignment; the Comments card shows the Canvas comment thread and has a box to reply to the teacher. New teacher comments also show up in the Inbox (Comments filter; you can reply there too), in the notification bell (tap one to open the assignment scrolled to that comment) and as a push notification.",

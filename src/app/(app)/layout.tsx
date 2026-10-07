@@ -25,6 +25,7 @@ import { getSiteSettings } from "@/lib/site-settings";
 import { isCurrentUserAdmin } from "@/lib/admin";
 import { getCurrentUser } from "@/lib/auth";
 import { SwrProvider } from "@/components/swr-provider";
+import { DocketViewer } from "@/components/docket-viewer";
 
 export const dynamic = "force-dynamic";
 
@@ -70,6 +71,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         <AdminMessageSheet />
       </Suspense>
       <AssignmentDeepLink />
+      <DocketViewer />
       <IcsWarmup />
       <SubmissionsWarmup />
       <TestSiteBadge />
