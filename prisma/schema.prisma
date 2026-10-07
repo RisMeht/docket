@@ -623,3 +623,101 @@ model DocketEvent {
 
   @@index([userId, startAt])
 }
+
+// ---------------------------------------------------------------------------
+// Admin command center (Oct 2026). These tables are created on demand by
+// src/lib/admin-tables.ts (CREATE TABLE IF NOT EXISTS), not by db push, so
+// keep the SQL there in step with these models. No Prisma relations on
+// purpose: the SQL adds the foreign keys (cascade on user delete).
+
+/// Every page a student opens (kept 30 days): the admin page history.
+model PageView {
+  id     String   @id @default(cuid())
+  userId String
+  path   String
+  device String?
+  at     DateTime @default(now())
+
+  @@index([userId, at])
+  @@index([at])
+}
+
+/// Two-way messages between the admin and one student.
+model AdminMessage {
+  id        String    @id @default(cuid())
+  userId    String
+  fromAdmin Boolean   @default(true)
+  body      String
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, createdAt])
+}
+
+/// Popups, banners and urgent strips, targeted and scheduled.
+model Broadcast {
+  id          String    @id @default(cuid())
+  kind        String // popup | banner | urgent
+  title       String
+  body        String    @default("")
+  ctaLabel    String?
+  ctaUrl      String?
+  audience    String    @default("all") // a segment id, or "users:<id>,<id>"
+  startsAt    DateTime  @default(now())
+  endsAt      DateTime?
+  dismissible Boolean   @default(true)
+  active      Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+}
+
+/// Who saw / dismissed / clicked a broadcast.
+model BroadcastView {
+  id          String    @id @default(cuid())
+  broadcastId String
+  userId      String
+  seenAt      DateTime  @default(now())
+  dismissedAt DateTime?
+  clickedAt   DateTime?
+
+  @@unique([broadcastId, userId])
+  @@index([userId])
+}
+
+/// The admin's private note and tags about a student.
+model AdminUserNote {
+  userId    String   @id
+  note      String   @default("")
+  tags      String   @default("[]")
+  updatedAt DateTime @updatedAt
+}
+
+/// Assistant requests and tokens per student per day.
+model AiUsage {
+  id        String @id @default(cuid())
+  userId    String
+  day       String
+  requests  Int    @default(0)
+  tokensIn  Int    @default(0)
+  tokensOut Int    @default(0)
+
+  @@unique([userId, day])
+  @@index([day])
+}
+
+/// Every admin action, for the audit log.
+model AdminAudit {
+  id           String   @id @default(cuid())
+  action       String
+  targetUserId String?
+  detail       String?
+  at           DateTime @default(now())
+
+  @@index([at])
+}
+
+/// Global switches (ai_assistant, signups, ...), value is JSON.
+model SiteFlag {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}

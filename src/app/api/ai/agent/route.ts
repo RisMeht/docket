@@ -17,6 +17,7 @@ import { getGoogleAccessToken } from "@/lib/google-calendar-token";
 import { fetchIcsEvents } from "@/lib/ics-calendar";
 import { decryptSecret } from "@/lib/crypto";
 import { ADMIN_EMAIL } from "@/lib/admin";
+import { adminTablesReady, siteFlags } from "@/lib/admin-tables";
 import type { User } from "@prisma/client";
 import { DateTime } from "luxon";
 
@@ -1412,6 +1413,7 @@ export async function POST(request: NextRequest) {
   try {
     const user = await requireUser();
     if (!isAiConfigured()) return jsonError("AI isn't configured for this deployment yet.", 501);
+    if (!(await siteFlags()).ai_assistant) return jsonError("The assistant is switched off for now. Try again later.", 503);
 
     const body = await request.json();
     const history: { role: "user" | "assistant"; content: string }[] = Array.isArray(body?.messages) ? body.messages : [];
@@ -1434,14 +1436,35 @@ export async function POST(request: NextRequest) {
     const actions: string[] = [];
     const clientActions: ClientAction[] = [];
 
+    // Usage for the admin AI dashboard, written once when the request ends.
+    const usage = { requests: 0, in: 0, out: 0 };
+    const call = async (msgs: AgentMessage[], model?: string) => {
+      const r = await chatWithTools(msgs, TOOLS, model ? { model } : {});
+      usage.requests++;
+      usage.in += r.usage?.in ?? 0;
+      usage.out += r.usage?.out ?? 0;
+      return r;
+    };
+    const day = new Date().toISOString().slice(0, 10);
+    const logUsage = async () => {
+      if (!usage.requests || !(await adminTablesReady())) return;
+      await prisma.aiUsage
+        .upsert({
+          where: { userId_day: { userId: user.id, day } },
+          create: { userId: user.id, day, requests: 1, tokensIn: usage.in, tokensOut: usage.out },
+          update: { requests: { increment: 1 }, tokensIn: { increment: usage.in }, tokensOut: { increment: usage.out } },
+        })
+        .catch(() => {});
+    };
+    try {
     let nudged = false;
     let pushed = false;
     const results: unknown[] = [];
     for (let turn = 0; turn < MAX_TURNS; turn++) {
-      let assistantMsg = await chatWithTools(messages, TOOLS);
+      let assistantMsg = await call(messages);
       // Cut off or blank: redo this one round on the stronger model.
       if ((assistantMsg.finish === "length" || (!assistantMsg.content.trim() && !assistantMsg.tool_calls)) && ESCALATE_MODEL) {
-        assistantMsg = await chatWithTools(messages, TOOLS, { model: ESCALATE_MODEL }).catch(() => assistantMsg);
+        assistantMsg = await call(messages, ESCALATE_MODEL).catch(() => assistantMsg);
       }
 
       if (!assistantMsg.tool_calls || assistantMsg.tool_calls.length === 0) {
@@ -1499,6 +1522,9 @@ export async function POST(request: NextRequest) {
       actions,
       clientActions,
     });
+    } finally {
+      await logUsage();
+    }
   } catch (err) {
     return handleApiError(err);
   }

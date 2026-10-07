@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { requireUser, handleApiError } from "@/lib/api-helpers";
 import { prisma } from "@/lib/prisma";
+import { adminTablesReady } from "@/lib/admin-tables";
 
 const NEW_VISIT_GAP_MS = 20 * 60_000;
 
@@ -13,7 +14,11 @@ const body = z.object({
   reason: z.enum(["open", "beat", "nav"]).default("beat"),
 });
 
-/** Heartbeat from an open, visible Docket tab (sent about once a minute).
+/** activity-ping.tsx beats every 5 minutes, so each active beat is worth 5. */
+const BEAT_MINUTES = 5;
+
+/** Heartbeat from an open, visible Docket tab (every 5 minutes, plus on
+ * open and on every page change).
  * Visits are decided here from the stored last-active time, so they're
  * consistent across browsers and devices: any beat after 20+ minutes of
  * silence from every tab starts a new visit. Only non-idle regular beats
@@ -26,7 +31,7 @@ export async function POST(request: NextRequest) {
     const day = now.toISOString().slice(0, 10);
     const prev = user.lastActiveAt ? new Date(user.lastActiveAt).getTime() : 0;
     const isNewVisit = !b.idle && now.getTime() - prev > NEW_VISIT_GAP_MS;
-    const minute = !b.idle && b.reason === "beat" ? 1 : 0;
+    const minute = !b.idle && b.reason === "beat" ? BEAT_MINUTES : 0;
 
     await prisma.$transaction([
       prisma.tabPresence.upsert({
@@ -53,6 +58,14 @@ export async function POST(request: NextRequest) {
             }),
           ]),
     ]);
+    // Page history for the admin deep dive: one row per page opened.
+    if (!b.idle && b.reason !== "beat" && (await adminTablesReady())) {
+      const last = await prisma.pageView.findFirst({ where: { userId: user.id }, orderBy: { at: "desc" }, select: { path: true, at: true } }).catch(() => null);
+      if (!last || last.path !== b.path || now.getTime() - last.at.getTime() > 2 * 60_000) {
+        await prisma.pageView.create({ data: { userId: user.id, path: b.path, device: b.device ?? null } }).catch(() => {});
+      }
+      if (Math.random() < 0.01) await prisma.pageView.deleteMany({ where: { at: { lt: new Date(Date.now() - 30 * 86400_000) } } }).catch(() => {});
+    }
     return NextResponse.json({ ok: true });
   } catch (err) {
     return handleApiError(err);

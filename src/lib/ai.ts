@@ -110,7 +110,7 @@ export interface ToolDef {
  * parsing and summaries stay on the cheaper DEFAULT_MODEL. */
 export const AGENT_MODEL = "google/gemini-2.5-flash";
 
-export type AgentReply = AgentMessage & { finish?: string };
+export type AgentReply = AgentMessage & { finish?: string; usage?: { in: number; out: number } };
 
 /** One turn of a tool-calling conversation — returns the raw assistant
  * message, which may carry tool_calls instead of (or alongside) content.
@@ -159,7 +159,13 @@ export async function chatWithTools(messages: AgentMessage[], tools: ToolDef[], 
       lastError = new Error(data?.error?.message ? `AI error: ${data.error.message}` : "OpenRouter returned no message");
       continue;
     }
-    const reply: AgentReply = { role: "assistant", content: message.content ?? "", tool_calls: message.tool_calls?.length ? message.tool_calls : undefined, finish: choice.finish_reason };
+    const reply: AgentReply = {
+      role: "assistant",
+      content: message.content ?? "",
+      tool_calls: message.tool_calls?.length ? message.tool_calls : undefined,
+      finish: choice.finish_reason,
+      usage: data?.usage ? { in: Number(data.usage.prompt_tokens) || 0, out: Number(data.usage.completion_tokens) || 0 } : undefined,
+    };
     // An empty answer with no tool call is a hiccup: ask once more.
     if (!reply.content.trim() && !reply.tool_calls && attempt === 0) continue;
     return reply;
