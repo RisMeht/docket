@@ -4,7 +4,8 @@ import { usePathname } from "next/navigation";
 import { useTheme, type Scene } from "@/components/theme-provider";
 import { customBackgroundStyle } from "@/lib/image-theme";
 import { VB_W, VB_H, VIEWBOX, ux, uy, ulen, StaticLayer, Stars, SunBody } from "@/components/scenes/kit";
-import { Landscape } from "@/components/scenes/landscape";
+import { Landscape, ridgeAt, type Ridge } from "@/components/scenes/landscape";
+import { GodRays, Foreground, DistantBirds, Lights, Lighthouse, Cliff } from "@/components/scenes/cinematic";
 import { RacingScene, SynthwaveScene, CityScene, AlpineScene, ReefScene, RainScene, GardenScene } from "@/components/scenes/new-scenes";
 
 /*
@@ -210,6 +211,7 @@ function SunGlow({ id, cx, cy, glowR }: { id: string; cx: number; cy: number; gl
 function Atmosphere() {
   return (
     <>
+      <div className="scene-grade" aria-hidden="true" />
       <div className="scene-vignette-soft" aria-hidden="true" />
       <svg className="scene-grain" aria-hidden="true">
         <filter id="scene-grain-f">
@@ -285,90 +287,92 @@ function Clouds({ id, y }: { id: string; y: number }) {
   );
 }
 
+// Sea cliffs in late-morning light: a headland with a lighthouse, the
+// sun's glitter path on the water, a near cliff edge in the foreground.
+const HEADLAND: [number, number][] = [[860, 590], [905, 560], [930, 528], [968, 506], [1010, 492], [1046, 486], [1080, 489], [1120, 482], [1170, 488], [1220, 476], [1280, 482], [1340, 470], [1400, 476], [1460, 468]];
+const NEAR_CLIFF: [number, number][] = [[-20, 640], [60, 646], [130, 660], [190, 672], [240, 700], [280, 742], [306, 800], [322, 860], [330, 920]];
+
 function OceanScene() {
+  const light = { x: 1080, y: 230 };
   return (
     <>
-      <Sky id="ocean-sky" glowX={1180} glowY={420} />
+      <Sky id="ocean-sky" glowX={1080} glowY={430} />
       <Stars seed={11} bandHeight={480} />
       <ShootingStar x={300} y={120} delay={-3} />
-      <SunRays id="ocean-rays" cx={1180} cy={210} r={330} />
       <Clouds id="ocean-cloud" y={140} />
-      <SunGlow id="ocean-sun" cx={1180} cy={210} glowR={150} />
+      <SunGlow id="ocean-sun" cx={1080} cy={230} glowR={170} />
       <StaticLayer>
-        <SunBody id="ocean-sun" cx={1180} cy={210} r={44} />
+        <SunBody id="ocean-sun" cx={1080} cy={230} r={46} />
       </StaticLayer>
-      <Landscape
-        id="coast-land"
-        ridges={[
-          {
-            y: 600,
-            amp: 70,
-            seed: 131,
-            scale: 1.4,
-            color: "var(--land-1)",
-            haze: 120,
-          },
-        ]}
+      <GodRays id="ocean-rays" x={1080} y={230} count={8} spread={80} length={820} strength={0.75} />
+      <DistantBirds y={300} count={6} duration={140} delay={-40} />
+      <DistantBirds y={230} count={3} duration={170} delay={-110} size={0.8} />
+      <Landscape id="coast-land" light={light} ridges={[{ y: 584, amp: 9, seed: 133, scale: 2.4, color: "var(--land-far, var(--land-1))", haze: 50 }]} />
+      <Cliff id="coast-head" points={HEADLAND} color="var(--land-1)" light={light} bottom={597} />
+      <Lighthouse x={1046} y={487} />
+      <WaveLayer color="var(--scene-wave-1)" baseY={592} amplitude={8} waveLength={480} duration={40} opacity={0.65} />
+      {/* The sun's glitter path across the water. */}
+      <Lights
+        color="#ffffff"
+        twinkle={0.9}
+        points={Array.from({ length: 24 }, (_, i) => [1080 + (((i * 73) % 120) - 60) * (1 + i / 10), 606 + i * 10, 1.1 + (i % 3) * 0.5] as [number, number, number])}
       />
-      <WaveLayer color="var(--scene-wave-1)" baseY={560} amplitude={18} waveLength={480} duration={34} opacity={0.55} />
-      <WaveLayer color="var(--scene-wave-2)" baseY={630} amplitude={22} waveLength={360} duration={24} opacity={0.7} />
-      <WaveLayer color="var(--scene-wave-3)" baseY={710} amplitude={26} waveLength={288} duration={16} />
+      <WaveLayer color="var(--scene-wave-2)" baseY={660} amplitude={14} waveLength={360} duration={26} opacity={0.75} />
+      <WaveLayer color="var(--scene-wave-3)" baseY={750} amplitude={18} waveLength={288} duration={18} />
+      <Cliff id="coast-near" points={NEAR_CLIFF} color="var(--land-2, var(--land-1))" light={light} />
     </>
   );
 }
 
+
+// A Firewatch-style evening: layered pine ridges stepping back into haze,
+// light pouring between them, a fire lookout on the far ridge.
+const WOOD: Ridge[] = [
+  { y: 450, amp: 120, seed: 3, sharp: true, scale: 1.4, color: "var(--land-1)", haze: 170, strata: true },
+  { y: 560, amp: 50, seed: 8, scale: 1.2, color: "var(--land-2)", pines: 40, haze: 120 },
+];
+const TOWER = (() => {
+  const at = ridgeAt(WOOD[0]);
+  let best = { x: 400, y: 9999 };
+  for (let x = 240; x <= 640; x += 8) if (at(x) < best.y) best = { x, y: at(x) };
+  return { x: best.x, y: Math.round(best.y) };
+})();
+
 function ForestScene() {
-  const leaves = [
-    { left: "8%", size: 10, duration: 16, delay: -2 },
-    { left: "22%", size: 7, duration: 21, delay: -9 },
-    { left: "38%", size: 9, duration: 18, delay: -4 },
-    { left: "55%", size: 8, duration: 24, delay: -14 },
-    { left: "70%", size: 11, duration: 19, delay: -1 },
-    { left: "85%", size: 7, duration: 22, delay: -11 },
-  ];
   return (
     <>
-      <Sky id="forest-sky" glowX={1150} glowY={420} />
+      <Sky id="forest-sky" glowX={1040} glowY={430} />
       <Stars seed={29} bandHeight={420} />
       <ShootingStar x={200} y={90} delay={-7} />
-      <SunRays id="forest-rays" cx={1150} cy={190} r={360} />
-      <SunGlow id="forest-sun" cx={1150} cy={190} glowR={170} />
+      <SunGlow id="forest-sun" cx={1040} cy={300} glowR={210} />
       <StaticLayer>
-        <SunBody id="forest-sun" cx={1150} cy={190} r={50} />
+        <SunBody id="forest-sun" cx={1040} cy={300} r={52} />
       </StaticLayer>
-      <Landscape
-        id="forest-land"
-        ridges={[
-          { y: 470, amp: 120, seed: 3, sharp: true, scale: 1.4, color: "var(--land-1)", haze: 160 },
-          { y: 590, amp: 46, seed: 8, scale: 1.2, color: "var(--land-2)", pines: 44, haze: 110 },
-        ]}
-      />
-      <Mist id="forest-mist-1" y={600} width={1400} duration={60} delay={-15} opacity={0.4} />
+      <DistantBirds y={250} count={5} duration={150} delay={-30} />
+      <Landscape id="forest-land" light={{ x: 1040, y: 300 }} ridges={WOOD} />
+      {/* Fire lookout on stilts, with a lit cabin window. */}
+      <StaticLayer>
+        <g fill="var(--land-1)" stroke="var(--land-1)" strokeWidth={1.2}>
+          <path d={`M${TOWER.x - 7},${TOWER.y + 4} L${TOWER.x - 4},${TOWER.y - 26} M${TOWER.x + 7},${TOWER.y + 4} L${TOWER.x + 4},${TOWER.y - 26} M${TOWER.x - 6},${TOWER.y - 8} L${TOWER.x + 6},${TOWER.y - 14} M${TOWER.x + 6},${TOWER.y - 8} L${TOWER.x - 6},${TOWER.y - 14}`} fill="none" />
+          <rect x={TOWER.x - 8} y={TOWER.y - 36} width={16} height={10} />
+          <path d={`M${TOWER.x - 10},${TOWER.y - 36} L${TOWER.x},${TOWER.y - 43} L${TOWER.x + 10},${TOWER.y - 36} Z`} />
+        </g>
+      </StaticLayer>
+      <Lights points={[[TOWER.x, TOWER.y - 31, 1.6]]} twinkle={0} />
+      <GodRays id="forest-rays" x={1040} y={300} count={9} spread={110} length={900} />
+      <Mist id="forest-mist-1" y={590} width={1400} duration={70} delay={-15} opacity={0.5} />
       <Landscape
         id="forest-land-2"
+        light={{ x: 1040, y: 300 }}
         ridges={[
-          { y: 670, amp: 40, seed: 14, scale: 1, color: "var(--land-3)", pines: 72, haze: 90 },
-          { y: 760, amp: 34, seed: 21, scale: 0.9, color: "var(--land-4)", pines: 112 },
+          { y: 660, amp: 40, seed: 14, scale: 1, color: "var(--land-3)", pines: 72, haze: 100 },
+          { y: 760, amp: 34, seed: 21, scale: 0.9, color: "var(--land-4)", pines: 112, haze: 60 },
         ]}
       />
-      <Mist id="forest-mist-2" y={760} width={1200} duration={45} delay={-30} opacity={0.25} />
-      <Landscape id="forest-land-3" ridges={[{ y: 860, amp: 22, seed: 33, scale: 0.8, color: "var(--land-5)", pines: 190 }]} />
-      <Fireflies seed={5} count={16} top={560} bottom={860} />
-      {leaves.map((leaf, i) => (
-        <span
-          key={i}
-          className="scene-leaf"
-          style={{
-            left: leaf.left,
-            width: leaf.size,
-            height: leaf.size,
-            background: "var(--scene-leaf)",
-            borderRadius: "0 60% 0 60%",
-            animationDuration: `${leaf.duration}s`,
-            animationDelay: `${leaf.delay}s`,
-          }}
-        />
-      ))}
+      <Mist id="forest-mist-2" y={750} width={1200} duration={50} delay={-30} opacity={0.32} />
+      <Landscape id="forest-land-3" light={{ x: 1040, y: 300 }} ridges={[{ y: 860, amp: 22, seed: 33, scale: 0.8, color: "var(--land-5)", pines: 190 }]} />
+      <Fireflies seed={5} count={18} top={560} bottom={860} />
+      <Foreground id="forest-fg" kind="pines" seed={7} height={130} />
     </>
   );
 }
@@ -422,26 +426,34 @@ function BeachScene() {
   );
 }
 
+// Alto-style dusk: a huge low sun, dunes and hills rimmed in gold, the
+// whole sky fanned with light.
 function SunsetScene() {
+  const light = { x: 720, y: 470 };
   return (
     <>
-      <Sky id="sunset-sky" glowX={720} glowY={500} />
+      <Sky id="sunset-sky" glowX={720} glowY={520} />
       <Stars seed={61} bandHeight={340} />
       <ShootingStar x={250} y={110} delay={-5} />
-      <SunRays id="sunset-rays" cx={720} cy={480} r={520} />
-      <SunGlow id="sunset-sun" cx={720} cy={480} glowR={260} />
+      <SunGlow id="sunset-sun" cx={720} cy={470} glowR={300} />
       <StaticLayer>
-        <SunBody id="sunset-sun" cx={720} cy={480} r={80} />
+        <SunBody id="sunset-sun" cx={720} cy={470} r={86} />
       </StaticLayer>
+      <GodRays id="sunset-rays" x={720} y={470} count={11} spread={150} length={760} strength={0.9} />
+      <DistantBirds y={330} count={7} duration={130} delay={-60} />
+      <DistantBirds y={260} count={4} duration={160} delay={-10} size={0.75} />
       <Landscape
         id="dusk-land"
+        light={light}
         ridges={[
-          { y: 560, amp: 120, seed: 101, sharp: true, scale: 1.5, color: "var(--land-1)", haze: 200 },
-          { y: 650, amp: 50, seed: 103, scale: 1.6, color: "var(--land-2)", haze: 130 },
-          { y: 730, amp: 40, seed: 105, scale: 1.2, color: "var(--land-3)", pines: 40, haze: 90 },
-          { y: 830, amp: 26, seed: 107, scale: 1, color: "var(--land-4)", pines: 90 },
+          { y: 565, amp: 110, seed: 101, sharp: true, scale: 1.5, color: "var(--land-1)", haze: 220, strata: true },
+          { y: 650, amp: 46, seed: 103, scale: 1.7, color: "var(--land-2)", haze: 140 },
+          { y: 730, amp: 40, seed: 105, scale: 1.3, color: "var(--land-3)", haze: 100 },
+          { y: 820, amp: 30, seed: 107, scale: 1.1, color: "var(--land-4)", haze: 60 },
         ]}
       />
+      <Mist id="dusk-mist" y={700} width={1500} duration={80} delay={-20} opacity={0.35} />
+      <Foreground id="dusk-fg" kind="grass" seed={3} height={120} />
     </>
   );
 }

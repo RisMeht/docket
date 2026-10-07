@@ -4327,3 +4327,110 @@ html:has(.app-frame) body {
 @media (prefers-reduced-motion: reduce) {
   .broadcast-urgent { animation: none; }
 }
+
+/* ============================================================
+   Cinematic kit (components/scenes/cinematic.tsx)
+   ============================================================ */
+.scene-godrays {
+  mix-blend-mode: screen;
+  animation: godrays-breathe 14s ease-in-out infinite alternate;
+}
+@keyframes godrays-breathe {
+  from { opacity: 0.55; }
+  to { opacity: 1; }
+}
+.scene-flock {
+  animation: flock-cross linear infinite;
+  will-change: transform;
+}
+@keyframes flock-cross {
+  from { transform: translate3d(calc(var(--u) * -160), 0, 0); }
+  to { transform: translate3d(calc(var(--u) * 1600), calc(var(--u) * -40), 0); }
+}
+.scene-flap {
+  transform-box: fill-box;
+  animation: flap 1s ease-in-out infinite alternate;
+}
+@keyframes flap {
+  from { transform: scaleY(1); }
+  to { transform: scaleY(0.35); }
+}
+.scene-lamp {
+  border-radius: 50%;
+}
+.scene-lamp-twinkle {
+  animation: lamp-twinkle 4.5s ease-in-out infinite;
+}
+@keyframes lamp-twinkle {
+  0%, 100% { opacity: 1; }
+  45% { opacity: 0.45; }
+  55% { opacity: 0.9; }
+}
+.scene-beam {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--scene-lamp, #ffe7a3) 80%, transparent), transparent);
+  clip-path: polygon(0 45%, 100% 0, 100% 100%, 0 55%);
+  opacity: 0.55;
+  animation: beam-sweep 9s ease-in-out infinite alternate;
+}
+@keyframes beam-sweep {
+  from { transform: rotate(-24deg) scaleX(0.4); }
+  50% { transform: rotate(0deg) scaleX(1); }
+  to { transform: rotate(24deg) scaleX(0.4); }
+}
+/* Per-scene color grade over everything (soft-light keeps it subtle). */
+.scene-grade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, var(--grade-top, transparent), transparent 45%, var(--grade-bottom, transparent));
+  mix-blend-mode: soft-light;
+  pointer-events: none;
+}
+.scene-tile .scene-godrays,
+.scene-tile .scene-flock,
+.scene-tile .scene-beam,
+.scene-tile .scene-lamp-twinkle {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene-godrays, .scene-flock, .scene-flap, .scene-lamp-twinkle, .scene-beam { animation: none; }
+}
+
+/* Cinematic palettes: rim light, foreground, grade (batch 1). */
+[data-scene="ocean"] {
+  --land-far: #c4dce3; --land-1: #cdbba5; --land-2: #8f7b67; --land-rim: #fff3d1; --land-tower: #fbfbf7;
+  --land-fg: rgba(34, 42, 48, 0.9); --scene-lamp: #ffe9a8; --scene-ray: #fff6dc;
+  --grade-top: rgba(120, 190, 230, 0.35); --grade-bottom: rgba(255, 196, 120, 0.25);
+}
+:root[data-theme="dark"][data-scene="ocean"],
+:root[data-theme="dark"] [data-scene="ocean"] {
+  --land-far: #16404e; --land-1: #26343d; --land-2: #151d23; --land-rim: #a9e3f2; --land-tower: #cfe7ee;
+  --scene-lamp: #ffe08a; --scene-ray: #7fd0e6; --scene-bird: rgba(200, 230, 240, 0.4);
+  --grade-top: rgba(40, 80, 140, 0.4); --grade-bottom: rgba(0, 30, 50, 0.5);
+}
+[data-scene="forest"] {
+  --land-rim: #ffe9b8; --land-fg: rgba(18, 38, 30, 0.92); --scene-ray: #fff1c9; --scene-lamp: #ffcf6e;
+  --grade-top: rgba(255, 180, 110, 0.25); --grade-bottom: rgba(20, 90, 90, 0.3);
+}
+:root[data-theme="dark"][data-scene="forest"],
+:root[data-theme="dark"] [data-scene="forest"] {
+  --land-rim: #9fe0c4; --land-fg: rgba(3, 10, 7, 0.95); --scene-ray: #5fa58a; --scene-lamp: #ffcf6e; --scene-bird: rgba(190, 230, 210, 0.35);
+  --grade-top: rgba(40, 90, 120, 0.35); --grade-bottom: rgba(0, 20, 15, 0.45);
+}
+[data-scene="alpine"] {
+  --land-rim: #ffd6c2; --land-fg: rgba(62, 86, 112, 0.85); --scene-ray: #ffe6d6; --scene-water: #c8dceb; --scene-lamp: #ffcf7a;
+  --grade-top: rgba(255, 170, 160, 0.28); --grade-bottom: rgba(90, 140, 200, 0.25);
+}
+:root[data-theme="dark"][data-scene="alpine"],
+:root[data-theme="dark"] [data-scene="alpine"] {
+  --land-rim: #b9d4ff; --land-fg: rgba(4, 8, 18, 0.95); --scene-ray: #8aa8de; --scene-water: #0d1a2c; --scene-lamp: #ffc66a; --scene-bird: rgba(200, 215, 240, 0.35);
+  --grade-top: rgba(70, 90, 170, 0.35); --grade-bottom: rgba(0, 10, 30, 0.5);
+}
+[data-scene="sunset"] {
+  --land-rim: #ffd59a; --land-fg: rgba(46, 20, 40, 0.92); --scene-ray: #ffd7a6; --scene-bird: rgba(60, 25, 45, 0.55);
+  --grade-top: rgba(255, 120, 150, 0.3); --grade-bottom: rgba(255, 170, 80, 0.3);
+}
+:root[data-theme="dark"][data-scene="sunset"],
+:root[data-theme="dark"] [data-scene="sunset"] {
+  --land-rim: #ff9f8a; --land-fg: rgba(12, 4, 12, 0.95); --scene-ray: #c45a6e; --scene-bird: rgba(255, 190, 200, 0.35);
+  --grade-top: rgba(120, 40, 120, 0.4); --grade-bottom: rgba(80, 20, 20, 0.45);
+}

@@ -5,7 +5,8 @@
  * globals.css), so the compositor runs it without repainting. Colours come
  * from --scene-* variables set per scene for light and dark.
  */
-import { Landscape, meadowFlowers } from "@/components/scenes/landscape";
+import { Landscape, Reflection, meadowFlowers, type Ridge } from "@/components/scenes/landscape";
+import { GodRays, Foreground, DistantBirds, Lights } from "@/components/scenes/cinematic";
 import { VB_W, VB_H, ux, uy, ulen, StaticLayer, Stars, SunBody, rand } from "@/components/scenes/kit";
 
 function SkyGradient({ id, stops }: { id: string; stops: [number, string][] }) {
@@ -228,7 +229,16 @@ export function CityScene() {
 
 /* ---------------------------- Alpine ---------------------------- */
 
+// Alpenglow at dawn: peaks catching first light over a still lake that
+// mirrors them, a cabin with a lit window and a thread of chimney smoke.
+const ALP: Ridge[] = [
+  { y: 380, amp: 190, seed: 5, sharp: true, scale: 1.5, color: "var(--land-1)", snowLine: 360, haze: 200, strata: true },
+  { y: 500, amp: 150, seed: 11, sharp: true, scale: 1.1, color: "var(--land-2)", snowLine: 450, haze: 150, strata: true },
+  { y: 640, amp: 50, seed: 17, scale: 1.2, color: "var(--land-3)", pines: 54, haze: 110 },
+];
+
 export function AlpineScene() {
+  const light = { x: 360, y: 180 };
   const flakes = Array.from({ length: 40 }, (_, i) => ({
     left: `${rand(i, 9) * 100}%`,
     size: 2 + rand(i, 4) * 4,
@@ -243,18 +253,24 @@ export function AlpineScene() {
       <StaticLayer>
         <SunBody id="alp-sun" cx={360} cy={180} r={42} />
       </StaticLayer>
-      <Landscape
-        id="alp-land"
-        ridges={[
-          { y: 400, amp: 190, seed: 5, sharp: true, scale: 1.5, color: "var(--land-1)", snowLine: 380, haze: 200 },
-          { y: 520, amp: 150, seed: 11, sharp: true, scale: 1.1, color: "var(--land-2)", snowLine: 470, haze: 140 },
-          { y: 650, amp: 60, seed: 17, scale: 1.2, color: "var(--land-3)", pines: 54, haze: 110 },
-          { y: 740, amp: 36, seed: 23, scale: 1, color: "var(--land-4)", pines: 96 },
-        ]}
-      />
+      <GodRays id="alp-rays" x={360} y={180} count={7} spread={70} length={700} strength={0.6} />
+      <DistantBirds y={240} count={4} duration={160} delay={-50} size={0.8} />
+      <Landscape id="alp-land" light={light} ridges={ALP} />
+      <Reflection id="alp-lake" ridges={ALP} light={light} waterline={690} opacity={0.5} />
       <StaticLayer>
-        <path d="M0 800 C320 760 640 800 900 778 C1120 760 1300 786 1440 770 L1440 900 L0 900 Z" fill="var(--scene-snow-ground)" />
+        {/* The near shore: a snowy bank with the cabin on it. */}
+        <path d="M0 846 C260 820 520 846 760 830 C1000 816 1240 842 1440 828 L1440 900 L0 900 Z" fill="var(--scene-snow-ground)" />
+        <path d="M0 846 C260 820 520 846 760 830 C1000 816 1240 842 1440 828" stroke="rgba(255,255,255,0.6)" strokeWidth={2} fill="none" />
+        <g fill="var(--scene-cabin)">
+          <rect x={1046} y={800} width={46} height={28} />
+          <path d="M1040 802 L1069 780 L1098 802 Z" fill="var(--scene-snow)" />
+          <rect x={1080} y={776} width={6} height={16} />
+        </g>
       </StaticLayer>
+      <Lights points={[[1058, 814, 2.2], [1078, 814, 2.2]]} twinkle={0} />
+      {[0, 1, 2, 3].map((i) => (
+        <span key={i} className="scene-sprite scene-smoke" aria-hidden="true" style={{ left: ux(1076), top: uy(758), width: ulen(16), height: ulen(16), background: "var(--scene-smoke, rgba(230,232,240,0.7))", animationDuration: "9s", animationDelay: `${-i * 2.25}s` }} />
+      ))}
       {flakes.map((f, i) => (
         <span
           key={i}
@@ -263,6 +279,7 @@ export function AlpineScene() {
           style={{ left: f.left, width: f.size, height: f.size, animationDuration: `${f.duration}s`, animationDelay: `${f.delay}s`, ["--drift" as string]: `${f.drift}px` }}
         />
       ))}
+      <Foreground id="alp-fg" kind="pines" seed={11} height={150} />
     </>
   );
 }
