@@ -68,6 +68,11 @@ export const taskCreateSchema = z.object({
   priority: priorityEnum.optional(),
   listId: z.string().nullable().optional(),
   starred: z.boolean().optional(),
+  subtasks: z.array(z.object({ id: z.string().max(40), title: z.string().trim().max(300), done: z.boolean() })).max(50).nullable().optional(),
+  courseId: z.string().max(40).nullable().optional(),
+  reminderAt: z.string().datetime().nullable().optional(),
+  repeat: z.enum(["daily", "weekdays", "weekly", "biweekly", "monthly"]).nullable().optional(),
+  estimateMinutes: z.number().int().min(1).max(24 * 60).nullable().optional(),
 });
 
 export const taskUpdateSchema = z
@@ -79,6 +84,12 @@ export const taskUpdateSchema = z
     starred: z.boolean().optional(),
     priority: priorityEnum.optional(),
     listId: z.string().nullable().optional(),
+    subtasks: z.array(z.object({ id: z.string().max(40), title: z.string().trim().max(300), done: z.boolean() })).max(50).nullable().optional(),
+    courseId: z.string().max(40).nullable().optional(),
+    reminderAt: z.string().datetime().nullable().optional(),
+    repeat: z.enum(["daily", "weekdays", "weekly", "biweekly", "monthly"]).nullable().optional(),
+    estimateMinutes: z.number().int().min(1).max(24 * 60).nullable().optional(),
+    addFocusMinutes: z.number().int().min(1).max(600).optional(),
   })
   .strict();
 

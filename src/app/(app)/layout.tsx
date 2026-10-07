@@ -26,6 +26,7 @@ import { isCurrentUserAdmin } from "@/lib/admin";
 import { getCurrentUser } from "@/lib/auth";
 import { SwrProvider } from "@/components/swr-provider";
 import { DocketViewer } from "@/components/docket-viewer";
+import { TaskDeepLink } from "@/components/task/task-detail";
 
 export const dynamic = "force-dynamic";
 
@@ -72,6 +73,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       </Suspense>
       <AssignmentDeepLink />
       <DocketViewer />
+      <TaskDeepLink />
       <IcsWarmup />
       <SubmissionsWarmup />
       <TestSiteBadge />

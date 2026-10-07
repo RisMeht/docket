@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireUser, handleApiError, jsonError } from "@/lib/api-helpers";
 import { prisma } from "@/lib/prisma";
 import { taskUpdateSchema } from "@/lib/validations";
+import { serializeTask } from "@/lib/task-dto";
+import { spawnNextRepeat } from "@/lib/task-server";
 
 async function loadOwned(id: string, userId: string) {
   const task = await prisma.task.findUnique({ where: { id } });
@@ -17,8 +19,16 @@ export async function PATCH(request: NextRequest, ctx: RouteContext<"/api/tasks/
     const existing = await loadOwned(id, user.id);
     if (!existing) return jsonError("Not found", 404);
 
-    const data: Record<string, unknown> = { ...body };
+    const { addFocusMinutes, subtasks, courseId, reminderAt, ...rest } = body;
+    const data: Record<string, unknown> = { ...rest };
     if (body.dueAt !== undefined) data.dueAt = body.dueAt ? new Date(body.dueAt) : null;
+    if (subtasks !== undefined) data.subtasks = subtasks?.length ? JSON.stringify(subtasks) : null;
+    if (courseId !== undefined) data.courseId = courseId && (await prisma.course.count({ where: { id: courseId, userId: user.id } })) ? courseId : null;
+    if (reminderAt !== undefined) {
+      data.reminderAt = reminderAt ? new Date(reminderAt) : null;
+      data.reminderPushedAt = null;
+    }
+    if (addFocusMinutes) data.focusMinutes = (existing.focusMinutes ?? 0) + addFocusMinutes;
     if (body.completed === true) {
       data.completedAt = new Date();
       // Marking something done clears its flag and star — they exist to
@@ -29,7 +39,12 @@ export async function PATCH(request: NextRequest, ctx: RouteContext<"/api/tasks/
     if (body.completed === false) data.completedAt = null;
 
     const task = await prisma.task.update({ where: { id }, data });
-    return NextResponse.json({ task });
+
+    // A repeating task, finished: the next one appears, same details,
+    // steps unticked, moved to its next date (reminder moves with it).
+    // A repeating task, finished: the next one appears.
+    const next = body.completed === true && !existing.completed ? await spawnNextRepeat(existing, user.timezone) : null;
+    return NextResponse.json({ task: serializeTask({ ...task, repeat: next ? null : task.repeat }), next: next ? serializeTask(next) : null });
   } catch (err) {
     return handleApiError(err);
   }

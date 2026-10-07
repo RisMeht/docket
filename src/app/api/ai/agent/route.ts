@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { spawnNextRepeat } from "@/lib/task-server";
+import { parseSubtasks } from "@/lib/task-repeat";
 import { resolveCanvasLink } from "@/lib/canvas/resolve-link";
 import type { DocketTarget } from "@/lib/canvas/links";
 import { requireUser, handleApiError, jsonError } from "@/lib/api-helpers";
@@ -64,14 +66,24 @@ const TOOLS: ToolDef[] = [
     hidden: { type: "boolean", description: "Hide from missing alerts and counts." },
     listId: { type: ["string", "null"] },
   }, ["assignmentId"]),
-  fn("create_task", "Create a personal task. Pass dueAtText exactly as the student said it ('next friday 5pm').", {
+  fn("create_task", "Create a personal task. Pass dueAtText exactly as the student said it ('next friday 5pm'). Can add steps, a class, a reminder, repeating and a time estimate.", {
     title: { type: "string" },
     dueAtText: { type: "string" },
+    steps: { type: "array", items: { type: "string" }, description: "Checklist steps." },
+    courseId: ID,
+    reminderText: { type: "string", description: "When to remind, verbatim ('tomorrow 7pm')." },
+    repeat: { type: "string", enum: ["daily", "weekdays", "weekly", "biweekly", "monthly"] },
+    estimateMinutes: { type: "number" },
     priority: { type: ["string", "null"], enum: ["low", "medium", "high", null] },
     description: { type: "string" },
   }, ["title"]),
-  fn("update_task", "Edit, complete, reschedule, or delete a personal task.", {
+  fn("update_task", "Edit, complete, reschedule, or delete a personal task; add steps, set its class, reminder, repeat or time estimate.", {
     taskId: ID,
+    addSteps: { type: "array", items: { type: "string" } },
+    courseId: { type: ["string", "null"] },
+    reminderText: { type: "string", description: "Verbatim, or 'none' to clear." },
+    repeat: { type: ["string", "null"], enum: ["daily", "weekdays", "weekly", "biweekly", "monthly", null] },
+    estimateMinutes: { type: ["number", "null"] },
     title: { type: "string" },
     dueAtText: { type: "string", description: "Verbatim phrase, or 'none' to clear." },
     priority: { type: ["string", "null"], enum: ["low", "medium", "high", null] },
@@ -697,7 +709,11 @@ async function runTool(user: User, name: string, args: Record<string, unknown>):
         await prisma.task.delete({ where: { id } });
         return { result: { ok: true }, actionSummary: `Deleted "${existing.title}"` };
       }
-      const data: { title?: string; dueAt?: Date | null; priority?: string | null; completed?: boolean; completedAt?: Date | null; starred?: boolean; description?: string; listId?: string | null } = {};
+      const data: { title?: string; dueAt?: Date | null; priority?: string | null; completed?: boolean; completedAt?: Date | null; starred?: boolean; description?: string; listId?: string | null; subtasks?: string | null } & Awaited<ReturnType<typeof taskExtras>> = { ...(await taskExtras(user, args)) };
+      if (Array.isArray(args.addSteps) && args.addSteps.length) {
+        const current = parseSubtasks(existing.subtasks);
+        data.subtasks = JSON.stringify([...current, ...args.addSteps.slice(0, 50).map((t) => ({ id: Math.random().toString(36).slice(2, 10), title: String(t).slice(0, 300), done: false }))].slice(0, 50));
+      }
       if (typeof args.title === "string" && args.title.trim()) data.title = args.title.trim();
       if (typeof args.starred === "boolean") data.starred = args.starred;
       if (typeof args.description === "string") data.description = args.description;
@@ -716,7 +732,8 @@ async function runTool(user: User, name: string, args: Record<string, unknown>):
         data.completedAt = args.completed ? new Date() : null;
       }
       await prisma.task.update({ where: { id }, data });
-      return { result: { ok: true, dueAt: data.dueAt }, actionSummary: `Updated "${data.title ?? existing.title}"` };
+      const next = data.completed === true && !existing.completed ? await spawnNextRepeat({ ...existing, ...data } as typeof existing, user.timezone) : null;
+      return { result: { ok: true, dueAt: data.dueAt, nextRepeat: next ? { id: next.id, dueAt: next.dueAt } : undefined }, actionSummary: `Updated "${data.title ?? existing.title}"` };
     }
     case "list_inbox": {
       const courseId = typeof args.courseId === "string" ? args.courseId : undefined;
@@ -1081,9 +1098,11 @@ async function runTool(user: User, name: string, args: Record<string, unknown>):
           description: typeof args.description === "string" ? args.description : null,
           dueAt,
           priority,
+          ...(await taskExtras(user, args)),
+          ...(Array.isArray(args.steps) && args.steps.length ? { subtasks: JSON.stringify(args.steps.slice(0, 50).map((t) => ({ id: Math.random().toString(36).slice(2, 10), title: String(t).slice(0, 300), done: false }))) } : {}),
         },
       });
-      return { result: { id: task.id, ok: true }, actionSummary: `Created task "${title}"` };
+      return { result: { id: task.id, ok: true, open: `?task=${task.id}` }, actionSummary: `Created task "${title}"` };
     }
     case "create_note": {
       const title = String(args.title ?? "").trim();
@@ -1306,6 +1325,23 @@ async function buildSnapshot(user: User): Promise<string> {
     `EVENTS next 14 days (Canvas + Docket; list_calendar has Google and linked calendars too): ${[...events.map((e) => ({ title: e.title, at: e.startAt })), ...mine.map((e) => ({ title: e.title, at: e.startAt }))].sort((a, b) => (a.at?.getTime() ?? 0) - (b.at?.getTime() ?? 0)).map((e) => `${e.title} ${fmt(e.at)}${rel(e.at)}`).join("; ") || "none"}`,
   ];
   return lines.join("\n");
+}
+
+/** The newer task fields (class, reminder, repeat, estimate) from tool args. */
+async function taskExtras(user: User, args: Record<string, unknown>) {
+  const out: { courseId?: string | null; reminderAt?: Date | null; reminderPushedAt?: null; repeat?: string | null; estimateMinutes?: number | null } = {};
+  if ("courseId" in args) {
+    const cid = typeof args.courseId === "string" ? args.courseId : null;
+    out.courseId = cid && (await prisma.course.count({ where: { id: cid, userId: user.id } })) ? cid : null;
+  }
+  if (typeof args.reminderText === "string") {
+    const iso = args.reminderText.trim().toLowerCase() === "none" ? null : resolveNaturalDate(args.reminderText, new Date().toISOString(), user.timezone);
+    out.reminderAt = iso ? new Date(iso) : null;
+    out.reminderPushedAt = null;
+  }
+  if ("repeat" in args) out.repeat = ["daily", "weekdays", "weekly", "biweekly", "monthly"].includes(String(args.repeat)) ? String(args.repeat) : null;
+  if ("estimateMinutes" in args) out.estimateMinutes = typeof args.estimateMinutes === "number" && args.estimateMinutes > 0 ? Math.min(Math.round(args.estimateMinutes), 1440) : null;
+  return out;
 }
 
 /** Names go inside [name](#a:id) links: square brackets in a name would

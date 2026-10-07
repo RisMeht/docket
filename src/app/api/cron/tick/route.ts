@@ -83,6 +83,17 @@ export async function GET(request: NextRequest) {
     }
     if (reminders.length) await prisma.assignment.updateMany({ where: { id: { in: reminders.map((a) => a.id) } }, data: { reminderPushedAt: now } });
 
+    // 3b. Reminders on the student's own tasks.
+    const taskReminders = await prisma.task.findMany({
+      where: { userId: u.id, completed: false, reminderPushedAt: null, reminderAt: { lte: now, gte: new Date(now.getTime() - 2 * 3600_000) } },
+      select: { id: true, title: true, dueAt: true },
+    });
+    for (const t of taskReminders) {
+      const due = t.dueAt ? ` · due ${DateTime.fromJSDate(t.dueAt).setZone(u.timezone).toFormat("ccc h:mm a")}` : "";
+      pushed += await sendPush(u.id, { title: "🔔 Reminder", body: `${t.title}${due}`, url: `/today?task=${t.id}`, tag: `task-${t.id}` });
+    }
+    if (taskReminders.length) await prisma.task.updateMany({ where: { id: { in: taskReminders.map((t) => t.id) } }, data: { reminderPushedAt: now } });
+
     // 4. Morning summary, once a day between 7:00 and 8:00 local.
     const local = DateTime.fromJSDate(now).setZone(u.timezone);
     const sentToday = u.lastMorningPushAt && DateTime.fromJSDate(u.lastMorningPushAt).setZone(u.timezone).hasSame(local, "day");

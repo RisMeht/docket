@@ -1,6 +1,7 @@
 import { PrismaClient } from "@prisma/client";
 import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
 import { PrismaPg } from "@prisma/adapter-pg";
+import { ensureTaskColumns } from "@/lib/task-columns";
 
 declare global {
   // eslint-disable-next-line no-var
@@ -27,7 +28,19 @@ function createClient(): PrismaClient {
 
 function getClient(): PrismaClient {
   if (!global.__prisma) {
-    global.__prisma = createClient();
+    const base = createClient();
+    // New Task columns are created on demand before the first Task query
+    // (see src/lib/task-columns.ts).
+    global.__prisma = base.$extends({
+      query: {
+        task: {
+          async $allOperations({ args, query }) {
+            await ensureTaskColumns(base);
+            return query(args);
+          },
+        },
+      },
+    }) as unknown as PrismaClient;
   }
   return global.__prisma;
 }

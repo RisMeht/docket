@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireUser, handleApiError } from "@/lib/api-helpers";
 import { prisma } from "@/lib/prisma";
 import { taskCreateSchema } from "@/lib/validations";
+import { serializeTask } from "@/lib/task-dto";
 
 export async function GET() {
   try {
@@ -10,7 +11,7 @@ export async function GET() {
       where: { userId: user.id },
       orderBy: [{ completed: "asc" }, { dueAt: "asc" }],
     });
-    return NextResponse.json({ tasks });
+    return NextResponse.json({ tasks: tasks.map(serializeTask) });
   } catch (err) {
     return handleApiError(err);
   }
@@ -29,9 +30,14 @@ export async function POST(request: NextRequest) {
         priority: body.priority ?? null,
         listId: body.listId ?? null,
         starred: body.starred ?? false,
+        subtasks: body.subtasks?.length ? JSON.stringify(body.subtasks) : null,
+        courseId: body.courseId && (await prisma.course.count({ where: { id: body.courseId, userId: user.id } })) ? body.courseId : null,
+        reminderAt: body.reminderAt ? new Date(body.reminderAt) : null,
+        repeat: body.repeat ?? null,
+        estimateMinutes: body.estimateMinutes ?? null,
       },
     });
-    return NextResponse.json({ task }, { status: 201 });
+    return NextResponse.json({ task: serializeTask(task) }, { status: 201 });
   } catch (err) {
     return handleApiError(err);
   }

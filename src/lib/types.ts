@@ -62,6 +62,12 @@ export interface TaskDTO {
   priority: "low" | "medium" | "high" | null;
   listId: string | null;
   createdAt: string;
+  subtasks: { id: string; title: string; done: boolean }[];
+  courseId: string | null;
+  reminderAt: string | null;
+  repeat: "daily" | "weekdays" | "weekly" | "biweekly" | "monthly" | null;
+  estimateMinutes: number | null;
+  focusMinutes: number | null;
 }
 
 export interface ListDTO {

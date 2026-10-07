@@ -10,6 +10,29 @@ import { CompletionSweep } from "@/components/motion/completion-sweep";
 import { PriorityFlag } from "@/components/priority-flag";
 import { PRIORITY_META } from "@/components/status-badge";
 import type { TaskDTO } from "@/lib/types";
+import { usePathname, useRouter } from "next/navigation";
+import { Bell, ListChecks, Repeat, Clock } from "@/components/icons";
+import { useCourses } from "@/lib/hooks";
+import { formatClock, formatMinutes, useFocusElapsed } from "@/components/task/focus-timer";
+
+/** The small line under a task: its class, steps, repeat, reminder, time,
+ * or its notes when there's nothing else to show. */
+function TaskMeta({ task }: { task: TaskDTO }) {
+  const { courses } = useCourses();
+  const elapsed = useFocusElapsed(task.id);
+  const course = task.courseId ? courses.find((c) => c.id === task.courseId) : undefined;
+  const steps = task.subtasks ?? [];
+  const done = steps.filter((x) => x.done).length;
+  const bits: React.ReactNode[] = [];
+  if (elapsed !== null) bits.push(<span key="f" className="flex items-center gap-1 font-semibold tabular-nums text-accent"><span className="size-1.5 animate-pulse rounded-full bg-accent" />{formatClock(elapsed)}</span>);
+  if (course) bits.push(<span key="c" className="flex items-center gap-1"><span className="size-1.5 rounded-full" style={{ background: course.color }} />{course.courseCode ?? course.name}</span>);
+  if (steps.length) bits.push(<span key="s" className="flex items-center gap-1"><ListChecks className="size-3" />{done}/{steps.length}</span>);
+  if (task.repeat) bits.push(<Repeat key="r" className="size-3" aria-label="Repeats" />);
+  if (task.reminderAt && !task.completed) bits.push(<Bell key="b" className="size-3" aria-label="Has a reminder" />);
+  if (task.estimateMinutes) bits.push(<span key="e" className="flex items-center gap-1"><Clock className="size-3" />{task.focusMinutes ? `${formatMinutes(task.focusMinutes)}/` : ""}{formatMinutes(task.estimateMinutes)}</span>);
+  if (!bits.length) return task.description ? <p className="truncate text-xs text-foreground-subtle">{task.description}</p> : null;
+  return <div className="mt-0.5 flex items-center gap-2.5 truncate text-xs text-foreground-subtle">{bits}</div>;
+}
 
 interface Props {
   task: TaskDTO;
@@ -29,6 +52,10 @@ interface Props {
 }
 
 export const TaskRow = memo(function TaskRow({ task, timezone, onToggleComplete, onToggleStar, onDelete, onUpdated, leavesOnToggle, glideOnMove = true, animateLayout = false }: Props) {
+  const router = useRouter();
+  const pathname = usePathname();
+  // Opens the full task window (TaskDeepLink in the app layout).
+  const openDetail = () => router.push(`${pathname}?task=${task.id}`, { scroll: false });
   const [leaving, setLeaving] = useState<boolean | null>(null);
   const committed = useRef(false);
   const rowRef = useRef<HTMLDivElement>(null);
@@ -103,12 +130,12 @@ export const TaskRow = memo(function TaskRow({ task, timezone, onToggleComplete,
 
       <AnimatedCheckToggle done={done} onClick={handleToggle} className="relative z-10" />
 
-      <div className="relative z-10 min-w-0 flex-1">
+      <button type="button" onClick={openDetail} className="relative z-10 min-w-0 flex-1 text-left">
         <p className={cn("truncate text-sm text-foreground", done && "text-foreground-subtle line-through")}>
           {task.title}
         </p>
-        {task.description && <p className="truncate text-xs text-foreground-subtle">{task.description}</p>}
-      </div>
+        <TaskMeta task={task} />
+      </button>
 
       {task.dueAt && (
         <div className="relative z-10 hidden shrink-0 text-xs text-foreground-muted sm:block">

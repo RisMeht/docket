@@ -574,3 +574,25 @@ How `SceneBackground` works now (`scene-background.tsx`):
   - `open_link` resolves Canvas links first and returns `clientAction {type: "open_target"}`.
   - New prompt rule: never send students to Canvas for files, pages or materials; only quizzes, discussion replies and outside tools need Canvas.
 - **Tested end to end** against a mock Canvas server: PDF viewer, image viewer, download, module File/Page items, a relative file link inside a page, and assistant `open_link`. No Canvas tabs opened.
+
+## Oct 7, 2026: powerful custom tasks (Claude)
+
+Rishaan approved adding columns to production. New nullable `Task` columns:
+- `subtasks` (JSON)
+- `courseId` (no FK)
+- `reminderAt`, `reminderPushedAt`
+- `repeat` (daily / weekdays / weekly / biweekly / monthly)
+- `estimateMinutes`
+- `focusMinutes`
+
+They're created on demand by `src/lib/task-columns.ts` (`ADD COLUMN IF NOT EXISTS`; on SQLite it reads `PRAGMA table_info` first). `src/lib/prisma.ts` wraps the client with `$extends` so this runs once per instance before any Task query.
+
+- **Task window:**
+  - `src/components/task/task-detail.tsx` (`TaskDeepLink` in the app layout) opens with `?task=<id>` from any page. Task rows open it on click and show meta (class, steps, repeat, reminder, estimate, live timer).
+  - Editable title, due, priority, class, list, repeat, estimate, reminder (with quick picks), steps checklist with progress, focus timer, notes, star, duplicate, delete, done.
+- **Focus timer:** `src/components/task/focus-timer.ts`, one at a time, kept in localStorage. Stopping it logs minutes with `PATCH {addFocusMinutes}`.
+- **Repeating tasks:** finishing a repeating task calls `spawnNextRepeat` (`src/lib/task-server.ts`), which creates the next one. The next date comes from `nextOccurrence` (`src/lib/task-repeat.ts`, tested), in the student's timezone, skipping weekends for "weekdays". Steps are reset, and the reminder shifts along with the date.
+- **Reminders:** `/api/cron/tick` pushes task reminders, the same as assignment reminders.
+- **Assistant:**
+  - `create_task` takes `steps`, `courseId`, `reminderText`, `repeat` and `estimateMinutes`.
+  - `update_task` takes `addSteps` plus the same fields.

@@ -388,6 +388,15 @@ model Task {
   priority    String?
   listId      String?
   list        List?     @relation(fields: [listId], references: [id], onDelete: SetNull)
+  // Added Oct 7 2026, created on demand by src/lib/task-columns.ts (prod
+  // approved): all nullable, no relations, so nothing existing changes.
+  subtasks         String? // JSON [{ id, title, done }]
+  courseId         String? // a Docket Course id (no FK on purpose)
+  reminderAt       DateTime?
+  reminderPushedAt DateTime?
+  repeat           String? // daily | weekdays | weekly | biweekly | monthly
+  estimateMinutes  Int?
+  focusMinutes     Int?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
