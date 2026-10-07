@@ -16,7 +16,9 @@ export const ulen = (n: number) => `calc(${n} * var(--u))`;
 /** Deterministic pseudo-random in [0, 1) so art is identical on server and client. */
 export function rand(i: number, seed = 1) {
   const x = Math.sin(i * 127.1 + seed * 311.7) * 43758.5453;
-  return x - Math.floor(x);
+  // Rounded so server and browser agree exactly (Math.sin can differ in
+  // the last bits between engines, which caused hydration mismatches).
+  return Math.round((x - Math.floor(x)) * 1e6) / 1e6;
 }
 
 export function StaticLayer({ children }: { children: ReactNode }) {

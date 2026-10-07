@@ -4434,3 +4434,72 @@ html:has(.app-frame) body {
   --land-rim: #ff9f8a; --land-fg: rgba(12, 4, 12, 0.95); --scene-ray: #c45a6e; --scene-bird: rgba(255, 190, 200, 0.35);
   --grade-top: rgba(120, 40, 120, 0.4); --grade-bottom: rgba(80, 20, 20, 0.45);
 }
+/* Reef: dappled light on the water, drifting (transform only). */
+.scene-caustics {
+  background:
+    radial-gradient(40px 16px at 10% 30%, rgba(255, 255, 255, 0.35), transparent),
+    radial-gradient(60px 20px at 25% 60%, rgba(255, 255, 255, 0.25), transparent),
+    radial-gradient(50px 18px at 42% 25%, rgba(255, 255, 255, 0.3), transparent),
+    radial-gradient(70px 22px at 58% 55%, rgba(255, 255, 255, 0.22), transparent),
+    radial-gradient(45px 16px at 74% 35%, rgba(255, 255, 255, 0.3), transparent),
+    radial-gradient(65px 20px at 90% 62%, rgba(255, 255, 255, 0.24), transparent);
+  background-size: 460px 140px;
+  opacity: 0.55;
+  mix-blend-mode: screen;
+  animation: caustics-drift 26s linear infinite;
+}
+@keyframes caustics-drift {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(calc(var(--u) * 460), calc(var(--u) * 20), 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene-caustics { animation: none; }
+}
+/* Deep Space: two starfield layers drifting at different speeds (parallax). */
+.scene-stardrift {
+  background-image:
+    radial-gradient(1px 1px at 20px 30px, #fff, transparent),
+    radial-gradient(1px 1px at 120px 80px, rgba(255, 255, 255, 0.8), transparent),
+    radial-gradient(1px 1px at 200px 150px, rgba(200, 220, 255, 0.9), transparent),
+    radial-gradient(1px 1px at 60px 190px, rgba(255, 255, 255, 0.7), transparent),
+    radial-gradient(1px 1px at 170px 230px, rgba(255, 230, 240, 0.8), transparent);
+  background-size: 240px 260px;
+  opacity: 0.55;
+  animation: star-drift 220s linear infinite;
+}
+.scene-stardrift-near {
+  background-size: 410px 380px;
+  opacity: 0.8;
+  animation-duration: 140s;
+}
+@keyframes star-drift {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(calc(var(--u) * 240), 0, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene-stardrift { animation: none; }
+}
+
+/* Cinematic palettes (batches 2-4). */
+[data-scene="beach"] { --land-1: #f4d6ab; --land-rim: #fff0c8; --land-fg: rgba(70, 40, 22, 0.88); --scene-ray: #ffe2a8; --scene-bird: rgba(90, 50, 30, 0.5); --grade-top: rgba(255, 150, 90, 0.28); --grade-bottom: rgba(255, 200, 120, 0.3); }
+:root[data-theme="dark"][data-scene="beach"], :root[data-theme="dark"] [data-scene="beach"] { --land-1: #5a3220; --land-rim: #b8704a; --land-fg: rgba(14, 6, 2, 0.95); --scene-ray: #a85a2a; --scene-bird: rgba(255, 200, 160, 0.35); --grade-top: rgba(120, 50, 40, 0.4); --grade-bottom: rgba(60, 20, 10, 0.5); }
+[data-scene="aurora"] { --land-rim: #c8f5e6; --land-fg: rgba(24, 36, 60, 0.9); --scene-water: #b6c6e6; --scene-lamp: #ffcc75; --grade-top: rgba(90, 200, 180, 0.25); --grade-bottom: rgba(80, 90, 180, 0.3); }
+:root[data-theme="dark"][data-scene="aurora"], :root[data-theme="dark"] [data-scene="aurora"] { --land-rim: #7ef0c8; --land-fg: rgba(2, 6, 14, 0.96); --scene-water: #08121f; --scene-lamp: #ffc160; --grade-top: rgba(30, 140, 120, 0.35); --grade-bottom: rgba(20, 10, 60, 0.5); }
+[data-scene="dragon"] { --land-rim: #ffc49a; --land-fg: rgba(40, 14, 10, 0.92); --scene-ray: #ffb08a; --scene-lava: #ff6a2a; --scene-bird: rgba(60, 20, 15, 0.6); --grade-top: rgba(255, 110, 70, 0.3); --grade-bottom: rgba(160, 30, 20, 0.3); }
+:root[data-theme="dark"][data-scene="dragon"], :root[data-theme="dark"] [data-scene="dragon"] { --land-rim: #ff6a3a; --land-fg: rgba(8, 2, 2, 0.96); --scene-ray: #a02a10; --scene-lava: #ff7a2f; --scene-bird: rgba(255, 150, 120, 0.4); --grade-top: rgba(150, 30, 20, 0.45); --grade-bottom: rgba(60, 0, 0, 0.55); }
+[data-scene="sakura"] { --land-rim: #fff0f5; --scene-ray: #ffe4ef; --scene-bird: rgba(90, 50, 70, 0.45); --grade-top: rgba(255, 190, 220, 0.3); --grade-bottom: rgba(200, 160, 230, 0.25); }
+:root[data-theme="dark"][data-scene="sakura"], :root[data-theme="dark"] [data-scene="sakura"] { --land-rim: #f5b8d8; --scene-ray: #8a4a78; --scene-bird: rgba(255, 210, 230, 0.35); --grade-top: rgba(120, 50, 110, 0.4); --grade-bottom: rgba(30, 10, 40, 0.5); }
+[data-scene="dino"] { --land-rim: #fff1b8; --land-fg: rgba(18, 40, 22, 0.92); --scene-ray: #fff3c2; --scene-smoke: rgba(120, 120, 120, 0.55); --scene-bird: rgba(40, 50, 40, 0.6); --grade-top: rgba(255, 210, 120, 0.25); --grade-bottom: rgba(40, 110, 80, 0.3); }
+:root[data-theme="dark"][data-scene="dino"], :root[data-theme="dark"] [data-scene="dino"] { --land-rim: #ffb66a; --land-fg: rgba(2, 8, 4, 0.96); --scene-ray: #6a5a2a; --scene-smoke: rgba(60, 60, 60, 0.6); --scene-bird: rgba(220, 230, 200, 0.3); --grade-top: rgba(120, 70, 30, 0.4); --grade-bottom: rgba(0, 25, 15, 0.5); }
+[data-scene="space"] { --grade-top: rgba(120, 80, 255, 0.3); --grade-bottom: rgba(255, 90, 180, 0.2); }
+[data-scene="racing"] { --land-rim: #ffd6a8; --land-fg: rgba(20, 22, 34, 0.92); --scene-bird: rgba(30, 30, 50, 0.5); --grade-top: rgba(120, 130, 255, 0.25); --grade-bottom: rgba(255, 150, 90, 0.25); }
+:root[data-theme="dark"][data-scene="racing"], :root[data-theme="dark"] [data-scene="racing"] { --land-rim: #ff9a6a; --land-fg: rgba(2, 3, 8, 0.96); --scene-bird: rgba(200, 200, 255, 0.3); --grade-top: rgba(40, 40, 140, 0.45); --grade-bottom: rgba(120, 40, 20, 0.4); }
+[data-scene="synthwave"] { --grade-top: rgba(120, 40, 200, 0.25); --grade-bottom: rgba(255, 60, 180, 0.25); }
+[data-scene="city"] { --grade-top: rgba(80, 120, 255, 0.3); --grade-bottom: rgba(255, 140, 80, 0.2); }
+:root[data-theme="dark"][data-scene="city"], :root[data-theme="dark"] [data-scene="city"] { --grade-top: rgba(30, 50, 160, 0.45); --grade-bottom: rgba(160, 60, 160, 0.35); }
+[data-scene="reef"] { --land-rim: #c8fbff; --land-fg: rgba(6, 70, 80, 0.75); --scene-ray: #e8fdff; --scene-bird: rgba(10, 70, 90, 0.55); --grade-top: rgba(120, 240, 255, 0.3); --grade-bottom: rgba(0, 80, 120, 0.35); }
+:root[data-theme="dark"][data-scene="reef"], :root[data-theme="dark"] [data-scene="reef"] { --land-rim: #4fd8e8; --land-fg: rgba(0, 12, 20, 0.9); --scene-ray: #2a9ab0; --scene-bird: rgba(150, 230, 240, 0.4); --grade-top: rgba(20, 120, 150, 0.4); --grade-bottom: rgba(0, 10, 30, 0.55); }
+[data-scene="rain"] { --scene-lamp: #ffd88a; --grade-top: rgba(90, 110, 160, 0.3); --grade-bottom: rgba(255, 170, 90, 0.2); }
+:root[data-theme="dark"][data-scene="rain"], :root[data-theme="dark"] [data-scene="rain"] { --scene-lamp: #ffb860; --grade-top: rgba(20, 30, 80, 0.45); --grade-bottom: rgba(120, 60, 20, 0.35); }
+[data-scene="garden"] { --land-rim: #fff3c4; --land-fg: rgba(30, 60, 30, 0.9); --scene-ray: #fff7d6; --scene-bird: rgba(40, 50, 40, 0.5); --grade-top: rgba(255, 220, 140, 0.25); --grade-bottom: rgba(120, 200, 120, 0.25); }
+:root[data-theme="dark"][data-scene="garden"], :root[data-theme="dark"] [data-scene="garden"] { --land-rim: #c8b4ff; --land-fg: rgba(6, 4, 14, 0.95); --scene-ray: #6a4a9a; --scene-bird: rgba(220, 210, 255, 0.3); --grade-top: rgba(80, 50, 150, 0.4); --grade-bottom: rgba(10, 20, 30, 0.5); }

@@ -117,7 +117,7 @@ export function Foreground({ id, kind, seed = 1, height = 150, side = "both" }: 
 /** A loose flock of tiny far-away birds slowly crossing the sky. Specks,
  * not cartoons: they give the scene its scale. */
 export function DistantBirds({ y, count = 5, duration = 120, delay = 0, size = 1 }: { y: number; count?: number; duration?: number; delay?: number; size?: number }) {
-  const birds = Array.from({ length: count }, (_, i) => ({ x: rand(i, 41) * 90, y: rand(i, 43) * 34, s: (0.7 + rand(i, 47) * 0.6) * size, flap: 0.9 + rand(i, 53) * 0.6 }));
+  const birds = Array.from({ length: count }, (_, i) => ({ x: r1(rand(i, 41) * 90), y: r1(rand(i, 43) * 34), s: r1((0.7 + rand(i, 47) * 0.6) * size), flap: r1(0.9 + rand(i, 53) * 0.6) }));
   return (
     <div className="scene-sprite scene-flock" aria-hidden="true" style={{ top: uy(y), left: 0, width: ulen(140), height: ulen(50), animationDuration: `${duration}s`, animationDelay: `${delay}s` }}>
       <svg viewBox="0 0 140 50" className="size-full overflow-visible">
@@ -139,9 +139,9 @@ export function Lights({ points, color = "var(--scene-lamp, #ffd88a)", twinkle =
       {points.map(([x, y, r = 2], i) => (
         <span
           key={i}
-          className={rand(i, 61) < twinkle ? "scene-sprite scene-lamp scene-lamp-twinkle" : "scene-sprite scene-lamp"}
+          className={r1(rand(i, 61)) < twinkle ? "scene-sprite scene-lamp scene-lamp-twinkle" : "scene-sprite scene-lamp"}
           aria-hidden="true"
-          style={{ left: ux(x - r * 5), top: uy(y - r * 5), width: ulen(r * 10), height: ulen(r * 10), background: `radial-gradient(closest-side, ${color} 0%, ${color} 18%, transparent)`, animationDelay: `${-rand(i, 67) * 6}s` }}
+          style={{ left: ux(r1(x - r * 5)), top: uy(r1(y - r * 5)), width: ulen(r1(r * 10)), height: ulen(r1(r * 10)), background: `radial-gradient(closest-side, ${color} 0%, ${color} 18%, transparent)`, animationDelay: `${-r1(rand(i, 67) * 6)}s` }}
         />
       ))}
     </>

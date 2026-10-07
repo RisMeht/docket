@@ -80,8 +80,10 @@ export function RacingScene() {
       <SkyGradient id="race-sky" stops={[[0, "var(--scene-sky-top)"], [70, "var(--scene-sky-bottom)"], [100, "var(--scene-sky-bottom)"]]} />
       <Stars seed={21} bandHeight={300} />
       <Glow cx={720} cy={560} r={680} color="var(--scene-sun-glow)" opacity={0.6} className="scene-sun-glow" />
+      <DistantBirds y={300} count={4} duration={160} delay={-40} />
       <Landscape
         id="race-hills"
+        light={{ x: 720, y: 520 }}
         ridges={[
           { y: 470, amp: 90, seed: 141, sharp: true, scale: 1.5, color: "var(--land-1)", haze: 160 },
           { y: 530, amp: 40, seed: 143, scale: 1.2, color: "var(--land-2)", haze: 110 },
@@ -112,6 +114,9 @@ export function RacingScene() {
         <path d="M0 622 C400 592 1040 592 1440 622 L1440 660 C1040 630 400 630 0 660 Z" fill="url(#race-sheen)" />
         <path d="M0 760 C420 735 1020 735 1440 760" stroke="var(--scene-line)" strokeWidth="2" strokeDasharray="80 60" fill="none" opacity="0.25" />
       </StaticLayer>
+      {/* The far grandstand and city, as warm specks of light. */}
+      <Lights twinkle={0.4} points={Array.from({ length: 34 }, (_, i) => [40 + i * 41 + (i % 3) * 7, 556 + (i % 4) * 4 - Math.round(Math.sin(i / 4) * 6), 1.4 + (i % 3) * 0.4] as [number, number, number])} />
+      <Lights color="var(--scene-flood, #fff4c2)" twinkle={0} points={[[180, 520, 4], [520, 512, 4], [920, 512, 4], [1260, 520, 4]]} />
       {[0, 1, 2, 3, 4].map((i) => (
         <span
           key={i}
@@ -120,6 +125,7 @@ export function RacingScene() {
           style={{ top: uy(650 + i * 38), left: 0, width: ulen(420 + i * 60), height: ulen(2 + (i % 2)), animationDuration: `${3.2 + i * 0.8}s`, animationDelay: `${-i * 1.5}s` }}
         />
       ))}
+      <Foreground id="race-fg" kind="grass" seed={23} height={100} />
     </>
   );
 }
@@ -155,6 +161,7 @@ export function SynthwaveScene() {
         <rect x="0" y="588" width={VB_W} height={VB_H - 588} fill="var(--scene-floor)" />
         <rect x="0" y="586" width={VB_W} height="3" fill="var(--scene-neon)" />
       </StaticLayer>
+      <Lights color="var(--scene-neon)" twinkle={0.5} points={Array.from({ length: 24 }, (_, i) => [640 + i * 7, 582 - (i % 5) * 3, 1.1] as [number, number, number])} />
       {/* The grid floor: a tall striped plane tipped back in 3D, sliding toward you. */}
       <div className="scene-grid-wrap" aria-hidden="true" style={{ top: uy(588), height: ulen(VB_H - 588) }}>
         <div className="scene-grid-plane" />
@@ -214,6 +221,8 @@ export function CityScene() {
       {signs.map((s, i) => (
         <Glow key={i} cx={s.x + s.w / 2} cy={s.y + 9} r={s.w} color={s.c} opacity={0.55} className="scene-neon-flicker" />
       ))}
+      <Lights twinkle={0.6} points={back.filter((_, i) => i % 2 === 0).map((bk, i) => [bk.x + 10 + ((i * 17) % Math.max(8, bk.w - 20)), bk.y + 30 + ((i * 41) % 90), 1.6] as [number, number, number])} color="var(--scene-window)" />
+      <Lights twinkle={1} color="#ff5a5a" points={[[300, 140, 1.6], [1240, 96, 1.4]]} />
       <div className="scene-rain" aria-hidden="true" />
       {[0, 1].map((i) => (
         <span
@@ -296,6 +305,10 @@ export function ReefScene() {
   return (
     <>
       <SkyGradient id="reef-sea" stops={[[0, "var(--scene-sky-top)"], [100, "var(--scene-sky-bottom)"]]} />
+      <GodRays id="reef-rays" x={760} y={-160} count={10} spread={60} length={1100} strength={0.9} />
+      <span className="scene-sprite scene-caustics" aria-hidden="true" style={{ left: ux(-200), top: uy(-40), width: ulen(1840), height: ulen(420) }} />
+      <DistantBirds y={330} count={9} duration={90} delay={-20} size={0.9} />
+      <DistantBirds y={420} count={6} duration={110} delay={-70} size={0.7} />
       {[260, 560, 860, 1140].map((x, i) => (
         <span
           key={x}
@@ -306,6 +319,7 @@ export function ReefScene() {
       ))}
       <Landscape
         id="reef-floor"
+        light={{ x: 760, y: -160 }}
         ridges={[
           { y: 640, amp: 60, seed: 91, sharp: true, scale: 1.5, color: "var(--land-1)", haze: 200 },
           { y: 720, amp: 40, seed: 93, scale: 0.35, color: "var(--land-2)", haze: 120 },
@@ -320,6 +334,7 @@ export function ReefScene() {
           { y: 870, amp: 12, seed: 97, scale: 1.4, color: "var(--scene-sand)" },
         ]}
       />
+      <Foreground id="reef-fg" kind="reeds" seed={31} height={160} side="both" />
       {bubbles.map((b, i) => (
         <span key={i} className="scene-bubble" aria-hidden="true" style={{ left: b.left, width: b.size, height: b.size, animationDuration: `${b.duration}s`, animationDelay: `${b.delay}s` }} />
       ))}
@@ -349,6 +364,8 @@ export function RainScene() {
       {bokeh.map((b, i) => (
         <Glow key={i} cx={b.x} cy={b.y} r={b.r} color={b.c} opacity={0.75} className={i % 4 === 0 ? "scene-bokeh-pulse" : ""} />
       ))}
+      <Glow cx={1180} cy={300} r={260} color="var(--scene-lamp, #ffd88a)" opacity={0.45} className="scene-sun-glow" />
+      <Glow cx={240} cy={620} r={200} color="var(--scene-bokeh-2)" opacity={0.35} />
       <div className="scene-rain scene-rain-soft" aria-hidden="true" />
       {drops.map((d, i) => (
         <span key={i} className="scene-drop" aria-hidden="true" style={{ left: d.left, top: d.top, width: d.size, height: d.size * 1.3, animationDuration: `${d.duration}s`, animationDelay: `${d.delay}s` }} />
@@ -370,11 +387,35 @@ export function GardenScene() {
       <StaticLayer>
         <SunBody id="garden-sun" cx={1100} cy={200} r={54} />
       </StaticLayer>
+      <GodRays id="garden-rays" x={1100} y={200} count={8} spread={90} length={800} strength={0.7} />
+      <DistantBirds y={280} count={5} duration={140} delay={-25} />
       <Landscape
         id="garden-land"
+        light={{ x: 1100, y: 200 }}
         ridges={[
           { y: 540, amp: 70, seed: 41, scale: 1.8, color: "var(--land-1)", haze: 140 },
-          { y: 610, amp: 46, seed: 43, scale: 1.4, color: "var(--land-2)", pines: 30, haze: 100 },
+          {
+            y: 610,
+            amp: 46,
+            seed: 43,
+            scale: 1.4,
+            color: "var(--land-2)",
+            pines: 30,
+            haze: 100,
+            extra: (at) => {
+              // A farmhouse and barn far across the meadow.
+              const x = 360;
+              const y = Math.round(at(x) + 3);
+              return (
+                <g fill="var(--land-2)">
+                  <rect x={x} y={y - 14} width={22} height={14} />
+                  <path d={`M${x - 3},${y - 14} L${x + 11},${y - 24} L${x + 25},${y - 14} Z`} />
+                  <rect x={x + 30} y={y - 18} width={20} height={18} />
+                  <path d={`M${x + 27},${y - 18} L${x + 40},${y - 28} L${x + 53},${y - 18} Z`} />
+                </g>
+              );
+            },
+          },
           {
             y: 700,
             amp: 40,
@@ -394,6 +435,7 @@ export function GardenScene() {
           },
         ]}
       />
+      <Foreground id="garden-fg" kind="grass" seed={41} height={130} />
       {petals.map((p, i) => (
         <span key={i} className="scene-leaf" aria-hidden="true" style={{ left: p.left, width: 10, height: 7, borderRadius: "60% 0 60% 0", background: "var(--scene-flower-1)", animationDuration: `${p.duration}s`, animationDelay: `${p.delay}s` }} />
       ))}

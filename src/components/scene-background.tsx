@@ -4,8 +4,8 @@ import { usePathname } from "next/navigation";
 import { useTheme, type Scene } from "@/components/theme-provider";
 import { customBackgroundStyle } from "@/lib/image-theme";
 import { VB_W, VB_H, VIEWBOX, ux, uy, ulen, StaticLayer, Stars, SunBody } from "@/components/scenes/kit";
-import { Landscape, ridgeAt, type Ridge } from "@/components/scenes/landscape";
-import { GodRays, Foreground, DistantBirds, Lights, Lighthouse, Cliff } from "@/components/scenes/cinematic";
+import { Landscape, Reflection, ridgeAt, type Ridge } from "@/components/scenes/landscape";
+import { GodRays, Foreground, DistantBirds, Lights, Lighthouse, Cliff, Glow as Emissive } from "@/components/scenes/cinematic";
 import { RacingScene, SynthwaveScene, CityScene, AlpineScene, ReefScene, RainScene, GardenScene } from "@/components/scenes/new-scenes";
 
 /*
@@ -378,50 +378,59 @@ function ForestScene() {
 }
 
 function BeachScene() {
-  const sparkles = [
-    { cx: 860, cy: 640, r: 3, duration: 3.2, delay: -0.5 },
-    { cx: 940, cy: 690, r: 2.5, duration: 2.6, delay: -1.4 },
-    { cx: 1040, cy: 660, r: 3.5, duration: 3.8, delay: -2.1 },
-    { cx: 1150, cy: 700, r: 2.5, duration: 3, delay: -0.2 },
-    { cx: 1250, cy: 670, r: 3, duration: 2.9, delay: -1.8 },
-  ];
+  const light = { x: 720, y: 520 };
   return (
     <>
       <Sky id="beach-sky" glowX={720} glowY={560} />
       <Stars seed={47} bandHeight={360} />
       <ShootingStar x={1000} y={100} delay={-2} />
-      <SunRays id="beach-rays" cx={720} cy={520} r={460} />
       <Clouds id="beach-cloud" y={110} />
-      <SunGlow id="beach-sun" cx={720} cy={520} glowR={230} />
+      <SunGlow id="beach-sun" cx={720} cy={520} glowR={260} />
       <StaticLayer>
-        <SunBody id="beach-sun" cx={720} cy={520} r={70} />
+        <SunBody id="beach-sun" cx={720} cy={520} r={74} />
       </StaticLayer>
-      <WaveLayer color="var(--scene-wave-1)" baseY={580} amplitude={16} waveLength={480} duration={30} opacity={0.6} />
-      <WaveLayer color="var(--scene-wave-2)" baseY={650} amplitude={20} waveLength={360} duration={20} opacity={0.75} />
-      {sparkles.map((s, i) => (
-        <span
-          key={i}
-          className="scene-star-dot"
-          aria-hidden="true"
-          style={{
-            left: ux(s.cx - s.r),
-            top: uy(s.cy - s.r),
-            width: ulen(s.r * 2),
-            height: ulen(s.r * 2),
-            animationDuration: `${s.duration}s`,
-            animationDelay: `${s.delay}s`,
-            animationPlayState: "running",
-          }}
-        />
-      ))}
-      <WaveLayer color="var(--scene-wave-3)" baseY={730} amplitude={16} waveLength={288} duration={14} />
+      <GodRays id="beach-rays" x={720} y={520} count={12} spread={170} length={700} strength={0.85} />
+      <DistantBirds y={300} count={6} duration={130} delay={-20} />
+      <DistantBirds y={380} count={3} duration={180} delay={-90} size={0.7} />
+      <WaveLayer color="var(--scene-wave-1)" baseY={584} amplitude={8} waveLength={480} duration={36} opacity={0.7} />
+      {/* The sun's road across the water. */}
+      <Lights color="#fff6dc" twinkle={0.9} points={Array.from({ length: 26 }, (_, i) => [720 + (((i * 71) % 110) - 55) * (1 + i / 9), 596 + i * 6.5, 1.2 + (i % 3) * 0.6] as [number, number, number])} />
+      <WaveLayer color="var(--scene-wave-2)" baseY={660} amplitude={12} waveLength={360} duration={22} opacity={0.8} />
       <Landscape
         id="beach-dunes"
+        light={light}
         ridges={[
-          { y: 812, amp: 18, seed: 151, scale: 1.8, color: "var(--land-2)", haze: 70 },
+          {
+            y: 742,
+            amp: 26,
+            seed: 149,
+            scale: 1.6,
+            color: "var(--land-1, var(--land-2))",
+            haze: 60,
+            extra: (at) => (
+              <g fill="var(--land-fg)" opacity={0.75}>
+                {/* Two far palms on the dune crest: specks, not props. */}
+                {[1192, 1214].map((x, i) => {
+                  const y = at(x);
+                  const h = 46 - i * 8;
+                  return (
+                    <g key={x}>
+                      <path d={`M${x},${y} q${4 + i},${-h * 0.5} ${2 + i * 2},${-h}`} stroke="var(--land-fg)" strokeWidth={2.2} fill="none" />
+                      {[-60, -25, 10, 45].map((a) => (
+                        <path key={a} d={`M${x + 2 + i * 2},${Math.round(y - h)} q${Math.round(Math.cos(((a - 90) * Math.PI) / 180) * 9 + a / 6)},${-6} ${Math.round(Math.cos((a * Math.PI) / 180) * 16 * Math.sign(a || 1))},${Math.round(8 + Math.abs(a) / 10)}`} stroke="var(--land-fg)" strokeWidth={2} fill="none" strokeLinecap="round" />
+                      ))}
+                    </g>
+                  );
+                })}
+              </g>
+            ),
+          },
+          { y: 812, amp: 20, seed: 151, scale: 1.8, color: "var(--land-2)", haze: 70 },
           { y: 868, amp: 14, seed: 153, scale: 1.3, color: "var(--land-3)" },
         ]}
       />
+      <Mist id="beach-haze" y={700} width={1500} duration={60} delay={-10} opacity={0.3} />
+      <Foreground id="beach-fg" kind="grass" seed={9} height={90} side="right" />
     </>
   );
 }
@@ -537,7 +546,13 @@ function AuroraCurtain({
   );
 }
 
+const AUR: Ridge[] = [
+  { y: 560, amp: 150, seed: 111, sharp: true, scale: 1.3, color: "var(--land-1)", snowLine: 520, haze: 160, strata: true },
+  { y: 650, amp: 60, seed: 113, sharp: true, scale: 1, color: "var(--land-2)", haze: 110 },
+];
+
 function AuroraScene() {
+  const light = { x: 1200, y: 180 };
   return (
     <>
       <Sky id="aurora-sky" glowX={720} glowY={640} />
@@ -548,18 +563,20 @@ function AuroraScene() {
       <StaticLayer>
         <SunBody id="aurora-moon" cx={1200} cy={180} r={40} />
       </StaticLayer>
-      <AuroraCurtain id="aur-a" baseY={420} height={330} amplitude={46} waveLength={640} low="var(--scene-aurora-1)" high="var(--scene-aurora-3)" duration={16} delay={0} />
-      <AuroraCurtain id="aur-b" baseY={330} height={260} amplitude={36} waveLength={520} low="var(--scene-aurora-2)" high="var(--scene-aurora-3)" duration={21} delay={-7} rayGap={12} />
-      <AuroraCurtain id="aur-c" baseY={500} height={200} amplitude={28} waveLength={760} low="var(--scene-aurora-1)" high="var(--scene-aurora-2)" duration={13} delay={-4} rayGap={20} />
-      <Landscape
-        id="aurora-land"
-        ridges={[
-          { y: 600, amp: 150, seed: 111, sharp: true, scale: 1.3, color: "var(--land-1)", snowLine: 560, haze: 160 },
-          { y: 700, amp: 60, seed: 113, sharp: true, scale: 1, color: "var(--land-2)", haze: 110 },
-          { y: 790, amp: 30, seed: 115, scale: 1.1, color: "var(--land-3)", pines: 70, haze: 70 },
-          { y: 870, amp: 18, seed: 117, scale: 1, color: "var(--land-4)", pines: 130 },
-        ]}
-      />
+      <AuroraCurtain id="aur-a" baseY={400} height={330} amplitude={46} waveLength={640} low="var(--scene-aurora-1)" high="var(--scene-aurora-3)" duration={16} delay={0} />
+      <AuroraCurtain id="aur-b" baseY={310} height={260} amplitude={36} waveLength={520} low="var(--scene-aurora-2)" high="var(--scene-aurora-3)" duration={21} delay={-7} rayGap={12} />
+      <AuroraCurtain id="aur-c" baseY={480} height={200} amplitude={28} waveLength={760} low="var(--scene-aurora-1)" high="var(--scene-aurora-2)" duration={13} delay={-4} rayGap={20} />
+      <Landscape id="aurora-land" light={light} ridges={AUR} />
+      <Reflection id="aurora-lake" ridges={AUR} light={light} waterline={700} opacity={0.55} />
+      <Landscape id="aurora-shore" light={light} ridges={[{ y: 800, amp: 22, seed: 115, scale: 1.1, color: "var(--land-3)", pines: 64, haze: 50 }]} />
+      {/* A hut on the far shore with one warm window. */}
+      <StaticLayer>
+        <rect x={386} y={772} width={26} height={16} fill="var(--land-3)" />
+        <path d="M382 773 L399 761 L416 773 Z" fill="var(--land-snow)" />
+      </StaticLayer>
+      <Lights points={[[399, 780, 1.8]]} twinkle={0} />
+      <Landscape id="aurora-near" light={light} ridges={[{ y: 870, amp: 18, seed: 117, scale: 1, color: "var(--land-4)", pines: 130 }]} />
+      <Foreground id="aurora-fg" kind="pines" seed={13} height={140} />
     </>
   );
 }
@@ -585,31 +602,48 @@ function Embers() {
 }
 
 
+// Volcanic country at dusk: ridges lit red from below, lava running in
+// the valleys, ash in the air and sparks rising.
 function DragonScene() {
+  const light = { x: 1080, y: 250 };
   return (
     <>
       <Sky id="dragon-sky" glowX={720} glowY={900} />
       <Stars seed={97} bandHeight={380} />
-      <SunGlow id="dragon-sun" cx={1080} cy={250} glowR={220} />
+      <SunGlow id="dragon-sun" cx={1080} cy={250} glowR={240} />
       <StaticLayer>
-        <SunBody id="dragon-sun" cx={1080} cy={250} r={78} />
+        <SunBody id="dragon-sun" cx={1080} cy={250} r={80} />
       </StaticLayer>
+      <GodRays id="ember-rays" x={1080} y={250} count={7} spread={80} length={760} strength={0.55} />
+      <DistantBirds y={200} count={3} duration={180} delay={-60} size={1.4} />
       <Landscape
         id="ember-land"
+        light={light}
         ridges={[
-          { y: 560, amp: 150, seed: 121, sharp: true, scale: 1.2, color: "var(--land-1)", haze: 220 },
-          { y: 670, amp: 110, seed: 123, sharp: true, scale: 0.9, color: "var(--land-2)", haze: 150 },
+          { y: 560, amp: 150, seed: 121, sharp: true, scale: 1.2, color: "var(--land-1)", haze: 220, strata: true },
+          { y: 670, amp: 110, seed: 123, sharp: true, scale: 0.9, color: "var(--land-2)", haze: 150, strata: true },
+        ]}
+      />
+      <Emissive d="M180 690 C240 712 300 706 360 730 S470 760 520 790 S600 840 640 900" color="var(--scene-lava, #ff7a2f)" width={3.5} blur={8} />
+      <Emissive d="M980 700 C1010 730 1060 740 1100 770 S1180 820 1220 900" color="var(--scene-lava, #ff7a2f)" width={2.6} blur={7} />
+      <Mist id="ember-ash" y={650} width={1500} duration={70} delay={-25} opacity={0.4} />
+      <Landscape
+        id="ember-near"
+        light={light}
+        ridges={[
           { y: 770, amp: 70, seed: 125, sharp: true, scale: 0.7, color: "var(--land-3)", haze: 100 },
           { y: 860, amp: 30, seed: 127, sharp: true, scale: 0.6, color: "var(--land-4)" },
         ]}
       />
       <Embers />
+      <Foreground id="ember-fg" kind="rocks" seed={21} height={110} />
     </>
   );
 }
 
 function SakuraScene() {
-  const petals = Array.from({ length: 12 }, (_, i) => ({
+  const light = { x: 380, y: 220 };
+  const petals = Array.from({ length: 16 }, (_, i) => ({
     left: `${(i * 29 + 5) % 100}%`,
     size: 7 + (i % 4),
     duration: 13 + ((i * 5) % 10),
@@ -619,12 +653,15 @@ function SakuraScene() {
     <>
       <Sky id="sakura-sky" glowX={380} glowY={420} />
       <Stars seed={53} bandHeight={400} />
-      <SunGlow id="sakura-sun" cx={380} cy={220} glowR={170} />
+      <SunGlow id="sakura-sun" cx={380} cy={220} glowR={190} />
       <StaticLayer>
-        <SunBody id="sakura-sun" cx={380} cy={220} r={52} />
+        <SunBody id="sakura-sun" cx={380} cy={220} r={54} />
       </StaticLayer>
+      <GodRays id="sakura-rays" x={380} y={220} count={7} spread={80} length={760} strength={0.6} />
+      <DistantBirds y={300} count={5} duration={150} delay={-80} />
       <Landscape
         id="sakura-land"
+        light={light}
         ridges={[
           {
             y: 600,
@@ -638,14 +675,39 @@ function SakuraScene() {
                 {/* A distant snow-capped cone, Fuji-style. */}
                 <path d="M640 610 C760 520 880 380 940 330 L990 330 C1050 380 1170 520 1290 610 Z" fill="var(--land-1)" />
                 <path d="M940 330 C918 352 900 372 884 392 C904 388 914 400 930 394 C946 406 958 392 972 398 C986 390 1000 400 1012 392 C1028 396 1040 390 1048 394 C1032 372 1012 350 990 330 Z" fill="var(--land-snow)" />
+                <path d="M940 330 C900 372 820 470 660 606" fill="none" stroke="var(--land-rim)" strokeWidth={2} opacity={0.7} />
               </>
             ),
           },
-          { y: 680, amp: 34, seed: 83, scale: 1.3, color: "var(--land-2)", haze: 110 },
+          {
+            y: 680,
+            amp: 34,
+            seed: 83,
+            scale: 1.3,
+            color: "var(--land-2)",
+            haze: 110,
+            extra: (at) => {
+              // A small pagoda on the hill, far off.
+              const x = 520;
+              const y = Math.round(at(x));
+              return (
+                <g fill="var(--land-2)">
+                  {[0, 1, 2, 3].map((k) => (
+                    <g key={k}>
+                      <rect x={x - 7 + k} y={y - 12 - k * 11} width={14 - k * 2} height={9} />
+                      <path d={`M${x - 14 + k * 1.5},${y - 12 - k * 11} Q${x},${y - 18 - k * 11} ${x + 14 - k * 1.5},${y - 12 - k * 11} Z`} />
+                    </g>
+                  ))}
+                  <rect x={x - 1} y={y - 62} width={2} height={14} />
+                </g>
+              );
+            },
+          },
           { y: 760, amp: 26, seed: 85, scale: 0.16, color: "var(--land-3)", haze: 80 },
           { y: 850, amp: 22, seed: 87, scale: 0.9, color: "var(--land-4)" },
         ]}
       />
+      <Mist id="sakura-mist" y={660} width={1500} duration={80} delay={-30} opacity={0.35} />
       {petals.map((leaf, i) => (
         <span
           key={i}
@@ -665,18 +727,30 @@ function SakuraScene() {
   );
 }
 
+// A humid prehistoric valley: jungle ridges dissolving into steam, a
+// smoking volcano, and a herd of long-necks tiny in the haze for scale.
 function DinoScene() {
+  const light = { x: 1040, y: 230 };
   const smoke = Array.from({ length: 6 }, (_, i) => ({ size: 40 + i * 6, duration: 9 + (i % 3) * 2, delay: -i * 1.7 }));
+  // Sauropod silhouette at a given spot, small (they're far away).
+  const herd = (at: (x: number) => number) =>
+    [[960, 0.42], [1010, 0.34], [1046, 0.3]].map(([x, k]) => {
+      const y = Math.round(at(x) + 2);
+      return <path key={x} transform={`translate(${x} ${y}) scale(${k})`} d="M0 0 C-2 -18 -10 -34 -6 -62 C-4 -74 6 -78 10 -72 C4 -70 2 -62 4 -50 C8 -38 18 -30 34 -30 C52 -30 66 -24 76 -14 C84 -8 96 -6 110 -10 C98 -2 86 0 78 0 L76 14 L70 14 L68 2 L40 2 L38 14 L32 14 L30 0 Z" fill="var(--land-2)" />;
+    });
   return (
     <>
       <Sky id="dino-sky" glowX={1040} glowY={520} />
       <Stars seed={71} bandHeight={360} />
-      <SunGlow id="dino-sun" cx={1040} cy={230} glowR={200} />
+      <SunGlow id="dino-sun" cx={1040} cy={230} glowR={220} />
       <StaticLayer>
         <SunBody id="dino-sun" cx={1040} cy={230} r={64} />
       </StaticLayer>
+      <GodRays id="dino-rays" x={1040} y={230} count={9} spread={100} length={820} strength={0.7} />
+      <DistantBirds y={170} count={3} duration={170} delay={-30} size={1.5} />
       <Landscape
         id="dino-far"
+        light={light}
         ridges={[
           {
             y: 560,
@@ -686,11 +760,13 @@ function DinoScene() {
             scale: 1.7,
             color: "var(--land-1)",
             haze: 180,
+            strata: true,
             extra: () => (
               <>
                 {/* The volcano: a broad cone with a glowing crater. */}
                 <path d="M380 640 C470 560 560 420 604 372 L656 372 C700 420 790 560 880 640 Z" fill="var(--land-1)" />
                 <path d="M604 372 L618 392 L630 380 L644 394 L656 372 Z" fill="var(--scene-sun)" opacity={0.75} />
+                <path d="M656 372 C700 420 790 560 880 640" fill="none" stroke="var(--land-rim)" strokeWidth={2} opacity={0.6} />
               </>
             ),
           },
@@ -705,20 +781,18 @@ function DinoScene() {
           />
         ))}
       </div>
-      <Landscape id="dino-mid" ridges={[{ y: 640, amp: 26, seed: 63, scale: 0.18, color: "var(--land-2)", haze: 110 }]} />
+      <Landscape id="dino-mid" light={light} ridges={[{ y: 640, amp: 26, seed: 63, scale: 0.18, color: "var(--land-2)", haze: 110, extra: herd }]} />
+      <Mist id="dino-steam" y={660} width={1500} duration={75} delay={-12} opacity={0.5} />
       <Landscape
         id="dino-near"
+        light={light}
         ridges={[
           { y: 730, amp: 24, seed: 67, scale: 0.24, color: "var(--land-3)", haze: 80 },
-          {
-            y: 830,
-            amp: 22,
-            seed: 71,
-            scale: 0.9,
-            color: "var(--land-4)",
-          },
+          { y: 830, amp: 22, seed: 71, scale: 0.9, color: "var(--land-4)" },
         ]}
       />
+      <Mist id="dino-steam-2" y={800} width={1300} duration={55} delay={-35} opacity={0.3} />
+      <Foreground id="dino-fg" kind="ferns" seed={17} height={130} />
     </>
   );
 }
@@ -800,6 +874,20 @@ function SpaceScene() {
           <circle cx={220} cy={180} r={5} fill="#fff" opacity={0.9} />
         </g>
       </StaticLayer>
+      {/* Dark dust lanes across the nebula, and a far starfield drifting. */}
+      <StaticLayer>
+        <defs>
+          <filter id="gal-dust" filterUnits="userSpaceOnUse" x="-200" y="-200" width="1840" height="1300">
+            <feGaussianBlur stdDeviation="16" />
+          </filter>
+        </defs>
+        <g filter="url(#gal-dust)" opacity={0.55}>
+          <path d="M-60 760 C220 660 420 720 640 610 S 960 430 1240 480" stroke="var(--scene-dust, rgba(8,4,24,0.85))" strokeWidth={34} fill="none" />
+          <path d="M80 330 C300 260 520 360 700 270" stroke="var(--scene-dust, rgba(8,4,24,0.85))" strokeWidth={26} fill="none" />
+        </g>
+      </StaticLayer>
+      <span className="scene-sprite scene-stardrift" aria-hidden="true" style={{ left: ux(-300), top: uy(0), width: ulen(2040), height: ulen(900) }} />
+      <span className="scene-sprite scene-stardrift scene-stardrift-near" aria-hidden="true" style={{ left: ux(-300), top: uy(0), width: ulen(2040), height: ulen(900) }} />
       {/* A planet's limb along the bottom, with a thin lit atmosphere. */}
       <StaticLayer>
         <defs>

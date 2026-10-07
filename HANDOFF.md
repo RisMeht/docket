@@ -407,3 +407,36 @@ Rishaan asked for a completely redesigned, much more powerful admin. He approved
   - The old `SiteAnnouncement` popup still works, but new ones should be Broadcasts.
 - **Switches:** `ai_assistant` (the agent route returns 503 when off) and `signups` (email signup returns 403). Use `siteFlags()`, which is cached for 30s.
 - **Testing locally:** the admin email is `rismeht@nuevaschool.org` ("Admin Test" in `dev.db`). Mint a session with `createSessionToken` from `lib/auth` (needs `SESSION_SECRET` from `.env`).
+
+## Oct 7, 2026: cinematic painted themes (Claude)
+Rishaan picked the "cinematic painted" direction (Firewatch / Alto's Odyssey key art).
+
+- **Kit** (`src/components/scenes/cinematic.tsx` + `landscape.tsx`)
+  - Every `Landscape` ridge gets:
+    - a rim light along its crest, strongest toward `light` (the sun or moon position you pass);
+    - a sun-facing wash;
+    - optional soft `strata`.
+  - `flat: true` turns lighting off for a ridge.
+  - `Reflection` mirrors ridges in a still lake (used in Alpine and Aurora).
+  - Components: `GodRays` (blurred shafts, breathing), `Foreground` (blurred depth-of-field edge: grass, pines, rocks, ferns, reeds), `DistantBirds` (tiny flock), `Lights` (warm windows and specks, some twinkling), `Lighthouse` (sweeping beam), `Glow` (emissive strokes such as lava), and `Cliff` (painted headland from points).
+  - `Atmosphere` adds `.scene-grade`, a per-scene soft-light gradient (`--grade-top` / `--grade-bottom`).
+  - Per-scene colors: `--land-rim`, `--land-fg`, `--scene-ray`, `--scene-lamp`, `--scene-bird`, `--scene-water`, `--scene-lava` ("Cinematic palettes" blocks at the end of globals.css).
+- **All 16 scenes rebuilt with it**
+  - Coast: headland and lighthouse, glitter path, near cliff.
+  - Woodland: fire lookout, god rays through pine layers.
+  - Alpine: alpenglow and a lake reflection, cabin with smoke.
+  - Dusk: huge low sun, ray fan.
+  - Sol: sun road, far palms.
+  - Aurora: reflected peaks, hut light.
+  - Ember: lava rivers, ash.
+  - Blossom: pagoda, rimmed Fuji.
+  - Mesozoic: tiny far herd, steam, ferns.
+  - Deep Space: dust lanes, parallax star drift.
+  - Circuit: grandstand and city lights.
+  - Metropolis: twinkling windows, aircraft lights.
+  - Reef: surface rays, caustics, fish schools.
+  - Rainfall: streetlight glow.
+  - Wildflower: farmhouse, rays, grass.
+- **Rules kept:** static art drawn once, and motion only via transform or opacity on small sprites. `data-still` pauses everything, and picker tiles pause their sprites.
+- **`rand()` in `scenes/kit.tsx` now rounds to 1e-6.** That fixed a hydration mismatch from `Math.sin` last-bit differences. Keep generated coordinates rounded.
+- **Review method:** screenshot `/today` per scene with the UI hidden (inject `body * {visibility:hidden} .scene-backdrop, .scene-backdrop * {visibility:visible}`) and tile the shots.
