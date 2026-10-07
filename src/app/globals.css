@@ -4283,3 +4283,47 @@ html:has(.app-frame) body {
   --land-haze: #6b3517;
   --land-snow: #ffd9a8;
 }
+
+/* ============================================================
+   Admin command center + broadcasts
+   ============================================================ */
+.admin-rail {
+  background: color-mix(in srgb, var(--surface) 55%, var(--background));
+}
+.admin-hero {
+  background:
+    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--accent) 85%, white) 0%, transparent 55%),
+    radial-gradient(90% 120% at 100% 100%, #8b5cf6 0%, transparent 60%),
+    linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 45%, #1e1b4b));
+}
+.admin-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(60% 80% at 80% 0%, rgba(255, 255, 255, 0.18), transparent 70%);
+  pointer-events: none;
+}
+.admin-card {
+  transition: box-shadow 0.2s, transform 0.2s;
+}
+.admin-preview {
+  background:
+    radial-gradient(80% 60% at 20% 10%, color-mix(in srgb, var(--accent) 22%, transparent), transparent),
+    radial-gradient(70% 60% at 90% 90%, rgba(139, 92, 246, 0.18), transparent),
+    var(--overlay-hover);
+}
+.broadcast-urgent {
+  background: linear-gradient(120deg, #dc2626, #b91c1c 55%, #ef4444);
+  animation: urgent-glow 2.8s ease-in-out infinite;
+}
+@keyframes urgent-glow {
+  0%, 100% { box-shadow: 0 6px 24px -8px rgba(220, 38, 38, 0.55); }
+  50% { box-shadow: 0 8px 34px -6px rgba(239, 68, 68, 0.85); }
+}
+.broadcast-orb {
+  background: radial-gradient(circle at 30% 25%, color-mix(in srgb, var(--accent) 55%, white), var(--accent) 55%, color-mix(in srgb, var(--accent) 60%, #1e1b4b));
+  box-shadow: 0 10px 30px -10px var(--accent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .broadcast-urgent { animation: none; }
+}

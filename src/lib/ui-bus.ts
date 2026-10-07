@@ -10,7 +10,7 @@ import { useEffect, useEffectEvent } from "react";
  * If the piece isn't on screen yet (Plan tomorrow lives on Today), the
  * request waits a few seconds for it to mount and then opens it.
  */
-export type UiTarget = "new-task" | "search" | "themes" | "plan-tomorrow" | "assistant" | "tour";
+export type UiTarget = "new-task" | "search" | "themes" | "plan-tomorrow" | "assistant" | "tour" | "messages";
 
 const UI_EVENT = "docket:ui";
 const SIGNAL_EVENT = "docket:signal";

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { PullToRefresh } from "@/components/pull-to-refresh";
 import { AppRuntime } from "@/components/app-runtime";
 import { redirect } from "next/navigation";
@@ -11,6 +11,8 @@ import { SpotlightTour } from "@/components/onboarding/spotlight-tour";
 import { MissingWorkTip } from "@/components/onboarding/missing-work-tip";
 import { AgentLauncher } from "@/components/agent/agent-drawer";
 import { AnnouncementPopup } from "@/components/announcement-popup";
+import { Broadcasts } from "@/components/broadcasts";
+import { AdminMessageSheet } from "@/components/admin-message-sheet";
 import { ActivityPing } from "@/components/activity-ping";
 import { AssignmentDeepLink } from "@/components/assignment/assignment-deep-link";
 import { IcsWarmup } from "@/components/calendar/ics-warmup";
@@ -61,6 +63,10 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       <MissingWorkTip />
       <AgentLauncher />
       <AnnouncementPopup />
+      <Broadcasts />
+      <Suspense>
+        <AdminMessageSheet />
+      </Suspense>
       <AssignmentDeepLink />
       <IcsWarmup />
       <SubmissionsWarmup />

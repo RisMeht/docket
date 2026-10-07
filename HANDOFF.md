@@ -373,3 +373,37 @@ Rishaan saw "I couldn't do that." for "tutorial link for william" and for Veena'
 - **Snapshot:** EVENTS now includes Docket events.
 - **Refactor:** `/api/inbox/[id]/reply` and `/api/calendar/hidden` now call the shared helpers.
 - **Testing without a key:** a scripted mock OpenRouter that returns canned tool calls and replies per request, then `curl /api/ai/agent`. Covered: blank chain, general answer, create, list and hide events, comment draft then confirm, grades, lists.
+
+## Oct 7, 2026: admin command center (Claude)
+Rishaan asked for a completely redesigned, much more powerful admin. He approved auto-creating new tables and a deep dive covering "activity + setup" (never the text of notes, tasks or messages, and no tokens or passwords).
+
+- **Tables** (auto-created, additive: `src/lib/admin-tables.ts`, `ensureAdminTables()` / `adminTablesReady()`)
+  - `PageView`, `AdminMessage`, `Broadcast`, `BroadcastView`, `AdminUserNote`, `AiUsage`, `AdminAudit` and `SiteFlag`.
+  - Prisma models are at the end of `schema.prisma`, with no relations. The SQL adds cascade FKs.
+  - **Keep the SQL spec in step with the models.** `/admin?s=site` has a "Create now" button.
+- **Telemetry**
+  - `/api/activity` now writes a `PageView` on open and nav (deduped within 2 minutes, pruned after 30 days).
+  - Active minutes are fixed: a beat is 5 minutes, and was counted as 1, so older totals are undercounted.
+  - The agent route logs `AiUsage` (requests and tokens) per user per day.
+- **`/admin` shell** (`src/app/admin/page.tsx`)
+  - Left rail, ⌘K palette (`components/admin/command-k.tsx`), and URL state `?s=<section>&u=<userId>`, so deep links work.
+  - Sections:
+    - Overview, Live, Students, Messages, Broadcasts;
+    - Analytics and Email (old tabs);
+    - Feedback (bug reports), AI usage, Site (switches, maintenance, accounts, table status), Audit log.
+- **Student deep dive** (`components/admin/user-drawer.tsx`, `/api/admin/users/[id]/profile`)
+  - Online status and current page, a 13-week heatmap, page history and favourite pages.
+  - Devices, Canvas, Google and iCal health with the last 10 syncs, and counts only.
+  - Private note and tags, and the message thread.
+  - Actions: pop-up, push, force sync, deactivate (`/api/admin/users/[id]/actions`, audited).
+- **Messages**
+  - `/api/admin/messages` (+ `[userId]`); students use `/api/messages`.
+  - An admin DM creates a bell entry (`batchId dm:<id>`). Tapping it opens `AdminMessageSheet` (also `?messages=1` or `openUi("messages")`), where the student can reply.
+  - Replies notify the admin's bell.
+- **Broadcasts** (`/api/admin/broadcasts`, students use `/api/broadcasts`)
+  - Kinds: popup (shown once), banner (until closed), urgent (red, can't be closed, needs an end time).
+  - Audience: a segment from `email-audience` SEGMENTS, or `users:<ids>`. Schedule start and end, CTA, optional push.
+  - Stats: seen, clicked, closed. Rendered by `components/broadcasts.tsx`, mounted in the `(app)` layout.
+  - The old `SiteAnnouncement` popup still works, but new ones should be Broadcasts.
+- **Switches:** `ai_assistant` (the agent route returns 503 when off) and `signups` (email signup returns 403). Use `siteFlags()`, which is cached for 30s.
+- **Testing locally:** the admin email is `rismeht@nuevaschool.org` ("Admin Test" in `dev.db`). Mint a session with `createSessionToken` from `lib/auth` (needs `SESSION_SECRET` from `.env`).

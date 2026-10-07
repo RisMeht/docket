@@ -1,5 +1,6 @@
 "use client";
 
+
 import { clearOfflineData } from "@/lib/offline-data";
 import { AnimatedNumber } from "@/components/motion/animated-number";
 import { useEffect, useRef, useState } from "react";
@@ -17,7 +18,7 @@ import {
   DropdownMenuLabel,
 } from "@/components/ui/dropdown-menu";
 import { CommandPalette } from "@/components/app-shell/command-palette";
-import { useUiEvent } from "@/lib/ui-bus";
+import { openUi, useUiEvent } from "@/lib/ui-bus";
 import { QuickAddDialog } from "@/components/app-shell/quick-add-dialog";
 import { KeyboardShortcutsDialog } from "@/components/app-shell/keyboard-shortcuts";
 import { ReportBugDialog } from "@/components/app-shell/report-bug-dialog";
@@ -394,6 +395,7 @@ export function TopBar() {
                       className="notification-menu-row mx-1 my-0.5 flex-col items-start gap-1 rounded-2xl border border-border/55 bg-surface/40 px-3 py-2.5"
                       onSelect={(e) => {
                         if (commentOn) router.push(`${pathname}?assignment=${commentOn}${commentId ? `&comment=${commentId}` : ""}`, { scroll: false });
+                        else if (n.batchId?.startsWith("dm:")) openUi("messages");
                         else e.preventDefault();
                       }}
                     >

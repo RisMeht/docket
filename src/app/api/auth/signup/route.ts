@@ -5,9 +5,11 @@ import { hashPassword, setSessionCookie } from "@/lib/auth";
 import { signupSchema } from "@/lib/validations";
 import { handleApiError, jsonError } from "@/lib/api-helpers";
 import { sendEmail, verifyEmailHtml } from "@/lib/email";
+import { siteFlags } from "@/lib/admin-tables";
 
 export async function POST(request: NextRequest) {
   try {
+    if (!(await siteFlags()).signups) return jsonError("New sign-ups are paused right now. Check back soon.", 403);
     const body = signupSchema.parse(await request.json());
 
     const existing = await prisma.user.findUnique({ where: { email: body.email } });
