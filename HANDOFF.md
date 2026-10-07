@@ -596,3 +596,16 @@ They're created on demand by `src/lib/task-columns.ts` (`ADD COLUMN IF NOT EXIST
 - **Assistant:**
   - `create_task` takes `steps`, `courseId`, `reminderText`, `repeat` and `estimateMinutes`.
   - `update_task` takes `addSteps` plus the same fields.
+
+## Oct 7, 2026: checking off without the list jumping + Everything tab (Claude)
+
+- **`src/lib/use-linger.ts`** (used on Today and the class page):
+  - A row you check off stays in place, tinted (`.today-row` / `.linger-row` with `[data-lingering]`), and stays un-checkable.
+  - Held rows leave together when the mouse leaves the list (450ms after), after 2.6s on touch, or on a tab change.
+  - Lists are built from `listAssignments` / `listTasks`, where held items keep their pre-check state and the list order is frozen (the server re-sorts finished items to the end). Rows render the live item.
+  - Before this, each row collapsed on check, so the next row slid under the cursor.
+- **Today:**
+  - Exits fold (height and fade, 340ms ease), with no spring layout bounce (`ROW_GLIDE`).
+  - The strike-through draws across (`.strike-draw`).
+  - The tab is remembered.
+- **Everything tab:** all open work, organized by Date (Missing, Today, Tomorrow, Later this week, Next week, Later, No due date) or by Class (own tasks last). The choice is remembered.

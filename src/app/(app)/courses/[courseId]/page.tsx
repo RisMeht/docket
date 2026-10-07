@@ -31,6 +31,7 @@ import { RowList, Collapse } from "@/components/motion/presence";
 import { AnimatedNumber } from "@/components/motion/animated-number";
 import { CourseCover, courseGlyph } from "@/components/course/course-cover";
 import { AssignmentRow } from "@/components/assignment/assignment-row";
+import { useLinger } from "@/lib/use-linger";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -239,9 +240,13 @@ function CourseDetailContent() {
   // Three plain buckets instead of filters: what's late, what's next, and
   // everything already behind you (tucked away until you want it).
   const [now] = useState(() => Date.now());
+  // Checked-off rows hold their place until the pointer leaves the list
+  // (see useLinger), so the next row never slides under the cursor.
+  const { listAssignments, liveAssignments, wrapAssignment, isHeld, pointerProps: lingerPointer } = useLinger(assignments);
+  const completeAssignment = useMemo(() => wrapAssignment(toggleComplete), [wrapAssignment, toggleComplete]);
   const { missing, upNext, earlier } = useMemo(() => {
     const time = (a: AssignmentDTO) => (a.dueAt ? new Date(a.dueAt).getTime() : NaN);
-    const mine = assignments.filter((a) => a.courseId === courseId);
+    const mine = listAssignments.filter((a) => a.courseId === courseId);
     const missing = mine.filter((a) => a.status === "missing" || a.status === "overdue").sort((x, y) => time(y) - time(x));
     const upNext = mine
       .filter((a) => a.status !== "completed" && a.status !== "excused" && a.status !== "missing" && a.status !== "overdue" && (Number.isNaN(time(a)) || time(a) >= now - 12 * 3600 * 1000))
@@ -249,7 +254,7 @@ function CourseDetailContent() {
     const shown = new Set([...missing, ...upNext].map((a) => a.id));
     const earlier = mine.filter((a) => !shown.has(a.id)).sort((x, y) => (time(y) || 0) - (time(x) || 0));
     return { missing, upNext, earlier };
-  }, [assignments, courseId, now]);
+  }, [listAssignments, courseId, now]);
 
   const teachers = people.filter((p) => p.role === "teacher");
   const latest = feed.slice(0, 2);
@@ -309,19 +314,23 @@ function CourseDetailContent() {
     );
   }
 
-  const done = earlier.filter((a) => a.status === "completed").length;
+  // Counts follow the live data (held rows still sit in "Up next").
+  const mineLive = assignments.filter((a) => a.courseId === courseId);
+  const done = mineLive.filter((a) => a.status === "completed").length;
+  const toDoLive = upNext.filter((a) => (liveAssignments.get(a.id) ?? a).status !== "completed").length;
   const total = missing.length + upNext.length + earlier.length;
   const grade = course.currentGrade ?? (course.currentScore != null ? `${Math.round(course.currentScore * 10) / 10}%` : null);
-  const row = (a: AssignmentDTO, leaves: boolean) => (
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const row = (a: AssignmentDTO, _fromList: boolean) => (
+    <div key={a.id} className="linger-row" data-lingering={isHeld(`assignment:${a.id}`) || undefined}>
     <AssignmentRow
-      key={a.id}
-      leavesOnToggle={leaves}
-      assignment={a}
+      assignment={liveAssignments.get(a.id) ?? a}
       timezone={tz}
-      onToggleComplete={toggleComplete}
+      onToggleComplete={completeAssignment}
       onToggleStar={toggleStar}
       onUpdated={(id, patch) => update(id, patch)}
     />
+    </div>
   );
 
   return (
@@ -428,7 +437,7 @@ function CourseDetailContent() {
 
         {/* Numbers strip: Stripe-style figures split by hairlines. */}
         <div className="grid grid-cols-3 border-t border-border/70">
-          <Stat value={upNext.length} label="To do" tone="var(--accent)" icon={<CalendarClock className="size-3.5" />} />
+          <Stat value={toDoLive} label="To do" tone="var(--accent)" icon={<CalendarClock className="size-3.5" />} />
           <Stat value={missing.length} label="Missing" tone={missing.length ? "var(--danger)" : undefined} icon={<AlertTriangle className="size-3.5" />} />
           <Stat value={done} label="Done" tone="var(--success)" icon={<CheckCircle2 className="size-3.5" />} />
         </div>
@@ -450,7 +459,7 @@ function CourseDetailContent() {
           )}
         </TabsList>
 
-        <TabsContent value="work" className="mt-4 flex flex-col gap-4">
+        <TabsContent value="work" className="mt-4 flex flex-col gap-4" {...lingerPointer}>
           {/* The newest teacher post, one tap from here. */}
           {latest.length > 0 && tab === "work" && (
             <button

@@ -9,6 +9,7 @@ import { CanvasHealthAlert } from "@/components/canvas-health-alert";
 import Link from "next/link";
 import { useInboxFeed, feedItemHref, feedKindLabel, markFeedItemOpened } from "@/lib/inbox-feed";
 import { useCallback, useMemo, useState } from "react";
+import { useLinger } from "@/lib/use-linger";
 import { AnimatePresence, motion } from "framer-motion";
 import { AlertTriangle, SlidersHorizontal, Star, Mail } from "@/components/icons";
 import { DateTime } from "luxon";
@@ -17,6 +18,7 @@ import { TaskRow } from "@/components/task/task-row";
 import { priorityRank } from "@/components/priority-flag";
 import { RowList, FadeSwap, Collapse } from "@/components/motion/presence";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { PlanTomorrowTrigger } from "@/components/plan-tomorrow/plan-tomorrow-dialog";
 import { CustomizeDashboardDialog } from "@/components/dashboard/customize-dialog";
 import { useAssignmentActions, useTasks, useMe } from "@/lib/hooks";
@@ -24,7 +26,9 @@ import { countDoneThisWeek, countMissing, isMissingLike } from "@/lib/counts";
 import { useDashboardWidgets } from "@/lib/dashboard-widgets";
 import type { AssignmentDTO, TaskDTO } from "@/lib/types";
 
-const DASHBOARD_SPRING = { type: "spring" as const, stiffness: 360, damping: 34, mass: 0.8 };
+/** Rows gliding into the space a finished row left: a calm ease, no spring
+ * overshoot (the old spring made the list bounce). */
+const ROW_GLIDE = { layout: { duration: 0.36, ease: [0.32, 0.72, 0, 1] as [number, number, number, number] } };
 
 
 type Row = { kind: "assignment"; item: AssignmentDTO } | { kind: "task"; item: TaskDTO };
@@ -39,7 +43,22 @@ export default function TodayPage() {
   const newFromTeachers = inboxFeed.filter((i) => i.unread);
   const { tasks, mutate: mutateTasks } = useTasks();
   const { data: me } = useMe();
-  const [tab, setTab] = useState("todo");
+  const [tab, setTab] = useState(() => {
+    try {
+      return localStorage.getItem("docket-today-tab") ?? "todo";
+    } catch {
+      return "todo";
+    }
+  });
+  const [groupBy, setGroupBy] = useState<"date" | "class">(() => {
+    try {
+      return localStorage.getItem("docket-everything-by") === "class" ? "class" : "date";
+    } catch {
+      return "date";
+    }
+  });
+
+
   const [customizeOpen, setCustomizeOpen] = useState(false);
   const [widgets] = useDashboardWidgets();
 
@@ -48,10 +67,14 @@ export default function TodayPage() {
   const greeting = now.hour < 12 ? "Good morning" : now.hour < 18 ? "Good afternoon" : "Good evening";
   const firstName = me?.user?.name?.split(" ")[0];
 
+  // Checked-off rows hold their place until you're done with the list.
+  const linger = useLinger(assignments, tasks);
+  const { listAssignments, listTasks, liveAssignments, liveTasks, release: releaseLinger, wrapAssignment, wrapTask } = linger;
+
   // Missing tab keeps hidden items visible (grayed out, per AssignmentRow) so
   // they can still be found and unhidden — only the alert banner and the
   // notification count (topbar) should stop surfacing them.
-  const missingAll = useMemo(() => assignments.filter(isMissingLike), [assignments]);
+  const missingAll = useMemo(() => listAssignments.filter(isMissingLike), [listAssignments]);
   const missingAlerts = useMemo(() => missingAll.filter((a) => !a.hidden), [missingAll]);
 
   const starredAssignments = useMemo(() => assignments.filter((a) => a.starred), [assignments]);
@@ -72,11 +95,11 @@ export default function TodayPage() {
   const nextWeekEnd = thisWeekEnd.plus({ weeks: 1 });
   const assignmentDue = (a: AssignmentDTO) => (a.dueAt ? DateTime.fromISO(a.dueAt, { zone: "utc" }).setZone(tz) : null);
   const taskDue = (t: TaskDTO) => (t.dueAt ? DateTime.fromISO(t.dueAt).setZone(tz) : null);
-  const openAssignments = assignments.filter((a) => isActive(a) && !isMissingLike(a));
-  const openTasks = tasks.filter(isTaskActive);
+  const openAssignments = listAssignments.filter((a) => isActive(a) && !isMissingLike(a));
+  const openTasks = listTasks.filter(isTaskActive);
   const byPriority = <T extends { priority: AssignmentDTO["priority"] }>(list: T[]) => [...list].sort((x, y) => priorityRank(x.priority) - priorityRank(y.priority));
 
-  type Group = { key: string; title: string; date: string; highlight?: boolean; assignments: AssignmentDTO[]; tasks: TaskDTO[] };
+  type Group = { key: string; title: string; date: string; highlight?: boolean; color?: string; assignments: AssignmentDTO[]; tasks: TaskDTO[] };
   const dayGroups = (from: DateTime, to: DateTime): Group[] => {
     const list: Group[] = [];
     for (let d = from.startOf("day"); d <= to; d = d.plus({ days: 1 })) {
@@ -118,6 +141,50 @@ export default function TodayPage() {
     const undatedT = byPriority(openTasks.filter((t) => !t.dueAt));
     if (undatedA.length + undatedT.length) later.push({ key: "undated", title: "No due date", date: "Anytime", assignments: undatedA, tasks: undatedT });
   }
+  // Everything still to do, in one organized list: by date (missing first,
+  // then today, tomorrow, the rest of this week, next week, later, no date)
+  // or by class (each class's work in due order, own tasks at the end).
+  const everything: Group[] = (() => {
+    const dueKey = (d: DateTime | null) => (d ? d.toMillis() : Number.MAX_SAFE_INTEGER);
+    const sortA = (list: AssignmentDTO[]) => [...list].sort((x, y) => dueKey(assignmentDue(x)) - dueKey(assignmentDue(y)) || priorityRank(x.priority) - priorityRank(y.priority));
+    const sortT = (list: TaskDTO[]) => [...list].sort((x, y) => dueKey(taskDue(x)) - dueKey(taskDue(y)) || priorityRank(x.priority) - priorityRank(y.priority));
+    const missingOpen = missingAll.filter((a) => isActive(a));
+    if (groupBy === "class") {
+      const byCourse = new Map<string, Group & { color?: string }>();
+      for (const a of [...missingOpen, ...openAssignments]) {
+        const id = a.courseId;
+        if (!byCourse.has(id)) byCourse.set(id, { key: `c-${id}`, title: a.course.courseCode ?? a.course.name, date: a.course.courseCode && a.course.name !== a.course.courseCode ? a.course.name : "", assignments: [], tasks: [], color: a.course.color });
+        byCourse.get(id)!.assignments.push(a);
+      }
+      const ownTasks: TaskDTO[] = [];
+      for (const t of openTasks) {
+        const g = t.courseId ? byCourse.get(t.courseId) : undefined;
+        if (g) g.tasks.push(t);
+        else ownTasks.push(t);
+      }
+      const out = [...byCourse.values()].sort((x, y) => x.title.localeCompare(y.title)).map((g) => ({ ...g, assignments: sortA(g.assignments), tasks: sortT(g.tasks) }));
+      if (ownTasks.length) out.push({ key: "own", title: "Your tasks", date: "Not tied to a class", assignments: [], tasks: sortT(ownTasks) });
+      return out;
+    }
+    const buckets: { key: string; title: string; date: string; highlight?: boolean; test: (d: DateTime | null) => boolean }[] = [
+      { key: "today", title: "Today", date: now.toFormat("ccc, LLL d"), highlight: true, test: (d) => !!d && d.hasSame(now, "day") },
+      { key: "tomorrow", title: "Tomorrow", date: now.plus({ days: 1 }).toFormat("ccc, LLL d"), test: (d) => !!d && d.hasSame(now.plus({ days: 1 }), "day") },
+      { key: "week", title: "Later this week", date: `Through ${thisWeekEnd.toFormat("ccc")}`, test: (d) => !!d && d > now.plus({ days: 1 }).endOf("day") && d <= thisWeekEnd },
+      { key: "next", title: "Next week", date: `${thisWeekEnd.plus({ days: 1 }).toFormat("LLL d")} to ${nextWeekEnd.toFormat("LLL d")}`, test: (d) => !!d && d > thisWeekEnd && d <= nextWeekEnd },
+      { key: "later", title: "Later", date: `After ${nextWeekEnd.toFormat("LLL d")}`, test: (d) => !!d && d > nextWeekEnd },
+      { key: "none", title: "No due date", date: "Anytime", test: (d) => !d },
+    ];
+    const out: Group[] = [];
+    if (missingOpen.length) out.push({ key: "missing", title: "Missing", date: "Past due, not turned in", assignments: sortA(missingOpen), tasks: [] });
+    // Tasks that slipped past their date sit with "Today" so they aren't lost.
+    const overdueTasks = openTasks.filter((t) => { const d = taskDue(t); return !!d && d < now.startOf("day"); });
+    for (const b of buckets) {
+      const as = openAssignments.filter((a) => b.test(assignmentDue(a)));
+      const ts = [...openTasks.filter((t) => b.test(taskDue(t))), ...(b.key === "today" ? overdueTasks : [])];
+      if (as.length + ts.length) out.push({ key: b.key, title: b.title, date: b.date, highlight: b.highlight, assignments: sortA(as), tasks: sortT(ts) });
+    }
+    return out;
+  })();
   const groupCount = (gs: Group[]) => gs.reduce((n, g) => n + g.assignments.length + g.tasks.length, 0);
 
   // "Completed": most recently finished first.
@@ -191,13 +258,30 @@ export default function TodayPage() {
     );
   }, [mutateTasks]);
 
+  const completeAssignment = useMemo(() => wrapAssignment(toggleComplete), [wrapAssignment, toggleComplete]);
+  const completeTask = useMemo(() => wrapTask(toggleTask), [wrapTask, toggleTask]);
+
   function renderRow(r: Row) {
+    const key = rowKey(r);
+    const assignment = r.kind === "assignment" ? (liveAssignments.get(r.item.id) ?? r.item) : null;
+    const task = r.kind === "task" ? (liveTasks.get(r.item.id) ?? r.item) : null;
     return (
-      <motion.div key={rowKey(r)} layout="position" initial={false} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.14, ease: "easeOut" } }} transition={DASHBOARD_SPRING}>
-        {r.kind === "assignment" ? (
-          <AssignmentRow animateLayout assignment={r.item} timezone={tz} onToggleComplete={toggleComplete} onToggleStar={toggleStar} onUpdated={update} />
+      <motion.div
+        key={key}
+        layout="position"
+        initial={false}
+        data-lingering={linger.isHeld(key) || undefined}
+        className="today-row"
+        // Leaving: fold away (height and fade together) instead of popping
+        // out and letting the rest spring into place, which bounced.
+        exit={{ height: 0, opacity: 0, transition: { height: { duration: 0.34, ease: [0.32, 0.72, 0, 1] }, opacity: { duration: 0.2, ease: "easeOut" } } }}
+        transition={ROW_GLIDE}
+        style={{ overflow: "hidden" }}
+      >
+        {assignment ? (
+          <AssignmentRow animateLayout assignment={assignment} timezone={tz} onToggleComplete={completeAssignment} onToggleStar={toggleStar} onUpdated={update} />
         ) : (
-          <TaskRow animateLayout task={r.item} timezone={tz} onToggleComplete={toggleTask} onToggleStar={toggleTaskStar} onDelete={deleteTask} onUpdated={updateTask} />
+          <TaskRow animateLayout task={task!} timezone={tz} onToggleComplete={completeTask} onToggleStar={toggleTaskStar} onDelete={deleteTask} onUpdated={updateTask} />
         )}
       </motion.div>
     );
@@ -339,11 +423,25 @@ export default function TodayPage() {
         <div className="mt-5 flex flex-col gap-4 empty:hidden">
           <CanvasHealthAlert /><InstallPrompt /><PushPrompt />
         </div>
-        <Tabs value={tab} onValueChange={setTab} className="mt-6">
+        <Tabs
+          value={tab}
+          onValueChange={(v) => {
+            releaseLinger();
+            setTab(v);
+            try {
+              localStorage.setItem("docket-today-tab", v);
+            } catch {
+              // fine: it just won't be remembered
+            }
+          }}
+          className="mt-6"
+          {...linger.pointerProps}
+        >
           <TabsList className="today-tabs max-w-full [&_button]:whitespace-nowrap max-sm:[&_button]:px-2.5 max-sm:[&_button]:text-[13px]">
             <TabsTrigger value="todo"><span className="sm:hidden">Week</span><span className="max-sm:hidden">This week</span></TabsTrigger>
             <TabsTrigger value="next"><span className="sm:hidden">Next</span><span className="max-sm:hidden">Next week</span></TabsTrigger>
             <TabsTrigger value="later">Later</TabsTrigger>
+            <TabsTrigger value="everything"><span className="sm:hidden">All</span><span className="max-sm:hidden">Everything</span></TabsTrigger>
             {/* Always there (it used to appear only while open, so it popped
                 in and out of the bar). */}
             <TabsTrigger value="missing">
@@ -358,10 +456,33 @@ export default function TodayPage() {
               { value: "todo", groups: thisWeek, empty: "Nothing else due this week." },
               { value: "next", groups: nextWeek, empty: "Nothing due next week yet." },
               { value: "later", groups: later, empty: "Nothing further out." },
+              { value: "everything", groups: everything, empty: "You're all caught up. Nothing left to do." },
             ] as const
           ).map(({ value, groups, empty }) => (
             <TabsContent key={value} value={value} className="mt-5">
-              <FadeSwap quiet id={groups.length === 0 ? "empty" : "list"}>
+              {value === "everything" && (
+                <div className="glass-lite mb-4 flex w-fit max-w-full items-center gap-2 rounded-full py-1 pl-3.5 pr-1">
+                  <span className="text-[12.5px] font-medium text-foreground-muted">Organize by</span>
+                  <SlidingSegment
+                    value={groupBy}
+                    onChange={(v) => {
+                      releaseLinger();
+                      setGroupBy(v);
+                      try {
+                        localStorage.setItem("docket-everything-by", v);
+                      } catch {
+                        // fine
+                      }
+                    }}
+                    options={[
+                      { value: "date" as const, label: <span className="px-1 text-[12.5px]">Date</span> },
+                      { value: "class" as const, label: <span className="px-1 text-[12.5px]">Class</span> },
+                    ]}
+                  />
+                  <span className="px-2 text-[12.5px] font-semibold tabular-nums text-foreground-muted">{groupCount(everything)} to do</span>
+                </div>
+              )}
+              <FadeSwap quiet id={groups.length === 0 ? "empty" : value === "everything" ? `list-${groupBy}` : "list"}>
                 {groups.length === 0 ? (
                   <div className="glass rounded-[var(--radius-lg)] px-6 py-12 text-center">
                     <p className="text-[14px] text-foreground-muted">{empty}</p>
@@ -370,9 +491,9 @@ export default function TodayPage() {
                   <div className="flex flex-col gap-7">
                     <AnimatePresence initial={false}>
                       {groups.map((g) => (
-                        <motion.section key={g.key} layout="position" initial={{ opacity: 0, y: 9 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -7 }} transition={DASHBOARD_SPRING}>
-                          <DayHeader title={g.title} date={g.date} count={g.assignments.length + g.tasks.length} highlight={g.highlight} />
-                          <RowList mode="popLayout" className="glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">
+                        <motion.section key={g.key} layout="position" initial={{ opacity: 0, y: 9 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, height: 0, marginTop: -28, transition: { duration: 0.34, ease: [0.32, 0.72, 0, 1] } }} transition={{ ...ROW_GLIDE, opacity: { duration: 0.25 }, y: { duration: 0.3 } }} style={{ overflow: "hidden" }}>
+                          <DayHeader title={g.title} date={g.date} count={g.assignments.length + g.tasks.length} highlight={g.highlight} color={g.color} />
+                          <RowList className="glass relative flex flex-col rounded-[var(--radius-lg)] p-1">
                             {g.assignments.map((a) => renderRow({ kind: "assignment", item: a }))}
                             {g.tasks.map((t) => renderRow({ kind: "task", item: t }))}
                           </RowList>
@@ -392,7 +513,7 @@ export default function TodayPage() {
                 <p className="text-[14px] text-foreground-muted">Nothing completed yet.</p>
               </div>
             ) : (
-              <RowList mode="popLayout" className="glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">{completedRows.map(renderRow)}</RowList>
+              <RowList className="glass relative flex flex-col rounded-[var(--radius-lg)] p-1">{completedRows.map(renderRow)}</RowList>
             )}
             </FadeSwap>
           </TabsContent>
@@ -404,7 +525,7 @@ export default function TodayPage() {
                 <p className="text-[14px] text-foreground-muted">Nothing missing. Everything is turned in, excused or not due yet.</p>
               </div>
             ) : (
-              <RowList mode="popLayout" className="glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">
+              <RowList className="glass relative flex flex-col rounded-[var(--radius-lg)] p-1">
                 {missingAll.map((a) => renderRow({ kind: "assignment", item: a }))}
               </RowList>
             )}
@@ -436,13 +557,13 @@ function StatTile({ value, label, alert, onClick }: { value: number; label: stri
 }
 
 /** A day's heading on a small glass pill, so it reads over any scene. */
-function DayHeader({ title, date, count, highlight }: { title: string; date: string; count: number; highlight?: boolean }) {
+function DayHeader({ title, date, count, highlight, color }: { title: string; date: string; count: number; highlight?: boolean; color?: string }) {
   return (
     <div className="mb-2.5 flex items-center gap-2">
-      <div className="glass-lite flex items-baseline gap-2 rounded-full py-1.5 pl-3.5 pr-4">
-        {highlight && <span aria-hidden className="size-2 shrink-0 -translate-y-px self-center rounded-full bg-accent" />}
+      <div className="glass-lite flex min-w-0 items-baseline gap-2 rounded-full py-1.5 pl-3.5 pr-4">
+        {(highlight || color) && <span aria-hidden className="size-2 shrink-0 -translate-y-px self-center rounded-full bg-accent" style={color ? { background: color } : undefined} />}
         <h3 className="text-[15px] font-semibold tracking-tight text-foreground">{title}</h3>
-        <span className="text-[12.5px] font-medium text-foreground-muted">{date}</span>
+        {date && <span className="max-w-[32ch] truncate text-[12.5px] font-medium text-foreground-muted">{date}</span>}
       </div>
       <span className="glass-lite ml-auto rounded-full px-2.5 py-1 text-[12px] font-semibold tabular-nums text-foreground">
         <AnimatedNumber value={count} />

@@ -4597,3 +4597,35 @@ html:has(.app-frame) body {
 :root[data-theme="dark"][data-scene="rain"], :root[data-theme="dark"] [data-scene="rain"]:not([data-scene-theme="light"]), [data-scene-theme="dark"][data-scene="rain"] { --scene-lamp: #ffb860; --grade-top: rgba(20, 30, 80, 0.45); --grade-bottom: rgba(120, 60, 20, 0.35); }
 [data-scene="garden"] { --land-rim: #fff3c4; --land-fg: rgba(30, 60, 30, 0.9); --scene-ray: #fff7d6; --scene-bird: rgba(40, 50, 40, 0.5); --grade-top: rgba(255, 220, 140, 0.25); --grade-bottom: rgba(120, 200, 120, 0.25); }
 :root[data-theme="dark"][data-scene="garden"], :root[data-theme="dark"] [data-scene="garden"]:not([data-scene-theme="light"]), [data-scene-theme="dark"][data-scene="garden"] { --land-rim: #c8b4ff; --land-fg: rgba(6, 4, 14, 0.95); --scene-ray: #6a4a9a; --scene-bird: rgba(220, 210, 255, 0.3); --grade-top: rgba(80, 50, 150, 0.4); --grade-bottom: rgba(10, 20, 30, 0.5); }
+
+/* Today: a row you just checked off stays put (see `linger` on the Today
+   page), softly tinted, until the list lets finished rows go together. */
+.today-row[data-lingering] > [data-row],
+.linger-row[data-lingering] > [data-row] {
+  background: color-mix(in srgb, var(--success) 7%, transparent);
+  transition: background-color 300ms ease;
+}
+
+/* Checking something off: the strike draws across the title instead of
+   snapping on. A background line, so it can animate (text-decoration
+   can't). Inline-ish: it only spans the text. */
+.strike-draw {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-repeat: no-repeat;
+  background-position: 0 55%;
+  background-size: 0% 1.5px;
+  transition:
+    background-size 380ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 300ms ease;
+  display: inline;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.strike-draw.is-struck {
+  background-size: 100% 1.5px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .strike-draw {
+    transition: none;
+  }
+}
