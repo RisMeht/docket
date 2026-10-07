@@ -42,39 +42,6 @@ function Sky({ id, glowX = 720, glowY = 560 }: { id: string; glowX?: number; glo
   );
 }
 
-/** Soft god-rays fanning out from the sun; the whole sprite rotates very
- * slowly around the sun's center (compositor transform). */
-function SunRays({ id, cx, cy, r }: { id: string; cx: number; cy: number; r: number }) {
-  const size = r * 2;
-  const rays = Array.from({ length: 12 }, (_, i) => {
-    const a = (i / 12) * Math.PI * 2;
-    const w = 0.07;
-    const p1 = [r + Math.cos(a - w) * r, r + Math.sin(a - w) * r];
-    const p2 = [r + Math.cos(a + w) * r, r + Math.sin(a + w) * r];
-    return `M${r},${r} L${p1[0]},${p1[1]} L${p2[0]},${p2[1]} Z`;
-  });
-  return (
-    <svg
-      className="scene-sprite scene-rays"
-      viewBox={`0 0 ${size} ${size}`}
-      aria-hidden="true"
-      style={{ left: ux(cx - r), top: uy(cy - r), width: ulen(size), height: ulen(size) }}
-    >
-      <defs>
-        <radialGradient id={id} cx="50%" cy="50%" r="50%">
-          <stop offset="10%" stopColor="var(--scene-sun-glow)" stopOpacity="0.5" />
-          <stop offset="100%" stopColor="var(--scene-sun-glow)" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-      <g fill={`url(#${id})`}>
-        {rays.map((d, i) => (
-          <path key={i} d={d} />
-        ))}
-      </g>
-    </svg>
-  );
-}
-
 function Mist({ id, y, width, duration, delay, opacity }: { id: string; y: number; width: number; duration: number; delay: number; opacity: number }) {
   const h = 120;
   return (
