@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#F0EEEB">
+<title>Chyve: learn to cook, one dish a day</title>
+<meta name="description" content="Chyve hands you one small, doable dish every day. Cook it, keep your streak, and level up.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="nav" id="nav">
+  <div class="nav-in glass dark">
+    <a class="brand" href="#top" aria-label="Chyve home"><span data-mark="26"></span>Chyve</a>
+    <nav class="nav-links" aria-label="Sections"><a href="#features">Features</a><a href="#cook">Cook along</a><a href="#levels">Levels</a><a href="#plans">Plans</a></nav>
+    <a class="btn btn-white btn-sm" href="#signup" data-go="signup">Start free</a>
+  </div>
+</header>
+
+<main id="top">
+<!-- ======================= HERO ======================= -->
+<div class="hero" id="hero">
+  <div class="rings" aria-hidden="true"><i class="ring r1"></i><i class="ring r2"></i><i class="ring r3"></i></div>
+  <div class="lights" aria-hidden="true"><i></i><i></i><i></i></div>
+
+  <div class="wrap">
+    <div class="hero-grid">
+      <div class="hero-copy">
+        <span class="live glass"><b></b>A new dish unlocks every morning</span>
+        <h1 class="head" aria-label="Learn to cook, one dish a day.">
+          <span aria-hidden="true"><span class="w" style="--i:0">Learn</span> <span class="w" style="--i:1">to</span> <span class="w" style="--i:2">cook,</span> <span class="mark"><span class="w" style="--i:3">one</span> <span class="w" style="--i:4">dish</span> <span class="w" style="--i:5">a</span> <span class="w" style="--i:6">day.</span></span></span>
+        </h1>
+        <p class="sub">Chyve hands you one small, doable dish every day. Cook it, keep your streak, and level up from scrambled eggs to showpiece mains.</p>
+        <div class="hero-cta">
+          <a class="btn btn-dark" href="#signup" data-go="signup">Start free</a>
+          <a class="btn btn-line" href="#login" data-go="login">I have an account</a>
+        </div>
+        <div class="proof">
+          <div class="faces" id="faces" aria-hidden="true"></div>
+          <div><b>54 recipes, 6 levels</b><small>One new dish at a time</small></div>
+        </div>
+      </div>
+
+      <div class="device" id="device">
+        <div class="orbit" id="orbit" aria-hidden="true"></div>
+        <div class="phone">
+          <div class="screen">
+            <div class="notch"></div>
+            <div class="ph-top">
+              <span class="avatar">S</span>
+              <div class="grow"><small>Welcome back</small><b>Sam Miller</b></div>
+              <span class="round"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></span>
+            </div>
+            <div class="ph-h">What's cooking today?</div>
+            <div class="search"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search any recipe<span class="f"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></span></div>
+            <div class="cats" id="cats"></div>
+            <div class="ph-sec">Today's pick<span>See all</span></div>
+            <div class="tr" id="trending"></div>
+            <div class="tabbar glass dark" aria-hidden="true">
+              <i class="on"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 3 10.5V21h6v-6h6v6h6V10.5Z"/></svg></i>
+              <i><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></i>
+              <i><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12.6 2.2c.3 2.6-.9 4-2.2 5.4C9 9 7.5 10.4 7.5 13a4.5 4.5 0 0 0 9 0c0-1.2-.4-2.1-.9-3 .9.2 1.9 1 2.4 2.2.1-1.2.1-2.3-.4-3.5-.7-1.8-2.3-3.1-3.4-4.3-.6-.7-1.2-1.4-1.6-2.2Z"/></svg></i>
+              <i><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></i>
+            </div>
+          </div>
+        </div>
+
+        <div class="oc oc-row a glass"><img data-ph="eggs" alt=""><div><b>Scrambled Eggs</b><span class="s">Step 2 of 4</span></div></div>
+        <div class="oc oc-row b glass"><img data-ph="avocado" alt=""><div><b>Avocado Toast</b><span class="s">6 min · +20 XP</span></div></div>
+        <div class="oc oc-peach glass peach"><small>Servings <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></small><b>2<span>people</span></b></div>
+        <div class="oc oc-lime glass lime"><small>Cooking time <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg></small><div class="row"><b>8<span>mins</span></b><svg class="ringsvg" viewBox="0 0 36 36" aria-hidden="true"><circle class="t" cx="18" cy="18" r="15"/><circle class="p" cx="18" cy="18" r="15"/></svg></div></div>
+        <div class="oc oc-xp glass dark"><i><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg></i>+20 XP earned</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======================= FEATURES ======================= -->
+<section id="features">
+  <div class="wrap">
+    <div class="head-row rv">
+      <div class="l"><span class="pillnote">How it works</span><h2>Small dishes.<br>Real momentum.</h2></div>
+      <p class="sub">Showing up tonight matters more than any single fancy dinner. Everything in Chyve is built around that.</p>
+    </div>
+    <div class="cards">
+      <article class="fc peach rv"><div><h3>A new dish, daily</h3><p>Each day unlocks one achievable recipe for your level. No cookbook to wade through, just tonight's dinner.</p></div><div class="vis mosaic" id="mosaic"></div></article>
+      <article class="fc lime rv" style="--d:.08s"><div><h3>Streaks that stick</h3><p>Cook today and keep it alive. Miss a day and it resets.</p></div><div class="vis"><div class="week" id="week"></div><div class="big"><span style="font-size:inherit;color:inherit;font-weight:inherit;letter-spacing:inherit" data-count="6">0</span><span>day streak</span></div></div></article>
+      <article class="fc rv" style="--d:.16s"><div><h3>Levels and badges</h3><p>Earn XP for every dish, grow from Seedling to Sage, and collect badges on the way.</p></div><div class="vis" style="display:grid;gap:14px"><div class="xpbar"><div class="t"><span>Seedling</span><span><span data-count="120">0</span> / 180 XP</span></div><div class="b"><i></i></div></div><div class="badges" id="badges"></div></div></article>
+      <article class="fc dark rv" style="--d:.24s"><div><h3>Weekly boards and circles</h3><p>Race friends on the weekly leaderboard and join private circles.</p></div><div class="vis"><div class="board" id="board"></div><small style="display:block;margin-top:10px;font-size:11px;opacity:.5">Example names and scores</small></div></article>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= COOK ALONG ======================= -->
+<section id="cook" style="padding-top:0">
+  <div class="cook">
+    <div class="wrap cook-grid">
+      <div class="cook-copy rv">
+        <span class="pillnote">Cook along</span>
+        <h2>Every step,<br>one at a time.</h2>
+        <p class="sub">Plain instructions, a timer when you need one, and a satisfying finish. Tick off each step and watch your XP land the moment the dish is done.</p>
+        <div class="facts">
+          <div><b data-count="12">0</b><span>minutes, start to plate</span></div>
+          <div><b data-count="470">0</b><span>kcal per sandwich</span></div>
+          <div><b>+<span data-count="20">0</span></b><span>XP when you finish</span></div>
+        </div>
+        <a class="btn btn-white" href="#signup" data-go="signup">Cook your first dish</a>
+      </div>
+      <div class="shot rv" id="shot" style="--d:.1s">
+        <img data-ph="grilledBig" alt="Golden grilled cheese sandwich">
+        <div class="toast glass dark" id="toast"><i><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg></i>+20 XP · 7 day streak</div>
+        <div class="confetti" id="confetti" aria-hidden="true"></div>
+        <div class="panel glass dark">
+          <div class="ph"><div class="t"><b>Golden Grilled Cheese</b><small>Seedling · 12 min</small></div>
+            <div class="timer"><svg viewBox="0 0 46 46"><circle class="t" cx="23" cy="23" r="20"/><circle class="p" id="tp" cx="23" cy="23" r="20"/></svg><span id="tt">8:00</span></div></div>
+          <ol class="ol" id="ol">
+            <li><i><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg></i>Heat a heavy pan over medium-low heat.</li>
+            <li><i><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg></i>Butter one side of the bread, mayo the other.</li>
+            <li><i><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg></i>Add cheese, flip, press, and cook until crusty.</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= LEVELS ======================= -->
+<section id="levels" style="padding-top:0">
+  <div class="wrap">
+    <div class="head-row rv">
+      <div class="l"><span class="pillnote">The path</span><h2>From Seedling<br>to Sage.</h2></div>
+      <p class="sub">Six levels of nine recipes each. Every dish adds XP and moves you up, until you're cooking dinner-party food on a Tuesday.</p>
+    </div>
+    <div class="lv-list rv" id="lvList"></div>
+  </div>
+</section>
+
+<!-- ======================= DISHES ======================= -->
+<section id="dishes" style="padding-top:0;padding-inline:0">
+  <div class="wrap">
+    <div class="head-row rv">
+      <div class="l"><span class="pillnote">The recipes</span><h2>Tonight's dinner,<br>sorted.</h2></div>
+      <p class="sub">Weeknight classics and a few showpieces, each written to be doable the first time.</p>
+    </div>
+  </div>
+  <div class="rail" aria-hidden="true"><div class="track" id="trackA"></div><div class="track rev" id="trackB"></div></div>
+</section>
+
+<!-- ======================= PLANS ======================= -->
+<section id="plans" style="padding-top:0">
+  <div class="wrap">
+    <div class="head-row rv"><div class="l"><span class="pillnote">Plans</span><h2>Free to start.<br>Upgrade when you want to.</h2></div></div>
+    <div class="plans" id="plansEl"></div>
+  </div>
+</section>
+
+<!-- ======================= CTA ======================= -->
+<section style="padding-top:0">
+  <div class="wrap">
+    <div class="cta rv">
+      <img class="bub" data-ph="carbonara" alt="" style="width:150px;height:150px;left:6%;top:12%">
+      <img class="bub" data-ph="tacos" alt="" style="width:100px;height:100px;left:14%;bottom:10%;animation-delay:-3s">
+      <img class="bub" data-ph="pancakes" alt="" style="width:130px;height:130px;right:7%;top:10%;animation-delay:-5s">
+      <img class="bub" data-ph="salmon" alt="" style="width:96px;height:96px;right:15%;bottom:12%;animation-delay:-7s">
+      <h2>Your first dish is ready.</h2>
+      <p>About twelve minutes and one pan. Start your streak tonight.</p>
+      <a class="btn btn-dark" href="#signup" data-go="signup">Start free</a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <a class="brand" href="#top"><span data-mark="22"></span>Chyve</a>
+    <span>Grow your cooking, one dish at a time.</span>
+    <nav aria-label="Footer"><a href="#features">Features</a><a href="#plans">Plans</a><a href="#login" data-go="login">Log in</a></nav>
+  </div>
+</footer>
+<script src="script.js"></script>
+</body>
+</html>
