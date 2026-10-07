@@ -94,7 +94,8 @@ You know nothing about this project yet. Read this section, then the rest of the
 ## Design and technical lessons (learned the hard way)
 - **Tailwind v4 vs glass classes:** unlayered CSS beats utilities. `.glass`, `.glass-control` and `.glass-tint` set `position: relative`, so use inline `style={{ position: "absolute" | "sticky" }}` on glass elements.
 - **Never fade a wrapper that contains glass.** opacity/filter/mask on an ancestor kills the children's backdrop blur and causes an end-of-animation "pop". Animate each glass card itself (see `src/components/motion/reveal.ts`, used by `PageTransition`, `TabsContent` and `FadeSwap`). The old `.stagger` CSS is intentionally a no-op.
-- **Theme switches** use one `startViewTransition` crossfade, 260ms (`theme-provider.tsx`). Never ease every element's colors (it was laggy).
+- **Theme switches** apply in one frame with transitions off, and only the background scene crossfades (`SceneBackground` layers). Don't use `startViewTransition` for them (its snapshot glitches behind open glass dialogs), and never ease every element's colors (it was laggy).
+- **Never pause all scene animations at once** (e.g. on dialog open); the mass `animation-play-state` flip makes the background jump.
 - **Animations:** quick and smooth. Dialogs open in 0.34s and close in 0.2s; menus use the `animate-menu-in/out` origin-aware keyframes.
 - **Collapsing list rows:** use `collapseElement` / `useCollapseOnExit` / `Collapse` in `src/components/motion/presence.tsx`. They are gap-aware and close the whole section when its last row leaves.
 - **Sliders** (`SlidingSegment`, `TabsList`): drag is handled by `src/lib/use-drag-select.ts` with window-level pointer listeners. Only the selected pill can be dragged, and it is always exactly one option wide.
