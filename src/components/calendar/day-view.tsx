@@ -23,6 +23,9 @@ export interface TimelineItem {
   baseColor?: string;
   /** Events made in Docket: editable and deletable. */
   docket?: { id: string; onEdit: () => void };
+  /** Events from Google, Canvas or a linked calendar: the keys used to
+   * remove this one (or every one with its name) from the Docket calendar. */
+  external?: { key: string; titleKey: string };
   /** Assignments: drawn as a "due" chip ending at the due time. */
   due?: { done: boolean; onOpen: () => void; onToggle?: () => void };
 }

@@ -73,6 +73,7 @@ const TOOLS: ToolDef[] = [
   fn("search", "Search assignments, notes, tasks, classes, events, announcements, discussions, messages, pages, files and modules. Handles several keywords and ranks direct links first; one search is usually enough.", {
     query: { type: "string" },
     limit: { type: "number", description: "Max results, 1 to 20. Defaults to 12." },
+    course: { type: "string", description: "Optional: only this class (course id or code). Use it when the student names a teacher: their class is in the COURSES teachers." },
   }, ["query"]),
   fn("find_people", "Find teachers/TAs/classmates by name across courses.", { query: { type: "string" } }, ["query"]),
   fn("list_inbox", "The student's Inbox: announcements, discussions and Canvas messages from teachers, newest first, with any links in them. Optionally one course.", { courseId: ID, limit: { type: "number" } }),
@@ -200,6 +201,7 @@ function plainText(html: string | null): string {
   return (html ?? "").replace(/<[^>]+>/g, " ").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/\s+/g, " ").trim();
 }
 
+const norm = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 const SEARCH_STOP_WORDS = new Set(["the", "a", "an", "for", "to", "of", "in", "on", "and", "or", "is", "was", "where", "find", "look", "search", "link", "can", "you", "your", "my", "me", "please", "tell", "show", "get", "do", "does", "did", "how", "what", "which", "who", "about", "need", "should", "could", "would", "check", "anything", "any", "her", "his", "their"]);
 function searchRank(query: string, ...parts: (string | null | undefined)[]): number {
   const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
@@ -246,9 +248,12 @@ type Ranker = typeof searchRank;
 
 function preserveSearchSubjects(query: string, message: string): string {
   const ignored = new Set(["the", "a", "an", "my", "our", "their", "this", "that", "assignment", "assignments", "class", "course", "teacher", "link", "page", "resource", "tutorial", "announcement", "message", "mr", "mrs", "ms", "dr"]);
-  const subjects = [...message.matchAll(/\b(?:for|from|by|about|regarding|named|called)\s+(?:the\s+|my\s+)?([a-z][a-z'-]{2,})/gi)]
+  const subjects = [...message.matchAll(/\b(?:for|from|by|with|about|regarding|named|called)\s+(?:the\s+|my\s+|mr\.?\s+|mrs\.?\s+|ms\.?\s+|dr\.?\s+)?([a-z][a-z'-]{2,})/gi)]
     .map((match) => match[1].toLowerCase())
     .filter((word) => !ignored.has(word));
+  // A short reply ("william!", "the spanish one") is itself the subject.
+  const bare = norm(message).split(" ").filter(Boolean);
+  if (bare.length <= 3) subjects.push(...bare.filter((w) => w.length > 2 && !SEARCH_STOP_WORDS.has(w) && !ignored.has(w)));
   const current = new Set(query.toLowerCase().match(/[a-z0-9]+/g) ?? []);
   const missing = [...new Set(subjects)].filter((word) => !current.has(word));
   return missing.length ? `${query} ${missing.join(" ")}`.trim() : query;
@@ -272,7 +277,7 @@ async function searchMine(user: User, q: string, searchRank: Ranker) {
   const [assignments, notes, tasks, courses, events] = await Promise.all([
     prisma.assignment.findMany({
       where: { userId: user.id, deletedAt: null, course: { isActive: true, archived: false } },
-      select: { id: true, name: true, description: true, dueAt: true, course: { select: { courseCode: true, name: true } } },
+      select: { id: true, name: true, description: true, dueAt: true, courseId: true, course: { select: { courseCode: true, name: true } } },
     }),
     prisma.note.findMany({ where: { userId: user.id }, select: { id: true, title: true, body: true } }),
     prisma.task.findMany({ where: { userId: user.id }, select: { id: true, title: true, description: true, completed: true } }),
@@ -285,20 +290,36 @@ async function searchMine(user: User, q: string, searchRank: Ranker) {
       const classRank = searchRank(q, c.courseCode, c.name);
       const syllabusRank = searchRank(q, c.courseCode, c.name, plainText(c.syllabusBody));
       return [
-        ...(classRank ? [{ type: "class", id: c.id, course: c.courseCode ?? c.name, title: c.name, snippet: "", links: [], url: null, rank: classRank }] : []),
-        ...(!classRank && syllabusRank ? [{ type: "syllabus", id: c.id, course: c.courseCode ?? c.name, title: `${c.courseCode ?? c.name} syllabus`, snippet: textSnippet(c.syllabusBody, q, 120), links: extractLinks(c.syllabusBody), url: null, rank: syllabusRank }] : []),
+        ...(classRank ? [{ type: "class", id: c.id, courseId: c.id, course: c.courseCode ?? c.name, title: c.name, snippet: "", links: [], url: null, rank: classRank }] : []),
+        ...(!classRank && syllabusRank ? [{ type: "syllabus", id: c.id, courseId: c.id, course: c.courseCode ?? c.name, title: `${c.courseCode ?? c.name} syllabus`, snippet: textSnippet(c.syllabusBody, q, 120), links: extractLinks(c.syllabusBody), url: null, rank: syllabusRank }] : []),
       ];
     }),
     ...assignments
       .filter((x) => searchRank(q, x.name, x.course.courseCode, x.course.name, plainText(x.description)))
-      .map((x) => ({ type: "assignment", id: x.id, course: x.course.courseCode ?? x.course.name, title: x.name, snippet: searchRank(q, x.name) ? when(x.dueAt) : textSnippet(x.description, q, 100), links: extractLinks(x.description), url: null, rank: searchRank(q, x.name, x.course.courseCode, x.course.name, plainText(x.description)) })),
+      .map((x) => ({ type: "assignment", id: x.id, courseId: x.courseId, course: x.course.courseCode ?? x.course.name, title: x.name, snippet: searchRank(q, x.name) ? when(x.dueAt) : textSnippet(x.description, q, 100), links: extractLinks(x.description), url: null, rank: searchRank(q, x.name, x.course.courseCode, x.course.name, plainText(x.description)) })),
     ...notes.filter((n) => searchRank(q, n.title, plainText(n.body))).map((n) => ({ type: "note", id: n.id, course: "", title: n.title, snippet: textSnippet(n.body, q, 100), links: extractLinks(n.body), url: null, rank: searchRank(q, n.title, plainText(n.body)) })),
     ...tasks.filter((t) => searchRank(q, t.title, plainText(t.description))).map((t) => ({ type: t.completed ? "task (done)" : "task", id: t.id, course: "", title: t.title, snippet: "", links: [], url: null, rank: searchRank(q, t.title, plainText(t.description)) })),
     ...events.filter((e) => searchRank(q, e.title, plainText(e.description))).map((e) => ({ type: "event", course: "", title: e.title, snippet: `${when(e.startAt)}${e.description ? ` · ${textSnippet(e.description, q, 100)}` : ""}`, links: [...extractLinks(e.description), ...(e.htmlUrl ? [e.htmlUrl] : [])], url: e.htmlUrl, rank: searchRank(q, e.title, plainText(e.description)) })),
   ];
 }
 
-async function runSearch(user: User, query: string, q: string, limit: number, searchRank: Ranker) {
+type SearchOpts = {
+  /** Only this class's things. */
+  courseId?: string;
+  /** Words (people's names) every match must contain somewhere, so a
+   * near-miss can never swap in a different teacher. */
+  mustHave?: string[];
+};
+
+async function runSearch(user: User, query: string, q: string, limit: number, baseRank: Ranker, opts: SearchOpts = {}) {
+  const mustHave = opts.mustHave ?? [];
+  const searchRank: Ranker = mustHave.length
+    ? (qq, ...parts) => {
+        const hay = ` ${norm(parts.filter(Boolean).join(" "))} `;
+        return mustHave.every((t) => hay.includes(` ${t}`)) ? baseRank(qq, ...parts) : 0;
+      }
+    : baseRank;
+  const when = (d: Date | null) => (d ? DateTime.fromJSDate(d).setZone(user.timezone).toFormat("EEE MMM d") : undefined);
   const [mine, topics, pages, files, modules, threads] = await Promise.all([
     searchMine(user, q, searchRank),
     prisma.discussionTopic.findMany({ where: { userId: user.id, deletedAt: null }, include: { course: true } }),
@@ -308,8 +329,8 @@ async function runSearch(user: User, query: string, q: string, limit: number, se
     prisma.canvasConversation.findMany({ where: { userId: user.id, deletedAt: null }, include: { course: true } }),
   ]);
 
-  type Match = { type: string; id?: string; course: string; title: string; snippet: string; links: string[]; url: string | null; rank?: number };
-  const matches: Match[] = [...mine];
+  type Match = { type: string; id?: string; courseId?: string | null; course: string; title: string; by?: string | null; from?: string; posted?: string; snippet: string; links: string[]; url: string | null; rank?: number; partial?: boolean };
+  let matches: Match[] = [...mine];
 
   for (const t of topics) {
     const rank = searchRank(query, t.title, t.course.courseCode, t.course.name, t.authorName, plainText(t.message));
@@ -317,8 +338,11 @@ async function runSearch(user: User, query: string, q: string, limit: number, se
     matches.push({
       type: t.isAnnouncement ? "announcement" : "discussion",
       id: t.id,
+      courseId: t.courseId,
       course: t.course.courseCode ?? t.course.name,
       title: t.title,
+      by: t.authorName,
+      posted: when(t.postedAt),
       snippet: textSnippet(t.message, query),
       links: extractLinks(t.message),
       url: t.htmlUrl,
@@ -334,6 +358,14 @@ async function runSearch(user: User, query: string, q: string, limit: number, se
     matches.push({
       type: "inbox message",
       id: t.id,
+      courseId: t.courseId,
+      from: (() => {
+        try {
+          return (JSON.parse(t.participants) as string[]).slice(0, 3).join(", ");
+        } catch {
+          return undefined;
+        }
+      })(),
       course: t.course?.courseCode ?? t.course?.name ?? t.contextName ?? "",
       title: t.subject,
       snippet: textSnippet(body, query),
@@ -348,6 +380,7 @@ async function runSearch(user: User, query: string, q: string, limit: number, se
     matches.push({
       type: "page",
       id: p.id,
+      courseId: p.courseId,
       course: p.course.courseCode ?? p.course.name,
       title: p.title,
       snippet: textSnippet(p.body, query),
@@ -362,6 +395,7 @@ async function runSearch(user: User, query: string, q: string, limit: number, se
     matches.push({
       type: "file",
       id: f.id,
+      courseId: f.courseId,
       course: f.course.courseCode ?? f.course.name,
       title: f.displayName,
       snippet: "",
@@ -375,12 +409,13 @@ async function runSearch(user: User, query: string, q: string, limit: number, se
     const nameRank = searchRank(query, m.name, m.course.courseCode, m.course.name);
     const itemMatches = items.map((item) => ({ item, rank: searchRank(query, item.title, m.name, m.course.courseCode, m.course.name) })).filter((x) => x.rank > 0);
     if (nameRank && itemMatches.length === 0) {
-      matches.push({ type: "module", id: m.id, course: m.course.courseCode ?? m.course.name, title: m.name, snippet: "", links: [], url: null, rank: nameRank });
+      matches.push({ type: "module", id: m.id, courseId: m.courseId, course: m.course.courseCode ?? m.course.name, title: m.name, snippet: "", links: [], url: null, rank: nameRank });
     }
     for (const { item: i, rank } of itemMatches) {
       matches.push({
         type: "module item",
         id: m.id,
+        courseId: m.courseId,
         course: m.course.courseCode ?? m.course.name,
         title: `${m.name} → ${i.title}`,
         snippet: "",
@@ -391,6 +426,7 @@ async function runSearch(user: User, query: string, q: string, limit: number, se
     }
   }
 
+  if (opts.courseId) matches = matches.filter((m) => m.courseId === opts.courseId);
   matches.sort((a, b) => (b.rank ?? 0) - (a.rank ?? 0) || a.title.localeCompare(b.title));
   const ranked = matches.slice(0, limit).map((match) => {
     match.rank = undefined;
@@ -488,15 +524,44 @@ async function runTool(user: User, name: string, args: Record<string, unknown>):
       if (!query) return { result: { error: "query is required" } };
       const limit = typeof args.limit === "number" ? Math.min(Math.max(Math.floor(args.limit), 1), 20) : 12;
       const q = query.toLowerCase();
+      const courses = await prisma.course.findMany({ where: { userId: user.id, isActive: true, archived: false }, select: { id: true, courseCode: true, name: true } });
+      const wanted = typeof args.course === "string" ? norm(args.course) : "";
+      const courseId = wanted ? courses.find((c) => c.id === args.course || norm(c.courseCode ?? "") === wanted || norm(c.name) === wanted || norm(c.courseCode ?? "").startsWith(wanted))?.id : undefined;
 
-      const strict = await runSearch(user, query, q, limit, searchRank);
+      const strict = await runSearch(user, query, q, limit, searchRank, { courseId });
       if (strict.totalMatching > 0) return { result: strict };
-      const loose = await runSearch(user, query, q, limit, searchRankLoose);
-      return {
-        result: loose.totalMatching
-          ? { ...loose, partial: true, note: "Nothing matched every word. These share some of the words: tell the student it isn't an exact match, and only call one of them what they asked for if it clearly is." }
-          : loose,
-      };
+
+      // Names in the query (a teacher, a classmate) are hard requirements:
+      // a near-miss from a different person is never offered as theirs.
+      const people = await prisma.coursePerson.findMany({ where: { userId: user.id, deletedAt: null }, select: { name: true, role: true, courseId: true } });
+      const terms = norm(query).split(" ").filter((t) => t.length > 2 && !SEARCH_STOP_WORDS.has(t));
+      const personTerms = terms.filter((t) => people.some((pp) => norm(pp.name).split(" ").includes(t)));
+
+      const loose = await runSearch(user, query, q, limit, searchRankLoose, { courseId, mustHave: personTerms });
+      if (loose.totalMatching) {
+        return {
+          result: {
+            ...loose,
+            matches: loose.matches.map((m) => ({ ...m, partial: true })),
+            note: "Nothing matched every word; these share some of them. Say they're the closest matches, not exactly what was asked.",
+          },
+        };
+      }
+      if (personTerms.length) {
+        // Look in that person's class instead: the topic words only.
+        const topic = terms.filter((t) => !personTerms.includes(t)).join(" ");
+        const staff = people.filter((pp) => pp.role !== "student" && personTerms.some((t) => norm(pp.name).split(" ").includes(t)));
+        const name = staff[0]?.name ?? personTerms.join(" ");
+        const theirCourses = [...new Set(staff.map((pp) => pp.courseId))];
+        if (topic && theirCourses.length) {
+          const found = (await Promise.all(theirCourses.map((cid) => runSearch(user, topic, topic.toLowerCase(), limit, searchRank, { courseId: cid })))).flatMap((r) => r.matches);
+          if (found.length) {
+            return { result: { matches: found.slice(0, limit), note: `Nothing names ${name} directly. These are from ${name}'s class and match "${topic}". Say that's where they're from.` } };
+          }
+        }
+        return { result: { matches: [], note: `Nothing from ${name}${topic ? ` about "${topic}"` : ""}. Say you couldn't find it. Don't offer someone else's post as theirs; you can mention another person's only as "there's one from <them>".` } };
+      }
+      return { result: loose };
     }
     case "get_course_overview": {
       const courseId = String(args.courseId ?? "");
@@ -866,6 +931,7 @@ const INSTRUCTIONS = [
   "You can run almost all of Docket: set_appearance for any look request (\"dragon theme\" = scene dragon, \"galaxy\" = space, \"dinosaurs\" = dino, \"F1\"/\"cars\"/\"racing\" = racing, \"retro\"/\"80s\" = synthwave, \"night city\"/\"neon\" = city, \"snow\"/\"mountains\" = alpine, \"underwater\"/\"fish\" = reef, \"rain\"/\"cozy\" = rain, \"butterflies\"/\"flowers\" = garden; a color = accent), open_page for any page or window (plan tomorrow, new task, search, themes, settings tabs), open_item for any assignment, inbox item, note or class, search for finding anything. If something truly isn't possible, say so in one line.",
   "Show, don't tell: whenever the student wants to see, open, find, check or pull up something (a page, a class section, an assignment, an announcement or message), OPEN it with open_page or open_item in the same turn, then reply in one short line. Never just describe where it is.",
   "For anything teachers posted or sent (announcements, messages, discussions, links they shared), use list_inbox or search.",
+  "People: COURSES lists each class's teachers. When the student names a teacher, search with course set to that teacher's class. If the closest result is from a different person, say you couldn't find one from the person they named; you may add 'there's one from <other person>', but never present it as theirs.",
   "Names and requested topics are constraints, not hints. For a named person/topic, use only a result that matches every meaningful search term in that same result. Never substitute a different teacher, person, class or link. If nothing matches exactly, say you couldn't find that specific item; don't invent a link or claim you found it.",
   "Never claim an action you didn't complete with a tool this turn. Never invent assignments, dates, grades, people or links.",
   "For dates in tasks pass the student's phrase verbatim in dueAtText; never compute dates yourself.",
@@ -920,7 +986,7 @@ async function buildSnapshot(user: User): Promise<string> {
   };
   const kind = (types: string[]) =>
     types.includes("online_quiz") ? "quiz" : types.includes("discussion_topic") ? "discussion" : types.includes("on_paper") ? "on paper" : types.some((t) => t.startsWith("online_")) ? "submit online" : types.includes("none") || types.includes("not_graded") || types.length === 0 ? "nothing to turn in" : types[0];
-  const [courses, assignments, tasks, threads, events, posts, graded] = await Promise.all([
+  const [courses, assignments, tasks, threads, events, posts, graded, staff] = await Promise.all([
     prisma.course.findMany({ where: { userId: user.id, isActive: true, archived: false }, orderBy: { name: "asc" } }),
     prisma.assignment.findMany({
       where: { userId: user.id, deletedAt: null, hidden: false, course: { isActive: true, archived: false }, OR: [{ dueAt: null }, { dueAt: { gte: new Date(Date.now() - 30 * 86400_000), lte: new Date(Date.now() + 14 * 86400_000) } }] },
@@ -942,7 +1008,9 @@ async function buildSnapshot(user: User): Promise<string> {
       orderBy: { updatedAt: "desc" },
       take: 6,
     }),
+    prisma.coursePerson.findMany({ where: { userId: user.id, deletedAt: null, role: { in: ["teacher", "ta"] } }, select: { courseId: true, name: true } }),
   ]);
+  const teachersOf = (courseId: string) => staff.filter((p) => p.courseId === courseId).map((p) => p.name).slice(0, 3).join(", ") || "-";
 
   const rows = assignments
     .map((a) => {
@@ -955,8 +1023,8 @@ async function buildSnapshot(user: User): Promise<string> {
 
   const lines = [
     `Student: ${user.name}. Now: ${now.toFormat("EEE MMM d yyyy h:mma")} (${tz}). This week ends ${week.toFormat("EEE MMM d")}.`,
-    "COURSES (id | name | grade):",
-    ...courses.map((c) => `${c.id} | ${c.courseCode ?? c.name} | ${c.currentGrade ?? (c.currentScore != null ? `${c.currentScore}%` : "-")}`),
+    "COURSES (id | name | teachers | grade):",
+    ...courses.map((c) => `${c.id} | ${c.courseCode ?? c.name} | ${teachersOf(c.id)} | ${c.currentGrade ?? (c.currentScore != null ? `${c.currentScore}%` : "-")}`),
     "ASSIGNMENTS not done (id | course | name | due | status | points | how to turn in | flags):",
     ...rows.map(({ a, status }) => `${a.id} | ${a.course.courseCode ?? a.course.name} | ${clip(a.name, 70)} | ${fmt(a.dueAt)}${rel(a.dueAt)} | ${status} | ${a.pointsPossible != null ? `${a.pointsPossible} pts` : "-"} | ${kind(JSON.parse(a.submissionTypes) as string[])}${a.starred ? " | starred" : ""}${a.priority ? ` | ${a.priority} priority` : ""}`),
     "RECENTLY GRADED (id | course | name | score):",
@@ -969,6 +1037,35 @@ async function buildSnapshot(user: User): Promise<string> {
     `EVENTS next 14 days: ${events.length ? events.map((e) => `${e.title} ${fmt(e.startAt)}${rel(e.startAt)}`).join("; ") : "none"}`,
   ];
   return lines.join("\n");
+}
+
+/** One line telling the model where the student is right now, so "this
+ * class", "my teacher" or just "william" resolve to what's on screen. */
+async function describePage(user: User, page: string): Promise<string> {
+  let url: URL;
+  try {
+    url = new URL(page, "https://x.local");
+  } catch {
+    return "";
+  }
+  const parts: string[] = [];
+  const course = /^\/courses\/([^/?#]+)/.exec(url.pathname)?.[1];
+  if (course) {
+    const c = await prisma.course.findFirst({ where: { id: course, userId: user.id }, select: { id: true, courseCode: true, name: true } });
+    if (c) {
+      const teachers = await prisma.coursePerson.findMany({ where: { userId: user.id, courseId: c.id, deletedAt: null, role: { in: ["teacher", "ta"] } }, select: { name: true } });
+      parts.push(`The student is looking at the class page for ${c.courseCode ?? c.name} (id ${c.id})${teachers.length ? `, taught by ${teachers.map((t) => t.name).join(", ")}` : ""}. "This class", "my teacher" or that teacher's first name mean this class; search it with course=${c.id}.`);
+    }
+  } else {
+    const name = url.pathname.split("/")[1];
+    if (name) parts.push(`The student is on the ${name} page.`);
+  }
+  const open = url.searchParams.get("assignment");
+  if (open) {
+    const a = await prisma.assignment.findFirst({ where: { id: open, userId: user.id }, select: { id: true, name: true } });
+    if (a) parts.push(`They have the assignment "${a.name}" (id ${a.id}) open; "this" or "it" probably means it.`);
+  }
+  return parts.join(" ");
 }
 
 /** House style the model doesn't always follow: no em dashes, no filler
@@ -993,8 +1090,14 @@ export async function POST(request: NextRequest) {
     const system: AgentMessage = { role: "system", content: INSTRUCTIONS };
     const snapshot: AgentMessage = { role: "system", content: `SNAPSHOT\n${await buildSnapshot(user)}` };
     const recent = history.slice(-8).map((m) => ({ role: m.role, content: clip(String(m.content ?? ""), 1500) }));
+    const page = await describePage(user, typeof body?.page === "string" ? body.page : "");
+    // A very short reply ("william!") refines the question before it.
+    const users = history.filter((m) => m.role === "user");
+    const last = String(users.at(-1)?.content ?? "");
+    const prev = String(users.at(-2)?.content ?? "");
+    const followUp = prev && norm(last).split(" ").filter(Boolean).length <= 3 ? `The student's last message is a short follow-up to their earlier question "${clip(prev, 200)}". Combine the two (e.g. the earlier topic plus the name they just gave) and answer that.` : "";
 
-    const messages: AgentMessage[] = [system, snapshot, ...recent];
+    const messages: AgentMessage[] = [system, snapshot, ...(page ? [{ role: "system" as const, content: page }] : []), ...recent, ...(followUp ? [{ role: "system" as const, content: followUp }] : [])];
     const actions: string[] = [];
     const clientActions: ClientAction[] = [];
 
@@ -1028,6 +1131,7 @@ export async function POST(request: NextRequest) {
         if (call.function.name === "search") {
           const lastUserMessage = [...history].reverse().find((message) => message.role === "user")?.content ?? "";
           args.query = preserveSearchSubjects(String(args.query ?? ""), lastUserMessage);
+          if (followUp) args.query = preserveSearchSubjects(String(args.query), prev);
         }
         let toolResult: ToolResult;
         try {

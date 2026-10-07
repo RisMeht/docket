@@ -12,6 +12,8 @@ import { eventColorKey, matchCourse, useEventColors } from "@/lib/event-colors";
 import type { AssignmentDTO } from "@/lib/types";
 import type { TimelineItem } from "@/components/calendar/day-view";
 import { cn } from "@/lib/utils";
+import { titleKey } from "@/lib/hidden-events";
+import { useHiddenEvents } from "@/components/calendar/hidden-events";
 
 interface GoogleEvent {
   id: string;
@@ -54,8 +56,15 @@ export function useCalendarItems({
   const { events: mine } = useDocketEvents();
   const { courses } = useCourses();
   const custom = useEventColors();
+  const { hidden } = useHiddenEvents();
 
   return useMemo(() => {
+    // Events the student removed from their Docket calendar.
+    const gone = new Set(hidden.map((h) => h.key));
+    const ext = (key: string, source: string, title: string) => {
+      const external = { key, titleKey: titleKey(source, title) };
+      return gone.has(external.key) || gone.has(external.titleKey) ? null : external;
+    };
     const active = courses.filter((c) => c.isActive && !c.archived);
     // An event's color: the student's pick, else its class's color (matched
     // by name), else its calendar's color.
@@ -79,7 +88,9 @@ export function useCalendarItems({
 
     for (const e of google?.events ?? []) {
       if (!e.start) continue;
-      const base = { title: e.title, ...paint(e.title, e.color ?? "var(--accent)"), source: e.calendar ?? "Google Calendar", location: e.location, description: e.description, href: e.htmlLink };
+      const external = ext(`g:${e.id}`, e.calendar ?? "Google Calendar", e.title);
+      if (!external) continue;
+      const base = { title: e.title, ...paint(e.title, e.color ?? "var(--accent)"), source: e.calendar ?? "Google Calendar", location: e.location, description: e.description, href: e.htmlLink, external };
       if (e.allDay) addAllDay(e.start, e.end, (d) => ({ ...base, id: `g-${e.id}-${d.toISODate()}`, start: d, end: d.endOf("day"), allDay: true }));
       else {
         const st = DateTime.fromISO(e.start).setZone(tz);
@@ -87,7 +98,9 @@ export function useCalendarItems({
       }
     }
     for (const e of ics?.events ?? []) {
-      const base = { title: e.title, ...paint(e.title, e.color ?? "#8b5cf6"), source: e.calendarLabel, location: e.location, description: e.description, href: null };
+      const external = ext(`i:${e.id}`, e.calendarLabel, e.title);
+      if (!external) continue;
+      const base = { title: e.title, ...paint(e.title, e.color ?? "#8b5cf6"), source: e.calendarLabel, location: e.location, description: e.description, href: null, external };
       if (e.allDay) addAllDay(e.start, e.end, (d) => ({ ...base, id: `i-${e.id}-${d.toISODate()}`, start: d, end: d.endOf("day"), allDay: true }));
       else {
         const st = DateTime.fromISO(e.start).setZone(tz);
@@ -96,7 +109,10 @@ export function useCalendarItems({
     }
     for (const e of canvas) {
       if (!e.startAt) continue;
-      const base = { title: e.title, ...paint(e.title, "var(--accent)", e.course?.color), source: e.course?.courseCode ?? e.contextName ?? "Canvas", location: e.location, description: e.description, href: e.htmlUrl };
+      const source = e.course?.courseCode ?? e.contextName ?? "Canvas";
+      const external = ext(`c:${e.id}`, source, e.title);
+      if (!external) continue;
+      const base = { title: e.title, ...paint(e.title, "var(--accent)", e.course?.color), source, location: e.location, description: e.description, href: e.htmlUrl, external };
       if (e.allDay) addAllDay(e.startAt, e.endAt, (d) => ({ ...base, id: `c-${e.id}-${d.toISODate()}`, start: d, end: d.endOf("day"), allDay: true }));
       else {
         const st = DateTime.fromISO(e.startAt).setZone(tz);
@@ -132,7 +148,7 @@ export function useCalendarItems({
     const at = (i: TimelineItem) => (i.allDay ? -1 : (i.due ? i.end : i.start).toMillis());
     for (const list of map.values()) list.sort((x, y) => at(x) - at(y));
     return map;
-  }, [google, ics, canvas, mine, assignments, tz, onOpenAssignment, onToggleAssignment, onEditEvent, courses, custom]);
+  }, [google, ics, canvas, mine, assignments, tz, onOpenAssignment, onToggleAssignment, onEditEvent, courses, custom, hidden]);
 }
 
 const timeLabel = (d: DateTime) => (d.hour === 23 && d.minute === 59 ? "11:59 PM" : d.toFormat(d.minute ? "h:mm a" : "h a"));

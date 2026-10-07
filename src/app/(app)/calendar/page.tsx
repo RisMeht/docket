@@ -9,6 +9,7 @@ import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { PageHeading } from "@/components/page-heading";
 import { type TimelineItem } from "@/components/calendar/day-view";
 import { TimeGrid } from "@/components/calendar/time-grid";
+import { HiddenEventsButton } from "@/components/calendar/hidden-events";
 import { EventDetailDialog, ItemDetails } from "@/components/calendar/event-detail-dialog";
 import { DocketEventDialog } from "@/components/calendar/docket-event-dialog";
 import { AgendaList, useCalendarItems } from "@/components/calendar/calendar-data";
@@ -259,10 +260,12 @@ export default function CalendarPage() {
                 </motion.div>
               </AnimatePresence>
             </div>
+            <HiddenEventsButton className="shrink-0 border-t border-border px-4 py-2.5 text-left" />
           </aside>
         )}
       </div>
 
+      <HiddenEventsButton className="mx-auto mt-3 block lg:hidden" />
       {/* Phones have no room for the panel — details open in a window. */}
       <EventDetailDialog item={!isWide ? selected : null} onClose={() => setSelectedId(null)} />
       <DocketEventDialog

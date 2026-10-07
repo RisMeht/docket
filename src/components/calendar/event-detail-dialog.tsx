@@ -1,7 +1,7 @@
 "use client";
 
 import { DateTime } from "luxon";
-import { CalendarDays, Clock, MapPin, ExternalLink, AlignLeft, X, Palette, Check, ClipboardCheck, ArrowUpRight, PenLine } from "@/components/icons";
+import { CalendarDays, Clock, MapPin, ExternalLink, AlignLeft, X, Palette, Check, ClipboardCheck, ArrowUpRight, PenLine, Trash2 } from "@/components/icons";
 import { useCourses } from "@/lib/hooks";
 import { setEventColor, useEventColors } from "@/lib/event-colors";
 import { cn } from "@/lib/utils";
@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useLastDefined } from "@/lib/use-last-defined";
 import { sanitizeCanvasHtml } from "@/lib/sanitize";
 import type { TimelineItem } from "@/components/calendar/day-view";
+import { useHiddenEvents } from "@/components/calendar/hidden-events";
 
 const PALETTE = ["#ef4444", "#f97316", "#eab308", "#22c55e", "#14b8a6", "#0ea5e9", "#3b82f6", "#8b5cf6", "#ec4899", "#64748b"];
 
@@ -188,6 +189,7 @@ export function ItemDetails({ item, onClose, title: Title = "h2" }: { item: Time
                 <p className="mt-1.5 text-[11px] text-foreground-subtle">Applies to every &ldquo;{item.title}&rdquo;.</p>
               </Row>
             )}
+            {item.external && <RemoveEvent item={item} external={item.external} onDone={onClose} />}
             {item.href && (
               <a
                 href={item.href}
@@ -201,6 +203,34 @@ export function ItemDetails({ item, onClose, title: Title = "h2" }: { item: Time
           </>
         )}
       </div>
+    </div>
+  );
+}
+
+/** Take a Google, Canvas or linked-calendar event off the Docket calendar
+ * (it stays in the original calendar). Repeating events can go all at once. */
+function RemoveEvent({ item, external, onDone }: { item: TimelineItem; external: { key: string; titleKey: string }; onDone?: () => void }) {
+  const { hide } = useHiddenEvents();
+  return (
+    <div className="flex flex-col items-center gap-1 pt-1">
+      <button
+        onClick={() => {
+          void hide({ key: external.key, title: item.title, source: item.source });
+          onDone?.();
+        }}
+        className="flex h-9 w-full items-center justify-center gap-2 rounded-full text-[13.5px] font-semibold text-danger transition-colors hover:bg-danger/10"
+      >
+        <Trash2 className="size-4" /> Remove from Docket
+      </button>
+      <button
+        onClick={() => {
+          void hide({ key: external.titleKey, title: item.title, source: item.source }, true);
+          onDone?.();
+        }}
+        className="max-w-full truncate px-2 text-[12px] font-medium text-foreground-subtle transition-colors hover:text-foreground"
+      >
+        Remove every &ldquo;{item.title}&rdquo;
+      </button>
     </div>
   );
 }

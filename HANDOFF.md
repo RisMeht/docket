@@ -330,3 +330,19 @@ Rishaan asked for themes that "look like professional designers made them, not A
   - **Any new Canvas write must call `assertCanvasWritable` or `isCanvasReadOnly`.**
   - The workspace PATCH now keeps every other key in that JSON. Before, it dropped unknown keys.
 - **Today:** Missing is a permanent tab with a count, ordered This week, Next week, Later, Missing, Done. Before, it popped in and out of the bar. On phones the labels shorten to "Week" and "Next".
+
+## Oct 7, 2026: assistant gets people right + remove calendar events (Claude)
+- **Assistant people fix.** It had answered "tutorial with william" with Veena's tutorial post. Changes in `api/ai/agent/route.ts`:
+  - The clients send `page` (path and query). `describePage()` adds a system line naming the class being viewed and its teachers, plus any open assignment.
+  - The snapshot's COURSES line lists each class's teachers (`CoursePerson` role teacher or ta).
+  - Search results now include `by` (author), `posted`, `from` (message participants) and `courseId`. The `search` tool takes an optional `course` (id or code).
+  - People's names in a query are hard requirements: the loose fallback runs with `mustHave`.
+    - If nothing names that person, it searches the topic inside that person's class and says so.
+    - Otherwise it returns an explicit "nothing from X" note. Another person's post is never returned as theirs.
+  - `preserveSearchSubjects` now handles "with", and a reply of 3 words or fewer ("william!") counts as part of the question before it (a system note plus the search query).
+  - Tested with a mock model on seeded data for all three cases. The model is still Flash Lite.
+- **Remove calendar events.** Google, Canvas and iCal events can be removed from Docket only; nothing is deleted at the source.
+  - Stored as `hiddenEvents` in the `User.workspaceEmoji` settings JSON (`lib/hidden-events.ts`, API `/api/calendar/hidden`).
+  - Keys: `g:` / `i:` / `c:` plus the raw id for one event, and `t:source|title` for every event with that name.
+  - UI: "Remove from Docket" and "Remove every '<title>'" in the event details (with an Undo toast). The calendar side panel footer (phones: below the calendar) shows "N removed from Docket · Show", which lists them with Show again.
+  - `useHiddenEvents` in `components/calendar/hidden-events.tsx` does optimistic SWR updates.
