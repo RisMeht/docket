@@ -1,8 +1,9 @@
 "use client";
 
+import { memo, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useTheme, type Scene } from "@/components/theme-provider";
-import { customBackgroundStyle } from "@/lib/image-theme";
+import { customBackgroundStyle, type ExtractedTheme } from "@/lib/image-theme";
 import { VB_W, VB_H, VIEWBOX, ux, uy, ulen, StaticLayer, Stars, SunBody } from "@/components/scenes/kit";
 import { Landscape, Reflection, ridgeAt, type Ridge } from "@/components/scenes/landscape";
 import { GodRays, Foreground, DistantBirds, Lights, Lighthouse, Cliff, Glow as Emissive } from "@/components/scenes/cinematic";
@@ -916,37 +917,80 @@ function NewScenes({ scene }: { scene: Scene }) {
   );
 }
 
+function SceneLayer({ scene, customTheme, phase, onDone }: { scene: Scene; customTheme: ExtractedTheme | null; phase: "in" | "out" | "still"; onDone?: () => void }) {
+  const cls = `scene-backdrop${phase === "in" ? " scene-in" : phase === "out" ? " scene-out" : ""}`;
+  // Each layer carries its own data-scene so the outgoing one keeps its
+  // palette while the new one fades in over it.
+  if (scene === "classic") return null;
+  if (scene === "custom") {
+    if (!customTheme) return null;
+    return <div className={cls} data-scene="custom" aria-hidden="true" style={customBackgroundStyle(customTheme)} onAnimationEnd={(e) => e.target === e.currentTarget && onDone?.()} />;
+  }
+  return (
+    <div className={cls} data-scene={scene} aria-hidden="true" onAnimationEnd={(e) => e.target === e.currentTarget && onDone?.()}>
+      <SceneArt scene={scene} />
+    </div>
+  );
+}
+
+/** The scene itself, memoized so a crossfade or any parent re-render never
+ * rebuilds the SVG. */
+const SceneArt = memo(function SceneArt({ scene }: { scene: Exclude<Scene, "classic" | "custom"> }) {
+  return (
+    <div className="scene-stage">
+      {scene === "ocean" && <OceanScene />}
+      {scene === "forest" && <ForestScene />}
+      {scene === "beach" && <BeachScene />}
+      {scene === "sunset" && <SunsetScene />}
+      {scene === "aurora" && <AuroraScene />}
+      {scene === "dragon" && <DragonScene />}
+      {scene === "sakura" && <SakuraScene />}
+      {scene === "dino" && <DinoScene />}
+      {scene === "space" && <SpaceScene />}
+      <NewScenes scene={scene} />
+      <Atmosphere />
+    </div>
+  );
+});
+
+type Layer = { key: number; scene: Scene; custom: ExtractedTheme | null };
+
 export function SceneBackground() {
   const { scene, customTheme } = useTheme();
   const pathname = usePathname();
-  if (scene === "classic" || pathname === "/") return null;
-
-  if (scene === "custom") {
-    if (!customTheme) return null;
-    return (
-      <div
-        className="scene-backdrop"
-        aria-hidden="true"
-        style={customBackgroundStyle(customTheme)}
-      />
-    );
+  // The scene on screen, plus the one it's fading from during a switch.
+  const [layers, setLayers] = useState<Layer[]>(() => [{ key: 0, scene, custom: customTheme }]);
+  const top = layers[layers.length - 1];
+  if (top.scene !== scene || top.custom !== customTheme) {
+    // Adjusting state during render (React's documented pattern): the new
+    // layer mounts in the same commit as the theme change, no extra frame.
+    setLayers([...layers.slice(-1), { key: top.key + 1, scene, custom: customTheme }]);
   }
+  // Backstop for animationend (skipped when the tab is hidden, or the
+  // browser drops the animation): never leave two scenes mounted.
+  const fadingCount = layers.length;
+  useEffect(() => {
+    if (fadingCount < 2) return;
+    const t = setTimeout(() => setLayers((l) => l.slice(-1)), 700);
+    return () => clearTimeout(t);
+  }, [fadingCount, top.key]);
+  if (pathname === "/") return null;
 
+  const incoming = layers[layers.length - 1];
+  const fading = layers.length > 1;
+  // Fading to Studio (nothing drawn): fade the old scene out instead.
+  const toEmpty = incoming.scene === "classic" || (incoming.scene === "custom" && !incoming.custom);
+  const settle = () => setLayers((l) => l.slice(-1));
   return (
-    <div className="scene-backdrop" aria-hidden="true">
-      <div className="scene-stage">
-        {scene === "ocean" && <OceanScene />}
-        {scene === "forest" && <ForestScene />}
-        {scene === "beach" && <BeachScene />}
-        {scene === "sunset" && <SunsetScene />}
-        {scene === "aurora" && <AuroraScene />}
-        {scene === "dragon" && <DragonScene />}
-        {scene === "sakura" && <SakuraScene />}
-        {scene === "dino" && <DinoScene />}
-        {scene === "space" && <SpaceScene />}
-        <NewScenes scene={scene} />
-        <Atmosphere />
-      </div>
-    </div>
+    <>
+      {layers.map((l, i) => {
+        const last = i === layers.length - 1;
+        const phase = !fading ? "still" : last ? "in" : toEmpty ? "out" : "still";
+        // Whoever animates reports the end of the fade; with nothing to fade
+        // in, the outgoing layer does.
+        const reports = fading && (last ? !toEmpty : toEmpty && i === layers.length - 2);
+        return <SceneLayer key={l.key} scene={l.scene} customTheme={l.custom} phase={phase} onDone={reports ? settle : undefined} />;
+      })}
+    </>
   );
 }

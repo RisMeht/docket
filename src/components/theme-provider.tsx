@@ -150,28 +150,18 @@ export function NeutralThemeScope() {
   return null;
 }
 
-/** Applies a theme/scene change as one GPU crossfade of the whole page
- * (View Transitions) with every per-element CSS transition switched off
- * for that frame. Without this, hundreds of elements each animate their
- * colors while every blurred glass panel re-renders, which stutters. */
+/** Applies a theme/scene change in one frame with every per-element CSS
+ * transition switched off, so hundreds of elements don't each ease their
+ * colors while the glass re-blurs. The background scene crossfades on its
+ * own (see SceneBackground). A whole-page View Transition used to do this,
+ * but its snapshot was taken half-painted behind open windows (missing
+ * titles, blank tiles, the blur dropping out), which is what made
+ * switching look buggy. */
 function crossfade(apply: () => void) {
   const root = document.documentElement;
-  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   root.classList.add("theme-switching");
-  const done = () => requestAnimationFrame(() => root.classList.remove("theme-switching"));
-  const doc = document as Document & { startViewTransition?: (cb: () => void) => { finished: Promise<void> } };
-  // While a window (e.g. Customize) is open, a whole-page snapshot crossfade
-  // is heavy and stutters behind the glass. Swap instantly and let just the
-  // scene fade in instead.
-  // Everywhere — windows included — the switch is one quick crossfade of
-  // the whole screen on the GPU. (Easing every element's colors instead
-  // re-blurred every glass panel on every frame, which lagged.)
-  if (!reduce && doc.startViewTransition) {
-    doc.startViewTransition(() => flushSync(apply)).finished.finally(done);
-  } else {
-    apply();
-    done();
-  }
+  flushSync(apply);
+  requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove("theme-switching")));
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {

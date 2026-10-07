@@ -2319,12 +2319,9 @@ html[data-perf="lite"] .page-in {
    wrapper fade here would strip their blur mid-animation and run on top
    of the reveal — the "flash" when pages load. Kept as a no-op class. */
 
-/* The scene is hidden behind the dimmed overlay while a dialog is open;
-   pausing it means the glass above isn't re-blurred on every frame. */
-html[data-dialog-open] .scene-backdrop *,
-html[data-dialog-open] .scene-backdrop {
-  animation-play-state: paused !important;
-}
+/* (Scenes used to pause while a window was open. Flipping every sprite's
+   animation-play-state at once made Chrome resync them all, so the
+   background visibly jumped each time an assignment opened.) */
 
 /* Weaker devices (set in THEME_INIT_SCRIPT): same look, smaller blur. */
 html[data-perf="lite"] .glass {
@@ -2717,13 +2714,30 @@ html[data-still] .scene-backdrop * {
   animation-play-state: paused !important;
 }
 
-/* Theme/scene change while a window is open: the new scene fades in. */
-html.scene-swap .scene-backdrop {
-  animation: scene-swap-in 600ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+/* Scene change: the new scene fades in over the old one (SceneBackground
+   keeps both mounted for the length of this), on the compositor. */
+.scene-backdrop.scene-in {
+  animation: scene-swap-in 520ms cubic-bezier(0.25, 0.8, 0.25, 1) both;
+  will-change: opacity;
+}
+.scene-backdrop.scene-out {
+  animation: scene-swap-out 520ms cubic-bezier(0.25, 0.8, 0.25, 1) both;
+  will-change: opacity;
 }
 @keyframes scene-swap-in {
   from {
     opacity: 0;
+  }
+}
+@keyframes scene-swap-out {
+  to {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene-backdrop.scene-in,
+  .scene-backdrop.scene-out {
+    animation-duration: 1ms;
   }
 }
 

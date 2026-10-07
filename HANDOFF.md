@@ -440,3 +440,18 @@ Rishaan picked the "cinematic painted" direction (Firewatch / Alto's Odyssey key
 - **Rules kept:** static art drawn once, and motion only via transform or opacity on small sprites. `data-still` pauses everything, and picker tiles pause their sprites.
 - **`rand()` in `scenes/kit.tsx` now rounds to 1e-6.** That fixed a hydration mismatch from `Math.sin` last-bit differences. Keep generated coordinates rounded.
 - **Review method:** screenshot `/today` per scene with the UI hidden (inject `body * {visibility:hidden} .scene-backdrop, .scene-backdrop * {visibility:visible}`) and tile the shots.
+
+## Oct 7, 2026: assistant bug-test pass + theme switching fixes (Claude)
+
+**Assistant** (`src/app/api/ai/agent/route.ts`, helpers in `src/lib/assistant/helpers.ts`):
+- The old "you said you did something" nudge matched words like "done" in ordinary answers ("15 done"), so the model apologised and asked permission (the "day after tomorrow" screenshot). Now it nudges only when `isActionRequest(lastUserMessage)` and `claimsAction(reply)` both hold and no action ran.
+- The snapshot has a `DAYS` key (today, tomorrow, day after, 14 days, weekend and week ranges). `list_assignments` takes `dueText` ("thursday", "this weekend", "next week") and `course`.
+- Assignment names with `[brackets]` are made link-safe in the snapshot. The renderer (`src/components/agent/chat-parse.ts`) also accepts one level of nested brackets.
+- `tidyReply` works line by line (it used to flatten lists and nested-bullet indentation). It drops tool talk and "would you like me to check" sentences, and strips leaked tool names.
+- Tests: `src/test/assistant.test.ts` (95 tests across the suite, `npm test`). A mock-model loop check covered 29 scenarios (nudge, escalation, empty reply chain, events, tasks, drafts, open_link guard, request shape).
+- **Real-model eval:** `DOCKET_COOKIE="docket_session=..." npm run eval:assistant` against a running app with `OPENROUTER_API_KEY` set (41 prompts, about $0.05). Cloud sessions only have the key if it's added to the environment's settings.
+
+**Themes** (`theme-provider.tsx`, `scene-background.tsx`, `globals.css`):
+- Theme and scene switches no longer use `document.startViewTransition`. Its whole-page snapshot was captured half-painted behind the glass Theme studio (missing title, blank tiles, blur dropping out). Switches now apply in one frame with transitions off (`.theme-switching`).
+- `SceneBackground` crossfades the scene itself. The outgoing layer stays mounted with its own `data-scene` while the new one fades in (`.scene-in` / `.scene-out`, 520ms), with a 700ms timer backstop. The art is memoized (`SceneArt`).
+- Removed the rule that paused every scene animation while a dialog was open. Flipping `animation-play-state` on all sprites made the background jump each time an assignment opened.
