@@ -620,3 +620,22 @@ They're created on demand by `src/lib/task-columns.ts` (`ADD COLUMN IF NOT EXIST
 - **Today exits:** rows slide right and fade, then the height folds (`overflow: hidden` only during the exit).
 - **The "transparent rectangle" under rounded corners** was the glass box-shadow being clipped by a permanent `overflow: hidden` on Today's rows and sections. Don't add a static overflow clip to a wrapper around `.glass` rows. Clip only inside an exit animation.
 
+
+## Oct 8, 2026: the assistant orb, remade as a WebGL shader (Claude)
+
+- **`src/components/agent/orb-renderer.ts`:**
+  - One hidden WebGL canvas and one fragment shader for every orb in the app. Each orb has its own 2D canvas; the shader draws into the shared canvas and the result is copied over with `drawImage`, so there's one GL context however many orbs are showing.
+  - **Look:** a dark glass sphere with curling ribbons of light (front and back), an iridescent rim, an inner color swirl, a highlight and a soft glow. While thinking, a wavy wireframe shell, a rim streak and a ring of orbiting particles fade in.
+  - **States:** `idle | listening | thinking | responding | done | error`. Uniforms ease toward each state's targets, and speed is integrated into a phase, so nothing jumps between states (the old CSS orb jumped when `animation-duration` changed).
+    - `responding` and `done` fire a shockwave ring plus a flash.
+    - `error` turns it warm and shakes it.
+  - **Colors:** the reference blue, violet, magenta and cyan, each mixed 35% toward the theme `--accent` (read through a 1px canvas, so any CSS color syntax works). Refreshed when `<html>` attributes change.
+  - **Cost:** only on-screen orbs in a visible tab draw. Resting orbs draw at about 30fps, and `still` orbs (older chat avatars) draw once. Reduced motion gives one still frame per state. If WebGL isn't available, `.orb-fallback` (a CSS gradient) shows instead.
+- **`living-orb.tsx`:** the canvas is 150% of the orb (`.orb-canvas`), so the glow spills out without a square edge.
+- **`agent-drawer.tsx`:**
+  - `listening` = launcher hovered, or the panel open with the input focused or non-empty.
+  - A reply with actions → `done`; a reply without → `responding`; a failure → `error`.
+  - The panel edge light flares on `.is-done` and turns warm on `.is-error`.
+- **Landing:** the assistant card uses the real `LivingOrb`, looping thinking → done → idle.
+- **Dev:** `/orb-lab` (dev only) shows every state at four sizes.
+- **Removed:** about 420 lines of old orb CSS (`.siri-*`, `.ai-orb-shell/glow/rim/core/shine`, `.orb-ribbon*`). `.ai-orb` (command palette chip) and `--orb-angle`/`orb-turn` (panel light) are still used.

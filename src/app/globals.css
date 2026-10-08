@@ -1662,117 +1662,6 @@ textarea.glass-field:focus {
   100% { transform: translate(-30px, -105vh); opacity: 0; }
 }
 
-/* AI assistant (agent-drawer.tsx) — Siri-style: soft pastel blobs
-   blurred together, drifting. Only transforms animate. */
-/* Blob colors follow the active theme: its accent, plus lighter, deeper
-   and warmer variations of it. */
-.siri-orb,
-.siri-halo,
-.ai-orb-shell {
-  --siri-1: var(--accent);
-  --siri-2: color-mix(in srgb, var(--accent) 55%, #c084fc);
-  --siri-3: color-mix(in srgb, var(--accent) 45%, #ffffff);
-  --siri-4: color-mix(in srgb, var(--accent-hover) 55%, #fb7185);
-}
-.siri-orb {
-  display: block;
-  overflow: hidden;
-  border-radius: 9999px;
-  background: radial-gradient(circle at 50% 55%, #fdfbff, #efe8fb);
-  box-shadow:
-    inset 0 0 0 1px rgba(255, 255, 255, 0.6),
-    inset 0 1px 2px rgba(255, 255, 255, 0.9),
-    0 6px 20px -6px color-mix(in srgb, var(--accent) 50%, transparent);
-}
-:root[data-theme="dark"] .siri-orb {
-  background: radial-gradient(circle at 50% 55%, #1c1630, #0b0912);
-  box-shadow:
-    inset 0 0 0 1px rgba(255, 255, 255, 0.14),
-    0 6px 22px -6px color-mix(in srgb, var(--accent) 55%, transparent);
-}
-.siri-blobs {
-  position: absolute;
-  inset: -10%;
-  filter: blur(6px) saturate(1.25);
-}
-.siri-orb-lg .siri-blobs {
-  filter: blur(12px) saturate(1.25);
-}
-.siri-orb-launcher .siri-blobs {
-  filter: blur(8px) saturate(1.3);
-}
-.siri-blob {
-  position: absolute;
-  width: 62%;
-  height: 62%;
-  border-radius: 9999px;
-  opacity: 0.9;
-}
-.siri-b1 {
-  left: 0;
-  top: 5%;
-  background: var(--siri-2);
-  animation: siri-a 7s ease-in-out infinite alternate;
-}
-.siri-b2 {
-  right: 0;
-  top: 0;
-  background: var(--siri-1);
-  animation: siri-b 8.5s ease-in-out infinite alternate;
-}
-.siri-b3 {
-  left: 18%;
-  bottom: 0;
-  background: var(--siri-3);
-  animation: siri-c 9s ease-in-out infinite alternate;
-}
-.siri-b4 {
-  right: 8%;
-  bottom: 8%;
-  width: 48%;
-  height: 48%;
-  background: var(--siri-4);
-  animation: siri-a 10s ease-in-out -3s infinite alternate-reverse;
-}
-@keyframes siri-a {
-  from { transform: translate(0, 0) scale(1); }
-  to { transform: translate(35%, 25%) scale(1.2); }
-}
-@keyframes siri-b {
-  from { transform: translate(0, 0) scale(1.1); }
-  to { transform: translate(-30%, 35%) scale(0.85); }
-}
-@keyframes siri-c {
-  from { transform: translate(0, 0) scale(0.9); }
-  to { transform: translate(20%, -40%) scale(1.15); }
-}
-.siri-orb-lg {
-  animation: ai-breathe 3.6s ease-in-out infinite alternate;
-}
-@keyframes ai-breathe {
-  from { transform: scale(0.97); }
-  to { transform: scale(1.03); }
-}
-/* While the assistant is working: the same blobs as a soft glowing halo
-   around the panel, like Siri's edge glow. */
-.siri-halo {
-  overflow: hidden;
-  filter: blur(18px) saturate(1.3);
-  opacity: 0;
-  transition: opacity 500ms ease;
-}
-.siri-halo.is-on {
-  opacity: 1;
-}
-/* Idle halo is invisible — don't spend frames animating it. */
-.siri-halo:not(.is-on) .siri-blob {
-  animation-play-state: paused;
-}
-.siri-halo .siri-blob {
-  width: 60%;
-  height: 60%;
-  opacity: 0.85;
-}
 .ai-suggest {
   animation: hero-fade-up 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
@@ -2871,144 +2760,14 @@ html[data-perf="lite"] .scene-picture {
   }
 }
 
-/* ============================================================
-   Assistant launcher (agent-drawer.tsx): a living orb.
-   Shell morphs its outline like a drop of liquid; the rim is an
-   iridescent conic ring that turns; the core is the Siri blobs
-   under a glass highlight. Only transforms, opacity and a
-   custom-property angle animate.
-   ============================================================ */
+/* The assistant panel's turning light (agent-drawer.tsx). */
 @property --orb-angle {
   syntax: "<angle>";
   inherits: true;
   initial-value: 0deg;
 }
-.ai-orb-shell {
-  border-radius: 50%;
-  animation: orb-morph 9s ease-in-out infinite;
-}
-.agent-launcher.is-thinking .ai-orb-shell,
-.ai-orb-shell.is-thinking {
-  animation: orb-morph 2.4s ease-in-out infinite, orb-pulse 1.2s ease-in-out infinite alternate;
-}
-@keyframes orb-morph {
-  0%, 100% { border-radius: 50% 50% 50% 50% / 50% 50% 50% 50%; }
-  25% { border-radius: 54% 46% 52% 48% / 47% 55% 45% 53%; }
-  50% { border-radius: 47% 53% 46% 54% / 54% 46% 54% 46%; }
-  75% { border-radius: 52% 48% 55% 45% / 46% 52% 48% 54%; }
-}
 @keyframes orb-turn {
   to { --orb-angle: 360deg; }
-}
-@keyframes orb-pulse {
-  from { scale: 0.96; }
-  to { scale: 1.05; }
-}
-.ai-orb-glow,
-.ai-orb-rim,
-.ai-orb-core {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-}
-/* Soft coloured light spilling around the orb. */
-/* The glow is made of soft radial gradients — inherently round — rather
-   than a blurred shape: Chrome drops masks/rounded clips on blurred,
-   animating layers, which showed as a square box around the orb. */
-.ai-orb-glow {
-  inset: -38%;
-  border-radius: 50%;
-  background:
-    radial-gradient(circle at 34% 36%, color-mix(in srgb, var(--siri-2) 85%, transparent) 0, transparent 46%),
-    radial-gradient(circle at 66% 64%, color-mix(in srgb, var(--siri-4) 80%, transparent) 0, transparent 46%),
-    radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--siri-1) 70%, transparent) 0, transparent 62%);
-  opacity: 0.45;
-  transition: opacity 400ms ease;
-  animation: orb-glow-turn 7s linear infinite;
-}
-@keyframes orb-glow-turn {
-  to { rotate: 360deg; }
-}
-.agent-launcher:hover .ai-orb-glow,
-.agent-launcher.is-thinking .ai-orb-glow,
-.ai-orb-shell.is-thinking .ai-orb-glow {
-  opacity: 0.8;
-}
-/* The iridescent rim: a 1.5px conic ring that keeps turning. */
-.ai-orb-rim {
-  padding: 1.5px;
-  background: conic-gradient(from 0deg, #ffffff, var(--siri-2), var(--siri-1), #ffffff 45%, var(--siri-4), var(--siri-3), #ffffff);
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  opacity: 0.9;
-  z-index: 2;
-  animation: orb-rim-turn 7s linear infinite;
-  will-change: transform;
-}
-@keyframes orb-rim-turn {
-  to { transform: rotate(360deg); }
-}
-/* The launcher reads as a clear glass sphere, without the broad gradient
-   halo that made the floating control look detached from the interface. */
-.agent-launcher .ai-orb-glow {
-  display: none;
-}
-.agent-launcher .ai-orb-core,
-:root[data-theme="dark"] .agent-launcher .ai-orb-core {
-  box-shadow: inset 0 -6px 14px -6px rgba(40, 20, 90, 0.35), inset 0 2px 3px rgba(255, 255, 255, 0.9);
-}
-/* The sphere: blobs of the theme's colours drifting behind glass. Clipped
-   with clip-path, not just overflow + border-radius: while the orb animates,
-   Chrome can drop the rounded clip on blurred children and they show as a
-   square. clip-path always holds. */
-.ai-orb-core {
-  overflow: hidden;
-  clip-path: circle(50% at 50% 50%);
-  isolation: isolate;
-  background: radial-gradient(circle at 50% 60%, #f8f5ff, #e6def8);
-  box-shadow:
-    inset 0 -6px 14px -6px rgba(40, 20, 90, 0.35),
-    inset 0 2px 3px rgba(255, 255, 255, 0.9),
-    0 10px 28px -10px color-mix(in srgb, var(--accent) 70%, transparent);
-  z-index: 1;
-}
-:root[data-theme="dark"] .ai-orb-core {
-  background: radial-gradient(circle at 50% 60%, #241c3c, #0c0a14);
-  box-shadow:
-    inset 0 -6px 14px -6px rgba(0, 0, 0, 0.6),
-    inset 0 1px 2px rgba(255, 255, 255, 0.25),
-    0 10px 30px -10px color-mix(in srgb, var(--accent) 80%, transparent);
-}
-.ai-orb-core .siri-blobs {
-  filter: blur(7px) saturate(1.35);
-}
-.agent-launcher.is-thinking .siri-blob {
-  animation-duration: 2.2s, 2.2s;
-}
-/* Glass: a bright specular highlight up top and a faint rim of light
-   at the bottom, so the core reads as a sphere, not a flat disc. */
-.ai-orb-shine {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background:
-    radial-gradient(60% 40% at 34% 22%, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0) 70%),
-    radial-gradient(80% 30% at 50% 100%, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0) 70%);
-  mix-blend-mode: screen;
-}
-.agent-launcher.is-open .siri-blobs {
-  filter: blur(9px) saturate(1.1) brightness(0.85);
-}
-@media (prefers-reduced-motion: reduce) {
-  .ai-orb-shell,
-  .agent-launcher.is-thinking .ai-orb-shell,
-.ai-orb-shell.is-thinking {
-    animation: none;
-  }
 }
 
 /* ============================================================
@@ -3118,20 +2877,6 @@ html[data-perf="lite"] .scene-picture {
   .heading-in { animation: none; }
 }
 
-/* Small orbs (avatars, headers): tighter glow and blur so they stay crisp. */
-.ai-orb-sm .ai-orb-glow {
-  inset: -30%;
-}
-.ai-orb-sm .ai-orb-rim {
-  padding: 1px;
-}
-.ai-orb-sm .siri-blobs {
-  filter: blur(3px) saturate(1.35);
-}
-.ai-orb-sm .ai-orb-core {
-  box-shadow: inset 0 -3px 6px -3px rgba(40, 20, 90, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.8);
-}
-
 /* Assistant panel light (agent-drawer.tsx), modeled on Apple
    Intelligence's edge glow. Three layers share one turning conic gradient:
    a crisp rim, a soft halo outside the panel, and light washing inward from
@@ -3144,10 +2889,6 @@ html[data-perf="lite"] .scene-picture {
   --ai-c5: #f5b9ea;
   --ai-c6: #6ee7f9;
   --ai-conic: conic-gradient(from var(--orb-angle), var(--ai-c3), var(--ai-c4), var(--ai-c1), var(--ai-c2), var(--ai-c5), var(--ai-c6), var(--ai-c3));
-  --siri-1: var(--accent);
-  --siri-2: color-mix(in srgb, var(--accent) 55%, #c084fc);
-  --siri-3: color-mix(in srgb, var(--accent) 45%, #ffffff);
-  --siri-4: color-mix(in srgb, var(--accent-hover) 55%, #fb7185);
 }
 .ai-glow-ring,
 .ai-glow-halo,
@@ -3192,6 +2933,36 @@ html[data-perf="lite"] .scene-picture {
   opacity: 0;
   transition: opacity 600ms ease;
 }
+/* Done (the assistant did something): one bright flare of the edge light
+   that settles back. Error: the light turns warm for a moment. */
+.ai-panel.is-done .ai-glow-ring {
+  animation: orb-turn 6s linear infinite, ai-done-ring 1.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ai-panel.is-done .ai-glow-halo {
+  animation: orb-turn 6s linear infinite, ai-done-halo 1.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes ai-done-ring {
+  0% { opacity: 1; padding: 3px; }
+  100% { opacity: 0.35; padding: 1.5px; }
+}
+@keyframes ai-done-halo {
+  0% { opacity: 0.95; inset: -10px; }
+  100% { opacity: 0; inset: -4px; }
+}
+.ai-panel.is-error {
+  --ai-conic: conic-gradient(from var(--orb-angle), #ff5a5f, #ff9a6b, #ff5a8a, #ff5a5f);
+}
+.ai-panel.is-error .ai-glow-ring {
+  opacity: 0.8;
+}
+.ai-panel.is-error .ai-glow-halo {
+  opacity: 0.45;
+}
+/* The launcher's orb sits under the close icon while the panel is open. */
+.agent-launcher.is-open .orb-canvas {
+  opacity: 0.8;
+  transition: opacity 300ms ease;
+}
 .ai-panel.is-thinking .ai-glow-ring,
 .ai-panel.is-thinking .ai-glow-halo,
 .ai-panel.is-thinking .ai-glow-inner {
@@ -3234,32 +3005,8 @@ html[data-perf="lite"] .scene-picture {
     mask-position: 0 0;
   }
 }
-/* Thinking: a single Siri-like aurora lens, with colour moving inside the
-   glass and a soft bloom breathing around its edge. */
-.ai-orb-shell.is-thinking .siri-blobs {
-  animation: orb-core-spin 3.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
-}
-@keyframes orb-core-spin {
-  to { transform: rotate(360deg); }
-}
-.ai-orb-shell.is-thinking .ai-orb-glow {
-  opacity: 0.88;
-  animation: orb-glow-turn 4.8s linear infinite, orb-glow-beat 2.4s ease-in-out infinite alternate;
-}
-@keyframes orb-glow-beat {
-  from { scale: 0.94; }
-  to { scale: 1.12; }
-}
-.ai-orb-shell.is-thinking .ai-orb-rim {
-  opacity: 1;
-  animation: orb-rim-turn 1.6s linear infinite, orb-rim-breathe 2.4s ease-in-out infinite alternate;
-}
-@keyframes orb-rim-breathe {
-  from { filter: brightness(1); }
-  to { filter: brightness(1.32); }
-}
 @media (prefers-reduced-motion: reduce) {
-  .ai-glow-ring, .ai-glow-halo, .ai-glow-inner, .ai-reveal, .ai-orb-shell.is-thinking .siri-blobs, .ai-orb-shell.is-thinking .ai-orb-glow, .ai-orb-shell.is-thinking .ai-orb-rim { animation: none; }
+  .ai-glow-ring, .ai-glow-halo, .ai-glow-inner, .ai-reveal, .ai-panel.is-done .ai-glow-ring, .ai-panel.is-done .ai-glow-halo { animation: none; }
 }
 /* Typing: the composer gets the same turning light as a ring. */
 .ai-composer {
@@ -4002,145 +3749,6 @@ html:has(.app-frame) body {
   overscroll-behavior-y: contain;
   -webkit-overflow-scrolling: touch;
 }
-/* The assistant lens keeps all light inside the glass sphere. Each color
-   drifts on its own compositor layer, so the orb feels alive even at rest. */
-.ai-orb-shell { border-radius: 50%; isolation: isolate; animation: none; }
-.ai-orb-glow { display: none !important; }
-.ai-orb-rim { inset: 0; padding: 0; border: 1px solid color-mix(in srgb, white 62%, var(--accent)); background: none; opacity: .78; animation: none; -webkit-mask: none; mask: none; box-shadow: inset 0 0 0 1px color-mix(in srgb, white 16%, transparent); }
-.ai-orb-core { inset: 1px; clip-path: circle(50% at 50% 50%); background: radial-gradient(circle at 36% 26%, #ffffff 0%, color-mix(in srgb, var(--accent) 22%, #eafaff) 42%, color-mix(in srgb, var(--siri-2) 52%, #9a87d8) 100%); box-shadow: inset 0 1px 1px rgba(255,255,255,.95), inset 0 -10px 18px -12px rgba(32,35,75,.5); }
-.ai-orb-core::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: radial-gradient(52% 34% at 32% 18%, rgba(255,255,255,.76), transparent 78%), radial-gradient(76% 54% at 70% 83%, color-mix(in srgb, var(--siri-4) 40%, transparent), transparent 78%); opacity: .66; transition: opacity 500ms ease; }
-.ai-orb-core .siri-blobs { inset: -16%; filter: blur(8px) saturate(1.45); transform-origin: 50% 50%; animation: orb-current 9.5s cubic-bezier(.45,0,.55,1) infinite alternate, orb-current-turn 28s linear infinite; }
-.ai-orb-core .siri-blob { opacity: .92; mix-blend-mode: screen; }
-.ai-orb-core .siri-b1 { animation-duration: 6.4s; }
-.ai-orb-core .siri-b2 { animation-duration: 8.2s; }
-.ai-orb-core .siri-b3 { animation-duration: 7.6s; }
-.ai-orb-core .siri-b4 { animation-duration: 9.1s; }
-.agent-launcher:hover .ai-orb-core .siri-blobs { filter: blur(9px) saturate(1.65); }
-.ai-orb-shell.is-thinking .siri-blobs { animation-duration: 3.8s, 8s; }
-.ai-orb-shell.is-thinking .siri-blob { opacity: 1; }
-.ai-orb-shell.is-thinking .ai-orb-core::after { opacity: .98; }
-.ai-orb-shell.is-responding { animation: orb-reply 640ms cubic-bezier(.2,.8,.2,1) 2 alternate; }
-.ai-orb-shell.is-responding .siri-blobs { animation-duration: 2.8s, 4.5s; }
-.ai-orb-shell.is-responding .ai-orb-core::after { opacity: 1; }
-.ai-orb-sm .ai-orb-rim { border-width: .8px; }
-.ai-orb-sm .ai-orb-core .siri-blobs { inset: -19%; filter: blur(4px) saturate(1.45); }
-@keyframes orb-current { 0% { transform: rotate(-12deg) scale(.93) translate3d(-5%,2%,0); } 50% { transform: rotate(7deg) scale(1.04) translate3d(4%,-3%,0); } 100% { transform: rotate(16deg) scale(.97) translate3d(-2%,4%,0); } }
-@keyframes orb-current-turn { to { rotate: 360deg; } }
-@keyframes orb-reply { from { transform: scale(.97); } to { transform: scale(1.035); } }
-@media (prefers-reduced-motion: reduce) { .ai-orb-shell, .ai-orb-shell.is-thinking .siri-blobs, .ai-orb-shell.is-thinking .siri-blob, .ai-orb-shell.is-responding, .ai-orb-shell.is-responding .siri-blobs { animation: none; } }
-
-/* ============================================================
-   Siri orb (living-orb.tsx). A dark glass sphere; four ribbons of
-   light (conic wedges, screen-blended) turn at different speeds and
-   squash as they go, which reads as Siri's swirl. Thinking: faster,
-   brighter, plus a streak of white light running round the rim.
-   Clipped by clip-path on .ai-orb-core, so blur never leaks square.
-   ============================================================ */
-/* Colors follow the theme: the accent leads, with two neighbours on the
-   color wheel and a light tint, so the orb always belongs to the scene. */
-.siri-v2 {
-  --orb-a: var(--accent);
-  --orb-b: color-mix(in oklch, var(--accent) 55%, #33c6ff);
-  --orb-c: color-mix(in oklch, var(--accent) 55%, #ff4fa3);
-  --orb-d: color-mix(in srgb, var(--accent) 45%, #ffffff);
-}
-.siri-v2 .ai-orb-core,
-:root[data-theme="dark"] .siri-v2 .ai-orb-core,
-.agent-launcher .siri-v2 .ai-orb-core {
-  background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--accent) 22%, #0d0c16) 0%, #07060e 72%);
-  box-shadow:
-    inset 0 -5px 12px -4px color-mix(in srgb, var(--accent) 55%, transparent),
-    inset 0 1px 2px rgba(255, 255, 255, 0.35),
-    0 10px 26px -10px color-mix(in srgb, var(--accent) 60%, transparent);
-}
-.siri-v2 .ai-orb-rim {
-  background: none;
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  opacity: 1;
-}
-.orb-ribbons {
-  position: absolute;
-  inset: 0;
-  filter: blur(4px) saturate(1.3);
-}
-.ai-orb-sm .orb-ribbons {
-  filter: blur(1.5px) saturate(1.4);
-}
-.orb-ribbon {
-  position: absolute;
-  inset: -12%;
-  border-radius: 50%;
-  mix-blend-mode: screen;
-  will-change: transform;
-}
-.orb-r1 {
-  background: radial-gradient(ellipse 78% 34% at 50% 24%, var(--orb-a), transparent 74%);
-  animation: orb-swirl-a 5.2s linear infinite;
-}
-.orb-r2 {
-  background: radial-gradient(ellipse 76% 32% at 50% 76%, var(--orb-b), transparent 74%);
-  animation: orb-swirl-b 6.8s linear infinite;
-}
-.orb-r3 {
-  background: radial-gradient(ellipse 32% 74% at 26% 50%, var(--orb-c), transparent 74%);
-  animation: orb-swirl-a 8.4s linear infinite reverse;
-}
-.orb-r4 {
-  inset: 18%;
-  background: radial-gradient(ellipse 50% 30% at 60% 60%, var(--orb-d), transparent 70%);
-  opacity: 0.55;
-  animation: orb-swirl-b 4.4s linear infinite;
-}
-@keyframes orb-swirl-a {
-  0% { transform: rotate(0deg) scale(1, 0.72); }
-  50% { transform: rotate(180deg) scale(0.8, 1.05); }
-  100% { transform: rotate(360deg) scale(1, 0.72); }
-}
-@keyframes orb-swirl-b {
-  0% { transform: rotate(0deg) scale(0.78, 1); }
-  50% { transform: rotate(-180deg) scale(1.05, 0.74); }
-  100% { transform: rotate(-360deg) scale(0.78, 1); }
-}
-/* The streak: a narrow arc of white light that races round the edge. */
-.orb-streak {
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  background: conic-gradient(from 0deg, transparent 0 78%, rgba(255, 255, 255, 0.0) 80%, rgba(255, 255, 255, 0.95) 88%, transparent 92%);
-  -webkit-mask: radial-gradient(circle, transparent 58%, #000 66%);
-  mask: radial-gradient(circle, transparent 58%, #000 66%);
-  opacity: 0;
-  transition: opacity 400ms ease;
-  animation: orb-rim-turn 1.4s linear infinite;
-  mix-blend-mode: screen;
-}
-.siri-v2.is-thinking .orb-streak,
-.agent-launcher.is-thinking .siri-v2 .orb-streak {
-  opacity: 1;
-}
-.siri-v2.is-thinking .orb-r1,
-.agent-launcher.is-thinking .siri-v2 .orb-r1 { animation-duration: 1.6s; }
-.siri-v2.is-thinking .orb-r2,
-.agent-launcher.is-thinking .siri-v2 .orb-r2 { animation-duration: 2.1s; }
-.siri-v2.is-thinking .orb-r3,
-.agent-launcher.is-thinking .siri-v2 .orb-r3 { animation-duration: 2.6s; }
-.siri-v2.is-thinking .orb-r4,
-.agent-launcher.is-thinking .siri-v2 .orb-r4 { animation-duration: 1.4s; }
-.siri-v2.is-thinking .orb-ribbons,
-.agent-launcher.is-thinking .siri-v2 .orb-ribbons {
-  filter: blur(3px) saturate(1.7) brightness(1.25);
-}
-.siri-v2.is-responding .orb-r1 { animation-duration: 3.2s; }
-.siri-v2.is-responding .orb-r2 { animation-duration: 4s; }
-.agent-launcher.is-open .siri-v2 .orb-ribbons {
-  filter: blur(4px) saturate(1.1) brightness(0.8);
-}
-@media (prefers-reduced-motion: reduce) {
-  .orb-ribbon,
-  .orb-streak {
-    animation: none;
-  }
-}
 
 /* Files attached to announcements/discussions (sync.ts withAttachments). */
 .docket-attachments {
@@ -4725,4 +4333,38 @@ html:has(.app-frame) body {
   .check-mark {
     transition-duration: 1ms;
   }
+}
+
+/* ============================================================
+   The assistant orb (living-orb.tsx, drawn by orb-renderer.ts).
+   The canvas is 1.5x the orb so its glow can spill out; the shader
+   fades to nothing before the edge, so there's never a square.
+   ============================================================ */
+.living-orb {
+  border-radius: 50%;
+}
+.orb-canvas {
+  position: absolute;
+  left: -25%;
+  top: -25%;
+  width: 150%;
+  height: 150%;
+  pointer-events: none;
+}
+.orb-fallback {
+  position: absolute;
+  inset: 0;
+  display: none;
+  border-radius: 50%;
+  background:
+    radial-gradient(60% 40% at 34% 24%, rgba(255, 255, 255, 0.55), transparent 70%),
+    radial-gradient(70% 70% at 64% 70%, color-mix(in srgb, var(--accent) 55%, #ff4fa3), transparent 72%),
+    radial-gradient(circle at 40% 40%, color-mix(in srgb, var(--accent) 65%, #33c6ff), #0b0a16 78%);
+  box-shadow: 0 6px 20px -6px color-mix(in srgb, var(--accent) 60%, transparent), inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+}
+.living-orb[data-fallback] .orb-fallback {
+  display: block;
+}
+.living-orb[data-fallback] .orb-canvas {
+  display: none;
 }

@@ -1,28 +1,51 @@
-import { cn } from "@/lib/utils";
+"use client";
 
-export type OrbState = "idle" | "thinking" | "responding";
+import { useEffect, useRef } from "react";
+import { cn } from "@/lib/utils";
+import { registerOrb, type OrbHandle, type OrbState } from "@/components/agent/orb-renderer";
+
+export type { OrbState };
 
 /**
- * Siri-style orb: a dark glass sphere with ribbons of colored light
- * swirling inside it. Thinking speeds the ribbons up and sends a streak of
- * light around the rim. Everything is clipped to the circle (clip-path), so
- * nothing ever spills out as a square. Styles: "Siri orb" in globals.css.
+ * The assistant orb: a dark glass sphere with ribbons of light curling
+ * inside, an iridescent rim, and a soft glow. While thinking a wireframe
+ * shell and a cloud of particles fade in around it; replying and finishing
+ * an action send out a pulse; an error flushes it warm and shakes it.
+ * Drawn by orb-renderer.ts (one shared WebGL shader). `.orb-fallback` is
+ * shown instead if WebGL isn't available.
+ *
+ * `still`: draw once and don't animate (older chat avatars).
  */
-export function LivingOrb({ className, state, thinking, children }: { className?: string; state?: OrbState; thinking?: boolean; children?: React.ReactNode }) {
-  const currentState = state ?? (thinking ? "thinking" : "idle");
+export function LivingOrb({ className, state, thinking, still = false, children }: { className?: string; state?: OrbState; thinking?: boolean; still?: boolean; children?: React.ReactNode }) {
+  const currentState: OrbState = state ?? (thinking ? "thinking" : "idle");
+  const boxRef = useRef<HTMLSpanElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const handle = useRef<OrbHandle | null>(null);
+  const initial = useRef({ state: currentState, still });
+
+  useEffect(() => {
+    const box = boxRef.current;
+    const canvas = canvasRef.current;
+    if (!box || !canvas) return;
+    const h = registerOrb(canvas, box, initial.current.state, initial.current.still);
+    if (!h) box.setAttribute("data-fallback", "");
+    handle.current = h;
+    return () => {
+      h?.dispose();
+      handle.current = null;
+    };
+  }, []);
+  useEffect(() => {
+    handle.current?.setState(currentState);
+  }, [currentState]);
+  useEffect(() => {
+    handle.current?.setStill(still);
+  }, [still]);
+
   return (
-    <span className={cn("ai-orb-shell siri-v2 relative block shrink-0", currentState === "thinking" && "is-thinking", currentState === "responding" && "is-responding", className)} data-state={currentState} aria-hidden="true">
-      <span className="ai-orb-rim" />
-      <span className="ai-orb-core">
-        <span className="orb-ribbons">
-          <span className="orb-ribbon orb-r1" />
-          <span className="orb-ribbon orb-r2" />
-          <span className="orb-ribbon orb-r3" />
-          <span className="orb-ribbon orb-r4" />
-        </span>
-        <span className="orb-streak" />
-        <span className="ai-orb-shine" />
-      </span>
+    <span ref={boxRef} className={cn("living-orb relative block shrink-0", className)} data-state={currentState} aria-hidden="true">
+      <span className="orb-fallback" />
+      <canvas ref={canvasRef} className="orb-canvas" />
       {children}
     </span>
   );

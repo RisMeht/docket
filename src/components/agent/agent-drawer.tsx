@@ -10,7 +10,7 @@ import { useMe, useAssignments } from "@/lib/hooks";
 import { useUiEvent } from "@/lib/ui-bus";
 import { useApplyAgentActions, type ClientAction } from "@/lib/agent-actions";
 import { ChatMessageText } from "@/components/agent/chat-text";
-import { LivingOrb } from "@/components/agent/living-orb";
+import { LivingOrb, type OrbState } from "@/components/agent/living-orb";
 import { cn } from "@/lib/utils";
 
 interface AgentChatMessage {
@@ -66,7 +66,9 @@ export function AgentLauncher() {
   const [messages, setMessages] = useState<AgentChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
-  const [orbState, setOrbState] = useState<"idle" | "thinking" | "responding">("idle");
+  const [orbState, setOrbState] = useState<OrbState>("idle");
+  const [inputFocused, setInputFocused] = useState(false);
+  const [launcherHover, setLauncherHover] = useState(false);
   const responseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [error, setError] = useState<string | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -134,8 +136,9 @@ export function AgentLauncher() {
         .filter((a): a is { type: "open_url"; url: string; title?: string } => a.type === "open_url")
         .map((a) => ({ url: a.url, title: a.title }));
       setMessages((cur) => [...cur, { role: "assistant", content: data.reply, actions: otherActions, opens, links }]);
-      setOrbState("responding");
-      responseTimer.current = setTimeout(() => setOrbState("idle"), 1500);
+      // Did something (checked off, added, opened…): the orb celebrates.
+      setOrbState(data.actions?.length ? "done" : "responding");
+      responseTimer.current = setTimeout(() => setOrbState("idle"), 1600);
       if (data.actions?.length > 0) {
         globalMutate("/api/assignments");
         globalMutate("/api/tasks");
@@ -146,7 +149,8 @@ export function AgentLauncher() {
       applyActions(clientActions);
       if (opens.length === 1) setTimeout(() => openAssignment(opens[0]), 350);
     } catch (err) {
-      setOrbState("idle");
+      setOrbState("error");
+      responseTimer.current = setTimeout(() => setOrbState("idle"), 1200);
       setError(err instanceof Error ? err.message : "Something went wrong");
       setMessages((cur) => cur.slice(0, -1));
       setInput(trimmed);
@@ -163,6 +167,8 @@ export function AgentLauncher() {
   }
 
   const shown = shownNow;
+  // At rest the orb perks up while you're about to talk to it.
+  const liveOrb: OrbState = orbState !== "idle" ? orbState : launcherHover || (open && (inputFocused || !!input.trim())) ? "listening" : "idle";
 
   return (
     <>
@@ -178,7 +184,9 @@ export function AgentLauncher() {
             className={cn(
               "ai-panel fixed inset-x-2 top-[calc(env(safe-area-inset-top)+0.5rem)] bottom-[calc(env(safe-area-inset-bottom)+5.6rem)] z-[90] md:inset-x-auto md:top-auto md:bottom-28 md:right-6 md:h-[min(680px,calc(100dvh-150px))] md:w-[440px]",
               loading && "is-thinking",
-              orbState === "responding" && "is-responding"
+              orbState === "responding" && "is-responding",
+              orbState === "done" && "is-done",
+              orbState === "error" && "is-error"
             )}
           >
             {/* Apple-Intelligence-style light: a soft halo blooming outside
@@ -190,7 +198,7 @@ export function AgentLauncher() {
             <div data-tour="assistant-panel" className="glass assistant-surface relative flex h-full flex-col overflow-hidden rounded-[calc(var(--radius-xl)+4px)]">
               <span className="ai-glow-inner" aria-hidden="true" />
               <header className="flex shrink-0 items-center gap-2.5 px-4 pb-2 pt-3.5">
-                <LivingOrb state={orbState} className="ai-orb-sm size-7" />
+                <LivingOrb state={liveOrb} className="size-7" />
                 <div className="min-w-0 flex-1">
                   <p className="text-[14px] font-semibold leading-tight tracking-[-0.01em] text-foreground">Docket</p>
                   <p className="relative h-4 overflow-hidden whitespace-nowrap text-[11.5px] text-foreground-subtle">
@@ -294,7 +302,7 @@ export function AgentLauncher() {
                           style={{ transformOrigin: m.role === "user" ? "bottom right" : "bottom left" }}
                           className={cn("flex gap-2.5", m.role === "user" ? "justify-end" : "justify-start")}
                         >
-                          {m.role === "assistant" && <LivingOrb state={i === messages.length - 1 && orbState === "responding" ? "responding" : "idle"} className="ai-orb-sm mt-0.5 size-6" />}
+                          {m.role === "assistant" && <LivingOrb state={i === messages.length - 1 && (orbState === "responding" || orbState === "done") ? orbState : "idle"} still={i !== messages.length - 1} className="mt-0.5 size-6" />}
                           {m.role === "user" ? (
                             <div className="glass-tint max-w-[82%] rounded-[22px] rounded-br-[8px] px-4 py-2.5 text-[14px] leading-relaxed text-accent-foreground">
                               <ChatMessageText text={m.content} />
@@ -382,7 +390,7 @@ export function AgentLauncher() {
                             transition={{ duration: 0.26, ease: [0.32, 0.72, 0, 1] }}
                             className="-mx-3 -my-3 flex items-center gap-2.5 overflow-hidden px-3 py-3"
                           >
-                            <LivingOrb state="thinking" className="ai-orb-sm size-6" />
+                            <LivingOrb state="thinking" className="size-6" />
                             <ThinkingLine />
                           </motion.div>
                         )}
@@ -400,6 +408,8 @@ export function AgentLauncher() {
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
                     onKeyDown={handleKeyDown}
+                    onFocus={() => setInputFocused(true)}
+                    onBlur={() => setInputFocused(false)}
                     rows={1}
                     placeholder="Ask Docket anything…"
                     className="field-sizing-content max-h-28 min-h-6 flex-1 resize-none bg-transparent py-1.5 text-[14px] text-foreground placeholder:text-foreground-subtle focus:outline-none"
@@ -430,6 +440,8 @@ export function AgentLauncher() {
         onClick={() => setOpen((v) => !v)}
         data-tour="assistant"
         whileHover="hover"
+        onHoverStart={() => setLauncherHover(true)}
+        onHoverEnd={() => setLauncherHover(false)}
         whileTap={{ scale: 0.9 }}
         transition={{ type: "spring", stiffness: 380, damping: 22 }}
         className={cn("agent-launcher group fixed bottom-[calc(env(safe-area-inset-bottom)+1rem)] right-3 z-[90] flex items-center md:bottom-6 md:right-6", loading && "is-thinking", open && "is-open")}
@@ -446,7 +458,7 @@ export function AgentLauncher() {
           {open ? "Close" : "Ask Docket"}
         </motion.span>
         <motion.span variants={{ hover: { scale: 1.08 } }} transition={{ type: "spring", stiffness: 380, damping: 18 }} className="relative block">
-          <LivingOrb state={orbState} className="size-14">
+          <LivingOrb state={liveOrb} className="size-14">
           <AnimatePresence initial={false}>
             {open && (
               <motion.span

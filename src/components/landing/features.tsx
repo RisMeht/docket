@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Check, CheckCircle2, FileText, Moon, Star, Upload } from "@/components/icons";
 import { Reveal } from "@/components/landing/sections";
 import { cn } from "@/lib/utils";
+import { LivingOrb, type OrbState } from "@/components/agent/living-orb";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -128,25 +129,25 @@ function CommentDemo() {
   );
 }
 
-/** The real assistant orb, with a question and its answer. */
+/** The real assistant orb, with a question and its answer. It thinks,
+ * answers, then rests, on a loop. */
 function AssistantDemo() {
+  const [state, setState] = useState<OrbState>("idle");
+  useEffect(() => {
+    const steps: [OrbState, number][] = [["thinking", 2600], ["done", 1600], ["idle", 3200]];
+    let i = 0;
+    let t: ReturnType<typeof setTimeout>;
+    const next = () => {
+      const [s, ms] = steps[i++ % steps.length];
+      setState(s);
+      t = setTimeout(next, ms);
+    };
+    t = setTimeout(next, 1200);
+    return () => clearTimeout(t);
+  }, []);
   return (
     <div className="flex w-full items-end gap-4">
-      <span className="agent-launcher relative block shrink-0" style={{ position: "relative" }}>
-        <span className="ai-orb-shell relative block size-24">
-          <span className="ai-orb-glow" />
-          <span className="ai-orb-rim" />
-          <span className="ai-orb-core">
-            <span className="siri-blobs">
-              <span className="siri-blob siri-b1" />
-              <span className="siri-blob siri-b2" />
-              <span className="siri-blob siri-b3" />
-              <span className="siri-blob siri-b4" />
-            </span>
-            <span className="ai-orb-shine" />
-          </span>
-        </span>
-      </span>
+      <LivingOrb state={state} className="size-24" />
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <span className="self-end rounded-[16px] rounded-br-md bg-[#1d1d1f] px-3.5 py-2 text-[13.5px] text-white">What should I do first tonight?</span>
         <span className="rounded-[16px] rounded-bl-md bg-white px-3.5 py-2 text-[13.5px] leading-snug text-[#1d1d1f] shadow-[0_8px_20px_-12px_rgba(0,0,0,0.25)]">
