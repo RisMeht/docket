@@ -4629,3 +4629,9 @@ html:has(.app-frame) body {
     transition: none;
   }
 }
+
+/* While finished rows fold away, the list ignores clicks for a moment so a
+   click can't land on a row sliding into place (see useLinger). */
+[data-settling] [data-row] {
+  pointer-events: none;
+}

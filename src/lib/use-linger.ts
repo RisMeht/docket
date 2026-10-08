@@ -7,10 +7,12 @@ import type { AssignmentDTO, TaskDTO } from "@/lib/types";
  * Checking things off without the list jumping under the cursor.
  *
  * A row you check off stays exactly where it is (shown done, and still
- * un-checkable) while you work through the list. Finished rows leave
- * together, in one smooth fold, once the pointer leaves the list, or after
- * a short pause on touch screens. Before, each row collapsed the moment it
- * was checked, so the next one slid under the cursor and got the next click.
+ * un-checkable) for a moment. Checking more rows quickly keeps them all in
+ * place; once you pause (~1.2s after the last check) or the pointer leaves
+ * the list, they fold away together. For the length of the fold the list
+ * ignores clicks (`data-settling`), so a click can't land on a row that's
+ * sliding into place. Before, each row collapsed the moment it was
+ * checked, so the next one slid under the cursor and got the next click.
  *
  * Lists are built from `listAssignments` / `listTasks`, where a held item
  * still looks like it did before it was checked and the order is frozen
@@ -33,32 +35,39 @@ function frozen<T extends { id: string }>(list: T[], kind: Held["kind"], s: Stat
 
 export function useLinger(assignments: AssignmentDTO[], tasks: TaskDTO[] = []) {
   const [state, setState] = useState<State>(EMPTY);
-  const pointerIn = useRef(false);
+  const [settling, setSettling] = useState(false);
+  const settleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lists = useRef({ assignments, tasks });
   useEffect(() => {
     lists.current = { assignments, tasks };
   }, [assignments, tasks]);
 
+  const holdingRef = useRef(false);
+  useEffect(() => {
+    holdingRef.current = state.held.size > 0;
+  }, [state]);
   const release = useCallback(() => {
     if (timer.current) clearTimeout(timer.current);
-    setState((s) => (s.held.size ? EMPTY : s));
+    if (!holdingRef.current) return;
+    holdingRef.current = false;
+    // Rows are folding away: no clicks until they've settled.
+    setSettling(true);
+    if (settleTimer.current) clearTimeout(settleTimer.current);
+    settleTimer.current = setTimeout(() => setSettling(false), 380);
+    setState(EMPTY);
   }, []);
 
   const schedule = useCallback(
     (ms: number) => {
       if (timer.current) clearTimeout(timer.current);
-      // Still pointing inside the list: keep checking until it leaves.
-      const tick = () => {
-        if (pointerIn.current) timer.current = setTimeout(tick, 1500);
-        else release();
-      };
-      timer.current = setTimeout(tick, ms);
+      timer.current = setTimeout(release, ms);
     },
     [release]
   );
   useEffect(() => () => {
     if (timer.current) clearTimeout(timer.current);
+    if (settleTimer.current) clearTimeout(settleTimer.current);
   }, []);
 
   const hold = useCallback(
@@ -72,7 +81,8 @@ export function useLinger(assignments: AssignmentDTO[], tasks: TaskDTO[] = []) {
         const order = s.order ?? (next ? new Map([...a.map((x, i) => [`assignment:${x.id}`, i] as const), ...t.map((x, i) => [`task:${x.id}`, i] as const)]) : null);
         return held.size ? { held, order } : EMPTY;
       });
-      if (next) schedule(2600);
+      if (next) holdingRef.current = true;
+      if (next) schedule(1200);
     },
     [schedule]
   );
@@ -102,13 +112,12 @@ export function useLinger(assignments: AssignmentDTO[], tasks: TaskDTO[] = []) {
 
   const holding = state.held.size > 0;
   const pointerProps = {
-    onPointerEnter: (e: React.PointerEvent) => {
-      if (e.pointerType === "mouse") pointerIn.current = true;
-    },
+    "data-settling": settling || undefined,
     onPointerLeave: (e: React.PointerEvent) => {
-      if (e.pointerType !== "mouse") return;
-      pointerIn.current = false;
-      if (holding) schedule(450);
+      // A dialog opening over the list (e.g. "needs a submission") also
+      // fires this; that's not leaving.
+      if (e.pointerType !== "mouse" || document.documentElement.hasAttribute("data-dialog-open")) return;
+      if (holding) schedule(200);
     },
   };
 
