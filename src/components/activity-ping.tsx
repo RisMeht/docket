@@ -11,17 +11,20 @@ function device() {
   return w < 768 ? "mobile" : w < 1100 ? "tablet" : "desktop";
 }
 
-/** Presence heartbeat: reports this tab once a minute while it's visible,
- * marks it idle after 5 minutes without input, and removes it the moment
- * the tab is hidden or closed. */
+/** Presence heartbeat: reports this tab every 5 minutes while it's visible,
+ * marks it idle after 5 minutes without input, and removes it when the tab
+ * closes or stays hidden for 2 minutes. (Quick tab switches send nothing:
+ * reporting every switch was a real share of the server's CPU.) */
+const AWAY_MS = 2 * 60_000;
 export function ActivityPing() {
   const pathname = usePathname();
   const pathRef = useRef(pathname);
   const tabId = useRef<string>("");
-  const lastInput = useRef(Date.now());
+  const lastInput = useRef(0);
 
   useEffect(() => {
     tabId.current = crypto.randomUUID();
+    lastInput.current = Date.now();
     const send = (reason: "open" | "beat" | "nav") => {
       if (document.visibilityState !== "visible") return;
       fetch("/api/activity", {
@@ -37,7 +40,13 @@ export function ActivityPing() {
         }),
       }).catch(() => {});
     };
+    let away: ReturnType<typeof setTimeout> | null = null;
+    let gone = false;
     const leave = () => {
+      if (away) clearTimeout(away);
+      away = null;
+      if (gone) return;
+      gone = true;
       fetch(`/api/activity?tabId=${tabId.current}`, { method: "DELETE", keepalive: true }).catch(() => {});
     };
     const onInput = () => {
@@ -45,7 +54,18 @@ export function ActivityPing() {
       lastInput.current = Date.now();
       if (wasIdle) send("open");
     };
-    const onVisibility = () => (document.visibilityState === "visible" ? send("open") : leave());
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") {
+        if (away) clearTimeout(away);
+        away = null;
+        if (gone) {
+          gone = false;
+          send("open");
+        }
+      } else if (!away && !gone) {
+        away = setTimeout(leave, AWAY_MS);
+      }
+    };
 
     send("open");
     const id = setInterval(() => send("beat"), BEAT_MS);
@@ -55,6 +75,7 @@ export function ActivityPing() {
     return () => {
       clearInterval(id);
       leave();
+      if (away) clearTimeout(away);
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("pagehide", leave);
       for (const ev of ["pointerdown", "keydown", "wheel", "touchstart"]) window.removeEventListener(ev, onInput);
