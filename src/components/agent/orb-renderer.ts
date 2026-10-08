@@ -7,7 +7,7 @@
  * canvas and it's copied across with drawImage. So there's one GL context
  * however many orbs are showing.
  *
- * States never snap: each orb eases its uniforms (energy, speed, mesh, tint)
+ * States never snap: each orb eases its uniforms (energy, speed, fill, tint)
  * toward the state's targets every frame, and speed is integrated into a
  * phase, so speeding up for "thinking" is smooth. "responding", "done" and
  * "error" also fire a one-off pulse (a shockwave, a flash, a shake).
@@ -18,15 +18,15 @@
 
 export type OrbState = "idle" | "listening" | "thinking" | "responding" | "done" | "error";
 
-type Params = { energy: number; speed: number; mesh: number; tint: number };
+type Params = { energy: number; speed: number; fill: number; tint: number };
 
 const TARGETS: Record<OrbState, Params> = {
-  idle: { energy: 0.45, speed: 0.32, mesh: 0, tint: 0 },
-  listening: { energy: 0.62, speed: 0.6, mesh: 0, tint: 0 },
-  thinking: { energy: 1, speed: 1.85, mesh: 1, tint: 0 },
-  responding: { energy: 0.82, speed: 0.75, mesh: 0, tint: 0 },
-  done: { energy: 0.95, speed: 0.7, mesh: 0, tint: 0 },
-  error: { energy: 0.5, speed: 0.28, mesh: 0, tint: 1 },
+  idle: { energy: 0.45, speed: 0.32, fill: 0, tint: 0 },
+  listening: { energy: 0.62, speed: 0.6, fill: 0, tint: 0 },
+  thinking: { energy: 1, speed: 1.85, fill: 1, tint: 0 },
+  responding: { energy: 0.82, speed: 0.75, fill: 0, tint: 0 },
+  done: { energy: 0.95, speed: 0.7, fill: 0, tint: 0 },
+  error: { energy: 0.5, speed: 0.28, fill: 0, tint: 1 },
 };
 /** How strongly entering a state pulses (0 = no pulse). */
 const PULSE: Partial<Record<OrbState, number>> = { responding: 0.55, done: 1 };
@@ -51,157 +51,121 @@ uniform float u_px;      // canvas size in pixels
 uniform float u_phase;   // integrated speed
 uniform float u_time;    // real seconds
 uniform float u_energy;
-uniform float u_mesh;
+uniform float u_fill;    // thinking: how full of silk threads
 uniform float u_tint;
 uniform float u_pulse;   // seconds since the last pulse
 uniform float u_pulseAmt;
 uniform float u_shake;
 uniform float u_seed;
-uniform vec3 u_c1;
-uniform vec3 u_c2;
-uniform vec3 u_c3;
-uniform vec3 u_c4;
+uniform vec3 u_c1;       // deep theme color
+uniform vec3 u_c2;       // its neighbour (violet, for blue)
+uniform vec3 u_c3;       // near-white tint
+uniform vec3 u_c4;       // bright variant
 
-const float PI = 3.14159265;
 const float SPREAD = ${ORB_SPREAD.toFixed(2)};
-
-vec3 pal(float t) {
-  t = fract(t) * 4.0;
-  vec3 a = mix(u_c1, u_c2, clamp(t, 0.0, 1.0));
-  a = mix(a, u_c3, clamp(t - 1.0, 0.0, 1.0));
-  a = mix(a, u_c4, clamp(t - 2.0, 0.0, 1.0));
-  return mix(a, u_c1, clamp(t - 3.0, 0.0, 1.0));
-}
 
 mat3 rotY(float a) { float c = cos(a), s = sin(a); return mat3(c, 0.0, -s, 0.0, 1.0, 0.0, s, 0.0, c); }
 mat3 rotX(float a) { float c = cos(a), s = sin(a); return mat3(1.0, 0.0, 0.0, 0.0, c, s, 0.0, -s, c); }
 
-float hash(float n) { return fract(sin(n * 91.3458) * 47453.5453); }
-
-// Curling ribbons of light on a point of the sphere: a domain-warped field.
-// Each ribbon is a sheet: a bright edge where the field crosses zero and a
-// soft prismatic body fading off one side, like a fold of lit silk.
-float sheet(float f, float k) {
-  return exp(-abs(f) * k) + exp(-max(f, 0.0) * 2.6) * smoothstep(-0.04, 0.06, f) * 0.62;
-}
-vec3 ribbons(vec3 n, float k) {
-  vec3 q = rotX(0.45 + 0.2 * sin(u_phase * 0.23)) * rotY(u_phase * 0.55 + u_seed) * n;
+// At rest: a smoky ribbon of light on the sphere (picture 1). A
+// domain-warped field; the ribbon is a bright line where it crosses zero
+// with a soft, wispy body trailing off one side.
+vec3 ribbon(vec3 n, float k) {
+  vec3 q = rotX(0.5 + 0.25 * sin(u_phase * 0.21)) * rotY(u_phase * 0.42 + u_seed) * n;
   vec3 w = q;
-  w += 0.42 * sin(w.yzx * 1.9 + u_phase * vec3(0.61, 0.47, 0.73));
-  w += 0.30 * sin(w.zxy * 2.6 - u_phase * vec3(0.39, 0.66, 0.52) + 1.7);
-  float f1 = sin(w.x * 1.7 + w.y * 1.1 + u_phase * 0.35);
-  float f2 = sin(w.y * 2.0 - w.z * 1.3 - u_phase * 0.28 + 2.1);
-  float e1 = exp(-abs(f1) * k);
-  float e2 = exp(-abs(f2) * k * 1.2);
-  vec3 col = pal(0.1 * u_phase + w.z * 0.3 + f1 * 0.35) * sheet(f1, k);
-  col += pal(0.1 * u_phase + w.x * 0.3 + 0.5 + f2 * 0.35) * sheet(f2, k * 1.2) * 0.8;
-  // white-hot edges where the ribbons are brightest
-  col += vec3(1.0) * (pow(e1, 5.0) * 0.6 + pow(e2, 6.0) * 0.4);
+  w += 0.45 * sin(w.yzx * 1.7 + u_phase * vec3(0.53, 0.41, 0.67));
+  w += 0.25 * sin(w.zxy * 2.9 - u_phase * vec3(0.37, 0.59, 0.45) + 1.3);
+  float f = sin(w.x * 1.5 + w.y * 0.9 + u_phase * 0.3);
+  float line = exp(-abs(f) * k);
+  float wisp = 0.65 + 0.35 * sin(w.y * 7.0 + w.z * 4.0 - u_phase * 0.8);
+  float body = exp(-max(f, 0.0) * 1.9) * smoothstep(-0.05, 0.08, f) * wisp;
+  vec3 col = mix(u_c1, u_c2, 0.5 + 0.5 * sin(w.z * 1.8 + u_phase * 0.2)) * body * 1.0;
+  col += mix(u_c4, u_c3, line) * line * 1.7;
   return col;
 }
 
-// The wireframe shell that shows while thinking: wavy lat/long lines.
-float mesh(vec3 n) {
-  vec3 q = rotX(0.5) * rotY(u_phase * 0.9) * n;
-  float lon = atan(q.x, q.z);
-  float lat = asin(clamp(q.y, -1.0, 1.0));
-  float wob = 0.05 * sin(lon * 4.0 + u_phase * 2.3) + 0.035 * sin(lat * 6.0 - u_phase * 1.7);
-  float gx = abs(fract((lon + wob) * 14.0 / (2.0 * PI)) - 0.5);
-  float gy = abs(fract((lat + wob) * 10.0 / PI) - 0.5);
-  float w = 0.03 + 9.0 / u_px;
-  return max(smoothstep(w, 0.0, gx), smoothstep(w, 0.0, gy));
+// Thinking: layered sheets of fine glowing threads through the volume
+// (picture 2). Overlaps add up toward white.
+vec3 threads(vec2 p, float z) {
+  float freq = clamp(u_px * 0.3, 18.0, 120.0);
+  float fine = smoothstep(80.0, 220.0, u_px);
+  vec3 col = vec3(0.0);
+  for (int i = 0; i < 4; i++) {
+    float fi = float(i);
+    vec3 s = vec3(p, z * (-0.8 + fi * 0.55));
+    vec3 q = rotY(u_phase * (0.45 + 0.1 * fi) + fi * 1.7 + u_seed) * rotX(0.7 * fi + 0.3) * s;
+    vec3 w = q * 1.25;
+    w += 0.5 * sin(w.yzx * 1.6 + u_phase * vec3(0.5, 0.4, 0.6) + fi);
+    w += 0.28 * sin(w.zxy * 2.4 - u_phase * vec3(0.33, 0.52, 0.41));
+    float f = w.x + 0.6 * sin(w.y * 1.3 + fi * 2.0);
+    float g = w.y * 1.2 + w.z;
+    float band = sin(f * 2.1 + fi);
+    float sheet = exp(-abs(band) * 4.5);
+    float edge = exp(-abs(band) * 16.0);
+    float strand = mix(1.0, 0.2 + 0.8 * pow(0.5 + 0.5 * sin(f * freq + g * 5.0), 2.0), fine);
+    vec3 c = mix(u_c1, u_c2, 0.5 + 0.5 * sin(g * 0.9 + fi * 1.3 + u_phase * 0.2));
+    col += c * sheet * strand * 0.6 + mix(u_c4, u_c3, 0.6) * edge * strand * 0.6;
+  }
+  return col;
 }
 
 void main() {
   vec2 p = v_uv * SPREAD;
   p += u_shake * vec2(sin(u_time * 63.0), cos(u_time * 47.0)) * 0.05;
   // a slow breath at rest
-  p /= 1.0 + 0.012 * sin(u_time * 1.3) * (1.0 - u_mesh);
+  p /= 1.0 + 0.012 * sin(u_time * 1.3) * (1.0 - u_fill);
   float d = length(p);
-  float aa = 2.4 * SPREAD / u_px;
   float a = atan(p.y, p.x);
+  float small = smoothstep(160.0, 50.0, u_px);
 
-  vec3 inside = vec3(0.0);
-  float alphaIn = smoothstep(1.0, 1.0 - aa, d);
+  // A soft dark core (no hard edge, no glass shine): the sphere's outline
+  // comes from the light, as in the pictures, but it still reads on light
+  // themes.
+  float coreA = (1.0 - smoothstep(0.78, 1.03, d)) * 0.92;
+  vec3 core = mix(vec3(0.008, 0.01, 0.025), u_c1 * 0.07, 0.6);
+
+  vec3 light = vec3(0.0);
   if (d < 1.0) {
     float z = sqrt(1.0 - d * d);
     vec3 n = vec3(p, z);
-    float fres = pow(1.0 - z, 2.4);
+    float limb = pow(1.0 - z, 1.3);
+    // the light gathers into a crescent that slowly turns
+    float cres = 0.12 + 0.88 * pow(0.5 + 0.5 * cos(a - u_phase * 0.3 - u_seed), 2.2);
+    cres = mix(cres, 1.0, 0.45 * small);
 
-    // dark glass, with a tint of the palette deep inside
-    vec3 base = mix(vec3(0.016, 0.018, 0.04), u_c1 * 0.1, 0.5 + 0.5 * n.y);
-    // an inner swirl of color (slow)
-    float sw = sin(a * 2.0 + d * 5.5 - u_phase * 0.9) * 0.5 + 0.5;
-    vec3 swirl = mix(u_c2, u_c3, sw) * pow(1.0 - d, 1.4) * 0.42 * (0.6 + u_energy);
+    float k = mix(13.0, 8.0, small);
+    vec3 rib = ribbon(n, k) + ribbon(vec3(p, -z), k) * 0.35;
+    light += rib * (0.45 + 1.3 * limb) * mix(cres, 1.0, 0.35 * u_fill) * (0.55 + 0.8 * u_energy) * (1.0 - 0.45 * u_fill) * (1.0 + 0.6 * small);
+    // the luminous edge
+    light += mix(u_c1, u_c3, 0.3) * pow(1.0 - z, 2.2) * (0.9 + 0.8 * u_energy) * cres * (1.0 + 0.8 * small);
 
-    // small orbs: broader, brighter ribbons so they still read at 24px
-    float small = smoothstep(160.0, 50.0, u_px);
-    float sharp = mix(14.0, 18.0, u_mesh) * (1.0 - 0.4 * small);
-    vec3 front = ribbons(n, sharp);
-    vec3 back = ribbons(vec3(p, -z), sharp) * 0.4;
-    vec3 light = (front + back) * (0.5 + 0.9 * u_energy) * (1.0 - 0.35 * u_mesh) * (1.0 + 0.5 * small);
-
-    // iridescent rim and a highlight
-    vec3 rim = pal(a / (2.0 * PI) + 0.08 * u_phase) * fres * (0.75 + 0.6 * u_energy);
-    rim += vec3(1.0) * pow(1.0 - z, 9.0) * 0.55;
-    vec3 L = normalize(vec3(-0.45, 0.6, 0.66));
-    float spec = pow(max(dot(n, normalize(L + vec3(0.0, 0.0, 1.0))), 0.0), 48.0) * 0.7;
-    float sheen = smoothstep(0.5, 0.0, length((p - vec2(-0.28, 0.42)) * vec2(1.0, 1.6))) * 0.16;
-
-    // thinking: mesh lines on the front (bright) and back (faint)
-    vec3 grid = vec3(0.0);
-    if (u_mesh > 0.01) {
-      float m = mesh(n) * (0.55 + 0.45 * fres) + mesh(vec3(p, -z)) * 0.3;
-      grid = pal(0.25 + n.y * 0.3 + 0.05 * u_phase) * m * u_mesh * 0.9;
-      // a streak of white light racing round the edge
-      float arc = pow(max(cos(a - u_phase * 2.6), 0.0), 30.0) * smoothstep(0.7, 1.0, d);
-      grid += vec3(1.0) * arc * u_mesh * 0.9;
+    if (u_fill > 0.01) {
+      light += threads(p, z) * u_fill * (0.8 + 0.5 * limb) * (0.7 + 0.5 * u_energy);
     }
-
-    inside = base + swirl + light + rim + grid + vec3(spec + sheen);
+    light *= smoothstep(1.0, 0.97, d);
   }
 
-  // outside: bloom, plus the particle cloud while thinking
-  vec3 glowC = mix(u_c1, u_c3, 0.5 + 0.5 * sin(a + u_phase * 0.4));
-  float edge = smoothstep(SPREAD, SPREAD * 0.78, d);
-  float halo = exp(-max(d - 1.0, 0.0) * 7.0) * (0.12 + 0.5 * u_energy) * edge;
-  vec3 outside = glowC * halo;
+  // outside: a soft bloom in the theme color
+  float edgeFade = smoothstep(SPREAD, SPREAD * 0.78, d);
+  float halo = exp(-max(d - 0.96, 0.0) * 6.5) * (0.1 + 0.45 * u_energy) * edgeFade;
+  vec3 glow = mix(u_c1, u_c4, 0.4) * halo * (d > 0.9 ? 1.0 : smoothstep(0.6, 0.9, d));
 
-  if (u_mesh > 0.01 && d > 0.98) {
-    float dots = 0.0;
-    for (int j = 0; j < 3; j++) {
-      float fj = float(j);
-      float rr = 1.1 + fj * 0.1 + 0.03 * sin(a * 4.0 + u_phase * (1.3 + fj * 0.4));
-      float N = 34.0 + fj * 12.0;
-      float ang = a + u_phase * (0.55 - fj * 0.22) + fj;
-      float cell = floor(ang / (2.0 * PI) * N);
-      float lc = fract(ang / (2.0 * PI) * N) - 0.5;
-      float on = step(0.35, hash(cell + fj * 17.0 + u_seed));
-      float tw = 0.5 + 0.5 * sin(u_time * 3.0 + hash(cell * 3.1) * 6.28);
-      vec2 dp = vec2(lc * (2.0 * PI * rr / N), d - rr);
-      float sz = 0.022 + 2.0 * SPREAD / u_px;
-      dots += on * tw * smoothstep(sz, sz * 0.25, length(dp));
-    }
-    outside += pal(a / (2.0 * PI) + 0.1 * u_phase) * dots * u_mesh * edge * 1.3;
-  }
-
-  // pulse: a shockwave ring and a flash
+  // pulse: a soft shockwave and a flash
   if (u_pulseAmt > 0.0 && u_pulse < 2.0) {
-    float r = 1.0 + u_pulse * 0.85;
-    float ring = exp(-pow((d - r) * 15.0, 2.0)) * exp(-u_pulse * 3.2) * u_pulseAmt * edge;
-    outside += mix(pal(a / (2.0 * PI)), vec3(1.0), 0.45) * ring * 1.5;
-    inside += vec3(1.0) * exp(-u_pulse * 5.5) * 0.45 * u_pulseAmt * (1.0 - d * 0.6);
+    float r = 1.0 + u_pulse * 0.8;
+    float ring = exp(-pow((d - r) * 10.0, 2.0)) * exp(-u_pulse * 3.2) * u_pulseAmt * edgeFade;
+    glow += mix(u_c4, u_c3, 0.5) * ring * 1.3;
+    light += u_c3 * exp(-u_pulse * 5.0) * 0.4 * u_pulseAmt * (1.0 - d * 0.5) * step(d, 1.0);
   }
 
-  // error: lean the whole thing warm
-  float lum = dot(inside, vec3(0.3, 0.55, 0.15));
-  inside = mix(inside, vec3(1.0, 0.32, 0.3) * (lum * 1.3 + 0.05), u_tint * 0.65);
-  outside = mix(outside, vec3(1.0, 0.3, 0.28) * dot(outside, vec3(0.4)), u_tint * 0.6);
+  // error: lean warm
+  light = mix(light, vec3(1.0, 0.32, 0.3) * dot(light, vec3(0.35, 0.5, 0.15)) * 1.3, u_tint * 0.65);
+  glow = mix(glow, vec3(1.0, 0.3, 0.28) * dot(glow, vec3(0.4)), u_tint * 0.6);
 
-  inside = inside / (1.0 + inside * 0.35); // soft tone-map so whites don't clip hard
-  float alphaOut = clamp(max(outside.r, max(outside.g, outside.b)), 0.0, 1.0);
-  vec3 col = inside * alphaIn + outside * (1.0 - alphaIn);
-  gl_FragColor = vec4(col, alphaIn + alphaOut * (1.0 - alphaIn));
+  light = light / (1.0 + light * 0.3); // soft tone-map so whites don't clip hard
+  vec3 em = light + glow;
+  float emA = clamp(max(em.r, max(em.g, em.b)), 0.0, 1.0);
+  gl_FragColor = vec4(core * coreA + em, coreA + emA * (1.0 - coreA));
 }
 `;
 
@@ -235,7 +199,7 @@ let glState: GL | null | undefined;
 const entries = new Set<Entry>();
 let raf = 0;
 let last = 0;
-let palette: number[][] = [hsl(225, 0.95, 0.58), hsl(187, 0.9, 0.6), hsl(267, 0.92, 0.62), hsl(237, 0.85, 0.74)];
+let palette: number[][] = [hsl(225, 0.95, 0.5), hsl(250, 0.9, 0.6), hsl(243, 0.65, 0.88), hsl(257, 0.9, 0.68)];
 let themeObserver: MutationObserver | null = null;
 let reduced = false;
 
@@ -273,7 +237,7 @@ function initGL(): GL | null {
     const loc = gl.getAttribLocation(prog, "a_pos");
     gl.enableVertexAttribArray(loc);
     gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-    const names = ["u_px", "u_phase", "u_time", "u_energy", "u_mesh", "u_tint", "u_pulse", "u_pulseAmt", "u_shake", "u_seed", "u_c1", "u_c2", "u_c3", "u_c4"];
+    const names = ["u_px", "u_phase", "u_time", "u_energy", "u_fill", "u_tint", "u_pulse", "u_pulseAmt", "u_shake", "u_seed", "u_c1", "u_c2", "u_c3", "u_c4"];
     const u = Object.fromEntries(names.map((n) => [n, gl.getUniformLocation(prog, n)]));
     canvas.addEventListener("webglcontextlost", (e) => {
       e.preventDefault();
@@ -318,18 +282,18 @@ function toHsl([r, g, b]: [number, number, number]) {
   return { h: (h * 60 + 360) % 360, s, l };
 }
 
-/** The theme's own colors: its accent, the two hues either side of it, and
- * a light tint, all pushed bright and saturated so the ribbons glow. A grey
- * accent falls back to the default blue/violet. */
+/** The theme's own colors, in the pictures' narrow range: a deep accent, a
+ * neighbour 25° along (violet, for blue), a near-white tint and a brighter
+ * variant. A grey accent falls back to blue. */
 function refreshPalette() {
   const acc = readAccent();
   const { h, s: sat } = acc ? toHsl(acc) : { h: 220, s: 1 };
   const hue = sat < 0.15 ? 225 : h;
   palette = [
-    hsl(hue, 0.95, 0.58),
-    hsl(hue - 38, 0.9, 0.6),
-    hsl(hue + 42, 0.92, 0.62),
-    hsl(hue + 12, 0.85, 0.74),
+    hsl(hue, 0.95, 0.5),
+    hsl(hue + 25, 0.9, 0.6),
+    hsl(hue + 18, 0.65, 0.88),
+    hsl(hue + 32, 0.9, 0.68),
   ];
   for (const e of entries) e.dirty = true;
   kick();
@@ -356,7 +320,7 @@ function draw(e: Entry, g: GL, now: number) {
   gl.uniform1f(u.u_phase, e.phase);
   gl.uniform1f(u.u_time, reduced ? 0 : t);
   gl.uniform1f(u.u_energy, e.cur.energy);
-  gl.uniform1f(u.u_mesh, e.cur.mesh);
+  gl.uniform1f(u.u_fill, e.cur.fill);
   gl.uniform1f(u.u_tint, e.cur.tint);
   gl.uniform1f(u.u_pulse, reduced ? 9 : pulse);
   gl.uniform1f(u.u_pulseAmt, e.pulseAmt);
@@ -377,7 +341,7 @@ function draw(e: Entry, g: GL, now: number) {
 
 function busy(e: Entry, now: number) {
   const tg = TARGETS[e.state];
-  const settling = Math.abs(e.cur.energy - tg.energy) > 0.01 || Math.abs(e.cur.mesh - tg.mesh) > 0.01 || Math.abs(e.cur.tint - tg.tint) > 0.01;
+  const settling = Math.abs(e.cur.energy - tg.energy) > 0.01 || Math.abs(e.cur.fill - tg.fill) > 0.01 || Math.abs(e.cur.tint - tg.tint) > 0.01;
   return e.state !== "idle" || settling || now - e.pulseAt < 1500;
 }
 
@@ -397,7 +361,7 @@ function frame(now: number) {
       e.cur = {
         energy: ease(e.cur.energy, tg.energy, dt, 3.2),
         speed: ease(e.cur.speed, tg.speed, dt, 2.2),
-        mesh: ease(e.cur.mesh, tg.mesh, dt, tg.mesh > e.cur.mesh ? 3 : 4.5),
+        fill: ease(e.cur.fill, tg.fill, dt, tg.fill > e.cur.fill ? 2.6 : 3.5),
         tint: ease(e.cur.tint, tg.tint, dt, 5),
       };
       if (!e.still) e.phase += e.cur.speed * dt;

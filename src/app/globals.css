@@ -2888,6 +2888,14 @@ html[data-perf="lite"] .scene-picture {
   --ai-c4: #bc82f3;
   --ai-c5: #f5b9ea;
   --ai-c6: #6ee7f9;
+  /* Follows the theme, like the orb: the accent and its neighbours. (The
+     hex values above stay for browsers without relative colors.) */
+  --ai-c1: var(--accent);
+  --ai-c2: oklch(from var(--accent) calc(l + 0.12) c calc(h + 25));
+  --ai-c3: oklch(from var(--accent) 0.86 calc(c * 0.55) calc(h + 15));
+  --ai-c4: oklch(from var(--accent) calc(l + 0.05) c calc(h - 18));
+  --ai-c5: oklch(from var(--accent) 0.92 calc(c * 0.35) h);
+  --ai-c6: oklch(from var(--accent) calc(l + 0.08) c calc(h + 38));
   --ai-conic: conic-gradient(from var(--orb-angle), var(--ai-c3), var(--ai-c4), var(--ai-c1), var(--ai-c2), var(--ai-c5), var(--ai-c6), var(--ai-c3));
 }
 .ai-glow-ring,
@@ -4356,11 +4364,8 @@ html:has(.app-frame) body {
   inset: 0;
   display: none;
   border-radius: 50%;
-  background:
-    radial-gradient(60% 40% at 34% 24%, rgba(255, 255, 255, 0.55), transparent 70%),
-    radial-gradient(70% 70% at 64% 70%, color-mix(in srgb, var(--accent) 70%, #ffffff), transparent 72%),
-    radial-gradient(circle at 40% 40%, var(--accent), #0b0a16 78%);
-  box-shadow: 0 6px 20px -6px color-mix(in srgb, var(--accent) 60%, transparent), inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+  background: radial-gradient(circle, #05060c 58%, color-mix(in srgb, var(--accent) 70%, #05060c) 88%, color-mix(in srgb, var(--accent) 60%, #ffffff) 100%);
+  box-shadow: 0 0 18px -2px color-mix(in srgb, var(--accent) 65%, transparent);
 }
 .living-orb[data-fallback] .orb-fallback {
   display: block;

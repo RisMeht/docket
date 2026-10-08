@@ -639,3 +639,17 @@ They're created on demand by `src/lib/task-columns.ts` (`ADD COLUMN IF NOT EXIST
 - **Landing:** the assistant card uses the real `LivingOrb`, looping thinking → done → idle.
 - **Dev:** `/orb-lab` (dev only) shows every state at four sizes.
 - **Removed:** about 420 lines of old orb CSS (`.siri-*`, `.ai-orb-shell/glow/rim/core/shine`, `.orb-ribbon*`). `.ai-orb` (command palette chip) and `--orb-angle`/`orb-turn` (panel light) are still used.
+
+## Oct 8, 2026: orb restyled to match Rishaan's two references (Claude)
+
+- The shader in `orb-renderer.ts` was rewritten. The architecture (one GL context, eased states, gating) is unchanged.
+  - **Resting:** a soft dark core with no hard edge and no glass shine, and a smoky ribbon of light gathered into a slowly turning crescent along the edge (his 1st picture).
+  - **Thinking** (`fill`, which replaced the wireframe and particles): about 4 layered translucent sheets of fine threads through the volume (his 2nd picture). The thread frequency scales with size, and small orbs get smooth sheets.
+- **Palette** (`refreshPalette`), built from the theme accent:
+  - a deep accent,
+  - a neighbour shifted +25°,
+  - a near-white tint at +18°,
+  - a bright variant at +32°.
+  - Blue themes give the pictures' blue/violet; Woodland gives green.
+- **Panel edge light and composer ring** (`--ai-c1..6` on `.ai-panel`): now derived from `--accent` with relative `oklch(from ...)` colors. The old hex values stay as a fallback.
+
