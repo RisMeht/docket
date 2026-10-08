@@ -8,7 +8,7 @@ import type { AssignmentDTO, TaskDTO } from "@/lib/types";
  *
  * A row you check off stays exactly where it is (shown done, and still
  * un-checkable) for a moment. Checking more rows quickly keeps them all in
- * place; once you pause (~1.2s after the last check) or the pointer leaves
+ * place; once you pause (~1s after the last check) or the pointer leaves
  * the list, they fold away together. For the length of the fold the list
  * ignores clicks (`data-settling`), so a click can't land on a row that's
  * sliding into place. Before, each row collapsed the moment it was
@@ -82,7 +82,7 @@ export function useLinger(assignments: AssignmentDTO[], tasks: TaskDTO[] = []) {
         return held.size ? { held, order } : EMPTY;
       });
       if (next) holdingRef.current = true;
-      if (next) schedule(1200);
+      if (next) schedule(1000);
     },
     [schedule]
   );

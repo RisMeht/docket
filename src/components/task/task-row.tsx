@@ -6,7 +6,6 @@ import { Trash2 } from "@/components/icons";
 import { cn } from "@/lib/utils";
 import { formatDueDate } from "@/lib/format";
 import { AnimatedCheckToggle, AnimatedStarToggle } from "@/components/motion/animated-icons";
-import { CompletionSweep } from "@/components/motion/completion-sweep";
 import { PriorityFlag } from "@/components/priority-flag";
 import { PRIORITY_META } from "@/components/status-badge";
 import type { TaskDTO } from "@/lib/types";
@@ -78,7 +77,6 @@ export const TaskRow = memo(function TaskRow({ task, timezone, onToggleComplete,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [leaving]);
-  const [sweeping, setSweeping] = useState(false);
   const sweepTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Same as assignments: play the finish, then commit (which may remove the row).
   const [pending, setPending] = useState<boolean | null>(null);
@@ -99,7 +97,6 @@ export const TaskRow = memo(function TaskRow({ task, timezone, onToggleComplete,
     if (pending !== null) return;
     const next = !task.completed;
     setPending(next);
-    setSweeping(next);
     if (sweepTimer.current) clearTimeout(sweepTimer.current);
     // Leaving rows: start gliding away almost immediately, overlapping the
     // check + sweep, so it's one continuous motion with no pause.
@@ -107,11 +104,10 @@ export const TaskRow = memo(function TaskRow({ task, timezone, onToggleComplete,
       () => {
         if (leavesOnToggle) setLeaving(next);
         else {
-          setSweeping(false);
           onToggleComplete(task.id, next);
         }
       },
-      leavesOnToggle ? (next ? 200 : 60) : next ? 440 : 280
+      leavesOnToggle ? (next ? 200 : 60) : 0
     );
   }
 
@@ -126,7 +122,7 @@ export const TaskRow = memo(function TaskRow({ task, timezone, onToggleComplete,
         className="absolute inset-y-2 left-1 w-[3px] rounded-full opacity-70 transition-opacity group-hover:opacity-100"
         style={{ background: done ? "var(--foreground-subtle)" : task.priority ? PRIORITY_META[task.priority].color : "var(--accent)" }}
       />
-      <CompletionSweep play={sweeping} />
+      
 
       <AnimatedCheckToggle done={done} onClick={handleToggle} className="relative z-10" />
 

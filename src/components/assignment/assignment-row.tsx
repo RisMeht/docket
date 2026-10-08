@@ -5,7 +5,6 @@ import { collapseRow, useCollapseOnExit, useExpandOnEnter, useFlipOnMove } from 
 import { Eye, EyeOff } from "@/components/icons";
 import { StatusBadge } from "@/components/status-badge";
 import { AnimatedCheckToggle, AnimatedStarToggle } from "@/components/motion/animated-icons";
-import { CompletionSweep } from "@/components/motion/completion-sweep";
 import { PriorityFlag } from "@/components/priority-flag";
 import { formatDueDate } from "@/lib/format";
 import { needsCanvasSubmission } from "@/lib/status";
@@ -61,7 +60,6 @@ export const AssignmentRow = memo(function AssignmentRow({ assignment, timezone,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [leaving]);
   const [open, setOpen] = useState(false);
-  const [sweeping, setSweeping] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const sweepTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Finishing plays out in the row first (tick + strike-through), and only
@@ -84,7 +82,6 @@ export const AssignmentRow = memo(function AssignmentRow({ assignment, timezone,
 
   function animateThenCommit(next: boolean) {
     setPending(next);
-    setSweeping(next);
     if (sweepTimer.current) clearTimeout(sweepTimer.current);
     // Leaving rows: start gliding away almost immediately, overlapping the
     // check + sweep, so it's one continuous motion with no pause.
@@ -92,11 +89,10 @@ export const AssignmentRow = memo(function AssignmentRow({ assignment, timezone,
       () => {
         if (leavesOnToggle) setLeaving(next);
         else {
-          setSweeping(false);
           onToggleComplete(assignment.id, next);
         }
       },
-      leavesOnToggle ? (next ? 200 : 60) : next ? 440 : 280
+      leavesOnToggle ? (next ? 200 : 60) : 0
     );
   }
   const playSweepAndComplete = () => animateThenCommit(true);
@@ -136,7 +132,7 @@ export const AssignmentRow = memo(function AssignmentRow({ assignment, timezone,
           className="absolute inset-y-2 left-1 w-[3px] rounded-full opacity-70 transition-opacity group-hover:opacity-100"
           style={{ background: isDone ? "var(--foreground-subtle)" : assignment.course.color }}
         />
-        <CompletionSweep play={sweeping} />
+        
 
         <AnimatedCheckToggle done={isDone} onClick={handleToggle} className="relative z-10" />
 

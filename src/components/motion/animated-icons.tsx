@@ -1,7 +1,9 @@
 "use client";
 
+import { useState } from "react";
+
 import { motion } from "framer-motion";
-import { Circle, CheckCircle2, Star } from "@/components/icons";
+import { Star } from "@/components/icons";
 import { cn } from "@/lib/utils";
 
 export function AnimatedCheckToggle({
@@ -13,33 +15,37 @@ export function AnimatedCheckToggle({
   onClick: (e: React.MouseEvent) => void;
   className?: string;
 }) {
-  // Both icons are always rendered and cross-fade in place — the old
-  // "wait for one to leave, then show the other" left a blank gap.
+  // Instant and satisfying: the circle fills (with a little overshoot), a
+  // white check draws itself, and a ring + six sparks burst outward. All
+  // CSS transforms/opacity (see .check-* in globals.css), so it starts on
+  // the very frame you click and never waits on the network.
+  const [burst, setBurst] = useState(0);
   return (
     <button
+      type="button"
       onClick={(e) => {
         // A light tap on phones that support it (Android).
         navigator.vibrate?.(10);
+        if (!done) setBurst((n) => n + 1);
         onClick(e);
       }}
-      className={cn(
-        "relative grid size-5 shrink-0 place-items-center text-foreground-subtle transition-[color,transform] duration-150 hover:text-accent active:scale-[0.85]",
-        className
-      )}
+      data-done={done || undefined}
+      className={cn("check-toggle relative grid size-5 shrink-0 place-items-center text-foreground-subtle hover:text-accent", className)}
       aria-label={done ? "Mark as not done" : "Mark as done"}
     >
-      <Circle
-        className={cn(
-          "col-start-1 row-start-1 size-5 transition-[opacity,transform] duration-200 ease-out",
-          done ? "scale-50 opacity-0" : "scale-100 opacity-100"
-        )}
-      />
-      <CheckCircle2
-        className={cn(
-          "col-start-1 row-start-1 size-5 text-success transition-[opacity,transform] duration-[340ms] ease-[cubic-bezier(0.34,1.56,0.64,1)]",
-          done ? "rotate-0 scale-100 opacity-100" : "-rotate-45 scale-50 opacity-0"
-        )}
-      />
+      <svg viewBox="0 0 20 20" className="col-start-1 row-start-1 size-5 overflow-visible" aria-hidden>
+        <circle className="check-ring" cx="10" cy="10" r="8.6" fill="none" stroke="currentColor" strokeWidth="1.6" />
+        <circle className="check-fill" cx="10" cy="10" r="9.4" />
+        <path className="check-mark" d="M6.2 10.4l2.6 2.6 5.2-5.6" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" pathLength={1} />
+      </svg>
+      {burst > 0 && (
+        <span key={burst} aria-hidden className="check-burst pointer-events-none absolute inset-0">
+          <span className="check-burst-ring" />
+          {[0, 60, 120, 180, 240, 300].map((deg) => (
+            <span key={deg} className="check-spark" style={{ ["--a" as string]: `${deg}deg` }} />
+          ))}
+        </span>
+      )}
     </button>
   );
 }

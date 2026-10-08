@@ -274,9 +274,17 @@ export default function TodayPage() {
         className="today-row"
         // Leaving: fold away (height and fade together) instead of popping
         // out and letting the rest spring into place, which bounced.
-        exit={{ height: 0, opacity: 0, transition: { height: { duration: 0.34, ease: [0.32, 0.72, 0, 1] }, opacity: { duration: 0.2, ease: "easeOut" } } }}
+        // Leaving: glide right and fade, then the gap closes. Clipping only
+        // while leaving: a permanent overflow clip cut the glass card's
+        // shadow into a hard rectangle behind its rounded corners.
+        exit={{
+          x: 14,
+          opacity: 0,
+          height: 0,
+          overflow: "hidden",
+          transition: { x: { duration: 0.22, ease: [0.4, 0, 1, 1] }, opacity: { duration: 0.2, ease: "easeIn" }, height: { duration: 0.3, delay: 0.14, ease: [0.32, 0.72, 0, 1] } },
+        }}
         transition={ROW_GLIDE}
-        style={{ overflow: "hidden" }}
       >
         {assignment ? (
           <AssignmentRow animateLayout assignment={assignment} timezone={tz} onToggleComplete={completeAssignment} onToggleStar={toggleStar} onUpdated={update} />
@@ -491,7 +499,7 @@ export default function TodayPage() {
                   <div className="flex flex-col gap-7">
                     <AnimatePresence initial={false}>
                       {groups.map((g) => (
-                        <motion.section key={g.key} layout="position" initial={{ opacity: 0, y: 9 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, height: 0, marginTop: -28, transition: { duration: 0.34, ease: [0.32, 0.72, 0, 1] } }} transition={{ ...ROW_GLIDE, opacity: { duration: 0.25 }, y: { duration: 0.3 } }} style={{ overflow: "hidden" }}>
+                        <motion.section key={g.key} layout="position" initial={{ opacity: 0, y: 9 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, height: 0, marginTop: -28, overflow: "hidden", transition: { duration: 0.34, delay: 0.12, ease: [0.32, 0.72, 0, 1] } }} transition={{ ...ROW_GLIDE, opacity: { duration: 0.25 }, y: { duration: 0.3 } }}>
                           <DayHeader title={g.title} date={g.date} count={g.assignments.length + g.tasks.length} highlight={g.highlight} color={g.color} />
                           <RowList className="glass relative flex flex-col rounded-[var(--radius-lg)] p-1">
                             {g.assignments.map((a) => renderRow({ kind: "assignment", item: a }))}

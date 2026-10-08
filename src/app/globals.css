@@ -4603,7 +4603,13 @@ html:has(.app-frame) body {
 .today-row[data-lingering] > [data-row],
 .linger-row[data-lingering] > [data-row] {
   background: color-mix(in srgb, var(--success) 7%, transparent);
-  transition: background-color 300ms ease;
+  animation: row-done-glow 600ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* The moment a row is checked: a brief brighter wash that settles. */
+@keyframes row-done-glow {
+  from {
+    background: color-mix(in srgb, var(--success) 18%, transparent);
+  }
 }
 
 /* Checking something off: the strike draws across the title instead of
@@ -4634,4 +4640,89 @@ html:has(.app-frame) body {
    click can't land on a row sliding into place (see useLinger). */
 [data-settling] [data-row] {
   pointer-events: none;
+}
+
+/* The check button (AnimatedCheckToggle). */
+.check-toggle {
+  transition: transform 140ms cubic-bezier(0.2, 0, 0, 1), color 150ms ease;
+}
+.check-toggle:active {
+  transform: scale(0.84);
+}
+.check-ring {
+  transition: opacity 120ms ease;
+}
+.check-fill {
+  fill: var(--success);
+  transform-origin: 10px 10px;
+  transform: scale(0);
+  transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.check-mark {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 220ms cubic-bezier(0.65, 0, 0.35, 1) 70ms;
+}
+.check-toggle[data-done] .check-ring {
+  opacity: 0;
+}
+.check-toggle[data-done] .check-fill {
+  transform: scale(1);
+}
+.check-toggle[data-done] .check-mark {
+  stroke-dashoffset: 0;
+}
+.check-burst-ring {
+  position: absolute;
+  inset: -2px;
+  border-radius: 999px;
+  border: 2px solid var(--success);
+  animation: check-ring-out 520ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.check-spark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  margin: -2px 0 0 -2px;
+  border-radius: 999px;
+  background: var(--success);
+  transform: rotate(var(--a)) translateY(0) scale(1);
+  animation: check-spark 560ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.check-spark:nth-child(odd) {
+  background: color-mix(in srgb, var(--success) 55%, var(--accent));
+}
+@keyframes check-ring-out {
+  from {
+    opacity: 0.7;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+}
+@keyframes check-spark {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--a)) translateY(0) scale(0.4);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--a)) translateY(-17px) scale(0.6);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .check-burst {
+    display: none;
+  }
+  .check-fill,
+  .check-mark {
+    transition-duration: 1ms;
+  }
 }

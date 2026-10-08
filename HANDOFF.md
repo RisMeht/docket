@@ -601,7 +601,7 @@ They're created on demand by `src/lib/task-columns.ts` (`ADD COLUMN IF NOT EXIST
 
 - **`src/lib/use-linger.ts`** (used on Today and the class page):
   - A row you check off stays in place, tinted (`.today-row` / `.linger-row` with `[data-lingering]`), and stays un-checkable.
-  - Held rows leave together when the mouse leaves the list (450ms after), after 2.6s on touch, or on a tab change.
+  - Held rows leave together about 1s after the last check (each new check resets the timer), 200ms after the mouse leaves the list, or on a tab change. For 380ms after that the list has `data-settling` and ignores clicks, so a click can't land on a row that's sliding into place. Pointerleave is ignored while a dialog is open (`data-dialog-open`).
   - Lists are built from `listAssignments` / `listTasks`, where held items keep their pre-check state and the list order is frozen (the server re-sorts finished items to the end). Rows render the live item.
   - Before this, each row collapsed on check, so the next row slid under the cursor.
 - **Today:**
@@ -609,3 +609,14 @@ They're created on demand by `src/lib/task-columns.ts` (`ADD COLUMN IF NOT EXIST
   - The strike-through draws across (`.strike-draw`).
   - The tab is remembered.
 - **Everything tab:** all open work, organized by Date (Missing, Today, Tomorrow, Later this week, Next week, Later, No due date) or by Class (own tasks last). The choice is remembered.
+
+## Oct 8, 2026: new check-off animation + glass corner fix (Claude)
+
+- **Check button** (`AnimatedCheckToggle` in `src/components/motion/animated-icons.tsx`, `.check-*` in globals.css):
+  - An SVG ring, a green fill that pops in with a slight overshoot, and a check mark that draws on (pathLength=1, dashoffset).
+  - On checking, a burst plays: a ring that expands and fades plus six sparks (`--a` sets each angle). Reduced motion hides the burst.
+  - `data-done` drives the done state, so it shows on the click, not after the server answers.
+- **Rows commit at once.** `assignment-row.tsx` and `task-row.tsx` no longer wait 600ms for the old CompletionSweep (removed). The held row gets a short green wash (`row-done-glow`).
+- **Today exits:** rows slide right and fade, then the height folds (`overflow: hidden` only during the exit).
+- **The "transparent rectangle" under rounded corners** was the glass box-shadow being clipped by a permanent `overflow: hidden` on Today's rows and sections. Don't add a static overflow clip to a wrapper around `.glass` rows. Clip only inside an exit animation.
+
