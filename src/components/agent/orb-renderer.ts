@@ -129,7 +129,7 @@ void main() {
     float fres = pow(1.0 - z, 2.4);
 
     // dark glass, with a tint of the palette deep inside
-    vec3 base = mix(vec3(0.018, 0.02, 0.05), u_c1 * 0.16, 0.5 + 0.5 * n.y);
+    vec3 base = mix(vec3(0.016, 0.018, 0.04), u_c1 * 0.1, 0.5 + 0.5 * n.y);
     // an inner swirl of color (slow)
     float sw = sin(a * 2.0 + d * 5.5 - u_phase * 0.9) * 0.5 + 0.5;
     vec3 swirl = mix(u_c2, u_c3, sw) * pow(1.0 - d, 1.4) * 0.42 * (0.6 + u_energy);
@@ -230,18 +230,12 @@ type GL = {
   u: Record<string, WebGLUniformLocation | null>;
 };
 
-const BASE: [number, number, number][] = [
-  [0.16, 0.46, 1.0], // electric blue
-  [0.56, 0.32, 1.0], // violet
-  [1.0, 0.32, 0.78], // magenta
-  [0.32, 0.86, 1.0], // cyan
-];
 
 let glState: GL | null | undefined;
 const entries = new Set<Entry>();
 let raf = 0;
 let last = 0;
-let palette: number[][] = BASE;
+let palette: number[][] = [hsl(225, 0.95, 0.58), hsl(187, 0.9, 0.6), hsl(267, 0.92, 0.62), hsl(237, 0.85, 0.74)];
 let themeObserver: MutationObserver | null = null;
 let reduced = false;
 
@@ -308,10 +302,35 @@ function readAccent(): [number, number, number] | null {
   return [r / 255, g / 255, b / 255];
 }
 
-/** The references' blue/violet/magenta/cyan, each pulled toward the accent. */
+function hsl(h: number, sat: number, l: number): number[] {
+  const k = (n: number) => (n + h / 30) % 12;
+  const a = sat * Math.min(l, 1 - l);
+  return [0, 8, 4].map((n) => l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1)));
+}
+function toHsl([r, g, b]: [number, number, number]) {
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  const d = max - min;
+  if (!d) return { h: 220, s: 0, l };
+  const s = d / (1 - Math.abs(2 * l - 1));
+  const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return { h: (h * 60 + 360) % 360, s, l };
+}
+
+/** The theme's own colors: its accent, the two hues either side of it, and
+ * a light tint, all pushed bright and saturated so the ribbons glow. A grey
+ * accent falls back to the default blue/violet. */
 function refreshPalette() {
   const acc = readAccent();
-  palette = BASE.map((c) => (acc ? c.map((v, i) => v * 0.65 + acc[i] * 0.35) : c));
+  const { h, s: sat } = acc ? toHsl(acc) : { h: 220, s: 1 };
+  const hue = sat < 0.15 ? 225 : h;
+  palette = [
+    hsl(hue, 0.95, 0.58),
+    hsl(hue - 38, 0.9, 0.6),
+    hsl(hue + 42, 0.92, 0.62),
+    hsl(hue + 12, 0.85, 0.74),
+  ];
   for (const e of entries) e.dirty = true;
   kick();
 }

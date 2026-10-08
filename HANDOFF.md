@@ -629,7 +629,7 @@ They're created on demand by `src/lib/task-columns.ts` (`ADD COLUMN IF NOT EXIST
   - **States:** `idle | listening | thinking | responding | done | error`. Uniforms ease toward each state's targets, and speed is integrated into a phase, so nothing jumps between states (the old CSS orb jumped when `animation-duration` changed).
     - `responding` and `done` fire a shockwave ring plus a flash.
     - `error` turns it warm and shakes it.
-  - **Colors:** the reference blue, violet, magenta and cyan, each mixed 35% toward the theme `--accent` (read through a 1px canvas, so any CSS color syntax works). Refreshed when `<html>` attributes change.
+  - **Colors:** built from the theme `--accent` (read through a 1px canvas, so any CSS color syntax works): the accent, the hues 38° below and 42° above it, and a light tint, all bright and saturated. A grey accent falls back to blue. Refreshed when `<html>` attributes change.
   - **Cost:** only on-screen orbs in a visible tab draw. Resting orbs draw at about 30fps, and `still` orbs (older chat avatars) draw once. Reduced motion gives one still frame per state. If WebGL isn't available, `.orb-fallback` (a CSS gradient) shows instead.
 - **`living-orb.tsx`:** the canvas is 150% of the orb (`.orb-canvas`), so the glow spills out without a square edge.
 - **`agent-drawer.tsx`:**
