@@ -7,12 +7,11 @@ import { registerOrb, type OrbHandle, type OrbState } from "@/components/agent/o
 export type { OrbState };
 
 /**
- * The assistant orb: a dark glass sphere with ribbons of light curling
- * inside, an iridescent rim, and a soft glow. While thinking a wireframe
- * shell and a cloud of particles fade in around it; replying and finishing
- * an action send out a pulse; an error flushes it warm and shakes it.
- * Drawn by orb-renderer.ts (one shared WebGL shader). `.orb-fallback` is
- * shown instead if WebGL isn't available.
+ * The assistant orb: a liquid-glass marble. `.orb-glass` blurs the real page
+ * behind it (the clear lower half); the canvas on top draws the dark
+ * reflection, the liquid surface with its rainbow band, and the rim (see
+ * orb-renderer.ts). `.orb-fallback` is shown instead if WebGL isn't
+ * available.
  *
  * `still`: draw once and don't animate (older chat avatars).
  */
@@ -44,6 +43,7 @@ export function LivingOrb({ className, state, thinking, still = false, children 
 
   return (
     <span ref={boxRef} className={cn("living-orb relative block shrink-0", className)} data-state={currentState} aria-hidden="true">
+      <span className="orb-glass" />
       <span className="orb-fallback" />
       <canvas ref={canvasRef} className="orb-canvas" />
       {children}

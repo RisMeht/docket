@@ -25,6 +25,10 @@ export default function OrbLab() {
         <LivingOrb state={state} className="size-24" />
         <LivingOrb state={state} className="size-60" />
       </div>
+      <div className="flex items-center gap-12 rounded-3xl p-10" style={{ background: "linear-gradient(120deg, #e8f0e4 0 30%, #c9d9c3 30% 55%, #f3f6ef 55%)" }}>
+        <LivingOrb state={state} className="size-14" />
+        <LivingOrb state={state} className="size-60" />
+      </div>
       <div className="flex items-center gap-12 rounded-3xl bg-black p-10">
         <LivingOrb state={state} className="size-14" />
         <LivingOrb state={state} className="size-60" />
