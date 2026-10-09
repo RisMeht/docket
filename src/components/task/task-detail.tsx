@@ -2,26 +2,43 @@
 
 import { Suspense, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { AnimatePresence, motion, Reorder, useDragControls } from "framer-motion";
 import { toast } from "sonner";
 import { DateTime } from "luxon";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import { Bell, BookOpen, CalendarClock, Check, Flag, ListChecks, Pause, Play, Plus, Repeat, Star, Target, Clock as Timer, Trash2, X } from "@/components/icons";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { SlidingSegment } from "@/components/ui/sliding-segment";
+import { Bell, BookOpen, CalendarClock, Check, ChevronDown, Clock, Copy, Flag, GripVertical, ListChecks, NotebookPen, Pause, Play, Plus, Repeat, Sparkles, Star, Target, Trash2, X } from "@/components/icons";
+import { CompleteButton, DialogClose, DueTile, IconButton, PropChip, SectionLabel, SmoothHeight } from "@/components/detail/parts";
 import { useCourses, useLists, useMe, useTasks } from "@/lib/hooks";
 import { useLastDefined } from "@/lib/use-last-defined";
 import { PRIORITY_META } from "@/components/status-badge";
 import { REPEAT_LABEL, type Repeat as RepeatRule } from "@/lib/task-repeat";
-import { formatClock, formatMinutes, startFocus, stopFocus, useFocusElapsed } from "@/components/task/focus-timer";
+import { formatClock, formatMinutes, startFocus, stopFocus, useFocus, useFocusElapsed } from "@/components/task/focus-timer";
 import { cn } from "@/lib/utils";
 import type { TaskDTO } from "@/lib/types";
 
-type Patch = Partial<Omit<TaskDTO, "subtasks">> & { subtasks?: TaskDTO["subtasks"] | null };
+type Step = TaskDTO["subtasks"][number];
+type Patch = Partial<Omit<TaskDTO, "subtasks">> & { subtasks?: Step[] | null };
+type Save = (p: Patch & { addFocusMinutes?: number }) => Promise<void>;
 
 const toLocalInput = (iso: string | null, tz: string) => (iso ? DateTime.fromISO(iso).setZone(tz).toFormat("yyyy-MM-dd'T'HH:mm") : "");
 const fromLocalInput = (v: string, tz: string) => (v ? DateTime.fromISO(v, { zone: tz }).toUTC().toISO() : null);
+const iso = (d: DateTime) => d.set({ second: 0, millisecond: 0 }).toUTC().toISO();
 const newId = () => Math.random().toString(36).slice(2, 10);
+const STEP_TIMES = [5, 10, 15, 20, 30, 45, 60, 90];
+const ESTIMATES = [10, 15, 20, 30, 45, 60, 90, 120, 180, 240];
+const PRIORITIES: { key: "low" | "medium" | "high" | null; label: string }[] = [
+  { key: null, label: "None" },
+  { key: "low", label: "Low" },
+  { key: "medium", label: "Medium" },
+  { key: "high", label: "High" },
+];
 
 /** Opens a task from the URL (?task=<id>) anywhere in the app, the same way
- * assignments open with ?assignment=. */
+ * assignments open with ?assignment=. Laid out like the assignment window:
+ * a header with the one main action, the work on the left (steps, notes),
+ * and the details on the right (when, priority, reminder, focus). */
 function TaskDeepLinkInner() {
   const timezone = useMe().data?.user?.timezone ?? "America/New_York";
   const params = useSearchParams();
@@ -31,21 +48,23 @@ function TaskDeepLinkInner() {
   const { tasks, mutate } = useTasks();
   const current = id ? tasks.find((t) => t.id === id) : undefined;
   const task = useLastDefined(current);
+  const [completingId, setCompletingId] = useState<string | null>(null);
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
   function close() {
-    const next = new URLSearchParams(params.toString());
+    const next = new URLSearchParams(window.location.search);
     next.delete("task");
     const qs = next.toString();
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   }
 
-  async function save(patch: Patch & { addFocusMinutes?: number }) {
-    if (!task) return;
+  async function saveTask(taskId: string, patch: Patch & { addFocusMinutes?: number }) {
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { addFocusMinutes, ...visible } = patch;
     await mutate(
       async (cur) => {
-        const res = await fetch(`/api/tasks/${task.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patch) });
+        const res = await fetch(`/api/tasks/${taskId}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patch) });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.error ?? "Couldn't save");
         // The server's copy (a finished repeating task also adds the next one).
@@ -54,24 +73,52 @@ function TaskDeepLinkInner() {
         return { tasks: data.next ? [...list, data.next as TaskDTO] : list };
       },
       {
-        optimisticData: (cur) => (cur ? { tasks: cur.tasks.map((t) => (t.id === task.id ? ({ ...t, ...visible, subtasks: visible.subtasks ?? t.subtasks } as TaskDTO) : t)) } : { tasks: [] }),
+        optimisticData: (cur) => (cur ? { tasks: cur.tasks.map((t) => (t.id === taskId ? ({ ...t, ...visible, subtasks: visible.subtasks ?? t.subtasks } as TaskDTO) : t)) } : { tasks: [] }),
         rollbackOnError: true,
         revalidate: "addFocusMinutes" in patch || patch.completed !== undefined,
       }
     ).catch((err) => toast.error(err instanceof Error ? err.message : "Couldn't save"));
   }
 
-  async function remove() {
-    if (!task) return;
-    close();
-    await mutate(
-      async (cur) => {
-        await fetch(`/api/tasks/${task.id}`, { method: "DELETE" });
-        return cur ? { tasks: cur.tasks.filter((t) => t.id !== task.id) } : cur;
-      },
-      { optimisticData: (cur) => (cur ? { tasks: cur.tasks.filter((t) => t.id !== task.id) } : { tasks: [] }), revalidate: true }
+  // Mark done: the button fills and ticks, the window glides closed, and
+  // only then is it saved (saving can move the row, e.g. off Today).
+  function complete() {
+    if (!task || completingId) return;
+    const taskId = task.id;
+    if (task.completed) return void saveTask(taskId, { completed: false });
+    setCompletingId(taskId);
+    timers.current.push(
+      setTimeout(close, 620),
+      setTimeout(() => {
+        void saveTask(taskId, { completed: true });
+        setCompletingId(null);
+      }, 940)
     );
-    toast.success("Task deleted");
+  }
+
+  // Delete with a few seconds to undo: hidden at once, deleted after.
+  function remove() {
+    if (!task) return;
+    const taskId = task.id;
+    close();
+    void mutate((cur) => (cur ? { tasks: cur.tasks.filter((t) => t.id !== taskId) } : cur), { revalidate: false });
+    const commit = () => {
+      window.removeEventListener("pagehide", commit);
+      void fetch(`/api/tasks/${taskId}`, { method: "DELETE", keepalive: true }).then(() => mutate());
+    };
+    const timer = setTimeout(commit, 5000);
+    window.addEventListener("pagehide", commit);
+    toast("Task deleted", {
+      duration: 5000,
+      action: {
+        label: "Undo",
+        onClick: () => {
+          clearTimeout(timer);
+          window.removeEventListener("pagehide", commit);
+          void mutate();
+        },
+      },
+    });
   }
 
   async function duplicate() {
@@ -85,22 +132,42 @@ function TaskDeepLinkInner() {
         dueAt: task.dueAt,
         priority: task.priority,
         listId: task.listId,
-        subtasks: task.subtasks.map((s) => ({ ...s, done: false })),
+        subtasks: task.subtasks.map((s) => ({ ...s, id: newId(), done: false })),
         courseId: task.courseId,
         repeat: task.repeat,
         estimateMinutes: task.estimateMinutes,
       }),
     });
-    if (!res.ok) return toast.error("Couldn't duplicate");
+    if (!res.ok) return void toast.error("Couldn't duplicate");
     const { task: copy } = await res.json();
     await mutate();
+    toast.success("Duplicated");
     router.replace(`${pathname}?task=${copy.id}`, { scroll: false });
   }
 
+  const completing = !!task && completingId === task.id;
+
   return (
     <Dialog open={!!current} onOpenChange={(v) => !v && close()}>
-      <DialogContent className="flex max-h-[min(90dvh,860px)] max-w-2xl flex-col gap-0 overflow-hidden p-0">
-        {task && <TaskBody key={task.id} task={task} timezone={timezone} save={save} remove={remove} duplicate={duplicate} close={close} />}
+      <DialogContent
+        className={cn(
+          "assignment-detail-window flex max-h-[90dvh] w-full max-w-2xl flex-col gap-0 overflow-y-auto p-0 lg:h-[min(86dvh,820px)] lg:max-w-[1040px] lg:overflow-hidden",
+          completing && "done-closing"
+        )}
+        showClose={false}
+      >
+        {task && (
+          <TaskBody
+            key={task.id}
+            task={task}
+            timezone={timezone}
+            completing={completing}
+            save={(p) => saveTask(task.id, p)}
+            complete={complete}
+            remove={remove}
+            duplicate={duplicate}
+          />
+        )}
       </DialogContent>
     </Dialog>
   );
@@ -114,15 +181,19 @@ export function TaskDeepLink() {
   );
 }
 
-function TaskBody({ task, timezone, save, remove, duplicate, close }: { task: TaskDTO; timezone: string; save: (p: Patch & { addFocusMinutes?: number }) => Promise<void>; remove: () => void; duplicate: () => void; close: () => void }) {
+function TaskBody({ task, timezone, completing, save, complete, remove, duplicate }: { task: TaskDTO; timezone: string; completing: boolean; save: Save; complete: () => void; remove: () => void; duplicate: () => void }) {
   const { courses } = useCourses();
   const { lists } = useLists();
   const [title, setTitle] = useState(task.title);
   const [notes, setNotes] = useState(task.description ?? "");
-  const [newStep, setNewStep] = useState("");
   const course = courses.find((c) => c.id === task.courseId);
+  const color = course?.color ?? "var(--accent)";
   const steps = task.subtasks;
   const doneSteps = steps.filter((s) => s.done).length;
+  const focused = task.focusMinutes ?? 0;
+  const due = task.dueAt ? DateTime.fromISO(task.dueAt).setZone(timezone) : null;
+  const overdue = !!due && !task.completed && due < DateTime.now();
+  const dueRelative = due && !task.completed ? `${overdue ? "Was due" : "Due"} ${due.toRelative({ style: "long" })}` : null;
 
   // Text fields save a moment after you stop typing, and on close.
   const pending = useRef<Patch>({});
@@ -141,273 +212,855 @@ function TaskBody({ task, timezone, save, remove, duplicate, close }: { task: Ta
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => () => flush(), []);
 
-  const setSteps = (next: TaskDTO["subtasks"]) => save({ subtasks: next });
-  function addStep() {
-    const t = newStep.trim();
-    if (!t) return;
-    setSteps([...steps, { id: newId(), title: t, done: false }]);
-    setNewStep("");
-  }
-
-  const elapsed = useFocusElapsed(task.id);
-  const focused = task.focusMinutes ?? 0;
-  const reminderOptions: { label: string; at: DateTime }[] = [];
-  if (task.dueAt) {
-    reminderOptions.push({ label: "1 hour before due", at: DateTime.fromISO(task.dueAt).minus({ hours: 1 }) });
-    reminderOptions.push({ label: "Morning of", at: DateTime.fromISO(task.dueAt).setZone(timezone).set({ hour: 8, minute: 0 }) });
-  }
-  reminderOptions.push({ label: "Tonight 8pm", at: DateTime.now().setZone(timezone).set({ hour: 20, minute: 0, second: 0 }) });
-  reminderOptions.push({ label: "Tomorrow 8am", at: DateTime.now().setZone(timezone).plus({ days: 1 }).set({ hour: 8, minute: 0, second: 0 }) });
-  const upcomingReminders = reminderOptions.filter((o) => o.at > DateTime.now());
-
   return (
     <>
-      <div className="shrink-0 border-b border-border px-5 pb-4 pt-5 sm:px-6">
-        <div className="flex items-start gap-3 pr-8">
-          <button
-            onClick={() => save({ completed: !task.completed })}
-            aria-label={task.completed ? "Mark not done" : "Mark done"}
-            className={cn("mt-1.5 flex size-6 shrink-0 items-center justify-center rounded-full border-2 transition-colors", task.completed ? "border-success bg-success text-white" : "border-border-strong hover:border-accent")}
+      <header className="relative shrink-0 overflow-hidden border-b border-border px-6 pb-5 pt-5 sm:px-8">
+        <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: `linear-gradient(180deg, color-mix(in srgb, ${color} 9%, transparent), transparent 85%)` }} />
+        <div className={cn("done-bar absolute inset-x-0 top-0 h-1 bg-[#22c55e]", completing && "is-on")} />
+
+        <div className="relative flex items-center justify-between gap-3">
+          <span
+            className="flex min-w-0 items-center gap-2 rounded-full py-1 pl-1 pr-3 text-[12.5px] font-semibold"
+            style={{ background: `color-mix(in srgb, ${color} 13%, transparent)`, color: `color-mix(in srgb, ${color} 72%, var(--foreground))` }}
           >
-            {task.completed && <Check className="size-3.5" strokeWidth={3} />}
-          </button>
-          <DialogTitle asChild>
-            <input
-              value={title}
-              onChange={(e) => {
-                setTitle(e.target.value);
-                if (e.target.value.trim()) queue({ title: e.target.value.trim() });
-              }}
-              onKeyDown={(e) => e.key === "Enter" && (e.currentTarget.blur(), flush())}
-              aria-label="Task name"
-              className={cn("w-full bg-transparent text-[22px] font-semibold tracking-tight outline-none", task.completed && "text-foreground-subtle line-through")}
-            />
-          </DialogTitle>
-        </div>
-        <div className="mt-3 flex flex-wrap items-center gap-2 pl-9">
-          {course && (
-            <span className="flex items-center gap-1.5 rounded-full bg-overlay-hover px-2.5 py-1 text-[12px] font-semibold">
-              <span className="size-2 rounded-full" style={{ background: course.color }} /> {course.courseCode ?? course.name}
+            <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 text-white" style={{ background: color }}>
+              {course ? <span className="text-[10px] font-bold">{(course.courseCode ?? course.name).replace(/[^A-Za-z0-9 ]/g, "").split(/\s+/)[0]?.slice(0, 6) || "•"}</span> : <Check className="size-3" strokeWidth={3} />}
             </span>
-          )}
-          {task.repeat && <Chip icon={Repeat}>{REPEAT_LABEL[task.repeat]}</Chip>}
-          {task.reminderAt && <Chip icon={Bell}>{DateTime.fromISO(task.reminderAt).setZone(timezone).toFormat("ccc h:mm a")}</Chip>}
-          {steps.length > 0 && <Chip icon={ListChecks}>{doneSteps}/{steps.length} steps</Chip>}
-          {(task.estimateMinutes || focused > 0) && <Chip icon={Timer}>{focused > 0 ? `${formatMinutes(focused)} focused` : ""}{task.estimateMinutes ? `${focused > 0 ? " of " : ""}${formatMinutes(task.estimateMinutes)}` : ""}</Chip>}
+            <span className="truncate">{course ? course.name : `Task${task.listId ? ` · ${lists.find((l) => l.id === task.listId)?.name ?? ""}` : ""}`}</span>
+          </span>
+          <div className="-mr-1.5 flex shrink-0 items-center gap-0.5">
+            <IconButton label={task.starred ? "Unstar" : "Star"} onClick={() => save({ starred: !task.starred })} className={task.starred ? "text-warning" : undefined}>
+              <Star className={cn("size-[17px] transition-transform duration-300", task.starred && "scale-110 fill-warning")} />
+            </IconButton>
+            <DialogClose />
+          </div>
         </div>
-      </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6">
-        <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
-          <Field icon={CalendarClock} label="Due">
-            <input type="datetime-local" value={toLocalInput(task.dueAt, timezone)} onChange={(e) => save({ dueAt: fromLocalInput(e.target.value, timezone) })} className="glass-field h-10 w-full rounded-[12px] px-3 text-[13px] outline-none" />
-          </Field>
-          <Field icon={Flag} label="Priority">
-            <div className="flex gap-1">
-              {(["none", "low", "medium", "high"] as const).map((p) => {
-                const on = (task.priority ?? "none") === p;
-                return (
-                  <button
-                    key={p}
-                    onClick={() => save({ priority: p === "none" ? null : p })}
-                    className={cn("h-10 flex-1 rounded-[12px] text-[12.5px] font-semibold transition-colors", on ? "bg-foreground text-background" : "bg-overlay-hover text-foreground-muted hover:text-foreground")}
-                    style={on && p !== "none" ? { background: PRIORITY_META[p].color, color: "white" } : undefined}
-                  >
-                    {p === "none" ? "None" : PRIORITY_META[p].label}
-                  </button>
-                );
-              })}
-            </div>
-          </Field>
-          <Field icon={BookOpen} label="Class">
-            <select value={task.courseId ?? ""} onChange={(e) => save({ courseId: e.target.value || null })} className="glass-field h-10 w-full rounded-[12px] px-3 text-[13px] outline-none">
-              <option value="">No class</option>
-              {courses.filter((c) => c.isActive && !c.archived).map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.courseCode ?? c.name}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field icon={ListChecks} label="List">
-            <select value={task.listId ?? ""} onChange={(e) => save({ listId: e.target.value || null })} className="glass-field h-10 w-full rounded-[12px] px-3 text-[13px] outline-none">
-              <option value="">No list</option>
-              {lists.map((l) => (
-                <option key={l.id} value={l.id}>
-                  {l.name}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field icon={Repeat} label="Repeat">
-            <select value={task.repeat ?? ""} onChange={(e) => save({ repeat: (e.target.value || null) as RepeatRule | null })} className="glass-field h-10 w-full rounded-[12px] px-3 text-[13px] outline-none">
-              <option value="">Doesn&apos;t repeat</option>
-              {(Object.keys(REPEAT_LABEL) as RepeatRule[]).map((r) => (
-                <option key={r} value={r}>
-                  {REPEAT_LABEL[r]}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field icon={Target} label="Time it takes">
-            <select value={task.estimateMinutes ?? ""} onChange={(e) => save({ estimateMinutes: e.target.value ? Number(e.target.value) : null })} className="glass-field h-10 w-full rounded-[12px] px-3 text-[13px] outline-none">
-              <option value="">No estimate</option>
-              {[10, 15, 20, 30, 45, 60, 90, 120, 180, 240].map((m) => (
-                <option key={m} value={m}>
-                  {formatMinutes(m)}
-                </option>
-              ))}
-            </select>
-          </Field>
-        </div>
-        {task.repeat && <p className="mt-2 text-[12px] text-foreground-subtle">When you finish it, the next one appears on its next date.</p>}
-
-        <Section icon={Bell} title="Reminder">
-          <div className="flex flex-wrap items-center gap-2">
-            <input type="datetime-local" value={toLocalInput(task.reminderAt, timezone)} onChange={(e) => save({ reminderAt: fromLocalInput(e.target.value, timezone) })} className="glass-field h-9 rounded-[12px] px-3 text-[13px] outline-none" />
-            {upcomingReminders.map((o) => (
-              <button key={o.label} onClick={() => save({ reminderAt: o.at.toUTC().toISO() })} className="h-9 rounded-full bg-overlay-hover px-3 text-[12.5px] font-semibold text-foreground-muted hover:text-foreground">
-                {o.label}
-              </button>
-            ))}
-            {task.reminderAt && (
-              <button onClick={() => save({ reminderAt: null })} className="h-9 rounded-full px-2 text-[12.5px] font-semibold text-foreground-subtle hover:text-danger">
-                Clear
-              </button>
-            )}
-          </div>
-          <p className="mt-1.5 text-[11.5px] text-foreground-subtle">Sent as a notification on this device (turn notifications on in Settings).</p>
-        </Section>
-
-        <Section icon={ListChecks} title={`Steps${steps.length ? ` · ${doneSteps}/${steps.length}` : ""}`}>
-          {steps.length > 0 && (
-            <div className="mb-2 h-1.5 overflow-hidden rounded-full bg-overlay-hover">
-              <div className="h-full rounded-full bg-accent transition-[width] duration-500" style={{ width: `${(doneSteps / steps.length) * 100}%` }} />
-            </div>
-          )}
-          <ul className="flex flex-col">
-            {steps.map((s) => (
-              <li key={s.id} className="group flex items-center gap-2.5 rounded-[10px] py-1.5 pr-1 hover:bg-overlay-hover">
-                <button
-                  onClick={() => setSteps(steps.map((x) => (x.id === s.id ? { ...x, done: !x.done } : x)))}
-                  aria-label={s.done ? "Mark step not done" : "Mark step done"}
-                  className={cn("ml-1 flex size-[18px] shrink-0 items-center justify-center rounded-[6px] border-2 transition-colors", s.done ? "border-accent bg-accent text-accent-foreground" : "border-border-strong hover:border-accent")}
-                >
-                  {s.done && <Check className="size-3" strokeWidth={3} />}
-                </button>
-                <input
-                  defaultValue={s.title}
-                  onBlur={(e) => e.target.value.trim() && e.target.value.trim() !== s.title && setSteps(steps.map((x) => (x.id === s.id ? { ...x, title: e.target.value.trim() } : x)))}
-                  onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-                  className={cn("min-w-0 flex-1 bg-transparent text-[14px] outline-none", s.done && "text-foreground-subtle line-through")}
-                />
-                <button onClick={() => setSteps(steps.filter((x) => x.id !== s.id))} aria-label="Remove step" className="rounded-full p-1 text-foreground-subtle opacity-0 hover:text-danger group-hover:opacity-100 [@media(hover:none)]:opacity-100">
-                  <X className="size-3.5" />
-                </button>
-              </li>
-            ))}
-          </ul>
-          <div className="mt-1 flex items-center gap-2">
-            <Plus className="ml-1 size-4 text-foreground-subtle" />
-            <input value={newStep} onChange={(e) => setNewStep(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addStep()} placeholder="Add a step" className="h-9 min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-foreground-subtle" />
-          </div>
-        </Section>
-
-        <Section icon={Timer} title="Focus">
-          <div className="flex flex-wrap items-center gap-3">
-            {elapsed === null ? (
-              <button onClick={() => void startFocus(task.id)} className="glass-tint flex h-10 items-center gap-2 rounded-full px-4 text-[13.5px] font-semibold text-accent-foreground">
-                <Play className="size-4" /> Start focus timer
-              </button>
-            ) : (
-              <button
-                onClick={async () => {
-                  const m = await stopFocus();
-                  await save({ addFocusMinutes: undefined }); // refetch the logged total
-                  toast.success(m ? `Logged ${formatMinutes(m)} on this task` : "Timer stopped");
-                }}
-                className="flex h-10 items-center gap-2 rounded-full bg-foreground px-4 text-[13.5px] font-semibold tabular-nums text-background"
-              >
-                <Pause className="size-4" /> {formatClock(elapsed)} · Stop
-              </button>
-            )}
-            <span className="text-[12.5px] text-foreground-muted">
-              {focused > 0 ? `${formatMinutes(focused)} focused so far` : "No time logged yet"}
-              {task.estimateMinutes ? ` · estimate ${formatMinutes(task.estimateMinutes)}` : ""}
-            </span>
-          </div>
-          {task.estimateMinutes ? (
-            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-overlay-hover">
-              <div className={cn("h-full rounded-full transition-[width] duration-500", focused > task.estimateMinutes ? "bg-warning" : "bg-success")} style={{ width: `${Math.min(100, (focused / task.estimateMinutes) * 100)}%` }} />
-            </div>
-          ) : null}
-        </Section>
-
-        <Section icon={BookOpen} title="Notes">
+        <DialogTitle asChild>
           <textarea
-            value={notes}
+            value={title}
+            rows={1}
             onChange={(e) => {
-              setNotes(e.target.value);
-              queue({ description: e.target.value.trim() ? e.target.value : null });
+              setTitle(e.target.value.replace(/\n/g, " "));
+              if (e.target.value.trim()) queue({ title: e.target.value.trim() });
             }}
-            rows={4}
-            placeholder="Details, links, what to bring…"
-            className="glass-field w-full resize-y rounded-[12px] px-3 py-2 text-[14px] leading-relaxed outline-none"
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                e.currentTarget.blur();
+                flush();
+              }
+            }}
+            onBlur={flush}
+            aria-label="Task name"
+            className={cn(
+              "field-sizing-content relative mt-3.5 w-full max-w-[40ch] resize-none bg-transparent text-balance text-[26px] font-semibold leading-[1.1] tracking-[-0.03em] text-foreground outline-none sm:text-[32px]",
+              task.completed && "text-foreground-subtle line-through"
+            )}
           />
-        </Section>
-      </div>
+        </DialogTitle>
 
-      <div className="flex shrink-0 items-center gap-2 border-t border-border px-5 py-3 sm:px-6">
-        <button onClick={() => save({ starred: !task.starred })} className={cn("flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold", task.starred ? "bg-warning/15 text-warning" : "bg-overlay-hover text-foreground-muted hover:text-foreground")}>
-          <Star className={cn("size-4", task.starred && "fill-current")} /> {task.starred ? "Starred" : "Star"}
-        </button>
-        <button onClick={duplicate} className="h-9 rounded-full bg-overlay-hover px-3 text-[13px] font-semibold text-foreground-muted hover:text-foreground">
-          Duplicate
-        </button>
-        <button onClick={remove} className="flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-foreground-subtle hover:bg-danger/10 hover:text-danger">
-          <Trash2 className="size-4" /> Delete
-        </button>
-        <button
-          onClick={() => {
-            flush();
-            void save({ completed: !task.completed });
-            if (!task.completed) close();
-          }}
-          className="glass-tint ml-auto flex h-9 items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold text-accent-foreground"
-        >
-          <Check className="size-4" /> {task.completed ? "Mark not done" : "Mark done"}
-        </button>
+        <div className="relative mt-5 flex flex-wrap items-center gap-x-3 gap-y-2.5">
+          <CompleteButton done={task.completed} completing={completing} onClick={complete} doneLabel="Done · undo" />
+          <div className="flex flex-wrap items-center gap-1.5">
+            {dueRelative && (
+              <PropChip tone={overdue ? "var(--danger)" : undefined}>
+                <CalendarClock className="size-3.5" />
+                {dueRelative}
+              </PropChip>
+            )}
+            {task.priority && (
+              <PropChip tone={PRIORITY_META[task.priority].color}>
+                <Flag className="size-3" style={{ fill: "currentColor" }} />
+                {PRIORITY_META[task.priority].label}
+              </PropChip>
+            )}
+            {task.repeat && (
+              <PropChip>
+                <Repeat className="size-3.5" />
+                {REPEAT_LABEL[task.repeat]}
+              </PropChip>
+            )}
+            {steps.length > 0 && (
+              <PropChip>
+                <ListChecks className="size-3.5" />
+                {doneSteps}/{steps.length} steps
+              </PropChip>
+            )}
+            {(task.estimateMinutes || focused > 0) && (
+              <PropChip>
+                <Clock className="size-3.5" />
+                {focused > 0 ? `${formatMinutes(focused)} focused` : ""}
+                {task.estimateMinutes ? `${focused > 0 ? " of " : ""}${formatMinutes(task.estimateMinutes)}` : ""}
+              </PropChip>
+            )}
+          </div>
+        </div>
+      </header>
+
+      <div className="flex flex-col lg:grid lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="min-w-0 px-6 py-6 sm:px-8 lg:overflow-y-auto lg:overscroll-contain">
+          <StepsSection task={task} title={title} notes={notes} save={save} complete={complete} />
+
+          <section className="mt-9">
+            <SectionLabel>Notes</SectionLabel>
+            <label className="glass-field mt-3 flex items-start gap-3 rounded-[14px] px-3.5 py-3">
+              <NotebookPen className="mt-[3px] size-4 shrink-0 text-foreground-subtle" />
+              <textarea
+                value={notes}
+                onChange={(e) => {
+                  setNotes(e.target.value);
+                  queue({ description: e.target.value.trim() ? e.target.value : null });
+                }}
+                onBlur={flush}
+                placeholder="Details, links, what to bring…"
+                rows={3}
+                className="field-sizing-content min-h-[4.5rem] w-full resize-none bg-transparent text-[14px] leading-relaxed text-foreground outline-none placeholder:text-foreground-subtle"
+              />
+            </label>
+          </section>
+        </div>
+
+        <aside className="flex flex-col gap-5 border-t border-border bg-overlay-hover/40 px-6 py-6 sm:px-8 lg:overflow-y-auto lg:overscroll-contain lg:border-l lg:border-t-0 lg:px-6">
+          <WhenSection task={task} due={due} timezone={timezone} color={color} overdue={overdue} relative={dueRelative} save={save} />
+
+          <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-3 gap-y-2 text-[13.5px]">
+            <span className="shrink-0 text-foreground-subtle">Priority</span>
+            <SlidingSegment
+              className="min-w-0"
+              size="sm"
+              value={task.priority ?? "none"}
+              onChange={(v) => save({ priority: v === "none" ? null : (v as "low" | "medium" | "high") })}
+              options={PRIORITIES.map((p) => ({
+                value: p.key ?? "none",
+                color: p.key ? PRIORITY_META[p.key].color : undefined,
+                label: (
+                  <>
+                    {p.key ? <Flag className="size-3" style={{ fill: "currentColor" }} /> : null}
+                    {p.label}
+                  </>
+                ),
+              }))}
+            />
+          </div>
+
+          <DetailRows task={task} save={save} />
+          <ReminderCard task={task} due={due} timezone={timezone} save={save} />
+          <FocusCard task={task} save={save} />
+
+          <div className="mt-auto flex items-center gap-1 pt-1">
+            <button onClick={duplicate} className="flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground">
+              <Copy className="size-4" /> Duplicate
+            </button>
+            <button onClick={remove} className="flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-foreground-subtle transition-colors hover:bg-danger/10 hover:text-danger">
+              <Trash2 className="size-4" /> Delete
+            </button>
+          </div>
+        </aside>
       </div>
     </>
   );
 }
 
-function Chip({ icon: Icon, children }: { icon: React.ComponentType<{ className?: string }>; children: React.ReactNode }) {
+/* ---------------------------------------------------------------- Steps */
+
+function StepsSection({ task, title, notes, save, complete }: { task: TaskDTO; title: string; notes: string; save: Save; complete: () => void }) {
+  // Steps are edited locally and saved as a whole list. A fresh copy from the
+  // server replaces the local one (reset while rendering, not in an effect).
+  const [items, setItems] = useState<Step[]>(task.subtasks);
+  const [synced, setSynced] = useState(task.subtasks);
+  if (synced !== task.subtasks) {
+    setSynced(task.subtasks);
+    setItems(task.subtasks);
+  }
+  const itemsRef = useRef(items);
+  useEffect(() => {
+    itemsRef.current = items;
+  }, [items]);
+  const inputs = useRef(new Map<string, HTMLInputElement>());
+  const focusNext = useRef<string | null>(null);
+  useEffect(() => {
+    const id = focusNext.current;
+    if (!id) return;
+    const el = inputs.current.get(id);
+    if (el) {
+      focusNext.current = null;
+      el.focus();
+      el.setSelectionRange(el.value.length, el.value.length);
+    }
+  });
+
+  const [newStep, setNewStep] = useState("");
+  const [askDone, setAskDone] = useState(false);
+  const [ai, setAi] = useState<{ loading: boolean; steps: { title: string; minutes: number | null }[] | null }>({ loading: false, steps: null });
+
+  const real = items.filter((s) => s.title.trim());
+  const done = real.filter((s) => s.done).length;
+  const leftMinutes = real.filter((s) => !s.done).reduce((n, s) => n + (s.minutes ?? 0), 0);
+
+  function commit(next: Step[]) {
+    setItems(next);
+    void save({ subtasks: next.filter((s) => s.title.trim()) });
+  }
+  function toggle(id: string) {
+    const next = items.map((s) => (s.id === id ? { ...s, done: !s.done } : s));
+    commit(next);
+    const nowReal = next.filter((s) => s.title.trim());
+    const justFinished = nowReal.length > 0 && nowReal.every((s) => s.done) && !items.find((s) => s.id === id)?.done;
+    setAskDone(justFinished && !task.completed);
+  }
+  function rename(id: string, value: string) {
+    setItems((cur) => cur.map((s) => (s.id === id ? { ...s, title: value } : s)));
+  }
+  function insertAfter(id: string) {
+    const at = items.findIndex((s) => s.id === id);
+    const step = { id: newId(), title: "", done: false, minutes: null };
+    const next = [...items.slice(0, at + 1), step, ...items.slice(at + 1)];
+    commit(next);
+    focusNext.current = step.id;
+  }
+  function removeStep(id: string, focusPrev: boolean) {
+    const at = items.findIndex((s) => s.id === id);
+    const next = items.filter((s) => s.id !== id);
+    commit(next);
+    if (focusPrev && at > 0) focusNext.current = items[at - 1].id;
+  }
+  function addStep() {
+    const t = newStep.trim();
+    if (!t) return;
+    commit([...items, { id: newId(), title: t, done: false, minutes: null }]);
+    setNewStep("");
+  }
+
+  async function suggest() {
+    setAi({ loading: true, steps: null });
+    try {
+      const res = await fetch("/api/ai/task-steps", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ taskId: task.id, title, notes }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error ?? "Couldn't come up with steps");
+      setAi({ loading: false, steps: data.steps });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Couldn't come up with steps");
+      setAi({ loading: false, steps: null });
+    }
+  }
+  function takeSuggestion(i: number) {
+    const s = ai.steps?.[i];
+    if (!s) return;
+    commit([...items, { id: newId(), title: s.title, done: false, minutes: s.minutes }]);
+    setAi((cur) => ({ ...cur, steps: cur.steps?.filter((_, j) => j !== i) ?? null }));
+  }
+  function takeAll() {
+    if (!ai.steps?.length) return;
+    commit([...items, ...ai.steps.map((s) => ({ id: newId(), title: s.title, done: false, minutes: s.minutes }))]);
+    setAi({ loading: false, steps: null });
+  }
+
   return (
-    <span className="flex items-center gap-1 rounded-full bg-overlay-hover px-2.5 py-1 text-[12px] font-semibold text-foreground-muted">
-      <Icon className="size-3.5" /> {children}
-    </span>
+    <section>
+      <div className="mb-3 flex min-h-8 flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5">
+          {real.length > 0 && <ProgressRing value={done / real.length} />}
+          <SectionLabel>
+            Steps
+            {real.length > 0 && (
+              <span className="ml-2 font-normal text-foreground-subtle">
+                · {done} of {real.length}
+                {leftMinutes > 0 ? ` · about ${formatMinutes(leftMinutes)} left` : ""}
+              </span>
+            )}
+          </SectionLabel>
+        </div>
+        <button
+          type="button"
+          onClick={suggest}
+          disabled={ai.loading}
+          className="flex h-8 items-center gap-1.5 rounded-full bg-accent-soft px-3 text-[12.5px] font-semibold text-accent transition-[filter] hover:brightness-95 disabled:opacity-60"
+        >
+          <Sparkles className={cn("size-3.5", ai.loading && "ai-sparkle-pulse")} />
+          {real.length ? "Suggest more steps" : "Break it into steps"}
+        </button>
+      </div>
+
+      <AnimatePresence initial={false}>
+        {(ai.loading || ai.steps) && (
+          <motion.div key="ai" initial={{ height: 0 }} animate={{ height: "auto" }} exit={{ height: 0 }} transition={{ duration: 0.4, ease: [0.32, 0.72, 0, 1] }} className="overflow-hidden">
+            <div className="ai-summary relative mb-4 rounded-[16px] px-4 pb-3 pt-3.5">
+              <div className="mb-2 flex items-center justify-between">
+                <span className="flex items-center gap-1.5 text-[12px] font-semibold text-accent">
+                  <Sparkles className={cn("size-3.5", ai.loading && "ai-sparkle-pulse")} />
+                  {ai.loading ? "Thinking it through…" : "Suggested steps · tap to add"}
+                </span>
+                {!ai.loading && (
+                  <div className="-mr-1.5 flex items-center gap-1">
+                    {!!ai.steps?.length && (
+                      <button onClick={takeAll} className="h-7 rounded-full bg-accent px-3 text-[12px] font-semibold text-accent-foreground transition-[filter] hover:brightness-105">
+                        Add all
+                      </button>
+                    )}
+                    <button onClick={() => setAi({ loading: false, steps: null })} aria-label="Dismiss" className="flex size-7 items-center justify-center rounded-full text-foreground-subtle hover:bg-overlay-hover hover:text-foreground">
+                      <X className="size-3.5" />
+                    </button>
+                  </div>
+                )}
+              </div>
+              <SmoothHeight>
+                {ai.loading ? (
+                  <div className="flex flex-col gap-2 py-1">
+                    <span className="ai-shimmer h-3 w-[86%] rounded-full" />
+                    <span className="ai-shimmer h-3 w-[70%] rounded-full" />
+                    <span className="ai-shimmer h-3 w-[78%] rounded-full" />
+                  </div>
+                ) : (
+                  <ul className="flex flex-col">
+                    <AnimatePresence initial={false}>
+                      {ai.steps?.map((s, i) => (
+                        <motion.li key={s.title} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0, transition: { delay: i * 0.04 } }} exit={{ opacity: 0, height: 0 }}>
+                          <button onClick={() => takeSuggestion(i)} className="group flex w-full items-center gap-2.5 rounded-[10px] px-1.5 py-1.5 text-left text-[14px] text-foreground transition-colors hover:bg-overlay-hover">
+                            <Plus className="size-4 shrink-0 text-accent transition-transform group-hover:scale-110" />
+                            <span className="min-w-0 flex-1">{s.title}</span>
+                            {s.minutes ? <span className="shrink-0 text-[12px] tabular-nums text-foreground-subtle">{formatMinutes(s.minutes)}</span> : null}
+                          </button>
+                        </motion.li>
+                      ))}
+                    </AnimatePresence>
+                    {ai.steps?.length === 0 && <li className="px-1.5 py-1 text-[13px] text-foreground-subtle">All added.</li>}
+                  </ul>
+                )}
+              </SmoothHeight>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <Reorder.Group axis="y" values={items} onReorder={setItems} className="flex flex-col">
+        {items.map((s) => (
+          <StepRow
+            key={s.id}
+            step={s}
+            inputRef={(el) => {
+              if (el) inputs.current.set(s.id, el);
+              else inputs.current.delete(s.id);
+            }}
+            onToggle={() => toggle(s.id)}
+            onRename={(v) => rename(s.id, v)}
+            onCommit={() => {
+              const cur = itemsRef.current.find((x) => x.id === s.id);
+              if (!cur) return;
+              if (!cur.title.trim()) removeStep(s.id, false);
+              else commit(itemsRef.current);
+            }}
+            onEnter={() => insertAfter(s.id)}
+            onBackspaceEmpty={() => removeStep(s.id, true)}
+            onMinutes={(m) => commit(items.map((x) => (x.id === s.id ? { ...x, minutes: m } : x)))}
+            onRemove={() => removeStep(s.id, false)}
+            onDragEnd={() => commit(itemsRef.current)}
+          />
+        ))}
+      </Reorder.Group>
+
+      <div className="mt-1 flex items-center gap-2.5 rounded-[12px] px-1.5">
+        <Plus className="size-4 shrink-0 text-foreground-subtle" />
+        <input
+          value={newStep}
+          onChange={(e) => setNewStep(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && addStep()}
+          onBlur={addStep}
+          placeholder={items.length ? "Add a step" : "Add the first step"}
+          className="h-10 min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-foreground-subtle"
+        />
+      </div>
+
+      <AnimatePresence initial={false}>
+        {askDone && (
+          <motion.div key="ask" initial={{ opacity: 0, y: 6, height: 0 }} animate={{ opacity: 1, y: 0, height: "auto" }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }} className="overflow-hidden">
+            <div className="mt-3 flex flex-wrap items-center gap-3 rounded-[14px] bg-success-soft px-4 py-3">
+              <span className="flex-1 text-[13.5px] font-semibold text-success">All steps done. Mark the task done?</span>
+              <button onClick={() => setAskDone(false)} className="h-8 rounded-full px-3 text-[12.5px] font-semibold text-foreground-muted hover:bg-overlay-hover">
+                Not yet
+              </button>
+              <button
+                onClick={() => {
+                  setAskDone(false);
+                  complete();
+                }}
+                className="h-8 rounded-full bg-success px-3.5 text-[12.5px] font-semibold text-white"
+              >
+                Mark done
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </section>
   );
 }
 
-function Field({ icon: Icon, label, children }: { icon: React.ComponentType<{ className?: string }>; label: string; children: React.ReactNode }) {
+function StepRow({
+  step,
+  inputRef,
+  onToggle,
+  onRename,
+  onCommit,
+  onEnter,
+  onBackspaceEmpty,
+  onMinutes,
+  onRemove,
+  onDragEnd,
+}: {
+  step: Step;
+  inputRef: (el: HTMLInputElement | null) => void;
+  onToggle: () => void;
+  onRename: (v: string) => void;
+  onCommit: () => void;
+  onEnter: () => void;
+  onBackspaceEmpty: () => void;
+  onMinutes: (m: number | null) => void;
+  onRemove: () => void;
+  onDragEnd: () => void;
+}) {
+  const controls = useDragControls();
   return (
-    <label className="flex flex-col gap-1.5">
-      <span className="flex items-center gap-1.5 text-[12px] font-semibold text-foreground-muted">
-        <Icon className="size-3.5" /> {label}
+    <Reorder.Item
+      value={step}
+      dragListener={false}
+      dragControls={controls}
+      onDragEnd={onDragEnd}
+      className="group relative flex items-center gap-1.5 rounded-[12px] py-1 pr-1 transition-colors hover:bg-overlay-hover"
+      whileDrag={{ scale: 1.02, boxShadow: "0 12px 28px -12px rgba(0,0,0,0.35)", backgroundColor: "var(--surface)" }}
+    >
+      <button
+        type="button"
+        aria-label="Drag to reorder"
+        onPointerDown={(e) => controls.start(e)}
+        className="flex h-7 w-4 shrink-0 cursor-grab touch-none items-center justify-center text-foreground-subtle opacity-0 transition-opacity active:cursor-grabbing group-hover:opacity-100 [@media(hover:none)]:opacity-60"
+      >
+        <GripVertical className="size-3.5" />
+      </button>
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-label={step.done ? "Mark step not done" : "Mark step done"}
+        className={cn(
+          "flex size-[20px] shrink-0 items-center justify-center rounded-full border-2 transition-[background-color,border-color,transform] duration-200 active:scale-90",
+          step.done ? "border-success bg-success text-white" : "border-border-strong hover:border-success"
+        )}
+      >
+        {step.done && <Check className="size-3" strokeWidth={3} />}
+      </button>
+      <input
+        ref={inputRef}
+        value={step.title}
+        onChange={(e) => onRename(e.target.value)}
+        onBlur={onCommit}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            onEnter();
+          } else if (e.key === "Backspace" && !e.currentTarget.value) {
+            e.preventDefault();
+            onBackspaceEmpty();
+          }
+        }}
+        placeholder="Step"
+        className={cn("ml-1.5 h-8 min-w-0 flex-1 bg-transparent text-[14.5px] outline-none placeholder:text-foreground-subtle", step.done && "text-foreground-subtle line-through")}
+      />
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button
+            type="button"
+            className={cn(
+              "flex h-7 shrink-0 items-center gap-1 rounded-full px-2 text-[12px] font-semibold tabular-nums transition-[opacity,background-color]",
+              step.minutes ? "bg-overlay-hover text-foreground-muted" : "text-foreground-subtle opacity-0 hover:bg-overlay-hover group-hover:opacity-100 data-[state=open]:opacity-100 [@media(hover:none)]:opacity-60"
+            )}
+            aria-label="How long this step takes"
+          >
+            <Clock className="size-3.5" />
+            {step.minutes ? formatMinutes(step.minutes) : null}
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="min-w-[140px]">
+          {STEP_TIMES.map((m) => (
+            <DropdownMenuItem key={m} onSelect={() => onMinutes(m)}>
+              {formatMinutes(m)}
+              {step.minutes === m && <Check className="ml-auto size-3.5" />}
+            </DropdownMenuItem>
+          ))}
+          {step.minutes ? (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={() => onMinutes(null)}>No time</DropdownMenuItem>
+            </>
+          ) : null}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <button type="button" onClick={onRemove} aria-label="Remove step" className="flex size-7 shrink-0 items-center justify-center rounded-full text-foreground-subtle opacity-0 transition-opacity hover:text-danger group-hover:opacity-100 [@media(hover:none)]:opacity-60">
+        <X className="size-3.5" />
+      </button>
+    </Reorder.Item>
+  );
+}
+
+function ProgressRing({ value, size = 22 }: { value: number; size?: number }) {
+  const r = size / 2 - 2.5;
+  const c = 2 * Math.PI * r;
+  return (
+    <svg width={size} height={size} className="-rotate-90 shrink-0" aria-hidden>
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--overlay-hover-strong)" strokeWidth="3" />
+      <motion.circle
+        cx={size / 2}
+        cy={size / 2}
+        r={r}
+        fill="none"
+        stroke={value >= 1 ? "var(--success)" : "var(--accent)"}
+        strokeWidth="3"
+        strokeLinecap="round"
+        strokeDasharray={c}
+        initial={false}
+        animate={{ strokeDashoffset: c * (1 - Math.max(0, Math.min(1, value))) }}
+        transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+      />
+    </svg>
+  );
+}
+
+/* ----------------------------------------------------------------- When */
+
+function WhenSection({ task, due, timezone, color, overdue, relative, save }: { task: TaskDTO; due: DateTime | null; timezone: string; color: string; overdue: boolean; relative: string | null; save: Save }) {
+  const [picking, setPicking] = useState(false);
+  const now = DateTime.now().setZone(timezone);
+  // Quick dates keep the time you already chose; otherwise a sensible one.
+  const at = (d: DateTime, h: number, m: number) => (due ? d.set({ hour: due.hour, minute: due.minute }) : d.set({ hour: h, minute: m }));
+  const saturday = now.plus({ days: (6 - now.weekday + 7) % 7 || (now.weekday === 6 ? 7 : 0) });
+  const quick: { label: string; when: DateTime }[] = [
+    { label: "Today", when: now.set({ hour: 23, minute: 59 }) },
+    ...(now.hour < 21 ? [{ label: "Tonight", when: now.set({ hour: 21, minute: 0 }) }] : []),
+    { label: "Tomorrow", when: at(now.plus({ days: 1 }), 23, 59) },
+    { label: now.weekday >= 6 ? "Next weekend" : "This weekend", when: at(now.weekday >= 6 ? saturday.plus({ days: 7 }) : saturday, 12, 0) },
+    { label: "Next week", when: at(now.plus({ weeks: 1 }).startOf("week"), 9, 0) },
+  ];
+  return (
+    <section>
+      <DueTile due={due} color={color} overdue={overdue} relative={relative} empty="No due date yet" />
+      <div className="mt-3 flex flex-wrap gap-1.5">
+        {quick.map((q) => {
+          const on = !!due && due.hasSame(q.when, "day") && (q.label !== "Tonight" || due.hour === 21);
+          return (
+            <button
+              key={q.label}
+              onClick={() => save({ dueAt: iso(q.when) })}
+              className={cn(
+                "h-8 rounded-full px-3 text-[12.5px] font-semibold transition-colors",
+                on ? "bg-accent text-accent-foreground" : "bg-overlay-hover text-foreground-muted hover:bg-overlay-hover-strong hover:text-foreground"
+              )}
+            >
+              {q.label}
+            </button>
+          );
+        })}
+        <button
+          onClick={() => setPicking((v) => !v)}
+          className={cn("flex h-8 items-center gap-1 rounded-full px-3 text-[12.5px] font-semibold transition-colors", picking ? "bg-foreground text-background" : "bg-overlay-hover text-foreground-muted hover:text-foreground")}
+        >
+          <CalendarClock className="size-3.5" /> Pick
+        </button>
+        {due && (
+          <button onClick={() => save({ dueAt: null })} className="h-8 rounded-full px-2.5 text-[12.5px] font-semibold text-foreground-subtle hover:text-danger">
+            Clear
+          </button>
+        )}
+      </div>
+      <AnimatePresence initial={false}>
+        {picking && (
+          <motion.div key="pick" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.25 }} className="overflow-hidden">
+            <input
+              type="datetime-local"
+              value={toLocalInput(task.dueAt, timezone)}
+              onChange={(e) => save({ dueAt: fromLocalInput(e.target.value, timezone) })}
+              className="glass-field mt-2 h-10 w-full rounded-[12px] px-3 text-[13px] outline-none"
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
+      {task.repeat && <p className="mt-2 text-[12px] text-foreground-subtle">{due ? "When you finish it, the next one appears on its next date." : "Give it a due date so it knows when to come back."}</p>}
+    </section>
+  );
+}
+
+/* -------------------------------------------------------------- Details */
+
+function DetailRows({ task, save }: { task: TaskDTO; save: Save }) {
+  const { courses } = useCourses();
+  const { lists } = useLists();
+  const course = courses.find((c) => c.id === task.courseId);
+  const list = lists.find((l) => l.id === task.listId);
+  const stepTotal = task.subtasks.reduce((n, s) => n + (s.minutes ?? 0), 0);
+  return (
+    <section className="flex flex-col">
+      <Row icon={BookOpen} label="Class" value={course ? <span className="flex min-w-0 items-center gap-1.5"><span className="size-2 shrink-0 rounded-full" style={{ background: course.color }} /><span className="truncate">{course.courseCode ?? course.name}</span></span> : "None"}>
+        <DropdownMenuItem onSelect={() => save({ courseId: null })}>No class</DropdownMenuItem>
+        <DropdownMenuSeparator />
+        {courses
+          .filter((c) => c.isActive && !c.archived)
+          .map((c) => (
+            <DropdownMenuItem key={c.id} onSelect={() => save({ courseId: c.id })}>
+              <span className="size-2 shrink-0 rounded-full" style={{ background: c.color }} />
+              <span className="truncate">{c.courseCode ?? c.name}</span>
+              {c.id === task.courseId && <Check className="ml-auto size-3.5" />}
+            </DropdownMenuItem>
+          ))}
+      </Row>
+      <Row icon={ListChecks} label="List" value={list?.name ?? "None"}>
+        <DropdownMenuItem onSelect={() => save({ listId: null })}>No list</DropdownMenuItem>
+        {lists.length > 0 && <DropdownMenuSeparator />}
+        {lists.map((l) => (
+          <DropdownMenuItem key={l.id} onSelect={() => save({ listId: l.id })}>
+            {l.name}
+            {l.id === task.listId && <Check className="ml-auto size-3.5" />}
+          </DropdownMenuItem>
+        ))}
+      </Row>
+      <Row icon={Repeat} label="Repeat" value={task.repeat ? REPEAT_LABEL[task.repeat] : "Never"}>
+        <DropdownMenuItem onSelect={() => save({ repeat: null })}>Doesn&apos;t repeat</DropdownMenuItem>
+        <DropdownMenuSeparator />
+        {(Object.keys(REPEAT_LABEL) as RepeatRule[]).map((r) => (
+          <DropdownMenuItem key={r} onSelect={() => save({ repeat: r })}>
+            {REPEAT_LABEL[r]}
+            {r === task.repeat && <Check className="ml-auto size-3.5" />}
+          </DropdownMenuItem>
+        ))}
+      </Row>
+      <Row icon={Target} label="Time it takes" value={task.estimateMinutes ? formatMinutes(task.estimateMinutes) : "Not set"}>
+        {stepTotal > 0 && stepTotal !== task.estimateMinutes && (
+          <>
+            <DropdownMenuItem onSelect={() => save({ estimateMinutes: Math.min(stepTotal, 24 * 60) })}>
+              <ListChecks className="size-3.5" /> Steps add up to {formatMinutes(stepTotal)}
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+          </>
+        )}
+        {ESTIMATES.map((m) => (
+          <DropdownMenuItem key={m} onSelect={() => save({ estimateMinutes: m })}>
+            {formatMinutes(m)}
+            {m === task.estimateMinutes && <Check className="ml-auto size-3.5" />}
+          </DropdownMenuItem>
+        ))}
+        {task.estimateMinutes ? (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => save({ estimateMinutes: null })}>No estimate</DropdownMenuItem>
+          </>
+        ) : null}
+      </Row>
+    </section>
+  );
+}
+
+function Row({ icon: Icon, label, value, children }: { icon: React.ComponentType<{ className?: string }>; label: string; value: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <div className="flex min-h-10 items-center justify-between gap-3 border-b border-border/70 text-[13.5px] last:border-b-0">
+      <span className="flex shrink-0 items-center gap-2 text-foreground-subtle">
+        <Icon className="size-4" /> {label}
       </span>
-      {children}
-    </label>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button type="button" className="-mr-2 flex h-8 min-w-0 items-center gap-1 rounded-full px-2.5 font-medium text-foreground transition-colors hover:bg-overlay-hover data-[state=open]:bg-overlay-hover">
+            <span className="min-w-0 truncate">{value}</span>
+            <ChevronDown className="size-3.5 shrink-0 text-foreground-subtle" />
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="max-h-[320px] overflow-y-auto">
+          {children}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
   );
 }
 
-function Section({ icon: Icon, title, children }: { icon: React.ComponentType<{ className?: string }>; title: string; children: React.ReactNode }) {
+/* ------------------------------------------------------------- Reminder */
+
+function ReminderCard({ task, due, timezone, save }: { task: TaskDTO; due: DateTime | null; timezone: string; save: Save }) {
+  const [custom, setCustom] = useState(false);
+  const [permission] = useState(() => (typeof Notification === "undefined" ? "unsupported" : Notification.permission));
+  const now = DateTime.now().setZone(timezone);
+  const rem = task.reminderAt ? DateTime.fromISO(task.reminderAt).setZone(timezone) : null;
+  const options: { label: string; at: DateTime }[] = [];
+  if (due) {
+    options.push({ label: "At due time", at: due });
+    options.push({ label: "1 hour before", at: due.minus({ hours: 1 }) });
+    const morning = due.set({ hour: 8, minute: 0 });
+    if (morning < due) options.push({ label: "Morning of", at: morning });
+    options.push({ label: "1 day before", at: due.minus({ days: 1 }) });
+  }
+  if (now.hour < 20) options.push({ label: "Tonight 8 PM", at: now.set({ hour: 20, minute: 0, second: 0 }) });
+  options.push({ label: "Tomorrow 8 AM", at: now.plus({ days: 1 }).set({ hour: 8, minute: 0, second: 0 }) });
+  const upcoming = options.filter((o) => o.at > now);
+  const past = !!rem && rem < now;
+
   return (
-    <section className="mt-6">
-      <h3 className="mb-2 flex items-center gap-1.5 text-[13px] font-semibold text-foreground">
-        <Icon className="size-4 text-foreground-subtle" /> {title}
-      </h3>
-      {children}
+    <section className="glass-control rounded-[var(--radius-xl)] p-4">
+      <div className="flex items-start gap-3">
+        <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-full", rem && !past ? "bg-accent-soft text-accent" : "bg-overlay-hover text-foreground-subtle")}>
+          <Bell className="size-4" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-[14px] font-semibold tracking-tight text-foreground">{rem ? (past ? "Reminder sent" : `Reminds you ${rem.toFormat(rem.hasSame(now, "day") ? "'today' h:mm a" : "ccc h:mm a")}`) : "Reminder"}</p>
+          <p className="text-[12px] text-foreground-subtle">
+            {rem ? (past ? rem.toFormat("ccc, LLL d 'at' h:mm a") : `${rem.toRelative()}${due && rem <= due ? " · moves with the due date" : ""}`) : "Get a notification so it doesn't slip."}
+          </p>
+        </div>
+        {rem && (
+          <button onClick={() => save({ reminderAt: null })} className="-mr-1 h-7 shrink-0 rounded-full px-2 text-[12px] font-semibold text-foreground-subtle hover:text-danger">
+            Clear
+          </button>
+        )}
+      </div>
+      <div className="mt-3 flex flex-wrap gap-1.5">
+        {upcoming.map((o) => {
+          const on = !!rem && Math.abs(rem.toMillis() - o.at.toMillis()) < 60_000;
+          return (
+            <button
+              key={o.label}
+              onClick={() => save({ reminderAt: iso(o.at) })}
+              className={cn("h-8 rounded-full px-3 text-[12.5px] font-semibold transition-colors", on ? "bg-accent text-accent-foreground" : "bg-overlay-hover text-foreground-muted hover:bg-overlay-hover-strong hover:text-foreground")}
+            >
+              {o.label}
+            </button>
+          );
+        })}
+        <button onClick={() => setCustom((v) => !v)} className={cn("h-8 rounded-full px-3 text-[12.5px] font-semibold transition-colors", custom ? "bg-foreground text-background" : "bg-overlay-hover text-foreground-muted hover:text-foreground")}>
+          Custom
+        </button>
+      </div>
+      <AnimatePresence initial={false}>
+        {custom && (
+          <motion.div key="custom" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.25 }} className="overflow-hidden">
+            <input type="datetime-local" value={toLocalInput(task.reminderAt, timezone)} onChange={(e) => save({ reminderAt: fromLocalInput(e.target.value, timezone) })} className="glass-field mt-2 h-10 w-full rounded-[12px] px-3 text-[13px] outline-none" />
+          </motion.div>
+        )}
+      </AnimatePresence>
+      {rem && !past && permission !== "granted" && (
+        <p className="mt-2.5 text-[11.5px] leading-snug text-foreground-subtle">
+          {permission === "unsupported" ? "This browser can't show notifications." : (
+            <>
+              Turn on notifications in{" "}
+              <a href="/settings" className="font-semibold text-accent hover:underline">
+                Settings
+              </a>{" "}
+              to get it.
+            </>
+          )}
+        </p>
+      )}
+    </section>
+  );
+}
+
+/* ---------------------------------------------------------------- Focus */
+
+function FocusCard({ task, save }: { task: TaskDTO; save: Save }) {
+  const focus = useFocus();
+  const running = focus?.taskId === task.id ? focus : null;
+  const elapsed = useFocusElapsed(task.id);
+  const target = running?.targetSec ?? null;
+  const focused = task.focusMinutes ?? 0;
+  const estimate = task.estimateMinutes;
+  const untilEstimate = estimate ? Math.max(5, estimate - focused) : null;
+  const elsewhere = !!focus && focus.taskId !== task.id;
+
+  async function stop(auto = false) {
+    const m = await stopFocus();
+    await save({ addFocusMinutes: undefined }); // pull in the logged total
+    if (auto) {
+      toast.success(`Focus session done · logged ${formatMinutes(Math.max(1, m))}`);
+      try {
+        if (typeof Notification !== "undefined" && Notification.permission === "granted" && document.hidden) new Notification("Focus session done", { body: task.title });
+      } catch {}
+    } else {
+      toast.success(m ? `Logged ${formatMinutes(m)} on this task` : "Timer stopped");
+    }
+  }
+
+  // The countdown reached zero: stop and log it.
+  const finishing = useRef(false);
+  useEffect(() => {
+    if (elapsed === null || !target || elapsed < target || finishing.current) return;
+    finishing.current = true;
+    void stop(true).finally(() => {
+      finishing.current = false;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [elapsed, target]);
+
+  const size = 104;
+  const r = size / 2 - 6;
+  const c = 2 * Math.PI * r;
+  const progress = running ? (target ? (elapsed ?? 0) / target : estimate ? (focused * 60 + (elapsed ?? 0)) / (estimate * 60) : 0) : estimate ? focused / estimate : 0;
+  const centre = running ? formatClock(target ? Math.max(0, target - (elapsed ?? 0)) : (elapsed ?? 0)) : focused > 0 ? formatMinutes(focused) : "0m";
+  const caption = running ? (target ? "left" : "so far") : "focused";
+
+  return (
+    <section className="glass-control rounded-[var(--radius-xl)] p-4">
+      <div className="flex items-center gap-4">
+        <div className="relative flex shrink-0 items-center justify-center" style={{ width: size, height: size }}>
+          <svg width={size} height={size} className="-rotate-90">
+            <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--overlay-hover-strong)" strokeWidth="7" />
+            <motion.circle
+              cx={size / 2}
+              cy={size / 2}
+              r={r}
+              fill="none"
+              stroke={!running && estimate && focused > estimate ? "var(--warning)" : running ? "var(--accent)" : "var(--success)"}
+              strokeWidth="7"
+              strokeLinecap="round"
+              strokeDasharray={c}
+              initial={false}
+              animate={{ strokeDashoffset: c * (1 - Math.max(0, Math.min(1, progress))) }}
+              transition={{ duration: running ? 0.9 : 0.6, ease: running ? "linear" : [0.22, 1, 0.36, 1] }}
+            />
+          </svg>
+          <div className="absolute flex flex-col items-center">
+            <span className="text-[19px] font-semibold tabular-nums tracking-[-0.03em] text-foreground">{centre}</span>
+            <span className="text-[10.5px] font-medium uppercase tracking-[0.08em] text-foreground-subtle">{caption}</span>
+          </div>
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="text-[14px] font-semibold tracking-tight text-foreground">{running ? "Focusing" : "Focus"}</p>
+          <p className="mb-2.5 text-[12px] leading-snug text-foreground-subtle">
+            {running
+              ? target
+                ? `${formatMinutes(Math.round(target / 60))} session · logs itself at the end`
+                : "Stop when you're done to log it"
+              : estimate
+                ? `${formatMinutes(focused)} of ${formatMinutes(estimate)} so far`
+                : focused > 0
+                  ? "Time logged on this task"
+                  : "Time yourself and it's logged here"}
+          </p>
+          {running ? (
+            <button onClick={() => void stop()} className="flex h-9 items-center gap-1.5 rounded-full bg-foreground px-3.5 text-[13px] font-semibold text-background transition-transform active:scale-[0.97]">
+              <Pause className="size-4" /> Stop & log
+            </button>
+          ) : (
+            <div className="flex flex-wrap gap-1.5">
+              <button onClick={() => void startFocus(task.id, 25 * 60)} className="glass-tint flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold text-accent-foreground transition-transform active:scale-[0.97]">
+                <Play className="size-4" /> 25 min
+              </button>
+              <button
+                onClick={() => void startFocus(task.id, untilEstimate ? untilEstimate * 60 : null)}
+                className="flex h-9 items-center gap-1.5 rounded-full bg-overlay-hover px-3.5 text-[13px] font-semibold text-foreground-muted transition-colors hover:text-foreground"
+              >
+                {untilEstimate ? `${formatMinutes(untilEstimate)} left` : "No limit"}
+              </button>
+            </div>
+          )}
+          {elsewhere && !running && <p className="mt-2 text-[11.5px] text-foreground-subtle">Starting here stops the timer on your other task.</p>}
+        </div>
+      </div>
     </section>
   );
 }

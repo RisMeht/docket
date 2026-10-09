@@ -340,6 +340,12 @@ import {
   Widget4LinearIcon,
   Widget4BoldIcon,
   Widget4BoldDuotoneIcon,
+  CopyLinearIcon,
+  CopyBoldIcon,
+  CopyBoldDuotoneIcon,
+  MenuDotsVerticalLinearIcon,
+  MenuDotsVerticalBoldIcon,
+  MenuDotsVerticalBoldDuotoneIcon,
 } from "@solar-icons/react";
 
 export type IconWeight = "linear" | "bold" | "duotone";
@@ -501,3 +507,5 @@ export const Waves = icon(WaterdropsLinearIcon, WaterdropsBoldIcon, WaterdropsBo
 export const Wrench = icon(SettingsMinimalisticLinearIcon, SettingsMinimalisticBoldIcon, SettingsMinimalisticBoldDuotoneIcon, "Wrench");
 export const X = icon(CloseLinearIcon, CloseBoldIcon, CloseBoldDuotoneIcon, "X");
 export const Zap = icon(BoltLinearIcon, BoltBoldIcon, BoltBoldDuotoneIcon, "Zap");
+export const Copy = icon(CopyLinearIcon, CopyBoldIcon, CopyBoldDuotoneIcon, "Copy");
+export const GripVertical = icon(MenuDotsVerticalLinearIcon, MenuDotsVerticalBoldIcon, MenuDotsVerticalBoldDuotoneIcon, "GripVertical");

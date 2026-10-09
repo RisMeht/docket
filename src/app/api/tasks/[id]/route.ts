@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { taskUpdateSchema } from "@/lib/validations";
 import { serializeTask } from "@/lib/task-dto";
 import { spawnNextRepeat } from "@/lib/task-server";
+import { shiftedReminder } from "@/lib/task-repeat";
 
 async function loadOwned(id: string, userId: string) {
   const task = await prisma.task.findUnique({ where: { id } });
@@ -27,6 +28,13 @@ export async function PATCH(request: NextRequest, ctx: RouteContext<"/api/tasks/
     if (reminderAt !== undefined) {
       data.reminderAt = reminderAt ? new Date(reminderAt) : null;
       data.reminderPushedAt = null;
+    } else if (body.dueAt !== undefined) {
+      // A reminder before the due date moves with it.
+      const moved = shiftedReminder(existing.dueAt, body.dueAt ? new Date(body.dueAt) : null, existing.reminderAt);
+      if (moved && moved.getTime() > Date.now()) {
+        data.reminderAt = moved;
+        data.reminderPushedAt = null;
+      }
     }
     if (addFocusMinutes) data.focusMinutes = (existing.focusMinutes ?? 0) + addFocusMinutes;
     if (body.completed === true) {

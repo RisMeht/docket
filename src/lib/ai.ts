@@ -204,6 +204,33 @@ async function chat(systemPrompt: string, userPrompt: string, maxTokens = 300): 
   return content.trim();
 }
 
+/** Breaks a to-do into a short checklist: [{ title, minutes }]. */
+export async function suggestTaskSteps(input: { title: string; notes?: string | null; className?: string | null; estimateMinutes?: number | null; existing?: string[] }): Promise<{ title: string; minutes: number | null }[]> {
+  const system = [
+    "You break a student's to-do into a short checklist of concrete next steps.",
+    "Reply with 3 to 7 lines, one step per line, formatted exactly: <step> | <minutes>",
+    "Each step starts with a verb, is under 60 characters, and is something they can actually do in one sitting. Minutes is a whole-number estimate.",
+    "No numbering, no bullets, no intro or outro, no markdown.",
+  ].join("\n");
+  const lines = [`To-do: ${input.title}`];
+  if (input.className) lines.push(`Class: ${input.className}`);
+  if (input.estimateMinutes) lines.push(`They expect it to take about ${input.estimateMinutes} minutes in total.`);
+  if (input.notes) lines.push(`Their notes: ${input.notes.slice(0, 1500)}`);
+  if (input.existing?.length) lines.push(`Steps they already have (don't repeat these): ${input.existing.join("; ")}`);
+  const raw = await chat(system, lines.join("\n"), 220);
+  return raw
+    .split("\n")
+    .map((l) => l.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, "").trim())
+    .filter(Boolean)
+    .map((l) => {
+      const [title, mins] = l.split("|").map((x) => x.trim());
+      const minutes = Number.parseInt(mins ?? "", 10);
+      return { title: title.replace(/[.;]$/, "").slice(0, 120), minutes: Number.isFinite(minutes) && minutes > 0 && minutes <= 600 ? minutes : null };
+    })
+    .filter((s) => s.title.length > 1)
+    .slice(0, 8);
+}
+
 /** A plain-language TL;DR of a (possibly long, HTML-formatted) assignment description. */
 export async function summarizeDescription(html: string, assignmentName: string): Promise<string> {
   const system = [

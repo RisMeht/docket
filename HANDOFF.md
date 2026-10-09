@@ -653,3 +653,25 @@ They're created on demand by `src/lib/task-columns.ts` (`ADD COLUMN IF NOT EXIST
   - Blue themes give the pictures' blue/violet; Woodland gives green.
 - **Panel edge light and composer ring** (`--ai-c1..6` on `.ai-panel`): now derived from `--accent` with relative `oklch(from ...)` colors. The old hex values stay as a fallback.
 
+
+## Oct 9, 2026: liquid-glass orb + rebuilt task window (Claude)
+
+- **Orb** (`orb-renderer.ts`, `living-orb.tsx`): a clear liquid-glass marble, after Rishaan's reference.
+  - Dark reflection on top and a wavy liquid surface with a thin rainbow band.
+  - The lower half is a real `backdrop-filter` blur of the page (`.orb-glass`).
+  - A crisp rim and a CSS shadow (`.living-orb::after`).
+  - Neutral (no theme tint).
+  - **States:** resting sloshes, listening leans the liquid, thinking tilts/swirls it with a shimmering band and caustics, done/responding splash, error shakes and warms.
+- **Task window** (`task-detail.tsx`): rebuilt on the assignment window's layout. Shared pieces live in `src/components/detail/parts.tsx`, which both windows use: `CompleteButton`, `DueTile`, `PropChip`, `IconButton`, `DialogClose`, `SectionLabel`, `SmoothHeight`.
+  - **Steps:**
+    - Drag to reorder (framer `Reorder`).
+    - Enter adds the next step; Backspace on an empty step removes it.
+    - Per-step time (`minutes` in the subtask JSON).
+    - A progress ring and "about X left".
+    - "All steps done. Mark the task done?".
+  - **AI "Break it into steps":** `POST /api/ai/task-steps` (`suggestTaskSteps` in `lib/ai.ts`). The suggestions are tap-to-add, and nothing is saved until you tap.
+  - **When:** quick dates (Today, Tonight, Tomorrow, This weekend, Next week, Pick). They keep the time already chosen.
+  - **Reminders:** relative (at due, 1 hour before, morning of, 1 day before) or absolute.
+    - A reminder before the due date moves with it (`shiftedReminder` in `task-repeat.ts`, applied in PATCH `/api/tasks/[id]`).
+  - **Focus:** a ring timer with "25 min" or "until the estimate" (`targetSec` in `focus-timer.ts`). It counts down, logs itself at zero and is capped at the session length.
+  - **Delete:** has a 5-second Undo (the delete is deferred; it runs at once on `pagehide`).

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DateTime } from "luxon";
-import { nextOccurrence, parseSubtasks } from "@/lib/task-repeat";
+import { nextOccurrence, parseSubtasks, shiftedReminder } from "@/lib/task-repeat";
 
 const tz = "America/Los_Angeles";
 const at = (iso: string) => DateTime.fromISO(iso, { zone: tz }).toJSDate();
@@ -21,8 +21,21 @@ describe("nextOccurrence", () => {
 
 describe("parseSubtasks", () => {
   it("parses and tolerates junk", () => {
-    expect(parseSubtasks('[{"id":"a","title":"Outline","done":true}]')).toEqual([{ id: "a", title: "Outline", done: true }]);
+    expect(parseSubtasks('[{"id":"a","title":"Outline","done":true}]')).toEqual([{ id: "a", title: "Outline", done: true, minutes: null }]);
+    expect(parseSubtasks('[{"id":"b","title":"Draft","done":false,"minutes":30}]')).toEqual([{ id: "b", title: "Draft", done: false, minutes: 30 }]);
     expect(parseSubtasks("not json")).toEqual([]);
     expect(parseSubtasks(null)).toEqual([]);
+  });
+});
+
+describe("shiftedReminder", () => {
+  const d = (s: string) => new Date(s);
+  it("keeps a reminder's distance before the due date", () => {
+    expect(shiftedReminder(d("2026-10-10T17:00:00Z"), d("2026-10-12T17:00:00Z"), d("2026-10-09T17:00:00Z"))?.toISOString()).toBe("2026-10-11T17:00:00.000Z");
+  });
+  it("leaves reminders after the due date, or with no dates, alone", () => {
+    expect(shiftedReminder(d("2026-10-10T17:00:00Z"), d("2026-10-12T17:00:00Z"), d("2026-10-11T08:00:00Z"))).toBeUndefined();
+    expect(shiftedReminder(null, d("2026-10-12T17:00:00Z"), d("2026-10-09T17:00:00Z"))).toBeUndefined();
+    expect(shiftedReminder(d("2026-10-10T17:00:00Z"), null, d("2026-10-09T17:00:00Z"))).toBeUndefined();
   });
 });

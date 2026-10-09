@@ -30,14 +30,23 @@ export function nextOccurrence(from: Date, repeat: Repeat, tz: string, now: Date
   return d.toJSDate();
 }
 
-export type Subtask = { id: string; title: string; done: boolean };
+export type Subtask = { id: string; title: string; done: boolean; minutes?: number | null };
 
 export function parseSubtasks(raw: string | null | undefined): Subtask[] {
   if (!raw) return [];
   try {
     const v = JSON.parse(raw);
-    return Array.isArray(v) ? v.filter((s) => s && typeof s.title === "string").map((s) => ({ id: String(s.id), title: s.title, done: !!s.done })) : [];
+    return Array.isArray(v) ? v.filter((s) => s && typeof s.title === "string").map((s) => ({ id: String(s.id), title: s.title, done: !!s.done, minutes: typeof s.minutes === "number" && s.minutes > 0 ? s.minutes : null })) : [];
   } catch {
     return [];
   }
+}
+
+/** A reminder set before the due date keeps its distance when the due date
+ * moves ("1 day before" stays 1 day before). Returns the new reminder, or
+ * undefined to leave it alone. */
+export function shiftedReminder(oldDue: Date | null, newDue: Date | null, reminder: Date | null): Date | undefined {
+  if (!oldDue || !newDue || !reminder || reminder.getTime() > oldDue.getTime()) return undefined;
+  if (newDue.getTime() === oldDue.getTime()) return undefined;
+  return new Date(reminder.getTime() + (newDue.getTime() - oldDue.getTime()));
 }

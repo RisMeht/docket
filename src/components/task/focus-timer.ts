@@ -4,13 +4,14 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 
 /**
  * One focus timer at a time, kept in localStorage so it survives closing
- * the task window or reloading. Stopping it logs the whole minutes on the
- * task (PATCH addFocusMinutes).
+ * the task window or reloading. A session can have a length (25 minutes,
+ * or "until the estimate"); it counts down to it. Stopping logs the whole
+ * minutes on the task (PATCH addFocusMinutes), never more than the length.
  */
 const KEY = "docket-focus";
 const EVENT = "docket:focus";
 
-type Focus = { taskId: string; startedAt: number } | null;
+type Focus = { taskId: string; startedAt: number; targetSec?: number | null } | null;
 
 function read(): Focus {
   try {
@@ -69,25 +70,26 @@ function write(f: Focus) {
   window.dispatchEvent(new Event(EVENT));
 }
 
-async function logMinutes(taskId: string, startedAt: number) {
-  const minutes = Math.round((Date.now() - startedAt) / 60_000);
+async function logMinutes(taskId: string, startedAt: number, targetSec?: number | null) {
+  const secs = (Date.now() - startedAt) / 1000;
+  const minutes = Math.round((targetSec ? Math.min(secs, targetSec) : secs) / 60);
   if (minutes < 1) return 0;
   await fetch(`/api/tasks/${taskId}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ addFocusMinutes: Math.min(minutes, 600) }) }).catch(() => {});
   return minutes;
 }
 
 /** Starts focusing on a task (stopping and logging any other one first). */
-export async function startFocus(taskId: string) {
+export async function startFocus(taskId: string, targetSec?: number | null) {
   const current = read();
-  if (current && current.taskId !== taskId) await logMinutes(current.taskId, current.startedAt);
-  write({ taskId, startedAt: Date.now() });
+  if (current && current.taskId !== taskId) await logMinutes(current.taskId, current.startedAt, current.targetSec);
+  write({ taskId, startedAt: Date.now(), targetSec: targetSec ?? null });
 }
 
 /** Stops the timer; returns the minutes logged. */
 export async function stopFocus(): Promise<number> {
   const current = read();
   write(null);
-  return current ? logMinutes(current.taskId, current.startedAt) : 0;
+  return current ? logMinutes(current.taskId, current.startedAt, current.targetSec) : 0;
 }
 
 export function formatClock(seconds: number) {
