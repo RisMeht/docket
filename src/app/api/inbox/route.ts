@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireUser, handleApiError } from "@/lib/api-helpers";
+import { requireUser, handleApiError, jsonError } from "@/lib/api-helpers";
+import { z } from "zod";
+import { CanvasActionError, startThread } from "@/lib/canvas/inbox-actions";
 import { prisma } from "@/lib/prisma";
 
 /** The student's Canvas Inbox threads, newest first (optionally one course's). */
@@ -21,6 +23,20 @@ export async function GET(request: NextRequest) {
       })),
     });
   } catch (err) {
+    return handleApiError(err);
+  }
+}
+
+const newSchema = z.object({ courseId: z.string().min(1).max(40), personIds: z.array(z.string().max(40)).min(1).max(50), subject: z.string().max(255).default(""), body: z.string().min(1).max(10_000) });
+
+/** Sends a new message to people in a class. */
+export async function POST(request: NextRequest) {
+  try {
+    const user = await requireUser();
+    await startThread(user.id, newSchema.parse(await request.json()));
+    return NextResponse.json({ ok: true });
+  } catch (err) {
+    if (err instanceof CanvasActionError) return jsonError(err.message, err.status);
     return handleApiError(err);
   }
 }

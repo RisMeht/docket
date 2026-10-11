@@ -3,10 +3,11 @@
 import { useState, useSyncExternalStore } from "react";
 import useSWR from "swr";
 import type { DiscussionEntryDTO } from "@/app/api/discussions/[id]/route";
+import { ComposeDialog } from "@/components/inbox/compose-dialog";
 import { DateTime } from "luxon";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
-import { ArrowLeft, ArrowUpRight, ExternalLink, Inbox, Mail, Megaphone, MessageSquare, MessagesSquare, Paperclip, Send } from "@/components/icons";
+import { ArrowLeft, ArrowUpRight, ExternalLink, Inbox, SquarePen, Mail, Megaphone, MessageSquare, MessagesSquare, Paperclip, Send } from "@/components/icons";
 import { usePathname, useRouter } from "next/navigation";
 import { AssignmentComments } from "@/components/assignment/submission-history";
 import { Button } from "@/components/ui/button";
@@ -408,6 +409,15 @@ export function InboxView({ courseId, className, initialId }: { courseId?: strin
   }
   // Arriving from a notification: mark that item read once it's loaded.
   const [markedInitial, setMarkedInitial] = useState(false);
+  const [composing, setComposing] = useState(false);
+  const compose = canReply ? (
+    <>
+      <Button size="sm" onClick={() => setComposing(true)} className="shrink-0">
+        <SquarePen /> New message
+      </Button>
+      <ComposeDialog open={composing} onOpenChange={setComposing} onSent={refreshThreads} defaultCourseId={courseId} />
+    </>
+  ) : null;
   const initialItem = !markedInitial && initialId ? items.find((i) => i.id === initialId) : undefined;
   if (initialItem) {
     setMarkedInitial(true);
@@ -423,6 +433,7 @@ export function InboxView({ courseId, className, initialId }: { courseId?: strin
         <Inbox className="size-7 text-foreground-subtle" />
         <p className="text-[14px] font-semibold text-foreground">Nothing from your teachers yet</p>
         <p className="max-w-sm text-[13px] text-foreground-muted">Announcements, messages and comments on your work will show up here.</p>
+        {compose && <div className="mt-2">{compose}</div>}
       </div>
     );
   }
@@ -438,10 +449,13 @@ export function InboxView({ courseId, className, initialId }: { courseId?: strin
   return (
     <div className={cn("glass relative flex min-h-[520px] overflow-hidden rounded-[var(--radius-lg)] lg:h-[calc(100dvh-10rem)]", className)}>
       <div className={cn("flex w-full shrink-0 flex-col lg:w-[360px] lg:border-r lg:border-border", active && "hidden lg:flex")}>
-        {chips.length > 1 && (
+        {(chips.length > 1 || compose) && (
           // The same draggable liquid-glass slider used across Docket.
-          <div className="overflow-x-auto border-b border-border p-2.5 [scrollbar-width:none]">
-            <SlidingSegment size="sm" value={filter} onChange={setFilter} options={chips.map(([v, label]) => ({ value: v, label }))} />
+          <div className="flex items-center gap-2 border-b border-border p-2.5">
+            <div className="min-w-0 flex-1 overflow-x-auto [scrollbar-width:none]">
+              {chips.length > 1 && <SlidingSegment size="sm" value={filter} onChange={setFilter} options={chips.map(([v, label]) => ({ value: v, label }))} />}
+            </div>
+            {compose}
           </div>
         )}
         {/* Switching filters: rows that stay glide to their new spot, the

@@ -777,6 +777,18 @@ export async function replyToCanvasConversation(baseUrl: string, token: string, 
   await canvasRequest(url, token, "POST", { body });
 }
 
+/** Starts a new Canvas Inbox conversation. */
+export async function createCanvasConversation(baseUrl: string, token: string, input: { recipients: string[]; subject: string; body: string; contextCode?: string }): Promise<void> {
+  const url = buildUrl({ baseUrl, token, path: "/conversations" });
+  await canvasRequest(url, token, "POST", {
+    recipients: input.recipients,
+    subject: input.subject,
+    body: input.body,
+    group_conversation: true,
+    ...(input.contextCode ? { context_code: input.contextCode } : {}),
+  });
+}
+
 export interface CanvasDiscussionEntry {
   id: number;
   user_id?: number;

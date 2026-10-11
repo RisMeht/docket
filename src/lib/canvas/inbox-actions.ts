@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { getFreshCanvasToken } from "@/lib/canvas/token";
-import { fetchCanvasConversationDetail, fetchCanvasConversations, postCanvasSubmissionComment, replyToCanvasConversation } from "@/lib/canvas/client";
+import { createCanvasConversation, fetchCanvasConversationDetail, fetchCanvasConversations, postCanvasSubmissionComment, replyToCanvasConversation } from "@/lib/canvas/client";
 import { upsertConversations } from "@/lib/canvas/inbox-sync";
 import { assertCanvasWritable } from "@/lib/canvas/read-only";
 
@@ -53,4 +53,28 @@ export async function commentOnAssignment(userId: string, assignmentId: string, 
   const token = await getFreshCanvasToken(connection);
   await postCanvasSubmissionComment(connection.baseUrl, token, Number(assignment.course.canvasId), Number(assignment.canvasId), text);
   return { name: assignment.name };
+}
+
+/** Starts a new Canvas Inbox message to people in one class, then pulls the
+ * inbox so it shows up. */
+export async function startThread(userId: string, input: { courseId: string; personIds: string[]; subject: string; body: string }): Promise<void> {
+  await assertCanvasWritable(userId);
+  const body = input.body.trim();
+  const subject = input.subject.trim();
+  if (!body) throw new CanvasActionError("Write a message first", 422);
+  if (!input.personIds.length) throw new CanvasActionError("Pick who it's to", 422);
+  if (body.length > 10_000 || subject.length > 255) throw new CanvasActionError("That message is too long", 422);
+  const course = await prisma.course.findUnique({ where: { id: input.courseId } });
+  if (!course || course.userId !== userId) throw new CanvasActionError("Not found", 404);
+  const people = await prisma.coursePerson.findMany({ where: { userId, courseId: course.id, id: { in: input.personIds }, deletedAt: null }, select: { canvasId: true } });
+  if (!people.length) throw new CanvasActionError("Pick who it's to", 422);
+  const connection = await prisma.canvasConnection.findUnique({ where: { userId } });
+  if (!connection?.encryptedToken) throw new CanvasActionError("Sending needs a Canvas token connection. Use Canvas instead.", 409);
+  const token = await getFreshCanvasToken(connection);
+  await createCanvasConversation(connection.baseUrl, token, { recipients: people.map((p) => p.canvasId), subject: subject || "(No subject)", body, contextCode: `course_${course.canvasId}` });
+
+  const courses = await prisma.course.findMany({ where: { userId }, select: { id: true, canvasId: true } });
+  const courseIdMap = new Map(courses.map((c) => [Number(c.canvasId), c.id]));
+  const list = await fetchCanvasConversations(connection.baseUrl, token).catch(() => null);
+  await upsertConversations(userId, list?.slice(0, 3) ?? null, courseIdMap, (cid) => fetchCanvasConversationDetail(connection.baseUrl, token, cid), undefined, false);
 }
