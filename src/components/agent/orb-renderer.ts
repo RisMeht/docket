@@ -1,5 +1,7 @@
 /**
- * The assistant orb: a liquid-glass marble, drawn by one small WebGL shader.
+ * The assistant orb: a tinted glass bubble in the theme colors, drawn by one
+ * small WebGL shader (after the reference video: color clouds inside,
+ * rainbow streaks curving along the rim, a bright tinted edge).
  *
  * The look (Rishaan's reference): clear glass with a dark reflection across
  * the top, a wavy liquid "horizon" with a thin rainbow band where light
@@ -34,7 +36,7 @@ const TARGETS: Record<OrbState, Params> = {
   error: { energy: 0.5, speed: 0.4, fill: 0, tint: 1, lean: 0 },
 };
 /** How strongly entering a state splashes (0 = no splash). */
-const PULSE: Partial<Record<OrbState, number>> = { responding: 0.5, done: 1 };
+const PULSE: Partial<Record<OrbState, number>> = { responding: 0.45, done: 1 };
 
 /** The canvas is a touch bigger than the orb, for a clean antialiased rim. */
 export const ORB_SPREAD = 1.08;
@@ -56,17 +58,31 @@ uniform float u_px;      // canvas size in pixels
 uniform float u_phase;   // integrated speed
 uniform float u_time;    // real seconds
 uniform float u_energy;
-uniform float u_fill;    // thinking: swirl
+uniform float u_fill;    // thinking: more, brighter streaks
 uniform float u_tint;    // error: warm
-uniform float u_lean;    // listening: lean toward the input
-uniform float u_pulse;   // seconds since the last splash
+uniform float u_lean;    // listening: turn toward the input
+uniform float u_pulse;   // seconds since the last flash
 uniform float u_pulseAmt;
 uniform float u_shake;
 uniform float u_seed;
+uniform vec3 u_c1;       // deep theme color
+uniform vec3 u_c2;       // neighbour (violet, for blue)
+uniform vec3 u_c3;       // other neighbour (cyan, for blue)
+uniform vec3 u_c4;       // warm accent (magenta, for blue)
 
 const float SPREAD = ${ORB_SPREAD.toFixed(2)};
 
-float lum(vec3 c) { return dot(c, vec3(0.3, 0.55, 0.15)); }
+mat3 rotY(float a) { float c = cos(a), s = sin(a); return mat3(c, 0.0, -s, 0.0, 1.0, 0.0, s, 0.0, c); }
+mat3 rotX(float a) { float c = cos(a), s = sin(a); return mat3(1.0, 0.0, 0.0, 0.0, c, s, 0.0, -s, c); }
+mat3 rotZ(float a) { float c = cos(a), s = sin(a); return mat3(c, s, 0.0, -s, c, 0.0, 0.0, 0.0, 1.0); }
+
+// A thin rainbow along the line where f crosses zero: pink, white, cyan.
+vec3 spectrum(float f, float w) {
+  float r = exp(-pow((f - w * 0.9) / w, 2.0));
+  float g = exp(-pow(f / w, 2.0));
+  float b = exp(-pow((f + w * 0.9) / w, 2.0));
+  return vec3(1.0 * r + 0.55 * g + 0.15 * b, 0.25 * r + 0.9 * g + 0.75 * b, 0.85 * r + 0.8 * g + 1.0 * b);
+}
 
 void main() {
   vec2 p = v_uv * SPREAD;
@@ -76,76 +92,65 @@ void main() {
   float inA = smoothstep(1.0, 1.0 - aa, d);
   if (inA <= 0.0) { gl_FragColor = vec4(0.0); return; }
   float z = sqrt(max(1.0 - d * d, 0.0));
-  float edge = 1.0 - z;
+  vec3 n = vec3(p, z);
+  float fres = pow(1.0 - z, 1.6);
 
-  // The liquid surface: it leans when listening, swirls when thinking.
-  float tilt = -0.32 * u_lean + u_fill * 0.55 * sin(u_phase * 0.8 + u_seed) + 0.06 * sin(u_phase * 0.37 + u_seed);
-  float c = cos(tilt), s = sin(tilt);
-  vec2 q = vec2(c * p.x - s * p.y, s * p.x + c * p.y);
-  float amp = 0.035 + 0.025 * u_energy + 0.02 * u_fill;
-  float h = -0.04 - 0.1 * q.x * q.x;
-  h += amp * sin(q.x * 3.1 + u_phase * 1.6 + u_seed);
-  h += amp * 0.35 * sin(q.x * 5.2 - u_phase * 2.2);
-  // splash: a ripple running out along the surface
-  float splash = u_pulseAmt * exp(-u_pulse * 2.6) * step(0.0, 3.0 - u_pulse);
-  float rx = sqrt(q.x * q.x + 0.02);
-  h += splash * 0.1 * sin(rx * 11.0 - u_pulse * 16.0) * exp(-rx * 1.2);
-  float sy = q.y - h;                      // > 0 above the surface
-  float above = smoothstep(-0.015, 0.02, sy);
+  // The sphere turns slowly (faster while thinking); listening turns it
+  // toward the input.
+  mat3 R = rotZ(0.35 * sin(u_phase * 0.21 + u_seed)) * rotX(0.6 + 0.3 * sin(u_phase * 0.17) - 0.4 * u_lean) * rotY(u_phase * 0.5 + u_seed);
+  vec3 q = R * n;
+  vec3 qb = R * vec3(p, -z);
 
-  // Top: a dark reflection, deepest up high, lifting toward the surface.
-  vec3 capC = mix(vec3(0.13, 0.13, 0.15), vec3(0.012, 0.012, 0.016), smoothstep(0.0, 0.75, sy));
-  capC += vec3(0.05) * smoothstep(0.75, 1.0, p.y) * (1.0 - smoothstep(0.92, 1.0, d));
-  float capA = mix(0.82, 0.97, smoothstep(0.0, 0.45, sy));
+  // Body: a deep wash of the theme color, darker in the middle and
+  // brighter toward the rim, with soft color clouds drifting inside.
+  vec3 w = q * 1.3;
+  w += 0.5 * sin(w.yzx * 1.4 + u_phase * vec3(0.31, 0.27, 0.35));
+  float cl1 = 0.5 + 0.5 * sin(w.x * 1.6 + w.y * 0.8);
+  float cl2 = 0.5 + 0.5 * sin(w.z * 1.7 - w.x * 0.9 + 2.0);
+  // deep and saturated, like the video: near-black in the middle, the
+  // theme color toward the rim, its neighbour glowing low on one side
+  vec3 deep = u_c1 * 0.09 + vec3(0.0, 0.0, 0.015);
+  vec3 col = mix(deep, u_c1 * 0.75, smoothstep(0.15, 1.0, d));
+  col = mix(col, u_c2 * 0.9, smoothstep(0.2, 1.0, dot(p, normalize(vec2(0.7, -0.7)))) * 0.75);
+  col = mix(col, u_c2 * 0.8, smoothstep(0.55, 1.0, cl1) * (0.25 + 0.55 * fres));
+  col = mix(col, u_c1 * 0.9, smoothstep(0.6, 1.0, cl2) * (0.2 + 0.6 * fres));
+  // the rim glows in the theme colors (cyan side and warm side)
+  float side = 0.5 + 0.5 * dot(normalize(p + 0.0001), normalize(vec2(-0.8, 0.5)));
+  vec3 rimC = mix(u_c4, u_c3, side);
+  col += rimC * fres * (0.45 + 0.3 * u_energy);
+  col += u_c1 * pow(1.0 - z, 4.0) * 0.6;
 
-  // Bottom: clear, so the blurred page shows through; milky toward the
-  // bottom, with light gathered just under the surface.
-  vec3 lowC = mix(vec3(0.42, 0.43, 0.46), vec3(0.97, 0.98, 1.0), exp(sy * 7.0));
-  lowC = mix(lowC, vec3(0.78, 0.8, 0.84), 0.5 * smoothstep(0.55, 0.0, length(p - vec2(0.05, -0.45))));
-  float lowA = 0.2 + 0.16 * smoothstep(-0.2, -0.95, p.y) + 0.3 * exp(sy * 8.0) * (1.0 - above);
-  // thinking: caustics running through the liquid
-  float caus = pow(0.5 + 0.5 * sin(q.x * 7.0 + 1.2 * sin(q.y * 5.0 + u_phase * 2.0) + u_phase * 2.4), 14.0);
-  float causA = caus * 0.16 * u_fill * (1.0 - above) * smoothstep(-0.9, -0.05, sy);
+  // Rainbow streaks: thin bands curving over the sphere, front and back.
+  float k = 0.055 + aa * 0.7 + 0.012 * u_fill;
+  float f1 = q.y + 0.35 * sin(q.x * 2.2 + u_phase * 0.6) + 0.15;
+  float f2 = q.x * 0.8 - q.z * 0.6 + 0.3 * sin(q.y * 2.6 - u_phase * 0.5);
+  float f3 = qb.y + 0.3 * sin(qb.x * 2.0 - u_phase * 0.4) - 0.1;
+  float edgeBoost = 0.35 + 1.2 * pow(1.0 - z, 1.4);
+  vec3 streak = spectrum(f1, k) * (0.6 + 0.5 * u_energy);
+  streak += spectrum(f2, k * 0.9) * (0.25 + 0.75 * u_fill);
+  streak += spectrum(f3, k * 1.3) * 0.35;
+  // a soft bright sheen beside the main streak (light caught in the glass)
+  streak += mix(u_c3, vec3(1.0), 0.5) * exp(-max(f1, 0.0) * 6.0) * smoothstep(-0.02, 0.05, f1) * 0.18 * (0.5 + u_energy);
+  col += streak * edgeBoost * (0.75 + 0.25 * u_fill);
 
-  vec3 baseC = mix(lowC, capC, above);
-  float baseA = mix(lowA, capA, above);
-  vec3 col = baseC * baseA + vec3(causA);
-  float a = baseA + causA * (1.0 - baseA);
+  // Highlight up top-left.
+  col += vec3(1.0) * exp(-pow(length((p - vec2(-0.32, 0.5)) * vec2(1.0, 1.6)) / 0.28, 2.0)) * 0.2;
+  col += vec3(1.0) * pow(1.0 - z, 10.0) * 0.25;
 
-  // The glass curving away at the edge shades the clear part.
-  float shade = pow(edge, 2.2) * 0.42 * (1.0 - above);
-  a = a + shade * (1.0 - a);
-
-  // The rainbow where light splits at the surface: warm above, white in
-  // the middle, blue below.
-  float bw = 0.028 + 0.014 * u_energy + aa;
-  float r = exp(-pow((sy - 0.032) / bw, 2.0));
-  float g = exp(-pow(sy / bw, 2.0));
-  float b = exp(-pow((sy + 0.034) / bw, 2.0));
-  vec3 band = vec3(1.0 * r + 0.45 * g + 0.05 * b, 0.5 * r + 0.95 * g + 0.45 * b, 0.12 * r + 0.75 * g + 1.0 * b);
-  float along = smoothstep(1.02, 0.15, abs(q.x + 0.12));
-  float shimmer = 1.0 + 0.7 * u_fill * sin(q.x * 13.0 - u_phase * 5.0);
-  float flash = 1.0 + 2.2 * splash;
-  vec3 light = band * along * (0.55 + 0.75 * u_energy) * shimmer * flash;
-
-  // Rim: a crisp bright line with a faint spectral fringe.
-  float rimW = 0.012 + aa * 0.8;
-  float rim = exp(-pow((1.0 - d) / rimW, 2.0));
-  float ang = atan(p.y, p.x);
-  vec3 rimC = mix(vec3(0.75, 0.82, 1.0), vec3(1.0, 0.86, 0.72), 0.5 + 0.5 * sin(ang * 2.0 + 1.0));
-  light += rimC * rim * (0.55 + 0.35 * (1.0 - above));
-  // a soft inner glow along the lower rim (light through the glass)
-  light += vec3(0.9, 0.95, 1.0) * exp(-pow((1.0 - d) / 0.08, 2.0)) * 0.18 * (1.0 - above);
-  // a small glint up top
-  light += vec3(1.0) * exp(-pow(length((p - vec2(-0.1, 0.84)) * vec2(1.0, 2.6)) / 0.16, 2.0)) * 0.22;
+  // done / responding: a flash and a brighter rim
+  float flash = u_pulseAmt * exp(-u_pulse * 3.5);
+  col += mix(rimC, vec3(1.0), 0.5) * flash * (0.25 + 0.9 * fres);
 
   // error: lean warm
-  light = mix(light, vec3(1.0, 0.35, 0.3) * lum(light) * 1.4, u_tint * 0.75);
-  col = mix(col, vec3(0.35, 0.05, 0.04) * a, u_tint * 0.25 * above);
+  float lum = dot(col, vec3(0.3, 0.55, 0.15));
+  col = mix(col, vec3(1.0, 0.33, 0.28) * (lum * 1.3 + 0.05), u_tint * 0.7);
 
-  col += light;
-  a = a + clamp(lum(light), 0.0, 1.0) * (1.0 - a);
-  gl_FragColor = vec4(col, a) * inA;
+  col = col / (1.0 + col * 0.25);
+  // Tinted glass: mostly opaque in the theme wash, thinner in the middle
+  // so the blurred page reads through.
+  float a = mix(0.93, 0.99, fres);
+  a = max(a, clamp(dot(streak, vec3(0.33)), 0.0, 1.0));
+  gl_FragColor = vec4(col * a, a) * inA;
 }
 `;
 
@@ -180,6 +185,48 @@ const entries = new Set<Entry>();
 let raf = 0;
 let last = 0;
 let ready = false;
+let palette: number[][] = [hsl(228, 0.95, 0.52), hsl(262, 0.9, 0.6), hsl(195, 0.95, 0.6), hsl(300, 0.9, 0.62)];
+
+function hsl(h: number, sat: number, l: number): number[] {
+  const k = (n: number) => (((n + h / 30) % 12) + 12) % 12;
+  const a = sat * Math.min(l, 1 - l);
+  return [0, 8, 4].map((n) => l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1)));
+}
+function toHsl([r, g, b]: [number, number, number]) {
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  const d = max - min;
+  if (!d) return { h: 228, s: 0, l };
+  const s = d / (1 - Math.abs(2 * l - 1));
+  const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return { h: (h * 60 + 360) % 360, s, l };
+}
+/** Reads the theme accent (any CSS color syntax) as 0-1 RGB. */
+function readAccent(): [number, number, number] | null {
+  const raw = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim();
+  if (!raw) return null;
+  const c = document.createElement("canvas");
+  c.width = c.height = 1;
+  const ctx = c.getContext("2d", { willReadFrequently: true });
+  if (!ctx) return null;
+  ctx.fillStyle = "#000";
+  ctx.fillStyle = raw;
+  ctx.fillRect(0, 0, 1, 1);
+  const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+  return [r / 255, g / 255, b / 255];
+}
+/** The theme's colors in the video's arrangement: a deep accent, a
+ * neighbour on each side (violet and cyan, for blue) and a warm one
+ * further round (magenta, for blue). A grey accent falls back to blue. */
+function refreshPalette() {
+  const acc = readAccent();
+  const { h, s: sat } = acc ? toHsl(acc) : { h: 228, s: 1 };
+  const hue = sat < 0.15 ? 228 : h;
+  palette = [hsl(hue, 0.95, 0.52), hsl(hue + 34, 0.9, 0.6), hsl(hue - 33, 0.95, 0.6), hsl(hue + 72, 0.9, 0.62)];
+  for (const e of entries) e.dirty = true;
+  kick();
+}
 let reduced = false;
 
 function compile(gl: WebGLRenderingContext, type: number, src: string) {
@@ -216,7 +263,7 @@ function initGL(): GL | null {
     const loc = gl.getAttribLocation(prog, "a_pos");
     gl.enableVertexAttribArray(loc);
     gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-    const names = ["u_px", "u_phase", "u_time", "u_energy", "u_fill", "u_tint", "u_lean", "u_pulse", "u_pulseAmt", "u_shake", "u_seed"];
+    const names = ["u_px", "u_phase", "u_time", "u_energy", "u_fill", "u_tint", "u_lean", "u_pulse", "u_pulseAmt", "u_shake", "u_seed", "u_c1", "u_c2", "u_c3", "u_c4"];
     const u = Object.fromEntries(names.map((n) => [n, gl.getUniformLocation(prog, n)]));
     canvas.addEventListener("webglcontextlost", (e) => {
       e.preventDefault();
@@ -258,6 +305,10 @@ function draw(e: Entry, g: GL, now: number) {
   gl.uniform1f(u.u_shake, reduced ? 0 : Math.max(0, 1 - (now - e.shakeAt) / 420) ** 2);
   gl.uniform1f(u.u_seed, e.seed);
   gl.uniform1f(u.u_lean, e.cur.lean);
+  gl.uniform3fv(u.u_c1, palette[0]);
+  gl.uniform3fv(u.u_c2, palette[1]);
+  gl.uniform3fv(u.u_c3, palette[2]);
+  gl.uniform3fv(u.u_c4, palette[3]);
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   if (e.canvas.width !== px) e.canvas.width = e.canvas.height = px;
   e.ctx.clearRect(0, 0, px, px);
@@ -311,6 +362,12 @@ function kick() {
 function setup() {
   if (ready || typeof window === "undefined") return;
   ready = true;
+  let pendingPalette = 0;
+  new MutationObserver(() => {
+    cancelAnimationFrame(pendingPalette);
+    pendingPalette = requestAnimationFrame(refreshPalette);
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-scene", "style", "class"] });
+  refreshPalette();
   const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
   reduced = mq.matches;
   mq.addEventListener("change", () => {
