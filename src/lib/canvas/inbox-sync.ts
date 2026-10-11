@@ -54,7 +54,9 @@ export async function upsertConversations(
     let detail: Detail | null = inlineDetails?.[canvasId] ?? null;
     // Threads past the per-sync cap were stored with only a preview; they
     // get their full messages (and attachments) on a later sync.
-    const neverFetched = Boolean(prev) && (prev?.messagesJson ?? "[]") === "[]";
+    // Threads stored before attachments were kept (no "attachments" key)
+    // are re-fetched once too, so their files show up.
+    const neverFetched = Boolean(prev) && ((prev?.messagesJson ?? "[]") === "[]" || !prev?.messagesJson.includes('"attachments"'));
     if (!detail && (changed || neverFetched) && getDetail && fetches < MAX_DETAIL_FETCHES) {
       fetches++;
       detail = await getDetail(canvasId).catch(() => null);
@@ -69,7 +71,11 @@ export async function upsertConversations(
           author: names.get(m.author_id) ?? "Unknown",
           body: m.body ?? "",
           createdAt: m.created_at,
-          attachments: (m.attachments ?? []).map((a) => ({ name: a.display_name, url: a.url })),
+          // Files on the message, on messages it forwards, and a recorded
+          // media comment all show as attachments.
+          attachments: [...(m.attachments ?? []), ...(m.forwarded_messages ?? []).flatMap((f) => f.attachments ?? [])]
+            .map((a) => ({ name: a.display_name, url: a.url }))
+            .concat(m.media_comment?.url ? [{ name: m.media_comment.display_name || "Recording", url: m.media_comment.url }] : []),
         }));
       messagesJson = JSON.stringify(messages);
       lastAuthor = messages.at(-1)?.author ?? null;

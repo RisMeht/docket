@@ -17,7 +17,7 @@ export async function GET(request: NextRequest) {
       threads: threads.map(({ messagesJson, participants, ...t }) => ({
         ...t,
         participants: JSON.parse(participants) as string[],
-        messages: JSON.parse(messagesJson),
+        messages: (JSON.parse(messagesJson) as { attachments?: unknown[] }[]).map((m) => ({ ...m, attachments: m.attachments ?? [] })),
       })),
     });
   } catch (err) {

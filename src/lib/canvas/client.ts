@@ -743,6 +743,8 @@ export interface CanvasConversationMessage {
   body: string;
   author_id: number;
   attachments?: { display_name: string; url: string }[];
+  media_comment?: { display_name?: string; url: string } | null;
+  forwarded_messages?: { attachments?: { display_name: string; url: string }[] }[];
 }
 
 /** The student's Canvas Inbox — the most recent threads only (one page),
