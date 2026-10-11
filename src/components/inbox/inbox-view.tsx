@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
+import useSWR from "swr";
+import type { DiscussionEntryDTO } from "@/app/api/discussions/[id]/route";
 import { DateTime } from "luxon";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
@@ -139,7 +141,130 @@ function TopicView({ topic, tz, onBack }: { topic: DiscussionTopicDTO; tz: strin
         ) : (
           <p className="text-[13px] text-foreground-subtle">No content.</p>
         )}
+        <DiscussionThread key={topic.id} topicId={topic.id} tz={tz} isAnnouncement={topic.isAnnouncement} />
       </div>
+    </div>
+  );
+}
+
+type ThreadData = { entries: DiscussionEntryDTO[]; canReply: boolean; mustPostFirst: boolean; needsToken?: boolean };
+
+/** Replies on a discussion or announcement, with reply boxes, posted
+ * straight to Canvas. */
+function DiscussionThread({ topicId, tz, isAnnouncement }: { topicId: string; tz: string; isAnnouncement: boolean }) {
+  const { data, mutate, isLoading } = useSWR<ThreadData>(`/api/discussions/${topicId}`, (u: string) => fetch(u).then((r) => (r.ok ? r.json() : Promise.reject(r))), { revalidateOnFocus: false });
+  const [replyTo, setReplyTo] = useState<string | null>(null);
+  const count = (list: DiscussionEntryDTO[]): number => list.reduce((n, e) => n + 1 + count(e.replies), 0);
+
+  async function post(message: string, parentId?: string) {
+    const res = await fetch(`/api/discussions/${topicId}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message, parentId }) });
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      toast.error(out.error ?? "Couldn't post that reply");
+      return false;
+    }
+    toast.success("Reply posted");
+    setReplyTo(null);
+    await mutate();
+    return true;
+  }
+
+  const entries = data?.entries ?? [];
+  return (
+    <section className="mt-6 border-t border-border pt-5">
+      <h3 className="mb-3 text-[14px] font-semibold text-foreground">
+        {isAnnouncement ? "Comments" : "Replies"}
+        {entries.length > 0 && <span className="ml-1.5 font-normal text-foreground-subtle">{count(entries)}</span>}
+      </h3>
+      {isLoading ? (
+        <div className="flex flex-col gap-2">
+          <span className="ai-shimmer h-3 w-[70%] rounded-full" />
+          <span className="ai-shimmer h-3 w-[50%] rounded-full" />
+        </div>
+      ) : data?.needsToken ? (
+        <p className="text-[13px] text-foreground-subtle">Connect Canvas with a token in Settings to see and post replies here.</p>
+      ) : (
+        <>
+          {data?.mustPostFirst && <p className="mb-3 rounded-[var(--radius-md)] bg-accent-soft px-3 py-2.5 text-[13px] text-accent">Your teacher asks you to post first. Everyone else&apos;s replies show up after you do.</p>}
+          {!entries.length && !data?.mustPostFirst && <p className="mb-3 text-[13px] text-foreground-subtle">No replies yet.</p>}
+          <div className="flex flex-col gap-3">
+            {entries.map((e) => (
+              <EntryView key={e.id} entry={e} tz={tz} depth={0} replyTo={replyTo} setReplyTo={setReplyTo} onPost={post} />
+            ))}
+          </div>
+          {data?.canReply && (
+            <div className="mt-4">
+              <ReplyBox placeholder={isAnnouncement ? "Write a comment…" : "Write a reply…"} onSend={(m) => post(m)} />
+            </div>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
+function EntryView({ entry, tz, depth, replyTo, setReplyTo, onPost }: { entry: DiscussionEntryDTO; tz: string; depth: number; replyTo: string | null; setReplyTo: (id: string | null) => void; onPost: (m: string, parentId?: string) => Promise<boolean> }) {
+  return (
+    <div className={cn(depth > 0 && "border-l-2 border-border pl-3")}>
+      <div className="glass-lite rounded-[var(--radius-lg)] p-3.5">
+        <div className="mb-1.5 flex items-center gap-2">
+          {entry.avatar ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={entry.avatar} alt="" className="size-6 rounded-full object-cover" />
+          ) : (
+            <span className="flex size-6 items-center justify-center rounded-full bg-accent-soft text-[11px] font-bold text-accent">{entry.author.slice(0, 1)}</span>
+          )}
+          <span className="text-[13px] font-semibold text-foreground">{entry.mine ? "You" : entry.author}</span>
+          <span className="ml-auto text-[11.5px] text-foreground-subtle">{DateTime.fromISO(entry.createdAt).setZone(tz).toFormat("MMM d, h:mm a")}</span>
+        </div>
+        <div className="canvas-content text-[14px] leading-relaxed text-foreground" dangerouslySetInnerHTML={{ __html: sanitizeCanvasHtml(entry.message) }} />
+        {depth < 3 && (
+          <button onClick={() => setReplyTo(replyTo === entry.id ? null : entry.id)} className="mt-1.5 text-[12.5px] font-semibold text-accent hover:underline">
+            {replyTo === entry.id ? "Cancel" : "Reply"}
+          </button>
+        )}
+      </div>
+      {replyTo === entry.id && (
+        <div className="mt-2">
+          <ReplyBox autoFocus placeholder={`Reply to ${entry.mine ? "yourself" : entry.author}…`} onSend={(m) => onPost(m, entry.id)} />
+        </div>
+      )}
+      {entry.replies.length > 0 && (
+        <div className="mt-2 flex flex-col gap-2 pl-2">
+          {entry.replies.map((r) => (
+            <EntryView key={r.id} entry={r} tz={tz} depth={depth + 1} replyTo={replyTo} setReplyTo={setReplyTo} onPost={onPost} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ReplyBox({ placeholder, onSend, autoFocus }: { placeholder: string; onSend: (m: string) => Promise<boolean>; autoFocus?: boolean }) {
+  const [text, setText] = useState("");
+  const [sending, setSending] = useState(false);
+  async function send() {
+    if (!text.trim() || sending) return;
+    setSending(true);
+    if (await onSend(text.trim())) setText("");
+    setSending(false);
+  }
+  return (
+    <div className="glass-field flex items-end gap-2 rounded-[var(--radius-lg)] p-2">
+      <textarea
+        autoFocus={autoFocus}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) void send();
+        }}
+        rows={2}
+        placeholder={placeholder}
+        className="field-sizing-content max-h-48 min-h-10 flex-1 resize-none bg-transparent px-2 py-1.5 text-[14px] outline-none placeholder:text-foreground-subtle"
+      />
+      <Button size="sm" onClick={send} disabled={!text.trim() || sending}>
+        <Send /> {sending ? "Posting…" : "Post"}
+      </Button>
     </div>
   );
 }

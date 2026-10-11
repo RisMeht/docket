@@ -777,6 +777,41 @@ export async function replyToCanvasConversation(baseUrl: string, token: string, 
   await canvasRequest(url, token, "POST", { body });
 }
 
+export interface CanvasDiscussionEntry {
+  id: number;
+  user_id?: number;
+  message?: string | null;
+  created_at: string;
+  deleted?: boolean;
+  replies?: CanvasDiscussionEntry[];
+}
+
+/** A discussion's whole thread. `null` when the class makes students post
+ * before they can see anyone else's replies. */
+export async function fetchCanvasDiscussionView(
+  baseUrl: string,
+  token: string,
+  courseCanvasId: string,
+  topicCanvasId: string
+): Promise<{ participants: { id: number; display_name: string; avatar_image_url?: string | null }[]; view: CanvasDiscussionEntry[] } | null> {
+  const url = buildUrl({ baseUrl, token, path: `/courses/${courseCanvasId}/discussion_topics/${topicCanvasId}/view` });
+  try {
+    const res = await canvasRequest(url, token);
+    return res.json();
+  } catch (err) {
+    if (err instanceof CanvasApiError && err.status === 403) return null;
+    throw err;
+  }
+}
+
+/** Posts a reply to a discussion (or to one entry in it). */
+export async function postCanvasDiscussionEntry(baseUrl: string, token: string, courseCanvasId: string, topicCanvasId: string, message: string, parentEntryId?: string): Promise<void> {
+  const path = parentEntryId
+    ? `/courses/${courseCanvasId}/discussion_topics/${topicCanvasId}/entries/${parentEntryId}/replies`
+    : `/courses/${courseCanvasId}/discussion_topics/${topicCanvasId}/entries`;
+  await canvasRequest(buildUrl({ baseUrl, token, path }), token, "POST", { message });
+}
+
 export interface CanvasCalendarEvent {
   id: number | string;
   title: string;
