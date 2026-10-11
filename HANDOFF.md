@@ -675,3 +675,9 @@ They're created on demand by `src/lib/task-columns.ts` (`ADD COLUMN IF NOT EXIST
     - A reminder before the due date moves with it (`shiftedReminder` in `task-repeat.ts`, applied in PATCH `/api/tasks/[id]`).
   - **Focus:** a ring timer with "25 min" or "until the estimate" (`targetSec` in `focus-timer.ts`). It counts down, logs itself at zero and is capped at the session length.
   - **Delete:** has a 5-second Undo (the delete is deferred; it runs at once on `pagehide`).
+
+## Oct 11, 2026: video-style orb, iOS tab bar, title bar color (Claude)
+
+- **Orb shader:** rewritten after Rishaan's video. It's a tinted glass bubble: a deep theme-colored body, soft color clouds, rainbow streaks curving along the rim and a bright tinted edge. The palette comes from `--accent` (`refreshPalette`).
+- **Phone:** `mobile-nav.tsx` is now a full-width iOS-style tab bar (`.mobile-tabbar`) pinned to the bottom, with home-indicator padding. The orb floats above its right side; content and panel offsets were adjusted.
+- **Installed app title bar:** `ThemeColorSync` keeps `<meta name="theme-color">` matched to the theme. Chrome's title bar disappears entirely once the user clicks the ˄ chevron (window controls overlay); the app can't force that.

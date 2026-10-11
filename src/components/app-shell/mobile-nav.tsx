@@ -38,64 +38,51 @@ export function MobileNav() {
   }
 
   return (
-    <div className="fixed left-3 right-[4.6rem] z-40 md:hidden" style={{ bottom: "calc(0.75rem + env(safe-area-inset-bottom))" }}>
-      <nav
-        className="glass relative mx-auto max-w-md select-none rounded-full p-1.5 shadow-[var(--shadow-lg)]"
-        style={{ touchAction: "none" }}
-        onPointerDown={(e) => {
-          e.currentTarget.setPointerCapture(e.pointerId);
-          const idx = indexAt(e.clientX);
-          setDrag(idx);
-          router.prefetch(ITEMS[idx].href);
-        }}
-        onPointerMove={(e) => {
-          if (drag === null) return;
-          const idx = indexAt(e.clientX);
-          if (idx !== drag) setDrag(idx);
-        }}
-        onPointerUp={(e) => {
-          const idx = indexAt(e.clientX);
-          setDrag(null);
-          if (idx !== routeIdx) {
-            setPending({ idx, from: pathname });
-            router.push(ITEMS[idx].href);
-          }
-        }}
-        onPointerCancel={() => setDrag(null)}
-      >
-        <div ref={trackRef} className="relative flex items-center">
-          {shown >= 0 && (
+    // An iOS-style tab bar: full width, pinned to the very bottom, glass,
+    // with room for the home indicator. Slide a finger along it to switch.
+    <nav
+      className="mobile-tabbar fixed inset-x-0 bottom-0 z-40 select-none md:hidden"
+      style={{ touchAction: "none", paddingBottom: "max(env(safe-area-inset-bottom), 6px)" }}
+      onPointerDown={(e) => {
+        e.currentTarget.setPointerCapture(e.pointerId);
+        const idx = indexAt(e.clientX);
+        setDrag(idx);
+        router.prefetch(ITEMS[idx].href);
+      }}
+      onPointerMove={(e) => {
+        if (drag === null) return;
+        const idx = indexAt(e.clientX);
+        if (idx !== drag) setDrag(idx);
+      }}
+      onPointerUp={(e) => {
+        const idx = indexAt(e.clientX);
+        setDrag(null);
+        if (idx !== routeIdx) {
+          setPending({ idx, from: pathname });
+          router.push(ITEMS[idx].href);
+        }
+      }}
+      onPointerCancel={() => setDrag(null)}
+    >
+      <div ref={trackRef} className="relative mx-auto flex max-w-lg items-stretch px-2 pt-1.5">
+        {ITEMS.map((item, i) => {
+          const active = i === shown;
+          return (
             <div
-              className="pointer-events-none absolute inset-y-0 left-0 p-0.5"
-              style={{
-                width: `${100 / ITEMS.length}%`,
-                transform: `translate3d(${shown * 100}%,0,0)`,
-                transition: "transform 260ms cubic-bezier(0.32, 0.72, 0, 1)",
-              }}
+              key={item.href}
+              role="link"
+              aria-label={item.label}
+              aria-current={i === routeIdx ? "page" : undefined}
+              className={cn("relative z-10 flex flex-1 flex-col items-center gap-[3px] pb-1 pt-0.5 text-[10.5px] font-semibold tracking-[-0.01em] transition-transform duration-150", drag === i && "scale-[0.92]")}
             >
-              <div className="size-full rounded-full bg-accent-soft" />
+              <span className={cn("flex h-7 w-12 items-center justify-center rounded-full transition-colors duration-200", active && "bg-accent-soft")}>
+                <item.icon className={cn("size-[22px] transition-colors", active ? "text-accent" : "text-foreground-subtle")} weight={active ? "bold" : "duotone"} />
+              </span>
+              <span className={cn("transition-colors", active ? "text-accent" : "text-foreground-subtle")}>{item.label}</span>
             </div>
-          )}
-          {ITEMS.map((item, i) => {
-            const active = i === shown;
-            return (
-              <div
-                key={item.href}
-                role="link"
-                aria-label={item.label}
-                aria-current={i === routeIdx ? "page" : undefined}
-                className="relative z-10 flex flex-1 flex-col items-center gap-0.5 py-2 text-[10px] font-medium"
-              >
-                <item.icon
-                  className={cn("size-5 transition-colors", active ? "text-accent" : "text-foreground-subtle")}
-                  weight={active ? "bold" : "duotone"}
-                />
-                <span className={cn("transition-colors", active ? "text-accent" : "text-foreground-subtle")}>{item.label}</span>
-              </div>
-            );
-          })}
-        </div>
-      </nav>
-    </div>
+          );
+        })}
+      </div>
+    </nav>
   );
 }

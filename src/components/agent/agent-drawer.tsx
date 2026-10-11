@@ -182,7 +182,7 @@ export function AgentLauncher() {
             transition={{ type: "spring", stiffness: 320, damping: 30, mass: 0.9 }}
             style={{ transformOrigin: "bottom right" }}
             className={cn(
-              "ai-panel fixed inset-x-2 top-[calc(env(safe-area-inset-top)+0.5rem)] bottom-[calc(env(safe-area-inset-bottom)+5.6rem)] z-[90] md:inset-x-auto md:top-auto md:bottom-28 md:right-6 md:h-[min(680px,calc(100dvh-150px))] md:w-[440px]",
+              "ai-panel fixed inset-x-2 top-[calc(env(safe-area-inset-top)+0.5rem)] bottom-[calc(env(safe-area-inset-bottom)+9.4rem)] z-[90] md:inset-x-auto md:top-auto md:bottom-28 md:right-6 md:h-[min(680px,calc(100dvh-150px))] md:w-[440px]",
               loading && "is-thinking",
               orbState === "responding" && "is-responding",
               orbState === "done" && "is-done",
@@ -444,7 +444,7 @@ export function AgentLauncher() {
         onHoverEnd={() => setLauncherHover(false)}
         whileTap={{ scale: 0.9 }}
         transition={{ type: "spring", stiffness: 380, damping: 22 }}
-        className={cn("agent-launcher group fixed bottom-[calc(env(safe-area-inset-bottom)+1rem)] right-3 z-[90] flex items-center md:bottom-6 md:right-6", loading && "is-thinking", open && "is-open")}
+        className={cn("agent-launcher group fixed bottom-[calc(max(env(safe-area-inset-bottom),6px)+4.6rem)] right-3 z-[90] flex items-center md:bottom-6 md:right-6", loading && "is-thinking", open && "is-open")}
         aria-label={open ? "Close assistant" : "Ask Docket"}
       >
         <motion.span

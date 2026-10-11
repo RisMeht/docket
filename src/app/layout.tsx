@@ -1,3 +1,4 @@
+import { ThemeColorSync } from "@/components/theme-color-sync";
 import { splashStartupImages } from "@/lib/splash";
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
@@ -95,6 +96,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <ThemeProvider>
           <SceneBackground />
           <div className="wco-drag" aria-hidden="true" />
+          <ThemeColorSync />
           {children}
           <AppToaster />
         </ThemeProvider>
