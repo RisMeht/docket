@@ -4,7 +4,7 @@
  *  - Push notifications.
  * Everything is network-first, so online you always see fresh data; the
  * cache is only a fallback. Bump VERSION to drop old caches. */
-const VERSION = "v2";
+const VERSION = "v3";
 const STATIC = `docket-static-${VERSION}`;
 const PAGES = `docket-pages-${VERSION}`;
 const DATA = `docket-data-${VERSION}`;
@@ -100,9 +100,13 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // Pages: wait for the network however long it takes. A saved page is only
+  // for when there's no connection at all; serving an old one just because
+  // the server was slow loaded an old build, so every click after that
+  // failed and reloaded the whole app.
   if (req.mode === "navigate") {
     event.respondWith(
-      networkFirst(req, PAGES, 6000).catch(async () => {
+      networkFirst(req, PAGES, 0).catch(async () => {
         const cache = await caches.open(PAGES);
         return (
           (await cache.match("/today", { ignoreSearch: true })) ||
