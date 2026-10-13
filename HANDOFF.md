@@ -41,11 +41,14 @@ You know nothing about this project yet. Read this section and follow it; the re
 **Where things stand (Oct 13)**
 - On **staging only, waiting for his "ship it"**: the page-switch reload fix (`theme-color-sync.tsx`), the database-transfer cuts, and "New message" in the Inbox.
 - On production: orb (video style, theme colors), iPhone tab bar, discussion replies, inbox attachments, task window rebuild, service-worker fix.
-- **Still to build** (he asked, in this order):
-  - rubric feedback in the assignment window (fetch `include[]=rubric_assessment` live from Canvas, don't store);
-  - "What if" grades on the Grades page using assignment-group weights (`/courses/:id/assignment_groups`), as a pure tested function in `src/lib/grades.ts`;
-  - `/privacy` and `/terms` (contact rishaandesigns@gmail.com) linked from the landing footer, signup and settings, plus SEO: per-page metadata, JSON-LD `SoftwareApplication`, `robots.ts` blocking `/api` and app routes, and `sitemap.ts`.
-  - Modules and syllabus already exist under the class page's Materials tab.
+- **Also on staging (Oct 13):**
+  - Rubric feedback in the assignment window: `RubricFeedback`, from `GET /api/assignments/[id]/rubric` (live from Canvas, not stored).
+  - "What if" on each Grades card: `WhatIfDialog`, data from `GET /api/courses/[id]/grade-model` (Canvas assignment groups and weights, live), maths in `src/lib/grades.ts` (tested).
+  - `/privacy` and `/terms` with links and robots/sitemap. Modules and syllabus are under the class page's Materials tab.
+- **Ideas not built yet:**
+  - self-serve account deletion (the privacy policy says email for now);
+  - Inbox list still sends all thread messages (trim it if Neon transfer is still high);
+  - a "new version available" banner.
 - He wants Docket to be a complete Canvas replacement. Anything a student does in Canvas should work in Docket. Quizzes still open in Canvas.
 - **Installed desktop app title bar:** Chrome hides it only after the user clicks the ˄ chevron once (window controls overlay); the app can't force it.
 

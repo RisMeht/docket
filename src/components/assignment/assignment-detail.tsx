@@ -19,6 +19,7 @@ import { SubmitPanel, docketSubmitTypes } from "@/components/assignment/submit-p
 import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { SubmissionHistory, AssignmentComments } from "@/components/assignment/submission-history";
 import { useAssignmentDescription } from "@/lib/hooks";
+import { RubricFeedback } from "@/components/assignment/rubric-feedback";
 
 interface Props {
   assignment: AssignmentDTO;
@@ -403,6 +404,8 @@ export function AssignmentDetail({
                 />
               </div>
             </section>
+
+            {assignment.score != null && <RubricFeedback assignmentId={assignment.id} color={color} />}
 
             {canTurnIn ? (
               <div className="turn-in-card glass-control flex shrink-0 flex-col rounded-[var(--radius-xl)] p-5">

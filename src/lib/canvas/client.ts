@@ -777,6 +777,48 @@ export async function replyToCanvasConversation(baseUrl: string, token: string, 
   await canvasRequest(url, token, "POST", { body });
 }
 
+export interface CanvasRubricCriterion {
+  id: string;
+  description: string;
+  long_description?: string | null;
+  points: number;
+  ratings?: { id: string; description: string; points: number }[];
+}
+
+/** An assignment's rubric plus how the student was scored on it (both
+ * live from Canvas; nothing stored). */
+export async function fetchCanvasRubricFeedback(
+  baseUrl: string,
+  token: string,
+  courseId: string,
+  assignmentId: string
+): Promise<{ rubric: CanvasRubricCriterion[]; assessment: Record<string, { points?: number | null; rating_id?: string | null; comments?: string | null }> | null }> {
+  const [a, sub] = await Promise.all([
+    canvasRequest(buildUrl({ baseUrl, token, path: `/courses/${courseId}/assignments/${assignmentId}` }), token).then((r) => r.json() as Promise<{ rubric?: CanvasRubricCriterion[] }>),
+    canvasRequest(buildUrl({ baseUrl, token, path: `/courses/${courseId}/assignments/${assignmentId}/submissions/self`, searchParams: { "include[]": ["rubric_assessment"] } }), token)
+      .then((r) => r.json() as Promise<{ rubric_assessment?: Record<string, { points?: number | null; rating_id?: string | null; comments?: string | null }> | null }>)
+      .catch(() => ({ rubric_assessment: null })),
+  ]);
+  return { rubric: a.rubric ?? [], assessment: sub.rubric_assessment ?? null };
+}
+
+export interface CanvasAssignmentGroup {
+  id: number;
+  name: string;
+  group_weight: number | null;
+  assignments?: { id: number; name: string; points_possible: number | null; omit_from_final_grade?: boolean; submission?: { score: number | null; excused?: boolean | null } | null }[];
+}
+
+/** A class's grade categories with their weights and assignments (with the
+ * student's scores), for the what-if calculator. Fetched on demand. */
+export async function fetchCanvasGradeModel(baseUrl: string, token: string, courseId: string): Promise<{ weighted: boolean; groups: CanvasAssignmentGroup[] }> {
+  const [course, groups] = await Promise.all([
+    canvasRequest(buildUrl({ baseUrl, token, path: `/courses/${courseId}` }), token).then((r) => r.json() as Promise<{ apply_assignment_group_weights?: boolean }>),
+    fetchAllPages<CanvasAssignmentGroup>({ baseUrl, token, path: `/courses/${courseId}/assignment_groups`, searchParams: { "include[]": ["assignments", "submission"] } }),
+  ]);
+  return { weighted: !!course.apply_assignment_group_weights, groups };
+}
+
 /** Starts a new Canvas Inbox conversation. */
 export async function createCanvasConversation(baseUrl: string, token: string, input: { recipients: string[]; subject: string; body: string; contextCode?: string }): Promise<void> {
   const url = buildUrl({ baseUrl, token, path: "/conversations" });

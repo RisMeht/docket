@@ -1,5 +1,6 @@
 "use client";
 
+import { WhatIfDialog } from "@/components/grades/what-if-dialog";
 import { useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
@@ -43,6 +44,7 @@ export default function GradesPage() {
   const { courses, isLoading } = useCourses();
   const { assignments } = useAssignments();
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const [whatIf, setWhatIf] = useState<string | null>(null);
 
   if (isLoading) {
     return (
@@ -121,6 +123,9 @@ export default function GradesPage() {
                     {c.courseCode && c.courseCode !== c.name && <p className="mt-0.5 truncate pl-[18px] text-[12.5px] text-foreground-muted">{c.name}</p>}
                   </div>
                   <div className="flex shrink-0 flex-col items-end">
+                    <button onClick={() => setWhatIf(c.id)} className="mb-1.5 rounded-full bg-overlay-hover px-2.5 py-0.5 text-[11.5px] font-semibold text-foreground-muted transition-colors hover:bg-accent-soft hover:text-accent">
+                      What if
+                    </button>
                     <span className="text-[30px] font-semibold leading-none tracking-tight tabular-nums" style={{ color }}>
                       {grade ?? "—"}
                     </span>
@@ -191,6 +196,10 @@ export default function GradesPage() {
           );
         })}
       </StaggerGroup>
+      {(() => {
+        const c = active.find((x) => x.id === whatIf);
+        return c ? <WhatIfDialog key={c.id} courseId={c.id} name={c.courseCode ?? c.name} color={c.color} open onOpenChange={(v) => !v && setWhatIf(null)} /> : null;
+      })()}
     </div>
   );
 }
