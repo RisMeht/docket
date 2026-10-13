@@ -14,19 +14,12 @@ export function ThemeColorSync() {
     const apply = () => {
       const bg = getComputedStyle(root).getPropertyValue("--background").trim() || getComputedStyle(document.body).backgroundColor;
       if (!bg) return;
-      const metas = document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]');
-      metas.forEach((m, i) => {
-        if (i === 0) {
-          m.removeAttribute("media");
-          m.content = bg;
-        } else m.remove();
+      // Only change what the tags say. These tags belong to Next, which
+      // updates them on every navigation: removing one made it crash on
+      // the next page switch and reload the whole app.
+      document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((m) => {
+        if (m.content !== bg) m.content = bg;
       });
-      if (!metas.length) {
-        const m = document.createElement("meta");
-        m.name = "theme-color";
-        m.content = bg;
-        document.head.appendChild(m);
-      }
     };
     const schedule = () => {
       cancelAnimationFrame(raf);
