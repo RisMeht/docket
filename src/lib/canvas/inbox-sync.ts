@@ -35,7 +35,21 @@ export async function upsertConversations(
   isFullList = true
 ): Promise<void> {
   if (!conversations) return;
-  const existing = await prisma.canvasConversation.findMany({ where: { userId } });
+  // Stored messages aren't read back (that's a lot of database transfer on
+  // every sync); only which threads still need their full messages.
+  const existing = await prisma.canvasConversation.findMany({ where: { userId }, omit: { messagesJson: true } });
+  const needsMessages = new Set(
+    (
+      await prisma.canvasConversation.findMany({
+        where: { userId, OR: [{ messagesJson: "[]" }, { NOT: { messagesJson: { contains: '"attachments"' } } }] },
+        select: { canvasId: true },
+      })
+    ).map((c) => c.canvasId)
+  );
+  const fetchedMessages = new Set<string>();
+  // Changed threads past this sync's fetch cap keep their old count, so the
+  // next sync still sees them as changed and fetches their messages.
+  const deferred = new Set<string>();
   const byId = new Map(existing.map((e) => [e.canvasId, e]));
 
   let fetches = 0;
@@ -48,7 +62,7 @@ export async function upsertConversations(
     const lastMessageAt = c.last_message_at ? new Date(c.last_message_at) : null;
     const changed = !prev || prev.messageCount !== c.message_count || prev.lastMessageAt?.getTime() !== lastMessageAt?.getTime();
 
-    let messagesJson = prev?.messagesJson ?? "[]";
+    let messagesJson = "[]";
     let participants = (c.participants ?? []).map((p) => p.name);
     let lastAuthor: string | null = null;
     let detail: Detail | null = inlineDetails?.[canvasId] ?? null;
@@ -56,11 +70,12 @@ export async function upsertConversations(
     // get their full messages (and attachments) on a later sync.
     // Threads stored before attachments were kept (no "attachments" key)
     // are re-fetched once too, so their files show up.
-    const neverFetched = Boolean(prev) && ((prev?.messagesJson ?? "[]") === "[]" || !prev?.messagesJson.includes('"attachments"'));
+    const neverFetched = Boolean(prev) && needsMessages.has(canvasId);
     if (!detail && (changed || neverFetched) && getDetail && fetches < MAX_DETAIL_FETCHES) {
       fetches++;
       detail = await getDetail(canvasId).catch(() => null);
     }
+    if (!detail && changed && prev && getDetail) deferred.add(canvasId);
     if (detail) {
       const names = new Map(detail.participants.map((p) => [p.id, p.name]));
       if (detail.participants.length) participants = detail.participants.map((p) => p.name);
@@ -78,12 +93,13 @@ export async function upsertConversations(
             .concat(m.media_comment?.url ? [{ name: m.media_comment.display_name || "Recording", url: m.media_comment.url }] : []),
         }));
       messagesJson = JSON.stringify(messages);
+      fetchedMessages.add(canvasId);
       lastAuthor = messages.at(-1)?.author ?? null;
     }
 
     // A thread that changed, is unread (so someone else wrote) and is
     // recent gets a push — but never on the very first inbox sync.
-    if (existing.length > 0 && changed && c.workflow_state === "unread" && lastMessageAt && lastMessageAt.getTime() > recentCutoff) {
+    if (existing.length > 0 && changed && !deferred.has(canvasId) && c.workflow_state === "unread" && lastMessageAt && lastMessageAt.getTime() > recentCutoff) {
       const from = lastAuthor ?? c.context_name ?? "Canvas";
       pushes.push({ title: from, body: `${c.subject?.trim() || "New message"}: ${(c.last_message ?? "").slice(0, 140)}`, url: "/inbox", tag: `msg-${canvasId}` });
     }
@@ -114,7 +130,8 @@ export async function upsertConversations(
   }
 
   // Most syncs change nothing here; only new or changed threads are written.
-  const plan = planWrites(existing, rows, (r) => r.canvasId, (r) => without(r, "userId", "canvasId"));
+  // Messages are only written when they were fetched this sync.
+  const plan = planWrites(existing, rows, (r) => r.canvasId, (r) => (fetchedMessages.has(r.canvasId) ? without(r, "userId", "canvasId") : deferred.has(r.canvasId) ? without(r, "userId", "canvasId", "messagesJson", "messageCount", "lastMessageAt") : without(r, "userId", "canvasId", "messagesJson")));
   if (plan.creates.length) await prisma.canvasConversation.createMany({ data: plan.creates });
   await runBatched(plan.updates.map(([id, data]) => prisma.canvasConversation.update({ where: { id }, data })));
 

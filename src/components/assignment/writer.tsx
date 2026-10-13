@@ -1,5 +1,6 @@
 "use client";
 
+import { useAssignmentDescription } from "@/lib/hooks";
 import { useEffect, useRef, useState } from "react";
 import { AlertCircle, BookOpen, Check, ChevronLeft, Loader2, Upload } from "@/components/icons";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -33,6 +34,7 @@ export function Writer({
   error?: string | null;
   onSubmit: () => void;
 }) {
+  const { description } = useAssignmentDescription(open ? assignment.id : null);
   const [showPrompt, setShowPrompt] = useState(true);
   const areaRef = useRef<HTMLTextAreaElement>(null);
   const words = wordCount(text);
@@ -91,8 +93,8 @@ export function Writer({
           {showPrompt && (
             <aside className="max-h-[38vh] shrink-0 overflow-y-auto border-b border-border bg-overlay-hover/40 px-5 py-4 lg:max-h-none lg:w-[400px] lg:border-b-0 lg:border-r lg:px-6 lg:py-6">
               <p className="mb-2 text-[11.5px] font-semibold uppercase tracking-wide text-foreground-subtle">Instructions</p>
-              {assignment.description ? (
-                <div className="canvas-content text-[14px] leading-relaxed text-foreground" dangerouslySetInnerHTML={{ __html: sanitizeCanvasHtml(assignment.description) }} />
+              {description ? (
+                <div className="canvas-content text-[14px] leading-relaxed text-foreground" dangerouslySetInnerHTML={{ __html: sanitizeCanvasHtml(description) }} />
               ) : (
                 <p className="text-[13.5px] text-foreground-muted">No instructions were added for this one.</p>
               )}

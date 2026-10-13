@@ -8,7 +8,12 @@ export async function GET() {
     const user = await requireUser();
     const assignments = await prisma.assignment.findMany({
       where: { userId: user.id, deletedAt: null, course: { isActive: true, archived: false } },
-      include: { course: true },
+      // Lists never carry the heavy text: descriptions load when an
+      // assignment is opened (GET /api/assignments/[id]), and the class's
+      // syllabus isn't repeated on every assignment. This is most of the
+      // database's network transfer.
+      omit: { description: true },
+      include: { course: { omit: { syllabusBody: true } } },
       orderBy: [{ dueAt: "asc" }],
     });
 

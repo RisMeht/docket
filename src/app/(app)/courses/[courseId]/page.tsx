@@ -236,6 +236,8 @@ function CourseDetailContent() {
   const tz = timezone ?? "America/New_York";
 
   const course = courses.find((c) => c.id === courseId);
+  const { data: syllabusData } = useSWR<{ syllabusBody: string | null }>(course?.hasSyllabus ? `/api/courses/${courseId}` : null, fetcher, { revalidateOnFocus: false });
+  const syllabus = syllabusData?.syllabusBody ?? null;
 
   // Three plain buckets instead of filters: what's late, what's next, and
   // everything already behind you (tucked away until you want it).
@@ -266,7 +268,7 @@ function CourseDetailContent() {
     .filter((m) => match(m.name) || m.items.length > 0);
   const shownPages = pages.filter((p) => match(p.title));
   const shownFiles = files.filter((f) => match(f.displayName));
-  const hasMaterials = modules.length + pages.length + files.length > 0 || !!course?.syllabusBody;
+  const hasMaterials = modules.length + pages.length + files.length > 0 || !!course?.hasSyllabus;
   // First module open by default; searching opens everything that matches.
   const isModuleOpen = (id: string, i: number) => (q ? true : openModules ? openModules.has(id) : i === 0);
   const toggleModule = (id: string, i: number) =>
@@ -540,7 +542,7 @@ function CourseDetailContent() {
           <TabsContent value="materials" className="mt-4 flex flex-col gap-4">
             <SearchField value={query} onChange={setQuery} placeholder="Search this class: handouts, pages, units" />
 
-            {course.syllabusBody && !q && (
+            {course.hasSyllabus && !q && (
               <button
                 onClick={() => setSyllabusOpen(true)}
                 className="glass group flex items-center gap-4 rounded-[var(--radius-xl)] p-4 text-left transition-[filter] hover:brightness-[1.03]"
@@ -551,7 +553,7 @@ function CourseDetailContent() {
                 <span className="min-w-0 flex-1">
                   <span className="block text-[15px] font-semibold text-foreground">Syllabus</span>
                   <span className="block truncate text-[12.5px] text-foreground-muted">
-                    {course.syllabusBody.replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim().slice(0, 140)}
+                    {syllabus ? syllabus.replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim().slice(0, 140) : "The class syllabus"}
                   </span>
                 </span>
                 <span className="shrink-0 text-[12.5px] font-semibold text-accent group-hover:underline">Read</span>
@@ -629,8 +631,10 @@ function CourseDetailContent() {
             <p className="text-[13px] text-foreground-muted">{course.name}</p>
           </DialogHeader>
           <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
-            {course.syllabusBody && (
-              <div className="canvas-content max-w-[68ch] text-[15px] leading-[1.75] text-foreground" dangerouslySetInnerHTML={{ __html: sanitizeCanvasHtml(course.syllabusBody) }} />
+            {syllabus ? (
+              <div className="canvas-content max-w-[68ch] text-[15px] leading-[1.75] text-foreground" dangerouslySetInnerHTML={{ __html: sanitizeCanvasHtml(syllabus) }} />
+            ) : (
+              <p className="py-8 text-center text-[13px] text-foreground-subtle">Loading…</p>
             )}
           </div>
         </DialogContent>

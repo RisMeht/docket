@@ -104,6 +104,13 @@ export function useAssignments() {
   return { assignments: data?.assignments ?? [], timezone: data?.timezone, error, isLoading, mutate };
 }
 
+/** An assignment's description, fetched when it's opened (the list
+ * doesn't carry descriptions, to keep database transfer down). */
+export function useAssignmentDescription(id: string | null | undefined) {
+  const { data, isLoading } = useSWR<{ description: string | null }>(id ? `/api/assignments/${id}` : null, fetcher, { revalidateOnFocus: false, dedupingInterval: 5 * 60_000 });
+  return { description: data?.description ?? null, isLoading: !!id && isLoading };
+}
+
 /**
  * useAssignments + optimistic mutation helpers shared by every page that
  * lists assignments, so a checkbox/star click feels instant instead of

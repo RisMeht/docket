@@ -6,6 +6,19 @@ import { needsCanvasSubmission } from "@/lib/status";
 import { markModuleItemDoneOnCanvas, unmarkModuleItemDoneOnCanvas } from "@/lib/canvas/module-completion";
 import { syncAssignmentPlannerComplete } from "@/lib/canvas/planner-completion";
 
+/** One assignment's description (lists don't carry it). */
+export async function GET(_request: NextRequest, ctx: RouteContext<"/api/assignments/[id]">) {
+  try {
+    const user = await requireUser();
+    const { id } = await ctx.params;
+    const a = await prisma.assignment.findUnique({ where: { id }, select: { userId: true, description: true } });
+    if (!a || a.userId !== user.id) return jsonError("Not found", 404);
+    return NextResponse.json({ description: a.description }, { headers: { "Cache-Control": "private, max-age=60" } });
+  } catch (err) {
+    return handleApiError(err);
+  }
+}
+
 export async function PATCH(request: NextRequest, ctx: RouteContext<"/api/assignments/[id]">) {
   try {
     const user = await requireUser();

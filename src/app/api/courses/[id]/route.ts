@@ -9,6 +9,19 @@ const coursePatchSchema = z.object({
   badgeLabel: z.string().trim().max(20).optional(),
 }).strict();
 
+/** One class's syllabus (the class list doesn't carry it). */
+export async function GET(_request: NextRequest, ctx: RouteContext<"/api/courses/[id]">) {
+  try {
+    const user = await requireUser();
+    const { id } = await ctx.params;
+    const c = await prisma.course.findUnique({ where: { id }, select: { userId: true, syllabusBody: true } });
+    if (!c || c.userId !== user.id) return jsonError("Not found", 404);
+    return NextResponse.json({ syllabusBody: c.syllabusBody });
+  } catch (err) {
+    return handleApiError(err);
+  }
+}
+
 export async function PATCH(request: NextRequest, ctx: RouteContext<"/api/courses/[id]">) {
   try {
     const user = await requireUser();

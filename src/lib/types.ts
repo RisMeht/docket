@@ -16,6 +16,8 @@ export interface CourseDTO {
   finalGrade: string | null;
   finalScore: number | null;
   syllabusBody: string | null;
+  /** The list sends this instead of the syllabus itself. */
+  hasSyllabus?: boolean;
   _count?: { assignments: number };
 }
 

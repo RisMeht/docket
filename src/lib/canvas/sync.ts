@@ -156,10 +156,18 @@ export async function upsertCoursesAndAssignments(
     }
     // Only the columns sync owns are compared, so user fields (starred,
     // notes, priority...) never count as a change and are never touched.
+    // Descriptions aren't read back to compare (that was most of the
+    // database's network transfer): Canvas bumps updated_at whenever an
+    // assignment is edited, so an unchanged stamp means an unchanged
+    // description, and a changed stamp just rewrites it.
     const storedAssignments = await prisma.assignment.findMany({
       where: { userId, canvasId: { in: [...seenAssignmentCanvasIds] } },
+      omit: { description: true },
     });
-    const assignmentPlan = planWrites(storedAssignments, assignmentRows, (r) => r.canvasId, (r) => without(r, "userId", "canvasId"));
+    const assignmentStamps = new Map(storedAssignments.map((a) => [a.canvasId, a.canvasUpdatedAt?.getTime() ?? null]));
+    const assignmentPlan = planWrites(storedAssignments, assignmentRows, (r) => r.canvasId, (r) =>
+      assignmentStamps.get(r.canvasId) === (r.canvasUpdatedAt?.getTime() ?? null) && r.canvasUpdatedAt ? without(r, "userId", "canvasId", "description") : without(r, "userId", "canvasId")
+    );
     if (assignmentPlan.creates.length) await prisma.assignment.createMany({ data: assignmentPlan.creates });
     await runBatched(assignmentPlan.updates.map(([id, data]) => prisma.assignment.update({ where: { id }, data })));
     created += assignmentPlan.creates.length;
@@ -432,7 +440,8 @@ export async function syncCanvasForUser(userId: string): Promise<SyncResult> {
       }
     }
     const okPageCourses = pageResults.filter((r) => r.pages).map((r) => courseIdMap.get(r.courseCanvasId)).filter((id): id is string => Boolean(id));
-    const storedPages = await prisma.coursePage.findMany({ where: { userId, courseId: { in: okPageCourses } } });
+    // Page bodies are cached separately on first open; sync never compares them.
+    const storedPages = await prisma.coursePage.findMany({ where: { userId, courseId: { in: okPageCourses } }, omit: { body: true } });
     const pageKey = (r: { courseId: string; canvasId: string }) => `${r.courseId}:${r.canvasId}`;
     const pagePlan = planWrites(storedPages, pageRows, pageKey, (r) => without(r, "userId", "courseId", "canvasId"));
     const seenPages = new Set(pageRows.map(pageKey));
@@ -484,7 +493,10 @@ export async function upsertDiscussionsAndAnnouncements(
   announcements: CanvasDiscussionTopic[] | null
 ) {
   // Announcements seen for the first time and posted recently get a push.
-  const storedTopics = await prisma.discussionTopic.findMany({ where: { userId } });
+  // Like assignments: the (long) message isn't read back; an unchanged
+  // Canvas stamp means it's unchanged.
+  const storedTopics = await prisma.discussionTopic.findMany({ where: { userId }, omit: { message: true } });
+  const topicStamps = new Map(storedTopics.map((t) => [t.canvasId, t.canvasUpdatedAt?.getTime() ?? null]));
   const known = new Set(storedTopics.map((t) => t.canvasId));
   const hadAny = known.size > 0;
   const courseNames = new Map(
@@ -543,7 +555,9 @@ export async function upsertDiscussionsAndAnnouncements(
     );
   }
 
-  const plan = planWrites(storedTopics, rows, (r) => r.canvasId, (r) => without(r, "userId", "canvasId"));
+  const plan = planWrites(storedTopics, rows, (r) => r.canvasId, (r) =>
+    r.canvasUpdatedAt && topicStamps.get(r.canvasId) === r.canvasUpdatedAt.getTime() ? without(r, "userId", "canvasId", "message") : without(r, "userId", "canvasId")
+  );
   if (plan.creates.length) await prisma.discussionTopic.createMany({ data: plan.creates });
   await runBatched([...plan.updates.map(([id, data]) => prisma.discussionTopic.update({ where: { id }, data })), ...staleOps]);
 

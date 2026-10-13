@@ -18,6 +18,7 @@ import { SubmissionRequiredDialog } from "@/components/assignment/submission-req
 import { SubmitPanel, docketSubmitTypes } from "@/components/assignment/submit-panel";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { SubmissionHistory, AssignmentComments } from "@/components/assignment/submission-history";
+import { useAssignmentDescription } from "@/lib/hooks";
 
 interface Props {
   assignment: AssignmentDTO;
@@ -86,7 +87,8 @@ export function AssignmentDetail({
       localStorage.setItem("docket-desc-size", String(next));
     } catch {}
   }
-  const descText = (assignment.description ?? "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
+  const { description, isLoading: descLoading } = useAssignmentDescription(open ? assignment.id : null);
+  const descText = (description ?? "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
   const readMins = Math.max(1, Math.round(descText.split(" ").filter(Boolean).length / 220));
   const isDone = assignment.status === "completed";
   const needsSubmission = needsCanvasSubmission({
@@ -296,9 +298,9 @@ export function AssignmentDetail({
               <div className="mb-3 flex min-h-8 flex-wrap items-center justify-between gap-2">
                 <SectionLabel>
                   Instructions
-                  {assignment.description && <span className="ml-2 font-normal normal-case tracking-normal text-foreground-subtle">· {readMins} min read</span>}
+                  {description && <span className="ml-2 font-normal normal-case tracking-normal text-foreground-subtle">· {readMins} min read</span>}
                 </SectionLabel>
-                {assignment.description && (
+                {description && (
                   <div className="flex items-center gap-1">
                     {/* One tap cycles the reading size: regular → large → larger. */}
                     <button
@@ -326,12 +328,18 @@ export function AssignmentDetail({
 
               <AiSummary loading={summarizing} text={aiSummary} onDismiss={() => setAiSummary(null)} />
 
-              {assignment.description ? (
+              {description ? (
                 <div
                   className="canvas-content max-w-[68ch] leading-[1.75] text-foreground"
                   style={{ fontSize: textSize }}
-                  dangerouslySetInnerHTML={{ __html: sanitizeCanvasHtml(assignment.description) }}
+                  dangerouslySetInnerHTML={{ __html: sanitizeCanvasHtml(description) }}
                 />
+              ) : descLoading ? (
+                <div className="flex flex-col gap-2.5 py-1">
+                  <span className="ai-shimmer h-3.5 w-[92%] rounded-full" />
+                  <span className="ai-shimmer h-3.5 w-[84%] rounded-full" />
+                  <span className="ai-shimmer h-3.5 w-[60%] rounded-full" />
+                </div>
               ) : (
                 <p className="rounded-[var(--radius-md)] bg-overlay-hover px-4 py-5 text-[13.5px] text-foreground-muted">
                   Your teacher didn&apos;t add instructions for this one.

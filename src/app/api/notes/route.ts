@@ -8,7 +8,7 @@ export async function GET() {
     const user = await requireUser();
     const notes = await prisma.note.findMany({
       where: { userId: user.id },
-      include: { course: true },
+      include: { course: { omit: { syllabusBody: true } } },
       orderBy: [{ pinned: "desc" }, { updatedAt: "desc" }],
     });
     return NextResponse.json({ notes });
