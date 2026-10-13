@@ -8,7 +8,7 @@ import { InstallPrompt } from "@/components/install-prompt";
 import { CanvasHealthAlert } from "@/components/canvas-health-alert";
 import Link from "next/link";
 import { useInboxFeed, feedItemHref, feedKindLabel, markFeedItemOpened } from "@/lib/inbox-feed";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useState, useEffect } from "react";
 import { useLinger } from "@/lib/use-linger";
 import { AnimatePresence, motion } from "framer-motion";
 import { AlertTriangle, SlidersHorizontal, Star, Mail } from "@/components/icons";
@@ -260,6 +260,18 @@ export default function TodayPage() {
 
   const completeAssignment = useMemo(() => wrapAssignment(toggleComplete), [wrapAssignment, toggleComplete]);
   const completeTask = useMemo(() => wrapTask(toggleTask), [wrapTask, toggleTask]);
+  // Marking a task done from its window lands here, so the row shows done and
+  // folds like a check-off from the list (task-detail.tsx).
+  useEffect(() => {
+    const onComplete = (e: Event) => {
+      const id = (e as CustomEvent<{ id: string }>).detail.id;
+      if (!liveTasks.has(id)) return;
+      e.preventDefault();
+      completeTask(id, true);
+    };
+    window.addEventListener("docket:complete-task", onComplete);
+    return () => window.removeEventListener("docket:complete-task", onComplete);
+  }, [completeTask, liveTasks]);
 
   function renderRow(r: Row) {
     const key = rowKey(r);

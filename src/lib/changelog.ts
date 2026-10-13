@@ -48,6 +48,7 @@ export const RELEASES: Release[] = [
       "Moving between pages no longer reloads the whole app, and it uses much less data.",
       "What's new lives in Settings, so you can always see what changed.",
       "Background pictures are kept on your device, so themes show up even on slow Wi-Fi.",
+      "Marking a task done from its window now checks it off smoothly in your list.",
     ],
   },
   {

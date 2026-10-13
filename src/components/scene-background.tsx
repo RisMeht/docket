@@ -966,7 +966,9 @@ function SceneLayer({ scene, customTheme, mode, phase, onReady, onDone }: { scen
     return <div className={cls} data-scene="custom" aria-hidden="true" style={customBackgroundStyle(customTheme)} onAnimationEnd={end} />;
   }
   return (
-    <div className={cls} data-scene={scene} data-scene-theme={mode} aria-hidden="true" onAnimationEnd={end}>
+    // The 4 KB thumbnail paints at once (slow or flaky wifi), and the full
+    // picture loads over it.
+    <div className={cls} data-scene={scene} data-scene-theme={mode} aria-hidden="true" onAnimationEnd={end} style={{ backgroundImage: `url(/scenes/${scene}-${mode}.webp)`, backgroundSize: "cover", backgroundPosition: "center" }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img ref={imgRef} className="scene-picture" src={src!} alt="" decoding="async" fetchPriority="high" draggable={false} />
       <div className="scene-details absolute inset-0">

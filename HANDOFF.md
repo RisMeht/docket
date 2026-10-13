@@ -714,3 +714,15 @@ They're created on demand by `src/lib/task-columns.ts` (`ADD COLUMN IF NOT EXIST
 - **What's new** moved into Settings (tab `whatsnew`, `src/components/settings/whats-new.tsx`); `/updates` redirects to `/settings?tab=whatsnew`; the sidebar has no extra row (Settings gets a dot while something is unseen). `RELEASES` now has `summary` and optional `highlights` (tiles). Keep adding a release + bumping `VERSION` on every ship.
 - **Admin > Broadcasts** is a studio: templates, format, message, button action, audience with live counts (`/api/admin/broadcasts/audiences`), timing presets, "Show on my account" test (10 minutes), device preview, funnel stats, reuse. Overview has quick actions and a latest-release card with "Announce this release" (`sessionStorage["docket-admin-template"]`).
 - **Backgrounds on slow networks:** `/scenes/*` now has long cache headers (`next.config.ts`) and the service worker (v4) serves them stale-while-revalidate, so the picture is there instantly after the first load.
+
+## Oct 13, 2026: close flash, task window check-off, slow-wifi backgrounds; shipped to main (Claude)
+- **Assignment window:**
+  - The description is fetched the first time the window opens and kept (an `everOpened` flag), so closing no longer flashes "didn't add instructions".
+  - Same in `writer.tsx`.
+- **Task window "Mark done":**
+  - After the fill and close it dispatches `docket:complete-task`. Today handles it with its `wrapTask` completion (`e.preventDefault()`), so the row shows done and folds like a list check-off.
+  - Elsewhere it saves directly.
+- **Backgrounds:**
+  - Each scene layer paints the 4 KB `/scenes/<scene>-<mode>.webp` thumbnail as its CSS background, so slow wifi shows the theme at once and the full picture fades over it.
+  - `public/sw.js` serves `/scenes/` stale-while-revalidate (merged with the other session's change), so a regenerated picture shows on the second visit.
+- Known: on the Everything tab a folded row's element stays in the DOM at height 0 (invisible) until the tab re-renders. It's harmless; the exit callback isn't firing there.

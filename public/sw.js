@@ -104,7 +104,8 @@ self.addEventListener("fetch", (event) => {
   // Next's in-app navigation payloads: always live (never cached here).
   if (req.headers.get("RSC") || req.headers.get("Next-Router-State-Tree") || url.searchParams.has("_rsc")) return;
 
-  // Built JS/CSS/fonts and icons never change under the same URL.
+  // Built JS/CSS/fonts, icons and theme pictures never change under the same
+  // URL (pictures are kept so themes show offline and on slow wifi).
   if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/pwa-icon-") || url.pathname.startsWith("/splash/") || url.pathname === "/icon.svg") {
     event.respondWith(cacheFirst(req));
     return;
