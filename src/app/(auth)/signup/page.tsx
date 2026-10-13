@@ -79,6 +79,11 @@ export default function SignupPage() {
           Log in
         </Link>
       </p>
+      <p className="mt-3 text-center text-[12px] text-foreground-subtle">
+        By signing up you agree to the{" "}
+        <Link href="/terms" className="underline hover:text-foreground">Terms</Link> and{" "}
+        <Link href="/privacy" className="underline hover:text-foreground">Privacy policy</Link>.
+      </p>
     </div>
   );
 }

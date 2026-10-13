@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { jwtVerify } from "jose";
 import { SESSION_COOKIE } from "@/lib/auth";
 
-const PUBLIC_PATHS = new Set(["/", "/login", "/signup", "/offline"]);
+const PUBLIC_PATHS = new Set(["/", "/login", "/signup", "/offline", "/privacy", "/terms"]);
 
 const CANONICAL_HOST = "docketplanner.me";
 

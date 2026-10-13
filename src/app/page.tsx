@@ -95,6 +95,8 @@ export default async function LandingPage() {
             <a href="#faq" className="hover:text-[#1d1d1f]">FAQ</a>
             <Link href="/signup" className="hover:text-[#1d1d1f]">Sign up</Link>
             <Link href="/login" className="hover:text-[#1d1d1f]">Log in</Link>
+            <Link href="/privacy" className="hover:text-[#1d1d1f]">Privacy</Link>
+            <Link href="/terms" className="hover:text-[#1d1d1f]">Terms</Link>
           </div>
         </div>
         <p className="mx-auto mt-8 max-w-6xl text-[12px] text-[#1d1d1f]/35">

@@ -1,0 +1,53 @@
+import type { Metadata } from "next";
+import { LegalPage } from "@/components/legal/legal-page";
+
+export const metadata: Metadata = {
+  title: "Privacy policy",
+  description: "What Docket stores, why, who it's shared with, and how to delete it.",
+  alternates: { canonical: "/privacy" },
+};
+
+export default function PrivacyPage() {
+  return (
+    <LegalPage title="Privacy policy" updated="October 13, 2026">
+      <p>Docket is a free planner for students who use Canvas. It&apos;s run by one student, not a company. This page says plainly what Docket keeps about you and what it does with it.</p>
+
+      <h2>What Docket stores</h2>
+      <ul>
+        <li>Your account: name, email, and either a password (stored only as a secure hash) or your Google sign-in.</li>
+        <li>Your Canvas connection: your school&apos;s Canvas address and an access token, encrypted before it&apos;s saved.</li>
+        <li>Your Canvas data, copied so Docket can show it quickly: classes, assignments, due dates, grades and scores, submission status, announcements, discussions, Inbox messages, files lists, pages, modules and class rosters.</li>
+        <li>What you make in Docket: tasks, notes, stars, priorities, reminders, themes and settings.</li>
+        <li>Basic usage: when you were last active, which pages you open and roughly how long, so we can tell what&apos;s working and fix what isn&apos;t.</li>
+        <li>If you turn on notifications: your browser&apos;s push subscription.</li>
+      </ul>
+
+      <h2>What Docket does with it</h2>
+      <p>Only runs Docket for you: showing your work, sending reminders you asked for, and doing what you ask on Canvas (like turning in an assignment or replying to a message). Docket has no ads, never sells your data, and never shares it for marketing.</p>
+
+      <h2>Who else handles it</h2>
+      <ul>
+        <li>Vercel hosts the app and Neon hosts the database.</li>
+        <li>OpenRouter passes text to an AI model only when you use an AI feature (the assistant, summaries, breaking a task into steps). It gets what that request needs, such as your question and the relevant assignments.</li>
+        <li>Google, only if you sign in with Google or connect Google Calendar.</li>
+        <li>Your school&apos;s Canvas, which Docket reads from and writes to on your behalf.</li>
+      </ul>
+
+      <h2>Your choices</h2>
+      <ul>
+        <li>You can disconnect Canvas in Settings at any time. Docket then stops reading from it.</li>
+        <li>You can set Docket to never change anything on Canvas (Settings, Connections).</li>
+        <li>To delete your account and everything stored with it, email <a href="mailto:rishaandesigns@gmail.com">rishaandesigns@gmail.com</a> from your account&apos;s email. It&apos;s done within a week.</li>
+      </ul>
+
+      <h2>Students under 13</h2>
+      <p>Docket is meant for students 13 and older. If you&apos;re a parent and think a younger child signed up, email us and we&apos;ll delete the account.</p>
+
+      <h2>Security</h2>
+      <p>Connections use HTTPS, Canvas tokens are encrypted, and passwords are hashed. No system is perfect; if something ever goes wrong, affected users will be told.</p>
+
+      <h2>Questions</h2>
+      <p>Email <a href="mailto:rishaandesigns@gmail.com">rishaandesigns@gmail.com</a>. If this policy changes in a way that matters, Docket will say so in the app.</p>
+    </LegalPage>
+  );
+}
