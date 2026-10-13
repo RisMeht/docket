@@ -335,7 +335,7 @@ export function AssignmentDetail({
 
               {description ? (
                 <div
-                  className="canvas-content max-w-[68ch] leading-[1.75] text-foreground"
+                  className="desc-in canvas-content max-w-[68ch] leading-[1.75] text-foreground"
                   style={{ fontSize: textSize }}
                   dangerouslySetInnerHTML={{ __html: sanitizeCanvasHtml(description) }}
                 />

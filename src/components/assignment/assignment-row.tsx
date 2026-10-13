@@ -1,5 +1,7 @@
 "use client";
 
+import { preloadAssignmentDescription } from "@/lib/hooks";
+
 import { memo, useEffect, useRef, useState } from "react";
 import { collapseRow, useCollapseOnExit, useExpandOnEnter, useFlipOnMove } from "@/components/motion/presence";
 import { Eye, EyeOff } from "@/components/icons";
@@ -126,6 +128,8 @@ export const AssignmentRow = memo(function AssignmentRow({ assignment, timezone,
           assignment.hidden && "opacity-45 hover:opacity-70"
         )}
         onClick={() => openAssignment(assignment.id)}
+        onPointerEnter={() => preloadAssignmentDescription(assignment.id)}
+        onPointerDown={() => preloadAssignmentDescription(assignment.id)}
       >
         <span
           className="absolute inset-y-2 left-1 w-[3px] rounded-full opacity-70 transition-opacity group-hover:opacity-100"

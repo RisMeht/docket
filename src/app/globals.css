@@ -1828,11 +1828,24 @@ textarea.glass-field:focus {
 .dialog-surface[data-state="open"] > :nth-child(n + 4) { animation-delay: 140ms; }
 @keyframes dialog-settle {
   from {
-    transform: translateY(20px);
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+/* Instructions that arrive after the window opened rise in softly
+   instead of replacing the loading bars in one frame. */
+.desc-in {
+  animation: desc-in 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes desc-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .dialog-surface[data-state="open"] > * {
+  .dialog-surface[data-state="open"] > *,
+  .desc-in {
     animation: none;
   }
 }
@@ -3523,6 +3536,22 @@ html[data-perf="lite"] .scene-picture {
 .assignment-detail-window {
   max-height: calc(100dvh - max(0.75rem, env(safe-area-inset-top)) - max(0.75rem, env(safe-area-inset-bottom)));
 }
+/* The big item window rises and grows slightly instead of popping from
+   far away; the overlay fades with it. */
+.assignment-detail-window[data-state="open"] {
+  animation: item-window-in 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes item-window-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.965);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .assignment-detail-window[data-state="open"] {
+    animation-duration: 1ms;
+  }
+}
 @media (max-width: 767px) {
   .assignment-detail-window {
     width: calc(100vw - max(0.75rem, env(safe-area-inset-left)) - max(0.75rem, env(safe-area-inset-right)));
@@ -4494,4 +4523,14 @@ html .mobile-tabbar {
 }
 .mobile-tabbar {
   background: color-mix(in srgb, var(--background) 95%, transparent);
+}
+
+/* iOS home-screen app: the system can report the screen a little short,
+   leaving a bare strip under the app. Paint the background through it:
+   the scene runs past the bottom edge and the page color matches its sky. */
+.scene-backdrop {
+  bottom: calc(-1 * env(safe-area-inset-bottom, 0px) - 64px);
+}
+html[data-scene]:not([data-scene="classic"]):not([data-scene="custom"]) {
+  background-color: var(--scene-sky-bottom, var(--background));
 }

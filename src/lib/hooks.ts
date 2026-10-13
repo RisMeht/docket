@@ -1,6 +1,6 @@
 "use client";
 
-import useSWR from "swr";
+import useSWR, { preload } from "swr";
 import { useCallback } from "react";
 import { toast } from "sonner";
 import { fetcher, type AssignmentDTO, type TaskDTO, type ListDTO, type NoteDTO, type CourseDTO, type DiscussionTopicDTO, type CoursePersonDTO, type CourseFileDTO, type CourseModuleDTO, type CoursePageDTO } from "@/lib/types";
@@ -106,6 +106,11 @@ export function useAssignments() {
 
 /** An assignment's description, fetched when it's opened (the list
  * doesn't carry descriptions, to keep database transfer down). */
+/** Start loading a description before its window opens (hover / press). */
+export function preloadAssignmentDescription(id: string) {
+  void preload(`/api/assignments/${id}`, fetcher);
+}
+
 export function useAssignmentDescription(id: string | null | undefined) {
   const { data, isLoading } = useSWR<{ description: string | null }>(id ? `/api/assignments/${id}` : null, fetcher, { revalidateOnFocus: false, dedupingInterval: 5 * 60_000 });
   return { description: data?.description ?? null, isLoading: !!id && isLoading };
