@@ -944,19 +944,32 @@ function SceneLayer({ scene, customTheme, mode, phase, onReady, onDone }: { scen
     }
     const img = imgRef.current;
     let live = true;
+    let fired = false;
     const go = () => {
-      if (live) fireReady();
+      if (live && !fired) {
+        fired = true;
+        fireReady();
+      }
     };
     if (!img) {
       go();
       return;
     }
+    const shown = () => img.setAttribute("data-loaded", "");
     (img.complete ? img.decode() : new Promise<void>((res) => img.addEventListener("load", () => res(img.decode()), { once: true })))
       .catch(() => {})
-      .then(go);
+      .then(() => {
+        shown();
+        go();
+      });
     img.addEventListener("error", go, { once: true });
+    // A slow or stalled download (airport wifi) must not keep the layer
+    // hidden: after a moment show it anyway with the 4 KB thumbnail behind,
+    // and the full picture fades in whenever it arrives.
+    const late = setTimeout(go, 900);
     return () => {
       live = false;
+      clearTimeout(late);
     };
   }, [src]);
   const end = (e: React.AnimationEvent) => e.target === e.currentTarget && onDone?.();

@@ -2613,7 +2613,11 @@ body {
    fully animated SVG scenes were ~90 full-screen GPU layers (380-700 MB on
    a MacBook), over Chrome's budget, so it threw away screen tiles: the
    white flashes. This is ~5-10 layers. See SceneBackground. */
+.scene-picture:not([data-loaded]) {
+  opacity: 0;
+}
 .scene-picture {
+  transition: opacity 0.6s ease;
   position: absolute;
   inset: 0;
   width: 100%;
@@ -3747,6 +3751,12 @@ html[data-perf="lite"] .scene-picture {
 }
 html {
   background-color: var(--background);
+}
+/* With html painting its own color, body's background no longer moves to
+   the canvas and would cover the scene layer (z-index -1). Making body a
+   stacking context puts the layer back above body's background. */
+body {
+  isolation: isolate;
 }
 html:has(.app-frame),
 html:has(.app-frame) body {

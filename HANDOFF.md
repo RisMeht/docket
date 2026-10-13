@@ -726,3 +726,8 @@ They're created on demand by `src/lib/task-columns.ts` (`ADD COLUMN IF NOT EXIST
   - Each scene layer paints the 4 KB `/scenes/<scene>-<mode>.webp` thumbnail as its CSS background, so slow wifi shows the theme at once and the full picture fades over it.
   - `public/sw.js` serves `/scenes/` stale-while-revalidate (merged with the other session's change), so a regenerated picture shows on the second visit.
 - Known: on the Everything tab a folded row's element stays in the DOM at height 0 (invisible) until the tab re-renders. It's harmless; the exit callback isn't firing there.
+
+## Oct 13, 2026 (late): theme background missing (Claude)
+- **Cause 1 (live main too):** a scene layer stayed hidden (`scene-prep`) until its full picture downloaded and decoded, so a slow or stalled download meant no background at all. `SceneLayer` now reveals after 900ms anyway; the 4 KB thumbnail shows behind and the full picture fades in when it arrives (`.scene-picture[data-loaded]`).
+- **Cause 2 (staging):** `html { background-color }` stopped body's background moving to the canvas, so body painted over the `z-index: -1` scene layer. `body { isolation: isolate }` fixes it. Keep that if you touch the html/body backgrounds.
+- `/scenes/` is skipped by the proxy matcher (no auth check or edge CPU per picture).
