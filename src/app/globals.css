@@ -3790,6 +3790,11 @@ body {
 html:has(.app-frame),
 html:has(.app-frame) body {
   height: 100%;
+  /* The LARGE viewport: the whole screen. In the iOS home-screen app the
+     reported viewport can be shorter than the screen (a bare strip showed
+     under the app); sizing the root to the large viewport makes iOS lay the
+     page out to the real bottom edge, and fixed elements follow. */
+  height: 100lvh;
   overflow: hidden;
   overscroll-behavior: none;
 }
@@ -4528,9 +4533,6 @@ html .mobile-tabbar {
 /* iOS home-screen app: the system can report the screen a little short,
    leaving a bare strip under the app. Paint the background through it:
    the scene runs past the bottom edge and the page color matches its sky. */
-.scene-backdrop {
-  bottom: calc(-1 * env(safe-area-inset-bottom, 0px) - 64px);
-}
 html[data-scene]:not([data-scene="classic"]):not([data-scene="custom"]) {
   background-color: var(--scene-sky-bottom, var(--background));
 }
