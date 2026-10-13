@@ -90,7 +90,11 @@ function TaskDeepLinkInner() {
     timers.current.push(
       setTimeout(close, 620),
       setTimeout(() => {
-        void saveTask(taskId, { completed: true });
+        // A list showing this task (Today) checks it off itself, so the row
+        // shows done and folds away like any other check-off; otherwise save.
+        const ev = new CustomEvent("docket:complete-task", { detail: { id: taskId }, cancelable: true });
+        window.dispatchEvent(ev);
+        if (!ev.defaultPrevented) void saveTask(taskId, { completed: true });
         setCompletingId(null);
       }, 940)
     );

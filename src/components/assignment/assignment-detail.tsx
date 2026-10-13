@@ -88,7 +88,11 @@ export function AssignmentDetail({
       localStorage.setItem("docket-desc-size", String(next));
     } catch {}
   }
-  const { description, isLoading: descLoading } = useAssignmentDescription(open ? assignment.id : null);
+  // Fetched the first time the window opens, then kept (so closing doesn't
+  // blank it mid-animation, and reopening is instant).
+  const [everOpened, setEverOpened] = useState(open);
+  if (open && !everOpened) setEverOpened(true);
+  const { description, isLoading: descLoading } = useAssignmentDescription(everOpened ? assignment.id : null);
   const descText = (description ?? "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
   const readMins = Math.max(1, Math.round(descText.split(" ").filter(Boolean).length / 220));
   const isDone = assignment.status === "completed";

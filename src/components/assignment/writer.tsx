@@ -34,7 +34,9 @@ export function Writer({
   error?: string | null;
   onSubmit: () => void;
 }) {
-  const { description } = useAssignmentDescription(open ? assignment.id : null);
+  const [everOpened, setEverOpened] = useState(open);
+  if (open && !everOpened) setEverOpened(true);
+  const { description } = useAssignmentDescription(everOpened ? assignment.id : null);
   const [showPrompt, setShowPrompt] = useState(true);
   const areaRef = useRef<HTMLTextAreaElement>(null);
   const words = wordCount(text);

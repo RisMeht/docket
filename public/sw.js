@@ -4,7 +4,7 @@
  *  - Push notifications.
  * Everything is network-first, so online you always see fresh data; the
  * cache is only a fallback. Bump VERSION to drop old caches. */
-const VERSION = "v3";
+const VERSION = "v4";
 const STATIC = `docket-static-${VERSION}`;
 const PAGES = `docket-pages-${VERSION}`;
 const DATA = `docket-data-${VERSION}`;
@@ -89,8 +89,9 @@ self.addEventListener("fetch", (event) => {
   // Next's in-app navigation payloads: always live (never cached here).
   if (req.headers.get("RSC") || req.headers.get("Next-Router-State-Tree") || url.searchParams.has("_rsc")) return;
 
-  // Built JS/CSS/fonts and icons never change under the same URL.
-  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/pwa-icon-") || url.pathname.startsWith("/splash/") || url.pathname === "/icon.svg") {
+  // Built JS/CSS/fonts, icons and theme pictures never change under the same
+  // URL (pictures are kept so themes show offline and on slow wifi).
+  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/pwa-icon-") || url.pathname.startsWith("/splash/") || url.pathname.startsWith("/scenes/") || url.pathname === "/icon.svg") {
     event.respondWith(cacheFirst(req));
     return;
   }

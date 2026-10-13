@@ -690,3 +690,15 @@ They're created on demand by `src/lib/task-columns.ts` (`ADD COLUMN IF NOT EXIST
   - discussion and announcement replies via `GET/POST /api/discussions/[id]` (thread in `inbox-view.tsx`);
   - new messages via `POST /api/inbox` (`ComposeDialog` in `src/components/inbox/compose-dialog.tsx`, recipients from synced `CoursePerson`).
 
+
+## Oct 13, 2026: close flash, task window check-off, slow-wifi backgrounds; shipped to main (Claude)
+- **Assignment window:**
+  - The description is fetched the first time the window opens and kept (an `everOpened` flag), so closing no longer flashes "didn't add instructions".
+  - Same in `writer.tsx`.
+- **Task window "Mark done":**
+  - After the fill and close it dispatches `docket:complete-task`. Today handles it with its `wrapTask` completion (`e.preventDefault()`), so the row shows done and folds like a list check-off.
+  - Elsewhere it saves directly.
+- **Backgrounds:**
+  - Each scene layer paints the 4 KB `/scenes/<scene>-<mode>.webp` thumbnail as its CSS background, so slow wifi shows the theme at once and the full picture fades over it.
+  - `public/sw.js` v4 caches `/scenes/` cache-first. **If you regenerate scene pictures, bump the SW `VERSION`** or users keep the old ones.
+- Known: on the Everything tab a folded row's element stays in the DOM at height 0 (invisible) until the tab re-renders. It's harmless; the exit callback isn't firing there.
