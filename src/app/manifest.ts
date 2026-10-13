@@ -1,6 +1,13 @@
+import { headers } from "next/headers";
 import type { MetadataRoute } from "next";
 
-export default function manifest(): MetadataRoute.Manifest {
+export default async function manifest(): Promise<MetadataRoute.Manifest> {
+  // Phones keep a normal app window (the status bar stays); on a computer the
+  // installed app opens full screen, so there is no title bar, toolbar, menu
+  // or chevron at all: just Docket. (Chrome has no other way to remove its
+  // own title bar: window controls overlay only moves it into the page.)
+  const ua = (await headers()).get("user-agent") ?? "";
+  const phone = /Android|iPhone|iPad|iPod|Mobile/i.test(ua);
   return {
     name: "Docket",
     short_name: "Docket",
@@ -10,9 +17,7 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/today",
     scope: "/",
     display: "standalone",
-    // Desktop Chrome/Edge: no title bar with the page title in it — the app
-    // runs edge to edge with just the window buttons (see .wco-drag).
-    display_override: ["window-controls-overlay", "standalone", "minimal-ui"],
+    display_override: phone ? ["standalone", "minimal-ui"] : ["fullscreen", "window-controls-overlay", "standalone", "minimal-ui"],
     categories: ["education", "productivity"],
     // Long-press the app icon.
     shortcuts: [

@@ -56,7 +56,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         <Sidebar />
         <div className="flex min-w-0 flex-1 flex-col">
           <TopBar />
-          <main className="content-scrim flex-1 overflow-x-hidden overflow-y-auto pb-[calc(9rem+env(safe-area-inset-bottom))] md:pb-0">
+          <main className="content-scrim flex-1 overflow-x-hidden overflow-y-auto pb-[calc(var(--tabbar-clear)+5rem)] md:pb-0">
             <SharedWorkspaceBar />
             <PageTransition>{children}</PageTransition>
           </main>

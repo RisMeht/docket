@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import useSWR from "swr";
 import type { DiscussionEntryDTO } from "@/app/api/discussions/[id]/route";
 import { ComposeDialog } from "@/components/inbox/compose-dialog";
@@ -389,6 +389,18 @@ export function InboxView({ courseId, className, initialId }: { courseId?: strin
   const connection = me?.canvasConnection;
   const canReply = Boolean(connection && connection.connectionSource !== "extension");
   const [filter, setFilter] = useState<Filter>("all");
+  // The filter lane scrolls sideways when it's too narrow; keep the chosen
+  // filter in view so it's never half hidden at the edge.
+  const lane = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const box = lane.current;
+    const el = box?.querySelector<HTMLElement>(`[data-seg="${filter}"]`);
+    if (!box || !el) return;
+    const left = el.offsetLeft - 16;
+    const right = el.offsetLeft + el.offsetWidth + 16 - box.clientWidth;
+    if (left < box.scrollLeft) box.scrollTo({ left: Math.max(0, left), behavior: "smooth" });
+    else if (right > box.scrollLeft) box.scrollTo({ left: right, behavior: "smooth" });
+  }, [filter]);
   const [activeId, setActiveId] = useState<string | null>(initialId ?? null);
   const active = items.find((i) => i.id === activeId) ?? null;
   const shown = filter === "all" ? items : items.filter((i) => i.kind === filter);
@@ -410,13 +422,24 @@ export function InboxView({ courseId, className, initialId }: { courseId?: strin
   // Arriving from a notification: mark that item read once it's loaded.
   const [markedInitial, setMarkedInitial] = useState(false);
   const [composing, setComposing] = useState(false);
-  const compose = canReply ? (
-    <>
-      <Button size="sm" onClick={() => setComposing(true)} className="shrink-0">
-        <SquarePen /> New message
-      </Button>
-      <ComposeDialog open={composing} onOpenChange={setComposing} onSent={refreshThreads} defaultCourseId={courseId} />
-    </>
+  // One dialog, opened from the full button (empty state) or the pencil in
+  // the list header, where the label would squeeze the filters.
+  const composeDialog = canReply ? <ComposeDialog open={composing} onOpenChange={setComposing} onSent={refreshThreads} defaultCourseId={courseId} /> : null;
+  const composeButton = canReply ? (
+    <Button size="sm" onClick={() => setComposing(true)} className="shrink-0">
+      <SquarePen /> New message
+    </Button>
+  ) : null;
+  const composeIcon = canReply ? (
+    <button
+      type="button"
+      onClick={() => setComposing(true)}
+      aria-label="New message"
+      title="New message"
+      className="glass-tint flex size-9 shrink-0 items-center justify-center rounded-full text-accent-foreground transition-transform duration-200 active:scale-90"
+    >
+      <SquarePen className="size-4" />
+    </button>
   ) : null;
   const initialItem = !markedInitial && initialId ? items.find((i) => i.id === initialId) : undefined;
   if (initialItem) {
@@ -433,7 +456,8 @@ export function InboxView({ courseId, className, initialId }: { courseId?: strin
         <Inbox className="size-7 text-foreground-subtle" />
         <p className="text-[14px] font-semibold text-foreground">Nothing from your teachers yet</p>
         <p className="max-w-sm text-[13px] text-foreground-muted">Announcements, messages and comments on your work will show up here.</p>
-        {compose && <div className="mt-2">{compose}</div>}
+        {composeButton && <div className="mt-2">{composeButton}</div>}
+        {composeDialog}
       </div>
     );
   }
@@ -448,14 +472,17 @@ export function InboxView({ courseId, className, initialId }: { courseId?: strin
 
   return (
     <div className={cn("glass relative flex min-h-[520px] overflow-hidden rounded-[var(--radius-lg)] lg:h-[calc(100dvh-10rem)]", className)}>
+      {composeDialog}
       <div className={cn("flex w-full shrink-0 flex-col lg:w-[360px] lg:border-r lg:border-border", active && "hidden lg:flex")}>
-        {(chips.length > 1 || compose) && (
-          // The same draggable liquid-glass slider used across Docket.
+        {(chips.length > 1 || composeIcon) && (
+          // The same draggable liquid-glass slider used across Docket. It
+          // scrolls sideways inside its own lane (faded at the edges) and
+          // the compose button sits outside that lane, so nothing overlaps.
           <div className="flex items-center gap-2 border-b border-border p-2.5">
-            <div className="min-w-0 flex-1 overflow-x-auto [scrollbar-width:none]">
+            <div ref={lane} className="scroll-fade-x min-w-0 flex-1 overflow-x-auto [scrollbar-width:none]">
               {chips.length > 1 && <SlidingSegment size="sm" value={filter} onChange={setFilter} options={chips.map(([v, label]) => ({ value: v, label }))} />}
             </div>
-            {compose}
+            {composeIcon}
           </div>
         )}
         {/* Switching filters: rows that stay glide to their new spot, the

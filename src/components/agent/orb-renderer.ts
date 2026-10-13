@@ -109,8 +109,8 @@ void main() {
   float cl2 = 0.5 + 0.5 * sin(w.z * 1.7 - w.x * 0.9 + 2.0);
   // deep and saturated, like the video: near-black in the middle, the
   // theme color toward the rim, its neighbour glowing low on one side
-  vec3 deep = u_c1 * 0.09 + vec3(0.0, 0.0, 0.015);
-  vec3 col = mix(deep, u_c1 * 0.75, smoothstep(0.15, 1.0, d));
+  vec3 deep = u_c1 * 0.5 + vec3(0.18, 0.2, 0.26);
+  vec3 col = mix(deep, u_c1 * 0.85, smoothstep(0.1, 1.0, d));
   col = mix(col, u_c2 * 0.9, smoothstep(0.2, 1.0, dot(p, normalize(vec2(0.7, -0.7)))) * 0.75);
   col = mix(col, u_c2 * 0.8, smoothstep(0.55, 1.0, cl1) * (0.25 + 0.55 * fres));
   col = mix(col, u_c1 * 0.9, smoothstep(0.6, 1.0, cl2) * (0.2 + 0.6 * fres));
@@ -134,7 +134,9 @@ void main() {
   col += streak * edgeBoost * (0.75 + 0.25 * u_fill);
 
   // Highlight up top-left.
-  col += vec3(1.0) * exp(-pow(length((p - vec2(-0.32, 0.5)) * vec2(1.0, 1.6)) / 0.28, 2.0)) * 0.2;
+  col += vec3(1.0) * exp(-pow(length((p - vec2(-0.3, 0.48)) * vec2(1.0, 1.7)) / 0.3, 2.0)) * 0.55;
+  col += vec3(1.0) * exp(-pow(length(p - vec2(-0.43, 0.55)) / 0.07, 2.0)) * 0.8;
+  col += mix(u_c3, vec3(1.0), 0.5) * exp(-pow((d - 0.78) / 0.12, 2.0)) * smoothstep(0.0, -0.8, p.y) * 0.5;
   col += vec3(1.0) * pow(1.0 - z, 10.0) * 0.25;
 
   // done / responding: a flash and a brighter rim
@@ -148,7 +150,7 @@ void main() {
   col = col / (1.0 + col * 0.25);
   // Tinted glass: mostly opaque in the theme wash, thinner in the middle
   // so the blurred page reads through.
-  float a = mix(0.93, 0.99, fres);
+  float a = mix(0.5, 0.97, fres);
   a = max(a, clamp(dot(streak, vec3(0.33)), 0.0, 1.0));
   gl_FragColor = vec4(col * a, a) * inA;
 }

@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { animate, motion, useMotionValue, useTransform } from "framer-motion";
 import { Sun, Mail, CalendarRange, BookOpen, LayoutGrid } from "@/components/icons";
+import { NAVIGATE_EVENT } from "@/components/motion/page-transition";
 import { cn } from "@/lib/utils";
 
 const ITEMS = [
@@ -13,11 +15,30 @@ const ITEMS = [
   { href: "/more", label: "More", icon: LayoutGrid },
 ];
 
+// The lens settles like a drop of liquid: quick, no wobble.
+const SETTLE = { type: "spring", stiffness: 560, damping: 42, mass: 0.9 } as const;
+const GRAB = { type: "spring", stiffness: 420, damping: 30, mass: 0.8 } as const;
+
+/**
+ * The phone tab bar: a floating liquid-glass capsule with a glass lens that
+ * sits behind the current tab. Tap a tab and the lens glides there; press
+ * and drag and it follows your finger (swelling a little, like Apple's),
+ * then settles on the nearest tab and opens it.
+ *
+ * Everything that moves is a transform on a motion value, so dragging never
+ * re-renders React: only the highlighted tab (a boolean) does.
+ */
 export function MobileNav() {
   const pathname = usePathname();
   const router = useRouter();
   const trackRef = useRef<HTMLDivElement>(null);
-  const [drag, setDrag] = useState<number | null>(null);
+  const itemW = useRef(0);
+  const x = useMotionValue(0);
+  const grab = useMotionValue(0);
+  const scaleX = useTransform(grab, [0, 1], [1, 1.16]);
+  const scaleY = useTransform(grab, [0, 1], [1, 1.1]);
+  const drag = useRef<{ id: number; startX: number; moved: boolean; over: number } | null>(null);
+  const [over, setOver] = useState<number | null>(null);
   const [pending, setPending] = useState<{ idx: number; from: string } | null>(null);
 
   useEffect(() => {
@@ -27,61 +48,130 @@ export function MobileNav() {
   const matched = ITEMS.findIndex((i) => pathname === i.href || pathname.startsWith(i.href + "/"));
   // Pages reached from the More screen keep "More" highlighted.
   const routeIdx = matched === -1 ? ITEMS.length - 1 : matched;
-  // Optimistic: the pill jumps to the tapped tab immediately and only
-  // yields once the route actually changes.
-  const shown = drag ?? (pending && pending.from === pathname ? pending.idx : routeIdx);
+  // Optimistic: the lens is already on the tapped tab, and only yields once
+  // the route has actually changed.
+  const shown = over ?? (pending && pending.from === pathname ? pending.idx : routeIdx);
 
-  function indexAt(clientX: number) {
-    const rect = trackRef.current!.getBoundingClientRect();
-    const ratio = (clientX - rect.left) / rect.width;
-    return Math.min(ITEMS.length - 1, Math.max(0, Math.floor(ratio * ITEMS.length)));
+  // Measure once the bar is on screen and whenever it resizes (rotation).
+  useLayoutEffect(() => {
+    const el = trackRef.current;
+    if (!el) return;
+    const measure = () => {
+      itemW.current = el.clientWidth / ITEMS.length;
+      if (!drag.current) x.set(shown * itemW.current);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // The lens follows the route (back button, links inside pages) whenever a
+  // finger isn't holding it.
+  useEffect(() => {
+    if (drag.current) return;
+    const controls = animate(x, shown * itemW.current, SETTLE);
+    return () => controls.stop();
+  }, [shown, x]);
+
+  const nearest = (centerX: number) => Math.min(ITEMS.length - 1, Math.max(0, Math.round(centerX / itemW.current - 0.5)));
+  const localX = (clientX: number) => clientX - trackRef.current!.getBoundingClientRect().left;
+
+  function go(idx: number) {
+    if (idx !== routeIdx) {
+      setPending({ idx, from: pathname });
+      window.dispatchEvent(new Event(NAVIGATE_EVENT));
+      router.push(ITEMS[idx].href);
+    }
+  }
+
+  function onPointerDown(e: React.PointerEvent) {
+    if (e.button !== 0 || !trackRef.current) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const lx = localX(e.clientX);
+    const idx = Math.min(ITEMS.length - 1, Math.max(0, Math.floor(lx / itemW.current)));
+    drag.current = { id: e.pointerId, startX: e.clientX, moved: false, over: idx };
+    setOver(idx);
+    router.prefetch(ITEMS[idx].href);
+    animate(x, idx * itemW.current, GRAB);
+    animate(grab, 1, GRAB);
+  }
+
+  function onPointerMove(e: React.PointerEvent) {
+    const d = drag.current;
+    if (!d || d.id !== e.pointerId) return;
+    if (!d.moved && Math.abs(e.clientX - d.startX) < 4) return;
+    d.moved = true;
+    // Follow the finger one-to-one, held inside the bar.
+    const max = (ITEMS.length - 1) * itemW.current;
+    const left = Math.min(max, Math.max(0, localX(e.clientX) - itemW.current / 2));
+    x.stop();
+    x.set(left);
+    const idx = nearest(left + itemW.current / 2);
+    if (idx !== d.over) {
+      d.over = idx;
+      setOver(idx);
+      router.prefetch(ITEMS[idx].href);
+    }
+  }
+
+  function release(e: React.PointerEvent, cancelled: boolean) {
+    const d = drag.current;
+    if (!d || d.id !== e.pointerId) return;
+    drag.current = null;
+    animate(grab, 0, SETTLE);
+    const idx = cancelled ? routeIdx : d.over;
+    setOver(null);
+    // Land exactly on the tab, even if the route (and so `shown`) is
+    // unchanged and the effect above won't run.
+    animate(x, idx * itemW.current, SETTLE);
+    if (!cancelled) go(idx);
+  }
+
+  function onKeyDown(e: KeyboardEvent, idx: number) {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      go(idx);
+    }
   }
 
   return (
-    // An iOS-style tab bar: full width, pinned to the very bottom, glass,
-    // with room for the home indicator. Slide a finger along it to switch.
     <nav
-      className="mobile-tabbar fixed inset-x-0 bottom-0 z-40 select-none md:hidden"
-      style={{ touchAction: "none", paddingBottom: "max(env(safe-area-inset-bottom), 6px)" }}
-      onPointerDown={(e) => {
-        e.currentTarget.setPointerCapture(e.pointerId);
-        const idx = indexAt(e.clientX);
-        setDrag(idx);
-        router.prefetch(ITEMS[idx].href);
-      }}
-      onPointerMove={(e) => {
-        if (drag === null) return;
-        const idx = indexAt(e.clientX);
-        if (idx !== drag) setDrag(idx);
-      }}
-      onPointerUp={(e) => {
-        const idx = indexAt(e.clientX);
-        setDrag(null);
-        if (idx !== routeIdx) {
-          setPending({ idx, from: pathname });
-          router.push(ITEMS[idx].href);
-        }
-      }}
-      onPointerCancel={() => setDrag(null)}
+      aria-label="Main"
+      className="mobile-tabbar select-none md:hidden"
+      style={{ position: "fixed", touchAction: "none" }}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={(e) => release(e, false)}
+      onPointerCancel={(e) => release(e, true)}
+      onLostPointerCapture={(e) => drag.current && release(e, true)}
     >
-      <div ref={trackRef} className="relative mx-auto flex max-w-lg items-stretch px-2 pt-1.5">
-        {ITEMS.map((item, i) => {
-          const active = i === shown;
-          return (
-            <div
-              key={item.href}
-              role="link"
-              aria-label={item.label}
-              aria-current={i === routeIdx ? "page" : undefined}
-              className={cn("relative z-10 flex flex-1 flex-col items-center gap-[3px] pb-1 pt-0.5 text-[10.5px] font-semibold tracking-[-0.01em] transition-transform duration-150", drag === i && "scale-[0.92]")}
-            >
-              <span className={cn("flex h-7 w-12 items-center justify-center rounded-full transition-colors duration-200", active && "bg-accent-soft")}>
-                <item.icon className={cn("size-[22px] transition-colors", active ? "text-accent" : "text-foreground-subtle")} weight={active ? "bold" : "duotone"} />
-              </span>
-              <span className={cn("transition-colors", active ? "text-accent" : "text-foreground-subtle")}>{item.label}</span>
-            </div>
-          );
-        })}
+      <div ref={trackRef} className="relative h-full">
+        <motion.span
+          aria-hidden
+          className="tab-lens pointer-events-none absolute inset-y-0 left-0"
+          style={{ x, scaleX, scaleY, width: `${100 / ITEMS.length}%` }}
+        />
+        <div className="relative z-10 flex h-full items-stretch">
+          {ITEMS.map((item, i) => {
+            const active = i === shown;
+            return (
+              <div
+                key={item.href}
+                role="link"
+                tabIndex={0}
+                aria-label={item.label}
+                aria-current={i === routeIdx ? "page" : undefined}
+                onKeyDown={(e) => onKeyDown(e, i)}
+                className="flex flex-1 flex-col items-center justify-center gap-[3px] text-[10.5px] font-semibold tracking-[-0.01em] outline-none"
+              >
+                <item.icon className={cn("size-[23px] transition-[color,transform] duration-300", active ? "scale-100 text-accent" : "scale-95 text-foreground-subtle")} weight={active ? "bold" : "duotone"} />
+                <span className={cn("transition-colors duration-300", active ? "text-accent" : "text-foreground-subtle")}>{item.label}</span>
+              </div>
+            );
+          })}
+        </div>
       </div>
     </nav>
   );

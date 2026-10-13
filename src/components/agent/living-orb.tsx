@@ -7,11 +7,10 @@ import { registerOrb, type OrbHandle, type OrbState } from "@/components/agent/o
 export type { OrbState };
 
 /**
- * The assistant orb: a liquid-glass marble. `.orb-glass` blurs the real page
- * behind it (the clear lower half); the canvas on top draws the dark
- * reflection, the liquid surface with its rainbow band, and the rim (see
- * orb-renderer.ts). `.orb-fallback` is shown instead if WebGL isn't
- * available.
+ * The assistant orb: a clear glass sphere. `.orb-glass` softly blurs the
+ * real page behind it; the canvas on top draws the drifting colored light,
+ * the iridescent rim and the reflections (see orb-renderer.ts).
+ * `.orb-fallback` is shown instead if WebGL isn't available.
  *
  * `still`: draw once and don't animate (older chat avatars).
  */

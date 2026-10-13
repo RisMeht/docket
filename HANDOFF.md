@@ -690,3 +690,12 @@ They're created on demand by `src/lib/task-columns.ts` (`ADD COLUMN IF NOT EXIST
   - discussion and announcement replies via `GET/POST /api/discussions/[id]` (thread in `inbox-view.tsx`);
   - new messages via `POST /api/inbox` (`ComposeDialog` in `src/components/inbox/compose-dialog.tsx`, recipients from synced `CoursePerson`).
 
+
+## Oct 13, 2026: polish pass (Claude)
+- **No backdrop blur anywhere** (Rishaan's call): a global `backdrop-filter: none !important` at the end of `globals.css`. Glass surfaces get contrast from their tint. Found along the way: lightningcss drops the unprefixed `backdrop-filter` when it's written *before* `-webkit-backdrop-filter`, so Chrome never had the blur and Safari did. Write the `-webkit-` line first if blur is ever re-enabled. With no blur, fading a whole wrapper is safe again.
+- **Orb:** the Oct 11 shader is back, made glassier (see-through core, bigger highlight, lens of light low down). The launcher button is now exactly the orb (label is out of flow), so there is no dead hit area to its left.
+- **Page switches** (`page-transition.tsx`): one continuous crossfade. Clicking a link (or the phone tab bar, via `NAVIGATE_EVENT`) dims the current page to 0.4 in 110ms; the new page starts at 0.4 and rises with a small lift in 300ms. Late data still rises in through `revealAndWatch` (`initial=false`).
+- **Inbox header:** the compose button is a round pencil next to the filter lane, which scrolls sideways (edge fade, selected filter scrolled into view); the full "New message" button remains in the empty state.
+- **Phone tab bar** (`mobile-nav.tsx`, `.mobile-tabbar`, `.tab-lens`): a floating capsule with a glass lens that follows your finger (framer motion values, springs, swells while held) and settles on the nearest tab. `--tabbar-h/-gap/-clear` in `:root` position everything above it (orb, assistant sheet, `main` bottom padding); the page scrolls to the real bottom edge behind it.
+- **Installed desktop app:** `manifest.ts` is dynamic; non-phone user agents get `display_override: ["fullscreen", "window-controls-overlay", ...]` so the app opens full screen with no title bar. Exit with Esc or ⌃⌘F. Needs a reinstall (or Chrome's manifest refresh).
+- Not verified: the iOS home-screen app's bottom gap on a real device (no standalone test was possible here).

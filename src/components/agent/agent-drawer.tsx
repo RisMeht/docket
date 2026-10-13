@@ -182,7 +182,7 @@ export function AgentLauncher() {
             transition={{ type: "spring", stiffness: 320, damping: 30, mass: 0.9 }}
             style={{ transformOrigin: "bottom right" }}
             className={cn(
-              "ai-panel fixed inset-x-2 top-[calc(env(safe-area-inset-top)+0.5rem)] bottom-[calc(env(safe-area-inset-bottom)+9.4rem)] z-[90] md:inset-x-auto md:top-auto md:bottom-28 md:right-6 md:h-[min(680px,calc(100dvh-150px))] md:w-[440px]",
+              "ai-panel fixed inset-x-2 top-[calc(env(safe-area-inset-top)+0.5rem)] bottom-[calc(var(--tabbar-clear)+80px)] z-[90] md:inset-x-auto md:top-auto md:bottom-28 md:right-6 md:h-[min(680px,calc(100dvh-150px))] md:w-[440px]",
               loading && "is-thinking",
               orbState === "responding" && "is-responding",
               orbState === "done" && "is-done",
@@ -442,37 +442,39 @@ export function AgentLauncher() {
         whileHover="hover"
         onHoverStart={() => setLauncherHover(true)}
         onHoverEnd={() => setLauncherHover(false)}
-        whileTap={{ scale: 0.9 }}
-        transition={{ type: "spring", stiffness: 380, damping: 22 }}
-        className={cn("agent-launcher group fixed bottom-[calc(max(env(safe-area-inset-bottom),6px)+4.6rem)] right-3 z-[90] flex items-center md:bottom-6 md:right-6", loading && "is-thinking", open && "is-open")}
+        whileTap={{ scale: 0.92 }}
+        transition={{ type: "spring", stiffness: 380, damping: 24 }}
+        // The button is exactly the orb: the label below is out of flow and
+        // can't be tapped, so there's no dead space left of the orb.
+        className={cn("agent-launcher group fixed bottom-[calc(var(--tabbar-clear)+12px)] right-3 z-[90] block size-14 rounded-full md:bottom-6 md:right-6", loading && "is-thinking", open && "is-open")}
         aria-label={open ? "Close assistant" : "Ask Docket"}
       >
         <motion.span
-          variants={{ hover: { opacity: 1, x: 0, filter: "blur(0px)" } }}
-          initial={{ opacity: 0, x: 10, filter: "blur(4px)" }}
-          transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-          className="glass-lite pointer-events-none mr-3 hidden whitespace-nowrap rounded-full px-3 py-1.5 text-[12.5px] font-semibold text-foreground md:block"
-          style={{ position: "relative" }}
+          variants={{ hover: { opacity: 1, x: 0 } }}
+          initial={{ opacity: 0, x: 8 }}
+          transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+          className="glass-lite pointer-events-none absolute right-full top-1/2 mr-3 hidden -translate-y-1/2 whitespace-nowrap rounded-full px-3 py-1.5 text-[12.5px] font-semibold text-foreground md:block"
+          style={{ position: "absolute" }}
           aria-hidden="true"
         >
           {open ? "Close" : "Ask Docket"}
         </motion.span>
-        <motion.span variants={{ hover: { scale: 1.08 } }} transition={{ type: "spring", stiffness: 380, damping: 18 }} className="relative block">
+        <motion.span variants={{ hover: { scale: 1.06 } }} transition={{ type: "spring", stiffness: 380, damping: 22 }} className="relative block size-14">
           <LivingOrb state={liveOrb} className="size-14">
-          <AnimatePresence initial={false}>
-            {open && (
-              <motion.span
-                key="close"
-                initial={{ scale: 0.4, opacity: 0, rotate: -90 }}
-                animate={{ scale: 1, opacity: 1, rotate: 0 }}
-                exit={{ scale: 0.4, opacity: 0, rotate: 90 }}
-                transition={{ type: "spring", stiffness: 420, damping: 24 }}
-                className="absolute inset-0 flex items-center justify-center text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.35)]"
-              >
-                <X className="size-5" strokeWidth={2.6} />
-              </motion.span>
-            )}
-          </AnimatePresence>
+            <AnimatePresence initial={false}>
+              {open && (
+                <motion.span
+                  key="close"
+                  initial={{ scale: 0.5, opacity: 0, rotate: -60 }}
+                  animate={{ scale: 1, opacity: 1, rotate: 0 }}
+                  exit={{ scale: 0.5, opacity: 0, rotate: 60 }}
+                  transition={{ type: "spring", stiffness: 420, damping: 28 }}
+                  className="absolute inset-0 flex items-center justify-center text-foreground/80 drop-shadow-[0_1px_1px_rgba(255,255,255,0.6)]"
+                >
+                  <X className="size-5" strokeWidth={2.6} />
+                </motion.span>
+              )}
+            </AnimatePresence>
           </LivingOrb>
         </motion.span>
       </motion.button>

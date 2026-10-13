@@ -76,8 +76,8 @@ export function revealBlocks(
  * (a list replacing its skeleton, the teacher line on a class page) rises
  * in too, instead of popping into place.
  */
-export function revealAndWatch(root: HTMLElement, opts?: Parameters<typeof revealBlocks>[1], watchMs = 1800) {
-  revealBlocks(root, opts);
+export function revealAndWatch(root: HTMLElement, opts?: Parameters<typeof revealBlocks>[1], watchMs = 1800, initial = true) {
+  if (initial) revealBlocks(root, opts);
   let raf = 0;
   const mo = new MutationObserver(() => {
     cancelAnimationFrame(raf);
