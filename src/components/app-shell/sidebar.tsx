@@ -200,6 +200,7 @@ export function Sidebar() {
                 return (
                   <Link
                     key={c.id}
+                    prefetch
                     href={`/courses/${c.id}`}
                     data-active={active || undefined}
                     tabIndex={coursesOpen ? undefined : -1}

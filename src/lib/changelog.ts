@@ -47,6 +47,7 @@ export const RELEASES: Release[] = [
       "Privacy policy and terms are now part of the site.",
       "Moving between pages no longer reloads the whole app, and it uses much less data.",
       "What's new lives in Settings, so you can always see what changed.",
+      "Switching between classes and pages feels quicker: class pages are loaded ahead of your tap, and a slow switch shows a thin progress line instead of freezing.",
       "The iPhone home-screen app now fills the whole screen, with no bare strip at the bottom.",
       "Background pictures are kept on your device, so themes show up even on slow Wi-Fi.",
       "Marking a task done from its window now checks it off smoothly in your list.",

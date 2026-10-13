@@ -4536,3 +4536,30 @@ html .mobile-tabbar {
 html[data-scene]:not([data-scene="classic"]):not([data-scene="custom"]) {
   background-color: var(--scene-sky-bottom, var(--background));
 }
+
+/* A thin line across the top while a page is on its way (page-transition.tsx).
+   It only appears when a navigation takes longer than a beat. */
+.nav-progress {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  z-index: 300;
+  height: 2.5px;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(90deg, transparent, var(--accent) 50%, transparent) no-repeat;
+  background-size: 38% 100%;
+  transition: opacity 160ms ease;
+}
+html[data-navigating] .nav-progress {
+  opacity: 1;
+  animation: nav-slide 1.05s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+@keyframes nav-slide {
+  from { background-position: -45% 0; }
+  to { background-position: 145% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-navigating] .nav-progress { animation: none; background-size: 100% 100%; }
+}
