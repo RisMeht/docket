@@ -73,7 +73,7 @@ export async function POST(request: NextRequest) {
     let pushed = 0;
     if (b.push) {
       for (const id of await audienceIds(b.audience)) {
-        if (await hasPush(id)) pushed += (await sendPush(id, { title: b.title, body: b.body.slice(0, 160), url: b.ctaUrl === "docket:updates" ? "/updates" : b.ctaUrl?.startsWith("/") ? b.ctaUrl : "/today", tag: `bc-${row.id}` })) ? 1 : 0;
+        if (await hasPush(id)) pushed += (await sendPush(id, { title: b.title, body: b.body.slice(0, 160), url: b.ctaUrl === "docket:updates" ? "/settings?tab=whatsnew" : b.ctaUrl?.startsWith("/") ? b.ctaUrl : "/today", tag: `bc-${row.id}` })) ? 1 : 0;
       }
     }
     await audit("broadcast", null, `${b.kind}: ${b.title} → ${b.audience.startsWith("users:") ? `${b.audience.split(",").length} picked` : b.audience}`);

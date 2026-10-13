@@ -1,6 +1,8 @@
 "use client";
 
-import { AlertTriangle, Bug, KeyRound, MessagesSquare, Sparkles } from "@/components/icons";
+import { AlertTriangle, Bug, KeyRound, Mail, Megaphone, MessagesSquare, Power, Sparkles, Zap } from "@/components/icons";
+import { RELEASES, VERSION } from "@/lib/changelog";
+import Link from "next/link";
 import { Bars, Card, Chip, Dot, Empty, Initials, Kpi, pageName, timeAgo } from "@/components/admin/ui";
 import { useAnalytics, useOverview } from "@/components/admin/data";
 
@@ -56,6 +58,25 @@ export function OverviewSection({ openUser, go }: { openUser: (id: string) => vo
               ))}
           </div>
         </div>
+      </div>
+
+      {/* One-tap jumps for the things that get done most. */}
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+        {[
+          { label: "New broadcast", icon: Megaphone, run: () => go("broadcasts") },
+          { label: "Announce release", icon: Sparkles, run: () => { try { sessionStorage.setItem("docket-admin-template", "release"); } catch {} go("broadcasts"); } },
+          { label: "Message", icon: MessagesSquare, run: () => go("messages") },
+          { label: "Send an email", icon: Mail, run: () => go("email") },
+          { label: "Who's online", icon: Zap, run: () => go("live") },
+          { label: "Switches", icon: Power, run: () => go("site") },
+        ].map((a) => (
+          <button key={a.label} onClick={a.run} className="admin-card flex items-center gap-2.5 rounded-[16px] border border-border/70 bg-surface px-3.5 py-3 text-left text-[13px] font-semibold text-foreground shadow-[var(--shadow-sm)] transition-[transform,border-color] duration-200 hover:border-border-strong active:scale-[0.97]">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-[10px] bg-accent-soft text-accent">
+              <a.icon className="size-4" />
+            </span>
+            <span className="min-w-0 truncate">{a.label}</span>
+          </button>
+        ))}
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -120,7 +141,7 @@ export function OverviewSection({ openUser, go }: { openUser: (id: string) => vo
         </Card>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-4">
         <Card title="Most used pages, 7 days">
           {ov?.topPages.length ? (
             <ul className="flex flex-col gap-2">
@@ -157,6 +178,29 @@ export function OverviewSection({ openUser, go }: { openUser: (id: string) => vo
               </li>
             ))}
           </ul>
+        </Card>
+        <Card title="Latest release" action={<Link href="/settings?tab=whatsnew" className="text-[12px] font-semibold text-accent">Open</Link>}>
+          <p className="text-[12px] font-bold tabular-nums text-accent">v{VERSION}</p>
+          <p className="mt-1 text-[14.5px] font-semibold leading-snug text-foreground">{RELEASES[0].title}</p>
+          <ul className="mt-2.5 flex flex-col gap-1.5">
+            {RELEASES[0].items.slice(0, 3).map((t) => (
+              <li key={t} className="flex gap-2 text-[12.5px] leading-snug text-foreground-muted">
+                <span className="mt-[7px] size-1 shrink-0 rounded-full bg-accent" />
+                {t}
+              </li>
+            ))}
+          </ul>
+          <button
+            onClick={() => {
+              try {
+                sessionStorage.setItem("docket-admin-template", "release");
+              } catch {}
+              go("broadcasts");
+            }}
+            className="glass-tint mt-4 h-9 w-full rounded-full text-[13px] font-semibold text-accent-foreground"
+          >
+            Announce this release
+          </button>
         </Card>
         <Card title="Setup health">
           <div className="flex flex-col gap-3">

@@ -11,7 +11,6 @@ import {
   Settings,
   ChevronDown,
   Mail,
-  Sparkles,
 } from "@/components/icons";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
@@ -19,7 +18,6 @@ import { useCourses, useAssignments, useTasks } from "@/lib/hooks";
 import { useInboxFeed } from "@/lib/inbox-feed";
 import { countDueToday, countMissing } from "@/lib/counts";
 import { DocketWordmark } from "@/components/logo";
-import { VERSION } from "@/lib/changelog";
 import { useUnseenUpdate } from "@/lib/use-unseen-update";
 import { WorkspaceSwitcher } from "@/components/app-shell/workspace-switcher";
 
@@ -33,10 +31,7 @@ const NAV = [
   { href: "/notes", label: "Notes", icon: StickyNote, tourId: "notes-nav" },
 ];
 
-const BOTTOM = [
-  { href: "/updates", label: "What's new", icon: Sparkles },
-  { href: "/settings", label: "Settings", icon: Settings },
-];
+const BOTTOM = [{ href: "/settings", label: "Settings", icon: Settings }];
 
 const ROW = "relative z-[1] flex items-center gap-2.5 rounded-[10px] px-2.5 py-[7px] text-[13.5px] font-medium transition-colors duration-200";
 
@@ -171,13 +166,7 @@ export function Sidebar() {
       {...item}
       active={current === item.href}
       count={COUNTS[item.href]}
-      hint={
-        item.href === "/updates" ? (
-          <span className="flex shrink-0 items-center gap-1.5 text-[11px] font-semibold tabular-nums text-foreground-subtle">
-            {unseenUpdate && <span className="size-1.5 rounded-full bg-accent" />}v{VERSION}
-          </span>
-        ) : undefined
-      }
+      hint={item.href === "/settings" && unseenUpdate ? <span aria-label="Something new" className="size-1.5 shrink-0 rounded-full bg-accent" /> : undefined}
     />
   );
 

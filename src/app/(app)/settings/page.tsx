@@ -15,6 +15,9 @@ import { CanvasConnectFields } from "@/components/canvas/canvas-connect-fields";
 import { CanvasReadOnlyToggle } from "@/components/canvas/canvas-read-only-toggle";
 import { cn } from "@/lib/utils";
 import { PageHeading } from "@/components/page-heading";
+import { WhatsNew } from "@/components/settings/whats-new";
+import { VERSION } from "@/lib/changelog";
+import { useUnseenUpdate } from "@/lib/use-unseen-update";
 import { Panel, SettingRow } from "@/components/settings/panel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -380,6 +383,7 @@ function SettingsForm() {
 
           {shownTab === "workspaces" && <WorkspacesCard index={0} />}
 
+          {shownTab === "whatsnew" && <WhatsNew />}
           {shownTab === "help" && (
             <>
               <InstallAppPanel index={0} />
@@ -398,7 +402,7 @@ function SettingsForm() {
   );
 }
 
-type TabId = "account" | "notifications" | "connections" | "workspaces" | "help";
+type TabId = "account" | "notifications" | "connections" | "workspaces" | "help" | "whatsnew";
 type Status = "ok" | "error" | "off" | "none";
 
 const TABS: { id: TabId; label: string; hint: string; icon: typeof UserRound; tint: string }[] = [
@@ -407,6 +411,7 @@ const TABS: { id: TabId; label: string; hint: string; icon: typeof UserRound; ti
   { id: "connections", label: "Connections", hint: "Canvas and calendars", icon: Link2, tint: "var(--danger)" },
   { id: "workspaces", label: "Workspaces", hint: "Separate spaces", icon: Layers, tint: "var(--success)" },
   { id: "help", label: "App & help", hint: "Get the app, tour, tips", icon: LifeBuoy, tint: "#a855f7" },
+  { id: "whatsnew", label: "What's new", hint: `Version ${VERSION} and past releases`, icon: Sparkles, tint: "#ec4899" },
 ];
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -459,6 +464,7 @@ function StatusPill({ state }: { state: "ok" | "error" }) {
 /** Tab menu: a sticky glass list on wide screens, a swipeable row on
  * phones. One pill glides to whichever tab you pick. */
 function SettingsNav({ tab, onSelect, canvasState }: { tab: TabId; onSelect: (id: TabId) => void; canvasState: Status }) {
+  const unseenUpdate = useUnseenUpdate();
   const rowRef = useRef<HTMLDivElement>(null);
   const pillRef = useRef<HTMLSpanElement>(null);
   const placed = useRef(false);
@@ -524,6 +530,7 @@ function SettingsNav({ tab, onSelect, canvasState }: { tab: TabId; onSelect: (id
                 <span className="flex items-center gap-2 text-[13.5px] font-semibold">
                   {t.label}
                   {t.id === "connections" && canvasState !== "none" && canvasState !== "ok" && <StatusDot state={canvasState} />}
+                  {t.id === "whatsnew" && unseenUpdate && !on && <span className="size-2 rounded-full bg-accent" />}
                 </span>
                 <span className="hidden text-[11.5px] text-foreground-subtle lg:block">{t.hint}</span>
               </span>

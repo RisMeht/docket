@@ -15,7 +15,7 @@ const TARGETS: Record<string, UiTarget> = {
 
 /** Runs a button's action. `push` is the router's push for pages. */
 export function runCta(url: string, push: (path: string) => void) {
-  if (url === "docket:updates") return push("/updates");
+  if (url === "docket:updates") return push("/settings?tab=whatsnew");
   const target = TARGETS[url];
   if (target) return openUi(target);
   if (url.startsWith("/")) return push(url);

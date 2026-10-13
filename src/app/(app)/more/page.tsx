@@ -1,9 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { AlertTriangle, BarChart3, CalendarDays, ChevronRight, GraduationCap, Settings, Sparkles, Star, StickyNote } from "@/components/icons";
-import { VERSION } from "@/lib/changelog";
-import { useUnseenUpdate } from "@/lib/use-unseen-update";
+import { AlertTriangle, BarChart3, CalendarDays, ChevronRight, GraduationCap, Settings, Star, StickyNote } from "@/components/icons";
 import { useAssignments } from "@/lib/hooks";
 import { countMissing } from "@/lib/counts";
 
@@ -11,7 +9,6 @@ import { countMissing } from "@/lib/counts";
 export default function MorePage() {
   const { assignments } = useAssignments();
   const missing = countMissing(assignments);
-  const unseen = useUnseenUpdate();
 
   const groups = [
     {
@@ -36,10 +33,6 @@ export default function MorePage() {
         { href: "/settings", label: "Settings", icon: Settings },
       ],
     },
-    {
-      label: "Docket",
-      items: [{ href: "/updates", label: `What's new · v${VERSION}`, icon: Sparkles, dot: unseen }],
-    },
   ];
 
   return (
@@ -54,7 +47,6 @@ export default function MorePage() {
                   <item.icon className="size-4" />
                 </span>
                 <span className="flex-1 text-[15px] font-medium text-foreground">{item.label}</span>
-                {"dot" in item && item.dot && <span className="size-2 rounded-full bg-accent" />}
                 {"count" in item && !!item.count && (
                   <span className="rounded-full bg-danger px-2 py-0.5 text-[11.5px] font-semibold text-white">{item.count}</span>
                 )}

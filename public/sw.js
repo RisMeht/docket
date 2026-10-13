@@ -4,7 +4,7 @@
  *  - Push notifications.
  * Everything is network-first, so online you always see fresh data; the
  * cache is only a fallback. Bump VERSION to drop old caches. */
-const VERSION = "v3";
+const VERSION = "v4";
 const STATIC = `docket-static-${VERSION}`;
 const PAGES = `docket-pages-${VERSION}`;
 const DATA = `docket-data-${VERSION}`;
@@ -72,6 +72,21 @@ async function networkFirst(request, cacheName, timeoutMs) {
   }
 }
 
+/** Background pictures: show the saved copy at once (so a slow network
+ * never leaves the flat base color), and refresh it quietly. */
+async function staleWhileRevalidate(request) {
+  const cache = await caches.open(STATIC);
+  const hit = await cache.match(request);
+  const refresh = fetch(request)
+    .then((res) => {
+      if (cacheable(res)) cache.put(request, res.clone());
+      return res;
+    })
+    .catch(() => null);
+  if (hit) return hit;
+  return (await refresh) || Response.error();
+}
+
 async function cacheFirst(request) {
   const cache = await caches.open(STATIC);
   const hit = await cache.match(request);
@@ -92,6 +107,11 @@ self.addEventListener("fetch", (event) => {
   // Built JS/CSS/fonts and icons never change under the same URL.
   if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/pwa-icon-") || url.pathname.startsWith("/splash/") || url.pathname === "/icon.svg") {
     event.respondWith(cacheFirst(req));
+    return;
+  }
+
+  if (url.pathname.startsWith("/scenes/")) {
+    event.respondWith(staleWhileRevalidate(req));
     return;
   }
 
