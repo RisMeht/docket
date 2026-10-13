@@ -1,57 +1,53 @@
 # Docket: handoff for any new AI session (Claude, Codex, anything)
 
-## START HERE (status as of Oct 6, 2026)
-You know nothing about this project yet. Read this section, then the rest of the file as reference. Rishaan (the owner, a high-school student) usually sends screenshots and short messages. Ship changes to the test site every time. Never touch production unless he says so.
+## START HERE (status as of Oct 13, 2026)
+You know nothing about this project yet. Read this section and follow it; the rest of the file is reference and a dated changelog. Rishaan (the owner, a high-school student) sends short messages and screenshots or screen recordings (`.mov`: pull frames with `ffmpeg -i f.mov -vf "fps=1,scale=900:-1,tile=3x3" t%d.png` and look at them). One sentence from him should be enough: find the feature in "Key features and files", change it, test it, ship it to the test site.
 
-**Where things are**
-- GitHub repo `RisMeht/docket`. Branches: `staging` deploys to the test site **test.docketplanner.me**. `main` deploys to production **docketplanner.me**. Both deploy automatically on Vercel when pushed.
-- `staging` is ahead of `main` with everything below. Rishaan promotes it himself (see "Moving the test site to production").
-- Stack: Next.js 16 App Router (read `node_modules/next/dist/docs/` before unfamiliar APIs), React 19, Tailwind v4, framer-motion, SWR, luxon, Prisma 7 (SQLite locally, Neon Postgres in prod), OpenRouter for AI.
+**Deploying (most important rule)**
+- GitHub `RisMeht/docket`. The `staging` branch deploys to the **test site test.docketplanner.me**. `main` deploys to **production docketplanner.me**. Vercel deploys both on push. Your session branch (`claude/*`) does not deploy (vercel.json).
+- **Every change goes to `staging` only:** `git push origin HEAD:<your branch>` then `git push origin HEAD:staging`.
+- **Never push to `main` unless Rishaan says so in that message** ("ship it", "deploy to main"). Then fast-forward: `git fetch origin main && git merge-base --is-ancestor origin/main HEAD && git push origin HEAD:main`.
+- Batch changes. Each production deploy makes open tabs do one full reload on their next click (free Vercel has no skew protection).
 
 **Ship routine (every change)**
-1. `npx tsc --noEmit` and `npx eslint <changed files>`.
-2. `npm run build`, then `npx prisma generate` (the build swaps the Prisma client to Postgres).
-3. Commit, then `git push origin HEAD:staging`.
-4. Update this file in the same commit.
+1. `npx tsc --noEmit`, `npx eslint <changed files>` (one old error in theme-provider.tsx is known), `npx vitest run`.
+2. `NEXT_DIST_DIR=.next-build npx next build` (a separate dist dir so a running dev server survives).
+3. For anything touching navigation or the app shell, run a reload check: Playwright clicks 5 sidebar links and confirms `window.__marker` survives, with no page errors. A React error during navigation makes Next fall back to full page reloads (that happened on Oct 11 because of a head meta tag being removed).
+4. Commit (end with the Co-Authored-By line), push to your branch and `staging`, add a short dated note at the bottom of this file in the same commit.
 
-**Rules**
-- Never push to `main` unless Rishaan explicitly says deploy.
-- Never change the production database without asking him first, every time (protocol under Hard rules).
-- Never handle passwords or tokens.
-- UI copy: plain and human, no em dashes, no AI-sounding filler.
-- Keep the liquid-glass look. Never animate opacity, filter, mask or framer `layout` (size) on anything that contains `.glass`: it kills the blur and smears. Transform-only motion (`layout="position"`, `x`) and height collapses (`Collapse` in `src/components/motion/presence.tsx`) are safe.
+**Cost guardrails (he's on free plans and has hit the limits)**
+- **Vercel Hobby:** Fluid Active CPU went over 4h in early October. Every server request costs CPU. Don't add polling, keep SWR intervals at 15 min or longer, keep auto-sync throttled (`src/lib/auto-sync.ts`), and crons only for active users.
+- **Neon free plan:** the limit that hurts is **network transfer (5 GB a month)**, i.e. bytes read *out* of the database. Storage is tiny (about 60 MB).
+  - List APIs must never carry heavy text. `/api/assignments` omits `description` (it loads from `GET /api/assignments/[id]` when opened), class syllabi load from `GET /api/courses/[id]`, and course rows in lists use `omit: { syllabusBody: true }`.
+  - Sync never reads stored heavy text back to compare. It uses Canvas's `updated_at` against `canvasUpdatedAt` (`src/lib/canvas/sync.ts`) and `omit`s messages and bodies (`inbox-sync.ts`).
+  - Any new query: `select`/`omit` only what the screen needs.
+- **OpenRouter:** very little credit. AI calls only on a user's tap, cheap models (`src/lib/ai.ts`).
 
-**Waiting on Rishaan (things an agent can't do alone)**
-- **Docket events** (calendar "+ Event"): approved by Rishaan (Oct 6) and now automatic. The first time `docketEventsEnabled()` (`src/lib/docket-events.ts`) finds the table missing, it runs `ensureDocketEventsTable()`: `CREATE TABLE IF NOT EXISTS "DocketEvent"` plus its index and foreign key. It's idempotent, touches nothing existing, and runs once per server instance. Admin → Site → "Calendar events → Turn on" is a manual fallback.
-- **Workspace sharing:** the `WorkspaceShare` table was pushed to Neon on Oct 3 (Codex session), so sharing works wherever the code is deployed.
-- **Neon cost:** ask him to set Neon > project settings > history retention (instant restore) to 1 day. The cron and sync were fixed on Oct 6 (see the "Neon cost fix" section).
-- **AI model (Oct 7):** the assistant uses `google/gemini-2.5-flash` with thinking off (`AGENT_MODEL` in `src/lib/ai.ts`). A blank or cut-off round is retried once on `openai/gpt-4.1-mini`. Task parsing and summaries stay on `google/gemini-2.5-flash-lite`. The override env var is now `DOCKET_AI_MODEL`; the old `OPENROUTER_MODEL` is ignored on purpose, so it can be deleted from Vercel any time.
-- He has ~$1 of OpenRouter credit and ~15 users, so keep AI calls cheap.
+**Hard rules**
+- Changing the production database (`prisma db push` against Neon) needs his fresh yes each time. Additive auto-migrations (`ensureTaskColumns`, `ensureDocketEventsTable`, admin tables) are already approved.
+- Never type passwords or tokens, never make purchases, never ask him to paste secrets in chat (they go in the environment settings), never bypass school security.
+- UI copy: plain and human, no em dashes, no filler. Keep the liquid-glass look.
+- No model names in commits or code.
 
-**Recently finished (Oct 6, all on staging)**
-- Sync only writes changed rows, and the tick runs every 2h with a time budget (cost fix).
-- Today: centered until something is pinned, then the side panel slides in.
-- Siri-style assistant orb, a better assistant search fallback, and the cheaper model.
-- Inbox shows files attached to announcements and messages.
-- Calendar: a separate All day row, plus Docket events (pending the DB update).
-- Landing headline capsule fixed.
-- Assignment window redesign.
-- Layered-landscape scenes.
-- Themes in an Apple-wallpaper style (Oct 6): no cartoon objects, soft sun bloom, shared film grain and vignette, brighter Coast.
+**Running it locally**
+- `npm ci`. `.env` with `DATABASE_URL="file:./dev.db"` and random `SESSION_SECRET`, `CANVAS_TOKEN_ENCRYPTION_KEY`, `CRON_SECRET`.
+- `npx prisma migrate deploy`, then bring SQLite up to the schema (`npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --script` and run it with better-sqlite3).
+- `npx next dev -p 3000` (run it in the background; tool timeouts kill it, so just restart it).
+- Test user: sign up via `/api/auth/signup`, `npx tsx prisma/seed.ts`. Use the `docket_session` cookie in Playwright (`/tmp/.../pw/node_modules/playwright-core` or install `playwright-core`; Chromium is at `/opt/pw-browsers/chromium`; add `--use-angle=swiftshader` for WebGL).
+- Fake Canvas: a tiny node http server on :4556 answering the `/api/v1/...` endpoints you need. Point a `CanvasConnection` at it with `encryptSecret("mocktoken")` (`src/lib/crypto.ts`) via a `npx tsx --env-file=.env` script (wrap code in `async function main()`; no top-level await). Delete the connection afterwards.
+- Fake AI: run `next dev` with `OPENROUTER_URL=http://localhost:4555/v1 OPENROUTER_API_KEY=mock` and a node server returning `{choices:[{message:{content}}]}`.
+- Dev-only pages: `/orb-lab` (every orb state and size), `/scene-shot`.
 
-**Open ideas he may ask for next**
-- Further theme polish if he flags a specific scene (contact-sheet script idea below).
-- Assistant: more regression testing with a real `OPENROUTER_API_KEY` (none in the cloud container).
-- Docket events: repeat rules, and showing them to the assistant.
-
-**Running it locally (any machine or cloud container)**
-- `npm ci`.
-- Write `.env` with `DATABASE_URL="file:./dev.db"` plus random `SESSION_SECRET`, `CANVAS_TOKEN_ENCRYPTION_KEY` and `CRON_SECRET`.
-- `npx prisma migrate deploy`.
-- Bring the DB up to the current schema: `npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --script > /tmp/d.sql`, then run that SQL with `better-sqlite3` (`prisma db push` asks for consent even locally).
-- `npx next dev -p 3000`.
-- Sign up a test user via `/api/auth/signup`, then `npx tsx prisma/seed.ts`.
-- Screenshot with Playwright/headless Chromium using the `docket_session` cookie. See "Cloud sessions" at the bottom.
+**Where things stand (Oct 13)**
+- On **staging only, waiting for his "ship it"**: the page-switch reload fix (`theme-color-sync.tsx`), the database-transfer cuts, and "New message" in the Inbox.
+- On production: orb (video style, theme colors), iPhone tab bar, discussion replies, inbox attachments, task window rebuild, service-worker fix.
+- **Still to build** (he asked, in this order):
+  - rubric feedback in the assignment window (fetch `include[]=rubric_assessment` live from Canvas, don't store);
+  - "What if" grades on the Grades page using assignment-group weights (`/courses/:id/assignment_groups`), as a pure tested function in `src/lib/grades.ts`;
+  - `/privacy` and `/terms` (contact rishaandesigns@gmail.com) linked from the landing footer, signup and settings, plus SEO: per-page metadata, JSON-LD `SoftwareApplication`, `robots.ts` blocking `/api` and app routes, and `sitemap.ts`.
+  - Modules and syllabus already exist under the class page's Materials tab.
+- He wants Docket to be a complete Canvas replacement. Anything a student does in Canvas should work in Docket. Quizzes still open in Canvas.
+- **Installed desktop app title bar:** Chrome hides it only after the user clicks the ˄ chevron once (window controls overlay); the app can't force it.
 
 ---
 
@@ -63,7 +59,7 @@ You know nothing about this project yet. Read this section, then the rest of the
 - **How Rishaan works:** usually sends screenshots, frequently says "revamp / make way better / smoother", and wants changes shipped (pushed live) every time.
 
 ## Stack and locations
-- **Repo:** `/Users/rismeht30/Developer/docket` (GitHub, branch `main`; pushing to `main` deploys to Vercel production automatically). New work goes to the `staging` branch first for testing (see the ship routine).
+- **Repo:** GitHub `RisMeht/docket` (locally `/Users/rismeht30/Developer/docket` on his Mac). `staging` is the test site, `main` is production; new work goes to `staging` only (see START HERE).
 - **Framework:** Next.js 16 (App Router, *new conventions — read `node_modules/next/dist/docs/` before unfamiliar APIs*), React 19, Tailwind v4, framer-motion, SWR, luxon, Prisma 7.
 - **Database:** dev is SQLite (`dev.db`); prod is **Neon Postgres** via the Vercel marketplace (project `neon-cinnabar-globe`, Launch plan, compute capped at 0.25 CU, scale-to-zero, chosen to keep cost low).
 - **AI:** OpenRouter. The assistant uses `google/gemini-2.5-flash` (`AGENT_MODEL`); small jobs use `google/gemini-2.5-flash-lite`; see `src/lib/ai.ts`. The assistant lives at `src/app/api/ai/agent/route.ts`. Its `INSTRUCTIONS` contain a **DOCKET GUIDE** — keep that guide updated whenever features or menus change.
@@ -681,3 +677,13 @@ They're created on demand by `src/lib/task-columns.ts` (`ADD COLUMN IF NOT EXIST
 - **Orb shader:** rewritten after Rishaan's video. It's a tinted glass bubble: a deep theme-colored body, soft color clouds, rainbow streaks curving along the rim and a bright tinted edge. The palette comes from `--accent` (`refreshPalette`).
 - **Phone:** `mobile-nav.tsx` is now a full-width iOS-style tab bar (`.mobile-tabbar`) pinned to the bottom, with home-indicator padding. The orb floats above its right side; content and panel offsets were adjusted.
 - **Installed app title bar:** `ThemeColorSync` keeps `<meta name="theme-color">` matched to the theme. Chrome's title bar disappears entirely once the user clicks the ˄ chevron (window controls overlay); the app can't force that.
+
+## Oct 11–13, 2026: page-switch reload fix, database transfer cut, Canvas gaps (Claude)
+- **Reloads on every page switch** (both sites): `ThemeColorSync` removed Next-owned `<meta name="theme-color">` tags, so React crashed (`removeChild` of null) on the next navigation and Next did a full reload. It now only edits the tags' `content`. Don't remove or move elements Next renders in `<head>`.
+- **Service worker** (`public/sw.js`, v3): page navigations wait for the network and only use the cache when offline (the old 6s timeout served stale builds).
+- **Neon transfer cuts:** see "Cost guardrails" above. Descriptions and syllabi load on open (`useAssignmentDescription` in `src/lib/hooks.ts`; the class page fetches `/api/courses/[id]`); sync skips reading heavy text.
+- **Canvas gaps:**
+  - inbox attachments are re-fetched for old threads and include forwarded and media attachments;
+  - discussion and announcement replies via `GET/POST /api/discussions/[id]` (thread in `inbox-view.tsx`);
+  - new messages via `POST /api/inbox` (`ComposeDialog` in `src/components/inbox/compose-dialog.tsx`, recipients from synced `CoursePerson`).
+
