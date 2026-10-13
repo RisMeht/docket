@@ -1,3 +1,4 @@
+import { isValidCta } from "@/lib/cta-actions";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
@@ -54,7 +55,7 @@ export async function POST(request: NextRequest) {
     await requireAdmin();
     if (!(await adminTablesReady())) return jsonError("Admin tables aren't ready", 503);
     const b = schema.parse(await request.json());
-    if (b.ctaUrl && !/^(https?:\/\/|\/)/.test(b.ctaUrl)) return jsonError("The button link should start with https:// or /", 422);
+    if (b.ctaUrl && !isValidCta(b.ctaUrl)) return jsonError("That button action isn't recognised", 422);
     const row = await prisma.broadcast.create({
       data: {
         kind: b.kind,
@@ -72,7 +73,7 @@ export async function POST(request: NextRequest) {
     let pushed = 0;
     if (b.push) {
       for (const id of await audienceIds(b.audience)) {
-        if (await hasPush(id)) pushed += (await sendPush(id, { title: b.title, body: b.body.slice(0, 160), url: b.ctaUrl?.startsWith("/") ? b.ctaUrl : "/today", tag: `bc-${row.id}` })) ? 1 : 0;
+        if (await hasPush(id)) pushed += (await sendPush(id, { title: b.title, body: b.body.slice(0, 160), url: b.ctaUrl === "docket:updates" ? "/updates" : b.ctaUrl?.startsWith("/") ? b.ctaUrl : "/today", tag: `bc-${row.id}` })) ? 1 : 0;
       }
     }
     await audit("broadcast", null, `${b.kind}: ${b.title} → ${b.audience.startsWith("users:") ? `${b.audience.split(",").length} picked` : b.audience}`);

@@ -40,6 +40,7 @@ const PAGES: Record<string, { title: string; subtitle: string }> = {
   "/calendar": { title: "Calendar", subtitle: "Your classes, events and due dates" },
   "/missing": { title: "Missing", subtitle: "Past due and not turned in" },
   "/completed": { title: "Done", subtitle: "Everything you've finished" },
+  "/updates": { title: "What's new", subtitle: "Every change to Docket" },
   "/inbox": { title: "Inbox", subtitle: "Announcements, messages and comments from your teachers" },
   "/grades": { title: "Grades", subtitle: "Your current grades in every class" },
   "/courses": { title: "Classes", subtitle: "All your Canvas classes" },
@@ -73,6 +74,7 @@ export function TopBar() {
   useUiEvent("new-task", () => setQuickAddOpen(true));
   useUiEvent("search", () => setPaletteOpen(true));
   useUiEvent("themes", () => setThemesOpen(true));
+  useUiEvent("bug-report", () => setBugReportOpen(true));
   const [syncing, setSyncing] = useState(false);
 
   const pendingG = useRef(false);

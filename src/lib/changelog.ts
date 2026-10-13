@@ -1,0 +1,119 @@
+/**
+ * What's new in Docket: the version, and every release in plain language.
+ *
+ * Add a release at the TOP of RELEASES whenever something ships, and bump
+ * VERSION to match (a test fails if they drift). Everything on the What's
+ * new page, the sidebar badge and the admin "announce this release" button
+ * comes from here.
+ */
+export const VERSION = "0.9.0";
+
+export type Release = { version: string; date: string; title: string; items: string[] };
+
+export const RELEASES: Release[] = [
+  {
+    version: "0.9.0",
+    date: "2026-10-13",
+    title: "Faster windows, a floating tab bar, a glassier assistant",
+    items: [
+      "Assignments and tasks open instantly, and close cleanly without flashes or leftovers.",
+      "New floating glass tab bar on phones with a lens that follows your finger.",
+      "The assistant orb is glassier, and its tap area is exactly the orb.",
+      "Page switches crossfade smoothly instead of flashing.",
+      "The installed desktop app opens full screen with no title bar.",
+      "See your teacher's rubric feedback, and try What if on any class's grade.",
+      "Privacy policy and terms are now part of the site.",
+      "Moving between pages no longer reloads the whole app, and it uses much less data.",
+      "A What's new page, so you can always see what changed.",
+    ],
+  },
+  {
+    version: "0.8.0",
+    date: "2026-10-11",
+    title: "Write to teachers, reply to posts",
+    items: [
+      "Start a new Canvas message to a teacher from the Inbox.",
+      "Reply to discussions and announcements without leaving Docket.",
+      "Files attached to messages and announcements show up in the Inbox.",
+      "A tab bar for phones, and the app's title bar follows your theme.",
+      "A restyled assistant orb in your theme's colors.",
+    ],
+  },
+  {
+    version: "0.7.0",
+    date: "2026-10-07",
+    title: "Tasks, focus and an assistant that knows more",
+    items: [
+      "A full task window: steps, class, reminders, repeating tasks, time estimate and a focus timer.",
+      "Files, pages and materials open in Docket instead of downloading.",
+      "A new check-off animation, and rows fold away together once you're done checking.",
+      "An Everything tab on Today, sorted by date or by class.",
+      "A stronger assistant: it covers your calendar, teachers and settings, and helps with general study questions.",
+      "Cinematic backgrounds for every theme, with a live preview and quick switching.",
+      "An admin command center: overview, live view, student detail, messages, broadcasts and usage.",
+    ],
+  },
+  {
+    version: "0.6.0",
+    date: "2026-10-06",
+    title: "A smarter assistant and calmer Today",
+    items: [
+      "The assistant answers with tappable assignment cards, and only opens links from your own data.",
+      "Today tabs are This week, Next week, Later and Done; Missing is always one tap away.",
+      "A big alert on Today when Canvas stops syncing or your token expires.",
+      "Calendar: a separate all-day row, and '+N more' opens in place.",
+      "The assignment window shows the class, property chips, a calendar-style due card and a score ring.",
+      "Faster, lighter syncing that only writes what changed.",
+    ],
+  },
+  {
+    version: "0.5.0",
+    date: "2026-10-03",
+    title: "A real phone app and a new look",
+    items: [
+      "Docket works like a phone app: full-height layout, offline mode, home-screen badge and pull to sync.",
+      "A new landing page, a living assistant orb and a floating glass sidebar and top bar.",
+      "Seventeen animated backgrounds, with a live theme studio and photo themes of your own.",
+      "Workspaces with their own colors, logos and themes, and sharing with another Docket account.",
+      "Teacher comments in the Inbox, with replies and links straight to the comment.",
+      "A hands-on tutorial, and calmer, plainer wording across the app.",
+    ],
+  },
+  {
+    version: "0.4.0",
+    date: "2026-10-01",
+    title: "Calendar overhaul and search",
+    items: [
+      "A real week and day time grid, with your school calendars, Canvas events and assignments together.",
+      "Calendar links bring in past days with no limit on events.",
+      "Instant search of everything, with a preview pane, Ask Docket and jump-to tiles.",
+      "Teacher comments, uploads over 4 MB, and symbols for how each assignment is turned in.",
+      "Plan tomorrow and the theme studio were rebuilt.",
+    ],
+  },
+  {
+    version: "0.3.0",
+    date: "2026-09-30",
+    title: "Turning work in, simply",
+    items: [
+      "Turn in files, photos, text or links from Docket, with progress, previews and drafts that save.",
+      "Phone camera scan, and big photos shrink to fit.",
+      "Past classes and their work are hidden automatically.",
+      "Rows collapse smoothly everywhere.",
+    ],
+  },
+  {
+    version: "0.2.0",
+    date: "2026-09-29",
+    title: "A simpler app",
+    items: [
+      "A shorter sidebar with Classes, and a top bar with just search, new task, updates and you.",
+      "Custom accent colors, and the option to pause the background.",
+      "Numbers roll like an odometer, and marking done is one continuous motion.",
+      "A friendlier error page that retries on its own.",
+    ],
+  },
+];
+
+/** The build this page is running (set at build time from the git commit). */
+export const BUILD = process.env.NEXT_PUBLIC_BUILD ?? "dev";

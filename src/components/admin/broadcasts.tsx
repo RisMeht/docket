@@ -9,6 +9,8 @@ import { cn } from "@/lib/utils";
 import { BannerStrip, PopupCard, type BroadcastItem } from "@/components/broadcasts";
 import { Card, Chip, Empty, timeAgo } from "@/components/admin/ui";
 import { useAnalytics } from "@/components/admin/data";
+import { CTA_ACTIONS, CTA_PAGES } from "@/lib/cta-actions";
+import { RELEASES } from "@/lib/changelog";
 
 type Row = BroadcastItem & { audience: string; startsAt: string; endsAt: string | null; createdAt: string; status: "live" | "scheduled" | "expired" | "ended"; reach: number; seen: number; dismissed: number; clicked: number };
 
@@ -38,7 +40,12 @@ export function BroadcastsSection({ preset }: { preset: string[] | null }) {
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [ctaLabel, setCtaLabel] = useState("");
-  const [ctaUrl, setCtaUrl] = useState("");
+  // What the button does: an in-app action, a page, or any link.
+  const [ctaKind, setCtaKind] = useState<"action" | "page" | "link">("action");
+  const [ctaAction, setCtaAction] = useState<string>(CTA_ACTIONS[0].id);
+  const [ctaPage, setCtaPage] = useState<string>(CTA_PAGES[0].id);
+  const [ctaLink, setCtaLink] = useState("");
+  const ctaUrl = ctaKind === "action" ? ctaAction : ctaKind === "page" ? ctaPage : ctaLink;
   const [aud, setAud] = useState(preset?.length ? "picked" : "all");
   const [picked, setPicked] = useState<string[]>(preset ?? []);
   const [startsAt, setStartsAt] = useState("");
@@ -73,7 +80,7 @@ export function BroadcastsSection({ preset }: { preset: string[] | null }) {
     setTitle("");
     setBody("");
     setCtaLabel("");
-    setCtaUrl("");
+    setCtaLink("");
     void mutate();
   }
 
@@ -103,9 +110,49 @@ export function BroadcastsSection({ preset }: { preset: string[] | null }) {
           <div className="mt-4 flex flex-col gap-2.5">
             <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} placeholder="Headline" className="glass-field h-11 rounded-[12px] px-3 text-[14px] font-semibold outline-none" />
             <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={3} maxLength={2000} placeholder="Message (optional for banners)" className="glass-field resize-none rounded-[12px] px-3 py-2 text-[13.5px] outline-none" />
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="text-[12px] font-semibold text-foreground-muted">Button (leave the label empty for none)</label>
+              <button
+                type="button"
+                onClick={() => {
+                  const r = RELEASES[0];
+                  setTitle(`What's new in Docket ${r.version}`);
+                  setBody(r.items.slice(0, 4).map((x) => `• ${x}`).join("\n"));
+                  setCtaLabel("See what's new");
+                  setCtaKind("action");
+                  setCtaAction("docket:updates");
+                }}
+                className="rounded-full bg-overlay-hover px-3 py-1 text-[12px] font-semibold text-foreground hover:bg-overlay-hover-strong"
+              >
+                Use the latest release notes
+              </button>
+            </div>
+            <input value={ctaLabel} onChange={(e) => setCtaLabel(e.target.value)} maxLength={40} placeholder="Button label, e.g. Ask the assistant" className="glass-field h-10 rounded-[12px] px-3 text-[13px] outline-none" />
             <div className="grid grid-cols-[1fr_1.6fr] gap-2">
-              <input value={ctaLabel} onChange={(e) => setCtaLabel(e.target.value)} maxLength={40} placeholder="Button (optional)" className="glass-field h-10 rounded-[12px] px-3 text-[13px] outline-none" />
-              <input value={ctaUrl} onChange={(e) => setCtaUrl(e.target.value)} placeholder="/settings or https://…" className="glass-field h-10 rounded-[12px] px-3 text-[13px] outline-none" />
+              <select value={ctaKind} onChange={(e) => setCtaKind(e.target.value as "action" | "page" | "link")} className="glass-field h-10 rounded-[12px] px-3 text-[13px] outline-none">
+                <option value="action">Does something in the app</option>
+                <option value="page">Opens a page</option>
+                <option value="link">Opens a link</option>
+              </select>
+              {ctaKind === "action" ? (
+                <select value={ctaAction} onChange={(e) => setCtaAction(e.target.value)} className="glass-field h-10 rounded-[12px] px-3 text-[13px] outline-none">
+                  {CTA_ACTIONS.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.label}
+                    </option>
+                  ))}
+                </select>
+              ) : ctaKind === "page" ? (
+                <select value={ctaPage} onChange={(e) => setCtaPage(e.target.value)} className="glass-field h-10 rounded-[12px] px-3 text-[13px] outline-none">
+                  {CTA_PAGES.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.label}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <input value={ctaLink} onChange={(e) => setCtaLink(e.target.value)} placeholder="https://…" className="glass-field h-10 rounded-[12px] px-3 text-[13px] outline-none" />
+              )}
             </div>
             <label className="text-[12px] font-semibold text-foreground-muted">Who sees it</label>
             <select value={aud} onChange={(e) => setAud(e.target.value)} className="glass-field h-10 rounded-[12px] px-3 text-[13px] outline-none">

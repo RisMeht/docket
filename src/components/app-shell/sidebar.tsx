@@ -11,6 +11,7 @@ import {
   Settings,
   ChevronDown,
   Mail,
+  Sparkles,
 } from "@/components/icons";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
@@ -18,6 +19,8 @@ import { useCourses, useAssignments, useTasks } from "@/lib/hooks";
 import { useInboxFeed } from "@/lib/inbox-feed";
 import { countDueToday, countMissing } from "@/lib/counts";
 import { DocketWordmark } from "@/components/logo";
+import { VERSION } from "@/lib/changelog";
+import { useUnseenUpdate } from "@/lib/use-unseen-update";
 import { WorkspaceSwitcher } from "@/components/app-shell/workspace-switcher";
 
 // Kept deliberately short. Upcoming / Missing / Starred live as tabs and
@@ -30,7 +33,10 @@ const NAV = [
   { href: "/notes", label: "Notes", icon: StickyNote, tourId: "notes-nav" },
 ];
 
-const BOTTOM = [{ href: "/settings", label: "Settings", icon: Settings }];
+const BOTTOM = [
+  { href: "/updates", label: "What's new", icon: Sparkles },
+  { href: "/settings", label: "Settings", icon: Settings },
+];
 
 const ROW = "relative z-[1] flex items-center gap-2.5 rounded-[10px] px-2.5 py-[7px] text-[13.5px] font-medium transition-colors duration-200";
 
@@ -41,6 +47,7 @@ function NavLink({
   active,
   tourId,
   count,
+  hint,
 }: {
   href: string;
   label: string;
@@ -48,6 +55,8 @@ function NavLink({
   active: boolean;
   tourId?: string;
   count?: number;
+  /** A small note on the right (a version, or a dot for something new). */
+  hint?: React.ReactNode;
 }) {
   return (
     <Link
@@ -59,6 +68,7 @@ function NavLink({
     >
       <Icon className={cn("size-[18px] shrink-0 transition-colors duration-200", active && "text-accent")} weight={active ? "bold" : "duotone"} />
       <span className="min-w-0 flex-1 truncate">{label}</span>
+      {hint}
       {!!count && (
         <span
           className={cn(
@@ -147,6 +157,7 @@ export function Sidebar() {
 
   const tz = timezone ?? "America/New_York";
   const { unreadCount } = useInboxFeed();
+  const unseenUpdate = useUnseenUpdate();
   const starredCount = assignments.filter((a) => a.starred).length + tasks.filter((t) => t.starred).length;
   const COUNTS: Record<string, number> = {
     "/today": countDueToday(assignments, tasks, tz),
@@ -155,7 +166,19 @@ export function Sidebar() {
     "/starred": starredCount,
   };
   const link = (item: (typeof NAV)[number] | (typeof BOTTOM)[number]) => (
-    <NavLink key={item.href} {...item} active={current === item.href} count={COUNTS[item.href]} />
+    <NavLink
+      key={item.href}
+      {...item}
+      active={current === item.href}
+      count={COUNTS[item.href]}
+      hint={
+        item.href === "/updates" ? (
+          <span className="flex shrink-0 items-center gap-1.5 text-[11px] font-semibold tabular-nums text-foreground-subtle">
+            {unseenUpdate && <span className="size-1.5 rounded-full bg-accent" />}v{VERSION}
+          </span>
+        ) : undefined
+      }
+    />
   );
 
   return (

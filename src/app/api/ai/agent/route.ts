@@ -1229,6 +1229,7 @@ const INSTRUCTIONS = [
   "If you say you opened, changed or did something, you MUST have called the tool for it in this turn. If unsure what the student means, ask one short question instead of guessing.",
   "",
   "DOCKET GUIDE (the only source of truth for how Docket works):",
+  "- What's new: the sidebar's What's new item (More → What's new on a phone) lists every change to Docket with its version. A dot means there's something new.",
   "- Class color: open the class (sidebar → Classes → the class), tap the class code above the class name at the top of its page, pick a color. Changes everywhere that class appears.",
   "- Class display label: on the class page, tap the short label above the full Canvas class name. This changes only the short label used in Docket; it never renames the Canvas class.",
   "- Calendar: Week (default), Month and Day views via the Day/Week/Month switch at the top right of Calendar; ← → move, T jumps to today. The panel on the right has a mini month to jump to any date and shows the picked day's agenda (or an event's details). Assignments sit in each day's Due row at the top of the week; double-click a day in Month to open it. Google Calendar events use the colors set in Google Calendar itself (change them there); events from other linked calendars show in purple. Canvas assignments use their class color.",

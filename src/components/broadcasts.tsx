@@ -8,6 +8,7 @@ import { AlertTriangle, Megaphone, X } from "@/components/icons";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { fetcher } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { runCta } from "@/lib/cta";
 
 export type BroadcastItem = { id: string; kind: "popup" | "banner" | "urgent"; title: string; body: string; ctaLabel: string | null; ctaUrl: string | null; dismissible: boolean };
 
@@ -101,8 +102,7 @@ export function Broadcasts() {
     track(b.id, "clicked");
     if (b.kind === "popup") setClosed((c) => new Set(c).add(b.id));
     if (!b.ctaUrl) return;
-    if (b.ctaUrl.startsWith("/")) router.push(b.ctaUrl);
-    else window.open(b.ctaUrl, "_blank", "noopener,noreferrer");
+    runCta(b.ctaUrl, (path) => router.push(path));
   }
 
   return (
