@@ -9,7 +9,7 @@ import { AnimatedCheckToggle, AnimatedStarToggle } from "@/components/motion/ani
 import { PriorityFlag } from "@/components/priority-flag";
 import { PRIORITY_META } from "@/components/status-badge";
 import type { TaskDTO } from "@/lib/types";
-import { usePathname, useRouter } from "next/navigation";
+import { openTask } from "@/lib/open-item";
 import { Bell, ListChecks, Repeat, Clock } from "@/components/icons";
 import { useCourses } from "@/lib/hooks";
 import { formatClock, formatMinutes, useFocusElapsed } from "@/components/task/focus-timer";
@@ -51,10 +51,8 @@ interface Props {
 }
 
 export const TaskRow = memo(function TaskRow({ task, timezone, onToggleComplete, onToggleStar, onDelete, onUpdated, leavesOnToggle, glideOnMove = true, animateLayout = false }: Props) {
-  const router = useRouter();
-  const pathname = usePathname();
   // Opens the full task window (TaskDeepLink in the app layout).
-  const openDetail = () => router.push(`${pathname}?task=${task.id}`, { scroll: false });
+  const openDetail = () => openTask(task.id);
   const [leaving, setLeaving] = useState<boolean | null>(null);
   const committed = useRef(false);
   const rowRef = useRef<HTMLDivElement>(null);

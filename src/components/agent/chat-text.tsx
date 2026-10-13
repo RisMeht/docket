@@ -1,5 +1,7 @@
 "use client";
 
+import { openAssignment as openAssignmentWindow } from "@/lib/open-item";
+
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { ArrowUpRight, FileText } from "@/components/icons";
@@ -30,9 +32,7 @@ function host(url: string) {
  * to open. An id that isn't one of the student's assignments renders as
  * plain bold text, so a made-up id can never become a dead link. */
 function useOpenAssignment() {
-  const router = useRouter();
-  const pathname = usePathname();
-  return (id: string) => router.push(`${pathname}?assignment=${id}`, { scroll: false });
+  return (id: string) => openAssignmentWindow(id);
 }
 
 function AssignmentChip({ id, label }: { id: string; label: string }) {

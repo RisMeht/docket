@@ -1,5 +1,7 @@
 "use client";
 
+import { openAssignment as openAssignmentWindow } from "@/lib/open-item";
+
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { usePathname, useRouter } from "next/navigation";
@@ -47,7 +49,7 @@ export default function CalendarPage() {
     () => true
   );
 
-  const openAssignment = useCallback((id: string) => router.push(`${pathname}?assignment=${id}`, { scroll: false }), [router, pathname]);
+  const openAssignment = useCallback((id: string) => openAssignmentWindow(id), []);
   // Any calendar connected (Google or an iCal link)? If not, assignments
   // are the schedule and go right into the grid.
   const { data: meData } = useMe();

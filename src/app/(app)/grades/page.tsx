@@ -1,5 +1,7 @@
 "use client";
 
+import { openAssignment as openAssignmentWindow } from "@/lib/open-item";
+
 import { WhatIfDialog } from "@/components/grades/what-if-dialog";
 import { useState } from "react";
 import Link from "next/link";
@@ -209,7 +211,7 @@ function GradeRow({ a }: { a: AssignmentDTO }) {
   const p = pct(a);
   return (
     <li>
-      <Link href={`/grades?assignment=${a.id}`} scroll={false} className="flex items-center gap-3 rounded-[12px] px-3 py-2 transition-colors hover:bg-overlay-hover">
+      <Link href={`/grades?assignment=${a.id}`} scroll={false} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); openAssignmentWindow(a.id); }} className="flex items-center gap-3 rounded-[12px] px-3 py-2 transition-colors hover:bg-overlay-hover">
         <span className="min-w-0 flex-1 truncate text-[13.5px] text-foreground">{a.name}</span>
         {p != null && !a.excused && (
           <span className="hidden h-1 w-16 shrink-0 overflow-hidden rounded-full bg-overlay-hover-strong sm:block">

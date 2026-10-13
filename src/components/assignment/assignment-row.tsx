@@ -11,7 +11,7 @@ import { needsCanvasSubmission } from "@/lib/status";
 import { primarySubmissionType } from "@/lib/submission-types";
 import { cn } from "@/lib/utils";
 import type { AssignmentDTO } from "@/lib/types";
-import { AssignmentDetail } from "@/components/assignment/assignment-detail";
+import { openAssignment } from "@/lib/open-item";
 import { SubmissionRequiredDialog } from "@/components/assignment/submission-required-dialog";
 
 interface AssignmentRowProps {
@@ -59,7 +59,6 @@ export const AssignmentRow = memo(function AssignmentRow({ assignment, timezone,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [leaving]);
-  const [open, setOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const sweepTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Finishing plays out in the row first (tick + strike-through), and only
@@ -126,7 +125,7 @@ export const AssignmentRow = memo(function AssignmentRow({ assignment, timezone,
           "hover:border-border hover:bg-overlay-hover cursor-pointer",
           assignment.hidden && "opacity-45 hover:opacity-70"
         )}
-        onClick={() => setOpen(true)}
+        onClick={() => openAssignment(assignment.id)}
       >
         <span
           className="absolute inset-y-2 left-1 w-[3px] rounded-full opacity-70 transition-opacity group-hover:opacity-100"
@@ -208,22 +207,12 @@ export const AssignmentRow = memo(function AssignmentRow({ assignment, timezone,
         />
       </div>
 
-      <AssignmentDetail
-        assignment={assignment}
-        timezone={timezone}
-        open={open}
-        onOpenChange={setOpen}
-        onToggleComplete={(id, next) => (leavesOnToggle ? setLeaving(next) : onToggleComplete(id, next))}
-        onToggleStar={onToggleStar}
-        onUpdated={onUpdated}
-      />
-
       <SubmissionRequiredDialog
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
         htmlUrl={assignment.htmlUrl}
         onMarkDoneAnyway={playSweepAndComplete}
-        onOpenAssignment={() => setOpen(true)}
+        onOpenAssignment={() => openAssignment(assignment.id)}
       />
     </>
   );

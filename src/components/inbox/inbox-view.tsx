@@ -1,5 +1,7 @@
 "use client";
 
+import { openAssignment as openAssignmentWindow } from "@/lib/open-item";
+
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import useSWR from "swr";
 import type { DiscussionEntryDTO } from "@/app/api/discussions/[id]/route";
@@ -101,7 +103,7 @@ function CommentView({ item, tz, onBack }: { item: Extract<FeedItem, { kind: "co
           size="sm"
           variant="secondary"
           className="shrink-0"
-          onClick={() => router.push(`${pathname}?assignment=${item.assignment.id}&comment=${item.latestId}`, { scroll: false })}
+          onClick={() => openAssignmentWindow(item.assignment.id, item.latestId)}
         >
           Open assignment <ArrowUpRight />
         </Button>

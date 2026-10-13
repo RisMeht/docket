@@ -1,5 +1,7 @@
 "use client";
 
+import { openAssignment as openAssignmentWindow } from "@/lib/open-item";
+
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { DateTime } from "luxon";
 import { useRouter } from "next/navigation";
@@ -104,7 +106,7 @@ export function AgentLauncher() {
   }, [shownNow]);
 
   function openAssignment(id: string) {
-    router.push(`${window.location.pathname}?assignment=${id}`, { scroll: false });
+    openAssignmentWindow(id);
   }
 
   async function send(text: string) {

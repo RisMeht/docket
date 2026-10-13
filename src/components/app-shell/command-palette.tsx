@@ -1,5 +1,7 @@
 "use client";
 
+import { openAssignment as openAssignmentWindow } from "@/lib/open-item";
+
 import { useApplyAgentActions, type ClientAction } from "@/lib/agent-actions";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
@@ -224,6 +226,13 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
   function go(href: string) {
     if (q) saveRecent(query.trim());
     close();
+    const qi = href.indexOf("?");
+    // Opening an item on this page is just a URL change: skip the server.
+    if (qi >= 0 && href.slice(0, qi) === pathname) {
+      const p = new URLSearchParams(href.slice(qi + 1));
+      const id = p.get("assignment");
+      if (id) return openAssignmentWindow(id, p.get("comment"));
+    }
     router.push(href);
   }
   function open_(r: Result) {

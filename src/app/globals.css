@@ -3740,7 +3740,13 @@ html[data-perf="lite"] .scene-picture {
 .app-frame {
   position: fixed;
   inset: 0;
-  height: auto !important;
+  /* Always the whole screen, home-indicator area included: the largest
+     viewport, so iOS can't leave a strip under the app. */
+  height: 100lvh !important;
+  min-height: -webkit-fill-available;
+}
+html {
+  background-color: var(--background);
 }
 html:has(.app-frame),
 html:has(.app-frame) body {
@@ -4452,14 +4458,29 @@ html:has(.app-frame) body {
   mask-image: linear-gradient(90deg, transparent 0, #000 10px, #000 calc(100% - 14px), transparent 100%);
 }
 
-/* No background blur anywhere: what's behind a glass surface stays fully
-   visible. Surfaces get their contrast from their own tint instead. This
-   also keeps Chrome and Safari looking the same. */
-*,
-*::before,
-*::after {
-  -webkit-backdrop-filter: none !important;
-  backdrop-filter: none !important;
+/* The theme (the scene behind the app) is never blurred: panels sitting on
+   it stay clear. Blur is only for things that float over *content*: windows
+   and their overlay, menus, popovers, the assistant and the phone tab bar.
+   (Write -webkit- first: the compiler drops the unprefixed line otherwise.) */
+.glass,
+.glass-control,
+.glass-tint,
+.glass-lite,
+.content-scrim {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html .glass.dialog-surface,
+html .glass.assistant-surface,
+html .ai-panel,
+html [data-radix-popper-content-wrapper] .glass,
+html .mobile-tabbar {
+  -webkit-backdrop-filter: blur(24px) saturate(1.7);
+  backdrop-filter: blur(24px) saturate(1.7);
+}
+.dialog-overlay {
+  -webkit-backdrop-filter: blur(10px) saturate(1.3);
+  backdrop-filter: blur(10px) saturate(1.3);
 }
 .mobile-tabbar {
   background: color-mix(in srgb, var(--background) 95%, transparent);

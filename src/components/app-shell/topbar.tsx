@@ -1,5 +1,7 @@
 "use client";
 
+import { openAssignment as openAssignmentWindow } from "@/lib/open-item";
+
 
 import { markSynced, pickAutoSync, readSyncTimes } from "@/lib/auto-sync";
 import { clearOfflineData } from "@/lib/offline-data";
@@ -198,7 +200,7 @@ export function TopBar() {
   });
   // Rows in the Updates menu open the assignment itself, on whatever page
   // you're on (AssignmentDeepLink in the app layout handles ?assignment=).
-  const openAssignment = (id: string) => router.push(`${pathname}?assignment=${id}`, { scroll: false });
+  const openAssignment = (id: string) => openAssignmentWindow(id);
   const unreadNotifications = notifications.filter((n) => !n.readAt).length;
   const { items: feed } = useInboxFeed();
   // A teacher comment that already has its own notification row below
@@ -390,7 +392,7 @@ export function TopBar() {
                       key={n.id}
                       className="notification-menu-row mx-1 my-0.5 flex-col items-start gap-1 rounded-2xl border border-border/55 bg-surface/40 px-3 py-2.5"
                       onSelect={(e) => {
-                        if (commentOn) router.push(`${pathname}?assignment=${commentOn}${commentId ? `&comment=${commentId}` : ""}`, { scroll: false });
+                        if (commentOn) openAssignmentWindow(commentOn, commentId);
                         else if (n.batchId?.startsWith("dm:")) openUi("messages");
                         else e.preventDefault();
                       }}

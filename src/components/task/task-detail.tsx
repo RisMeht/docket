@@ -1,7 +1,8 @@
 "use client";
 
 import { Suspense, useEffect, useRef, useState } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { closeTask, replaceTask } from "@/lib/open-item";
 import { AnimatePresence, motion, Reorder, useDragControls } from "framer-motion";
 import { toast } from "sonner";
 import { DateTime } from "luxon";
@@ -42,8 +43,6 @@ const PRIORITIES: { key: "low" | "medium" | "high" | null; label: string }[] = [
 function TaskDeepLinkInner() {
   const timezone = useMe().data?.user?.timezone ?? "America/New_York";
   const params = useSearchParams();
-  const pathname = usePathname();
-  const router = useRouter();
   const id = params.get("task");
   const { tasks, mutate } = useTasks();
   const current = id ? tasks.find((t) => t.id === id) : undefined;
@@ -52,12 +51,7 @@ function TaskDeepLinkInner() {
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
-  function close() {
-    const next = new URLSearchParams(window.location.search);
-    next.delete("task");
-    const qs = next.toString();
-    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
-  }
+  const close = closeTask;
 
   async function saveTask(taskId: string, patch: Patch & { addFocusMinutes?: number }) {
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -142,7 +136,7 @@ function TaskDeepLinkInner() {
     const { task: copy } = await res.json();
     await mutate();
     toast.success("Duplicated");
-    router.replace(`${pathname}?task=${copy.id}`, { scroll: false });
+    replaceTask(copy.id);
   }
 
   const completing = !!task && completingId === task.id;
