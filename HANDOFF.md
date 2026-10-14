@@ -776,3 +776,6 @@ They're created on demand by `src/lib/task-columns.ts` (`ADD COLUMN IF NOT EXIST
 
 ## Oct 14, 2026 (later still): XP is quiet (Claude)
 - No toast/chip over the page on completion any more. `XpWatcher` dispatches `docket:xp` (`detail.xp`); `GreetingProgress` counts the XP number up and floats a small "+N" beside it. Badges use a quiet sonner toast; the level-up sheet remains. The greeting corner shows flame + streak, title ("Rookie") + level, and a small XP line with a hairline bar.
+
+## Oct 14, 2026 (later): moments (Claude)
+- `src/components/rewards/moments.tsx` (`MomentStack`): one banner at a time under the top bar for a new badge (medal art), a finished quest (progress ring + check), all three quests, or a streak day; auto-dismiss 4.2s, swipe up or tap. Queued from `xp-watcher.tsx`; the first reading after load is a baseline so nothing fires on page load.

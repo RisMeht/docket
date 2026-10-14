@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { toast } from "sonner";
+import { MomentStack, type Moment } from "@/components/rewards/moments";
 import { LevelShield } from "@/components/rewards/art";
 import { FLAME_SKINS, GLOWS, SHOP } from "@/lib/rewards/catalog";
 import { playRewardSound } from "@/lib/rewards/sounds";
@@ -29,6 +29,10 @@ export function XpWatcher() {
   useLeagueSync(progress?.earned, !!league.league?.joined, league.sync);
   const prev = useRef<{ earned: number; at: number } | null>(null);
   const [levelUp, setLevelUp] = useState<number | null>(null);
+  const [moments, setMoments] = useState<Moment[]>([]);
+  const addMoment = (m: Moment) => setMoments((q) => (q.some((x) => x.id === m.id) ? q : [...q, m].slice(-4)));
+  const dropMoment = useCallback((id: string) => setMoments((q) => q.filter((m) => m.id !== id)), []);
+  const quietQuests = useRef<{ day: string; done: Set<string>; streak: number } | null>(null);
 
   // XP shows up quietly in the greeting card (it counts up, with a small
   // "+10" beside it); nothing pops over the page.
@@ -79,7 +83,7 @@ export function XpWatcher() {
       if (!state.prefs.calm) playRewardSound(state.equipped.sound);
     }
     if (newBadges.length) {
-      for (const b of newBadges.slice(0, 2)) toast(`Badge earned: ${b.name}`, { description: `+${b.bonus} XP` });
+      for (const b of newBadges.slice(0, 2)) setTimeout(() => addMoment({ id: `badge:${b.id}`, kind: "badge", title: b.name, sub: b.desc, xp: b.bonus, badgeId: b.id, bonus: b.bonus }), 0);
       void rewards.celebrate({ badges: newBadges.map((b) => b.id) });
     }
     if (progress.level > state.celebratedLevel && progress.level > 1) {
@@ -90,6 +94,29 @@ export function XpWatcher() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [progress?.earned, state?.celebratedLevel]);
 
+  // Quests finished and streak days: a small banner each, never a modal.
+  useEffect(() => {
+    if (!progress || !rewards.enabled) {
+      quietQuests.current = null;
+      return;
+    }
+    const done = new Set(progress.quests.filter((q) => q.done).map((q) => q.id));
+    const before = quietQuests.current;
+    quietQuests.current = { day: progress.today, done, streak: progress.streak };
+    if (!before || before.day !== progress.today) return; // first reading or a new day
+    const fresh = progress.quests.filter((q) => q.done && !before.done.has(q.id));
+    const later = (fn: () => void) => setTimeout(fn, 0);
+    if (done.size === 3 && before.done.size < 3) {
+      later(() => addMoment({ id: `quests:${progress.today}`, kind: "quests", title: "All three quests", sub: "Nicely done today", xp: 30 }));
+    } else {
+      for (const q of fresh.slice(0, 1)) later(() => addMoment({ id: `quest:${progress.today}:${q.id}`, kind: "quest", title: q.title, sub: `${done.size} of 3 quests today`, xp: 10, done: done.size }));
+    }
+    if (progress.streak > before.streak && progress.streak >= 2) {
+      later(() => addMoment({ id: `streak:${progress.today}:${progress.streak}`, kind: "streak", title: `${progress.streak} day streak`, sub: "Keep it going tomorrow", days: progress.streak }));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [progress?.quests, progress?.streak, progress?.today, rewards.enabled]);
+
   const unlocks = useMemo(() => (levelUp ? SHOP.filter((i) => i.minLevel === levelUp).slice(0, 4) : []), [levelUp]);
   const pieces = useMemo(
     () => Array.from({ length: 36 }, (_, i) => ({ x: `${(i * 97) % 100}%`, dx: `${((i * 53) % 120) - 60}px`, r: `${(i * 137) % 540}deg`, d: `${(i % 12) * 60}ms`, c: COLORS[i % COLORS.length] })),
@@ -98,6 +125,7 @@ export function XpWatcher() {
 
   return (
     <>
+      <MomentStack moments={moments} onDone={dropMoment} onOpen={() => router.push("/rewards")} />
       <Dialog open={levelUp !== null} onOpenChange={(v) => !v && setLevelUp(null)}>
         <DialogContent className="max-w-sm overflow-hidden text-center">
           <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">

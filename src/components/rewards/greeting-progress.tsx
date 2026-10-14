@@ -66,15 +66,15 @@ export function GreetingProgress({ className }: { className?: string }) {
         <span className="text-[11.5px] font-semibold tabular-nums text-foreground-muted sm:text-[12.5px]">
           <AnimatedNumber value={into} /> <span className="text-foreground-subtle">/ {span} XP</span>
         </span>
-        <span className="pointer-events-none absolute -top-1 right-0">
+        <span className="pointer-events-none absolute right-full top-1/2 -translate-y-1/2 pr-2 max-sm:hidden">
           <AnimatePresence>
             {gains.map((g) => (
               <motion.span
                 key={g.id}
-                initial={{ opacity: 0, y: 6, scale: 0.9 }}
-                animate={{ opacity: [0, 1, 1, 0], y: [6, -4, -14, -22], scale: 1 }}
+                initial={{ opacity: 0, x: 8, scale: 0.9 }}
+                animate={{ opacity: [0, 1, 1, 0], x: [8, 0, 0, -6], scale: 1 }}
                 transition={{ duration: 1.9, times: [0, 0.15, 0.7, 1], ease: "easeOut" }}
-                className="absolute right-0 whitespace-nowrap rounded-full bg-indigo-500 px-1.5 py-0.5 text-[10.5px] font-bold tabular-nums text-white shadow-sm"
+                className="absolute right-0 top-1/2 -translate-y-1/2 whitespace-nowrap rounded-full bg-indigo-500 px-1.5 py-0.5 text-[10.5px] font-bold tabular-nums text-white shadow-sm"
               >
                 +{g.xp}
               </motion.span>

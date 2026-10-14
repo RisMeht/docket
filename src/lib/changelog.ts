@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.2.4";
+export const VERSION = "1.2.5";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,16 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.2.5",
+    date: "2026-10-14",
+    title: "Better moments",
+    summary: "Badges, quests and streak days get a proper little notification.",
+    items: [
+      "A compact banner drops in for each badge, quest and streak day, with its own artwork.",
+      "It disappears on its own, and you can swipe it away or tap it to open Rewards.",
+    ],
+  },
   {
     version: "1.2.4",
     date: "2026-10-14",
