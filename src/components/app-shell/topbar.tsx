@@ -462,10 +462,16 @@ export function TopBar() {
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
               </div>
-              {rewards.enabled && (
+              {rewards.enabled ? (
                 <DropdownMenuItem onClick={() => router.push("/rewards")}>
                   <Sparkles className="size-3.5" /> Rewards
                 </DropdownMenuItem>
+              ) : (
+                !rewards.shared && (
+                  <DropdownMenuItem onClick={() => void rewards.setPrefs({ enabled: true })}>
+                    <Sparkles className="size-3.5" /> Turn on Rewards
+                  </DropdownMenuItem>
+                )
               )}
               <DropdownMenuItem onClick={() => router.push("/analytics")}>
                 <BarChart3 className="size-3.5" /> Insights

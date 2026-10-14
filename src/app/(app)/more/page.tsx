@@ -27,14 +27,10 @@ export default function MorePage() {
         { href: "/grades", label: "Grades", icon: GraduationCap },
       ],
     },
-    ...(rewards.enabled
-      ? [
-          {
-            label: "Rewards",
-            items: [{ href: "/rewards", label: "XP, streaks and badges", icon: Sparkles }],
-          },
-        ]
-      : []),
+    {
+      label: "Rewards",
+      items: [{ href: "/rewards", label: rewards.enabled ? "XP, streaks and badges" : "Rewards are off. Tap to turn on", icon: Sparkles }],
+    },
     {
       label: "Yours",
       items: [

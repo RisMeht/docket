@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.2.5";
+export const VERSION = "1.2.6";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,16 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.2.6",
+    date: "2026-10-14",
+    title: "Turning Rewards back on",
+    summary: "Rewards can always be turned back on.",
+    items: [
+      "The profile menu shows Turn on Rewards when it's off.",
+      "More, the Rewards page and Settings all have a way back in.",
+    ],
+  },
   {
     version: "1.2.5",
     date: "2026-10-14",
