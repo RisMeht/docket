@@ -11,6 +11,7 @@ import { SpotlightTour } from "@/components/onboarding/spotlight-tour";
 import { MissingWorkTip } from "@/components/onboarding/missing-work-tip";
 import { AgentLauncher } from "@/components/agent/agent-drawer";
 import { XpWatcher } from "@/components/rewards/xp-watcher";
+import { RewardsTour } from "@/components/rewards/tour";
 import { AnnouncementPopup } from "@/components/announcement-popup";
 import { Broadcasts } from "@/components/broadcasts";
 import { AdminMessageSheet } from "@/components/admin-message-sheet";
@@ -68,6 +69,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       <MissingWorkTip />
       <AgentLauncher />
       <XpWatcher />
+      <RewardsTour />
       <AnnouncementPopup />
       <Broadcasts />
       <Suspense>

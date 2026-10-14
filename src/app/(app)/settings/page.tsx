@@ -15,6 +15,7 @@ import { CanvasConnectFields } from "@/components/canvas/canvas-connect-fields";
 import { CanvasReadOnlyToggle } from "@/components/canvas/canvas-read-only-toggle";
 import { cn } from "@/lib/utils";
 import { PageHeading } from "@/components/page-heading";
+import { openUi } from "@/lib/ui-bus";
 import { WhatsNew } from "@/components/settings/whats-new";
 import { VERSION } from "@/lib/changelog";
 import { useUnseenUpdate } from "@/lib/use-unseen-update";
@@ -392,7 +393,12 @@ function SettingsForm() {
                   <PlayCircle /> Replay tour
                 </Button>
               </Panel>
-              <Panel icon={Sparkles} tint="#a855f7" title="Ask the assistant" description="Not sure where something is? Tap the assistant button in the corner and ask. It can open anything, change your theme, plan your night and answer questions about Docket." index={2} />
+              <Panel icon={Sparkles} tint="#6366f1" title="Rewards tutorial" description="A one minute look at XP, streaks, quests, badges and the shop." index={2}>
+                <Button variant="secondary" onClick={() => openUi("rewards-tour")}>
+                  <PlayCircle /> Open the tutorial
+                </Button>
+              </Panel>
+              <Panel icon={Sparkles} tint="#a855f7" title="Ask the assistant" description="Not sure where something is? Tap the assistant button in the corner and ask. It can open anything, change your theme, plan your night and answer questions about Docket." index={3} />
               <Panel icon={RefreshCw} tint="var(--success)" title="Canvas looks out of date?" description="Docket syncs on its own. To pull the latest now, use the sync button at the top, pull down on any page on your phone, or Sync now under Connections." index={3} />
             </>
           )}

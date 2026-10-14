@@ -1,22 +1,29 @@
 "use client";
 
-import { Suspense, useMemo, useState } from "react";
+import { Suspense, useMemo, useRef, useState } from "react";
 import { DateTime } from "luxon";
-import { motion } from "framer-motion";
-import { Check, Flame, Lock, Sparkles, Star } from "@/components/icons";
+import { AnimatePresence, motion } from "framer-motion";
+import { Check, HelpCircle, Lock } from "@/components/icons";
 import { PageHeading } from "@/components/page-heading";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { AnimatedNumber } from "@/components/motion/animated-number";
+import { Crystal, Flame, Gem, GemAmount, Medal, tierFor } from "@/components/rewards/art";
 import { IconTile, LevelRing, RewardAvatar } from "@/components/rewards/parts";
 import { useRewards } from "@/lib/use-rewards";
 import { useMe } from "@/lib/hooks";
 import { useTheme, SCENES } from "@/components/theme-provider";
+import { openUi } from "@/lib/ui-bus";
 import { SHOP, type ShopItem } from "@/lib/rewards/catalog";
 import { RULES, type BadgeStatus } from "@/lib/rewards/engine";
 import { cn } from "@/lib/utils";
 
 type Tab = "overview" | "badges" | "shop" | "history";
+type R = ReturnType<typeof useRewards>;
 const EASE = [0.22, 1, 0.36, 1] as const;
+const SPRING = { type: "spring", stiffness: 380, damping: 30 } as const;
+
+const rarityOf = (price: number) => (price <= 70 ? "common" : price <= 150 ? "rare" : price <= 260 ? "epic" : "legendary");
 
 function Rewards() {
   const r = useRewards();
@@ -33,160 +40,240 @@ function Rewards() {
   }
   if (!r.progress || !r.state) {
     return (
-      <div className="mx-auto flex max-w-3xl flex-col gap-4 p-4 md:p-6">
-        <div className="h-40 animate-pulse rounded-[var(--radius-xl)] bg-overlay-hover" />
-        <div className="h-64 animate-pulse rounded-[var(--radius-xl)] bg-overlay-hover" />
+      <div className="mx-auto flex max-w-4xl flex-col gap-4 p-4 md:p-6">
+        <div className="h-52 animate-pulse rounded-[28px] bg-overlay-hover" />
+        <div className="h-72 animate-pulse rounded-[28px] bg-overlay-hover" />
       </div>
     );
   }
   const p = r.progress;
   const earnedBadges = p.badges.filter((b) => b.earned).length;
+  const flame = p.streak === 0 ? "out" : p.streakAtRisk ? "risk" : "lit";
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-5 p-4 md:p-6">
-      {/* Hero */}
-      <motion.section initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: EASE }} className="glass relative overflow-hidden rounded-[var(--radius-xl)] p-5 sm:p-7" style={{ position: "relative" }}>
-        <span aria-hidden className="pointer-events-none absolute -right-16 -top-20 size-72 rounded-full opacity-50 blur-3xl" style={{ background: "radial-gradient(circle, #8b5cf6, transparent 70%)" }} />
-        <div className="relative flex flex-wrap items-center gap-5">
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 p-4 md:p-6">
+      {/* ---------------------------------------------------------------- hero */}
+      <motion.section initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: EASE }} className="glass reward-hero relative overflow-hidden rounded-[28px] p-5 sm:p-8" style={{ position: "relative" }}>
+        <div className="relative flex flex-wrap items-center gap-x-8 gap-y-6 max-sm:flex-col max-sm:text-center">
           <div className="relative">
-            <LevelRing level={p.level} progress={p.levelProgress} size={96} stroke={8} />
-            <RewardAvatar initials={initials} icon={r.equipped.icon} frame={r.equipped.frame} className="size-9 ring-2 ring-[var(--background)]" style={{ position: "absolute", bottom: -6, right: -12 }} />
+            <LevelRing level={p.level} progress={p.levelProgress} size={132} stroke={10}>
+              <RewardAvatar initials={initials} icon={r.equipped.icon} frame={r.equipped.frame} className="size-[68px]" />
+            </LevelRing>
+            <span
+              className="absolute -bottom-1 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-gradient-to-r from-sky-500 via-indigo-500 to-fuchsia-500 px-3 py-1 text-[12px] font-bold tabular-nums text-white shadow-[0_6px_14px_-6px_rgba(99,102,241,0.9)]"
+              style={{ position: "absolute" }}
+            >
+              Level {p.level}
+            </span>
           </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-[11.5px] font-semibold uppercase tracking-[0.1em] text-foreground-subtle">{r.equipped.title ? SHOP.find((s) => s.id === r.equipped.title)?.name : "Your progress"}</p>
-            <h1 className="text-[30px] font-semibold leading-tight tracking-[-0.035em] text-foreground sm:text-[36px]">{p.levelTitle}</h1>
-            <p className="mt-1 text-[13.5px] text-foreground-muted">
-              <b className="tabular-nums text-foreground">{p.levelTo - p.earned}</b> XP to level {p.level + 1}
+
+          <div className="min-w-[200px] flex-1 max-sm:w-full">
+            <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-foreground-subtle">
+              {r.equipped.title ? SHOP.find((s) => s.id === r.equipped.title)?.name : "Your progress"}
             </p>
-          </div>
-          <div className="flex gap-2.5">
-            <div className="rounded-[var(--radius-lg)] bg-surface/70 px-4 py-2.5 text-center shadow-[inset_0_0_0_1px_var(--border)]">
-              <p className="text-[22px] font-bold tabular-nums leading-none text-foreground"><AnimatedNumber value={r.balance} /></p>
-              <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-foreground-subtle">XP to spend</p>
+            <h1 className="mt-0.5 text-[40px] font-semibold leading-[1.02] tracking-[-0.045em] text-foreground sm:text-[48px]">{p.levelTitle}</h1>
+            <div className="mx-auto mt-4 max-w-sm sm:mx-0">
+              <div className="mb-1.5 flex items-baseline justify-between text-[12.5px] text-foreground-muted">
+                <span className="font-semibold tabular-nums text-foreground">{p.earned - p.levelFrom} XP</span>
+                <span className="tabular-nums">{p.levelTo - p.earned} to level {p.level + 1}</span>
+              </div>
+              <div className="h-2.5 overflow-hidden rounded-full bg-overlay-hover-strong">
+                <motion.span
+                  className="bar-sheen block h-full rounded-full bg-gradient-to-r from-sky-400 via-indigo-500 to-fuchsia-500"
+                  initial={{ width: 0 }}
+                  animate={{ width: `${Math.max(3, p.levelProgress * 100)}%` }}
+                  transition={{ duration: 1.1, ease: EASE, delay: 0.15 }}
+                />
+              </div>
             </div>
-            <div className="rounded-[var(--radius-lg)] bg-surface/70 px-4 py-2.5 text-center shadow-[inset_0_0_0_1px_var(--border)]">
-              <p className="flex items-center justify-center gap-1 text-[22px] font-bold tabular-nums leading-none text-[#ea580c]"><Flame className="size-5" weight="bold" />{p.streak}</p>
-              <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-foreground-subtle">Day streak</p>
+          </div>
+
+          <div className="flex w-full gap-3 sm:w-auto">
+            <div className="flex-1 rounded-[20px] bg-surface/75 px-4 py-3 shadow-[inset_0_0_0_1px_var(--border)] sm:min-w-[116px]">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-foreground-subtle">To spend</p>
+              <p className="mt-1 flex items-center gap-1.5 text-[26px] font-bold leading-none tabular-nums tracking-tight text-foreground">
+                <Gem className="size-6" />
+                <AnimatedNumber value={r.balance} />
+              </p>
+            </div>
+            <div className="flex-1 rounded-[20px] bg-surface/75 px-4 py-3 shadow-[inset_0_0_0_1px_var(--border)] sm:min-w-[116px]">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-foreground-subtle">Streak</p>
+              <p className="mt-1 flex items-center gap-1 text-[26px] font-bold leading-none tabular-nums tracking-tight text-[#ea580c]">
+                <Flame state={flame} className="h-7 w-5.5" />
+                <AnimatedNumber value={p.streak} />
+              </p>
             </div>
           </div>
         </div>
       </motion.section>
 
-      <SlidingSegment
-        value={tab}
-        onChange={setTab}
-        className="self-start"
-        options={[
-          { value: "overview", label: "Overview" },
-          { value: "badges", label: `Badges ${earnedBadges}/${p.badges.length}` },
-          { value: "shop", label: "Shop" },
-          { value: "history", label: "History" },
-        ]}
-      />
-
-      <div key={tab} className="flex flex-col gap-5">
-        {tab === "overview" && <Overview r={r} />}
-        {tab === "badges" && <Badges r={r} />}
-        {tab === "shop" && <Shop r={r} initials={initials} />}
-        {tab === "history" && <History r={r} />}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <SlidingSegment
+          value={tab}
+          onChange={setTab}
+          options={[
+            { value: "overview", label: "Overview" },
+            { value: "badges", label: `Badges ${earnedBadges}/${p.badges.length}` },
+            { value: "shop", label: "Shop" },
+            { value: "history", label: "History" },
+          ]}
+        />
+        <button onClick={() => openUi("rewards-tour")} className="glass-control flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[12.5px] font-semibold text-foreground-muted transition-colors hover:text-foreground">
+          <HelpCircle className="size-4" /> How it works
+        </button>
       </div>
+
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div key={tab} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.26, ease: EASE }} className="flex flex-col gap-6">
+          {tab === "overview" && <Overview r={r} />}
+          {tab === "badges" && <Badges r={r} />}
+          {tab === "shop" && <Shop r={r} initials={initials} />}
+          {tab === "history" && <History r={r} />}
+        </motion.div>
+      </AnimatePresence>
     </div>
   );
 }
 
-type R = ReturnType<typeof useRewards>;
-
-function Card({ title, hint, children, delay = 0 }: { title: string; hint?: string; children: React.ReactNode; delay?: number }) {
+function Section({ title, hint, children }: { title: string; hint?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <motion.section initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: EASE, delay }} className="glass rounded-[var(--radius-xl)] p-5 sm:p-6" style={{ position: "relative" }}>
-      <div className="mb-4 flex items-baseline justify-between gap-3">
-        <h2 className="text-[17px] font-semibold tracking-[-0.02em] text-foreground">{title}</h2>
-        {hint && <span className="text-[12px] text-foreground-subtle">{hint}</span>}
+    <section>
+      <div className="mb-3 flex items-baseline justify-between gap-3 px-1">
+        <h2 className="text-[19px] font-semibold tracking-[-0.025em] text-foreground">{title}</h2>
+        {hint && <span className="text-[12.5px] text-foreground-subtle">{hint}</span>}
       </div>
       {children}
-    </motion.section>
+    </section>
   );
 }
 
+// ------------------------------------------------------------- overview
 function Overview({ r }: { r: R }) {
   const p = r.progress!;
-  const weeks = 12;
+  const frozen = new Set(r.state!.frozenDays);
+  const active = new Set(p.activeDays);
+  const week = Array.from({ length: 7 }, (_, i) => {
+    const d = DateTime.fromISO(p.today).startOf("week").plus({ days: i });
+    const key = d.toISODate()!;
+    return { key, label: d.toFormat("ccc"), on: active.has(key), ice: frozen.has(key), today: key === p.today, weekend: d.weekday >= 6, future: key > p.today };
+  });
+  const weeks = 14;
   const start = DateTime.fromISO(p.today).startOf("week").minus({ weeks: weeks - 1 });
   const days = Array.from({ length: weeks * 7 }, (_, i) => start.plus({ days: i }).toISODate()!);
-  const active = new Set(p.activeDays);
-  const freezeDays = new Set(r.state!.frozenDays);
+  const questsDone = p.quests.filter((q) => q.done).length;
+
   return (
     <>
-      <Card title="Today's quests" hint={`+${RULES.questXp} each, +${RULES.allQuestsXp} for all three`}>
-        <ul className="flex flex-col gap-2.5">
-          {p.quests.map((q) => (
-            <li key={q.id} className="flex items-center gap-3 rounded-[var(--radius-lg)] border border-border bg-surface/50 p-3.5">
-              <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-full", q.done ? "bg-success text-white" : "bg-overlay-hover text-foreground-subtle")}>
-                {q.done ? <Check className="size-4" weight="bold" /> : <Star className="size-4" />}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-[14px] font-semibold text-foreground">{q.title}</span>
-                <span className="block text-[12.5px] text-foreground-muted">{q.hint}</span>
-              </span>
-              <span className="h-1.5 w-20 shrink-0 overflow-hidden rounded-full bg-overlay-hover-strong">
-                <span className="block h-full rounded-full bg-accent transition-[width] duration-500" style={{ width: `${q.progress * 100}%` }} />
-              </span>
-            </li>
-          ))}
-        </ul>
-      </Card>
-
-      <Card title="Streak" hint={`Best: ${p.longestStreak} days`} delay={0.05}>
-        <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
-          <div className="flex items-center gap-3">
-            <span className="flex size-14 items-center justify-center rounded-[18px] bg-[#f97316]/12 text-[#ea580c]">
-              <Flame className={cn("size-8", p.streak > 0 && !p.streakAtRisk && "flame-live")} weight="bold" />
-            </span>
-            <span>
-              <span className="block text-[30px] font-bold leading-none tabular-nums text-foreground">{p.streak}</span>
-              <span className="text-[12.5px] text-foreground-muted">{p.streakAtRisk ? "Finish one thing to keep it" : "day streak"}</span>
-            </span>
-          </div>
-          <div className="rounded-[var(--radius-lg)] bg-overlay-hover px-4 py-2.5 text-[12.5px] leading-snug text-foreground-muted">
-            Weekends never break it. {r.state!.freezes} of {r.maxFreezes} streak freezes held.
+      {/* quests: a three step track that ends in a bonus */}
+      <Section title="Today's quests" hint={`${questsDone} of 3`}>
+        <div className="glass rounded-[24px] p-4 sm:p-5" style={{ position: "relative" }}>
+          <ul className="grid gap-3 sm:grid-cols-3">
+            {p.quests.map((q, i) => (
+              <motion.li key={q.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ ...SPRING, delay: 0.05 + i * 0.05 }} className={cn("relative overflow-hidden rounded-[18px] border p-4", q.done ? "border-emerald-500/35 bg-emerald-500/8" : "border-border bg-surface/60")}>
+                <div className="flex items-center justify-between">
+                  <span className={cn("flex size-9 items-center justify-center rounded-full", q.done ? "bg-emerald-500 text-white shadow-[0_6px_12px_-6px_rgba(16,185,129,0.9)]" : "bg-overlay-hover text-foreground-subtle")}>
+                    <AnimatePresence initial={false} mode="wait">
+                      {q.done ? (
+                        <motion.span key="d" initial={{ scale: 0.3 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 500, damping: 18 }}>
+                          <Check className="size-[18px]" weight="bold" />
+                        </motion.span>
+                      ) : (
+                        <motion.span key="n" className="text-[13px] font-bold tabular-nums">{i + 1}</motion.span>
+                      )}
+                    </AnimatePresence>
+                  </span>
+                  <GemAmount n={`+${RULES.questXp}`} size="sm" className="text-foreground-muted" />
+                </div>
+                <p className="mt-3 text-[14.5px] font-semibold leading-tight tracking-[-0.01em] text-foreground">{q.title}</p>
+                <p className="mt-0.5 text-[12.5px] leading-snug text-foreground-muted">{q.hint}</p>
+                <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-overlay-hover-strong">
+                  <motion.span className="block h-full rounded-full bg-emerald-500" initial={{ width: 0 }} animate={{ width: `${q.progress * 100}%` }} transition={{ duration: 0.8, ease: EASE }} />
+                </div>
+              </motion.li>
+            ))}
+          </ul>
+          <div className={cn("mt-3 flex items-center gap-3 rounded-[16px] px-4 py-2.5 text-[13px] transition-colors", questsDone === 3 ? "bg-amber-400/15 text-amber-700 dark:text-amber-300" : "bg-overlay-hover text-foreground-muted")}>
+            <Gem className="size-5" />
+            <span className="font-semibold">{questsDone === 3 ? `Bonus earned: +${RULES.allQuestsXp} XP` : `Finish all three for a +${RULES.allQuestsXp} XP bonus`}</span>
           </div>
         </div>
-        <div className="mt-5 grid grid-flow-col grid-rows-7 gap-[5px] overflow-x-auto pb-1" style={{ gridTemplateRows: "repeat(7, minmax(0, 1fr))" }}>
-          {days.map((d) => (
-            <span
-              key={d}
-              title={d}
-              className={cn(
-                "size-[15px] rounded-[4px]",
-                d > p.today ? "opacity-0" : active.has(d) ? "bg-[#f97316]" : freezeDays.has(d) ? "bg-sky-400" : d < r.state!.startedAt.slice(0, 10) ? "bg-overlay-hover/60" : "bg-overlay-hover-strong"
-              )}
-            />
-          ))}
-        </div>
-      </Card>
+      </Section>
 
-      <Card title="How XP works" delay={0.1}>
-        <ul className="grid gap-x-8 gap-y-2.5 text-[13.5px] leading-snug text-foreground-muted sm:grid-cols-2">
-          {[
-            ["Finish an assignment", `${RULES.assignmentBase} XP, a little more for big ones`],
-            ["Turn it in early", `Up to +${RULES.earlyThreeDays} XP, plus +${RULES.turnedIn} for handing it in`],
-            ["Finish a task", `${RULES.taskBase} XP, more for steps and focus time`],
-            ["Keep a streak", "Bonus XP every day, up to +20"],
-            ["Clear a day", `+${RULES.clearTheDay} XP when everything due is done`],
-            ["Clean week", `+${RULES.cleanWeek} XP for a week with nothing missed`],
-          ].map(([a, b]) => (
-            <li key={a}>
-              <b className="text-foreground">{a}.</b> {b}
-            </li>
-          ))}
-        </ul>
-        <p className="mt-4 text-[12px] text-foreground-subtle">XP counts what you actually finish. Undoing something takes its XP back, and there&apos;s a daily limit so a quick burst can&apos;t run away with it.</p>
-      </Card>
+      {/* streak */}
+      <Section title="Streak" hint={`Best: ${p.longestStreak} ${p.longestStreak === 1 ? "day" : "days"}`}>
+        <div className="glass rounded-[24px] p-5 sm:p-6" style={{ position: "relative" }}>
+          <div className="flex flex-wrap items-center gap-6">
+            <div className="flex items-center gap-3">
+              <Flame state={p.streak === 0 ? "out" : p.streakAtRisk ? "risk" : "lit"} className="h-16 w-12" />
+              <div>
+                <p className="text-[40px] font-bold leading-none tabular-nums tracking-tight text-foreground">
+                  <AnimatedNumber value={p.streak} />
+                </p>
+                <p className="mt-1 text-[13px] text-foreground-muted">{p.streak === 0 ? "Finish something to start" : p.streakAtRisk ? "Finish one thing to keep it" : "day streak"}</p>
+              </div>
+            </div>
+            <div className="ml-auto flex items-center gap-2 rounded-[18px] bg-sky-400/12 px-3.5 py-2.5 text-[12.5px] font-semibold text-sky-700 dark:text-sky-300">
+              <Crystal className="size-5" />
+              {r.state!.freezes} of {r.maxFreezes} freezes
+            </div>
+          </div>
+
+          <div className="mt-5 grid grid-cols-7 gap-2">
+            {week.map((d, i) => (
+              <motion.div key={d.key} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ ...SPRING, delay: 0.1 + i * 0.045 }} className="flex flex-col items-center gap-1.5">
+                <span
+                  className={cn(
+                    "flex size-11 items-center justify-center rounded-full sm:size-12",
+                    d.on ? "bg-gradient-to-b from-amber-400 to-orange-500 text-white shadow-[0_8px_16px_-8px_rgba(249,115,22,0.9)]" : d.ice ? "bg-sky-400/20" : d.today ? "bg-overlay-hover-strong ring-2 ring-orange-400/70" : "bg-overlay-hover"
+                  )}
+                >
+                  {d.on ? <Flame className="h-6 w-4.5" /> : d.ice ? <Crystal className="size-6" /> : d.weekend ? <span className="size-1.5 rounded-full bg-foreground-subtle/50" /> : d.future ? null : <span className="size-1.5 rounded-full bg-danger/50" />}
+                </span>
+                <span className={cn("text-[11px] font-semibold", d.today ? "text-foreground" : "text-foreground-subtle")}>{d.label}</span>
+              </motion.div>
+            ))}
+          </div>
+
+          <div className="mt-6 overflow-x-auto pb-1">
+            <div className="grid grid-flow-col gap-[5px]" style={{ gridTemplateRows: "repeat(7, 14px)" }}>
+              {days.map((d) => (
+                <span key={d} title={d} className={cn("size-[14px] rounded-[4px]", d > p.today ? "opacity-0" : active.has(d) ? "bg-orange-500" : frozen.has(d) ? "bg-sky-400" : "bg-overlay-hover-strong")} />
+              ))}
+            </div>
+          </div>
+          <p className="mt-3 text-[12px] text-foreground-subtle">Weekends never break your streak. Freezes cover a missed weekday for you.</p>
+        </div>
+      </Section>
+
+      <Section title="How XP works">
+        <div className="glass rounded-[24px] p-2 sm:p-3" style={{ position: "relative" }}>
+          <ul className="grid sm:grid-cols-2">
+            {[
+              ["Finish an assignment", `${RULES.assignmentBase} XP, more for big ones`],
+              ["Turn it in early", `Up to +${RULES.earlyThreeDays}, and +${RULES.turnedIn} for handing in`],
+              ["Finish a task", `${RULES.taskBase} XP, more for steps and focus`],
+              ["Keep a streak", "Bonus XP each day, up to +20"],
+              ["Clear a day", `+${RULES.clearTheDay} when everything due is done`],
+              ["Clean week", `+${RULES.cleanWeek} for a week with nothing missed`],
+            ].map(([a, b]) => (
+              <li key={a} className="flex items-center gap-3 rounded-[16px] px-3.5 py-3">
+                <Gem className="size-5 shrink-0" />
+                <span className="text-[13.5px] leading-snug text-foreground-muted">
+                  <b className="font-semibold text-foreground">{a}.</b> {b}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <p className="mt-3 px-1 text-[12px] text-foreground-subtle">XP counts what you actually finish. Undoing something takes its XP back, and daily limits stop a quick burst running away with it.</p>
+      </Section>
     </>
   );
 }
 
+// ------------------------------------------------------------- badges
 function Badges({ r }: { r: R }) {
+  const [open, setOpen] = useState<BadgeStatus | null>(null);
   const groups = useMemo(() => {
     const out = new Map<string, BadgeStatus[]>();
     for (const b of r.progress!.badges) out.set(b.group, [...(out.get(b.group) ?? []), b]);
@@ -194,33 +281,66 @@ function Badges({ r }: { r: R }) {
   }, [r.progress]);
   return (
     <>
-      {groups.map(([group, badges], gi) => (
-        <Card key={group} title={group} hint={`${badges.filter((b) => b.earned).length}/${badges.length}`} delay={gi * 0.04}>
-          <ul className="grid gap-3 sm:grid-cols-2">
-            {badges.map((b) => (
-              <li key={b.id} className={cn("flex items-center gap-3.5 rounded-[var(--radius-lg)] border p-3.5", b.earned ? "border-accent/30 bg-accent-soft/60" : "border-border bg-surface/40")}>
-                <span className={cn("flex size-12 shrink-0 items-center justify-center rounded-[15px]", b.earned ? "text-white shadow-md" : "bg-overlay-hover text-foreground-subtle")} style={b.earned ? { background: "linear-gradient(135deg, #3b82f6, #8b5cf6)" } : undefined}>
-                  {b.earned ? <Star className="size-6" weight="bold" /> : <Lock className="size-5" />}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[14px] font-semibold text-foreground">{b.name}</span>
-                  <span className="block text-[12.5px] leading-snug text-foreground-muted">{b.desc}</span>
-                  {!b.earned && (
-                    <span className="mt-1.5 flex items-center gap-2">
-                      <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-overlay-hover-strong">
-                        <span className="block h-full rounded-full bg-accent" style={{ width: `${(b.value / b.goal) * 100}%` }} />
-                      </span>
-                      <span className="text-[11px] font-semibold tabular-nums text-foreground-subtle">{b.value}/{b.goal}</span>
-                    </span>
-                  )}
-                </span>
-                <span className="shrink-0 text-[11.5px] font-bold tabular-nums text-accent">+{b.bonus}</span>
-              </li>
+      {groups.map(([group, badges]) => (
+        <Section key={group} title={group} hint={`${badges.filter((b) => b.earned).length} of ${badges.length}`}>
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+            {badges.map((b, i) => (
+              <motion.li key={b.id} initial={{ opacity: 0, y: 10, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ ...SPRING, delay: i * 0.035 }}>
+                <button onClick={() => setOpen(b)} className={cn("group flex w-full flex-col items-center gap-2.5 rounded-[22px] border px-3 pb-4 pt-5 text-center transition-[transform,border-color,background-color] duration-200 active:scale-[0.97]", b.earned ? "border-amber-400/30 bg-gradient-to-b from-amber-400/10 to-transparent" : "border-border bg-surface/50")}>
+                  <Medal id={b.id} tier={tierFor(b.bonus)} earned={b.earned} progress={b.value / b.goal} size={72} />
+                  <span className="block">
+                    <span className="block text-[13.5px] font-semibold leading-tight tracking-[-0.01em] text-foreground">{b.name}</span>
+                    <span className="mt-0.5 block text-[11.5px] tabular-nums text-foreground-subtle">{b.earned ? `+${b.bonus} XP` : `${b.value} / ${b.goal}`}</span>
+                  </span>
+                </button>
+              </motion.li>
             ))}
           </ul>
-        </Card>
+        </Section>
       ))}
+      <Dialog open={!!open} onOpenChange={(v) => !v && setOpen(null)}>
+        <DialogContent className="max-w-xs text-center">
+          {open && (
+            <div className="flex flex-col items-center gap-2 pt-2">
+              <Medal id={open.id} tier={tierFor(open.bonus)} earned={open.earned} progress={open.value / open.goal} size={120} />
+              <DialogTitle className="mt-2 text-[22px]">{open.name}</DialogTitle>
+              <DialogDescription>{open.desc}</DialogDescription>
+              {open.earned ? (
+                <span className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-emerald-500/12 px-3 py-1 text-[12.5px] font-semibold text-emerald-600 dark:text-emerald-400">
+                  <Check className="size-3.5" weight="bold" /> Earned
+                </span>
+              ) : (
+                <div className="mt-1 w-full">
+                  <div className="h-2 overflow-hidden rounded-full bg-overlay-hover-strong">
+                    <motion.span className="block h-full rounded-full bg-accent" initial={{ width: 0 }} animate={{ width: `${(open.value / open.goal) * 100}%` }} transition={{ duration: 0.7, ease: EASE }} />
+                  </div>
+                  <p className="mt-1.5 text-[12.5px] tabular-nums text-foreground-muted">{open.value} of {open.goal}</p>
+                </div>
+              )}
+              <GemAmount n={`+${open.bonus} XP`} className="mt-1 text-foreground-muted" />
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </>
+  );
+}
+
+// ------------------------------------------------------------- shop
+function EffectPreview({ id }: { id: string }) {
+  const [n, setN] = useState(0);
+  return (
+    <span data-fx={id} onMouseEnter={() => setN((x) => x + 1)} onClick={() => setN((x) => x + 1)} className="relative grid size-10 cursor-pointer place-items-center rounded-full bg-emerald-500 text-white">
+      <Check className="size-5" weight="bold" />
+      {n > 0 && (
+        <span key={n} aria-hidden className="check-burst pointer-events-none absolute inset-0">
+          <span className="check-burst-ring" />
+          {[0, 60, 120, 180, 240, 300].map((deg) => (
+            <span key={deg} className="check-spark" style={{ ["--a" as string]: `${deg * 1}deg` }} />
+          ))}
+        </span>
+      )}
+    </span>
   );
 }
 
@@ -228,133 +348,169 @@ function Shop({ r, initials }: { r: R; initials: string }) {
   const { scene, setScene } = useTheme();
   const level = r.progress!.level;
   const earned = new Set(r.progress!.badges.filter((b) => b.earned).map((b) => b.id));
-  const sections: { title: string; hint: string; kinds: ShopItem["kind"][] }[] = [
-    { title: "Profile icons", hint: "Shown in place of your initials", kinds: ["icon"] },
-    { title: "Avatar frames", hint: "A ring around your icon", kinds: ["frame"] },
-    { title: "Check-off effects", hint: "What happens when you finish something", kinds: ["effect"] },
-    { title: "Themes", hint: "Cinematic backgrounds", kinds: ["theme"] },
-    { title: "Titles", hint: "Earned with badges", kinds: ["title"] },
-    { title: "Extras", hint: "Streak freeze", kinds: ["freeze"] },
+  const [flash, setFlash] = useState<string | null>(null);
+  const refs = useRef<Record<string, HTMLElement | null>>({});
+  const sections: { id: string; title: string; hint: string; kinds: ShopItem["kind"][] }[] = [
+    { id: "icon", title: "Profile icons", hint: "Replace your initials", kinds: ["icon"] },
+    { id: "frame", title: "Frames", hint: "A ring around your icon", kinds: ["frame"] },
+    { id: "effect", title: "Check-off effects", hint: "Tap one to preview", kinds: ["effect"] },
+    { id: "theme", title: "Themes", hint: "Cinematic backgrounds", kinds: ["theme"] },
+    { id: "title", title: "Titles", hint: "Earned with badges", kinds: ["title"] },
+    { id: "freeze", title: "Extras", hint: "Streak freeze", kinds: ["freeze"] },
   ];
   const slotOf = (k: ShopItem["kind"]) => ({ icon: "icon", frame: "frame", effect: "effect", title: "title" } as const)[k as "icon"];
 
   function preview(item: ShopItem) {
-    if (item.kind === "icon") return <span className="block size-12"><IconTile id={item.id} /></span>;
-    if (item.kind === "frame") return <RewardAvatar initials={initials} icon={null} frame={item.id} className="size-11" />;
-    if (item.kind === "theme") {
-      const id = item.id.replace("scene-", "");
-      return <span className="block h-12 w-20 rounded-[12px] bg-cover bg-center shadow-[inset_0_0_0_1px_var(--border)]" style={{ backgroundImage: `url(/scenes/${id}-light.webp)` }} />;
-    }
-    return (
-      <span className="flex size-12 items-center justify-center rounded-[15px] bg-overlay-hover text-accent">
-        <Sparkles className="size-6" weight="bold" />
-      </span>
-    );
+    if (item.kind === "icon") return <span className="block size-14"><IconTile id={item.id} /></span>;
+    if (item.kind === "frame") return <RewardAvatar initials={initials} icon={r.equipped.icon} frame={item.id.replace("frame-", "frame-")} className="size-12" />;
+    if (item.kind === "effect") return <EffectPreview id={item.id} />;
+    if (item.kind === "freeze") return <Crystal className="size-12" />;
+    if (item.kind === "title") return <span className="rounded-full bg-overlay-hover-strong px-3 py-1 text-[12.5px] font-bold text-foreground">{item.name}</span>;
+    const id = item.id.replace("scene-", "");
+    return <span className="block h-full w-full rounded-[14px] bg-cover bg-center" style={{ backgroundImage: `url(/scenes/${id}-light.webp)` }} />;
   }
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2 rounded-[var(--radius-lg)] bg-accent-soft px-4 py-3 text-[13.5px] text-foreground">
-        <Sparkles className="size-4 text-accent" weight="bold" />
-        You have <b className="tabular-nums">{r.balance} XP</b> to spend. Spending never lowers your level.
+      <div className="sticky top-2 z-10 flex flex-wrap items-center gap-2 rounded-[20px] bg-surface/85 p-2 shadow-[inset_0_0_0_1px_var(--border),0_10px_24px_-16px_rgba(15,23,42,0.35)] backdrop-blur-xl">
+        <div className="flex items-center gap-1.5 rounded-full bg-indigo-500/10 px-3 py-1.5">
+          <Gem className="size-[18px]" />
+          <span className="text-[14px] font-bold tabular-nums text-foreground"><AnimatedNumber value={r.balance} /></span>
+          <span className="text-[12px] text-foreground-muted">to spend</span>
+        </div>
+        <div className="flex min-w-0 flex-1 gap-1 overflow-x-auto [scrollbar-width:none]">
+          {sections.map((s) => (
+            <button key={s.id} onClick={() => refs.current[s.id]?.scrollIntoView({ behavior: "smooth", block: "start" })} className="shrink-0 rounded-full px-3 py-1.5 text-[12.5px] font-semibold text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground">
+              {s.title}
+            </button>
+          ))}
+        </div>
       </div>
-      {sections.map((sec, si) => (
-        <Card key={sec.title} title={sec.title} hint={sec.hint} delay={si * 0.03}>
-          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {SHOP.filter((i) => sec.kinds.includes(i.kind)).map((item) => {
+
+      {sections.map((sec) => (
+        <section key={sec.id} ref={(el) => { refs.current[sec.id] = el; }} className="scroll-mt-20">
+          <div className="mb-3 flex items-baseline justify-between px-1">
+            <h2 className="text-[19px] font-semibold tracking-[-0.025em] text-foreground">{sec.title}</h2>
+            <span className="text-[12.5px] text-foreground-subtle">{sec.hint}</span>
+          </div>
+          <ul className="grid grid-cols-2 gap-3 md:grid-cols-3">
+            {SHOP.filter((i) => sec.kinds.includes(i.kind)).map((item, idx) => {
               const sceneId = item.kind === "theme" ? item.id.replace("scene-", "") : null;
-              const sceneLabel = sceneId ? SCENES.find((s) => s.id === sceneId)?.label : null;
+              const label = sceneId ? (SCENES.find((s) => s.id === sceneId)?.label ?? item.name) : item.name;
               const owned = item.kind === "title" ? earned.has(item.badge!) : r.owns(item.id);
               const slot = item.kind === "freeze" || item.kind === "theme" ? null : slotOf(item.kind);
               const equipped = slot ? r.equipped[slot] === item.id : sceneId ? scene === sceneId : false;
               const levelLocked = !!item.minLevel && level < item.minLevel && !owned;
               const need = item.price - r.balance;
+              const rarity = item.kind === "title" ? "epic" : rarityOf(item.price);
+              const freezeFull = item.kind === "freeze" && r.state!.freezes >= r.maxFreezes;
               return (
-                <li key={item.id} className={cn("flex flex-col gap-3 rounded-[var(--radius-lg)] border p-3.5", equipped ? "border-accent bg-accent-soft/50" : "border-border bg-surface/40")}>
-                  <div className="flex items-center gap-3">
+                <motion.li
+                  key={item.id}
+                  initial={{ opacity: 0, y: 12 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, margin: "0px 0px -40px 0px" }}
+                  transition={{ ...SPRING, delay: (idx % 3) * 0.05 }}
+                  className={cn("shop-tile flex flex-col gap-3 p-3", `rarity-${rarity}`, flash === item.id && "buy-flash")}
+                  data-equipped={equipped || undefined}
+                >
+                  <div className={cn("shop-stage relative", item.kind === "theme" && "!p-0 overflow-hidden")}>
                     {preview(item)}
-                    <span className="min-w-0">
-                      <span className="block truncate text-[14px] font-semibold text-foreground">{sceneLabel ?? item.name}</span>
-                      <span className="block text-[12px] leading-snug text-foreground-muted">{item.desc}</span>
-                    </span>
+                    {levelLocked && (
+                      <span className="absolute inset-0 grid place-items-center rounded-[16px] bg-background/55 backdrop-blur-[2px]" style={{ position: "absolute" }}>
+                        <span className="flex items-center gap-1 rounded-full bg-surface px-2.5 py-1 text-[11.5px] font-bold text-foreground-muted shadow-sm"><Lock className="size-3" weight="bold" /> Level {item.minLevel}</span>
+                      </span>
+                    )}
+                    {equipped && <span className="absolute right-1.5 top-1.5 grid size-5 place-items-center rounded-full bg-[var(--rar)] text-white" style={{ position: "absolute" }}><Check className="size-3" weight="bold" /></span>}
                   </div>
-                  <div className="mt-auto flex items-center justify-between gap-2">
-                    <span className="text-[12px] font-semibold tabular-nums text-foreground-subtle">
-                      {item.kind === "title" ? (owned ? "Earned" : "Locked") : item.kind === "freeze" ? `${r.state!.freezes}/${r.maxFreezes} held` : owned ? "Owned" : `${item.price} XP`}
-                    </span>
-                    {item.kind === "freeze" ? (
-                      <ShopButton disabled={r.balance < item.price || r.state!.freezes >= r.maxFreezes} onClick={() => r.buy(item.id, item.name)} label={r.state!.freezes >= r.maxFreezes ? "Full" : `Buy · ${item.price}`} />
+                  <div className="px-1">
+                    <p className="truncate text-[14px] font-semibold tracking-[-0.01em] text-foreground">{label}</p>
+                    <p className="truncate text-[12px] text-foreground-muted">{item.desc}</p>
+                  </div>
+                  <div className="mt-auto">
+                    {item.kind === "title" ? (
+                      owned ? <TileButton on={equipped} label={equipped ? "Equipped" : "Equip"} onClick={() => void r.equip("title", equipped ? null : item.id)} /> : <TileButton disabled label="Earn the badge" />
+                    ) : item.kind === "freeze" ? (
+                      <TileButton disabled={freezeFull || r.balance < item.price} price={freezeFull ? undefined : item.price} label={freezeFull ? `${r.state!.freezes}/${r.maxFreezes} held` : "Buy"} onClick={() => { setFlash(item.id); void r.buy(item.id, item.name); }} />
                     ) : owned ? (
-                      <ShopButton
+                      <TileButton
                         on={equipped}
+                        label={equipped ? (sceneId ? "In use" : "Equipped") : sceneId ? "Use" : "Equip"}
                         onClick={() => {
                           if (sceneId) setScene(sceneId as Parameters<typeof setScene>[0]);
                           else if (slot) void r.equip(slot, equipped ? null : item.id);
                         }}
-                        label={equipped ? (sceneId ? "In use" : "Equipped") : sceneId ? "Use" : "Equip"}
                       />
-                    ) : item.kind === "title" ? (
-                      <ShopButton disabled label="Locked" />
                     ) : levelLocked ? (
-                      <ShopButton disabled label={`Level ${item.minLevel}`} />
+                      <TileButton disabled label={`Level ${item.minLevel}`} />
                     ) : (
-                      <ShopButton disabled={need > 0} onClick={() => r.buy(item.id, sceneLabel ?? item.name)} label={need > 0 ? `${need} more XP` : `Buy · ${item.price}`} />
+                      <TileButton disabled={need > 0} price={item.price} label={need > 0 ? `${need} more` : "Buy"} onClick={() => { setFlash(item.id); void r.buy(item.id, label); setTimeout(() => setFlash(null), 800); }} />
                     )}
                   </div>
-                </li>
+                </motion.li>
               );
             })}
           </ul>
-        </Card>
+        </section>
       ))}
     </>
   );
 }
 
-function ShopButton({ label, onClick, disabled, on }: { label: string; onClick?: () => void; disabled?: boolean; on?: boolean }) {
+function TileButton({ label, onClick, disabled, on, price }: { label: string; onClick?: () => void; disabled?: boolean; on?: boolean; price?: number }) {
   return (
     <button
       onClick={onClick}
       disabled={disabled}
       className={cn(
-        "h-8 shrink-0 rounded-full px-3.5 text-[12.5px] font-semibold transition-[transform,filter] active:scale-95 disabled:opacity-50",
-        on ? "bg-accent text-accent-foreground" : disabled ? "bg-overlay-hover text-foreground-muted" : "glass-tint text-accent-foreground hover:brightness-105"
+        "flex h-9 w-full items-center justify-center gap-1.5 rounded-full text-[13px] font-semibold transition-[transform,filter,background-color] active:scale-[0.96] disabled:cursor-default",
+        on ? "bg-[var(--rar)] text-white" : disabled ? "bg-overlay-hover text-foreground-muted" : "glass-tint text-accent-foreground hover:brightness-105"
       )}
     >
-      {label}
+      {price !== undefined && <Gem className="size-4" />}
+      {price !== undefined ? <span className="tabular-nums">{price}</span> : null}
+      {label !== "Buy" && <span className={price !== undefined ? "opacity-80" : ""}>{label}</span>}
     </button>
   );
 }
 
+// ------------------------------------------------------------- history
 function History({ r }: { r: R }) {
   const p = r.progress!;
-  const rows = p.events.filter((e) => e.xp > 0).slice(0, 80);
+  const rows = p.events.filter((e) => e.xp > 0).slice(0, 100);
   const groups = new Map<string, typeof rows>();
   for (const e of rows) groups.set(e.day, [...(groups.get(e.day) ?? []), e]);
   if (!rows.length) {
-    return <Card title="History"><p className="py-6 text-center text-[13.5px] text-foreground-muted">Finish something and it shows up here.</p></Card>;
+    return (
+      <div className="glass rounded-[24px] p-10 text-center" style={{ position: "relative" }}>
+        <Gem className="mx-auto size-10" />
+        <p className="mt-3 text-[15px] font-semibold text-foreground">Nothing yet</p>
+        <p className="mt-1 text-[13px] text-foreground-muted">Finish something and it shows up here.</p>
+      </div>
+    );
   }
   return (
-    <Card title="XP history" hint={`${p.earned} XP earned in total`}>
+    <Section title="XP history" hint={<GemAmount n={`${p.earned} total`} size="sm" />}>
       <div className="flex flex-col gap-5">
         {[...groups].map(([day, list]) => (
           <div key={day}>
-            <p className="mb-1.5 flex justify-between text-[11.5px] font-semibold uppercase tracking-wide text-foreground-subtle">
+            <p className="mb-2 flex justify-between px-1 text-[12px] font-semibold uppercase tracking-[0.08em] text-foreground-subtle">
               <span>{day === p.today ? "Today" : DateTime.fromISO(day).toFormat("cccc, LLL d")}</span>
               <span className="tabular-nums">+{list.reduce((n, e) => n + e.xp, 0)} XP</span>
             </p>
-            <ul className="divide-y divide-border rounded-[var(--radius-lg)] border border-border bg-surface/40">
+            <ul className="glass overflow-hidden rounded-[20px]" style={{ position: "relative" }}>
               {list.map((e, i) => (
-                <li key={i} className="flex items-center gap-3 px-3.5 py-2.5 text-[13.5px]">
+                <li key={i} className={cn("flex items-center gap-3 px-4 py-3 text-[13.5px]", i > 0 && "border-t border-border")}>
+                  <Gem className="size-4 shrink-0" />
                   <span className="min-w-0 flex-1 truncate text-foreground">{e.label}</span>
-                  <span className="shrink-0 font-bold tabular-nums text-accent">+{e.xp}</span>
+                  <span className="shrink-0 font-bold tabular-nums text-indigo-600 dark:text-indigo-300">+{e.xp}</span>
                 </li>
               ))}
             </ul>
           </div>
         ))}
       </div>
-    </Card>
+    </Section>
   );
 }
 

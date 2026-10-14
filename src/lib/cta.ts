@@ -10,6 +10,7 @@ const TARGETS: Record<string, UiTarget> = {
   "docket:plan-tomorrow": "plan-tomorrow",
   "docket:themes": "themes",
   "docket:tour": "tour",
+  "docket:rewards-tour": "rewards-tour",
   "docket:messages": "messages",
 };
 

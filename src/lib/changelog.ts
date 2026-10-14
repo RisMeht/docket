@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "0.10.0";
+export const VERSION = "1.0.0";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,27 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.0.0",
+    date: "2026-10-14",
+    title: "Docket 1.0: Rewards, redesigned",
+    summary: "The whole Rewards experience was redrawn, with its own artwork, smoother motion and a tutorial.",
+    highlights: [
+      { icon: "sparkles", title: "Brand new look", text: "Custom flame, gem, medals and level shield, drawn from scratch." },
+      { icon: "target", title: "Quest track", text: "Three daily quests with a bonus for finishing them all." },
+      { icon: "layers", title: "A real shop", text: "Rarity tiles with live previews of icons, frames and effects." },
+      { icon: "zap", title: "Level-up moments", text: "A proper celebration, and what you unlocked." },
+      { icon: "file", title: "Badge details", text: "Tap any badge to see how to earn it and how close you are." },
+      { icon: "bell", title: "A tutorial", text: "A one minute walkthrough, any time from Rewards or Settings." },
+    ],
+    items: [
+      "A progress card on Today with a level ring, XP bar, streak flame and the week.",
+      "Streak nodes light up in sequence, with freezes shown as ice crystals.",
+      "Medals have tiers (bronze, silver, gold, diamond) and a progress arc when locked.",
+      "The shop has a sticky balance bar and quick section chips.",
+      "Rewards got a welcome sheet and a six step tutorial.",
+    ],
+  },
   {
     version: "0.10.0",
     date: "2026-10-14",

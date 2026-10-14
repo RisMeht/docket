@@ -2,7 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Sparkles, Star } from "@/components/icons";
+import { Star } from "@/components/icons";
+import { Gem, LevelShield } from "@/components/rewards/art";
+import { SHOP } from "@/lib/rewards/catalog";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useRewards } from "@/lib/use-rewards";
 import { levelTitle } from "@/lib/rewards/engine";
@@ -67,6 +69,7 @@ export function XpWatcher() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [progress?.earned, state?.celebratedLevel]);
 
+  const unlocks = useMemo(() => (levelUp ? SHOP.filter((i) => i.minLevel === levelUp).slice(0, 4) : []), [levelUp]);
   const pieces = useMemo(
     () => Array.from({ length: 36 }, (_, i) => ({ x: `${(i * 97) % 100}%`, dx: `${((i * 53) % 120) - 60}px`, r: `${(i * 137) % 540}deg`, d: `${(i % 12) * 60}ms`, c: COLORS[i % COLORS.length] })),
     []
@@ -85,8 +88,16 @@ export function XpWatcher() {
               transition={{ type: "spring", stiffness: 420, damping: 30 }}
               className="xp-chip"
             >
-              <span className="xp-chip-badge">{c.badge ? <Star className="size-3.5" weight="bold" /> : `+${c.xp}`}</span>
-              <span className="max-w-[60vw] truncate">{c.badge ? c.label : `XP · ${c.label}`}</span>
+              {c.badge ? (
+                <span className="xp-chip-badge" style={{ background: "linear-gradient(135deg, #f59e0b, #ef4444)" }}>
+                  <Star className="size-3.5" weight="bold" />
+                </span>
+              ) : (
+                <span className="xp-chip-badge gap-1">
+                  <Gem className="size-3.5" />+{c.xp}
+                </span>
+              )}
+              <span className="max-w-[60vw] truncate">{c.badge ? `${c.label} (+${c.xp} XP)` : c.label}</span>
             </motion.div>
           ))}
         </AnimatePresence>
@@ -99,15 +110,27 @@ export function XpWatcher() {
               <span key={i} className="confetti-piece" style={{ ["--x" as string]: p.x, ["--dx" as string]: p.dx, ["--r" as string]: p.r, ["--d" as string]: p.d, ["--c" as string]: p.c }} />
             ))}
           </div>
-          <div className="relative flex flex-col items-center gap-3 pt-4">
-            <span className="flex size-20 items-center justify-center rounded-full text-white shadow-lg" style={{ background: "linear-gradient(135deg, #3b82f6, #8b5cf6)" }}>
-              <Sparkles className="size-9" weight="bold" />
-            </span>
-            <DialogTitle className="text-[26px]">Level {levelUp}</DialogTitle>
-            <DialogDescription>
-              You&apos;re a <b className="text-foreground">{levelUp ? levelTitle(levelUp) : ""}</b> now. Keep going.
-            </DialogDescription>
-            <div className="mt-2 flex w-full flex-col gap-2">
+          <span aria-hidden className="pointer-events-none absolute left-1/2 top-2 size-72 -translate-x-1/2 rounded-full opacity-60" style={{ background: "conic-gradient(from 0deg, transparent, rgba(99,102,241,0.35), transparent 25%, rgba(236,72,153,0.3), transparent 50%, rgba(245,158,11,0.3), transparent 75%)", animation: "frame-turn 9s linear infinite", maskImage: "radial-gradient(circle, #000 20%, transparent 70%)", WebkitMaskImage: "radial-gradient(circle, #000 20%, transparent 70%)" }} />
+          <div className="relative flex flex-col items-center gap-2 pt-3">
+            <motion.div initial={{ scale: 0.4, rotate: -12, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }} transition={{ type: "spring", stiffness: 260, damping: 15, delay: 0.1 }}>
+              <LevelShield level={levelUp ?? 1} size={104} />
+            </motion.div>
+            <motion.p initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35 }} className="mt-2 text-[11.5px] font-bold uppercase tracking-[0.14em] text-foreground-subtle">
+              Level up
+            </motion.p>
+            <DialogTitle className="text-[28px]">{levelUp ? levelTitle(levelUp) : ""}</DialogTitle>
+            <DialogDescription>You&apos;re level {levelUp}. Nice work.</DialogDescription>
+            {unlocks.length > 0 && (
+              <ul className="mt-2 flex w-full flex-col gap-1.5 text-left">
+                {unlocks.map((u, i) => (
+                  <motion.li key={u.id} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.5 + i * 0.07 }} className="flex items-center justify-between rounded-[14px] bg-overlay-hover px-3.5 py-2 text-[13.5px]">
+                    <span className="font-semibold text-foreground">{u.name}</span>
+                    <span className="text-[12px] text-foreground-muted">now available</span>
+                  </motion.li>
+                ))}
+              </ul>
+            )}
+            <div className="mt-3 flex w-full flex-col gap-2">
               <button
                 onClick={() => {
                   setLevelUp(null);
@@ -115,7 +138,7 @@ export function XpWatcher() {
                 }}
                 className="glass-tint h-11 rounded-full text-[14px] font-semibold text-accent-foreground"
               >
-                See what you can unlock
+                See the shop
               </button>
               <button onClick={() => setLevelUp(null)} className="h-10 rounded-full text-[13.5px] font-semibold text-foreground-muted hover:bg-overlay-hover">
                 Keep working

@@ -12,6 +12,7 @@ export const CTA_ACTIONS = [
   { id: "docket:plan-tomorrow", label: "Plan tomorrow" },
   { id: "docket:themes", label: "Open themes" },
   { id: "docket:tour", label: "Start the tutorial" },
+  { id: "docket:rewards-tour", label: "Open the Rewards tutorial" },
   { id: "docket:messages", label: "Open messages from me" },
 ] as const;
 

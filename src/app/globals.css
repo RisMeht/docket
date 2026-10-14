@@ -4579,23 +4579,23 @@ html[data-navigating] .nav-progress {
 @keyframes frame-turn { to { transform: rotate(360deg); } }
 
 /* Check-off effects: recolor and reshape the existing burst. */
-html[data-fx="fx-gold"] .check-spark { background: #fbbf24; box-shadow: 0 0 6px #fbbf24; }
-html[data-fx="fx-gold"] .check-burst-ring { border-color: #fbbf24; }
-html[data-fx="fx-rainbow"] .check-spark:nth-child(2) { background: #f43f5e; }
-html[data-fx="fx-rainbow"] .check-spark:nth-child(3) { background: #f59e0b; }
-html[data-fx="fx-rainbow"] .check-spark:nth-child(4) { background: #22c55e; }
-html[data-fx="fx-rainbow"] .check-spark:nth-child(5) { background: #06b6d4; }
-html[data-fx="fx-rainbow"] .check-spark:nth-child(6) { background: #6366f1; }
-html[data-fx="fx-rainbow"] .check-spark:nth-child(7) { background: #d946ef; }
-html[data-fx="fx-rainbow"] .check-burst-ring { border-color: #6366f1; }
-html[data-fx="fx-stars"] .check-spark { width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 0; background: #fcd34d; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); }
-html[data-fx="fx-confetti"] .check-spark { width: 5px; height: 8px; border-radius: 1.5px; margin: -4px 0 0 -2.5px; }
-html[data-fx="fx-confetti"] .check-spark:nth-child(2) { background: #f43f5e; }
-html[data-fx="fx-confetti"] .check-spark:nth-child(3) { background: #3b82f6; }
-html[data-fx="fx-confetti"] .check-spark:nth-child(4) { background: #fbbf24; }
-html[data-fx="fx-confetti"] .check-spark:nth-child(5) { background: #22c55e; }
-html[data-fx="fx-confetti"] .check-spark:nth-child(6) { background: #a855f7; }
-html[data-fx="fx-confetti"] .check-spark:nth-child(7) { background: #06b6d4; }
+[data-fx="fx-gold"] .check-spark { background: #fbbf24; box-shadow: 0 0 6px #fbbf24; }
+[data-fx="fx-gold"] .check-burst-ring { border-color: #fbbf24; }
+[data-fx="fx-rainbow"] .check-spark:nth-child(2) { background: #f43f5e; }
+[data-fx="fx-rainbow"] .check-spark:nth-child(3) { background: #f59e0b; }
+[data-fx="fx-rainbow"] .check-spark:nth-child(4) { background: #22c55e; }
+[data-fx="fx-rainbow"] .check-spark:nth-child(5) { background: #06b6d4; }
+[data-fx="fx-rainbow"] .check-spark:nth-child(6) { background: #6366f1; }
+[data-fx="fx-rainbow"] .check-spark:nth-child(7) { background: #d946ef; }
+[data-fx="fx-rainbow"] .check-burst-ring { border-color: #6366f1; }
+[data-fx="fx-stars"] .check-spark { width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 0; background: #fcd34d; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); }
+[data-fx="fx-confetti"] .check-spark { width: 5px; height: 8px; border-radius: 1.5px; margin: -4px 0 0 -2.5px; }
+[data-fx="fx-confetti"] .check-spark:nth-child(2) { background: #f43f5e; }
+[data-fx="fx-confetti"] .check-spark:nth-child(3) { background: #3b82f6; }
+[data-fx="fx-confetti"] .check-spark:nth-child(4) { background: #fbbf24; }
+[data-fx="fx-confetti"] .check-spark:nth-child(5) { background: #22c55e; }
+[data-fx="fx-confetti"] .check-spark:nth-child(6) { background: #a855f7; }
+[data-fx="fx-confetti"] .check-spark:nth-child(7) { background: #06b6d4; }
 
 /* The "+12 XP" chips that rise when something is finished. */
 .xp-chip {
@@ -4631,3 +4631,62 @@ html[data-fx="fx-confetti"] .check-spark:nth-child(7) { background: #06b6d4; }
   70% { transform: scale(0.97, 1.05) rotate(-1deg); }
 }
 @media (prefers-reduced-motion: reduce) { .flame-live { animation: none; } }
+
+/* ============================================================
+   Rewards 1.0 (art.tsx, rewards page, tutorial)
+   ============================================================ */
+.flame-risk { transform-origin: 50% 90%; animation: flame-flicker 3.2s ease-in-out infinite; opacity: 0.92; }
+.medal-shine { animation: medal-shine 3.8s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+@keyframes medal-shine {
+  0%, 55% { transform: translateX(0) skewX(-20deg); }
+  100% { transform: translateX(120px) skewX(-20deg); }
+}
+.medal-earned { transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1); }
+button:hover > .medal-earned, .medal-earned:hover { transform: translateY(-2px) scale(1.04); }
+
+/* The hero's color field behind the level ring. */
+.reward-hero::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  background:
+    radial-gradient(60% 90% at 12% 0%, rgba(99, 102, 241, 0.28), transparent 70%),
+    radial-gradient(50% 80% at 100% 10%, rgba(236, 72, 153, 0.18), transparent 70%),
+    radial-gradient(60% 80% at 60% 120%, rgba(245, 158, 11, 0.16), transparent 70%);
+}
+.bar-sheen { position: relative; overflow: hidden; }
+.bar-sheen::after {
+  content: ""; position: absolute; inset: 0; transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+  animation: bar-sheen 2.6s ease-in-out 0.8s infinite;
+}
+@keyframes bar-sheen { 0% { transform: translateX(-100%); } 60%, 100% { transform: translateX(100%); } }
+
+/* Shop rarity: a quiet colored glow on the tile border. */
+.rarity-common { --rar: #94a3b8; }
+.rarity-rare { --rar: #3b82f6; }
+.rarity-epic { --rar: #8b5cf6; }
+.rarity-legendary { --rar: #f59e0b; }
+.shop-tile {
+  position: relative; border-radius: 22px; border: 1px solid color-mix(in srgb, var(--rar) 28%, var(--border));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--rar) 7%, var(--surface)), var(--surface));
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 260ms ease, border-color 260ms ease;
+}
+.shop-tile:hover { transform: translateY(-3px); box-shadow: 0 18px 34px -22px color-mix(in srgb, var(--rar) 70%, transparent); border-color: color-mix(in srgb, var(--rar) 55%, var(--border)); }
+.shop-tile[data-equipped] { border-color: var(--rar); box-shadow: 0 0 0 1px var(--rar), 0 16px 30px -20px color-mix(in srgb, var(--rar) 80%, transparent); }
+.shop-stage {
+  border-radius: 16px; display: grid; place-items: center; height: 92px;
+  background: radial-gradient(70% 90% at 50% 100%, color-mix(in srgb, var(--rar) 22%, transparent), transparent 75%), color-mix(in srgb, var(--rar) 6%, var(--overlay-hover));
+}
+.buy-flash { animation: buy-flash 700ms ease-out; }
+@keyframes buy-flash { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--rar) 70%, transparent); } 100% { box-shadow: 0 0 0 22px transparent; } }
+
+/* Tutorial */
+.tour-aurora {
+  background:
+    radial-gradient(50% 50% at 20% 10%, rgba(99, 102, 241, 0.35), transparent 70%),
+    radial-gradient(45% 45% at 90% 20%, rgba(236, 72, 153, 0.25), transparent 70%),
+    radial-gradient(60% 50% at 50% 110%, rgba(245, 158, 11, 0.22), transparent 70%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .flame-risk, .medal-shine, .bar-sheen::after { animation: none; }
+  .shop-tile, .shop-tile:hover { transition: none; transform: none; }
+}

@@ -195,6 +195,15 @@ export const TOUR_STEPS: TourStep[] = [
     needs: () => exists("[data-tour=assistant-panel]"),
   },
   {
+    id: "rewards",
+    target: "[data-tour=rewards]",
+    title: "Earn XP as you go",
+    body: "Finishing things earns XP, keeps your streak alive and unlocks icons and themes. Tap it any time to open Rewards.",
+    advance: "next",
+    route: "/today",
+    optional: true,
+  },
+  {
     id: "done",
     title: "That's the tour",
     body: "You can replay it any time from Settings → App & help.",
