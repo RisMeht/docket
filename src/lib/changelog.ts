@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.2.2";
+export const VERSION = "1.2.3";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,15 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.2.3",
+    date: "2026-10-14",
+    title: "Back to your greeting",
+    summary: "The greeting card looks like it did, with your streak in the corner.",
+    items: [
+      "A flame and your streak sit in the top right of the greeting, with a tiny level line under it.",
+    ],
+  },
   {
     version: "1.2.2",
     date: "2026-10-14",

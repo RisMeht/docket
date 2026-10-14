@@ -33,14 +33,14 @@ export function PageHeading({
       {/* A soft wash of the theme's accent in the corner, like light
           catching the glass. */}
       <span aria-hidden className="heading-glow pointer-events-none absolute -right-24 -top-28 -z-10 size-72 rounded-full" />
-      <div className={cn("flex flex-col gap-4 sm:flex-row sm:justify-between", aside ? "sm:items-center" : "sm:items-end")}>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
           {eyebrow && <p className="text-[11.5px] font-semibold uppercase tracking-[0.1em] text-foreground-subtle">{eyebrow}</p>}
           <h1
             key={titleKey}
             className={cn(
-              "heading-in text-balance text-[30px] font-semibold leading-[1.05] tracking-[-0.04em] text-foreground",
-              aside ? "sm:text-[36px]" : "sm:text-[42px]",
+              "heading-in text-balance text-[30px] font-semibold leading-[1.05] tracking-[-0.04em] text-foreground sm:text-[42px]",
+              aside && "max-sm:pr-14 sm:pr-24",
               eyebrow && "mt-2",
               titleKey && "cal-title"
             )}
@@ -48,11 +48,10 @@ export function PageHeading({
             {title}
           </h1>
           {subtitle && <div className="mt-2 text-[14.5px] text-foreground-muted">{subtitle}</div>}
-          {aside && actions && <div className="mt-4 flex flex-wrap items-center gap-2">{actions}</div>}
         </div>
-        {aside}
-        {!aside && actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
+        {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
       </div>
+      {aside && <div className="absolute right-3.5 top-3 z-10 sm:right-5 sm:top-4">{aside}</div>}
       {footer}
     </header>
   );
