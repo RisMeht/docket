@@ -461,7 +461,7 @@ export function AssignmentDetail({
             ) : needsSubmission ? (
               // Quizzes, discussions, recordings… still happen on Canvas —
               // say so plainly and make it one tap away.
-              <div className="glass-control flex shrink-0 flex-col gap-3 rounded-[var(--radius-xl)] p-5">
+              <div data-turn-in className="glass-control flex shrink-0 flex-col gap-3 rounded-[var(--radius-xl)] p-5">
                 <div className="flex items-start gap-3">
                   {submissionType && (
                     <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent">
@@ -500,7 +500,13 @@ export function AssignmentDetail({
       <SubmissionRequiredDialog
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
-        htmlUrl={assignment.htmlUrl}
+        // Already in the assignment: bring the turn-in panel into view.
+        onOpenAssignment={() =>
+          setTimeout(() => {
+            const el = document.querySelector<HTMLElement>(".turn-in-card, [data-turn-in]");
+            el?.scrollIntoView({ behavior: "smooth", block: "center" });
+          }, 220)
+        }
         onMarkDoneAnyway={() => {
           // Let the confirm popup fade out, then play the same finish as
           // "Mark done": fill, glide closed, and only then save (saving

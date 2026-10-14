@@ -789,3 +789,7 @@ They're created on demand by `src/lib/task-columns.ts` (`ADD COLUMN IF NOT EXIST
 
 ## Oct 14, 2026: text overflow (Claude)
 - A long unbroken link in a comment stretched the assignment window's left column and cut the page off. Fixes: comments linkify + `[overflow-wrap:anywhere]` (`submission-history.tsx`), `overflow-x-hidden` on the reading columns, `break-words` on every `whitespace-pre-*` text block, and global `overflow-wrap` rules for `.dialog-surface`, `main`, `.canvas-content` (pre, table, media are width-capped). New pre-wrap text needs `break-words`.
+
+## Oct 14, 2026: change notifications and a simpler submit gate (Claude)
+- `src/lib/canvas/change-notify.ts` runs from `upsertCoursesAndAssignments` (compares stored vs fresh rows, so it covers quick and full syncs): grade posted / updated, new assignment, moved due date, excused, marked missing. Rows go to `AdminNotification` with batchId `chg:<kind>:<assignmentId>:<token>` (deduped, max 8 per run, 3 pushes), the first sync never notifies, and the bell opens the assignment. Comments, announcements and Inbox messages keep their existing notifiers. Not covered yet: rubric changes, discussion replies, quiz availability.
+- `SubmissionRequiredDialog` is now: "This needs a submission", one big Submit (opens the assignment window / scrolls to the turn-in card) and a quiet Mark done anyway. No Open in Canvas there; assignment types Docket can't submit (quizzes etc.) still show their Canvas card inside the assignment window.

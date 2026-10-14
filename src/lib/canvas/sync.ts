@@ -3,6 +3,7 @@ import { getFreshCanvasToken } from "@/lib/canvas/token";
 import { adoptCanvasEmail } from "@/lib/canvas/profile-email";
 import { upsertConversations, upsertCanvasEvents } from "@/lib/canvas/inbox-sync";
 import { notifyNewSubmissionComments } from "@/lib/canvas/comment-notify";
+import { notifyAssignmentChanges } from "@/lib/canvas/change-notify";
 import { classBadgeLabels, courseCodeOverrides } from "@/lib/workspace-appearance";
 import { announcementPush, hasPush, sendPush, type PushPayload } from "@/lib/push";
 import { planWrites, runBatched, without } from "@/lib/canvas/write-changed";
@@ -172,6 +173,12 @@ export async function upsertCoursesAndAssignments(
     await runBatched(assignmentPlan.updates.map(([id, data]) => prisma.assignment.update({ where: { id }, data })));
     created += assignmentPlan.creates.length;
     updated += assignmentPlan.updates.length;
+    // Grades, new work, moved due dates and so on become notifications.
+    await notifyAssignmentChanges(
+      userId,
+      storedAssignments.map((x) => ({ id: x.id, canvasId: x.canvasId, score: x.score, grade: x.grade, dueAt: x.dueAt, excused: x.excused, missingFlag: x.missingFlag })),
+      assignmentRows
+    ).catch(() => {});
 
     await prisma.assignment.updateMany({
       where: {

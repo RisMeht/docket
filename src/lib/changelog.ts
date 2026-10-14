@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.2.8";
+export const VERSION = "1.3.0";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,23 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.3.0",
+    date: "2026-10-14",
+    title: "Know what your teachers do",
+    summary: "More notifications, and a simpler way to hand work in.",
+    highlights: [
+      { icon: "bell", title: "Grades posted", text: "A notification the moment a grade lands or changes." },
+      { icon: "calendar", title: "Due date changes", text: "You hear when a teacher moves a deadline." },
+      { icon: "file", title: "New assignments", text: "New work shows up with its due date." },
+      { icon: "shield", title: "Excused and missing", text: "Know when something is excused or marked missing." },
+    ],
+    items: [
+      "Notifications appear in the bell and as a push, and tapping one opens the assignment.",
+      "Teacher comments, announcements and messages notify as before.",
+      "The hand-in prompt is simpler: Submit, or Mark done anyway. It no longer sends you to Canvas.",
+    ],
+  },
   {
     version: "1.2.8",
     date: "2026-10-14",

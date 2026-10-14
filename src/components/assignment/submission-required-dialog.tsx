@@ -1,70 +1,51 @@
 "use client";
 
-import { AlertCircle, ExternalLink, Upload } from "@/components/icons";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
+import { Upload } from "@/components/icons";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  htmlUrl: string | null;
+  /** Kept so callers don't change; Docket no longer sends people to Canvas from here. */
+  htmlUrl?: string | null;
   onMarkDoneAnyway: () => void;
-  /** Opens the full assignment view, which has a real submit panel
-   * (file/text/URL) right in it — omit this prop when the dialog is
-   * already shown from within that view. */
+  /** Takes them to the turn-in panel (opens the assignment, or scrolls to
+   * the panel when this is already shown inside it). */
   onOpenAssignment?: () => void;
 }
 
-/** Gate shown before actually checking off an assignment that still needs a
- * real Canvas submission — instead of letting the checkbox silently imply
- * it's finished, this makes the student choose. */
-export function SubmissionRequiredDialog({ open, onOpenChange, htmlUrl, onMarkDoneAnyway, onOpenAssignment }: Props) {
+/**
+ * Shown before checking off work that still needs a submission. One clear
+ * way forward (submit it here) and a quiet way out (mark it done anyway).
+ */
+export function SubmissionRequiredDialog({ open, onOpenChange, onMarkDoneAnyway, onOpenAssignment }: Props) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-sm">
-        <DialogHeader>
-          <div className="flex size-9 items-center justify-center rounded-full bg-warning-soft">
-            <AlertCircle className="size-4 text-warning" />
-          </div>
-          <DialogTitle className="pt-2">This needs a submission on Canvas</DialogTitle>
-          <DialogDescription>
-            Checking it off here only marks it done in Docket. It doesn&apos;t turn anything in.
-            {onOpenAssignment
-              ? " Submit it right from here, on Canvas, or mark it done anyway if you're tracking it for your own reasons."
-              : " Submit the real thing on Canvas, or mark it done here anyway if you're tracking it for your own reasons."}
-          </DialogDescription>
-        </DialogHeader>
-        <div className="flex flex-col gap-2">
-          {onOpenAssignment && (
-            <Button
-              onClick={() => {
-                onOpenAssignment();
-                onOpenChange(false);
-              }}
-            >
-              <Upload /> Submit in Docket
-            </Button>
-          )}
-          {htmlUrl && (
-            <Button variant={onOpenAssignment ? "secondary" : "primary"} asChild>
-              <a href={htmlUrl} target="_blank" rel="noopener noreferrer" onClick={() => onOpenChange(false)}>
-                Open in Canvas <ExternalLink />
-              </a>
-            </Button>
-          )}
-          <Button
-            variant="secondary"
-            onClick={() => {
-              onMarkDoneAnyway();
-              onOpenChange(false);
-            }}
-          >
-            Mark done anyway
-          </Button>
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>
-            Cancel
-          </Button>
+      <DialogContent className="max-w-[360px] p-7 text-center">
+        <div className="mx-auto flex size-14 items-center justify-center rounded-[20px] bg-accent-soft text-accent">
+          <Upload className="size-7" weight="duotone" />
         </div>
+        <DialogTitle className="mt-4 text-[22px]">This needs a submission</DialogTitle>
+        <DialogDescription className="mt-1.5">Checking it off won&apos;t turn anything in. Hand it in first.</DialogDescription>
+        <button
+          autoFocus
+          onClick={() => {
+            onOpenChange(false);
+            onOpenAssignment?.();
+          }}
+          className="glass-tint mt-6 flex h-12 w-full items-center justify-center gap-2 rounded-full text-[15px] font-semibold text-accent-foreground transition-transform active:scale-[0.98]"
+        >
+          <Upload className="size-[18px]" /> Submit
+        </button>
+        <button
+          onClick={() => {
+            onMarkDoneAnyway();
+            onOpenChange(false);
+          }}
+          className="mt-2 h-10 w-full rounded-full text-[13.5px] font-semibold text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground"
+        >
+          Mark done anyway
+        </button>
       </DialogContent>
     </Dialog>
   );

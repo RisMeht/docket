@@ -390,7 +390,11 @@ export function TopBar() {
                   {notifications.slice(0, 5).map((n) => {
                     // Teacher-comment notifications open their assignment,
                     // scrolled to that comment.
-                    const [, commentOn, commentId] = n.batchId?.startsWith("comment:") ? n.batchId.split(":") : [];
+                    const [kindTag, partA, partB, partC] = n.batchId?.startsWith("comment:") || n.batchId?.startsWith("chg:") ? n.batchId.split(":") : [];
+                    // comment:<assignment>:<comment>  or  chg:<kind>:<assignment>:<token>
+                    const commentOn = kindTag === "comment" ? partA : kindTag === "chg" ? partB : undefined;
+                    const commentId = kindTag === "comment" ? partB : undefined;
+                    void partC;
                     return (
                     <DropdownMenuItem
                       key={n.id}
