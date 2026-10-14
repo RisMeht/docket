@@ -1,17 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, ChevronLeft, ChevronRight, X } from "@/components/icons";
 import { Crystal, Flame, Gem, LevelShield, Medal } from "@/components/rewards/art";
 import { IconTile, RewardAvatar } from "@/components/rewards/parts";
-import { markUpdatesSeen } from "@/lib/use-unseen-update";
 import { openUi, useUiEvent } from "@/lib/ui-bus";
-import { VERSION } from "@/lib/changelog";
 import { cn } from "@/lib/utils";
 
-const SEEN_KEY = "docket-v1-seen";
 const SPRING = { type: "spring", stiffness: 380, damping: 30 } as const;
 const stagger = (i: number) => ({ initial: { opacity: 0, y: 14, scale: 0.9 }, animate: { opacity: 1, y: 0, scale: 1 }, transition: { ...SPRING, delay: 0.12 + i * 0.09 } });
 
@@ -126,9 +123,7 @@ const STEPS: { title: string; body: string; visual: ReactNode }[] = [
 // ---------------------------------------------------------------- the tour
 export function RewardsTour() {
   const router = useRouter();
-  const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const [welcome, setWelcome] = useState(false);
   const [i, setI] = useState(0);
   const [dir, setDir] = useState(1);
 
@@ -137,26 +132,6 @@ export function RewardsTour() {
     setDir(1);
     setOpen(true);
   });
-
-  // Docket 1.0: say hello once, then offer the tutorial.
-  useEffect(() => {
-    if (pathname?.startsWith("/onboarding")) return;
-    let seen = true;
-    try {
-      seen = localStorage.getItem(SEEN_KEY) === "1";
-    } catch {}
-    if (seen) return;
-    const t = setTimeout(() => setWelcome(true), 1600);
-    return () => clearTimeout(t);
-  }, [pathname]);
-
-  const closeWelcome = useCallback(() => {
-    try {
-      localStorage.setItem(SEEN_KEY, "1");
-    } catch {}
-    markUpdatesSeen();
-    setWelcome(false);
-  }, []);
 
   const go = useCallback((n: number) => {
     setDir(n > i ? 1 : -1);
@@ -179,39 +154,6 @@ export function RewardsTour() {
 
   return (
     <>
-      {/* Welcome to Docket 1.0 */}
-      <AnimatePresence>
-        {welcome && (
-          <motion.div key="welcome" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }} className="fixed inset-0 z-[160] flex items-center justify-center bg-black/45 p-4 backdrop-blur-md">
-            <motion.div initial={{ opacity: 0, y: 24, scale: 0.94 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 12, scale: 0.97 }} transition={SPRING} className="relative w-full max-w-sm overflow-hidden rounded-[32px] bg-background p-7 text-center shadow-2xl">
-              <div aria-hidden className="tour-aurora absolute inset-0" />
-              <div className="relative flex flex-col items-center">
-                <motion.div initial={{ scale: 0.5, rotate: -10, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }} transition={{ type: "spring", stiffness: 240, damping: 14, delay: 0.15 }}>
-                  <LevelShield level={1} size={92} />
-                </motion.div>
-                <p className="mt-4 text-[12px] font-bold uppercase tracking-[0.16em] text-foreground-subtle">Version {VERSION}</p>
-                <h2 className="mt-1 text-[30px] font-semibold leading-tight tracking-[-0.04em] text-foreground">Welcome to Docket 1.0</h2>
-                <p className="mt-2 text-[14.5px] leading-relaxed text-foreground-muted">Finishing your work now earns XP, streaks, badges and things you can unlock. Take a 1 minute look.</p>
-                <button
-                  onClick={() => {
-                    closeWelcome();
-                    setI(0);
-                    setDir(1);
-                    setOpen(true);
-                  }}
-                  className="glass-tint mt-6 h-12 w-full rounded-full text-[15px] font-semibold text-accent-foreground"
-                >
-                  Show me around
-                </button>
-                <button onClick={closeWelcome} className="mt-2 h-10 w-full rounded-full text-[14px] font-semibold text-foreground-muted hover:bg-overlay-hover">
-                  Maybe later
-                </button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
       {/* The tutorial */}
       <AnimatePresence>
         {open && (

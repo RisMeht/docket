@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.3.0";
+export const VERSION = "1.3.1";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,16 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.3.1",
+    date: "2026-10-14",
+    title: "No more pop-ups on load",
+    summary: "The welcome screen is gone.",
+    items: [
+      "Removed the Welcome to Docket 1.0 pop-up, so nothing opens by itself when you load the app.",
+      "The Rewards tutorial is still there when you want it, in Settings and on the Rewards page.",
+    ],
+  },
   {
     version: "1.3.0",
     date: "2026-10-14",
