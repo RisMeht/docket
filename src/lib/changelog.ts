@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.2.7";
+export const VERSION = "1.2.8";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,16 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.2.8",
+    date: "2026-10-14",
+    title: "Long links no longer break windows",
+    summary: "Comments and notes with long links wrap instead of being cut off.",
+    items: [
+      "Links in comments are tappable and shown shortened.",
+      "Long words wrap in comments, notes, announcements and instructions, so nothing is clipped.",
+    ],
+  },
   {
     version: "1.2.7",
     date: "2026-10-14",

@@ -103,7 +103,7 @@ function Conversation({ userId, name, onChange }: { userId: string; name: string
       <div className="flex max-h-[460px] min-h-[300px] flex-1 flex-col gap-2 overflow-y-auto py-2">
         {(data?.messages ?? []).map((m) => (
           <div key={m.id} className={cn("max-w-[75%] rounded-[18px] px-3.5 py-2 text-[13.5px]", m.fromAdmin ? "self-end rounded-br-[6px] bg-accent text-accent-foreground" : "self-start rounded-bl-[6px] bg-overlay-hover text-foreground")}>
-            <p className="whitespace-pre-wrap">{m.body}</p>
+            <p className="whitespace-pre-wrap break-words">{m.body}</p>
             <p className={cn("mt-0.5 text-[10.5px]", m.fromAdmin ? "text-accent-foreground/70" : "text-foreground-subtle")}>
               {new Date(m.createdAt).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
               {m.fromAdmin && (m.readAt ? " · read" : " · delivered")}

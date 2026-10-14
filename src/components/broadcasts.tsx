@@ -58,7 +58,7 @@ export function PopupCard({ b, onClose, onCta, Title = "h2" }: { b: BroadcastIte
         <Megaphone className="size-6" />
       </span>
       <T className="text-[20px] font-bold tracking-tight text-foreground">{b.title}</T>
-      {b.body && <p className="whitespace-pre-line text-[14px] leading-relaxed text-foreground-muted">{b.body}</p>}
+      {b.body && <p className="whitespace-pre-line break-words text-[14px] leading-relaxed text-foreground-muted">{b.body}</p>}
       <div className="mt-2 flex w-full flex-col gap-2">
         {b.ctaLabel && b.ctaUrl && (
           <button onClick={onCta} className="glass-tint h-11 rounded-full text-[14px] font-semibold text-accent-foreground">

@@ -298,7 +298,7 @@ export function AssignmentDetail({
         {/* Body: reading on the left; details and turning it in on the right
             (stacked below on phones, where the whole sheet scrolls). */}
         <div className="flex flex-col lg:grid lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_380px]">
-          <div className="min-w-0 px-6 py-6 sm:px-8 lg:overflow-y-auto lg:overscroll-contain">
+          <div className="min-w-0 overflow-x-hidden px-6 py-6 sm:px-8 lg:overflow-y-auto lg:overscroll-contain">
             <section>
               <div className="mb-3 flex min-h-8 flex-wrap items-center justify-between gap-2">
                 <SectionLabel>

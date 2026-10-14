@@ -149,7 +149,7 @@ export function BugReportsTab() {
     return (
       <div className="rounded-[var(--radius-md)] border border-border bg-surface p-3">
         <div className="flex items-start justify-between gap-2">
-          <p className="min-w-0 flex-1 whitespace-pre-wrap text-[13px] text-foreground">{r.message}</p>
+          <p className="min-w-0 flex-1 whitespace-pre-wrap break-words text-[13px] text-foreground">{r.message}</p>
           <div className="flex shrink-0 items-center gap-1">
             <Button size="icon" variant="ghost" className="size-6" onClick={() => toggleResolved(r)} aria-label={r.resolvedAt ? "Reopen" : "Mark resolved"}>
               <CheckCircle2 className={cn("size-3.5", r.resolvedAt ? "text-success" : "text-foreground-subtle")} />

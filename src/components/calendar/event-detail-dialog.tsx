@@ -137,7 +137,7 @@ export function ItemDetails({ item, onClose, title: Title = "h2" }: { item: Time
                 {isHtml ? (
                   <div className="canvas-content text-[13.5px] leading-relaxed text-foreground-muted" dangerouslySetInnerHTML={{ __html: sanitizeCanvasHtml(item.description) }} />
                 ) : (
-                  <p className="whitespace-pre-line text-[13.5px] leading-relaxed text-foreground-muted">{item.description}</p>
+                  <p className="whitespace-pre-line break-words text-[13.5px] leading-relaxed text-foreground-muted">{item.description}</p>
                 )}
               </Row>
             )}

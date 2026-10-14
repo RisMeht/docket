@@ -4797,3 +4797,29 @@ html[data-glow] .heading-glow { background: var(--glow-bg) !important; opacity: 
   content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
   background: radial-gradient(70% 120% at 0% 0%, rgba(99, 102, 241, 0.16), transparent 70%);
 }
+
+/* Long words and links never push a window or card wider than itself. */
+.dialog-surface,
+.ai-panel,
+main {
+  overflow-wrap: break-word;
+}
+.canvas-content {
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.canvas-content pre {
+  white-space: pre-wrap;
+  overflow-x: auto;
+}
+.canvas-content table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
+.canvas-content img,
+.canvas-content video,
+.canvas-content iframe {
+  max-width: 100%;
+  height: auto;
+}

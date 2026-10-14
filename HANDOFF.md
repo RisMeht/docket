@@ -786,3 +786,6 @@ They're created on demand by `src/lib/task-columns.ts` (`ADD COLUMN IF NOT EXIST
 ## Oct 14, 2026: PDFs and text contrast (Claude)
 - **Rule (Rishaan):** any text that sits directly on a scene needs a glass backing. Use `.glass-text` (pill, for headings/labels) or `.glass-note` (block, for footnotes) from `globals.css`, or put it inside a `.glass` / `.reward-glass` card. Never leave loose text on a theme.
 - **Photos to PDF:** `src/lib/images-to-pdf.ts` (no dependency, builds the PDF by hand, JPEG per page, Letter, landscape rotates) behind a "Turn this into a PDF" button in `submit-panel.tsx` whenever image files are attached (HEIC is converted to JPEG first, then included). Verified by rendering a generated 2 page file.
+
+## Oct 14, 2026: text overflow (Claude)
+- A long unbroken link in a comment stretched the assignment window's left column and cut the page off. Fixes: comments linkify + `[overflow-wrap:anywhere]` (`submission-history.tsx`), `overflow-x-hidden` on the reading columns, `break-words` on every `whitespace-pre-*` text block, and global `overflow-wrap` rules for `.dialog-surface`, `main`, `.canvas-content` (pre, table, media are width-capped). New pre-wrap text needs `break-words`.

@@ -297,7 +297,7 @@ function TaskBody({ task, timezone, completing, save, complete, remove, duplicat
       </header>
 
       <div className="flex flex-col lg:grid lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="min-w-0 px-6 py-6 sm:px-8 lg:overflow-y-auto lg:overscroll-contain">
+        <div className="min-w-0 overflow-x-hidden px-6 py-6 sm:px-8 lg:overflow-y-auto lg:overscroll-contain">
           <StepsSection task={task} title={title} notes={notes} save={save} complete={complete} />
 
           <section className="mt-9">

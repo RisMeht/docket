@@ -672,7 +672,7 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
             <button type="button" onClick={() => setWriterOpen(true)} className="drop-zone group !items-stretch !text-left">
               {text.trim() ? (
                 <>
-                  <span className="relative line-clamp-5 whitespace-pre-wrap text-[14px] leading-relaxed text-foreground">{text}</span>
+                  <span className="relative line-clamp-5 whitespace-pre-wrap break-words text-[14px] leading-relaxed text-foreground">{text}</span>
                   <span className="mt-2 flex items-center justify-between text-[12px] text-foreground-subtle">
                     <span className="flex items-center gap-1">
                       <Check className="size-3.5 text-success" /> {words.toLocaleString()} {words === 1 ? "word" : "words"} · saved

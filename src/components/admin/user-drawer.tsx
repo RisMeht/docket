@@ -455,7 +455,7 @@ function Thread({ userId, name, messages, onSent }: { userId: string; name: stri
         ) : (
           messages.map((m) => (
             <div key={m.id} className={cn("max-w-[85%] rounded-[16px] px-3 py-2 text-[13px]", m.fromAdmin ? "self-end rounded-br-[6px] bg-accent text-accent-foreground" : "self-start rounded-bl-[6px] bg-overlay-hover text-foreground")}>
-              <p className="whitespace-pre-wrap">{m.body}</p>
+              <p className="whitespace-pre-wrap break-words">{m.body}</p>
               <p className={cn("mt-0.5 text-[10.5px]", m.fromAdmin ? "text-accent-foreground/70" : "text-foreground-subtle")}>
                 {timeAgo(m.createdAt)}
                 {m.fromAdmin && (m.readAt ? " · read" : " · sent")}

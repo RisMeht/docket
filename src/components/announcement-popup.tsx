@@ -39,7 +39,7 @@ export function AnnouncementPopup() {
               </div>
               <DialogTitle className="pt-2">{shown.title}</DialogTitle>
             </DialogHeader>
-            <p className="whitespace-pre-wrap text-[14px] leading-relaxed text-foreground-muted">{shown.body}</p>
+            <p className="whitespace-pre-wrap break-words text-[14px] leading-relaxed text-foreground-muted">{shown.body}</p>
             <Button className="mt-5 w-full" onClick={dismiss}>
               Got it
             </Button>

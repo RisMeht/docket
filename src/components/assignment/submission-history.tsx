@@ -172,6 +172,24 @@ function AttemptView({ attempt, timezone }: { attempt: Attempt; timezone: string
 
 /** The assignment's Canvas comment thread: teacher feedback, plus a box to
  * reply. Shown on every assignment, turned in or not. */
+const URL_SPLIT = /(https?:\/\/[^\s<>"')]+)/g;
+/** Text with its links made tappable; long ones are shown shortened. */
+function linkify(text: string) {
+  return text.split(URL_SPLIT).map((part, i) => {
+    if (i % 2 === 0) return part;
+    let label = part;
+    try {
+      const u = new URL(part);
+      label = u.host.replace(/^www\./, "") + (u.pathname.length > 1 ? u.pathname.slice(0, 18) + (u.pathname.length > 18 ? "…" : "") : "");
+    } catch {}
+    return (
+      <a key={i} href={part} target="_blank" rel="noopener noreferrer" title={part} className="font-medium text-accent underline underline-offset-2">
+        {label}
+      </a>
+    );
+  });
+}
+
 export function AssignmentComments({ assignmentId, timezone, className }: { assignmentId: string; timezone: string; className?: string }) {
   const { data: me } = useMe();
   const data = useSubmission(assignmentId);
@@ -266,7 +284,7 @@ export function AssignmentComments({ assignmentId, timezone, className }: { assi
                   transition={{ type: "spring", stiffness: 460, damping: 34 }}
                   style={{ transformOrigin: c.mine ? "bottom right" : "bottom left" }}
                   className={cn(
-                    "max-w-[85%] rounded-[16px] px-3.5 py-2 transition-shadow duration-500",
+                    "min-w-0 max-w-[85%] overflow-hidden rounded-[16px] px-3.5 py-2 transition-shadow duration-500",
                     c.mine ? "self-end bg-accent-soft" : "self-start bg-overlay-hover",
                     focusId === c.id && "shadow-[0_0_0_2px_var(--accent)]"
                   )}
@@ -275,7 +293,7 @@ export function AssignmentComments({ assignmentId, timezone, className }: { assi
                     <span className="font-semibold text-foreground-muted">{c.mine ? "You" : c.author}</span> ·{" "}
                     {c.sending ? "Sending…" : ago(c.createdAt, timezone)}
                   </p>
-                  <p className="mt-0.5 whitespace-pre-wrap text-[13.5px] leading-relaxed text-foreground">{c.body}</p>
+                  <p className="mt-0.5 whitespace-pre-wrap break-words text-[13.5px] leading-relaxed text-foreground [overflow-wrap:anywhere]">{linkify(c.body)}</p>
                 </motion.li>
               ))}
             </AnimatePresence>
