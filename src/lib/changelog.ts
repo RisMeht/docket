@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.2.3";
+export const VERSION = "1.2.4";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,17 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.2.4",
+    date: "2026-10-14",
+    title: "Quieter XP",
+    summary: "No more pop-ups when you finish something.",
+    items: [
+      "XP now counts up right in your greeting, with a small +10 beside it.",
+      "Your title (like Rookie) sits under the streak, and XP is a little easier to read.",
+      "New badges show as a quiet toast instead of a large card.",
+    ],
+  },
   {
     version: "1.2.3",
     date: "2026-10-14",

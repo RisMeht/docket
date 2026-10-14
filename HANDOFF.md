@@ -773,3 +773,6 @@ They're created on demand by `src/lib/task-columns.ts` (`ADD COLUMN IF NOT EXIST
 
 ## Oct 14, 2026 (late): greeting back to normal, streak in the corner (Claude)
 - Rishaan wants the original greeting card, plus only the streak flame + number top right and a tiny level/XP line. `PageHeading` `aside` is now absolutely positioned top-right (actions stay where they were); `GreetingProgress` is just flame + number + a 11px level line (hidden on phones). Don't add panels, rings or week rows back to the greeting.
+
+## Oct 14, 2026 (later still): XP is quiet (Claude)
+- No toast/chip over the page on completion any more. `XpWatcher` dispatches `docket:xp` (`detail.xp`); `GreetingProgress` counts the XP number up and floats a small "+N" beside it. Badges use a quiet sonner toast; the level-up sheet remains. The greeting corner shows flame + streak, title ("Rookie") + level, and a small XP line with a hairline bar.

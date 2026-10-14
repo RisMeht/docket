@@ -1,7 +1,8 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import { AnimatedNumber } from "@/components/motion/animated-number";
 import { Flame } from "@/components/rewards/art";
 import { useRewards } from "@/lib/use-rewards";
@@ -9,12 +10,28 @@ import { useDashboardWidgets } from "@/lib/dashboard-widgets";
 import { cn } from "@/lib/utils";
 
 /**
- * Top right of the greeting: the streak flame and number, and a very small
- * level line under it. Nothing else; XP is deliberately quiet.
+ * Top right of the greeting: the streak flame and number, your title, and a
+ * small XP line. When something is finished the XP number counts up and a
+ * little "+10" rises beside it; that's the whole celebration.
  */
 export function GreetingProgress({ className }: { className?: string }) {
   const { progress: p, state, shared, enabled } = useRewards();
   const [widgets] = useDashboardWidgets();
+  const [gains, setGains] = useState<{ id: number; xp: number }[]>([]);
+
+  useEffect(() => {
+    let n = 0;
+    const on = (e: Event) => {
+      const xp = (e as CustomEvent<{ xp: number }>).detail?.xp ?? 0;
+      if (xp <= 0) return;
+      const id = ++n + Date.now();
+      setGains((g) => [...g.slice(-2), { id, xp }]);
+      setTimeout(() => setGains((g) => g.filter((x) => x.id !== id)), 2200);
+    };
+    window.addEventListener("docket:xp", on);
+    return () => window.removeEventListener("docket:xp", on);
+  }, []);
+
   if (shared || !enabled || !widgets.progress || !p || !state) return null;
   const flame = p.streak === 0 ? "out" : p.streakAtRisk ? "risk" : "lit";
   const into = p.earned - p.levelFrom;
@@ -24,9 +41,9 @@ export function GreetingProgress({ className }: { className?: string }) {
     <Link
       href="/rewards"
       data-tour="rewards"
-      aria-label={`${p.streak} day streak, level ${p.level}. Open Rewards`}
+      aria-label={`${p.streak} day streak, ${p.levelTitle}, level ${p.level}. Open Rewards`}
       title={p.streak === 0 ? "Finish one thing to start a streak" : p.streakAtRisk ? "Finish one thing today to keep your streak" : `${p.streak} day streak`}
-      className={cn("group flex flex-col items-end gap-1 rounded-2xl px-2 py-1 transition-[transform,background-color] duration-200 hover:bg-overlay-hover/70 active:scale-[0.97]", className)}
+      className={cn("group flex flex-col items-end rounded-2xl px-2 py-1 transition-[transform,background-color] duration-200 hover:bg-overlay-hover/70 active:scale-[0.97]", className)}
     >
       <span className="flex items-center gap-1">
         <motion.span initial={{ scale: 0.6, opacity: 0, y: 4 }} animate={{ scale: 1, opacity: 1, y: 0 }} transition={{ type: "spring", stiffness: 320, damping: 18, delay: 0.1 }}>
@@ -36,12 +53,34 @@ export function GreetingProgress({ className }: { className?: string }) {
           <AnimatedNumber value={p.streak} />
         </span>
       </span>
-      <span className="hidden items-center gap-1.5 text-[11px] font-semibold tabular-nums text-foreground-subtle sm:flex">
-        Level {p.level}
-        <span className="h-[3px] w-10 overflow-hidden rounded-full bg-black/[0.08] dark:bg-white/15">
-          <span className="block h-full rounded-full bg-foreground/40 transition-[width] duration-700" style={{ width: `${Math.max(6, (into / span) * 100)}%` }} />
+
+      <span className="mt-1 hidden items-baseline gap-1.5 sm:flex">
+        <span className="text-[13px] font-semibold tracking-[-0.01em] text-foreground">{p.levelTitle}</span>
+        <span className="text-[11.5px] font-semibold text-foreground-subtle">Level {p.level}</span>
+      </span>
+
+      <span className="relative mt-1 flex items-center gap-2">
+        <span className="hidden h-1 w-14 overflow-hidden rounded-full bg-black/[0.08] sm:block dark:bg-white/15">
+          <motion.span className="block h-full rounded-full bg-gradient-to-r from-sky-400 to-indigo-500" initial={false} animate={{ width: `${Math.max(6, (into / span) * 100)}%` }} transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }} />
         </span>
-        {into}/{span}
+        <span className="text-[11.5px] font-semibold tabular-nums text-foreground-muted sm:text-[12.5px]">
+          <AnimatedNumber value={into} /> <span className="text-foreground-subtle">/ {span} XP</span>
+        </span>
+        <span className="pointer-events-none absolute -top-1 right-0">
+          <AnimatePresence>
+            {gains.map((g) => (
+              <motion.span
+                key={g.id}
+                initial={{ opacity: 0, y: 6, scale: 0.9 }}
+                animate={{ opacity: [0, 1, 1, 0], y: [6, -4, -14, -22], scale: 1 }}
+                transition={{ duration: 1.9, times: [0, 0.15, 0.7, 1], ease: "easeOut" }}
+                className="absolute right-0 whitespace-nowrap rounded-full bg-indigo-500 px-1.5 py-0.5 text-[10.5px] font-bold tabular-nums text-white shadow-sm"
+              >
+                +{g.xp}
+              </motion.span>
+            ))}
+          </AnimatePresence>
+        </span>
       </span>
     </Link>
   );

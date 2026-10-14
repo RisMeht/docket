@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
-import { Star } from "@/components/icons";
-import { Gem, LevelShield } from "@/components/rewards/art";
+import { motion } from "framer-motion";
+import { toast } from "sonner";
+import { LevelShield } from "@/components/rewards/art";
 import { FLAME_SKINS, GLOWS, SHOP } from "@/lib/rewards/catalog";
 import { playRewardSound } from "@/lib/rewards/sounds";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -12,23 +12,6 @@ import { useLeague, useLeagueSync } from "@/lib/use-league";
 import { levelTitle } from "@/lib/rewards/engine";
 import { useRouter } from "next/navigation";
 
-function CountUp({ to }: { to: number }) {
-  const [n, setN] = useState(0);
-  useEffect(() => {
-    const start = performance.now();
-    let raf = 0;
-    const tick = (t: number) => {
-      const p = Math.min(1, (t - start) / 520);
-      setN(Math.round(to * (1 - Math.pow(1 - p, 3))));
-      if (p < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [to]);
-  return <span className="tabular-nums">{n}</span>;
-}
-
-type Chip = { id: number; xp: number; label: string; badge?: boolean };
 
 const COLORS = ["#3b82f6", "#8b5cf6", "#f43f5e", "#f59e0b", "#22c55e", "#06b6d4"];
 
@@ -45,15 +28,11 @@ export function XpWatcher() {
   const league = useLeague(rewards.enabled && !rewards.shared);
   useLeagueSync(progress?.earned, !!league.league?.joined, league.sync);
   const prev = useRef<{ earned: number; at: number } | null>(null);
-  const [chips, setChips] = useState<Chip[]>([]);
   const [levelUp, setLevelUp] = useState<number | null>(null);
-  const seq = useRef(0);
 
-  const push = (chip: Omit<Chip, "id">) => {
-    const id = ++seq.current;
-    setChips((c) => [...c.slice(-2), { ...chip, id }]);
-    setTimeout(() => setChips((c) => c.filter((x) => x.id !== id)), 2600);
-  };
+  // XP shows up quietly in the greeting card (it counts up, with a small
+  // "+10" beside it); nothing pops over the page.
+  const announce = (xp: number) => window.dispatchEvent(new CustomEvent("docket:xp", { detail: { xp } }));
 
   // What's equipped is applied once, on <html>, for the CSS and the art.
   const on = rewards.enabled;
@@ -96,12 +75,11 @@ export function XpWatcher() {
     const badgeXp = newBadges.reduce((n, b) => n + b.bonus, 0);
     const activity = gained - badgeXp;
     if (activity > 0) {
-      const top = progress.events.find((e) => e.kind !== "badge" && e.kind !== "gift" && e.at > new Date(before.at - 60_000).toISOString());
-      push({ xp: activity, label: top && top.xp < activity ? "Nice work" : (top?.label ?? "Nice work") });
+      announce(activity);
       if (!state.prefs.calm) playRewardSound(state.equipped.sound);
     }
     if (newBadges.length) {
-      for (const b of newBadges.slice(0, 2)) push({ xp: b.bonus, label: `Badge: ${b.name}`, badge: true });
+      for (const b of newBadges.slice(0, 2)) toast(`Badge earned: ${b.name}`, { description: `+${b.bonus} XP` });
       void rewards.celebrate({ badges: newBadges.map((b) => b.id) });
     }
     if (progress.level > state.celebratedLevel && progress.level > 1) {
@@ -120,38 +98,6 @@ export function XpWatcher() {
 
   return (
     <>
-      {/* A glass toast that drops in under the top bar: gem pops, sparks fly,
-          the number counts up. */}
-      <div className="pointer-events-none fixed inset-x-0 z-[120] flex flex-col items-center gap-2 top-[calc(env(safe-area-inset-top)+4.9rem)]">
-        <AnimatePresence initial={false}>
-          {chips.map((c) => (
-            <motion.div
-              key={c.id}
-              layout
-              initial={{ opacity: 0, y: -22, scale: 0.86, filter: "blur(6px)" }}
-              animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
-              exit={{ opacity: 0, y: -10, scale: 0.94, filter: "blur(4px)" }}
-              transition={{ type: "spring", stiffness: 460, damping: 32 }}
-              className="xp-toast"
-            >
-              <span className="xp-toast-icon">
-                <span aria-hidden className="xp-toast-ring" />
-                {Array.from({ length: 8 }, (_, i) => (
-                  <span key={i} aria-hidden className="xp-toast-spark" style={{ ["--a" as string]: `${i * 45}deg` }} />
-                ))}
-                {c.badge ? <Star className="relative size-[18px] text-amber-500" weight="bold" /> : <Gem className="xp-toast-gem relative size-[22px]" />}
-              </span>
-              <span className="min-w-0">
-                <span className="xp-toast-amount">
-                  {c.badge ? "New badge" : <>+<CountUp to={c.xp} /> XP</>}
-                </span>
-                <span className="xp-toast-label">{c.badge ? `${c.label.replace("Badge: ", "")} · +${c.xp} XP` : c.label}</span>
-              </span>
-            </motion.div>
-          ))}
-        </AnimatePresence>
-      </div>
-
       <Dialog open={levelUp !== null} onOpenChange={(v) => !v && setLevelUp(null)}>
         <DialogContent className="max-w-sm overflow-hidden text-center">
           <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">

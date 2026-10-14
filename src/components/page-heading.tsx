@@ -40,7 +40,7 @@ export function PageHeading({
             key={titleKey}
             className={cn(
               "heading-in text-balance text-[30px] font-semibold leading-[1.05] tracking-[-0.04em] text-foreground sm:text-[42px]",
-              aside && "max-sm:pr-14 sm:pr-24",
+              aside && "max-sm:pr-14 min-[1100px]:pr-24",
               eyebrow && "mt-2",
               titleKey && "cal-title"
             )}
