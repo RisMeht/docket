@@ -68,7 +68,7 @@ function Rewards() {
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 p-4 md:p-6">
       {/* ---------------------------------------------------------------- hero */}
-      <motion.section initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: EASE }} className="glass reward-hero relative overflow-hidden rounded-[28px] p-5 sm:p-8" style={{ position: "relative" }}>
+      <motion.section initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: EASE }} className="reward-glass reward-hero relative overflow-hidden rounded-[30px] p-5 sm:p-8" style={{ position: "relative" }}>
         <div className="relative flex flex-wrap items-center gap-x-8 gap-y-6 max-sm:flex-col max-sm:text-center">
           <div className="relative">
             <LevelRing level={p.level} progress={p.levelProgress} size={132} stroke={10}>
@@ -92,9 +92,9 @@ function Rewards() {
                 <span className="font-semibold tabular-nums text-foreground">{p.earned - p.levelFrom} XP</span>
                 <span className="tabular-nums">{p.levelTo - p.earned} to level {p.level + 1}</span>
               </div>
-              <div className="h-2.5 overflow-hidden rounded-full bg-overlay-hover-strong">
+              <div className="reward-track h-2.5 overflow-hidden rounded-full">
                 <motion.span
-                  className="bar-sheen block h-full rounded-full bg-gradient-to-r from-sky-400 via-indigo-500 to-fuchsia-500"
+                  className="reward-fill bar-sheen block h-full rounded-full bg-gradient-to-r from-sky-400 via-indigo-500 to-fuchsia-500"
                   initial={{ width: 0 }}
                   animate={{ width: `${Math.max(3, p.levelProgress * 100)}%` }}
                   transition={{ duration: 1.1, ease: EASE, delay: 0.15 }}
@@ -104,14 +104,14 @@ function Rewards() {
           </div>
 
           <div className="flex w-full gap-3 sm:w-auto">
-            <div className="flex-1 rounded-[20px] bg-surface/75 px-4 py-3 shadow-[inset_0_0_0_1px_var(--border)] sm:min-w-[116px]">
+            <div className="flex-1 reward-chip px-4 py-3 sm:min-w-[116px]">
               <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-foreground-subtle">To spend</p>
               <p className="mt-1 flex items-center gap-1.5 text-[26px] font-bold leading-none tabular-nums tracking-tight text-foreground">
                 <Gem className="size-6" />
                 <AnimatedNumber value={r.balance} />
               </p>
             </div>
-            <div className="flex-1 rounded-[20px] bg-surface/75 px-4 py-3 shadow-[inset_0_0_0_1px_var(--border)] sm:min-w-[116px]">
+            <div className="flex-1 reward-chip px-4 py-3 sm:min-w-[116px]">
               <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-foreground-subtle">Streak</p>
               <p className="mt-1 flex items-center gap-1 text-[26px] font-bold leading-none tabular-nums tracking-tight text-[#ea580c]">
                 <Flame state={flame} className="h-7 w-5.5" />
@@ -196,7 +196,7 @@ function Overview({ r }: { r: R }) {
     <>
       {/* quests: a three step track that ends in a bonus */}
       <Section title="Today's quests" hint={`${questsDone} of 3`}>
-        <div className="glass rounded-[24px] p-4 sm:p-5" style={{ position: "relative" }}>
+        <div className="reward-glass rounded-[26px] p-4 sm:p-5" style={{ position: "relative" }}>
           <ul className="grid gap-3 sm:grid-cols-3">
             {p.quests.map((q, i) => (
               <motion.li key={q.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ ...SPRING, delay: 0.05 + i * 0.05 }} className={cn("relative overflow-hidden rounded-[18px] border p-4", q.done ? "border-emerald-500/35 bg-emerald-500/8" : "border-border bg-surface/60")}>
@@ -231,7 +231,7 @@ function Overview({ r }: { r: R }) {
 
       {/* streak */}
       <Section title="Streak" hint={`Best: ${p.longestStreak} ${p.longestStreak === 1 ? "day" : "days"}`}>
-        <div className="glass rounded-[24px] p-5 sm:p-6" style={{ position: "relative" }}>
+        <div className="reward-glass rounded-[26px] p-5 sm:p-6" style={{ position: "relative" }}>
           <div className="flex flex-wrap items-center gap-6">
             <div className="flex items-center gap-3">
               <Flame state={p.streak === 0 ? "out" : p.streakAtRisk ? "risk" : "lit"} className="h-16 w-12" />
@@ -276,7 +276,7 @@ function Overview({ r }: { r: R }) {
       </Section>
 
       <Section title="How XP works">
-        <div className="glass rounded-[24px] p-2 sm:p-3" style={{ position: "relative" }}>
+        <div className="reward-glass rounded-[26px] p-2 sm:p-3" style={{ position: "relative" }}>
           <ul className="grid sm:grid-cols-2">
             {[
               ["Finish an assignment", `${RULES.assignmentBase} XP, more for big ones`],
@@ -541,7 +541,7 @@ function History({ r }: { r: R }) {
               <span>{day === p.today ? "Today" : DateTime.fromISO(day).toFormat("cccc, LLL d")}</span>
               <span className="tabular-nums">+{list.reduce((n, e) => n + e.xp, 0)} XP</span>
             </p>
-            <ul className="glass overflow-hidden rounded-[20px]" style={{ position: "relative" }}>
+            <ul className="reward-glass overflow-hidden rounded-[22px]" style={{ position: "relative" }}>
               {list.map((e, i) => (
                 <li key={i} className={cn("flex items-center gap-3 px-4 py-3 text-[13.5px]", i > 0 && "border-t border-border")}>
                   <Gem className="size-4 shrink-0" />

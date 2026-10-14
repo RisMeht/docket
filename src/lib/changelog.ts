@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.1.0";
+export const VERSION = "1.1.1";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,17 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.1.1",
+    date: "2026-10-14",
+    title: "Liquid glass Rewards",
+    summary: "A new XP toast, and a more refined Today card and Rewards page.",
+    items: [
+      "The XP pop-up is now a glass toast under the top bar, with a counting number and a burst.",
+      "The Today progress card is a liquid glass panel with a segmented quest track.",
+      "The Rewards page uses the same lit glass surfaces and XP bar.",
+    ],
+  },
   {
     version: "1.1.0",
     date: "2026-10-14",

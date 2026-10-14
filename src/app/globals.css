@@ -4739,3 +4739,35 @@ html[data-glow] .heading-glow { background: var(--glow-bg) !important; opacity: 
 .shop-tile[data-kind="perk"] { grid-column: span 2; }
 .perk-stage { background: radial-gradient(60% 120% at 20% 0%, color-mix(in srgb, var(--rar) 25%, transparent), transparent 70%), color-mix(in srgb, var(--rar) 6%, var(--overlay-hover)); }
 @media (max-width: 767px) { .shop-tile[data-kind="perk"] { grid-column: span 2; } }
+
+/* ============================================================
+   Rewards 1.2: liquid glass toast, Today card and Rewards surfaces
+   ============================================================ */
+.xp-toast {
+  display: flex; align-items: center; gap: 12px; padding: 9px 20px 9px 10px; border-radius: 9999px; white-space: nowrap;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 94%, #fff), color-mix(in srgb, var(--surface) 82%, transparent));
+  -webkit-backdrop-filter: blur(22px) saturate(1.8);
+  backdrop-filter: blur(22px) saturate(1.8);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 0 0 0.5px var(--border-strong), 0 18px 36px -16px rgba(15, 23, 42, 0.5), 0 3px 8px rgba(15, 23, 42, 0.1);
+}
+.xp-toast-icon { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 9999px; background: linear-gradient(145deg, rgba(99, 102, 241, 0.2), rgba(168, 85, 247, 0.28)); box-shadow: inset 0 0 0 1px rgba(99, 102, 241, 0.25); }
+.xp-toast-gem { animation: toast-gem 700ms cubic-bezier(0.22, 1.4, 0.36, 1) both; }
+@keyframes toast-gem { 0% { transform: scale(0.2) rotate(-40deg); } 60% { transform: scale(1.25) rotate(8deg); } 100% { transform: scale(1) rotate(0); } }
+.xp-toast-ring { position: absolute; inset: 0; border-radius: 9999px; border: 2px solid #818cf8; animation: toast-ring 800ms ease-out both; }
+@keyframes toast-ring { from { transform: scale(0.7); opacity: 0.9; } to { transform: scale(1.9); opacity: 0; } }
+.xp-toast-spark { position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 9999px; background: linear-gradient(135deg, #fbbf24, #f472b6); opacity: 0; animation: toast-spark 700ms cubic-bezier(0.22, 1, 0.36, 1) 80ms both; }
+@keyframes toast-spark { 0% { opacity: 0; transform: rotate(var(--a)) translateY(0) scale(0.5); } 25% { opacity: 1; } 100% { opacity: 0; transform: rotate(var(--a)) translateY(-30px) scale(0.6); } }
+.xp-toast-amount { display: block; font-size: 17px; font-weight: 800; line-height: 1.05; letter-spacing: -0.03em; background: linear-gradient(90deg, #4f46e5, #a855f7); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.xp-toast-label { display: block; max-width: 56vw; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; font-size: 12.5px; font-weight: 550; color: var(--foreground-muted); }
+@media (prefers-reduced-motion: reduce) { .xp-toast-gem, .xp-toast-ring, .xp-toast-spark { animation: none; } }
+
+/* Liquid glass surfaces for Rewards: a lit top edge, a faint tint wash. */
+.reward-glass {
+  position: relative;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--surface-glass) 100%, #fff 6%), color-mix(in srgb, var(--surface-glass) 86%, transparent));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), inset 0 0 0 0.5px var(--border-strong), inset 0 -18px 28px -24px rgba(99, 102, 241, 0.22), 0 20px 40px -26px rgba(15, 23, 42, 0.35), 0 2px 6px rgba(15, 23, 42, 0.06);
+}
+:root[data-theme="dark"] .reward-glass { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 20px 40px -26px rgba(0, 0, 0, 0.7); }
+.reward-chip { background: color-mix(in srgb, var(--surface) 70%, transparent); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 0 0 0.5px var(--border-strong); border-radius: 18px; }
+.reward-track { background: color-mix(in srgb, var(--overlay-hover-strong) 90%, transparent); box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.12); }
+.reward-fill { box-shadow: 0 0 14px -2px rgba(99, 102, 241, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.5); }

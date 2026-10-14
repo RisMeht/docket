@@ -11,6 +11,22 @@ import { useRewards } from "@/lib/use-rewards";
 import { levelTitle } from "@/lib/rewards/engine";
 import { useRouter } from "next/navigation";
 
+function CountUp({ to }: { to: number }) {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    const start = performance.now();
+    let raf = 0;
+    const tick = (t: number) => {
+      const p = Math.min(1, (t - start) / 520);
+      setN(Math.round(to * (1 - Math.pow(1 - p, 3))));
+      if (p < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [to]);
+  return <span className="tabular-nums">{n}</span>;
+}
+
 type Chip = { id: number; xp: number; label: string; badge?: boolean };
 
 const COLORS = ["#3b82f6", "#8b5cf6", "#f43f5e", "#f59e0b", "#22c55e", "#06b6d4"];
@@ -101,27 +117,33 @@ export function XpWatcher() {
 
   return (
     <>
-      <div className="pointer-events-none fixed inset-x-0 z-[120] flex flex-col items-center gap-2 bottom-[calc(var(--tabbar-clear)+84px)] md:bottom-24">
+      {/* A glass toast that drops in under the top bar: gem pops, sparks fly,
+          the number counts up. */}
+      <div className="pointer-events-none fixed inset-x-0 z-[120] flex flex-col items-center gap-2 top-[calc(env(safe-area-inset-top)+4.9rem)]">
         <AnimatePresence initial={false}>
           {chips.map((c) => (
             <motion.div
               key={c.id}
-              initial={{ opacity: 0, y: 18, scale: 0.9 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -14, scale: 0.96 }}
-              transition={{ type: "spring", stiffness: 420, damping: 30 }}
-              className="xp-chip"
+              layout
+              initial={{ opacity: 0, y: -22, scale: 0.86, filter: "blur(6px)" }}
+              animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
+              exit={{ opacity: 0, y: -10, scale: 0.94, filter: "blur(4px)" }}
+              transition={{ type: "spring", stiffness: 460, damping: 32 }}
+              className="xp-toast"
             >
-              {c.badge ? (
-                <span className="xp-chip-badge" style={{ background: "linear-gradient(135deg, #f59e0b, #ef4444)" }}>
-                  <Star className="size-3.5" weight="bold" />
+              <span className="xp-toast-icon">
+                <span aria-hidden className="xp-toast-ring" />
+                {Array.from({ length: 8 }, (_, i) => (
+                  <span key={i} aria-hidden className="xp-toast-spark" style={{ ["--a" as string]: `${i * 45}deg` }} />
+                ))}
+                {c.badge ? <Star className="relative size-[18px] text-amber-500" weight="bold" /> : <Gem className="xp-toast-gem relative size-[22px]" />}
+              </span>
+              <span className="min-w-0">
+                <span className="xp-toast-amount">
+                  {c.badge ? "New badge" : <>+<CountUp to={c.xp} /> XP</>}
                 </span>
-              ) : (
-                <span className="xp-chip-badge gap-1">
-                  <Gem className="size-3.5" />+{c.xp}
-                </span>
-              )}
-              <span className="max-w-[60vw] truncate">{c.badge ? `${c.label} (+${c.xp} XP)` : c.label}</span>
+                <span className="xp-toast-label">{c.badge ? `${c.label.replace("Badge: ", "")} · +${c.xp} XP` : c.label}</span>
+              </span>
             </motion.div>
           ))}
         </AnimatePresence>
