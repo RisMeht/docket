@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.0.0";
+export const VERSION = "1.1.0";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,28 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.1.0",
+    date: "2026-10-14",
+    title: "A bigger shop, and Rewards your way",
+    summary: "More worth unlocking, calmer motion, and Rewards can be turned down or off.",
+    highlights: [
+      { icon: "palette", title: "Flame skins", text: "Blue, emerald, violet, ghost, gold and inferno flames." },
+      { icon: "sparkles", title: "New effects", text: "Fireworks, cosmic shockwaves and petals on every check-off." },
+      { icon: "shield", title: "Real upgrades", text: "A bigger freeze stash and a free freeze every Monday." },
+      { icon: "bell", title: "Sounds", text: "Soft synthesized chimes when you finish something." },
+      { icon: "layers", title: "Glows and frames", text: "Color your Today card, and ten avatar frames to collect." },
+      { icon: "target", title: "Your choice", text: "Turn Rewards off, shrink the card, or switch on calm mode." },
+    ],
+    items: [
+      "Rewards can be turned off completely. Your progress is kept.",
+      "The Today progress card can be hidden or made compact, in Customize or Settings.",
+      "The repeating shine and flicker animations are gone; shines play once.",
+      "Ten new frames, seven effects, six flame skins, five card glows and four sounds.",
+      "New icons drawn as art: Ember, Gemstone and Frost.",
+      "Titles you can buy, not only earn.",
+    ],
+  },
   {
     version: "1.0.0",
     date: "2026-10-14",

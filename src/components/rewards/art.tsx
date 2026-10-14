@@ -13,27 +13,27 @@ export type FlameState = "lit" | "risk" | "out";
 
 export function Flame({ state = "lit", className }: { state?: FlameState; className?: string }) {
   const id = useId().replace(/:/g, "");
-  const stops =
-    state === "out"
-      ? { a: "#cbd5e1", b: "#94a3b8", c: "#e2e8f0" }
-      : state === "risk"
-        ? { a: "#fbbf24", b: "#f97316", c: "#fde68a" }
-        : { a: "#fde047", b: "#f97316", c: "#ef4444" };
+  // A bought skin sets --fl-* on <html> (xp-watcher); only a lit flame wears it.
+  const skin = state === "lit";
+  const c = state === "out" ? "#e2e8f0" : state === "risk" ? "#fde68a" : skin ? "var(--fl-c, #fef08a)" : "#fde68a";
+  const b = state === "out" ? "#94a3b8" : state === "risk" ? "#f97316" : "var(--fl-b, #f97316)";
+  const a = state === "out" ? "#cbd5e1" : state === "risk" ? "#fbbf24" : "var(--fl-a, #fde047)";
+  const end = state === "out" ? "#94a3b8" : state === "risk" ? "#dc2626" : "var(--fl-end, #dc2626)";
   return (
-    <svg viewBox="0 0 32 40" className={cn("overflow-visible", state === "lit" && "flame-live", state === "risk" && "flame-risk", className)} aria-hidden>
+    <svg viewBox="0 0 32 40" className={cn("overflow-visible", state === "risk" && "flame-risk", className)} aria-hidden>
       <defs>
         <linearGradient id={`${id}o`} x1="0.5" y1="0" x2="0.5" y2="1">
-          <stop offset="0" stopColor={stops.c} />
-          <stop offset="0.5" stopColor={stops.b} />
-          <stop offset="1" stopColor={state === "out" ? "#94a3b8" : "#dc2626"} />
+          <stop offset="0" style={{ stopColor: c }} />
+          <stop offset="0.5" style={{ stopColor: b }} />
+          <stop offset="1" style={{ stopColor: end }} />
         </linearGradient>
         <linearGradient id={`${id}i`} x1="0.5" y1="0" x2="0.5" y2="1">
           <stop offset="0" stopColor="#fff7ed" />
-          <stop offset="1" stopColor={stops.a} />
+          <stop offset="1" style={{ stopColor: a }} />
         </linearGradient>
         <radialGradient id={`${id}g`} cx="0.5" cy="0.62" r="0.55">
-          <stop offset="0" stopColor={stops.b} stopOpacity={state === "out" ? 0 : 0.45} />
-          <stop offset="1" stopColor={stops.b} stopOpacity="0" />
+          <stop offset="0" style={{ stopColor: b }} stopOpacity={state === "out" ? 0 : 0.4} />
+          <stop offset="1" style={{ stopColor: b }} stopOpacity="0" />
         </radialGradient>
       </defs>
       <ellipse cx="16" cy="26" rx="15" ry="15" fill={`url(#${id}g)`} />

@@ -1,0 +1,51 @@
+"use client";
+
+/** Tiny synthesized check-off sounds (Web Audio, no files). Quiet by
+ * design, and only played when the student has equipped one. */
+let ctx: AudioContext | null = null;
+
+function audio() {
+  if (typeof window === "undefined") return null;
+  const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!AC) return null;
+  ctx ??= new AC();
+  if (ctx.state === "suspended") void ctx.resume();
+  return ctx;
+}
+
+function tone(c: AudioContext, freq: number, at: number, dur: number, type: OscillatorType = "sine", gain = 0.05, slideTo?: number) {
+  const o = c.createOscillator();
+  const g = c.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(freq, at);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, at + dur);
+  g.gain.setValueAtTime(0.0001, at);
+  g.gain.exponentialRampToValueAtTime(gain, at + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+  o.connect(g).connect(c.destination);
+  o.start(at);
+  o.stop(at + dur + 0.03);
+}
+
+export function playRewardSound(id: string | null | undefined) {
+  if (!id) return;
+  const c = audio();
+  if (!c) return;
+  const t = c.currentTime + 0.01;
+  switch (id) {
+    case "sound-pop":
+      tone(c, 520, t, 0.12, "sine", 0.07, 180);
+      break;
+    case "sound-chime":
+      tone(c, 880, t, 0.5, "sine", 0.045);
+      tone(c, 1318.5, t + 0.09, 0.6, "sine", 0.04);
+      break;
+    case "sound-arcade":
+      tone(c, 988, t, 0.07, "square", 0.025);
+      tone(c, 1318.5, t + 0.07, 0.22, "square", 0.025);
+      break;
+    case "sound-harp":
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(c, f, t + i * 0.07, 0.55, "triangle", 0.045));
+      break;
+  }
+}

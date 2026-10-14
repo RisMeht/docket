@@ -3,12 +3,14 @@
 import Link from "next/link";
 import { AlertTriangle, BarChart3, CalendarDays, ChevronRight, GraduationCap, Settings, Sparkles, Star, StickyNote } from "@/components/icons";
 import { useAssignments } from "@/lib/hooks";
+import { useRewards } from "@/lib/use-rewards";
 import { countMissing } from "@/lib/counts";
 
 /** Phone-only hub for every page that doesn't fit in the bottom bar. */
 export default function MorePage() {
   const { assignments } = useAssignments();
   const missing = countMissing(assignments);
+  const rewards = useRewards();
 
   const groups = [
     {
@@ -25,10 +27,14 @@ export default function MorePage() {
         { href: "/grades", label: "Grades", icon: GraduationCap },
       ],
     },
-    {
-      label: "Rewards",
-      items: [{ href: "/rewards", label: "XP, streaks and badges", icon: Sparkles }],
-    },
+    ...(rewards.enabled
+      ? [
+          {
+            label: "Rewards",
+            items: [{ href: "/rewards", label: "XP, streaks and badges", icon: Sparkles }],
+          },
+        ]
+      : []),
     {
       label: "Yours",
       items: [

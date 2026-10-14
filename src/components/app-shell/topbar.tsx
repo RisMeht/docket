@@ -417,7 +417,7 @@ export function TopBar() {
 
           <CustomizeDashboardDialog open={themesOpen} onOpenChange={setThemesOpen} initialTab="appearance" />
 
-          {rewards.progress && (
+          {rewards.enabled && rewards.progress && (
             <button
               onClick={() => router.push("/rewards")}
               title={`Level ${rewards.progress.level}, ${rewards.progress.streak} day streak`}
@@ -433,7 +433,7 @@ export function TopBar() {
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button className="ml-1" data-tour="themes">
-                <RewardAvatar initials={initials} icon={rewards.equipped.icon} frame={rewards.equipped.frame} />
+                <RewardAvatar initials={initials} icon={rewards.enabled ? rewards.equipped.icon : null} frame={rewards.enabled ? rewards.equipped.frame : null} />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-64">
@@ -462,9 +462,11 @@ export function TopBar() {
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
               </div>
-              <DropdownMenuItem onClick={() => router.push("/rewards")}>
-                <Sparkles className="size-3.5" /> Rewards
-              </DropdownMenuItem>
+              {rewards.enabled && (
+                <DropdownMenuItem onClick={() => router.push("/rewards")}>
+                  <Sparkles className="size-3.5" /> Rewards
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem onClick={() => router.push("/analytics")}>
                 <BarChart3 className="size-3.5" /> Insights
               </DropdownMenuItem>

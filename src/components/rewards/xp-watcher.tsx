@@ -4,7 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Star } from "@/components/icons";
 import { Gem, LevelShield } from "@/components/rewards/art";
-import { SHOP } from "@/lib/rewards/catalog";
+import { FLAME_SKINS, GLOWS, SHOP } from "@/lib/rewards/catalog";
+import { playRewardSound } from "@/lib/rewards/sounds";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useRewards } from "@/lib/use-rewards";
 import { levelTitle } from "@/lib/rewards/engine";
@@ -35,15 +36,37 @@ export function XpWatcher() {
     setTimeout(() => setChips((c) => c.filter((x) => x.id !== id)), 2600);
   };
 
-  // Keep the equipped check-off effect on <html> for the CSS.
-  const effect = state?.equipped.effect ?? null;
+  // What's equipped is applied once, on <html>, for the CSS and the art.
+  const on = rewards.enabled;
+  const effect = on ? (state?.equipped.effect ?? null) : null;
+  const flame = on ? (state?.equipped.flame ?? null) : null;
+  const glow = on ? (state?.equipped.glow ?? null) : null;
+  const calm = on && !!state?.prefs.calm;
   useEffect(() => {
-    if (effect) document.documentElement.setAttribute("data-fx", effect);
-    else document.documentElement.removeAttribute("data-fx");
-  }, [effect]);
+    const root = document.documentElement;
+    if (effect) root.setAttribute("data-fx", effect);
+    else root.removeAttribute("data-fx");
+    const skin = flame ? FLAME_SKINS[flame] : null;
+    for (const [k, v] of Object.entries({ "--fl-c": skin?.c, "--fl-b": skin?.b, "--fl-a": skin?.a, "--fl-end": skin?.end })) {
+      if (v) root.style.setProperty(k, v);
+      else root.style.removeProperty(k);
+    }
+    if (glow && GLOWS[glow]) {
+      root.setAttribute("data-glow", glow);
+      root.style.setProperty("--glow-bg", GLOWS[glow]);
+    } else {
+      root.removeAttribute("data-glow");
+      root.style.removeProperty("--glow-bg");
+    }
+    if (calm) root.setAttribute("data-calm", "");
+    else root.removeAttribute("data-calm");
+  }, [effect, flame, glow, calm]);
 
   useEffect(() => {
-    if (!progress || !state) return;
+    if (!progress || !state || !rewards.enabled) {
+      prev.current = null;
+      return;
+    }
     const earnedNow = progress.earned;
     const before = prev.current;
     prev.current = { earned: earnedNow, at: Date.now() };
@@ -56,6 +79,7 @@ export function XpWatcher() {
     if (activity > 0) {
       const top = progress.events.find((e) => e.kind !== "badge" && e.kind !== "gift" && e.at > new Date(before.at - 60_000).toISOString());
       push({ xp: activity, label: top && top.xp < activity ? "Nice work" : (top?.label ?? "Nice work") });
+      if (!state.prefs.calm) playRewardSound(state.equipped.sound);
     }
     if (newBadges.length) {
       for (const b of newBadges.slice(0, 2)) push({ xp: b.bonus, label: `Badge: ${b.name}`, badge: true });

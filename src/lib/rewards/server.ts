@@ -2,7 +2,8 @@ import { prisma } from "@/lib/prisma";
 import { classifyAssignment } from "@/lib/status";
 import { serializeTask } from "@/lib/task-dto";
 import { computeProgress, levelFor, toRAssignment, toRTask, RULES, type Progress, type RState } from "@/lib/rewards/engine";
-import { DEFAULT_EQUIPPED, itemById, type Equipped } from "@/lib/rewards/catalog";
+import { DateTime } from "luxon";
+import { DEFAULT_EQUIPPED, DEFAULT_PREFS, itemById, maxFreezesFor, SLOT_KIND, type Equipped, type RewardPrefs, type Slot } from "@/lib/rewards/catalog";
 
 /* One small table, created on demand (additive, IF NOT EXISTS; approved by
    Rishaan on Oct 13 like the calendar events table). Dates and lists are
@@ -39,6 +40,7 @@ export interface StoredState {
   spent: number;
   unlocked: string[];
   equipped: Equipped;
+  prefs: RewardPrefs;
   freezes: number;
   frozenDays: string[];
   awarded: string[];
@@ -55,15 +57,18 @@ const list = (s: string): string[] => {
   }
 };
 const parse = (r: Row): StoredState => {
-  let eq: Partial<Equipped> = {};
+  // The slots and the preferences share one JSON column (no new column).
+  let eq: Partial<Equipped> & { prefs?: Partial<RewardPrefs> } = {};
   try {
     eq = JSON.parse(r.equipped);
   } catch {}
+  const { prefs, ...slots } = eq;
   return {
     startedAt: r.startedAt,
     spent: Number(r.spent),
     unlocked: list(r.unlocked),
-    equipped: { ...DEFAULT_EQUIPPED, ...eq },
+    equipped: { ...DEFAULT_EQUIPPED, ...slots },
+    prefs: { ...DEFAULT_PREFS, ...(prefs ?? {}) },
     freezes: Number(r.freezes),
     frozenDays: list(r.frozenDays),
     awarded: list(r.awarded),
@@ -94,14 +99,14 @@ export async function startState(userId: string, currentScene: string | null): P
   return (await readState(userId))!;
 }
 
-async function save(userId: string, patch: Partial<Pick<StoredState, "unlocked" | "equipped" | "frozenDays" | "awarded" | "celebratedLevel">> & { spentDelta?: number; freezeDelta?: number }) {
+async function save(userId: string, patch: Partial<Pick<StoredState, "unlocked" | "equipped" | "prefs" | "frozenDays" | "awarded" | "celebratedLevel">> & { spentDelta?: number; freezeDelta?: number }) {
   const cur = (await readState(userId))!;
   await prisma.$executeRawUnsafe(
     `UPDATE "RewardState" SET "spent" = ${ph(1)}, "unlocked" = ${ph(2)}, "equipped" = ${ph(3)}, "freezes" = ${ph(4)}, "frozenDays" = ${ph(5)}, "awarded" = ${ph(6)}, "celebratedLevel" = ${ph(7)}, "updatedAt" = ${ph(8)} WHERE "userId" = ${ph(9)}`,
     cur.spent + (patch.spentDelta ?? 0),
     JSON.stringify(patch.unlocked ?? cur.unlocked),
-    JSON.stringify(patch.equipped ?? cur.equipped),
-    Math.max(0, Math.min(RULES.maxFreezes, cur.freezes + (patch.freezeDelta ?? 0))),
+    JSON.stringify({ ...(patch.equipped ?? cur.equipped), prefs: patch.prefs ?? cur.prefs }),
+    Math.max(0, Math.min(maxFreezesFor(patch.unlocked ?? cur.unlocked), cur.freezes + (patch.freezeDelta ?? 0))),
     JSON.stringify(patch.frozenDays ?? cur.frozenDays),
     JSON.stringify(patch.awarded ?? cur.awarded),
     Math.max(cur.celebratedLevel, patch.celebratedLevel ?? 0),
@@ -136,7 +141,8 @@ async function serverProgress(userId: string, timezone: string, stored: StoredSt
 export type Action =
   | { type: "start"; scene?: string | null }
   | { type: "buy"; id: string }
-  | { type: "equip"; slot: keyof Equipped; id: string | null }
+  | { type: "equip"; slot: Slot; id: string | null }
+  | { type: "prefs"; prefs: Partial<Omit<RewardPrefs, "weeklyGrant">> }
   | { type: "use-freeze"; days: string[] }
   | { type: "celebrate"; level?: number; badges?: string[] };
 
@@ -151,7 +157,8 @@ export async function applyAction(userId: string, timezone: string, action: Acti
     if (stored.unlocked.includes(item.id) && item.kind !== "freeze") return { ok: false, error: "You already own that" };
     const p = await serverProgress(userId, timezone, stored);
     if (item.minLevel && p.level < item.minLevel) return { ok: false, error: `Reach level ${item.minLevel} first` };
-    if (item.kind === "freeze" && stored.freezes >= RULES.maxFreezes) return { ok: false, error: `You can hold ${RULES.maxFreezes} freezes` };
+    const cap = maxFreezesFor(stored.unlocked);
+    if (item.kind === "freeze" && stored.freezes >= cap) return { ok: false, error: `You can hold ${cap} freezes` };
     // Atomic: only spends if the balance covers it, so two quick taps can't both pass.
     const spentAfter = stored.spent + item.price;
     if (spentAfter > p.earned) return { ok: false, error: "Not enough XP yet" };
@@ -166,14 +173,19 @@ export async function applyAction(userId: string, timezone: string, action: Acti
     const id = action.id;
     if (id) {
       const item = itemById(id);
-      const kindOk = item && ({ icon: "icon", frame: "frame", effect: "effect", title: "title" } as const)[action.slot] === item.kind;
+      const kindOk = item && SLOT_KIND[action.slot] === item.kind;
       if (!item || !kindOk) return { ok: false, error: "Can't equip that there" };
-      if (item.kind === "title") {
+      if (item.kind === "title" && item.badge) {
         const p = await serverProgress(userId, timezone, stored);
         if (!p.badges.find((b) => b.id === item.badge)?.earned) return { ok: false, error: "Earn the badge first" };
       } else if (!stored.unlocked.includes(id)) return { ok: false, error: "Unlock it first" };
     }
     await save(userId, { equipped: { ...stored.equipped, [action.slot]: id } });
+    return { ok: true, state: (await readState(userId))! };
+  }
+
+  if (action.type === "prefs") {
+    await save(userId, { prefs: { ...stored.prefs, ...action.prefs } });
     return { ok: true, state: (await readState(userId))! };
   }
 
@@ -191,4 +203,13 @@ export async function applyAction(userId: string, timezone: string, action: Acti
   const badges = (action.badges ?? []).filter((id) => earnedIds.has(id));
   await save(userId, { awarded: [...new Set([...stored.awarded, ...badges])], celebratedLevel: Math.min(action.level ?? 0, p.level) });
   return { ok: true, state: (await readState(userId))! };
+}
+
+/** The "Weekly freeze" upgrade: one free streak freeze each Monday. */
+export async function grantWeekly(userId: string, stored: StoredState): Promise<StoredState> {
+  if (!stored.unlocked.includes("perk-weekly")) return stored;
+  const week = DateTime.utc().startOf("week").toISODate()!;
+  if (stored.prefs.weeklyGrant === week) return stored;
+  await save(userId, { prefs: { ...stored.prefs, weeklyGrant: week }, freezeDelta: 1 });
+  return (await readState(userId))!;
 }

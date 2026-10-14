@@ -8,13 +8,16 @@ import { AnimatedNumber } from "@/components/motion/animated-number";
 import { Crystal, Flame, Gem } from "@/components/rewards/art";
 import { LevelRing } from "@/components/rewards/parts";
 import { useRewards } from "@/lib/use-rewards";
+import { useDashboardWidgets } from "@/lib/dashboard-widgets";
 import { cn } from "@/lib/utils";
 
 /** Today's progress card: level ring, streak flame, the week as seven
  * nodes, and the day's quests. Taps through to Rewards. */
 export function ProgressStrip({ className }: { className?: string }) {
-  const { progress, state, shared } = useRewards();
-  if (shared || !progress || !state) return null;
+  const { progress, state, shared, enabled } = useRewards();
+  const [widgets] = useDashboardWidgets();
+  if (shared || !enabled || !widgets.progress || !progress || !state) return null;
+  const compact = state.prefs.widget === "compact";
   const p = progress;
   const frozen = new Set(state.frozenDays);
   const week = Array.from({ length: 7 }, (_, i) => {
@@ -63,6 +66,7 @@ export function ProgressStrip({ className }: { className?: string }) {
         <ChevronRight className="hidden size-4 shrink-0 text-foreground-subtle transition-transform duration-200 group-hover:translate-x-0.5 sm:block" />
       </div>
 
+      {!compact && (
       <div className="relative mt-4 flex items-center gap-3">
         <div className="flex gap-1.5" aria-label="This week">
           {week.map((d, i) => (
@@ -103,6 +107,7 @@ export function ProgressStrip({ className }: { className?: string }) {
           <span className="whitespace-nowrap rounded-full bg-overlay-hover px-2.5 py-1 text-[11.5px] font-bold tabular-nums text-foreground-muted sm:hidden">{questsDone}/3</span>
         </div>
       </div>
+      )}
     </Link>
   );
 }

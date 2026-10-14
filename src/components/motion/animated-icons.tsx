@@ -41,7 +41,7 @@ export function AnimatedCheckToggle({
       {burst > 0 && (
         <span key={burst} aria-hidden className="check-burst pointer-events-none absolute inset-0">
           <span className="check-burst-ring" />
-          {[0, 60, 120, 180, 240, 300].map((deg) => (
+          {[0, 60, 120, 180, 240, 300, 30, 90, 150, 210, 270, 330].map((deg) => (
             <span key={deg} className="check-spark" style={{ ["--a" as string]: `${deg}deg` }} />
           ))}
         </span>

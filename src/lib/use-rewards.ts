@@ -6,13 +6,14 @@ import { toast } from "sonner";
 import { fetcher } from "@/lib/types";
 import { useAssignments, useTasks } from "@/lib/hooks";
 import { computeProgress, toRAssignment, toRTask, type Progress } from "@/lib/rewards/engine";
-import { DEFAULT_EQUIPPED, RULES_MAX_FREEZES, type Equipped } from "@/lib/rewards/catalog";
+import { DEFAULT_EQUIPPED, DEFAULT_PREFS, maxFreezesFor, type Equipped, type RewardPrefs, type Slot } from "@/lib/rewards/catalog";
 
 export interface RewardsState {
   startedAt: string;
   spent: number;
   unlocked: string[];
   equipped: Equipped;
+  prefs: RewardPrefs;
   freezes: number;
   frozenDays: string[];
   awarded: string[];
@@ -116,10 +117,14 @@ export function useRewards() {
     progress,
     balance: state && progress ? Math.max(0, progress.earned - state.spent) : 0,
     equipped: state?.equipped ?? DEFAULT_EQUIPPED,
+    prefs: state?.prefs ?? DEFAULT_PREFS,
+    /** Rewards on (the default). Off hides every piece of the feature. */
+    enabled: state?.prefs.enabled ?? true,
+    setPrefs: (prefs: Partial<Omit<RewardPrefs, "weeklyGrant">>) => run({ type: "prefs", prefs }),
     owns: (id: string) => !!state?.unlocked.includes(id),
-    maxFreezes: RULES_MAX_FREEZES,
+    maxFreezes: maxFreezesFor(state?.unlocked ?? []),
     buy: (id: string, name: string) => run({ type: "buy", id }, `${name} is yours`),
-    equip: (slot: keyof Equipped, id: string | null) => run({ type: "equip", slot, id }),
+    equip: (slot: Slot, id: string | null) => run({ type: "equip", slot, id }),
     celebrate: (body: { level?: number; badges?: string[] }) => post({ type: "celebrate", ...body }).then((s) => mutate({ state: s, shared: false }, { revalidate: false })).catch(() => {}),
   };
 }

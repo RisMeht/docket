@@ -3,7 +3,9 @@
 import { Suspense, useMemo, useRef, useState } from "react";
 import { DateTime } from "luxon";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, HelpCircle, Lock } from "@/components/icons";
+import { Check, HelpCircle, Lock, Play, Settings } from "@/components/icons";
+import { RewardsSettings } from "@/components/rewards/settings-panel";
+import { playRewardSound } from "@/lib/rewards/sounds";
 import { PageHeading } from "@/components/page-heading";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -14,7 +16,7 @@ import { useRewards } from "@/lib/use-rewards";
 import { useMe } from "@/lib/hooks";
 import { useTheme, SCENES } from "@/components/theme-provider";
 import { openUi } from "@/lib/ui-bus";
-import { SHOP, type ShopItem } from "@/lib/rewards/catalog";
+import { FLAME_SKINS, GLOWS, SHOP, SLOT_KIND, type ShopItem, type Slot } from "@/lib/rewards/catalog";
 import { RULES, type BadgeStatus } from "@/lib/rewards/engine";
 import { cn } from "@/lib/utils";
 
@@ -29,12 +31,25 @@ function Rewards() {
   const r = useRewards();
   const { data: me } = useMe();
   const [tab, setTab] = useState<Tab>("overview");
+  const [prefsOpen, setPrefsOpen] = useState(false);
   const initials = (me?.user?.name ?? "?").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("");
 
   if (r.shared) {
     return (
       <div className="mx-auto max-w-3xl p-4 md:p-6">
         <PageHeading eyebrow="Rewards" title="Rewards" subtitle="Rewards are for your own workspace. Switch back to earn XP." />
+      </div>
+    );
+  }
+  if (r.state && !r.enabled) {
+    return (
+      <div className="mx-auto flex max-w-xl flex-col items-center gap-4 p-8 text-center">
+        <Gem className="size-14 opacity-60" />
+        <h1 className="text-[26px] font-semibold tracking-[-0.03em] text-foreground">Rewards are off</h1>
+        <p className="text-[14.5px] leading-relaxed text-foreground-muted">XP, streaks and the shop are hidden everywhere. Your progress is saved, so nothing is lost if you turn them back on.</p>
+        <button onClick={() => void r.setPrefs({ enabled: true })} className="glass-tint h-11 rounded-full px-6 text-[14.5px] font-semibold text-accent-foreground">
+          Turn Rewards on
+        </button>
       </div>
     );
   }
@@ -118,10 +133,25 @@ function Rewards() {
             { value: "history", label: "History" },
           ]}
         />
-        <button onClick={() => openUi("rewards-tour")} className="glass-control flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[12.5px] font-semibold text-foreground-muted transition-colors hover:text-foreground">
-          <HelpCircle className="size-4" /> How it works
-        </button>
+        <div className="flex gap-2">
+          <button onClick={() => openUi("rewards-tour")} className="glass-control flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[12.5px] font-semibold text-foreground-muted transition-colors hover:text-foreground">
+            <HelpCircle className="size-4" /> How it works
+          </button>
+          <button onClick={() => setPrefsOpen(true)} aria-label="Rewards settings" className="glass-control flex size-9 items-center justify-center rounded-full text-foreground-muted transition-colors hover:text-foreground">
+            <Settings className="size-4" />
+          </button>
+        </div>
       </div>
+
+      <Dialog open={prefsOpen} onOpenChange={setPrefsOpen}>
+        <DialogContent className="max-w-md">
+          <DialogTitle>Rewards settings</DialogTitle>
+          <DialogDescription>Choose how much of Rewards you see.</DialogDescription>
+          <div className="mt-2">
+            <RewardsSettings />
+          </div>
+        </DialogContent>
+      </Dialog>
 
       <AnimatePresence mode="wait" initial={false}>
         <motion.div key={tab} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.26, ease: EASE }} className="flex flex-col gap-6">
@@ -335,8 +365,8 @@ function EffectPreview({ id }: { id: string }) {
       {n > 0 && (
         <span key={n} aria-hidden className="check-burst pointer-events-none absolute inset-0">
           <span className="check-burst-ring" />
-          {[0, 60, 120, 180, 240, 300].map((deg) => (
-            <span key={deg} className="check-spark" style={{ ["--a" as string]: `${deg * 1}deg` }} />
+          {[0, 60, 120, 180, 240, 300, 30, 90, 150, 210, 270, 330].map((deg) => (
+            <span key={deg} className="check-spark" style={{ ["--a" as string]: `${deg}deg` }} />
           ))}
         </span>
       )}
@@ -351,20 +381,31 @@ function Shop({ r, initials }: { r: R; initials: string }) {
   const [flash, setFlash] = useState<string | null>(null);
   const refs = useRef<Record<string, HTMLElement | null>>({});
   const sections: { id: string; title: string; hint: string; kinds: ShopItem["kind"][] }[] = [
+    { id: "perk", title: "Upgrades", hint: "Permanent perks", kinds: ["perk"] },
+    { id: "flame", title: "Flame skins", hint: "Recolor your streak flame", kinds: ["flame"] },
     { id: "icon", title: "Profile icons", hint: "Replace your initials", kinds: ["icon"] },
     { id: "frame", title: "Frames", hint: "A ring around your icon", kinds: ["frame"] },
     { id: "effect", title: "Check-off effects", hint: "Tap one to preview", kinds: ["effect"] },
+    { id: "glow", title: "Today glows", hint: "Color in the greeting card", kinds: ["glow"] },
+    { id: "sound", title: "Sounds", hint: "Tap to hear", kinds: ["sound"] },
     { id: "theme", title: "Themes", hint: "Cinematic backgrounds", kinds: ["theme"] },
-    { id: "title", title: "Titles", hint: "Earned with badges", kinds: ["title"] },
+    { id: "title", title: "Titles", hint: "Shown under your name", kinds: ["title"] },
     { id: "freeze", title: "Extras", hint: "Streak freeze", kinds: ["freeze"] },
   ];
-  const slotOf = (k: ShopItem["kind"]) => ({ icon: "icon", frame: "frame", effect: "effect", title: "title" } as const)[k as "icon"];
+  const slotOf = (k: ShopItem["kind"]) => (Object.keys(SLOT_KIND) as Slot[]).find((s) => SLOT_KIND[s] === k) ?? null;
 
   function preview(item: ShopItem) {
     if (item.kind === "icon") return <span className="block size-14"><IconTile id={item.id} /></span>;
-    if (item.kind === "frame") return <RewardAvatar initials={initials} icon={r.equipped.icon} frame={item.id.replace("frame-", "frame-")} className="size-12" />;
+    if (item.kind === "frame") return <RewardAvatar initials={initials} icon={r.equipped.icon} frame={item.id} className="size-12" />;
     if (item.kind === "effect") return <EffectPreview id={item.id} />;
     if (item.kind === "freeze") return <Crystal className="size-12" />;
+    if (item.kind === "perk") return <span className="flex items-center gap-3"><Crystal className="size-12" /><span className="text-[13px] font-semibold text-foreground-muted">{item.id === "perk-weekly" ? "+1 every Monday" : "Hold 3 freezes"}</span></span>;
+    if (item.kind === "flame") {
+      const k = FLAME_SKINS[item.id];
+      return <span style={{ ["--fl-c" as string]: k.c, ["--fl-b" as string]: k.b, ["--fl-a" as string]: k.a, ["--fl-end" as string]: k.end }}><Flame className="h-14 w-11" /></span>;
+    }
+    if (item.kind === "glow") return <span className="block h-full w-full rounded-[14px]" style={{ background: GLOWS[item.id], backgroundColor: "var(--surface)" }} />;
+    if (item.kind === "sound") return <button onClick={() => playRewardSound(item.id)} aria-label="Play" className="grid size-12 place-items-center rounded-full bg-[var(--rar)] text-white shadow-md transition-transform active:scale-90"><Play className="size-5" weight="bold" /></button>;
     if (item.kind === "title") return <span className="rounded-full bg-overlay-hover-strong px-3 py-1 text-[12.5px] font-bold text-foreground">{item.name}</span>;
     const id = item.id.replace("scene-", "");
     return <span className="block h-full w-full rounded-[14px] bg-cover bg-center" style={{ backgroundImage: `url(/scenes/${id}-light.webp)` }} />;
@@ -397,12 +438,12 @@ function Shop({ r, initials }: { r: R; initials: string }) {
             {SHOP.filter((i) => sec.kinds.includes(i.kind)).map((item, idx) => {
               const sceneId = item.kind === "theme" ? item.id.replace("scene-", "") : null;
               const label = sceneId ? (SCENES.find((s) => s.id === sceneId)?.label ?? item.name) : item.name;
-              const owned = item.kind === "title" ? earned.has(item.badge!) : r.owns(item.id);
-              const slot = item.kind === "freeze" || item.kind === "theme" ? null : slotOf(item.kind);
+              const owned = item.kind === "title" && item.badge ? earned.has(item.badge) : r.owns(item.id);
+              const slot = item.kind === "freeze" || item.kind === "theme" || item.kind === "perk" ? null : slotOf(item.kind);
               const equipped = slot ? r.equipped[slot] === item.id : sceneId ? scene === sceneId : false;
               const levelLocked = !!item.minLevel && level < item.minLevel && !owned;
               const need = item.price - r.balance;
-              const rarity = item.kind === "title" ? "epic" : rarityOf(item.price);
+              const rarity = item.kind === "title" && item.badge ? "epic" : rarityOf(item.price);
               const freezeFull = item.kind === "freeze" && r.state!.freezes >= r.maxFreezes;
               return (
                 <motion.li
@@ -411,14 +452,14 @@ function Shop({ r, initials }: { r: R; initials: string }) {
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true, margin: "0px 0px -40px 0px" }}
                   transition={{ ...SPRING, delay: (idx % 3) * 0.05 }}
-                  className={cn("shop-tile flex flex-col gap-3 p-3", `rarity-${rarity}`, flash === item.id && "buy-flash")}
-                  data-equipped={equipped || undefined}
+                  className={cn("shop-tile flex flex-col gap-3 p-3", `rarity-${rarity}`, flash === item.id && "buy-flash", item.kind === "perk" && "col-span-2")}
+                  data-equipped={equipped || owned && item.kind === "perk" ? true : undefined}
                 >
-                  <div className={cn("shop-stage relative", item.kind === "theme" && "!p-0 overflow-hidden")}>
+                  <div className={cn("shop-stage relative", (item.kind === "theme" || item.kind === "glow") && "!p-0 overflow-hidden", item.kind === "perk" && "perk-stage")}>
                     {preview(item)}
                     {levelLocked && (
-                      <span className="absolute inset-0 grid place-items-center rounded-[16px] bg-background/55 backdrop-blur-[2px]" style={{ position: "absolute" }}>
-                        <span className="flex items-center gap-1 rounded-full bg-surface px-2.5 py-1 text-[11.5px] font-bold text-foreground-muted shadow-sm"><Lock className="size-3" weight="bold" /> Level {item.minLevel}</span>
+                      <span className="absolute bottom-1.5 left-1/2 -translate-x-1/2" style={{ position: "absolute" }}>
+                        <span className="flex items-center gap-1 rounded-full bg-surface/95 px-2.5 py-1 text-[11px] font-bold text-foreground-muted shadow-sm"><Lock className="size-3" weight="bold" /> Level {item.minLevel}</span>
                       </span>
                     )}
                     {equipped && <span className="absolute right-1.5 top-1.5 grid size-5 place-items-center rounded-full bg-[var(--rar)] text-white" style={{ position: "absolute" }}><Check className="size-3" weight="bold" /></span>}
@@ -428,8 +469,10 @@ function Shop({ r, initials }: { r: R; initials: string }) {
                     <p className="truncate text-[12px] text-foreground-muted">{item.desc}</p>
                   </div>
                   <div className="mt-auto">
-                    {item.kind === "title" ? (
-                      owned ? <TileButton on={equipped} label={equipped ? "Equipped" : "Equip"} onClick={() => void r.equip("title", equipped ? null : item.id)} /> : <TileButton disabled label="Earn the badge" />
+                    {item.kind === "perk" ? (
+                      owned ? <TileButton on label="Active" disabled /> : levelLocked ? <TileButton disabled label={`Level ${item.minLevel}`} /> : <TileButton disabled={need > 0} price={item.price} label={need > 0 ? `${need} more` : "Buy"} onClick={() => { setFlash(item.id); void r.buy(item.id, item.name); setTimeout(() => setFlash(null), 800); }} />
+                    ) : item.kind === "title" && item.badge && !owned ? (
+                      <TileButton disabled label="Earn the badge" />
                     ) : item.kind === "freeze" ? (
                       <TileButton disabled={freezeFull || r.balance < item.price} price={freezeFull ? undefined : item.price} label={freezeFull ? `${r.state!.freezes}/${r.maxFreezes} held` : "Buy"} onClick={() => { setFlash(item.id); void r.buy(item.id, item.name); }} />
                     ) : owned ? (

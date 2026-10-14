@@ -4690,3 +4690,52 @@ button:hover > .medal-earned, .medal-earned:hover { transform: translateY(-2px) 
   .flame-risk, .medal-shine, .bar-sheen::after { animation: none; }
   .shop-tile, .shop-tile:hover { transition: none; transform: none; }
 }
+
+/* ============================================================
+   Rewards 1.1: calmer motion, more things to own
+   ============================================================ */
+/* Nothing loops on its own any more. Shines play once as things appear. */
+.flame-live, .flame-risk { animation: none; }
+.medal-shine { animation: medal-shine 1.5s cubic-bezier(0.4, 0, 0.2, 1) 0.5s 1 both; }
+.bar-sheen::after { animation: bar-sheen 1.6s cubic-bezier(0.4, 0, 0.2, 1) 0.7s 1 both; }
+@keyframes bar-sheen { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+@keyframes medal-shine { 0% { transform: translateX(0) skewX(-20deg); } 100% { transform: translateX(130px) skewX(-20deg); } }
+
+/* Animated frames turn slowly, and not at all in calm mode. */
+.frame-ember::before, .frame-aurora::before, .frame-prism::before, .frame-holo::before, .frame-neon::before { animation-duration: 22s; }
+html[data-calm] .reward-avatar::before { animation: none; }
+
+/* More frames */
+.frame-glacier::before { opacity: 1; background: conic-gradient(from 90deg, #f0f9ff, #7dd3fc, #e0f2fe, #38bdf8, #f0f9ff); }
+.frame-sakura::before { opacity: 1; background: conic-gradient(from 30deg, #fecdd3, #f472b6, #fbcfe8, #fda4af, #fecdd3); }
+.frame-neon::before { opacity: 1; background: conic-gradient(from 0deg, #22d3ee, #d946ef, #22d3ee); animation: frame-turn 22s linear infinite; filter: drop-shadow(0 0 5px rgba(217, 70, 239, 0.7)); }
+.frame-void::before { opacity: 1; background: conic-gradient(from 0deg, #1e1b4b, #4c1d95, #0f172a, #6d28d9, #1e1b4b); box-shadow: 0 0 12px rgba(109, 40, 217, 0.55); }
+.frame-holo::before { opacity: 1; background: conic-gradient(from 0deg, #fda4af, #fde68a, #86efac, #7dd3fc, #c4b5fd, #f0abfc, #fda4af); animation: frame-turn 22s linear infinite; filter: saturate(1.3); }
+
+/* Check-off effects: twelve sparks exist, the plain look uses six. */
+.check-burst .check-spark:nth-child(n + 8) { display: none; }
+[data-fx] .check-burst .check-spark:nth-child(n + 8) { display: block; }
+[data-fx="fx-petals"] .check-spark { width: 7px; height: 4px; margin: -2px 0 0 -3.5px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: #f9a8d4; }
+[data-fx="fx-petals"] .check-spark:nth-child(even) { background: #fecdd3; }
+[data-fx="fx-petals"] .check-burst-ring { border-color: #f9a8d4; }
+[data-fx="fx-fireworks"] .check-spark { animation-name: check-spark-far; width: 5px; height: 5px; }
+[data-fx="fx-fireworks"] .check-spark:nth-child(3n) { background: #fbbf24; }
+[data-fx="fx-fireworks"] .check-spark:nth-child(3n + 1) { background: #f43f5e; }
+[data-fx="fx-fireworks"] .check-spark:nth-child(3n + 2) { background: #60a5fa; }
+[data-fx="fx-fireworks"] .check-burst-ring { border-color: #fbbf24; animation-duration: 700ms; }
+[data-fx="fx-cosmic"] .check-spark { animation-name: check-spark-far; background: #e9d5ff; box-shadow: 0 0 6px #a855f7; }
+[data-fx="fx-cosmic"] .check-spark:nth-child(odd) { background: #818cf8; }
+[data-fx="fx-cosmic"] .check-burst-ring { border-color: #a855f7; border-width: 3px; animation-duration: 760ms; box-shadow: 0 0 14px #a855f7; }
+@keyframes check-spark-far {
+  0% { opacity: 0; transform: rotate(var(--a)) translateY(0) scale(0.4); }
+  18% { opacity: 1; }
+  100% { opacity: 0; transform: rotate(var(--a)) translateY(-31px) scale(0.7); }
+}
+
+/* Today card glow (Rewards shop). */
+html[data-glow] .heading-glow { background: var(--glow-bg) !important; opacity: 0.9; }
+
+/* Shop: richer stages */
+.shop-tile[data-kind="perk"] { grid-column: span 2; }
+.perk-stage { background: radial-gradient(60% 120% at 20% 0%, color-mix(in srgb, var(--rar) 25%, transparent), transparent 70%), color-mix(in srgb, var(--rar) 6%, var(--overlay-hover)); }
+@media (max-width: 767px) { .shop-tile[data-kind="perk"] { grid-column: span 2; } }

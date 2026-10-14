@@ -16,6 +16,7 @@ import { CanvasReadOnlyToggle } from "@/components/canvas/canvas-read-only-toggl
 import { cn } from "@/lib/utils";
 import { PageHeading } from "@/components/page-heading";
 import { openUi } from "@/lib/ui-bus";
+import { RewardsSettings } from "@/components/rewards/settings-panel";
 import { WhatsNew } from "@/components/settings/whats-new";
 import { VERSION } from "@/lib/changelog";
 import { useUnseenUpdate } from "@/lib/use-unseen-update";
@@ -392,6 +393,9 @@ function SettingsForm() {
                 <Button variant="secondary" onClick={startTour}>
                   <PlayCircle /> Replay tour
                 </Button>
+              </Panel>
+              <Panel icon={Sparkles} tint="#6366f1" title="Rewards" description="XP, streaks and the shop are an add-on. Turn them off, or choose how much you see." index={2}>
+                <RewardsSettings />
               </Panel>
               <Panel icon={Sparkles} tint="#6366f1" title="Rewards tutorial" description="A one minute look at XP, streaks, quests, badges and the shop." index={2}>
                 <Button variant="secondary" onClick={() => openUi("rewards-tour")}>

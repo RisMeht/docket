@@ -1,7 +1,7 @@
 "use client";
 
 import { memo, useEffect, useRef, useState } from "react";
-import { Check, X, Palette, LayoutDashboard, BarChart3, AlertTriangle, Star, Sun, Moon, ImagePlus, Loader2, RefreshCw, Lock } from "@/components/icons";
+import { Check, X, Palette, LayoutDashboard, BarChart3, AlertTriangle, Star, Sun, Moon, ImagePlus, Loader2, RefreshCw, Lock, Sparkles } from "@/components/icons";
 import { toast } from "sonner";
 import { DialogClose } from "@radix-ui/react-dialog";
 import { AnimatePresence, motion } from "framer-motion";
@@ -22,7 +22,8 @@ const SCENE_GROUPS = [
   { name: "Living", note: "Organic forms and brighter colour." },
 ].map((group) => ({ ...group, scenes: SCENES.filter((scene) => scene.group === group.name) }));
 
-const WIDGET_ROWS: { key: "missingAlerts" | "starred" | "stats"; label: string; description: string }[] = [
+const WIDGET_ROWS: { key: "missingAlerts" | "starred" | "stats" | "progress"; label: string; description: string }[] = [
+  { key: "progress", label: "Progress", description: "Level, streak and daily quests (Rewards)" },
   { key: "stats", label: "Quick stats", description: "Due today, missing, and completed-this-week counts" },
   { key: "missingAlerts", label: "Missing work", description: "Banner listing overdue submissions" },
   { key: "starred", label: "Starred", description: "Your starred assignments and tasks" },
@@ -195,7 +196,7 @@ function Slider({ label, min, max, step, value, onChange, format }: { label: str
 
 type Section = "appearance" | "today";
 
-const WIDGET_ICONS = { stats: BarChart3, missingAlerts: AlertTriangle, starred: Star } as const;
+const WIDGET_ICONS = { stats: BarChart3, missingAlerts: AlertTriangle, starred: Star, progress: Sparkles } as const;
 
 /** The preview's picture: a new scene settles in over the old one (a soft
  * zoom and fade on the compositor), then the old one is dropped. */
@@ -297,7 +298,7 @@ export function CustomizeDashboardDialog({
   const rewards = useRewards();
   const lockedPrice = (id: string) => {
     const price = SCENE_PRICES[id];
-    if (price === undefined || !rewards.ready || rewards.shared || scene === id || rewards.owns(`scene-${id}`)) return undefined;
+    if (price === undefined || !rewards.ready || rewards.shared || !rewards.enabled || scene === id || rewards.owns(`scene-${id}`)) return undefined;
     return price;
   };
   function pickScene(id: Exclude<Scene, "custom">, label: string) {

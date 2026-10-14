@@ -2,13 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { requireUser, handleApiError, jsonError } from "@/lib/api-helpers";
 import { getSession } from "@/lib/auth";
-import { applyAction, readState } from "@/lib/rewards/server";
+import { applyAction, grantWeekly, readState } from "@/lib/rewards/server";
 
-const slot = z.enum(["icon", "frame", "effect", "title"]);
+const slot = z.enum(["icon", "frame", "effect", "title", "flame", "glow", "sound"]);
 const action = z.discriminatedUnion("type", [
   z.object({ type: z.literal("start"), scene: z.string().max(40).nullish() }),
   z.object({ type: z.literal("buy"), id: z.string().max(60) }),
   z.object({ type: z.literal("equip"), slot, id: z.string().max(60).nullable() }),
+  z.object({ type: z.literal("prefs"), prefs: z.object({ enabled: z.boolean().optional(), widget: z.enum(["full", "compact"]).optional(), calm: z.boolean().optional() }) }),
   z.object({ type: z.literal("use-freeze"), days: z.array(z.string().regex(/^\d{4}-\d{2}-\d{2}$/)).max(3) }),
   z.object({ type: z.literal("celebrate"), level: z.number().int().min(1).max(500).optional(), badges: z.array(z.string().max(40)).max(40).optional() }),
 ]);
@@ -23,7 +24,8 @@ export async function GET() {
   try {
     const user = await requireUser();
     if (await shared()) return NextResponse.json({ state: null, shared: true });
-    return NextResponse.json({ state: await readState(user.id), shared: false });
+    const stored = await readState(user.id);
+    return NextResponse.json({ state: stored ? await grantWeekly(user.id, stored) : null, shared: false });
   } catch (err) {
     return handleApiError(err);
   }
