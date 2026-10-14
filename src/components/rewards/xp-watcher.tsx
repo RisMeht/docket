@@ -8,6 +8,7 @@ import { FLAME_SKINS, GLOWS, SHOP } from "@/lib/rewards/catalog";
 import { playRewardSound } from "@/lib/rewards/sounds";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useRewards } from "@/lib/use-rewards";
+import { useLeague, useLeagueSync } from "@/lib/use-league";
 import { levelTitle } from "@/lib/rewards/engine";
 import { useRouter } from "next/navigation";
 
@@ -41,6 +42,8 @@ export function XpWatcher() {
   const rewards = useRewards();
   const router = useRouter();
   const { progress, state } = rewards;
+  const league = useLeague(rewards.enabled && !rewards.shared);
+  useLeagueSync(progress?.earned, !!league.league?.joined, league.sync);
   const prev = useRef<{ earned: number; at: number } | null>(null);
   const [chips, setChips] = useState<Chip[]>([]);
   const [levelUp, setLevelUp] = useState<number | null>(null);

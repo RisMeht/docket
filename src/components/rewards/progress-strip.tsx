@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 /** Today's progress card: a liquid glass panel with the level ring, the XP
  * bar, a streak capsule, the week as glass nodes and the day's quests as a
  * segmented track. Taps through to Rewards. */
-export function ProgressStrip({ className }: { className?: string }) {
+export function ProgressStrip({ className, embedded = false }: { className?: string; embedded?: boolean }) {
   const { progress, state, shared, enabled } = useRewards();
   const [widgets] = useDashboardWidgets();
   if (shared || !enabled || !widgets.progress || !progress || !state) return null;
@@ -35,7 +35,11 @@ export function ProgressStrip({ className }: { className?: string }) {
     <Link
       href="/rewards"
       data-tour="rewards"
-      className={cn("reward-glass reward-hero group relative block overflow-hidden rounded-[26px] p-4 transition-transform duration-300 active:scale-[0.99] sm:p-5", className)}
+      className={cn(
+        "group relative block transition-transform duration-300 active:scale-[0.995]",
+        embedded ? "-mx-2 mt-5 rounded-[22px] border-t border-border/70 px-2 pb-1 pt-4 hover:bg-overlay-hover/60" : "reward-glass reward-hero overflow-hidden rounded-[26px] p-4 sm:p-5",
+        className
+      )}
       style={{ position: "relative" }}
     >
       <div className="relative flex items-center gap-4">

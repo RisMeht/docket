@@ -1,0 +1,142 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { motion } from "framer-motion";
+import { ArrowUp, Check, Lock, Users } from "@/components/icons";
+import { LeagueBadge } from "@/components/rewards/art";
+import { useLeague } from "@/lib/use-league";
+import { LEAGUES } from "@/lib/rewards/engine";
+import { cn } from "@/lib/utils";
+
+const SPRING = { type: "spring", stiffness: 380, damping: 30 } as const;
+
+function useCountdown(endsAt: string | undefined) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 30_000);
+    return () => clearInterval(t);
+  }, []);
+  if (!endsAt) return "";
+  const ms = Math.max(0, new Date(endsAt).getTime() - now);
+  const d = Math.floor(ms / 86_400_000);
+  const h = Math.floor((ms % 86_400_000) / 3_600_000);
+  return d > 0 ? `${d}d ${h}h left` : `${h}h left`;
+}
+
+export function LeagueTab() {
+  const { league, isLoading, join, leave } = useLeague(true);
+  const left = useCountdown(league?.endsAt);
+  if (isLoading && !league) return <div className="h-64 animate-pulse rounded-[26px] bg-overlay-hover" />;
+
+  // ------------------------------------------------ not in a league yet
+  if (!league?.joined) {
+    return (
+      <div className="reward-glass relative overflow-hidden rounded-[28px] p-6 sm:p-9">
+        <div className="relative flex flex-col items-center gap-5 text-center">
+          <div className="flex -space-x-4">
+            {[3, 2, 4].map((i, n) => (
+              <motion.span key={i} initial={{ opacity: 0, y: 12, scale: 0.85 }} animate={{ opacity: 1, y: 0, scale: n === 1 ? 1.15 : 1 }} transition={{ ...SPRING, delay: n * 0.08 }} className={n === 1 ? "z-10" : ""}>
+                <LeagueBadge from={LEAGUES[i].from} to={LEAGUES[i].to} size={n === 1 ? 84 : 66} />
+              </motion.span>
+            ))}
+          </div>
+          <div>
+            <h2 className="text-[26px] font-semibold tracking-[-0.035em] text-foreground">Weekly leagues</h2>
+            <p className="mx-auto mt-2 max-w-md text-[14.5px] leading-relaxed text-foreground-muted">
+              Compete with up to 30 other students each week. Finish confirmed work to climb, move up a league, and keep going. It resets every Monday.
+            </p>
+          </div>
+          <ul className="grid w-full max-w-md gap-2 text-left text-[13.5px] text-foreground-muted">
+            {[
+              "Only confirmed work counts: turned in on Canvas, or on paper. Ticking things off half done earns nothing here.",
+              "You show up as your first name and last initial. You can leave any time and it's all removed.",
+              "Top finishers move up a league; the bottom move down.",
+            ].map((t) => (
+              <li key={t} className="flex gap-2.5">
+                <Check className="mt-0.5 size-4 shrink-0 text-emerald-500" weight="bold" />
+                {t}
+              </li>
+            ))}
+          </ul>
+          <button onClick={() => void join()} className="glass-tint h-12 rounded-full px-8 text-[15px] font-semibold text-accent-foreground">
+            Join the league
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // ------------------------------------------------ standings
+  const t = LEAGUES[league.tier];
+  const promoteLine = league.up;
+  const demoteFrom = league.size - league.down;
+  return (
+    <>
+      {league.last && (
+        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className={cn("flex items-center gap-3 rounded-[20px] px-4 py-3 text-[13.5px] font-semibold", league.last.result === "promoted" ? "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300" : league.last.result === "demoted" ? "bg-danger/10 text-danger" : "bg-overlay-hover text-foreground-muted")}>
+          {league.last.result === "promoted" ? "You moved up a league" : league.last.result === "demoted" ? "You moved down a league" : "You stayed in your league"} last week. You finished {league.last.rank} of {league.last.size} with {league.last.xp} XP.
+        </motion.div>
+      )}
+
+      <div className="reward-glass relative overflow-hidden rounded-[28px] p-5 sm:p-7">
+        <div aria-hidden className="pointer-events-none absolute -right-10 -top-16 size-64 rounded-full opacity-40 blur-3xl" style={{ background: `radial-gradient(circle, ${t.to}, transparent 70%)` }} />
+        <div className="relative flex flex-wrap items-center gap-5">
+          <LeagueBadge from={t.from} to={t.to} size={78} />
+          <div className="min-w-[170px] flex-1">
+            <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-foreground-subtle">{left}</p>
+            <h2 className="text-[30px] font-semibold leading-tight tracking-[-0.04em] text-foreground">{t.name} league</h2>
+            <p className="mt-1 text-[13.5px] text-foreground-muted">
+              You&apos;re <b className="text-foreground">#{league.rank}</b> of {league.size}
+              {league.up > 0 && league.rank <= promoteLine && league.xp > 0 ? " and in the promotion zone" : ""}
+            </p>
+          </div>
+          <div className="reward-chip px-4 py-3 text-center">
+            <p className="text-[26px] font-bold leading-none tabular-nums text-foreground">{league.xp}</p>
+            <p className="mt-1 text-[11px] font-semibold uppercase tracking-[0.1em] text-foreground-subtle">League XP</p>
+          </div>
+        </div>
+      </div>
+
+      <ol className="reward-glass overflow-hidden rounded-[26px]">
+        {league.standings.map((s, i) => {
+          const promo = league.up > 0 && s.rank <= promoteLine && s.xp > 0;
+          const demo = league.down > 0 && s.rank > demoteFrom;
+          return (
+            <motion.li
+              key={s.rank + s.name}
+              initial={{ opacity: 0, x: -8 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ ...SPRING, delay: Math.min(i, 12) * 0.025 }}
+              className={cn("relative flex items-center gap-3.5 px-4 py-3 text-[14px]", i > 0 && "border-t border-border", s.you && "bg-accent-soft")}
+            >
+              <span className={cn("absolute inset-y-0 left-0 w-1", promo ? "bg-emerald-500" : demo ? "bg-danger/70" : "bg-transparent")} />
+              <span className={cn("w-6 text-center text-[13px] font-bold tabular-nums", s.rank <= 3 ? "text-amber-500" : "text-foreground-subtle")}>{s.rank}</span>
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-slate-200 to-slate-300 text-[13px] font-bold text-slate-600 dark:from-slate-600 dark:to-slate-700 dark:text-slate-100">
+                {s.name[0]}
+              </span>
+              <span className={cn("min-w-0 flex-1 truncate font-semibold", s.you ? "text-accent" : "text-foreground")}>
+                {s.name}
+                {s.you && <span className="ml-2 rounded-full bg-accent px-2 py-0.5 text-[10.5px] font-bold text-accent-foreground">You</span>}
+              </span>
+              {promo && <ArrowUp className="size-4 text-emerald-500" weight="bold" />}
+              <span className="w-16 text-right font-bold tabular-nums text-foreground">{s.xp}</span>
+            </motion.li>
+          );
+        })}
+      </ol>
+      {league.size < 6 && (
+        <p className="flex items-center gap-2 px-1 text-[12.5px] text-foreground-subtle">
+          <Users className="size-4" /> It&apos;s quiet in here. More students join as they open Rewards.
+        </p>
+      )}
+      <div className="flex flex-wrap items-center justify-between gap-3 px-1 text-[12.5px] text-foreground-subtle">
+        <span className="flex items-center gap-1.5">
+          <Lock className="size-3.5" /> Shown as your first name and last initial. Only confirmed work counts.
+        </span>
+        <button onClick={() => void leave()} className="font-semibold text-foreground-muted underline-offset-2 hover:text-danger hover:underline">
+          Leave the league
+        </button>
+      </div>
+    </>
+  );
+}

@@ -4,6 +4,7 @@ import { Suspense, useMemo, useRef, useState } from "react";
 import { DateTime } from "luxon";
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, HelpCircle, Lock, Play, Settings } from "@/components/icons";
+import { LeagueTab } from "@/components/rewards/league-tab";
 import { RewardsSettings } from "@/components/rewards/settings-panel";
 import { playRewardSound } from "@/lib/rewards/sounds";
 import { PageHeading } from "@/components/page-heading";
@@ -20,7 +21,7 @@ import { FLAME_SKINS, GLOWS, SHOP, SLOT_KIND, type ShopItem, type Slot } from "@
 import { RULES, type BadgeStatus } from "@/lib/rewards/engine";
 import { cn } from "@/lib/utils";
 
-type Tab = "overview" | "badges" | "shop" | "history";
+type Tab = "overview" | "league" | "badges" | "shop" | "history";
 type R = ReturnType<typeof useRewards>;
 const EASE = [0.22, 1, 0.36, 1] as const;
 const SPRING = { type: "spring", stiffness: 380, damping: 30 } as const;
@@ -128,6 +129,7 @@ function Rewards() {
           onChange={setTab}
           options={[
             { value: "overview", label: "Overview" },
+            { value: "league", label: "League" },
             { value: "badges", label: `Badges ${earnedBadges}/${p.badges.length}` },
             { value: "shop", label: "Shop" },
             { value: "history", label: "History" },
@@ -136,6 +138,9 @@ function Rewards() {
         <div className="flex gap-2">
           <button onClick={() => openUi("rewards-tour")} className="glass-control flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[12.5px] font-semibold text-foreground-muted transition-colors hover:text-foreground">
             <HelpCircle className="size-4" /> How it works
+          </button>
+          <button onClick={() => void r.setPrefs({ enabled: false })} className="flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[12.5px] font-semibold text-foreground-muted transition-colors hover:bg-danger/10 hover:text-danger">
+            Turn off Rewards
           </button>
           <button onClick={() => setPrefsOpen(true)} aria-label="Rewards settings" className="glass-control flex size-9 items-center justify-center rounded-full text-foreground-muted transition-colors hover:text-foreground">
             <Settings className="size-4" />
@@ -156,6 +161,7 @@ function Rewards() {
       <AnimatePresence mode="wait" initial={false}>
         <motion.div key={tab} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.26, ease: EASE }} className="flex flex-col gap-6">
           {tab === "overview" && <Overview r={r} />}
+          {tab === "league" && <LeagueTab />}
           {tab === "badges" && <Badges r={r} />}
           {tab === "shop" && <Shop r={r} initials={initials} />}
           {tab === "history" && <History r={r} />}

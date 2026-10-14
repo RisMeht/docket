@@ -32,6 +32,9 @@ export interface RAssignment {
   submittedAt: string | null;
   points: number | null;
   excused: boolean;
+  /** Handed in through Canvas (upload, text, quiz...), so a real turn-in
+   * can be confirmed. On paper / nothing to hand in is not digital. */
+  digital?: boolean;
 }
 
 export interface RTask {
@@ -74,6 +77,9 @@ export const RULES = {
   assignmentsPerDay: 12,
   dailyCeiling: 200,
   selfReportHorizonDays: 7,
+  /** Self-reported check-offs of Canvas-submitted work pay this share until Canvas confirms the turn-in. */
+  unverifiedShare: 0.5,
+  taskLeaguePerDay: 15,
   streakBonusPer: 2,
   streakBonusMaxDays: 10,
   clearTheDay: 15,
@@ -125,6 +131,8 @@ export interface XpEvent {
   label: string;
   xp: number;
   kind: "assignment" | "task" | "streak" | "day" | "week" | "quest" | "badge" | "gift";
+  /** Counts toward League XP: confirmed work only. */
+  lg?: boolean;
 }
 
 export interface Quest {
@@ -294,7 +302,7 @@ export function computeProgress({ assignments, tasks, state, timezone: tz, now, 
   const frozen = new Set(state.frozenDays);
 
   // ---- 1. what counts
-  type Item = Counted & { id: string; label: string; xpBase: number; verified: boolean; late: boolean; focus: number; instantMs: number };
+  type Item = Counted & { id: string; label: string; xpBase: number; verified: boolean; digital: boolean; late: boolean; focus: number; instantMs: number };
   const byDay = new Map<string, Item[]>();
   const push = (it: Item) => {
     const list = byDay.get(it.day) ?? [];
@@ -314,6 +322,9 @@ export function computeProgress({ assignments, tasks, state, timezone: tz, now, 
     if (!verified && dueMs !== null && dueMs - instantMs > RULES.selfReportHorizonDays * 86_400_000) continue;
     const day = dayOf(instantIso, tz);
     let xp = RULES.assignmentBase + Math.min(RULES.pointsBonusMax, Math.floor((a.points ?? 0) / RULES.pointsPerBonus));
+    // Ticking something off that Canvas hasn't seen a turn-in for pays half;
+    // the rest arrives when the submission is confirmed.
+    if (!verified && a.digital) xp = Math.max(1, Math.floor(xp * RULES.unverifiedShare));
     let early = false;
     if (verified && dueMs !== null) {
       const lead = dueMs - instantMs;
@@ -334,6 +345,7 @@ export function computeProgress({ assignments, tasks, state, timezone: tz, now, 
       label: a.name,
       xpBase: xp,
       verified,
+      digital: !!a.digital,
       early,
       late: dueMs !== null && instantMs > dueMs,
       focus: 0,
@@ -359,6 +371,7 @@ export function computeProgress({ assignments, tasks, state, timezone: tz, now, 
       label: t.title,
       xpBase: xp,
       verified: false,
+      digital: false,
       early: false,
       late: false,
       focus,
@@ -395,7 +408,7 @@ export function computeProgress({ assignments, tasks, state, timezone: tz, now, 
       xp = Math.max(0, Math.min(xp, RULES.dailyCeiling - activity));
       activity += xp;
       keep.push(it);
-      events.push({ at: it.at, day, label: it.label, xp, kind: it.kind });
+      events.push({ at: it.at, day, label: it.label, xp, kind: it.kind, lg: it.kind === "task" ? true : it.verified || !it.digital });
       if (it.kind === "assignment") {
         stats.assignmentsDone++;
         if (it.verified) stats.turnIns++;
@@ -554,11 +567,57 @@ export function computeProgress({ assignments, tasks, state, timezone: tz, now, 
 
 // ---------------------------------------------------------------- adapters
 
-type AssignmentLike = { id: string; name: string; dueAt: string | null; status: string; completedAt: string | null; submittedAt: string | null; pointsPossible: number | null; excused: boolean };
+type AssignmentLike = { id: string; name: string; dueAt: string | null; status: string; completedAt: string | null; submittedAt: string | null; pointsPossible: number | null; excused: boolean; submissionTypes?: string[] };
 export function toRAssignment(a: AssignmentLike): RAssignment {
-  return { id: a.id, name: a.name, dueAt: a.dueAt, completed: a.status === "completed", completedAt: a.completedAt, submittedAt: a.submittedAt, points: a.pointsPossible, excused: a.excused };
+  return { id: a.id, name: a.name, dueAt: a.dueAt, completed: a.status === "completed", completedAt: a.completedAt, submittedAt: a.submittedAt, points: a.pointsPossible, excused: a.excused, digital: isDigital(a.submissionTypes) };
 }
 type TaskLike = { id: string; title: string; createdAt: string; completed: boolean; completedAt: string | null; subtasks: { done: boolean }[]; focusMinutes: number | null };
 export function toRTask(t: TaskLike): RTask {
   return { id: t.id, title: t.title, createdAt: t.createdAt, completed: t.completed, completedAt: t.completedAt, steps: t.subtasks.filter((s) => s.done).length, focusMinutes: t.focusMinutes };
+}
+
+const NOT_DIGITAL = new Set(["none", "not_graded", "on_paper", ""]);
+/** Does handing this in happen through Canvas (so it can be confirmed)? */
+export function isDigital(types: string[] | undefined): boolean {
+  return Array.isArray(types) && types.length > 0 && types.some((t) => !NOT_DIGITAL.has(t));
+}
+
+// ---------------------------------------------------------------- leagues
+
+/** League XP for the week starting `monday` (a yyyy-mm-dd in the student's
+ * zone): confirmed work only, and tasks capped per day. */
+export function leagueXpForWeek(events: XpEvent[], monday: string): number {
+  const end = DateTime.fromISO(monday).plus({ days: 7 }).toISODate()!;
+  let total = 0;
+  const taskDay = new Map<string, number>();
+  for (const e of events) {
+    if (!e.lg || e.day < monday || e.day >= end || e.xp <= 0) continue;
+    if (e.kind === "task") {
+      const used = taskDay.get(e.day) ?? 0;
+      const take = Math.max(0, Math.min(e.xp, RULES.taskLeaguePerDay - used));
+      taskDay.set(e.day, used + take);
+      total += take;
+    } else total += e.xp;
+  }
+  return total;
+}
+
+export const LEAGUES = [
+  { id: 0, name: "Bronze", from: "#fdba74", to: "#c2410c" },
+  { id: 1, name: "Silver", from: "#e2e8f0", to: "#64748b" },
+  { id: 2, name: "Gold", from: "#fde68a", to: "#d97706" },
+  { id: 3, name: "Sapphire", from: "#93c5fd", to: "#1d4ed8" },
+  { id: 4, name: "Ruby", from: "#fda4af", to: "#be123c" },
+  { id: 5, name: "Emerald", from: "#6ee7b7", to: "#047857" },
+  { id: 6, name: "Amethyst", from: "#d8b4fe", to: "#6d28d9" },
+  { id: 7, name: "Pearl", from: "#fbcfe8", to: "#a8a29e" },
+  { id: 8, name: "Obsidian", from: "#a1a1aa", to: "#18181b" },
+  { id: 9, name: "Diamond", from: "#a5f3fc", to: "#6366f1" },
+] as const;
+
+/** How many finishers move up and down in a group of `size`. */
+export function leagueMoves(size: number, tier: number) {
+  const up = tier >= LEAGUES.length - 1 ? 0 : Math.max(1, Math.min(10, Math.ceil(size * 0.33)));
+  const down = tier === 0 || size < 8 ? 0 : Math.min(5, Math.floor(size * 0.17));
+  return { up, down };
 }

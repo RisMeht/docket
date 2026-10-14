@@ -439,9 +439,9 @@ export default function TodayPage() {
               <StatTile value={completedThisWeekCount} label="done" onClick={() => setTab("completed")} />
             </div>
           ) : undefined}
+          footer={<ProgressStrip embedded />}
           actions={<><PlanTomorrowTrigger /><button onClick={() => setCustomizeOpen(true)} aria-label="Customize Today" title="Customize" className="glass-control flex size-9 items-center justify-center rounded-full text-foreground-muted transition-colors hover:text-foreground"><SlidersHorizontal className="size-4" /></button></>}
         />
-        <ProgressStrip className="mt-5" />
         <div className="mt-5 flex flex-col gap-4 empty:hidden">
           <CanvasHealthAlert /><InstallPrompt /><PushPrompt />
         </div>

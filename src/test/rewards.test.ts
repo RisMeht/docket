@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeProgress, levelFor, levelStart, RULES, type RAssignment, type RState, type RTask } from "@/lib/rewards/engine";
+import { computeProgress, leagueMoves, leagueXpForWeek, levelFor, levelStart, RULES, type RAssignment, type RState, type RTask } from "@/lib/rewards/engine";
 
 const TZ = "America/New_York";
 // Wednesday Oct 14 2026, noon in New York.
@@ -127,5 +127,32 @@ describe("quests", () => {
     expect(p.quests).toHaveLength(3);
     expect(run([]).quests.map((q) => q.id)).toEqual(p.quests.map((q) => q.id));
     expect(p.quests.every((q) => !q.done)).toBe(true);
+  });
+});
+
+describe("unverified work and leagues", () => {
+  it("pays half for ticking off Canvas-submitted work until the turn-in is confirmed", () => {
+    const base = { points: 0 };
+    const self = run([a({ ...base, digital: true })]);
+    const verified = run([a({ ...base, digital: true, submittedAt: "2026-10-14T15:00:00Z" })]);
+    expect(activity(self)).toBe(Math.floor(RULES.assignmentBase * RULES.unverifiedShare));
+    expect(activity(verified)).toBeGreaterThan(activity(self));
+    // on paper / nothing to hand in is paid in full
+    expect(activity(run([a({ ...base, digital: false })]))).toBe(RULES.assignmentBase);
+  });
+  it("counts only confirmed work toward the league, and caps tasks", () => {
+    const monday = "2026-10-12";
+    const self = run([a({ digital: true })]);
+    expect(leagueXpForWeek(self.events, monday)).toBe(0);
+    const ok = run([a({ digital: true, submittedAt: "2026-10-14T15:00:00Z" })]);
+    expect(leagueXpForWeek(ok.events, monday)).toBeGreaterThan(0);
+    const tasks = run([], Array.from({ length: 5 }, (_, i) => t({ title: `T${i}`, steps: 5 })));
+    expect(leagueXpForWeek(tasks.events, monday)).toBeLessThanOrEqual(RULES.taskLeaguePerDay);
+  });
+  it("moves a sensible share up and down", () => {
+    expect(leagueMoves(30, 2)).toEqual({ up: 10, down: 5 });
+    expect(leagueMoves(30, 0)).toEqual({ up: 10, down: 0 });
+    expect(leagueMoves(6, 2).down).toBe(0);
+    expect(leagueMoves(30, 9).up).toBe(0);
   });
 });

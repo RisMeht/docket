@@ -117,7 +117,7 @@ async function save(userId: string, patch: Partial<Pick<StoredState, "unlocked" 
 
 /** Recomputes earned XP from the database with the same engine the browser
  * uses, so a purchase never trusts a number sent from the client. */
-async function serverProgress(userId: string, timezone: string, stored: StoredState): Promise<Progress> {
+export async function serverProgress(userId: string, timezone: string, stored: StoredState): Promise<Progress> {
   const [assignments, tasks] = await Promise.all([
     prisma.assignment.findMany({
       where: { userId, deletedAt: null, course: { isActive: true, archived: false } },
@@ -128,7 +128,7 @@ async function serverProgress(userId: string, timezone: string, stored: StoredSt
   const ra = assignments.map((a) => {
     const types = JSON.parse(a.submissionTypes) as string[];
     const status = classifyAssignment({ dueAt: a.dueAt, submissionTypes: types, submissionStatus: a.submissionStatus, excused: a.excused, missingFlag: a.missingFlag, completedOverride: a.completedOverride }, timezone);
-    return toRAssignment({ id: a.id, name: a.name, dueAt: a.dueAt?.toISOString() ?? null, status, completedAt: a.completedAt?.toISOString() ?? null, submittedAt: a.submittedAt?.toISOString() ?? null, pointsPossible: a.pointsPossible, excused: a.excused });
+    return toRAssignment({ id: a.id, name: a.name, dueAt: a.dueAt?.toISOString() ?? null, status, completedAt: a.completedAt?.toISOString() ?? null, submittedAt: a.submittedAt?.toISOString() ?? null, pointsPossible: a.pointsPossible, excused: a.excused, submissionTypes: types });
   });
   const rt = tasks.map((t) => {
     const full = serializeTask(t);

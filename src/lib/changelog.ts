@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.1.1";
+export const VERSION = "1.2.0";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,24 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.2.0",
+    date: "2026-10-14",
+    title: "Weekly leagues, and Rewards inside your greeting",
+    summary: "Compete with other students each week, with progress built right into the Today card.",
+    highlights: [
+      { icon: "target", title: "Weekly leagues", text: "Ten leagues from Bronze to Diamond, groups of up to 30, reset every Monday." },
+      { icon: "shield", title: "Fair by design", text: "Only confirmed work counts in leagues. Half-done check-offs earn half XP." },
+      { icon: "layers", title: "One card", text: "Level, streak, week and quests now live inside your greeting." },
+      { icon: "bell", title: "Opt out, clearly", text: "Turn Rewards off from the Rewards page, any time." },
+    ],
+    items: [
+      "Leagues are opt-in and show only your first name and last initial. Leave any time.",
+      "Ticking off work that Canvas hasn't seen a turn-in for now pays half XP until it's confirmed.",
+      "Promotion and demotion happen each Monday, with a recap of how last week went.",
+      "A Turn off Rewards button sits right on the Rewards page.",
+    ],
+  },
   {
     version: "1.1.1",
     date: "2026-10-14",

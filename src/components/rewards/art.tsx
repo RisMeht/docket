@@ -194,3 +194,23 @@ export function GemAmount({ n, className, size = "md" }: { n: number | string; c
     </span>
   );
 }
+
+/** A league emblem: a faceted gem-shield in the tier's colors. */
+export function LeagueBadge({ from, to, size = 64, className }: { from: string; to: string; size?: number; className?: string }) {
+  const id = useId().replace(/:/g, "");
+  return (
+    <svg viewBox="0 0 48 56" width={size} height={(size * 56) / 48} className={cn("overflow-visible", className)} style={{ filter: `drop-shadow(0 8px 12px ${to}55)` }} aria-hidden>
+      <defs>
+        <linearGradient id={id} x1="0.15" y1="0" x2="0.85" y2="1">
+          <stop offset="0" stopColor={from} />
+          <stop offset="1" stopColor={to} />
+        </linearGradient>
+      </defs>
+      <path d="M24 2 44 10v17c0 13-9 21-20 27C13 48 4 40 4 27V10z" fill={`url(#${id})`} />
+      <path d="M24 2 44 10 24 27 4 10z" fill="#fff" fillOpacity="0.32" />
+      <path d="M24 27 44 10v17c0 13-9 21-20 27z" fill="#000" fillOpacity="0.14" />
+      <path d="M24 2 44 10v17c0 13-9 21-20 27C13 48 4 40 4 27V10z" fill="none" stroke="#fff" strokeOpacity="0.75" strokeWidth="1.4" strokeLinejoin="round" />
+      <path d="M4 10 24 27 44 10M24 27v27" fill="none" stroke="#fff" strokeOpacity="0.4" strokeWidth="0.9" />
+    </svg>
+  );
+}
