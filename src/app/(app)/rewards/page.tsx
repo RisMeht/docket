@@ -69,11 +69,11 @@ function Rewards() {
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 p-4 md:p-6">
       {/* ---------------------------------------------------------------- hero */}
-      <motion.section initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: EASE }} className="reward-glass reward-hero relative overflow-hidden rounded-[30px] p-5 sm:p-8" style={{ position: "relative" }}>
+      <motion.section initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: EASE }} className="reward-glass reward-hero-calm relative overflow-hidden rounded-[28px] p-5 sm:p-7" style={{ position: "relative" }}>
         <div className="relative flex flex-wrap items-center gap-x-8 gap-y-6 max-sm:flex-col max-sm:text-center">
           <div className="relative">
-            <LevelRing level={p.level} progress={p.levelProgress} size={132} stroke={10}>
-              <RewardAvatar initials={initials} icon={r.equipped.icon} frame={r.equipped.frame} className="size-[68px]" />
+            <LevelRing level={p.level} progress={p.levelProgress} size={112} stroke={8}>
+              <RewardAvatar initials={initials} icon={r.equipped.icon} frame={r.equipped.frame} className="size-[56px]" />
             </LevelRing>
             <span
               className="absolute -bottom-1 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-gradient-to-r from-sky-500 via-indigo-500 to-fuchsia-500 px-3 py-1 text-[12px] font-bold tabular-nums text-white shadow-[0_6px_14px_-6px_rgba(99,102,241,0.9)]"
@@ -87,7 +87,7 @@ function Rewards() {
             <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-foreground-subtle">
               {r.equipped.title ? SHOP.find((s) => s.id === r.equipped.title)?.name : "Your progress"}
             </p>
-            <h1 className="mt-0.5 text-[40px] font-semibold leading-[1.02] tracking-[-0.045em] text-foreground sm:text-[48px]">{p.levelTitle}</h1>
+            <h1 className="mt-0.5 text-[32px] font-semibold leading-[1.05] tracking-[-0.04em] text-foreground sm:text-[38px]">{p.levelTitle}</h1>
             <div className="mx-auto mt-4 max-w-sm sm:mx-0">
               <div className="mb-1.5 flex items-baseline justify-between text-[12.5px] text-foreground-muted">
                 <span className="font-semibold tabular-nums text-foreground">{p.earned - p.levelFrom} XP</span>
@@ -107,15 +107,15 @@ function Rewards() {
           <div className="flex w-full gap-3 sm:w-auto">
             <div className="flex-1 reward-chip px-4 py-3 sm:min-w-[116px]">
               <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-foreground-subtle">To spend</p>
-              <p className="mt-1 flex items-center gap-1.5 text-[26px] font-bold leading-none tabular-nums tracking-tight text-foreground">
-                <Gem className="size-6" />
+              <p className="mt-1 flex items-center gap-1.5 text-[22px] font-bold leading-none tabular-nums tracking-tight text-foreground">
+                <Gem className="size-5" />
                 <AnimatedNumber value={r.balance} />
               </p>
             </div>
             <div className="flex-1 reward-chip px-4 py-3 sm:min-w-[116px]">
               <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-foreground-subtle">Streak</p>
-              <p className="mt-1 flex items-center gap-1 text-[26px] font-bold leading-none tabular-nums tracking-tight text-[#ea580c]">
-                <Flame state={flame} className="h-7 w-5.5" />
+              <p className="mt-1 flex items-center gap-1 text-[22px] font-bold leading-none tabular-nums tracking-tight text-[#ea580c]">
+                <Flame state={flame} className="h-6 w-[19px]" />
                 <AnimatedNumber value={p.streak} />
               </p>
             </div>
@@ -174,9 +174,9 @@ function Rewards() {
 function Section({ title, hint, children }: { title: string; hint?: React.ReactNode; children: React.ReactNode }) {
   return (
     <section>
-      <div className="mb-3 flex items-baseline justify-between gap-3 px-1">
-        <h2 className="text-[19px] font-semibold tracking-[-0.025em] text-foreground">{title}</h2>
-        {hint && <span className="text-[12.5px] text-foreground-subtle">{hint}</span>}
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h2 className="glass-text text-[16px] font-semibold tracking-[-0.02em] text-foreground">{title}</h2>
+        {hint && <span className="glass-text text-[12px] font-medium text-foreground-muted">{hint}</span>}
       </div>
       {children}
     </section>
@@ -277,7 +277,7 @@ function Overview({ r }: { r: R }) {
               ))}
             </div>
           </div>
-          <p className="mt-3 text-[12px] text-foreground-subtle">Weekends never break your streak. Freezes cover a missed weekday for you.</p>
+          <p className="glass-note mt-4 text-[12.5px] text-foreground-muted">Weekends never break your streak. Freezes cover a missed weekday for you.</p>
         </div>
       </Section>
 
@@ -301,7 +301,7 @@ function Overview({ r }: { r: R }) {
             ))}
           </ul>
         </div>
-        <p className="mt-3 px-1 text-[12px] text-foreground-subtle">XP counts what you actually finish. Undoing something takes its XP back, and daily limits stop a quick burst running away with it.</p>
+        <p className="glass-note mt-3 text-[12.5px] text-foreground-muted">XP counts what you actually finish. Undoing something takes its XP back, and daily limits stop a quick burst running away with it.</p>
       </Section>
     </>
   );
@@ -436,9 +436,9 @@ function Shop({ r, initials }: { r: R; initials: string }) {
 
       {sections.map((sec) => (
         <section key={sec.id} ref={(el) => { refs.current[sec.id] = el; }} className="scroll-mt-20">
-          <div className="mb-3 flex items-baseline justify-between px-1">
-            <h2 className="text-[19px] font-semibold tracking-[-0.025em] text-foreground">{sec.title}</h2>
-            <span className="text-[12.5px] text-foreground-subtle">{sec.hint}</span>
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <h2 className="glass-text text-[16px] font-semibold tracking-[-0.02em] text-foreground">{sec.title}</h2>
+            <span className="glass-text text-[12px] font-medium text-foreground-muted">{sec.hint}</span>
           </div>
           <ul className="grid grid-cols-2 gap-3 md:grid-cols-3">
             {SHOP.filter((i) => sec.kinds.includes(i.kind)).map((item, idx) => {

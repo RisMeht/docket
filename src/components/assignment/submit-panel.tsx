@@ -63,6 +63,7 @@ const keyOf = (f: File) => sourceKeys.get(f) ?? `${f.name}|${f.size}|${f.lastMod
 
 const isImage = (f: File) => f.type.startsWith("image/");
 
+
 /** Phone photos are often 3–6 MB each. Big images are resized to a sharp
  * 2400px JPEG before they're attached, so a scanned worksheet goes through
  * instead of bouncing off the size limit. Anything that can't be decoded
@@ -337,6 +338,28 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
     setFiles((cur) => [...cur, ...ready]);
   }
 
+  // Photos and screenshots can be turned into one PDF with a tap.
+  const [makingPdf, setMakingPdf] = useState(false);
+  const imageFiles = files.filter((f) => isImage(f) && !isHeic(f));
+  async function makePdf() {
+    if (!imageFiles.length || makingPdf) return;
+    setMakingPdf(true);
+    const id = toast.loading(imageFiles.length === 1 ? "Making a PDF…" : `Putting ${imageFiles.length} photos into one PDF…`);
+    try {
+      const { imagesToPdf } = await import("@/lib/images-to-pdf");
+      const pdf = await imagesToPdf(imageFiles, assignment.name);
+      sourceKeys.set(pdf, `pdf|${pdf.name}|${pdf.size}|${pdf.lastModified}`);
+      const gone = new Set(imageFiles);
+      imageFiles.forEach(releaseUrl);
+      setFiles((cur) => [...cur.filter((f) => !gone.has(f)), pdf]);
+      toast.success(`Made ${pdf.name}`, { id });
+    } catch {
+      toast.error("Couldn't make a PDF from those", { id });
+    } finally {
+      setMakingPdf(false);
+    }
+  }
+
   function removeFile(file: File) {
     releaseUrl(file);
     setFiles((cur) => cur.filter((f) => f !== file));
@@ -605,6 +628,17 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
                       </motion.li>
                     </AnimatePresence>
                   </ul>
+                  {imageFiles.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => void makePdf()}
+                      disabled={busy || makingPdf}
+                      className="glass-control flex h-10 items-center justify-center gap-2 rounded-full text-[13px] font-semibold text-foreground transition-[transform,opacity] active:scale-[0.98] disabled:opacity-60"
+                    >
+                      <FileText className="size-4 text-accent" />
+                      {makingPdf ? "Making a PDF…" : imageFiles.length === 1 ? "Turn this into a PDF" : `Turn ${imageFiles.length} photos into one PDF`}
+                    </button>
+                  )}
                   <p className="px-1 text-[12px] tabular-nums text-foreground-subtle">
                     {files.length === 1 ? "1 file" : `${files.length} files`} · {formatBytes(totalBytes)}
                   </p>

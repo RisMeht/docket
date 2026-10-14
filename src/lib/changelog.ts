@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.2.6";
+export const VERSION = "1.2.7";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,17 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.2.7",
+    date: "2026-10-14",
+    title: "Photos to PDF, and clearer text",
+    summary: "Turn photos into a PDF when you hand work in, and text reads on any background.",
+    items: [
+      "Attach photos or screenshots, then tap Turn into a PDF. Several photos become one PDF, one per page.",
+      "Titles and notes on Rewards and What's new now sit on glass, so they're readable on every theme.",
+      "A calmer, more professional Rewards header.",
+    ],
+  },
   {
     version: "1.2.6",
     date: "2026-10-14",

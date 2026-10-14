@@ -782,3 +782,7 @@ They're created on demand by `src/lib/task-columns.ts` (`ADD COLUMN IF NOT EXIST
 
 ## Oct 14, 2026: Rewards off must stay reversible (Claude)
 - When `prefs.enabled` is false, the avatar menu shows "Turn on Rewards" (direct toggle), the More page keeps a Rewards row that opens `/rewards` (which shows a Turn on button), and Settings > App & help has the switch. Never hide all of these at once.
+
+## Oct 14, 2026: PDFs and text contrast (Claude)
+- **Rule (Rishaan):** any text that sits directly on a scene needs a glass backing. Use `.glass-text` (pill, for headings/labels) or `.glass-note` (block, for footnotes) from `globals.css`, or put it inside a `.glass` / `.reward-glass` card. Never leave loose text on a theme.
+- **Photos to PDF:** `src/lib/images-to-pdf.ts` (no dependency, builds the PDF by hand, JPEG per page, Letter, landscape rotates) behind a "Turn this into a PDF" button in `submit-panel.tsx` whenever image files are attached (HEIC is converted to JPEG first, then included). Verified by rendering a generated 2 page file.

@@ -83,7 +83,7 @@ export function LeagueTab() {
         <div className="relative flex flex-wrap items-center gap-5">
           <LeagueBadge from={t.from} to={t.to} size={78} />
           <div className="min-w-[170px] flex-1">
-            <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-foreground-subtle">{left}</p>
+            <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-foreground-muted">{left}</p>
             <h2 className="text-[30px] font-semibold leading-tight tracking-[-0.04em] text-foreground">{t.name} league</h2>
             <p className="mt-1 text-[13.5px] text-foreground-muted">
               You&apos;re <b className="text-foreground">#{league.rank}</b> of {league.size}
@@ -125,11 +125,11 @@ export function LeagueTab() {
         })}
       </ol>
       {league.size < 6 && (
-        <p className="flex items-center gap-2 px-1 text-[12.5px] text-foreground-subtle">
+        <p className="glass-note flex items-center gap-2 text-[12.5px] text-foreground-muted">
           <Users className="size-4" /> It&apos;s quiet in here. More students join as they open Rewards.
         </p>
       )}
-      <div className="flex flex-wrap items-center justify-between gap-3 px-1 text-[12.5px] text-foreground-subtle">
+      <div className="glass-note flex flex-wrap items-center justify-between gap-3 text-[12.5px] text-foreground-muted">
         <span className="flex items-center gap-1.5">
           <Lock className="size-3.5" /> Shown as your first name and last initial. Only confirmed work counts.
         </span>

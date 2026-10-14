@@ -43,9 +43,9 @@ export function WhatsNew() {
       <Feature release={latest} />
 
       <section>
-        <div className="mb-3 flex items-baseline justify-between px-1">
-          <h2 className="text-[13px] font-semibold uppercase tracking-[0.08em] text-foreground-subtle">Earlier</h2>
-          <span className="text-[12px] text-foreground-subtle">{older.length} releases</span>
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="glass-text text-[12px] font-bold uppercase tracking-[0.08em] text-foreground-muted">Earlier</h2>
+          <span className="glass-text text-[12px] font-medium text-foreground-muted">{older.length} releases</span>
         </div>
         <ol className="relative flex flex-col">
           {/* the rail */}
@@ -70,7 +70,7 @@ export function WhatsNew() {
                 <button
                   onClick={() => setOpen(isOpen ? null : r.version)}
                   aria-expanded={isOpen}
-                  className="group flex w-full items-center gap-3 rounded-[var(--radius-lg)] py-3.5 pr-2 text-left"
+                  className="group glass-note flex w-full items-center gap-3 !rounded-[20px] !px-4 py-3.5 text-left"
                 >
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-2.5">
@@ -104,8 +104,8 @@ export function WhatsNew() {
         </ol>
       </section>
 
-      <footer className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-lg)] border border-border px-4 py-3">
-        <p className="text-[12.5px] text-foreground-subtle">
+      <footer className="glass-note flex flex-wrap items-center justify-between gap-3 !rounded-[20px]">
+        <p className="text-[12.5px] text-foreground-muted">
           You&apos;re on <span className="font-semibold tabular-nums text-foreground-muted">v{VERSION}</span>
           {BUILD !== "dev" && <span className="tabular-nums"> · build {BUILD}</span>}
         </p>
