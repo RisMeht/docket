@@ -767,3 +767,6 @@ They're created on demand by `src/lib/task-columns.ts` (`ADD COLUMN IF NOT EXIST
 
 ## Oct 14, 2026 (evening): the greeting card holds the rings (Claude)
 - `ProgressStrip` is gone. `GreetingProgress` (`src/components/rewards/greeting-progress.tsx`) is passed to `PageHeading` as `aside`: three Apple-Activity style rings (level XP, today's quests, active days this week) around the streak flame, with the numbers beside them; compact mode shows a small ring + streak. When `aside` is set, the heading's actions move under the subtitle.
+
+## Oct 14, 2026 (night): streak-first greeting (Claude)
+- Rishaan: this is an academic site, XP must not lead. `GreetingProgress` is now a warm panel with a big flame + streak number, the week as seven dots, and one small muted line for level/XP. No rings. Keep XP secondary everywhere.

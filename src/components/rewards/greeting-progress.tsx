@@ -3,105 +3,98 @@
 import Link from "next/link";
 import { DateTime } from "luxon";
 import { motion } from "framer-motion";
+import { Check } from "@/components/icons";
 import { AnimatedNumber } from "@/components/motion/animated-number";
-import { Flame, Gem } from "@/components/rewards/art";
+import { Crystal, Flame } from "@/components/rewards/art";
 import { useRewards } from "@/lib/use-rewards";
 import { useDashboardWidgets } from "@/lib/dashboard-widgets";
 import { cn } from "@/lib/utils";
 
-/** One ring of the set: a track and a gradient arc that draws itself. */
-function Ring({ r, stroke, value, from, to, id, delay }: { r: number; stroke: number; value: number; from: string; to: string; id: string; delay: number }) {
-  const c = 2 * Math.PI * r;
-  const v = Math.max(0.018, Math.min(1, value));
-  return (
-    <>
-      <defs>
-        <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor={from} />
-          <stop offset="1" stopColor={to} />
-        </linearGradient>
-      </defs>
-      <circle cx="60" cy="60" r={r} fill="none" stroke={from} strokeOpacity="0.16" strokeWidth={stroke} />
-      <motion.circle
-        cx="60"
-        cy="60"
-        r={r}
-        fill="none"
-        stroke={`url(#${id})`}
-        strokeWidth={stroke}
-        strokeLinecap="round"
-        strokeDasharray={c}
-        initial={{ strokeDashoffset: c }}
-        animate={{ strokeDashoffset: c * (1 - v) }}
-        transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1], delay }}
-      />
-    </>
-  );
-}
-
 /**
- * The greeting card's other half: three rings (level, today's quests, this
- * week) with the streak flame at their center, and the numbers beside them.
- * It is part of the heading, not a widget under it.
+ * The streak, as part of the greeting: a big flame and number, the week as
+ * seven dots, and (small, quiet) your level underneath. XP is deliberately
+ * the least important thing here.
  */
 export function GreetingProgress({ className }: { className?: string }) {
   const { progress: p, state, shared, enabled } = useRewards();
   const [widgets] = useDashboardWidgets();
   if (shared || !enabled || !widgets.progress || !p || !state) return null;
   const compact = state.prefs.widget === "compact";
-  const questsDone = p.quests.filter((q) => q.done).length;
-  const questProgress = p.quests.reduce((n, q) => n + q.progress, 0) / 3;
-  const weekStart = DateTime.fromISO(p.today).startOf("week").toISODate()!;
-  const weekDays = p.activeDays.filter((d) => d >= weekStart).length;
+  const frozen = new Set(state.frozenDays);
+  const lit = p.streak > 0 && !p.streakAtRisk;
   const flame = p.streak === 0 ? "out" : p.streakAtRisk ? "risk" : "lit";
-  const size = compact ? 76 : 112;
+  const week = Array.from({ length: 7 }, (_, i) => {
+    const d = DateTime.fromISO(p.today).startOf("week").plus({ days: i });
+    const key = d.toISODate()!;
+    return { key, label: d.toFormat("ccccc"), on: p.activeDays.includes(key), ice: frozen.has(key), today: key === p.today, weekend: d.weekday >= 6, future: key > p.today };
+  });
+  const caption = p.streak === 0 ? "Finish one thing to start a streak" : p.streakAtRisk ? "Finish one thing today to keep it" : "You're on a roll";
 
   return (
     <Link
       href="/rewards"
       data-tour="rewards"
-      aria-label={`Level ${p.level}, ${p.streak} day streak. Open Rewards`}
-      className={cn("group relative flex shrink-0 items-center gap-4 rounded-[26px] p-2 pr-3 transition-[transform,background-color] duration-300 hover:bg-overlay-hover/60 active:scale-[0.98]", className)}
+      aria-label={`${p.streak} day streak, level ${p.level}. Open Rewards`}
+      className={cn(
+        "group relative block shrink-0 overflow-hidden rounded-[24px] transition-transform duration-300 active:scale-[0.985]",
+        compact ? "p-3 pr-4" : "w-full p-4 sm:w-[272px]",
+        lit ? "bg-gradient-to-br from-amber-100/90 via-orange-50/80 to-white/70 dark:from-amber-400/15 dark:via-orange-400/8 dark:to-transparent" : "bg-overlay-hover/80",
+        "shadow-[inset_0_1px_0_rgba(255,255,255,0.8),inset_0_0_0_0.5px_var(--border-strong)]",
+        className
+      )}
     >
-      <span className="relative grid shrink-0 place-items-center" style={{ width: size, height: size }}>
-        <svg viewBox="0 0 120 120" className="-rotate-90 overflow-visible" width={size} height={size}>
-          <Ring id="gp-lvl" r={52} stroke={9} value={p.levelProgress} from="#38bdf8" to="#a855f7" delay={0.1} />
-          <Ring id="gp-q" r={39} stroke={9} value={questProgress} from="#34d399" to="#059669" delay={0.25} />
-          <Ring id="gp-w" r={26} stroke={9} value={weekDays / 5} from="#fbbf24" to="#f97316" delay={0.4} />
-        </svg>
-        <span className="absolute grid place-items-center">
-          <Flame state={flame} className={compact ? "h-6 w-[18px]" : "h-9 w-7"} />
-        </span>
-      </span>
+      <div className={cn("flex items-center", compact ? "gap-2.5" : "gap-3.5")}>
+        <motion.span initial={{ scale: 0.6, opacity: 0, y: 6 }} animate={{ scale: 1, opacity: 1, y: 0 }} transition={{ type: "spring", stiffness: 300, damping: 18, delay: 0.1 }} className="shrink-0">
+          <Flame state={flame} className={compact ? "h-9 w-7" : "h-[84px] w-[66px]"} />
+        </motion.span>
+        <div className="min-w-0">
+          <p className={cn("font-bold leading-none tabular-nums tracking-[-0.05em]", compact ? "text-[26px]" : "text-[48px]", lit ? "text-[#c2410c] dark:text-orange-300" : p.streak > 0 ? "text-[#c2410c]" : "text-foreground-subtle")}>
+            <AnimatedNumber value={p.streak} />
+          </p>
+          <p className="mt-1 text-[12.5px] font-semibold text-foreground-muted">{p.streak === 1 ? "day streak" : "day streak"}</p>
+        </div>
+      </div>
 
       {!compact && (
-        <span className="grid gap-2.5 text-left">
-          <span className="block">
-            <span className="block text-[11px] font-semibold uppercase tracking-[0.1em] text-foreground-subtle">Level {p.level}</span>
-            <span className="block text-[17px] font-semibold leading-tight tracking-[-0.02em] text-foreground">{p.levelTitle}</span>
-          </span>
-          <span className="grid gap-1 text-[12.5px] font-semibold tabular-nums">
-            <span className="flex items-center gap-2 text-foreground-muted">
-              <span className="size-2 rounded-full bg-gradient-to-br from-sky-400 to-fuchsia-500" />
-              <Gem className="size-3.5" />
-              <span><AnimatedNumber value={p.earned - p.levelFrom} /> / {p.levelTo - p.levelFrom} XP</span>
+        <>
+          <div className="mt-4 flex items-center justify-between" aria-label="This week">
+            {week.map((d, i) => (
+              <motion.span
+                key={d.key}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1], delay: 0.15 + i * 0.03 }}
+                title={d.key}
+                className="flex flex-col items-center gap-1.5"
+              >
+                <span className={cn("text-[9.5px] font-bold uppercase", d.today ? "text-foreground" : "text-foreground-subtle")}>{d.label}</span>
+                <span
+                  className={cn(
+                    "flex size-[26px] items-center justify-center rounded-full",
+                    d.on
+                      ? "bg-gradient-to-b from-amber-400 to-orange-500 text-white shadow-[0_3px_8px_-3px_rgba(249,115,22,0.8)]"
+                      : d.ice
+                        ? "bg-sky-400/25"
+                        : d.today
+                          ? "bg-surface shadow-[inset_0_0_0_2px_rgba(249,115,22,0.75)]"
+                          : "bg-black/[0.06] dark:bg-white/10"
+                  )}
+                >
+                  {d.on ? <Check className="size-3.5" weight="bold" /> : d.ice ? <Crystal className="size-3.5" /> : null}
+                </span>
+              </motion.span>
+            ))}
+          </div>
+          <div className="mt-3.5 flex items-center justify-between gap-3 text-[11.5px]">
+            <span className="min-w-0 truncate text-foreground-muted">{caption}</span>
+            <span className="shrink-0 font-semibold tabular-nums text-foreground-subtle">
+              L{p.level} · {p.earned - p.levelFrom}/{p.levelTo - p.levelFrom}
             </span>
-            <span className="flex items-center gap-2 text-foreground-muted">
-              <span className="size-2 rounded-full bg-emerald-500" />
-              {questsDone} of 3 quests
-            </span>
-            <span className={cn("flex items-center gap-2", p.streak > 0 ? "text-[#ea580c]" : "text-foreground-muted")}>
-              <span className="size-2 rounded-full bg-orange-400" />
-              {p.streak} day streak{p.streakAtRisk ? ", finish one thing" : ""}
-            </span>
-          </span>
-        </span>
-      )}
-      {compact && (
-        <span className="text-left">
-          <span className="block text-[20px] font-bold leading-none tabular-nums tracking-tight text-foreground">{p.streak}</span>
-          <span className="block text-[11px] font-semibold text-foreground-subtle">L{p.level}</span>
-        </span>
+          </div>
+          <div className="mt-1.5 h-[3px] overflow-hidden rounded-full bg-black/[0.06] dark:bg-white/10">
+            <motion.span className="block h-full rounded-full bg-foreground/35" initial={{ width: 0 }} animate={{ width: `${Math.max(3, p.levelProgress * 100)}%` }} transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1], delay: 0.3 }} />
+          </div>
+        </>
       )}
     </Link>
   );

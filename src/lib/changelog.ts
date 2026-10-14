@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.2.1";
+export const VERSION = "1.2.2";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,16 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.2.2",
+    date: "2026-10-14",
+    title: "A calmer streak card",
+    summary: "The streak leads, and level and XP stay quiet.",
+    items: [
+      "A big flame and streak count sit in your greeting, with the week as seven dots.",
+      "Level and XP are one small line underneath.",
+    ],
+  },
   {
     version: "1.2.1",
     date: "2026-10-14",
