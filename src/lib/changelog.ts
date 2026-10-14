@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "0.9.0";
+export const VERSION = "0.10.0";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,28 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "0.10.0",
+    date: "2026-10-14",
+    title: "Rewards: XP, streaks, badges and a shop",
+    summary: "Finishing your work now earns XP, builds streaks and unlocks things worth having.",
+    highlights: [
+      { icon: "zap", title: "XP for what you finish", text: "Assignments, tasks, early turn-ins and clean days all earn XP." },
+      { icon: "target", title: "Daily streaks", text: "Weekends are free, and a streak freeze can save a missed day." },
+      { icon: "sparkles", title: "Levels and quests", text: "Level up, and chase three small quests every day." },
+      { icon: "layers", title: "24 badges", text: "From your first check-off to a 60 day streak." },
+      { icon: "palette", title: "A shop", text: "Spend XP on profile icons, frames, check-off effects and themes." },
+      { icon: "shield", title: "Fair by design", text: "Undoing work takes its XP back, and daily limits stop farming." },
+    ],
+    items: [
+      "A progress card on Today with your level, streak, week and quests.",
+      "A Rewards page with badges, a shop and your XP history.",
+      "Profile icons and avatar frames, shown in the top bar.",
+      "Five cinematic themes are now unlocked with XP. The theme you use today stays yours.",
+      "Check-off effects: gold, rainbow, stars and confetti.",
+      "Titles you earn with badges.",
+    ],
+  },
   {
     version: "0.9.0",
     date: "2026-10-13",

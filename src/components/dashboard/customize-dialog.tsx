@@ -1,13 +1,15 @@
 "use client";
 
 import { memo, useEffect, useRef, useState } from "react";
-import { Check, X, Palette, LayoutDashboard, BarChart3, AlertTriangle, Star, Sun, Moon, ImagePlus, Loader2, RefreshCw } from "@/components/icons";
+import { Check, X, Palette, LayoutDashboard, BarChart3, AlertTriangle, Star, Sun, Moon, ImagePlus, Loader2, RefreshCw, Lock } from "@/components/icons";
 import { toast } from "sonner";
 import { DialogClose } from "@radix-ui/react-dialog";
 import { AnimatePresence, motion } from "framer-motion";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import { useTheme, SCENES, type Scene } from "@/components/theme-provider";
+import { useRewards } from "@/lib/use-rewards";
+import { SCENE_PRICES } from "@/lib/rewards/catalog";
 import { extractThemeFromImage, customBackgroundStyle, BLENDS } from "@/lib/image-theme";
 import { useDashboardWidgets } from "@/lib/dashboard-widgets";
 import { cn } from "@/lib/utils";
@@ -32,7 +34,7 @@ const WIDGET_ROWS: { key: "missingAlerts" | "starred" | "stats"; label: string; 
 const sceneImage = (id: string, mode: "light" | "dark", tall = false) => `/scenes/${id}-${mode}${tall ? "-tall" : ""}.webp`;
 
 /** A scene tile: a picture of the real scene. */
-const SceneTile = memo(function SceneTile({ id, label, active, mode, onPick }: { id: Exclude<Scene, "custom">; label: string; active: boolean; mode: "light" | "dark"; onPick: () => void }) {
+const SceneTile = memo(function SceneTile({ id, label, active, mode, onPick, price }: { id: Exclude<Scene, "custom">; label: string; active: boolean; mode: "light" | "dark"; onPick: () => void; price?: number }) {
   return (
     <button
       onClick={onPick}
@@ -58,13 +60,18 @@ const SceneTile = memo(function SceneTile({ id, label, active, mode, onPick }: {
       <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/65 via-black/15 to-transparent" />
       <span className="absolute inset-x-2.5 bottom-2 flex items-center justify-between gap-2 text-left text-[13px] font-semibold tracking-[-0.01em] text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.6)]">
         <span className="truncate">{label}</span>
+        {price !== undefined && (
+          <span className="flex shrink-0 items-center gap-1 rounded-full bg-black/55 px-2 py-0.5 text-[11px] font-bold tabular-nums text-white">
+            <Lock className="size-2.5" weight="bold" /> {price} XP
+          </span>
+        )}
         <span className={cn("flex size-[18px] shrink-0 items-center justify-center rounded-full border border-white/70 bg-white text-black shadow-sm transition-[opacity,transform] duration-300", active ? "scale-100 opacity-100" : "scale-50 opacity-0")}>
           <Check className="size-2.5" strokeWidth={3.5} />
         </span>
       </span>
     </button>
   );
-}, (before, after) => before.id === after.id && before.label === after.label && before.active === after.active && before.mode === after.mode);
+}, (before, after) => before.id === after.id && before.label === after.label && before.active === after.active && before.mode === after.mode && before.price === after.price);
 
 /** "Make your own": a photo (with softness and brightness), or one tap on
  * a colour blend. */
@@ -286,6 +293,21 @@ export function CustomizeDashboardDialog({
   initialTab?: "widgets" | "appearance";
 }) {
   const { theme, setTheme, scene, setScene } = useTheme();
+  // Cinematic scenes are bought with XP; one you already use is yours.
+  const rewards = useRewards();
+  const lockedPrice = (id: string) => {
+    const price = SCENE_PRICES[id];
+    if (price === undefined || !rewards.ready || rewards.shared || scene === id || rewards.owns(`scene-${id}`)) return undefined;
+    return price;
+  };
+  function pickScene(id: Exclude<Scene, "custom">, label: string) {
+    const price = lockedPrice(id);
+    if (price === undefined) return setScene(id);
+    if (rewards.balance < price) return toast(`${label} costs ${price} XP`, { description: `You have ${rewards.balance}. Finish a few things to unlock it.` });
+    toast(`Unlock ${label} for ${price} XP?`, {
+      action: { label: "Unlock", onClick: () => void rewards.buy(`scene-${id}`, label).then((ok) => ok && setScene(id)) },
+    });
+  }
   // Warm the picture cache so switching scenes or light/dark never waits
   // on a download (about 600KB for every scene, both modes).
   useEffect(() => {
@@ -372,7 +394,7 @@ export function CustomizeDashboardDialog({
                         </div>
                         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                           {g.scenes.map(({ id, label }) => (
-                            <SceneTile key={id} id={id} label={label} active={scene === id} mode={theme} onPick={() => setScene(id)} />
+                            <SceneTile key={id} id={id} label={label} active={scene === id} mode={theme} price={lockedPrice(id)} onPick={() => pickScene(id, label)} />
                           ))}
                         </div>
                       </div>

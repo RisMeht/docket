@@ -1,0 +1,125 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import useSWR from "swr";
+import { toast } from "sonner";
+import { fetcher } from "@/lib/types";
+import { useAssignments, useTasks } from "@/lib/hooks";
+import { computeProgress, toRAssignment, toRTask, type Progress } from "@/lib/rewards/engine";
+import { DEFAULT_EQUIPPED, RULES_MAX_FREEZES, type Equipped } from "@/lib/rewards/catalog";
+
+export interface RewardsState {
+  startedAt: string;
+  spent: number;
+  unlocked: string[];
+  equipped: Equipped;
+  freezes: number;
+  frozenDays: string[];
+  awarded: string[];
+  celebratedLevel: number;
+}
+
+type Payload = { state: RewardsState | null; shared: boolean };
+
+async function post(body: unknown) {
+  const res = await fetch("/api/rewards", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error ?? "That didn't work");
+  return data.state as RewardsState;
+}
+
+/** A clock that ticks each minute so streaks and quests roll over at midnight. */
+function useMinute() {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(t);
+  }, []);
+  return now;
+}
+
+/**
+ * Everything Rewards: XP, level, streak, quests, badges (derived from the
+ * assignments and tasks the app already loaded) plus what's been bought
+ * (a tiny row on the server). See src/lib/rewards/engine.ts.
+ */
+export function useRewards() {
+  const { assignments, timezone, isLoading: loadingA } = useAssignments();
+  const { tasks, isLoading: loadingT } = useTasks();
+  const { data, mutate } = useSWR<Payload>("/api/rewards", fetcher, { revalidateOnFocus: false, dedupingInterval: 30_000 });
+  const minute = useMinute();
+  const state = data?.state ?? null;
+  const shared = data?.shared ?? false;
+  const started = useRef(false);
+
+  // First open: start counting now and keep the theme they already use.
+  useEffect(() => {
+    if (!data || shared || state || started.current) return;
+    started.current = true;
+    let scene: string | null = null;
+    try {
+      scene = localStorage.getItem("docket-scene");
+    } catch {}
+    post({ type: "start", scene })
+      .then((s) => mutate({ state: s, shared: false }, { revalidate: false }))
+      .catch(() => {
+        started.current = false;
+      });
+  }, [data, shared, state, mutate]);
+
+  const progress: Progress | null = useMemo(() => {
+    if (!state || !timezone || loadingA || loadingT) return null;
+    return computeProgress({
+      assignments: assignments.map(toRAssignment),
+      tasks: tasks.map(toRTask),
+      state: { startedAt: state.startedAt, awarded: state.awarded, frozenDays: state.frozenDays },
+      timezone,
+      now: new Date(minute),
+      seed: state.startedAt,
+    });
+  }, [assignments, tasks, state, timezone, minute, loadingA, loadingT]);
+
+  // Streak freezes cover a missed weekday on their own.
+  const freezing = useRef("");
+  useEffect(() => {
+    if (!state || !progress || !progress.uncovered.length || state.freezes < progress.uncovered.length) return;
+    const key = progress.uncovered.join(",");
+    if (freezing.current === key) return;
+    freezing.current = key;
+    post({ type: "use-freeze", days: progress.uncovered })
+      .then((s) => {
+        mutate({ state: s, shared: false }, { revalidate: false });
+        toast.success("A streak freeze kept your streak alive");
+      })
+      .catch(() => {});
+  }, [state, progress, mutate]);
+
+  const run = useCallback(
+    async (body: unknown, ok?: string) => {
+      try {
+        const s = await post(body);
+        await mutate({ state: s, shared: false }, { revalidate: false });
+        if (ok) toast.success(ok);
+        return true;
+      } catch (e) {
+        toast.error(e instanceof Error ? e.message : "That didn't work");
+        return false;
+      }
+    },
+    [mutate]
+  );
+
+  return {
+    ready: !!state && !!progress,
+    shared,
+    state,
+    progress,
+    balance: state && progress ? Math.max(0, progress.earned - state.spent) : 0,
+    equipped: state?.equipped ?? DEFAULT_EQUIPPED,
+    owns: (id: string) => !!state?.unlocked.includes(id),
+    maxFreezes: RULES_MAX_FREEZES,
+    buy: (id: string, name: string) => run({ type: "buy", id }, `${name} is yours`),
+    equip: (slot: keyof Equipped, id: string | null) => run({ type: "equip", slot, id }),
+    celebrate: (body: { level?: number; badges?: string[] }) => post({ type: "celebrate", ...body }).then((s) => mutate({ state: s, shared: false }, { revalidate: false })).catch(() => {}),
+  };
+}

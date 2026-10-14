@@ -1,0 +1,43 @@
+import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import { requireUser, handleApiError, jsonError } from "@/lib/api-helpers";
+import { getSession } from "@/lib/auth";
+import { applyAction, readState } from "@/lib/rewards/server";
+
+const slot = z.enum(["icon", "frame", "effect", "title"]);
+const action = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("start"), scene: z.string().max(40).nullish() }),
+  z.object({ type: z.literal("buy"), id: z.string().max(60) }),
+  z.object({ type: z.literal("equip"), slot, id: z.string().max(60).nullable() }),
+  z.object({ type: z.literal("use-freeze"), days: z.array(z.string().regex(/^\d{4}-\d{2}-\d{2}$/)).max(3) }),
+  z.object({ type: z.literal("celebrate"), level: z.number().int().min(1).max(500).optional(), badges: z.array(z.string().max(40)).max(40).optional() }),
+]);
+
+/** Rewards belong to the signed-in account; someone viewing a shared
+ * workspace doesn't earn from the owner's work. */
+async function shared() {
+  return Boolean((await getSession())?.via);
+}
+
+export async function GET() {
+  try {
+    const user = await requireUser();
+    if (await shared()) return NextResponse.json({ state: null, shared: true });
+    return NextResponse.json({ state: await readState(user.id), shared: false });
+  } catch (err) {
+    return handleApiError(err);
+  }
+}
+
+export async function POST(request: NextRequest) {
+  try {
+    const user = await requireUser();
+    if (await shared()) return jsonError("Rewards are only for your own workspace", 403);
+    const body = action.parse(await request.json());
+    const result = await applyAction(user.id, user.timezone, body);
+    if (!result.ok) return jsonError(result.error, 422);
+    return NextResponse.json({ state: result.state });
+  } catch (err) {
+    return handleApiError(err);
+  }
+}

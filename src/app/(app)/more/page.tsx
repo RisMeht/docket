@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { AlertTriangle, BarChart3, CalendarDays, ChevronRight, GraduationCap, Settings, Star, StickyNote } from "@/components/icons";
+import { AlertTriangle, BarChart3, CalendarDays, ChevronRight, GraduationCap, Settings, Sparkles, Star, StickyNote } from "@/components/icons";
 import { useAssignments } from "@/lib/hooks";
 import { countMissing } from "@/lib/counts";
 
@@ -24,6 +24,10 @@ export default function MorePage() {
       items: [
         { href: "/grades", label: "Grades", icon: GraduationCap },
       ],
+    },
+    {
+      label: "Rewards",
+      items: [{ href: "/rewards", label: "XP, streaks and badges", icon: Sparkles }],
     },
     {
       label: "Yours",

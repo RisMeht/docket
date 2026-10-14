@@ -9,9 +9,10 @@ import { AnimatedNumber } from "@/components/motion/animated-number";
 import { useEffect, useRef, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { toast } from "sonner";
-import { Search, Plus, Bell, RefreshCw, LogOut, Settings, AlertTriangle, Bug, Palette, Mail, Megaphone, MessageSquare, Sun, Moon, BarChart3, ShieldCheck } from "@/components/icons";
+import { Search, Plus, Bell, RefreshCw, LogOut, Settings, AlertTriangle, Bug, Palette, Mail, Megaphone, MessageSquare, Sun, Moon, BarChart3, ShieldCheck, Flame, Sparkles } from "@/components/icons";
 import { Button } from "@/components/ui/button";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { RewardAvatar } from "@/components/rewards/parts";
+import { useRewards } from "@/lib/use-rewards";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -247,6 +248,7 @@ export function TopBar() {
     router.refresh();
   }
 
+  const rewards = useRewards();
   const initials = (me?.user?.name ?? "?")
     .split(" ")
     .map((n) => n[0])
@@ -414,12 +416,22 @@ export function TopBar() {
 
           <CustomizeDashboardDialog open={themesOpen} onOpenChange={setThemesOpen} initialTab="appearance" />
 
+          {rewards.progress && (
+            <button
+              onClick={() => router.push("/rewards")}
+              title={`Level ${rewards.progress.level}, ${rewards.progress.streak} day streak`}
+              className="ml-1 hidden h-8 items-center gap-1.5 rounded-full bg-overlay-hover px-2.5 text-[12.5px] font-bold tabular-nums text-foreground transition-[transform,background-color] hover:bg-overlay-hover-strong active:scale-95 min-[420px]:flex"
+            >
+              <Flame className={cn("size-4 text-[#ea580c]", rewards.progress.streak > 0 && !rewards.progress.streakAtRisk && "flame-live")} weight="bold" />
+              {rewards.progress.streak}
+              <span className="h-3.5 w-px bg-border-strong" />
+              <span className="text-accent">L{rewards.progress.level}</span>
+            </button>
+          )}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button className="ml-1" data-tour="themes">
-                <Avatar>
-                  <AvatarFallback>{initials}</AvatarFallback>
-                </Avatar>
+                <RewardAvatar initials={initials} icon={rewards.equipped.icon} frame={rewards.equipped.frame} />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-64">
@@ -448,6 +460,9 @@ export function TopBar() {
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
               </div>
+              <DropdownMenuItem onClick={() => router.push("/rewards")}>
+                <Sparkles className="size-3.5" /> Rewards
+              </DropdownMenuItem>
               <DropdownMenuItem onClick={() => router.push("/analytics")}>
                 <BarChart3 className="size-3.5" /> Insights
               </DropdownMenuItem>
