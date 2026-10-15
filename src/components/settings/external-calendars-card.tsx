@@ -27,7 +27,7 @@ const STEPS: Record<Provider, { open?: { label: string; href: string }; steps: R
     steps: [
       <>On the left, under <b>Settings for my calendars</b>, click the calendar you want (e.g. <b>School</b> or <b>Cross Country</b>).</>,
       <>Click <b>Integrate calendar</b> just below it in the left menu.</>,
-      <>Find <b>Secret address in iCal format</b> and click the copy button next to it.</>,
+      <>Find <b>Secret address in iCal format</b> and copy it. A calendar\u2019s <b>Public URL</b>, embed code or calendar ID works too.</>,
       <>Come back here and click <b>Paste link</b> below.</>,
     ],
     tip: <>Use the <b>secret</b> address. The &ldquo;public address&rdquo; only works if the calendar is public. Add each calendar (School, Cross Country…) separately.</>,

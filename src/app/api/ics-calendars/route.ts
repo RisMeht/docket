@@ -37,7 +37,7 @@ export async function POST(request: NextRequest) {
     try {
       await fetchIcsEvents(icsUrl, 1);
     } catch {
-      return jsonError("Couldn't read that calendar link. Make sure it's the iCal (.ics) link.", 422);
+      return jsonError("Couldn't read that calendar. If it's a Google calendar, it needs to be public, or use its secret iCal address.", 422);
     }
 
     const connection = await prisma.icsCalendarConnection.create({

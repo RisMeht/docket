@@ -6,9 +6,42 @@ import ical, { type ParameterValue } from "node-ical";
  * same feed as `https://`, just a different protocol hint some calendar
  * apps use in the copied link. */
 export function normalizeIcsUrl(input: string): string {
-  const trimmed = input.trim();
+  let trimmed = input.trim();
+  // A pasted Google "embed code" (<iframe src="...">): use its link.
+  const frame = trimmed.match(/src\s*=\s*["']([^"']+)["']/i);
+  if (frame) trimmed = frame[1].replace(/&amp;/g, "&");
   if (trimmed.startsWith("webcal://")) return `https://${trimmed.slice("webcal://".length)}`;
-  return trimmed;
+  const google = googleCalendarIcs(trimmed);
+  return google ?? trimmed;
+}
+
+const googleIcs = (id: string) => `https://calendar.google.com/calendar/ical/${encodeURIComponent(id)}/public/basic.ics`;
+
+/** Google's public calendar link ("Public URL to this calendar", the embed
+ * link, an add link, or just the calendar ID) turned into its iCal feed.
+ * Works for calendars made public. */
+export function googleCalendarIcs(input: string): string | null {
+  const id = input.trim();
+  if (/^[^\s/@]+@(group\.calendar\.google\.com|gmail\.com|[\w.-]+)$/.test(id) && !id.includes("://")) return googleIcs(id);
+  let url: URL;
+  try {
+    url = new URL(id);
+  } catch {
+    return null;
+  }
+  if (url.hostname !== "calendar.google.com") return null;
+  if (url.pathname.startsWith("/calendar/ical/")) return null; // already an ICS link
+  const src = url.searchParams.get("src");
+  if (src) return googleIcs(src);
+  const cid = url.searchParams.get("cid");
+  if (cid) {
+    try {
+      const decoded = Buffer.from(cid, "base64").toString("utf8");
+      if (/^[^\s]+@[^\s]+$/.test(decoded)) return googleIcs(decoded);
+    } catch {}
+    return googleIcs(cid);
+  }
+  return null;
 }
 
 export interface IcsEvent {
