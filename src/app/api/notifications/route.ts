@@ -20,11 +20,14 @@ export async function GET() {
 
 /** Marks every one of this user's currently-unread notifications as read
  * (called when they open the notification bell). */
-export async function POST() {
+export async function POST(request: Request) {
   try {
     const user = await requireUser();
+    // Optionally just some of them (opening one, closing the menu).
+    const body = (await request.json().catch(() => null)) as { ids?: unknown } | null;
+    const ids = Array.isArray(body?.ids) ? body.ids.filter((x): x is string => typeof x === "string").slice(0, 100) : null;
     await prisma.adminNotification.updateMany({
-      where: { userId: user.id, readAt: null },
+      where: { userId: user.id, readAt: null, ...(ids ? { id: { in: ids } } : {}) },
       data: { readAt: new Date() },
     });
     return NextResponse.json({ ok: true });

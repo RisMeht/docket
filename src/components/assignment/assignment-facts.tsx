@@ -4,6 +4,7 @@ import { DateTime } from "luxon";
 import { CalendarClock, Clock, Download, FileText, Lock, Repeat, Users } from "@/components/icons";
 import { openDocketTarget } from "@/components/docket-viewer";
 import { useCanvas } from "@/lib/use-canvas";
+import { useMe } from "@/lib/hooks";
 import type { AssignmentDTO } from "@/lib/types";
 
 export type LiveAssignment = {
@@ -48,7 +49,9 @@ type LatePolicy = {
  * when it opens and closes, what it takes, and what the quiz or discussion
  * behind it is. */
 export function useLiveAssignment(a: AssignmentDTO, enabled: boolean) {
-  const base = enabled ? `/courses/${a.course.canvasId}` : null;
+  const { data: me } = useMe();
+  const hasToken = me?.canvasConnection ? me.canvasConnection.connectionSource !== "extension" : false;
+  const base = enabled && hasToken ? `/courses/${a.course.canvasId}` : null;
   const live = useCanvas<LiveAssignment>(base ? `${base}/assignments/${a.canvasId}` : null, { "include[]": ["submission"] });
   const policy = useCanvas<{ late_policy?: LatePolicy } | LatePolicy>(base ? `${base}/late_policy` : null);
   const latePolicy = policy.data ? ("late_policy" in policy.data ? policy.data.late_policy : (policy.data as LatePolicy)) : undefined;

@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.5.0";
+export const VERSION = "1.5.1";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,19 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.5.1",
+    date: "2026-10-15",
+    title: "Notifications, redesigned",
+    summary: "One clear list, unread first, with a symbol so you can tell at a glance.",
+    items: [
+      "New things come first, marked with a dot, a NEW tag and a tinted row. Earlier ones sit below.",
+      "Each row says what it is (grade, comment, new assignment, due date change, missing, announcement, message), which class, and how long ago.",
+      "Tap a row to open it. Mark all read clears everything, and closing the menu after looking clears the rest.",
+      "A second tab, Needs you, lists what's missing, due today and due in the next 48 hours.",
+      "The bell shows how many are unread, and a small amber dot when something is missing but nothing is new.",
+    ],
+  },
   {
     version: "1.5.0",
     date: "2026-10-14",

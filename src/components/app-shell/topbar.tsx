@@ -1,15 +1,11 @@
 "use client";
 
-import { openAssignment as openAssignmentWindow } from "@/lib/open-item";
-
-
 import { markSynced, pickAutoSync, readSyncTimes } from "@/lib/auto-sync";
 import { clearOfflineData } from "@/lib/offline-data";
-import { AnimatedNumber } from "@/components/motion/animated-number";
 import { useEffect, useRef, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { toast } from "sonner";
-import { Search, Plus, Bell, RefreshCw, LogOut, Settings, AlertTriangle, Bug, Palette, Mail, Megaphone, MessageSquare, Sun, Moon, BarChart3, ShieldCheck, Sparkles } from "@/components/icons";
+import { Search, Plus, RefreshCw, LogOut, Settings, Bug, Palette, Sun, Moon, BarChart3, ShieldCheck, Sparkles } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { RewardAvatar } from "@/components/rewards/parts";
 import { Flame, Gem } from "@/components/rewards/art";
@@ -23,17 +19,16 @@ import {
   DropdownMenuLabel,
 } from "@/components/ui/dropdown-menu";
 import { CommandPalette } from "@/components/app-shell/command-palette";
-import { openUi, useUiEvent } from "@/lib/ui-bus";
+import { useUiEvent } from "@/lib/ui-bus";
 import { QuickAddDialog } from "@/components/app-shell/quick-add-dialog";
 import { KeyboardShortcutsDialog } from "@/components/app-shell/keyboard-shortcuts";
 import { ReportBugDialog } from "@/components/app-shell/report-bug-dialog";
 import { syncViaExtension } from "@/lib/extension-bridge";
-import { isMissingLike } from "@/lib/counts";
-import { useInboxFeed, feedItemHref, feedKindLabel, markFeedItemOpened } from "@/lib/inbox-feed";
 import { CustomizeDashboardDialog } from "@/components/dashboard/customize-dialog";
 import { useTheme } from "@/components/theme-provider";
-import { useMe, useAssignments, useMyNotifications } from "@/lib/hooks";
-import { relativeSyncLabel, formatDueDate } from "@/lib/format";
+import { useMe, useAssignments } from "@/lib/hooks";
+import { NotificationCenter } from "@/components/app-shell/notification-center";
+import { relativeSyncLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const PAGES: Record<string, { title: string; subtitle: string }> = {
@@ -65,11 +60,9 @@ function usePage(): { title: string; subtitle?: string } {
 export function TopBar() {
   const { title, subtitle } = usePage();
   const router = useRouter();
-  const pathname = usePathname();
   const { data: me, mutate: mutateMe } = useMe();
-  const { assignments, timezone: assignmentsTimezone, mutate: mutateAssignments } = useAssignments();
+  const { timezone: assignmentsTimezone, mutate: mutateAssignments } = useAssignments();
   const tz = assignmentsTimezone ?? "America/New_York";
-  const { notifications, mutate: mutateNotifications } = useMyNotifications();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const { theme, toggle: toggleTheme } = useTheme();
   const [quickAddOpen, setQuickAddOpen] = useState(false);
@@ -197,31 +190,6 @@ export function TopBar() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router]);
 
-  const missing = assignments.filter((a) => isMissingLike(a) && !a.hidden);
-  const dueToday = assignments.filter((a) => a.status === "due_today");
-  const dueSoon = assignments.filter((a) => {
-    if (a.status !== "upcoming" || !a.dueAt) return false;
-    const hoursOut = (new Date(a.dueAt).getTime() - Date.now()) / 3_600_000;
-    return hoursOut > 0 && hoursOut <= 48;
-  });
-  // Rows in the Updates menu open the assignment itself, on whatever page
-  // you're on (AssignmentDeepLink in the app layout handles ?assignment=).
-  const openAssignment = (id: string) => openAssignmentWindow(id);
-  const unreadNotifications = notifications.filter((n) => !n.readAt).length;
-  const { items: feed } = useInboxFeed();
-  // A teacher comment that already has its own notification row below
-  // isn't listed twice.
-  const notifiedComments = new Set(notifications.map((n) => (n.batchId?.startsWith("comment:") ? n.batchId.split(":")[1] : null)));
-  const newFromTeachers = feed.filter((i) => i.unread && !(i.kind === "comment" && notifiedComments.has(i.assignment.id)));
-  const alertCount = missing.length + dueToday.length + unreadNotifications + newFromTeachers.length;
-
-  async function onBellOpenChange(open: boolean) {
-    if (!open || unreadNotifications === 0) return;
-    // Optimistic: clear the badge immediately, then persist.
-    mutateNotifications((cur) => cur && { notifications: cur.notifications.map((n) => ({ ...n, readAt: n.readAt ?? new Date().toISOString() })) }, { revalidate: false });
-    await fetch("/api/notifications", { method: "POST" });
-  }
-
   async function handleSync() {
     setSyncing(true);
     try {
@@ -299,127 +267,7 @@ export function TopBar() {
             <RefreshCw className={cn(syncing && "animate-spin")} />
           </Button>
 
-          <DropdownMenu onOpenChange={onBellOpenChange}>
-            <DropdownMenuTrigger asChild>
-              <button className="relative flex size-9 items-center justify-center rounded-[var(--radius-md)] text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground">
-                <Bell className="size-4" />
-                {alertCount > 0 && (
-                  <span className="absolute right-1.5 top-1.5 flex size-[15px] items-center justify-center rounded-full bg-danger text-[9px] font-bold text-white">
-                    <AnimatedNumber value={alertCount > 9 ? "9+" : alertCount} />
-                  </span>
-                )}
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="notification-popover max-h-[min(76dvh,620px)] w-[min(25rem,calc(100vw-1rem))] overflow-y-auto p-2.5">
-              <DropdownMenuLabel className="flex items-center gap-3 rounded-2xl px-3 py-3 normal-case tracking-normal">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-[14px] bg-accent-soft text-accent"><Bell className="size-4" /></span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[14px] font-semibold text-foreground">Updates</span>
-                  <span className="mt-0.5 block text-[11.5px] font-normal text-foreground-muted">{alertCount ? `${alertCount} things to check` : "You’re all caught up"}</span>
-                </span>
-                {alertCount > 0 && <span className="rounded-full bg-accent-soft px-2 py-1 text-[11px] font-semibold tabular-nums text-accent">{alertCount > 99 ? "99+" : alertCount}</span>}
-              </DropdownMenuLabel>
-              {alertCount === 0 && (
-                <div className="mx-1 mb-1 rounded-2xl border border-border/55 bg-surface/45 px-4 py-5 text-center">
-                  <p className="text-[13px] font-medium text-foreground">Nothing needs your attention.</p>
-                  <p className="mt-1 text-[11.5px] text-foreground-muted">New work and teacher messages will show here.</p>
-                </div>
-              )}
-              {newFromTeachers.length > 0 && (
-                <>
-                  <DropdownMenuLabel className="px-3 pb-1 pt-3">From your teachers</DropdownMenuLabel>
-                  {newFromTeachers.slice(0, 4).map((i) => (
-                    <DropdownMenuItem
-                      key={i.id}
-                      onClick={() => {
-                        markFeedItemOpened(i);
-                        router.push(feedItemHref(i, pathname), { scroll: false });
-                      }}
-                      className="notification-menu-row mx-1 my-0.5 flex-col items-start gap-1.5 rounded-2xl border border-border/55 bg-surface/40 px-3 py-2.5"
-                    >
-                      <span className="flex w-full items-center gap-1.5 text-[11px] font-medium text-accent">
-                        {i.kind === "message" ? <Mail className="size-3" /> : i.kind === "comment" ? <MessageSquare className="size-3" /> : <Megaphone className="size-3" />}
-                        <span className="truncate">
-                          {i.kind === "comment" && i.from ? `${i.from} commented` : feedKindLabel(i.kind)}
-                          {i.course ? ` · ${i.course.courseCode ?? i.course.name}` : ""}
-                        </span>
-                      </span>
-                      <span className="w-full truncate text-[13px] font-medium">{i.title}</span>
-                      {i.preview && <span className="line-clamp-2 w-full whitespace-normal text-[11.5px] leading-relaxed text-foreground-muted">{i.preview}</span>}
-                    </DropdownMenuItem>
-                  ))}
-                  {newFromTeachers.length > 4 && (
-                    <DropdownMenuItem onClick={() => router.push("/inbox")} className="text-[12.5px] font-medium text-accent">
-                      See all {newFromTeachers.length} in Inbox
-                    </DropdownMenuItem>
-                  )}
-                  {(missing.length > 0 || dueToday.length > 0) && <DropdownMenuSeparator />}
-                </>
-              )}
-              {missing.length > 0 && <DropdownMenuLabel className="px-3 pb-1 pt-3">Missing work</DropdownMenuLabel>}
-              {missing.slice(0, 4).map((a) => (
-                <DropdownMenuItem key={a.id} onClick={() => openAssignment(a.id)} className="notification-menu-row mx-1 my-0.5 flex-col items-start gap-1 rounded-2xl border border-border/55 bg-surface/40 px-3 py-2.5">
-                  <span className="flex items-center gap-1.5 text-danger text-[11px] font-medium">
-                    <AlertTriangle className="size-3" /> Missing
-                  </span>
-                  <span className="truncate w-full">{a.name}</span>
-                </DropdownMenuItem>
-              ))}
-              {dueToday.length > 0 && <DropdownMenuLabel className="px-3 pb-1 pt-3">Due today</DropdownMenuLabel>}
-              {dueToday.slice(0, 4).map((a) => (
-                <DropdownMenuItem key={a.id} onClick={() => openAssignment(a.id)} className="notification-menu-row mx-1 my-0.5 flex-col items-start gap-1 rounded-2xl border border-border/55 bg-surface/40 px-3 py-2.5">
-                  <span className="text-accent text-[11px] font-medium">Due today</span>
-                  <span className="truncate w-full">{a.name}</span>
-                </DropdownMenuItem>
-              ))}
-              {dueSoon.length > 0 && (
-                <>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuLabel className="px-3 pb-1 pt-3">Coming up</DropdownMenuLabel>
-                  {dueSoon.slice(0, 4).map((a) => (
-                    <DropdownMenuItem key={a.id} onClick={() => openAssignment(a.id)} className="notification-menu-row mx-1 my-0.5 flex-col items-start gap-1 rounded-2xl border border-border/55 bg-surface/40 px-3 py-2.5">
-                      <span className="text-foreground-muted text-[11px] font-medium">
-                        {formatDueDate(a.dueAt, tz)}
-                      </span>
-                      <span className="truncate w-full">{a.name}</span>
-                    </DropdownMenuItem>
-                  ))}
-                </>
-              )}
-              {notifications.length > 0 && (
-                <>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuLabel className="px-3 pb-1 pt-3">Messages</DropdownMenuLabel>
-                  {notifications.slice(0, 5).map((n) => {
-                    // Teacher-comment notifications open their assignment,
-                    // scrolled to that comment.
-                    const [kindTag, partA, partB, partC] = n.batchId?.startsWith("comment:") || n.batchId?.startsWith("chg:") ? n.batchId.split(":") : [];
-                    // comment:<assignment>:<comment>  or  chg:<kind>:<assignment>:<token>
-                    const commentOn = kindTag === "comment" ? partA : kindTag === "chg" ? partB : undefined;
-                    const commentId = kindTag === "comment" ? partB : undefined;
-                    void partC;
-                    return (
-                    <DropdownMenuItem
-                      key={n.id}
-                      className="notification-menu-row mx-1 my-0.5 flex-col items-start gap-1 rounded-2xl border border-border/55 bg-surface/40 px-3 py-2.5"
-                      onSelect={(e) => {
-                        if (commentOn) openAssignmentWindow(commentOn, commentId);
-                        else if (n.batchId?.startsWith("dm:")) openUi("messages");
-                        else e.preventDefault();
-                      }}
-                    >
-                      <span className="flex w-full items-center gap-1.5 font-medium text-foreground">
-                        {!n.readAt && <span className="size-1.5 shrink-0 rounded-full bg-accent" />}
-                        <span className="truncate">{n.title.replace(/^💬\s*/, "")}</span>
-                      </span>
-                      <span className="w-full text-[12px] text-foreground-muted whitespace-normal">{n.body}</span>
-                    </DropdownMenuItem>
-                    );
-                  })}
-                </>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <NotificationCenter timezone={tz} />
 
 
           <CustomizeDashboardDialog open={themesOpen} onOpenChange={setThemesOpen} initialTab="appearance" />

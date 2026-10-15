@@ -16,7 +16,7 @@ export async function GET() {
   try {
     const user = await requireUser();
     const connection = await prisma.canvasConnection.findUnique({ where: { userId: user.id } });
-    if (!connection || connection.connectionSource === "extension") return NextResponse.json({ connected: false, byAssignment: {} });
+    if (!connection?.encryptedToken || connection.connectionSource === "extension") return NextResponse.json({ connected: false, byAssignment: {} });
 
     const [token, courses] = await Promise.all([
       getFreshCanvasToken(connection),

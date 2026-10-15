@@ -44,7 +44,8 @@ export async function GET(request: Request) {
     const path = url.searchParams.get("path") ?? "";
     if (!isAllowedCanvasPath("GET", path)) return jsonError("Not available", 400);
     const c = await connectionFor(user.id, path);
-    if ("error" in c) return c.error;
+    // No token (extension connection): live features simply have nothing.
+    if ("error" in c) return c.error?.status === 409 ? NextResponse.json({ data: null, status: 409 }) : (c.error as NextResponse);
     const all = url.searchParams.get("all") === "1";
     try {
       const data = await canvasLive(c.connection.baseUrl, c.token, "GET", path, paramsFrom(url.searchParams), undefined, all ? 5 : 1);
