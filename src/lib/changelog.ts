@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.5.5";
+export const VERSION = "1.5.6";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,13 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.5.6",
+    date: "2026-10-15",
+    title: "Sliders that actually slide",
+    summary: "A slower, steadier glide between options.",
+    items: ["The highlight now travels across to the new option instead of appearing there, and no longer drops frames on busy pages."],
+  },
   {
     version: "1.5.5",
     date: "2026-10-15",
