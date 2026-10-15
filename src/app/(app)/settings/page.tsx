@@ -7,7 +7,7 @@ import { Collapse } from "@/components/motion/presence";
 import { Suspense, useDeferredValue, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { CheckCircle2, RefreshCw, Unplug, PlayCircle, CalendarDays, Mail, MailWarning, UserRound, BellRing, Layers, Link2, LifeBuoy, Sparkles, Sun, CalendarRange } from "@/components/icons";
+import { CheckCircle2, RefreshCw, Unplug, PlayCircle, CalendarDays, Mail, MailWarning, UserRound, BellRing, Layers, Link2, LifeBuoy, Sparkles, Sun, CalendarRange, Users } from "@/components/icons";
 import { ExternalCalendarsCard } from "@/components/settings/external-calendars-card";
 import { WorkspacesCard } from "@/components/settings/workspaces-card";
 import { CanvasSyncProgress } from "@/components/canvas/canvas-sync-progress";
@@ -22,6 +22,7 @@ import { VERSION } from "@/lib/changelog";
 import { useUnseenUpdate } from "@/lib/use-unseen-update";
 import { NotifyPrefsPanel } from "@/components/settings/notify-prefs";
 import { CalendarFeedPanel } from "@/components/settings/calendar-feed";
+import { FamilyPanel } from "@/components/settings/family-view";
 import { Panel, SettingRow } from "@/components/settings/panel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -382,6 +383,10 @@ function SettingsForm() {
                     </motion.div>
                   )}
                 </AnimatePresence>
+              </Panel>
+
+              <Panel icon={Users} tint="var(--success)" title="Family view" description="A read-only page and weekly email for a parent or guardian." index={2}>
+                <FamilyPanel />
               </Panel>
 
               <Panel icon={CalendarDays} tint="var(--accent)" title="Docket calendar link" description="Subscribe in Apple, Google or Outlook Calendar to see your due dates there." index={2}>

@@ -7,6 +7,8 @@ describe("canvas gateway allowlist", () => {
     expect(isAllowedCanvasPath("GET", "/users/self/activity_stream")).toBe(true);
     expect(isAllowedCanvasPath("POST", "/courses/12/discussion_topics/5/entries/9/replies")).toBe(true);
     expect(isAllowedCanvasPath("DELETE", "/calendar_events/44")).toBe(true);
+    expect(isAllowedCanvasPath("GET", "/groups/9/discussion_topics/3/view")).toBe(true);
+    expect(isAllowedCanvasPath("POST", "/groups/9/discussion_topics/3/entries")).toBe(true);
   });
   it("blocks tokens, accounts and unknown paths", () => {
     expect(isAllowedCanvasPath("GET", "/users/self/tokens")).toBe(false);

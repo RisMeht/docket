@@ -19,8 +19,8 @@ function key(path: string, q: CanvasQuery = {}, all = false): string {
  * path to hold off. Not polled; it refreshes when the tab comes back after
  * a couple of minutes, like everything else. */
 export function useCanvas<T = unknown>(path: string | null, q?: CanvasQuery, opts: { all?: boolean } = {}) {
-  const { data, error, isLoading, mutate } = useSWR<{ data: T }>(path ? key(path, q, opts.all) : null, fetcher, { revalidateOnFocus: false, shouldRetryOnError: false });
-  return { data: data?.data, error: error as Error | undefined, loading: isLoading, mutate };
+  const { data, error, isLoading, mutate } = useSWR<{ data: T | null; status?: number }>(path ? key(path, q, opts.all) : null, fetcher, { revalidateOnFocus: false, shouldRetryOnError: false });
+  return { data: (data?.data ?? undefined) as T | undefined, status: data?.status, error: error as Error | undefined, loading: isLoading, mutate };
 }
 
 /** A Canvas write through the gateway. Throws with the server's plain message. */

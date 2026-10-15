@@ -60,7 +60,7 @@ export default function StarredPage() {
 
   if (isEmpty) {
     return (
-      <div className="flex flex-col items-center justify-center gap-3 px-6 py-24 text-center">
+      <div className="glass mx-4 my-10 flex flex-col items-center justify-center gap-3 rounded-[var(--radius-xl)] px-6 py-14 text-center md:mx-auto md:max-w-md">
         <Star className="size-8 text-foreground-subtle" />
         <p className="text-[15px] font-medium text-foreground">Nothing starred</p>
         <p className="max-w-sm text-sm text-foreground-subtle">

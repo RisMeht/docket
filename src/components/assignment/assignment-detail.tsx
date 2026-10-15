@@ -21,6 +21,8 @@ import { SubmissionHistory, AssignmentComments } from "@/components/assignment/s
 import { useAssignmentDescription } from "@/lib/hooks";
 import { RubricFeedback } from "@/components/assignment/rubric-feedback";
 import { AssignmentFacts, useLiveAssignment } from "@/components/assignment/assignment-facts";
+import { PeerReviews } from "@/components/assignment/peer-reviews";
+import { QuizCard } from "@/components/quiz/quiz-card";
 
 interface Props {
   assignment: AssignmentDTO;
@@ -116,6 +118,7 @@ export function AssignmentDetail({
   const submittedLate = Boolean(submittedAt && due && submittedAt > due);
   const locked = Boolean(assignment.lockAt && DateTime.fromISO(assignment.lockAt) < DateTime.now());
   const [resubmitting, setResubmitting] = useState(false);
+  const isQuiz = assignment.submissionTypes.includes("online_quiz") || !!live?.quiz_id || !!live?.is_quiz_lti_assignment;
   const canTurnIn = (needsSubmission && docketTypes.length > 0) || (alreadySubmitted && resubmitting);
 
   // Reset per assignment only — not on every personalNotes change, so a
@@ -413,9 +416,13 @@ export function AssignmentDetail({
 
             <AssignmentFacts live={live} latePolicy={latePolicy} timezone={timezone} description={description} />
 
+            <PeerReviews assignment={assignment} enabled={!!live?.peer_reviews} />
+
             {(assignment.score != null || (live?.rubric?.length ?? 0) > 0) && <RubricFeedback assignmentId={assignment.id} color={color} />}
 
-            {canTurnIn ? (
+            {isQuiz && !isDone ? (
+              <QuizCard assignment={assignment} quizId={live?.quiz_id ?? null} isNewQuiz={!!live?.is_quiz_lti_assignment || (assignment.submissionTypes.includes("external_tool") && !live?.quiz_id)} canvasUrl={assignment.htmlUrl} />
+            ) : canTurnIn ? (
               <div className="turn-in-card glass-control flex shrink-0 flex-col rounded-[var(--radius-xl)] p-5">
                 <div className="mb-4 flex items-start justify-between gap-3">
                   <div>

@@ -772,9 +772,18 @@ export async function markCanvasConversationRead(baseUrl: string, token: string,
   await canvasRequest(url, token, "PUT", { conversation: { workflow_state: "read" } });
 }
 
-export async function replyToCanvasConversation(baseUrl: string, token: string, id: string, body: string): Promise<void> {
+export async function replyToCanvasConversation(baseUrl: string, token: string, id: string, body: string, attachmentIds: string[] = []): Promise<void> {
   const url = buildUrl({ baseUrl, token, path: `/conversations/${id}/add_message` });
-  await canvasRequest(url, token, "POST", { body });
+  await canvasRequest(url, token, "POST", { body, ...(attachmentIds.length ? { attachment_ids: attachmentIds } : {}) });
+}
+
+/** Archive, unarchive, star or unstar a conversation. */
+export async function updateCanvasConversation(baseUrl: string, token: string, id: string, patch: { workflow_state?: "read" | "unread" | "archived"; starred?: boolean }): Promise<void> {
+  await canvasRequest(buildUrl({ baseUrl, token, path: `/conversations/${id}` }), token, "PUT", { conversation: patch });
+}
+
+export async function deleteCanvasConversation(baseUrl: string, token: string, id: string): Promise<void> {
+  await canvasRequest(buildUrl({ baseUrl, token, path: `/conversations/${id}` }), token, "DELETE", {});
 }
 
 export interface CanvasRubricCriterion {
@@ -820,7 +829,7 @@ export async function fetchCanvasGradeModel(baseUrl: string, token: string, cour
 }
 
 /** Starts a new Canvas Inbox conversation. */
-export async function createCanvasConversation(baseUrl: string, token: string, input: { recipients: string[]; subject: string; body: string; contextCode?: string }): Promise<void> {
+export async function createCanvasConversation(baseUrl: string, token: string, input: { recipients: string[]; subject: string; body: string; contextCode?: string; attachmentIds?: string[] }): Promise<void> {
   const url = buildUrl({ baseUrl, token, path: "/conversations" });
   await canvasRequest(url, token, "POST", {
     recipients: input.recipients,
@@ -828,6 +837,7 @@ export async function createCanvasConversation(baseUrl: string, token: string, i
     body: input.body,
     group_conversation: true,
     ...(input.contextCode ? { context_code: input.contextCode } : {}),
+    ...(input.attachmentIds?.length ? { attachment_ids: input.attachmentIds } : {}),
   });
 }
 

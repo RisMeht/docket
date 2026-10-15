@@ -6,6 +6,7 @@ import { TrendingUp, Target, SlidersHorizontal } from "@/components/icons";
 import { WhatIfDialog } from "@/components/grades/what-if-dialog";
 import { classPercent, neededOnFinal, runningPercents, type GradeGroup } from "@/lib/grades";
 import { fetcher, type AssignmentDTO, type CourseDTO } from "@/lib/types";
+import { useCanvas } from "@/lib/use-canvas";
 import { cn } from "@/lib/utils";
 
 function Card({ title, icon, action, children }: { title: string; icon?: React.ReactNode; action?: React.ReactNode; children: React.ReactNode }) {
@@ -114,6 +115,47 @@ function FinalCalculator({ groups, weighted }: { groups: GradeGroup[]; weighted:
   );
 }
 
+type Rollups = {
+  rollups?: { scores?: { score?: number | null; links?: { outcome?: string | number } }[] }[];
+  linked?: { outcomes?: { id: number | string; title: string; mastery_points?: number | null; points_possible?: number | null }[] };
+};
+
+/** Learning outcomes and how close you are to mastery. Hidden when the
+ * class doesn't use outcomes. */
+function Outcomes({ courseCanvasId, color }: { courseCanvasId: string; color: string }) {
+  const { data: me } = useCanvas<{ id: number }>("/users/self/profile");
+  const { data } = useCanvas<Rollups>(me ? `/courses/${courseCanvasId}/outcome_rollups` : null, { "user_ids[]": String(me?.id ?? ""), "include[]": ["outcomes"] });
+  const outcomes = new Map((data?.linked?.outcomes ?? []).map((o) => [String(o.id), o]));
+  const rows = (data?.rollups?.[0]?.scores ?? []).filter((s) => s.score != null && outcomes.has(String(s.links?.outcome)));
+  if (!rows.length) return null;
+  return (
+    <Card title="Learning outcomes" icon={<Target className="size-4 text-accent" />}>
+      <ul className="flex flex-col gap-3">
+        {rows.map((r) => {
+          const o = outcomes.get(String(r.links?.outcome))!;
+          const max = o.points_possible || o.mastery_points || 4;
+          const mastered = o.mastery_points != null && (r.score as number) >= o.mastery_points;
+          return (
+            <li key={String(o.id)}>
+              <div className="flex items-baseline gap-2">
+                <span className="min-w-0 flex-1 truncate text-[13.5px] font-medium text-foreground">{o.title}</span>
+                <span className={cn("text-[12px] font-semibold", mastered ? "text-success" : "text-foreground-muted")}>{mastered ? "Mastered" : "Building"}</span>
+                <span className="w-12 shrink-0 text-right text-[13px] font-semibold tabular-nums text-foreground">
+                  {(r.score as number).toFixed(1)}/{max}
+                </span>
+              </div>
+              <div className="relative mt-1.5 h-1.5 rounded-full bg-overlay-hover-strong">
+                <div className="h-full rounded-full" style={{ width: `${Math.min(100, ((r.score as number) / max) * 100)}%`, background: mastered ? "var(--success)" : color }} />
+                {o.mastery_points != null && <span className="absolute -top-0.5 h-2.5 w-0.5 rounded bg-foreground/60" style={{ left: `${Math.min(100, (o.mastery_points / max) * 100)}%` }} />}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </Card>
+  );
+}
+
 /** A class's Grades tab: the trend, where the points come from, and the
  * "what do I need" calculator. Live from Canvas (grade model), not stored. */
 export function CourseGrades({ course, assignments }: { course: CourseDTO; assignments: AssignmentDTO[] }) {
@@ -182,6 +224,8 @@ export function CourseGrades({ course, assignments }: { course: CourseDTO; assig
       <Card title="What do I need?">
         {data ? <FinalCalculator groups={groups} weighted={data.weighted} /> : <p className="py-3 text-[13px] text-foreground-muted">Loading…</p>}
       </Card>
+
+      <Outcomes courseCanvasId={course.canvasId} color={course.color} />
 
       <WhatIfDialog courseId={course.id} name={course.courseCode ?? course.name} color={course.color} open={whatIf} onOpenChange={setWhatIf} />
     </div>

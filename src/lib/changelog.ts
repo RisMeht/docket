@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.4.0";
+export const VERSION = "1.5.0";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,29 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.5.0",
+    date: "2026-10-14",
+    title: "Quizzes, discussions and a better phone",
+    summary: "Take quizzes, join discussions, review classmates and share a family page, all in Docket.",
+    highlights: [
+      { icon: "target", title: "Take quizzes here", text: "Classic Canvas quizzes with saved answers, a timer and your score." },
+      { icon: "layers", title: "Discussions", text: "A Discuss tab with threads, replies, likes and group spaces." },
+      { icon: "mail", title: "Smarter Inbox", text: "Attach files, star, archive, delete, search, and drafts that save." },
+      { icon: "phone", title: "Phone fixes", text: "A file viewer that works on phones, scrollable class tabs and a tidier More page." },
+    ],
+    items: [
+      "Quizzes run in Docket when Canvas allows it. New Quizzes and lockdown quizzes still open on Canvas, and say so.",
+      "The Discuss tab in each class: unread counts, nested replies, likes, starting a discussion, your groups, live sessions and shared docs.",
+      "Peer reviews show up in the assignment window with the work to read and a box to review it.",
+      "Inbox: attach files, star, archive and delete, search, and Starred, Sent and Archived folders. Drafts of new messages are kept.",
+      "PDFs and photos open in a full screen viewer that scrolls and zooms on phones, including files you turned in.",
+      "Take a class with you: save pages, the syllabus and files for offline, or download everything as a zip.",
+      "Family view: a private read-only page for a parent, with an optional weekly email (Settings, Connections).",
+      "Learning outcomes show on each class Grades tab when the class uses them.",
+      "More has clearer labels, class tabs scroll sideways on phones, and the class header is shorter on small screens.",
+    ],
+  },
   {
     version: "1.4.0",
     date: "2026-10-14",

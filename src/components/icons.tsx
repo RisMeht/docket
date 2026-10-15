@@ -367,6 +367,9 @@ import {
   HistoryLinearIcon,
   HistoryBoldIcon,
   HistoryBoldDuotoneIcon,
+  SuitcaseLinearIcon,
+  SuitcaseBoldIcon,
+  SuitcaseBoldDuotoneIcon,
 } from "@solar-icons/react";
 
 export type IconWeight = "linear" | "bold" | "duotone";
@@ -539,3 +542,4 @@ export const Archive = icon(InboxArchiveLinearIcon, InboxArchiveBoldIcon, InboxA
 export const Reply = icon(ReplyLinearIcon, ReplyBoldIcon, ReplyBoldDuotoneIcon, "Reply");
 export const History = icon(HistoryLinearIcon, HistoryBoldIcon, HistoryBoldDuotoneIcon, "History");
 export const UsersRound = icon(UsersGroupRoundedLinearIcon, UsersGroupRoundedBoldIcon, UsersGroupRoundedBoldDuotoneIcon, "UsersRound");
+export const Plane = icon(SuitcaseLinearIcon, SuitcaseBoldIcon, SuitcaseBoldDuotoneIcon, "Plane");

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Check, Search, Send, X } from "@/components/icons";
 import { useCoursePeople, useCourses } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
+import { AttachBar, useAttachments } from "@/components/inbox/attachments";
 
 /** A new Canvas Inbox message: pick a class, the people, write, send. */
 export function ComposeDialog({ open, onOpenChange, onSent, defaultCourseId }: { open: boolean; onOpenChange: (v: boolean) => void; onSent: () => void; defaultCourseId?: string }) {
@@ -20,6 +21,24 @@ export function ComposeDialog({ open, onOpenChange, onSent, defaultCourseId }: {
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
   const [sending, setSending] = useState(false);
+  const att = useAttachments();
+  // A draft is kept per class, so closing the window never loses a message.
+  const draftKey = `docket-draft-${course?.id ?? "none"}`;
+  const [loadedKey, setLoadedKey] = useState("");
+  if (loadedKey !== draftKey && course) {
+    setLoadedKey(draftKey);
+    try {
+      const saved = JSON.parse(localStorage.getItem(draftKey) ?? "null") as { subject?: string; body?: string } | null;
+      setSubject(saved?.subject ?? "");
+      setBody(saved?.body ?? "");
+    } catch {}
+  }
+  const saveDraft = (next: { subject: string; body: string }) => {
+    try {
+      if (next.subject || next.body) localStorage.setItem(draftKey, JSON.stringify(next));
+      else localStorage.removeItem(draftKey);
+    } catch {}
+  };
 
   const roleRank = (r: string | null) => (r === "teacher" ? 0 : r === "ta" ? 1 : 2);
   const list = [...people]
@@ -31,13 +50,15 @@ export function ComposeDialog({ open, onOpenChange, onSent, defaultCourseId }: {
     if (!course || !to.length || !body.trim()) return;
     setSending(true);
     try {
-      const res = await fetch("/api/inbox", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ courseId: course.id, personIds: to, subject, body }) });
+      const res = await fetch("/api/inbox", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ courseId: course.id, personIds: to, subject, body, attachmentIds: att.ids }) });
       const out = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(out.error ?? "Couldn't send that");
       toast.success("Message sent");
       setTo([]);
       setSubject("");
       setBody("");
+      att.clear();
+      saveDraft({ subject: "", body: "" });
       onOpenChange(false);
       onSent();
     } catch (err) {
@@ -114,10 +135,10 @@ export function ComposeDialog({ open, onOpenChange, onSent, defaultCourseId }: {
           </div>
         </div>
 
-        <input value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="Subject" className="glass-field h-11 rounded-[14px] px-3.5 text-[14px] outline-none placeholder:text-foreground-subtle" />
+        <input value={subject} onChange={(e) => { setSubject(e.target.value); saveDraft({ subject: e.target.value, body }); }} placeholder="Subject" className="glass-field h-11 rounded-[14px] px-3.5 text-[14px] outline-none placeholder:text-foreground-subtle" />
         <textarea
           value={body}
-          onChange={(e) => setBody(e.target.value)}
+          onChange={(e) => { setBody(e.target.value); saveDraft({ subject, body: e.target.value }); }}
           onKeyDown={(e) => {
             if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) void send();
           }}
@@ -125,12 +146,13 @@ export function ComposeDialog({ open, onOpenChange, onSent, defaultCourseId }: {
           placeholder="Write your message…"
           className="glass-field min-h-32 resize-y rounded-[14px] px-3.5 py-3 text-[14px] leading-relaxed outline-none placeholder:text-foreground-subtle"
         />
+        <AttachBar att={att} />
         <div className="flex items-center justify-end gap-2">
-          <p className="mr-auto text-[12px] text-foreground-subtle">Sends through Canvas Inbox</p>
+          <p className="mr-auto text-[12px] text-foreground-subtle">Sends through Canvas Inbox. Drafts save as you type.</p>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button onClick={send} disabled={sending || !to.length || !body.trim()}>
+          <Button onClick={send} disabled={sending || att.busy || !to.length || !body.trim()}>
             <Send /> {sending ? "Sending…" : "Send"}
           </Button>
         </div>

@@ -39,6 +39,8 @@ import { sanitizeCanvasHtml } from "@/lib/sanitize";
 import { SyllabusView } from "@/components/course/syllabus-view";
 import { FileBrowser } from "@/components/files/file-browser";
 import { CourseGrades } from "@/components/grades/course-grades";
+import { DiscussHub } from "@/components/discuss/discuss-hub";
+import { TakeAlong } from "@/components/course/take-along";
 import { fetcher } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
@@ -86,9 +88,10 @@ function formatBytes(bytes: number | null): string {
 }
 
 // Old links (and the assistant) use the previous tab names.
-function tabFor(requested: string | null): "work" | "updates" | "materials" | "grades" {
+function tabFor(requested: string | null): "work" | "updates" | "materials" | "grades" | "discuss" {
   if (!requested) return "work";
   if (requested === "grades") return "grades";
+  if (requested === "discuss" || requested === "groups") return "discuss";
   if (["inbox", "announcements", "messages", "updates"].includes(requested)) return "updates";
   if (["modules", "pages", "files", "syllabus", "materials"].includes(requested)) return "materials";
   return "work";
@@ -345,7 +348,7 @@ function CourseDetailContent() {
           much is left — in the class's own color. */}
       <header className="glass relative overflow-hidden rounded-[var(--radius-xl)]">
         {/* Cover: generated art in the class color (Notion-style cover). */}
-        <div className="relative h-[120px] overflow-hidden sm:h-[148px]">
+        <div className="relative h-[84px] overflow-hidden sm:h-[148px]">
           <CourseCover seed={course.id} color={course.color} className="absolute inset-0 size-full" />
           <Popover>
             <PopoverTrigger asChild>
@@ -424,18 +427,18 @@ function CourseDetailContent() {
           </div>
 
           <div className="flex items-center gap-4 sm:justify-end">
-            <div className="glass-control min-w-[156px] rounded-[18px] px-4 py-3.5">
+            <div className="glass-control min-w-[156px] rounded-[18px] px-4 py-3.5 max-sm:flex max-sm:w-full max-sm:items-baseline max-sm:justify-between max-sm:py-3">
               <p className="text-[10.5px] font-semibold uppercase tracking-[0.12em] text-foreground-subtle">{grade ? "Current grade" : "Work complete"}</p>
               <p className="mt-1 text-[27px] font-semibold leading-none tracking-[-0.045em] tabular-nums text-foreground">
                 {grade ?? `${total ? Math.round((done / total) * 100) : 0}%`}
               </p>
-              <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-overlay-hover-strong" aria-label={`${done} of ${total} assignments complete`}>
+              <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-overlay-hover-strong max-sm:hidden" aria-label={`${done} of ${total} assignments complete`}>
                 <div className="h-full rounded-full transition-[width] duration-700 ease-out" style={{ width: `${total ? Math.round((done / total) * 100) : 0}%`, background: course.color }} />
               </div>
               {grade && course.currentGrade && course.currentScore != null ? (
-                <p className="mt-1.5 text-[11px] tabular-nums text-foreground-subtle">{Math.round(course.currentScore * 10) / 10}% by points</p>
+                <p className="mt-1.5 text-[11px] tabular-nums text-foreground-subtle max-sm:hidden">{Math.round(course.currentScore * 10) / 10}% by points</p>
               ) : (
-                <p className="mt-1.5 text-[11px] text-foreground-subtle">{done} of {total} complete</p>
+                <p className="mt-1.5 text-[11px] text-foreground-subtle max-sm:hidden">{done} of {total} complete</p>
               )}
             </div>
           </div>
@@ -450,7 +453,9 @@ function CourseDetailContent() {
       </header>
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)}>
-        <TabsList className="w-full sm:w-auto">
+        {/* Five tabs don't fit a phone: the lane scrolls sideways. */}
+        <div className="scroll-fade-x -mx-1 overflow-x-auto px-1 py-1 [scrollbar-width:none]">
+        <TabsList className="w-max min-w-full sm:min-w-0">
           <TabsTrigger value="work" className="flex-1 sm:flex-none sm:px-5">
             Work
           </TabsTrigger>
@@ -463,10 +468,14 @@ function CourseDetailContent() {
               Materials
             </TabsTrigger>
           )}
+          <TabsTrigger value="discuss" className="flex-1 sm:flex-none sm:px-5">
+            Discuss
+          </TabsTrigger>
           <TabsTrigger value="grades" className="flex-1 sm:flex-none sm:px-5">
             Grades
           </TabsTrigger>
         </TabsList>
+        </div>
 
         <TabsContent value="work" className="mt-4 flex flex-col gap-4" {...lingerPointer}>
           {/* The newest teacher post, one tap from here. */}
@@ -549,6 +558,8 @@ function CourseDetailContent() {
           <TabsContent value="materials" className="mt-4 flex flex-col gap-4">
             <SearchField value={query} onChange={setQuery} placeholder="Search this class: handouts, pages, units" />
 
+            {!q && <TakeAlong courseId={courseId} courseName={course.name} files={files} pages={pages} hasSyllabus={!!course.hasSyllabus} />}
+
             {course.hasSyllabus && !q && (
               <button
                 onClick={() => setSyllabusOpen(true)}
@@ -614,7 +625,7 @@ function CourseDetailContent() {
 
             {!q && (
               <section aria-label="Files" className="flex flex-col gap-2.5">
-                <h3 className="px-1 text-[11.5px] font-semibold uppercase tracking-wide text-foreground-subtle">Files</h3>
+                <h3 className="glass-text w-fit rounded-full px-3 py-1 text-[11.5px] font-semibold uppercase tracking-wide text-foreground-muted">Files</h3>
                 <FileBrowser scope={{ kind: "course", canvasId: course.canvasId }} color={course.color} />
               </section>
             )}
@@ -634,6 +645,10 @@ function CourseDetailContent() {
             )}
           </TabsContent>
         )}
+
+        <TabsContent value="discuss" className="mt-4">
+          {tab === "discuss" && <DiscussHub courseCanvasId={course.canvasId} tz={tz} />}
+        </TabsContent>
 
         <TabsContent value="grades" className="mt-4">
           {tab === "grades" && <CourseGrades course={course} assignments={assignments} />}

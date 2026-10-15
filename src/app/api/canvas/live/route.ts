@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { requireUser, handleApiError, jsonError } from "@/lib/api-helpers";
 import { prisma } from "@/lib/prisma";
 import { getFreshCanvasToken } from "@/lib/canvas/token";
-import { canvasLive, type CanvasParams } from "@/lib/canvas/client";
+import { canvasLive, CanvasApiError, type CanvasParams } from "@/lib/canvas/client";
 import { courseIdInPath, isAllowedCanvasPath } from "@/lib/canvas/gateway";
 import { assertCanvasWritable } from "@/lib/canvas/read-only";
 
@@ -46,8 +46,15 @@ export async function GET(request: Request) {
     const c = await connectionFor(user.id, path);
     if ("error" in c) return c.error;
     const all = url.searchParams.get("all") === "1";
-    const data = await canvasLive(c.connection.baseUrl, c.token, "GET", path, paramsFrom(url.searchParams), undefined, all ? 5 : 1);
-    return NextResponse.json({ data }, { headers: { "Cache-Control": "private, max-age=30" } });
+    try {
+      const data = await canvasLive(c.connection.baseUrl, c.token, "GET", path, paramsFrom(url.searchParams), undefined, all ? 5 : 1);
+      return NextResponse.json({ data }, { headers: { "Cache-Control": "private, max-age=30" } });
+    } catch (err) {
+      // A feature a school hasn't turned on (or a post-first discussion) is
+      // normal, not an error: hand back "nothing" and the status.
+      if (err instanceof CanvasApiError && (err.status === 403 || err.status === 404)) return NextResponse.json({ data: null, status: err.status });
+      throw err;
+    }
   } catch (err) {
     return handleApiError(err);
   }

@@ -4,12 +4,18 @@ import { prisma } from "@/lib/prisma";
 import { getFreshCanvasToken } from "@/lib/canvas/token";
 import { isCanvasReadOnly } from "@/lib/canvas/read-only";
 import { markCanvasConversationRead } from "@/lib/canvas/client";
+import { CanvasActionError, changeThread } from "@/lib/canvas/inbox-actions";
 
 /** Marks a thread read — in Docket, and in Canvas too when there's a token. */
-export async function PATCH(_request: Request, ctx: RouteContext<"/api/inbox/[id]">) {
+export async function PATCH(request: Request, ctx: RouteContext<"/api/inbox/[id]">) {
   try {
     const user = await requireUser();
     const { id } = await ctx.params;
+    const action = ((await request.json().catch(() => null)) as { action?: string } | null)?.action;
+    if (action === "archive" || action === "delete" || action === "star" || action === "unstar") {
+      await changeThread(user.id, id, action);
+      return NextResponse.json({ ok: true });
+    }
     const thread = await prisma.canvasConversation.findUnique({ where: { id } });
     if (!thread || thread.userId !== user.id) return jsonError("Not found", 404);
     if (thread.workflowState === "unread") {
@@ -25,6 +31,7 @@ export async function PATCH(_request: Request, ctx: RouteContext<"/api/inbox/[id
     }
     return NextResponse.json({ ok: true });
   } catch (err) {
+    if (err instanceof CanvasActionError) return jsonError(err.message, err.status);
     return handleApiError(err);
   }
 }

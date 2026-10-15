@@ -27,7 +27,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-const newSchema = z.object({ courseId: z.string().min(1).max(40), personIds: z.array(z.string().max(40)).min(1).max(50), subject: z.string().max(255).default(""), body: z.string().min(1).max(10_000) });
+const newSchema = z.object({ courseId: z.string().min(1).max(40), personIds: z.array(z.string().max(40)).min(1).max(50), subject: z.string().max(255).default(""), body: z.string().min(1).max(10_000), attachmentIds: z.array(z.string().regex(/^\d+$/)).max(10).optional() });
 
 /** Sends a new message to people in a class. */
 export async function POST(request: NextRequest) {

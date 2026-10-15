@@ -24,7 +24,7 @@ export default function CoursesPage() {
 
   if (courses.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center gap-3 px-6 py-24 text-center">
+      <div className="glass mx-4 my-10 flex flex-col items-center justify-center gap-3 rounded-[var(--radius-xl)] px-6 py-14 text-center md:mx-auto md:max-w-md">
         <BookOpen className="size-8 text-foreground-subtle" />
         <p className="text-[15px] font-medium text-foreground">No courses yet</p>
         <p className="max-w-sm text-sm text-foreground-subtle">
@@ -40,7 +40,7 @@ export default function CoursesPage() {
   return (
     <div className="flex flex-col gap-8 p-4 md:p-6">
       <section>
-        <h2 className="mb-3 text-[13px] font-semibold text-foreground-muted">Active</h2>
+        <h2 className="glass-text mb-3 w-fit rounded-full px-3 py-1 text-[13px] font-semibold text-foreground-muted">Active</h2>
         <CourseGrid list={active} assignments={assignments} />
       </section>
       {inactive.length > 0 && (

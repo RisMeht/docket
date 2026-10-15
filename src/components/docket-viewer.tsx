@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
 import useSWR from "swr";
 import { usePathname, useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import { Download, ExternalLink, FileText, Loader2 } from "@/components/icons";
+import { Download, ExternalLink, FileText, Loader2, Share, X } from "@/components/icons";
+import { PdfPages } from "@/components/file-viewer/pdf-pages";
 import { fetcher, type CoursePageDTO } from "@/lib/types";
 import { sanitizeCanvasHtml } from "@/lib/sanitize";
 import { useMe } from "@/lib/hooks";
@@ -116,54 +118,90 @@ function FileViewer({ file: current, onClose }: { file: { fileId: string; name?:
   const type = info?.contentType ?? "";
   const raw = info?.rawUrl;
   const name = info?.name ?? file?.name ?? "File";
+  const [pdfFailed, setPdfFailed] = useState<string | null>(null);
+  const failed = pdfFailed === current?.fileId;
+  const onPdfFail = useCallback(() => setPdfFailed(current?.fileId ?? null), [current?.fileId]);
+  const downloadHref = current ? `/api/files/${current.fileId}` : "#";
 
   // Previews come from Docket (?mode=raw, served inline), never Canvas's
-  // links, which always force a download. Office files use Microsoft's
-  // viewer. Nothing downloads until the Download button is pressed.
+  // links, which always force a download. PDFs are drawn by PDF.js so they
+  // scroll and zoom on phones. Office files use Microsoft's viewer. Nothing
+  // downloads until the Download button is pressed.
   let body: React.ReactNode;
-  if (error) body = <NoPreview text="Couldn't load this file." />;
+  if (error) body = <NoPreview text="Couldn't load this file." href={downloadHref} />;
   else if (!info) body = <Loader2 className="m-auto size-6 animate-spin text-foreground-subtle" />;
-  // eslint-disable-next-line @next/next/no-img-element
-  else if (raw && type.startsWith("image/")) body = <img src={raw} alt={name} className="m-auto max-h-full max-w-full object-contain" />;
-  else if (raw && type.startsWith("video/")) body = <video src={raw} controls className="m-auto max-h-full max-w-full" />;
-  else if (raw && type.startsWith("audio/")) body = <audio src={raw} controls className="m-auto w-full max-w-md" />;
-  else if (raw) body = <iframe src={raw} title={name} className="size-full rounded-[12px] bg-white" />;
-  else if (info.viewUrl && OFFICE.test(type)) body = <iframe src={`https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(info.viewUrl)}`} title={name} className="size-full rounded-[12px] bg-white" />;
-  else body = <NoPreview text="This kind of file can't be previewed here, but you can download it." />;
+  else if (raw && type === "application/pdf" && !failed) body = <PdfPages url={raw} onFail={onPdfFail} />;
+  else if (raw && type.startsWith("image/")) body = <ZoomImage src={raw} alt={name} />;
+  else if (raw && type.startsWith("video/")) body = <video src={raw} controls playsInline className="m-auto max-h-full max-w-full" />;
+  else if (raw && type.startsWith("audio/")) body = <audio src={raw} controls className="m-auto w-full max-w-md px-4" />;
+  else if (raw && type.startsWith("text/")) body = <iframe src={raw} title={name} className="size-full bg-white" />;
+  else if (info.viewUrl && OFFICE.test(type)) body = <iframe src={`https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(info.viewUrl)}`} title={name} className="size-full bg-white" />;
+  else body = <NoPreview text={failed ? "This PDF couldn't be shown here." : "This kind of file can't be previewed here, but you can open or download it."} href={downloadHref} />;
+
+  const canShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
 
   return (
-    <Dialog open={!!current} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="flex h-[min(88dvh,900px)] max-w-5xl flex-col gap-3 p-4 sm:p-5">
-        <div className="flex items-center gap-3 pr-8">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-accent-soft text-accent">
-            <FileText className="size-4.5" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <DialogTitle className="truncate text-[16px] font-semibold">{name}</DialogTitle>
-            {info?.size ? <p className="text-[12px] text-foreground-subtle">{formatSize(info.size)}</p> : null}
+    <DialogPrimitive.Root open={!!current} onOpenChange={(v) => !v && onClose()}>
+      <DialogPrimitive.Portal>
+        <DialogPrimitive.Overlay className="fixed inset-0 z-[120] bg-black/50 data-[state=open]:animate-fade-in data-[state=closed]:animate-fade-out" />
+        {/* Solid and un-blurred on purpose: PDFs, video and iframes render
+            blank or frozen inside a backdrop-filter on phones. */}
+        <DialogPrimitive.Content
+          aria-describedby={undefined}
+          onOpenAutoFocus={(e) => e.preventDefault()}
+          className="fixed inset-0 z-[121] flex flex-col overflow-hidden bg-background outline-none data-[state=open]:animate-fade-in data-[state=closed]:animate-fade-out sm:inset-5 sm:mx-auto sm:max-w-5xl sm:rounded-[28px] sm:shadow-2xl"
+        >
+          <div className="flex shrink-0 items-center gap-2 border-b border-border px-3 pb-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] sm:px-4">
+            <DialogPrimitive.Close aria-label="Close" className="flex size-11 shrink-0 items-center justify-center rounded-full text-foreground transition-colors hover:bg-overlay-hover active:scale-95">
+              <X className="size-5" />
+            </DialogPrimitive.Close>
+            <div className="min-w-0 flex-1">
+              <DialogPrimitive.Title className="truncate text-[15.5px] font-semibold text-foreground">{name}</DialogPrimitive.Title>
+              {info?.size ? <p className="text-[12px] text-foreground-subtle">{formatSize(info.size)}</p> : null}
+            </div>
+            {canShare && info && (
+              <button
+                onClick={() => void navigator.share({ title: name, url: new URL(downloadHref, window.location.origin).toString() }).catch(() => {})}
+                aria-label="Share"
+                className="flex size-11 shrink-0 items-center justify-center rounded-full text-foreground-muted transition-colors hover:bg-overlay-hover active:scale-95"
+              >
+                <Share className="size-5" />
+              </button>
+            )}
+            {current && (
+              <a href={downloadHref} target="_blank" rel="noopener noreferrer" onClick={() => toast.success("Opening download")} className="glass-tint flex h-11 shrink-0 items-center gap-1.5 rounded-full px-4 text-[13.5px] font-semibold text-accent-foreground">
+                <Download className="size-4" /> <span className="max-[380px]:hidden">Download</span>
+              </a>
+            )}
           </div>
-          {current && (
-            <a
-              href={`/api/files/${current.fileId}`}
-              download
-              onClick={() => toast.success("Downloading…")}
-              className="glass-tint flex h-9 shrink-0 items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold text-accent-foreground"
-            >
-              <Download className="size-4" /> Download
-            </a>
-          )}
-        </div>
-        <div className="flex min-h-0 flex-1 overflow-hidden rounded-[14px] bg-overlay-hover/60">{body}</div>
-      </DialogContent>
-    </Dialog>
+          <div className="flex min-h-0 flex-1 flex-col pb-[env(safe-area-inset-bottom)]">{body}</div>
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
   );
 }
 
-function NoPreview({ text }: { text: string }) {
+/** An image you can pinch, scroll around in, and double-tap to zoom. */
+function ZoomImage({ src, alt }: { src: string; alt: string }) {
+  const [zoomed, setZoomed] = useState(false);
   return (
-    <div className="m-auto flex max-w-xs flex-col items-center gap-2 px-6 text-center">
-      <FileText className="size-8 text-foreground-subtle" />
-      <p className="text-[13.5px] text-foreground-muted">{text}</p>
+    <div className="min-h-0 flex-1 overflow-auto overscroll-contain bg-overlay-hover/60 [touch-action:pan-x_pan-y_pinch-zoom]">
+      <div className={zoomed ? "flex min-h-full w-[250%] items-center justify-center p-2" : "flex min-h-full items-center justify-center p-2"}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={src} alt={alt} onDoubleClick={() => setZoomed((z) => !z)} className={zoomed ? "w-full object-contain" : "max-h-[calc(100dvh-8rem)] max-w-full object-contain"} />
+      </div>
+    </div>
+  );
+}
+
+function NoPreview({ text, href }: { text: string; href: string }) {
+  return (
+    <div className="m-auto flex max-w-xs flex-col items-center gap-3 px-6 text-center">
+      <FileText className="size-9 text-foreground-subtle" />
+      <p className="text-[14px] leading-snug text-foreground-muted">{text}</p>
+      <a href={href} target="_blank" rel="noopener noreferrer" className="glass-tint flex h-11 items-center gap-2 rounded-full px-6 text-[14px] font-semibold text-accent-foreground">
+        <Download className="size-4" /> Open file
+      </a>
     </div>
   );
 }

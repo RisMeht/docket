@@ -285,6 +285,7 @@ export interface InboxMessage {
 
 export interface InboxThread {
   id: string;
+  canvasId: string;
   subject: string;
   preview: string | null;
   participants: string[];

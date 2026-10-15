@@ -1,5 +1,7 @@
 "use client";
 
+import { openDocketTarget } from "@/components/docket-viewer";
+
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import useSWR, { mutate as globalMutate } from "swr";
@@ -121,6 +123,12 @@ function AttemptView({ attempt, timezone }: { attempt: Attempt; timezone: string
           href={f.url}
           target="_blank"
           rel="noopener noreferrer"
+          onClick={(e) => {
+            // Open it in Docket's viewer (it works on phones; Canvas links don't).
+            if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+            e.preventDefault();
+            openDocketTarget({ kind: "file", fileId: String(f.id), name: f.name });
+          }}
           className="group/file flex items-center gap-3 rounded-[var(--radius-md)] border border-border bg-surface/60 px-3 py-2 transition-[background-color,box-shadow] duration-200 hover:bg-overlay-hover hover:shadow-[0_6px_18px_-12px_rgba(0,0,0,0.35)]"
         >
           {f.thumbnailUrl ? (

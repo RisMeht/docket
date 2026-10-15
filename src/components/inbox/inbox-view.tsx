@@ -3,18 +3,20 @@
 import { openAssignment as openAssignmentWindow } from "@/lib/open-item";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import useSWR from "swr";
-import type { DiscussionEntryDTO } from "@/app/api/discussions/[id]/route";
 import { ComposeDialog } from "@/components/inbox/compose-dialog";
 import { DateTime } from "luxon";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
-import { ArrowLeft, ArrowUpRight, ExternalLink, Inbox, SquarePen, Mail, Megaphone, MessageSquare, MessagesSquare, Paperclip, Send } from "@/components/icons";
+import { Archive, ArrowLeft, ArrowUpRight, ExternalLink, Inbox, Search, SquarePen, Mail, Megaphone, MessageSquare, MessagesSquare, Paperclip, Send, Star, Trash2 } from "@/components/icons";
 import { usePathname, useRouter } from "next/navigation";
 import { AssignmentComments } from "@/components/assignment/submission-history";
 import { Button } from "@/components/ui/button";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { ActivityList } from "@/components/activity/activity-list";
+import { LiveThread } from "@/components/discuss/live-thread";
+import { AttachBar, useAttachments } from "@/components/inbox/attachments";
+import { useCanvas } from "@/lib/use-canvas";
+import { FolderList, LiveConversationView, type Folder } from "@/components/inbox/live-folders";
 import { useMe, type InboxThread } from "@/lib/hooks";
 import { useInboxFeed, markTopicRead, type FeedItem } from "@/lib/inbox-feed";
 import { sanitizeCanvasHtml } from "@/lib/sanitize";
@@ -145,130 +147,8 @@ function TopicView({ topic, tz, onBack }: { topic: DiscussionTopicDTO; tz: strin
         ) : (
           <p className="text-[13px] text-foreground-subtle">No content.</p>
         )}
-        <DiscussionThread key={topic.id} topicId={topic.id} tz={tz} isAnnouncement={topic.isAnnouncement} />
+        <LiveThread key={topic.id} className="mt-6" context={{ kind: "courses", canvasId: topic.course.canvasId }} topicId={topic.canvasId} tz={tz} isAnnouncement={topic.isAnnouncement} />
       </div>
-    </div>
-  );
-}
-
-type ThreadData = { entries: DiscussionEntryDTO[]; canReply: boolean; mustPostFirst: boolean; needsToken?: boolean };
-
-/** Replies on a discussion or announcement, with reply boxes, posted
- * straight to Canvas. */
-function DiscussionThread({ topicId, tz, isAnnouncement }: { topicId: string; tz: string; isAnnouncement: boolean }) {
-  const { data, mutate, isLoading } = useSWR<ThreadData>(`/api/discussions/${topicId}`, (u: string) => fetch(u).then((r) => (r.ok ? r.json() : Promise.reject(r))), { revalidateOnFocus: false });
-  const [replyTo, setReplyTo] = useState<string | null>(null);
-  const count = (list: DiscussionEntryDTO[]): number => list.reduce((n, e) => n + 1 + count(e.replies), 0);
-
-  async function post(message: string, parentId?: string) {
-    const res = await fetch(`/api/discussions/${topicId}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message, parentId }) });
-    const out = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      toast.error(out.error ?? "Couldn't post that reply");
-      return false;
-    }
-    toast.success("Reply posted");
-    setReplyTo(null);
-    await mutate();
-    return true;
-  }
-
-  const entries = data?.entries ?? [];
-  return (
-    <section className="mt-6 border-t border-border pt-5">
-      <h3 className="mb-3 text-[14px] font-semibold text-foreground">
-        {isAnnouncement ? "Comments" : "Replies"}
-        {entries.length > 0 && <span className="ml-1.5 font-normal text-foreground-subtle">{count(entries)}</span>}
-      </h3>
-      {isLoading ? (
-        <div className="flex flex-col gap-2">
-          <span className="ai-shimmer h-3 w-[70%] rounded-full" />
-          <span className="ai-shimmer h-3 w-[50%] rounded-full" />
-        </div>
-      ) : data?.needsToken ? (
-        <p className="text-[13px] text-foreground-subtle">Connect Canvas with a token in Settings to see and post replies here.</p>
-      ) : (
-        <>
-          {data?.mustPostFirst && <p className="mb-3 rounded-[var(--radius-md)] bg-accent-soft px-3 py-2.5 text-[13px] text-accent">Your teacher asks you to post first. Everyone else&apos;s replies show up after you do.</p>}
-          {!entries.length && !data?.mustPostFirst && <p className="mb-3 text-[13px] text-foreground-subtle">No replies yet.</p>}
-          <div className="flex flex-col gap-3">
-            {entries.map((e) => (
-              <EntryView key={e.id} entry={e} tz={tz} depth={0} replyTo={replyTo} setReplyTo={setReplyTo} onPost={post} />
-            ))}
-          </div>
-          {data?.canReply && (
-            <div className="mt-4">
-              <ReplyBox placeholder={isAnnouncement ? "Write a comment…" : "Write a reply…"} onSend={(m) => post(m)} />
-            </div>
-          )}
-        </>
-      )}
-    </section>
-  );
-}
-
-function EntryView({ entry, tz, depth, replyTo, setReplyTo, onPost }: { entry: DiscussionEntryDTO; tz: string; depth: number; replyTo: string | null; setReplyTo: (id: string | null) => void; onPost: (m: string, parentId?: string) => Promise<boolean> }) {
-  return (
-    <div className={cn(depth > 0 && "border-l-2 border-border pl-3")}>
-      <div className="glass-lite rounded-[var(--radius-lg)] p-3.5">
-        <div className="mb-1.5 flex items-center gap-2">
-          {entry.avatar ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={entry.avatar} alt="" className="size-6 rounded-full object-cover" />
-          ) : (
-            <span className="flex size-6 items-center justify-center rounded-full bg-accent-soft text-[11px] font-bold text-accent">{entry.author.slice(0, 1)}</span>
-          )}
-          <span className="text-[13px] font-semibold text-foreground">{entry.mine ? "You" : entry.author}</span>
-          <span className="ml-auto text-[11.5px] text-foreground-subtle">{DateTime.fromISO(entry.createdAt).setZone(tz).toFormat("MMM d, h:mm a")}</span>
-        </div>
-        <div className="canvas-content text-[14px] leading-relaxed text-foreground" dangerouslySetInnerHTML={{ __html: sanitizeCanvasHtml(entry.message) }} />
-        {depth < 3 && (
-          <button onClick={() => setReplyTo(replyTo === entry.id ? null : entry.id)} className="mt-1.5 text-[12.5px] font-semibold text-accent hover:underline">
-            {replyTo === entry.id ? "Cancel" : "Reply"}
-          </button>
-        )}
-      </div>
-      {replyTo === entry.id && (
-        <div className="mt-2">
-          <ReplyBox autoFocus placeholder={`Reply to ${entry.mine ? "yourself" : entry.author}…`} onSend={(m) => onPost(m, entry.id)} />
-        </div>
-      )}
-      {entry.replies.length > 0 && (
-        <div className="mt-2 flex flex-col gap-2 pl-2">
-          {entry.replies.map((r) => (
-            <EntryView key={r.id} entry={r} tz={tz} depth={depth + 1} replyTo={replyTo} setReplyTo={setReplyTo} onPost={onPost} />
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function ReplyBox({ placeholder, onSend, autoFocus }: { placeholder: string; onSend: (m: string) => Promise<boolean>; autoFocus?: boolean }) {
-  const [text, setText] = useState("");
-  const [sending, setSending] = useState(false);
-  async function send() {
-    if (!text.trim() || sending) return;
-    setSending(true);
-    if (await onSend(text.trim())) setText("");
-    setSending(false);
-  }
-  return (
-    <div className="glass-field flex items-end gap-2 rounded-[var(--radius-lg)] p-2">
-      <textarea
-        autoFocus={autoFocus}
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) void send();
-        }}
-        rows={2}
-        placeholder={placeholder}
-        className="field-sizing-content max-h-48 min-h-10 flex-1 resize-none bg-transparent px-2 py-1.5 text-[14px] outline-none placeholder:text-foreground-subtle"
-      />
-      <Button size="sm" onClick={send} disabled={!text.trim() || sending}>
-        <Send /> {sending ? "Posting…" : "Post"}
-      </Button>
     </div>
   );
 }
@@ -276,19 +156,42 @@ function ReplyBox({ placeholder, onSend, autoFocus }: { placeholder: string; onS
 function ThreadView({ thread, tz, canReply, canvasUrl, onBack, onSent }: { thread: InboxThread; tz: string; canReply: boolean; canvasUrl: string | null; onBack: () => void; onSent: () => void }) {
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
+  const att = useAttachments();
+  const live = useCanvas<{ starred?: boolean }>(`/conversations/${thread.canvasId}`, { auto_mark_as_read: "false" });
+  const [starOverride, setStarOverride] = useState<boolean | null>(null);
+  const starred = starOverride ?? !!live.data?.starred;
+
+  async function act(action: "archive" | "delete" | "star" | "unstar") {
+    if (action === "delete" && !window.confirm("Delete this conversation? It's removed from Canvas too.")) return;
+    try {
+      const res = await fetch(`/api/inbox/${thread.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action }) });
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(out.error ?? "Couldn't do that");
+      if (action === "star" || action === "unstar") {
+        setStarOverride(action === "star");
+        return;
+      }
+      toast.success(action === "archive" ? "Archived" : "Deleted");
+      onBack();
+      onSent();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Couldn't do that");
+    }
+  }
 
   async function send() {
-    if (!draft.trim()) return;
+    if (!draft.trim() && !att.ids.length) return;
     setSending(true);
     try {
       const res = await fetch(`/api/inbox/${thread.id}/reply`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ body: draft }),
+        body: JSON.stringify({ body: draft, attachmentIds: att.ids }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error ?? "Couldn't send");
       setDraft("");
+      att.clear();
       toast.success("Reply sent through Canvas");
       onSent();
     } catch (err) {
@@ -310,6 +213,19 @@ function ThreadView({ thread, tz, canReply, canvasUrl, onBack, onSent }: { threa
             {thread.course?.name ?? thread.contextName ?? "Canvas"} · {thread.participants.join(", ")}
           </p>
         </div>
+        {canReply && (
+          <div className="flex shrink-0 items-center gap-0.5">
+            <button onClick={() => void act(starred ? "unstar" : "star")} aria-pressed={starred} aria-label={starred ? "Remove star" : "Star"} title={starred ? "Remove star" : "Star"} className={cn("flex size-9 items-center justify-center rounded-full transition-colors hover:bg-overlay-hover", starred ? "text-warning" : "text-foreground-subtle")}>
+              <Star className="size-4" weight={starred ? "bold" : undefined} />
+            </button>
+            <button onClick={() => void act("archive")} aria-label="Archive" title="Archive" className="flex size-9 items-center justify-center rounded-full text-foreground-subtle transition-colors hover:bg-overlay-hover hover:text-foreground">
+              <Archive className="size-4" />
+            </button>
+            <button onClick={() => void act("delete")} aria-label="Delete" title="Delete" className="flex size-9 items-center justify-center rounded-full text-foreground-subtle transition-colors hover:bg-danger-soft hover:text-danger">
+              <Trash2 className="size-4" />
+            </button>
+          </div>
+        )}
         {canvasUrl && (
           <Button size="sm" variant="ghost" asChild className="shrink-0">
             <a href={`${canvasUrl}/conversations`} target="_blank" rel="noopener noreferrer">
@@ -347,6 +263,8 @@ function ThreadView({ thread, tz, canReply, canvasUrl, onBack, onSent }: { threa
 
       <div className="border-t border-border p-3">
         {canReply ? (
+          <>
+          <AttachBar att={att} className="mb-2 px-1" />
           <div className="glass-field flex items-end gap-2 rounded-[var(--radius-lg)] p-2">
             <textarea
               value={draft}
@@ -358,10 +276,11 @@ function ThreadView({ thread, tz, canReply, canvasUrl, onBack, onSent }: { threa
               placeholder="Write a reply…"
               className="max-h-40 min-h-[44px] flex-1 resize-y bg-transparent px-2 py-1.5 text-[14px] text-foreground outline-none placeholder:text-foreground-subtle"
             />
-            <Button size="sm" onClick={send} disabled={sending || !draft.trim()}>
+            <Button size="sm" onClick={send} disabled={sending || att.busy || (!draft.trim() && !att.ids.length)}>
               <Send /> {sending ? "Sending…" : "Send"}
             </Button>
           </div>
+          </>
         ) : (
           <p className="text-center text-[12.5px] text-foreground-muted">To reply, open this message in Canvas.</p>
         )}
@@ -370,7 +289,7 @@ function ThreadView({ thread, tz, canReply, canvasUrl, onBack, onSent }: { threa
   );
 }
 
-type Filter = "all" | "announcement" | "message" | "discussion" | "comment" | "feedback";
+type Filter = "all" | "announcement" | "message" | "discussion" | "comment" | "feedback" | Folder;
 
 /** Everything teachers send — announcements, discussions and Canvas Inbox
  * messages — in one list with a reading pane (stacked on phones). */
@@ -405,8 +324,15 @@ export function InboxView({ courseId, className, initialId }: { courseId?: strin
     else if (right > box.scrollLeft) box.scrollTo({ left: right, behavior: "smooth" });
   }, [filter]);
   const [activeId, setActiveId] = useState<string | null>(initialId ?? null);
+  const [query, setQuery] = useState("");
+  const [liveConv, setLiveConv] = useState<Parameters<typeof LiveConversationView>[0]["conv"] | null>(null);
   const active = items.find((i) => i.id === activeId) ?? null;
-  const shown = filter === "all" ? items : filter === "feedback" ? [] : items.filter((i) => i.kind === filter);
+  const isFolder = filter === "starred" || filter === "sent" || filter === "archived";
+  const needle = query.trim().toLowerCase();
+  const matches = (i: FeedItem) =>
+    !needle ||
+    `${i.title} ${i.from ?? ""} ${i.preview} ${i.kind === "message" ? i.thread.participants.join(" ") + " " + i.thread.messages.map((m) => m.body).join(" ") : ""}`.toLowerCase().includes(needle);
+  const shown = filter === "all" ? items.filter(matches) : filter === "feedback" || isFolder ? [] : items.filter((i) => i.kind === filter).filter(matches);
   const has = (k: Filter) => items.some((i) => i.kind === k);
 
   function open(item: FeedItem) {
@@ -471,13 +397,20 @@ export function InboxView({ courseId, className, initialId }: { courseId?: strin
     ...(has("comment") ? ([["comment", "Comments"]] as [Filter, string][]) : []),
     ...(has("message") ? ([["message", "Messages"]] as [Filter, string][]) : []),
     ...(has("discussion") ? ([["discussion", "Discussions"]] as [Filter, string][]) : []),
-    ...(canReply ? ([["feedback", "Feedback"]] as [Filter, string][]) : []),
+    ...(canReply
+      ? ([
+          ["feedback", "Feedback"],
+          ["starred", "Starred"],
+          ["sent", "Sent"],
+          ["archived", "Archived"],
+        ] as [Filter, string][])
+      : []),
   ];
 
   return (
     <div className={cn("glass relative flex min-h-[520px] overflow-hidden rounded-[var(--radius-lg)] lg:h-[calc(100dvh-10rem)]", className)}>
       {composeDialog}
-      <div className={cn("flex w-full shrink-0 flex-col lg:w-[360px] lg:border-r lg:border-border", active && "hidden lg:flex")}>
+      <div className={cn("flex w-full shrink-0 flex-col lg:w-[360px] lg:border-r lg:border-border", (isFolder ? liveConv : active) && "hidden lg:flex")}>
         {(chips.length > 1 || composeIcon) && (
           // The same draggable liquid-glass slider used across Docket. It
           // scrolls sideways inside its own lane (faded at the edges) and
@@ -491,8 +424,16 @@ export function InboxView({ courseId, className, initialId }: { courseId?: strin
         )}
         {/* Switching filters: rows that stay glide to their new spot, the
             rest fade and shrink away, new ones rise in one after another. */}
+        {!isFolder && filter !== "feedback" && (
+          <label className="mx-2.5 mt-2.5 flex h-9 items-center gap-2 rounded-full bg-overlay-hover px-3">
+            <Search className="size-3.5 shrink-0 text-foreground-subtle" />
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search messages and posts" className="min-w-0 flex-1 bg-transparent text-[13.5px] outline-none placeholder:text-foreground-subtle" />
+          </label>
+        )}
         <div className="isolate min-h-0 flex-1 overflow-y-auto p-1.5">
           {filter === "feedback" && <ActivityList filter="feedback" timezone={tz} />}
+          {isFolder && <FolderList folder={filter as Folder} tz={tz} activeId={liveConv?.id ?? null} onOpen={setLiveConv} />}
+          {shown.length === 0 && needle && filter !== "feedback" && !isFolder && <p className="px-3 py-8 text-center text-[13px] text-foreground-subtle">Nothing matches &ldquo;{query.trim()}&rdquo;.</p>}
           <AnimatePresence initial={false} mode="popLayout">
             {shown.map((i, idx) => (
               <motion.div
@@ -509,9 +450,13 @@ export function InboxView({ courseId, className, initialId }: { courseId?: strin
           </AnimatePresence>
         </div>
       </div>
-      <div className={cn("min-w-0 flex-1", !active && "hidden lg:flex lg:items-center lg:justify-center")}>
+      <div className={cn("min-w-0 flex-1", !(isFolder ? liveConv : active) && "hidden lg:flex lg:items-center lg:justify-center")}>
         <AnimatePresence mode="popLayout" initial={false}>
-          {active ? (
+          {isFolder && liveConv ? (
+            <motion.div key={`live-${liveConv.id}`} initial={{ opacity: 0, x: isPhone ? 40 : 14 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.3, ease: EASE_OUT }} className="h-full">
+              <LiveConversationView conv={liveConv} tz={tz} onBack={() => setLiveConv(null)} onChanged={refreshThreads} />
+            </motion.div>
+          ) : active && !isFolder ? (
             <motion.div
               key={active.id}
               initial={{ opacity: 0, x: isPhone ? 40 : 14, scale: isPhone ? 1 : 0.995 }}

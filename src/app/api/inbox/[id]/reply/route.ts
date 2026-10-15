@@ -7,7 +7,9 @@ export async function POST(request: Request, ctx: RouteContext<"/api/inbox/[id]/
   try {
     const user = await requireUser();
     const { id } = await ctx.params;
-    await replyToThread(user.id, id, String((await request.json())?.body ?? ""));
+    const input = (await request.json().catch(() => ({}))) as { body?: unknown; attachmentIds?: unknown };
+    const ids = Array.isArray(input.attachmentIds) ? input.attachmentIds.map(String).filter((x) => /^\d+$/.test(x)).slice(0, 10) : [];
+    await replyToThread(user.id, id, String(input.body ?? ""), ids);
     return NextResponse.json({ ok: true });
   } catch (err) {
     if (err instanceof CanvasActionError) return jsonError(err.message, err.status);

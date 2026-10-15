@@ -59,7 +59,7 @@ export function GreetingProgress({ className }: { className?: string }) {
         <span className="text-[11.5px] font-semibold text-foreground-subtle">Level {p.level}</span>
       </span>
 
-      <span className="relative mt-1 flex items-center gap-2">
+      <span className="relative mt-1 flex items-center gap-2 max-sm:hidden">
         <span className="hidden h-1 w-14 overflow-hidden rounded-full bg-black/[0.08] sm:block dark:bg-white/15">
           <motion.span className="block h-full rounded-full bg-gradient-to-r from-sky-400 to-indigo-500" initial={false} animate={{ width: `${Math.max(6, (into / span) * 100)}%` }} transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }} />
         </span>

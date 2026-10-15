@@ -4,7 +4,10 @@
  *  - Push notifications.
  * Everything is network-first, so online you always see fresh data; the
  * cache is only a fallback. Bump VERSION to drop old caches. */
-const VERSION = "v4";
+const VERSION = "v5";
+// Classes the student saved for offline. Not versioned, so a new build of
+// the app keeps them (sign-out clears them).
+const KEEP = "keep-docket-classes";
 const STATIC = `docket-static-${VERSION}`;
 const PAGES = `docket-pages-${VERSION}`;
 const DATA = `docket-data-${VERSION}`;
@@ -48,7 +51,30 @@ self.addEventListener("activate", (event) => {
 // Signing out (or switching accounts) wipes the saved data.
 self.addEventListener("message", (event) => {
   if (event.data === "clear-data") {
-    event.waitUntil(Promise.all([caches.delete(DATA), caches.delete(PAGES)]));
+    event.waitUntil(Promise.all([caches.delete(DATA), caches.delete(PAGES), caches.delete(KEEP)]));
+    return;
+  }
+  const msg = event.data;
+  if (msg && msg.type === "keep" && Array.isArray(msg.urls)) {
+    const port = event.ports && event.ports[0];
+    event.waitUntil(
+      (async () => {
+        const cache = await caches.open(KEEP);
+        let done = 0;
+        for (const u of msg.urls.slice(0, 400)) {
+          try {
+            const res = await fetch(u, { credentials: "same-origin" });
+            if (res.ok) await cache.put(u, res);
+          } catch {}
+          done++;
+          if (port) port.postMessage({ done, total: msg.urls.length });
+        }
+        if (port) port.postMessage({ finished: true });
+      })()
+    );
+  }
+  if (msg && msg.type === "unkeep" && Array.isArray(msg.urls)) {
+    event.waitUntil(caches.open(KEEP).then((c) => Promise.all(msg.urls.map((u) => c.delete(u)))));
   }
 });
 
@@ -113,6 +139,22 @@ self.addEventListener("fetch", (event) => {
 
   if (url.pathname.startsWith("/scenes/")) {
     event.respondWith(staleWhileRevalidate(req));
+    return;
+  }
+
+  // Saved classes: live when online, the saved copy when there's no signal.
+  if (url.pathname.startsWith("/api/courses/") || url.pathname.startsWith("/api/files/")) {
+    event.respondWith(
+      fetch(req).then(
+        (res) => res,
+        async () => {
+          const hit = await (await caches.open(KEEP)).match(url.pathname + url.search);
+          if (hit) return hit;
+          const data = await caches.open(DATA);
+          return (await data.match(req, { ignoreVary: true })) || Response.error();
+        }
+      )
+    );
     return;
   }
 

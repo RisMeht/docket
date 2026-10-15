@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 
 type CFolder = { id: number; name: string; full_name?: string; files_count?: number; folders_count?: number };
 type CFile = { id: number; display_name: string; size: number | null; "content-type"?: string; updated_at?: string; locked?: boolean; hidden?: boolean };
-type Scope = { kind: "course"; canvasId: string } | { kind: "mine" };
+type Scope = { kind: "course"; canvasId: string } | { kind: "group"; id: string } | { kind: "mine" };
 
 const fmtSize = (n: number | null | undefined) => (n == null ? "" : n < 1024 ? `${n} B` : n < 1048576 ? `${Math.round(n / 1024)} KB` : `${(n / 1048576).toFixed(1)} MB`);
 const fmtDate = (s?: string) => (s ? new Date(s).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : "");
@@ -21,8 +21,8 @@ const fmtDate = (s?: string) => (s ? new Date(s).toLocaleDateString(undefined, {
  * Files) upload and new folders.
  */
 export function FileBrowser({ scope, color }: { scope: Scope; color: string }) {
-  const rootPath = scope.kind === "course" ? `/courses/${scope.canvasId}/folders/root` : "/users/self/folders/root";
-  const { data: root, error: rootError } = useCanvas<CFolder>(rootPath);
+  const rootPath = scope.kind === "course" ? `/courses/${scope.canvasId}/folders/root` : scope.kind === "group" ? `/groups/${scope.id}/folders/root` : "/users/self/folders/root";
+  const { data: root, error: rootError, status: rootStatus } = useCanvas<CFolder>(rootPath);
   const [trail, setTrail] = useState<CFolder[]>([]);
   const current = trail.length ? trail[trail.length - 1] : root;
   const [sort, setSort] = useState<"name" | "date" | "size">("name");
@@ -39,13 +39,13 @@ export function FileBrowser({ scope, color }: { scope: Scope; color: string }) {
 
   const folders = useCanvas<CFolder[]>(current && !term ? `/folders/${current.id}/folders` : null, { per_page: "100" }, { all: true });
   const files = useCanvas<CFile[]>(current && !term ? `/folders/${current.id}/files` : null, { per_page: "100", sort: sort === "date" ? "updated_at" : sort === "size" ? "size" : "name", order: sort === "name" ? "asc" : "desc" }, { all: true });
-  const searchPath = scope.kind === "course" ? `/courses/${scope.canvasId}/files` : "/users/self/files";
+  const searchPath = scope.kind === "course" ? `/courses/${scope.canvasId}/files` : scope.kind === "group" ? `/groups/${scope.id}/files` : "/users/self/files";
   const found = useCanvas<CFile[]>(term ? searchPath : null, { search_term: term, per_page: "50" });
 
   const list: CFile[] = term ? (found.data ?? []) : (files.data ?? []);
   const loading = !root ? !rootError : term ? found.loading : folders.loading || files.loading;
 
-  const crumbs = useMemo(() => [{ id: root?.id ?? 0, name: scope.kind === "course" ? "All files" : "My files" }, ...trail.map((t) => ({ id: t.id, name: t.name }))], [root, trail, scope.kind]);
+  const crumbs = useMemo(() => [{ id: root?.id ?? 0, name: scope.kind === "mine" ? "My files" : "All files" }, ...trail.map((t) => ({ id: t.id, name: t.name }))], [root, trail, scope.kind]);
 
   function toggle(id: number) {
     setPicked((cur) => {
@@ -95,6 +95,7 @@ export function FileBrowser({ scope, color }: { scope: Scope; color: string }) {
     }
   }
 
+  if (rootStatus === 403 || rootStatus === 404) return <p className="glass-note rounded-[14px] px-4 py-3 text-[13.5px] text-foreground-muted">Files are turned off here.</p>;
   if (rootError) return <p className="glass-note rounded-[14px] px-4 py-3 text-[13.5px] text-foreground-muted">Files need a Canvas token connection.</p>;
 
   return (
@@ -116,7 +117,7 @@ export function FileBrowser({ scope, color }: { scope: Scope; color: string }) {
             </button>
           ))}
         </div>
-        {scope.kind === "mine" && (
+        {scope.kind !== "course" && (
           <>
             <button onClick={newFolder} className="glass-control flex h-10 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold text-foreground">
               <Plus className="size-4" /> Folder

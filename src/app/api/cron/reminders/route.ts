@@ -4,6 +4,8 @@ import { DateTime } from "luxon";
 import { prisma } from "@/lib/prisma";
 import { isEmailConfigured } from "@/lib/email";
 import { RECIPIENT_SELECT, sendTemplateToUsers } from "@/lib/email-campaigns";
+import { sendEmail } from "@/lib/email";
+import { familyDigest, familyFromJson, familySnapshot } from "@/lib/family";
 
 export const maxDuration = 300;
 
@@ -52,7 +54,28 @@ export async function GET(request: NextRequest) {
     await prisma.user.updateMany({ where: { id: { in: daily.sentUserIds } }, data: { lastDueReminderSentAt: now } });
   }
 
+  // Family digests: a parent's weekly email, on the student's Sunday.
+  let familySent = 0;
+  const withFamily = await prisma.user.findMany({ where: { isActive: true, workspaceEmoji: { contains: '"family"' } }, select: { id: true, timezone: true, workspaceEmoji: true } });
+  for (const u of withFamily) {
+    const f = familyFromJson(u.workspaceEmoji);
+    if (!f || !f.digest || !f.emails.length || !isSunday(u.timezone)) continue;
+    if (f.lastSent && new Date(f.lastSent) > fiveDaysAgo) continue;
+    const snap = await familySnapshot(u.id);
+    if (!snap) continue;
+    const { subject, html } = familyDigest(snap, `${appUrl}/family/${u.id}.${f.key}`, appUrl);
+    for (const to of f.emails) await sendEmail({ to, subject, html, userId: `extra:${u.id}` });
+    familySent++;
+    const fresh = await prisma.user.findUnique({ where: { id: u.id }, select: { workspaceEmoji: true } });
+    try {
+      const raw = JSON.parse(fresh?.workspaceEmoji ?? "{}") as Record<string, unknown>;
+      raw.family = { ...(raw.family as object), lastSent: now.toISOString() };
+      await prisma.user.update({ where: { id: u.id }, data: { workspaceEmoji: JSON.stringify(raw) } });
+    } catch {}
+  }
+
   return NextResponse.json({
+    family: { sent: familySent },
     usersChecked: users.length,
     weekly: { sent: weekly.sent, skipped: weekly.skipped },
     daily: { sent: daily.sent, skipped: daily.skipped },

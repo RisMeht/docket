@@ -139,7 +139,7 @@ function Rewards() {
           <button onClick={() => openUi("rewards-tour")} className="glass-control flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[12.5px] font-semibold text-foreground-muted transition-colors hover:text-foreground">
             <HelpCircle className="size-4" /> How it works
           </button>
-          <button onClick={() => void r.setPrefs({ enabled: false })} className="flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[12.5px] font-semibold text-foreground-muted transition-colors hover:bg-danger/10 hover:text-danger">
+          <button onClick={() => void r.setPrefs({ enabled: false })} className="glass-control flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[12.5px] font-semibold text-foreground-muted transition-colors hover:text-danger">
             Turn off Rewards
           </button>
           <button onClick={() => setPrefsOpen(true)} aria-label="Rewards settings" className="glass-control flex size-9 items-center justify-center rounded-full text-foreground-muted transition-colors hover:text-foreground">
