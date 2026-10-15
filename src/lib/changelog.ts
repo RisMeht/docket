@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.5.1";
+export const VERSION = "1.5.2";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,16 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.5.2",
+    date: "2026-10-15",
+    title: "Grades show up in your Inbox",
+    summary: "The All tab now includes grades, so nothing hides behind a filter.",
+    items: [
+      "Inbox All shows posted grades alongside announcements, messages and comments, newest first.",
+      "The Feedback filter is still there for just grades and teacher notes.",
+    ],
+  },
   {
     version: "1.5.1",
     date: "2026-10-15",

@@ -815,3 +815,6 @@ They're created on demand by `src/lib/task-columns.ts` (`ADD COLUMN IF NOT EXIST
 ## Oct 15, 2026: notification center, v1.5.1 (Claude)
 - `src/components/app-shell/notification-center.tsx` replaces the old bell dropdown. One list merges stored notifications (`AdminNotification`, kind parsed from `batchId`: `chg:<kind>:<assignment>:<token>`, `comment:<assignment>:<comment>`, `dm:`) with unread teacher posts from `useInboxFeed`, unread first. Opening the menu no longer marks anything read: rows clear when opened, via Mark all read, or when the menu closes after 1.2s. `POST /api/notifications` takes optional `{ids}`. Second tab "Needs you" is derived (missing, due today, next 48h), not stored.
 - `/api/canvas/live` now answers a missing token (extension connections) with `{data: null, status: 409}` and the assignment window skips live calls for them.
+
+## Oct 15, 2026: grades in Inbox All, v1.5.2 (Claude)
+- Inbox "All" merges `useGradedFeedback` (live Canvas activity stream, Submission items with a score or grade, last 60 items) with the synced feed, newest first. "Feedback" stays as the dedicated filter. Both are empty for extension connections (no token).

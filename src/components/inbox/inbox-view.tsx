@@ -7,12 +7,12 @@ import { ComposeDialog } from "@/components/inbox/compose-dialog";
 import { DateTime } from "luxon";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
-import { Archive, ArrowLeft, ArrowUpRight, ExternalLink, Inbox, Search, SquarePen, Mail, Megaphone, MessageSquare, MessagesSquare, Paperclip, Send, Star, Trash2 } from "@/components/icons";
+import { GraduationCap, Archive, ArrowLeft, ArrowUpRight, ExternalLink, Inbox, Search, SquarePen, Mail, Megaphone, MessageSquare, MessagesSquare, Paperclip, Send, Star, Trash2 } from "@/components/icons";
 import { usePathname, useRouter } from "next/navigation";
 import { AssignmentComments } from "@/components/assignment/submission-history";
 import { Button } from "@/components/ui/button";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
-import { ActivityList } from "@/components/activity/activity-list";
+import { ActivityList, useGradedFeedback, type GradedRow } from "@/components/activity/activity-list";
 import { LiveThread } from "@/components/discuss/live-thread";
 import { AttachBar, useAttachments } from "@/components/inbox/attachments";
 import { useCanvas } from "@/lib/use-canvas";
@@ -76,6 +76,41 @@ function FeedRow({ item, tz, active, onOpen }: { item: FeedItem; tz: string; act
             <span className="inline-flex min-w-0 items-center gap-1.5">
               <span className="size-1.5 shrink-0 rounded-full" style={{ background: item.course.color }} />
               <span className="truncate">{item.course.courseCode ?? item.course.name}</span>
+            </span>
+          )}
+        </span>
+      </span>
+    </button>
+  );
+}
+
+/** A grade that was posted, in the Inbox's All list. */
+function GradeFeedRow({ row, tz }: { row: GradedRow; tz: string }) {
+  const when = DateTime.fromISO(row.at).setZone(tz);
+  return (
+    <button
+      onClick={() => {
+        if (row.assignmentId) openAssignmentWindow(row.assignmentId);
+        else if (row.htmlUrl) window.open(row.htmlUrl, "_blank", "noopener,noreferrer");
+      }}
+      className="relative flex w-full items-start gap-3 rounded-[var(--radius-md)] px-3 py-3 text-left transition-[background-color,transform] duration-200 hover:bg-overlay-hover active:scale-[0.985]"
+    >
+      <span className="mt-1.5 size-2 shrink-0 rounded-full bg-transparent" />
+      <span className="min-w-0 flex-1">
+        <span className="flex items-baseline gap-2">
+          <span className="truncate text-[13.5px] font-medium text-foreground">Grade posted</span>
+          <span className="ml-auto shrink-0 text-[11.5px] text-foreground-subtle">{when.hasSame(DateTime.now(), "day") ? when.toFormat("h:mm a") : when.toFormat("MMM d")}</span>
+        </span>
+        <span className="block truncate text-[13px] text-foreground">{row.title}</span>
+        <span className="block truncate text-[12.5px] text-foreground-muted">{row.detail}</span>
+        <span className="mt-1 flex items-center gap-2 text-[11.5px] text-foreground-muted">
+          <span className="inline-flex items-center gap-1">
+            <GraduationCap className="size-3" /> Feedback
+          </span>
+          {row.course && (
+            <span className="inline-flex min-w-0 items-center gap-1.5">
+              <span className="size-1.5 shrink-0 rounded-full" style={{ background: row.course.color }} />
+              <span className="truncate">{row.course.name}</span>
             </span>
           )}
         </span>
@@ -310,6 +345,7 @@ export function InboxView({ courseId, className, initialId }: { courseId?: strin
   const tz = me?.user?.timezone ?? "America/New_York";
   const connection = me?.canvasConnection;
   const canReply = Boolean(connection && connection.connectionSource !== "extension");
+  const graded = useGradedFeedback(canReply);
   const [filter, setFilter] = useState<Filter>("all");
   // The filter lane scrolls sideways when it's too narrow; keep the chosen
   // filter in view so it's never half hidden at the edge.
@@ -334,6 +370,18 @@ export function InboxView({ courseId, className, initialId }: { courseId?: strin
     `${i.title} ${i.from ?? ""} ${i.preview} ${i.kind === "message" ? i.thread.participants.join(" ") + " " + i.thread.messages.map((m) => m.body).join(" ") : ""}`.toLowerCase().includes(needle);
   const shown = filter === "all" ? items.filter(matches) : filter === "feedback" || isFolder ? [] : items.filter((i) => i.kind === filter).filter(matches);
   const has = (k: Filter) => items.some((i) => i.kind === k);
+  // All shows everything, newest first: posts and messages, plus grades.
+  type Entry = { type: "item"; item: FeedItem; at: number } | { type: "grade"; row: GradedRow; at: number };
+  const entries: Entry[] =
+    filter === "all"
+      ? [
+          ...shown.map((item): Entry => ({ type: "item", item, at: item.at ? new Date(item.at).getTime() : 0 })),
+          ...graded
+            .filter((g) => !courseId || g.courseId === courseId)
+            .filter((g) => !needle || `${g.title} ${g.detail}`.toLowerCase().includes(needle))
+            .map((row): Entry => ({ type: "grade", row, at: new Date(row.at).getTime() })),
+        ].sort((a, b) => b.at - a.at)
+      : shown.map((item): Entry => ({ type: "item", item, at: 0 }));
 
   function open(item: FeedItem) {
     setActiveId(item.id);
@@ -379,7 +427,7 @@ export function InboxView({ courseId, className, initialId }: { courseId?: strin
 
   if (isLoading) return <div className={cn("h-80 animate-pulse rounded-[var(--radius-lg)] bg-surface", className)} />;
 
-  if (items.length === 0) {
+  if (items.length === 0 && graded.length === 0) {
     return (
       <div className={cn("glass flex flex-col items-center gap-2 rounded-[var(--radius-lg)] px-6 py-14 text-center", className)}>
         <Inbox className="size-7 text-foreground-subtle" />
@@ -433,18 +481,18 @@ export function InboxView({ courseId, className, initialId }: { courseId?: strin
         <div className="isolate min-h-0 flex-1 overflow-y-auto p-1.5">
           {filter === "feedback" && <ActivityList filter="feedback" timezone={tz} />}
           {isFolder && <FolderList folder={filter as Folder} tz={tz} activeId={liveConv?.id ?? null} onOpen={setLiveConv} />}
-          {shown.length === 0 && needle && filter !== "feedback" && !isFolder && <p className="px-3 py-8 text-center text-[13px] text-foreground-subtle">Nothing matches &ldquo;{query.trim()}&rdquo;.</p>}
+          {entries.length === 0 && needle && filter !== "feedback" && !isFolder && <p className="px-3 py-8 text-center text-[13px] text-foreground-subtle">Nothing matches &ldquo;{query.trim()}&rdquo;.</p>}
           <AnimatePresence initial={false} mode="popLayout">
-            {shown.map((i, idx) => (
+            {entries.map((e, idx) => (
               <motion.div
-                key={i.id}
+                key={e.type === "item" ? e.item.id : e.row.key}
                 layout="position"
                 initial={{ opacity: 0, y: 10, scale: 0.98 }}
                 animate={{ opacity: 1, y: 0, scale: 1, transition: { duration: 0.32, ease: EASE_OUT, delay: Math.min(idx, 8) * 0.025 } }}
                 exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.16 } }}
                 transition={SPRING}
               >
-                <FeedRow item={i} tz={tz} active={i.id === activeId} onOpen={() => open(i)} />
+                {e.type === "item" ? <FeedRow item={e.item} tz={tz} active={e.item.id === activeId} onOpen={() => open(e.item)} /> : <GradeFeedRow row={e.row} tz={tz} />}
               </motion.div>
             ))}
           </AnimatePresence>

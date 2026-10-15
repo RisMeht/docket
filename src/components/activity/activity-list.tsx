@@ -124,3 +124,45 @@ export function ActivityList({ filter, timezone, className }: { filter: Activity
     </ul>
   );
 }
+
+export type GradedRow = {
+  key: string;
+  assignmentId: string | null;
+  htmlUrl: string | null;
+  courseId: string | null;
+  title: string;
+  detail: string;
+  at: string;
+  course: { name: string; color: string } | null;
+};
+
+/** Recently graded work (a score or grade posted in the last 30 days), for
+ * the Inbox's All view. Live from Canvas; empty without a token. */
+export function useGradedFeedback(enabled: boolean): GradedRow[] {
+  const { data } = useCanvas<StreamItem[]>(enabled ? "/users/self/activity_stream" : null, { only_active_courses: "true", per_page: "60" });
+  const { assignments } = useAssignments();
+  const { courses } = useCourses();
+  return useMemo(() => {
+    const byCanvas = new Map(assignments.map((a) => [a.canvasId, a]));
+    const courseByCanvas = new Map(courses.map((c) => [c.canvasId, c]));
+    const out: GradedRow[] = [];
+    for (const i of data ?? []) {
+      if (i.type !== "Submission" || (i.score == null && i.grade == null)) continue;
+      const aId = String(i.assignment?.id ?? i.assignment_id ?? "");
+      const a = aId ? byCanvas.get(aId) : undefined;
+      const course = i.course_id ? courseByCanvas.get(String(i.course_id)) : undefined;
+      const points = i.assignment?.points_possible ?? a?.pointsPossible ?? null;
+      out.push({
+        key: `grade:${i.id}`,
+        assignmentId: a?.id ?? null,
+        htmlUrl: i.html_url ?? null,
+        courseId: course?.id ?? null,
+        title: a?.name ?? i.assignment?.name ?? i.title ?? "Assignment",
+        detail: i.score != null && points != null ? `Graded: ${i.score}/${points}` : `Graded: ${i.grade}`,
+        at: i.updated_at ?? i.created_at,
+        course: course ? { name: course.courseCode ?? course.name, color: course.color } : null,
+      });
+    }
+    return out;
+  }, [data, assignments, courses]);
+}
