@@ -346,6 +346,27 @@ import {
   MenuDotsVerticalLinearIcon,
   MenuDotsVerticalBoldIcon,
   MenuDotsVerticalBoldDuotoneIcon,
+  Folder2LinearIcon,
+  Folder2BoldIcon,
+  Folder2BoldDuotoneIcon,
+  FolderOpenLinearIcon,
+  FolderOpenBoldIcon,
+  FolderOpenBoldDuotoneIcon,
+  VideocameraLinearIcon,
+  VideocameraBoldIcon,
+  VideocameraBoldDuotoneIcon,
+  HeartLinearIcon,
+  HeartBoldIcon,
+  HeartBoldDuotoneIcon,
+  InboxArchiveLinearIcon,
+  InboxArchiveBoldIcon,
+  InboxArchiveBoldDuotoneIcon,
+  ReplyLinearIcon,
+  ReplyBoldIcon,
+  ReplyBoldDuotoneIcon,
+  HistoryLinearIcon,
+  HistoryBoldIcon,
+  HistoryBoldDuotoneIcon,
 } from "@solar-icons/react";
 
 export type IconWeight = "linear" | "bold" | "duotone";
@@ -509,3 +530,12 @@ export const X = icon(CloseLinearIcon, CloseBoldIcon, CloseBoldDuotoneIcon, "X")
 export const Zap = icon(BoltLinearIcon, BoltBoldIcon, BoltBoldDuotoneIcon, "Zap");
 export const Copy = icon(CopyLinearIcon, CopyBoldIcon, CopyBoldDuotoneIcon, "Copy");
 export const GripVertical = icon(MenuDotsVerticalLinearIcon, MenuDotsVerticalBoldIcon, MenuDotsVerticalBoldDuotoneIcon, "GripVertical");
+
+export const Folder = icon(Folder2LinearIcon, Folder2BoldIcon, Folder2BoldDuotoneIcon, "Folder");
+export const FolderOpen = icon(FolderOpenLinearIcon, FolderOpenBoldIcon, FolderOpenBoldDuotoneIcon, "FolderOpen");
+export const Video = icon(VideocameraLinearIcon, VideocameraBoldIcon, VideocameraBoldDuotoneIcon, "Video");
+export const Heart = icon(HeartLinearIcon, HeartBoldIcon, HeartBoldDuotoneIcon, "Heart");
+export const Archive = icon(InboxArchiveLinearIcon, InboxArchiveBoldIcon, InboxArchiveBoldDuotoneIcon, "Archive");
+export const Reply = icon(ReplyLinearIcon, ReplyBoldIcon, ReplyBoldDuotoneIcon, "Reply");
+export const History = icon(HistoryLinearIcon, HistoryBoldIcon, HistoryBoldDuotoneIcon, "History");
+export const UsersRound = icon(UsersGroupRoundedLinearIcon, UsersGroupRoundedBoldIcon, UsersGroupRoundedBoldDuotoneIcon, "UsersRound");

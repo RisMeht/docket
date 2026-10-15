@@ -1,5 +1,6 @@
 import webpush from "web-push";
 import { prisma } from "@/lib/prisma";
+import { inQuietHours, loadNotifyPrefs, type NotifyKind } from "@/lib/notify-prefs";
 
 export interface PushPayload {
   title: string;
@@ -8,6 +9,8 @@ export interface PushPayload {
   url?: string;
   /** Same tag replaces an older notification instead of stacking. */
   tag?: string;
+  /** What it is about, so the student's notification settings can mute it. */
+  kind?: NotifyKind;
 }
 
 let configured: boolean | null = null;
@@ -26,6 +29,10 @@ export function isPushConfigured(): boolean {
  * many devices accepted it. */
 export async function sendPush(userId: string, payload: PushPayload): Promise<number> {
   if (!isPushConfigured()) return 0;
+  if (payload.kind) {
+    const { prefs, timezone } = await loadNotifyPrefs(userId);
+    if (!prefs[payload.kind] || inQuietHours(prefs, new Date(), timezone)) return 0;
+  }
   const subs = await prisma.pushSubscription.findMany({ where: { userId } });
   let delivered = 0;
   await Promise.all(
@@ -56,5 +63,5 @@ const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1) + "…"
 const plain = (html: string | null) => (html ?? "").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
 
 export function announcementPush(course: string, title: string, message: string | null): PushPayload {
-  return { title: course, body: clip(`${title}: ${plain(message)}`, 180), url: "/inbox", tag: `ann-${title}` };
+  return { title: course, body: clip(`${title}: ${plain(message)}`, 180), url: "/inbox", tag: `ann-${title}`, kind: "announcements" };
 }

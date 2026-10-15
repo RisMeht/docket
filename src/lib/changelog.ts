@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.3.1";
+export const VERSION = "1.4.0";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,28 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.4.0",
+    date: "2026-10-14",
+    title: "More of Canvas, inside Docket",
+    summary: "Files, syllabus dates, grade tools, activity and office hours, all without leaving.",
+    highlights: [
+      { icon: "file", title: "Real file browser", text: "Folders, search, sort and bulk download for every class, plus My files with upload." },
+      { icon: "calendar", title: "Syllabus dates", text: "Every date in a syllabus becomes a one tap task." },
+      { icon: "target", title: "Grade tools", text: "A grade trend, where your points come from, and what you need on a final." },
+      { icon: "bell", title: "Notification settings", text: "Choose what pings you, and set quiet hours." },
+    ],
+    items: [
+      "Assignments show attempts left, when they open and close, allowed file types, the late policy, group and peer review notes, and the rubric before it is graded.",
+      "Handouts linked in the instructions show up as files you can open or download.",
+      "Recent activity gathers grades, feedback, announcements, discussions and messages in one place, and Inbox has a Feedback filter.",
+      "Grades has past classes with a GPA estimate, and each class has a Grades tab.",
+      "Office hours: sign up for the time slots your teachers open.",
+      "A private calendar link puts your due dates in Apple, Google or Outlook Calendar (Settings, Connections).",
+      "Notification settings in Settings let you mute kinds of notifications and pick quiet hours.",
+      "More is now in the sidebar too.",
+    ],
+  },
   {
     version: "1.3.1",
     date: "2026-10-14",

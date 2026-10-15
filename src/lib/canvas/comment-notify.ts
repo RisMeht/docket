@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { hasPush, sendPush } from "@/lib/push";
+import { loadNotifyPrefs } from "@/lib/notify-prefs";
 import { fetchCanvasCourseSubmissions } from "@/lib/canvas/client";
 
 /** Teacher comments newer than this get a notification; older ones are
@@ -23,6 +24,7 @@ export async function notifyNewSubmissionComments(
   courseIdMap: Map<number, string>,
   canvasUserId: string | null
 ): Promise<void> {
+  if (!(await loadNotifyPrefs(userId)).prefs.comments) return;
   const courseIds = [...courseIdMap.keys()];
   const assignments = await prisma.assignment.findMany({
     where: { userId, deletedAt: null, courseId: { in: [...courseIdMap.values()] } },
@@ -75,6 +77,7 @@ export async function notifyNewSubmissionComments(
         body: `${c.assignmentName}: ${c.text.slice(0, 140)}`,
         url: `/today?assignment=${c.assignmentId}&comment=${c.commentId}`,
         tag: `comment-${c.batchId}`,
+        kind: "comments",
       });
     }
   }

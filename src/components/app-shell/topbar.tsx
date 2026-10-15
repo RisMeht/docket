@@ -49,6 +49,9 @@ const PAGES: Record<string, { title: string; subtitle: string }> = {
   "/notes": { title: "Notes", subtitle: "Your own notes, separate from Canvas" },
   "/analytics": { title: "Insights", subtitle: "Your workload and progress over time" },
   "/more": { title: "More", subtitle: "Everything else in Docket" },
+  "/activity": { title: "Activity", subtitle: "Grades, feedback and updates from your classes" },
+  "/files": { title: "My files", subtitle: "Your Canvas files" },
+  "/office-hours": { title: "Office hours", subtitle: "Sign up for time with your teachers" },
   "/settings": { title: "Settings", subtitle: "Your account, Canvas and notifications" },
 };
 

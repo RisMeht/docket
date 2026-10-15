@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { AlertTriangle, BarChart3, CalendarDays, ChevronRight, GraduationCap, Settings, Sparkles, Star, StickyNote } from "@/components/icons";
+import { AlertTriangle, BarChart3, CalendarDays, CalendarClock, ChevronRight, Folder, GraduationCap, History, Settings, Sparkles, Star, StickyNote } from "@/components/icons";
 import { useAssignments } from "@/lib/hooks";
 import { useRewards } from "@/lib/use-rewards";
 import { countMissing } from "@/lib/counts";
@@ -25,6 +25,9 @@ export default function MorePage() {
       label: "From Canvas",
       items: [
         { href: "/grades", label: "Grades", icon: GraduationCap },
+        { href: "/activity", label: "Recent activity", icon: History },
+        { href: "/files", label: "My files", icon: Folder },
+        { href: "/office-hours", label: "Office hours", icon: CalendarClock },
       ],
     },
     {

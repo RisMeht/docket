@@ -20,6 +20,7 @@ import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { SubmissionHistory, AssignmentComments } from "@/components/assignment/submission-history";
 import { useAssignmentDescription } from "@/lib/hooks";
 import { RubricFeedback } from "@/components/assignment/rubric-feedback";
+import { AssignmentFacts, useLiveAssignment } from "@/components/assignment/assignment-facts";
 
 interface Props {
   assignment: AssignmentDTO;
@@ -93,6 +94,7 @@ export function AssignmentDetail({
   const [everOpened, setEverOpened] = useState(open);
   if (open && !everOpened) setEverOpened(true);
   const { description, isLoading: descLoading } = useAssignmentDescription(everOpened ? assignment.id : null);
+  const { live, latePolicy } = useLiveAssignment(assignment, everOpened);
   const descText = (description ?? "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
   const readMins = Math.max(1, Math.round(descText.split(" ").filter(Boolean).length / 220));
   const isDone = assignment.status === "completed";
@@ -409,7 +411,9 @@ export function AssignmentDetail({
               </div>
             </section>
 
-            {assignment.score != null && <RubricFeedback assignmentId={assignment.id} color={color} />}
+            <AssignmentFacts live={live} latePolicy={latePolicy} timezone={timezone} description={description} />
+
+            {(assignment.score != null || (live?.rubric?.length ?? 0) > 0) && <RubricFeedback assignmentId={assignment.id} color={color} />}
 
             {canTurnIn ? (
               <div className="turn-in-card glass-control flex shrink-0 flex-col rounded-[var(--radius-xl)] p-5">

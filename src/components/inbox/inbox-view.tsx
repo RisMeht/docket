@@ -14,6 +14,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { AssignmentComments } from "@/components/assignment/submission-history";
 import { Button } from "@/components/ui/button";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
+import { ActivityList } from "@/components/activity/activity-list";
 import { useMe, type InboxThread } from "@/lib/hooks";
 import { useInboxFeed, markTopicRead, type FeedItem } from "@/lib/inbox-feed";
 import { sanitizeCanvasHtml } from "@/lib/sanitize";
@@ -369,7 +370,7 @@ function ThreadView({ thread, tz, canReply, canvasUrl, onBack, onSent }: { threa
   );
 }
 
-type Filter = "all" | "announcement" | "message" | "discussion" | "comment";
+type Filter = "all" | "announcement" | "message" | "discussion" | "comment" | "feedback";
 
 /** Everything teachers send — announcements, discussions and Canvas Inbox
  * messages — in one list with a reading pane (stacked on phones). */
@@ -405,7 +406,7 @@ export function InboxView({ courseId, className, initialId }: { courseId?: strin
   }, [filter]);
   const [activeId, setActiveId] = useState<string | null>(initialId ?? null);
   const active = items.find((i) => i.id === activeId) ?? null;
-  const shown = filter === "all" ? items : items.filter((i) => i.kind === filter);
+  const shown = filter === "all" ? items : filter === "feedback" ? [] : items.filter((i) => i.kind === filter);
   const has = (k: Filter) => items.some((i) => i.kind === k);
 
   function open(item: FeedItem) {
@@ -470,6 +471,7 @@ export function InboxView({ courseId, className, initialId }: { courseId?: strin
     ...(has("comment") ? ([["comment", "Comments"]] as [Filter, string][]) : []),
     ...(has("message") ? ([["message", "Messages"]] as [Filter, string][]) : []),
     ...(has("discussion") ? ([["discussion", "Discussions"]] as [Filter, string][]) : []),
+    ...(canReply ? ([["feedback", "Feedback"]] as [Filter, string][]) : []),
   ];
 
   return (
@@ -490,6 +492,7 @@ export function InboxView({ courseId, className, initialId }: { courseId?: strin
         {/* Switching filters: rows that stay glide to their new spot, the
             rest fade and shrink away, new ones rise in one after another. */}
         <div className="isolate min-h-0 flex-1 overflow-y-auto p-1.5">
+          {filter === "feedback" && <ActivityList filter="feedback" timezone={tz} />}
           <AnimatePresence initial={false} mode="popLayout">
             {shown.map((i, idx) => (
               <motion.div

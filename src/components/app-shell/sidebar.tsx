@@ -10,8 +10,7 @@ import {
   GraduationCap,
   Settings,
   ChevronDown,
-  Mail,
-} from "@/components/icons";
+  Mail, LayoutGrid } from "@/components/icons";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { useCourses, useAssignments, useTasks } from "@/lib/hooks";
@@ -31,7 +30,10 @@ const NAV = [
   { href: "/notes", label: "Notes", icon: StickyNote, tourId: "notes-nav" },
 ];
 
-const BOTTOM = [{ href: "/settings", label: "Settings", icon: Settings }];
+const BOTTOM = [
+  { href: "/more", label: "More", icon: LayoutGrid },
+  { href: "/settings", label: "Settings", icon: Settings },
+];
 
 const ROW = "relative z-[1] flex items-center gap-2.5 rounded-[10px] px-2.5 py-[7px] text-[13.5px] font-medium transition-colors duration-200";
 

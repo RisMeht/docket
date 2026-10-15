@@ -35,3 +35,50 @@ export function classPercent(groups: GradeGroup[], weighted: boolean, whatIf: Re
   const possible = sums.reduce((n, s) => n + s.possible, 0);
   return possible ? (earned / possible) * 100 : null;
 }
+
+/** The score (in points) a hypothetical new item in `groupId` would need for
+ * the class to land on `target` percent. Below 0 means the target is already
+ * safe; above `points` means it can't be reached with that item alone. */
+export function neededOnFinal(groups: GradeGroup[], weighted: boolean, target: number, groupId: string | null, points: number): number | null {
+  if (!(points > 0)) return null;
+  const withItem = (score: number): GradeGroup[] => {
+    const probe = { id: "__final", points, score };
+    if (!weighted || !groupId || !groups.some((g) => g.id === groupId)) {
+      return [...groups, { id: "__final_group", name: "Final", weight: 0, items: [probe] }];
+    }
+    return groups.map((g) => (g.id === groupId ? { ...g, items: [...g.items, probe] } : g));
+  };
+  const lo = classPercent(withItem(0), weighted);
+  const hi = classPercent(withItem(points), weighted);
+  if (lo == null || hi == null || hi - lo < 1e-9) return null;
+  return (points * (target - lo)) / (hi - lo);
+}
+
+/** A 4.0 scale value for a percent (the usual US high-school table). */
+export function gpaPoints(percent: number): number {
+  if (percent >= 93) return 4;
+  if (percent >= 90) return 3.7;
+  if (percent >= 87) return 3.3;
+  if (percent >= 83) return 3;
+  if (percent >= 80) return 2.7;
+  if (percent >= 77) return 2.3;
+  if (percent >= 73) return 2;
+  if (percent >= 70) return 1.7;
+  if (percent >= 67) return 1.3;
+  if (percent >= 60) return 1;
+  return 0;
+}
+
+/** The class percent after each graded item, in date order (for a trend). */
+export function runningPercents(items: { at: string; score: number; possible: number }[]): { at: string; pct: number }[] {
+  let earned = 0;
+  let possible = 0;
+  return [...items]
+    .filter((i) => i.possible > 0)
+    .sort((a, b) => a.at.localeCompare(b.at))
+    .map((i) => {
+      earned += i.score;
+      possible += i.possible;
+      return { at: i.at, pct: (earned / possible) * 100 };
+    });
+}

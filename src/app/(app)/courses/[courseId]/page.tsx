@@ -36,6 +36,9 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { sanitizeCanvasHtml } from "@/lib/sanitize";
+import { SyllabusView } from "@/components/course/syllabus-view";
+import { FileBrowser } from "@/components/files/file-browser";
+import { CourseGrades } from "@/components/grades/course-grades";
 import { fetcher } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
@@ -83,8 +86,9 @@ function formatBytes(bytes: number | null): string {
 }
 
 // Old links (and the assistant) use the previous tab names.
-function tabFor(requested: string | null): "work" | "updates" | "materials" {
+function tabFor(requested: string | null): "work" | "updates" | "materials" | "grades" {
   if (!requested) return "work";
+  if (requested === "grades") return "grades";
   if (["inbox", "announcements", "messages", "updates"].includes(requested)) return "updates";
   if (["modules", "pages", "files", "syllabus", "materials"].includes(requested)) return "materials";
   return "work";
@@ -459,6 +463,9 @@ function CourseDetailContent() {
               Materials
             </TabsTrigger>
           )}
+          <TabsTrigger value="grades" className="flex-1 sm:flex-none sm:px-5">
+            Grades
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="work" className="mt-4 flex flex-col gap-4" {...lingerPointer}>
@@ -605,7 +612,14 @@ function CourseDetailContent() {
               </Section>
             )}
 
-            {shownFiles.length > 0 && (
+            {!q && (
+              <section aria-label="Files" className="flex flex-col gap-2.5">
+                <h3 className="px-1 text-[11.5px] font-semibold uppercase tracking-wide text-foreground-subtle">Files</h3>
+                <FileBrowser scope={{ kind: "course", canvasId: course.canvasId }} color={course.color} />
+              </section>
+            )}
+
+            {q && shownFiles.length > 0 && (
               <Section title="Files" count={shownFiles.length}>
                 <div className="flex flex-col gap-px px-2 pb-2">
                   {shownFiles.map((f) => (
@@ -620,6 +634,10 @@ function CourseDetailContent() {
             )}
           </TabsContent>
         )}
+
+        <TabsContent value="grades" className="mt-4">
+          {tab === "grades" && <CourseGrades course={course} assignments={assignments} />}
+        </TabsContent>
       </Tabs>
 
       <PageDetailDialog courseId={courseId} page={openPage} onOpenChange={(v) => !v && setOpenPage(null)} />
@@ -632,7 +650,7 @@ function CourseDetailContent() {
           </DialogHeader>
           <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
             {syllabus ? (
-              <div className="canvas-content max-w-[68ch] text-[15px] leading-[1.75] text-foreground" dangerouslySetInnerHTML={{ __html: sanitizeCanvasHtml(syllabus) }} />
+              <SyllabusView html={syllabus} courseId={courseId} color={course.color} />
             ) : (
               <p className="py-8 text-center text-[13px] text-foreground-subtle">Loading…</p>
             )}

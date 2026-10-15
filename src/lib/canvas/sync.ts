@@ -569,7 +569,7 @@ export async function upsertDiscussionsAndAnnouncements(
   await runBatched([...plan.updates.map(([id, data]) => prisma.discussionTopic.update({ where: { id }, data })), ...staleOps]);
 
   if (fresh.length && (await hasPush(userId))) {
-    const batch = fresh.length > 3 ? [{ title: "📣 New announcements", body: `${fresh.length} new posts from your teachers`, url: "/inbox", tag: "ann-batch" }] : fresh;
+    const batch = fresh.length > 3 ? [{ title: "📣 New announcements", body: `${fresh.length} new posts from your teachers`, url: "/inbox", tag: "ann-batch", kind: "announcements" as const }] : fresh;
     for (const p of batch) await sendPush(userId, p);
   }
 }

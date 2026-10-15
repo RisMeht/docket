@@ -1,6 +1,7 @@
 import { DateTime } from "luxon";
 import { prisma } from "@/lib/prisma";
 import { hasPush, sendPush } from "@/lib/push";
+import { loadNotifyPrefs, type NotifyKind } from "@/lib/notify-prefs";
 
 /* Notifications for what teachers do to a student's work: a grade posted
    or changed, a new assignment, a moved due date, excused, marked missing.
@@ -72,20 +73,23 @@ export async function notifyAssignmentChanges(userId: string, stored: Stored[], 
         title = `Marked missing in ${course}`;
         body = r.name;
       }
-      return { batchId: changeBatchId(c.kind, aid, c.token), assignmentId: aid, title, body };
+      const pref: NotifyKind = c.kind === "new" ? "newWork" : c.kind === "due" ? "dueChanges" : "grades";
+      return { batchId: changeBatchId(c.kind, aid, c.token), assignmentId: aid, title, body, pref };
     })
     .filter((x): x is NonNullable<typeof x> => x !== null);
-  if (!items.length) return;
+  const { prefs } = await loadNotifyPrefs(userId);
+  const wanted = items.filter((i) => prefs[i.pref]);
+  if (!wanted.length) return;
 
-  const existing = await prisma.adminNotification.findMany({ where: { userId, batchId: { in: items.map((i) => i.batchId) } }, select: { batchId: true } });
+  const existing = await prisma.adminNotification.findMany({ where: { userId, batchId: { in: wanted.map((i) => i.batchId) } }, select: { batchId: true } });
   const done = new Set(existing.map((e) => e.batchId));
-  const fresh = items.filter((i) => !done.has(i.batchId)).slice(0, MAX_PER_RUN);
+  const fresh = wanted.filter((i) => !done.has(i.batchId)).slice(0, MAX_PER_RUN);
   if (!fresh.length) return;
 
   await prisma.adminNotification.createMany({ data: fresh.map((i) => ({ userId, batchId: i.batchId, title: i.title, body: i.body })) });
   if (await hasPush(userId)) {
     for (const i of fresh.slice(0, MAX_PUSH)) {
-      await sendPush(userId, { title: i.title, body: i.body, url: `/today?assignment=${i.assignmentId}`, tag: i.batchId });
+      await sendPush(userId, { title: i.title, body: i.body, url: `/today?assignment=${i.assignmentId}`, tag: i.batchId, kind: i.pref });
     }
   }
 }

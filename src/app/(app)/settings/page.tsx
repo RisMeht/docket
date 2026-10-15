@@ -20,6 +20,8 @@ import { RewardsSettings } from "@/components/rewards/settings-panel";
 import { WhatsNew } from "@/components/settings/whats-new";
 import { VERSION } from "@/lib/changelog";
 import { useUnseenUpdate } from "@/lib/use-unseen-update";
+import { NotifyPrefsPanel } from "@/components/settings/notify-prefs";
+import { CalendarFeedPanel } from "@/components/settings/calendar-feed";
 import { Panel, SettingRow } from "@/components/settings/panel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -276,7 +278,10 @@ function SettingsForm() {
               <Panel icon={BellRing} tint="var(--warning)" title="Push notifications" description="Due-soon nudges, new announcements and teacher comments. Never blocked by school email." index={0}>
                 <PushSettings />
               </Panel>
-              <Panel icon={Mail} tint="var(--accent)" title="Email" description="A morning heads-up and a Sunday recap. Turn either off any time." index={1}>
+              <Panel icon={BellRing} tint="var(--accent)" title="What to notify me about" description="Pick what's worth a ping, and when to stay quiet." index={1}>
+                <NotifyPrefsPanel />
+              </Panel>
+              <Panel icon={Mail} tint="var(--accent)" title="Email" description="A morning heads-up and a Sunday recap. Turn either off any time." index={2}>
                 <EmailSettings />
               </Panel>
             </>
@@ -379,7 +384,11 @@ function SettingsForm() {
                 </AnimatePresence>
               </Panel>
 
-              <ExternalCalendarsCard index={2} />
+              <Panel icon={CalendarDays} tint="var(--accent)" title="Docket calendar link" description="Subscribe in Apple, Google or Outlook Calendar to see your due dates there." index={2}>
+                <CalendarFeedPanel />
+              </Panel>
+
+              <ExternalCalendarsCard index={3} />
             </>
           )}
 

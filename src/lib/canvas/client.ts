@@ -898,3 +898,66 @@ export async function fetchCanvasCalendarEvents(baseUrl: string, token: string, 
   }
   return out;
 }
+
+export type CanvasParams = Record<string, string | string[]>;
+
+/** One live call for the allowlisted gateway (`/api/canvas/live`): a single
+ * page by default, or up to `maxPages` pages of a list endpoint. */
+export async function canvasLive(
+  baseUrl: string,
+  token: string,
+  method: "GET" | "POST" | "PUT" | "DELETE",
+  path: string,
+  params: CanvasParams = {},
+  body?: unknown,
+  maxPages = 1
+): Promise<unknown> {
+  if (method !== "GET") {
+    const res = await canvasRequest(buildUrl({ baseUrl, token, path, searchParams: params }), token, method, body ?? {});
+    const text = await res.text();
+    try {
+      return text ? JSON.parse(text) : { ok: true };
+    } catch {
+      return { ok: true };
+    }
+  }
+  let url: string | null = buildUrl({ baseUrl, token, path, searchParams: params });
+  const pages: unknown[] = [];
+  for (let n = 0; url && n < maxPages; n++) {
+    const res = await canvasRequest(url, token);
+    pages.push(await res.json());
+    url = maxPages > 1 ? parseNextLink(res.headers.get("Link")) : null;
+  }
+  if (pages.length === 1) return pages[0];
+  return pages.every(Array.isArray) ? (pages as unknown[][]).flat() : pages[0];
+}
+
+/** Step 1 of the upload dance for the student's own Files area (also where
+ * Inbox attachments live, in the "conversation attachments" folder). */
+export async function initiateUserFileUpload(
+  baseUrl: string,
+  token: string,
+  file: { name: string; size: number; contentType: string },
+  where: { parentFolderId?: string; parentFolderPath?: string } = {}
+): Promise<CanvasFileUploadTarget> {
+  const res = await canvasRequest(buildUrl({ baseUrl, token, path: "/users/self/files" }), token, "POST", {
+    name: file.name,
+    size: file.size,
+    content_type: file.contentType,
+    on_duplicate: "rename",
+    ...(where.parentFolderId ? { parent_folder_id: where.parentFolderId } : {}),
+    ...(where.parentFolderPath ? { parent_folder_path: where.parentFolderPath } : {}),
+  });
+  return res.json();
+}
+
+/** Full upload of one small file to the student's Files area, from the server. */
+export async function uploadUserFile(
+  baseUrl: string,
+  token: string,
+  file: { name: string; contentType: string; bytes: Buffer },
+  where: { parentFolderId?: string; parentFolderPath?: string } = {}
+): Promise<number> {
+  const target = await initiateUserFileUpload(baseUrl, token, { name: file.name, size: file.bytes.length, contentType: file.contentType }, where);
+  return completeFileUpload(target, token, file);
+}

@@ -68,8 +68,8 @@ export async function GET(request: NextRequest) {
       const first = soon[0].a;
       const at = DateTime.fromJSDate(first.dueAt!).setZone(u.timezone).toFormat("h:mm a");
       pushed += await sendPush(u.id, soon.length === 1
-        ? { title: `⏰ Due at ${at}`, body: `${first.name} · ${course(first)}`, url: "/today", tag: `due-${first.id}` }
-        : { title: `⏰ ${soon.length} things due soon`, body: soon.map(({ a }) => a.name).slice(0, 3).join(" · "), url: "/today", tag: "due-soon" });
+        ? { title: `⏰ Due at ${at}`, body: `${first.name} · ${course(first)}`, url: "/today", tag: `due-${first.id}`, kind: "reminders" }
+        : { title: `⏰ ${soon.length} things due soon`, body: soon.map(({ a }) => a.name).slice(0, 3).join(" · "), url: "/today", tag: "due-soon", kind: "reminders" });
       await prisma.assignment.updateMany({ where: { id: { in: soon.map(({ a }) => a.id) } }, data: { dueSoonPushedAt: now } });
     }
 
@@ -79,7 +79,7 @@ export async function GET(request: NextRequest) {
       include: { course: { select: { name: true, courseCode: true } } },
     });
     for (const a of reminders) {
-      pushed += await sendPush(u.id, { title: "🔔 Reminder", body: `${a.name} · ${course(a)}`, url: "/today", tag: `rem-${a.id}` });
+      pushed += await sendPush(u.id, { title: "🔔 Reminder", body: `${a.name} · ${course(a)}`, url: "/today", tag: `rem-${a.id}`, kind: "reminders" });
     }
     if (reminders.length) await prisma.assignment.updateMany({ where: { id: { in: reminders.map((a) => a.id) } }, data: { reminderPushedAt: now } });
 
@@ -90,7 +90,7 @@ export async function GET(request: NextRequest) {
     });
     for (const t of taskReminders) {
       const due = t.dueAt ? ` · due ${DateTime.fromJSDate(t.dueAt).setZone(u.timezone).toFormat("ccc h:mm a")}` : "";
-      pushed += await sendPush(u.id, { title: "🔔 Reminder", body: `${t.title}${due}`, url: `/today?task=${t.id}`, tag: `task-${t.id}` });
+      pushed += await sendPush(u.id, { title: "🔔 Reminder", body: `${t.title}${due}`, url: `/today?task=${t.id}`, tag: `task-${t.id}`, kind: "reminders" });
     }
     if (taskReminders.length) await prisma.task.updateMany({ where: { id: { in: taskReminders.map((t) => t.id) } }, data: { reminderPushedAt: now } });
 
@@ -108,7 +108,7 @@ export async function GET(request: NextRequest) {
       }).length;
       if (today.length || missing) {
         const parts = [today.length ? `${today.length} due today` : null, missing ? `${missing} missing` : null].filter(Boolean).join(" · ");
-        pushed += await sendPush(u.id, { title: `☀️ ${parts}`, body: today.length ? today.map(({ a }) => a.name).slice(0, 3).join(" · ") : "Catch up on missing work in Docket", url: "/today", tag: "morning" });
+        pushed += await sendPush(u.id, { title: `☀️ ${parts}`, body: today.length ? today.map(({ a }) => a.name).slice(0, 3).join(" · ") : "Catch up on missing work in Docket", url: "/today", tag: "morning", kind: "reminders" });
       }
       await prisma.user.update({ where: { id: u.id }, data: { lastMorningPushAt: now } });
     }

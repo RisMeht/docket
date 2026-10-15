@@ -3,6 +3,9 @@
 import { openAssignment as openAssignmentWindow } from "@/lib/open-item";
 
 import { WhatIfDialog } from "@/components/grades/what-if-dialog";
+import { PastClasses } from "@/components/grades/past-classes";
+import { SlidingSegment } from "@/components/ui/sliding-segment";
+import { gpaPoints } from "@/lib/grades";
 import { useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
@@ -47,6 +50,7 @@ export default function GradesPage() {
   const { assignments } = useAssignments();
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [whatIf, setWhatIf] = useState<string | null>(null);
+  const [view, setView] = useState<"now" | "past">("now");
 
   if (isLoading) {
     return (
@@ -74,6 +78,7 @@ export default function GradesPage() {
   }
 
   const scored = active.filter((c) => c.currentScore != null);
+  const gpa = scored.length ? scored.reduce((n, c) => n + gpaPoints(c.currentScore ?? 0), 0) / scored.length : null;
   const average = scored.length ? scored.reduce((s, c) => s + (c.currentScore ?? 0), 0) / scored.length : null;
 
   return (
@@ -89,11 +94,19 @@ export default function GradesPage() {
                 {average.toFixed(1)}% ({letterFromScore(average)})
               </span>{" "}
               across {scored.length} graded {scored.length === 1 ? "class" : "classes"}
+              {gpa != null && <span className="text-foreground-subtle"> · {gpa.toFixed(2)} GPA</span>}
             </p>
           ) : undefined
         }
       />
 
+      <div className="mt-4">
+        <SlidingSegment size="sm" value={view} onChange={setView} options={[{ value: "now", label: "This term" }, { value: "past", label: "Past classes" }]} />
+      </div>
+
+      {view === "past" && <PastClasses archived={courses.filter((c) => c.archived || !c.isActive)} />}
+
+      {view === "now" && (
       <StaggerGroup className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-2">
         {active.map((c) => {
           const graded = assignments
@@ -198,6 +211,7 @@ export default function GradesPage() {
           );
         })}
       </StaggerGroup>
+      )}
       {(() => {
         const c = active.find((x) => x.id === whatIf);
         return c ? <WhatIfDialog key={c.id} courseId={c.id} name={c.courseCode ?? c.name} color={c.color} open onOpenChange={(v) => !v && setWhatIf(null)} /> : null;
