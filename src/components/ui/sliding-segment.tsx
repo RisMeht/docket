@@ -55,10 +55,17 @@ export function SlidingSegment<T extends string>({
     const place = () => {
       const el = b.querySelector<HTMLElement>(`[data-seg="${value}"]`);
       if (!el) return;
-      p.style.transition = placed.current
-        ? "transform 380ms cubic-bezier(0.32,0.72,0,1), width 380ms cubic-bezier(0.32,0.72,0,1), background-color 300ms ease, box-shadow 300ms ease"
-        : "none";
-      p.style.transform = `translateX(${el.offsetLeft}px)`;
+      // The springy transition lives in CSS (.segment-pill); only the first
+      // placement is instant.
+      p.style.transition = placed.current ? "" : "none";
+      const next = `translateX(${el.offsetLeft}px)`;
+      if (placed.current && p.style.transform !== next) {
+        // A little stretch as it glides, like a drop of liquid.
+        p.classList.remove("is-sliding");
+        void p.offsetWidth;
+        p.classList.add("is-sliding");
+      }
+      p.style.transform = next;
       p.style.width = `${el.offsetWidth}px`;
       placed.current = true;
     };

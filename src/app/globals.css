@@ -4823,3 +4823,38 @@ main {
   max-width: 100%;
   height: auto;
 }
+
+/* Sliders: a springy glide with a little overshoot, and a soft stretch
+   while it travels (works with every tab bar and segmented control). */
+.tab-indicator,
+.segment-pill {
+  transition:
+    transform 560ms cubic-bezier(0.22, 1.2, 0.36, 1),
+    width 480ms cubic-bezier(0.22, 1.2, 0.36, 1),
+    scale 320ms cubic-bezier(0.32, 0.72, 0, 1),
+    box-shadow 280ms ease;
+  will-change: transform, width;
+}
+.today-tabs .tab-indicator {
+  transition-duration: 480ms, 420ms, 320ms, 280ms;
+}
+.tab-indicator.is-sliding,
+.segment-pill.is-sliding {
+  animation: pill-stretch 560ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes pill-stretch {
+  0% { scale: 1 1; }
+  30% { scale: 1.08 0.9; }
+  65% { scale: 0.99 1.04; }
+  100% { scale: 1 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tab-indicator,
+  .segment-pill {
+    transition-duration: 1ms;
+  }
+  .tab-indicator.is-sliding,
+  .segment-pill.is-sliding {
+    animation: none;
+  }
+}

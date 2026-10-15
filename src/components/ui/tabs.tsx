@@ -42,6 +42,19 @@ export function TabsList({ className, children, ...props }: React.ComponentProps
     };
   }, []);
 
+  const first = React.useRef(true);
+  React.useEffect(() => {
+    const p = pill.current;
+    if (!box || !p) return;
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    p.classList.remove("is-sliding");
+    void p.offsetWidth;
+    p.classList.add("is-sliding");
+  }, [box?.x, box?.w, box]);
+
   return (
     <TabsPrimitive.List
       ref={ref}
