@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.5.4";
+export const VERSION = "1.5.7";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,13 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.5.7",
+    date: "2026-10-15",
+    title: "Smoother toggles",
+    summary: "Toggle switches slide across and fade to color.",
+    items: ["The thumb glides with a soft spring and the color fades in, instead of snapping."],
+  },
   {
     version: "1.5.4",
     date: "2026-10-15",
