@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.5.2";
+export const VERSION = "1.5.3";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,13 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.5.3",
+    date: "2026-10-15",
+    title: "Easier to read badges",
+    summary: "Badge tiles on the Rewards page are solid now, so names and numbers are clear on any theme.",
+    items: ["Earned badges have a warm solid tile and bolder progress text.", "Unearned badges are no longer see-through."],
+  },
   {
     version: "1.5.2",
     date: "2026-10-15",

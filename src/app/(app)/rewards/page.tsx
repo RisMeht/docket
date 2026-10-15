@@ -322,11 +322,11 @@ function Badges({ r }: { r: R }) {
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
             {badges.map((b, i) => (
               <motion.li key={b.id} initial={{ opacity: 0, y: 10, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ ...SPRING, delay: i * 0.035 }}>
-                <button onClick={() => setOpen(b)} className={cn("group flex w-full flex-col items-center gap-2.5 rounded-[22px] border px-3 pb-4 pt-5 text-center transition-[transform,border-color,background-color] duration-200 active:scale-[0.97]", b.earned ? "border-amber-400/30 bg-gradient-to-b from-amber-400/10 to-transparent" : "border-border bg-surface/50")}>
+                <button onClick={() => setOpen(b)} className={cn("group flex w-full flex-col items-center gap-2.5 rounded-[22px] border px-3 pb-4 pt-5 text-center transition-[transform,border-color,background-color] duration-200 active:scale-[0.97]", b.earned ? "border-amber-500/50 bg-[color-mix(in_srgb,var(--surface)_90%,#f59e0b_10%)] shadow-[0_10px_24px_-16px_rgba(245,158,11,0.6)]" : "border-border bg-surface/90")}>
                   <Medal id={b.id} tier={tierFor(b.bonus)} earned={b.earned} progress={b.value / b.goal} size={72} />
                   <span className="block">
                     <span className="block text-[13.5px] font-semibold leading-tight tracking-[-0.01em] text-foreground">{b.name}</span>
-                    <span className="mt-0.5 block text-[11.5px] tabular-nums text-foreground-subtle">{b.earned ? `+${b.bonus} XP` : `${b.value} / ${b.goal}`}</span>
+                    <span className={cn("mt-0.5 block text-[12px] font-semibold tabular-nums", b.earned ? "text-amber-700 dark:text-amber-300" : "text-foreground-muted")}>{b.earned ? `+${b.bonus} XP` : `${b.value} / ${b.goal}`}</span>
                   </span>
                 </button>
               </motion.li>
