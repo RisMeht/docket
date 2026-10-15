@@ -671,6 +671,7 @@ export interface CanvasOwnSubmission extends CanvasSubmissionVersion {
   preview_url?: string | null;
   submission_history?: CanvasSubmissionVersion[];
   user_id?: number;
+  rubric_assessment?: Record<string, { points?: number | null }> | null;
   submission_comments?: { id: number; author_id: number; author_name: string; comment: string; created_at: string }[];
 }
 
@@ -707,7 +708,7 @@ export async function fetchCanvasCourseSubmissions(
     path: `/courses/${courseId}/students/submissions`,
     searchParams: {
       "student_ids[]": "self",
-      "include[]": history ? ["submission_comments", "submission_history"] : ["submission_comments"],
+      "include[]": history ? ["submission_comments", "submission_history", "rubric_assessment"] : ["submission_comments", "rubric_assessment"],
     },
   });
 }

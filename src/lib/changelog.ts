@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.5.3";
+export const VERSION = "1.5.4";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,13 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.5.4",
+    date: "2026-10-15",
+    title: "Rubric scores on Grades",
+    summary: "Work worth 0 points but scored on a rubric now shows its rubric score.",
+    items: ["Grades lists a rubric-only assignment as, for example, 3/4 rubric. It still doesn't count toward the class percent, same as Canvas."],
+  },
   {
     version: "1.5.3",
     date: "2026-10-15",

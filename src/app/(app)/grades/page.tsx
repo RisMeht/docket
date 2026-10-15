@@ -10,7 +10,9 @@ import { useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown, GraduationCap } from "@/components/icons";
-import { useCourses, useAssignments } from "@/lib/hooks";
+import { useCourses, useAssignments, useAllSubmissions } from "@/lib/hooks";
+import useSWR from "swr";
+import { fetcher } from "@/lib/types";
 import { StaggerGroup, StaggerItem } from "@/components/motion/stagger";
 import { AnimatedNumber } from "@/components/motion/animated-number";
 import { PageHeading } from "@/components/page-heading";
@@ -48,6 +50,8 @@ const pct = (a: AssignmentDTO) => (a.score != null && a.pointsPossible ? (a.scor
 export default function GradesPage() {
   const { courses, isLoading } = useCourses();
   const { assignments } = useAssignments();
+  const { data: subs } = useAllSubmissions();
+  const rubricOnly = (a: AssignmentDTO) => !(a.pointsPossible && a.pointsPossible > 0) && (subs?.byAssignment[a.id]?.rubricPoints ?? null) != null;
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [whatIf, setWhatIf] = useState<string | null>(null);
   const [view, setView] = useState<"now" | "past">("now");
@@ -110,7 +114,7 @@ export default function GradesPage() {
       <StaggerGroup className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-2">
         {active.map((c) => {
           const graded = assignments
-            .filter((a) => a.courseId === c.id && (a.score != null || a.excused))
+            .filter((a) => a.courseId === c.id && (a.score != null || a.excused || rubricOnly(a)))
             .sort((a, b) => (b.dueAt ?? "").localeCompare(a.dueAt ?? ""));
           const score = c.currentScore;
           const grade = c.currentGrade ?? letterFromScore(score);
@@ -169,7 +173,7 @@ export default function GradesPage() {
                     <>
                       <ul>
                         {first.map((a) => (
-                          <GradeRow key={a.id} a={a} />
+                          <GradeRow key={a.id} a={a} rubricPoints={rubricOnly(a) ? (subs?.byAssignment[a.id]?.rubricPoints ?? null) : null} />
                         ))}
                       </ul>
                       <AnimatePresence initial={false}>
@@ -182,7 +186,7 @@ export default function GradesPage() {
                             className="overflow-hidden"
                           >
                             {more.map((a) => (
-                              <GradeRow key={a.id} a={a} />
+                              <GradeRow key={a.id} a={a} rubricPoints={rubricOnly(a) ? (subs?.byAssignment[a.id]?.rubricPoints ?? null) : null} />
                             ))}
                           </motion.ul>
                         )}
@@ -221,8 +225,12 @@ export default function GradesPage() {
 }
 
 /** One graded assignment: name, a small bar for how it went, the score. */
-function GradeRow({ a }: { a: AssignmentDTO }) {
-  const p = pct(a);
+function GradeRow({ a, rubricPoints }: { a: AssignmentDTO; rubricPoints: number | null }) {
+  // An assignment worth 0 points can still have a rubric score: show it
+  // as "3/4 rubric" (it doesn't count toward the class grade in Canvas).
+  const { data } = useSWR<{ criteria: { possible: number }[] }>(rubricPoints != null ? `/api/assignments/${a.id}/rubric` : null, fetcher, { revalidateOnFocus: false });
+  const possible = data?.criteria.reduce((n, c) => n + (c.possible || 0), 0) ?? null;
+  const p = rubricPoints != null ? (possible ? (rubricPoints / possible) * 100 : null) : pct(a);
   return (
     <li>
       <Link href={`/grades?assignment=${a.id}`} scroll={false} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); openAssignmentWindow(a.id); }} className="flex items-center gap-3 rounded-[12px] px-3 py-2 transition-colors hover:bg-overlay-hover">
@@ -232,8 +240,8 @@ function GradeRow({ a }: { a: AssignmentDTO }) {
             <span className="block h-full rounded-full" style={{ width: `${Math.min(100, p)}%`, background: gradeColor(p) }} />
           </span>
         )}
-        <span className={cn("w-16 shrink-0 text-right text-[13px] font-semibold tabular-nums", a.excused ? "text-foreground-subtle" : "text-foreground")}>
-          {a.excused ? "Excused" : a.pointsPossible != null ? `${a.score}/${a.pointsPossible}` : (a.grade ?? a.score)}
+        <span className={cn("min-w-16 shrink-0 text-right text-[13px] font-semibold tabular-nums", a.excused ? "text-foreground-subtle" : "text-foreground")}>
+          {rubricPoints != null ? `${rubricPoints}${possible ? `/${possible}` : ""} rubric` : a.excused ? "Excused" : a.pointsPossible != null ? `${a.score}/${a.pointsPossible}` : (a.grade ?? a.score)}
         </span>
       </Link>
     </li>
