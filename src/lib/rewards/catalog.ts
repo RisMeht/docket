@@ -143,10 +143,12 @@ export interface RewardPrefs {
   enabled: boolean;
   widget: "full" | "compact";
   calm: boolean;
+  /** Opted out of the weekly league (everyone is in by default). */
+  leagueOut: boolean;
   /** ISO week of the last free weekly freeze. */
   weeklyGrant: string | null;
 }
-export const DEFAULT_PREFS: RewardPrefs = { enabled: true, widget: "full", calm: false, weeklyGrant: null };
+export const DEFAULT_PREFS: RewardPrefs = { enabled: true, widget: "full", calm: false, leagueOut: false, weeklyGrant: null };
 
 export const BASE_FREEZES = 2;
 export const maxFreezesFor = (unlocked: string[]) => BASE_FREEZES + (unlocked.includes("perk-stash") ? 1 : 0);

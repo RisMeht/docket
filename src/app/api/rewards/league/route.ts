@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requireUser, handleApiError, jsonError } from "@/lib/api-helpers";
 import { getSession } from "@/lib/auth";
 import { joinLeague, leagueView, leaveLeague } from "@/lib/rewards/league";
-import { readState } from "@/lib/rewards/server";
+import { applyAction, readState } from "@/lib/rewards/server";
 
 const body = z.object({ type: z.enum(["join", "leave", "sync"]) });
 
@@ -17,7 +17,10 @@ export async function GET() {
   try {
     const { user, blocked } = await guard();
     if (blocked) return NextResponse.json({ league: null });
-    if (!(await readState(user.id))) return NextResponse.json({ league: null });
+    const stored = await readState(user.id);
+    if (!stored) return NextResponse.json({ league: null });
+    // Everyone is in a league unless they opted out (or turned Rewards off).
+    if (stored.prefs.enabled && !stored.prefs.leagueOut) await joinLeague(user.id, user.name, user.timezone);
     return NextResponse.json({ league: await leagueView(user.id, user.name, user.timezone) });
   } catch (err) {
     return handleApiError(err);
@@ -30,8 +33,14 @@ export async function POST(request: NextRequest) {
     if (blocked) return jsonError("Leagues are only for your own workspace", 403);
     const { type } = body.parse(await request.json());
     if (!(await readState(user.id))) return jsonError("Open Rewards first", 422);
-    if (type === "join") await joinLeague(user.id, user.name, user.timezone);
-    if (type === "leave") await leaveLeague(user.id);
+    if (type === "join") {
+      await applyAction(user.id, user.timezone, { type: "prefs", prefs: { leagueOut: false } });
+      await joinLeague(user.id, user.name, user.timezone);
+    }
+    if (type === "leave") {
+      await applyAction(user.id, user.timezone, { type: "prefs", prefs: { leagueOut: true } });
+      await leaveLeague(user.id);
+    }
     return NextResponse.json({ league: await leagueView(user.id, user.name, user.timezone, { sync: type !== "leave" }) });
   } catch (err) {
     return handleApiError(err);

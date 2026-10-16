@@ -41,7 +41,7 @@ export function LeagueTab() {
             ))}
           </div>
           <div>
-            <h2 className="text-[26px] font-semibold tracking-[-0.035em] text-foreground">Weekly leagues</h2>
+            <h2 className="text-[26px] font-semibold tracking-[-0.035em] text-foreground">You opted out of leagues</h2>
             <p className="mx-auto mt-2 max-w-md text-[14.5px] leading-relaxed text-foreground-muted">
               Compete with up to 30 other students each week. Finish confirmed work to climb, move up a league, and keep going. It resets every Monday.
             </p>
@@ -59,7 +59,7 @@ export function LeagueTab() {
             ))}
           </ul>
           <button onClick={() => void join()} className="glass-tint h-12 rounded-full px-8 text-[15px] font-semibold text-accent-foreground">
-            Join the league
+            Rejoin the league
           </button>
         </div>
       </div>
