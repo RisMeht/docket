@@ -82,6 +82,14 @@ export async function readState(userId: string): Promise<StoredState | null> {
   return rows[0] ? parse(rows[0]) : null;
 }
 
+/** Every student who has started Rewards, with their preferences (for the
+ * league backfill). */
+export async function allStartedStates(): Promise<{ userId: string; state: StoredState }[]> {
+  await ensure();
+  const rows = await prisma.$queryRawUnsafe<(Row & { userId: string })[]>(`SELECT * FROM "RewardState"`);
+  return rows.map((r) => ({ userId: r.userId, state: parse(r) }));
+}
+
 /** First open of Rewards: start counting now and bring the current scene along. */
 export async function startState(userId: string, currentScene: string | null): Promise<StoredState> {
   await ensure();

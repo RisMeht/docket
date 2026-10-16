@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.5.9";
+export const VERSION = "1.5.10";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,13 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.5.10",
+    date: "2026-10-16",
+    title: "Leagues fill up on their own",
+    summary: "Everyone with Rewards on is added to this week's league each day.",
+    items: ["Students no longer have to open Docket first. Anyone who hasn't opted out is placed in a league automatically."],
+  },
   {
     version: "1.5.9",
     date: "2026-10-15",

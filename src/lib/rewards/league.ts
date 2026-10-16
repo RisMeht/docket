@@ -1,7 +1,7 @@
 import { DateTime } from "luxon";
 import { prisma } from "@/lib/prisma";
 import { LEAGUES, leagueMoves, leagueXpForWeek } from "@/lib/rewards/engine";
-import { readState, serverProgress } from "@/lib/rewards/server";
+import { allStartedStates, readState, serverProgress } from "@/lib/rewards/server";
 
 /* Weekly leagues, in the spirit of Duolingo's: groups of up to 30 in the
    same tier, ranked by League XP for the week; the top move up, the bottom
@@ -190,4 +190,14 @@ export async function leaveLeague(userId: string) {
   await ensure();
   // Remove every row so nothing of theirs stays on anyone's board.
   await prisma.$executeRawUnsafe(`DELETE FROM "RewardBoard" WHERE "userId" = ${ph(1)}`, userId);
+}
+
+/** Puts every student who has Rewards on, and hasn't opted out, into this
+ * week's league (run daily, so nobody has to open the app first). */
+export async function joinEveryone(): Promise<number> {
+  const started = (await allStartedStates()).filter((s) => s.state.prefs.enabled && !s.state.prefs.leagueOut);
+  if (!started.length) return 0;
+  const users = await prisma.user.findMany({ where: { id: { in: started.map((s) => s.userId) }, isActive: true }, select: { id: true, name: true, timezone: true } });
+  for (const u of users) await joinLeague(u.id, u.name, u.timezone);
+  return users.length;
 }

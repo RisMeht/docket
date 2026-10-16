@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { isEmailConfigured } from "@/lib/email";
 import { RECIPIENT_SELECT, sendTemplateToUsers } from "@/lib/email-campaigns";
 import { sendEmail } from "@/lib/email";
+import { joinEveryone } from "@/lib/rewards/league";
 import { familyDigest, familyFromJson, familySnapshot } from "@/lib/family";
 
 export const maxDuration = 300;
@@ -20,6 +21,8 @@ export async function GET(request: NextRequest) {
   if (request.headers.get("authorization") !== `Bearer ${process.env.CRON_SECRET}`) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  // Everyone is in a league unless they opted out.
+  const leagueJoined = await joinEveryone().catch(() => 0);
   if (!isEmailConfigured()) return NextResponse.json({ skipped: "RESEND_API_KEY not configured" });
 
   const appUrl = siteUrl();
