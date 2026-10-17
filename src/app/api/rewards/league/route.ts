@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { requireUser, handleApiError, jsonError } from "@/lib/api-helpers";
 import { getSession } from "@/lib/auth";
-import { joinLeague, leagueView, leaveLeague } from "@/lib/rewards/league";
+import { joinLeague, leagueView, leaveLeague, syncLeagueMembers } from "@/lib/rewards/league";
 import { applyAction, readState } from "@/lib/rewards/server";
 
 const body = z.object({ type: z.enum(["join", "leave", "sync"]) });
@@ -19,7 +19,10 @@ export async function GET() {
     if (blocked) return NextResponse.json({ league: null });
     const stored = await readState(user.id);
     if (!stored) return NextResponse.json({ league: null });
-    // Everyone is in a league unless they opted out (or turned Rewards off).
+    // Put everyone with Canvas connected who was active this week on the board first (at most every five minutes),
+    // so the list is complete the first time anyone looks, not only after each student opens the app.
+    await syncLeagueMembers().catch(() => 0);
+    // The student looking is in unless they opted out (or turned Rewards off).
     if (stored.prefs.enabled && !stored.prefs.leagueOut) await joinLeague(user.id, user.name, user.timezone);
     return NextResponse.json({ league: await leagueView(user.id, user.name, user.timezone) });
   } catch (err) {

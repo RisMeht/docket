@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { syncCanvasAssignmentsLight } from "@/lib/canvas/sync";
 import { classifyAssignment } from "@/lib/status";
 import { isPushConfigured, sendPush } from "@/lib/push";
+import { syncLeagueMembers } from "@/lib/rewards/league";
 
 export const maxDuration = 300;
 
@@ -22,6 +23,8 @@ export async function GET(request: NextRequest) {
   const auth = request.headers.get("authorization");
   const ok = [process.env.TICK_SECRET, process.env.CRON_SECRET].some((s) => s && auth === `Bearer ${s}`);
   if (!ok) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  // The league fills itself in (and rolls over on Mondays) whether or not anyone opens Docket or push is set up.
+  await syncLeagueMembers({ force: true }).catch(() => 0);
   if (!isPushConfigured()) return NextResponse.json({ skipped: "push not configured" });
 
   const subs = await prisma.pushSubscription.findMany({ select: { userId: true }, distinct: ["userId"] });

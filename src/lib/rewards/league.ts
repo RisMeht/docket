@@ -1,12 +1,15 @@
 import { DateTime } from "luxon";
 import { prisma } from "@/lib/prisma";
 import { LEAGUES, leagueMoves, leagueXpForWeek } from "@/lib/rewards/engine";
-import { allStartedStates, readState, serverProgress } from "@/lib/rewards/server";
+import { chooseGroup, displayName, settleWeek, type LastWeek } from "@/lib/rewards/league-rules";
+import { leagueOptOuts, readState, serverProgress } from "@/lib/rewards/server";
 
-/* Weekly leagues, in the spirit of Duolingo's: groups of up to 30 in the
-   same tier, ranked by League XP for the week; the top move up, the bottom
-   move down, and it resets every Monday. It's opt-in, shows first name and
-   last initial only, and League XP only counts confirmed work (see
+/* Weekly leagues, in the spirit of Duolingo's: students in the same tier are
+   ranked by League XP for the week; the top move up, the bottom move down,
+   and it resets every Monday. Everyone who has Canvas connected and used
+   Docket in the past week is on the board by default (see
+   syncLeagueMembers); a student can leave, and the board shows first name
+   and last initial only. League XP only counts confirmed work (see
    leagueXpForWeek), so ticking things off half done gets you nowhere.
    One small table, created on demand like RewardState. */
 const SQL = [
@@ -31,15 +34,8 @@ async function ensure() {
 const sqlite = () => (process.env.DATABASE_URL ?? "").startsWith("file:");
 const ph = (n: number) => (sqlite() ? "?" : `$${n}`);
 
-export const GROUP_SIZE = 30;
 type Row = { userId: string; week: string; name: string; tier: number | bigint; grp: number | bigint; xp: number | bigint; updatedAt: string };
 const num = (v: number | bigint) => Number(v);
-
-const displayName = (full: string | null) => {
-  const parts = (full ?? "").trim().split(/\s+/).filter(Boolean);
-  if (!parts.length) return "Student";
-  return parts.length > 1 ? `${parts[0]} ${parts[parts.length - 1][0].toUpperCase()}.` : parts[0];
-};
 
 async function rows(week: string, tier: number, grp: number) {
   return prisma.$queryRawUnsafe<Row[]>(
@@ -53,17 +49,67 @@ async function mine(userId: string, week: string) {
   const r = await prisma.$queryRawUnsafe<Row[]>(`SELECT * FROM "RewardBoard" WHERE "userId" = ${ph(1)} AND "week" = ${ph(2)}`, userId, week);
   return r[0] ?? null;
 }
+/** Their most recent board row, from any week. */
+async function latest(userId: string) {
+  const r = await prisma.$queryRawUnsafe<Row[]>(`SELECT * FROM "RewardBoard" WHERE "userId" = ${ph(1)} ORDER BY "week" DESC LIMIT 1`, userId);
+  return r[0] ?? null;
+}
 
-/** The group with room in this tier this week, or a new one. */
-async function pickGroup(week: string, tier: number) {
-  const g = await prisma.$queryRawUnsafe<{ grp: number | bigint; n: number | bigint }[]>(
-    `SELECT "grp", COUNT(*) AS n FROM "RewardBoard" WHERE "week" = ${ph(1)} AND "tier" = ${ph(2)} GROUP BY "grp" ORDER BY "grp" ASC`,
+/** Lookups shared by everyone placed in one pass, so putting a whole school on
+ * the board takes a handful of queries, not a handful per student. */
+interface Pass {
+  sizes: Map<string, Map<string, number>>;
+  groups: Map<string, Row[]>;
+}
+const newPass = (): Pass => ({ sizes: new Map(), groups: new Map() });
+
+async function sizesFor(pass: Pass, week: string) {
+  let s = pass.sizes.get(week);
+  if (!s) {
+    const g = await prisma.$queryRawUnsafe<{ tier: number | bigint; grp: number | bigint; n: number | bigint }[]>(
+      `SELECT "tier", "grp", COUNT(*) AS n FROM "RewardBoard" WHERE "week" = ${ph(1)} GROUP BY "tier", "grp"`,
+      week
+    );
+    s = new Map(g.map((x) => [`${num(x.tier)}|${num(x.grp)}`, num(x.n)]));
+    pass.sizes.set(week, s);
+  }
+  return s;
+}
+async function groupOf(pass: Pass, week: string, tier: number, grp: number) {
+  const key = `${week}|${tier}|${grp}`;
+  let g = pass.groups.get(key);
+  if (!g) {
+    g = await rows(week, tier, grp);
+    pass.groups.set(key, g);
+  }
+  return g;
+}
+
+/** Puts one student on this week's board. If they finished last week in a
+ * league, how that week ended decides their tier (the weekly rollover);
+ * anyone who played before keeps their tier; everyone else starts in Bronze. */
+async function placeInWeek(pass: Pass, u: { id: string; name: string | null }, week: string): Promise<{ tier: number; last: LastWeek | null }> {
+  const lastWeek = DateTime.fromISO(week).minus({ weeks: 1 }).toISODate()!;
+  const prev = await latest(u.id);
+  let tier = prev ? num(prev.tier) : 0;
+  let last: LastWeek | null = null;
+  if (prev && prev.week === lastWeek) {
+    const settled = settleWeek({ tier: num(prev.tier), xp: num(prev.xp) }, await groupOf(pass, lastWeek, num(prev.tier), num(prev.grp)), u.id);
+    tier = settled.tier;
+    last = settled.last;
+  }
+  const grp = chooseGroup(await sizesFor(pass, week), tier);
+  // updatedAt starts at the epoch so their own XP is computed the first time they look.
+  await prisma.$executeRawUnsafe(
+    `INSERT INTO "RewardBoard" ("userId","week","name","tier","grp","xp","updatedAt") VALUES (${ph(1)},${ph(2)},${ph(3)},${ph(4)},${ph(5)},0,${ph(6)}) ON CONFLICT ("userId","week") DO NOTHING`,
+    u.id,
     week,
-    tier
+    displayName(u.name),
+    tier,
+    grp,
+    new Date(0).toISOString()
   );
-  const open = g.find((x) => num(x.n) < GROUP_SIZE);
-  if (open) return num(open.grp);
-  return g.length ? Math.max(...g.map((x) => num(x.grp))) + 1 : 0;
+  return { tier, last };
 }
 
 export interface Standing {
@@ -84,8 +130,8 @@ export interface LeagueView {
   up: number;
   down: number;
   standings: Standing[];
-  /** What happened at last week's rollover, if they were in it. */
-  last: { tier: number; rank: number; size: number; result: "promoted" | "stayed" | "demoted"; xp: number } | null;
+  /** How last week ended, if they were in it. */
+  last: LastWeek | null;
 }
 
 function weekOf(tz: string, now = new Date()) {
@@ -96,44 +142,29 @@ export async function leagueView(userId: string, name: string | null, tz: string
   await ensure();
   const monday = weekOf(tz);
   const week = monday.toISODate()!;
+  const lastWeek = monday.minus({ weeks: 1 }).toISODate()!;
   const endsAt = monday.plus({ weeks: 1 }).toUTC().toISO()!;
   const empty: LeagueView = { joined: false, week, endsAt, tier: 0, tierName: LEAGUES[0].name, size: 0, rank: 0, xp: 0, up: 0, down: 0, standings: [], last: null };
   let me = await mine(userId, week);
-  const lastWeek = monday.minus({ weeks: 1 }).toISODate()!;
-  const prev = me ? null : await mine(userId, lastWeek);
+  const prev = await mine(userId, lastWeek);
   let last: LeagueView["last"] = null;
 
   if (!me && !prev) return empty; // never joined (or left)
 
-  // Weekly rollover: look at how last week's group ended, move tiers.
-  if (!me && prev) {
-    const group = await rows(lastWeek, num(prev.tier), num(prev.grp));
-    const rank = group.findIndex((r) => r.userId === userId) + 1;
-    const { up, down } = leagueMoves(group.length, num(prev.tier));
-    const played = num(prev.xp) > 0;
-    let tier = num(prev.tier);
-    let result: "promoted" | "stayed" | "demoted" = "stayed";
-    if (played && rank <= up) {
-      tier = Math.min(LEAGUES.length - 1, tier + 1);
-      result = tier > num(prev.tier) ? "promoted" : "stayed";
-    } else if (down > 0 && rank > group.length - down) {
-      tier = Math.max(0, tier - 1);
-      result = tier < num(prev.tier) ? "demoted" : "stayed";
-    }
-    last = { tier: num(prev.tier), rank, size: group.length, result, xp: num(prev.xp) };
-    const grp = await pickGroup(week, tier);
-    await prisma.$executeRawUnsafe(
-      `INSERT INTO "RewardBoard" ("userId","week","name","tier","grp","xp","updatedAt") VALUES (${ph(1)},${ph(2)},${ph(3)},${ph(4)},${ph(5)},0,${ph(6)}) ON CONFLICT ("userId","week") DO NOTHING`,
-      userId,
-      week,
-      displayName(name),
-      tier,
-      grp,
-      new Date().toISOString()
-    );
+  // Boards are filled in ahead of time, but if this student isn't on this
+  // week's yet, do the weekly rollover now.
+  if (!me) {
+    last = (await placeInWeek(newPass(), { id: userId, name }, week)).last;
     me = await mine(userId, week);
   }
   if (!me) return empty;
+
+  // How last week ended stays visible for the week.
+  if (!last && prev) {
+    const group = await rows(lastWeek, num(prev.tier), num(prev.grp));
+    const rank = group.findIndex((r) => r.userId === userId) + 1;
+    if (rank > 0) last = { tier: num(prev.tier), rank, size: group.length, result: num(me.tier) > num(prev.tier) ? "promoted" : num(me.tier) < num(prev.tier) ? "demoted" : "stayed", xp: num(prev.xp) };
+  }
 
   // Refresh this student's own XP (computed on the server, from the same
   // engine, so it can't be forged), at most once a minute.
@@ -171,19 +202,7 @@ export async function joinLeague(userId: string, name: string | null, tz: string
   await ensure();
   const week = weekOf(tz).toISODate()!;
   if (await mine(userId, week)) return;
-  // Keep a previous tier if they've played before.
-  const hist = await prisma.$queryRawUnsafe<Row[]>(`SELECT * FROM "RewardBoard" WHERE "userId" = ${ph(1)} ORDER BY "week" DESC LIMIT 1`, userId);
-  const tier = hist[0] ? num(hist[0].tier) : 0;
-  const grp = await pickGroup(week, tier);
-  await prisma.$executeRawUnsafe(
-    `INSERT INTO "RewardBoard" ("userId","week","name","tier","grp","xp","updatedAt") VALUES (${ph(1)},${ph(2)},${ph(3)},${ph(4)},${ph(5)},0,${ph(6)})`,
-    userId,
-    week,
-    displayName(name),
-    tier,
-    grp,
-    new Date(0).toISOString()
-  );
+  await placeInWeek(newPass(), { id: userId, name }, week);
 }
 
 export async function leaveLeague(userId: string) {
@@ -192,12 +211,62 @@ export async function leaveLeague(userId: string) {
   await prisma.$executeRawUnsafe(`DELETE FROM "RewardBoard" WHERE "userId" = ${ph(1)}`, userId);
 }
 
-/** Puts every student who has Rewards on, and hasn't opted out, into this
- * week's league (run daily, so nobody has to open the app first). */
-export async function joinEveryone(): Promise<number> {
-  const started = (await allStartedStates()).filter((s) => s.state.prefs.enabled && !s.state.prefs.leagueOut);
-  if (!started.length) return 0;
-  const users = await prisma.user.findMany({ where: { id: { in: started.map((s) => s.userId) }, isActive: true }, select: { id: true, name: true, timezone: true } });
-  for (const u of users) await joinLeague(u.id, u.name, u.timezone);
-  return users.length;
+const ACTIVE_WINDOW_MS = 7 * 86_400_000;
+
+/** Who belongs on a board: a main account with Canvas connected that was
+ * active in the past week, and hasn't left leagues or turned Rewards off.
+ * Extra workspaces are the same person as their main account, so they're
+ * skipped. Nobody has to open Rewards (or anything) first. */
+async function eligibleStudents(now: number) {
+  const [users, out] = await Promise.all([
+    prisma.user.findMany({
+      where: {
+        isActive: true,
+        lastActiveAt: { gte: new Date(now - ACTIVE_WINDOW_MS) },
+        canvasConnection: { isNot: null },
+        NOT: { passwordHash: { startsWith: "workspace:" } },
+      },
+      select: { id: true, name: true, timezone: true },
+    }),
+    leagueOptOuts(),
+  ]);
+  return users.filter((u) => !out.has(u.id));
+}
+
+let lastRun = 0;
+
+/** Puts every eligible student on this week's board (rolling last week over
+ * for anyone who was in a league) and keeps names current. Cheap when nothing
+ * has changed, so it runs when the league page loads and from cron. Without
+ * `force` it runs at most once every five minutes per server instance. Returns
+ * how many students it added. */
+export async function syncLeagueMembers(opts: { force?: boolean } = {}): Promise<number> {
+  const now = Date.now();
+  if (!opts.force && now - lastRun < 5 * 60_000) return 0;
+  lastRun = now;
+  await ensure();
+  const students = await eligibleStudents(now);
+  if (!students.length) return 0;
+
+  // Their own timezone decides when the week starts.
+  const weekOfStudent = new Map(students.map((s) => [s.id, weekOf(s.timezone).toISODate()!]));
+  const boards = new Map<string, Map<string, string>>(); // week -> userId -> name on the board
+  for (const w of new Set(weekOfStudent.values())) {
+    const r = await prisma.$queryRawUnsafe<{ userId: string; name: string }[]>(`SELECT "userId", "name" FROM "RewardBoard" WHERE "week" = ${ph(1)}`, w);
+    boards.set(w, new Map(r.map((x) => [x.userId, x.name])));
+  }
+
+  const pass = newPass();
+  let added = 0;
+  for (const s of students) {
+    const week = weekOfStudent.get(s.id)!;
+    const onBoard = boards.get(week)!.get(s.id);
+    if (onBoard === undefined) {
+      await placeInWeek(pass, s, week);
+      added++;
+    } else if (onBoard !== displayName(s.name)) {
+      await prisma.$executeRawUnsafe(`UPDATE "RewardBoard" SET "name" = ${ph(1)} WHERE "userId" = ${ph(2)} AND "week" = ${ph(3)}`, displayName(s.name), s.id, week);
+    }
+  }
+  return added;
 }

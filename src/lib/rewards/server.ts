@@ -82,12 +82,22 @@ export async function readState(userId: string): Promise<StoredState | null> {
   return rows[0] ? parse(rows[0]) : null;
 }
 
-/** Every student who has started Rewards, with their preferences (for the
- * league backfill). */
-export async function allStartedStates(): Promise<{ userId: string; state: StoredState }[]> {
+/** Students who left leagues or turned Rewards off. Everyone else is in by
+ * default, including students who haven't opened Rewards yet (no row). Reads
+ * two small columns, never the whole state. */
+export async function leagueOptOuts(): Promise<Set<string>> {
   await ensure();
-  const rows = await prisma.$queryRawUnsafe<(Row & { userId: string })[]>(`SELECT * FROM "RewardState"`);
-  return rows.map((r) => ({ userId: r.userId, state: parse(r) }));
+  const rows = await prisma.$queryRawUnsafe<{ userId: string; equipped: string }[]>(`SELECT "userId", "equipped" FROM "RewardState"`);
+  const out = new Set<string>();
+  for (const r of rows) {
+    let prefs: Partial<RewardPrefs> = {};
+    try {
+      prefs = (JSON.parse(r.equipped) as { prefs?: Partial<RewardPrefs> }).prefs ?? {};
+    } catch {}
+    const p = { ...DEFAULT_PREFS, ...prefs };
+    if (!p.enabled || p.leagueOut) out.add(r.userId);
+  }
+  return out;
 }
 
 /** First open of Rewards: start counting now and bring the current scene along. */

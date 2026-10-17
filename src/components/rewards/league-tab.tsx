@@ -43,7 +43,7 @@ export function LeagueTab() {
           <div>
             <h2 className="text-[26px] font-semibold tracking-[-0.035em] text-foreground">You opted out of leagues</h2>
             <p className="mx-auto mt-2 max-w-md text-[14.5px] leading-relaxed text-foreground-muted">
-              Compete with up to 30 other students each week. Finish confirmed work to climb, move up a league, and keep going. It resets every Monday.
+              Compete with other students each week. Finish confirmed work to climb, move up a league, and keep going. It resets every Monday.
             </p>
           </div>
           <ul className="grid w-full max-w-md gap-2 text-left text-[13.5px] text-foreground-muted">
@@ -126,7 +126,7 @@ export function LeagueTab() {
       </ol>
       {league.size < 6 && (
         <p className="glass-note flex items-center gap-2 text-[12.5px] text-foreground-muted">
-          <Users className="size-4" /> It&apos;s quiet in here. More students join as they open Rewards.
+          <Users className="size-4" /> It&apos;s quiet in here. Students show up as soon as they connect Canvas and use Docket.
         </p>
       )}
       <div className="glass-note flex flex-wrap items-center justify-between gap-3 text-[12.5px] text-foreground-muted">

@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.5.10";
+export const VERSION = "1.5.11";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,16 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.5.11",
+    date: "2026-10-16",
+    title: "Everyone shows up in the league",
+    summary: "Anyone with Canvas connected who used Docket this week is on the board.",
+    items: [
+      "The league no longer waits for each student to open Rewards. Everyone who connected Canvas and used Docket in the past week is added automatically, and again when a new week starts.",
+      "Groups now hold up to 100 students, so you can see everyone in your league.",
+    ],
+  },
   {
     version: "1.5.10",
     date: "2026-10-16",

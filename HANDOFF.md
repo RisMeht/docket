@@ -8,6 +8,7 @@ You know nothing about this project yet. Read this section and follow it; the re
 - **Every change goes to `staging` only:** `git push origin HEAD:<your branch>` then `git push origin HEAD:staging`.
 - **Never push to `main` unless Rishaan says so in that message** ("ship it", "deploy to main"). Then fast-forward: `git fetch origin main && git merge-base --is-ancestor origin/main HEAD && git push origin HEAD:main`.
 - Batch changes. Each production deploy makes open tabs do one full reload on their next click (free Vercel has no skew protection).
+- **Check before trusting the branch map (Oct 16):** the production deployment behind docketplanner.me is currently built from `staging` (see the Oct 16 evening note at the bottom), so a push to `staging` goes live there. `main` is far behind.
 
 **Ship routine (every change)**
 1. `npx tsc --noEmit`, `npx eslint <changed files>` (one old error in theme-provider.tsx is known), `npx vitest run`.
@@ -818,3 +819,14 @@ They're created on demand by `src/lib/task-columns.ts` (`ADD COLUMN IF NOT EXIST
 
 ## Oct 15, 2026: grades in Inbox All, v1.5.2 (Claude)
 - Inbox "All" merges `useGradedFeedback` (live Canvas activity stream, Submission items with a score or grade, last 60 items) with the synced feed, newest first. "Feedback" stays as the dedicated filter. Both are empty for extension connections (no token).
+
+## Oct 16, 2026 (evening): everyone eligible shows up in the league (Claude)
+- **Why only 3 people showed.** League membership came from two places: a student opening the app (`GET /api/rewards/league` joined the viewer), and a daily backfill that only counted students with a stored Rewards state and ran once a day (13:30 UTC, reminders cron), so it had not run since it shipped. Neither looked at Canvas or recent activity.
+- **Now** `syncLeagueMembers()` (`src/lib/rewards/league.ts`) puts everyone on this week's board who: is `isActive`, has `lastActiveAt` within 7 days, has a `CanvasConnection` (any source, including extension), is not an extra workspace (`passwordHash` starts with `workspace:`, same person as their main account), and has not left leagues or turned Rewards off (`leagueOptOuts()` in `rewards/server.ts`; students with no Rewards row are in by default). It also does last week's rollover (promote/demote) for them, refreshes display names, and is idempotent (a second run adds nobody).
+- **Where it runs:** `GET /api/rewards/league` (throttled to once per 5 minutes per server instance), `/api/cron/tick` (every 2 hours, before the push check, so Monday's rollover happens early), and `/api/cron/reminders`.
+- **Pure rules** (`displayName`, `settleWeek`, `chooseGroup`, `GROUP_SIZE`) live in `src/lib/rewards/league-rules.ts` and are tested in `src/test/league.test.ts`. `GROUP_SIZE` went from 30 to 100 so everyone in a league sees everyone in it. A student still only sees their own tier and group.
+- **Bug fixed on the way:** `joinLeague` used to insert this week's row at last week's tier, and the league GET calls it before `leagueView`, so nobody would ever have been promoted or demoted on Monday. `joinLeague` now does the rollover (`placeInWeek`). `leagueView` keeps showing "how last week ended" for the whole week.
+- **Known limits:** a new row starts at 0 XP and a student's XP is only recomputed when that student opens the app, by design (it uses their stored Rewards state). Students who have not opened the app since Rewards shipped show with 0 XP.
+- **Tested** against a copy of the SQLite dev database with seeded students (eligible, inactive 8 days, no Canvas, extra workspace, left league, Rewards off, new with no Rewards row, deactivated, extension connection, never active, returning student who should be promoted). Not run against Postgres locally; the SQL uses the same patterns as the rest of the Rewards code.
+- **Deploy fact (checked with the Vercel API on Oct 16):** the production deployment (`target: production`) aliased to docketplanner.me was built from `githubCommitRef: staging`. `test.docketplanner.me` is a separate preview alias. Version 1.5.11.
+

@@ -15,7 +15,7 @@ async function post(type: "join" | "leave" | "sync") {
   return data as Payload;
 }
 
-/** The weekly league (opt-in). */
+/** The weekly league (on by default, students can leave). */
 export function useLeague(enabled = true) {
   const { data, mutate, isLoading } = useSWR<Payload>(enabled ? "/api/rewards/league" : null, fetcher, { revalidateOnFocus: false, dedupingInterval: 60_000 });
   const league = data?.league ?? null;
