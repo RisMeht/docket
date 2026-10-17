@@ -1,5 +1,7 @@
 "use client";
 
+import { useLastDefined } from "@/lib/use-last-defined";
+
 import { Suspense, useMemo, useRef, useState } from "react";
 import { DateTime } from "luxon";
 import { AnimatePresence, motion } from "framer-motion";
@@ -310,6 +312,8 @@ function Overview({ r }: { r: R }) {
 // ------------------------------------------------------------- badges
 function Badges({ r }: { r: R }) {
   const [open, setOpen] = useState<BadgeStatus | null>(null);
+  // Keep the badge on screen while its window animates closed.
+  const shownBadge = useLastDefined(open);
   const groups = useMemo(() => {
     const out = new Map<string, BadgeStatus[]>();
     for (const b of r.progress!.badges) out.set(b.group, [...(out.get(b.group) ?? []), b]);
@@ -336,24 +340,24 @@ function Badges({ r }: { r: R }) {
       ))}
       <Dialog open={!!open} onOpenChange={(v) => !v && setOpen(null)}>
         <DialogContent className="max-w-xs text-center">
-          {open && (
+          {shownBadge && (
             <div className="flex flex-col items-center gap-2 pt-2">
-              <Medal id={open.id} tier={tierFor(open.bonus)} earned={open.earned} progress={open.value / open.goal} size={120} />
-              <DialogTitle className="mt-2 text-[22px]">{open.name}</DialogTitle>
-              <DialogDescription>{open.desc}</DialogDescription>
-              {open.earned ? (
+              <Medal id={shownBadge.id} tier={tierFor(shownBadge.bonus)} earned={shownBadge.earned} progress={shownBadge.value / shownBadge.goal} size={120} />
+              <DialogTitle className="mt-2 text-[22px]">{shownBadge.name}</DialogTitle>
+              <DialogDescription>{shownBadge.desc}</DialogDescription>
+              {shownBadge.earned ? (
                 <span className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-emerald-500/12 px-3 py-1 text-[12.5px] font-semibold text-emerald-600 dark:text-emerald-400">
                   <Check className="size-3.5" weight="bold" /> Earned
                 </span>
               ) : (
                 <div className="mt-1 w-full">
                   <div className="h-2 overflow-hidden rounded-full bg-overlay-hover-strong">
-                    <motion.span className="block h-full rounded-full bg-accent" initial={{ width: 0 }} animate={{ width: `${(open.value / open.goal) * 100}%` }} transition={{ duration: 0.7, ease: EASE }} />
+                    <motion.span className="block h-full rounded-full bg-accent" initial={{ width: 0 }} animate={{ width: `${(shownBadge.value / shownBadge.goal) * 100}%` }} transition={{ duration: 0.7, ease: EASE }} />
                   </div>
-                  <p className="mt-1.5 text-[12.5px] tabular-nums text-foreground-muted">{open.value} of {open.goal}</p>
+                  <p className="mt-1.5 text-[12.5px] tabular-nums text-foreground-muted">{shownBadge.value} of {shownBadge.goal}</p>
                 </div>
               )}
-              <GemAmount n={`+${open.bonus} XP`} className="mt-1 text-foreground-muted" />
+              <GemAmount n={`+${shownBadge.bonus} XP`} className="mt-1 text-foreground-muted" />
             </div>
           )}
         </DialogContent>

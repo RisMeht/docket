@@ -11,6 +11,7 @@ import { useRewards } from "@/lib/use-rewards";
 import { useLeague, useLeagueSync } from "@/lib/use-league";
 import { levelTitle } from "@/lib/rewards/engine";
 import { useRouter } from "next/navigation";
+import { useLastDefined } from "@/lib/use-last-defined";
 
 
 const COLORS = ["#3b82f6", "#8b5cf6", "#f43f5e", "#f59e0b", "#22c55e", "#06b6d4"];
@@ -29,6 +30,7 @@ export function XpWatcher() {
   useLeagueSync(progress?.earned, !!league.league?.joined, league.sync);
   const prev = useRef<{ earned: number; at: number } | null>(null);
   const [levelUp, setLevelUp] = useState<number | null>(null);
+  const shownLevel = useLastDefined(levelUp);
   const [moments, setMoments] = useState<Moment[]>([]);
   const addMoment = (m: Moment) => setMoments((q) => (q.some((x) => x.id === m.id) ? q : [...q, m].slice(-4)));
   const dropMoment = useCallback((id: string) => setMoments((q) => q.filter((m) => m.id !== id)), []);
@@ -117,7 +119,7 @@ export function XpWatcher() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [progress?.quests, progress?.streak, progress?.today, rewards.enabled]);
 
-  const unlocks = useMemo(() => (levelUp ? SHOP.filter((i) => i.minLevel === levelUp).slice(0, 4) : []), [levelUp]);
+  const unlocks = useMemo(() => (shownLevel ? SHOP.filter((i) => i.minLevel === shownLevel).slice(0, 4) : []), [shownLevel]);
   const pieces = useMemo(
     () => Array.from({ length: 36 }, (_, i) => ({ x: `${(i * 97) % 100}%`, dx: `${((i * 53) % 120) - 60}px`, r: `${(i * 137) % 540}deg`, d: `${(i % 12) * 60}ms`, c: COLORS[i % COLORS.length] })),
     []
@@ -136,13 +138,13 @@ export function XpWatcher() {
           <span aria-hidden className="pointer-events-none absolute left-1/2 top-2 size-72 -translate-x-1/2 rounded-full opacity-60" style={{ background: "conic-gradient(from 0deg, transparent, rgba(99,102,241,0.35), transparent 25%, rgba(236,72,153,0.3), transparent 50%, rgba(245,158,11,0.3), transparent 75%)", animation: "frame-turn 9s linear infinite", maskImage: "radial-gradient(circle, #000 20%, transparent 70%)", WebkitMaskImage: "radial-gradient(circle, #000 20%, transparent 70%)" }} />
           <div className="relative flex flex-col items-center gap-2 pt-3">
             <motion.div initial={{ scale: 0.4, rotate: -12, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }} transition={{ type: "spring", stiffness: 260, damping: 15, delay: 0.1 }}>
-              <LevelShield level={levelUp ?? 1} size={104} />
+              <LevelShield level={shownLevel ?? 1} size={104} />
             </motion.div>
             <motion.p initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35 }} className="mt-2 text-[11.5px] font-bold uppercase tracking-[0.14em] text-foreground-subtle">
               Level up
             </motion.p>
-            <DialogTitle className="text-[28px]">{levelUp ? levelTitle(levelUp) : ""}</DialogTitle>
-            <DialogDescription>You&apos;re level {levelUp}. Nice work.</DialogDescription>
+            <DialogTitle className="text-[28px]">{shownLevel ? levelTitle(shownLevel) : ""}</DialogTitle>
+            <DialogDescription>You&apos;re level {shownLevel}. Nice work.</DialogDescription>
             {unlocks.length > 0 && (
               <ul className="mt-2 flex w-full flex-col gap-1.5 text-left">
                 {unlocks.map((u, i) => (

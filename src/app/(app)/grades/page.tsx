@@ -16,6 +16,7 @@ import { fetcher } from "@/lib/types";
 import { StaggerGroup, StaggerItem } from "@/components/motion/stagger";
 import { AnimatedNumber } from "@/components/motion/animated-number";
 import { PageHeading } from "@/components/page-heading";
+import { useLastDefined } from "@/lib/use-last-defined";
 import type { AssignmentDTO } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -54,6 +55,8 @@ export default function GradesPage() {
   const rubricOnly = (a: AssignmentDTO) => !(a.pointsPossible && a.pointsPossible > 0) && (subs?.byAssignment[a.id]?.rubricPoints ?? null) != null;
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [whatIf, setWhatIf] = useState<string | null>(null);
+  // Kept after it closes so the window can animate away with its content.
+  const whatIfCourse = useLastDefined(courses.find((x) => x.id === whatIf));
   const [view, setView] = useState<"now" | "past">("now");
 
   if (isLoading) {
@@ -217,8 +220,8 @@ export default function GradesPage() {
       </StaggerGroup>
       )}
       {(() => {
-        const c = active.find((x) => x.id === whatIf);
-        return c ? <WhatIfDialog key={c.id} courseId={c.id} name={c.courseCode ?? c.name} color={c.color} open onOpenChange={(v) => !v && setWhatIf(null)} /> : null;
+        const c = whatIfCourse;
+        return c ? <WhatIfDialog key={c.id} courseId={c.id} name={c.courseCode ?? c.name} color={c.color} open={!!whatIf} onOpenChange={(v) => !v && setWhatIf(null)} /> : null;
       })()}
     </div>
   );

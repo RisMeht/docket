@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.5.11";
+export const VERSION = "1.5.12";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,13 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.5.12",
+    date: "2026-10-16",
+    title: "Windows close cleanly",
+    summary: "Badge, level-up and what-if windows no longer flash an empty box as they close.",
+    items: ["Their contents now stay in place while the window fades away."],
+  },
   {
     version: "1.5.11",
     date: "2026-10-16",
