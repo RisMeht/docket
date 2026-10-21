@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/admin";
 import { handleApiError } from "@/lib/api-helpers";
-import { allStartedStates, serverProgress } from "@/lib/rewards/server";
+import { readState, serverProgress, type StoredState } from "@/lib/rewards/server";
 import { itemById } from "@/lib/rewards/catalog";
 import { LEAGUES } from "@/lib/rewards/engine";
 
@@ -14,6 +14,22 @@ const num = (v: unknown) => Number(v ?? 0);
 type Person = { id: string; name: string; level: number; xp: number; streak: number; badges: number };
 let cache: { at: number; body: unknown } | null = null;
 
+/** Everyone who has started Rewards (the table may not exist yet). */
+async function startedStates(): Promise<{ userId: string; state: StoredState }[]> {
+  let ids: { userId: string }[] = [];
+  try {
+    ids = await prisma.$queryRawUnsafe<{ userId: string }[]>(`SELECT "userId" FROM "RewardState"`);
+  } catch {
+    return [];
+  }
+  const out: { userId: string; state: StoredState }[] = [];
+  for (let i = 0; i < ids.length; i += 10) {
+    const batch = await Promise.all(ids.slice(i, i + 10).map(async ({ userId }) => ({ userId, state: await readState(userId) })));
+    for (const b of batch) if (b.state) out.push({ userId: b.userId, state: b.state });
+  }
+  return out;
+}
+
 /** How Rewards is going: who's on, streaks, levels, badges, the shop and
  * this week's leagues. Streaks and levels are computed for the most
  * recently active students (up to 60), so it's cached for a few minutes. */
@@ -22,7 +38,7 @@ export async function GET() {
     await requireAdmin();
     if (cache && Date.now() - cache.at < 5 * 60_000) return NextResponse.json(cache.body);
 
-    const [states, totalUsers] = await Promise.all([allStartedStates(), prisma.user.count({ where: { isActive: true } })]);
+    const [states, totalUsers] = await Promise.all([startedStates(), prisma.user.count({ where: { isActive: true } })]);
     const users = await prisma.user.findMany({ where: { id: { in: states.map((s) => s.userId) } }, select: { id: true, name: true, timezone: true, isActive: true, lastActiveAt: true } });
     const byId = new Map(users.map((u) => [u.id, u]));
     const live = states.filter((s) => byId.get(s.userId)?.isActive);
