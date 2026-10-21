@@ -16,6 +16,7 @@ interface Profile {
     email: string;
     timezone: string;
     isActive: boolean;
+    guideSince?: string | null;
     createdAt: string;
     lastLoginAt: string | null;
     lastLoginMethod: string | null;
@@ -134,6 +135,7 @@ function DrawerBody({ userId, onClose, onPopup }: { userId: string; onClose: () 
           <HeroChip on={p.setup.push.length > 0}>Push {p.setup.push.length ? `· ${p.setup.push.length}` : "off"}</HeroChip>
           {p.setup.ics.length > 0 && <HeroChip on>{p.setup.ics.length} iCal</HeroChip>}
           {u.canvasReadOnly && <HeroChip on>Read-only Canvas</HeroChip>}
+          {u.guideSince && <HeroChip on>Docket Guide</HeroChip>}
           {!u.isActive && <HeroChip on={false}>Deactivated</HeroChip>}
         </div>
       </header>
@@ -154,6 +156,13 @@ function DrawerBody({ userId, onClose, onPopup }: { userId: string; onClose: () 
             Force sync
           </ActionBtn>
         )}
+        <ActionBtn
+          icon={<CheckCircle2 className="size-3.5" />}
+          busy={busy === "guide"}
+          onClick={() => action("guide", { action: "guide", on: !u.guideSince }, u.guideSince ? "Guide removed" : `${u.name} is a Guide now`)}
+        >
+          {u.guideSince ? "Remove Guide" : "Make Guide"}
+        </ActionBtn>
         {u.isActive ? (
           <ActionBtn
             icon={<Ban className="size-3.5" />}

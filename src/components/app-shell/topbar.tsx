@@ -5,7 +5,7 @@ import { clearOfflineData } from "@/lib/offline-data";
 import { useEffect, useRef, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { toast } from "sonner";
-import { Search, Plus, RefreshCw, LogOut, Settings, Bug, Palette, Sun, Moon, BarChart3, ShieldCheck, Sparkles } from "@/components/icons";
+import { Star, Search, Plus, RefreshCw, LogOut, Settings, Bug, Palette, Sun, Moon, BarChart3, ShieldCheck, Sparkles } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { RewardAvatar } from "@/components/rewards/parts";
 import { Flame, Gem } from "@/components/rewards/art";
@@ -287,13 +287,21 @@ export function TopBar() {
           )}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button className="ml-1" data-tour="themes">
+              <button className="relative ml-1" data-tour="themes">
                 <RewardAvatar initials={initials} icon={rewards.enabled ? rewards.equipped.icon : null} frame={rewards.enabled ? rewards.equipped.frame : null} />
+                {me?.user?.isGuide && (
+                  <span title="Docket Guide" className="absolute -bottom-0.5 -right-0.5 flex size-4 items-center justify-center rounded-full bg-gradient-to-b from-amber-300 to-amber-500 text-white shadow-[0_0_0_2px_var(--surface)]">
+                    <Star className="size-2.5" weight="bold" />
+                  </span>
+                )}
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-64">
               <DropdownMenuLabel className="flex flex-col gap-0.5 normal-case">
-                <span className="text-[13px] font-medium text-foreground">{me?.user?.name}</span>
+                <span className="flex items-center gap-1.5 text-[13px] font-medium text-foreground">
+                  {me?.user?.name}
+                  {me?.user?.isGuide && <span className="rounded-full bg-amber-400/20 px-1.5 py-px text-[10.5px] font-bold uppercase tracking-wide text-amber-700 dark:text-amber-300">Guide</span>}
+                </span>
                 <span className="text-[12px] font-normal text-foreground-subtle">{me?.user?.email}</span>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />

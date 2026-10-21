@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.5.12";
+export const VERSION = "1.5.13";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,13 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.5.13",
+    date: "2026-10-21",
+    title: "Docket Guides",
+    summary: "A role for loyal students.",
+    items: ["Guides get a gold mark on their avatar, a Guide desk in Settings, and a direct line: their ideas and bug reports go to the top, tagged Guide."],
+  },
   {
     version: "1.5.12",
     date: "2026-10-16",

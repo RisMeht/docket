@@ -6,6 +6,7 @@ import { handleApiError, jsonError } from "@/lib/api-helpers";
 import { syncCanvasForUser } from "@/lib/canvas/sync";
 import { sendPush, hasPush } from "@/lib/push";
 import { audit } from "@/lib/admin-tables";
+import { setGuide } from "@/lib/guide";
 
 const schema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("sync") }),
@@ -13,6 +14,7 @@ const schema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("deactivate") }),
   z.object({ action: z.literal("reactivate") }),
   z.object({ action: z.literal("signout") }),
+  z.object({ action: z.literal("guide"), on: z.boolean() }),
 ]);
 
 /** One-click admin actions on a single student (each one is audited). */
@@ -43,6 +45,17 @@ export async function POST(request: NextRequest, ctx: { params: Promise<{ id: st
         await prisma.user.update({ where: { id }, data: { isActive: body.action === "reactivate" } });
         if (body.action === "deactivate") await prisma.tabPresence.deleteMany({ where: { userId: id } });
         await audit(body.action, id);
+        return NextResponse.json({ ok: true });
+      }
+      case "guide": {
+        await setGuide(id, body.on);
+        await audit(body.on ? "guide_on" : "guide_off", id);
+        if (body.on) {
+          const title = "You're now a Docket Guide";
+          const text = "Thanks for sticking with Docket. You now have a Guide mark and a Guide desk in Settings, and your ideas and bug reports go straight to the top.";
+          await prisma.adminNotification.create({ data: { userId: id, batchId: `guide:${Date.now()}`, title, body: text } });
+          if (await hasPush(id)) await sendPush(id, { title, body: text, url: "/settings", tag: "guide" });
+        }
         return NextResponse.json({ ok: true });
       }
       case "signout": {

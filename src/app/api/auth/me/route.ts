@@ -1,3 +1,4 @@
+import { guideSinceFromJson } from "@/lib/guide";
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { isAdminEmail } from "@/lib/admin";
@@ -40,6 +41,8 @@ export async function GET() {
       email: user.email,
       timezone: user.timezone,
       isAdmin: isAdminEmail(user.email),
+      isGuide: guideSinceFromJson(user.workspaceEmoji) !== null,
+      guideSince: guideSinceFromJson(user.workspaceEmoji),
       emailVerified: user.emailVerified,
       emailNotificationsEnabled: user.emailNotificationsEnabled,
       weeklySummaryEnabled: user.weeklySummaryEnabled,

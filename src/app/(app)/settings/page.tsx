@@ -7,7 +7,7 @@ import { Collapse } from "@/components/motion/presence";
 import { Suspense, useDeferredValue, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { CheckCircle2, RefreshCw, Unplug, PlayCircle, CalendarDays, Mail, MailWarning, UserRound, BellRing, Layers, Link2, LifeBuoy, Sparkles, Sun, CalendarRange, Users } from "@/components/icons";
+import { CheckCircle2, RefreshCw, Unplug, PlayCircle, CalendarDays, Mail, MailWarning, UserRound, BellRing, Layers, Link2, LifeBuoy, Sparkles, Sun, CalendarRange, Users, Star } from "@/components/icons";
 import { ExternalCalendarsCard } from "@/components/settings/external-calendars-card";
 import { WorkspacesCard } from "@/components/settings/workspaces-card";
 import { CanvasSyncProgress } from "@/components/canvas/canvas-sync-progress";
@@ -23,6 +23,7 @@ import { useUnseenUpdate } from "@/lib/use-unseen-update";
 import { NotifyPrefsPanel } from "@/components/settings/notify-prefs";
 import { CalendarFeedPanel } from "@/components/settings/calendar-feed";
 import { FamilyPanel } from "@/components/settings/family-view";
+import { GuideDesk } from "@/components/settings/guide-desk";
 import { Panel, SettingRow } from "@/components/settings/panel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -212,6 +213,11 @@ function SettingsForm() {
         <div key={shownTab} className="flex min-w-0 flex-col gap-5">
           {shownTab === "account" && (
             <>
+              {me?.user?.isGuide && (
+                <Panel icon={Star} tint="#f59e0b" title="Guide desk" description="Perks and a direct line, just for Docket Guides." index={0}>
+                  <GuideDesk />
+                </Panel>
+              )}
               <Panel icon={UserRound} title="Profile" description="Your name and time zone." index={0}>
                 <div className="divide-y divide-border border-t border-border">
                   <SettingRow label="Name">

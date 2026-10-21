@@ -16,6 +16,8 @@ export function useMe() {
       email: string;
       timezone: string;
       isAdmin: boolean;
+      isGuide?: boolean;
+      guideSince?: string | null;
       emailVerified: boolean;
       emailNotificationsEnabled: boolean;
       weeklySummaryEnabled: boolean;
