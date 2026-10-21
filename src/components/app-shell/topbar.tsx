@@ -5,7 +5,7 @@ import { clearOfflineData } from "@/lib/offline-data";
 import { useEffect, useRef, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { toast } from "sonner";
-import { Star, Search, Plus, RefreshCw, LogOut, Settings, Bug, Palette, Sun, Moon, BarChart3, ShieldCheck, Sparkles } from "@/components/icons";
+import { Star, UserPlus, Search, Plus, RefreshCw, LogOut, Settings, Bug, Palette, Sun, Moon, BarChart3, ShieldCheck, Sparkles } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { RewardAvatar } from "@/components/rewards/parts";
 import { Flame, Gem } from "@/components/rewards/art";
@@ -45,6 +45,7 @@ const PAGES: Record<string, { title: string; subtitle: string }> = {
   "/analytics": { title: "Insights", subtitle: "Your workload and progress over time" },
   "/more": { title: "More", subtitle: "Everything else in Docket" },
   "/guide": { title: "Guide dashboard", subtitle: "Your powers as a Docket Guide" },
+  "/invite": { title: "Invite friends", subtitle: "You both get gems" },
   "/activity": { title: "Activity", subtitle: "Grades, feedback and updates from your classes" },
   "/files": { title: "My files", subtitle: "Your Canvas files" },
   "/office-hours": { title: "Office hours", subtitle: "Sign up for time with your teachers" },
@@ -342,6 +343,9 @@ export function TopBar() {
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => router.push("/settings")}>
                 <Settings className="size-3.5" /> Settings
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => router.push("/invite")} className="text-violet-600 dark:text-violet-300">
+                <UserPlus className="size-3.5" /> Invite friends · 300 gems
               </DropdownMenuItem>
               {me?.user?.isGuide && (
                 <DropdownMenuItem onClick={() => router.push("/guide")} className="text-amber-700 dark:text-amber-300">

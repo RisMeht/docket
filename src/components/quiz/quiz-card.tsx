@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { toast } from "sonner";
 import { AlertTriangle, Check, ChevronLeft, ChevronRight, ExternalLink, Flag, HelpCircle, Loader2, X } from "@/components/icons";
@@ -181,9 +181,11 @@ function QuizRunner({ assignment, quiz, previous, onClose, canvasUrl }: { assign
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const warned = useRef<Set<number>>(new Set());
   const subRef = useRef<QSub | null>(previous);
-  subRef.current = sub;
   const answersRef = useRef(answers);
-  answersRef.current = answers;
+  useEffect(() => {
+    subRef.current = sub;
+    answersRef.current = answers;
+  }, [sub, answers]);
 
   const loadQuestions = useCallback(
     async (s: QSub) => {
@@ -200,7 +202,14 @@ function QuizRunner({ assignment, quiz, previous, onClose, canvasUrl }: { assign
   );
 
   useEffect(() => {
-    if (previous) loadQuestions(previous).catch((e) => { setError(e instanceof Error ? e.message : "Couldn't resume"); setPhase("error"); });
+    if (!previous) return;
+    const t = setTimeout(() => {
+      loadQuestions(previous).catch((e) => {
+        setError(e instanceof Error ? e.message : "Couldn't resume");
+        setPhase("error");
+      });
+    }, 0);
+    return () => clearTimeout(t);
   }, [previous, loadQuestions]);
 
   // The clock, and the reminders at five minutes and one minute.

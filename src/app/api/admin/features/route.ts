@@ -42,6 +42,9 @@ export async function GET() {
       { id: "family-digest", label: "Family weekly email on", group: "Family", n: familyWith.filter((f) => f?.digest).length },
       { id: "workspaces", label: "In a workspace group", group: "Other", n: users.filter((u) => u.workspaceGroupId).length },
       { id: "guides", label: "Docket Guides", group: "Other", n: count((s) => s.guide !== undefined) },
+      { id: "ref-joined", label: "Joined through an invite", group: "Invites", n: count((s) => !!(s.referral as { by?: unknown } | undefined)?.by) },
+      { id: "ref-paid", label: "Invites that paid out", group: "Invites", n: count((s) => typeof (s.referral as { paidAt?: unknown } | undefined)?.paidAt === "string" && (s.referral as { paidAt: string }).paidAt !== "blocked") },
+      { id: "ref-sharers", label: "Students who invited someone", group: "Invites", n: new Set(settings.map((s) => (s.referral as { by?: { userId?: string } } | undefined)?.by?.userId).filter(Boolean)).size },
     ];
     return NextResponse.json({ total, rows });
   } catch (err) {

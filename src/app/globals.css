@@ -4948,3 +4948,13 @@ html[data-calm] .shop-tile::after { animation: none; }
 .mystery-open { animation: mystery-shake 0.9s cubic-bezier(0.36, 0.07, 0.19, 0.97) both; }
 @keyframes mystery-shake { 10%, 90% { transform: rotate(-4deg); } 20%, 80% { transform: rotate(6deg) scale(1.04); } 30%, 50%, 70% { transform: rotate(-9deg) scale(1.08); } 40%, 60% { transform: rotate(9deg) scale(1.1); } }
 @media (prefers-reduced-motion: reduce) { .mystery-box, .mystery-open, .shop-tile::after { animation: none; } }
+
+/* Referral rewards. */
+.frame-ambassador::before { opacity: 1; background: conic-gradient(from 0deg, #34d399, #22d3ee, #a78bfa, #f472b6, #fbbf24, #34d399); animation: frame-turn 9s linear infinite; filter: drop-shadow(0 0 7px rgba(52, 211, 153, 0.75)); }
+html[data-calm] .frame-ambassador::before { animation: none; }
+[data-fx="fx-party"] .check-spark { animation-name: check-spark-far; width: 6px; height: 9px; border-radius: 2px; margin: -4.5px 0 0 -3px; }
+[data-fx="fx-party"] .check-spark:nth-child(4n) { background: #f472b6; }
+[data-fx="fx-party"] .check-spark:nth-child(4n + 1) { background: #22d3ee; }
+[data-fx="fx-party"] .check-spark:nth-child(4n + 2) { background: #fbbf24; }
+[data-fx="fx-party"] .check-spark:nth-child(4n + 3) { background: #a78bfa; }
+[data-fx="fx-party"] .check-burst-ring { border-color: #f472b6; border-width: 3px; animation-duration: 760ms; box-shadow: 0 0 14px #22d3ee; }

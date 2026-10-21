@@ -4,7 +4,7 @@ import { useLastDefined } from "@/lib/use-last-defined";
 
 import { Suspense, useMemo, useRef, useState } from "react";
 import { DateTime } from "luxon";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, HelpCircle, Lock, Play, Settings } from "@/components/icons";
 import { LeagueTab } from "@/components/rewards/league-tab";
@@ -393,6 +393,7 @@ function Shop({ r, initials }: { r: R; initials: string }) {
   const level = r.progress!.level;
   const earned = new Set(r.progress!.badges.filter((b) => b.earned).map((b) => b.id));
   const [flash, setFlash] = useState<string | null>(null);
+  const router = useRouter();
   const [prize, setPrize] = useState<string | null>(null);
   const [opening, setOpening] = useState(false);
   const [filter, setFilter] = useState<"all" | "afford" | "owned">("all");
@@ -402,9 +403,10 @@ function Shop({ r, initials }: { r: R; initials: string }) {
   const today = DateTime.now().toISODate()!;
   const deal = dealOfDay(today);
   const dealItem = deal ? itemById(deal.id) : undefined;
-  const ownsGift = SHOP.some((i) => i.giftOnly && r.owns(i.id));
-  const sections: { id: string; title: string; hint: string; kinds: ShopItem["kind"][]; only?: "guide" | "gift" }[] = [
+  const ownsGift = SHOP.some((i) => i.giftOnly && !i.referral && r.owns(i.id));
+  const sections: { id: string; title: string; hint: string; kinds: ShopItem["kind"][]; only?: "guide" | "gift" | "invite" }[] = [
     { id: "guide", title: "Guide shelf", hint: isGuide ? "Free for Docket Guides" : "Only Docket Guides can claim these", kinds: ["icon", "frame", "effect", "flame", "glow", "sound", "title"], only: "guide" },
+    { id: "invite", title: "Invite rewards", hint: "Bring friends to unlock these", kinds: ["icon", "frame", "effect", "flame", "title"], only: "invite" },
     ...(ownsGift ? [{ id: "gift", title: "Gifts from Docket", hint: "Can't be bought, only given", kinds: ["icon", "frame", "effect", "flame", "title"] as ShopItem["kind"][], only: "gift" as const }] : []),
     { id: "perk", title: "Upgrades", hint: "Permanent perks", kinds: ["perk"] },
     { id: "flame", title: "Flame skins", hint: "Recolor your streak flame", kinds: ["flame"] },
@@ -418,7 +420,7 @@ function Shop({ r, initials }: { r: R; initials: string }) {
     { id: "freeze", title: "Extras", hint: "Streak freezes", kinds: ["freeze"] },
   ];
   const inSection = (i: ShopItem, sec: (typeof sections)[number]) =>
-    sec.kinds.includes(i.kind) && (sec.only === "guide" ? !!i.guideOnly : sec.only === "gift" ? !!i.giftOnly : !i.guideOnly && !i.giftOnly);
+    sec.kinds.includes(i.kind) && (sec.only === "guide" ? !!i.guideOnly : sec.only === "invite" ? !!i.referral : sec.only === "gift" ? !!i.giftOnly && !i.referral : !i.guideOnly && !i.giftOnly);
   const passes = (i: ShopItem) => filter === "all" || (filter === "owned" ? r.owns(i.id) : !r.owns(i.id) && priceFor(i, today) <= r.balance && i.price > 0 && !i.guideOnly && !i.giftOnly && (!i.minLevel || i.minLevel <= level));
 
   async function openBox() {
@@ -565,6 +567,8 @@ function Shop({ r, initials }: { r: R; initials: string }) {
                   <div className="mt-auto">
                     {item.guideOnly && !owned ? (
                       isGuide ? <TileButton label="Claim free" onClick={() => { setFlash(item.id); void r.buy(item.id, item.name); setTimeout(() => setFlash(null), 800); }} /> : <TileButton disabled label="Guides only" />
+                    ) : item.referral && !owned ? (
+                      <TileButton label={`Invite ${item.referral} friend${item.referral === 1 ? "" : "s"}`} onClick={() => router.push("/invite")} />
                     ) : item.giftOnly && !owned ? (
                       <TileButton disabled label="Given by Docket" />
                     ) : item.kind === "perk" ? (

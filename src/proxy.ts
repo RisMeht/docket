@@ -104,7 +104,7 @@ export async function proxy(request: NextRequest) {
 
   const authed = await hasValidSession(request);
 
-  if (pathname.startsWith("/family/")) return pass();
+  if (pathname.startsWith("/family/") || pathname.startsWith("/r/")) return pass();
 
   if (PUBLIC_PATHS.has(pathname)) {
     if (authed && (pathname === "/login" || pathname === "/signup")) {

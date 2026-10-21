@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { AlertTriangle, BarChart3, CalendarDays, CalendarClock, ChevronRight, Folder, GraduationCap, History, Settings, Sparkles, Star, StickyNote } from "@/components/icons";
+import { AlertTriangle, BarChart3, CalendarDays, CalendarClock, ChevronRight, Folder, GraduationCap, History, Settings, Sparkles, Star, StickyNote, UserPlus } from "@/components/icons";
 import { useAssignments } from "@/lib/hooks";
 import { useRewards } from "@/lib/use-rewards";
 import { useMe } from "@/lib/hooks";
@@ -36,6 +36,7 @@ export default function MorePage() {
       label: "Rewards",
       items: [
         { href: "/rewards", label: rewards.enabled ? "XP, streaks and badges" : "Rewards are off. Tap to turn on", icon: Sparkles },
+        { href: "/invite", label: "Invite friends, get 300 gems", icon: UserPlus },
         { href: "/guide", label: me?.user?.isGuide ? "Guide dashboard" : "Docket Guides", icon: Star },
       ],
     },

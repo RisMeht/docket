@@ -9,6 +9,7 @@ import { DETECTED_TIMEZONE } from "@/lib/format";
 import { GoogleButton } from "@/components/auth/google-button";
 import { CanvasButton } from "@/components/auth/canvas-button";
 import { OrDivider } from "@/components/auth/or-divider";
+import { InviteBanner } from "@/components/auth/invite-banner";
 
 export default function SignupPage() {
   const router = useRouter();
@@ -41,6 +42,7 @@ export default function SignupPage() {
 
   return (
     <div className="rounded-[var(--radius-xl)] border border-border bg-surface p-7 shadow-[var(--shadow-lg)]">
+      <InviteBanner />
       <h1 className="text-[19px] font-semibold tracking-tight">Create your account</h1>
       <p className="mt-1 text-sm text-foreground-subtle">Free for students. Takes about a minute.</p>
 

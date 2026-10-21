@@ -19,6 +19,8 @@ export interface ShopItem {
   guideOnly?: boolean;
   /** Can't be bought: only the admin can give it. */
   giftOnly?: boolean;
+  /** Earned by inviting this many friends who stick around (also gift-only). */
+  referral?: number;
 }
 
 /** Profile icon tiles: a gradient disc with a glyph, or custom art. */
@@ -50,6 +52,8 @@ export const ICON_STYLES: Record<string, { glyph: string; from: string; to: stri
   "icon-clock": { glyph: "Clock", from: "#a5b4fc", to: "#1e3a8a" },
   "icon-guide": { glyph: "Star", from: "#fcd34d", to: "#b45309" },
   "icon-founder": { glyph: "Sparkles", from: "#111827", to: "#000000", art: "gem" },
+  "icon-squad": { glyph: "Users", from: "#34d399", to: "#7c3aed" },
+  "icon-plusone": { glyph: "Heart", from: "#f9a8d4", to: "#8b5cf6" },
 };
 
 /** Flame skins recolor the streak flame everywhere it's drawn. */
@@ -67,6 +71,7 @@ export const FLAME_SKINS: Record<string, { c: string; b: string; a: string; end:
   "flame-candy": { c: "#fff1f2", b: "#f472b6", a: "#a5f3fc", end: "#7c3aed" },
   "flame-guide": { c: "#ffffff", b: "#fbbf24", a: "#fef3c7", end: "#92400e" },
   "flame-cosmic": { c: "#ffffff", b: "#818cf8", a: "#f0abfc", end: "#1e1b4b" },
+  "flame-wildfire": { c: "#ffffff", b: "#22d3ee", a: "#f472b6", end: "#7c3aed" },
 };
 
 /** Today card glows (the soft color in the greeting card's corner). */
@@ -221,6 +226,14 @@ export const SHOP: ShopItem[] = [
   { id: "title-og", kind: "title", name: "OG", desc: "Given by Docket", price: 0, giftOnly: true },
   { id: "title-champion", kind: "title", name: "League champion", desc: "Given by Docket", price: 0, giftOnly: true },
   { id: "title-founding", kind: "title", name: "Founding member", desc: "Given by Docket", price: 0, giftOnly: true },
+  // ---- Referral rewards (invite friends who stick around)
+  { id: "icon-plusone", kind: "icon", name: "Plus one", desc: "Joined with a friend's invite", price: 0, giftOnly: true },
+  { id: "title-recruiter", kind: "title", name: "Recruiter", desc: "Invite 1 friend", price: 0, giftOnly: true, referral: 1 },
+  { id: "icon-squad", kind: "icon", name: "Squad", desc: "Invite 2 friends", price: 0, giftOnly: true, referral: 2 },
+  { id: "frame-ambassador", kind: "frame", name: "Ambassador", desc: "Invite 3 friends", price: 0, giftOnly: true, referral: 3 },
+  { id: "flame-wildfire", kind: "flame", name: "Wildfire", desc: "Invite 5 friends", price: 0, giftOnly: true, referral: 5 },
+  { id: "fx-party", kind: "effect", name: "Party mode", desc: "Invite 10 friends", price: 0, giftOnly: true, referral: 10 },
+  { id: "title-ambassador", kind: "title", name: "Docket Ambassador", desc: "Invite 10 friends", price: 0, giftOnly: true, referral: 10 },
   // ---- Themes
   ...Object.entries(SCENE_PRICES).map(([scene, price]) => ({ id: `scene-${scene}`, kind: "theme" as const, name: scene, desc: "A cinematic background", price })),
   // ---- Upgrades (permanent perks) and consumables
@@ -244,7 +257,7 @@ export function rarityOf(item: ShopItem): "common" | "rare" | "epic" | "legendar
 
 /** Cosmetics a mystery box can give. */
 export const MYSTERY_POOL = (): ShopItem[] =>
-  SHOP.filter((i) => ["icon", "frame", "effect", "flame", "glow", "sound", "title"].includes(i.kind) && i.price > 0 && i.price <= 650 && !i.guideOnly && !i.giftOnly && !i.badge);
+  SHOP.filter((i) => ["icon", "frame", "effect", "flame", "glow", "sound", "title"].includes(i.kind) && i.price > 0 && i.price <= 650 && !i.guideOnly && !i.giftOnly && !i.referral && !i.badge);
 
 /** Today's deal: one cosmetic, 40% off, the same for everyone that day
  * (decided by the date, so the server and the shop always agree). */

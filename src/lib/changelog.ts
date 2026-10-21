@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.6.0";
+export const VERSION = "1.7.0";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,23 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.7.0",
+    date: "2026-10-21",
+    title: "Invite friends, get 300 gems each",
+    summary: "Share your link. When a friend sticks around, you both get gems, and you unlock rewards nobody can buy.",
+    highlights: [
+      { icon: "sparkles", title: "300 gems each", text: "For you and your friend once they connect Canvas and use Docket on 3 days." },
+      { icon: "palette", title: "Invite-only rewards", text: "Recruiter, Squad, the Ambassador frame, the Wildfire flame and Party mode." },
+      { icon: "layers", title: "Track your friends", text: "See where each friend is: joined, Canvas, days, paid." },
+      { icon: "target", title: "Top inviters", text: "A board of who has brought the most friends." },
+    ],
+    items: [
+      "Find your link under Invite friends in the profile menu or on More.",
+      "Friends who join with your link see who invited them, and get the Plus one icon too.",
+      "Your own accounts and workspaces don't count, and gems are paid for up to 25 friends.",
+    ],
+  },
   {
     version: "1.6.0",
     date: "2026-10-21",
