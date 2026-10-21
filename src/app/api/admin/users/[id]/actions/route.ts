@@ -6,7 +6,11 @@ import { handleApiError, jsonError } from "@/lib/api-helpers";
 import { syncCanvasForUser } from "@/lib/canvas/sync";
 import { sendPush, hasPush } from "@/lib/push";
 import { audit } from "@/lib/admin-tables";
-import { setGuide } from "@/lib/guide";
+import { setGuide, updateGuide } from "@/lib/guide";
+import { grantFreezes, grantGems, grantItem } from "@/lib/rewards/server";
+import { moveTier } from "@/lib/rewards/league";
+import { itemById } from "@/lib/rewards/catalog";
+import { LEAGUES } from "@/lib/rewards/engine";
 
 const schema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("sync") }),
@@ -15,6 +19,11 @@ const schema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("reactivate") }),
   z.object({ action: z.literal("signout") }),
   z.object({ action: z.literal("guide"), on: z.boolean() }),
+  z.object({ action: z.literal("gems"), amount: z.number().int().min(-5000).max(5000), note: z.string().trim().max(140).optional() }),
+  z.object({ action: z.literal("item"), itemId: z.string().max(60) }),
+  z.object({ action: z.literal("freezes"), n: z.number().int().min(1).max(5) }),
+  z.object({ action: z.literal("league"), delta: z.union([z.literal(1), z.literal(-1)]) }),
+  z.object({ action: z.literal("shout-clear") }),
 ]);
 
 /** One-click admin actions on a single student (each one is audited). */
@@ -58,6 +67,38 @@ export async function POST(request: NextRequest, ctx: { params: Promise<{ id: st
         }
         return NextResponse.json({ ok: true });
       }
+      case "gems": {
+        if (body.amount === 0) return jsonError("Pick an amount", 422);
+        await grantGems(id, body.amount);
+        await audit("gems", id, `${body.amount}${body.note ? `: ${body.note}` : ""}`);
+        if (body.amount > 0) await gift(id, `${body.amount} gems from Docket`, body.note || "A little something for you. Spend them in the Rewards shop.");
+        return NextResponse.json({ ok: true });
+      }
+      case "item": {
+        const item = itemById(body.itemId);
+        if (!item || !(await grantItem(id, item.id))) return jsonError("No such item", 422);
+        await audit("gift_item", id, item.name);
+        await gift(id, `You got ${item.name}`, `A gift from Docket. Find it in Rewards, Shop.`);
+        return NextResponse.json({ ok: true });
+      }
+      case "freezes": {
+        await grantFreezes(id, body.n);
+        await audit("freezes", id, String(body.n));
+        await gift(id, `${body.n} streak freeze${body.n === 1 ? "" : "s"} from Docket`, "Your streak is safer now.");
+        return NextResponse.json({ ok: true });
+      }
+      case "league": {
+        const moved = await moveTier(id, body.delta);
+        if (!moved) return jsonError("They aren't in a league yet", 409);
+        await audit(body.delta > 0 ? "league_up" : "league_down", id, `${LEAGUES[moved.from].name} to ${LEAGUES[moved.to].name}`);
+        if (body.delta > 0 && moved.to !== moved.from) await gift(id, `Promoted to ${LEAGUES[moved.to].name} league`, "Docket moved you up a league this week.");
+        return NextResponse.json({ ok: true, moved });
+      }
+      case "shout-clear": {
+        await updateGuide(id, (g) => ({ ...g, shout: undefined }));
+        await audit("shout_clear", id);
+        return NextResponse.json({ ok: true });
+      }
       case "signout": {
         // Ends live tabs; sessions are stateless JWTs, so the real lock-out
         // is deactivate. This just clears "online now".
@@ -69,4 +110,10 @@ export async function POST(request: NextRequest, ctx: { params: Promise<{ id: st
   } catch (err) {
     return handleApiError(err);
   }
+}
+
+/** Tells a student about a gift: in the bell, and as a push if they have it on. */
+async function gift(userId: string, title: string, body: string) {
+  await prisma.adminNotification.create({ data: { userId, batchId: `gift:${Date.now()}`, title, body } });
+  if (await hasPush(userId)) await sendPush(userId, { title, body, url: "/rewards", tag: `gift-${Date.now()}` });
 }

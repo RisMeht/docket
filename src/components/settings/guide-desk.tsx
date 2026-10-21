@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { DateTime } from "luxon";
 import { toast } from "sonner";
 import { Check, Send, Star } from "@/components/icons";
@@ -8,9 +9,10 @@ import { Button } from "@/components/ui/button";
 import { useMe } from "@/lib/hooks";
 
 const PERKS = [
-  "A Guide mark on your avatar, so people know you're one of the regulars.",
+  "A gold star on your avatar and a Guide tag.",
+  "A weekly gem stipend, kudos to give, and a shout on your league board.",
+  "A vote on what Docket builds next, and free exclusive items on the Guide shelf.",
   "Your ideas and bug reports go to the top of the list, tagged Guide.",
-  "You hear about new things before they go out, in your notifications.",
 ];
 
 /** Shown only to Docket Guides: what you get, and a direct line for ideas. */
@@ -55,6 +57,9 @@ export function GuideDesk() {
           </li>
         ))}
       </ul>
+      <Link href="/guide" className="glass-tint flex h-11 items-center justify-center gap-2 rounded-full text-[14px] font-semibold text-accent-foreground">
+        <Star className="size-4" weight="bold" /> Open your Guide dashboard
+      </Link>
       <div className="glass-field flex flex-col gap-2 rounded-[14px] p-2.5">
         <textarea value={idea} onChange={(e) => setIdea(e.target.value)} rows={3} maxLength={2000} placeholder="Got an idea, or something that annoys you? Tell me." className="min-h-16 w-full resize-none bg-transparent px-1.5 py-1 text-[14px] outline-none placeholder:text-foreground-subtle" />
         <div className="flex justify-end">

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { AlertTriangle, BarChart3, CalendarDays, CalendarClock, ChevronRight, Folder, GraduationCap, History, Settings, Sparkles, Star, StickyNote } from "@/components/icons";
 import { useAssignments } from "@/lib/hooks";
 import { useRewards } from "@/lib/use-rewards";
+import { useMe } from "@/lib/hooks";
 import { countMissing } from "@/lib/counts";
 
 /** Phone-only hub for every page that doesn't fit in the bottom bar. */
@@ -11,6 +12,7 @@ export default function MorePage() {
   const { assignments } = useAssignments();
   const missing = countMissing(assignments);
   const rewards = useRewards();
+  const { data: me } = useMe();
 
   const groups = [
     {
@@ -32,7 +34,10 @@ export default function MorePage() {
     },
     {
       label: "Rewards",
-      items: [{ href: "/rewards", label: rewards.enabled ? "XP, streaks and badges" : "Rewards are off. Tap to turn on", icon: Sparkles }],
+      items: [
+        { href: "/rewards", label: rewards.enabled ? "XP, streaks and badges" : "Rewards are off. Tap to turn on", icon: Sparkles },
+        { href: "/guide", label: me?.user?.isGuide ? "Guide dashboard" : "Docket Guides", icon: Star },
+      ],
     },
     {
       label: "Yours",

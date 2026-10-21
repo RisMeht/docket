@@ -4,6 +4,7 @@ import { useLastDefined } from "@/lib/use-last-defined";
 
 import { Suspense, useMemo, useRef, useState } from "react";
 import { DateTime } from "luxon";
+import { useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, HelpCircle, Lock, Play, Settings } from "@/components/icons";
 import { LeagueTab } from "@/components/rewards/league-tab";
@@ -19,7 +20,7 @@ import { useRewards } from "@/lib/use-rewards";
 import { useMe } from "@/lib/hooks";
 import { useTheme, SCENES } from "@/components/theme-provider";
 import { openUi } from "@/lib/ui-bus";
-import { FLAME_SKINS, GLOWS, SHOP, SLOT_KIND, type ShopItem, type Slot } from "@/lib/rewards/catalog";
+import { FLAME_SKINS, GLOWS, SHOP, SLOT_KIND, dealOfDay, itemById, priceFor, type ShopItem, type Slot } from "@/lib/rewards/catalog";
 import { RULES, type BadgeStatus } from "@/lib/rewards/engine";
 import { cn } from "@/lib/utils";
 
@@ -29,11 +30,14 @@ const EASE = [0.22, 1, 0.36, 1] as const;
 const SPRING = { type: "spring", stiffness: 380, damping: 30 } as const;
 
 const rarityOf = (price: number) => (price <= 70 ? "common" : price <= 150 ? "rare" : price <= 260 ? "epic" : "legendary");
+const tileRarity = (item: ShopItem) => (item.guideOnly ? "guide" : item.giftOnly ? "gift" : item.kind === "title" && item.badge ? "epic" : rarityOf(item.price));
 
 function Rewards() {
   const r = useRewards();
   const { data: me } = useMe();
-  const [tab, setTab] = useState<Tab>("overview");
+  const params = useSearchParams();
+  const asked = params.get("tab");
+  const [tab, setTab] = useState<Tab>(asked === "shop" || asked === "league" || asked === "badges" || asked === "history" ? (asked as Tab) : "overview");
   const [prefsOpen, setPrefsOpen] = useState(false);
   const initials = (me?.user?.name ?? "?").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("");
 
@@ -389,8 +393,19 @@ function Shop({ r, initials }: { r: R; initials: string }) {
   const level = r.progress!.level;
   const earned = new Set(r.progress!.badges.filter((b) => b.earned).map((b) => b.id));
   const [flash, setFlash] = useState<string | null>(null);
+  const [prize, setPrize] = useState<string | null>(null);
+  const [opening, setOpening] = useState(false);
+  const [filter, setFilter] = useState<"all" | "afford" | "owned">("all");
   const refs = useRef<Record<string, HTMLElement | null>>({});
-  const sections: { id: string; title: string; hint: string; kinds: ShopItem["kind"][] }[] = [
+  const { data: me } = useMe();
+  const isGuide = !!me?.user?.isGuide;
+  const today = DateTime.now().toISODate()!;
+  const deal = dealOfDay(today);
+  const dealItem = deal ? itemById(deal.id) : undefined;
+  const ownsGift = SHOP.some((i) => i.giftOnly && r.owns(i.id));
+  const sections: { id: string; title: string; hint: string; kinds: ShopItem["kind"][]; only?: "guide" | "gift" }[] = [
+    { id: "guide", title: "Guide shelf", hint: isGuide ? "Free for Docket Guides" : "Only Docket Guides can claim these", kinds: ["icon", "frame", "effect", "flame", "glow", "sound", "title"], only: "guide" },
+    ...(ownsGift ? [{ id: "gift", title: "Gifts from Docket", hint: "Can't be bought, only given", kinds: ["icon", "frame", "effect", "flame", "title"] as ShopItem["kind"][], only: "gift" as const }] : []),
     { id: "perk", title: "Upgrades", hint: "Permanent perks", kinds: ["perk"] },
     { id: "flame", title: "Flame skins", hint: "Recolor your streak flame", kinds: ["flame"] },
     { id: "icon", title: "Profile icons", hint: "Replace your initials", kinds: ["icon"] },
@@ -400,8 +415,21 @@ function Shop({ r, initials }: { r: R; initials: string }) {
     { id: "sound", title: "Sounds", hint: "Tap to hear", kinds: ["sound"] },
     { id: "theme", title: "Themes", hint: "Cinematic backgrounds", kinds: ["theme"] },
     { id: "title", title: "Titles", hint: "Shown under your name", kinds: ["title"] },
-    { id: "freeze", title: "Extras", hint: "Streak freeze", kinds: ["freeze"] },
+    { id: "freeze", title: "Extras", hint: "Streak freezes", kinds: ["freeze"] },
   ];
+  const inSection = (i: ShopItem, sec: (typeof sections)[number]) =>
+    sec.kinds.includes(i.kind) && (sec.only === "guide" ? !!i.guideOnly : sec.only === "gift" ? !!i.giftOnly : !i.guideOnly && !i.giftOnly);
+  const passes = (i: ShopItem) => filter === "all" || (filter === "owned" ? r.owns(i.id) : !r.owns(i.id) && priceFor(i, today) <= r.balance && i.price > 0 && !i.guideOnly && !i.giftOnly && (!i.minLevel || i.minLevel <= level));
+
+  async function openBox() {
+    if (opening) return;
+    setOpening(true);
+    const got = await r.buy("mystery", "Mystery box");
+    setTimeout(() => {
+      setOpening(false);
+      if (got) setPrize(got);
+    }, 900);
+  }
   const slotOf = (k: ShopItem["kind"]) => (Object.keys(SLOT_KIND) as Slot[]).find((s) => SLOT_KIND[s] === k) ?? null;
 
   function preview(item: ShopItem) {
@@ -409,7 +437,7 @@ function Shop({ r, initials }: { r: R; initials: string }) {
     if (item.kind === "frame") return <RewardAvatar initials={initials} icon={r.equipped.icon} frame={item.id} className="size-12" />;
     if (item.kind === "effect") return <EffectPreview id={item.id} />;
     if (item.kind === "freeze") return <Crystal className="size-12" />;
-    if (item.kind === "perk") return <span className="flex items-center gap-3"><Crystal className="size-12" /><span className="text-[13px] font-semibold text-foreground-muted">{item.id === "perk-weekly" ? "+1 every Monday" : "Hold 3 freezes"}</span></span>;
+    if (item.kind === "perk") return <span className="flex items-center gap-3"><Crystal className="size-12" /><span className="text-[13px] font-semibold text-foreground-muted">{item.id === "perk-weekly" ? "+1 every Monday" : item.id === "perk-vault" ? "+1 freeze slot" : "Hold 3 freezes"}</span></span>;
     if (item.kind === "flame") {
       const k = FLAME_SKINS[item.id];
       return <span style={{ ["--fl-c" as string]: k.c, ["--fl-b" as string]: k.b, ["--fl-a" as string]: k.a, ["--fl-end" as string]: k.end }}><Flame className="h-14 w-11" /></span>;
@@ -429,6 +457,13 @@ function Shop({ r, initials }: { r: R; initials: string }) {
           <span className="text-[14px] font-bold tabular-nums text-foreground"><AnimatedNumber value={r.balance} /></span>
           <span className="text-[12px] text-foreground-muted">to spend</span>
         </div>
+        <div className="flex items-center rounded-full bg-overlay-hover p-0.5 text-[12px] font-semibold">
+          {(["all", "afford", "owned"] as const).map((f) => (
+            <button key={f} onClick={() => setFilter(f)} className={cn("rounded-full px-2.5 py-1 transition-colors", filter === f ? "bg-surface text-foreground shadow-sm" : "text-foreground-muted")}>
+              {f === "all" ? "All" : f === "afford" ? "Can buy" : "Owned"}
+            </button>
+          ))}
+        </div>
         <div className="flex min-w-0 flex-1 gap-1 overflow-x-auto [scrollbar-width:none]">
           {sections.map((s) => (
             <button key={s.id} onClick={() => refs.current[s.id]?.scrollIntoView({ behavior: "smooth", block: "start" })} className="shrink-0 rounded-full px-3 py-1.5 text-[12.5px] font-semibold text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground">
@@ -438,22 +473,71 @@ function Shop({ r, initials }: { r: R; initials: string }) {
         </div>
       </div>
 
-      {sections.map((sec) => (
+      {filter === "all" && (
+        <div className="grid gap-3 md:grid-cols-2">
+          {dealItem && deal && (
+            <div className={cn("shop-feature flex items-center gap-4 p-4", `rarity-${tileRarity(dealItem)}`)}>
+              <div className="shop-stage relative grid size-24 shrink-0 place-items-center overflow-hidden rounded-[18px]">{preview(dealItem)}</div>
+              <div className="min-w-0 flex-1">
+                <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--rar)]">Deal of the day</p>
+                <p className="truncate text-[17px] font-semibold tracking-tight text-foreground">{dealItem.name}</p>
+                <p className="text-[12.5px] text-foreground-muted">
+                  <span className="line-through">{dealItem.price}</span> <b className="text-foreground">{deal.price}</b> gems, 40% off until midnight
+                </p>
+                <div className="mt-2 w-36">
+                  {r.owns(dealItem.id) ? (
+                    <TileButton on label="Owned" disabled />
+                  ) : dealItem.minLevel && level < dealItem.minLevel ? (
+                    <TileButton disabled label={`Level ${dealItem.minLevel}`} />
+                  ) : (
+                    <TileButton disabled={r.balance < deal.price} price={deal.price} label={r.balance < deal.price ? `${deal.price - r.balance} more` : "Buy"} onClick={() => void r.buy(dealItem.id, dealItem.name)} />
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+          {(() => {
+            const box = itemById("mystery")!;
+            const locked = !!box.minLevel && level < box.minLevel;
+            return (
+              <div className="shop-feature rarity-epic flex items-center gap-4 p-4">
+                <div className={cn("grid size-24 shrink-0 place-items-center rounded-[18px] bg-gradient-to-br from-violet-500 via-fuchsia-500 to-amber-400 text-[44px] shadow-[0_14px_30px_-14px_rgba(139,92,246,0.9)]", opening ? "mystery-open" : "mystery-box")}>
+                  <span aria-hidden>🎁</span>
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--rar)]">Mystery box</p>
+                  <p className="text-[17px] font-semibold tracking-tight text-foreground">Something you don&apos;t own yet</p>
+                  <p className="text-[12.5px] text-foreground-muted">Icons, frames, flames, effects, sounds or titles. Could be legendary.</p>
+                  <div className="mt-2 w-36">
+                    {locked ? <TileButton disabled label={`Level ${box.minLevel}`} /> : <TileButton disabled={opening || r.balance < box.price} price={box.price} label={opening ? "Opening…" : r.balance < box.price ? `${box.price - r.balance} more` : "Buy"} onClick={() => void openBox()} />}
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
+        </div>
+      )}
+
+      {sections.map((sec) => {
+        const list = SHOP.filter((i) => inSection(i, sec) && passes(i));
+        if (!list.length) return null;
+        return (
         <section key={sec.id} ref={(el) => { refs.current[sec.id] = el; }} className="scroll-mt-20">
           <div className="mb-3 flex items-center justify-between gap-3">
             <h2 className="glass-text text-[16px] font-semibold tracking-[-0.02em] text-foreground">{sec.title}</h2>
             <span className="glass-text text-[12px] font-medium text-foreground-muted">{sec.hint}</span>
           </div>
           <ul className="grid grid-cols-2 gap-3 md:grid-cols-3">
-            {SHOP.filter((i) => sec.kinds.includes(i.kind)).map((item, idx) => {
+            {list.map((item, idx) => {
               const sceneId = item.kind === "theme" ? item.id.replace("scene-", "") : null;
               const label = sceneId ? (SCENES.find((s) => s.id === sceneId)?.label ?? item.name) : item.name;
               const owned = item.kind === "title" && item.badge ? earned.has(item.badge) : r.owns(item.id);
               const slot = item.kind === "freeze" || item.kind === "theme" || item.kind === "perk" ? null : slotOf(item.kind);
               const equipped = slot ? r.equipped[slot] === item.id : sceneId ? scene === sceneId : false;
               const levelLocked = !!item.minLevel && level < item.minLevel && !owned;
-              const need = item.price - r.balance;
-              const rarity = item.kind === "title" && item.badge ? "epic" : rarityOf(item.price);
+              const price = priceFor(item, today);
+              const need = price - r.balance;
+              const rarity = tileRarity(item);
               const freezeFull = item.kind === "freeze" && r.state!.freezes >= r.maxFreezes;
               return (
                 <motion.li
@@ -479,12 +563,16 @@ function Shop({ r, initials }: { r: R; initials: string }) {
                     <p className="truncate text-[12px] text-foreground-muted">{item.desc}</p>
                   </div>
                   <div className="mt-auto">
-                    {item.kind === "perk" ? (
-                      owned ? <TileButton on label="Active" disabled /> : levelLocked ? <TileButton disabled label={`Level ${item.minLevel}`} /> : <TileButton disabled={need > 0} price={item.price} label={need > 0 ? `${need} more` : "Buy"} onClick={() => { setFlash(item.id); void r.buy(item.id, item.name); setTimeout(() => setFlash(null), 800); }} />
+                    {item.guideOnly && !owned ? (
+                      isGuide ? <TileButton label="Claim free" onClick={() => { setFlash(item.id); void r.buy(item.id, item.name); setTimeout(() => setFlash(null), 800); }} /> : <TileButton disabled label="Guides only" />
+                    ) : item.giftOnly && !owned ? (
+                      <TileButton disabled label="Given by Docket" />
+                    ) : item.kind === "perk" ? (
+                      owned ? <TileButton on label="Active" disabled /> : levelLocked ? <TileButton disabled label={`Level ${item.minLevel}`} /> : <TileButton disabled={need > 0} price={price} label={need > 0 ? `${need} more` : "Buy"} onClick={() => { setFlash(item.id); void r.buy(item.id, item.name); setTimeout(() => setFlash(null), 800); }} />
                     ) : item.kind === "title" && item.badge && !owned ? (
                       <TileButton disabled label="Earn the badge" />
                     ) : item.kind === "freeze" ? (
-                      <TileButton disabled={freezeFull || r.balance < item.price} price={freezeFull ? undefined : item.price} label={freezeFull ? `${r.state!.freezes}/${r.maxFreezes} held` : "Buy"} onClick={() => { setFlash(item.id); void r.buy(item.id, item.name); }} />
+                      <TileButton disabled={freezeFull || r.balance < price} price={freezeFull ? undefined : price} label={freezeFull ? `${r.state!.freezes}/${r.maxFreezes} held` : "Buy"} onClick={() => { setFlash(item.id); void r.buy(item.id, item.name); }} />
                     ) : owned ? (
                       <TileButton
                         on={equipped}
@@ -497,7 +585,7 @@ function Shop({ r, initials }: { r: R; initials: string }) {
                     ) : levelLocked ? (
                       <TileButton disabled label={`Level ${item.minLevel}`} />
                     ) : (
-                      <TileButton disabled={need > 0} price={item.price} label={need > 0 ? `${need} more` : "Buy"} onClick={() => { setFlash(item.id); void r.buy(item.id, label); setTimeout(() => setFlash(null), 800); }} />
+                      <TileButton disabled={need > 0} price={price} label={need > 0 ? `${need} more` : "Buy"} onClick={() => { setFlash(item.id); void r.buy(item.id, label); setTimeout(() => setFlash(null), 800); }} />
                     )}
                   </div>
                 </motion.li>
@@ -505,7 +593,39 @@ function Shop({ r, initials }: { r: R; initials: string }) {
             })}
           </ul>
         </section>
-      ))}
+        );
+      })}
+
+      <Dialog open={!!prize} onOpenChange={(v) => !v && setPrize(null)}>
+        <DialogContent className="max-w-xs text-center">
+          {(() => {
+            const item = prize ? itemById(prize) : undefined;
+            if (!item) return null;
+            const slot = slotOf(item.kind);
+            return (
+              <div className={cn("flex flex-col items-center gap-3 pt-2", `rarity-${tileRarity(item)}`)}>
+                <p className="text-[11.5px] font-bold uppercase tracking-[0.14em] text-[var(--rar)]">{tileRarity(item)}</p>
+                <motion.div initial={{ scale: 0.4, rotate: -10, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }} transition={{ type: "spring", stiffness: 260, damping: 14 }} className="shop-stage grid size-32 place-items-center rounded-[22px]">
+                  {preview(item)}
+                </motion.div>
+                <DialogTitle className="text-[22px]">{item.name}</DialogTitle>
+                <DialogDescription>{item.desc}</DialogDescription>
+                {slot && (
+                  <button
+                    onClick={() => {
+                      void r.equip(slot, item.id);
+                      setPrize(null);
+                    }}
+                    className="glass-tint mt-1 h-11 w-full rounded-full text-[14px] font-semibold text-accent-foreground"
+                  >
+                    Use it now
+                  </button>
+                )}
+              </div>
+            );
+          })()}
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

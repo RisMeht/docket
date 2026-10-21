@@ -2,7 +2,9 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/admin";
 import { handleApiError } from "@/lib/api-helpers";
-import { readState, serverProgress, type StoredState } from "@/lib/rewards/server";
+import { grantGems, readState, serverProgress, type StoredState } from "@/lib/rewards/server";
+import { z } from "zod";
+import { audit } from "@/lib/admin-tables";
 import { itemById } from "@/lib/rewards/catalog";
 import { LEAGUES } from "@/lib/rewards/engine";
 
@@ -123,6 +125,30 @@ export async function GET() {
     };
     cache = { at: Date.now(), body };
     return NextResponse.json(body);
+  } catch (err) {
+    return handleApiError(err);
+  }
+}
+
+const giftSchema = z.object({ gems: z.number().int().min(1).max(1000), note: z.string().trim().max(140).optional() });
+
+/** Gift gems to every active student who has Rewards on (an event, a
+ * holiday, an apology). Capped at 1000 each, and audited. */
+export async function POST(request: Request) {
+  try {
+    await requireAdmin();
+    const { gems, note } = giftSchema.parse(await request.json());
+    const states = (await startedStates()).filter((s) => s.state.prefs.enabled);
+    const users = await prisma.user.findMany({ where: { id: { in: states.map((s) => s.userId) }, isActive: true }, select: { id: true } });
+    const title = `${gems} gems from Docket`;
+    const body = note || "A gift for everyone. Spend them in the Rewards shop.";
+    for (let i = 0; i < users.length; i += 10) {
+      await Promise.all(users.slice(i, i + 10).map((u) => grantGems(u.id, gems)));
+    }
+    await prisma.adminNotification.createMany({ data: users.map((u) => ({ userId: u.id, batchId: `gift-all:${Date.now()}`, title, body })) });
+    await audit("gems_all", null, `${gems} to ${users.length}${note ? `: ${note}` : ""}`);
+    cache = null;
+    return NextResponse.json({ ok: true, students: users.length });
   } catch (err) {
     return handleApiError(err);
   }

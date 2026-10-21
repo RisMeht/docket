@@ -47,5 +47,24 @@ export function playRewardSound(id: string | null | undefined) {
     case "sound-harp":
       [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(c, f, t + i * 0.07, 0.55, "triangle", 0.045));
       break;
+    case "sound-bubble":
+      [600, 760, 940].forEach((f, i) => tone(c, f, t + i * 0.06, 0.09, "sine", 0.06, f * 0.45));
+      break;
+    case "sound-marimba":
+      tone(c, 659.25, t, 0.32, "sine", 0.06);
+      tone(c, 987.77, t + 0.09, 0.4, "sine", 0.05);
+      break;
+    case "sound-zen":
+      tone(c, 432, t, 1.6, "sine", 0.05);
+      tone(c, 864, t, 1.2, "sine", 0.015);
+      break;
+    case "sound-levelup":
+      [523.25, 659.25, 783.99].forEach((f, i) => tone(c, f, t + i * 0.08, 0.12, "square", 0.022));
+      tone(c, 1046.5, t + 0.26, 0.35, "square", 0.025);
+      break;
+    case "sound-fanfare":
+      [392, 523.25, 659.25].forEach((f, i) => tone(c, f, t + i * 0.1, 0.16, "sawtooth", 0.02));
+      tone(c, 783.99, t + 0.32, 0.6, "sawtooth", 0.022);
+      break;
   }
 }

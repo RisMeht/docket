@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { ArrowUp, Check, Lock, Users } from "@/components/icons";
+import { ArrowUp, Check, Lock, Megaphone, Star, Users } from "@/components/icons";
+import useSWR from "swr";
+import { fetcher } from "@/lib/types";
 import { LeagueBadge } from "@/components/rewards/art";
 import { useLeague } from "@/lib/use-league";
 import { LEAGUES } from "@/lib/rewards/engine";
@@ -97,6 +99,8 @@ export function LeagueTab() {
         </div>
       </div>
 
+      <GuideShouts />
+
       <ol className="reward-glass overflow-hidden rounded-[26px]">
         {league.standings.map((s, i) => {
           const promo = league.up > 0 && s.rank <= promoteLine && s.xp > 0;
@@ -138,5 +142,29 @@ export function LeagueTab() {
         </button>
       </div>
     </>
+  );
+}
+
+/** One-line shouts that Docket Guides in this league posted this week. */
+function GuideShouts() {
+  const { data } = useSWR<{ shouts: { name: string; text: string; at: string; you: boolean }[] }>("/api/rewards/shouts", fetcher, { revalidateOnFocus: false });
+  const shouts = data?.shouts ?? [];
+  if (!shouts.length) return null;
+  return (
+    <div className="flex flex-col gap-2">
+      {shouts.map((s) => (
+        <motion.div key={s.name + s.at} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="reward-glass flex items-start gap-3 rounded-[20px] px-4 py-3">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-[12px] bg-gradient-to-b from-amber-300 to-amber-500 text-white shadow-[0_8px_18px_-8px_rgba(245,158,11,0.9)]">
+            <Megaphone className="size-4" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-wide text-amber-700 dark:text-amber-300">
+              <Star className="size-3" weight="bold" /> {s.you ? "Your shout" : `${s.name}, Docket Guide`}
+            </span>
+            <span className="block break-words text-[14.5px] font-medium text-foreground">{s.text}</span>
+          </span>
+        </motion.div>
+      ))}
+    </div>
   );
 }

@@ -38,7 +38,7 @@ export async function POST(request: NextRequest) {
     const body = action.parse(await request.json());
     const result = await applyAction(user.id, user.timezone, body);
     if (!result.ok) return jsonError(result.error, 422);
-    return NextResponse.json({ state: result.state });
+    return NextResponse.json({ state: result.state, prize: "prize" in result ? (result.prize ?? null) : null });
   } catch (err) {
     return handleApiError(err);
   }

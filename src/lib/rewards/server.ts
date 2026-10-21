@@ -3,7 +3,8 @@ import { classifyAssignment } from "@/lib/status";
 import { serializeTask } from "@/lib/task-dto";
 import { computeProgress, levelFor, toRAssignment, toRTask, RULES, type Progress, type RState } from "@/lib/rewards/engine";
 import { DateTime } from "luxon";
-import { DEFAULT_EQUIPPED, DEFAULT_PREFS, itemById, maxFreezesFor, SLOT_KIND, type Equipped, type RewardPrefs, type Slot } from "@/lib/rewards/catalog";
+import { DEFAULT_EQUIPPED, DEFAULT_PREFS, itemById, maxFreezesFor, MYSTERY_POOL, priceFor, SLOT_KIND, type Equipped, type RewardPrefs, type Slot } from "@/lib/rewards/catalog";
+import { guideSinceFromJson } from "@/lib/guide";
 
 /* One small table, created on demand (additive, IF NOT EXISTS; approved by
    Rishaan on Oct 13 like the calendar events table). Dates and lists are
@@ -164,27 +165,45 @@ export type Action =
   | { type: "use-freeze"; days: string[] }
   | { type: "celebrate"; level?: number; badges?: string[] };
 
-export async function applyAction(userId: string, timezone: string, action: Action): Promise<{ ok: true; state: StoredState } | { ok: false; error: string }> {
+export async function applyAction(userId: string, timezone: string, action: Action): Promise<{ ok: true; state: StoredState; prize?: string } | { ok: false; error: string }> {
   if (action.type === "start") return { ok: true, state: (await readState(userId)) ?? (await startState(userId, action.scene ?? null)) };
   const stored = await readState(userId);
   if (!stored) return { ok: false, error: "Open Rewards first" };
 
   if (action.type === "buy") {
     const item = itemById(action.id);
-    if (!item || item.price <= 0) return { ok: false, error: "That isn't for sale" };
+    if (!item) return { ok: false, error: "That isn't for sale" };
+    if (item.giftOnly) return { ok: false, error: "This one can only be given by Docket" };
+    if (item.guideOnly) {
+      // Guides claim these for free.
+      const u = await prisma.user.findUnique({ where: { id: userId }, select: { workspaceEmoji: true } });
+      if (!guideSinceFromJson(u?.workspaceEmoji)) return { ok: false, error: "Only Docket Guides can claim this" };
+      if (!stored.unlocked.includes(item.id)) await save(userId, { unlocked: [...stored.unlocked, item.id] });
+      return { ok: true, state: (await readState(userId))! };
+    }
+    if (item.price <= 0) return { ok: false, error: "That isn't for sale" };
     if (stored.unlocked.includes(item.id) && item.kind !== "freeze") return { ok: false, error: "You already own that" };
     const p = await serverProgress(userId, timezone, stored);
     if (item.minLevel && p.level < item.minLevel) return { ok: false, error: `Reach level ${item.minLevel} first` };
     const cap = maxFreezesFor(stored.unlocked);
     if (item.kind === "freeze" && stored.freezes >= cap) return { ok: false, error: `You can hold ${cap} freezes` };
+    // Mystery box: pick what it gives before paying, so it can't come up empty.
+    let prize: string | null = null;
+    if (item.kind === "mystery") {
+      const pool = MYSTERY_POOL().filter((i) => !stored.unlocked.includes(i.id) && (!i.minLevel || i.minLevel <= p.level + 3));
+      if (!pool.length) return { ok: false, error: "You already own everything a box can give" };
+      prize = pool[Math.floor(Math.random() * pool.length)].id;
+    }
+    const price = priceFor(item, DateTime.now().setZone(timezone).toISODate()!);
     // Atomic: only spends if the balance covers it, so two quick taps can't both pass.
-    const spentAfter = stored.spent + item.price;
+    const spentAfter = stored.spent + price;
     if (spentAfter > p.earned) return { ok: false, error: "Not enough XP yet" };
-    const changed = await prisma.$executeRawUnsafe(`UPDATE "RewardState" SET "spent" = "spent" + ${ph(1)}, "updatedAt" = ${ph(2)} WHERE "userId" = ${ph(3)} AND "spent" = ${ph(4)}`, item.price, new Date().toISOString(), userId, stored.spent);
+    const changed = await prisma.$executeRawUnsafe(`UPDATE "RewardState" SET "spent" = "spent" + ${ph(1)}, "updatedAt" = ${ph(2)} WHERE "userId" = ${ph(3)} AND "spent" = ${ph(4)}`, price, new Date().toISOString(), userId, stored.spent);
     if (!changed) return { ok: false, error: "Try again" };
-    if (item.kind === "freeze") await save(userId, { freezeDelta: 1 });
+    if (item.kind === "freeze") await save(userId, { freezeDelta: Math.min(item.qty ?? 1, cap - stored.freezes) });
+    else if (prize) await save(userId, { unlocked: [...stored.unlocked, prize] });
     else await save(userId, { unlocked: [...stored.unlocked, item.id] });
-    return { ok: true, state: (await readState(userId))! };
+    return { ok: true, state: (await readState(userId))!, ...(prize ? { prize } : {}) };
   }
 
   if (action.type === "equip") {
@@ -230,4 +249,39 @@ export async function grantWeekly(userId: string, stored: StoredState): Promise<
   if (stored.prefs.weeklyGrant === week) return stored;
   await save(userId, { prefs: { ...stored.prefs, weeklyGrant: week }, freezeDelta: 1 });
   return (await readState(userId))!;
+}
+
+/* ---------------------------------------------------------------- gifts
+   Admin and Guide powers that add to a student's Rewards. Gems are the XP
+   balance (earned minus spent), so a gift lowers "spent" (it may go below
+   zero). Level is based on earned XP, so gifts never change anyone's level
+   or league standing. */
+
+async function ensureState(userId: string): Promise<StoredState> {
+  return (await readState(userId)) ?? (await startState(userId, null));
+}
+
+export async function grantGems(userId: string, gems: number): Promise<void> {
+  await ensureState(userId);
+  await save(userId, { spentDelta: -Math.round(gems) });
+}
+
+export async function grantItem(userId: string, itemId: string): Promise<boolean> {
+  const item = itemById(itemId);
+  if (!item) return false;
+  const s = await ensureState(userId);
+  if (item.kind === "freeze") {
+    await save(userId, { freezeDelta: Math.max(0, Math.min(item.qty ?? 1, maxFreezesFor(s.unlocked) - s.freezes)) });
+    return true;
+  }
+  if (s.unlocked.includes(itemId)) return true;
+  await save(userId, { unlocked: [...s.unlocked, itemId] });
+  return true;
+}
+
+export async function grantFreezes(userId: string, n: number): Promise<void> {
+  const s = await ensureState(userId);
+  // Up to their freeze limit, like buying them.
+  const room = Math.max(0, maxFreezesFor(s.unlocked) - s.freezes);
+  await save(userId, { freezeDelta: Math.min(Math.max(0, Math.round(n)), room) });
 }

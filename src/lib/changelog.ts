@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.5.14";
+export const VERSION = "1.6.0";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,24 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.6.0",
+    date: "2026-10-21",
+    title: "A much bigger shop, and Guide powers",
+    summary: "Over 60 new items, a daily deal, mystery boxes, and a dashboard for Docket Guides.",
+    highlights: [
+      { icon: "sparkles", title: "Mystery box", text: "150 gems for a random item you don't own yet. Could be legendary." },
+      { icon: "zap", title: "Deal of the day", text: "One item, 40% off, until midnight." },
+      { icon: "palette", title: "60+ new items", text: "Icons, frames, flames, effects, glows, sounds, titles, freeze packs and a Freeze vault." },
+      { icon: "target", title: "Guide dashboard", text: "Guides get a weekly stipend, kudos to give, a league shout and a vote." },
+    ],
+    items: [
+      "The shop has filters (All, Can buy, Owned), a Guide shelf of free exclusive items for Docket Guides, and a Gifts from Docket shelf.",
+      "Docket Guides have a dashboard: claim a weekly gem stipend, give up to 3 kudos a week to people in their league, post one shout on the league board, and vote in the Guide Council.",
+      "Guide shouts show at the top of the league board.",
+      "Docket can now gift gems, items and streak freezes.",
+    ],
+  },
   {
     version: "1.5.14",
     date: "2026-10-21",

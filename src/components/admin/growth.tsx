@@ -49,7 +49,7 @@ function People({ list, metric, openUser }: { list: Rewards["topStreaks"]; metri
 }
 
 export function RewardsSection({ openUser }: { openUser: (id: string) => void }) {
-  const { data } = useSWR<Rewards>("/api/admin/rewards", fetcher, { revalidateOnFocus: false });
+  const { data, mutate } = useSWR<Rewards>("/api/admin/rewards", fetcher, { revalidateOnFocus: false });
   if (!data) return <div className="h-64 animate-pulse rounded-[20px] bg-overlay-hover" />;
   const a = data.adoption;
   return (
@@ -58,8 +58,10 @@ export function RewardsSection({ openUser }: { openUser: (id: string) => void })
         <Kpi label="Rewards on" value={pct(a.on, a.totalUsers)} sub={`${a.on} of ${a.totalUsers} students · ${a.off} turned it off`} tone="#8b5cf6" />
         <Kpi label="Live streaks" value={data.activeStreaks} sub={`avg streak ${data.avgStreak.toFixed(1)} days, of ${data.sampled} recent students`} tone="#ea580c" />
         <Kpi label="Average level" value={data.avgLevel.toFixed(1)} sub={`${data.totalXp.toLocaleString()} XP earned by this group`} tone="var(--accent)" />
-        <Kpi label="XP spent in the shop" value={a.spentXp.toLocaleString()} sub={`${data.questsDone} quests done today`} tone="var(--success)" />
+        <Kpi label="Gems spent, net of gifts" value={a.spentXp.toLocaleString()} sub={`${data.questsDone} quests done today`} tone="var(--success)" />
       </div>
+
+      <GiftEveryone onDone={() => void mutate()} />
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card title="Longest streaks right now">
@@ -197,7 +199,7 @@ export function FeaturesSection() {
 }
 
 type GuideRow = { id: string; name: string; email: string; since: string | null; joined: string; lastActiveAt: string | null; days: number; hours: number; opens: number; ideas: { n: number; open: number } };
-type Guides = { guides: GuideRow[]; candidates: (GuideRow & { score: number })[] };
+type Guides = { guides: GuideRow[]; candidates: (GuideRow & { score: number })[]; shouts: { userId: string; name: string; text: string; at: string }[]; poll: { question: string; options: string[]; open: boolean; tally: number[]; createdAt: string } | null };
 
 export function GuidesSection({ openUser }: { openUser: (id: string) => void }) {
   const { data, mutate } = useSWR<Guides>("/api/admin/guides", fetcher, { revalidateOnFocus: false });
@@ -233,6 +235,39 @@ export function GuidesSection({ openUser }: { openUser: (id: string) => void }) 
     </li>
   );
   return (
+    <div className="flex flex-col gap-4">
+    <div className="grid gap-4 lg:grid-cols-2">
+      <PollCard poll={data.poll} onDone={() => void mutate()} />
+      <Card title="Guide shouts this week">
+        {data.shouts.length === 0 ? (
+          <Empty>No shouts posted.</Empty>
+        ) : (
+          <ul className="flex flex-col divide-y divide-border">
+            {data.shouts.map((s) => (
+              <li key={s.userId} className="flex items-start gap-3 py-2.5">
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[12px] font-semibold text-foreground-muted">{s.name} · {timeAgo(s.at)}</span>
+                  <span className="block break-words text-[13.5px] text-foreground">{s.text}</span>
+                </span>
+                <button
+                  onClick={async () => {
+                    if (!window.confirm("Take this shout down?")) return;
+                    const res = await fetch(`/api/admin/users/${s.userId}/actions`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "shout-clear" }) });
+                    if (res.ok) {
+                      toast.success("Shout removed");
+                      void mutate();
+                    } else toast.error("That didn't work");
+                  }}
+                  className="rounded-full px-2.5 py-1 text-[12px] font-semibold text-danger hover:bg-danger-soft"
+                >
+                  Remove
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+    </div>
     <div className="grid gap-4 lg:grid-cols-2">
       <Card title={`Docket Guides · ${data.guides.length}`}>
         {data.guides.length === 0 ? (
@@ -273,5 +308,104 @@ export function GuidesSection({ openUser }: { openUser: (id: string) => void }) 
         )}
       </Card>
     </div>
+    </div>
+  );
+}
+
+function GiftEveryone({ onDone }: { onDone: () => void }) {
+  const [gems, setGems] = useState("50");
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function send() {
+    const n = Number(gems);
+    if (!n || !window.confirm(`Give ${n} gems to every student with Rewards on?`)) return;
+    setBusy(true);
+    try {
+      const res = await fetch("/api/admin/rewards", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ gems: n, note: note || undefined }) });
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(out.error);
+      toast.success(`Gave ${n} gems to ${out.students} students`);
+      setNote("");
+      onDone();
+    } catch (e) {
+      toast.error(e instanceof Error && e.message ? e.message : "That didn't work");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <Card title="Gift everyone">
+      <div className="flex flex-wrap items-center gap-2">
+        <input value={gems} onChange={(e) => setGems(e.target.value.replace(/[^0-9]/g, ""))} className="h-9 w-24 rounded-[10px] border border-border bg-surface px-2.5 text-[13px] tabular-nums outline-none" aria-label="Gems each" />
+        <span className="text-[13px] text-foreground-muted">gems each</span>
+        <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={140} placeholder="Why (shows in their notifications)" className="h-9 min-w-0 flex-1 rounded-[10px] border border-border bg-surface px-2.5 text-[13px] outline-none" />
+        <button disabled={busy || !Number(gems)} onClick={() => void send()} className="h-9 rounded-full bg-foreground px-4 text-[12.5px] font-semibold text-background disabled:opacity-50">
+          Send to everyone
+        </button>
+      </div>
+      <p className="mt-2 text-[12px] text-foreground-muted">Up to 1000 each. Gems don&apos;t change levels or league ranks, only what students can buy.</p>
+    </Card>
+  );
+}
+
+function PollCard({ poll, onDone }: { poll: Guides["poll"]; onDone: () => void }) {
+  const [q, setQ] = useState("");
+  const [opts, setOpts] = useState(["", ""]);
+  async function call(body: unknown, ok: string) {
+    const res = await fetch("/api/admin/guides", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    if (res.ok) {
+      toast.success(ok);
+      onDone();
+    } else toast.error("That didn't work");
+  }
+  if (poll) {
+    const total = poll.tally.reduce((a, b) => a + b, 0);
+    return (
+      <Card title={poll.open ? "Guide Council vote (open)" : "Guide Council vote (closed)"}>
+        <p className="text-[14px] font-semibold text-foreground">{poll.question}</p>
+        <ul className="mt-2 flex flex-col gap-1.5">
+          {poll.options.map((o, i) => (
+            <li key={i} className="flex items-center gap-3 text-[13px]">
+              <span className="min-w-0 flex-1 truncate text-foreground">{o}</span>
+              <span className="h-2 w-28 overflow-hidden rounded-full bg-overlay-hover">
+                <span className="block h-full rounded-full bg-amber-400" style={{ width: pct(poll.tally[i], total) }} />
+              </span>
+              <span className="w-6 text-right font-bold tabular-nums">{poll.tally[i]}</span>
+            </li>
+          ))}
+        </ul>
+        <div className="mt-3 flex gap-2">
+          {poll.open && (
+            <button onClick={() => void call({ action: "poll-close" }, "Vote closed")} className="h-9 rounded-full bg-overlay-hover px-3.5 text-[12.5px] font-semibold">
+              Close voting
+            </button>
+          )}
+          <button onClick={() => window.confirm("Remove this vote?") && void call({ action: "poll-delete" }, "Vote removed")} className="h-9 rounded-full px-3.5 text-[12.5px] font-semibold text-danger hover:bg-danger-soft">
+            Remove
+          </button>
+        </div>
+      </Card>
+    );
+  }
+  const clean = opts.map((o) => o.trim()).filter(Boolean);
+  return (
+    <Card title="Start a Guide Council vote">
+      <input value={q} onChange={(e) => setQ(e.target.value)} maxLength={160} placeholder="What should Docket build next?" className="h-9 w-full rounded-[10px] border border-border bg-surface px-2.5 text-[13px] outline-none" />
+      <div className="mt-2 flex flex-col gap-1.5">
+        {opts.map((o, i) => (
+          <input key={i} value={o} onChange={(e) => setOpts((cur) => cur.map((x, j) => (j === i ? e.target.value : x)))} maxLength={80} placeholder={`Option ${i + 1}`} className="h-9 rounded-[10px] border border-border bg-surface px-2.5 text-[13px] outline-none" />
+        ))}
+      </div>
+      <div className="mt-2 flex gap-2">
+        {opts.length < 6 && (
+          <button onClick={() => setOpts((c) => [...c, ""])} className="h-9 rounded-full bg-overlay-hover px-3.5 text-[12.5px] font-semibold">
+            Add option
+          </button>
+        )}
+        <button disabled={q.trim().length < 3 || clean.length < 2} onClick={() => void call({ action: "poll-create", question: q, options: clean }, "Vote started. Guides were notified.")} className="h-9 rounded-full bg-foreground px-4 text-[12.5px] font-semibold text-background disabled:opacity-50">
+          Start vote
+        </button>
+      </div>
+    </Card>
   );
 }

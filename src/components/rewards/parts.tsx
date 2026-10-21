@@ -1,12 +1,12 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Flame, Flower2, GraduationCap, Lightbulb, Moon, Orbit, Sparkles, Sun, Target, Trees, Waves, Zap } from "@/components/icons";
+import { Flame, Flower2, GraduationCap, Lightbulb, Moon, Orbit, Sparkles, Sun, Target, Trees, Waves, Zap, Star, Heart, Palette, Footprints, Flag, Camera, Pin, Palmtree, PenLine, Clock } from "@/components/icons";
 import { ICON_STYLES } from "@/lib/rewards/catalog";
 import { Crystal, Flame as FlameArt, Gem } from "@/components/rewards/art";
 import { cn } from "@/lib/utils";
 
-const GLYPHS = { Sparkles, Flame, Zap, Moon, Sun, Trees, Waves, Flower2, Orbit, Target, Lightbulb, GraduationCap } as const;
+const GLYPHS = { Sparkles, Flame, Zap, Moon, Sun, Trees, Waves, Flower2, Orbit, Target, Lightbulb, GraduationCap, Star, Heart, Palette, Footprints, Flag, Camera, Pin, Palmtree, PenLine, Clock } as const;
 
 /** A profile icon tile: gradient disc with its glyph. */
 export function IconTile({ id, className }: { id: string; className?: string }) {

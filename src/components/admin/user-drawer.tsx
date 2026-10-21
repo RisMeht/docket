@@ -7,6 +7,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { X, RefreshCw, BellRing, Megaphone, Ban, CheckCircle2, Send, Smartphone, CalendarDays, Link2, KeyRound, Sparkles, Clock, AlertTriangle } from "@/components/icons";
 import { fetcher } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { SHOP } from "@/lib/rewards/catalog";
 import { Card, Chip, Empty, Heatmap, Initials, minutes, pageName, timeAgo } from "@/components/admin/ui";
 
 interface Profile {
@@ -313,6 +314,7 @@ function DrawerBody({ userId, onClose, onPopup }: { userId: string; onClose: () 
                     </div>
                   ))}
                 </div>
+                <RewardPowers onAct={(body, ok) => action(String((body as { action: string }).action), body, ok)} busy={busy} />
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   <Chip tone="accent">{p.rewards.title}</Chip>
                   <Chip tone={p.rewards.enabled ? "good" : "warn"}>{p.rewards.enabled ? "Rewards on" : "Rewards off"}</Chip>
@@ -524,5 +526,60 @@ function Thread({ userId, name, messages, onSent }: { userId: string; name: stri
         <input type="checkbox" checked={push} onChange={(e) => setPush(e.target.checked)} /> Also send a push notification
       </label>
     </Card>
+  );
+}
+
+/** Admin powers over one student's Rewards: gems, items, freezes, league. */
+function RewardPowers({ onAct, busy }: { onAct: (body: object, ok: string) => void; busy: string | null }) {
+  const [gems, setGems] = useState("100");
+  const [note, setNote] = useState("");
+  const [item, setItem] = useState("");
+  const field = "h-9 rounded-[10px] border border-border bg-surface px-2.5 text-[13px] outline-none";
+  const btn = "h-9 rounded-full bg-foreground px-3.5 text-[12.5px] font-semibold text-background disabled:opacity-50";
+  const groups = [...new Set(SHOP.map((i) => i.kind))];
+  return (
+    <div className="mt-3 flex flex-col gap-2.5 rounded-[14px] border border-dashed border-border p-3">
+      <p className="text-[11.5px] font-semibold uppercase tracking-wide text-foreground-subtle">Admin powers</p>
+      <div className="flex flex-wrap items-center gap-2">
+        <input value={gems} onChange={(e) => setGems(e.target.value.replace(/[^-0-9]/g, ""))} className={cn(field, "w-20 tabular-nums")} aria-label="Gems" />
+        <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={140} placeholder="Note (optional)" className={cn(field, "min-w-0 flex-1")} />
+        <button disabled={busy === "gems" || !Number(gems)} onClick={() => onAct({ action: "gems", amount: Number(gems), note: note || undefined }, Number(gems) > 0 ? `Gave ${gems} gems` : `Took ${-Number(gems)} gems`)} className={btn}>
+          {Number(gems) < 0 ? "Take gems" : "Give gems"}
+        </button>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <select value={item} onChange={(e) => setItem(e.target.value)} className={cn(field, "min-w-0 flex-1")}>
+          <option value="">Give an item…</option>
+          {groups.map((k) => (
+            <optgroup key={k} label={k}>
+              {SHOP.filter((i) => i.kind === k).map((i) => (
+                <option key={i.id} value={i.id}>
+                  {i.name}
+                  {i.giftOnly ? " (gift only)" : i.guideOnly ? " (Guide)" : ""}
+                </option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
+        <button disabled={!item || busy === "item"} onClick={() => onAct({ action: "item", itemId: item }, "Item given")} className={btn}>
+          Give
+        </button>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <button disabled={busy === "freezes"} onClick={() => onAct({ action: "freezes", n: 1 }, "Gave a streak freeze")} className="h-9 rounded-full bg-sky-500/15 px-3.5 text-[12.5px] font-semibold text-sky-700 dark:text-sky-300">
+          +1 freeze
+        </button>
+        <button disabled={busy === "freezes"} onClick={() => onAct({ action: "freezes", n: 3 }, "Gave 3 streak freezes")} className="h-9 rounded-full bg-sky-500/15 px-3.5 text-[12.5px] font-semibold text-sky-700 dark:text-sky-300">
+          +3 freezes
+        </button>
+        <span className="flex-1" />
+        <button disabled={busy === "league"} onClick={() => onAct({ action: "league", delta: -1 }, "Moved down a league")} className="h-9 rounded-full bg-overlay-hover px-3.5 text-[12.5px] font-semibold text-foreground">
+          League down
+        </button>
+        <button disabled={busy === "league"} onClick={() => onAct({ action: "league", delta: 1 }, "Promoted a league")} className="h-9 rounded-full bg-emerald-500/15 px-3.5 text-[12.5px] font-semibold text-emerald-700 dark:text-emerald-300">
+          Promote
+        </button>
+      </div>
+    </div>
   );
 }

@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { fetcher } from "@/lib/types";
 import { useAssignments, useTasks } from "@/lib/hooks";
 import { computeProgress, toRAssignment, toRTask, type Progress } from "@/lib/rewards/engine";
-import { DEFAULT_EQUIPPED, DEFAULT_PREFS, maxFreezesFor, type Equipped, type RewardPrefs, type Slot } from "@/lib/rewards/catalog";
+import { DEFAULT_EQUIPPED, DEFAULT_PREFS, itemById, maxFreezesFor, type Equipped, type RewardPrefs, type Slot } from "@/lib/rewards/catalog";
 
 export interface RewardsState {
   startedAt: string;
@@ -26,8 +26,11 @@ async function post(body: unknown) {
   const res = await fetch("/api/rewards", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error ?? "That didn't work");
+  lastPrize = typeof data.prize === "string" ? data.prize : null;
   return data.state as RewardsState;
 }
+/** What the last mystery box gave (read right after a buy). */
+let lastPrize: string | null = null;
 
 /** A clock that ticks each minute so streaks and quests roll over at midnight. */
 function useMinute() {
@@ -123,7 +126,12 @@ export function useRewards() {
     setPrefs: (prefs: Partial<Omit<RewardPrefs, "weeklyGrant">>) => run({ type: "prefs", prefs }),
     owns: (id: string) => !!state?.unlocked.includes(id),
     maxFreezes: maxFreezesFor(state?.unlocked ?? []),
-    buy: (id: string, name: string) => run({ type: "buy", id }, `${name} is yours`),
+    buy: async (id: string, name: string) => {
+      const ok = await run({ type: "buy", id }, id === "mystery" ? undefined : `${name} is yours`);
+      const prize = ok && id === "mystery" ? lastPrize : null;
+      if (prize) toast.success(`The box had: ${itemById(prize)?.name ?? "something new"}`);
+      return prize;
+    },
     equip: (slot: Slot, id: string | null) => run({ type: "equip", slot, id }),
     celebrate: (body: { level?: number; badges?: string[] }) => post({ type: "celebrate", ...body }).then((s) => mutate({ state: s, shared: false }, { revalidate: false })).catch(() => {}),
   };

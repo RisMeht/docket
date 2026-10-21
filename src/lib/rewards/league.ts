@@ -270,3 +270,33 @@ export async function syncLeagueMembers(opts: { force?: boolean } = {}): Promise
   }
   return added;
 }
+
+/** The student's group on their most recent board (for Guide kudos and
+ * shouts). Members are first name and last initial only. */
+export async function groupFor(userId: string): Promise<{ week: string; tier: number; grp: number; members: { userId: string; name: string }[] } | null> {
+  await ensure();
+  const me = await latest(userId);
+  if (!me) return null;
+  const group = await rows(me.week, num(me.tier), num(me.grp));
+  return { week: me.week, tier: num(me.tier), grp: num(me.grp), members: group.map((r) => ({ userId: r.userId, name: r.name })) };
+}
+
+/** Admin: move a student up or down a league for the current week. */
+export async function moveTier(userId: string, delta: 1 | -1): Promise<{ from: number; to: number } | null> {
+  await ensure();
+  const me = await latest(userId);
+  if (!me) return null;
+  const from = num(me.tier);
+  const to = Math.max(0, Math.min(LEAGUES.length - 1, from + delta));
+  if (to === from) return { from, to };
+  const pass = newPass();
+  const grp = chooseGroup(await sizesFor(pass, me.week), to);
+  await prisma.$executeRawUnsafe(
+    `UPDATE "RewardBoard" SET "tier" = ${ph(1)}, "grp" = ${ph(2)} WHERE "userId" = ${ph(3)} AND "week" = ${ph(4)}`,
+    to,
+    grp,
+    userId,
+    me.week
+  );
+  return { from, to };
+}
