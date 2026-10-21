@@ -44,6 +44,7 @@ interface Profile {
   ai: { d7: { requests: number; tokens: number }; d30: { requests: number; tokens: number } };
   syncs: { status: string; startedAt: string; error: string | null; created: number | null; updated: number | null }[];
   note: { note: string; tags: string[] };
+  rewards?: { enabled: boolean; leagueOut: boolean; level: number; title: string; xp: number; spent: number; streak: number; badges: number; unlocked: number } | null;
   messages: { id: string; fromAdmin: boolean; body: string; createdAt: string; readAt: string | null }[];
 }
 
@@ -289,6 +290,37 @@ function DrawerBody({ userId, onClose, onPopup }: { userId: string; onClose: () 
               ))}
             </div>
             <p className="mt-2 text-[11.5px] text-foreground-subtle">Counts only. Their notes, tasks and messages stay private.</p>
+          </Card>
+
+          <Card title="Rewards">
+            {!p.rewards ? (
+              <p className="text-[13px] text-foreground-muted">Hasn&apos;t opened Rewards yet.</p>
+            ) : (
+              <>
+                <div className="grid grid-cols-3 gap-2 text-center sm:grid-cols-5">
+                  {(
+                    [
+                      ["Level", `${p.rewards.level}`],
+                      ["XP", p.rewards.xp],
+                      ["Streak", `${p.rewards.streak} 🔥`],
+                      ["Badges", p.rewards.badges],
+                      ["Unlocked", p.rewards.unlocked],
+                    ] as const
+                  ).map(([label, v]) => (
+                    <div key={label} className="rounded-[12px] bg-overlay-hover px-2 py-2.5">
+                      <p className="text-[18px] font-bold tabular-nums text-foreground">{v}</p>
+                      <p className="text-[11px] text-foreground-muted">{label}</p>
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  <Chip tone="accent">{p.rewards.title}</Chip>
+                  <Chip tone={p.rewards.enabled ? "good" : "warn"}>{p.rewards.enabled ? "Rewards on" : "Rewards off"}</Chip>
+                  <Chip tone={p.rewards.leagueOut ? "warn" : "neutral"}>{p.rewards.leagueOut ? "Left the league" : "In the league"}</Chip>
+                  <Chip>{p.rewards.spent} XP spent</Chip>
+                </div>
+              </>
+            )}
           </Card>
 
           <Card title="Setup and health">

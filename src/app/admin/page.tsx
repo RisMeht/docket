@@ -4,7 +4,7 @@ import { Suspense, useCallback, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { LayoutDashboard, Zap, Users, MessagesSquare, Megaphone, BarChart3, Mail, Bug, Sparkles, Power, ScrollText, Search, ShieldCheck, ArrowLeft } from "@/components/icons";
+import { LayoutDashboard, Zap, Users, MessagesSquare, Megaphone, BarChart3, Mail, Bug, Sparkles, Power, ScrollText, Search, ShieldCheck, ArrowLeft, Star, Layers } from "@/components/icons";
 import { DocketWordmark } from "@/components/logo";
 import { cn } from "@/lib/utils";
 import { OverviewSection } from "@/components/admin/overview";
@@ -17,6 +17,7 @@ import { AiSection, AuditSection, SiteSection } from "@/components/admin/system"
 import { BugReportsTab, UsersTab } from "@/components/admin/legacy";
 import { AnalyticsTab } from "@/components/admin/analytics-tab";
 import { EmailTab } from "@/components/admin/email-tab";
+import { FeaturesSection, GuidesSection, RewardsSection } from "@/components/admin/growth";
 import { CommandK } from "@/components/admin/command-k";
 import { useAnalytics, useOverview } from "@/components/admin/data";
 
@@ -26,6 +27,9 @@ const SECTIONS = [
   { id: "users", label: "Students", icon: Users, desc: "Everyone, searchable. Click anyone for the full picture." },
   { id: "messages", label: "Messages", icon: MessagesSquare, desc: "Private conversations. Students can reply from Docket." },
   { id: "broadcasts", label: "Broadcasts", icon: Megaphone, desc: "Pop-ups, banners and urgent notices, targeted and scheduled." },
+  { id: "rewards", label: "Rewards", icon: Sparkles, desc: "Streaks, levels, badges, the shop and this week's leagues." },
+  { id: "features", label: "Features", icon: Layers, desc: "Which parts of Docket students actually use." },
+  { id: "guides", label: "Guides", icon: Star, desc: "Your loyal students: promote them and hear their ideas." },
   { id: "analytics", label: "Analytics", icon: BarChart3, desc: "Retention, cohorts and usage in depth." },
   { id: "email", label: "Email", icon: Mail, desc: "Designed emails to everyone, a segment, or hand-picked students." },
   { id: "feedback", label: "Feedback", icon: Bug, desc: "Bug reports sent from inside the app." },
@@ -154,6 +158,9 @@ function Admin() {
               {section === "users" && <UsersSection openUser={openUser} onBulk={toCompose} />}
               {section === "messages" && <MessagesSection key={preset?.n ?? 0} preset={preset?.ids ?? null} />}
               {section === "broadcasts" && <BroadcastsSection key={preset?.n ?? 0} preset={preset?.ids ?? null} />}
+              {section === "rewards" && <RewardsSection openUser={openUser} />}
+              {section === "features" && <FeaturesSection />}
+              {section === "guides" && <GuidesSection openUser={openUser} />}
               {section === "analytics" && <AnalyticsTab />}
               {section === "email" && <EmailTab />}
               {section === "feedback" && <BugReportsTab />}

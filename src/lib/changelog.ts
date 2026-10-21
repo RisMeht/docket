@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.5.13";
+export const VERSION = "1.5.14";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,13 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.5.14",
+    date: "2026-10-21",
+    title: "Admin: Rewards, Features and Guides",
+    summary: "The admin dashboard now covers the newer parts of Docket.",
+    items: ["Admin has new Rewards (streaks, levels, badges, shop, leagues), Features (adoption) and Guides sections, and each student's profile shows their Rewards."],
+  },
   {
     version: "1.5.13",
     date: "2026-10-21",

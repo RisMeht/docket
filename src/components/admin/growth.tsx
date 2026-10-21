@@ -1,0 +1,277 @@
+"use client";
+
+import { useState } from "react";
+import useSWR from "swr";
+import { toast } from "sonner";
+import { Star } from "@/components/icons";
+import { fetcher } from "@/lib/types";
+import { Bars, Card, Chip, Empty, Initials, Kpi, timeAgo } from "@/components/admin/ui";
+
+const pct = (n: number, d: number) => (d ? `${Math.round((n / d) * 100)}%` : "0%");
+
+type Rewards = {
+  adoption: { totalUsers: number; started: number; on: number; off: number; leagueOut: number; calm: number; compact: number; spentXp: number };
+  sampled: number;
+  avgLevel: number;
+  avgStreak: number;
+  activeStreaks: number;
+  totalXp: number;
+  questsDone: number;
+  levels: number[];
+  topStreaks: { id: string; name: string; level: number; xp: number; streak: number; badges: number }[];
+  topXp: { id: string; name: string; level: number; xp: number; streak: number; badges: number }[];
+  badges: { id: string; name: string; n: number }[];
+  shop: { id: string; name: string; kind: string; n: number }[];
+  league: { week: string | null; players: number; tiers: { name: string; n: number; top: number }[]; top: { userId: string; name: string; tier: string; xp: number }[] };
+};
+
+function People({ list, metric, openUser }: { list: Rewards["topStreaks"]; metric: "streak" | "xp"; openUser: (id: string) => void }) {
+  if (!list.length) return <Empty>Nobody yet.</Empty>;
+  return (
+    <ol className="flex flex-col divide-y divide-border">
+      {list.map((p, i) => (
+        <li key={p.id}>
+          <button onClick={() => openUser(p.id)} className="flex w-full items-center gap-3 py-2 text-left hover:bg-overlay-hover">
+            <span className="w-5 text-center text-[12px] font-bold tabular-nums text-foreground-subtle">{i + 1}</span>
+            <Initials name={p.name} />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[13px] font-semibold text-foreground">{p.name}</span>
+              <span className="block text-[11.5px] text-foreground-muted">
+                Level {p.level} · {p.badges} badges
+              </span>
+            </span>
+            <span className="text-[14px] font-bold tabular-nums text-foreground">{metric === "streak" ? `${p.streak} 🔥` : `${p.xp} XP`}</span>
+          </button>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+export function RewardsSection({ openUser }: { openUser: (id: string) => void }) {
+  const { data } = useSWR<Rewards>("/api/admin/rewards", fetcher, { revalidateOnFocus: false });
+  if (!data) return <div className="h-64 animate-pulse rounded-[20px] bg-overlay-hover" />;
+  const a = data.adoption;
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Kpi label="Rewards on" value={pct(a.on, a.totalUsers)} sub={`${a.on} of ${a.totalUsers} students · ${a.off} turned it off`} tone="#8b5cf6" />
+        <Kpi label="Live streaks" value={data.activeStreaks} sub={`avg streak ${data.avgStreak.toFixed(1)} days, of ${data.sampled} recent students`} tone="#ea580c" />
+        <Kpi label="Average level" value={data.avgLevel.toFixed(1)} sub={`${data.totalXp.toLocaleString()} XP earned by this group`} tone="var(--accent)" />
+        <Kpi label="XP spent in the shop" value={a.spentXp.toLocaleString()} sub={`${data.questsDone} quests done today`} tone="var(--success)" />
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card title="Longest streaks right now">
+          <People list={data.topStreaks} metric="streak" openUser={openUser} />
+        </Card>
+        <Card title="Most XP">
+          <People list={data.topXp} metric="xp" openUser={openUser} />
+        </Card>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card title="Where students are, by level">
+          <Bars values={data.levels} labels={data.levels.map((_, i) => `Level ${i + 1}`)} color="#8b5cf6" />
+          <p className="mt-2 text-[12px] text-foreground-muted">Left is level 1. Based on the {data.sampled} most recently active students.</p>
+        </Card>
+        <Card title="Settings people chose">
+          <div className="flex flex-wrap gap-2">
+            <Chip tone="accent">{a.compact} compact widget</Chip>
+            <Chip tone="neutral">{a.calm} calm mode</Chip>
+            <Chip tone={a.leagueOut ? "warn" : "neutral"}>{a.leagueOut} left the league</Chip>
+            <Chip tone={a.off ? "warn" : "good"}>{a.off} Rewards off</Chip>
+          </div>
+        </Card>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card title="Most earned badges">
+          {data.badges.length === 0 ? (
+            <Empty>No badges yet.</Empty>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {data.badges.map((b) => (
+                <li key={b.id} className="flex items-center gap-3 text-[13px]">
+                  <span className="w-40 shrink-0 truncate font-medium text-foreground">{b.name}</span>
+                  <span className="h-2 flex-1 overflow-hidden rounded-full bg-overlay-hover">
+                    <span className="block h-full rounded-full bg-amber-400" style={{ width: pct(b.n, data.sampled) }} />
+                  </span>
+                  <span className="w-10 text-right tabular-nums text-foreground-muted">{b.n}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+        <Card title="Popular in the shop">
+          {data.shop.length === 0 ? (
+            <Empty>Nothing bought yet.</Empty>
+          ) : (
+            <ul className="flex flex-col divide-y divide-border">
+              {data.shop.map((s) => (
+                <li key={s.id} className="flex items-center gap-3 py-2 text-[13px]">
+                  <span className="min-w-0 flex-1 truncate font-medium text-foreground">{s.name}</span>
+                  <Chip>{s.kind}</Chip>
+                  <span className="w-8 text-right font-bold tabular-nums text-foreground">{s.n}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      </div>
+
+      <Card title={`Leagues${data.league.week ? ` · week of ${data.league.week}` : ""}`}>
+        {data.league.players === 0 ? (
+          <Empty>No one is in a league yet.</Empty>
+        ) : (
+          <div className="grid gap-5 lg:grid-cols-2">
+            <div>
+              <p className="mb-2 text-[12.5px] text-foreground-muted">
+                <b className="text-foreground">{data.league.players}</b> players ({pct(data.league.players, a.on)} of students with Rewards on)
+              </p>
+              <ul className="flex flex-col gap-1.5">
+                {data.league.tiers.map((t) => (
+                  <li key={t.name} className="flex items-center gap-3 text-[13px]">
+                    <span className="w-24 font-medium text-foreground">{t.name}</span>
+                    <span className="h-2 flex-1 overflow-hidden rounded-full bg-overlay-hover">
+                      <span className="block h-full rounded-full bg-accent" style={{ width: pct(t.n, data.league.players) }} />
+                    </span>
+                    <span className="w-8 text-right tabular-nums text-foreground-muted">{t.n}</span>
+                    <span className="w-16 text-right text-[12px] tabular-nums text-foreground-subtle">top {t.top}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <ol className="flex flex-col divide-y divide-border">
+              {data.league.top.map((p, i) => (
+                <li key={p.userId}>
+                  <button onClick={() => openUser(p.userId)} className="flex w-full items-center gap-3 py-2 text-left hover:bg-overlay-hover">
+                    <span className="w-5 text-center text-[12px] font-bold tabular-nums text-foreground-subtle">{i + 1}</span>
+                    <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-foreground">{p.name}</span>
+                    <Chip>{p.tier}</Chip>
+                    <span className="w-14 text-right text-[13px] font-bold tabular-nums">{p.xp}</span>
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </div>
+        )}
+      </Card>
+    </div>
+  );
+}
+
+type Features = { total: number; rows: { id: string; label: string; group: string; n: number }[] };
+
+export function FeaturesSection() {
+  const { data } = useSWR<Features>("/api/admin/features", fetcher, { revalidateOnFocus: false });
+  if (!data) return <div className="h-64 animate-pulse rounded-[20px] bg-overlay-hover" />;
+  const groups = [...new Set(data.rows.map((r) => r.group))];
+  return (
+    <div className="flex flex-col gap-4">
+      <p className="text-[13px] text-foreground-muted">Share of the {data.total} active accounts using each thing. Low numbers are a nudge to promote it, or a sign it isn&apos;t worth keeping.</p>
+      <div className="grid gap-4 lg:grid-cols-2">
+        {groups.map((g) => (
+          <Card key={g} title={g}>
+            <ul className="flex flex-col gap-3">
+              {data.rows
+                .filter((r) => r.group === g)
+                .map((r) => (
+                  <li key={r.id}>
+                    <div className="flex items-baseline gap-2 text-[13px]">
+                      <span className="min-w-0 flex-1 truncate font-medium text-foreground">{r.label}</span>
+                      <span className="font-bold tabular-nums text-foreground">{r.n}</span>
+                      <span className="w-10 text-right text-[12px] tabular-nums text-foreground-muted">{pct(r.n, data.total)}</span>
+                    </div>
+                    <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-overlay-hover">
+                      <div className="h-full rounded-full bg-accent" style={{ width: pct(r.n, data.total) }} />
+                    </div>
+                  </li>
+                ))}
+            </ul>
+          </Card>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+type GuideRow = { id: string; name: string; email: string; since: string | null; joined: string; lastActiveAt: string | null; days: number; hours: number; opens: number; ideas: { n: number; open: number } };
+type Guides = { guides: GuideRow[]; candidates: (GuideRow & { score: number })[] };
+
+export function GuidesSection({ openUser }: { openUser: (id: string) => void }) {
+  const { data, mutate } = useSWR<Guides>("/api/admin/guides", fetcher, { revalidateOnFocus: false });
+  const [busy, setBusy] = useState<string | null>(null);
+  async function set(u: GuideRow, on: boolean) {
+    if (!on && !window.confirm(`Remove ${u.name} as a Guide?`)) return;
+    setBusy(u.id);
+    try {
+      const res = await fetch(`/api/admin/users/${u.id}/actions`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "guide", on }) });
+      if (!res.ok) throw new Error();
+      toast.success(on ? `${u.name} is a Guide now` : "Guide removed");
+      await mutate();
+    } catch {
+      toast.error("That didn't work");
+    } finally {
+      setBusy(null);
+    }
+  }
+  if (!data) return <div className="h-64 animate-pulse rounded-[20px] bg-overlay-hover" />;
+  const Person = ({ u, action }: { u: GuideRow; action: React.ReactNode }) => (
+    <li className="flex items-center gap-3 py-2.5">
+      <button onClick={() => openUser(u.id)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
+        <Initials name={u.name} />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[13px] font-semibold text-foreground">{u.name}</span>
+          <span className="block truncate text-[12px] text-foreground-muted">
+            {u.days} active days · {u.hours}h · {u.opens} opens{u.lastActiveAt ? ` · seen ${timeAgo(u.lastActiveAt)}` : ""}
+          </span>
+        </span>
+      </button>
+      {u.ideas.n > 0 && <Chip tone={u.ideas.open ? "accent" : "neutral"}>{u.ideas.n} ideas</Chip>}
+      {action}
+    </li>
+  );
+  return (
+    <div className="grid gap-4 lg:grid-cols-2">
+      <Card title={`Docket Guides · ${data.guides.length}`}>
+        {data.guides.length === 0 ? (
+          <Empty>No Guides yet. Pick from the most loyal students on the right.</Empty>
+        ) : (
+          <ul className="flex flex-col divide-y divide-border">
+            {data.guides.map((u) => (
+              <Person
+                key={u.id}
+                u={u}
+                action={
+                  <button onClick={() => void set(u, false)} disabled={busy === u.id} className="rounded-full px-2.5 py-1 text-[12px] font-semibold text-danger hover:bg-danger-soft">
+                    Remove
+                  </button>
+                }
+              />
+            ))}
+          </ul>
+        )}
+      </Card>
+      <Card title="Most loyal students (not Guides yet)">
+        {data.candidates.length === 0 ? (
+          <Empty>Nobody has used Docket on 3+ days yet.</Empty>
+        ) : (
+          <ul className="flex flex-col divide-y divide-border">
+            {data.candidates.map((u) => (
+              <Person
+                key={u.id}
+                u={u}
+                action={
+                  <button onClick={() => void set(u, true)} disabled={busy === u.id} className="flex items-center gap-1 rounded-full bg-amber-400/20 px-2.5 py-1 text-[12px] font-semibold text-amber-700 hover:brightness-95 dark:text-amber-300">
+                    <Star className="size-3" weight="bold" /> Make Guide
+                  </button>
+                }
+              />
+            ))}
+          </ul>
+        )}
+      </Card>
+    </div>
+  );
+}

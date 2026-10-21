@@ -6,6 +6,7 @@ import { handleApiError, jsonError } from "@/lib/api-helpers";
 import { adminTablesReady } from "@/lib/admin-tables";
 import { parseAppearance } from "@/lib/workspace-appearance";
 import { readOnlyFromJson } from "@/lib/canvas/read-only";
+import { readState, serverProgress } from "@/lib/rewards/server";
 
 /**
  * Everything the admin deep dive shows about one student: activity and
@@ -60,7 +61,18 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
       else if (i > 0) break;
     }
 
+    // Rewards snapshot (numbers only).
+    let rewards: { enabled: boolean; leagueOut: boolean; level: number; title: string; xp: number; spent: number; streak: number; badges: number; unlocked: number } | null = null;
+    try {
+      const stored = await readState(u.id);
+      if (stored) {
+        const p = await serverProgress(u.id, u.timezone, stored);
+        rewards = { enabled: stored.prefs.enabled, leagueOut: stored.prefs.leagueOut, level: p.level, title: p.levelTitle, xp: p.earned, spent: stored.spent, streak: p.streak, badges: p.badges.filter((b) => b.earned).length, unlocked: stored.unlocked.length };
+      }
+    } catch {}
+
     return NextResponse.json({
+      rewards,
       user: {
         id: u.id,
         name: u.name,
