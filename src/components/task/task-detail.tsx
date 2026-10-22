@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { Bell, BookOpen, CalendarClock, Check, ChevronDown, Clock, Copy, Flag, GripVertical, ListChecks, NotebookPen, Pause, Play, Plus, Repeat, Sparkles, Star, Target, Trash2, X } from "@/components/icons";
+import { playEquippedFx } from "@/lib/rewards/fx";
 import { CompleteButton, DialogClose, DueTile, IconButton, PropChip, SectionLabel, SmoothHeight } from "@/components/detail/parts";
 import { useCourses, useLists, useMe, useTasks } from "@/lib/hooks";
 import { useLastDefined } from "@/lib/use-last-defined";
@@ -81,6 +82,7 @@ function TaskDeepLinkInner() {
     const taskId = task.id;
     if (task.completed) return void saveTask(taskId, { completed: false });
     setCompletingId(taskId);
+    playEquippedFx(document.querySelector("[role=dialog] [data-complete-btn]"));
     timers.current.push(
       setTimeout(close, 620),
       setTimeout(() => {

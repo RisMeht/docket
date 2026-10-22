@@ -1,6 +1,7 @@
 "use client";
 
 import { Upload } from "@/components/icons";
+import { playEquippedFx } from "@/lib/rewards/fx";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 
 interface Props {
@@ -38,7 +39,8 @@ export function SubmissionRequiredDialog({ open, onOpenChange, onMarkDoneAnyway,
           <Upload className="size-[18px]" /> Submit
         </button>
         <button
-          onClick={() => {
+          onClick={(e) => {
+            playEquippedFx(e.currentTarget);
             onMarkDoneAnyway();
             onOpenChange(false);
           }}

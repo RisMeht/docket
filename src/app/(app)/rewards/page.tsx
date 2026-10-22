@@ -8,8 +8,11 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, HelpCircle, Lock, Play, Settings } from "@/components/icons";
 import { LeagueTab } from "@/components/rewards/league-tab";
+import { InviteHub } from "@/components/rewards/invite-hub";
+import { GuideHub } from "@/components/rewards/guide-hub";
 import { RewardsSettings } from "@/components/rewards/settings-panel";
 import { playRewardSound } from "@/lib/rewards/sounds";
+import { playFx } from "@/lib/rewards/fx";
 import { PageHeading } from "@/components/page-heading";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -24,7 +27,8 @@ import { FLAME_SKINS, GLOWS, SHOP, SLOT_KIND, dealOfDay, itemById, priceFor, typ
 import { RULES, type BadgeStatus } from "@/lib/rewards/engine";
 import { cn } from "@/lib/utils";
 
-type Tab = "overview" | "league" | "badges" | "shop" | "history";
+type Tab = "overview" | "shop" | "locker" | "league" | "badges" | "invite" | "guide" | "history";
+const TABS: Tab[] = ["overview", "shop", "locker", "league", "badges", "invite", "guide", "history"];
 type R = ReturnType<typeof useRewards>;
 const EASE = [0.22, 1, 0.36, 1] as const;
 const SPRING = { type: "spring", stiffness: 380, damping: 30 } as const;
@@ -37,7 +41,7 @@ function Rewards() {
   const { data: me } = useMe();
   const params = useSearchParams();
   const asked = params.get("tab");
-  const [tab, setTab] = useState<Tab>(asked === "shop" || asked === "league" || asked === "badges" || asked === "history" ? (asked as Tab) : "overview");
+  const [tab, setTab] = useState<Tab>(TABS.includes(asked as Tab) ? (asked as Tab) : "overview");
   const [prefsOpen, setPrefsOpen] = useState(false);
   const initials = (me?.user?.name ?? "?").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("");
 
@@ -129,29 +133,33 @@ function Rewards() {
         </div>
       </motion.section>
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <SlidingSegment
-          value={tab}
-          onChange={setTab}
-          options={[
-            { value: "overview", label: "Overview" },
-            { value: "league", label: "League" },
-            { value: "badges", label: `Badges ${earnedBadges}/${p.badges.length}` },
-            { value: "shop", label: "Shop" },
-            { value: "history", label: "History" },
-          ]}
-        />
-        <div className="flex gap-2">
-          <button onClick={() => openUi("rewards-tour")} className="glass-control flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[12.5px] font-semibold text-foreground-muted transition-colors hover:text-foreground">
-            <HelpCircle className="size-4" /> How it works
-          </button>
-          <button onClick={() => void r.setPrefs({ enabled: false })} className="glass-control flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[12.5px] font-semibold text-foreground-muted transition-colors hover:text-danger">
-            Turn off Rewards
-          </button>
-          <button onClick={() => setPrefsOpen(true)} aria-label="Rewards settings" className="glass-control flex size-9 items-center justify-center rounded-full text-foreground-muted transition-colors hover:text-foreground">
-            <Settings className="size-4" />
-          </button>
+      <div className="flex items-center gap-2">
+        {/* Everything Rewards in one row: it scrolls sideways on phones. */}
+        <div className="scroll-fade-x -mx-1 min-w-0 flex-1 overflow-x-auto px-1 py-1 [scrollbar-width:none] [&>*]:w-max [&_button]:whitespace-nowrap">
+          <SlidingSegment
+            value={tab}
+            onChange={(v) => {
+              setTab(v);
+              window.history.replaceState(null, "", v === "overview" ? "/rewards" : `/rewards?tab=${v}`);
+            }}
+            options={[
+              { value: "overview", label: "Overview" },
+              { value: "shop", label: "Shop" },
+              { value: "locker", label: "My stuff" },
+              { value: "league", label: "League" },
+              { value: "badges", label: `Badges ${earnedBadges}/${p.badges.length}` },
+              { value: "invite", label: "Invite · 300 gems" },
+              { value: "guide", label: me?.user?.isGuide ? "Guide" : "Guides" },
+              { value: "history", label: "History" },
+            ]}
+          />
         </div>
+        <button onClick={() => openUi("rewards-tour")} aria-label="How Rewards works" title="How it works" className="glass-control flex size-9 shrink-0 items-center justify-center rounded-full text-foreground-muted transition-colors hover:text-foreground">
+          <HelpCircle className="size-4" />
+        </button>
+        <button onClick={() => setPrefsOpen(true)} aria-label="Rewards settings" title="Settings" className="glass-control flex size-9 shrink-0 items-center justify-center rounded-full text-foreground-muted transition-colors hover:text-foreground">
+          <Settings className="size-4" />
+        </button>
       </div>
 
       <Dialog open={prefsOpen} onOpenChange={setPrefsOpen}>
@@ -161,6 +169,9 @@ function Rewards() {
           <div className="mt-2">
             <RewardsSettings />
           </div>
+          <button onClick={() => { setPrefsOpen(false); void r.setPrefs({ enabled: false }); }} className="mt-3 h-10 w-full rounded-full text-[13.5px] font-semibold text-danger transition-colors hover:bg-danger-soft">
+            Turn off Rewards
+          </button>
         </DialogContent>
       </Dialog>
 
@@ -170,6 +181,9 @@ function Rewards() {
           {tab === "league" && <LeagueTab />}
           {tab === "badges" && <Badges r={r} />}
           {tab === "shop" && <Shop r={r} initials={initials} />}
+          {tab === "locker" && <Locker r={r} initials={initials} name={me?.user?.name ?? ""} goShop={() => setTab("shop")} />}
+          {tab === "invite" && <InviteHub embedded />}
+          {tab === "guide" && <GuideHub embedded />}
           {tab === "history" && <History r={r} />}
         </motion.div>
       </AnimatePresence>
@@ -372,19 +386,16 @@ function Badges({ r }: { r: R }) {
 
 // ------------------------------------------------------------- shop
 function EffectPreview({ id }: { id: string }) {
-  const [n, setN] = useState(0);
+  const ref = useRef<HTMLButtonElement>(null);
+  const play = () => {
+    const r = ref.current?.getBoundingClientRect();
+    if (r) playFx(id, r.left + r.width / 2, r.top + r.height / 2);
+  };
   return (
-    <span data-fx={id} onMouseEnter={() => setN((x) => x + 1)} onClick={() => setN((x) => x + 1)} className="relative grid size-10 cursor-pointer place-items-center rounded-full bg-emerald-500 text-white">
-      <Check className="size-5" weight="bold" />
-      {n > 0 && (
-        <span key={n} aria-hidden className="check-burst pointer-events-none absolute inset-0">
-          <span className="check-burst-ring" />
-          {[0, 60, 120, 180, 240, 300, 30, 90, 150, 210, 270, 330].map((deg) => (
-            <span key={deg} className="check-spark" style={{ ["--a" as string]: `${deg}deg` }} />
-          ))}
-        </span>
-      )}
-    </span>
+    <button ref={ref} type="button" onClick={play} aria-label="Preview this effect" className="group relative grid size-12 place-items-center rounded-full bg-emerald-500 text-white shadow-[0_8px_18px_-8px_rgba(16,185,129,0.9)] transition-transform active:scale-90">
+      <Check className="size-6" weight="bold" />
+      <span className="absolute -bottom-6 whitespace-nowrap text-[10.5px] font-semibold text-foreground-muted opacity-80">Tap to try</span>
+    </button>
   );
 }
 
@@ -696,5 +707,111 @@ export default function RewardsPage() {
     <Suspense>
       <Rewards />
     </Suspense>
+  );
+}
+
+// ------------------------------------------------------------- locker
+/** Everything you own, by slot, one tap to wear it, with a live preview of
+ * how you look on the league board. */
+function Locker({ r, initials, name, goShop }: { r: R; initials: string; name: string; goShop: () => void }) {
+  const earned = new Set(r.progress!.badges.filter((b) => b.earned).map((b) => b.id));
+  const owns = (i: ShopItem) => (i.kind === "title" && i.badge ? earned.has(i.badge) : r.owns(i.id));
+  const slots: { slot: Slot; title: string; hint: string }[] = [
+    { slot: "icon", title: "Profile icon", hint: "Shown on your avatar and the league board" },
+    { slot: "frame", title: "Frame", hint: "A ring around your avatar" },
+    { slot: "title", title: "Title", hint: "Under your name on the league board" },
+    { slot: "effect", title: "Check-off effect", hint: "Plays every time you finish something" },
+    { slot: "flame", title: "Flame", hint: "Your streak flame, everywhere" },
+    { slot: "glow", title: "Today glow", hint: "Color on your greeting card" },
+    { slot: "sound", title: "Sound", hint: "Plays when you finish something" },
+  ];
+  const eq = r.equipped;
+  const titleName = eq.title ? itemById(eq.title)?.name : null;
+  const flame = eq.flame ? FLAME_SKINS[eq.flame] : null;
+
+  function chip(item: ShopItem, slot: Slot) {
+    const on = eq[slot] === item.id;
+    const preview =
+      slot === "icon" ? <span className="block size-9"><IconTile id={item.id} /></span>
+      : slot === "frame" ? <RewardAvatar initials={initials} icon={eq.icon} frame={item.id} className="size-9 text-[12px]" />
+      : slot === "flame" ? <span style={{ ["--fl-c" as string]: FLAME_SKINS[item.id].c, ["--fl-b" as string]: FLAME_SKINS[item.id].b, ["--fl-a" as string]: FLAME_SKINS[item.id].a, ["--fl-end" as string]: FLAME_SKINS[item.id].end }}><Flame className="h-9 w-7" /></span>
+      : slot === "glow" ? <span className="block size-9 rounded-full" style={{ background: GLOWS[item.id], backgroundColor: "var(--surface)" }} />
+      : slot === "effect" ? <span className="grid size-9 place-items-center rounded-full bg-emerald-500 text-white"><Check className="size-4" weight="bold" /></span>
+      : slot === "sound" ? <span className="grid size-9 place-items-center rounded-full bg-indigo-500 text-white"><Play className="size-4" weight="bold" /></span>
+      : null;
+    return (
+      <button
+        key={item.id}
+        onClick={(e) => {
+          if (slot === "effect") {
+            const b = e.currentTarget.getBoundingClientRect();
+            playFx(item.id, b.left + b.width / 2, b.top + b.height / 2);
+          }
+          if (slot === "sound") playRewardSound(item.id);
+          void r.equip(slot, on ? null : item.id);
+        }}
+        className={cn("flex shrink-0 items-center gap-2.5 rounded-[16px] py-2 pl-2 pr-3.5 text-left transition-[background-color,box-shadow] duration-200", on ? "bg-accent-soft shadow-[inset_0_0_0_1.5px_var(--accent)]" : "bg-overlay-hover hover:bg-overlay-hover-strong")}
+      >
+        {preview ?? <span className="rounded-full bg-surface px-2 py-1 text-[11px] font-bold text-foreground">Aa</span>}
+        <span className="max-w-[140px]">
+          <span className="block truncate text-[13px] font-semibold text-foreground">{item.name}</span>
+          <span className={cn("block text-[11px] font-semibold", on ? "text-accent" : "text-foreground-subtle")}>{on ? "Wearing" : "Tap to wear"}</span>
+        </span>
+      </button>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <section className="reward-glass relative overflow-hidden rounded-[26px] p-5 sm:p-6">
+        <p className="text-[11.5px] font-bold uppercase tracking-[0.12em] text-foreground-subtle">How you look on the league board</p>
+        <div className="mt-3 flex items-center gap-4">
+          <RewardAvatar initials={initials} icon={eq.icon} frame={eq.frame} className="size-16 text-[20px]" />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[20px] font-semibold tracking-tight text-foreground">{name.split(" ")[0] || "You"}</p>
+            <p className="truncate text-[13px] font-semibold text-foreground-muted">{titleName ?? "No title yet"}</p>
+          </div>
+          <span style={flame ? { ["--fl-c" as string]: flame.c, ["--fl-b" as string]: flame.b, ["--fl-a" as string]: flame.a, ["--fl-end" as string]: flame.end } : undefined}>
+            <Flame className="h-12 w-9" />
+          </span>
+        </div>
+      </section>
+
+      {slots.map(({ slot, title, hint }) => {
+        const items = SHOP.filter((i) => i.kind === SLOT_KIND[slot] && owns(i));
+        if (items.length === 0) return null;
+        return (
+          <section key={slot} className="reward-glass rounded-[24px] p-4">
+            <div className="mb-2.5 flex items-baseline justify-between gap-3">
+              <div>
+                <h3 className="text-[15px] font-semibold tracking-tight text-foreground">{title}</h3>
+                <p className="text-[12px] text-foreground-muted">{hint}</p>
+              </div>
+              {eq[slot] && (
+                <button onClick={() => void r.equip(slot, null)} className="rounded-full px-2.5 py-1 text-[12px] font-semibold text-foreground-muted hover:bg-overlay-hover">
+                  Take off
+                </button>
+              )}
+            </div>
+            <div className="scroll-fade-x -mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">{items.map((i) => chip(i, slot))}</div>
+          </section>
+        );
+      })}
+      {(() => {
+        const empty = slots.filter(({ slot }) => !SHOP.some((i) => i.kind === SLOT_KIND[slot] && owns(i)));
+        if (empty.length === 0) return null;
+        return (
+          <section className="reward-glass flex flex-wrap items-center justify-between gap-3 rounded-[24px] p-4">
+            <div className="min-w-0">
+              <h3 className="text-[15px] font-semibold tracking-tight text-foreground">{empty.length === slots.length ? "Your locker is empty" : "Still empty"}</h3>
+              <p className="text-[12.5px] text-foreground-muted">{empty.map((e) => e.title).join(", ")}</p>
+            </div>
+            <button onClick={goShop} className="h-9 shrink-0 rounded-full bg-accent px-4 text-[13px] font-semibold text-white transition-transform active:scale-95">
+              Go to the shop
+            </button>
+          </section>
+        );
+      })()}
+    </div>
   );
 }

@@ -1,4 +1,6 @@
 import { DateTime } from "luxon";
+import { guideSinceFromJson } from "@/lib/guide";
+import { itemById } from "@/lib/rewards/catalog";
 import { prisma } from "@/lib/prisma";
 import { LEAGUES, leagueMoves, leagueXpForWeek } from "@/lib/rewards/engine";
 import { chooseGroup, displayName, settleWeek, type LastWeek } from "@/lib/rewards/league-rules";
@@ -117,6 +119,31 @@ export interface Standing {
   xp: number;
   rank: number;
   you: boolean;
+  /** What they wear: shown on the board so the shop is worth something. */
+  look?: { icon: string | null; frame: string | null; title: string | null; guide: boolean };
+}
+
+/** Equipped icon, frame and title (plus Guide status) for a group. One query
+ * each, never the whole state. */
+async function looksFor(ids: string[]): Promise<Map<string, NonNullable<Standing["look"]>>> {
+  const out = new Map<string, NonNullable<Standing["look"]>>();
+  if (!ids.length) return out;
+  const marks = ids.map((_, i) => ph(i + 1)).join(",");
+  const [states, users] = await Promise.all([
+    prisma.$queryRawUnsafe<{ userId: string; equipped: string }[]>(`SELECT "userId", "equipped" FROM "RewardState" WHERE "userId" IN (${marks})`, ...ids).catch(() => []),
+    prisma.user.findMany({ where: { id: { in: ids } }, select: { id: true, workspaceEmoji: true } }),
+  ]);
+  const guide = new Set(users.filter((u) => guideSinceFromJson(u.workspaceEmoji)).map((u) => u.id));
+  for (const s of states) {
+    let eq: { icon?: string | null; frame?: string | null; title?: string | null; prefs?: { enabled?: boolean } } = {};
+    try {
+      eq = JSON.parse(s.equipped);
+    } catch {}
+    if (eq.prefs?.enabled === false) continue;
+    out.set(s.userId, { icon: eq.icon ?? null, frame: eq.frame ?? null, title: eq.title ? (itemById(eq.title)?.name ?? null) : null, guide: guide.has(s.userId) });
+  }
+  for (const id of guide) if (!out.has(id)) out.set(id, { icon: null, frame: null, title: null, guide: true });
+  return out;
 }
 export interface LeagueView {
   joined: boolean;
@@ -181,7 +208,8 @@ export async function leagueView(userId: string, name: string | null, tz: string
 
   const group = await rows(week, num(me.tier), num(me.grp));
   const { up, down } = leagueMoves(group.length, num(me.tier));
-  const standings = group.map((r, i) => ({ name: r.name, xp: num(r.xp), rank: i + 1, you: r.userId === userId }));
+  const looks = await looksFor(group.map((r) => r.userId)).catch(() => new Map<string, NonNullable<Standing["look"]>>());
+  const standings = group.map((r, i) => ({ name: r.name, xp: num(r.xp), rank: i + 1, you: r.userId === userId, look: looks.get(r.userId) }));
   return {
     joined: true,
     week,

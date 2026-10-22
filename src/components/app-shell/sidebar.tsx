@@ -10,7 +10,9 @@ import {
   GraduationCap,
   Settings,
   ChevronDown,
-  Mail, LayoutGrid } from "@/components/icons";
+  Mail, LayoutGrid, Flame } from "@/components/icons";
+import useSWR from "swr";
+import { fetcher } from "@/lib/types";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { useCourses, useAssignments, useTasks } from "@/lib/hooks";
@@ -29,6 +31,10 @@ const NAV = [
   { href: "/grades", label: "Grades", icon: GraduationCap },
   { href: "/notes", label: "Notes", icon: StickyNote, tourId: "notes-nav" },
 ];
+
+// Shown only while Rewards is on, so it's one click away instead of hidden
+// behind the streak chip.
+const REWARDS = { href: "/rewards", label: "Rewards", icon: Flame, tourId: undefined as string | undefined };
 
 const BOTTOM = [
   { href: "/more", label: "More", icon: LayoutGrid },
@@ -162,7 +168,9 @@ export function Sidebar() {
     "/inbox": unreadCount,
     "/starred": starredCount,
   };
-  const link = (item: (typeof NAV)[number] | (typeof BOTTOM)[number]) => (
+  const { data: rewards } = useSWR<{ state: { prefs?: { enabled?: boolean } } | null; shared: boolean }>("/api/rewards", fetcher, { revalidateOnFocus: false, dedupingInterval: 30_000 });
+  const showRewards = !!rewards && !rewards.shared && rewards.state?.prefs?.enabled !== false;
+  const link = (item: (typeof NAV)[number] | (typeof BOTTOM)[number] | typeof REWARDS) => (
     <NavLink
       key={item.href}
       {...item}
@@ -184,7 +192,7 @@ export function Sidebar() {
 
       <div data-sidebar-scroll className="min-h-0 flex-1 scroll-py-3 overflow-y-auto overscroll-contain px-3 pb-2">
         <PillGroup watch={`${current}|${coursesOpen}|${activeCourses.length}`}>
-          <nav className="flex flex-col gap-px">{NAV.map(link)}</nav>
+          <nav className="flex flex-col gap-px">{(showRewards ? [...NAV, REWARDS] : NAV).map(link)}</nav>
 
           <button
             onClick={() => setCoursesOpen((v) => !v)}

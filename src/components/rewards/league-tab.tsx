@@ -6,6 +6,7 @@ import { ArrowUp, Check, Lock, Megaphone, Star, Users } from "@/components/icons
 import useSWR from "swr";
 import { fetcher } from "@/lib/types";
 import { LeagueBadge } from "@/components/rewards/art";
+import { RewardAvatar } from "@/components/rewards/parts";
 import { useLeague } from "@/lib/use-league";
 import { LEAGUES } from "@/lib/rewards/engine";
 import { cn } from "@/lib/utils";
@@ -115,12 +116,20 @@ export function LeagueTab() {
             >
               <span className={cn("absolute inset-y-0 left-0 w-1", promo ? "bg-emerald-500" : demo ? "bg-danger/70" : "bg-transparent")} />
               <span className={cn("w-6 text-center text-[13px] font-bold tabular-nums", s.rank <= 3 ? "text-amber-500" : "text-foreground-subtle")}>{s.rank}</span>
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-slate-200 to-slate-300 text-[13px] font-bold text-slate-600 dark:from-slate-600 dark:to-slate-700 dark:text-slate-100">
-                {s.name[0]}
+              <span className="relative shrink-0">
+                <RewardAvatar initials={s.name.slice(0, 1)} icon={s.look?.icon ?? null} frame={s.look?.frame ?? null} className="size-9 text-[13px]" />
+                {s.look?.guide && (
+                  <span title="Docket Guide" className="absolute -bottom-0.5 -right-0.5 flex size-4 items-center justify-center rounded-full bg-gradient-to-b from-amber-300 to-amber-500 text-white shadow-[0_0_0_2px_var(--surface)]">
+                    <Star className="size-2.5" weight="bold" />
+                  </span>
+                )}
               </span>
-              <span className={cn("min-w-0 flex-1 truncate font-semibold", s.you ? "text-accent" : "text-foreground")}>
-                {s.name}
-                {s.you && <span className="ml-2 rounded-full bg-accent px-2 py-0.5 text-[10.5px] font-bold text-accent-foreground">You</span>}
+              <span className="min-w-0 flex-1">
+                <span className={cn("flex items-center gap-2 truncate font-semibold", s.you ? "text-accent" : "text-foreground")}>
+                  <span className="truncate">{s.name}</span>
+                  {s.you && <span className="shrink-0 rounded-full bg-accent px-2 py-0.5 text-[10.5px] font-bold text-accent-foreground">You</span>}
+                </span>
+                {s.look?.title && <span className="block truncate text-[11.5px] font-semibold text-foreground-muted">{s.look.title}</span>}
               </span>
               {promo && <ArrowUp className="size-4 text-emerald-500" weight="bold" />}
               <span className="w-16 text-right font-bold tabular-nums text-foreground">{s.xp}</span>

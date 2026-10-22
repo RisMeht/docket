@@ -5,6 +5,7 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { Star } from "@/components/icons";
 import { cn } from "@/lib/utils";
+import { playFx } from "@/lib/rewards/fx";
 
 export function AnimatedCheckToggle({
   done,
@@ -26,8 +27,19 @@ export function AnimatedCheckToggle({
       onClick={(e) => {
         // A light tap on phones that support it (Android).
         navigator.vibrate?.(10);
-        if (!done) setBurst((n) => n + 1);
+        if (!done) {
+          setBurst((n) => n + 1);
+        }
+        const dialogs = document.querySelectorAll("[role=dialog], [role=alertdialog]").length;
+        const r = e.currentTarget.getBoundingClientRect();
         onClick(e);
+        // The equipped check-off effect, unless the tap opened a "hand it in
+        // first" prompt instead of finishing the item.
+        if (!done)
+          setTimeout(() => {
+            if (document.querySelectorAll("[role=dialog], [role=alertdialog]").length > dialogs) return;
+            playFx(document.documentElement.getAttribute("data-fx"), r.left + r.width / 2, r.top + r.height / 2);
+          }, 60);
       }}
       data-done={done || undefined}
       className={cn("check-toggle relative grid size-5 shrink-0 place-items-center text-foreground-subtle hover:text-accent", className)}

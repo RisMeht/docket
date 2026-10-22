@@ -85,6 +85,7 @@ export function CompleteButton({ done, completing, onClick, label = "Mark done",
   return (
     <button
       onClick={onClick}
+      data-complete-btn
       className={cn(
         "relative isolate flex h-10 items-center gap-2 overflow-hidden rounded-full px-4.5 text-[14px] font-semibold transition-[color,box-shadow,transform] duration-300 active:scale-[0.97]",
         done && !completing ? "glass-control text-success" : "glass-tint text-accent-foreground hover:brightness-105",

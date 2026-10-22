@@ -27,6 +27,12 @@ export async function setGuide(userId: string, on: boolean): Promise<void> {
   if (on) raw.guide = { since: guideSinceFromJson(u?.workspaceEmoji) ?? new Date().toISOString() };
   else delete raw.guide;
   await prisma.user.update({ where: { id: userId }, data: { workspaceEmoji: Object.keys(raw).length ? JSON.stringify(raw) : null } });
+  if (on) {
+    // New Guides get the whole Guide set in their locker straight away.
+    // Imported here because the rewards server imports this file.
+    const [{ grantItem }, { SHOP }] = await Promise.all([import("@/lib/rewards/server"), import("@/lib/rewards/catalog")]);
+    for (const i of SHOP.filter((x) => x.guideOnly)) await grantItem(userId, i.id);
+  }
 }
 
 /* ------------------------------------------------------------ Guide powers

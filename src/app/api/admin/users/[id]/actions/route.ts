@@ -61,9 +61,9 @@ export async function POST(request: NextRequest, ctx: { params: Promise<{ id: st
         await audit(body.on ? "guide_on" : "guide_off", id);
         if (body.on) {
           const title = "You're now a Docket Guide";
-          const text = "Thanks for sticking with Docket. You now have a Guide mark and a Guide desk in Settings, and your ideas and bug reports go straight to the top.";
+          const text = "Thanks for sticking with Docket. The whole Guide set is in your locker, and your Guide desk is in Rewards. Your ideas and bug reports go straight to the top.";
           await prisma.adminNotification.create({ data: { userId: id, batchId: `guide:${Date.now()}`, title, body: text } });
-          if (await hasPush(id)) await sendPush(id, { title, body: text, url: "/settings", tag: "guide" });
+          if (await hasPush(id)) await sendPush(id, { title, body: text, url: "/rewards?tab=guide", tag: "guide" });
         }
         return NextResponse.json({ ok: true });
       }

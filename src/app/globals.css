@@ -4958,3 +4958,7 @@ html[data-calm] .frame-ambassador::before { animation: none; }
 [data-fx="fx-party"] .check-spark:nth-child(4n + 2) { background: #fbbf24; }
 [data-fx="fx-party"] .check-spark:nth-child(4n + 3) { background: #a78bfa; }
 [data-fx="fx-party"] .check-burst-ring { border-color: #f472b6; border-width: 3px; animation-duration: 760ms; box-shadow: 0 0 14px #22d3ee; }
+
+/* With a check-off effect equipped, the canvas effect (fx-layer.tsx) plays
+   instead of the small CSS sparks; the ring stays. */
+html[data-fx] .check-burst .check-spark { display: none !important; }

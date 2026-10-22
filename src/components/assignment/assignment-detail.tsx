@@ -19,6 +19,7 @@ import { SubmitPanel, docketSubmitTypes } from "@/components/assignment/submit-p
 import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { SubmissionHistory, AssignmentComments } from "@/components/assignment/submission-history";
 import { useAssignmentDescription } from "@/lib/hooks";
+import { playEquippedFx } from "@/lib/rewards/fx";
 import { RubricFeedback } from "@/components/assignment/rubric-feedback";
 import { AssignmentFacts, useLiveAssignment } from "@/components/assignment/assignment-facts";
 import { PeerReviews } from "@/components/assignment/peer-reviews";
@@ -70,6 +71,7 @@ export function AssignmentDetail({
   function runCompletion(commit: () => void) {
     if (completing) return;
     setCompleting(true);
+    playEquippedFx(document.querySelector("[role=dialog] [data-complete-btn]"));
     completeTimers.current.push(
       setTimeout(() => onOpenChange(false), 620),
       setTimeout(commit, 620 + 320)

@@ -17,6 +17,7 @@ import { Broadcasts } from "@/components/broadcasts";
 import { AdminMessageSheet } from "@/components/admin-message-sheet";
 import { ActivityPing } from "@/components/activity-ping";
 import { ReferralClaim } from "@/components/referral-claim";
+import { FxLayer } from "@/components/rewards/fx-layer";
 import { AssignmentDeepLink } from "@/components/assignment/assignment-deep-link";
 import { IcsWarmup } from "@/components/calendar/ics-warmup";
 import { SubmissionsWarmup } from "@/components/assignment/submissions-warmup";
@@ -57,6 +58,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       <div className="app-frame flex h-dvh w-full overflow-hidden">
       <ActivityPing />
       <ReferralClaim />
+      <FxLayer />
         <Sidebar />
         <div className="flex min-w-0 flex-1 flex-col">
           <TopBar />

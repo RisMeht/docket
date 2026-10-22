@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.7.1";
+export const VERSION = "1.8.0";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,27 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.8.0",
+    date: "2026-10-22",
+    title: "Rewards you can actually see",
+    summary: "Check-off effects now fill the screen, and everything in Rewards is in one place.",
+    highlights: [
+      { icon: "sparkles", title: "Big check-off effects", text: "Fireworks, gold coins, a cosmic shockwave, confetti and more burst from the check you just tapped." },
+      { icon: "layers", title: "One Rewards hub", text: "Shop, My stuff, League, Badges, Invite, Guide and History are tabs on one page, and Rewards is in the sidebar." },
+      { icon: "palette", title: "My stuff", text: "Everything you own by slot. One tap to wear it, with a preview of how you look on the league board." },
+    ],
+    items: [
+      "Every check-off effect was redrawn as a full-screen burst you can't miss. It plays only when something is really done.",
+      "Tap any effect in the shop to try it before you buy.",
+      "New My stuff tab: wear or take off icons, frames, titles, effects, flames, glows and sounds in one tap.",
+      "Rewards has its own sidebar row, and Invite and Guide live inside Rewards as tabs.",
+      "The league board shows everyone's icon, frame, title and Guide star.",
+      "Invite: a QR code friends can scan off your phone.",
+      "New Guides get the whole Guide set in their locker right away.",
+      "Turn off Rewards moved into Rewards settings so it isn't one tap away by accident.",
+    ],
+  },
   {
     version: "1.7.1",
     date: "2026-10-21",
