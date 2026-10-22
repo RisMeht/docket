@@ -37,7 +37,7 @@ export function SyllabusView({ html, courseId, color }: { html: string; courseId
       {dates.length > 0 && (
         <section className="glass-note rounded-[16px] p-3.5">
           <button onClick={() => setOpen((v) => !v)} className="flex w-full items-center justify-between text-left">
-            <span className="text-[13.5px] font-semibold text-foreground">Dates in this syllabus</span>
+            <span className="text-[14px] font-semibold text-foreground">Dates in this syllabus</span>
             <span className="text-[12px] font-semibold text-foreground-muted">{open ? "Hide" : `Show ${dates.length}`}</span>
           </button>
           {open && (
@@ -47,14 +47,14 @@ export function SyllabusView({ html, courseId, color }: { html: string; courseId
                 return (
                   <li key={d.key} className="flex items-center gap-3 rounded-[12px] bg-overlay-hover px-3 py-2">
                     <span className="flex w-12 shrink-0 flex-col items-center rounded-[10px] py-1 text-white" style={{ background: color }}>
-                      <span className="text-[9.5px] font-bold uppercase leading-none tracking-wide">{d.at.toLocaleDateString(undefined, { month: "short" })}</span>
+                      <span className="text-[12px] font-semibold leading-none">{d.at.toLocaleDateString(undefined, { month: "short" })}</span>
                       <span className="text-[16px] font-semibold leading-tight tabular-nums">{d.at.getDate()}</span>
                     </span>
-                    <span className="min-w-0 flex-1 text-[13.5px] leading-snug text-foreground">{d.label}</span>
+                    <span className="min-w-0 flex-1 text-[14px] leading-snug text-foreground">{d.label}</span>
                     <button
                       onClick={() => void add(d)}
                       disabled={done}
-                      className={cn("flex h-8 shrink-0 items-center gap-1 rounded-full px-3 text-[12.5px] font-semibold transition-colors", done ? "bg-success-soft text-success" : "bg-accent-soft text-accent hover:brightness-95")}
+                      className={cn("flex h-8 shrink-0 items-center gap-1 rounded-full px-3 text-[13px] font-semibold transition-colors", done ? "bg-success-soft text-success" : "bg-accent-soft text-accent hover:brightness-95")}
                     >
                       {done ? <Check className="size-3.5" weight="bold" /> : <CalendarPlus className="size-3.5" />}
                       {done ? "Added" : "Add"}

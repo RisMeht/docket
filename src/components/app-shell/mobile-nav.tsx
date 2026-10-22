@@ -164,7 +164,7 @@ export function MobileNav() {
                 aria-label={item.label}
                 aria-current={i === routeIdx ? "page" : undefined}
                 onKeyDown={(e) => onKeyDown(e, i)}
-                className="flex flex-1 flex-col items-center justify-center gap-[3px] text-[10.5px] font-semibold tracking-[-0.01em] outline-none"
+                className="flex flex-1 flex-col items-center justify-center gap-[3px] text-[11px] font-semibold tracking-[-0.01em] outline-none"
               >
                 <item.icon className={cn("size-[23px] transition-[color,transform] duration-300", active ? "scale-100 text-accent" : "scale-95 text-foreground-subtle")} weight={active ? "bold" : "duotone"} />
                 <span className={cn("transition-colors duration-300", active ? "text-accent" : "text-foreground-subtle")}>{item.label}</span>

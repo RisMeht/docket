@@ -44,6 +44,7 @@ const PAGES: Record<string, { title: string; subtitle: string }> = {
   "/notes": { title: "Notes", subtitle: "Your own notes, separate from Canvas" },
   "/analytics": { title: "Insights", subtitle: "Your workload and progress over time" },
   "/more": { title: "More", subtitle: "Everything else in Docket" },
+  "/rewards": { title: "Rewards", subtitle: "Streaks, gems, the shop and your league" },
   "/guide": { title: "Guide dashboard", subtitle: "Your powers as a Docket Guide" },
   "/invite": { title: "Invite friends", subtitle: "You both get gems" },
   "/activity": { title: "Activity", subtitle: "Grades, feedback and updates from your classes" },
@@ -234,25 +235,33 @@ export function TopBar() {
     <>
       <header className="sticky top-0 z-30 shrink-0 px-3 pt-[calc(0.75rem+env(safe-area-inset-top))] md:px-4">
         <div className="glass flex h-[58px] items-center justify-between rounded-[20px] pl-4 pr-2.5 md:pl-5">
-        <div className="min-w-0">
-          <h1 className="truncate text-[21px] font-bold leading-tight tracking-tight sm:text-[17px] sm:font-semibold">{title}</h1>
-          {subtitle && <p className="hidden truncate text-[12.5px] text-foreground-muted sm:block">{subtitle}</p>}
+        {/* Phones name the page here; on wider screens each page names
+            itself, so this side holds search instead of a second title. */}
+        <div className="min-w-0 md:hidden">
+          <h1 className="truncate text-[20px] font-semibold leading-tight tracking-tight sm:text-[18px]">{title}</h1>
+          {subtitle && <p className="hidden truncate text-[12px] text-foreground-muted sm:block">{subtitle}</p>}
         </div>
+        <button
+          onClick={() => setPaletteOpen(true)}
+          className="glass-field hidden h-9 w-[min(340px,40%)] items-center gap-2 rounded-full px-3.5 text-[13px] text-foreground-subtle transition-colors hover:text-foreground-muted md:flex"
+        >
+          <Search className="size-3.5" />
+          <span className="flex-1 text-left">Search assignments, classes, notes</span>
+          <kbd className="rounded border border-border-strong px-1 text-[11px]">⌘K</kbd>
+        </button>
 
         <div className="flex items-center gap-2">
           <button
             onClick={() => setPaletteOpen(true)}
-            className="glass-field hidden h-9 items-center gap-2 rounded-full px-3.5 text-[13px] text-foreground-subtle transition-colors hover:text-foreground-muted sm:flex"
+            aria-label="Search"
+            className="glass-field hidden h-9 items-center gap-2 rounded-full px-3.5 text-[13px] text-foreground-subtle transition-colors hover:text-foreground-muted sm:flex md:hidden"
           >
             <Search className="size-3.5" />
-            <span className="hidden sm:inline">Search…</span>
-            <kbd className="hidden rounded border border-border-strong px-1 text-[10px] sm:inline">⌘K</kbd>
+            <span>Search</span>
           </button>
 
           <Button size="sm" onClick={() => setQuickAddOpen(true)} aria-label="New task" data-tour="new-task" className="new-task-btn h-9 gap-1.5 pl-2.5 pr-3.5 sm:pr-4">
-            <span className="flex size-5 items-center justify-center rounded-full bg-white/25">
-              <Plus className="size-3.5" strokeWidth={3} />
-            </span>
+            <Plus className="size-4" strokeWidth={2.5} />
             <span className="hidden sm:inline">New task</span>
           </Button>
 
@@ -278,13 +287,13 @@ export function TopBar() {
             <button
               onClick={() => router.push("/rewards")}
               title={`Level ${rewards.progress.level}, ${rewards.progress.streak} day streak`}
-              className="ml-1 hidden h-8 items-center gap-1.5 rounded-full bg-overlay-hover px-2.5 text-[12.5px] font-bold tabular-nums text-foreground transition-[transform,background-color] hover:bg-overlay-hover-strong active:scale-95 min-[420px]:flex"
+              className="ml-1 hidden h-8 items-center gap-1.5 rounded-full bg-overlay-hover px-2.5 text-[13px] font-semibold tabular-nums text-foreground transition-[transform,background-color] hover:bg-overlay-hover-strong active:scale-95 min-[420px]:flex"
             >
               <Flame state={rewards.progress.streak === 0 ? "out" : rewards.progress.streakAtRisk ? "risk" : "lit"} className="h-4 w-3.5" />
               {rewards.progress.streak}
               <span className="h-3.5 w-px bg-border-strong" />
               <Gem className="size-3.5" />
-              <span className="text-indigo-600 dark:text-indigo-300">L{rewards.progress.level}</span>
+              <span className="text-accent">L{rewards.progress.level}</span>
             </button>
           )}
           <DropdownMenu>
@@ -292,7 +301,7 @@ export function TopBar() {
               <button className="relative ml-1" data-tour="themes">
                 <RewardAvatar initials={initials} icon={rewards.enabled ? rewards.equipped.icon : null} frame={rewards.enabled ? rewards.equipped.frame : null} />
                 {me?.user?.isGuide && (
-                  <span title="Docket Guide" className="absolute -bottom-0.5 -right-0.5 flex size-4 items-center justify-center rounded-full bg-gradient-to-b from-amber-300 to-amber-500 text-white shadow-[0_0_0_2px_var(--surface)]">
+                  <span title="Docket Guide" className="absolute -bottom-0.5 -right-0.5 flex size-4 items-center justify-center rounded-full bg-amber-500 text-white shadow-[0_0_0_2px_var(--surface)]">
                     <Star className="size-2.5" weight="bold" />
                   </span>
                 )}
@@ -302,7 +311,7 @@ export function TopBar() {
               <DropdownMenuLabel className="flex flex-col gap-0.5 normal-case">
                 <span className="flex items-center gap-1.5 text-[13px] font-medium text-foreground">
                   {me?.user?.name}
-                  {me?.user?.isGuide && <span className="rounded-full bg-amber-400/20 px-1.5 py-px text-[10.5px] font-bold uppercase tracking-wide text-amber-700 dark:text-amber-300">Guide</span>}
+                  {me?.user?.isGuide && <span className="rounded-full bg-amber-400/20 px-1.5 py-px text-[12px] font-semibold text-amber-700 dark:text-amber-300">Guide</span>}
                 </span>
                 <span className="text-[12px] font-normal text-foreground-subtle">{me?.user?.email}</span>
               </DropdownMenuLabel>

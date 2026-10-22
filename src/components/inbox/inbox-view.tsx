@@ -63,12 +63,12 @@ function FeedRow({ item, tz, active, onOpen }: { item: FeedItem; tz: string; act
       <span className={cn("mt-1.5 size-2 shrink-0 rounded-full", item.unread ? "bg-accent" : "bg-transparent")} />
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline gap-2">
-          <span className={cn("truncate text-[13.5px] text-foreground", item.unread ? "font-semibold" : "font-medium")}>{item.from ?? item.course?.name ?? "Canvas"}</span>
-          {when && <span className="ml-auto shrink-0 text-[11.5px] text-foreground-subtle">{when.hasSame(DateTime.now(), "day") ? when.toFormat("h:mm a") : when.toFormat("MMM d")}</span>}
+          <span className={cn("truncate text-[14px] text-foreground", item.unread ? "font-semibold" : "font-medium")}>{item.from ?? item.course?.name ?? "Canvas"}</span>
+          {when && <span className="ml-auto shrink-0 text-[12px] text-foreground-subtle">{when.hasSame(DateTime.now(), "day") ? when.toFormat("h:mm a") : when.toFormat("MMM d")}</span>}
         </span>
         <span className={cn("block truncate text-[13px]", item.unread ? "font-semibold text-foreground" : "text-foreground")}>{item.title}</span>
-        {item.preview && <span className="block truncate text-[12.5px] text-foreground-muted">{item.preview}</span>}
-        <span className="mt-1 flex items-center gap-2 text-[11.5px] text-foreground-muted">
+        {item.preview && <span className="block truncate text-[13px] text-foreground-muted">{item.preview}</span>}
+        <span className="mt-1 flex items-center gap-2 text-[12px] text-foreground-muted">
           <span className="inline-flex items-center gap-1">
             <Icon className="size-3" /> {KIND_LABEL[item.kind]}
           </span>
@@ -98,12 +98,12 @@ function GradeFeedRow({ row, tz }: { row: GradedRow; tz: string }) {
       <span className="mt-1.5 size-2 shrink-0 rounded-full bg-transparent" />
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline gap-2">
-          <span className="truncate text-[13.5px] font-medium text-foreground">Grade posted</span>
-          <span className="ml-auto shrink-0 text-[11.5px] text-foreground-subtle">{when.hasSame(DateTime.now(), "day") ? when.toFormat("h:mm a") : when.toFormat("MMM d")}</span>
+          <span className="truncate text-[14px] font-medium text-foreground">Grade posted</span>
+          <span className="ml-auto shrink-0 text-[12px] text-foreground-subtle">{when.hasSame(DateTime.now(), "day") ? when.toFormat("h:mm a") : when.toFormat("MMM d")}</span>
         </span>
         <span className="block truncate text-[13px] text-foreground">{row.title}</span>
-        <span className="block truncate text-[12.5px] text-foreground-muted">{row.detail}</span>
-        <span className="mt-1 flex items-center gap-2 text-[11.5px] text-foreground-muted">
+        <span className="block truncate text-[13px] text-foreground-muted">{row.detail}</span>
+        <span className="mt-1 flex items-center gap-2 text-[12px] text-foreground-muted">
           <span className="inline-flex items-center gap-1">
             <GraduationCap className="size-3" /> Feedback
           </span>
@@ -132,7 +132,7 @@ function CommentView({ item, tz, onBack }: { item: Extract<FeedItem, { kind: "co
         </Button>
         <div className="min-w-0 flex-1">
           <h2 className="text-[16px] font-semibold leading-snug text-foreground">{item.title}</h2>
-          <p className="mt-0.5 truncate text-[12.5px] text-foreground-muted">
+          <p className="mt-0.5 truncate text-[13px] text-foreground-muted">
             {item.course.name}
             {item.from && ` · ${item.from}`}
           </p>
@@ -162,7 +162,7 @@ function TopicView({ topic, tz, onBack }: { topic: DiscussionTopicDTO; tz: strin
         </Button>
         <div className="min-w-0 flex-1">
           <h2 className="text-[16px] font-semibold leading-snug text-foreground">{topic.title}</h2>
-          <p className="mt-0.5 truncate text-[12.5px] text-foreground-muted">
+          <p className="mt-0.5 truncate text-[13px] text-foreground-muted">
             {topic.course.name}
             {topic.authorName && ` · ${topic.authorName}`}
             {topic.postedAt && ` · ${DateTime.fromISO(topic.postedAt).setZone(tz).toFormat("MMM d, h:mm a")}`}
@@ -244,7 +244,7 @@ function ThreadView({ thread, tz, canReply, canvasUrl, onBack, onSent }: { threa
         </Button>
         <div className="min-w-0 flex-1">
           <h2 className="text-[16px] font-semibold leading-snug text-foreground">{thread.subject}</h2>
-          <p className="mt-0.5 truncate text-[12.5px] text-foreground-muted">
+          <p className="mt-0.5 truncate text-[13px] text-foreground-muted">
             {thread.course?.name ?? thread.contextName ?? "Canvas"} · {thread.participants.join(", ")}
           </p>
         </div>
@@ -280,13 +280,13 @@ function ThreadView({ thread, tz, canReply, canvasUrl, onBack, onSent }: { threa
           <div key={m.id} className="glass-lite rounded-[var(--radius-lg)] p-4">
             <div className="mb-2 flex items-baseline gap-2">
               <span className="text-[13px] font-semibold text-foreground">{m.author}</span>
-              <span className="ml-auto text-[11.5px] text-foreground-subtle">{DateTime.fromISO(m.createdAt).setZone(tz).toFormat("MMM d, h:mm a")}</span>
+              <span className="ml-auto text-[12px] text-foreground-subtle">{DateTime.fromISO(m.createdAt).setZone(tz).toFormat("MMM d, h:mm a")}</span>
             </div>
             <MessageBody text={m.body} />
             {m.attachments.length > 0 && (
               <div className="mt-3 flex flex-wrap gap-2">
                 {m.attachments.map((a) => (
-                  <a key={a.url} href={a.url} target="_blank" rel="noopener noreferrer" className="glass-control inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12.5px] font-medium text-foreground">
+                  <a key={a.url} href={a.url} target="_blank" rel="noopener noreferrer" className="glass-control inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-medium text-foreground">
                     <Paperclip className="size-3.5" /> {a.name}
                   </a>
                 ))}
@@ -317,7 +317,7 @@ function ThreadView({ thread, tz, canReply, canvasUrl, onBack, onSent }: { threa
           </div>
           </>
         ) : (
-          <p className="text-center text-[12.5px] text-foreground-muted">To reply, open this message in Canvas.</p>
+          <p className="text-center text-[13px] text-foreground-muted">To reply, open this message in Canvas.</p>
         )}
       </div>
     </div>
@@ -475,7 +475,7 @@ export function InboxView({ courseId, className, initialId }: { courseId?: strin
         {!isFolder && filter !== "feedback" && (
           <label className="mx-2.5 mt-2.5 flex h-9 items-center gap-2 rounded-full bg-overlay-hover px-3">
             <Search className="size-3.5 shrink-0 text-foreground-subtle" />
-            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search messages and posts" className="min-w-0 flex-1 bg-transparent text-[13.5px] outline-none placeholder:text-foreground-subtle" />
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search messages and posts" className="min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-foreground-subtle" />
           </label>
         )}
         <div className="isolate min-h-0 flex-1 overflow-y-auto p-1.5">

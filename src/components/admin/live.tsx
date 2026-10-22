@@ -31,7 +31,7 @@ export function LiveSection({ openUser }: { openUser: (id: string) => void }) {
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {people.map((p) => (
-            <Card key={p.email} className="transition-transform hover:-translate-y-0.5">
+            <Card key={p.email} className="transition-transform">
               <button onClick={() => p.id && openUser(p.id)} className="flex w-full items-start gap-3 text-left">
                 <span className="relative">
                   <Initials name={p.name} className="size-11 text-[14px]" />
@@ -43,13 +43,13 @@ export function LiveSection({ openUser }: { openUser: (id: string) => void }) {
                   <span className="mt-2 flex flex-wrap gap-1">
                     <Chip tone={p.active ? "good" : "warn"}>{p.active ? "Active" : "Idle"}</Chip>
                     <Chip>here since {timeAgo(p.since).replace(" ago", "")}</Chip>
-                    {p.row?.streak ? <Chip tone="warn">🔥 {p.row.streak} day streak</Chip> : null}
+                    {p.row?.streak ? <Chip tone="warn">{p.row.streak} day streak</Chip> : null}
                   </span>
                 </span>
               </button>
               <ul className="mt-3 flex flex-col gap-1 border-t border-border pt-3">
                 {p.tabs.map((t) => (
-                  <li key={t.tabId} className="flex items-center gap-2 text-[12.5px]">
+                  <li key={t.tabId} className="flex items-center gap-2 text-[13px]">
                     {t.device === "mobile" ? <Smartphone className="size-3.5 text-foreground-subtle" /> : <LayoutDashboard className="size-3.5 text-foreground-subtle" />}
                     <span className="font-medium text-foreground">{pageName(t.path)}</span>
                     <span className="ml-auto text-foreground-subtle">{t.idle ? "idle" : timeAgo(t.lastSeenAt)}</span>

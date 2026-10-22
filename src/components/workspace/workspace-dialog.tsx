@@ -134,7 +134,7 @@ function MembersSection({ workspace, enabled }: { workspace: WorkspaceDTO; enabl
             <div className="flex items-center gap-3 py-1.5">
               <Monogram name={m.name} className="size-8 text-[11px]" />
               <div className="min-w-0 flex-1 leading-tight">
-                <p className="truncate text-[13.5px] font-medium text-foreground">{m.name}</p>
+                <p className="truncate text-[14px] font-medium text-foreground">{m.name}</p>
                 {m.email && <p className="truncate text-[12px] text-foreground-subtle">{m.email}</p>}
               </div>
               <span className="text-[12px] text-foreground-subtle">Can view</span>
@@ -259,10 +259,10 @@ export function WorkspaceDialog({ workspace, open, onOpenChange }: { workspace: 
         >
           <div className="flex items-center gap-4">
             <motion.div key={look.logo ? "logo" : color} initial={{ scale: 0.85, opacity: 0.4 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.45, ease: EASE }}>
-              <Monogram name={look.shortName || label || workspace.label} color={color} logo={look.logo} shape="tile" className="size-16 text-[22px] shadow-[0_14px_30px_-12px_rgba(0,0,0,0.45)]" />
+              <Monogram name={look.shortName || label || workspace.label} color={color} logo={look.logo} shape="tile" className="size-16 text-[24px] shadow-[0_14px_30px_-12px_rgba(0,0,0,0.45)]" />
             </motion.div>
             <div className="min-w-0 flex-1">
-              <DialogTitle className="truncate text-[22px] font-semibold tracking-[-0.03em]">{label || workspace.label}</DialogTitle>
+              <DialogTitle className="truncate text-[24px] font-semibold tracking-[-0.03em]">{label || workspace.label}</DialogTitle>
               <DialogDescription className="mt-0.5 text-[13px]">
                 {workspace.canvasConnected ? "Connected to Canvas" : "Canvas not connected"}
                 {workspace.isCurrent ? " · You're here" : ""}
@@ -355,7 +355,7 @@ export function WorkspaceDialog({ workspace, open, onOpenChange }: { workspace: 
                   key={s.id || "none"}
                   onClick={() => setLook((l) => ({ ...l, scene: s.id || undefined }))}
                   className={cn(
-                    "h-8 rounded-full px-3.5 text-[12.5px] font-medium transition-[background-color,color,box-shadow] duration-200",
+                    "h-8 rounded-full px-3.5 text-[13px] font-medium transition-[background-color,color,box-shadow] duration-200",
                     on ? "bg-foreground text-background" : "bg-overlay-hover text-foreground-muted hover:text-foreground"
                   )}
                 >

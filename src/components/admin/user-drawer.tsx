@@ -124,7 +124,7 @@ function DrawerBody({ userId, onClose, onPopup }: { userId: string; onClose: () 
             {online && <span className={cn("absolute -bottom-0.5 -right-0.5 size-4 rounded-full border-2 border-white", online === "active" ? "bg-emerald-400" : "bg-amber-400")} />}
           </span>
           <div className="min-w-0">
-            <h2 className="truncate text-[22px] font-bold tracking-tight">{u.name}</h2>
+            <h2 className="truncate text-[24px] font-semibold tracking-tight">{u.name}</h2>
             <p className="truncate text-[13px] text-white/80">{u.email}</p>
             <p className="mt-1 text-[12px] text-white/70">
               {online ? `On ${pageName(p.activity.online[0].path)} right now` : `Last seen ${timeAgo(u.lastActiveAt)}${u.lastPath ? ` on ${pageName(u.lastPath)}` : ""}`} · joined {new Date(u.createdAt).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}
@@ -200,10 +200,10 @@ function DrawerBody({ userId, onClose, onPopup }: { userId: string; onClose: () 
               <input autoFocus value={pushTitle} onChange={(e) => setPushTitle(e.target.value)} placeholder="Title" maxLength={120} className="glass-field h-9 rounded-[10px] px-3 text-[13px] outline-none" />
               <input value={pushBody} onChange={(e) => setPushBody(e.target.value)} placeholder="Message (optional)" maxLength={400} className="glass-field h-9 rounded-[10px] px-3 text-[13px] outline-none" />
               <div className="flex justify-end gap-2">
-                <button type="button" onClick={() => setPushOpen(false)} className="rounded-full px-3 py-1.5 text-[12.5px] font-semibold text-foreground-muted">
+                <button type="button" onClick={() => setPushOpen(false)} className="rounded-full px-3 py-1.5 text-[13px] font-semibold text-foreground-muted">
                   Cancel
                 </button>
-                <button disabled={!pushTitle.trim() || busy === "push"} className="glass-tint rounded-full px-4 py-1.5 text-[12.5px] font-semibold text-accent-foreground disabled:opacity-50">
+                <button disabled={!pushTitle.trim() || busy === "push"} className="glass-tint rounded-full px-4 py-1.5 text-[13px] font-semibold text-accent-foreground disabled:opacity-50">
                   Send push
                 </button>
               </div>
@@ -215,7 +215,7 @@ function DrawerBody({ userId, onClose, onPopup }: { userId: string; onClose: () 
       <div className="flex-1 overflow-y-auto overscroll-contain bg-background p-4 sm:p-5">
         <div className="flex flex-col gap-4">
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-            <Stat label="Streak" value={p.activity.streak ? `🔥 ${p.activity.streak}` : "—"} />
+            <Stat label="Streak" value={p.activity.streak ? `${p.activity.streak} days` : "—"} />
             <Stat label="Time in app" value={minutes(u.totalActiveMinutes)} />
             <Stat label="Visits" value={u.totalOpens} />
             <Stat label="Sign-ins" value={u.loginCount} sub={u.lastLoginMethod ?? undefined} />
@@ -230,7 +230,7 @@ function DrawerBody({ userId, onClose, onPopup }: { userId: string; onClose: () 
               {p.activity.pages.length ? (
                 <ol className="relative flex max-h-72 flex-col gap-2 overflow-y-auto pl-4 before:absolute before:inset-y-1 before:left-[5px] before:w-px before:bg-border">
                   {p.activity.pages.map((v, i) => (
-                    <li key={i} className="relative text-[12.5px]">
+                    <li key={i} className="relative text-[13px]">
                       <span className="absolute -left-4 top-1.5 size-2.5 rounded-full border-2 border-surface bg-accent" />
                       <span className="font-medium text-foreground">{pageName(v.path)}</span>
                       <span className="text-foreground-subtle">
@@ -249,7 +249,7 @@ function DrawerBody({ userId, onClose, onPopup }: { userId: string; onClose: () 
               {p.activity.topPages.length ? (
                 <ul className="flex flex-col gap-2">
                   {p.activity.topPages.map((t) => (
-                    <li key={t.path} className="flex items-center gap-2 text-[12.5px]">
+                    <li key={t.path} className="flex items-center gap-2 text-[13px]">
                       <span className="w-24 shrink-0 truncate font-medium text-foreground">{pageName(t.path)}</span>
                       <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-overlay-hover">
                         <span className="block h-full rounded-full bg-accent" style={{ width: `${(t.n / p.activity.topPages[0].n) * 100}%` }} />
@@ -285,12 +285,12 @@ function DrawerBody({ userId, onClose, onPopup }: { userId: string; onClose: () 
                 ] as const
               ).map(([label, v]) => (
                 <div key={label} className="rounded-[12px] bg-overlay-hover px-2 py-2.5">
-                  <p className={cn("text-[18px] font-bold tabular-nums text-foreground", label === "Missing" && Number(v) > 5 && "text-danger")}>{v}</p>
+                  <p className={cn("text-[18px] font-semibold tabular-nums text-foreground", label === "Missing" && Number(v) > 5 && "text-danger")}>{v}</p>
                   <p className="text-[11px] text-foreground-muted">{label}</p>
                 </div>
               ))}
             </div>
-            <p className="mt-2 text-[11.5px] text-foreground-subtle">Counts only. Their notes, tasks and messages stay private.</p>
+            <p className="mt-2 text-[12px] text-foreground-subtle">Counts only. Their notes, tasks and messages stay private.</p>
           </Card>
 
           <Card title="Rewards">
@@ -303,13 +303,13 @@ function DrawerBody({ userId, onClose, onPopup }: { userId: string; onClose: () 
                     [
                       ["Level", `${p.rewards.level}`],
                       ["XP", p.rewards.xp],
-                      ["Streak", `${p.rewards.streak} 🔥`],
+                      ["Streak", `${p.rewards.streak} days`],
                       ["Badges", p.rewards.badges],
                       ["Unlocked", p.rewards.unlocked],
                     ] as const
                   ).map(([label, v]) => (
                     <div key={label} className="rounded-[12px] bg-overlay-hover px-2 py-2.5">
-                      <p className="text-[18px] font-bold tabular-nums text-foreground">{v}</p>
+                      <p className="text-[18px] font-semibold tabular-nums text-foreground">{v}</p>
                       <p className="text-[11px] text-foreground-muted">{label}</p>
                     </div>
                   ))}
@@ -376,7 +376,7 @@ function DrawerBody({ userId, onClose, onPopup }: { userId: string; onClose: () 
 }
 
 function HeroChip({ on, children }: { on: boolean; children: React.ReactNode }) {
-  return <span className={cn("rounded-full px-2.5 py-1 text-[11.5px] font-semibold", on ? "bg-white/22 text-white" : "bg-black/15 text-white/60 line-through decoration-white/40")}>{children}</span>;
+  return <span className={cn("rounded-full px-2.5 py-1 text-[12px] font-semibold", on ? "bg-white/22 text-white" : "bg-black/15 text-white/60 line-through decoration-white/40")}>{children}</span>;
 }
 
 function ActionBtn({ icon, children, onClick, danger, busy }: { icon: React.ReactNode; children: React.ReactNode; onClick: () => void; danger?: boolean; busy?: boolean }) {
@@ -384,7 +384,7 @@ function ActionBtn({ icon, children, onClick, danger, busy }: { icon: React.Reac
     <button
       onClick={onClick}
       disabled={busy}
-      className={cn("flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[12.5px] font-semibold transition-colors disabled:opacity-60", danger ? "text-danger hover:bg-danger/10" : "bg-overlay-hover text-foreground hover:bg-overlay-hover-strong")}
+      className={cn("flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-semibold transition-colors disabled:opacity-60", danger ? "text-danger hover:bg-danger/10" : "bg-overlay-hover text-foreground hover:bg-overlay-hover-strong")}
     >
       {icon}
       {children}
@@ -395,8 +395,8 @@ function ActionBtn({ icon, children, onClick, danger, busy }: { icon: React.Reac
 function Stat({ label, value, sub }: { label: string; value: React.ReactNode; sub?: string }) {
   return (
     <div className="rounded-[16px] border border-border/70 bg-surface px-3 py-2.5">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.05em] text-foreground-subtle">{label}</p>
-      <p className="text-[19px] font-bold tabular-nums text-foreground">{value}</p>
+      <p className="text-[12px] font-semibold text-foreground-subtle">{label}</p>
+      <p className="text-[20px] font-semibold tabular-nums text-foreground">{value}</p>
       {sub && <p className="text-[11px] text-foreground-muted">{sub}</p>}
     </div>
   );
@@ -408,7 +408,7 @@ function HealthRow({ icon, label, ok, children }: { icon: React.ReactNode; label
       <span className={cn("mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full", ok ? "bg-success/12 text-success" : "bg-overlay-hover text-foreground-subtle")}>{ok ? icon : <AlertTriangle className="size-4" />}</span>
       <span className="min-w-0 flex-1">
         <span className="block font-semibold text-foreground">{label}</span>
-        <span className="block text-[12.5px] text-foreground-muted">{children}</span>
+        <span className="block text-[13px] text-foreground-muted">{children}</span>
       </span>
     </li>
   );
@@ -494,12 +494,12 @@ function Thread({ userId, name, messages, onSent }: { userId: string; name: stri
     <Card title={`Messages with ${name.split(" ")[0]}`}>
       <div className="mb-3 flex max-h-72 flex-col gap-2 overflow-y-auto">
         {messages.length === 0 ? (
-          <p className="text-[12.5px] text-foreground-muted">No messages yet. They&apos;ll see yours in their bell and can reply.</p>
+          <p className="text-[13px] text-foreground-muted">No messages yet. They&apos;ll see yours in their bell and can reply.</p>
         ) : (
           messages.map((m) => (
             <div key={m.id} className={cn("max-w-[85%] rounded-[16px] px-3 py-2 text-[13px]", m.fromAdmin ? "self-end rounded-br-[6px] bg-accent text-accent-foreground" : "self-start rounded-bl-[6px] bg-overlay-hover text-foreground")}>
               <p className="whitespace-pre-wrap break-words">{m.body}</p>
-              <p className={cn("mt-0.5 text-[10.5px]", m.fromAdmin ? "text-accent-foreground/70" : "text-foreground-subtle")}>
+              <p className={cn("mt-0.5 text-[11px]", m.fromAdmin ? "text-accent-foreground/70" : "text-foreground-subtle")}>
                 {timeAgo(m.createdAt)}
                 {m.fromAdmin && (m.readAt ? " · read" : " · sent")}
               </p>
@@ -535,11 +535,11 @@ function RewardPowers({ onAct, busy }: { onAct: (body: object, ok: string) => vo
   const [note, setNote] = useState("");
   const [item, setItem] = useState("");
   const field = "h-9 rounded-[10px] border border-border bg-surface px-2.5 text-[13px] outline-none";
-  const btn = "h-9 rounded-full bg-foreground px-3.5 text-[12.5px] font-semibold text-background disabled:opacity-50";
+  const btn = "h-9 rounded-full bg-foreground px-3.5 text-[13px] font-semibold text-background disabled:opacity-50";
   const groups = [...new Set(SHOP.map((i) => i.kind))];
   return (
     <div className="mt-3 flex flex-col gap-2.5 rounded-[14px] border border-dashed border-border p-3">
-      <p className="text-[11.5px] font-semibold uppercase tracking-wide text-foreground-subtle">Admin powers</p>
+      <p className="text-[12px] font-semibold text-foreground-subtle">Admin powers</p>
       <div className="flex flex-wrap items-center gap-2">
         <input value={gems} onChange={(e) => setGems(e.target.value.replace(/[^-0-9]/g, ""))} className={cn(field, "w-20 tabular-nums")} aria-label="Gems" />
         <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={140} placeholder="Note (optional)" className={cn(field, "min-w-0 flex-1")} />
@@ -566,17 +566,17 @@ function RewardPowers({ onAct, busy }: { onAct: (body: object, ok: string) => vo
         </button>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <button disabled={busy === "freezes"} onClick={() => onAct({ action: "freezes", n: 1 }, "Gave a streak freeze")} className="h-9 rounded-full bg-sky-500/15 px-3.5 text-[12.5px] font-semibold text-sky-700 dark:text-sky-300">
+        <button disabled={busy === "freezes"} onClick={() => onAct({ action: "freezes", n: 1 }, "Gave a streak freeze")} className="h-9 rounded-full bg-sky-500/15 px-3.5 text-[13px] font-semibold text-sky-700 dark:text-sky-300">
           +1 freeze
         </button>
-        <button disabled={busy === "freezes"} onClick={() => onAct({ action: "freezes", n: 3 }, "Gave 3 streak freezes")} className="h-9 rounded-full bg-sky-500/15 px-3.5 text-[12.5px] font-semibold text-sky-700 dark:text-sky-300">
+        <button disabled={busy === "freezes"} onClick={() => onAct({ action: "freezes", n: 3 }, "Gave 3 streak freezes")} className="h-9 rounded-full bg-sky-500/15 px-3.5 text-[13px] font-semibold text-sky-700 dark:text-sky-300">
           +3 freezes
         </button>
         <span className="flex-1" />
-        <button disabled={busy === "league"} onClick={() => onAct({ action: "league", delta: -1 }, "Moved down a league")} className="h-9 rounded-full bg-overlay-hover px-3.5 text-[12.5px] font-semibold text-foreground">
+        <button disabled={busy === "league"} onClick={() => onAct({ action: "league", delta: -1 }, "Moved down a league")} className="h-9 rounded-full bg-overlay-hover px-3.5 text-[13px] font-semibold text-foreground">
           League down
         </button>
-        <button disabled={busy === "league"} onClick={() => onAct({ action: "league", delta: 1 }, "Promoted a league")} className="h-9 rounded-full bg-emerald-500/15 px-3.5 text-[12.5px] font-semibold text-emerald-700 dark:text-emerald-300">
+        <button disabled={busy === "league"} onClick={() => onAct({ action: "league", delta: 1 }, "Promoted a league")} className="h-9 rounded-full bg-emerald-500/15 px-3.5 text-[13px] font-semibold text-emerald-700 dark:text-emerald-300">
           Promote
         </button>
       </div>

@@ -73,7 +73,7 @@ export function Writer({
           </Button>
           <div className="min-w-0 flex-1 text-center">
             <DialogTitle className="truncate text-[14px] font-semibold">{assignment.name}</DialogTitle>
-            <p className="truncate text-[11.5px] text-foreground-subtle">{assignment.course.name}</p>
+            <p className="truncate text-[12px] text-foreground-subtle">{assignment.course.name}</p>
           </div>
           <Button
             variant="ghost"
@@ -94,11 +94,11 @@ export function Writer({
         <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
           {showPrompt && (
             <aside className="max-h-[38vh] shrink-0 overflow-y-auto border-b border-border bg-overlay-hover/40 px-5 py-4 lg:max-h-none lg:w-[400px] lg:border-b-0 lg:border-r lg:px-6 lg:py-6">
-              <p className="mb-2 text-[11.5px] font-semibold uppercase tracking-wide text-foreground-subtle">Instructions</p>
+              <p className="mb-2 text-[12px] font-semibold text-foreground-subtle">Instructions</p>
               {description ? (
                 <div className="canvas-content text-[14px] leading-relaxed text-foreground" dangerouslySetInnerHTML={{ __html: sanitizeCanvasHtml(description) }} />
               ) : (
-                <p className="text-[13.5px] text-foreground-muted">No instructions were added for this one.</p>
+                <p className="text-[14px] text-foreground-muted">No instructions were added for this one.</p>
               )}
             </aside>
           )}
@@ -117,11 +117,11 @@ export function Writer({
                 }}
                 placeholder="Start writing…"
                 spellCheck
-                className="h-full w-full max-w-[72ch] resize-none bg-transparent px-6 py-8 text-[17px] leading-[1.8] text-foreground outline-none placeholder:text-foreground-subtle sm:px-10 sm:py-12"
+                className="h-full w-full max-w-[72ch] resize-none bg-transparent px-6 py-8 text-[18px] leading-[1.8] text-foreground outline-none placeholder:text-foreground-subtle sm:px-10 sm:py-12"
               />
             </div>
             {error && (
-              <div className="flex shrink-0 items-center gap-2 border-t border-danger/25 bg-danger-soft px-4 py-2.5 text-[12.5px] text-foreground">
+              <div className="flex shrink-0 items-center gap-2 border-t border-danger/25 bg-danger-soft px-4 py-2.5 text-[13px] text-foreground">
                 <AlertCircle className="size-4 shrink-0 text-danger" />
                 {error}
               </div>

@@ -150,7 +150,7 @@ export function DocketEventDialog({
               <Input value={d.title} onChange={(e) => set("title", e.target.value)} placeholder="What's happening?" autoFocus className="h-11 text-[15px]" />
 
               <div className="flex items-center justify-between rounded-[14px] bg-overlay-hover px-3.5 py-2.5">
-                <span className="text-[13.5px] font-medium text-foreground">All day</span>
+                <span className="text-[14px] font-medium text-foreground">All day</span>
                 <Switch checked={d.allDay} onCheckedChange={(v) => set("allDay", v)} />
               </div>
 

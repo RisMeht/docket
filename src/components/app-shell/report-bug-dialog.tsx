@@ -37,7 +37,7 @@ export function ReportBugDialog({ open, onOpenChange }: { open: boolean; onOpenC
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-sm">
         <DialogHeader>
-          <div className="flex size-9 items-center justify-center rounded-full bg-accent-soft">
+          <div className="flex size-9 items-center justify-center">
             <Bug className="size-4 text-accent" />
           </div>
           <DialogTitle className="pt-2">Report a bug or request</DialogTitle>

@@ -38,7 +38,7 @@ export function AiSection({ openUser }: { openUser: (id: string) => void }) {
                     <span className="block truncate text-[13px] font-semibold text-foreground">{u.name}</span>
                     <span className="block truncate text-[12px] text-foreground-muted">{u.email}</span>
                   </span>
-                  <span className="text-right text-[12.5px] tabular-nums text-foreground-muted">
+                  <span className="text-right text-[13px] tabular-nums text-foreground-muted">
                     <b className="text-foreground">{u.requests}</b> asks · {Math.round(u.tokens / 1000)}k tokens
                   </span>
                   <Chip tone={u.cost > 0.1 ? "warn" : "neutral"}>${u.cost.toFixed(3)}</Chip>
@@ -88,7 +88,7 @@ export function AuditSection({ openUser }: { openUser: (id: string) => void }) {
                 </>
               )}
               <span className="text-foreground-subtle"> · {timeAgo(e.at)}</span>
-              {e.detail && <span className="block text-[12.5px] text-foreground-muted">{e.detail}</span>}
+              {e.detail && <span className="block text-[13px] text-foreground-muted">{e.detail}</span>}
             </li>
           ))}
         </ol>
@@ -150,7 +150,7 @@ function FlagRow({ title, hint, on, onChange, icon }: { title: string; hint: str
     <li className="flex items-center gap-3 py-3">
       {icon && <span className="flex size-8 items-center justify-center rounded-full bg-accent-soft text-accent">{icon}</span>}
       <span className="min-w-0 flex-1">
-        <span className="block text-[13.5px] font-semibold text-foreground">{title}</span>
+        <span className="block text-[14px] font-semibold text-foreground">{title}</span>
         <span className="block text-[12px] text-foreground-muted">{hint}</span>
       </span>
       <Switch checked={on} onCheckedChange={onChange} />

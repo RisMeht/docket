@@ -56,15 +56,15 @@ export function FamilyPanel() {
   return (
     <div className="flex flex-col gap-4">
       <div className="glass-field flex items-center gap-2 rounded-[12px] py-1.5 pl-3 pr-1.5">
-        <input readOnly value={f.url} onFocus={(e) => e.currentTarget.select()} className="min-w-0 flex-1 bg-transparent text-[12.5px] text-foreground-muted outline-none" aria-label="Family link" />
-        <button onClick={() => void navigator.clipboard.writeText(f.url).then(() => toast.success("Link copied"))} className="flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-accent-soft px-3 text-[12.5px] font-semibold text-accent">
+        <input readOnly value={f.url} onFocus={(e) => e.currentTarget.select()} className="min-w-0 flex-1 bg-transparent text-[13px] text-foreground-muted outline-none" aria-label="Family link" />
+        <button onClick={() => void navigator.clipboard.writeText(f.url).then(() => toast.success("Link copied"))} className="flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-accent-soft px-3 text-[13px] font-semibold text-accent">
           <Copy className="size-3.5" /> Copy
         </button>
       </div>
 
       <div className="flex items-center gap-3.5">
         <span className="min-w-0 flex-1">
-          <span className="block text-[13.5px] font-medium text-foreground">Weekly email on Sundays</span>
+          <span className="block text-[14px] font-medium text-foreground">Weekly email on Sundays</span>
           <span className="block text-[12px] leading-relaxed text-foreground-subtle">Grades, what&apos;s due and what&apos;s missing, sent to the addresses below.</span>
         </span>
         <Switch checked={f.digest} onCheckedChange={(v) => void call("PUT", { digest: v })} disabled={busy || f.emails.length === 0} aria-label="Weekly email" />
@@ -73,7 +73,7 @@ export function FamilyPanel() {
       <div>
         <div className="flex flex-wrap gap-1.5">
           {f.emails.map((e) => (
-            <span key={e} className="flex items-center gap-1 rounded-full bg-accent-soft py-0.5 pl-2.5 pr-1 text-[12.5px] font-semibold text-accent">
+            <span key={e} className="flex items-center gap-1 rounded-full bg-accent-soft py-0.5 pl-2.5 pr-1 text-[13px] font-semibold text-accent">
               {e}
               <button onClick={() => void call("PUT", { emails: f.emails.filter((x) => x !== e), ...(f.emails.length === 1 ? { digest: false } : {}) })} aria-label={`Remove ${e}`} className="flex size-5 items-center justify-center rounded-full hover:bg-accent/15">
                 <X className="size-3" />
@@ -95,7 +95,7 @@ export function FamilyPanel() {
         </form>
       </div>
 
-      {f.opens.length > 0 && <p className="text-[12.5px] text-foreground-subtle">Last opened {DateTime.fromISO(f.opens[0]).toRelative()}.</p>}
+      {f.opens.length > 0 && <p className="text-[13px] text-foreground-subtle">Last opened {DateTime.fromISO(f.opens[0]).toRelative()}.</p>}
 
       <div className="flex flex-wrap gap-2">
         <Button size="sm" variant="secondary" onClick={() => window.confirm("Replace the link? The old one stops working.") && void call("POST")} disabled={busy}>

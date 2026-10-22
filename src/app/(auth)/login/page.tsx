@@ -46,7 +46,7 @@ function LoginForm() {
 
   return (
     <div className="rounded-[var(--radius-xl)] border border-border bg-surface p-7 shadow-[var(--shadow-lg)]">
-      <h1 className="text-[19px] font-semibold tracking-tight">Welcome back</h1>
+      <h1 className="text-[20px] font-semibold tracking-tight">Welcome back</h1>
       <p className="mt-1 text-sm text-foreground-subtle">Log in to see what's due.</p>
 
       <div className="mt-6 flex flex-col gap-2.5">

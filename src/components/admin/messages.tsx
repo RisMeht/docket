@@ -28,7 +28,7 @@ export function MessagesSection({ preset }: { preset: string[] | null }) {
           <SquarePen className="size-4" /> New message
         </button>
         {threads.length === 0 ? (
-          <p className="px-3 py-6 text-center text-[12.5px] text-foreground-muted">No conversations yet.</p>
+          <p className="px-3 py-6 text-center text-[13px] text-foreground-muted">No conversations yet.</p>
         ) : (
           <ul className="flex flex-col">
             {threads.map((t) => (
@@ -51,7 +51,7 @@ export function MessagesSection({ preset }: { preset: string[] | null }) {
                       {t.last.body}
                     </span>
                   </span>
-                  {t.unread > 0 && <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-accent text-[11px] font-bold text-accent-foreground">{t.unread}</span>}
+                  {t.unread > 0 && <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-accent text-[11px] font-semibold text-accent-foreground">{t.unread}</span>}
                 </button>
               </li>
             ))}
@@ -102,9 +102,9 @@ function Conversation({ userId, name, onChange }: { userId: string; name: string
     <Card className="flex flex-col" title={name}>
       <div className="flex max-h-[460px] min-h-[300px] flex-1 flex-col gap-2 overflow-y-auto py-2">
         {(data?.messages ?? []).map((m) => (
-          <div key={m.id} className={cn("max-w-[75%] rounded-[18px] px-3.5 py-2 text-[13.5px]", m.fromAdmin ? "self-end rounded-br-[6px] bg-accent text-accent-foreground" : "self-start rounded-bl-[6px] bg-overlay-hover text-foreground")}>
+          <div key={m.id} className={cn("max-w-[75%] rounded-[18px] px-3.5 py-2 text-[14px]", m.fromAdmin ? "self-end rounded-br-[6px] bg-accent text-accent-foreground" : "self-start rounded-bl-[6px] bg-overlay-hover text-foreground")}>
             <p className="whitespace-pre-wrap break-words">{m.body}</p>
-            <p className={cn("mt-0.5 text-[10.5px]", m.fromAdmin ? "text-accent-foreground/70" : "text-foreground-subtle")}>
+            <p className={cn("mt-0.5 text-[11px]", m.fromAdmin ? "text-accent-foreground/70" : "text-foreground-subtle")}>
               {new Date(m.createdAt).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
               {m.fromAdmin && (m.readAt ? " · read" : " · delivered")}
             </p>
@@ -123,7 +123,7 @@ function Conversation({ userId, name, onChange }: { userId: string; name: string
           }}
           rows={1}
           placeholder="Reply…"
-          className="glass-field field-sizing-content max-h-32 min-h-10 flex-1 resize-none rounded-[14px] px-3 py-2 text-[13.5px] outline-none"
+          className="glass-field field-sizing-content max-h-32 min-h-10 flex-1 resize-none rounded-[14px] px-3 py-2 text-[14px] outline-none"
         />
         <button onClick={send} className="glass-tint flex size-10 items-center justify-center rounded-full text-accent-foreground" aria-label="Send">
           <Send className="size-4" />
@@ -156,7 +156,7 @@ function Compose({ initial, onSent }: { initial: string[]; onSent: (ids: string[
   return (
     <Card title="New message">
       <div className="mb-3 flex flex-wrap items-center gap-1.5 rounded-[14px] border border-border px-2 py-1.5">
-        <span className="px-1 text-[12.5px] text-foreground-subtle">To</span>
+        <span className="px-1 text-[13px] text-foreground-subtle">To</span>
         {to.map((id) => {
           const u = users.find((x) => x.id === id);
           return (
@@ -178,20 +178,20 @@ function Compose({ initial, onSent }: { initial: string[]; onSent: (ids: string[
                     }}
                     className="flex w-full items-center gap-2 rounded-[10px] px-2 py-1.5 text-left text-[13px] hover:bg-overlay-hover"
                   >
-                    <Initials name={u.name} className="size-6 text-[10px]" /> {u.name} <span className="truncate text-foreground-subtle">{u.email}</span>
+                    <Initials name={u.name} className="size-6 text-[11px]" /> {u.name} <span className="truncate text-foreground-subtle">{u.email}</span>
                   </button>
                 </li>
               ))}
             </ul>
           )}
         </div>
-        <button onClick={() => setTo(users.map((u) => u.id))} className="rounded-full px-2 py-1 text-[11.5px] font-semibold text-foreground-subtle hover:text-foreground">
+        <button onClick={() => setTo(users.map((u) => u.id))} className="rounded-full px-2 py-1 text-[12px] font-semibold text-foreground-subtle hover:text-foreground">
           Everyone
         </button>
       </div>
-      <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={6} placeholder="Write it like a person. They can reply right from Docket." className="glass-field w-full resize-none rounded-[14px] px-3 py-2.5 text-[13.5px] outline-none" />
+      <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={6} placeholder="Write it like a person. They can reply right from Docket." className="glass-field w-full resize-none rounded-[14px] px-3 py-2.5 text-[14px] outline-none" />
       <div className="mt-3 flex items-center gap-3">
-        <label className="flex items-center gap-2 text-[12.5px] text-foreground-muted">
+        <label className="flex items-center gap-2 text-[13px] text-foreground-muted">
           <input type="checkbox" checked={push} onChange={(e) => setPush(e.target.checked)} /> Also push to their phones
         </label>
         <button onClick={send} disabled={sending || !to.length || !body.trim()} className="glass-tint ml-auto flex items-center gap-2 rounded-full px-5 py-2 text-[13px] font-semibold text-accent-foreground disabled:opacity-50">

@@ -44,8 +44,8 @@ function ReviewDialog({ assignment, review, onClose, onDone }: { assignment: Ass
     <Dialog open={!!review} onOpenChange={(v) => !v && onClose()}>
       <DialogContent className="flex max-h-[88dvh] max-w-xl flex-col gap-0 overflow-hidden p-0">
         <DialogHeader className="mb-0 shrink-0 border-b border-border px-5 pb-4 pt-5">
-          <DialogTitle className="pr-8 text-[19px]">Peer review</DialogTitle>
-          <p className="text-[12.5px] text-foreground-muted">{assignment.name}</p>
+          <DialogTitle className="pr-8 text-[20px]">Peer review</DialogTitle>
+          <p className="text-[13px] text-foreground-muted">{assignment.name}</p>
         </DialogHeader>
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
           {loading ? (
@@ -64,15 +64,15 @@ function ReviewDialog({ assignment, review, onClose, onDone }: { assignment: Ass
                   <span className="min-w-0 flex-1 truncate text-[14px] text-foreground">{f.display_name}</span>
                 </button>
               ))}
-              {!data?.body && !data?.url && !(data?.attachments ?? []).length && <p className="text-[13.5px] text-foreground-muted">Nothing to read here yet.</p>}
+              {!data?.body && !data?.url && !(data?.attachments ?? []).length && <p className="text-[14px] text-foreground-muted">Nothing to read here yet.</p>}
             </div>
           )}
           {!!data?.submission_comments?.length && (
             <div className="mt-5">
-              <p className="pb-2 text-[11.5px] font-semibold uppercase tracking-wide text-foreground-subtle">Comments so far</p>
+              <p className="pb-2 text-[12px] font-semibold text-foreground-subtle">Comments so far</p>
               <ul className="flex flex-col gap-2">
                 {data.submission_comments.map((c) => (
-                  <li key={c.id} className="rounded-[12px] bg-overlay-hover px-3 py-2 text-[13.5px]">
+                  <li key={c.id} className="rounded-[12px] bg-overlay-hover px-3 py-2 text-[14px]">
                     <span className="font-semibold text-foreground">{c.author_name ?? "Someone"}: </span>
                     <span className="text-foreground-muted">{c.comment}</span>
                   </li>
@@ -88,7 +88,7 @@ function ReviewDialog({ assignment, review, onClose, onDone }: { assignment: Ass
               {busy ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />} Send
             </button>
           </div>
-          <p className="mt-1.5 px-1 text-[11.5px] text-foreground-subtle">Sending a comment marks this review as done.</p>
+          <p className="mt-1.5 px-1 text-[12px] text-foreground-subtle">Sending a comment marks this review as done.</p>
         </div>
       </DialogContent>
     </Dialog>
@@ -119,7 +119,7 @@ export function PeerReviews({ assignment, enabled }: { assignment: AssignmentDTO
           return (
             <li key={r.id ?? i}>
               <button onClick={() => setOpen(r)} className="flex w-full items-center gap-3 rounded-[12px] bg-overlay-hover px-3 py-2.5 text-left transition-colors hover:bg-overlay-hover-strong">
-                <span className="min-w-0 flex-1 truncate text-[13.5px] font-medium text-foreground">{r.user?.display_name ?? r.user?.name ?? `Classmate ${i + 1}`}</span>
+                <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-foreground">{r.user?.display_name ?? r.user?.name ?? `Classmate ${i + 1}`}</span>
                 {done ? <Check className="size-4 text-success" weight="bold" /> : <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-[12px] font-semibold text-accent">Review</span>}
               </button>
             </li>

@@ -75,8 +75,8 @@ function Row({ icon, label, children }: { icon: React.ReactNode; label: string; 
     <div className="flex items-start gap-3 py-2">
       <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-[9px] bg-overlay-hover text-foreground-muted">{icon}</span>
       <div className="min-w-0 flex-1">
-        <p className="text-[11px] font-semibold uppercase tracking-wide text-foreground-subtle">{label}</p>
-        <div className="text-[13.5px] leading-snug text-foreground">{children}</div>
+        <p className="text-[12px] font-semibold text-foreground-subtle">{label}</p>
+        <div className="text-[14px] leading-snug text-foreground">{children}</div>
       </div>
     </div>
   );
@@ -167,7 +167,7 @@ export function AssignmentFacts({ live, latePolicy, timezone, description }: { l
       <div className="divide-y divide-border">{rows}</div>
       {files.length > 0 && (
         <div className="pb-2 pt-2.5">
-          <p className="pb-1.5 text-[11px] font-semibold uppercase tracking-wide text-foreground-subtle">Files in the instructions</p>
+          <p className="pb-1.5 text-[12px] font-semibold text-foreground-subtle">Files in the instructions</p>
           <ul className="flex flex-col gap-1">
             {files.map((f) => (
               <li key={f.id} className="flex items-center gap-1">

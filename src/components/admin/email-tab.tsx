@@ -137,7 +137,7 @@ export function EmailTab() {
                   )}
                 >
                   <p className={cn("text-[13px] font-semibold", template === x.id ? "text-accent" : "text-foreground")}>{x.label}</p>
-                  <p className="mt-0.5 text-[11.5px] leading-snug text-foreground-muted">{x.desc}</p>
+                  <p className="mt-0.5 text-[12px] leading-snug text-foreground-muted">{x.desc}</p>
                 </button>
               ))}
             </div>
@@ -151,7 +151,7 @@ export function EmailTab() {
                   key={s.id}
                   onClick={() => setSegment(s.id)}
                   className={cn(
-                    "rounded-full border px-3 py-1.5 text-[12.5px] font-medium transition-colors",
+                    "rounded-full border px-3 py-1.5 text-[13px] font-medium transition-colors",
                     segment === s.id ? "border-foreground bg-foreground text-background" : "border-border text-foreground-muted hover:text-foreground"
                   )}
                 >
@@ -183,12 +183,12 @@ export function EmailTab() {
                           {on && <Check className="size-3" />}
                         </span>
                         <span className="min-w-0 flex-1 truncate text-[13px] text-foreground">{u.name}</span>
-                        <span className="truncate text-[11.5px] text-foreground-subtle">{u.email}</span>
+                        <span className="truncate text-[12px] text-foreground-subtle">{u.email}</span>
                       </button>
                     );
                   })}
                 </div>
-                <p className="border-t border-border px-3 py-1.5 text-[11.5px] text-foreground-muted">{picked.size} selected</p>
+                <p className="border-t border-border px-3 py-1.5 text-[12px] text-foreground-muted">{picked.size} selected</p>
               </div>
             )}
           </section>
@@ -196,7 +196,7 @@ export function EmailTab() {
           <div>
             <Label className="mb-1.5 block">Also send to (any email addresses)</Label>
             <Textarea value={extra} onChange={(e) => setExtra(e.target.value)} rows={2} placeholder="friend@school.org, someone@gmail.com" />
-            {extraList.length > 0 && <p className="mt-1 text-[11.5px] text-foreground-muted">{extraList.length} extra address{extraList.length === 1 ? "" : "es"}</p>}
+            {extraList.length > 0 && <p className="mt-1 text-[12px] text-foreground-muted">{extraList.length} extra address{extraList.length === 1 ? "" : "es"}</p>}
           </div>
 
           {t.fields.length > 0 && (
@@ -243,7 +243,7 @@ export function EmailTab() {
             </Button>
           </div>
           {preview && preview.missing?.length > 0 && (
-            <p className="rounded-[var(--radius-md)] border border-warning/30 bg-warning-soft px-3 py-2 text-[12.5px] text-foreground">
+            <p className="rounded-[var(--radius-md)] border border-warning/30 bg-warning-soft px-3 py-2 text-[13px] text-foreground">
               <b>No email on file yet:</b> {preview.missing.slice(0, 8).join(", ")}
               {preview.missing.length > 8 ? ` and ${preview.missing.length - 8} more` : ""}. These are Canvas sign-ins; Docket fills in their
               school email from Canvas on their next sync, or they can add one in Settings.
@@ -251,7 +251,7 @@ export function EmailTab() {
           )}
           {results && (
             <div className="rounded-[var(--radius-md)] border border-border bg-surface">
-              <p className="border-b border-border px-3 py-2 text-[12.5px] font-semibold text-foreground">
+              <p className="border-b border-border px-3 py-2 text-[13px] font-semibold text-foreground">
                 Last send: {results.filter((r) => r.ok).length} delivered to Resend · {results.filter((r) => !r.ok).length} not sent
               </p>
               <div className="max-h-56 overflow-y-auto">
@@ -271,12 +271,12 @@ export function EmailTab() {
         <div className="flex min-w-0 flex-col gap-2">
           <div className="flex items-baseline justify-between gap-2">
             <Label>Preview</Label>
-            {preview && <span className="truncate text-[11.5px] text-foreground-subtle">as {preview.sampleName} would see it</span>}
+            {preview && <span className="truncate text-[12px] text-foreground-subtle">as {preview.sampleName} would see it</span>}
           </div>
           <div className="overflow-hidden rounded-[var(--radius-lg)] border border-border bg-surface">
             <div className="border-b border-border px-4 py-2.5">
               <p className="text-[11px] text-foreground-subtle">Subject</p>
-              <p className="truncate text-[13.5px] font-semibold text-foreground">{preview?.subject || "…"}</p>
+              <p className="truncate text-[14px] font-semibold text-foreground">{preview?.subject || "…"}</p>
             </div>
             <iframe title="Email preview" srcDoc={preview?.html ?? ""} sandbox="" className="h-[640px] w-full bg-[#f4f3f0]" />
           </div>
@@ -286,7 +286,7 @@ export function EmailTab() {
       <section>
         <Label className="mb-2 block">Sent campaigns</Label>
         <div className="overflow-x-auto rounded-[var(--radius-lg)] border border-border bg-surface">
-          <table className="w-full min-w-[560px] text-[12.5px]">
+          <table className="w-full min-w-[560px] text-[13px]">
             <thead>
               <tr className="border-b border-border text-left text-foreground-muted">
                 <th className="px-3 py-2 font-medium">When</th>

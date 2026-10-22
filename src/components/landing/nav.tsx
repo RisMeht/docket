@@ -30,7 +30,7 @@ export function LandingNav() {
           </Link>
           <Link
             href="/signup"
-            className="rounded-[8px] bg-[#0875e1] px-4 py-2 text-[13.5px] font-semibold text-white transition-[transform,background-color] duration-200 hover:bg-[#0069d4] active:scale-[0.98]"
+            className="rounded-full bg-[#101114] px-4 py-2 text-[14px] font-semibold text-white transition-[background-color,scale] duration-150 hover:bg-black active:scale-[0.97]"
           >
             Sign up free
           </Link>

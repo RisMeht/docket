@@ -95,8 +95,8 @@ export function FileBrowser({ scope, color }: { scope: Scope; color: string }) {
     }
   }
 
-  if (rootStatus === 403 || rootStatus === 404) return <p className="glass-note rounded-[14px] px-4 py-3 text-[13.5px] text-foreground-muted">Files are turned off here.</p>;
-  if (rootError) return <p className="glass-note rounded-[14px] px-4 py-3 text-[13.5px] text-foreground-muted">Files need a Canvas token connection.</p>;
+  if (rootStatus === 403 || rootStatus === 404) return <p className="glass-note rounded-[14px] px-4 py-3 text-[14px] text-foreground-muted">Files are turned off here.</p>;
+  if (rootError) return <p className="glass-note rounded-[14px] px-4 py-3 text-[14px] text-foreground-muted">Files need a Canvas token connection.</p>;
 
   return (
     <div className="flex flex-col gap-3">
@@ -110,7 +110,7 @@ export function FileBrowser({ scope, color }: { scope: Scope; color: string }) {
             </button>
           )}
         </label>
-        <div className="glass-control flex h-10 items-center rounded-full p-1 text-[12.5px] font-semibold">
+        <div className="glass-control flex h-10 items-center rounded-full p-1 text-[13px] font-semibold">
           {(["name", "date", "size"] as const).map((s) => (
             <button key={s} onClick={() => setSort(s)} className={cn("h-8 rounded-full px-3 capitalize transition-colors", sort === s ? "bg-accent-soft text-accent" : "text-foreground-muted hover:text-foreground")}>
               {s === "date" ? "Newest" : s}
@@ -131,7 +131,7 @@ export function FileBrowser({ scope, color }: { scope: Scope; color: string }) {
       </div>
 
       {!term && (
-        <nav aria-label="Folder path" className="glass-text flex w-fit max-w-full flex-wrap items-center gap-1 rounded-full px-3 py-1.5 text-[12.5px]">
+        <nav aria-label="Folder path" className="glass-text flex w-fit max-w-full flex-wrap items-center gap-1 rounded-full px-3 py-1.5 text-[13px]">
           {crumbs.map((c, i) => (
             <span key={`${c.id}-${i}`} className="flex items-center gap-1">
               {i > 0 && <ChevronRight className="size-3 text-foreground-subtle" />}
@@ -171,7 +171,7 @@ export function FileBrowser({ scope, color }: { scope: Scope; color: string }) {
                     onClick={() => toggle(f.id)}
                     aria-label={on ? "Unselect" : "Select"}
                     aria-pressed={on}
-                    className={cn("ml-1 flex size-5 shrink-0 items-center justify-center rounded-md border text-[10px] transition-colors", on ? "border-accent bg-accent text-accent-foreground" : "border-border-strong text-transparent hover:border-accent")}
+                    className={cn("ml-1 flex size-5 shrink-0 items-center justify-center rounded-md border text-[11px] transition-colors", on ? "border-accent bg-accent text-accent-foreground" : "border-border-strong text-transparent hover:border-accent")}
                   >
                     ✓
                   </button>
@@ -181,7 +181,7 @@ export function FileBrowser({ scope, color }: { scope: Scope; color: string }) {
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[14px] text-foreground">{f.display_name}</span>
-                      <span className="block truncate text-[11.5px] text-foreground-subtle">{[fmtSize(f.size), fmtDate(f.updated_at)].filter(Boolean).join(" · ")}</span>
+                      <span className="block truncate text-[12px] text-foreground-subtle">{[fmtSize(f.size), fmtDate(f.updated_at)].filter(Boolean).join(" · ")}</span>
                     </span>
                   </button>
                   <a href={`/api/files/${f.id}`} aria-label={`Download ${f.display_name}`} className="mr-1 flex size-9 shrink-0 items-center justify-center rounded-full text-foreground-subtle hover:bg-overlay-hover hover:text-foreground">
@@ -191,7 +191,7 @@ export function FileBrowser({ scope, color }: { scope: Scope; color: string }) {
               );
             })}
             {!loading && list.length === 0 && (term || (folders.data ?? []).length === 0) && (
-              <li className="px-4 py-10 text-center text-[13.5px] text-foreground-muted">{term ? `No files match “${term}”.` : "Nothing in this folder yet."}</li>
+              <li className="px-4 py-10 text-center text-[14px] text-foreground-muted">{term ? `No files match “${term}”.` : "Nothing in this folder yet."}</li>
             )}
           </ul>
         )}
@@ -199,7 +199,7 @@ export function FileBrowser({ scope, color }: { scope: Scope; color: string }) {
 
       {picked.size > 0 && (
         <div className="glass-control fixed inset-x-4 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-sm items-center gap-3 rounded-full px-4 py-2.5 md:bottom-6">
-          <span className="flex-1 text-[13.5px] font-semibold text-foreground">{picked.size} selected</span>
+          <span className="flex-1 text-[14px] font-semibold text-foreground">{picked.size} selected</span>
           <button onClick={() => setPicked(new Set())} className="text-[13px] font-semibold text-foreground-muted">Clear</button>
           <button onClick={downloadPicked} className="glass-tint flex h-9 items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold text-accent-foreground">
             <Download className="size-4" /> Download

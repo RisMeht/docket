@@ -52,7 +52,7 @@ function Mini({ icon, label, value, tone }: { icon: ReactNode; label: string; va
         {icon}
       </span>
       <div className="min-w-0">
-        <p className="text-[22px] font-bold leading-none tabular-nums text-foreground" style={{ color: tone }}>
+        <p className="text-[24px] font-semibold leading-none tabular-nums text-foreground" style={{ color: tone }}>
           {typeof value === "number" ? <AnimatedNumber value={value} /> : value}
         </p>
         <p className="mt-1 text-[12px] text-foreground-muted">{label}</p>
@@ -105,15 +105,15 @@ export default function AnalyticsPage() {
           <div className="relative">
             <Ring value={data.completionRate} />
             <div className="absolute inset-0 flex flex-col items-center justify-center">
-              <span className="text-[30px] font-bold leading-none tabular-nums text-foreground"><AnimatedNumber value={`${pct}%`} /></span>
+              <span className="text-[30px] font-semibold leading-none tabular-nums text-foreground"><AnimatedNumber value={`${pct}%`} /></span>
               <span className="mt-1 text-[11px] font-medium text-foreground-muted">complete</span>
             </div>
           </div>
           <div>
-            <p className="text-[22px] font-bold tracking-tight text-foreground">
+            <p className="text-[24px] font-semibold tracking-tight text-foreground">
               {completed} of {data.totalAssignments} done
             </p>
-            <p className="mt-1 max-w-xs text-[13.5px] text-foreground-muted">
+            <p className="mt-1 max-w-xs text-[14px] text-foreground-muted">
               {missing ? `${missing} missing. Start with those.` : "Nothing missing."}
             </p>
           </div>
@@ -173,7 +173,7 @@ export default function AnalyticsPage() {
           </div>
           <ul className="mt-5 flex flex-col gap-2.5">
             {statuses.map(([status, count]) => (
-              <li key={status} className="flex items-center gap-2.5 text-[13.5px]">
+              <li key={status} className="flex items-center gap-2.5 text-[14px]">
                 <span className="size-2.5 shrink-0 rounded-full" style={{ background: STATUS_COLOR[status] ?? "var(--foreground-subtle)" }} />
                 <span className="flex-1 text-foreground-muted">{STATUS_LABEL[status as AssignmentStatus] ?? status}</span>
                 <span className="font-semibold tabular-nums text-foreground"><AnimatedNumber value={count} /></span>

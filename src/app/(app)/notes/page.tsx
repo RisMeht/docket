@@ -158,7 +158,7 @@ function NotesView() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search"
-              className="min-w-0 flex-1 bg-transparent text-[13.5px] text-foreground outline-none placeholder:text-foreground-subtle"
+              className="min-w-0 flex-1 bg-transparent text-[14px] text-foreground outline-none placeholder:text-foreground-subtle"
             />
             {query && (
               <button onClick={() => setQuery("")} aria-label="Clear search" className="rounded-full p-0.5 text-foreground-subtle hover:text-foreground">
@@ -231,16 +231,16 @@ function NotesView() {
         <div className="mt-5 h-[60vh] animate-pulse rounded-[var(--radius-lg)] bg-overlay-hover" />
       ) : notes.length === 0 && !isNew ? (
         <div className="glass mt-5 flex flex-col items-center justify-center gap-3 rounded-[var(--radius-xl)] px-6 py-20 text-center">
-          <span className="flex size-14 items-center justify-center rounded-[18px] bg-accent-soft text-accent">
+          <span className="flex size-14 items-center justify-center rounded-[18px] text-accent">
             <StickyNote className="size-6" />
           </span>
           <span className="text-[18px] font-semibold text-foreground">No notes yet</span>
-          <span className="max-w-sm text-[13.5px] leading-relaxed text-foreground-muted">
+          <span className="max-w-sm text-[14px] leading-relaxed text-foreground-muted">
             Reading notes, exam prep, anything worth remembering. Start one and it saves as you type.
           </span>
           <button
             onClick={startNew}
-            className="glass-tint mt-2 flex h-11 items-center gap-2 rounded-full px-6 text-[14.5px] font-semibold text-accent-foreground transition-[filter,transform] hover:brightness-105 active:scale-[0.97]"
+            className="glass-tint mt-2 flex h-11 items-center gap-2 rounded-full px-6 text-[15px] font-semibold text-accent-foreground transition-[filter,transform] hover:brightness-105 active:scale-[0.97]"
           >
             <Plus className="size-4" /> Write your first note
           </button>
@@ -251,7 +251,7 @@ function NotesView() {
           <div className="flex min-h-0 flex-col border-r border-border">{list}</div>
           <div className="flex min-h-0 flex-col">
             {activeKey === "none" ? (
-              <div className="flex flex-1 flex-col items-center justify-center gap-2 text-center text-[13.5px] text-foreground-subtle">
+              <div className="flex flex-1 flex-col items-center justify-center gap-2 text-center text-[14px] text-foreground-subtle">
                 <StickyNote className="size-6" />
                 Pick a note, or start a new one.
               </div>
@@ -343,7 +343,7 @@ function NoteList({
             className="overflow-hidden"
           >
             {r.kind === "head" ? (
-              <h2 className="px-3 pb-1 pt-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-foreground-subtle">{r.label}</h2>
+              <h2 className="px-3 pb-1 pt-2.5 text-[12px] font-semibold text-foreground-subtle">{r.label}</h2>
             ) : r.kind === "draft" ? (
               <div className="py-px [perspective:700px]">
                 {/* A fresh page flips down into the list, a shine runs across it. */}
@@ -360,7 +360,7 @@ function NoteList({
                     </motion.span>
                     New note
                   </span>
-                  <span className="text-[12.5px] text-foreground-subtle">Start typing. It saves as you go.</span>
+                  <span className="text-[13px] text-foreground-subtle">Start typing. It saves as you go.</span>
                 </motion.div>
               </div>
             ) : (
@@ -397,12 +397,12 @@ function NoteRow({ n, on, onOpen }: { n: NoteDTO; on: boolean; onOpen: (n: NoteD
           </AnimatePresence>
           <span className="truncate text-[14px] font-semibold text-foreground">{n.title || "Untitled note"}</span>
         </span>
-        <span className="flex min-w-0 items-center gap-1.5 text-[12.5px]">
+        <span className="flex min-w-0 items-center gap-1.5 text-[13px]">
           <span className="shrink-0 text-foreground-subtle">{shortTime(n.updatedAt)}</span>
           <span className="truncate text-foreground-muted">{snippet || "No text"}</span>
         </span>
         {n.course && (
-          <span className="mt-0.5 flex items-center gap-1.5 text-[11.5px] text-foreground-subtle">
+          <span className="mt-0.5 flex items-center gap-1.5 text-[12px] text-foreground-subtle">
             <span className="size-1.5 rounded-full" style={{ background: n.course.color }} />
             <span className="truncate">{n.course.courseCode ?? n.course.name}</span>
           </span>
@@ -578,7 +578,7 @@ function EditorBody({
           )}
         </AnimatePresence>
         {!inline && (
-          <button onClick={onClose} className="glass-tint ml-1 h-9 rounded-full px-4 text-[13.5px] font-semibold text-accent-foreground transition-[filter] hover:brightness-105">
+          <button onClick={onClose} className="glass-tint ml-1 h-9 rounded-full px-4 text-[14px] font-semibold text-accent-foreground transition-[filter] hover:brightness-105">
             Done
           </button>
         )}
@@ -595,7 +595,7 @@ function EditorBody({
               }}
               placeholder="Title"
               autoFocus={!note}
-              className="w-full bg-transparent text-[26px] font-semibold tracking-[-0.015em] text-foreground outline-none placeholder:text-foreground-subtle"
+              className="w-full bg-transparent text-[24px] font-semibold tracking-[-0.015em] text-foreground outline-none placeholder:text-foreground-subtle"
             />
           );
           // DialogTitle needs the sheet around it; beside the list it's a plain field.
@@ -626,7 +626,7 @@ function EditorBody({
                 setStatus("idle");
               }}
               className={cn(
-                "relative flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[12.5px] font-medium transition-colors duration-300",
+                "relative flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-medium transition-colors duration-300",
                 on ? "text-background" : "glass-control text-foreground-muted hover:text-foreground"
               )}
             >

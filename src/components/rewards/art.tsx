@@ -164,7 +164,7 @@ export function LevelShield({ level, size = 56, className }: { level: number; si
   const id = useId().replace(/:/g, "");
   return (
     <span className={cn("relative inline-grid shrink-0 place-items-center", className)} style={{ width: size, height: size }}>
-      <svg viewBox="0 0 48 56" className="size-full overflow-visible drop-shadow-[0_6px_10px_rgba(99,102,241,0.4)]" aria-hidden>
+      <svg viewBox="0 0 48 56" className="size-full overflow-visible drop-" aria-hidden>
         <defs>
           <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
             <stop offset="0" stopColor="#60a5fa" />
@@ -176,7 +176,7 @@ export function LevelShield({ level, size = 56, className }: { level: number; si
         <path d="M24 2 44 9v18c0 13-9 22-20 27C13 49 4 40 4 27V9z" fill="none" stroke="#fff" strokeOpacity="0.7" strokeWidth="1.6" />
         <path d="M24 7 39.5 12.5V27c0 10-7 17.5-15.500 21.5" fill="none" stroke="#fff" strokeOpacity="0.28" strokeWidth="1" />
       </svg>
-      <span className="absolute -mt-0.5 text-center font-bold tabular-nums leading-none text-white" style={{ fontSize: size * 0.4 }}>
+      <span className="absolute -mt-0.5 text-center font-semibold tabular-nums leading-none text-white" style={{ fontSize: size * 0.4 }}>
         {level}
       </span>
     </span>
@@ -186,9 +186,9 @@ export function LevelShield({ level, size = 56, className }: { level: number; si
 /** The currency chip: gem + number. */
 export function GemAmount({ n, className, size = "md" }: { n: number | string; className?: string; size?: "sm" | "md" | "lg" }) {
   const g = size === "sm" ? "size-3.5" : size === "lg" ? "size-6" : "size-4";
-  const t = size === "sm" ? "text-[12px]" : size === "lg" ? "text-[22px]" : "text-[13.5px]";
+  const t = size === "sm" ? "text-[12px]" : size === "lg" ? "text-[24px]" : "text-[14px]";
   return (
-    <span className={cn("inline-flex items-center gap-1 font-bold tabular-nums", t, className)}>
+    <span className={cn("inline-flex items-center gap-1 font-semibold tabular-nums", t, className)}>
       <Gem className={g} />
       {n}
     </span>

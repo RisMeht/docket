@@ -22,10 +22,10 @@ export function WhatIfDialog({ courseId, name, color, open, onOpenChange }: { co
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="flex max-h-[88dvh] max-w-xl flex-col gap-0 overflow-hidden p-0">
         <div className="shrink-0 border-b border-border px-5 pb-4 pt-5">
-          <DialogTitle className="text-[19px]">What if</DialogTitle>
-          <p className="text-[12.5px] text-foreground-muted">{name}: type a score to see how your grade would change. Nothing is saved.</p>
+          <DialogTitle className="text-[20px]">What if</DialogTitle>
+          <p className="text-[13px] text-foreground-muted">{name}: type a score to see how your grade would change. Nothing is saved.</p>
           <div className="mt-3 flex items-end gap-3">
-            <span className="text-[34px] font-semibold leading-none tracking-tight tabular-nums" style={{ color }}>
+            <span className="text-[32px] font-semibold leading-none tracking-tight tabular-nums" style={{ color }}>
               {projected != null ? `${projected.toFixed(1)}%` : "—"}
             </span>
             {changed && delta != null && Math.abs(delta) >= 0.05 && (
@@ -35,12 +35,12 @@ export function WhatIfDialog({ courseId, name, color, open, onOpenChange }: { co
               </span>
             )}
             {changed && (
-              <button onClick={() => setWhatIf({})} className="mb-0.5 ml-auto flex items-center gap-1 rounded-full px-2.5 py-1 text-[12.5px] font-semibold text-foreground-muted hover:bg-overlay-hover">
+              <button onClick={() => setWhatIf({})} className="mb-0.5 ml-auto flex items-center gap-1 rounded-full px-2.5 py-1 text-[13px] font-semibold text-foreground-muted hover:bg-overlay-hover">
                 <RotateCcw className="size-3.5" /> Reset
               </button>
             )}
           </div>
-          {data && <p className="mt-1.5 text-[11.5px] text-foreground-subtle">{data.weighted ? "Categories are weighted, like Canvas." : "Every point counts the same."} Dropped-lowest rules aren&apos;t applied, so it&apos;s a close estimate.</p>}
+          {data && <p className="mt-1.5 text-[12px] text-foreground-subtle">{data.weighted ? "Categories are weighted, like Canvas." : "Every point counts the same."} Dropped-lowest rules aren&apos;t applied, so it&apos;s a close estimate.</p>}
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
           {isLoading ? (

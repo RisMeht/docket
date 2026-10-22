@@ -44,7 +44,7 @@ export function GoogleCalendarWidget({ timezone, selectedDate }: { timezone: str
       {!data ? (
         <div className="h-16 animate-pulse rounded-[var(--radius-lg)] bg-surface" />
       ) : dayEvents.length === 0 ? (
-        <p className="rounded-[var(--radius-lg)] border border-dashed border-border p-4 text-center text-[12.5px] text-foreground-subtle">
+        <p className="rounded-[var(--radius-lg)] border border-dashed border-border p-4 text-center text-[13px] text-foreground-subtle">
           Nothing on your calendar this day.
         </p>
       ) : (

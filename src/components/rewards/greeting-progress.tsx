@@ -49,21 +49,21 @@ export function GreetingProgress({ className }: { className?: string }) {
         <motion.span initial={{ scale: 0.6, opacity: 0, y: 4 }} animate={{ scale: 1, opacity: 1, y: 0 }} transition={{ type: "spring", stiffness: 320, damping: 18, delay: 0.1 }}>
           <Flame state={flame} className="h-8 w-[25px] sm:h-11 sm:w-[35px]" />
         </motion.span>
-        <span className={cn("text-[24px] font-bold leading-none tabular-nums tracking-[-0.05em] sm:text-[34px]", p.streak > 0 ? "text-[#c2410c] dark:text-orange-300" : "text-foreground-subtle")}>
+        <span className={cn("text-[24px] font-semibold leading-none tabular-nums tracking-[-0.025em] sm:text-[32px]", p.streak > 0 ? "text-[#c2410c] dark:text-orange-300" : "text-foreground-subtle")}>
           <AnimatedNumber value={p.streak} />
         </span>
       </span>
 
       <span className="mt-1 hidden items-baseline gap-1.5 sm:flex">
         <span className="text-[13px] font-semibold tracking-[-0.01em] text-foreground">{p.levelTitle}</span>
-        <span className="text-[11.5px] font-semibold text-foreground-subtle">Level {p.level}</span>
+        <span className="text-[12px] font-semibold text-foreground-subtle">Level {p.level}</span>
       </span>
 
       <span className="relative mt-1 flex items-center gap-2 max-sm:hidden">
         <span className="hidden h-1 w-14 overflow-hidden rounded-full bg-black/[0.08] sm:block dark:bg-white/15">
-          <motion.span className="block h-full rounded-full bg-gradient-to-r from-sky-400 to-indigo-500" initial={false} animate={{ width: `${Math.max(6, (into / span) * 100)}%` }} transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }} />
+          <motion.span className="block h-full rounded-full bg-accent" initial={false} animate={{ width: `${Math.max(6, (into / span) * 100)}%` }} transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }} />
         </span>
-        <span className="text-[11.5px] font-semibold tabular-nums text-foreground-muted sm:text-[12.5px]">
+        <span className="text-[12px] font-semibold tabular-nums text-foreground-muted sm:text-[13px]">
           <AnimatedNumber value={into} /> <span className="text-foreground-subtle">/ {span} XP</span>
         </span>
         <span className="pointer-events-none absolute right-full top-1/2 -translate-y-1/2 pr-2 max-sm:hidden">
@@ -74,7 +74,7 @@ export function GreetingProgress({ className }: { className?: string }) {
                 initial={{ opacity: 0, x: 8, scale: 0.9 }}
                 animate={{ opacity: [0, 1, 1, 0], x: [8, 0, 0, -6], scale: 1 }}
                 transition={{ duration: 1.9, times: [0, 0.15, 0.7, 1], ease: "easeOut" }}
-                className="absolute right-0 top-1/2 -translate-y-1/2 whitespace-nowrap rounded-full bg-indigo-500 px-1.5 py-0.5 text-[10.5px] font-bold tabular-nums text-white shadow-sm"
+                className="absolute right-0 top-1/2 -translate-y-1/2 whitespace-nowrap rounded-full bg-accent text-accent-foreground px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-white shadow-sm"
               >
                 +{g.xp}
               </motion.span>

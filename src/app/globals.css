@@ -4943,7 +4943,7 @@ html[data-calm] .shop-tile::after { animation: none; }
   position: relative; overflow: hidden; border-radius: 26px; border: 1px solid color-mix(in srgb, var(--rar) 35%, var(--border));
   background: radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--rar) 22%, transparent), transparent 60%), var(--surface);
 }
-.mystery-box { animation: mystery-bob 3.2s ease-in-out infinite; }
+.mystery-box { animation: none; }
 @keyframes mystery-bob { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-6px) rotate(3deg); } }
 .mystery-open { animation: mystery-shake 0.9s cubic-bezier(0.36, 0.07, 0.19, 0.97) both; }
 @keyframes mystery-shake { 10%, 90% { transform: rotate(-4deg); } 20%, 80% { transform: rotate(6deg) scale(1.04); } 30%, 50%, 70% { transform: rotate(-9deg) scale(1.08); } 40%, 60% { transform: rotate(9deg) scale(1.1); } }
@@ -4962,3 +4962,56 @@ html[data-calm] .frame-ambassador::before { animation: none; }
 /* With a check-off effect equipped, the canvas effect (fx-layer.tsx) plays
    instead of the small CSS sparks; the ring stays. */
 html[data-fx] .check-burst .check-spark { display: none !important; }
+
+/* ============================================================
+   Polish pass (Oct 22). Same glass, less decoration:
+   - primary buttons are one flat fill with a hairline of light on top,
+     no gloss, gradient or coloured glow;
+   - presses answer with a small scale (scale, not transform, so it never
+     fights framer-motion);
+   - cards cast a faint shadow instead of a big soft one;
+   - headings lose the blurred accent wash (a bought Today glow still
+     shows, see html[data-glow]);
+   - nothing bounces in on page load.
+   ============================================================ */
+.glass-tint,
+.glass-switch[data-state="checked"],
+.glass-check[data-state="checked"] {
+  background: var(--accent);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.2),
+    0 1px 2px rgba(15, 23, 42, 0.12);
+}
+.glass-tint {
+  transition:
+    background-color 160ms ease-out,
+    scale 160ms cubic-bezier(0.23, 1, 0.32, 1),
+    opacity 160ms ease-out;
+}
+.glass-tint:hover {
+  background: var(--accent-hover);
+}
+.glass-tint::after,
+.glass-switch[data-state="checked"]::after,
+.glass-check[data-state="checked"]::after {
+  display: none;
+}
+.glass-control {
+  transition:
+    color 160ms ease-out,
+    background-color 160ms ease-out,
+    scale 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.glass-tint:active:not(:disabled),
+.glass-control:active:not(:disabled) {
+  scale: 0.97;
+}
+:root:not([data-theme="dark"]) {
+  --glass-shadow: 0 1px 2px rgba(15, 15, 15, 0.05), 0 6px 18px -10px rgba(15, 15, 15, 0.14);
+}
+.heading-glow {
+  background: none;
+}
+.new-task-btn {
+  animation: none;
+}

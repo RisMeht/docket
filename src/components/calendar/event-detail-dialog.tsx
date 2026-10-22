@@ -53,8 +53,8 @@ export function ItemDetails({ item, onClose, title: Title = "h2" }: { item: Time
       <div className="relative flex shrink-0 gap-3 px-5 pb-3 pt-4">
         <span className="w-1.5 shrink-0 self-stretch rounded-full transition-colors duration-300" style={{ background: color }} />
         <div className="min-w-0 flex-1 pr-8">
-          <span className="text-[11px] font-semibold uppercase tracking-wide text-foreground-subtle">{due ? "Assignment" : "Event"}</span>
-          <TitleTag className={cn("text-[19px] font-semibold leading-snug tracking-tight text-foreground", due?.done && "line-through decoration-foreground-subtle")}>{item.title}</TitleTag>
+          <span className="text-[12px] font-semibold text-foreground-subtle">{due ? "Assignment" : "Event"}</span>
+          <TitleTag className={cn("text-[20px] font-semibold leading-snug tracking-tight text-foreground", due?.done && "line-through decoration-foreground-subtle")}>{item.title}</TitleTag>
         </div>
         {onClose && (
           <button onClick={onClose} aria-label="Close" className="glass-control right-4 top-4 flex size-8 items-center justify-center rounded-full text-foreground-subtle hover:text-foreground" style={{ position: "absolute" }}>
@@ -90,7 +90,7 @@ export function ItemDetails({ item, onClose, title: Title = "h2" }: { item: Time
               <button
                 onClick={due.onToggle}
                 className={cn(
-                  "flex h-10 items-center justify-center gap-1.5 rounded-full text-[13.5px] font-semibold transition-[filter,transform,background-color] active:scale-[0.97]",
+                  "flex h-10 items-center justify-center gap-1.5 rounded-full text-[14px] font-semibold transition-[filter,transform,background-color] active:scale-[0.97]",
                   due.done ? "glass-control text-foreground-muted" : "bg-success text-white hover:brightness-105"
                 )}
               >
@@ -98,7 +98,7 @@ export function ItemDetails({ item, onClose, title: Title = "h2" }: { item: Time
               </button>
               <button
                 onClick={due.onOpen}
-                className="glass-tint flex h-10 items-center justify-center gap-1.5 rounded-full text-[13.5px] font-semibold text-accent-foreground transition-[filter,transform] hover:brightness-105 active:scale-[0.97]"
+                className="glass-tint flex h-10 items-center justify-center gap-1.5 rounded-full text-[14px] font-semibold text-accent-foreground transition-[filter,transform] hover:brightness-105 active:scale-[0.97]"
               >
                 Open <ArrowUpRight className="size-4" />
               </button>
@@ -135,9 +135,9 @@ export function ItemDetails({ item, onClose, title: Title = "h2" }: { item: Time
             {item.description && (
               <Row icon={<AlignLeft className="size-4" />}>
                 {isHtml ? (
-                  <div className="canvas-content text-[13.5px] leading-relaxed text-foreground-muted" dangerouslySetInnerHTML={{ __html: sanitizeCanvasHtml(item.description) }} />
+                  <div className="canvas-content text-[14px] leading-relaxed text-foreground-muted" dangerouslySetInnerHTML={{ __html: sanitizeCanvasHtml(item.description) }} />
                 ) : (
-                  <p className="whitespace-pre-line break-words text-[13.5px] leading-relaxed text-foreground-muted">{item.description}</p>
+                  <p className="whitespace-pre-line break-words text-[14px] leading-relaxed text-foreground-muted">{item.description}</p>
                 )}
               </Row>
             )}
@@ -151,11 +151,11 @@ export function ItemDetails({ item, onClose, title: Title = "h2" }: { item: Time
             )}
             {item.colorKey && !item.docket && (
               <Row icon={<Palette className="size-4" />}>
-                <p className="mb-2 text-[12.5px] text-foreground-muted">Color</p>
+                <p className="mb-2 text-[13px] text-foreground-muted">Color</p>
                 <div className="flex flex-wrap items-center gap-1.5">
                   <button
                     onClick={() => setEventColor(item.title, null)}
-                    className={cn("h-6 rounded-full px-2 text-[11.5px] font-semibold transition-colors", !picked ? "bg-foreground text-background" : "bg-overlay-hover text-foreground-muted hover:text-foreground")}
+                    className={cn("h-6 rounded-full px-2 text-[12px] font-semibold transition-colors", !picked ? "bg-foreground text-background" : "bg-overlay-hover text-foreground-muted hover:text-foreground")}
                   >
                     Auto
                   </button>
@@ -176,7 +176,7 @@ export function ItemDetails({ item, onClose, title: Title = "h2" }: { item: Time
                       const c = classes.find((x) => x.id === e.target.value);
                       if (c) setEventColor(item.title, c.color);
                     }}
-                    className="glass-field mt-2 h-8 w-full cursor-pointer rounded-[10px] px-2.5 text-[12.5px] text-foreground outline-none"
+                    className="glass-field mt-2 h-8 w-full cursor-pointer rounded-[10px] px-2.5 text-[13px] text-foreground outline-none"
                   >
                     <option value="">Match a class color…</option>
                     {classes.map((c) => (
@@ -218,7 +218,7 @@ function RemoveEvent({ item, external, onDone }: { item: TimelineItem; external:
           void hide({ key: external.key, title: item.title, source: item.source });
           onDone?.();
         }}
-        className="flex h-9 w-full items-center justify-center gap-2 rounded-full text-[13.5px] font-semibold text-danger transition-colors hover:bg-danger/10"
+        className="flex h-9 w-full items-center justify-center gap-2 rounded-full text-[14px] font-semibold text-danger transition-colors hover:bg-danger/10"
       >
         <Trash2 className="size-4" /> Remove from Docket
       </button>

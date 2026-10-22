@@ -1,5 +1,7 @@
 "use client";
 
+import { Gift } from "@/components/icons";
+
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 
@@ -24,15 +26,12 @@ export function InviteBanner() {
     <motion.div
       initial={{ opacity: 0, y: -6, scale: 0.98 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
-      className="mb-5 flex items-center gap-3 rounded-[18px] p-3.5 text-white shadow-[0_14px_30px_-16px_rgba(124,58,237,0.9)]"
-      style={{ background: "linear-gradient(120deg, #7c3aed, #db2777 60%, #f59e0b)" }}
+      className="mb-5 flex items-center gap-3 rounded-[18px] bg-accent p-3.5 text-white"
     >
-      <span className="text-[28px]" aria-hidden>
-        🎁
-      </span>
+      <Gift className="size-7 shrink-0" weight="duotone" />
       <span className="min-w-0">
-        <span className="block text-[14.5px] font-semibold">{name} invited you to Docket</span>
-        <span className="block text-[12.5px] text-white/90">Join, connect Canvas and use it for 3 days. You both get 300 gems.</span>
+        <span className="block text-[15px] font-semibold">{name} invited you to Docket</span>
+        <span className="block text-[13px] text-white/90">Join, connect Canvas and use it for 3 days. You both get 300 gems.</span>
       </span>
     </motion.div>
   );

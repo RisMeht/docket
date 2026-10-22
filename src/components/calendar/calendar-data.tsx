@@ -189,7 +189,7 @@ export function AgendaList({ items, compact = false, onOpenEvent }: { items: Tim
               {i.due.done && <Check className="size-2.5" strokeWidth={3.5} />}
             </button>
             <span className="min-w-0 flex-1">
-              <span className={cn("block font-semibold leading-snug text-foreground", compact ? "line-clamp-2 text-[12.5px]" : "text-[13.5px]", i.due.done && "line-through")}>{i.title}</span>
+              <span className={cn("block font-semibold leading-snug text-foreground", compact ? "line-clamp-2 text-[13px]" : "text-[14px]", i.due.done && "line-through")}>{i.title}</span>
               <span className="block truncate text-[11px] text-foreground-muted">
                 Due {timeLabel(i.end)} · {i.source}
               </span>
@@ -207,7 +207,7 @@ export function AgendaList({ items, compact = false, onOpenEvent }: { items: Tim
           >
             <span className="mt-[2px] w-1 shrink-0 self-stretch rounded-full" style={{ background: i.color }} />
             <span className="min-w-0 flex-1">
-              <span className={cn("block font-medium leading-snug text-foreground", compact ? "line-clamp-2 text-[12.5px]" : "text-[13.5px]")}>{i.title}</span>
+              <span className={cn("block font-medium leading-snug text-foreground", compact ? "line-clamp-2 text-[13px]" : "text-[14px]")}>{i.title}</span>
               <span className="block truncate text-[11px] text-foreground-muted">
                 {i.allDay ? "All day" : `${timeLabel(i.start)} – ${timeLabel(i.end)}`} · {i.source}
               </span>

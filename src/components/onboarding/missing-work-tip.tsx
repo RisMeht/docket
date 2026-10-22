@@ -99,7 +99,7 @@ export function MissingWorkTip() {
                   initial={{ scale: 0.4, rotate: -25, opacity: 0 }}
                   animate={{ scale: 1, rotate: 0, opacity: 1 }}
                   transition={{ type: "spring", stiffness: 420, damping: 18, delay: 0.05 }}
-                  className="flex size-9 items-center justify-center rounded-full bg-accent-soft"
+                  className="flex size-9 items-center justify-center"
                 >
                   <CircleCheckBig className="size-4 text-accent" />
                 </motion.div>
@@ -142,16 +142,16 @@ export function MissingWorkTip() {
                 initial={{ scale: 0.3 }}
                 animate={{ scale: 1 }}
                 transition={{ type: "spring", stiffness: 380, damping: 14 }}
-                className="flex size-16 items-center justify-center rounded-full bg-success text-white shadow-[0_10px_30px_-10px_var(--success)]"
+                className="flex size-16 items-center justify-center rounded-full bg-success text-white"
               >
                 <svg viewBox="0 0 24 24" className="size-8" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
                   <motion.path d="M5 12.5l4.5 4.5L19 7.5" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.45, delay: 0.15, ease: EASE }} />
                 </svg>
               </motion.span>
-              <DialogTitle className="flex items-baseline gap-1.5 text-[19px]">
+              <DialogTitle className="flex items-baseline gap-1.5 text-[20px]">
                 <AnimatedNumber value={doneCount} /> {doneCount === 1 ? "assignment" : "assignments"} marked done
               </DialogTitle>
-              <motion.p {...rise(2)} className="text-[13.5px] text-foreground-muted">
+              <motion.p {...rise(2)} className="text-[14px] text-foreground-muted">
                 Anything else that&apos;s really finished, just check it off.
               </motion.p>
             </motion.div>

@@ -40,11 +40,11 @@ export function AttachBar({ att, className }: { att: ReturnType<typeof useAttach
   return (
     <div className={className}>
       <div className="flex flex-wrap items-center gap-1.5">
-        <button type="button" onClick={() => input.current?.click()} disabled={att.busy} className="flex h-8 items-center gap-1.5 rounded-full px-3 text-[12.5px] font-semibold text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground">
+        <button type="button" onClick={() => input.current?.click()} disabled={att.busy} className="flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground">
           {att.busy ? <Loader2 className="size-3.5 animate-spin" /> : <Paperclip className="size-3.5" />} Attach
         </button>
         {att.items.map((a) => (
-          <span key={a.id} className="flex max-w-[220px] items-center gap-1 rounded-full bg-accent-soft py-0.5 pl-2.5 pr-1 text-[12.5px] font-semibold text-accent">
+          <span key={a.id} className="flex max-w-[220px] items-center gap-1 rounded-full bg-accent-soft py-0.5 pl-2.5 pr-1 text-[13px] font-semibold text-accent">
             <span className="truncate">{a.name}</span>
             <button type="button" onClick={() => att.remove(a.id)} aria-label={`Remove ${a.name}`} className="flex size-5 shrink-0 items-center justify-center rounded-full hover:bg-accent/15">
               <X className="size-3" />

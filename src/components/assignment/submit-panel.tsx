@@ -539,7 +539,7 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
             <path d="M4.2 8.4 L6.9 11 L11.8 5.6" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className="done-tick" />
           </svg>
         </span>
-        <p className="text-[19px] font-semibold tracking-tight text-foreground">Turned in</p>
+        <p className="text-[20px] font-semibold tracking-tight text-foreground">Turned in</p>
         <p className="text-[13px] text-foreground-muted">Canvas has it, and it&apos;s marked done.</p>
       </motion.div>
     );
@@ -585,14 +585,14 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
               {files.length === 0 ? (
                 <>
                   <button type="button" onClick={() => fileInputRef.current?.click()} className="drop-zone group">
-                    <span className="glass-tint flex size-14 items-center justify-center rounded-[18px] text-accent-foreground transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:scale-105">
+                    <span className="glass-tint flex size-14 items-center justify-center rounded-[18px] text-accent-foreground transition-transform duration-300 group- group-">
                       <Upload className="size-6" />
                     </span>
                     <span className="mt-1 text-[16px] font-semibold tracking-tight text-foreground">
                       <span className="hidden md:inline">Drop your work here</span>
                       <span className="md:hidden">Add your work</span>
                     </span>
-                    <span className="text-[12.5px] text-foreground-muted">
+                    <span className="text-[13px] text-foreground-muted">
                       <span className="hidden md:inline">
                         or <span className="font-semibold text-accent">choose files</span> · paste with ⌘V
                       </span>
@@ -603,7 +603,7 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
                   <button
                     type="button"
                     onClick={() => cameraInputRef.current?.click()}
-                    className="glass-control flex h-11 items-center justify-center gap-2 rounded-full text-[13.5px] font-semibold text-foreground md:hidden"
+                    className="glass-control flex h-11 items-center justify-center gap-2 rounded-full text-[14px] font-semibold text-foreground md:hidden"
                   >
                     <Camera className="size-4 text-accent" /> Take a photo
                   </button>
@@ -620,7 +620,7 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
                           type="button"
                           onClick={() => fileInputRef.current?.click()}
                           disabled={busy}
-                          className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-1.5 rounded-[16px] border-2 border-dashed border-border-strong text-[12.5px] font-semibold text-foreground-muted transition-colors hover:border-accent hover:bg-accent-soft hover:text-accent disabled:opacity-50"
+                          className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-1.5 rounded-[16px] border-2 border-dashed border-border-strong text-[13px] font-semibold text-foreground-muted transition-colors hover:border-accent hover:bg-accent-soft hover:text-accent disabled:opacity-50"
                         >
                           <Plus className="size-5" />
                           Add more
@@ -684,11 +684,11 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
                 </>
               ) : (
                 <span className="flex flex-col items-center gap-2 text-center">
-                  <span className="glass-tint flex size-14 items-center justify-center rounded-[18px] text-accent-foreground transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:scale-105">
+                  <span className="glass-tint flex size-14 items-center justify-center rounded-[18px] text-accent-foreground transition-transform duration-300 group- group-">
                     <PenLine className="size-6" />
                   </span>
                   <span className="mt-1 text-[16px] font-semibold tracking-tight text-foreground">Write your answer</span>
-                  <span className="max-w-[30ch] text-[12.5px] text-foreground-muted">Full screen, with the instructions beside you. Saves as you type.</span>
+                  <span className="max-w-[30ch] text-[13px] text-foreground-muted">Full screen, with the instructions beside you. Saves as you type.</span>
                 </span>
               )}
             </button>
@@ -728,12 +728,12 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
                       rel="noopener noreferrer"
                       className="flex items-center gap-3 rounded-[14px] bg-overlay-hover px-3 py-2.5 transition-colors hover:bg-overlay-hover-strong"
                     >
-                      <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-accent-soft text-accent">
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] text-accent">
                         <Link2 className="size-4" />
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-[13px] font-semibold text-foreground">{link.kind ?? link.host}</span>
-                        <span className="block truncate text-[11.5px] text-foreground-subtle">{link.kind ? link.host : "Opens in a new tab"}</span>
+                        <span className="block truncate text-[12px] text-foreground-subtle">{link.kind ? link.host : "Opens in a new tab"}</span>
                       </span>
                       <ExternalLink className="size-3.5 shrink-0 text-foreground-subtle" />
                     </a>
@@ -760,7 +760,7 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
             transition={{ duration: 0.25, ease: EASE }}
             className="overflow-hidden"
           >
-            <div className="flex gap-2.5 rounded-[14px] border border-danger/25 bg-danger-soft px-3.5 py-3 text-[12.5px] leading-snug text-foreground">
+            <div className="flex gap-2.5 rounded-[14px] border border-danger/25 bg-danger-soft px-3.5 py-3 text-[13px] leading-snug text-foreground">
               <AlertCircle className="mt-px size-4 shrink-0 text-danger" />
               <span className="min-w-0 flex-1">
                 {error}
@@ -783,7 +783,7 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
         // In normal flow below the drop zone: pinning it to the bottom of
         // the scrolling panel made it slide over the drop zone.
         className={cn(
-          "turnin-btn z-10 flex h-12 w-full items-center justify-center gap-2 overflow-hidden rounded-full px-5 text-[14.5px] font-semibold transition-[transform,filter,color] duration-200",
+          "turnin-btn z-10 flex h-12 w-full items-center justify-center gap-2 overflow-hidden rounded-full px-5 text-[15px] font-semibold transition-[transform,filter,color] duration-200",
           ready || busy ? "glass-tint text-accent-foreground hover:brightness-105 active:scale-[0.98]" : "glass-control text-foreground-subtle"
         )}
       >
@@ -864,7 +864,7 @@ function FileTile({ file, onOpen, onRemove, disabled }: { file: File; onOpen: ()
           <img src={fileUrl(file)} alt="" className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
         ) : (
           <span
-            className="-mt-5 flex h-12 w-10 items-end justify-center rounded-[6px] pb-1.5 text-[10px] font-bold uppercase tracking-wide text-white shadow-md"
+            className="-mt-5 flex h-12 w-10 items-end justify-center rounded-[6px] pb-1.5 text-[12px] font-semibold text-white shadow-md"
             style={{ background: `linear-gradient(160deg, color-mix(in srgb, ${tone} 80%, white), ${tone})` }}
           >
             {ext.slice(0, 4) || "file"}
@@ -873,7 +873,7 @@ function FileTile({ file, onOpen, onRemove, disabled }: { file: File; onOpen: ()
       </button>
       <span className="pointer-events-none absolute inset-x-0 bottom-0 flex items-baseline gap-1.5 bg-gradient-to-t from-black/70 via-black/40 to-transparent px-2.5 pb-2 pt-6 text-white">
         <span className="min-w-0 flex-1 truncate text-[12px] font-medium">{file.name}</span>
-        <span className="shrink-0 text-[10.5px] tabular-nums opacity-75">{formatBytes(file.size)}</span>
+        <span className="shrink-0 text-[11px] tabular-nums opacity-75">{formatBytes(file.size)}</span>
       </span>
       <button
         type="button"

@@ -217,7 +217,7 @@ export function BroadcastsSection({ preset }: { preset: string[] | null }) {
             <span className="absolute inset-0 animate-ping rounded-full bg-success opacity-60" />
             <span className="relative size-2.5 rounded-full bg-success" />
           </span>
-          <p className="text-[13.5px] font-semibold text-foreground">
+          <p className="text-[14px] font-semibold text-foreground">
             {live.length} live right now
             <span className="ml-2 font-normal text-foreground-muted">
               {live.reduce((n, b) => n + b.seen, 0)} views · {live.reduce((n, b) => n + b.clicked, 0)} clicks
@@ -227,7 +227,7 @@ export function BroadcastsSection({ preset }: { preset: string[] | null }) {
       )}
 
       <section>
-        <p className="mb-2.5 text-[11.5px] font-semibold uppercase tracking-[0.08em] text-foreground-subtle">Start from a template</p>
+        <p className="mb-2.5 text-[12px] font-semibold text-foreground-subtle">Start from a template</p>
         <div className="-mx-1 flex gap-2.5 overflow-x-auto px-1 pb-1.5 [scrollbar-width:none]">
           {TEMPLATES.map((t) => (
             <button
@@ -242,7 +242,7 @@ export function BroadcastsSection({ preset }: { preset: string[] | null }) {
                 <t.icon className="size-[18px]" weight="duotone" />
               </span>
               <span>
-                <span className="block text-[13.5px] font-semibold text-foreground">{t.label}</span>
+                <span className="block text-[14px] font-semibold text-foreground">{t.label}</span>
                 <span className="block text-[12px] leading-snug text-foreground-muted">{t.hint}</span>
               </span>
             </button>
@@ -275,13 +275,13 @@ export function BroadcastsSection({ preset }: { preset: string[] | null }) {
                 <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] tabular-nums text-foreground-subtle">{120 - title.length}</span>
               </div>
               <div className="relative">
-                <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={4} maxLength={2000} placeholder={kind === "popup" ? "What you want them to know" : "A line of detail (optional)"} className="glass-field w-full resize-none rounded-[14px] px-3.5 py-2.5 text-[13.5px] leading-relaxed outline-none" />
+                <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={4} maxLength={2000} placeholder={kind === "popup" ? "What you want them to know" : "A line of detail (optional)"} className="glass-field w-full resize-none rounded-[14px] px-3.5 py-2.5 text-[14px] leading-relaxed outline-none" />
                 <span className="absolute bottom-2 right-3 text-[11px] tabular-nums text-foreground-subtle">{body.length}/2000</span>
               </div>
             </div>
           </Card>
 
-          <Card title="3 · Button" action={<span className="text-[11.5px] text-foreground-subtle">optional</span>}>
+          <Card title="3 · Button" action={<span className="text-[12px] text-foreground-subtle">optional</span>}>
             <div className="flex flex-col gap-2.5">
               <input value={ctaLabel} onChange={(e) => setCtaLabel(e.target.value)} maxLength={40} placeholder="Button label, e.g. Ask the assistant" className="glass-field h-10 rounded-[12px] px-3 text-[13px] outline-none" />
               <div className="grid grid-cols-[1fr_1.5fr] gap-2">
@@ -329,9 +329,9 @@ export function BroadcastsSection({ preset }: { preset: string[] | null }) {
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[13px] font-semibold text-foreground">{x.label}</span>
-                      <span className="block truncate text-[11.5px] text-foreground-muted">{x.hint}</span>
+                      <span className="block truncate text-[12px] text-foreground-muted">{x.hint}</span>
                     </span>
-                    {n != null && <span className="shrink-0 text-[12.5px] font-bold tabular-nums text-foreground-muted">{n}</span>}
+                    {n != null && <span className="shrink-0 text-[13px] font-semibold tabular-nums text-foreground-muted">{n}</span>}
                   </button>
                 );
               })}
@@ -385,7 +385,7 @@ export function BroadcastsSection({ preset }: { preset: string[] | null }) {
                 {startsAt ? `Starts ${startsAt.toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" })}` : "Starts the moment you publish"}
                 {endsAt ? ` · ends ${endsAt.toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" })}` : " · until you end it"}
               </p>
-              <label className="flex items-center gap-2 text-[12.5px] text-foreground-muted">
+              <label className="flex items-center gap-2 text-[13px] text-foreground-muted">
                 <input type="checkbox" checked={push} onChange={(e) => setPush(e.target.checked)} /> Also send it as a push notification
               </label>
             </div>
@@ -429,7 +429,7 @@ export function BroadcastsSection({ preset }: { preset: string[] | null }) {
               </motion.div>
             </div>
             <div className="mt-4 flex flex-wrap items-center gap-2">
-              <span className="mr-auto flex items-center gap-1.5 text-[12.5px] text-foreground-muted">
+              <span className="mr-auto flex items-center gap-1.5 text-[13px] text-foreground-muted">
                 <Users className="size-3.5" />
                 {reach != null ? `Reaches ${reach} ${reach === 1 ? "student" : "students"}` : "Counting…"}
               </span>
@@ -493,7 +493,7 @@ export function BroadcastsSection({ preset }: { preset: string[] | null }) {
 
 function Pill({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button onClick={onClick} className={cn("rounded-full px-3.5 py-1.5 text-[12.5px] font-semibold transition-colors", on ? "bg-accent text-accent-foreground" : "bg-overlay-hover text-foreground-muted hover:text-foreground")}>
+    <button onClick={onClick} className={cn("rounded-full px-3.5 py-1.5 text-[13px] font-semibold transition-colors", on ? "bg-accent text-accent-foreground" : "bg-overlay-hover text-foreground-muted hover:text-foreground")}>
       {children}
     </button>
   );
@@ -508,7 +508,7 @@ function Funnel({ reach, seen, clicked, dismissed }: { reach: number; seen: numb
         <span className="absolute inset-y-0 left-0 rounded-full bg-accent/35" style={{ width: `${pct(seen, reach)}%` }} />
         <span className="absolute inset-y-0 left-0 rounded-full bg-accent" style={{ width: `${pct(clicked, reach)}%` }} />
       </div>
-      <p className="mt-1.5 flex flex-wrap gap-x-4 text-[11.5px] tabular-nums text-foreground-muted">
+      <p className="mt-1.5 flex flex-wrap gap-x-4 text-[12px] tabular-nums text-foreground-muted">
         <span><b className="text-foreground">{seen}</b> of {reach} saw it ({pct(seen, reach)}%)</span>
         <span><b className="text-foreground">{clicked}</b> clicked ({pct(clicked, seen)}%)</span>
         <span><b className="text-foreground">{dismissed}</b> closed</span>

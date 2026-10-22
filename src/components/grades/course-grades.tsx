@@ -39,8 +39,8 @@ function Trend({ points, color }: { points: { at: string; pct: number }[]; color
   return (
     <div>
       <div className="flex items-end justify-between pb-2">
-        <span className="text-[26px] font-semibold leading-none tracking-[-0.04em] tabular-nums text-foreground">{last.toFixed(1)}%</span>
-        <span className={cn("text-[12.5px] font-semibold tabular-nums", delta >= 0 ? "text-success" : "text-danger")}>
+        <span className="text-[24px] font-semibold leading-none tracking-[-0.025em] tabular-nums text-foreground">{last.toFixed(1)}%</span>
+        <span className={cn("text-[13px] font-semibold tabular-nums", delta >= 0 ? "text-success" : "text-danger")}>
           {delta >= 0 ? "+" : ""}
           {delta.toFixed(1)} since {new Date(points[0].at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
         </span>
@@ -89,17 +89,17 @@ function FinalCalculator({ groups, weighted }: { groups: GradeGroup[]; weighted:
   return (
     <div className="flex flex-col gap-3">
       <div className="grid grid-cols-2 gap-2.5">
-        <label className="flex flex-col gap-1 text-[11.5px] font-semibold uppercase tracking-wide text-foreground-subtle">
+        <label className="flex flex-col gap-1 text-[12px] font-semibold text-foreground-subtle">
           Goal %
           <input className={field} inputMode="decimal" value={target} onChange={(e) => setTarget(e.target.value)} />
         </label>
-        <label className="flex flex-col gap-1 text-[11.5px] font-semibold uppercase tracking-wide text-foreground-subtle">
+        <label className="flex flex-col gap-1 text-[12px] font-semibold text-foreground-subtle">
           Points it&apos;s worth
           <input className={field} inputMode="decimal" value={points} onChange={(e) => setPoints(e.target.value)} />
         </label>
       </div>
       {weighted && groups.length > 0 && (
-        <label className="flex flex-col gap-1 text-[11.5px] font-semibold uppercase tracking-wide text-foreground-subtle">
+        <label className="flex flex-col gap-1 text-[12px] font-semibold text-foreground-subtle">
           Counts in
           <select className={cn(field, "appearance-none")} value={group} onChange={(e) => setGroup(e.target.value)}>
             {groups.map((g) => (
@@ -110,7 +110,7 @@ function FinalCalculator({ groups, weighted }: { groups: GradeGroup[]; weighted:
           </select>
         </label>
       )}
-      <p className="glass-note rounded-[12px] px-3.5 py-2.5 text-[13.5px] leading-snug text-foreground-muted">{verdict}</p>
+      <p className="glass-note rounded-[12px] px-3.5 py-2.5 text-[14px] leading-snug text-foreground-muted">{verdict}</p>
     </div>
   );
 }
@@ -138,7 +138,7 @@ function Outcomes({ courseCanvasId, color }: { courseCanvasId: string; color: st
           return (
             <li key={String(o.id)}>
               <div className="flex items-baseline gap-2">
-                <span className="min-w-0 flex-1 truncate text-[13.5px] font-medium text-foreground">{o.title}</span>
+                <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-foreground">{o.title}</span>
                 <span className={cn("text-[12px] font-semibold", mastered ? "text-success" : "text-foreground-muted")}>{mastered ? "Mastered" : "Building"}</span>
                 <span className="w-12 shrink-0 text-right text-[13px] font-semibold tabular-nums text-foreground">
                   {(r.score as number).toFixed(1)}/{max}
@@ -180,7 +180,7 @@ export function CourseGrades({ course, assignments }: { course: CourseDTO; assig
         title="Trend"
         icon={<TrendingUp className="size-4 text-accent" />}
         action={
-          <button onClick={() => setWhatIf(true)} className="flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12.5px] font-semibold text-accent hover:bg-accent-soft">
+          <button onClick={() => setWhatIf(true)} className="flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[13px] font-semibold text-accent hover:bg-accent-soft">
             <SlidersHorizontal className="size-3.5" /> What if
           </button>
         }
@@ -203,14 +203,14 @@ export function CourseGrades({ course, assignments }: { course: CourseDTO; assig
               return (
                 <li key={g.id}>
                   <div className="flex items-baseline gap-2">
-                    <span className="min-w-0 flex-1 truncate text-[13.5px] font-medium text-foreground">{g.name}</span>
+                    <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-foreground">{g.name}</span>
                     {data.weighted && g.weight != null && <span className="rounded-full bg-overlay-hover px-2 py-px text-[11px] font-semibold text-foreground-muted">{g.weight}% of grade</span>}
-                    <span className="w-14 shrink-0 text-right text-[13.5px] font-semibold tabular-nums text-foreground">{pct != null ? `${pct.toFixed(0)}%` : "No grades"}</span>
+                    <span className="w-14 shrink-0 text-right text-[14px] font-semibold tabular-nums text-foreground">{pct != null ? `${pct.toFixed(0)}%` : "No grades"}</span>
                   </div>
                   <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-overlay-hover-strong">
                     <div className="h-full rounded-full transition-[width] duration-700 ease-out" style={{ width: `${Math.min(100, pct ?? 0)}%`, background: course.color }} />
                   </div>
-                  <p className="mt-1 text-[11.5px] text-foreground-subtle">
+                  <p className="mt-1 text-[12px] text-foreground-subtle">
                     {graded.length} graded of {g.items.length}
                   </p>
                 </li>

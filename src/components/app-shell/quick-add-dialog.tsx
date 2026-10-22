@@ -123,7 +123,7 @@ export function QuickAddDialog({ open, onOpenChange }: Props) {
                 }}
                 placeholder="What do you need to do?"
                 aria-label="Task"
-                className="min-w-0 flex-1 bg-transparent py-1 text-[21px] font-semibold tracking-tight text-foreground outline-none placeholder:font-medium placeholder:text-foreground-subtle"
+                className="min-w-0 flex-1 bg-transparent py-1 text-[20px] font-semibold tracking-tight text-foreground outline-none placeholder:font-medium placeholder:text-foreground-subtle"
               />
             </div>
 
@@ -146,7 +146,7 @@ export function QuickAddDialog({ open, onOpenChange }: Props) {
                   </Chip>
                 )}
                 {!due && !priority && !text && (
-                  <motion.span key="hint" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="text-[12.5px] text-foreground-subtle">
+                  <motion.span key="hint" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="text-[13px] text-foreground-subtle">
                     Try &ldquo;essay due friday 5pm high priority&rdquo;
                   </motion.span>
                 )}
@@ -184,7 +184,7 @@ export function QuickAddDialog({ open, onOpenChange }: Props) {
                   type="button"
                   onClick={() => setDueOverride(activePreset === p.key ? null : p.at)}
                   className={cn(
-                    "flex h-8 items-center gap-1.5 rounded-full px-3 text-[12.5px] font-medium transition-[background-color,color,transform] duration-200 active:scale-95",
+                    "flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium transition-[background-color,color,transform] duration-200 active:scale-95",
                     activePreset === p.key ? "glass-tint text-accent-foreground" : "glass-control text-foreground-muted hover:text-foreground"
                   )}
                 >
@@ -194,7 +194,7 @@ export function QuickAddDialog({ open, onOpenChange }: Props) {
               ))}
               <label
                 className={cn(
-                  "glass-control flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[12.5px] font-medium transition-colors",
+                  "glass-control flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[13px] font-medium transition-colors",
                   due && !activePreset ? "text-accent" : "text-foreground-muted hover:text-foreground"
                 )}
               >
@@ -266,7 +266,7 @@ function Chip({ children, icon, tone, onClear }: { children: React.ReactNode; ic
       animate={{ opacity: 1, scale: 1 }}
       exit={{ opacity: 0, scale: 0.85 }}
       transition={{ duration: 0.25, ease: EASE }}
-      className="flex h-7 items-center gap-1.5 rounded-full pl-2.5 pr-1 text-[12.5px] font-semibold"
+      className="flex h-7 items-center gap-1.5 rounded-full pl-2.5 pr-1 text-[13px] font-semibold"
       style={{ color: tone, background: `color-mix(in srgb, ${tone} 13%, transparent)`, boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${tone} 25%, transparent)` }}
     >
       {icon}

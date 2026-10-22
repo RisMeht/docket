@@ -26,14 +26,14 @@ export function NotifyPrefsPanel() {
 
   if (!prefs) return <div className="h-48 animate-pulse rounded-[14px] bg-overlay-hover" />;
   const quiet = prefs.quietStart != null && prefs.quietEnd != null;
-  const select = "glass-field h-9 rounded-[10px] px-2.5 text-[13.5px] outline-none";
+  const select = "glass-field h-9 rounded-[10px] px-2.5 text-[14px] outline-none";
 
   return (
     <div className="divide-y divide-border border-t border-border">
       {NOTIFY_KINDS.map((k) => (
         <div key={k.key} className="flex items-center gap-3.5 py-3">
           <span className="min-w-0 flex-1">
-            <span className="block text-[13.5px] font-medium text-foreground">{k.title}</span>
+            <span className="block text-[14px] font-medium text-foreground">{k.title}</span>
             <span className="block text-[12px] leading-relaxed text-foreground-subtle">{k.desc}</span>
           </span>
           <Switch checked={prefs[k.key]} onCheckedChange={(v) => void save({ [k.key]: v })} aria-label={k.title} />
@@ -42,7 +42,7 @@ export function NotifyPrefsPanel() {
       <div className="py-3">
         <div className="flex items-center gap-3.5">
           <span className="min-w-0 flex-1">
-            <span className="block text-[13.5px] font-medium text-foreground">Quiet hours</span>
+            <span className="block text-[14px] font-medium text-foreground">Quiet hours</span>
             <span className="block text-[12px] leading-relaxed text-foreground-subtle">No pushes during this window. Everything still waits in the bell.</span>
           </span>
           <Switch checked={quiet} onCheckedChange={(v) => void save(v ? { quietStart: 22, quietEnd: 7 } : { quietStart: null, quietEnd: null })} aria-label="Quiet hours" />

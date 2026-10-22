@@ -43,7 +43,7 @@ export function SharedWorkspaceBar() {
   return (
     <div className="px-4 pt-3 md:px-8">
       <div className="glass-lite mx-auto flex max-w-[1180px] items-center gap-3 rounded-full py-1.5 pl-1.5 pr-1.5 text-[13px]">
-        <Monogram name={look.shortName || label} color={look.color} logo={look.logo} shape="tile" className="size-7 text-[10px]" />
+        <Monogram name={look.shortName || label} color={look.color} logo={look.logo} shape="tile" className="size-7 text-[11px]" />
         <p className="min-w-0 flex-1 truncate text-foreground-muted">
           <span className="font-semibold text-foreground">{label}</span> was shared with you.
           <span className="hidden sm:inline"> You can add tasks and notes here.</span>
@@ -59,7 +59,7 @@ export function SharedWorkspaceBar() {
               setBusy(false);
             }
           }}
-          className="flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-foreground px-3.5 text-[12.5px] font-semibold text-background transition-transform active:scale-95"
+          className="flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-foreground px-3.5 text-[13px] font-semibold text-background transition-transform active:scale-95"
         >
           {busy ? <Loader2 className="size-3.5 animate-spin" /> : <ArrowLeft className="size-3.5" />}
           My workspace

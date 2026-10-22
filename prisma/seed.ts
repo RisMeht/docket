@@ -1,7 +1,7 @@
 import "dotenv/config";
 import { prisma } from "../src/lib/prisma";
 
-const SEED_EMAIL = "smoketest@example.com";
+const SEED_EMAIL = process.env.SEED_EMAIL ?? "smoketest@example.com";
 
 async function main() {
   const user = await prisma.user.findUnique({ where: { email: SEED_EMAIL } });

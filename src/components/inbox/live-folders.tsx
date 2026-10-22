@@ -46,10 +46,10 @@ export function FolderList({ folder, tz, activeId, onOpen }: { folder: Folder; t
           <button onClick={() => onOpen(c)} className={cn("flex w-full flex-col rounded-[var(--radius-md)] px-3 py-2.5 text-left transition-colors hover:bg-overlay-hover", activeId === c.id && "bg-accent-soft")}>
             <span className="flex items-baseline gap-2">
               <span className="min-w-0 flex-1 truncate text-[14px] font-semibold text-foreground">{c.subject || "(No subject)"}</span>
-              {c.last_message_at && <span className="shrink-0 text-[11.5px] text-foreground-subtle">{DateTime.fromISO(c.last_message_at).setZone(tz).toFormat("MMM d")}</span>}
+              {c.last_message_at && <span className="shrink-0 text-[12px] text-foreground-subtle">{DateTime.fromISO(c.last_message_at).setZone(tz).toFormat("MMM d")}</span>}
             </span>
             <span className="truncate text-[12px] text-foreground-muted">{(c.participants ?? []).map((p) => p.name).join(", ")}</span>
-            {c.last_message && <span className="truncate text-[12.5px] text-foreground-subtle">{c.last_message}</span>}
+            {c.last_message && <span className="truncate text-[13px] text-foreground-subtle">{c.last_message}</span>}
           </button>
         </li>
       ))}
@@ -115,7 +115,7 @@ export function LiveConversationView({ conv, tz, onBack, onChanged }: { conv: Co
         </Button>
         <div className="min-w-0 flex-1">
           <h2 className="text-[16px] font-semibold leading-snug text-foreground">{conv.subject || "(No subject)"}</h2>
-          <p className="mt-0.5 truncate text-[12.5px] text-foreground-muted">{(conv.participants ?? []).map((p) => p.name).join(", ")}</p>
+          <p className="mt-0.5 truncate text-[13px] text-foreground-muted">{(conv.participants ?? []).map((p) => p.name).join(", ")}</p>
         </div>
         <div className="flex shrink-0 items-center gap-0.5">
           <button onClick={() => void patch({ starred: !starred }, starred ? "Star removed" : "Starred")} aria-pressed={starred} aria-label="Star" className={cn("flex size-9 items-center justify-center rounded-full transition-colors hover:bg-overlay-hover", starred ? "text-warning" : "text-foreground-subtle")}>
@@ -135,13 +135,13 @@ export function LiveConversationView({ conv, tz, onBack, onChanged }: { conv: Co
           <div key={m.id} className="glass-lite rounded-[var(--radius-lg)] p-4">
             <div className="mb-2 flex items-baseline gap-2">
               <span className="text-[13px] font-semibold text-foreground">{names.get(m.author_id) ?? "Someone"}</span>
-              <span className="ml-auto text-[11.5px] text-foreground-subtle">{DateTime.fromISO(m.created_at).setZone(tz).toFormat("MMM d, h:mm a")}</span>
+              <span className="ml-auto text-[12px] text-foreground-subtle">{DateTime.fromISO(m.created_at).setZone(tz).toFormat("MMM d, h:mm a")}</span>
             </div>
             <p className="whitespace-pre-wrap break-words text-[14px] leading-relaxed text-foreground">{m.body}</p>
             {!!m.attachments?.length && (
               <div className="mt-3 flex flex-wrap gap-2">
                 {m.attachments.map((a) => (
-                  <a key={a.url} href={a.url} target="_blank" rel="noopener noreferrer" className="glass-control inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12.5px] font-medium text-foreground">
+                  <a key={a.url} href={a.url} target="_blank" rel="noopener noreferrer" className="glass-control inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-medium text-foreground">
                     <Paperclip className="size-3.5" /> {a.display_name}
                   </a>
                 ))}

@@ -32,15 +32,15 @@ function People({ list, metric, openUser }: { list: Rewards["topStreaks"]; metri
       {list.map((p, i) => (
         <li key={p.id}>
           <button onClick={() => openUser(p.id)} className="flex w-full items-center gap-3 py-2 text-left hover:bg-overlay-hover">
-            <span className="w-5 text-center text-[12px] font-bold tabular-nums text-foreground-subtle">{i + 1}</span>
+            <span className="w-5 text-center text-[12px] font-semibold tabular-nums text-foreground-subtle">{i + 1}</span>
             <Initials name={p.name} />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[13px] font-semibold text-foreground">{p.name}</span>
-              <span className="block text-[11.5px] text-foreground-muted">
+              <span className="block text-[12px] text-foreground-muted">
                 Level {p.level} · {p.badges} badges
               </span>
             </span>
-            <span className="text-[14px] font-bold tabular-nums text-foreground">{metric === "streak" ? `${p.streak} 🔥` : `${p.xp} XP`}</span>
+            <span className="text-[14px] font-semibold tabular-nums text-foreground">{metric === "streak" ? `${p.streak} days` : `${p.xp} XP`}</span>
           </button>
         </li>
       ))}
@@ -114,7 +114,7 @@ export function RewardsSection({ openUser }: { openUser: (id: string) => void })
                 <li key={s.id} className="flex items-center gap-3 py-2 text-[13px]">
                   <span className="min-w-0 flex-1 truncate font-medium text-foreground">{s.name}</span>
                   <Chip>{s.kind}</Chip>
-                  <span className="w-8 text-right font-bold tabular-nums text-foreground">{s.n}</span>
+                  <span className="w-8 text-right font-semibold tabular-nums text-foreground">{s.n}</span>
                 </li>
               ))}
             </ul>
@@ -128,7 +128,7 @@ export function RewardsSection({ openUser }: { openUser: (id: string) => void })
         ) : (
           <div className="grid gap-5 lg:grid-cols-2">
             <div>
-              <p className="mb-2 text-[12.5px] text-foreground-muted">
+              <p className="mb-2 text-[13px] text-foreground-muted">
                 <b className="text-foreground">{data.league.players}</b> players ({pct(data.league.players, a.on)} of students with Rewards on)
               </p>
               <ul className="flex flex-col gap-1.5">
@@ -148,10 +148,10 @@ export function RewardsSection({ openUser }: { openUser: (id: string) => void })
               {data.league.top.map((p, i) => (
                 <li key={p.userId}>
                   <button onClick={() => openUser(p.userId)} className="flex w-full items-center gap-3 py-2 text-left hover:bg-overlay-hover">
-                    <span className="w-5 text-center text-[12px] font-bold tabular-nums text-foreground-subtle">{i + 1}</span>
+                    <span className="w-5 text-center text-[12px] font-semibold tabular-nums text-foreground-subtle">{i + 1}</span>
                     <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-foreground">{p.name}</span>
                     <Chip>{p.tier}</Chip>
-                    <span className="w-14 text-right text-[13px] font-bold tabular-nums">{p.xp}</span>
+                    <span className="w-14 text-right text-[13px] font-semibold tabular-nums">{p.xp}</span>
                   </button>
                 </li>
               ))}
@@ -182,7 +182,7 @@ export function FeaturesSection() {
                   <li key={r.id}>
                     <div className="flex items-baseline gap-2 text-[13px]">
                       <span className="min-w-0 flex-1 truncate font-medium text-foreground">{r.label}</span>
-                      <span className="font-bold tabular-nums text-foreground">{r.n}</span>
+                      <span className="font-semibold tabular-nums text-foreground">{r.n}</span>
                       <span className="w-10 text-right text-[12px] tabular-nums text-foreground-muted">{pct(r.n, data.total)}</span>
                     </div>
                     <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-overlay-hover">
@@ -247,7 +247,7 @@ export function GuidesSection({ openUser }: { openUser: (id: string) => void }) 
               <li key={s.userId} className="flex items-start gap-3 py-2.5">
                 <span className="min-w-0 flex-1">
                   <span className="block text-[12px] font-semibold text-foreground-muted">{s.name} · {timeAgo(s.at)}</span>
-                  <span className="block break-words text-[13.5px] text-foreground">{s.text}</span>
+                  <span className="block break-words text-[14px] text-foreground">{s.text}</span>
                 </span>
                 <button
                   onClick={async () => {
@@ -339,7 +339,7 @@ function GiftEveryone({ onDone }: { onDone: () => void }) {
         <input value={gems} onChange={(e) => setGems(e.target.value.replace(/[^0-9]/g, ""))} className="h-9 w-24 rounded-[10px] border border-border bg-surface px-2.5 text-[13px] tabular-nums outline-none" aria-label="Gems each" />
         <span className="text-[13px] text-foreground-muted">gems each</span>
         <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={140} placeholder="Why (shows in their notifications)" className="h-9 min-w-0 flex-1 rounded-[10px] border border-border bg-surface px-2.5 text-[13px] outline-none" />
-        <button disabled={busy || !Number(gems)} onClick={() => void send()} className="h-9 rounded-full bg-foreground px-4 text-[12.5px] font-semibold text-background disabled:opacity-50">
+        <button disabled={busy || !Number(gems)} onClick={() => void send()} className="h-9 rounded-full bg-foreground px-4 text-[13px] font-semibold text-background disabled:opacity-50">
           Send to everyone
         </button>
       </div>
@@ -370,17 +370,17 @@ function PollCard({ poll, onDone }: { poll: Guides["poll"]; onDone: () => void }
               <span className="h-2 w-28 overflow-hidden rounded-full bg-overlay-hover">
                 <span className="block h-full rounded-full bg-amber-400" style={{ width: pct(poll.tally[i], total) }} />
               </span>
-              <span className="w-6 text-right font-bold tabular-nums">{poll.tally[i]}</span>
+              <span className="w-6 text-right font-semibold tabular-nums">{poll.tally[i]}</span>
             </li>
           ))}
         </ul>
         <div className="mt-3 flex gap-2">
           {poll.open && (
-            <button onClick={() => void call({ action: "poll-close" }, "Vote closed")} className="h-9 rounded-full bg-overlay-hover px-3.5 text-[12.5px] font-semibold">
+            <button onClick={() => void call({ action: "poll-close" }, "Vote closed")} className="h-9 rounded-full bg-overlay-hover px-3.5 text-[13px] font-semibold">
               Close voting
             </button>
           )}
-          <button onClick={() => window.confirm("Remove this vote?") && void call({ action: "poll-delete" }, "Vote removed")} className="h-9 rounded-full px-3.5 text-[12.5px] font-semibold text-danger hover:bg-danger-soft">
+          <button onClick={() => window.confirm("Remove this vote?") && void call({ action: "poll-delete" }, "Vote removed")} className="h-9 rounded-full px-3.5 text-[13px] font-semibold text-danger hover:bg-danger-soft">
             Remove
           </button>
         </div>
@@ -398,11 +398,11 @@ function PollCard({ poll, onDone }: { poll: Guides["poll"]; onDone: () => void }
       </div>
       <div className="mt-2 flex gap-2">
         {opts.length < 6 && (
-          <button onClick={() => setOpts((c) => [...c, ""])} className="h-9 rounded-full bg-overlay-hover px-3.5 text-[12.5px] font-semibold">
+          <button onClick={() => setOpts((c) => [...c, ""])} className="h-9 rounded-full bg-overlay-hover px-3.5 text-[13px] font-semibold">
             Add option
           </button>
         )}
-        <button disabled={q.trim().length < 3 || clean.length < 2} onClick={() => void call({ action: "poll-create", question: q, options: clean }, "Vote started. Guides were notified.")} className="h-9 rounded-full bg-foreground px-4 text-[12.5px] font-semibold text-background disabled:opacity-50">
+        <button disabled={q.trim().length < 3 || clean.length < 2} onClick={() => void call({ action: "poll-create", question: q, options: clean }, "Vote started. Guides were notified.")} className="h-9 rounded-full bg-foreground px-4 text-[13px] font-semibold text-background disabled:opacity-50">
           Start vote
         </button>
       </div>

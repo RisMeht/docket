@@ -70,7 +70,7 @@ export function AppMock({ className, animate = true }: { className?: string; ani
                 {n.count && <span className="rounded-full bg-black/[0.06] px-1.5 text-[9.5px] font-semibold text-black/50">{n.count}</span>}
               </div>
             ))}
-            <p className="mb-1 mt-3 px-2 text-[9.5px] font-semibold uppercase tracking-wider text-black/35">Classes</p>
+            <p className="mb-1 mt-3 px-2 text-[12px] font-semibold text-black/35">Classes</p>
             {CLASSES.map((c) => (
               <div key={c.name} className="flex items-center gap-2 px-2 py-1 text-[11.5px] text-black/60">
                 <span className="size-1.5 rounded-full" style={{ background: c.color }} />
@@ -85,7 +85,7 @@ export function AppMock({ className, animate = true }: { className?: string; ani
           {/* Today */}
           <div className="flex flex-col gap-3 p-4 sm:p-5">
             <div className="rounded-2xl border border-white/70 bg-white/70 p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
-              <p className="text-[9.5px] font-semibold uppercase tracking-[0.12em] text-black/40">Monday, October 5</p>
+              <p className="text-[12px] font-semibold tracking-[0.12em] text-black/40">Monday, October 5</p>
               <p className="mt-1 text-[22px] font-bold tracking-[-0.03em] text-[#1d1d1f] sm:text-[26px]">Good evening, Maya</p>
               <p className="mt-1 text-[12px] text-black/55">
                 <b className="text-[#1d1d1f]">4</b> due this week · <b className="text-[#e03e3e]">1</b> missing · <b className="text-[#1d1d1f]">6</b> done

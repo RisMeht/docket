@@ -51,7 +51,7 @@ export function KeyboardShortcutsDialog() {
         <div className="flex flex-col gap-5">
           {GROUPS.map((group) => (
             <div key={group.title}>
-              <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-foreground-subtle">
+              <h3 className="mb-2 text-[12px] font-semibold text-foreground-subtle">
                 {group.title}
               </h3>
               <div className="flex flex-col gap-1.5">

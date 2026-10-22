@@ -220,11 +220,11 @@ function TaskBody({ task, timezone, completing, save, complete, remove, duplicat
 
         <div className="relative flex items-center justify-between gap-3">
           <span
-            className="flex min-w-0 items-center gap-2 rounded-full py-1 pl-1 pr-3 text-[12.5px] font-semibold"
+            className="flex min-w-0 items-center gap-2 rounded-full py-1 pl-1 pr-3 text-[13px] font-semibold"
             style={{ background: `color-mix(in srgb, ${color} 13%, transparent)`, color: `color-mix(in srgb, ${color} 72%, var(--foreground))` }}
           >
             <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 text-white" style={{ background: color }}>
-              {course ? <span className="text-[10px] font-bold">{(course.courseCode ?? course.name).replace(/[^A-Za-z0-9 ]/g, "").split(/\s+/)[0]?.slice(0, 6) || "•"}</span> : <Check className="size-3" strokeWidth={3} />}
+              {course ? <span className="text-[11px] font-semibold">{(course.courseCode ?? course.name).replace(/[^A-Za-z0-9 ]/g, "").split(/\s+/)[0]?.slice(0, 6) || "•"}</span> : <Check className="size-3" strokeWidth={3} />}
             </span>
             <span className="truncate">{course ? course.name : `Task${task.listId ? ` · ${lists.find((l) => l.id === task.listId)?.name ?? ""}` : ""}`}</span>
           </span>
@@ -254,7 +254,7 @@ function TaskBody({ task, timezone, completing, save, complete, remove, duplicat
             onBlur={flush}
             aria-label="Task name"
             className={cn(
-              "field-sizing-content relative mt-3.5 w-full max-w-[40ch] resize-none bg-transparent text-balance text-[26px] font-semibold leading-[1.1] tracking-[-0.03em] text-foreground outline-none sm:text-[32px]",
+              "field-sizing-content relative mt-3.5 w-full max-w-[40ch] resize-none bg-transparent text-balance text-[24px] font-semibold leading-[1.1] tracking-[-0.03em] text-foreground outline-none sm:text-[32px]",
               task.completed && "text-foreground-subtle line-through"
             )}
           />
@@ -324,7 +324,7 @@ function TaskBody({ task, timezone, completing, save, complete, remove, duplicat
         <aside className="flex flex-col gap-5 border-t border-border bg-overlay-hover/40 px-6 py-6 sm:px-8 lg:overflow-y-auto lg:overscroll-contain lg:border-l lg:border-t-0 lg:px-6">
           <WhenSection task={task} due={due} timezone={timezone} color={color} overdue={overdue} relative={dueRelative} save={save} />
 
-          <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-3 gap-y-2 text-[13.5px]">
+          <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-3 gap-y-2 text-[14px]">
             <span className="shrink-0 text-foreground-subtle">Priority</span>
             <SlidingSegment
               className="min-w-0"
@@ -479,7 +479,7 @@ function StepsSection({ task, title, notes, save, complete }: { task: TaskDTO; t
           type="button"
           onClick={suggest}
           disabled={ai.loading}
-          className="flex h-8 items-center gap-1.5 rounded-full bg-accent-soft px-3 text-[12.5px] font-semibold text-accent transition-[filter] hover:brightness-95 disabled:opacity-60"
+          className="flex h-8 items-center gap-1.5 rounded-full bg-accent-soft px-3 text-[13px] font-semibold text-accent transition-[filter] hover:brightness-95 disabled:opacity-60"
         >
           <Sparkles className={cn("size-3.5", ai.loading && "ai-sparkle-pulse")} />
           {real.length ? "Suggest more steps" : "Break it into steps"}
@@ -579,8 +579,8 @@ function StepsSection({ task, title, notes, save, complete }: { task: TaskDTO; t
         {askDone && (
           <motion.div key="ask" initial={{ opacity: 0, y: 6, height: 0 }} animate={{ opacity: 1, y: 0, height: "auto" }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }} className="overflow-hidden">
             <div className="mt-3 flex flex-wrap items-center gap-3 rounded-[14px] bg-success-soft px-4 py-3">
-              <span className="flex-1 text-[13.5px] font-semibold text-success">All steps done. Mark the task done?</span>
-              <button onClick={() => setAskDone(false)} className="h-8 rounded-full px-3 text-[12.5px] font-semibold text-foreground-muted hover:bg-overlay-hover">
+              <span className="flex-1 text-[14px] font-semibold text-success">All steps done. Mark the task done?</span>
+              <button onClick={() => setAskDone(false)} className="h-8 rounded-full px-3 text-[13px] font-semibold text-foreground-muted hover:bg-overlay-hover">
                 Not yet
               </button>
               <button
@@ -588,7 +588,7 @@ function StepsSection({ task, title, notes, save, complete }: { task: TaskDTO; t
                   setAskDone(false);
                   complete();
                 }}
-                className="h-8 rounded-full bg-success px-3.5 text-[12.5px] font-semibold text-white"
+                className="h-8 rounded-full bg-success px-3.5 text-[13px] font-semibold text-white"
               >
                 Mark done
               </button>
@@ -667,7 +667,7 @@ function StepRow({
           }
         }}
         placeholder="Step"
-        className={cn("ml-1.5 h-8 min-w-0 flex-1 bg-transparent text-[14.5px] outline-none placeholder:text-foreground-subtle", step.done && "text-foreground-subtle line-through")}
+        className={cn("ml-1.5 h-8 min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-foreground-subtle", step.done && "text-foreground-subtle line-through")}
       />
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
@@ -754,7 +754,7 @@ function WhenSection({ task, due, timezone, color, overdue, relative, save }: { 
               key={q.label}
               onClick={() => save({ dueAt: iso(q.when) })}
               className={cn(
-                "h-8 rounded-full px-3 text-[12.5px] font-semibold transition-colors",
+                "h-8 rounded-full px-3 text-[13px] font-semibold transition-colors",
                 on ? "bg-accent text-accent-foreground" : "bg-overlay-hover text-foreground-muted hover:bg-overlay-hover-strong hover:text-foreground"
               )}
             >
@@ -764,12 +764,12 @@ function WhenSection({ task, due, timezone, color, overdue, relative, save }: { 
         })}
         <button
           onClick={() => setPicking((v) => !v)}
-          className={cn("flex h-8 items-center gap-1 rounded-full px-3 text-[12.5px] font-semibold transition-colors", picking ? "bg-foreground text-background" : "bg-overlay-hover text-foreground-muted hover:text-foreground")}
+          className={cn("flex h-8 items-center gap-1 rounded-full px-3 text-[13px] font-semibold transition-colors", picking ? "bg-foreground text-background" : "bg-overlay-hover text-foreground-muted hover:text-foreground")}
         >
           <CalendarClock className="size-3.5" /> Pick
         </button>
         {due && (
-          <button onClick={() => save({ dueAt: null })} className="h-8 rounded-full px-2.5 text-[12.5px] font-semibold text-foreground-subtle hover:text-danger">
+          <button onClick={() => save({ dueAt: null })} className="h-8 rounded-full px-2.5 text-[13px] font-semibold text-foreground-subtle hover:text-danger">
             Clear
           </button>
         )}
@@ -862,7 +862,7 @@ function DetailRows({ task, save }: { task: TaskDTO; save: Save }) {
 
 function Row({ icon: Icon, label, value, children }: { icon: React.ComponentType<{ className?: string }>; label: string; value: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div className="flex min-h-10 items-center justify-between gap-3 border-b border-border/70 text-[13.5px] last:border-b-0">
+    <div className="flex min-h-10 items-center justify-between gap-3 border-b border-border/70 text-[14px] last:border-b-0">
       <span className="flex shrink-0 items-center gap-2 text-foreground-subtle">
         <Icon className="size-4" /> {label}
       </span>
@@ -926,13 +926,13 @@ function ReminderCard({ task, due, timezone, save }: { task: TaskDTO; due: DateT
             <button
               key={o.label}
               onClick={() => save({ reminderAt: iso(o.at) })}
-              className={cn("h-8 rounded-full px-3 text-[12.5px] font-semibold transition-colors", on ? "bg-accent text-accent-foreground" : "bg-overlay-hover text-foreground-muted hover:bg-overlay-hover-strong hover:text-foreground")}
+              className={cn("h-8 rounded-full px-3 text-[13px] font-semibold transition-colors", on ? "bg-accent text-accent-foreground" : "bg-overlay-hover text-foreground-muted hover:bg-overlay-hover-strong hover:text-foreground")}
             >
               {o.label}
             </button>
           );
         })}
-        <button onClick={() => setCustom((v) => !v)} className={cn("h-8 rounded-full px-3 text-[12.5px] font-semibold transition-colors", custom ? "bg-foreground text-background" : "bg-overlay-hover text-foreground-muted hover:text-foreground")}>
+        <button onClick={() => setCustom((v) => !v)} className={cn("h-8 rounded-full px-3 text-[13px] font-semibold transition-colors", custom ? "bg-foreground text-background" : "bg-overlay-hover text-foreground-muted hover:text-foreground")}>
           Custom
         </button>
       </div>
@@ -944,7 +944,7 @@ function ReminderCard({ task, due, timezone, save }: { task: TaskDTO; due: DateT
         )}
       </AnimatePresence>
       {rem && !past && permission !== "granted" && (
-        <p className="mt-2.5 text-[11.5px] leading-snug text-foreground-subtle">
+        <p className="mt-2.5 text-[12px] leading-snug text-foreground-subtle">
           {permission === "unsupported" ? "This browser can't show notifications." : (
             <>
               Turn on notifications in{" "}
@@ -1024,8 +1024,8 @@ function FocusCard({ task, save }: { task: TaskDTO; save: Save }) {
             />
           </svg>
           <div className="absolute flex flex-col items-center">
-            <span className="text-[19px] font-semibold tabular-nums tracking-[-0.03em] text-foreground">{centre}</span>
-            <span className="text-[10.5px] font-medium uppercase tracking-[0.08em] text-foreground-subtle">{caption}</span>
+            <span className="text-[20px] font-semibold tabular-nums tracking-[-0.03em] text-foreground">{centre}</span>
+            <span className="text-[12px] font-medium text-foreground-subtle">{caption}</span>
           </div>
         </div>
         <div className="min-w-0 flex-1">
@@ -1058,7 +1058,7 @@ function FocusCard({ task, save }: { task: TaskDTO; save: Save }) {
               </button>
             </div>
           )}
-          {elsewhere && !running && <p className="mt-2 text-[11.5px] text-foreground-subtle">Starting here stops the timer on your other task.</p>}
+          {elsewhere && !running && <p className="mt-2 text-[12px] text-foreground-subtle">Starting here stops the timer on your other task.</p>}
         </div>
       </div>
     </section>

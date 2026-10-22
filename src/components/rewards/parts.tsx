@@ -34,7 +34,7 @@ export function RewardAvatar({ initials, icon, frame, className, style }: { init
   );
 }
 
-/** Level ring: a gradient arc that draws itself, with tick marks. */
+/** Level ring: an arc in the accent that draws itself. */
 export function LevelRing({ level, progress, size = 64, stroke = 6, children }: { level: number; progress: number; size?: number; stroke?: number; children?: React.ReactNode }) {
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
@@ -42,20 +42,13 @@ export function LevelRing({ level, progress, size = 64, stroke = 6, children }: 
   return (
     <span className="relative inline-grid shrink-0 place-items-center" style={{ width: size, height: size }}>
       <svg width={size} height={size} className="-rotate-90 overflow-visible">
-        <defs>
-          <linearGradient id={`lr-${size}`} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#38bdf8" />
-            <stop offset="0.5" stopColor="#6366f1" />
-            <stop offset="1" stopColor="#d946ef" />
-          </linearGradient>
-        </defs>
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--overlay-hover-strong)" strokeWidth={stroke} />
         <motion.circle
           cx={size / 2}
           cy={size / 2}
           r={r}
           fill="none"
-          stroke={`url(#lr-${size})`}
+          stroke="var(--accent)"
           strokeWidth={stroke}
           strokeLinecap="round"
           strokeDasharray={c}
@@ -67,8 +60,8 @@ export function LevelRing({ level, progress, size = 64, stroke = 6, children }: 
       <span className="absolute flex flex-col items-center justify-center text-center leading-none">
         {children ?? (
           <>
-            <span className="text-[9px] font-bold uppercase tracking-[0.1em] text-foreground-subtle">Level</span>
-            <span className="mt-0.5 font-bold tabular-nums tracking-tight text-foreground" style={{ fontSize: size * 0.32 }}>{level}</span>
+            <span className="text-[12px] font-semibold text-foreground-subtle">Level</span>
+            <span className="mt-0.5 font-semibold tabular-nums tracking-tight text-foreground" style={{ fontSize: size * 0.32 }}>{level}</span>
           </>
         )}
       </span>

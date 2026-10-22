@@ -250,7 +250,7 @@ export default function CalendarPage() {
                     <>
                       <button
                         onClick={() => setSelectedId(null)}
-                        className="flex shrink-0 items-center gap-1 px-4 pt-3 text-[12.5px] font-semibold text-foreground-muted transition-colors hover:text-foreground"
+                        className="flex shrink-0 items-center gap-1 px-4 pt-3 text-[13px] font-semibold text-foreground-muted transition-colors hover:text-foreground"
                       >
                         <ChevronLeft className="size-4" /> {panelDay.hasSame(today, "day") ? "Today" : panelDay.toFormat("cccc, LLL d")}
                       </button>
@@ -318,7 +318,7 @@ function MiniMonth({ month, today, selected, hasItems, onPick, onOpenDay }: { mo
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: slide * -8 }}
             transition={{ duration: 0.28, ease: [0.32, 0.72, 0, 1] }}
-            className="text-[13.5px] font-semibold text-foreground"
+            className="text-[14px] font-semibold text-foreground"
           >
             {shown.toFormat("LLLL yyyy")}
           </motion.p>
@@ -332,7 +332,7 @@ function MiniMonth({ month, today, selected, hasItems, onPick, onOpenDay }: { mo
           </button>
         </div>
       </div>
-      <div className="grid grid-cols-7 text-center text-[10.5px] font-semibold text-foreground-subtle">
+      <div className="grid grid-cols-7 text-center text-[11px] font-semibold text-foreground-subtle">
         {["S", "M", "T", "W", "T", "F", "S"].map((d, i) => (
           <span key={i} className="pb-1">{d}</span>
         ))}
@@ -357,7 +357,7 @@ function MiniMonth({ month, today, selected, hasItems, onPick, onOpenDay }: { mo
                 onClick={() => onPick(d)}
                 onDoubleClick={() => onOpenDay(d)}
                 className={cn(
-                  "relative mx-auto flex size-8 flex-col items-center justify-center rounded-full text-[12.5px] font-medium tabular-nums transition-colors duration-200",
+                  "relative mx-auto flex size-8 flex-col items-center justify-center rounded-full text-[13px] font-medium tabular-nums transition-colors duration-200",
                   !inMonth && "text-foreground-subtle/60",
                   inMonth && !isSel && !isToday && "text-foreground hover:bg-overlay-hover",
                   isToday && !isSel && "font-semibold text-accent hover:bg-accent-soft",
@@ -368,7 +368,7 @@ function MiniMonth({ month, today, selected, hasItems, onPick, onOpenDay }: { mo
                   <motion.span
                     layoutId="mini-sel"
                     aria-hidden
-                    className="absolute inset-0 rounded-full bg-accent shadow-[0_4px_12px_-4px_var(--accent)]"
+                    className="absolute inset-0 rounded-full bg-accent"
                     transition={{ type: "spring", stiffness: 520, damping: 38 }}
                   />
                 )}
@@ -409,13 +409,13 @@ function DayPanel({ day, today, items, onSelect, onOpenDay }: { day: DateTime; t
         {items.length === 0 && <p className="py-12 text-center text-[13px] text-foreground-subtle">A free day.</p>}
         {items.some((i) => i.due) && (
           <section className="mb-3">
-            <p className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-foreground-subtle">Due</p>
+            <p className="px-2 pb-1 text-[12px] font-semibold text-foreground-subtle">Due</p>
             <AgendaList items={[...items.filter((i) => i.due && !i.due.done), ...items.filter((i) => i.due?.done)]} />
           </section>
         )}
         {items.some((i) => !i.due) && (
           <section>
-            <p className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-foreground-subtle">Schedule</p>
+            <p className="px-2 pb-1 text-[12px] font-semibold text-foreground-subtle">Schedule</p>
             <AgendaList items={items.filter((i) => !i.due)} onOpenEvent={onSelect} />
           </section>
         )}
@@ -453,7 +453,7 @@ function MonthView({
     <div className="glass flex h-[calc(100dvh-17rem)] min-h-[520px] flex-col overflow-hidden rounded-[var(--radius-xl)]">
       <div className="grid shrink-0 grid-cols-7 border-b border-border">
         {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
-          <span key={d} className="px-2.5 py-2 text-[11.5px] font-semibold uppercase tracking-[0.06em] text-foreground-subtle">
+          <span key={d} className="px-2.5 py-2 text-[12px] font-semibold text-foreground-subtle">
             {d}
           </span>
         ))}
@@ -489,7 +489,7 @@ function MonthView({
               {isSel && <motion.span layoutId="month-sel" aria-hidden className="pointer-events-none absolute inset-0.5 rounded-[10px] bg-accent-soft/70 ring-1 ring-accent/40" transition={{ type: "spring", stiffness: 420, damping: 36 }} />}
               <span
                 className={cn(
-                  "relative mb-0.5 flex size-6 shrink-0 items-center justify-center rounded-full text-[12.5px] font-semibold tabular-nums",
+                  "relative mb-0.5 flex size-6 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold tabular-nums",
                   isToday ? "bg-accent text-accent-foreground" : inMonth ? "text-foreground" : "text-foreground-subtle/60"
                 )}
               >
@@ -508,7 +508,7 @@ function MonthView({
                     </span>
                   )
                 )}
-                {items.length > max && <span className="px-0.5 text-[10.5px] font-semibold text-foreground-subtle">+{items.length - max} more</span>}
+                {items.length > max && <span className="px-0.5 text-[11px] font-semibold text-foreground-subtle">+{items.length - max} more</span>}
               </span>
               <span className="flex flex-wrap gap-1 sm:hidden">
                 {items.slice(0, 5).map((i) => (

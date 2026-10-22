@@ -208,15 +208,15 @@ export function SpotlightTour() {
             ) : (
               <>
                 <div className="flex items-center justify-between gap-3">
-                  <span className="rounded-full bg-accent-soft px-2.5 py-1 text-[11.5px] font-semibold tabular-nums text-accent">
+                  <span className="rounded-full bg-accent-soft px-2.5 py-1 text-[12px] font-semibold tabular-nums text-accent">
                     {counted} of {COUNTED}
                   </span>
                   <button onClick={skip} className="flex items-center gap-1 rounded-full px-2 py-1 text-[12px] font-medium text-foreground-subtle transition-colors hover:bg-overlay-hover hover:text-foreground" aria-label="End tour">
                     End tour <X className="size-3.5" />
                   </button>
                 </div>
-                <p className="mt-3 text-[17px] font-semibold tracking-[-0.01em] text-foreground">{step.title}</p>
-                <p className="mt-1.5 text-[13.5px] leading-relaxed text-foreground-muted">{step.body}</p>
+                <p className="mt-3 text-[18px] font-semibold tracking-[-0.01em] text-foreground">{step.title}</p>
+                <p className="mt-1.5 text-[14px] leading-relaxed text-foreground-muted">{step.body}</p>
                 {isAction && step.hint && (
                   <p className="mt-3.5 flex items-center gap-2 rounded-[12px] bg-accent-soft px-3 py-2 text-[13px] font-semibold text-accent">
                     <MousePointerClick className="tour-nudge size-4 shrink-0" />
@@ -225,14 +225,14 @@ export function SpotlightTour() {
                 )}
                 <div className="mt-4 flex items-center justify-between gap-2">
                   {isAction ? (
-                    <button onClick={() => next()} className="rounded-full px-2.5 py-1.5 text-[12.5px] font-medium text-foreground-subtle transition-colors hover:bg-overlay-hover hover:text-foreground">
+                    <button onClick={() => next()} className="rounded-full px-2.5 py-1.5 text-[13px] font-medium text-foreground-subtle transition-colors hover:bg-overlay-hover hover:text-foreground">
                       Skip this step
                     </button>
                   ) : (
                     <span />
                   )}
                   {(!isAction || stuck) && (
-                    <button onClick={() => next()} className="flex h-9 items-center gap-1.5 rounded-full bg-accent px-4 text-[13.5px] font-semibold text-white transition-[filter,transform] hover:brightness-110 active:scale-[0.97]">
+                    <button onClick={() => next()} className="flex h-9 items-center gap-1.5 rounded-full bg-accent px-4 text-[14px] font-semibold text-white transition-[filter,transform] hover:brightness-110 active:scale-[0.97]">
                       Next <ArrowRight className="size-3.5" />
                     </button>
                   )}
@@ -257,11 +257,11 @@ function Welcome({ onStart, onSkip }: { onStart: () => void; onSkip: () => void 
         initial={{ scale: 0.4, rotate: -20, opacity: 0 }}
         animate={{ scale: 1, rotate: 0, opacity: 1 }}
         transition={{ type: "spring", stiffness: 320, damping: 16, delay: 0.1 }}
-        className="mt-1 flex size-14 items-center justify-center rounded-[18px] bg-accent text-white shadow-[0_10px_30px_-8px_var(--accent)]"
+        className="mt-1 flex size-14 items-center justify-center rounded-[18px] bg-accent text-white"
       >
         <Sparkles className="size-7" />
       </motion.span>
-      <p className="mt-4 text-[21px] font-semibold tracking-[-0.02em] text-foreground">Welcome to Docket</p>
+      <p className="mt-4 text-[20px] font-semibold tracking-[-0.02em] text-foreground">Welcome to Docket</p>
       <p className="mt-2 text-[14px] leading-relaxed text-foreground-muted">
         You&apos;ll learn it by using it: tap the real buttons as we go. It takes about two minutes and you can skip any step.
       </p>
@@ -286,11 +286,11 @@ function Finish({ done, onFinish }: { done: string[]; onFinish: () => void }) {
         initial={{ scale: 0.3, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         transition={{ type: "spring", stiffness: 380, damping: 14, delay: 0.05 }}
-        className="relative mt-1 flex size-14 items-center justify-center rounded-full bg-success text-white shadow-[0_10px_30px_-8px_var(--success)]"
+        className="relative mt-1 flex size-14 items-center justify-center rounded-full bg-success text-white"
       >
         <Check className="size-7" strokeWidth={3} />
       </motion.span>
-      <p className="mt-4 text-[21px] font-semibold tracking-[-0.02em] text-foreground">You&apos;re all set</p>
+      <p className="mt-4 text-[20px] font-semibold tracking-[-0.02em] text-foreground">You&apos;re all set</p>
       {lines.length > 0 && (
         <ul className="mt-3 flex w-full flex-col gap-1.5 text-left">
           {lines.map((l, i) => (
@@ -299,7 +299,7 @@ function Finish({ done, onFinish }: { done: string[]; onFinish: () => void }) {
               initial={{ opacity: 0, x: -8 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.35, ease: EASE, delay: 0.25 + i * 0.07 }}
-              className="flex items-center gap-2.5 rounded-[12px] bg-overlay-hover px-3 py-2 text-[13.5px] font-medium text-foreground"
+              className="flex items-center gap-2.5 rounded-[12px] bg-overlay-hover px-3 py-2 text-[14px] font-medium text-foreground"
             >
               <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-success/15 text-success">
                 <Check className="size-3" strokeWidth={3} />

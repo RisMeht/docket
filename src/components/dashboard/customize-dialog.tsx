@@ -42,7 +42,7 @@ const SceneTile = memo(function SceneTile({ id, label, active, mode, onPick, pri
       aria-pressed={active}
       data-scene={id}
       className={cn(
-        "scene-tile group relative isolate aspect-[16/10] overflow-hidden rounded-[18px] text-left transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] hover:-translate-y-0.5 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2",
+        "scene-tile group relative isolate aspect-[16/10] overflow-hidden rounded-[18px] text-left transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2",
         active
           ? "ring-2 ring-accent ring-offset-2 ring-offset-background shadow-[0_8px_20px_-14px_rgba(15,23,42,0.5)]"
           : "shadow-[0_5px_16px_-12px_rgba(15,23,42,0.45)] hover:shadow-[0_12px_26px_-14px_rgba(15,23,42,0.5)]"
@@ -62,7 +62,7 @@ const SceneTile = memo(function SceneTile({ id, label, active, mode, onPick, pri
       <span className="absolute inset-x-2.5 bottom-2 flex items-center justify-between gap-2 text-left text-[13px] font-semibold tracking-[-0.01em] text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.6)]">
         <span className="truncate">{label}</span>
         {price !== undefined && (
-          <span className="flex shrink-0 items-center gap-1 rounded-full bg-black/55 px-2 py-0.5 text-[11px] font-bold tabular-nums text-white">
+          <span className="flex shrink-0 items-center gap-1 rounded-full bg-black/55 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-white">
             <Lock className="size-2.5" weight="bold" /> {price} XP
           </span>
         )}
@@ -107,7 +107,7 @@ function CustomMaker() {
         <button
           onClick={() => (customTheme && !customTheme.css && scene !== "custom" ? setScene("custom") : inputRef.current?.click())}
           className={cn(
-            "group relative flex aspect-[16/11] flex-col items-center justify-center gap-1.5 overflow-hidden rounded-[16px] text-[12.5px] font-semibold transition-[transform,box-shadow] duration-300 hover:-translate-y-0.5 active:scale-[0.97]",
+            "group relative flex aspect-[16/11] flex-col items-center justify-center gap-1.5 overflow-hidden rounded-[16px] text-[13px] font-semibold transition-[transform,box-shadow] duration-300 active:scale-[0.97]",
             isPhoto
               ? "text-white ring-2 ring-accent ring-offset-2 ring-offset-background"
               : "border-2 border-dashed border-border-strong bg-overlay-hover text-foreground-muted hover:border-accent hover:text-accent"
@@ -132,7 +132,7 @@ function CustomMaker() {
                 aria-pressed={on}
                 onClick={() => setCustomTheme({ image: "", css: b.css, accent: b.accent, accentHover: b.accentHover, isDark: b.isDark })}
                 className={cn(
-                  "relative rounded-[12px] transition-[transform,box-shadow] duration-300 hover:-translate-y-0.5 hover:scale-[1.04] active:scale-95",
+                  "relative rounded-[12px] transition-[transform,box-shadow] duration-300 hover:scale-[1.04] active:scale-95",
                   on ? "ring-2 ring-foreground ring-offset-2 ring-offset-background" : "shadow-[inset_0_0_0_1px_rgba(0,0,0,0.08)]"
                 )}
                 style={{ background: b.css }}
@@ -157,7 +157,7 @@ function CustomMaker() {
               <Slider label="Softness" min={0} max={16} step={1} value={customTheme.blur ?? 3} onChange={(v) => setCustomTheme({ ...customTheme, blur: v })} format={(v) => (v === 0 ? "Sharp" : `${v}px`)} />
               <Slider label="Brightness" min={0.4} max={1.1} step={0.05} value={customTheme.dim ?? (customTheme.isDark ? 0.75 : 0.95)} onChange={(v) => setCustomTheme({ ...customTheme, dim: v })} format={(v) => `${Math.round(v * 100)}%`} />
               <div className="flex items-center justify-between">
-                <span className="text-[12.5px] font-medium text-foreground-muted">Panels</span>
+                <span className="text-[13px] font-medium text-foreground-muted">Panels</span>
                 <SlidingSegment
                   value={customTheme.isDark ? "dark" : "light"}
                   onChange={(v) => setCustomTheme({ ...customTheme, isDark: v === "dark" })}
@@ -178,7 +178,7 @@ function CustomMaker() {
 function Slider({ label, min, max, step, value, onChange, format }: { label: string; min: number; max: number; step: number; value: number; onChange: (v: number) => void; format: (v: number) => string }) {
   return (
     <label className="flex items-center gap-3">
-      <span className="w-20 shrink-0 text-[12.5px] font-medium text-foreground-muted">{label}</span>
+      <span className="w-20 shrink-0 text-[13px] font-medium text-foreground-muted">{label}</span>
       <input
         type="range"
         min={min}
@@ -274,10 +274,10 @@ function LivePreview() {
               <span className="h-1.5 rounded-full bg-foreground/30" style={{ width: `${w * 100}%` }} />
             </div>
           ))}
-          <span className="mt-0.5 h-5 w-16 self-end rounded-full bg-accent shadow-[0_4px_10px_-4px_var(--accent)]" />
+          <span className="mt-0.5 h-5 w-16 self-end rounded-full bg-accent" />
         </div>
       </div>
-      <span className="relative mt-auto m-3 self-start rounded-full border border-white/25 bg-black/25 px-3 py-1 text-[11.5px] font-semibold text-white backdrop-blur-md">
+      <span className="relative mt-auto m-3 self-start rounded-full border border-white/25 bg-black/25 px-3 py-1 text-[12px] font-semibold text-white backdrop-blur-md">
         {scene === "custom" ? "Your photo" : (SCENES.find((x) => x.id === scene)?.label ?? "Classic")} · {theme === "dark" ? "Dark" : "Light"}
       </span>
     </div>
@@ -333,7 +333,7 @@ export function CustomizeDashboardDialog({
         <aside className="flex shrink-0 flex-col gap-4 border-b border-border bg-overlay-hover/40 p-4 md:w-[290px] md:border-b-0 md:border-r md:p-5">
           <div>
             <DialogTitle className="text-[20px] font-semibold tracking-tight">Theme studio</DialogTitle>
-            <p className="mt-0.5 text-[12.5px] text-foreground-muted">Shape the backdrop and colour of your workspace.</p>
+            <p className="mt-0.5 text-[13px] text-foreground-muted">Shape the backdrop and colour of your workspace.</p>
           </div>
           <SlidingSegment
             fill
@@ -365,7 +365,7 @@ export function CustomizeDashboardDialog({
                         onClick={() => setTheme(m)}
                         aria-pressed={theme === m}
                         className={cn(
-                          "group flex flex-col gap-2 rounded-[18px] p-2 text-left transition-[box-shadow,transform] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] hover:-translate-y-0.5 active:scale-[0.97]",
+                          "group flex flex-col gap-2 rounded-[18px] p-2 text-left transition-[box-shadow,transform] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.97]",
                           theme === m ? "ring-2 ring-accent ring-offset-2 ring-offset-background shadow-md" : "glass-control"
                         )}
                       >
@@ -374,7 +374,7 @@ export function CustomizeDashboardDialog({
                           <span className={cn("h-1.5 w-20 rounded-full", m === "light" ? "bg-[#1f2937]/25" : "bg-white/25")} />
                           <span className={cn("mt-auto h-5 rounded-[6px]", m === "light" ? "bg-white shadow-sm" : "bg-white/10")} />
                         </span>
-                        <span className="flex items-center gap-1.5 px-1 pb-0.5 text-[13.5px] font-semibold text-foreground">
+                        <span className="flex items-center gap-1.5 px-1 pb-0.5 text-[14px] font-semibold text-foreground">
                           {m === "light" ? <Sun className="size-4" /> : <Moon className="size-4" />}
                           {m === "light" ? "Light" : "Dark"}
                           {theme === m && <Check className="ml-auto size-4 text-accent" strokeWidth={3} />}
@@ -390,7 +390,7 @@ export function CustomizeDashboardDialog({
                       // Padding keeps the active ring inside the group's paint clip.
                       <div key={g.name} className="scene-group -m-2 p-2">
                         <div className="mb-2 flex items-baseline justify-between gap-2">
-                          <p className="text-[11.5px] font-semibold uppercase tracking-[0.1em] text-foreground-subtle">{g.name}</p>
+                          <p className="text-[12px] font-semibold text-foreground-subtle">{g.name}</p>
                           <p className="text-[11px] text-foreground-subtle">{g.note}</p>
                         </div>
                         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -429,7 +429,7 @@ export function CustomizeDashboardDialog({
                           </span>
                           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                             <span className="text-[14px] font-semibold text-foreground">{row.label}</span>
-                            <span className="text-[12.5px] text-foreground-muted">{row.description}</span>
+                            <span className="text-[13px] text-foreground-muted">{row.description}</span>
                           </span>
                           <Switch checked={on} onCheckedChange={(checked) => updateWidgets({ [row.key]: checked })} />
                         </label>
@@ -437,7 +437,7 @@ export function CustomizeDashboardDialog({
                     })}
                   </div>
                 </Group>
-                <p className="text-[12.5px] text-foreground-subtle md:hidden">Your week list and the tabs always stay.</p>
+                <p className="text-[13px] text-foreground-subtle md:hidden">Your week list and the tabs always stay.</p>
               </div>
             )}
           </div>
@@ -475,7 +475,7 @@ function AccentAndMotion() {
           <button
             onClick={() => pick(null)}
             className={cn(
-              "flex h-9 items-center rounded-full px-3.5 text-[12.5px] font-semibold transition-[box-shadow] duration-200",
+              "flex h-9 items-center rounded-full px-3.5 text-[13px] font-semibold transition-[box-shadow] duration-200",
               accent === null ? "glass-tint text-accent-foreground" : "glass-control text-foreground-muted hover:text-foreground"
             )}
           >
@@ -508,7 +508,7 @@ function AccentAndMotion() {
 
       <label className="glass-control flex cursor-pointer items-center justify-between gap-3 rounded-[18px] px-4 py-3.5">
         <span className="flex flex-col gap-0.5">
-          <span className="text-[13.5px] font-semibold text-foreground">Pause background</span>
+          <span className="text-[14px] font-semibold text-foreground">Pause background</span>
           <span className="text-[12px] text-foreground-subtle">Keep the scene, but freeze its motion so it&apos;s not distracting.</span>
         </span>
         <Switch

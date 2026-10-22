@@ -81,7 +81,7 @@ export function ComposeDialog({ open, onOpenChange, onSent, defaultCourseId }: {
                 setCourseId(c.id);
                 setTo([]);
               }}
-              className={cn("flex h-8 items-center gap-1.5 rounded-full px-3 text-[12.5px] font-semibold transition-colors", c.id === course?.id ? "bg-foreground text-background" : "bg-overlay-hover text-foreground-muted hover:text-foreground")}
+              className={cn("flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold transition-colors", c.id === course?.id ? "bg-foreground text-background" : "bg-overlay-hover text-foreground-muted hover:text-foreground")}
             >
               <span className="size-2 rounded-full" style={{ background: c.color }} />
               {c.courseCode ?? c.name}
@@ -93,7 +93,7 @@ export function ComposeDialog({ open, onOpenChange, onSent, defaultCourseId }: {
           <div className="glass-field flex min-h-11 flex-wrap items-center gap-1.5 rounded-[14px] px-3 py-1.5">
             <span className="text-[13px] text-foreground-subtle">To</span>
             {chosen.map((p) => (
-              <span key={p.id} className="flex items-center gap-1 rounded-full bg-accent-soft py-0.5 pl-2.5 pr-1 text-[12.5px] font-semibold text-accent">
+              <span key={p.id} className="flex items-center gap-1 rounded-full bg-accent-soft py-0.5 pl-2.5 pr-1 text-[13px] font-semibold text-accent">
                 {p.name}
                 <button onClick={() => setTo(to.filter((x) => x !== p.id))} aria-label={`Remove ${p.name}`} className="flex size-5 items-center justify-center rounded-full hover:bg-accent/15">
                   <X className="size-3" />
@@ -102,7 +102,7 @@ export function ComposeDialog({ open, onOpenChange, onSent, defaultCourseId }: {
             ))}
             <span className="flex min-w-[8rem] flex-1 items-center gap-1.5">
               <Search className="size-3.5 text-foreground-subtle" />
-              <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search your teacher or classmates" className="h-8 min-w-0 flex-1 bg-transparent text-[13.5px] outline-none placeholder:text-foreground-subtle" />
+              <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search your teacher or classmates" className="h-8 min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-foreground-subtle" />
             </span>
           </div>
           <div className="mt-1.5 max-h-44 overflow-y-auto rounded-[14px] bg-overlay-hover/50 p-1">
@@ -117,16 +117,16 @@ export function ComposeDialog({ open, onOpenChange, onSent, defaultCourseId }: {
                   <button
                     key={p.id}
                     onClick={() => setTo(on ? to.filter((x) => x !== p.id) : [...to, p.id])}
-                    className={cn("flex w-full items-center gap-2.5 rounded-[10px] px-2.5 py-1.5 text-left text-[13.5px] transition-colors", on ? "bg-accent-soft" : "hover:bg-overlay-hover")}
+                    className={cn("flex w-full items-center gap-2.5 rounded-[10px] px-2.5 py-1.5 text-left text-[14px] transition-colors", on ? "bg-accent-soft" : "hover:bg-overlay-hover")}
                   >
                     {p.avatarUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={p.avatarUrl} alt="" className="size-6 rounded-full object-cover" />
                     ) : (
-                      <span className="flex size-6 items-center justify-center rounded-full bg-overlay-hover-strong text-[11px] font-bold">{p.name.slice(0, 1)}</span>
+                      <span className="flex size-6 items-center justify-center rounded-full bg-overlay-hover-strong text-[11px] font-semibold">{p.name.slice(0, 1)}</span>
                     )}
                     <span className="min-w-0 flex-1 truncate text-foreground">{p.name}</span>
-                    {p.role && p.role !== "student" && <span className="text-[11.5px] font-semibold capitalize text-foreground-subtle">{p.role === "ta" ? "TA" : p.role}</span>}
+                    {p.role && p.role !== "student" && <span className="text-[12px] font-semibold capitalize text-foreground-subtle">{p.role === "ta" ? "TA" : p.role}</span>}
                     {on && <Check className="size-4 text-accent" />}
                   </button>
                 );

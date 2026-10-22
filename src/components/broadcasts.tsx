@@ -32,11 +32,11 @@ export function BannerStrip({ b, onClose, onCta }: { b: BroadcastItem; onClose?:
         {urgent ? <AlertTriangle className="size-4" /> : <Megaphone className="size-4" />}
       </span>
       <div className="min-w-0 flex-1">
-        <p className={cn("text-[13.5px] font-semibold", urgent ? "text-white" : "text-foreground")}>{b.title}</p>
-        {b.body && <p className={cn("text-[12.5px] leading-snug", urgent ? "text-white/85" : "text-foreground-muted")}>{b.body}</p>}
+        <p className={cn("text-[14px] font-semibold", urgent ? "text-white" : "text-foreground")}>{b.title}</p>
+        {b.body && <p className={cn("text-[13px] leading-snug", urgent ? "text-white/85" : "text-foreground-muted")}>{b.body}</p>}
       </div>
       {b.ctaLabel && b.ctaUrl && (
-        <button onClick={onCta} className={cn("shrink-0 rounded-full px-3.5 py-1.5 text-[12.5px] font-semibold", urgent ? "bg-white text-danger" : "bg-accent text-accent-foreground")}>
+        <button onClick={onCta} className={cn("shrink-0 rounded-full px-3.5 py-1.5 text-[13px] font-semibold", urgent ? "bg-white text-danger" : "bg-accent text-accent-foreground")}>
           {b.ctaLabel}
         </button>
       )}
@@ -57,7 +57,7 @@ export function PopupCard({ b, onClose, onCta, Title = "h2" }: { b: BroadcastIte
       <span className="broadcast-orb flex size-14 items-center justify-center rounded-full text-white">
         <Megaphone className="size-6" />
       </span>
-      <T className="text-[20px] font-bold tracking-tight text-foreground">{b.title}</T>
+      <T className="text-[20px] font-semibold tracking-tight text-foreground">{b.title}</T>
       {b.body && <p className="whitespace-pre-line break-words text-[14px] leading-relaxed text-foreground-muted">{b.body}</p>}
       <div className="mt-2 flex w-full flex-col gap-2">
         {b.ctaLabel && b.ctaUrl && (
@@ -65,7 +65,7 @@ export function PopupCard({ b, onClose, onCta, Title = "h2" }: { b: BroadcastIte
             {b.ctaLabel}
           </button>
         )}
-        <button onClick={onClose} className="h-10 rounded-full text-[13.5px] font-semibold text-foreground-muted hover:bg-overlay-hover">
+        <button onClick={onClose} className="h-10 rounded-full text-[14px] font-semibold text-foreground-muted hover:bg-overlay-hover">
           {b.ctaLabel ? "Not now" : "Got it"}
         </button>
       </div>

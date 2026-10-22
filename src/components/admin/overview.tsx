@@ -27,8 +27,8 @@ export function OverviewSection({ openUser, go }: { openUser: (id: string) => vo
       <div className="admin-hero relative overflow-hidden rounded-[24px] p-5 text-white sm:p-6">
         <div className="relative flex flex-wrap items-end gap-x-10 gap-y-4">
           <div>
-            <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-white/70">Online right now</p>
-            <p className="mt-1 flex items-center gap-3 text-[44px] font-bold leading-none tracking-tight tabular-nums">
+            <p className="text-[12px] font-semibold text-white/70">Online right now</p>
+            <p className="mt-1 flex items-center gap-3 text-[44px] font-semibold leading-none tracking-tight tabular-nums">
               {data.live.people}
               <span className="relative flex size-3">
                 <span className="absolute inset-0 animate-ping rounded-full bg-emerald-300 opacity-60" />
@@ -40,13 +40,13 @@ export function OverviewSection({ openUser, go }: { openUser: (id: string) => vo
             </p>
           </div>
           <div>
-            <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-white/70">Today</p>
-            <p className="mt-1 text-[32px] font-bold leading-none tabular-nums">{k.dau}</p>
+            <p className="text-[12px] font-semibold text-white/70">Today</p>
+            <p className="mt-1 text-[32px] font-semibold leading-none tabular-nums">{k.dau}</p>
             <p className="mt-1 text-[13px] text-white/75">students used Docket</p>
           </div>
           <div>
-            <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-white/70">This week</p>
-            <p className="mt-1 text-[32px] font-bold leading-none tabular-nums">{k.wau}</p>
+            <p className="text-[12px] font-semibold text-white/70">This week</p>
+            <p className="mt-1 text-[32px] font-semibold leading-none tabular-nums">{k.wau}</p>
             <p className="mt-1 text-[13px] text-white/75">of {k.totalUsers} total</p>
           </div>
           <div className="ml-auto flex -space-x-2">
@@ -96,8 +96,8 @@ export function OverviewSection({ openUser, go }: { openUser: (id: string) => vo
               ["Day 30", k.d30],
             ].map(([label, v]) => (
               <div key={label as string}>
-                <p className="text-[20px] font-bold tabular-nums text-foreground">{v == null ? "—" : `${v}%`}</p>
-                <p className="text-[11.5px] text-foreground-muted">still using it after {label}</p>
+                <p className="text-[20px] font-semibold tabular-nums text-foreground">{v == null ? "—" : `${v}%`}</p>
+                <p className="text-[12px] text-foreground-muted">still using it after {label}</p>
               </div>
             ))}
           </div>
@@ -169,22 +169,22 @@ export function OverviewSection({ openUser, go }: { openUser: (id: string) => vo
                     <span className="flex items-center gap-1.5 truncate text-[13px] font-semibold text-foreground">
                       {u.name} <Dot state={u.online} />
                     </span>
-                    <span className="block truncate text-[11.5px] text-foreground-muted">
+                    <span className="block truncate text-[12px] text-foreground-muted">
                       {pageName(u.lastPath)} · {timeAgo(u.lastSeen)}
                     </span>
                   </span>
-                  {u.streak > 1 && <Chip tone="warn">🔥 {u.streak}</Chip>}
+                  {u.streak > 1 && <Chip tone="warn">{u.streak} day streak</Chip>}
                 </button>
               </li>
             ))}
           </ul>
         </Card>
         <Card title="Latest release" action={<Link href="/settings?tab=whatsnew" className="text-[12px] font-semibold text-accent">Open</Link>}>
-          <p className="text-[12px] font-bold tabular-nums text-accent">v{VERSION}</p>
-          <p className="mt-1 text-[14.5px] font-semibold leading-snug text-foreground">{RELEASES[0].title}</p>
+          <p className="text-[12px] font-semibold tabular-nums text-accent">v{VERSION}</p>
+          <p className="mt-1 text-[15px] font-semibold leading-snug text-foreground">{RELEASES[0].title}</p>
           <ul className="mt-2.5 flex flex-col gap-1.5">
             {RELEASES[0].items.slice(0, 3).map((t) => (
-              <li key={t} className="flex gap-2 text-[12.5px] leading-snug text-foreground-muted">
+              <li key={t} className="flex gap-2 text-[13px] leading-snug text-foreground-muted">
                 <span className="mt-[7px] size-1 shrink-0 rounded-full bg-accent" />
                 {t}
               </li>
@@ -207,7 +207,7 @@ export function OverviewSection({ openUser, go }: { openUser: (id: string) => vo
             <Meter label="Canvas connected" pct={k.canvasConnectedPct} />
             <Meter label="Came back after day 1" pct={k.d1 ?? 0} />
             <Meter label="Weekly → daily" pct={k.stickiness} />
-            <div className="flex items-center gap-2 rounded-[12px] bg-overlay-hover px-3 py-2 text-[12.5px] text-foreground-muted">
+            <div className="flex items-center gap-2 rounded-[12px] bg-overlay-hover px-3 py-2 text-[13px] text-foreground-muted">
               <Sparkles className="size-4 text-accent" /> {ov?.ai7.requests ?? 0} assistant questions this week
             </div>
             {k.neverReturned > 0 && <p className="text-[12px] text-foreground-muted">{k.neverReturned} students signed up and never came back.</p>}
@@ -233,12 +233,12 @@ function AttentionRow({ icon, tone, children, onClick }: { icon: React.ReactNode
 function Meter({ label, pct }: { label: string; pct: number }) {
   return (
     <div>
-      <div className="mb-1 flex justify-between text-[12.5px]">
+      <div className="mb-1 flex justify-between text-[13px]">
         <span className="text-foreground-muted">{label}</span>
         <span className="font-semibold tabular-nums text-foreground">{pct}%</span>
       </div>
       <div className="h-2 overflow-hidden rounded-full bg-overlay-hover">
-        <div className="h-full rounded-full bg-gradient-to-r from-accent to-[#8b5cf6]" style={{ width: `${pct}%` }} />
+        <div className="h-full rounded-full bg-accent" style={{ width: `${pct}%` }} />
       </div>
     </div>
   );

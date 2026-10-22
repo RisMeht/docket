@@ -54,16 +54,16 @@ export default function MorePage() {
     <div className="flex flex-col gap-4 p-4 pb-28 md:p-6">
       {groups.map((g) => (
         <section key={g.label}>
-          <p className="glass-text mb-2 ml-1 w-fit rounded-full px-3 py-1 text-[11.5px] font-semibold uppercase tracking-wide text-foreground-muted">{g.label}</p>
+          <p className="glass-text mb-2 ml-1 w-fit rounded-full px-3 py-1 text-[12px] font-semibold text-foreground-muted">{g.label}</p>
           <div className="glass relative overflow-hidden rounded-[var(--radius-lg)]">
             {g.items.map((item, i) => (
               <Link key={item.href} href={item.href} className={`flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-overlay-hover ${i ? "border-t border-border" : ""}`}>
-                <span className="flex size-8 items-center justify-center rounded-[10px] bg-accent-soft text-accent">
+                <span className="flex size-8 items-center justify-center rounded-[10px] text-accent">
                   <item.icon className="size-4" />
                 </span>
                 <span className="flex-1 text-[15px] font-medium text-foreground">{item.label}</span>
                 {"count" in item && !!item.count && (
-                  <span className="rounded-full bg-danger px-2 py-0.5 text-[11.5px] font-semibold text-white">{item.count}</span>
+                  <span className="rounded-full bg-danger px-2 py-0.5 text-[12px] font-semibold text-white">{item.count}</span>
                 )}
                 <ChevronRight className="size-4 text-foreground-subtle" />
               </Link>

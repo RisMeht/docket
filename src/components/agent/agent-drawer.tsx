@@ -48,7 +48,7 @@ function ThinkingLine() {
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: -14, opacity: 0 }}
           transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-          className="ai-thinking-text block whitespace-nowrap text-[13.5px] font-medium"
+          className="ai-thinking-text block whitespace-nowrap text-[14px] font-medium"
         >
           {THINKING_LINES[i]}
         </motion.span>
@@ -203,7 +203,7 @@ export function AgentLauncher() {
                 <LivingOrb state={liveOrb} className="size-7" />
                 <div className="min-w-0 flex-1">
                   <p className="text-[14px] font-semibold leading-tight tracking-[-0.01em] text-foreground">Docket</p>
-                  <p className="relative h-4 overflow-hidden whitespace-nowrap text-[11.5px] text-foreground-subtle">
+                  <p className="relative h-4 overflow-hidden whitespace-nowrap text-[12px] text-foreground-subtle">
                     <span className={cn("absolute inset-0 transition-[opacity,transform] duration-300", loading ? "-translate-y-2 opacity-0" : "opacity-100")}>Knows your classes and assignments</span>
                     <span className={cn("ai-thinking-text absolute inset-0 transition-[opacity,transform] duration-300", loading ? "opacity-100" : "translate-y-2 opacity-0")}>Thinking…</span>
                   </p>
@@ -255,7 +255,7 @@ export function AgentLauncher() {
                             initial={{ opacity: 0, y: 10, filter: "blur(8px)" }}
                             animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
                             transition={{ duration: 0.6, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
-                            className="ai-greeting text-[30px] font-semibold leading-[1.1] tracking-[-0.04em]"
+                            className="ai-greeting text-[30px] font-semibold leading-[1.1] tracking-[-0.025em]"
                           >
                             Hi{firstName ? ` ${firstName}` : ""}.
                             <br />
@@ -285,7 +285,7 @@ export function AgentLauncher() {
                               i === 0 && "col-span-2 flex-row items-center"
                             )}
                           >
-                            <span className="flex size-8 shrink-0 items-center justify-center rounded-[10px] bg-accent-soft text-accent">
+                            <span className="flex size-8 shrink-0 items-center justify-center rounded-[10px] text-accent">
                               <sg.icon className="size-4" />
                             </span>
                             <span className="flex-1">{sg.text}</span>
@@ -311,7 +311,7 @@ export function AgentLauncher() {
                             </div>
                           ) : (
                             // Assistant replies read like a document, not a bubble.
-                            <div className={cn("min-w-0 flex-1 pt-0.5 text-[14.5px] leading-relaxed text-foreground", i === messages.length - 1 && "ai-reveal")}>
+                            <div className={cn("min-w-0 flex-1 pt-0.5 text-[15px] leading-relaxed text-foreground", i === messages.length - 1 && "ai-reveal")}>
                               <ChatMessageText text={m.content} />
                               {m.opens && m.opens.length > 0 && (
                                 <div className="mt-3 flex flex-col gap-1.5">
@@ -329,13 +329,13 @@ export function AgentLauncher() {
                                       >
                                         <span className="h-8 w-[3px] shrink-0 rounded-full" style={{ background: a.course.color }} />
                                         <span className="min-w-0 flex-1">
-                                          <span className="block truncate text-[13.5px] font-semibold text-foreground">{a.name}</span>
+                                          <span className="block truncate text-[14px] font-semibold text-foreground">{a.name}</span>
                                           <span className="block truncate text-[12px] text-foreground-muted">
                                             {a.course.courseCode ?? a.course.name}
                                             {a.dueAt ? ` · due ${DateTime.fromISO(a.dueAt).toFormat("ccc, LLL d")}` : ""}
                                           </span>
                                         </span>
-                                        <span className="shrink-0 rounded-full bg-accent-soft px-2.5 py-1 text-[11.5px] font-semibold text-accent transition-colors group-hover:bg-accent group-hover:text-accent-foreground">Open</span>
+                                        <span className="shrink-0 rounded-full bg-accent-soft px-2.5 py-1 text-[12px] font-semibold text-accent transition-colors group-hover:bg-accent group-hover:text-accent-foreground">Open</span>
                                       </motion.button>
                                     );
                                   })}
@@ -355,10 +355,10 @@ export function AgentLauncher() {
                                       className="glass-control group flex items-center gap-3 rounded-[16px] px-3 py-2.5 text-left transition-[filter,transform] duration-200 hover:brightness-[1.04] active:scale-[0.98]"
                                     >
                                       <span className="min-w-0 flex-1">
-                                        <span className="block truncate text-[13.5px] font-semibold text-foreground">{l.title || "Link"}</span>
+                                        <span className="block truncate text-[14px] font-semibold text-foreground">{l.title || "Link"}</span>
                                         <span className="block truncate text-[12px] text-foreground-muted">{l.url.replace(/^https?:\/\//, "").slice(0, 60)}</span>
                                       </span>
-                                      <span className="shrink-0 rounded-full bg-accent-soft px-2.5 py-1 text-[11.5px] font-semibold text-accent transition-colors group-hover:bg-accent group-hover:text-accent-foreground">Open ↗</span>
+                                      <span className="shrink-0 rounded-full bg-accent-soft px-2.5 py-1 text-[12px] font-semibold text-accent transition-colors group-hover:bg-accent group-hover:text-accent-foreground">Open ↗</span>
                                     </motion.a>
                                   ))}
                                 </div>
@@ -371,7 +371,7 @@ export function AgentLauncher() {
                                       initial={{ opacity: 0, scale: 0.8 }}
                                       animate={{ opacity: 1, scale: 1 }}
                                       transition={{ type: "spring", stiffness: 420, damping: 22, delay: 0.15 + ai * 0.06 }}
-                                      className="inline-flex items-center gap-1.5 rounded-full bg-success/12 px-2.5 py-1 text-[11.5px] font-medium text-success"
+                                      className="inline-flex items-center gap-1.5 rounded-full bg-success/12 px-2.5 py-1 text-[12px] font-medium text-success"
                                     >
                                       <CheckCircle2 className="size-3 shrink-0" weight="bold" /> {a}
                                     </motion.span>
@@ -455,7 +455,7 @@ export function AgentLauncher() {
           variants={{ hover: { opacity: 1, x: 0 } }}
           initial={{ opacity: 0, x: 8 }}
           transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
-          className="glass-lite pointer-events-none absolute right-full top-1/2 mr-3 hidden -translate-y-1/2 whitespace-nowrap rounded-full px-3 py-1.5 text-[12.5px] font-semibold text-foreground md:block"
+          className="glass-lite pointer-events-none absolute right-full top-1/2 mr-3 hidden -translate-y-1/2 whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] font-semibold text-foreground md:block"
           style={{ position: "absolute" }}
           aria-hidden="true"
         >

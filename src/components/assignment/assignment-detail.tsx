@@ -231,10 +231,10 @@ export function AssignmentDetail({
 
           <div className="relative flex items-center justify-between gap-3">
             <span
-              className="flex min-w-0 items-center gap-2 rounded-full py-1 pl-1 pr-3 text-[12.5px] font-semibold"
+              className="flex min-w-0 items-center gap-2 rounded-full py-1 pl-1 pr-3 text-[13px] font-semibold"
               style={{ background: `color-mix(in srgb, ${color} 13%, transparent)`, color: `color-mix(in srgb, ${color} 72%, var(--foreground))` }}
             >
-              <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 text-[10px] font-bold text-white" style={{ background: color }}>
+              <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold text-white" style={{ background: color }}>
                 {(assignment.course.courseCode ?? assignment.course.name).replace(/[^A-Za-z0-9 ]/g, "").split(/\s+/)[0]?.slice(0, 6) || "•"}
               </span>
               <span className="truncate">{assignment.course.name}</span>
@@ -256,7 +256,7 @@ export function AssignmentDetail({
             </div>
           </div>
 
-          <DialogTitle className="relative mt-3.5 max-w-[40ch] text-balance text-[26px] font-semibold leading-[1.1] tracking-[-0.03em] sm:text-[32px]">
+          <DialogTitle className="relative mt-3.5 max-w-[40ch] text-balance text-[24px] font-semibold leading-[1.1] tracking-[-0.03em] sm:text-[32px]">
             {assignment.name}
           </DialogTitle>
 
@@ -280,7 +280,7 @@ export function AssignmentDetail({
             />
             {/* Properties as quiet chips, like a Superlist/Linear task. */}
             <div className="flex flex-wrap items-center gap-1.5">
-              <StatusBadge status={assignment.status} className="h-7 rounded-full bg-overlay-hover px-2.5 text-[12.5px]" />
+              <StatusBadge status={assignment.status} className="h-7 rounded-full bg-overlay-hover px-2.5 text-[13px]" />
               {dueRelative && (
                 <PropChip tone={overdueish ? "var(--danger)" : undefined}>
                   <CalendarClock className="size-3.5" />
@@ -329,7 +329,7 @@ export function AssignmentDetail({
                       type="button"
                       onClick={summarize}
                       disabled={summarizing}
-                      className="flex h-8 items-center gap-1.5 rounded-full bg-accent-soft px-3 text-[12.5px] font-semibold text-accent transition-[filter] hover:brightness-95 disabled:opacity-60"
+                      className="flex h-8 items-center gap-1.5 rounded-full bg-accent-soft px-3 text-[13px] font-semibold text-accent transition-[filter] hover:brightness-95 disabled:opacity-60"
                     >
                       <Sparkles className="size-3.5" />
                       {aiSummary ? "Summarize again" : "Summarize"}
@@ -353,7 +353,7 @@ export function AssignmentDetail({
                   <span className="ai-shimmer h-3.5 w-[60%] rounded-full" />
                 </div>
               ) : (
-                <p className="rounded-[var(--radius-md)] bg-overlay-hover px-4 py-5 text-[13.5px] text-foreground-muted">
+                <p className="rounded-[var(--radius-md)] bg-overlay-hover px-4 py-5 text-[14px] text-foreground-muted">
                   Your teacher didn&apos;t add instructions for this one.
                   {assignment.htmlUrl && (
                     <>
@@ -395,7 +395,7 @@ export function AssignmentDetail({
                   <ScoreRing value={assignment.score / assignment.pointsPossible} color={color} label={assignment.grade ?? `${Math.round((assignment.score / assignment.pointsPossible) * 100)}%`} />
                 ) : null}
               </div>
-              <div className="mt-3 flex min-h-10 flex-wrap items-center justify-between gap-x-3 gap-y-2 text-[13.5px]">
+              <div className="mt-3 flex min-h-10 flex-wrap items-center justify-between gap-x-3 gap-y-2 text-[14px]">
                 <span className="shrink-0 text-foreground-subtle">Priority</span>
                 <SlidingSegment
                   className="min-w-0"
@@ -428,11 +428,11 @@ export function AssignmentDetail({
               <div className="turn-in-card glass-control flex shrink-0 flex-col rounded-[var(--radius-xl)] p-5">
                 <div className="mb-4 flex items-start justify-between gap-3">
                   <div>
-                    <h3 className="text-[17px] font-semibold tracking-tight text-foreground">{alreadySubmitted ? "Submit again" : "Turn it in"}</h3>
-                    <p className="mt-0.5 text-[12.5px] text-foreground-subtle">Goes straight to Canvas · drafts save as you go</p>
+                    <h3 className="text-[18px] font-semibold tracking-tight text-foreground">{alreadySubmitted ? "Submit again" : "Turn it in"}</h3>
+                    <p className="mt-0.5 text-[13px] text-foreground-subtle">Goes straight to Canvas · drafts save as you go</p>
                   </div>
                   {alreadySubmitted && (
-                    <button onClick={() => setResubmitting(false)} className="rounded-full px-2.5 py-1 text-[12.5px] font-semibold text-foreground-muted hover:bg-overlay-hover hover:text-foreground">
+                    <button onClick={() => setResubmitting(false)} className="rounded-full px-2.5 py-1 text-[13px] font-semibold text-foreground-muted hover:bg-overlay-hover hover:text-foreground">
                       Cancel
                     </button>
                   )}
@@ -452,12 +452,12 @@ export function AssignmentDetail({
               </div>
             ) : alreadySubmitted ? (
               <div className="glass-control flex shrink-0 items-center gap-3.5 rounded-[var(--radius-xl)] p-4">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-success-soft text-success">
+                <span className="flex size-10 shrink-0 items-center justify-center text-success">
                   <CloudCheck className="size-5" />
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="text-[15px] font-semibold tracking-tight text-foreground">Turned in</p>
-                  <p className="text-[12.5px] text-foreground-muted">
+                  <p className="text-[13px] text-foreground-muted">
                     {submittedAt ? `Submitted ${submittedAt.toRelative()}` : "Canvas has your submission"}
                     {submittedLate && <span className="font-medium text-warning"> · late</span>}
                   </p>
@@ -465,7 +465,7 @@ export function AssignmentDetail({
                 {docketTypes.length > 0 && !locked && (
                   <button
                     onClick={() => setResubmitting(true)}
-                    className="shrink-0 rounded-full px-3 py-1.5 text-[12.5px] font-semibold text-accent transition-colors hover:bg-accent-soft"
+                    className="shrink-0 rounded-full px-3 py-1.5 text-[13px] font-semibold text-accent transition-colors hover:bg-accent-soft"
                   >
                     Submit again
                   </button>
@@ -477,13 +477,13 @@ export function AssignmentDetail({
               <div data-turn-in className="glass-control flex shrink-0 flex-col gap-3 rounded-[var(--radius-xl)] p-5">
                 <div className="flex items-start gap-3">
                   {submissionType && (
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent">
+                    <span className="flex size-10 shrink-0 items-center justify-center text-accent">
                       <submissionType.icon className="size-[18px]" />
                     </span>
                   )}
                   <div>
                     <p className="text-[15px] font-semibold tracking-tight text-foreground">Turn it in on Canvas</p>
-                    <p className="mt-0.5 text-[12.5px] leading-snug text-foreground-muted">
+                    <p className="mt-0.5 text-[13px] leading-snug text-foreground-muted">
                       {submissionType ? `${submissionType.label}s happen on Canvas. ` : ""}It&apos;ll show as done here once you finish.
                     </p>
                   </div>
@@ -493,14 +493,14 @@ export function AssignmentDetail({
                     href={assignment.htmlUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="glass-tint flex h-10 items-center justify-center gap-2 rounded-full px-5 text-[13.5px] font-semibold text-accent-foreground transition-[filter,transform] hover:brightness-105 active:scale-[0.98]"
+                    className="glass-tint flex h-10 items-center justify-center gap-2 rounded-full px-5 text-[14px] font-semibold text-accent-foreground transition-[filter,transform] hover:brightness-105 active:scale-[0.98]"
                   >
                     Open in Canvas <ExternalLink className="size-4" />
                   </a>
                 )}
               </div>
             ) : (
-              <p className="rounded-[var(--radius-lg)] bg-overlay-hover px-4 py-3 text-[12.5px] leading-snug text-foreground-muted">
+              <p className="rounded-[var(--radius-lg)] bg-overlay-hover px-4 py-3 text-[13px] leading-snug text-foreground-muted">
                 Nothing to hand in on Canvas for this one. Check it off when it&apos;s done.
               </p>
             )}
@@ -554,7 +554,7 @@ function ScoreRing({ value, color, label }: { value: number; color: string; labe
           transition={{ duration: 1, ease: [0.22, 1, 0.36, 1], delay: 0.15 }}
         />
       </svg>
-      <span className="absolute text-[12.5px] font-bold tabular-nums tracking-[-0.02em] text-foreground">{label}</span>
+      <span className="absolute text-[13px] font-semibold tabular-nums tracking-[-0.02em] text-foreground">{label}</span>
     </div>
   );
 }

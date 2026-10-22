@@ -162,7 +162,7 @@ function PlanDemo() {
   return (
     <div className="relative w-full overflow-hidden rounded-2xl bg-[linear-gradient(160deg,#1a1f3d,#0b0d1c)] p-5">
       <Moon className="absolute right-4 top-4 size-6 text-[#f5e6a8]" weight="bold" />
-      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/40">Tomorrow</p>
+      <p className="text-[13px] font-semibold text-white/55">Tomorrow</p>
       {["Problem Set 7", "Gatsby Ch. 5", "Study for bio quiz"].map((t, i) => (
         <motion.p
           key={t}
@@ -214,8 +214,7 @@ export function LandingFeatures() {
   return (
     <section id="features" className="mx-auto max-w-6xl scroll-mt-28 px-5 pb-32 sm:px-6">
       <Reveal className="mb-14 max-w-2xl">
-        <p className="text-[14px] font-semibold text-[#1b76d0]">Features</p>
-        <h2 className="mt-3 text-balance text-[clamp(36px,5.4vw,64px)] font-semibold leading-[1.02] tracking-[-0.045em] text-[#1d1d1f]">
+        <h2 className="text-balance text-[clamp(36px,5.4vw,64px)] font-semibold leading-[1.02] tracking-[-0.045em] text-[#1d1d1f]">
           Everything you open Canvas for. Faster.
         </h2>
       </Reveal>

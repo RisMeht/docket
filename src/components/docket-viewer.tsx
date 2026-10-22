@@ -156,7 +156,7 @@ function FileViewer({ file: current, onClose }: { file: { fileId: string; name?:
               <X className="size-5" />
             </DialogPrimitive.Close>
             <div className="min-w-0 flex-1">
-              <DialogPrimitive.Title className="truncate text-[15.5px] font-semibold text-foreground">{name}</DialogPrimitive.Title>
+              <DialogPrimitive.Title className="truncate text-[16px] font-semibold text-foreground">{name}</DialogPrimitive.Title>
               {info?.size ? <p className="text-[12px] text-foreground-subtle">{formatSize(info.size)}</p> : null}
             </div>
             {canShare && info && (
@@ -169,7 +169,7 @@ function FileViewer({ file: current, onClose }: { file: { fileId: string; name?:
               </button>
             )}
             {current && (
-              <a href={downloadHref} target="_blank" rel="noopener noreferrer" onClick={() => toast.success("Opening download")} className="glass-tint flex h-11 shrink-0 items-center gap-1.5 rounded-full px-4 text-[13.5px] font-semibold text-accent-foreground">
+              <a href={downloadHref} target="_blank" rel="noopener noreferrer" onClick={() => toast.success("Opening download")} className="glass-tint flex h-11 shrink-0 items-center gap-1.5 rounded-full px-4 text-[14px] font-semibold text-accent-foreground">
                 <Download className="size-4" /> <span className="max-[380px]:hidden">Download</span>
               </a>
             )}
@@ -216,7 +216,7 @@ function PageViewer({ page: current, onClose }: { page: { courseId: string; page
         <div className="shrink-0 border-b border-border px-6 pb-4 pt-6">
           <DialogTitle className="pr-8 text-[20px]">{data?.page.title ?? page?.title}</DialogTitle>
           {data?.page.htmlUrl && (
-            <a href={data.page.htmlUrl} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex w-fit items-center gap-1.5 text-[12.5px] font-medium text-foreground-subtle hover:text-accent">
+            <a href={data.page.htmlUrl} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex w-fit items-center gap-1.5 text-[13px] font-medium text-foreground-subtle hover:text-accent">
               Open in Canvas <ExternalLink className="size-3" />
             </a>
           )}

@@ -23,9 +23,9 @@ export function ExternalCalendarsWidget({ timezone, selectedDate }: { timezone: 
         <CalendarDays className="size-3.5 text-accent" /> Your calendars
       </h3>
       {!data ? (
-        <p className="glass-control animate-pulse rounded-[var(--radius-lg)] px-4 py-3 text-[12.5px] text-foreground-muted">Loading your calendar…</p>
+        <p className="glass-control animate-pulse rounded-[var(--radius-lg)] px-4 py-3 text-[13px] text-foreground-muted">Loading your calendar…</p>
       ) : dayEvents.length === 0 ? (
-        <p className="glass-control rounded-[var(--radius-lg)] p-4 text-center text-[12.5px] text-foreground-muted">
+        <p className="glass-control rounded-[var(--radius-lg)] p-4 text-center text-[13px] text-foreground-muted">
           Nothing on your calendars this day.
         </p>
       ) : (

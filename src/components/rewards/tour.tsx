@@ -17,13 +17,13 @@ function XpVisual() {
   return (
     <div className="flex flex-col items-center gap-3">
       <motion.div initial={{ scale: 0.4, rotate: -20 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 260, damping: 14 }}>
-        <Gem className="size-24 drop-shadow-[0_12px_22px_rgba(99,102,241,0.5)]" />
+        <Gem className="size-24 drop-" />
       </motion.div>
       <div className="flex flex-wrap justify-center gap-2">
         {[["Assignment", "+10"], ["Turned in early", "+10"], ["Task", "+6"], ["Clear the day", "+15"]].map(([l, x], i) => (
           <motion.span key={l} {...stagger(i)} className="inline-flex items-center gap-2 rounded-full bg-surface px-3 py-1.5 text-[13px] font-semibold shadow-[inset_0_0_0_1px_var(--border)]">
             <span className="text-foreground-muted">{l}</span>
-            <span className="inline-flex items-center gap-0.5 font-bold text-indigo-600 dark:text-indigo-300"><Gem className="size-3.5" />{x}</span>
+            <span className="inline-flex items-center gap-0.5 font-semibold text-accent"><Gem className="size-3.5" />{x}</span>
           </motion.span>
         ))}
       </div>
@@ -37,13 +37,13 @@ function StreakVisual() {
       <Flame className="h-24 w-[72px]" />
       <div className="flex gap-2">
         {["M", "T", "W", "T", "F"].map((d, i) => (
-          <motion.span key={i} {...stagger(i)} className="flex size-10 items-center justify-center rounded-full bg-gradient-to-b from-amber-400 to-orange-500 text-[12px] font-bold text-white shadow-[0_8px_14px_-8px_rgba(249,115,22,0.9)]">
+          <motion.span key={i} {...stagger(i)} className="flex size-10 items-center justify-center rounded-full bg-orange-500 text-[12px] font-semibold text-white">
             {d}
           </motion.span>
         ))}
         <motion.span {...stagger(5)} className="flex size-10 items-center justify-center rounded-full bg-sky-400/20"><Crystal className="size-5" /></motion.span>
       </div>
-      <p className="text-[12.5px] text-foreground-subtle">Weekends are free. A freeze covers a missed weekday.</p>
+      <p className="text-[13px] text-foreground-subtle">Weekends are free. A freeze covers a missed weekday.</p>
     </div>
   );
 }
@@ -54,10 +54,10 @@ function QuestVisual() {
       {["Finish 2 things", "Get ahead", "Do something due today"].map((q, i) => (
         <motion.div key={q} {...stagger(i)} className="flex items-center gap-3 rounded-[16px] bg-surface px-3.5 py-3 shadow-[inset_0_0_0_1px_var(--border)]">
           <motion.span initial={{ scale: 0.5, backgroundColor: "var(--overlay-hover)" }} animate={{ scale: 1, backgroundColor: i < 2 ? "#10b981" : "var(--overlay-hover)" }} transition={{ delay: 0.5 + i * 0.25, type: "spring", stiffness: 400, damping: 18 }} className="flex size-8 items-center justify-center rounded-full text-white">
-            {i < 2 ? <Check className="size-4" weight="bold" /> : <span className="text-[12px] font-bold text-foreground-subtle">3</span>}
+            {i < 2 ? <Check className="size-4" weight="bold" /> : <span className="text-[12px] font-semibold text-foreground-subtle">3</span>}
           </motion.span>
           <span className="text-[14px] font-semibold text-foreground">{q}</span>
-          <span className="ml-auto inline-flex items-center gap-0.5 text-[12px] font-bold text-foreground-muted"><Gem className="size-3.5" />+10</span>
+          <span className="ml-auto inline-flex items-center gap-0.5 text-[12px] font-semibold text-foreground-muted"><Gem className="size-3.5" />+10</span>
         </motion.div>
       ))}
     </div>
@@ -192,7 +192,7 @@ export function RewardsTour() {
                 >
                   <div className="flex min-h-[220px] items-center justify-center">{step.visual}</div>
                   <div>
-                    <h2 className="text-[30px] font-semibold leading-tight tracking-[-0.04em] text-foreground">{step.title}</h2>
+                    <h2 className="text-[30px] font-semibold leading-tight tracking-[-0.025em] text-foreground">{step.title}</h2>
                     <p className="mx-auto mt-2 max-w-sm text-[15px] leading-relaxed text-foreground-muted">{step.body}</p>
                   </div>
                 </motion.div>
@@ -209,12 +209,12 @@ export function RewardsTour() {
                     setOpen(false);
                     router.push("/rewards");
                   }}
-                  className="glass-tint h-11 rounded-full px-6 text-[14.5px] font-semibold text-accent-foreground"
+                  className="glass-tint h-11 rounded-full px-6 text-[15px] font-semibold text-accent-foreground"
                 >
                   Open Rewards
                 </button>
               ) : (
-                <button onClick={() => go(i + 1)} className="glass-tint flex h-11 items-center gap-1 rounded-full px-6 text-[14.5px] font-semibold text-accent-foreground">
+                <button onClick={() => go(i + 1)} className="glass-tint flex h-11 items-center gap-1 rounded-full px-6 text-[15px] font-semibold text-accent-foreground">
                   Next <ChevronRight className="size-4" />
                 </button>
               )}

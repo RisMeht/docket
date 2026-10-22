@@ -75,7 +75,7 @@ export function UsersSection({ openUser, onBulk }: { openUser: (id: string) => v
             <button
               key={f.id}
               onClick={() => setFilter(f.id)}
-              className={cn("rounded-full px-3 py-1.5 text-[12.5px] font-semibold transition-colors", filter === f.id ? "bg-foreground text-background" : "bg-overlay-hover text-foreground-muted hover:text-foreground")}
+              className={cn("rounded-full px-3 py-1.5 text-[13px] font-semibold transition-colors", filter === f.id ? "bg-foreground text-background" : "bg-overlay-hover text-foreground-muted hover:text-foreground")}
             >
               {f.label} <span className="opacity-60">{n}</span>
             </button>
@@ -106,7 +106,7 @@ export function UsersSection({ openUser, onBulk }: { openUser: (id: string) => v
         <div className="admin-card overflow-hidden rounded-[20px] border border-border/70 bg-surface shadow-[var(--shadow-sm)]">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[860px] text-left text-[13px]">
-              <thead className="border-b border-border text-[11px] font-semibold uppercase tracking-[0.06em] text-foreground-subtle">
+              <thead className="border-b border-border text-[12px] font-semibold text-foreground-subtle">
                 <tr>
                   <th className="w-10 px-4 py-3">
                     <input type="checkbox" checked={all} onChange={() => setPicked(all ? new Set() : new Set(shown.map((u) => u.id)))} />
@@ -162,7 +162,7 @@ export function UsersSection({ openUser, onBulk }: { openUser: (id: string) => v
                       <span className="block font-medium text-foreground">{minutes(u.minutes7)}</span>
                       <span className="block text-[12px] text-foreground-muted">{u.opens7} opens</span>
                     </td>
-                    <td className="py-2.5 pr-3 tabular-nums">{u.streak ? `🔥 ${u.streak}` : "—"}</td>
+                    <td className="py-2.5 pr-3 tabular-nums">{u.streak ? `${u.streak} days` : "—"}</td>
                     <td className="py-2.5 pr-3">{u.canvas ? <Chip tone="good">{u.canvas}</Chip> : <Chip tone="warn">none</Chip>}</td>
                     <td className="py-2.5 pr-3 tabular-nums text-foreground-muted">
                       {u.completed}/{u.assignments} done · {u.tasks} tasks

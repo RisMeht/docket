@@ -44,12 +44,12 @@ export function LeagueTab() {
             ))}
           </div>
           <div>
-            <h2 className="text-[26px] font-semibold tracking-[-0.035em] text-foreground">You opted out of leagues</h2>
-            <p className="mx-auto mt-2 max-w-md text-[14.5px] leading-relaxed text-foreground-muted">
+            <h2 className="text-[24px] font-semibold tracking-[-0.035em] text-foreground">You opted out of leagues</h2>
+            <p className="mx-auto mt-2 max-w-md text-[15px] leading-relaxed text-foreground-muted">
               Compete with other students each week. Finish confirmed work to climb, move up a league, and keep going. It resets every Monday.
             </p>
           </div>
-          <ul className="grid w-full max-w-md gap-2 text-left text-[13.5px] text-foreground-muted">
+          <ul className="grid w-full max-w-md gap-2 text-left text-[14px] text-foreground-muted">
             {[
               "Only confirmed work counts: turned in on Canvas, or on paper. Ticking things off half done earns nothing here.",
               "You show up as your first name and last initial. You can leave any time and it's all removed.",
@@ -76,7 +76,7 @@ export function LeagueTab() {
   return (
     <>
       {league.last && (
-        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className={cn("flex items-center gap-3 rounded-[20px] px-4 py-3 text-[13.5px] font-semibold", league.last.result === "promoted" ? "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300" : league.last.result === "demoted" ? "bg-danger/10 text-danger" : "bg-overlay-hover text-foreground-muted")}>
+        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className={cn("flex items-center gap-3 rounded-[20px] px-4 py-3 text-[14px] font-semibold", league.last.result === "promoted" ? "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300" : league.last.result === "demoted" ? "bg-danger/10 text-danger" : "bg-overlay-hover text-foreground-muted")}>
           {league.last.result === "promoted" ? "You moved up a league" : league.last.result === "demoted" ? "You moved down a league" : "You stayed in your league"} last week. You finished {league.last.rank} of {league.last.size} with {league.last.xp} XP.
         </motion.div>
       )}
@@ -86,16 +86,16 @@ export function LeagueTab() {
         <div className="relative flex flex-wrap items-center gap-5">
           <LeagueBadge from={t.from} to={t.to} size={78} />
           <div className="min-w-[170px] flex-1">
-            <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-foreground-muted">{left}</p>
-            <h2 className="text-[30px] font-semibold leading-tight tracking-[-0.04em] text-foreground">{t.name} league</h2>
-            <p className="mt-1 text-[13.5px] text-foreground-muted">
+            <p className="text-[12px] font-semibold text-foreground-muted">{left}</p>
+            <h2 className="text-[30px] font-semibold leading-tight tracking-[-0.025em] text-foreground">{t.name} league</h2>
+            <p className="mt-1 text-[14px] text-foreground-muted">
               You&apos;re <b className="text-foreground">#{league.rank}</b> of {league.size}
               {league.up > 0 && league.rank <= promoteLine && league.xp > 0 ? " and in the promotion zone" : ""}
             </p>
           </div>
           <div className="reward-chip px-4 py-3 text-center">
-            <p className="text-[26px] font-bold leading-none tabular-nums text-foreground">{league.xp}</p>
-            <p className="mt-1 text-[11px] font-semibold uppercase tracking-[0.1em] text-foreground-subtle">League XP</p>
+            <p className="text-[24px] font-semibold leading-none tabular-nums text-foreground">{league.xp}</p>
+            <p className="mt-1 text-[12px] font-semibold text-foreground-subtle">League XP</p>
           </div>
         </div>
       </div>
@@ -115,11 +115,11 @@ export function LeagueTab() {
               className={cn("relative flex items-center gap-3.5 px-4 py-3 text-[14px]", i > 0 && "border-t border-border", s.you && "bg-accent-soft")}
             >
               <span className={cn("absolute inset-y-0 left-0 w-1", promo ? "bg-emerald-500" : demo ? "bg-danger/70" : "bg-transparent")} />
-              <span className={cn("w-6 text-center text-[13px] font-bold tabular-nums", s.rank <= 3 ? "text-amber-500" : "text-foreground-subtle")}>{s.rank}</span>
+              <span className={cn("w-6 text-center text-[13px] font-semibold tabular-nums", s.rank <= 3 ? "text-amber-500" : "text-foreground-subtle")}>{s.rank}</span>
               <span className="relative shrink-0">
                 <RewardAvatar initials={s.name.slice(0, 1)} icon={s.look?.icon ?? null} frame={s.look?.frame ?? null} className="size-9 text-[13px]" />
                 {s.look?.guide && (
-                  <span title="Docket Guide" className="absolute -bottom-0.5 -right-0.5 flex size-4 items-center justify-center rounded-full bg-gradient-to-b from-amber-300 to-amber-500 text-white shadow-[0_0_0_2px_var(--surface)]">
+                  <span title="Docket Guide" className="absolute -bottom-0.5 -right-0.5 flex size-4 items-center justify-center rounded-full bg-amber-500 text-white shadow-[0_0_0_2px_var(--surface)]">
                     <Star className="size-2.5" weight="bold" />
                   </span>
                 )}
@@ -127,22 +127,22 @@ export function LeagueTab() {
               <span className="min-w-0 flex-1">
                 <span className={cn("flex items-center gap-2 truncate font-semibold", s.you ? "text-accent" : "text-foreground")}>
                   <span className="truncate">{s.name}</span>
-                  {s.you && <span className="shrink-0 rounded-full bg-accent px-2 py-0.5 text-[10.5px] font-bold text-accent-foreground">You</span>}
+                  {s.you && <span className="shrink-0 rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold text-accent-foreground">You</span>}
                 </span>
-                {s.look?.title && <span className="block truncate text-[11.5px] font-semibold text-foreground-muted">{s.look.title}</span>}
+                {s.look?.title && <span className="block truncate text-[12px] font-semibold text-foreground-muted">{s.look.title}</span>}
               </span>
               {promo && <ArrowUp className="size-4 text-emerald-500" weight="bold" />}
-              <span className="w-16 text-right font-bold tabular-nums text-foreground">{s.xp}</span>
+              <span className="w-16 text-right font-semibold tabular-nums text-foreground">{s.xp}</span>
             </motion.li>
           );
         })}
       </ol>
       {league.size < 6 && (
-        <p className="glass-note flex items-center gap-2 text-[12.5px] text-foreground-muted">
+        <p className="glass-note flex items-center gap-2 text-[13px] text-foreground-muted">
           <Users className="size-4" /> It&apos;s quiet in here. Students show up as soon as they connect Canvas and use Docket.
         </p>
       )}
-      <div className="glass-note flex flex-wrap items-center justify-between gap-3 text-[12.5px] text-foreground-muted">
+      <div className="glass-note flex flex-wrap items-center justify-between gap-3 text-[13px] text-foreground-muted">
         <span className="flex items-center gap-1.5">
           <Lock className="size-3.5" /> Shown as your first name and last initial. Only confirmed work counts.
         </span>
@@ -163,14 +163,14 @@ function GuideShouts() {
     <div className="flex flex-col gap-2">
       {shouts.map((s) => (
         <motion.div key={s.name + s.at} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="reward-glass flex items-start gap-3 rounded-[20px] px-4 py-3">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-[12px] bg-gradient-to-b from-amber-300 to-amber-500 text-white shadow-[0_8px_18px_-8px_rgba(245,158,11,0.9)]">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-[12px] bg-amber-500 text-white">
             <Megaphone className="size-4" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-wide text-amber-700 dark:text-amber-300">
+            <span className="flex items-center gap-1.5 text-[12px] font-semibold text-amber-700 dark:text-amber-300">
               <Star className="size-3" weight="bold" /> {s.you ? "Your shout" : `${s.name}, Docket Guide`}
             </span>
-            <span className="block break-words text-[14.5px] font-medium text-foreground">{s.text}</span>
+            <span className="block break-words text-[15px] font-medium text-foreground">{s.text}</span>
           </span>
         </motion.div>
       ))}

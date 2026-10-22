@@ -39,7 +39,7 @@ export function CanvasSyncProgress() {
       </div>
 
       <div>
-        <p className="text-[17px] font-semibold tracking-tight text-foreground">Setting up your planner</p>
+        <p className="text-[18px] font-semibold tracking-tight text-foreground">Setting up your planner</p>
         <p className="mt-1 text-[13px] text-foreground-muted">This usually takes a few seconds.</p>
       </div>
 
@@ -52,7 +52,7 @@ export function CanvasSyncProgress() {
           const done = i < stage;
           const current = i === stage;
           return (
-            <li key={s.label} className={cn("flex items-center gap-2.5 text-[13.5px] transition-opacity duration-500", i > stage && "opacity-35")}>
+            <li key={s.label} className={cn("flex items-center gap-2.5 text-[14px] transition-opacity duration-500", i > stage && "opacity-35")}>
               <span
                 className={cn(
                   "flex size-5 shrink-0 items-center justify-center rounded-full transition-colors duration-300",

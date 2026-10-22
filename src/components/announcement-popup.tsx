@@ -34,7 +34,7 @@ export function AnnouncementPopup() {
         {shown && (
           <>
             <DialogHeader>
-              <div className="flex size-9 items-center justify-center rounded-full bg-accent-soft">
+              <div className="flex size-9 items-center justify-center">
                 <Megaphone className="size-4 text-accent" />
               </div>
               <DialogTitle className="pt-2">{shown.title}</DialogTitle>

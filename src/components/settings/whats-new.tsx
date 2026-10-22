@@ -44,7 +44,7 @@ export function WhatsNew() {
 
       <section>
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="glass-text text-[12px] font-bold uppercase tracking-[0.08em] text-foreground-muted">Earlier</h2>
+          <h2 className="glass-text text-[12px] font-semibold text-foreground-muted">Earlier</h2>
           <span className="glass-text text-[12px] font-medium text-foreground-muted">{older.length} releases</span>
         </div>
         <ol className="relative flex flex-col">
@@ -75,11 +75,11 @@ export function WhatsNew() {
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-2.5">
                       <span className="text-[15px] font-semibold tabular-nums tracking-[-0.01em] text-foreground">v{r.version}</span>
-                      <span className="text-[12.5px] text-foreground-subtle">{fmt(r.date, "LLL d")}</span>
+                      <span className="text-[13px] text-foreground-subtle">{fmt(r.date, "LLL d")}</span>
                     </span>
-                    <span className="mt-0.5 block truncate text-[13.5px] text-foreground-muted">{r.title}</span>
+                    <span className="mt-0.5 block truncate text-[14px] text-foreground-muted">{r.title}</span>
                   </span>
-                  <span className="hidden shrink-0 rounded-full bg-overlay-hover px-2 py-0.5 text-[11.5px] font-medium text-foreground-subtle sm:block">{r.items.length} changes</span>
+                  <span className="hidden shrink-0 rounded-full bg-overlay-hover px-2 py-0.5 text-[12px] font-medium text-foreground-subtle sm:block">{r.items.length} changes</span>
                   <ChevronDown className={cn("size-4 shrink-0 text-foreground-subtle transition-transform duration-300", isOpen && "rotate-180 text-foreground")} />
                 </button>
                 <AnimatePresence initial={false}>
@@ -92,7 +92,7 @@ export function WhatsNew() {
                       className="overflow-hidden"
                     >
                       <div className="glass-lite mb-3 rounded-[var(--radius-lg)] p-4" style={{ position: "relative" }}>
-                        <p className="mb-3 text-[13.5px] leading-relaxed text-foreground-muted">{r.summary}</p>
+                        <p className="mb-3 text-[14px] leading-relaxed text-foreground-muted">{r.summary}</p>
                         <Items items={r.items} />
                       </div>
                     </motion.div>
@@ -105,15 +105,15 @@ export function WhatsNew() {
       </section>
 
       <footer className="glass-note flex flex-wrap items-center justify-between gap-3 !rounded-[20px]">
-        <p className="text-[12.5px] text-foreground-muted">
+        <p className="text-[13px] text-foreground-muted">
           You&apos;re on <span className="font-semibold tabular-nums text-foreground-muted">v{VERSION}</span>
           {BUILD !== "dev" && <span className="tabular-nums"> · build {BUILD}</span>}
         </p>
         <div className="flex items-center gap-2">
-          <button onClick={() => openUi("bug-report")} className="glass-control h-8 rounded-full px-3.5 text-[12.5px] font-semibold text-foreground">
+          <button onClick={() => openUi("bug-report")} className="glass-control h-8 rounded-full px-3.5 text-[13px] font-semibold text-foreground">
             Report a bug or request
           </button>
-          <button onClick={() => openUi("assistant")} className="glass-control h-8 rounded-full px-3.5 text-[12.5px] font-semibold text-foreground">
+          <button onClick={() => openUi("assistant")} className="glass-control h-8 rounded-full px-3.5 text-[13px] font-semibold text-foreground">
             Ask the assistant
           </button>
         </div>
@@ -126,7 +126,7 @@ function Items({ items }: { items: string[] }) {
   return (
     <ul className="flex flex-col gap-2">
       {items.map((t) => (
-        <li key={t} className="flex gap-2.5 text-[13.5px] leading-relaxed text-foreground">
+        <li key={t} className="flex gap-2.5 text-[14px] leading-relaxed text-foreground">
           <span className="mt-[9px] size-1 shrink-0 rounded-full bg-accent" />
           {t}
         </li>
@@ -150,17 +150,17 @@ function Feature({ release: r }: { release: Release }) {
 
       <div className="relative px-6 pb-6 pt-6 sm:px-8 sm:pt-8">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="flex items-center gap-1.5 rounded-full bg-accent px-2.5 py-1 text-[11.5px] font-bold uppercase tracking-[0.06em] text-accent-foreground">
+          <span className="flex items-center gap-1.5 rounded-full bg-accent px-2.5 py-1 text-[12px] font-semibold text-accent-foreground">
             <Sparkles className="size-3" /> Latest
           </span>
-          <span className="text-[12.5px] font-medium text-foreground-subtle">{fmt(r.date, "LLLL d, yyyy")}</span>
+          <span className="text-[13px] font-medium text-foreground-subtle">{fmt(r.date, "LLLL d, yyyy")}</span>
         </div>
         <div className="mt-4 flex items-end justify-between gap-4">
           <div className="min-w-0">
-            <h2 className="text-balance text-[26px] font-semibold leading-[1.08] tracking-[-0.035em] text-foreground sm:text-[34px]">{r.title}</h2>
-            <p className="mt-2.5 max-w-[52ch] text-[14.5px] leading-relaxed text-foreground-muted">{r.summary}</p>
+            <h2 className="text-balance text-[24px] font-semibold leading-[1.08] tracking-[-0.035em] text-foreground sm:text-[32px]">{r.title}</h2>
+            <p className="mt-2.5 max-w-[52ch] text-[15px] leading-relaxed text-foreground-muted">{r.summary}</p>
           </div>
-          <span className="hidden select-none text-[64px] font-bold leading-none tracking-[-0.06em] text-foreground/[0.07] sm:block">{r.version}</span>
+          <span className="hidden select-none text-[64px] font-semibold leading-none tracking-[-0.025em] text-foreground/[0.07] sm:block">{r.version}</span>
         </div>
 
         {r.highlights && (
@@ -176,11 +176,9 @@ function Feature({ release: r }: { release: Release }) {
                   transition={{ duration: 0.45, ease: EASE, delay: 0.12 + i * 0.05 }}
                   className="flex items-start gap-3.5 rounded-[var(--radius-lg)] border border-border bg-surface/55 p-4"
                 >
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-[13px]" style={{ background: `color-mix(in srgb, ${tint} 16%, transparent)`, color: tint }}>
-                    <Icon className="size-5" weight="duotone" />
-                  </span>
+                  <Icon className="mt-0.5 size-5 shrink-0" style={{ color: tint }} />
                   <span className="min-w-0">
-                    <span className="block text-[14.5px] font-semibold tracking-[-0.01em] text-foreground">{h.title}</span>
+                    <span className="block text-[15px] font-semibold tracking-[-0.01em] text-foreground">{h.title}</span>
                     <span className="mt-0.5 block text-[13px] leading-snug text-foreground-muted">{h.text}</span>
                   </span>
                 </motion.li>

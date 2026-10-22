@@ -91,13 +91,13 @@ function Admin() {
       <aside className="admin-rail sticky top-0 hidden h-dvh w-[248px] shrink-0 flex-col gap-1 border-r border-border px-3 py-4 lg:flex">
         <div className="mb-3 flex items-center gap-2 px-2">
           <DocketWordmark size={21} />
-          <span className="flex items-center gap-1 rounded-full bg-accent-soft px-2 py-0.5 text-[10.5px] font-bold text-accent">
+          <span className="flex items-center gap-1 rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent">
             <ShieldCheck className="size-3" /> Admin
           </span>
         </div>
-        <button onClick={() => setKOpen(true)} className="glass-field mb-2 flex h-9 items-center gap-2 rounded-[12px] px-3 text-[12.5px] text-foreground-subtle">
+        <button onClick={() => setKOpen(true)} className="glass-field mb-2 flex h-9 items-center gap-2 rounded-[12px] px-3 text-[13px] text-foreground-subtle">
           <Search className="size-3.5" /> Jump to…
-          <kbd className="ml-auto rounded bg-overlay-hover px-1.5 text-[10.5px]">⌘K</kbd>
+          <kbd className="ml-auto rounded bg-overlay-hover px-1.5 text-[11px]">⌘K</kbd>
         </button>
         <nav className="flex flex-col gap-0.5">
           {SECTIONS.map((s) => (
@@ -105,7 +105,7 @@ function Admin() {
               key={s.id}
               onClick={() => go(s.id)}
               className={cn(
-                "relative flex items-center gap-2.5 rounded-[12px] px-3 py-2 text-[13.5px] font-medium transition-colors",
+                "relative flex items-center gap-2.5 rounded-[12px] px-3 py-2 text-[14px] font-medium transition-colors",
                 section === s.id ? "text-foreground" : "text-foreground-muted hover:bg-overlay-hover hover:text-foreground"
               )}
             >
@@ -113,7 +113,7 @@ function Admin() {
               <s.icon className={cn("relative size-4", section === s.id && "text-accent")} />
               <span className="relative">{s.label}</span>
               {!!badge[s.id] && (
-                <span className={cn("relative ml-auto rounded-full px-1.5 py-px text-[10.5px] font-bold tabular-nums", s.id === "live" ? "bg-success/15 text-success" : "bg-accent text-accent-foreground")}>{badge[s.id]}</span>
+                <span className={cn("relative ml-auto rounded-full px-1.5 py-px text-[11px] font-semibold tabular-nums", s.id === "live" ? "bg-success/15 text-success" : "bg-accent text-accent-foreground")}>{badge[s.id]}</span>
               )}
             </button>
           ))}
@@ -131,16 +131,16 @@ function Admin() {
             <button onClick={() => setKOpen(true)} className="ml-auto flex size-8 items-center justify-center rounded-full bg-overlay-hover" aria-label="Search">
               <Search className="size-4" />
             </button>
-            <Link href="/today" className="text-[12.5px] font-medium text-foreground-muted">
+            <Link href="/today" className="text-[13px] font-medium text-foreground-muted">
               Exit
             </Link>
           </div>
           <div className="flex gap-1 overflow-x-auto px-3 py-2">
             {SECTIONS.map((s) => (
-              <button key={s.id} onClick={() => go(s.id)} className={cn("flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[12.5px] font-semibold", section === s.id ? "bg-foreground text-background" : "bg-overlay-hover text-foreground-muted")}>
+              <button key={s.id} onClick={() => go(s.id)} className={cn("flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-semibold", section === s.id ? "bg-foreground text-background" : "bg-overlay-hover text-foreground-muted")}>
                 <s.icon className="size-3.5" />
                 {s.label}
-                {!!badge[s.id] && <span className="text-[10.5px] opacity-70">{badge[s.id]}</span>}
+                {!!badge[s.id] && <span className="text-[11px] opacity-70">{badge[s.id]}</span>}
               </button>
             ))}
           </div>
@@ -148,8 +148,8 @@ function Admin() {
 
         <main className="mx-auto w-full max-w-[1280px] px-4 py-6 sm:px-6 lg:px-10 lg:py-9">
           <div className="mb-6">
-            <h1 className="text-[28px] font-bold tracking-tight text-foreground">{meta.label}</h1>
-            <p className="mt-1 text-[13.5px] text-foreground-muted">{meta.desc}</p>
+            <h1 className="text-[30px] font-semibold tracking-tight text-foreground">{meta.label}</h1>
+            <p className="mt-1 text-[14px] text-foreground-muted">{meta.desc}</p>
           </div>
           <AnimatePresence mode="wait" initial={false}>
             <motion.div key={section} initial={{ y: 10 }} animate={{ y: 0 }} exit={{ y: -6 }} transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}>

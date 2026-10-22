@@ -88,16 +88,14 @@ export function LandingSteps() {
   return (
     <section id="how" className="mx-auto max-w-6xl scroll-mt-28 px-5 pb-32 sm:px-6">
       <Reveal className="mb-14 max-w-2xl">
-        <p className="text-[14px] font-semibold text-[#1b76d0]">How it works</p>
-        <h2 className="mt-3 text-balance text-[clamp(36px,5.4vw,64px)] font-semibold leading-[1.02] tracking-[-0.045em] text-[#1d1d1f]">
+        <h2 className="text-balance text-[clamp(36px,5.4vw,64px)] font-semibold leading-[1.02] tracking-[-0.045em] text-[#1d1d1f]">
           Set up in about two minutes.
         </h2>
       </Reveal>
       <div className="grid gap-px overflow-hidden rounded-[28px] bg-black/[0.07] md:grid-cols-3">
         {STEPS.map((s, i) => (
           <Reveal key={s.title} delay={i * 0.08} className="bg-white p-8 md:p-10">
-            <span className="text-[56px] font-semibold leading-none tracking-[-0.05em] text-[#1d1d1f]/12">0{i + 1}</span>
-            <h3 className="mt-8 text-[22px] font-semibold tracking-[-0.025em] text-[#1d1d1f]">{s.title}</h3>
+            <h3 className="text-[22px] font-semibold tracking-[-0.025em] text-[#1d1d1f]">{s.title}</h3>
             <p className="mt-2 text-[15.5px] leading-relaxed text-[#1d1d1f]/60">{s.body}</p>
           </Reveal>
         ))}
@@ -125,8 +123,7 @@ export function LandingThemes() {
   return (
     <section id="themes" className="scroll-mt-28 overflow-hidden pb-32">
       <Reveal className="mx-auto mb-12 max-w-6xl px-5 sm:px-6">
-        <p className="text-[14px] font-semibold text-[#1b76d0]">Make it yours</p>
-        <h2 className="mt-3 max-w-2xl text-balance text-[clamp(36px,5.4vw,64px)] font-semibold leading-[1.02] tracking-[-0.045em] text-[#1d1d1f]">
+        <h2 className="max-w-2xl text-balance text-[clamp(36px,5.4vw,64px)] font-semibold leading-[1.02] tracking-[-0.045em] text-[#1d1d1f]">
           A workspace that feels like yours.
         </h2>
         <p className="mt-4 max-w-xl text-[17px] leading-relaxed text-[#1d1d1f]/60">
@@ -159,8 +156,7 @@ export function LandingFaq({ items }: { items: { q: string; a: string }[] }) {
   return (
     <section id="faq" className="mx-auto grid max-w-6xl scroll-mt-28 gap-10 px-5 pb-32 sm:px-6 md:grid-cols-[1fr_1.4fr]">
       <Reveal>
-        <p className="text-[14px] font-semibold text-[#1b76d0]">FAQ</p>
-        <h2 className="mt-3 text-[clamp(36px,5.4vw,64px)] font-semibold leading-[1.02] tracking-[-0.045em] text-[#1d1d1f]">Questions</h2>
+        <h2 className="text-[clamp(36px,5.4vw,64px)] font-semibold leading-[1.02] tracking-[-0.045em] text-[#1d1d1f]">Questions</h2>
       </Reveal>
       <div className="divide-y divide-black/[0.08] border-y border-black/[0.08]">
         {items.map((f, i) => {
@@ -206,7 +202,7 @@ export function LandingCta() {
           <span className="aurora-c" />
         </div>
         <Reveal>
-          <h2 className="mx-auto max-w-4xl text-balance text-[clamp(44px,8vw,104px)] font-semibold leading-[0.98] tracking-[-0.055em] text-white">
+          <h2 className="mx-auto max-w-4xl text-balance text-[clamp(44px,8vw,104px)] font-semibold leading-[0.98] tracking-[-0.045em] text-white">
             Try it with your own classes.
           </h2>
           <p className="mx-auto mt-6 max-w-md text-[18px] leading-relaxed text-white/60">Free, and set up before your next class starts.</p>

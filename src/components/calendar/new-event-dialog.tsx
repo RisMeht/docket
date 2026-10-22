@@ -198,7 +198,7 @@ export function NewEventDialog({ open, onOpenChange, at, tz }: { open: boolean; 
               onChange={(e) => setTitle(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && (e.metaKey || e.ctrlKey) && void save()}
               placeholder="Add a title"
-              className="min-w-0 flex-1 bg-transparent text-[21px] font-semibold tracking-tight text-foreground outline-none placeholder:font-medium placeholder:text-foreground-subtle"
+              className="min-w-0 flex-1 bg-transparent text-[20px] font-semibold tracking-tight text-foreground outline-none placeholder:font-medium placeholder:text-foreground-subtle"
             />
           </DialogTitle>
           <button onClick={() => onOpenChange(false)} aria-label="Close" className="glass-control flex size-8 shrink-0 items-center justify-center rounded-full text-foreground-subtle hover:text-foreground">
@@ -229,7 +229,7 @@ export function NewEventDialog({ open, onOpenChange, at, tz }: { open: boolean; 
           {/* When */}
           <section className="glass-control flex flex-col gap-3 rounded-[18px] p-3.5">
             <label className="flex items-center justify-between gap-3">
-              <span className="flex items-center gap-2 text-[13.5px] font-medium text-foreground">
+              <span className="flex items-center gap-2 text-[14px] font-medium text-foreground">
                 <Clock className="size-4 text-foreground-subtle" /> All day
               </span>
               <Switch checked={allDay} onCheckedChange={setAllDay} />
@@ -257,7 +257,7 @@ export function NewEventDialog({ open, onOpenChange, at, tz }: { open: boolean; 
 
           {/* Repeat */}
           <section className="glass-control flex flex-col gap-2.5 rounded-[18px] p-3.5">
-            <span className="flex items-center gap-2 text-[13.5px] font-medium text-foreground">
+            <span className="flex items-center gap-2 text-[14px] font-medium text-foreground">
               <Repeat className="size-4 text-foreground-subtle" /> Repeat
             </span>
             <div className="flex flex-wrap gap-1.5">
@@ -266,7 +266,7 @@ export function NewEventDialog({ open, onOpenChange, at, tz }: { open: boolean; 
                   key={r.key}
                   onClick={() => setRepeat(r.key)}
                   className={cn(
-                    "h-8 rounded-full px-3 text-[12.5px] font-medium transition-[background-color,color] duration-200 active:scale-95",
+                    "h-8 rounded-full px-3 text-[13px] font-medium transition-[background-color,color] duration-200 active:scale-95",
                     repeat === r.key ? "glass-tint text-accent-foreground" : "bg-overlay-hover text-foreground-muted hover:text-foreground"
                   )}
                 >
@@ -312,7 +312,7 @@ export function NewEventDialog({ open, onOpenChange, at, tz }: { open: boolean; 
                         <button
                           key={k}
                           onClick={() => setCustom({ ...custom, ends: k })}
-                          className={cn("h-8 rounded-full px-3 text-[12.5px] font-medium", custom.ends === k ? "bg-foreground text-background" : "bg-overlay-hover text-foreground-muted")}
+                          className={cn("h-8 rounded-full px-3 text-[13px] font-medium", custom.ends === k ? "bg-foreground text-background" : "bg-overlay-hover text-foreground-muted")}
                         >
                           {k === "never" ? "Never" : k === "on" ? "On a date" : "After"}
                         </button>
@@ -362,8 +362,8 @@ export function NewEventDialog({ open, onOpenChange, at, tz }: { open: boolean; 
                       key={c.id}
                       onClick={() => setCalendarId(c.id)}
                       className={cn(
-                        "flex h-8 max-w-full items-center gap-1.5 rounded-full px-3 text-[12.5px] font-medium transition-[background-color,box-shadow,color] duration-200",
-                        on ? "bg-accent-soft text-foreground shadow-[inset_0_0_0_1.5px_var(--accent)]" : "bg-overlay-hover text-foreground-muted hover:text-foreground"
+                        "flex h-8 max-w-full items-center gap-1.5 rounded-full px-3 text-[13px] font-medium transition-[background-color,box-shadow,color] duration-200",
+                        on ? "bg-accent-soft text-foreground" : "bg-overlay-hover text-foreground-muted hover:text-foreground"
                       )}
                     >
                       <span className="size-2.5 shrink-0 rounded-full" style={{ background: c.color ?? "var(--accent)" }} />
@@ -379,7 +379,7 @@ export function NewEventDialog({ open, onOpenChange, at, tz }: { open: boolean; 
 
         <footer className="flex shrink-0 items-center gap-2 border-t border-border px-5 py-3">
           <span className="min-w-0 flex-1 truncate text-[12px] text-foreground-subtle">{chosenCalendar ? `Saves to ${chosenCalendar.name} in Google Calendar` : ""}</span>
-          <button onClick={() => onOpenChange(false)} className="h-10 rounded-full px-4 text-[13.5px] font-semibold text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground">
+          <button onClick={() => onOpenChange(false)} className="h-10 rounded-full px-4 text-[14px] font-semibold text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground">
             Cancel
           </button>
           <button

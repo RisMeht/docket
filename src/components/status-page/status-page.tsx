@@ -11,8 +11,8 @@ export function StatusPage({ code, title, body, children }: { code: string; titl
         <DocketWordmark size={30} />
       </div>
       <div className="glass relative w-full max-w-md rounded-[28px] px-8 py-10">
-        <p className="status-code text-[64px] font-extrabold leading-none tracking-tight">{code}</p>
-        <h1 className="mt-4 text-[22px] font-bold tracking-tight text-foreground">{title}</h1>
+        <p className="status-code text-[64px] font-semibold leading-none tracking-tight">{code}</p>
+        <h1 className="mt-4 text-[24px] font-semibold tracking-tight text-foreground">{title}</h1>
         <div className="mt-2 text-[15px] leading-relaxed text-foreground-muted">{body}</div>
         {children && <div className="mt-7 flex flex-wrap justify-center gap-2.5">{children}</div>}
       </div>

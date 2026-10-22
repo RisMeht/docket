@@ -111,7 +111,7 @@ function PageDetailDialog({ courseId, page: current, onOpenChange }: { courseId:
             <DialogHeader className="mb-0 shrink-0 border-b border-border px-6 pb-4 pt-6">
               <DialogTitle className="pr-8 text-[20px]">{page.title}</DialogTitle>
               {page.htmlUrl && (
-                <a href={page.htmlUrl} target="_blank" rel="noopener noreferrer" className="inline-flex w-fit items-center gap-1.5 text-[12.5px] font-medium text-accent hover:underline">
+                <a href={page.htmlUrl} target="_blank" rel="noopener noreferrer" className="inline-flex w-fit items-center gap-1.5 text-[13px] font-medium text-accent hover:underline">
                   Open in Canvas <ExternalLink className="size-3" />
                 </a>
               )}
@@ -138,7 +138,7 @@ function PeopleDialog({ open, onOpenChange, people }: { open: boolean; onOpenCha
   const Person = ({ p }: { p: CoursePersonDTO }) => (
     <div className="flex items-center gap-3 rounded-[var(--radius-md)] px-2 py-2">
       <Avatar person={p} className="size-8 text-[12px]" />
-      <p className="min-w-0 flex-1 truncate text-[13.5px] text-foreground">{p.name}</p>
+      <p className="min-w-0 flex-1 truncate text-[14px] text-foreground">{p.name}</p>
       {p.role && p.role !== "student" && (
         <span className="shrink-0 rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent">{ROLE_LABELS[p.role] ?? p.role}</span>
       )}
@@ -206,7 +206,7 @@ function Section({ title, count, tone, icon, action, children }: { title: string
           {title}
         </h3>
         {count != null && (
-          <span className="rounded-full bg-overlay-hover px-2 py-px text-[11.5px] font-semibold tabular-nums text-foreground-muted">
+          <span className="rounded-full bg-overlay-hover px-2 py-px text-[12px] font-semibold tabular-nums text-foreground-muted">
             <AnimatedNumber value={count} />
           </span>
         )}
@@ -395,11 +395,11 @@ function CourseDetailContent() {
               <span className="pointer-events-none absolute inset-0 rounded-[20px] bg-black/0 transition-colors group-hover:bg-black/10 group-focus-visible:bg-black/10" />
               <Pencil className="pointer-events-none absolute bottom-1.5 right-1.5 size-3 opacity-0 transition-opacity group-hover:opacity-90 group-focus-visible:opacity-90" />
             </button>
-            <p className="mt-4 flex items-center gap-2 text-[12.5px] font-semibold uppercase tracking-[0.08em] text-foreground-subtle">
+            <p className="mt-4 flex items-center gap-2 text-[13px] font-semibold text-foreground-subtle">
               {course.courseCode ?? "Class"}
               {course.term && <span className="font-medium normal-case tracking-normal">· {course.term}</span>}
             </p>
-            <h1 className="mt-1 text-balance text-[28px] font-semibold leading-[1.08] tracking-[-0.035em] text-foreground sm:text-[36px]">{course.name}</h1>
+            <h1 className="mt-1 text-balance text-[30px] font-semibold leading-[1.08] tracking-[-0.035em] text-foreground sm:text-[32px]">{course.name}</h1>
             {/* The roster loads a beat after the page: its line holds a soft
                 placeholder, swaps to the teacher names in place, or closes
                 smoothly if the class has no roster. */}
@@ -409,10 +409,10 @@ function CourseDetailContent() {
                   {peopleLoading ? (
                     <span aria-hidden className="block h-6 w-56 animate-pulse rounded-full bg-overlay-hover" />
                   ) : (
-                    <button onClick={() => setPeopleOpen(true)} className="fade-in-soft group flex h-6 items-center gap-2 text-[13.5px] text-foreground-muted transition-colors hover:text-foreground">
+                    <button onClick={() => setPeopleOpen(true)} className="fade-in-soft group flex h-6 items-center gap-2 text-[14px] text-foreground-muted transition-colors hover:text-foreground">
                       <span className="flex -space-x-2">
                         {(teachers.length ? teachers : people).slice(0, 3).map((p) => (
-                          <Avatar key={p.id} person={p} className="size-6 text-[10px] ring-2 ring-[var(--background)]" />
+                          <Avatar key={p.id} person={p} className="size-6 text-[11px] ring-2 ring-[var(--background)]" />
                         ))}
                       </span>
                       <span className="truncate">
@@ -428,8 +428,8 @@ function CourseDetailContent() {
 
           <div className="flex items-center gap-4 sm:justify-end">
             <div className="glass-control min-w-[156px] rounded-[18px] px-4 py-3.5 max-sm:flex max-sm:w-full max-sm:items-baseline max-sm:justify-between max-sm:py-3">
-              <p className="text-[10.5px] font-semibold uppercase tracking-[0.12em] text-foreground-subtle">{grade ? "Current grade" : "Work complete"}</p>
-              <p className="mt-1 text-[27px] font-semibold leading-none tracking-[-0.045em] tabular-nums text-foreground">
+              <p className="text-[12px] font-semibold text-foreground-subtle">{grade ? "Current grade" : "Work complete"}</p>
+              <p className="mt-1 text-[24px] font-semibold leading-none tracking-[-0.025em] tabular-nums text-foreground">
                 {grade ?? `${total ? Math.round((done / total) * 100) : 0}%`}
               </p>
               <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-overlay-hover-strong max-sm:hidden" aria-label={`${done} of ${total} assignments complete`}>
@@ -461,7 +461,7 @@ function CourseDetailContent() {
           </TabsTrigger>
           <TabsTrigger value="updates" className="flex-1 sm:flex-none sm:px-5">
             Updates
-            {unreadCount > 0 && <span className="ml-1.5 rounded-full bg-accent px-1.5 text-[10.5px] font-bold text-accent-foreground">{unreadCount}</span>}
+            {unreadCount > 0 && <span className="ml-1.5 rounded-full bg-accent px-1.5 text-[11px] font-semibold text-accent-foreground">{unreadCount}</span>}
           </TabsTrigger>
           {hasMaterials && (
             <TabsTrigger value="materials" className="flex-1 sm:flex-none sm:px-5">
@@ -488,16 +488,16 @@ function CourseDetailContent() {
               }}
               className="glass-control flex items-center gap-3 rounded-[var(--radius-lg)] px-4 py-3 text-left transition-[filter] hover:brightness-[1.03]"
             >
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent">
+              <span className="flex size-9 shrink-0 items-center justify-center text-accent">
                 <MessageSquare className="size-4" />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="flex items-center gap-1.5 text-[11.5px] font-semibold text-foreground-subtle">
+                <span className="flex items-center gap-1.5 text-[12px] font-semibold text-foreground-subtle">
                   {latest[0].kind === "comment" ? `${latest[0].from ?? "Teacher"} commented` : `Latest ${feedKindLabel(latest[0].kind).toLowerCase()}`}
                   {latest[0].unread && <span className="size-1.5 rounded-full bg-accent" />}
                 </span>
                 <span className="block truncate text-[14px] font-semibold text-foreground">{latest[0].title}</span>
-                {latest[0].preview && <span className="block truncate text-[12.5px] text-foreground-muted">{latest[0].preview}</span>}
+                {latest[0].preview && <span className="block truncate text-[13px] text-foreground-muted">{latest[0].preview}</span>}
               </span>
             </button>
           )}
@@ -515,7 +515,7 @@ function CourseDetailContent() {
           <Section title="Up next" count={upNext.length} icon={<CalendarClock className="size-4 text-accent" />}>
             {upNext.length === 0 ? (
               <div className="flex flex-col items-center gap-2 px-4 pb-8 pt-4 text-center">
-                <span className="flex size-12 items-center justify-center rounded-full bg-success-soft text-success">
+                <span className="flex size-12 items-center justify-center text-success">
                   <PartyPopper className="size-5" />
                 </span>
                 <p className="text-[15px] font-semibold text-foreground">All caught up</p>
@@ -534,7 +534,7 @@ function CourseDetailContent() {
               action={
                 <button
                   onClick={() => setShowEarlier((v) => !v)}
-                  className="flex items-center gap-1 rounded-full px-2.5 py-1 text-[12.5px] font-semibold text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground"
+                  className="flex items-center gap-1 rounded-full px-2.5 py-1 text-[13px] font-semibold text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground"
                 >
                   {showEarlier ? "Hide" : "Show"}
                   <ChevronDown className={cn("size-3.5 transition-transform duration-300", showEarlier && "rotate-180")} />
@@ -570,11 +570,11 @@ function CourseDetailContent() {
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-[15px] font-semibold text-foreground">Syllabus</span>
-                  <span className="block truncate text-[12.5px] text-foreground-muted">
+                  <span className="block truncate text-[13px] text-foreground-muted">
                     {syllabus ? syllabus.replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim().slice(0, 140) : "The class syllabus"}
                   </span>
                 </span>
-                <span className="shrink-0 text-[12.5px] font-semibold text-accent group-hover:underline">Read</span>
+                <span className="shrink-0 text-[13px] font-semibold text-accent group-hover:underline">Read</span>
               </button>
             )}
 
@@ -594,10 +594,10 @@ function CourseDetailContent() {
                       <div className={cn("grid transition-[grid-template-rows] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)]", open ? "grid-rows-[1fr]" : "grid-rows-[0fr]")}>
                         <div className="min-h-0 overflow-hidden">
                           <div className="flex flex-col gap-px px-2 pb-2">
-                            {m.items.length === 0 && <p className="px-3 pb-2 text-[12.5px] text-foreground-subtle">Nothing in this module yet.</p>}
+                            {m.items.length === 0 && <p className="px-3 pb-2 text-[13px] text-foreground-subtle">Nothing in this module yet.</p>}
                             {m.items.map((item, j) =>
                               item.type === "SubHeader" ? (
-                                <p key={j} className="px-3 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-wide text-foreground-subtle">
+                                <p key={j} className="px-3 pb-1 pt-3 text-[12px] font-semibold text-foreground-subtle">
                                   {item.title}
                                 </p>
                               ) : (
@@ -625,7 +625,7 @@ function CourseDetailContent() {
 
             {!q && (
               <section aria-label="Files" className="flex flex-col gap-2.5">
-                <h3 className="glass-text w-fit rounded-full px-3 py-1 text-[11.5px] font-semibold uppercase tracking-wide text-foreground-muted">Files</h3>
+                <h3 className="glass-text w-fit rounded-full px-3 py-1 text-[12px] font-semibold text-foreground-muted">Files</h3>
                 <FileBrowser scope={{ kind: "course", canvasId: course.canvasId }} color={course.color} />
               </section>
             )}
@@ -641,7 +641,7 @@ function CourseDetailContent() {
             )}
 
             {q && shownModules.length + shownPages.length + shownFiles.length === 0 && (
-              <p className="py-12 text-center text-[13.5px] text-foreground-subtle">Nothing in this class matches &ldquo;{query.trim()}&rdquo;.</p>
+              <p className="py-12 text-center text-[14px] text-foreground-subtle">Nothing in this class matches &ldquo;{query.trim()}&rdquo;.</p>
             )}
           </TabsContent>
         )}
@@ -696,7 +696,7 @@ function Stat({ icon, value, label, tone }: { icon: ReactNode; value: number; la
         <span style={{ color: tone ?? "var(--foreground-subtle)" }}>{icon}</span>
         {label}
       </span>
-      <span className="text-[26px] font-semibold leading-none tracking-[-0.04em] tabular-nums" style={{ color: value && tone ? tone : "var(--foreground)" }}>
+      <span className="text-[24px] font-semibold leading-none tracking-[-0.025em] tabular-nums" style={{ color: value && tone ? tone : "var(--foreground)" }}>
         <AnimatedNumber value={value} />
       </span>
     </div>
@@ -723,8 +723,8 @@ function MaterialRow({
       <span className="flex size-8 shrink-0 items-center justify-center rounded-[10px]" style={{ background: `color-mix(in srgb, ${color} 14%, transparent)`, color }}>
         <Icon className="size-4" />
       </span>
-      <span className="min-w-0 flex-1 truncate text-[13.5px] text-foreground">{title}</span>
-      {meta && <span className="shrink-0 text-[11.5px] text-foreground-subtle">{meta}</span>}
+      <span className="min-w-0 flex-1 truncate text-[14px] text-foreground">{title}</span>
+      {meta && <span className="shrink-0 text-[12px] text-foreground-subtle">{meta}</span>}
       {href && <ExternalLink className="size-3.5 shrink-0 text-foreground-subtle opacity-0 transition-opacity group-hover:opacity-100" />}
     </>
   );

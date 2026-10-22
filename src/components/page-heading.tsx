@@ -35,19 +35,19 @@ export function PageHeading({
       <span aria-hidden className="heading-glow pointer-events-none absolute -right-24 -top-28 -z-10 size-72 rounded-full" />
       <div className="flex flex-col gap-4 sm:flex-row sm:items-stretch sm:justify-between">
         <div className="min-w-0 sm:self-end">
-          {eyebrow && <p className="text-[11.5px] font-semibold uppercase tracking-[0.1em] text-foreground-subtle">{eyebrow}</p>}
+          {eyebrow && <p className="text-[13px] font-medium text-foreground-muted">{eyebrow}</p>}
           <h1
             key={titleKey}
             className={cn(
-              "heading-in text-balance text-[30px] font-semibold leading-[1.05] tracking-[-0.04em] text-foreground sm:text-[42px]",
+              "heading-in text-balance text-[24px] font-semibold leading-[1.1] tracking-[-0.025em] text-foreground sm:text-[32px]",
               aside && "max-sm:pr-14",
-              eyebrow && "mt-2",
+              eyebrow && "mt-1",
               titleKey && "cal-title"
             )}
           >
             {title}
           </h1>
-          {subtitle && <div className="mt-2 text-[14.5px] text-foreground-muted">{subtitle}</div>}
+          {subtitle && <div className="mt-2 text-[15px] text-foreground-muted">{subtitle}</div>}
         </div>
         {(actions || aside) && (
           // One right-hand column: the aside on top, actions at the bottom,

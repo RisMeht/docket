@@ -36,7 +36,7 @@ export function DocketWordmark({ className, size = 28 }: { className?: string; s
   return (
     <div className={cn("flex items-center gap-2", className)}>
       <DocketMark size={size} />
-      <span className="text-[17px] font-semibold tracking-tight text-foreground">Docket</span>
+      <span className="text-[18px] font-semibold tracking-tight text-foreground">Docket</span>
     </div>
   );
 }

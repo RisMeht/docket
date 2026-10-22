@@ -130,12 +130,12 @@ export function TakeAlong({ courseId, courseName, files, pages, hasSyllabus }: {
   const btn = "flex h-10 items-center gap-2 rounded-full px-4 text-[13px] font-semibold transition-colors disabled:opacity-60";
   return (
     <section className="glass flex flex-col gap-3 rounded-[var(--radius-xl)] p-4 sm:flex-row sm:items-center">
-      <span className="flex size-11 shrink-0 items-center justify-center rounded-[14px] bg-accent-soft text-accent">
+      <span className="flex size-11 shrink-0 items-center justify-center rounded-[14px] text-accent">
         <Plane className="size-5" />
       </span>
       <span className="min-w-0 flex-1">
         <span className="block text-[15px] font-semibold text-foreground">Take this class with you</span>
-        <span className="block text-[12.5px] text-foreground-muted">{kept ? "Saved: pages, syllabus and files open without a connection." : "Save it for planes and bad wifi, or download everything as a zip."}</span>
+        <span className="block text-[13px] text-foreground-muted">{kept ? "Saved: pages, syllabus and files open without a connection." : "Save it for planes and bad wifi, or download everything as a zip."}</span>
       </span>
       <span className="flex flex-wrap gap-2">
         {canKeep && (

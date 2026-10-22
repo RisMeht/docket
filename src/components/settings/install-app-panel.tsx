@@ -28,7 +28,7 @@ export function InstallAppPanel({ index = 0 }: { index?: number }) {
           <motion.div key={state ?? "loading"} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="flex flex-col gap-4">
             <ul className="grid gap-2 sm:grid-cols-3">
               {PERKS.map((p) => (
-                <li key={p.text} className="flex items-center gap-2.5 rounded-[14px] bg-overlay-hover px-3 py-2.5 text-[12.5px] font-medium leading-snug text-foreground">
+                <li key={p.text} className="flex items-center gap-2.5 rounded-[14px] bg-overlay-hover px-3 py-2.5 text-[13px] font-medium leading-snug text-foreground">
                   <p.icon className="size-4 shrink-0 text-accent" />
                   {p.text}
                 </li>
@@ -53,7 +53,7 @@ export function InstallAppPanel({ index = 0 }: { index?: number }) {
               </ol>
             )}
             {state === "other" && (
-              <p className="text-[13.5px] leading-relaxed text-foreground-muted">
+              <p className="text-[14px] leading-relaxed text-foreground-muted">
                 On your phone, open <b className="text-foreground">docketplanner.me</b>. In Safari on iPhone, tap Share → <b className="text-foreground">Add to Home Screen</b>; in
                 Chrome on Android, tap <b className="text-foreground">Install app</b>. On a computer, Chrome and Edge show an install button in the address bar.
               </p>
@@ -67,8 +67,8 @@ export function InstallAppPanel({ index = 0 }: { index?: number }) {
 
 function Step({ n, children }: { n: number; children: React.ReactNode }) {
   return (
-    <li className="flex items-center gap-3 text-[13.5px] text-foreground">
-      <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-accent text-[12px] font-bold text-white">{n}</span>
+    <li className="flex items-center gap-3 text-[14px] text-foreground">
+      <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-accent text-[12px] font-semibold text-white">{n}</span>
       <span>{children}</span>
     </li>
   );

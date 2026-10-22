@@ -19,7 +19,7 @@ export function SectionLabel({ children }: { children: ReactNode }) {
 export function PropChip({ children, tone }: { children: ReactNode; tone?: string }) {
   return (
     <span
-      className="inline-flex h-7 items-center gap-1.5 rounded-full bg-overlay-hover px-2.5 text-[12.5px] font-medium text-foreground-muted"
+      className="inline-flex h-7 items-center gap-1.5 rounded-full bg-overlay-hover px-2.5 text-[13px] font-medium text-foreground-muted"
       style={tone ? { color: tone, background: `color-mix(in srgb, ${tone} 11%, transparent)` } : undefined}
     >
       {children}
@@ -64,14 +64,14 @@ export function DueTile({ due, color, overdue, relative, empty = "No due date", 
   return (
     <div className="flex flex-1 items-center gap-3.5 rounded-[18px] bg-[var(--surface)]/70 p-3 shadow-[inset_0_0_0_1px_var(--border)]">
       <div className="flex w-[52px] shrink-0 flex-col overflow-hidden rounded-[12px] bg-[var(--surface)] text-center shadow-[0_6px_16px_-10px_rgba(0,0,0,0.35),inset_0_0_0_1px_var(--border)]">
-        <span className="py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] text-white" style={{ background: overdue ? "var(--danger)" : color }}>
+        <span className="py-0.5 text-[12px] font-semibold text-white" style={{ background: overdue ? "var(--danger)" : color }}>
           {due.toFormat("LLL")}
         </span>
-        <span className="py-1 text-[22px] font-semibold leading-none tracking-[-0.03em] text-foreground">{due.toFormat("d")}</span>
+        <span className="py-1 text-[24px] font-semibold leading-none tracking-[-0.03em] text-foreground">{due.toFormat("d")}</span>
       </div>
       <div className="min-w-0 flex-1">
         <p className="text-[14px] font-semibold text-foreground">{due.toFormat("cccc")}</p>
-        <p className="text-[12.5px] text-foreground-muted">{due.toFormat("h:mm a")}</p>
+        <p className="text-[13px] text-foreground-muted">{due.toFormat("h:mm a")}</p>
         {relative && <p className={cn("mt-0.5 text-[12px] font-medium", overdue ? "text-danger" : "text-foreground-subtle")}>{relative}</p>}
       </div>
       {children}

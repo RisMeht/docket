@@ -140,15 +140,15 @@ export function XpWatcher() {
             <motion.div initial={{ scale: 0.4, rotate: -12, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }} transition={{ type: "spring", stiffness: 260, damping: 15, delay: 0.1 }}>
               <LevelShield level={shownLevel ?? 1} size={104} />
             </motion.div>
-            <motion.p initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35 }} className="mt-2 text-[11.5px] font-bold uppercase tracking-[0.14em] text-foreground-subtle">
+            <motion.p initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35 }} className="mt-2 text-[12px] font-semibold text-foreground-subtle">
               Level up
             </motion.p>
-            <DialogTitle className="text-[28px]">{shownLevel ? levelTitle(shownLevel) : ""}</DialogTitle>
+            <DialogTitle className="text-[30px]">{shownLevel ? levelTitle(shownLevel) : ""}</DialogTitle>
             <DialogDescription>You&apos;re level {shownLevel}. Nice work.</DialogDescription>
             {unlocks.length > 0 && (
               <ul className="mt-2 flex w-full flex-col gap-1.5 text-left">
                 {unlocks.map((u, i) => (
-                  <motion.li key={u.id} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.5 + i * 0.07 }} className="flex items-center justify-between rounded-[14px] bg-overlay-hover px-3.5 py-2 text-[13.5px]">
+                  <motion.li key={u.id} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.5 + i * 0.07 }} className="flex items-center justify-between rounded-[14px] bg-overlay-hover px-3.5 py-2 text-[14px]">
                     <span className="font-semibold text-foreground">{u.name}</span>
                     <span className="text-[12px] text-foreground-muted">now available</span>
                   </motion.li>
@@ -165,7 +165,7 @@ export function XpWatcher() {
               >
                 See the shop
               </button>
-              <button onClick={() => setLevelUp(null)} className="h-10 rounded-full text-[13.5px] font-semibold text-foreground-muted hover:bg-overlay-hover">
+              <button onClick={() => setLevelUp(null)} className="h-10 rounded-full text-[14px] font-semibold text-foreground-muted hover:bg-overlay-hover">
                 Keep working
               </button>
             </div>

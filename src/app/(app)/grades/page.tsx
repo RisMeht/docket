@@ -133,19 +133,17 @@ export default function GradesPage() {
                 transition={{ type: "spring", stiffness: 260, damping: 26 }}
                 className="glass relative flex h-full flex-col overflow-hidden rounded-[var(--radius-xl)]"
               >
-                {/* The class's color as a soft wash at the top. */}
-                <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-24" style={{ background: `linear-gradient(180deg, color-mix(in srgb, ${c.color} 12%, transparent), transparent)` }} />
 
                 <div className="relative flex items-start justify-between gap-4 px-5 pb-4 pt-5">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
                       <span className="size-2.5 shrink-0 rounded-full" style={{ background: c.color }} />
-                      <h2 className="truncate text-[15.5px] font-semibold text-foreground">{c.courseCode ?? c.name}</h2>
+                      <h2 className="truncate text-[16px] font-semibold text-foreground">{c.courseCode ?? c.name}</h2>
                     </div>
-                    {c.courseCode && c.courseCode !== c.name && <p className="mt-0.5 truncate pl-[18px] text-[12.5px] text-foreground-muted">{c.name}</p>}
+                    {c.courseCode && c.courseCode !== c.name && <p className="mt-0.5 truncate pl-[18px] text-[13px] text-foreground-muted">{c.name}</p>}
                   </div>
                   <div className="flex shrink-0 flex-col items-end">
-                    <button onClick={() => setWhatIf(c.id)} className="mb-1.5 rounded-full bg-overlay-hover px-2.5 py-0.5 text-[11.5px] font-semibold text-foreground-muted transition-colors hover:bg-accent-soft hover:text-accent">
+                    <button onClick={() => setWhatIf(c.id)} className="mb-1.5 rounded-full bg-overlay-hover px-2.5 py-0.5 text-[12px] font-semibold text-foreground-muted transition-colors hover:bg-accent-soft hover:text-accent">
                       What if
                     </button>
                     <span className="text-[30px] font-semibold leading-none tracking-tight tabular-nums" style={{ color }}>
@@ -204,7 +202,7 @@ export default function GradesPage() {
                               return next;
                             })
                           }
-                          className="mt-1 flex items-center gap-1 self-start rounded-full px-3 py-1.5 text-[12.5px] font-semibold text-accent transition-colors hover:bg-accent-soft"
+                          className="mt-1 flex items-center gap-1 self-start rounded-full px-3 py-1.5 text-[13px] font-semibold text-accent transition-colors hover:bg-accent-soft"
                         >
                           {open ? "Show less" : `Show all ${graded.length}`}
                           <ChevronDown className={cn("size-3.5 transition-transform duration-300", open && "rotate-180")} />
@@ -237,7 +235,7 @@ function GradeRow({ a, rubricPoints }: { a: AssignmentDTO; rubricPoints: number 
   return (
     <li>
       <Link href={`/grades?assignment=${a.id}`} scroll={false} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); openAssignmentWindow(a.id); }} className="flex items-center gap-3 rounded-[12px] px-3 py-2 transition-colors hover:bg-overlay-hover">
-        <span className="min-w-0 flex-1 truncate text-[13.5px] text-foreground">{a.name}</span>
+        <span className="min-w-0 flex-1 truncate text-[14px] text-foreground">{a.name}</span>
         {p != null && !a.excused && (
           <span className="hidden h-1 w-16 shrink-0 overflow-hidden rounded-full bg-overlay-hover-strong sm:block">
             <span className="block h-full rounded-full" style={{ width: `${Math.min(100, p)}%`, background: gradeColor(p) }} />

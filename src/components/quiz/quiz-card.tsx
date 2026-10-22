@@ -94,7 +94,7 @@ export function QuizCard({ assignment, quizId, isNewQuiz, canvasUrl }: { assignm
   const blocked = !classic ? (isNewQuiz ? "This is a New Quiz, which only runs inside Canvas." : "This quiz runs inside Canvas.") : q?.require_lockdown_browser ? "This quiz needs a lockdown browser, so it has to be taken on Canvas." : null;
 
   const external = canvasUrl ? (
-    <a href={canvasUrl} target="_blank" rel="noopener noreferrer" className="glass-tint flex h-10 items-center justify-center gap-2 rounded-full px-5 text-[13.5px] font-semibold text-accent-foreground">
+    <a href={canvasUrl} target="_blank" rel="noopener noreferrer" className="glass-tint flex h-10 items-center justify-center gap-2 rounded-full px-5 text-[14px] font-semibold text-accent-foreground">
       Open on Canvas <ExternalLink className="size-4" />
     </a>
   ) : null;
@@ -102,12 +102,12 @@ export function QuizCard({ assignment, quizId, isNewQuiz, canvasUrl }: { assignm
   return (
     <div data-turn-in className="glass-control flex shrink-0 flex-col gap-3 rounded-[var(--radius-xl)] p-5">
       <div className="flex items-start gap-3">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent">
+        <span className="flex size-10 shrink-0 items-center justify-center text-accent">
           <HelpCircle className="size-[18px]" />
         </span>
         <div className="min-w-0">
           <p className="text-[15px] font-semibold tracking-tight text-foreground">{blocked ? "Quiz on Canvas" : "Take this quiz here"}</p>
-          <p className="mt-0.5 text-[12.5px] leading-snug text-foreground-muted">
+          <p className="mt-0.5 text-[13px] leading-snug text-foreground-muted">
             {blocked ??
               [
                 q?.question_count ? `${q.question_count} questions` : null,
@@ -347,9 +347,9 @@ function QuizRunner({ assignment, quiz, previous, onClose, canvasUrl }: { assign
             >
               <X className="size-5" />
             </button>
-            <DialogPrimitive.Title className="min-w-0 flex-1 truncate text-[15.5px] font-semibold text-foreground">{quiz.title}</DialogPrimitive.Title>
+            <DialogPrimitive.Title className="min-w-0 flex-1 truncate text-[16px] font-semibold text-foreground">{quiz.title}</DialogPrimitive.Title>
             {phase === "taking" && (
-              <div className="flex items-center gap-3 text-[12.5px] font-semibold tabular-nums">
+              <div className="flex items-center gap-3 text-[13px] font-semibold tabular-nums">
                 <span className={cn(saved === "failed" ? "text-danger" : "text-foreground-subtle")}>{saved === "saving" ? "Saving…" : saved === "saved" ? "Saved" : saved === "failed" ? "Not saved" : ""}</span>
                 {left != null && <span className={cn("rounded-full px-3 py-1.5", left < 5 * 60_000 ? "bg-danger-soft text-danger" : "bg-overlay-hover text-foreground")}>{clock(left)}</span>}
               </div>
@@ -362,17 +362,17 @@ function QuizRunner({ assignment, quiz, previous, onClose, canvasUrl }: { assign
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-8">
             {phase === "intro" && (
               <div className="mx-auto flex max-w-md flex-col gap-4 py-6 text-center">
-                <span className="mx-auto flex size-14 items-center justify-center rounded-full bg-accent-soft text-accent">
+                <span className="mx-auto flex size-14 items-center justify-center text-accent">
                   <HelpCircle className="size-7" />
                 </span>
-                <h2 className="text-[22px] font-semibold tracking-tight text-foreground">Ready to start?</h2>
+                <h2 className="text-[24px] font-semibold tracking-tight text-foreground">Ready to start?</h2>
                 <ul className="mx-auto flex flex-col gap-1.5 text-[14px] text-foreground-muted">
                   {quiz.question_count ? <li>{quiz.question_count} questions</li> : null}
                   <li>{quiz.time_limit ? `You have ${quiz.time_limit} minutes. The clock starts now and keeps running if you leave.` : "No time limit."}</li>
                   <li>Answers save as you go.</li>
                   {quiz.allowed_attempts && quiz.allowed_attempts > 0 ? <li>Starting uses one of your {quiz.allowed_attempts} attempts.</li> : null}
                 </ul>
-                {stripHtml(quiz.description) && <p className="rounded-[14px] bg-overlay-hover px-4 py-3 text-left text-[13.5px] text-foreground-muted">{stripHtml(quiz.description).slice(0, 400)}</p>}
+                {stripHtml(quiz.description) && <p className="rounded-[14px] bg-overlay-hover px-4 py-3 text-left text-[14px] text-foreground-muted">{stripHtml(quiz.description).slice(0, 400)}</p>}
                 {quiz.has_access_code && <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="Access code from your teacher" className="glass-field h-11 rounded-[12px] px-3.5 text-[14px] outline-none" />}
                 {error && <p className="text-[13px] font-medium text-danger">{error}</p>}
                 <button onClick={() => void start()} disabled={quiz.has_access_code && !code.trim()} className="glass-tint h-12 rounded-full text-[15px] font-semibold text-accent-foreground disabled:opacity-50">
@@ -391,9 +391,9 @@ function QuizRunner({ assignment, quiz, previous, onClose, canvasUrl }: { assign
             {phase === "error" && (
               <div className="mx-auto flex max-w-sm flex-col items-center gap-3 py-16 text-center">
                 <AlertTriangle className="size-8 text-danger" />
-                <p className="text-[14.5px] text-foreground">{error ?? "Something went wrong."}</p>
+                <p className="text-[15px] text-foreground">{error ?? "Something went wrong."}</p>
                 {canvasUrl && (
-                  <a href={canvasUrl} target="_blank" rel="noopener noreferrer" className="glass-tint flex h-10 items-center gap-2 rounded-full px-5 text-[13.5px] font-semibold text-accent-foreground">
+                  <a href={canvasUrl} target="_blank" rel="noopener noreferrer" className="glass-tint flex h-10 items-center gap-2 rounded-full px-5 text-[14px] font-semibold text-accent-foreground">
                     Open on Canvas <ExternalLink className="size-4" />
                   </a>
                 )}
@@ -403,7 +403,7 @@ function QuizRunner({ assignment, quiz, previous, onClose, canvasUrl }: { assign
             {phase === "taking" && (
               <div className="mx-auto flex max-w-2xl flex-col gap-4">
                 {unsupported.length > 0 && (
-                  <p className="rounded-[14px] bg-warning/10 px-4 py-3 text-[13.5px] text-foreground-muted">
+                  <p className="rounded-[14px] bg-warning/10 px-4 py-3 text-[14px] text-foreground-muted">
                     {unsupported.length} question{unsupported.length === 1 ? "" : "s"} here (like file uploads) can only be answered on Canvas.{" "}
                     {canvasUrl && (
                       <a href={canvasUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-accent underline">
@@ -419,7 +419,7 @@ function QuizRunner({ assignment, quiz, previous, onClose, canvasUrl }: { assign
                       <div className="mb-2 flex items-center gap-2">
                         {q.question_type !== "text_only_question" && <span className="rounded-full bg-overlay-hover px-2.5 py-0.5 text-[12px] font-semibold text-foreground-muted">Question {n}</span>}
                         {q.question_type !== "text_only_question" && (
-                          <button onClick={() => void toggleFlag(q)} aria-pressed={!!flags[q.id]} className={cn("ml-auto flex items-center gap-1 rounded-full px-2.5 py-1 text-[12.5px] font-semibold", flags[q.id] ? "bg-warning/15 text-warning" : "text-foreground-subtle hover:bg-overlay-hover")}>
+                          <button onClick={() => void toggleFlag(q)} aria-pressed={!!flags[q.id]} className={cn("ml-auto flex items-center gap-1 rounded-full px-2.5 py-1 text-[13px] font-semibold", flags[q.id] ? "bg-warning/15 text-warning" : "text-foreground-subtle hover:bg-overlay-hover")}>
                             <Flag className="size-3.5" /> {flags[q.id] ? "Flagged" : "Flag"}
                           </button>
                         )}
@@ -455,10 +455,10 @@ function QuizRunner({ assignment, quiz, previous, onClose, canvasUrl }: { assign
 
             {phase === "done" && (
               <div className="mx-auto flex max-w-sm flex-col items-center gap-3 py-16 text-center">
-                <span className="flex size-14 items-center justify-center rounded-full bg-success-soft text-success">
+                <span className="flex size-14 items-center justify-center text-success">
                   <Check className="size-7" weight="bold" />
                 </span>
-                <h2 className="text-[22px] font-semibold tracking-tight text-foreground">Quiz submitted</h2>
+                <h2 className="text-[24px] font-semibold tracking-tight text-foreground">Quiz submitted</h2>
                 <p className="text-[14px] text-foreground-muted">
                   {result?.workflow_state === "pending_review"
                     ? "Your teacher still needs to review a few answers. Your score will show up here once they do."
@@ -483,7 +483,7 @@ function QuizRunner({ assignment, quiz, previous, onClose, canvasUrl }: { assign
                   You can&apos;t change answers after you submit.
                 </p>
                 <div className="mt-4 flex flex-col gap-2">
-                  <button onClick={() => void submit()} className="glass-tint h-11 rounded-full text-[14.5px] font-semibold text-accent-foreground">Submit</button>
+                  <button onClick={() => void submit()} className="glass-tint h-11 rounded-full text-[15px] font-semibold text-accent-foreground">Submit</button>
                   <button onClick={() => setConfirmSubmit(false)} className="h-11 rounded-full text-[14px] font-semibold text-foreground-muted hover:bg-overlay-hover">Keep working</button>
                 </div>
               </div>
@@ -496,7 +496,7 @@ function QuizRunner({ assignment, quiz, previous, onClose, canvasUrl }: { assign
 }
 
 function AnswerInput({ q, value, onChange }: { q: Question; value: unknown; onChange: (v: unknown) => void }) {
-  const opt = "flex w-full items-start gap-3 rounded-[14px] border px-3.5 py-3 text-left text-[14.5px] transition-colors";
+  const opt = "flex w-full items-start gap-3 rounded-[14px] border px-3.5 py-3 text-left text-[15px] transition-colors";
   const field = "glass-field w-full rounded-[12px] px-3.5 py-2.5 text-[15px] outline-none";
   switch (q.question_type) {
     case "text_only_question":
@@ -520,7 +520,7 @@ function AnswerInput({ q, value, onChange }: { q: Question; value: unknown; onCh
       const picked = Array.isArray(value) ? (value as number[]) : [];
       return (
         <div className="flex flex-col gap-2">
-          <p className="text-[12px] font-semibold uppercase tracking-wide text-foreground-subtle">Select all that apply</p>
+          <p className="text-[12px] font-semibold text-foreground-subtle">Select all that apply</p>
           {(q.answers ?? []).map((a) => {
             const on = picked.includes(a.id);
             return (
@@ -546,7 +546,7 @@ function AnswerInput({ q, value, onChange }: { q: Question; value: unknown; onCh
       return (
         <div className="flex flex-col gap-2">
           {blanks.map((b) => (
-            <label key={b} className="flex flex-col gap-1 text-[12px] font-semibold uppercase tracking-wide text-foreground-subtle">
+            <label key={b} className="flex flex-col gap-1 text-[12px] font-semibold text-foreground-subtle">
               {b}
               <input value={cur[b] ?? ""} onChange={(e) => onChange({ ...cur, [b]: e.target.value })} className={cn(field, "normal-case")} />
             </label>
@@ -560,7 +560,7 @@ function AnswerInput({ q, value, onChange }: { q: Question; value: unknown; onCh
       return (
         <div className="flex flex-col gap-2">
           {blanks.map((b) => (
-            <label key={b} className="flex flex-col gap-1 text-[12px] font-semibold uppercase tracking-wide text-foreground-subtle">
+            <label key={b} className="flex flex-col gap-1 text-[12px] font-semibold text-foreground-subtle">
               {b}
               <select value={cur[b] ?? ""} onChange={(e) => onChange({ ...cur, [b]: Number(e.target.value) })} className={cn(field, "normal-case")}>
                 <option value="">Choose…</option>
@@ -603,6 +603,6 @@ function AnswerInput({ q, value, onChange }: { q: Question; value: unknown; onCh
       );
     }
     default:
-      return <p className="rounded-[12px] bg-overlay-hover px-3 py-2.5 text-[13.5px] text-foreground-muted">This kind of question can only be answered on Canvas.</p>;
+      return <p className="rounded-[12px] bg-overlay-hover px-3 py-2.5 text-[14px] text-foreground-muted">This kind of question can only be answered on Canvas.</p>;
   }
 }

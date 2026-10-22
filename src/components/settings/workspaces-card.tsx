@@ -42,7 +42,7 @@ function WorkspaceRow({ workspace, index, onEdit, onLeave }: { workspace: Worksp
       <div className="min-w-0 flex-1 leading-tight">
         <p className="flex items-center gap-2 truncate text-[14px] font-semibold tracking-[-0.01em] text-foreground">
           <span className="truncate">{workspace.label}</span>
-          {workspace.isCurrent && <span className="shrink-0 rounded-full bg-accent/12 px-2 py-0.5 text-[10.5px] font-semibold text-accent">Current</span>}
+          {workspace.isCurrent && <span className="shrink-0 rounded-full bg-accent/12 px-2 py-0.5 text-[11px] font-semibold text-accent">Current</span>}
         </p>
         <p className="mt-1 truncate text-[12px] text-foreground-subtle">
           {workspace.ownerName ? `Shared by ${workspace.ownerName}` : workspace.canvasConnected ? "Connected to Canvas" : "Canvas not connected"}

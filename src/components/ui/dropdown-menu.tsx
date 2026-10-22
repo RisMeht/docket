@@ -105,7 +105,7 @@ export function DropdownMenuLabel({
 }: React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Label> & { inset?: boolean }) {
   return (
     <DropdownMenuPrimitive.Label
-      className={cn("px-2.5 py-1.5 text-[11px] font-medium uppercase tracking-wide text-foreground-subtle", inset && "pl-8", className)}
+      className={cn("px-2.5 py-1.5 text-[12px] font-medium text-foreground-subtle", inset && "pl-8", className)}
       {...props}
     />
   );

@@ -80,8 +80,8 @@ export function ActivityList({ filter, timezone, className }: { filter: Activity
       </div>
     );
   }
-  if (error) return <p className="px-4 py-10 text-center text-[13.5px] text-foreground-muted">Activity needs a Canvas token connection.</p>;
-  if (!rows.length) return <p className="px-4 py-10 text-center text-[13.5px] text-foreground-muted">Nothing here yet.</p>;
+  if (error) return <p className="px-4 py-10 text-center text-[14px] text-foreground-muted">Activity needs a Canvas token connection.</p>;
+  if (!rows.length) return <p className="px-4 py-10 text-center text-[14px] text-foreground-muted">Nothing here yet.</p>;
 
   const days = rows.map((i) => dayLabel(i.updated_at ?? i.created_at, timezone));
   return (
@@ -107,7 +107,7 @@ export function ActivityList({ filter, timezone, className }: { filter: Activity
         };
         return (
           <li key={`${i.type}-${i.id}`}>
-            {header && <p className="px-3 pb-1 pt-3 text-[11.5px] font-semibold uppercase tracking-wide text-foreground-subtle">{day}</p>}
+            {header && <p className="px-3 pb-1 pt-3 text-[12px] font-semibold text-foreground-subtle">{day}</p>}
             <button onClick={() => void open()} className="flex w-full items-start gap-3 rounded-[var(--radius-md)] px-3 py-2.5 text-left transition-colors hover:bg-overlay-hover">
               <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-[11px]" style={{ background: `color-mix(in srgb, ${course?.color ?? "var(--accent)"} 16%, transparent)`, color: course?.color ?? "var(--accent)" }}>
                 <Icon className="size-[18px]" />
@@ -115,7 +115,7 @@ export function ActivityList({ filter, timezone, className }: { filter: Activity
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[14px] font-semibold text-foreground">{title}</span>
                 {detail && <span className="mt-0.5 line-clamp-2 break-words text-[13px] leading-snug text-foreground-muted">{detail}</span>}
-                <span className="mt-1 block text-[11.5px] text-foreground-subtle">{[course?.courseCode ?? course?.name, DateTime.fromISO(i.updated_at ?? i.created_at).setZone(timezone).toFormat("h:mm a")].filter(Boolean).join(" · ")}</span>
+                <span className="mt-1 block text-[12px] text-foreground-subtle">{[course?.courseCode ?? course?.name, DateTime.fromISO(i.updated_at ?? i.created_at).setZone(timezone).toFormat("h:mm a")].filter(Boolean).join(" · ")}</span>
               </span>
             </button>
           </li>

@@ -77,7 +77,7 @@ export function SubmissionHistory({ assignmentId, timezone }: { assignmentId: st
         <section className="flex flex-col gap-2.5">
           <button
             onClick={() => setShowEarlier((v) => !v)}
-            className="flex items-center gap-1 self-start text-[12.5px] font-semibold text-accent transition-opacity hover:opacity-80"
+            className="flex items-center gap-1 self-start text-[13px] font-semibold text-accent transition-opacity hover:opacity-80"
           >
             {showEarlier ? "Hide" : "Show"} {earlier.length === 1 ? "1 earlier attempt" : `${earlier.length} earlier attempts`}
             <ChevronDown className={cn("size-3.5 transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]", showEarlier && "rotate-180")} />
@@ -135,13 +135,13 @@ function AttemptView({ attempt, timezone }: { attempt: Attempt; timezone: string
             // eslint-disable-next-line @next/next/no-img-element
             <img src={f.thumbnailUrl} alt="" className="size-9 shrink-0 rounded-md object-cover" />
           ) : (
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-accent-soft text-accent">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-md text-accent">
               <Paperclip className="size-4" />
             </span>
           )}
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-[13.5px] font-medium text-foreground">{f.name}</span>
-            {f.size != null && <span className="block text-[11.5px] tabular-nums text-foreground-subtle">{formatBytes(f.size)}</span>}
+            <span className="block truncate text-[14px] font-medium text-foreground">{f.name}</span>
+            {f.size != null && <span className="block text-[12px] tabular-nums text-foreground-subtle">{formatBytes(f.size)}</span>}
           </span>
           <ExternalLink className="size-3.5 shrink-0 text-foreground-subtle transition-transform duration-200 group-hover/file:-translate-y-0.5 group-hover/file:translate-x-0.5 group-hover/file:text-accent" />
         </motion.a>
@@ -149,7 +149,7 @@ function AttemptView({ attempt, timezone }: { attempt: Attempt; timezone: string
 
       {attempt.type === "online_text_entry" && attempt.body && (
         <div
-          className="canvas-content max-h-64 overflow-y-auto rounded-[var(--radius-md)] border border-border bg-surface/60 px-3 py-2.5 text-[13.5px] leading-relaxed text-foreground"
+          className="canvas-content max-h-64 overflow-y-auto rounded-[var(--radius-md)] border border-border bg-surface/60 px-3 py-2.5 text-[14px] leading-relaxed text-foreground"
           dangerouslySetInnerHTML={{ __html: sanitizeCanvasHtml(attempt.body) }}
         />
       )}
@@ -161,7 +161,7 @@ function AttemptView({ attempt, timezone }: { attempt: Attempt; timezone: string
           href={attempt.url}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center gap-2 rounded-[var(--radius-md)] border border-border bg-surface/60 px-3 py-2 text-[13.5px] font-medium text-accent transition-colors hover:bg-overlay-hover"
+          className="flex items-center gap-2 rounded-[var(--radius-md)] border border-border bg-surface/60 px-3 py-2 text-[14px] font-medium text-accent transition-colors hover:bg-overlay-hover"
         >
           <Link2 className="size-4 shrink-0" />
           <span className="truncate">{attempt.url}</span>
@@ -294,14 +294,14 @@ export function AssignmentComments({ assignmentId, timezone, className }: { assi
                   className={cn(
                     "min-w-0 max-w-[85%] overflow-hidden rounded-[16px] px-3.5 py-2 transition-shadow duration-500",
                     c.mine ? "self-end bg-accent-soft" : "self-start bg-overlay-hover",
-                    focusId === c.id && "shadow-[0_0_0_2px_var(--accent)]"
+                    focusId === c.id && ""
                   )}
                 >
-                  <p className="text-[11.5px] text-foreground-subtle">
+                  <p className="text-[12px] text-foreground-subtle">
                     <span className="font-semibold text-foreground-muted">{c.mine ? "You" : c.author}</span> ·{" "}
                     {c.sending ? "Sending…" : ago(c.createdAt, timezone)}
                   </p>
-                  <p className="mt-0.5 whitespace-pre-wrap break-words text-[13.5px] leading-relaxed text-foreground [overflow-wrap:anywhere]">{linkify(c.body)}</p>
+                  <p className="mt-0.5 whitespace-pre-wrap break-words text-[14px] leading-relaxed text-foreground [overflow-wrap:anywhere]">{linkify(c.body)}</p>
                 </motion.li>
               ))}
             </AnimatePresence>

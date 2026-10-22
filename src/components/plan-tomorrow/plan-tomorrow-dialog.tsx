@@ -176,8 +176,8 @@ function PlanTomorrowDialog({ open, onOpenChange }: { open: boolean; onOpenChang
             transition={{ duration: 0.9, ease: EASE }}
           />
           <div className="relative md:mt-20">
-            <p className="text-[11.5px] font-semibold uppercase tracking-[0.12em] text-white/60">Tonight</p>
-            <p className="mt-0.5 text-[17px] font-semibold tracking-tight">{today.toFormat("cccc, LLL d")}</p>
+            <p className="text-[12px] font-semibold text-white/60">Tonight</p>
+            <p className="mt-0.5 text-[18px] font-semibold tracking-tight">{today.toFormat("cccc, LLL d")}</p>
           </div>
           <ol className="relative mt-4 flex gap-1.5 md:mt-8 md:flex-col md:gap-1">
             {STEPS.map((s, i) => {
@@ -192,7 +192,7 @@ function PlanTomorrowDialog({ open, onOpenChange }: { open: boolean; onOpenChang
                   >
                     <span
                       className={cn(
-                        "flex size-6 shrink-0 items-center justify-center rounded-full text-[11.5px] font-bold transition-[background-color,color] duration-300",
+                        "flex size-6 shrink-0 items-center justify-center rounded-full text-[12px] font-semibold transition-[background-color,color] duration-300",
                         state === "done" ? "bg-white text-[#1e1b4b]" : state === "current" ? "bg-white/90 text-[#1e1b4b]" : "bg-white/12 text-white/70"
                       )}
                     >
@@ -219,9 +219,9 @@ function PlanTomorrowDialog({ open, onOpenChange }: { open: boolean; onOpenChang
           <div className="shrink-0 px-6 pb-3 pt-6 sm:px-7">
             <AnimatePresence mode="wait" initial={false}>
               <motion.div key={step} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.2, ease: EASE }}>
-                <p className="text-[11.5px] font-semibold uppercase tracking-[0.1em] text-accent">{heading.eyebrow}</p>
-                <DialogTitle className="mt-1 text-[22px] font-semibold tracking-[-0.015em]">{heading.title}</DialogTitle>
-                <p className="mt-1 text-[13.5px] text-foreground-muted">{heading.sub}</p>
+                <p className="text-[12px] font-semibold text-accent">{heading.eyebrow}</p>
+                <DialogTitle className="mt-1 text-[24px] font-semibold tracking-[-0.015em]">{heading.title}</DialogTitle>
+                <p className="mt-1 text-[14px] text-foreground-muted">{heading.sub}</p>
               </motion.div>
             </AnimatePresence>
           </div>
@@ -277,7 +277,7 @@ function PlanTomorrowDialog({ open, onOpenChange }: { open: boolean; onOpenChang
                       <div className="flex h-24 items-end gap-2">
                         {weekDays.map((d, i) => (
                           <div key={d.date.toISODate()} className="flex flex-1 flex-col items-center gap-1">
-                            <span className="text-[10.5px] font-semibold tabular-nums text-foreground-muted">{d.items.length || ""}</span>
+                            <span className="text-[11px] font-semibold tabular-nums text-foreground-muted">{d.items.length || ""}</span>
                             <motion.span
                               initial={{ scaleY: 0 }}
                               animate={{ scaleY: 1 }}
@@ -323,11 +323,11 @@ function PlanTomorrowDialog({ open, onOpenChange }: { open: boolean; onOpenChang
                             key={i}
                             className={cn(
                               "flex h-[68px] flex-col justify-between rounded-[14px] px-3 py-2.5 transition-[background-color,box-shadow,border-color] duration-300",
-                              item ? "border border-transparent bg-accent text-accent-foreground shadow-[0_8px_20px_-12px_var(--accent)]" : "border border-dashed border-border-strong text-foreground-subtle"
+                              item ? "border border-transparent bg-accent text-accent-foreground" : "border border-dashed border-border-strong text-foreground-subtle"
                             )}
                           >
-                            <span className="text-[11px] font-bold opacity-80">{i + 1}</span>
-                            <span className="line-clamp-1 text-[12.5px] font-semibold">{item ? item.title : "Open slot"}</span>
+                            <span className="text-[11px] font-semibold opacity-80">{i + 1}</span>
+                            <span className="line-clamp-1 text-[13px] font-semibold">{item ? item.title : "Open slot"}</span>
                           </div>
                         );
                       })}
@@ -350,7 +350,7 @@ function PlanTomorrowDialog({ open, onOpenChange }: { open: boolean; onOpenChang
                                   picked ? "bg-accent-soft" : "hover:bg-overlay-hover"
                                 )}
                               >
-                                <span className={cn("flex size-6 shrink-0 items-center justify-center rounded-full text-[11.5px] font-bold transition-colors duration-200", picked ? "bg-accent text-accent-foreground" : "border border-border-strong text-foreground-subtle")}>
+                                <span className={cn("flex size-6 shrink-0 items-center justify-center rounded-full text-[12px] font-semibold transition-colors duration-200", picked ? "bg-accent text-accent-foreground" : "border border-border-strong text-foreground-subtle")}>
                                   {picked ? n + 1 : <Star className="size-3" />}
                                 </span>
                                 <ItemText item={item} />
@@ -375,7 +375,7 @@ function PlanTomorrowDialog({ open, onOpenChange }: { open: boolean; onOpenChang
                             transition={{ duration: 0.4, delay: 0.08 * i, ease: EASE }}
                             className="flex items-center gap-3 border-b border-border px-3.5 py-3 last:border-b-0"
                           >
-                            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-warning text-[12px] font-bold text-white">{i + 1}</span>
+                            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-warning text-[12px] font-semibold text-white">{i + 1}</span>
                             <ItemText item={item} />
                             <Star className="size-4 shrink-0 fill-warning text-warning" />
                           </motion.li>
@@ -384,7 +384,7 @@ function PlanTomorrowDialog({ open, onOpenChange }: { open: boolean; onOpenChang
                     ) : (
                       <Empty icon={<Moon className="size-5" />} text="No focus picked for tomorrow." />
                     )}
-                    <p className="text-[12.5px] text-foreground-subtle">
+                    <p className="text-[13px] text-foreground-subtle">
                       {wrapped > 0 ? `You wrapped up ${wrapped} ${wrapped === 1 ? "thing" : "things"} tonight. ` : ""}
                       Your picks are starred on Today.
                     </p>
@@ -398,7 +398,7 @@ function PlanTomorrowDialog({ open, onOpenChange }: { open: boolean; onOpenChang
             {step !== "wrap-up" && step !== "done" && (
               <button
                 onClick={() => go(step === "focus" ? "preview" : "wrap-up")}
-                className="flex h-10 items-center gap-1.5 rounded-full px-3.5 text-[13.5px] font-semibold text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground"
+                className="flex h-10 items-center gap-1.5 rounded-full px-3.5 text-[14px] font-semibold text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground"
               >
                 <ArrowLeft className="size-4" /> Back
               </button>
@@ -426,7 +426,7 @@ function Progress({ done, total }: { done: number; total: number }) {
       <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-overlay-hover-strong">
         <div className="h-full rounded-full bg-success transition-[width] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)]" style={{ width: `${Math.max(pct * 100, done ? 4 : 0)}%` }} />
       </div>
-      <span className="shrink-0 text-[12.5px] font-medium tabular-nums text-foreground-muted">
+      <span className="shrink-0 text-[13px] font-medium tabular-nums text-foreground-muted">
         {done} of {total} done
       </span>
     </div>
@@ -445,8 +445,8 @@ function GroupLabel({ label, count }: { label: string; count: number }) {
 function ItemText({ item, done }: { item: Item; done?: boolean }) {
   return (
     <span className="min-w-0 flex-1">
-      <span className={cn("block truncate text-[13.5px] font-medium text-foreground", done && "text-foreground-subtle line-through")}>{item.title}</span>
-      <span className="flex items-center gap-1.5 text-[11.5px] text-foreground-subtle">
+      <span className={cn("block truncate text-[14px] font-medium text-foreground", done && "text-foreground-subtle line-through")}>{item.title}</span>
+      <span className="flex items-center gap-1.5 text-[12px] text-foreground-subtle">
         <span className="size-1.5 shrink-0 rounded-full" style={{ background: item.color }} />
         <span className="truncate">{item.course ?? "Task"}</span>
       </span>
@@ -457,8 +457,8 @@ function ItemText({ item, done }: { item: Item; done?: boolean }) {
 function Empty({ icon, text }: { icon: React.ReactNode; text: string }) {
   return (
     <div className="flex flex-col items-center gap-2 py-8 text-center">
-      <span className="flex size-11 items-center justify-center rounded-full bg-accent-soft text-accent">{icon}</span>
-      <p className="text-[13.5px] text-foreground-muted">{text}</p>
+      <span className="flex size-11 items-center justify-center text-accent">{icon}</span>
+      <p className="text-[14px] text-foreground-muted">{text}</p>
     </div>
   );
 }

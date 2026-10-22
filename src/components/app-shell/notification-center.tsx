@@ -191,7 +191,7 @@ export function NotificationCenter({ timezone }: { timezone: string }) {
         <button aria-label={badge ? `${badge} unread notifications` : "Notifications"} className="relative flex size-9 items-center justify-center rounded-[var(--radius-md)] text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground data-[state=open]:bg-overlay-hover data-[state=open]:text-foreground">
           <Bell className="size-4" weight={badge ? "bold" : undefined} />
           {badge > 0 ? (
-            <span className="absolute right-0.5 top-0.5 flex h-[16px] min-w-[16px] items-center justify-center rounded-full bg-danger px-1 text-[9.5px] font-bold leading-none text-white shadow-[0_0_0_2px_var(--surface)]">
+            <span className="absolute right-0.5 top-0.5 flex h-[16px] min-w-[16px] items-center justify-center rounded-full bg-danger px-1 text-[11px] font-semibold leading-none text-white shadow-[0_0_0_2px_var(--surface)]">
               <AnimatedNumber value={badge > 9 ? "9+" : badge} />
             </span>
           ) : attention > 0 ? (
@@ -203,10 +203,10 @@ export function NotificationCenter({ timezone }: { timezone: string }) {
         <div className="shrink-0 px-4 pb-3 pt-4">
           <div className="flex items-center gap-2">
             <h2 className="text-[18px] font-semibold tracking-[-0.02em] text-foreground">Notifications</h2>
-            {unread.length > 0 && <span className="rounded-full bg-accent px-2 py-0.5 text-[11px] font-bold tabular-nums text-accent-foreground">{unread.length} new</span>}
+            {unread.length > 0 && <span className="rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold tabular-nums text-accent-foreground">{unread.length} new</span>}
             <span className="flex-1" />
             {unread.length > 0 && (
-              <button onClick={markAllRead} className="flex h-8 items-center gap-1.5 rounded-full px-2.5 text-[12.5px] font-semibold text-accent transition-colors hover:bg-accent-soft">
+              <button onClick={markAllRead} className="flex h-8 items-center gap-1.5 rounded-full px-2.5 text-[13px] font-semibold text-accent transition-colors hover:bg-accent-soft">
                 <CheckCheck className="size-3.5" /> Mark all read
               </button>
             )}
@@ -226,7 +226,7 @@ export function NotificationCenter({ timezone }: { timezone: string }) {
                 label: (
                   <span className="flex items-center gap-1.5">
                     Updates
-                    {unread.length > 0 && <span className="rounded-full bg-accent px-1.5 text-[10.5px] font-bold tabular-nums text-accent-foreground">{unread.length}</span>}
+                    {unread.length > 0 && <span className="rounded-full bg-accent px-1.5 text-[11px] font-semibold tabular-nums text-accent-foreground">{unread.length}</span>}
                   </span>
                 ),
               },
@@ -235,7 +235,7 @@ export function NotificationCenter({ timezone }: { timezone: string }) {
                 label: (
                   <span className="flex items-center gap-1.5">
                     Needs you
-                    {attention > 0 && <span className="rounded-full bg-danger px-1.5 text-[10.5px] font-bold tabular-nums text-white">{attention}</span>}
+                    {attention > 0 && <span className="rounded-full bg-danger px-1.5 text-[11px] font-semibold tabular-nums text-white">{attention}</span>}
                   </span>
                 ),
               },
@@ -276,7 +276,7 @@ export function NotificationCenter({ timezone }: { timezone: string }) {
                     <WorkRow key={a.id} name={a.name} course={a.course.courseCode ?? a.course.name} color={a.course.color} meta={a.dueAt ? `Was due ${formatDueDate(a.dueAt, timezone)}` : "Missing"} danger onClick={() => { setOpen(false); openAssignment(a.id); }} />
                   ))}
                   {missing.length > 6 && (
-                    <Link href="/missing" onClick={() => setOpen(false)} className="mx-2 block rounded-xl px-3 py-2 text-[12.5px] font-semibold text-accent hover:bg-accent-soft">
+                    <Link href="/missing" onClick={() => setOpen(false)} className="mx-2 block rounded-xl px-3 py-2 text-[13px] font-semibold text-accent hover:bg-accent-soft">
                       See all {missing.length} missing
                     </Link>
                   )}
@@ -302,7 +302,7 @@ export function NotificationCenter({ timezone }: { timezone: string }) {
 
         <div className="flex shrink-0 items-center justify-between gap-2 border-t border-border px-3 py-2.5">
           <span className="text-[12px] text-foreground-subtle">{tab === "updates" ? "Messages and posts live in your Inbox" : "Open any row to see it"}</span>
-          <Link href="/inbox" onClick={() => setOpen(false)} className="flex h-8 items-center gap-1.5 rounded-full px-3 text-[12.5px] font-semibold text-accent transition-colors hover:bg-accent-soft">
+          <Link href="/inbox" onClick={() => setOpen(false)} className="flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-accent transition-colors hover:bg-accent-soft">
             <Inbox className="size-3.5" /> Open Inbox
           </Link>
         </div>
@@ -314,10 +314,10 @@ export function NotificationCenter({ timezone }: { timezone: string }) {
 function Group({ label, count, accent, tone, children }: { label: string; count?: number; accent?: boolean; tone?: string; children: React.ReactNode }) {
   return (
     <section className="mt-2">
-      <h3 className="flex items-center gap-2 px-3 pb-1 pt-2 text-[11px] font-bold uppercase tracking-[0.1em]" style={{ color: tone ?? (accent ? "var(--accent)" : "var(--foreground-subtle)") }}>
+      <h3 className="flex items-center gap-2 px-3 pb-1 pt-2 text-[12px] font-semibold" style={{ color: tone ?? (accent ? "var(--accent)" : "var(--foreground-subtle)") }}>
         {accent && <span className="size-1.5 rounded-full bg-accent" />}
         {label}
-        {count != null && <span className="rounded-full bg-overlay-hover px-1.5 text-[10.5px] tabular-nums text-foreground-muted">{count}</span>}
+        {count != null && <span className="rounded-full bg-overlay-hover px-1.5 text-[11px] tabular-nums text-foreground-muted">{count}</span>}
       </h3>
       <div className="flex flex-col gap-1">{children}</div>
     </section>
@@ -343,10 +343,10 @@ function NotifRow({ row, now, onPick }: { row: Row; now: number; onPick: (r: Row
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline gap-2">
-          <span className={cn("min-w-0 flex-1 truncate text-[13.5px] leading-snug", row.unread ? "font-semibold text-foreground" : "font-medium text-foreground-muted")}>{row.title}</span>
-          <span className="shrink-0 text-[11.5px] tabular-nums text-foreground-subtle">{ago(row.at, now)}</span>
+          <span className={cn("min-w-0 flex-1 truncate text-[14px] leading-snug", row.unread ? "font-semibold text-foreground" : "font-medium text-foreground-muted")}>{row.title}</span>
+          <span className="shrink-0 text-[12px] tabular-nums text-foreground-subtle">{ago(row.at, now)}</span>
         </span>
-        {row.body && <span className={cn("mt-0.5 line-clamp-2 block break-words text-[12.5px] leading-snug", row.unread ? "text-foreground-muted" : "text-foreground-subtle")}>{row.body}</span>}
+        {row.body && <span className={cn("mt-0.5 line-clamp-2 block break-words text-[13px] leading-snug", row.unread ? "text-foreground-muted" : "text-foreground-subtle")}>{row.body}</span>}
         <span className="mt-1.5 flex items-center gap-1.5 text-[11px] font-semibold" style={{ color: k.tone }}>
           {k.label}
           {row.course && (
@@ -357,9 +357,9 @@ function NotifRow({ row, now, onPick }: { row: Row; now: number; onPick: (r: Row
             </span>
           )}
           {row.unread && (
-            <span className="ml-auto flex shrink-0 items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-wide text-accent">
+            <span className="ml-auto flex shrink-0 items-center gap-1.5 text-[12px] font-semibold text-accent">
               New
-              <span aria-label="Unread" className="size-2.5 rounded-full bg-accent shadow-[0_0_0_3px_color-mix(in_srgb,var(--accent)_22%,transparent)]" />
+              <span aria-label="Unread" className="size-2.5 rounded-full bg-accent" />
             </span>
           )}
         </span>
@@ -373,7 +373,7 @@ function WorkRow({ name, course, color, meta, danger, onClick }: { name: string;
     <button onClick={onClick} className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition-colors hover:bg-overlay-hover">
       <span className="h-10 w-1 shrink-0 rounded-full" style={{ background: color }} />
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[13.5px] font-medium text-foreground">{name}</span>
+        <span className="block truncate text-[14px] font-medium text-foreground">{name}</span>
         <span className="mt-0.5 flex items-center gap-1.5 text-[12px]">
           <span className="shrink-0 text-foreground-subtle">{course}</span>
           <span aria-hidden className="text-foreground-subtle">·</span>
@@ -387,7 +387,7 @@ function WorkRow({ name, course, color, meta, danger, onClick }: { name: string;
 function Empty({ title, text }: { title: string; text: string }) {
   return (
     <div className="flex flex-col items-center gap-2 px-6 py-12 text-center">
-      <span className="flex size-12 items-center justify-center rounded-full bg-success-soft text-success">
+      <span className="flex size-12 items-center justify-center text-success">
         <CheckCircle2 className="size-6" />
       </span>
       <p className="text-[15px] font-semibold text-foreground">{title}</p>

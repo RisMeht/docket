@@ -403,7 +403,7 @@ export default function TodayPage() {
                         >
                           <span className="mt-[7px] size-1.5 shrink-0 rounded-full bg-accent" />
                           <span className="min-w-0 flex-1">
-                            <span className="block truncate text-[13.5px] font-semibold text-foreground">{i.title}</span>
+                            <span className="block truncate text-[14px] font-semibold text-foreground">{i.title}</span>
                             <span className="block truncate text-[12px] text-foreground-muted">
                               {i.kind === "comment" ? `${i.from ?? "Teacher"} commented` : (i.from ?? feedKindLabel(i.kind))}
                               {i.course ? ` · ${i.course.courseCode ?? i.course.name}` : ""}
@@ -484,7 +484,7 @@ export default function TodayPage() {
             <TabsContent key={value} value={value} className="mt-5">
               {value === "everything" && (
                 <div className="glass-lite mb-4 flex w-fit max-w-full items-center gap-2 rounded-full py-1 pl-3.5 pr-1">
-                  <span className="text-[12.5px] font-medium text-foreground-muted">Organize by</span>
+                  <span className="text-[13px] font-medium text-foreground-muted">Organize by</span>
                   <SlidingSegment
                     value={groupBy}
                     onChange={(v) => {
@@ -497,11 +497,11 @@ export default function TodayPage() {
                       }
                     }}
                     options={[
-                      { value: "date" as const, label: <span className="px-1 text-[12.5px]">Date</span> },
-                      { value: "class" as const, label: <span className="px-1 text-[12.5px]">Class</span> },
+                      { value: "date" as const, label: <span className="px-1 text-[13px]">Date</span> },
+                      { value: "class" as const, label: <span className="px-1 text-[13px]">Class</span> },
                     ]}
                   />
-                  <span className="px-2 text-[12.5px] font-semibold tabular-nums text-foreground-muted">{groupCount(everything)} to do</span>
+                  <span className="px-2 text-[13px] font-semibold tabular-nums text-foreground-muted">{groupCount(everything)} to do</span>
                 </div>
               )}
               <FadeSwap quiet id={groups.length === 0 ? "empty" : value === "everything" ? `list-${groupBy}` : "list"}>
@@ -573,7 +573,7 @@ function StatTile({ value, label, alert, onClick }: { value: number; label: stri
       <span className={cn("text-[15px] font-semibold tabular-nums tracking-tight", alert ? "text-danger" : "text-foreground")}>
         <AnimatedNumber value={value} />
       </span>
-      <span className="text-[13.5px] text-foreground-muted">{label}</span>
+      <span className="text-[14px] text-foreground-muted">{label}</span>
     </button>
   );
 }
@@ -585,7 +585,7 @@ function DayHeader({ title, date, count, highlight, color }: { title: string; da
       <div className="glass-lite flex min-w-0 items-baseline gap-2 rounded-full py-1.5 pl-3.5 pr-4">
         {(highlight || color) && <span aria-hidden className="size-2 shrink-0 -translate-y-px self-center rounded-full bg-accent" style={color ? { background: color } : undefined} />}
         <h3 className="text-[15px] font-semibold tracking-tight text-foreground">{title}</h3>
-        {date && <span className="max-w-[32ch] truncate text-[12.5px] font-medium text-foreground-muted">{date}</span>}
+        {date && <span className="max-w-[32ch] truncate text-[13px] font-medium text-foreground-muted">{date}</span>}
       </div>
       <span className="glass-lite ml-auto rounded-full px-2.5 py-1 text-[12px] font-semibold tabular-nums text-foreground">
         <AnimatedNumber value={count} />
@@ -619,18 +619,18 @@ function SidePanel({
   return (
     <section className="glass relative overflow-hidden rounded-[var(--radius-lg)]">
       <div className="flex items-center gap-2 px-4 pb-1 pt-3.5">
-        <span className="flex size-6 items-center justify-center rounded-full" style={{ color, background: `color-mix(in srgb, ${color} 14%, transparent)` }}>
+        <span className="flex items-center" style={{ color }}>
           {icon}
         </span>
-        <h2 className="text-[13.5px] font-semibold text-foreground">{title}</h2>
-        <span className="text-[12.5px] font-medium tabular-nums text-foreground-subtle">{count}</span>
+        <h2 className="text-[14px] font-semibold text-foreground">{title}</h2>
+        <span className="text-[13px] font-medium tabular-nums text-foreground-subtle">{count}</span>
         {action &&
           (action.href ? (
-            <Link href={action.href} prefetch className="ml-auto text-[12.5px] font-medium text-accent hover:underline">
+            <Link href={action.href} prefetch className="ml-auto text-[13px] font-medium text-accent hover:underline">
               {action.label}
             </Link>
           ) : (
-            <button type="button" onClick={action.onClick} className="ml-auto text-[12.5px] font-medium text-accent hover:underline">
+            <button type="button" onClick={action.onClick} className="ml-auto text-[13px] font-medium text-accent hover:underline">
               {action.label}
             </button>
           ))}

@@ -45,17 +45,17 @@ export function CalendarFeedPanel() {
   return (
     <div className="flex flex-col gap-3">
       <div className="glass-field flex items-center gap-2 rounded-[12px] py-1.5 pl-3 pr-1.5">
-        <input readOnly value={url} onFocus={(e) => e.currentTarget.select()} className="min-w-0 flex-1 bg-transparent text-[12.5px] text-foreground-muted outline-none" aria-label="Calendar link" />
+        <input readOnly value={url} onFocus={(e) => e.currentTarget.select()} className="min-w-0 flex-1 bg-transparent text-[13px] text-foreground-muted outline-none" aria-label="Calendar link" />
         <button
           onClick={() => {
             void navigator.clipboard.writeText(url).then(() => toast.success("Link copied"));
           }}
-          className="flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-accent-soft px-3 text-[12.5px] font-semibold text-accent"
+          className="flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-accent-soft px-3 text-[13px] font-semibold text-accent"
         >
           <Copy className="size-3.5" /> Copy
         </button>
       </div>
-      <p className="text-[12.5px] leading-relaxed text-foreground-subtle">Anyone with this link can see your due dates, so keep it to yourself. Apple Calendar: tap Open. Google Calendar: Other calendars, From URL, paste the link.</p>
+      <p className="text-[13px] leading-relaxed text-foreground-subtle">Anyone with this link can see your due dates, so keep it to yourself. Apple Calendar: tap Open. Google Calendar: Other calendars, From URL, paste the link.</p>
       <div className="flex flex-wrap gap-2">
         <a href={webcal} className="glass-tint inline-flex h-9 items-center rounded-full px-4 text-[13px] font-semibold text-accent-foreground">
           Open in my calendar

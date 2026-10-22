@@ -198,7 +198,7 @@ function SettingsForm() {
         actions={
           <button
             onClick={() => selectTab("connections")}
-            className="glass-control flex h-10 items-center gap-2 rounded-full px-4 text-[13.5px] font-semibold text-foreground transition-[filter,transform] hover:brightness-[1.03] active:scale-[0.97]"
+            className="glass-control flex h-10 items-center gap-2 rounded-full px-4 text-[14px] font-semibold text-foreground transition-[filter,transform] hover:brightness-[1.03] active:scale-[0.97]"
           >
             <StatusDot state={canvasState} />
             {canvasState === "ok" ? "Canvas connected" : canvasState === "error" ? "Canvas needs a fix" : canvasState === "off" ? "Connect Canvas" : "Canvas"}
@@ -247,12 +247,12 @@ function SettingsForm() {
                     </form>
                   </SettingRow>
                   <SettingRow label="Email" hint="The email you sign in with. Change where emails go under Notifications.">
-                    <div className="glass-field flex h-10 items-center rounded-[var(--radius-md)] px-3 text-[13.5px] text-foreground-muted">
+                    <div className="glass-field flex h-10 items-center rounded-[var(--radius-md)] px-3 text-[14px] text-foreground-muted">
                       <span className="truncate">{me?.user ? displayEmail(me.user.email) : ""}</span>
                     </div>
                     {me?.user && !me.user.emailVerified && !me.user.email.endsWith("@docket.local") && (
                       <div className="mt-2 flex items-center justify-between gap-3 rounded-[var(--radius-md)] border border-warning/25 bg-warning-soft/60 px-3 py-2">
-                        <span className="flex items-center gap-1.5 text-[12.5px] text-foreground">
+                        <span className="flex items-center gap-1.5 text-[13px] text-foreground">
                           <MailWarning className="size-3.5 shrink-0 text-warning" /> Not verified yet
                         </span>
                         <Button size="sm" variant="secondary" onClick={resendVerification} disabled={resendingVerification}>
@@ -329,7 +329,7 @@ function SettingsForm() {
                         <span className="hidden shrink-0 text-[12px] text-foreground-subtle sm:block">{relativeSyncLabel(conn.lastSyncedAt)}</span>
                       </motion.div>
                       {conn.lastSyncStatus === "error" && conn.lastSyncError && (
-                        <p className="rounded-[12px] bg-danger/10 px-3 py-2.5 text-[12.5px] leading-relaxed text-danger">{conn.lastSyncError}</p>
+                        <p className="rounded-[12px] bg-danger/10 px-3 py-2.5 text-[13px] leading-relaxed text-danger">{conn.lastSyncError}</p>
                       )}
                       <div className="flex flex-wrap gap-2">
                         <Button size="sm" variant="secondary" onClick={sync} disabled={syncing}>
@@ -382,7 +382,7 @@ function SettingsForm() {
                           <CalendarDays /> Connect Google Calendar
                         </a>
                       </Button>
-                      <p className="rounded-[12px] bg-overlay-hover px-3 py-2.5 text-[12.5px] leading-relaxed text-foreground-muted">
+                      <p className="rounded-[12px] bg-overlay-hover px-3 py-2.5 text-[13px] leading-relaxed text-foreground-muted">
                         <b className="text-foreground">School Google account?</b> Many schools block outside apps, so Google may say “Access blocked”. Use{" "}
                         <b className="text-foreground">Other calendars</b> below with your calendar&apos;s secret iCal link instead (no sign-in needed), or connect a personal Google account.
                       </p>
@@ -482,7 +482,7 @@ function StatusPill({ state }: { state: "ok" | "error" }) {
       animate={{ opacity: 1, scale: 1 }}
       transition={{ type: "spring", stiffness: 420, damping: 24, delay: 0.2 }}
       className={cn(
-        "flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11.5px] font-semibold",
+        "flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-semibold",
         state === "ok" ? "bg-success/12 text-success" : "bg-danger/12 text-danger"
       )}
     >
@@ -550,19 +550,14 @@ function SettingsNav({ tab, onSelect, canvasState }: { tab: TabId; onSelect: (id
                 on ? "text-foreground" : "text-foreground-muted hover:bg-overlay-hover hover:text-foreground"
               )}
             >
-              <span
-                className="relative flex size-8 shrink-0 items-center justify-center rounded-[10px] transition-transform duration-300"
-                style={{ background: `color-mix(in srgb, ${t.tint} ${on ? 18 : 11}%, transparent)`, color: t.tint }}
-              >
-                <t.icon className="size-4" />
-              </span>
+              <t.icon className={cn("relative size-[18px] shrink-0 transition-colors duration-200", on ? "text-accent" : "text-foreground-subtle")} />
               <span className="relative min-w-0">
-                <span className="flex items-center gap-2 text-[13.5px] font-semibold">
+                <span className="flex items-center gap-2 text-[14px] font-semibold">
                   {t.label}
                   {t.id === "connections" && canvasState !== "none" && canvasState !== "ok" && <StatusDot state={canvasState} />}
                   {t.id === "whatsnew" && unseenUpdate && !on && <span className="size-2 rounded-full bg-accent" />}
                 </span>
-                <span className="hidden text-[11.5px] text-foreground-subtle lg:block">{t.hint}</span>
+                <span className="hidden text-[12px] text-foreground-subtle lg:block">{t.hint}</span>
               </span>
             </button>
           );
@@ -668,13 +663,13 @@ function EmailSettingsInner() {
               <r.icon className="size-4" />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-[13.5px] font-medium text-foreground">{r.title}</span>
+              <span className="block text-[14px] font-medium text-foreground">{r.title}</span>
               <span className="block text-[12px] leading-relaxed text-foreground-subtle">{r.desc}</span>
             </span>
             <button
               onClick={() => sendNow(r.kind)}
               disabled={sending !== null}
-              className="hidden h-8 shrink-0 rounded-full px-3 text-[12.5px] font-semibold text-accent transition-colors hover:bg-accent-soft disabled:opacity-50 sm:block"
+              className="hidden h-8 shrink-0 rounded-full px-3 text-[13px] font-semibold text-accent transition-colors hover:bg-accent-soft disabled:opacity-50 sm:block"
             >
               {sending === r.kind ? "Sending…" : "Send one now"}
             </button>
@@ -682,7 +677,7 @@ function EmailSettingsInner() {
           </div>
         );
       })}
-      <p className="pt-3.5 text-[12.5px] leading-relaxed text-foreground-muted">
+      <p className="pt-3.5 text-[13px] leading-relaxed text-foreground-muted">
         <b className="text-foreground">Not seeing them?</b> Check Spam, open one and tap <b className="text-foreground">Not spam</b>, then add{" "}
         <b className="text-foreground">hello@docketplanner.me</b> to your contacts. School accounts sometimes filter outside email.
       </p>

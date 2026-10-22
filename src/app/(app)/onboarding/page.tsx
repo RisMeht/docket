@@ -39,10 +39,10 @@ export default function OnboardingPage() {
     <div className="flex min-h-full items-center justify-center p-6">
       <div className="w-full max-w-md">
         <div className="mb-8 text-center">
-          <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-[var(--radius-lg)] bg-accent-soft">
+          <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-[var(--radius-lg)]">
             <GraduationCap className="size-6 text-accent" />
           </div>
-          <h1 className="text-[22px] font-semibold tracking-tight">
+          <h1 className="text-[24px] font-semibold tracking-tight">
             Welcome{me?.user?.name ? `, ${me.user.name.split(" ")[0]}` : ""}.
           </h1>
           <p className="mt-2 text-sm text-foreground-subtle">

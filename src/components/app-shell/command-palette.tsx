@@ -346,7 +346,7 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
                 }}
                 aria-label="Search your classes and planner"
                 placeholder="Search classes, assignments, notes…"
-                className="min-w-0 flex-1 bg-transparent text-[17px] font-medium tracking-[-0.02em] text-foreground outline-none placeholder:font-normal placeholder:text-foreground-subtle sm:text-[18px]"
+                className="min-w-0 flex-1 bg-transparent text-[18px] font-medium tracking-[-0.02em] text-foreground outline-none placeholder:font-normal placeholder:text-foreground-subtle sm:text-[18px]"
               />
             ) : (
               <p className="min-w-0 flex-1 truncate text-[16px] font-semibold text-foreground">
@@ -362,7 +362,7 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
             {mode === "search" && q && (
               <button
                 onClick={() => ask(query)}
-                className="ai-orb hidden h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-[12.5px] font-semibold text-white sm:flex"
+                className="ai-orb hidden h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-white sm:flex"
               >
                 <Sparkles className="size-3.5" /> Ask
               </button>
@@ -449,7 +449,7 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
                           {PAGES.map((p) => (
                             <Command.Item key={p.href} value={`go:${p.href}`} onSelect={() => go(p.href)} className="search-tile">
                               <p.icon className="size-5" />
-                              <span className="text-[11.5px] font-semibold">{p.label}</span>
+                              <span className="text-[12px] font-semibold">{p.label}</span>
                             </Command.Item>
                           ))}
                         </div>
@@ -532,7 +532,7 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
                       {!looksLikeQuestion && <Command.Group heading="Assistant">{askItem}</Command.Group>}
                       {results.length === 0 && (
                         <div className="mx-2 my-3 rounded-2xl border border-border/60 bg-surface/45 px-4 py-5 text-center">
-                          <p className="text-[13.5px] font-medium text-foreground">No matches yet</p>
+                          <p className="text-[14px] font-medium text-foreground">No matches yet</p>
                           <p className="mt-1 text-[12px] text-foreground-muted">Try a class name, a shorter phrase, or ask Docket to search course materials and teacher posts.</p>
                         </div>
                       )}
@@ -561,7 +561,7 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
             )}
           </div>
 
-          <footer className="hidden shrink-0 items-center gap-4 border-t border-border/70 px-5 py-2.5 text-[11.5px] text-foreground-subtle sm:flex">
+          <footer className="hidden shrink-0 items-center gap-4 border-t border-border/70 px-5 py-2.5 text-[12px] text-foreground-subtle sm:flex">
             <span className="flex items-center gap-1.5">
               <kbd className="search-kbd">↑↓</kbd> move
             </span>
@@ -677,18 +677,18 @@ function Preview({ r, tz, onOpen }: { r: Result; tz: string; onOpen: () => void 
   return (
     <div className="flex h-full flex-col">
       <span className="mb-2 h-1 w-10 rounded-full" style={{ background: color ?? "var(--accent)" }} />
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-foreground-subtle">{KIND_LABEL[r.kind]}</p>
+      <p className="text-[12px] font-semibold text-foreground-subtle">{KIND_LABEL[r.kind]}</p>
       <p className="mt-1 line-clamp-3 text-[16px] font-semibold leading-snug tracking-tight text-foreground">{title}</p>
       {facts.length > 0 && (
         <div className="mt-3 flex flex-wrap gap-1.5">
           {facts.filter(Boolean).map((f) => (
-            <span key={f} className="glass-control rounded-full px-2.5 py-1 text-[11.5px] font-medium text-foreground-muted">
+            <span key={f} className="glass-control rounded-full px-2.5 py-1 text-[12px] font-medium text-foreground-muted">
               {f}
             </span>
           ))}
         </div>
       )}
-      {body && <p className="mt-3 line-clamp-[8] text-[12.5px] leading-relaxed text-foreground-muted">{body}</p>}
+      {body && <p className="mt-3 line-clamp-[8] text-[13px] leading-relaxed text-foreground-muted">{body}</p>}
       <button onClick={onOpen} className="glass-tint mt-auto flex h-9 items-center justify-center gap-1.5 rounded-full text-[13px] font-semibold text-accent-foreground transition-[filter,transform] hover:brightness-105 active:scale-[0.98]">
         Open <CornerDownLeft className="size-3.5" />
       </button>

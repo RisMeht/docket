@@ -76,14 +76,14 @@ export function SiteSettingsTab() {
       <div className="flex items-center justify-between gap-4 rounded-[var(--radius-lg)] border border-border bg-surface p-5">
         <div>
           <p className="text-[14px] font-semibold text-foreground">Calendar events</p>
-          <p className="mt-0.5 text-[12.5px] text-foreground-subtle">
+          <p className="mt-0.5 text-[13px] text-foreground-subtle">
             {events?.enabled
               ? "On. Everyone can add their own events from the calendar."
               : "Off. Turning it on adds one new table to this deployment's database. Nothing existing changes."}
           </p>
         </div>
         {events?.enabled ? (
-          <span className="shrink-0 rounded-full bg-success/15 px-3 py-1 text-[12.5px] font-semibold text-success">On</span>
+          <span className="shrink-0 rounded-full bg-success/15 px-3 py-1 text-[13px] font-semibold text-success">On</span>
         ) : (
           <Button size="sm" className="shrink-0" onClick={turnOnEvents} disabled={turningOn || !events}>
             {turningOn ? "Turning on…" : "Turn on"}
@@ -94,7 +94,7 @@ export function SiteSettingsTab() {
       <div className="flex items-center justify-between rounded-[var(--radius-lg)] border border-border bg-surface p-5">
         <div>
           <p className="text-[14px] font-semibold text-foreground">Maintenance mode</p>
-          <p className="mt-0.5 text-[12.5px] text-foreground-subtle">
+          <p className="mt-0.5 text-[13px] text-foreground-subtle">
             {maintenanceOn ? "The site is currently down for everyone except you." : "The site is live for everyone."}
           </p>
         </div>
@@ -245,7 +245,7 @@ export function UsersTab() {
 
       <div className="overflow-hidden rounded-[var(--radius-lg)] border border-border">
         <table className="w-full text-left text-[13px]">
-          <thead className="bg-surface-2 text-[11px] uppercase tracking-wide text-foreground-subtle">
+          <thead className="bg-surface-2 text-[12px] text-foreground-subtle">
             <tr>
               <th className="px-4 py-2.5 font-medium">Name</th>
               <th className="px-4 py-2.5 font-medium">Email</th>

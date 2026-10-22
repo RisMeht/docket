@@ -63,8 +63,8 @@ export default function OfficeHoursPage() {
             <Loader2 className="size-4 animate-spin" /> Looking for open slots
           </div>
         )}
-        {error && <p className="glass-note rounded-[14px] px-4 py-3 text-[13.5px] text-foreground-muted">Sign-ups need a Canvas token connection.</p>}
-        {data && data.length === 0 && <p className="glass-note rounded-[14px] px-4 py-3 text-[13.5px] text-foreground-muted">Nobody has opened any slots right now.</p>}
+        {error && <p className="glass-note rounded-[14px] px-4 py-3 text-[14px] text-foreground-muted">Sign-ups need a Canvas token connection.</p>}
+        {data && data.length === 0 && <p className="glass-note rounded-[14px] px-4 py-3 text-[14px] text-foreground-muted">Nobody has opened any slots right now.</p>}
         {(data ?? []).map((g) => {
           const course = courses.find((c) => g.context_codes?.includes(`course_${c.canvasId}`));
           const slots = (g.appointments ?? []).filter((s) => DateTime.fromISO(s.end_at) > DateTime.now());
@@ -73,8 +73,8 @@ export default function OfficeHoursPage() {
               <div className="flex items-start gap-3 px-4 pb-2 pt-4">
                 <span className="mt-1.5 size-2.5 shrink-0 rounded-full" style={{ background: course?.color ?? "var(--accent)" }} />
                 <div className="min-w-0 flex-1">
-                  <h2 className="text-[15.5px] font-semibold tracking-tight text-foreground">{g.title}</h2>
-                  <p className="mt-0.5 flex flex-wrap items-center gap-x-3 text-[12.5px] text-foreground-muted">
+                  <h2 className="text-[16px] font-semibold tracking-tight text-foreground">{g.title}</h2>
+                  <p className="mt-0.5 flex flex-wrap items-center gap-x-3 text-[13px] text-foreground-muted">
                     {course && <span>{course.courseCode ?? course.name}</span>}
                     {g.location_name && (
                       <span className="inline-flex items-center gap-1">
@@ -99,20 +99,20 @@ export default function OfficeHoursPage() {
                         {mine ? <Check className="size-4 text-success" weight="bold" /> : <CalendarClock className="size-4" />}
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[13.5px] font-semibold text-foreground">{start.toFormat("ccc, LLL d")}</span>
+                        <span className="block truncate text-[14px] font-semibold text-foreground">{start.toFormat("ccc, LLL d")}</span>
                         <span className="block text-[12px] tabular-nums text-foreground-muted">
                           {start.toFormat("h:mm")} to {end.toFormat("h:mm a")}
                         </span>
                       </span>
                       {mine ? (
-                        <button onClick={() => void cancel(mine.id)} className="rounded-full px-3 py-1.5 text-[12.5px] font-semibold text-danger hover:bg-danger-soft">
+                        <button onClick={() => void cancel(mine.id)} className="rounded-full px-3 py-1.5 text-[13px] font-semibold text-danger hover:bg-danger-soft">
                           Cancel
                         </button>
                       ) : (
                         <button
                           onClick={() => void reserve(s)}
                           disabled={full}
-                          className="glass-tint h-8 rounded-full px-3.5 text-[12.5px] font-semibold text-accent-foreground disabled:opacity-40"
+                          className="glass-tint h-8 rounded-full px-3.5 text-[13px] font-semibold text-accent-foreground disabled:opacity-40"
                         >
                           {full ? "Full" : "Sign up"}
                         </button>

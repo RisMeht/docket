@@ -5,7 +5,7 @@ function Row({ title, hint, children }: { title: string; hint: string; children:
     <div className="flex items-center justify-between gap-4 py-3">
       <div className="min-w-0">
         <p className="text-[14px] font-semibold text-foreground">{title}</p>
-        <p className="text-[12.5px] leading-snug text-foreground-muted">{hint}</p>
+        <p className="text-[13px] leading-snug text-foreground-muted">{hint}</p>
       </div>
       <div className="shrink-0">{children}</div>
     </div>

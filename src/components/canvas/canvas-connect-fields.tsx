@@ -44,7 +44,7 @@ function StepCard({ n, title, done, children }: { n: number; title: string; done
       <div className="mb-2.5 flex items-center gap-2.5">
         <span
           className={cn(
-            "flex size-6 shrink-0 items-center justify-center rounded-full text-[12px] font-bold transition-colors",
+            "flex size-6 shrink-0 items-center justify-center rounded-full text-[12px] font-semibold transition-colors",
             done ? "bg-success text-white" : "bg-accent text-accent-foreground"
           )}
         >
@@ -106,7 +106,7 @@ function SchoolFinder({ onBaseUrlChange, autoFocus }: { onBaseUrlChange: (v: str
         </span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-[14px] font-semibold text-foreground">{confirmed.name}</p>
-          <p className="truncate text-[12.5px] text-foreground-muted">{confirmed.domain}</p>
+          <p className="truncate text-[13px] text-foreground-muted">{confirmed.domain}</p>
         </div>
         <button
           type="button"
@@ -116,7 +116,7 @@ function SchoolFinder({ onBaseUrlChange, autoFocus }: { onBaseUrlChange: (v: str
             setHits(null);
             onBaseUrlChange("");
           }}
-          className="shrink-0 text-[12.5px] font-semibold text-accent hover:underline"
+          className="shrink-0 text-[13px] font-semibold text-accent hover:underline"
         >
           Change
         </button>
@@ -153,24 +153,24 @@ function SchoolFinder({ onBaseUrlChange, autoFocus }: { onBaseUrlChange: (v: str
               >
                 <GraduationCap className="size-4 shrink-0 text-accent" />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13.5px] font-semibold text-foreground">{h.name}</span>
+                  <span className="block truncate text-[14px] font-semibold text-foreground">{h.name}</span>
                   <span className="block truncate text-[12px] text-foreground-muted">{h.domain}</span>
                 </span>
-                <span className="shrink-0 rounded-full bg-accent px-2.5 py-1 text-[11.5px] font-semibold text-accent-foreground">This one</span>
+                <span className="shrink-0 rounded-full bg-accent px-2.5 py-1 text-[12px] font-semibold text-accent-foreground">This one</span>
               </button>
             </li>
           ))}
         </ul>
       )}
       {q.length >= 2 && hits && hits.length === 0 && !searching && (
-        <p className="mt-2 text-[12.5px] text-foreground-muted">Couldn&apos;t find that school. Paste your Canvas web address instead. Here&apos;s where to find it:</p>
+        <p className="mt-2 text-[13px] text-foreground-muted">Couldn&apos;t find that school. Paste your Canvas web address instead. Here&apos;s where to find it:</p>
       )}
 
-      <button type="button" onClick={() => setShowHelp((v) => !v)} className="mt-2.5 flex items-center gap-1.5 text-[12.5px] font-medium text-accent hover:underline">
+      <button type="button" onClick={() => setShowHelp((v) => !v)} className="mt-2.5 flex items-center gap-1.5 text-[13px] font-medium text-accent hover:underline">
         <HelpCircle className="size-3.5" /> Where do I find my Canvas address?
       </button>
       {(showHelp || (q.length >= 2 && hits?.length === 0 && !searching)) && (
-        <div className="mt-2 rounded-[var(--radius-md)] border border-border bg-surface p-3 text-[12.5px] text-foreground-muted">
+        <div className="mt-2 rounded-[var(--radius-md)] border border-border bg-surface p-3 text-[13px] text-foreground-muted">
           <p className="mb-2">Open Canvas like you normally do and look at the address bar at the very top of your browser:</p>
           <div className="flex items-center gap-1 overflow-hidden rounded-full border border-border bg-background px-3 py-1.5 font-mono text-[12px]">
             <span className="text-foreground-subtle">https://</span>
@@ -220,12 +220,12 @@ export function CanvasConnectFields({ baseUrl, onBaseUrlChange, token, onTokenCh
             Open my Canvas settings <ExternalLink className="size-4" />
           </a>
         ) : (
-          <p className="mb-3 text-[12.5px] text-foreground-muted">Pick your school above and a button that opens the exact Canvas page appears here.</p>
+          <p className="mb-3 text-[13px] text-foreground-muted">Pick your school above and a button that opens the exact Canvas page appears here.</p>
         )}
         <button
           type="button"
           onClick={() => setShowGuide((v) => !v)}
-          className="mb-2 flex items-center gap-1.5 text-[12.5px] font-medium text-accent hover:underline"
+          className="mb-2 flex items-center gap-1.5 text-[13px] font-medium text-accent hover:underline"
         >
           <PlayCircle className="size-3.5" /> {showGuide ? "Hide" : "Watch"} the walkthrough
         </button>

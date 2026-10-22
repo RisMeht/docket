@@ -157,14 +157,14 @@ export function LiveThread({ context, topicId, tz, isAnnouncement, className }: 
               // eslint-disable-next-line @next/next/no-img-element
               <img src={who.avatar_image_url} alt="" className="size-6 rounded-full object-cover" />
             ) : (
-              <span className="flex size-6 items-center justify-center rounded-full bg-accent-soft text-[11px] font-bold text-accent">{(who?.display_name ?? "?").slice(0, 1)}</span>
+              <span className="flex size-6 items-center justify-center rounded-full bg-accent-soft text-[11px] font-semibold text-accent">{(who?.display_name ?? "?").slice(0, 1)}</span>
             )}
             <span className="text-[13px] font-semibold text-foreground">{mine ? "You" : (who?.display_name ?? "Someone")}</span>
-            {unread.has(e.id) && <span className="rounded-full bg-accent-soft px-1.5 py-px text-[10.5px] font-bold text-accent">New</span>}
-            <span className="ml-auto text-[11.5px] text-foreground-subtle">{DateTime.fromISO(e.created_at).setZone(tz).toFormat("MMM d, h:mm a")}</span>
+            {unread.has(e.id) && <span className="rounded-full bg-accent-soft px-1.5 py-px text-[11px] font-semibold text-accent">New</span>}
+            <span className="ml-auto text-[12px] text-foreground-subtle">{DateTime.fromISO(e.created_at).setZone(tz).toFormat("MMM d, h:mm a")}</span>
           </div>
           <div className="canvas-content break-words text-[14px] leading-relaxed text-foreground" dangerouslySetInnerHTML={{ __html: sanitizeCanvasHtml(e.message ?? "") }} />
-          <div className="mt-2 flex items-center gap-1 text-[12.5px] font-semibold">
+          <div className="mt-2 flex items-center gap-1 text-[13px] font-semibold">
             <button onClick={() => void like(e)} aria-pressed={isLiked} className={cn("flex items-center gap-1 rounded-full px-2 py-1 transition-colors hover:bg-overlay-hover", isLiked ? "text-danger" : "text-foreground-muted")}>
               <Heart className="size-3.5" weight={isLiked ? "bold" : undefined} />
               {likes > 0 ? likes : "Like"}

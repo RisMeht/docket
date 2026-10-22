@@ -23,10 +23,10 @@ export function SubmissionRequiredDialog({ open, onOpenChange, onMarkDoneAnyway,
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-[360px] p-7 text-center">
-        <div className="mx-auto flex size-14 items-center justify-center rounded-[20px] bg-accent-soft text-accent">
+        <div className="mx-auto flex size-14 items-center justify-center rounded-[20px] text-accent">
           <Upload className="size-7" weight="duotone" />
         </div>
-        <DialogTitle className="mt-4 text-[22px]">This needs a submission</DialogTitle>
+        <DialogTitle className="mt-4 text-[24px]">This needs a submission</DialogTitle>
         <DialogDescription className="mt-1.5">Checking it off won&apos;t turn anything in. Hand it in first.</DialogDescription>
         <button
           autoFocus
@@ -44,7 +44,7 @@ export function SubmissionRequiredDialog({ open, onOpenChange, onMarkDoneAnyway,
             onMarkDoneAnyway();
             onOpenChange(false);
           }}
-          className="mt-2 h-10 w-full rounded-full text-[13.5px] font-semibold text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground"
+          className="mt-2 h-10 w-full rounded-full text-[14px] font-semibold text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground"
         >
           Mark done anyway
         </button>

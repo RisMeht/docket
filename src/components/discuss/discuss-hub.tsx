@@ -36,7 +36,7 @@ type Collab = { id: number; title: string; description?: string | null; url?: st
 function SectionTitle({ children, action }: { children: React.ReactNode; action?: React.ReactNode }) {
   return (
     <div className="flex items-center gap-2 px-1 pb-2">
-      <h3 className="glass-text rounded-full px-3 py-1 text-[11.5px] font-semibold uppercase tracking-wide text-foreground-muted">{children}</h3>
+      <h3 className="glass-text rounded-full px-3 py-1 text-[12px] font-semibold text-foreground-muted">{children}</h3>
       <span className="flex-1" />
       {action}
     </div>
@@ -50,13 +50,13 @@ function TopicDialog({ context, topic, tz, onClose }: { context: DiscussionConte
         {topic && (
           <>
             <DialogHeader className="mb-0 shrink-0 border-b border-border px-5 pb-4 pt-5">
-              <DialogTitle className="pr-8 text-[19px] leading-snug">{topic.title}</DialogTitle>
-              <p className="text-[12.5px] text-foreground-muted">
+              <DialogTitle className="pr-8 text-[20px] leading-snug">{topic.title}</DialogTitle>
+              <p className="text-[13px] text-foreground-muted">
                 {[topic.author?.display_name ?? topic.user_name, topic.posted_at && DateTime.fromISO(topic.posted_at).setZone(tz).toFormat("MMM d, h:mm a")].filter(Boolean).join(" · ")}
               </p>
             </DialogHeader>
             <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-5 py-4">
-              {topic.message ? <div className="canvas-content break-words text-[14.5px] leading-relaxed text-foreground" dangerouslySetInnerHTML={{ __html: sanitizeCanvasHtml(topic.message) }} /> : null}
+              {topic.message ? <div className="canvas-content break-words text-[15px] leading-relaxed text-foreground" dangerouslySetInnerHTML={{ __html: sanitizeCanvasHtml(topic.message) }} /> : null}
               <LiveThread className="mt-6" context={context} topicId={String(topic.id)} tz={tz} />
             </div>
           </>
@@ -119,7 +119,7 @@ function GroupDialog({ group, tz, onClose }: { group: Group | null; tz: string; 
           {group && (
             <>
               <DialogHeader className="mb-0 shrink-0 border-b border-border px-5 pb-3 pt-5">
-                <DialogTitle className="pr-8 text-[19px]">{group.name}</DialogTitle>
+                <DialogTitle className="pr-8 text-[20px]">{group.name}</DialogTitle>
                 <div className="mt-2 flex gap-1">
                   {(["discussions", "files", "people"] as const).map((t) => (
                     <button key={t} onClick={() => setTab(t)} className={cn("rounded-full px-3.5 py-1.5 text-[13px] font-semibold capitalize transition-colors", tab === t ? "bg-accent-soft text-accent" : "text-foreground-muted hover:bg-overlay-hover")}>
@@ -143,7 +143,7 @@ function GroupDialog({ group, tz, onClose }: { group: Group | null; tz: string; 
                 {tab === "files" && <FileBrowser scope={{ kind: "group", id: String(group.id) }} color="var(--accent)" />}
                 {tab === "discussions" &&
                   (topics.loading ? <Loader2 className="mx-auto size-4 animate-spin" /> : !(topics.data ?? []).length ? (
-                    <p className="py-8 text-center text-[13.5px] text-foreground-muted">No group discussions yet.</p>
+                    <p className="py-8 text-center text-[14px] text-foreground-muted">No group discussions yet.</p>
                   ) : (
                     <ul className="flex flex-col gap-1">
                       {(topics.data ?? []).map((t) => (
@@ -199,7 +199,7 @@ export function DiscussHub({ courseCanvasId, tz }: { courseCanvasId: string; tz:
       <section>
         <SectionTitle
           action={
-            <button onClick={() => setCreating(true)} className="glass-control flex items-center gap-1 rounded-full px-3 py-1 text-[12.5px] font-semibold text-accent">
+            <button onClick={() => setCreating(true)} className="glass-control flex items-center gap-1 rounded-full px-3 py-1 text-[13px] font-semibold text-accent">
               <Plus className="size-3.5" /> New
             </button>
           }
@@ -212,21 +212,21 @@ export function DiscussHub({ courseCanvasId, tz }: { courseCanvasId: string; tz:
               <Loader2 className="size-4 animate-spin" /> Loading discussions
             </div>
           ) : topics.error ? (
-            <p className="px-4 py-8 text-center text-[13.5px] text-foreground-muted">Discussions need a Canvas token connection.</p>
+            <p className="px-4 py-8 text-center text-[14px] text-foreground-muted">Discussions need a Canvas token connection.</p>
           ) : list.length === 0 ? (
-            <p className="px-4 py-8 text-center text-[13.5px] text-foreground-muted">No discussions in this class yet.</p>
+            <p className="px-4 py-8 text-center text-[14px] text-foreground-muted">No discussions in this class yet.</p>
           ) : (
             <ul>
               {list.map((t, i) => (
                 <li key={t.id} className={i ? "border-t border-border" : ""}>
                   <button onClick={() => setOpen(t)} className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-overlay-hover">
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-[11px] bg-accent-soft text-accent">
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-[11px] text-accent">
                       {t.locked ? <Lock className="size-4" /> : <MessageSquare className="size-4" />}
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center gap-2">
                         <span className="truncate text-[14px] font-semibold text-foreground">{t.title}</span>
-                        {!!t.unread_count && <span className="shrink-0 rounded-full bg-accent px-1.5 text-[10.5px] font-bold text-accent-foreground">{t.unread_count}</span>}
+                        {!!t.unread_count && <span className="shrink-0 rounded-full bg-accent px-1.5 text-[11px] font-semibold text-accent-foreground">{t.unread_count}</span>}
                       </span>
                       <span className="block truncate text-[12px] text-foreground-subtle">
                         {[t.author?.display_name ?? t.user_name, `${t.discussion_subentry_count ?? 0} replies`, t.last_reply_at ? `active ${DateTime.fromISO(t.last_reply_at).setZone(tz).toRelative()}` : null, t.assignment?.points_possible ? `${t.assignment.points_possible} pts` : null]
@@ -248,11 +248,11 @@ export function DiscussHub({ courseCanvasId, tz }: { courseCanvasId: string; tz:
           <div className="grid gap-2.5 sm:grid-cols-2">
             {myGroups.map((g) => (
               <button key={g.id} onClick={() => setGroup(g)} className="glass flex items-center gap-3 rounded-[var(--radius-xl)] p-4 text-left transition-[filter] hover:brightness-[1.03]">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-[13px] bg-accent-soft text-accent">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-[13px] text-accent">
                   <UsersRound className="size-5" />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[14.5px] font-semibold text-foreground">{g.name}</span>
+                  <span className="block truncate text-[15px] font-semibold text-foreground">{g.name}</span>
                   <span className="block text-[12px] text-foreground-subtle">{g.members_count ?? 0} members</span>
                 </span>
               </button>
@@ -275,7 +275,7 @@ export function DiscussHub({ courseCanvasId, tz }: { courseCanvasId: string; tz:
                   <span className="block text-[12px] text-foreground-subtle">{c.started_at && !c.ended_at ? "Live now" : c.started_at ? `Last held ${DateTime.fromISO(c.started_at).setZone(tz).toFormat("MMM d")}` : "Not started"}</span>
                 </span>
                 {c.started_at && !c.ended_at && (
-                  <button onClick={() => void join(c)} className="glass-tint h-8 rounded-full px-4 text-[12.5px] font-semibold text-accent-foreground">
+                  <button onClick={() => void join(c)} className="glass-tint h-8 rounded-full px-4 text-[13px] font-semibold text-accent-foreground">
                     Join
                   </button>
                 )}

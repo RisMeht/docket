@@ -6,7 +6,7 @@ import { Suspense, useMemo, useRef, useState } from "react";
 import { DateTime } from "luxon";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, HelpCircle, Lock, Play, Settings } from "@/components/icons";
+import { Check, Gift, HelpCircle, Lock, Play, Settings } from "@/components/icons";
 import { LeagueTab } from "@/components/rewards/league-tab";
 import { InviteHub } from "@/components/rewards/invite-hub";
 import { GuideHub } from "@/components/rewards/guide-hub";
@@ -56,9 +56,9 @@ function Rewards() {
     return (
       <div className="mx-auto flex max-w-xl flex-col items-center gap-4 p-8 text-center">
         <Gem className="size-14 opacity-60" />
-        <h1 className="text-[26px] font-semibold tracking-[-0.03em] text-foreground">Rewards are off</h1>
-        <p className="text-[14.5px] leading-relaxed text-foreground-muted">XP, streaks and the shop are hidden everywhere. Your progress is saved, so nothing is lost if you turn them back on.</p>
-        <button onClick={() => void r.setPrefs({ enabled: true })} className="glass-tint h-11 rounded-full px-6 text-[14.5px] font-semibold text-accent-foreground">
+        <h1 className="text-[24px] font-semibold tracking-[-0.03em] text-foreground">Rewards are off</h1>
+        <p className="text-[15px] leading-relaxed text-foreground-muted">XP, streaks and the shop are hidden everywhere. Your progress is saved, so nothing is lost if you turn them back on.</p>
+        <button onClick={() => void r.setPrefs({ enabled: true })} className="glass-tint h-11 rounded-full px-6 text-[15px] font-semibold text-accent-foreground">
           Turn Rewards on
         </button>
       </div>
@@ -86,7 +86,7 @@ function Rewards() {
               <RewardAvatar initials={initials} icon={r.equipped.icon} frame={r.equipped.frame} className="size-[56px]" />
             </LevelRing>
             <span
-              className="absolute -bottom-1 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-gradient-to-r from-sky-500 via-indigo-500 to-fuchsia-500 px-3 py-1 text-[12px] font-bold tabular-nums text-white shadow-[0_6px_14px_-6px_rgba(99,102,241,0.9)]"
+              className="absolute -bottom-1 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-accent text-accent-foreground px-3 py-1 text-[12px] font-semibold tabular-nums text-white"
               style={{ position: "absolute" }}
             >
               Level {p.level}
@@ -94,18 +94,18 @@ function Rewards() {
           </div>
 
           <div className="min-w-[200px] flex-1 max-sm:w-full">
-            <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-foreground-subtle">
+            <p className="text-[12px] font-semibold text-foreground-subtle">
               {r.equipped.title ? SHOP.find((s) => s.id === r.equipped.title)?.name : "Your progress"}
             </p>
-            <h1 className="mt-0.5 text-[32px] font-semibold leading-[1.05] tracking-[-0.04em] text-foreground sm:text-[38px]">{p.levelTitle}</h1>
+            <h1 className="mt-0.5 text-[26px] font-semibold leading-[1.1] tracking-[-0.025em] text-foreground sm:text-[32px]">{p.levelTitle}</h1>
             <div className="mx-auto mt-4 max-w-sm sm:mx-0">
-              <div className="mb-1.5 flex items-baseline justify-between text-[12.5px] text-foreground-muted">
+              <div className="mb-1.5 flex items-baseline justify-between text-[13px] text-foreground-muted">
                 <span className="font-semibold tabular-nums text-foreground">{p.earned - p.levelFrom} XP</span>
                 <span className="tabular-nums">{p.levelTo - p.earned} to level {p.level + 1}</span>
               </div>
               <div className="reward-track h-2.5 overflow-hidden rounded-full">
                 <motion.span
-                  className="reward-fill bar-sheen block h-full rounded-full bg-gradient-to-r from-sky-400 via-indigo-500 to-fuchsia-500"
+                  className="reward-fill block h-full rounded-full bg-accent"
                   initial={{ width: 0 }}
                   animate={{ width: `${Math.max(3, p.levelProgress * 100)}%` }}
                   transition={{ duration: 1.1, ease: EASE, delay: 0.15 }}
@@ -116,15 +116,15 @@ function Rewards() {
 
           <div className="flex w-full gap-3 sm:w-auto">
             <div className="flex-1 reward-chip px-4 py-3 sm:min-w-[116px]">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-foreground-subtle">To spend</p>
-              <p className="mt-1 flex items-center gap-1.5 text-[22px] font-bold leading-none tabular-nums tracking-tight text-foreground">
+              <p className="text-[12px] font-semibold text-foreground-subtle">To spend</p>
+              <p className="mt-1 flex items-center gap-1.5 text-[24px] font-semibold leading-none tabular-nums tracking-tight text-foreground">
                 <Gem className="size-5" />
                 <AnimatedNumber value={r.balance} />
               </p>
             </div>
             <div className="flex-1 reward-chip px-4 py-3 sm:min-w-[116px]">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-foreground-subtle">Streak</p>
-              <p className="mt-1 flex items-center gap-1 text-[22px] font-bold leading-none tabular-nums tracking-tight text-[#ea580c]">
+              <p className="text-[12px] font-semibold text-foreground-subtle">Streak</p>
+              <p className="mt-1 flex items-center gap-1 text-[24px] font-semibold leading-none tabular-nums tracking-tight text-[#ea580c]">
                 <Flame state={flame} className="h-6 w-[19px]" />
                 <AnimatedNumber value={p.streak} />
               </p>
@@ -169,7 +169,7 @@ function Rewards() {
           <div className="mt-2">
             <RewardsSettings />
           </div>
-          <button onClick={() => { setPrefsOpen(false); void r.setPrefs({ enabled: false }); }} className="mt-3 h-10 w-full rounded-full text-[13.5px] font-semibold text-danger transition-colors hover:bg-danger-soft">
+          <button onClick={() => { setPrefsOpen(false); void r.setPrefs({ enabled: false }); }} className="mt-3 h-10 w-full rounded-full text-[14px] font-semibold text-danger transition-colors hover:bg-danger-soft">
             Turn off Rewards
           </button>
         </DialogContent>
@@ -227,21 +227,20 @@ function Overview({ r }: { r: R }) {
             {p.quests.map((q, i) => (
               <motion.li key={q.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ ...SPRING, delay: 0.05 + i * 0.05 }} className={cn("relative overflow-hidden rounded-[18px] border p-4", q.done ? "border-emerald-500/35 bg-emerald-500/8" : "border-border bg-surface/60")}>
                 <div className="flex items-center justify-between">
-                  <span className={cn("flex size-9 items-center justify-center rounded-full", q.done ? "bg-emerald-500 text-white shadow-[0_6px_12px_-6px_rgba(16,185,129,0.9)]" : "bg-overlay-hover text-foreground-subtle")}>
-                    <AnimatePresence initial={false} mode="wait">
-                      {q.done ? (
-                        <motion.span key="d" initial={{ scale: 0.3 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 500, damping: 18 }}>
-                          <Check className="size-[18px]" weight="bold" />
+                  {/* The same circle as a to-do: empty until it's done. */}
+                  <span className={cn("flex size-6 items-center justify-center rounded-full border-[1.5px] transition-colors duration-200", q.done ? "border-emerald-500 bg-emerald-500 text-white" : "border-border-strong")}>
+                    <AnimatePresence initial={false}>
+                      {q.done && (
+                        <motion.span key="d" initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}>
+                          <Check className="size-3.5" weight="bold" />
                         </motion.span>
-                      ) : (
-                        <motion.span key="n" className="text-[13px] font-bold tabular-nums">{i + 1}</motion.span>
                       )}
                     </AnimatePresence>
                   </span>
                   <GemAmount n={`+${RULES.questXp}`} size="sm" className="text-foreground-muted" />
                 </div>
-                <p className="mt-3 text-[14.5px] font-semibold leading-tight tracking-[-0.01em] text-foreground">{q.title}</p>
-                <p className="mt-0.5 text-[12.5px] leading-snug text-foreground-muted">{q.hint}</p>
+                <p className="mt-3 text-[15px] font-semibold leading-tight tracking-[-0.01em] text-foreground">{q.title}</p>
+                <p className="mt-0.5 text-[13px] leading-snug text-foreground-muted">{q.hint}</p>
                 <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-overlay-hover-strong">
                   <motion.span className="block h-full rounded-full bg-emerald-500" initial={{ width: 0 }} animate={{ width: `${q.progress * 100}%` }} transition={{ duration: 0.8, ease: EASE }} />
                 </div>
@@ -262,13 +261,13 @@ function Overview({ r }: { r: R }) {
             <div className="flex items-center gap-3">
               <Flame state={p.streak === 0 ? "out" : p.streakAtRisk ? "risk" : "lit"} className="h-16 w-12" />
               <div>
-                <p className="text-[40px] font-bold leading-none tabular-nums tracking-tight text-foreground">
+                <p className="text-[32px] font-semibold leading-none tabular-nums tracking-tight text-foreground">
                   <AnimatedNumber value={p.streak} />
                 </p>
                 <p className="mt-1 text-[13px] text-foreground-muted">{p.streak === 0 ? "Finish something to start" : p.streakAtRisk ? "Finish one thing to keep it" : "day streak"}</p>
               </div>
             </div>
-            <div className="ml-auto flex items-center gap-2 rounded-[18px] bg-sky-400/12 px-3.5 py-2.5 text-[12.5px] font-semibold text-sky-700 dark:text-sky-300">
+            <div className="ml-auto flex items-center gap-2 rounded-[18px] bg-sky-400/12 px-3.5 py-2.5 text-[13px] font-semibold text-sky-700 dark:text-sky-300">
               <Crystal className="size-5" />
               {r.state!.freezes} of {r.maxFreezes} freezes
             </div>
@@ -280,7 +279,7 @@ function Overview({ r }: { r: R }) {
                 <span
                   className={cn(
                     "flex size-11 items-center justify-center rounded-full sm:size-12",
-                    d.on ? "bg-gradient-to-b from-amber-400 to-orange-500 text-white shadow-[0_8px_16px_-8px_rgba(249,115,22,0.9)]" : d.ice ? "bg-sky-400/20" : d.today ? "bg-overlay-hover-strong ring-2 ring-orange-400/70" : "bg-overlay-hover"
+                    d.on ? "bg-orange-500 text-white" : d.ice ? "bg-sky-400/20" : d.today ? "bg-overlay-hover-strong ring-2 ring-orange-400/70" : "bg-overlay-hover"
                   )}
                 >
                   {d.on ? <Flame className="h-6 w-4.5" /> : d.ice ? <Crystal className="size-6" /> : d.weekend ? <span className="size-1.5 rounded-full bg-foreground-subtle/50" /> : d.future ? null : <span className="size-1.5 rounded-full bg-danger/50" />}
@@ -297,7 +296,7 @@ function Overview({ r }: { r: R }) {
               ))}
             </div>
           </div>
-          <p className="glass-note mt-4 text-[12.5px] text-foreground-muted">Weekends never break your streak. Freezes cover a missed weekday for you.</p>
+          <p className="glass-note mt-4 text-[13px] text-foreground-muted">Weekends never break your streak. Freezes cover a missed weekday for you.</p>
         </div>
       </Section>
 
@@ -314,14 +313,14 @@ function Overview({ r }: { r: R }) {
             ].map(([a, b]) => (
               <li key={a} className="flex items-center gap-3 rounded-[16px] px-3.5 py-3">
                 <Gem className="size-5 shrink-0" />
-                <span className="text-[13.5px] leading-snug text-foreground-muted">
+                <span className="text-[14px] leading-snug text-foreground-muted">
                   <b className="font-semibold text-foreground">{a}.</b> {b}
                 </span>
               </li>
             ))}
           </ul>
         </div>
-        <p className="glass-note mt-3 text-[12.5px] text-foreground-muted">XP counts what you actually finish. Undoing something takes its XP back, and daily limits stop a quick burst running away with it.</p>
+        <p className="glass-note mt-3 text-[13px] text-foreground-muted">XP counts what you actually finish. Undoing something takes its XP back, and daily limits stop a quick burst running away with it.</p>
       </Section>
     </>
   );
@@ -344,10 +343,10 @@ function Badges({ r }: { r: R }) {
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
             {badges.map((b, i) => (
               <motion.li key={b.id} initial={{ opacity: 0, y: 10, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ ...SPRING, delay: i * 0.035 }}>
-                <button onClick={() => setOpen(b)} className={cn("group flex w-full flex-col items-center gap-2.5 rounded-[22px] border px-3 pb-4 pt-5 text-center transition-[transform,border-color,background-color] duration-200 active:scale-[0.97]", b.earned ? "border-amber-500/50 bg-[color-mix(in_srgb,var(--surface)_90%,#f59e0b_10%)] shadow-[0_10px_24px_-16px_rgba(245,158,11,0.6)]" : "border-border bg-surface/90")}>
+                <button onClick={() => setOpen(b)} className={cn("group flex w-full flex-col items-center gap-2.5 rounded-[22px] border px-3 pb-4 pt-5 text-center transition-[transform,border-color,background-color] duration-200 active:scale-[0.97]", b.earned ? "border-amber-500/50 bg-[color-mix(in_srgb,var(--surface)_90%,#f59e0b_10%)]" : "border-border bg-surface/90")}>
                   <Medal id={b.id} tier={tierFor(b.bonus)} earned={b.earned} progress={b.value / b.goal} size={72} />
                   <span className="block">
-                    <span className="block text-[13.5px] font-semibold leading-tight tracking-[-0.01em] text-foreground">{b.name}</span>
+                    <span className="block text-[14px] font-semibold leading-tight tracking-[-0.01em] text-foreground">{b.name}</span>
                     <span className={cn("mt-0.5 block text-[12px] font-semibold tabular-nums", b.earned ? "text-amber-700 dark:text-amber-300" : "text-foreground-muted")}>{b.earned ? `+${b.bonus} XP` : `${b.value} / ${b.goal}`}</span>
                   </span>
                 </button>
@@ -361,10 +360,10 @@ function Badges({ r }: { r: R }) {
           {shownBadge && (
             <div className="flex flex-col items-center gap-2 pt-2">
               <Medal id={shownBadge.id} tier={tierFor(shownBadge.bonus)} earned={shownBadge.earned} progress={shownBadge.value / shownBadge.goal} size={120} />
-              <DialogTitle className="mt-2 text-[22px]">{shownBadge.name}</DialogTitle>
+              <DialogTitle className="mt-2 text-[24px]">{shownBadge.name}</DialogTitle>
               <DialogDescription>{shownBadge.desc}</DialogDescription>
               {shownBadge.earned ? (
-                <span className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-emerald-500/12 px-3 py-1 text-[12.5px] font-semibold text-emerald-600 dark:text-emerald-400">
+                <span className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-emerald-500/12 px-3 py-1 text-[13px] font-semibold text-emerald-600 dark:text-emerald-400">
                   <Check className="size-3.5" weight="bold" /> Earned
                 </span>
               ) : (
@@ -372,7 +371,7 @@ function Badges({ r }: { r: R }) {
                   <div className="h-2 overflow-hidden rounded-full bg-overlay-hover-strong">
                     <motion.span className="block h-full rounded-full bg-accent" initial={{ width: 0 }} animate={{ width: `${(shownBadge.value / shownBadge.goal) * 100}%` }} transition={{ duration: 0.7, ease: EASE }} />
                   </div>
-                  <p className="mt-1.5 text-[12.5px] tabular-nums text-foreground-muted">{shownBadge.value} of {shownBadge.goal}</p>
+                  <p className="mt-1.5 text-[13px] tabular-nums text-foreground-muted">{shownBadge.value} of {shownBadge.goal}</p>
                 </div>
               )}
               <GemAmount n={`+${shownBadge.bonus} XP`} className="mt-1 text-foreground-muted" />
@@ -392,9 +391,9 @@ function EffectPreview({ id }: { id: string }) {
     if (r) playFx(id, r.left + r.width / 2, r.top + r.height / 2);
   };
   return (
-    <button ref={ref} type="button" onClick={play} aria-label="Preview this effect" className="group relative grid size-12 place-items-center rounded-full bg-emerald-500 text-white shadow-[0_8px_18px_-8px_rgba(16,185,129,0.9)] transition-transform active:scale-90">
+    <button ref={ref} type="button" onClick={play} aria-label="Preview this effect" className="group relative grid size-12 place-items-center rounded-full bg-emerald-500 text-white transition-transform active:scale-90">
       <Check className="size-6" weight="bold" />
-      <span className="absolute -bottom-6 whitespace-nowrap text-[10.5px] font-semibold text-foreground-muted opacity-80">Tap to try</span>
+      <span className="absolute -bottom-6 whitespace-nowrap text-[11px] font-semibold text-foreground-muted opacity-80">Tap to try</span>
     </button>
   );
 }
@@ -457,7 +456,7 @@ function Shop({ r, initials }: { r: R; initials: string }) {
     }
     if (item.kind === "glow") return <span className="block h-full w-full rounded-[14px]" style={{ background: GLOWS[item.id], backgroundColor: "var(--surface)" }} />;
     if (item.kind === "sound") return <button onClick={() => playRewardSound(item.id)} aria-label="Play" className="grid size-12 place-items-center rounded-full bg-[var(--rar)] text-white shadow-md transition-transform active:scale-90"><Play className="size-5" weight="bold" /></button>;
-    if (item.kind === "title") return <span className="rounded-full bg-overlay-hover-strong px-3 py-1 text-[12.5px] font-bold text-foreground">{item.name}</span>;
+    if (item.kind === "title") return <span className="rounded-full bg-overlay-hover-strong px-3 py-1 text-[13px] font-semibold text-foreground">{item.name}</span>;
     const id = item.id.replace("scene-", "");
     return <span className="block h-full w-full rounded-[14px] bg-cover bg-center" style={{ backgroundImage: `url(/scenes/${id}-light.webp)` }} />;
   }
@@ -465,9 +464,9 @@ function Shop({ r, initials }: { r: R; initials: string }) {
   return (
     <>
       <div className="sticky top-2 z-10 flex flex-wrap items-center gap-2 rounded-[20px] bg-surface/85 p-2 shadow-[inset_0_0_0_1px_var(--border),0_10px_24px_-16px_rgba(15,23,42,0.35)] backdrop-blur-xl">
-        <div className="flex items-center gap-1.5 rounded-full bg-indigo-500/10 px-3 py-1.5">
+        <div className="flex items-center gap-1.5 rounded-full bg-accent-soft px-3 py-1.5">
           <Gem className="size-[18px]" />
-          <span className="text-[14px] font-bold tabular-nums text-foreground"><AnimatedNumber value={r.balance} /></span>
+          <span className="text-[14px] font-semibold tabular-nums text-foreground"><AnimatedNumber value={r.balance} /></span>
           <span className="text-[12px] text-foreground-muted">to spend</span>
         </div>
         <div className="flex items-center rounded-full bg-overlay-hover p-0.5 text-[12px] font-semibold">
@@ -479,7 +478,7 @@ function Shop({ r, initials }: { r: R; initials: string }) {
         </div>
         <div className="flex min-w-0 flex-1 gap-1 overflow-x-auto [scrollbar-width:none]">
           {sections.map((s) => (
-            <button key={s.id} onClick={() => refs.current[s.id]?.scrollIntoView({ behavior: "smooth", block: "start" })} className="shrink-0 rounded-full px-3 py-1.5 text-[12.5px] font-semibold text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground">
+            <button key={s.id} onClick={() => refs.current[s.id]?.scrollIntoView({ behavior: "smooth", block: "start" })} className="shrink-0 rounded-full px-3 py-1.5 text-[13px] font-semibold text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground">
               {s.title}
             </button>
           ))}
@@ -492,9 +491,9 @@ function Shop({ r, initials }: { r: R; initials: string }) {
             <div className={cn("shop-feature flex items-center gap-4 p-4", `rarity-${tileRarity(dealItem)}`)}>
               <div className="shop-stage relative grid size-24 shrink-0 place-items-center overflow-hidden rounded-[18px]">{preview(dealItem)}</div>
               <div className="min-w-0 flex-1">
-                <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--rar)]">Deal of the day</p>
-                <p className="truncate text-[17px] font-semibold tracking-tight text-foreground">{dealItem.name}</p>
-                <p className="text-[12.5px] text-foreground-muted">
+                <p className="text-[12px] font-semibold text-[var(--rar)]">Deal of the day</p>
+                <p className="truncate text-[18px] font-semibold tracking-tight text-foreground">{dealItem.name}</p>
+                <p className="text-[13px] text-foreground-muted">
                   <span className="line-through">{dealItem.price}</span> <b className="text-foreground">{deal.price}</b> gems, 40% off until midnight
                 </p>
                 <div className="mt-2 w-36">
@@ -514,13 +513,13 @@ function Shop({ r, initials }: { r: R; initials: string }) {
             const locked = !!box.minLevel && level < box.minLevel;
             return (
               <div className="shop-feature rarity-epic flex items-center gap-4 p-4">
-                <div className={cn("grid size-24 shrink-0 place-items-center rounded-[18px] bg-gradient-to-br from-violet-500 via-fuchsia-500 to-amber-400 text-[44px] shadow-[0_14px_30px_-14px_rgba(139,92,246,0.9)]", opening ? "mystery-open" : "mystery-box")}>
-                  <span aria-hidden>🎁</span>
+                <div className={cn("grid size-24 shrink-0 place-items-center rounded-[18px] bg-[var(--rar)] text-white", opening ? "mystery-open" : "mystery-box")}>
+                  <Gift className="size-11" weight="duotone" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--rar)]">Mystery box</p>
-                  <p className="text-[17px] font-semibold tracking-tight text-foreground">Something you don&apos;t own yet</p>
-                  <p className="text-[12.5px] text-foreground-muted">Icons, frames, flames, effects, sounds or titles. Could be legendary.</p>
+                  <p className="text-[12px] font-semibold text-[var(--rar)]">Mystery box</p>
+                  <p className="text-[18px] font-semibold tracking-tight text-foreground">Something you don&apos;t own yet</p>
+                  <p className="text-[13px] text-foreground-muted">Icons, frames, flames, effects, sounds or titles. Could be legendary.</p>
                   <div className="mt-2 w-36">
                     {locked ? <TileButton disabled label={`Level ${box.minLevel}`} /> : <TileButton disabled={opening || r.balance < box.price} price={box.price} label={opening ? "Opening…" : r.balance < box.price ? `${box.price - r.balance} more` : "Buy"} onClick={() => void openBox()} />}
                   </div>
@@ -566,7 +565,7 @@ function Shop({ r, initials }: { r: R; initials: string }) {
                     {preview(item)}
                     {levelLocked && (
                       <span className="absolute bottom-1.5 left-1/2 -translate-x-1/2" style={{ position: "absolute" }}>
-                        <span className="flex items-center gap-1 rounded-full bg-surface/95 px-2.5 py-1 text-[11px] font-bold text-foreground-muted shadow-sm"><Lock className="size-3" weight="bold" /> Level {item.minLevel}</span>
+                        <span className="flex items-center gap-1 rounded-full bg-surface/95 px-2.5 py-1 text-[11px] font-semibold text-foreground-muted shadow-sm"><Lock className="size-3" weight="bold" /> Level {item.minLevel}</span>
                       </span>
                     )}
                     {equipped && <span className="absolute right-1.5 top-1.5 grid size-5 place-items-center rounded-full bg-[var(--rar)] text-white" style={{ position: "absolute" }}><Check className="size-3" weight="bold" /></span>}
@@ -619,11 +618,11 @@ function Shop({ r, initials }: { r: R; initials: string }) {
             const slot = slotOf(item.kind);
             return (
               <div className={cn("flex flex-col items-center gap-3 pt-2", `rarity-${tileRarity(item)}`)}>
-                <p className="text-[11.5px] font-bold uppercase tracking-[0.14em] text-[var(--rar)]">{tileRarity(item)}</p>
+                <p className="text-[12px] font-semibold text-[var(--rar)]">{tileRarity(item)}</p>
                 <motion.div initial={{ scale: 0.4, rotate: -10, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }} transition={{ type: "spring", stiffness: 260, damping: 14 }} className="shop-stage grid size-32 place-items-center rounded-[22px]">
                   {preview(item)}
                 </motion.div>
-                <DialogTitle className="text-[22px]">{item.name}</DialogTitle>
+                <DialogTitle className="text-[24px]">{item.name}</DialogTitle>
                 <DialogDescription>{item.desc}</DialogDescription>
                 {slot && (
                   <button
@@ -682,16 +681,16 @@ function History({ r }: { r: R }) {
       <div className="flex flex-col gap-5">
         {[...groups].map(([day, list]) => (
           <div key={day}>
-            <p className="mb-2 flex justify-between px-1 text-[12px] font-semibold uppercase tracking-[0.08em] text-foreground-subtle">
+            <p className="mb-2 flex justify-between px-1 text-[12px] font-semibold text-foreground-subtle">
               <span>{day === p.today ? "Today" : DateTime.fromISO(day).toFormat("cccc, LLL d")}</span>
               <span className="tabular-nums">+{list.reduce((n, e) => n + e.xp, 0)} XP</span>
             </p>
             <ul className="reward-glass overflow-hidden rounded-[22px]" style={{ position: "relative" }}>
               {list.map((e, i) => (
-                <li key={i} className={cn("flex items-center gap-3 px-4 py-3 text-[13.5px]", i > 0 && "border-t border-border")}>
+                <li key={i} className={cn("flex items-center gap-3 px-4 py-3 text-[14px]", i > 0 && "border-t border-border")}>
                   <Gem className="size-4 shrink-0" />
                   <span className="min-w-0 flex-1 truncate text-foreground">{e.label}</span>
-                  <span className="shrink-0 font-bold tabular-nums text-indigo-600 dark:text-indigo-300">+{e.xp}</span>
+                  <span className="shrink-0 font-semibold tabular-nums text-accent">+{e.xp}</span>
                 </li>
               ))}
             </ul>
@@ -750,9 +749,9 @@ function Locker({ r, initials, name, goShop }: { r: R; initials: string; name: s
           if (slot === "sound") playRewardSound(item.id);
           void r.equip(slot, on ? null : item.id);
         }}
-        className={cn("flex shrink-0 items-center gap-2.5 rounded-[16px] py-2 pl-2 pr-3.5 text-left transition-[background-color,box-shadow] duration-200", on ? "bg-accent-soft shadow-[inset_0_0_0_1.5px_var(--accent)]" : "bg-overlay-hover hover:bg-overlay-hover-strong")}
+        className={cn("flex shrink-0 items-center gap-2.5 rounded-[16px] py-2 pl-2 pr-3.5 text-left transition-[background-color,box-shadow] duration-200", on ? "bg-accent-soft" : "bg-overlay-hover hover:bg-overlay-hover-strong")}
       >
-        {preview ?? <span className="rounded-full bg-surface px-2 py-1 text-[11px] font-bold text-foreground">Aa</span>}
+        {preview ?? <span className="rounded-full bg-surface px-2 py-1 text-[11px] font-semibold text-foreground">Aa</span>}
         <span className="max-w-[140px]">
           <span className="block truncate text-[13px] font-semibold text-foreground">{item.name}</span>
           <span className={cn("block text-[11px] font-semibold", on ? "text-accent" : "text-foreground-subtle")}>{on ? "Wearing" : "Tap to wear"}</span>
@@ -764,7 +763,7 @@ function Locker({ r, initials, name, goShop }: { r: R; initials: string; name: s
   return (
     <div className="flex flex-col gap-4">
       <section className="reward-glass relative overflow-hidden rounded-[26px] p-5 sm:p-6">
-        <p className="text-[11.5px] font-bold uppercase tracking-[0.12em] text-foreground-subtle">How you look on the league board</p>
+        <p className="text-[12px] font-semibold text-foreground-subtle">How you look on the league board</p>
         <div className="mt-3 flex items-center gap-4">
           <RewardAvatar initials={initials} icon={eq.icon} frame={eq.frame} className="size-16 text-[20px]" />
           <div className="min-w-0 flex-1">
@@ -804,7 +803,7 @@ function Locker({ r, initials, name, goShop }: { r: R; initials: string; name: s
           <section className="reward-glass flex flex-wrap items-center justify-between gap-3 rounded-[24px] p-4">
             <div className="min-w-0">
               <h3 className="text-[15px] font-semibold tracking-tight text-foreground">{empty.length === slots.length ? "Your locker is empty" : "Still empty"}</h3>
-              <p className="text-[12.5px] text-foreground-muted">{empty.map((e) => e.title).join(", ")}</p>
+              <p className="text-[13px] text-foreground-muted">{empty.map((e) => e.title).join(", ")}</p>
             </div>
             <button onClick={goShop} className="h-9 shrink-0 rounded-full bg-accent px-4 text-[13px] font-semibold text-white transition-transform active:scale-95">
               Go to the shop

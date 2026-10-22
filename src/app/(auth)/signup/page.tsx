@@ -43,7 +43,7 @@ export default function SignupPage() {
   return (
     <div className="rounded-[var(--radius-xl)] border border-border bg-surface p-7 shadow-[var(--shadow-lg)]">
       <InviteBanner />
-      <h1 className="text-[19px] font-semibold tracking-tight">Create your account</h1>
+      <h1 className="text-[20px] font-semibold tracking-tight">Create your account</h1>
       <p className="mt-1 text-sm text-foreground-subtle">Free for students. Takes about a minute.</p>
 
       <div className="mt-6 flex flex-col gap-2.5">

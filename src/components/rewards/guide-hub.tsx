@@ -34,10 +34,10 @@ function Card({ title, icon, hint, children, className }: { title: string; icon:
   return (
     <section className={cn("glass relative overflow-hidden rounded-[var(--radius-xl)] p-5", className)}>
       <div className="mb-3 flex items-center gap-2.5">
-        <span className="flex size-9 items-center justify-center rounded-[12px] bg-amber-400/15 text-amber-600 dark:text-amber-300">{icon}</span>
+        <span className="flex size-9 items-center justify-center rounded-[12px] text-amber-600 dark:text-amber-300">{icon}</span>
         <div className="min-w-0">
-          <h2 className="text-[15.5px] font-semibold tracking-tight text-foreground">{title}</h2>
-          {hint && <p className="text-[12.5px] text-foreground-muted">{hint}</p>}
+          <h2 className="text-[16px] font-semibold tracking-tight text-foreground">{title}</h2>
+          {hint && <p className="text-[13px] text-foreground-muted">{hint}</p>}
         </div>
       </div>
       {children}
@@ -61,14 +61,14 @@ function NotAGuide() {
       <PageHeading eyebrow="Docket Guides" title="The regulars" subtitle="Guides are students picked by Docket for being here day after day." />
       <section className="glass mt-4 rounded-[var(--radius-xl)] p-6">
         <div className="flex items-center gap-3">
-          <span className="flex size-12 items-center justify-center rounded-[15px] bg-gradient-to-b from-amber-300 to-amber-500 text-white shadow-[0_10px_22px_-10px_rgba(245,158,11,0.9)]">
+          <span className="flex size-12 items-center justify-center rounded-[15px] bg-amber-500 text-white">
             <Star className="size-6" weight="bold" />
           </span>
           <p className="text-[14px] leading-snug text-foreground-muted">There&apos;s no application. Use Docket, keep your streak, and send ideas. Guides are picked from the most loyal students.</p>
         </div>
         <ul className="mt-5 grid gap-2 sm:grid-cols-2">
           {PERKS.map((p) => (
-            <li key={p} className="flex items-start gap-2 rounded-[14px] bg-overlay-hover px-3 py-2.5 text-[13.5px] text-foreground">
+            <li key={p} className="flex items-start gap-2 rounded-[14px] bg-overlay-hover px-3 py-2.5 text-[14px] text-foreground">
               <Lock className="mt-0.5 size-3.5 shrink-0 text-foreground-subtle" />
               {p}
             </li>
@@ -124,16 +124,13 @@ export function GuideHub({ embedded = false }: { embedded?: boolean }) {
 
   return (
     <div className={embedded ? "w-full" : "mx-auto w-full max-w-5xl px-4 pb-12 pt-6 md:px-8 md:pt-8"}>
-      <header className="relative overflow-hidden rounded-[var(--radius-xl)] p-6 text-white shadow-[0_24px_60px_-30px_rgba(180,83,9,0.9)] sm:p-8" style={{ background: "radial-gradient(120% 140% at 0% 0%, #fde68a 0%, #f59e0b 38%, #b45309 75%, #78350f 100%)" }}>
-        <motion.span aria-hidden className="pointer-events-none absolute -right-10 -top-10 size-56 rounded-full bg-white/25 blur-2xl" animate={{ scale: [1, 1.15, 1], opacity: [0.6, 0.9, 0.6] }} transition={{ duration: 6, repeat: Infinity }} />
+      <header className="relative overflow-hidden rounded-[var(--radius-xl)] bg-amber-700 p-6 text-white sm:p-8">
         <div className="relative flex flex-wrap items-center gap-5">
-          <motion.span initial={{ scale: 0.5, rotate: -20 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 260, damping: 14 }} className="flex size-16 items-center justify-center rounded-[20px] bg-white/25 shadow-inner backdrop-blur">
-            <Star className="size-8" weight="bold" />
-          </motion.span>
+          <Star className="size-10 shrink-0 text-amber-200" weight="bold" />
           <div className="min-w-0 flex-1">
-            <p className="text-[12px] font-bold uppercase tracking-[0.16em] text-white/80">Docket Guide</p>
-            <h1 className="text-[30px] font-semibold leading-tight tracking-[-0.03em] sm:text-[36px]">Hey {me?.user?.name?.split(" ")[0]}, thanks for being here.</h1>
-            <p className="mt-1 text-[13.5px] text-white/85">Guide since {DateTime.fromISO(data.since).toFormat("LLLL d, yyyy")}</p>
+            <p className="text-[12px] font-semibold text-white/80">Docket Guide</p>
+            <h1 className="text-[30px] font-semibold leading-tight tracking-[-0.03em] sm:text-[32px]">Hey {me?.user?.name?.split(" ")[0]}, thanks for being here.</h1>
+            <p className="mt-1 text-[14px] text-white/85">Guide since {DateTime.fromISO(data.since).toFormat("LLLL d, yyyy")}</p>
           </div>
           <div className="flex gap-2">
             {[
@@ -141,8 +138,8 @@ export function GuideHub({ embedded = false }: { embedded?: boolean }) {
               [data.ideas, "ideas sent"],
             ].map(([n, l]) => (
               <div key={l as string} className="rounded-[16px] bg-white/20 px-4 py-2.5 text-center backdrop-blur">
-                <p className="text-[22px] font-bold leading-none tabular-nums">{n}</p>
-                <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-white/80">{l}</p>
+                <p className="text-[24px] font-semibold leading-none tabular-nums">{n}</p>
+                <p className="mt-1 text-[12px] font-semibold text-white/80">{l}</p>
               </div>
             ))}
           </div>
@@ -152,7 +149,7 @@ export function GuideHub({ embedded = false }: { embedded?: boolean }) {
       <div className="mt-5 grid gap-4 lg:grid-cols-2">
         <Card title="Weekly stipend" icon={<Sparkles className="size-4" />} hint="A thank-you, every Monday">
           <div className="flex items-center gap-4">
-            <span className="flex items-center gap-2 text-[30px] font-bold tabular-nums text-foreground">
+            <span className="flex items-center gap-2 text-[30px] font-semibold tabular-nums text-foreground">
               <Gem className="size-8" /> {data.stipend.amount}
             </span>
             <button
@@ -173,10 +170,10 @@ export function GuideHub({ embedded = false }: { embedded?: boolean }) {
 
         <Card title="Guide Council" icon={<Users className="size-4" />} hint={data.poll ? `${data.poll.voters} Guides voted` : "Vote on what Docket builds next"}>
           {!data.poll ? (
-            <p className="text-[13.5px] text-foreground-muted">No vote right now. You&apos;ll get one when there&apos;s a decision to make.</p>
+            <p className="text-[14px] text-foreground-muted">No vote right now. You&apos;ll get one when there&apos;s a decision to make.</p>
           ) : (
             <div>
-              <p className="text-[14.5px] font-semibold text-foreground">{data.poll.question}</p>
+              <p className="text-[15px] font-semibold text-foreground">{data.poll.question}</p>
               <ul className="mt-3 flex flex-col gap-2">
                 {data.poll.options.map((o, i) => {
                   const total = data.poll!.tally?.reduce((a, b) => a + b, 0) ?? 0;
@@ -187,7 +184,7 @@ export function GuideHub({ embedded = false }: { embedded?: boolean }) {
                       <button
                         disabled={!data.poll!.open || busy === "vote"}
                         onClick={() => void run("vote", { action: "vote", option: i }, "Vote saved")}
-                        className={cn("relative w-full overflow-hidden rounded-[14px] px-3.5 py-2.5 text-left text-[13.5px] font-medium transition-colors", mine ? "bg-accent-soft text-accent ring-1 ring-accent/40" : "bg-overlay-hover text-foreground hover:bg-overlay-hover-strong")}
+                        className={cn("relative w-full overflow-hidden rounded-[14px] px-3.5 py-2.5 text-left text-[14px] font-medium transition-colors", mine ? "bg-accent-soft text-accent ring-1 ring-accent/40" : "bg-overlay-hover text-foreground hover:bg-overlay-hover-strong")}
                       >
                         {data.poll!.tally && <span className="absolute inset-y-0 left-0 bg-accent/10" style={{ width: `${total ? (n / total) * 100 : 0}%` }} />}
                         <span className="relative flex items-center gap-2">
@@ -210,29 +207,29 @@ export function GuideHub({ embedded = false }: { embedded?: boolean }) {
             {Array.from({ length: data.kudos.per }, (_, i) => (
               <span key={i} className={cn("size-3 rounded-full", i < data.kudos.left ? "bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.8)]" : "bg-overlay-hover-strong")} />
             ))}
-            <span className="ml-1 text-[12.5px] font-semibold text-foreground-muted">{data.kudos.left} left this week</span>
+            <span className="ml-1 text-[13px] font-semibold text-foreground-muted">{data.kudos.left} left this week</span>
           </div>
           <div className="mb-3 flex flex-wrap gap-1.5">
             {data.kudos.messages.map((m, i) => (
-              <button key={i} onClick={() => setMsg(i)} className={cn("rounded-full px-3 py-1.5 text-[12.5px] font-semibold transition-colors", msg === i ? "bg-foreground text-background" : "bg-overlay-hover text-foreground-muted hover:text-foreground")}>
+              <button key={i} onClick={() => setMsg(i)} className={cn("rounded-full px-3 py-1.5 text-[13px] font-semibold transition-colors", msg === i ? "bg-foreground text-background" : "bg-overlay-hover text-foreground-muted hover:text-foreground")}>
                 {m}
               </button>
             ))}
           </div>
           {data.kudos.group.length === 0 ? (
-            <p className="text-[13.5px] text-foreground-muted">You&apos;re not in a league group yet. Open Rewards, then League.</p>
+            <p className="text-[14px] text-foreground-muted">You&apos;re not in a league group yet. Open Rewards, then League.</p>
           ) : (
             <ul className="grid gap-1.5 sm:grid-cols-2">
               {data.kudos.group.slice(0, 40).map((m) => {
                 const sent = data.kudos.given.includes(m.userId);
                 return (
                   <li key={m.userId} className="flex items-center gap-3 rounded-[14px] bg-overlay-hover px-3 py-2">
-                    <span className="flex size-8 items-center justify-center rounded-full bg-surface text-[12px] font-bold text-foreground-muted">{m.name.slice(0, 1)}</span>
-                    <span className="min-w-0 flex-1 truncate text-[13.5px] font-medium text-foreground">{m.name}</span>
+                    <span className="flex size-8 items-center justify-center rounded-full bg-surface text-[12px] font-semibold text-foreground-muted">{m.name.slice(0, 1)}</span>
+                    <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-foreground">{m.name}</span>
                     <button
                       disabled={sent || data.kudos.left === 0 || busy === m.userId}
                       onClick={() => void run(m.userId, { action: "kudos", to: m.userId, message: msg }, `Kudos sent to ${m.name}`)}
-                      className={cn("h-8 rounded-full px-3 text-[12.5px] font-semibold", sent ? "bg-success-soft text-success" : "bg-amber-400/20 text-amber-700 hover:brightness-95 disabled:opacity-50 dark:text-amber-300")}
+                      className={cn("h-8 rounded-full px-3 text-[13px] font-semibold", sent ? "bg-success-soft text-success" : "bg-amber-400/20 text-amber-700 hover:brightness-95 disabled:opacity-50 dark:text-amber-300")}
                     >
                       {sent ? "Sent" : "Give"}
                     </button>
@@ -254,7 +251,7 @@ export function GuideHub({ embedded = false }: { embedded?: boolean }) {
           <div className="mt-2 flex items-center gap-2">
             <span className="text-[12px] tabular-nums text-foreground-subtle">{shoutText.length}/90</span>
             {data.shout && (
-              <button onClick={() => { setShout(""); void run("shout", { action: "shout", text: "" }, "Shout removed"); }} className="ml-auto rounded-full px-3 py-1.5 text-[12.5px] font-semibold text-foreground-muted hover:bg-overlay-hover">
+              <button onClick={() => { setShout(""); void run("shout", { action: "shout", text: "" }, "Shout removed"); }} className="ml-auto rounded-full px-3 py-1.5 text-[13px] font-semibold text-foreground-muted hover:bg-overlay-hover">
                 Remove
               </button>
             )}
@@ -266,7 +263,7 @@ export function GuideHub({ embedded = false }: { embedded?: boolean }) {
               Post
             </button>
           </div>
-          <p className="mt-2 text-[11.5px] text-foreground-subtle">Friendly only. No links, handles or numbers. Docket can take a shout down.</p>
+          <p className="mt-2 text-[12px] text-foreground-subtle">Friendly only. No links, handles or numbers. Docket can take a shout down.</p>
         </Card>
 
         <Card title="Direct line" icon={<Send className="size-4" />} hint="Ideas and bugs from Guides are read first">
@@ -280,8 +277,8 @@ export function GuideHub({ embedded = false }: { embedded?: boolean }) {
 
         <Card title="Guide shelf" icon={<Sparkles className="size-4" />} hint="Exclusive items, free for you" className="lg:col-span-2">
           <div className="flex flex-wrap items-center gap-3">
-            <p className="min-w-0 flex-1 text-[13.5px] text-foreground-muted">A gold halo frame, the Guide flame, a Guide star icon, a Guide burst, a fanfare sound, the Guide light glow and the Docket Guide title. Nobody else can get them.</p>
-            <Link href="/rewards?tab=shop" className="glass-tint flex h-10 items-center gap-2 rounded-full px-5 text-[13.5px] font-semibold text-accent-foreground">
+            <p className="min-w-0 flex-1 text-[14px] text-foreground-muted">A gold halo frame, the Guide flame, a Guide star icon, a Guide burst, a fanfare sound, the Guide light glow and the Docket Guide title. Nobody else can get them.</p>
+            <Link href="/rewards?tab=shop" className="glass-tint flex h-10 items-center gap-2 rounded-full px-5 text-[14px] font-semibold text-accent-foreground">
               <Star className="size-4" weight="bold" /> Open the shelf
             </Link>
           </div>

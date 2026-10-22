@@ -64,7 +64,7 @@ function CourseGrid({ list, assignments }: { list: CourseDTO[]; assignments: Ass
         return (
           <StaggerItem key={c.id}>
             <Link prefetch href={`/courses/${c.id}`}>
-              <div className="glass relative group flex h-full flex-col gap-2.5 rounded-[var(--radius-lg)] p-4 sm:gap-4 sm:p-5 transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] hover:-translate-y-0.5 hover:shadow-[var(--shadow-md)]"
+              <div className="glass relative group flex h-full flex-col gap-2.5 rounded-[var(--radius-lg)] p-4 sm:gap-4 sm:p-5 transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] hover:shadow-[var(--shadow-md)]"
               >
                 <div className="hidden items-start justify-between sm:flex">
                   <span

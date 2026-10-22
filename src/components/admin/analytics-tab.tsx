@@ -88,8 +88,8 @@ function Kpi({ label, value, hint }: { label: string; value: string | number; hi
   return (
     <div className="rounded-[var(--radius-lg)] border border-border bg-surface p-4">
       <p className="text-[12px] font-medium text-foreground-muted">{label}</p>
-      <p className="mt-1 text-[26px] font-bold leading-none tabular-nums tracking-tight text-foreground">{value}</p>
-      {hint && <p className="mt-1.5 text-[11.5px] text-foreground-subtle">{hint}</p>}
+      <p className="mt-1 text-[24px] font-semibold leading-none tabular-nums tracking-tight text-foreground">{value}</p>
+      {hint && <p className="mt-1.5 text-[12px] text-foreground-subtle">{hint}</p>}
     </div>
   );
 }
@@ -103,7 +103,7 @@ function DailyChart({ daily }: { daily: Data["daily"] }) {
     <div className="rounded-[var(--radius-lg)] border border-border bg-surface p-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <p className="text-[14px] font-semibold text-foreground">Last 30 days</p>
-        <div className="flex items-center gap-4 text-[11.5px] text-foreground-muted">
+        <div className="flex items-center gap-4 text-[12px] text-foreground-muted">
           <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-accent" /> Active users</span>
           <span className="flex items-center gap-1.5"><span className="h-0.5 w-3 bg-warning" /> Visits</span>
           <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-success" /> Signups</span>
@@ -131,7 +131,7 @@ function DailyChart({ daily }: { daily: Data["daily"] }) {
           />
         </svg>
       </div>
-      <div className="mt-1.5 flex justify-between text-[10.5px] text-foreground-subtle">
+      <div className="mt-1.5 flex justify-between text-[11px] text-foreground-subtle">
         <span>{daily[0]?.day.slice(5)}</span>
         <span>Today</span>
       </div>
@@ -198,12 +198,12 @@ function LivePanel({ live }: { live: Data["live"] }) {
           <b className="text-[20px] tabular-nums text-foreground">{live.people}</b> {live.people === 1 ? "person" : "people"} active
           {live.idlePeople > 0 && <> · {live.idlePeople} idle</>} · {live.activeTabs} active {live.activeTabs === 1 ? "tab" : "tabs"} of {live.tabs} open
         </p>
-        <p className="ml-auto text-[11.5px] text-foreground-subtle">Updates every 15s · tab counts once visible & reporting</p>
+        <p className="ml-auto text-[12px] text-foreground-subtle">Updates every 15s · tab counts once visible & reporting</p>
       </div>
       {live.list.length > 0 && (
         <div className="mt-3 flex flex-col divide-y divide-border/60 border-t border-border">
           {live.list.map((t) => (
-            <div key={t.tabId} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2 text-[12.5px]">
+            <div key={t.tabId} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2 text-[13px]">
               <span className={cn("size-2 shrink-0 rounded-full", t.idle ? "bg-warning" : "bg-success")} />
               <span className="min-w-40 font-medium text-foreground">{t.name}</span>
               <span className="text-foreground-muted">
@@ -299,7 +299,7 @@ export function AnalyticsTab() {
           ))}
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[980px] text-[12.5px]">
+          <table className="w-full min-w-[980px] text-[13px]">
             <thead>
               <tr className="border-b border-border text-left text-foreground-muted">
                 <th className="px-3 py-2 font-medium">User</th>
@@ -322,7 +322,7 @@ export function AnalyticsTab() {
                   <tr key={r.id} className="border-b border-border/60 last:border-0 hover:bg-overlay-hover">
                     <td className="max-w-56 px-3 py-2">
                       <p className="truncate font-medium text-foreground">{r.name}</p>
-                      <p className="truncate text-[11.5px] text-foreground-subtle">{r.email}</p>
+                      <p className="truncate text-[12px] text-foreground-subtle">{r.email}</p>
                     </td>
                     <td className="px-3 py-2">
                       <span className={cn("whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold", sg.cls)}>{sg.label}</span>

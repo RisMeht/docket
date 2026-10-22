@@ -53,7 +53,7 @@ export function AdminMessageSheet() {
           {msgs.map((m) => (
             <div key={m.id} className={cn("max-w-[82%] rounded-[18px] px-3.5 py-2 text-[14px]", m.fromAdmin ? "self-start rounded-bl-[6px] bg-overlay-hover text-foreground" : "self-end rounded-br-[6px] bg-accent text-accent-foreground")}>
               <p className="whitespace-pre-wrap break-words">{m.body}</p>
-              <p className={cn("mt-0.5 text-[10.5px]", m.fromAdmin ? "text-foreground-subtle" : "text-accent-foreground/70")}>
+              <p className={cn("mt-0.5 text-[11px]", m.fromAdmin ? "text-foreground-subtle" : "text-accent-foreground/70")}>
                 {new Date(m.createdAt).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
               </p>
             </div>

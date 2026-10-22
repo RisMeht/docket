@@ -849,3 +849,14 @@ They're created on demand by `src/lib/task-columns.ts` (`ADD COLUMN IF NOT EXIST
 - **Rewards hub**: `/rewards` tabs are overview, shop, locker ("My stuff"), league, badges, invite, guide, history; `?tab=` deep-links and the tab updates the URL. `/invite` and `/guide` still work and render the same `InviteHub` / `GuideHub` components. Sidebar shows a Rewards row while Rewards is on (reads `/api/rewards`, same SWR key as `useRewards`).
 - `setGuide(id, true)` now grants every `guideOnly` item (dynamic import to avoid a cycle with `rewards/server`). League standings carry `look` (icon, frame, title, guide) via `looksFor`.
 - Invite QR uses the `qrcode` package, loaded only when opened.
+
+## Oct 22, 2026: polish pass, private preview on the `redesign` branch (Claude)
+- **Where:** branch `redesign` (built from `staging` at v1.8.0 plus this pass). `test.docketplanner.me` is assigned to `redesign` in Vercel (it used to follow `staging`); `vercel.json` lets the branch build. `src/lib/preview.ts` (`PRIVATE_PREVIEW = true`) makes `(app)/layout.tsx` show `PrivatePreview` to everyone but `ADMIN_EMAIL` off localhost. Set it to false (or drop the file) before merging into `staging`.
+- **What changed (same glass, same scenes, same layouts):** judged against the taste-skill tells list.
+  - Type: one scale (11/12/13/14/15/16/18/20/24/30/32 px), no half sizes, page titles 26/32 at 600, `font-bold` → `font-semibold`, no tracked uppercase labels (sentence case at 12px+), no positive letter-spacing, tight negative tracking eased to -0.025em.
+  - Chrome: the top bar no longer repeats the page title on desktop; it holds search. `Rewards` has a top bar title.
+  - Surfaces: `.glass-tint` buttons and checked switches are one flat accent fill (globals.css "Polish pass" block); presses scale to 0.97; card shadow lighter in light mode; `.heading-glow` off unless a bought Today glow is equipped; New task no longer bounces in.
+  - Decoration removed: icons in tinted circles/squares (settings panels and menu, side panels, empty states, dialogs), grade card colour washes, coloured glow shadows, hover lifts on cards, emoji used as icons (mystery box, invite banner, admin streaks), the mystery box's idle bobbing.
+  - Rewards: XP bar, level ring and level pill use the accent instead of sky→indigo→fuchsia gradients; quests show an empty/checked circle instead of 1/2/3; Invite and Guide heroes are solid fields (accent, amber-700) without floating/pulsing decorations.
+  - Landing: no kicker lines ("Features", "FAQ" ...), no 01/02/03 step numerals, no glow behind the product window or dot labels under it; black pill buttons named for the action. The cycling headline word stays (Rishaan's Notion reference).
+- The first attempt (a full "Editions" re-theme: paper, serif, coral) is saved on branch `editions-preview`; Rishaan said it changed too much.

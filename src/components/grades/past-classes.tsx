@@ -52,33 +52,33 @@ export function PastClasses({ archived }: { archived: CourseDTO[] }) {
     );
   }
   if (!rows.length) {
-    return <p className="glass-note mx-auto mt-6 max-w-md rounded-[14px] px-4 py-3 text-center text-[13.5px] text-foreground-muted">{error ? "Past classes need a Canvas token connection." : "No finished classes yet."}</p>;
+    return <p className="glass-note mx-auto mt-6 max-w-md rounded-[14px] px-4 py-3 text-center text-[14px] text-foreground-muted">{error ? "Past classes need a Canvas token connection." : "No finished classes yet."}</p>;
   }
 
   return (
     <div className="mt-5 flex flex-col gap-5">
       {gpa != null && (
         <section className="glass flex items-center gap-4 rounded-[var(--radius-xl)] px-5 py-4">
-          <span className="text-[34px] font-semibold leading-none tracking-[-0.04em] tabular-nums text-foreground">{gpa.toFixed(2)}</span>
+          <span className="text-[32px] font-semibold leading-none tracking-[-0.025em] tabular-nums text-foreground">{gpa.toFixed(2)}</span>
           <div>
             <p className="text-[14px] font-semibold text-foreground">Past classes GPA</p>
-            <p className="text-[12.5px] text-foreground-muted">Across {scored.length} finished {scored.length === 1 ? "class" : "classes"} on a 4.0 scale. An estimate from final percents, so your school&apos;s transcript may differ.</p>
+            <p className="text-[13px] text-foreground-muted">Across {scored.length} finished {scored.length === 1 ? "class" : "classes"} on a 4.0 scale. An estimate from final percents, so your school&apos;s transcript may differ.</p>
           </div>
         </section>
       )}
       {byTerm.map(([term, list]) => (
         <section key={term}>
-          <p className="glass-text mb-2 w-fit rounded-full px-3 py-1 text-[12px] font-semibold uppercase tracking-wide text-foreground-muted">{term}</p>
+          <p className="glass-text mb-2 w-fit rounded-full px-3 py-1 text-[12px] font-semibold text-foreground-muted">{term}</p>
           <div className="glass overflow-hidden rounded-[var(--radius-xl)]">
             {list.map((r, i) => (
               <div key={r.key} className={`flex items-center gap-3 px-4 py-3.5 ${i ? "border-t border-border" : ""}`}>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[14.5px] font-semibold text-foreground">{r.code ?? r.name}</p>
-                  {r.code && r.code !== r.name && <p className="truncate text-[12.5px] text-foreground-muted">{r.name}</p>}
+                  <p className="truncate text-[15px] font-semibold text-foreground">{r.code ?? r.name}</p>
+                  {r.code && r.code !== r.name && <p className="truncate text-[13px] text-foreground-muted">{r.name}</p>}
                 </div>
                 <div className="text-right">
                   <p className="text-[18px] font-semibold leading-none tabular-nums text-foreground">{r.grade ?? (r.score != null ? `${r.score.toFixed(0)}%` : "—")}</p>
-                  {r.score != null && <p className="mt-1 text-[11.5px] tabular-nums text-foreground-subtle">{r.score.toFixed(1)}%</p>}
+                  {r.score != null && <p className="mt-1 text-[12px] tabular-nums text-foreground-subtle">{r.score.toFixed(1)}%</p>}
                 </div>
               </div>
             ))}

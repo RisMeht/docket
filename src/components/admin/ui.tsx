@@ -60,7 +60,7 @@ export function Initials({ name, className }: { name: string; className?: string
   for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) % 360;
   return (
     <span
-      className={cn("flex size-8 shrink-0 items-center justify-center rounded-full text-[12px] font-bold text-white", className)}
+      className={cn("flex size-8 shrink-0 items-center justify-center rounded-full text-[12px] font-semibold text-white", className)}
       style={{ background: `linear-gradient(135deg, hsl(${h} 70% 62%), hsl(${(h + 40) % 360} 65% 46%))` }}
     >
       {letters || "?"}
@@ -128,9 +128,9 @@ export function Sparkline({ values, className, color = "var(--accent)" }: { valu
 export function Kpi({ label, value, sub, trend, spark, tone }: { label: string; value: ReactNode; sub?: ReactNode; trend?: number | null; spark?: number[]; tone?: string }) {
   return (
     <div className="admin-card flex min-w-0 flex-col gap-1 rounded-[18px] border border-border/70 bg-surface p-4 shadow-[var(--shadow-sm)]">
-      <span className="text-[11.5px] font-semibold uppercase tracking-[0.06em] text-foreground-subtle">{label}</span>
+      <span className="text-[12px] font-semibold text-foreground-subtle">{label}</span>
       <div className="flex items-baseline gap-2">
-        <span className="text-[28px] font-bold leading-none tracking-tight tabular-nums text-foreground" style={tone ? { color: tone } : undefined}>
+        <span className="text-[30px] font-semibold leading-none tracking-tight tabular-nums text-foreground" style={tone ? { color: tone } : undefined}>
           {value}
         </span>
         {trend != null && trend !== 0 && <span className={cn("text-[12px] font-semibold tabular-nums", trend > 0 ? "text-success" : "text-danger")}>{trend > 0 ? "▲" : "▼"} {Math.abs(trend)}%</span>}
@@ -184,7 +184,7 @@ export function Bars({ values, labels, color = "var(--accent)", height = 120 }: 
       {values.map((v, i) => (
         <div key={i} className="group relative flex h-full flex-1 items-end">
           <div className="w-full rounded-t-[4px] transition-[filter] group-hover:brightness-110" style={{ height: `${Math.max(2, (v / max) * 100)}%`, background: color, opacity: i === values.length - 1 ? 1 : 0.55 }} />
-          <span className="pointer-events-none absolute -top-7 left-1/2 z-10 hidden -translate-x-1/2 whitespace-nowrap rounded-md bg-foreground px-1.5 py-0.5 text-[10.5px] font-semibold text-background group-hover:block">
+          <span className="pointer-events-none absolute -top-7 left-1/2 z-10 hidden -translate-x-1/2 whitespace-nowrap rounded-md bg-foreground px-1.5 py-0.5 text-[11px] font-semibold text-background group-hover:block">
             {labels?.[i] ? `${labels[i]}: ` : ""}
             {v}
           </span>

@@ -21,7 +21,7 @@ export function RubricFeedback({ assignmentId, color }: { assignmentId: string; 
             <li key={c.id}>
               <div className="flex items-baseline gap-3">
                 <span className="min-w-0 flex-1 text-[13px] font-medium leading-snug text-foreground">{c.title}</span>
-                <span className="shrink-0 text-[12.5px] font-semibold tabular-nums text-foreground-muted">
+                <span className="shrink-0 text-[13px] font-semibold tabular-nums text-foreground-muted">
                   {c.earned != null ? `${c.earned}/${c.possible}` : `${c.possible} pts`}
                 </span>
               </div>
@@ -31,12 +31,12 @@ export function RubricFeedback({ assignmentId, color }: { assignmentId: string; 
                 </div>
               )}
               {c.rating && <p className="mt-1 text-[12px] text-foreground-muted">{c.rating}</p>}
-              {c.comment && <p className="mt-1 rounded-[10px] bg-overlay-hover px-2.5 py-1.5 text-[12.5px] leading-snug text-foreground">{c.comment}</p>}
+              {c.comment && <p className="mt-1 rounded-[10px] bg-overlay-hover px-2.5 py-1.5 text-[13px] leading-snug text-foreground">{c.comment}</p>}
             </li>
           );
         })}
       </ul>
-      {!scored && <p className="mt-2 text-[11.5px] text-foreground-subtle">Not scored on the rubric yet.</p>}
+      {!scored && <p className="mt-2 text-[12px] text-foreground-subtle">Not scored on the rubric yet.</p>}
     </section>
   );
 }

@@ -36,7 +36,7 @@ function Art({ m }: { m: Moment }) {
           transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1], delay: 0.15 }}
         />
       </svg>
-      <motion.span initial={{ scale: 0.3 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 420, damping: 16, delay: 0.25 }} className="grid size-8 place-items-center rounded-full bg-emerald-500 text-white shadow-[0_6px_12px_-6px_rgba(16,185,129,0.9)]">
+      <motion.span initial={{ scale: 0.3 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 420, damping: 16, delay: 0.25 }} className="grid size-8 place-items-center rounded-full bg-emerald-500 text-white">
         <Check className="size-[18px]" weight="bold" />
       </motion.span>
     </span>
@@ -82,11 +82,11 @@ export function MomentStack({ moments, onDone, onOpen }: { moments: Moment[]; on
             >
               <Art m={current} />
               <span className="min-w-0 flex-1">
-                <span className={cn("block text-[11px] font-bold uppercase tracking-[0.1em]", TINT[current.kind])}>{LABEL[current.kind]}</span>
+                <span className={cn("block text-[12px] font-semibold", TINT[current.kind])}>{LABEL[current.kind]}</span>
                 <span className="block truncate text-[16px] font-semibold leading-tight tracking-[-0.02em] text-foreground">{current.title}</span>
-                <span className="block truncate text-[12.5px] text-foreground-muted">{current.sub}</span>
+                <span className="block truncate text-[13px] text-foreground-muted">{current.sub}</span>
               </span>
-              {"xp" in current && current.xp > 0 && <span className="shrink-0 rounded-full bg-indigo-500/12 px-2.5 py-1 text-[12.5px] font-bold tabular-nums text-indigo-600 dark:text-indigo-300">+{current.xp} XP</span>}
+              {"xp" in current && current.xp > 0 && <span className="shrink-0 rounded-full bg-accent-soft px-2.5 py-1 text-[13px] font-semibold tabular-nums text-accent">+{current.xp} XP</span>}
             </button>
             <button
               aria-label="Dismiss"
@@ -95,7 +95,7 @@ export function MomentStack({ moments, onDone, onOpen }: { moments: Moment[]; on
             >
               <X className="size-3" />
             </button>
-            <motion.span aria-hidden className="absolute bottom-0 left-0 h-[2.5px] bg-gradient-to-r from-indigo-400 to-fuchsia-400 opacity-70" initial={{ width: "100%" }} animate={{ width: 0 }} transition={{ duration: SHOW_MS / 1000, ease: "linear" }} />
+            <motion.span aria-hidden className="absolute bottom-0 left-0 h-[2.5px] bg-accent opacity-70" initial={{ width: "100%" }} animate={{ width: 0 }} transition={{ duration: SHOW_MS / 1000, ease: "linear" }} />
           </motion.div>
         )}
       </AnimatePresence>

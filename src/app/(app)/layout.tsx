@@ -31,6 +31,10 @@ import { getCurrentUser } from "@/lib/auth";
 import { SwrProvider } from "@/components/swr-provider";
 import { DocketViewer } from "@/components/docket-viewer";
 import { TaskDeepLink } from "@/components/task/task-detail";
+import { PrivatePreview } from "@/components/private-preview";
+import { PRIVATE_PREVIEW } from "@/lib/preview";
+import { isAdminEmail } from "@/lib/admin";
+import { headers } from "next/headers";
 
 export const dynamic = "force-dynamic";
 
@@ -45,6 +49,11 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const user = await getCurrentUser();
   if (!user) {
     redirect("/login?deactivated=1");
+  }
+
+  if (PRIVATE_PREVIEW && !isAdminEmail(user.email)) {
+    const host = (await headers()).get("host") ?? "";
+    if (!host.startsWith("localhost") && !host.startsWith("127.0.0.1")) return <PrivatePreview />;
   }
 
   const settings = await getSiteSettings();

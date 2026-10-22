@@ -106,7 +106,7 @@ export function DayView({ day, items, tz, onSlot }: { day: DateTime; items: Time
           {/* Hour lines */}
           {Array.from({ length: 24 }, (_, h) => (
             <div key={h} className="absolute inset-x-0 flex" style={{ top: h * HOUR }}>
-              <span className="-mt-[7px] w-12 shrink-0 pr-2 text-right text-[10.5px] font-medium tabular-nums text-foreground-subtle">
+              <span className="-mt-[7px] w-12 shrink-0 pr-2 text-right text-[11px] font-medium tabular-nums text-foreground-subtle">
                 {h === 0 ? "" : dayStart.set({ hour: h }).toFormat("h a")}
               </span>
               <span className="mt-0 h-px flex-1 bg-border/70" />
@@ -140,7 +140,7 @@ export function DayView({ day, items, tz, onSlot }: { day: DateTime; items: Time
                   >
                     <ClipboardCheck className="size-3.5 shrink-0" style={{ color: item.color }} />
                     <span className={cn("min-w-0 truncate", item.due.done && "line-through")}>{item.title}</span>
-                    <span className="ml-auto shrink-0 text-[10.5px] font-medium text-foreground-subtle">Due {item.end.toFormat(item.end.minute ? "h:mm a" : "h a")}</span>
+                    <span className="ml-auto shrink-0 text-[11px] font-medium text-foreground-subtle">Due {item.end.toFormat(item.end.minute ? "h:mm a" : "h a")}</span>
                   </button>
                 );
               }
@@ -154,7 +154,7 @@ export function DayView({ day, items, tz, onSlot }: { day: DateTime; items: Time
                   className="day-item absolute flex flex-col overflow-hidden rounded-[10px] px-2.5 py-1 text-left transition-[filter] hover:brightness-[1.04]"
                   style={{ ...style, background: `color-mix(in srgb, ${item.color} 22%, var(--background))`, boxShadow: `inset 3px 0 0 ${item.color}` }}
                 >
-                  <span className={cn("truncate text-[12.5px] font-semibold text-foreground", short && "text-[11.5px]")}>
+                  <span className={cn("truncate text-[13px] font-semibold text-foreground", short && "text-[12px]")}>
                     {item.title}
                     {short && <span className="font-medium text-foreground-muted"> · {item.start.toFormat("h:mm")}</span>}
                   </span>
@@ -169,7 +169,7 @@ export function DayView({ day, items, tz, onSlot }: { day: DateTime; items: Time
                       )}
                     </span>
                   )}
-                  {height > 70 && <span className="mt-auto truncate text-[10.5px] text-foreground-subtle">{item.source}</span>}
+                  {height > 70 && <span className="mt-auto truncate text-[11px] text-foreground-subtle">{item.source}</span>}
                 </a>
               );
             })}
@@ -178,7 +178,7 @@ export function DayView({ day, items, tz, onSlot }: { day: DateTime; items: Time
           {/* Now */}
           {isToday && (
             <div className="pointer-events-none absolute left-12 right-0 z-10 flex items-center" style={{ top: y(now) }}>
-              <span className="now-dot -ml-1.5 size-3 rounded-full bg-danger shadow-[0_0_0_3px_color-mix(in_srgb,var(--danger)_25%,transparent)]" />
+              <span className="now-dot -ml-1.5 size-3 rounded-full bg-danger" />
               <span className="h-[2px] flex-1 bg-danger" />
             </div>
           )}
@@ -234,16 +234,16 @@ export function WeekView({ days, tz, onSlot }: { days: { date: DateTime; items: 
             const open = c.due.filter((d) => !d.due?.done).length;
             return (
               <div key={c.date.toISODate()} className="flex items-center gap-2 px-1">
-                <span className={cn("text-[11px] font-semibold uppercase tracking-wide", today ? "text-accent" : "text-foreground-subtle")}>{c.date.toFormat("ccc")}</span>
+                <span className={cn("text-[12px] font-semibold", today ? "text-accent" : "text-foreground-subtle")}>{c.date.toFormat("ccc")}</span>
                 <span
                   className={cn(
                     "flex size-7 items-center justify-center rounded-full text-[14px] font-semibold tabular-nums",
-                    today ? "bg-accent text-accent-foreground shadow-[0_4px_12px_-4px_var(--accent)]" : "text-foreground"
+                    today ? "bg-accent text-accent-foreground" : "text-foreground"
                   )}
                 >
                   {c.date.day}
                 </span>
-                {open > 0 && <span className="ml-auto rounded-full bg-overlay-hover px-1.5 text-[10.5px] font-semibold tabular-nums text-foreground-muted">{open} due</span>}
+                {open > 0 && <span className="ml-auto rounded-full bg-overlay-hover px-1.5 text-[11px] font-semibold tabular-nums text-foreground-muted">{open} due</span>}
               </div>
             );
           })}
@@ -251,7 +251,7 @@ export function WeekView({ days, tz, onSlot }: { days: { date: DateTime; items: 
 
         {/* Due: every assignment, in full */}
         <div className="grid max-h-[42%] shrink-0 gap-1.5 overflow-y-auto border-b border-border/60 pb-2" style={{ gridTemplateColumns: cols }}>
-          <span className="pt-1 text-right text-[10px] font-semibold uppercase tracking-wide text-foreground-subtle">Due</span>
+          <span className="pt-1 text-right text-[12px] font-semibold text-foreground-subtle">Due</span>
           {columns.map((c) => (
             <div key={c.date.toISODate()} className="flex min-w-0 flex-col gap-1">
               {c.due.length === 0 && <span className="px-1 pt-1 text-[11px] text-foreground-subtle/70">—</span>}
@@ -282,7 +282,7 @@ export function WeekView({ days, tz, onSlot }: { days: { date: DateTime; items: 
                   )}
                   <span className="min-w-0 flex-1">
                     <span className={cn("line-clamp-3 text-[12px] font-semibold leading-snug text-foreground", i.due!.done && "line-through")}>{i.title}</span>
-                    <span className="mt-0.5 block truncate text-[10.5px] text-foreground-muted">
+                    <span className="mt-0.5 block truncate text-[11px] text-foreground-muted">
                       {i.end.hour === 23 && i.end.minute === 59 ? "11:59 PM" : i.end.toFormat(i.end.minute ? "h:mm a" : "h a")} · {i.source}
                     </span>
                   </span>
@@ -294,7 +294,7 @@ export function WeekView({ days, tz, onSlot }: { days: { date: DateTime; items: 
 
         {anyAllDay && (
           <div className="grid shrink-0 gap-1.5 border-b border-border/60 py-1.5" style={{ gridTemplateColumns: cols }}>
-            <span className="pt-0.5 text-right text-[10px] font-semibold uppercase tracking-wide text-foreground-subtle">All day</span>
+            <span className="pt-0.5 text-right text-[12px] font-semibold text-foreground-subtle">All day</span>
             {columns.map((c) => (
               <div key={c.date.toISODate()} className="flex min-w-0 flex-col gap-1">
                 {c.allDay.map((i) => (
@@ -312,7 +312,7 @@ export function WeekView({ days, tz, onSlot }: { days: { date: DateTime; items: 
           <div className="relative grid gap-1.5" style={{ gridTemplateColumns: cols, height: 24 * HOUR }}>
             <div className="relative">
               {Array.from({ length: 23 }, (_, h) => (
-                <span key={h} className="absolute right-1.5 -mt-[7px] text-[10px] font-medium tabular-nums text-foreground-subtle" style={{ top: (h + 1) * HOUR }}>
+                <span key={h} className="absolute right-1.5 -mt-[7px] text-[11px] font-medium tabular-nums text-foreground-subtle" style={{ top: (h + 1) * HOUR }}>
                   {DateTime.fromObject({ hour: h + 1 }).toFormat("h a")}
                 </span>
               ))}
@@ -349,7 +349,7 @@ export function WeekView({ days, tz, onSlot }: { days: { date: DateTime; items: 
                         style={{ top, height, left: `calc(${(col / n) * 100}% + 1px)`, width: `calc(${100 / n}% - 2px)`, background: `color-mix(in srgb, ${item.color} 22%, var(--background))`, boxShadow: `inset 2px 0 0 ${item.color}` }}
                       >
                         <span className="block truncate text-[11px] font-semibold leading-tight text-foreground">{item.title}</span>
-                        {height > 34 && <span className="block truncate text-[10px] text-foreground-muted">{item.start.toFormat("h:mm")} · {item.source}</span>}
+                        {height > 34 && <span className="block truncate text-[11px] text-foreground-muted">{item.start.toFormat("h:mm")} · {item.source}</span>}
                       </a>
                     );
                   })}

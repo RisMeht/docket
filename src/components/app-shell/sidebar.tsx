@@ -41,7 +41,7 @@ const BOTTOM = [
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
-const ROW = "relative z-[1] flex items-center gap-2.5 rounded-[10px] px-2.5 py-[7px] text-[13.5px] font-medium transition-colors duration-200";
+const ROW = "relative z-[1] flex items-center gap-2.5 rounded-[10px] px-2.5 py-[7px] text-[14px] font-medium transition-colors duration-200";
 
 function NavLink({
   href,
@@ -75,7 +75,7 @@ function NavLink({
       {!!count && (
         <span
           className={cn(
-            "shrink-0 rounded-full px-1.5 py-px text-[10.5px] font-semibold tabular-nums",
+            "shrink-0 rounded-full px-1.5 py-px text-[11px] font-semibold tabular-nums",
             href === "/missing" ? "bg-danger-soft text-danger" : "bg-overlay-hover-strong text-foreground-muted"
           )}
         >
@@ -196,7 +196,7 @@ export function Sidebar() {
 
           <button
             onClick={() => setCoursesOpen((v) => !v)}
-            className="flex w-full items-center justify-between px-2.5 pb-1 pt-4 text-[11.5px] font-semibold text-foreground-subtle transition-colors hover:text-foreground-muted"
+            className="flex w-full items-center justify-between px-2.5 pb-1 pt-4 text-[12px] font-semibold text-foreground-subtle transition-colors hover:text-foreground-muted"
           >
             Classes
             <ChevronDown className={cn("size-3.5 transition-transform duration-300", !coursesOpen && "-rotate-90")} />

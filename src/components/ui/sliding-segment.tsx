@@ -95,7 +95,7 @@ export function SlidingSegment<T extends string>({
             className={cn(
               "relative z-[1] flex items-center justify-center gap-1.5 rounded-full font-medium transition-colors duration-300",
               fill && "min-w-0 flex-1",
-              size === "sm" ? "px-2.5 py-1 text-[12.5px]" : "px-3.5 py-1.5 text-[13px]",
+              size === "sm" ? "px-2.5 py-1 text-[13px]" : "px-3.5 py-1.5 text-[13px]",
               active ? "text-foreground" : "text-foreground-muted hover:text-foreground"
             )}
             style={active && o.color ? { color: o.color } : undefined}

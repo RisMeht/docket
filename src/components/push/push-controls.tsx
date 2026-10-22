@@ -71,7 +71,7 @@ async function turnOn(setState: (s: PushState) => void) {
 
 function InstallSteps() {
   return (
-    <p className="text-[12.5px] leading-relaxed text-foreground-muted">
+    <p className="text-[13px] leading-relaxed text-foreground-muted">
       On iPhone, notifications work once Docket is on your Home Screen: tap <Share className="inline size-3.5 -translate-y-px" /> <b className="text-foreground">Share</b> →{" "}
       <b className="text-foreground">Add to Home Screen</b>, open Docket from there, and turn this on.
     </p>
@@ -104,7 +104,7 @@ function PushSettingsInner({ state, setState }: { state: PushState; setState: (s
             <BellRing className="size-4" />
           </div>
           <span className="min-w-0">
-            <span className="block text-[13.5px] font-medium text-foreground">On this device</span>
+            <span className="block text-[14px] font-medium text-foreground">On this device</span>
             <span className="block text-[12px] leading-relaxed text-foreground-subtle">{state === "on" ? "On. You'll get a reminder before things are due." : "Get reminders on this device, even with Docket closed."}</span>
           </span>
         </span>
@@ -141,7 +141,7 @@ function PushSettingsInner({ state, setState }: { state: PushState; setState: (s
       </div>
       {state === "needs-install" && <InstallSteps />}
       {state === "denied" && (
-        <div className="rounded-[var(--radius-md)] bg-overlay-hover px-3 py-2.5 text-[12.5px] leading-relaxed text-foreground-muted">
+        <div className="rounded-[var(--radius-md)] bg-overlay-hover px-3 py-2.5 text-[13px] leading-relaxed text-foreground-muted">
           <p className="font-semibold text-foreground">Notifications are turned off for Docket in this browser</p>
           <ol className="mt-1 list-decimal pl-4">
             <li>Click the icon at the left of the address bar (next to the site name).</li>
@@ -155,7 +155,7 @@ function PushSettingsInner({ state, setState }: { state: PushState; setState: (s
           </p>
         </div>
       )}
-      {state === "unsupported" && <p className="text-[12.5px] text-foreground-muted">This browser doesn&apos;t support notifications.</p>}
+      {state === "unsupported" && <p className="text-[13px] text-foreground-muted">This browser doesn&apos;t support notifications.</p>}
     </div>
   );
 }
@@ -196,7 +196,7 @@ export function PushPrompt() {
           transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
           className="glass relative flex items-start gap-3 rounded-[var(--radius-lg)] p-4"
         >
-          <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent">
+          <div className="flex size-9 shrink-0 items-center justify-center text-accent">
             <BellRing className="size-4.5" />
           </div>
           <div className="min-w-0 flex-1">

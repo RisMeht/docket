@@ -71,7 +71,7 @@ export function CanvasTokenGuide({ className }: { className?: string }) {
         <span className="size-2 rounded-full bg-[#ff5f57]" />
         <span className="size-2 rounded-full bg-[#febc2e]" />
         <span className="size-2 rounded-full bg-[#28c840]" />
-        <span className="ml-2 min-w-0 flex-1 truncate rounded-md bg-background px-2 py-0.5 text-[10px] text-foreground-subtle">
+        <span className="ml-2 min-w-0 flex-1 truncate rounded-md bg-background px-2 py-0.5 text-[11px] text-foreground-subtle">
           {step === 5 ? "docketplanner.me" : "yourschool.instructure.com/profile/settings"}
         </span>
       </div>
@@ -114,7 +114,7 @@ export function CanvasTokenGuide({ className }: { className?: string }) {
 
       {/* Caption + controls */}
       <div className="flex items-center gap-2.5 border-t border-border px-3 py-2.5">
-        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent text-[13px] font-bold text-accent-foreground">
+        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent text-[13px] font-semibold text-accent-foreground">
           {step + 1}
         </span>
         <p key={step} className="guide-caption min-w-0 flex-1 text-[15px] font-semibold leading-snug text-foreground">
@@ -145,7 +145,7 @@ export function CanvasTokenGuide({ className }: { className?: string }) {
             >
               <span
                 className={cn(
-                  "flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold",
+                  "flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold",
                   i < step ? "bg-success text-white" : i === step ? "bg-accent text-accent-foreground" : "bg-overlay-hover text-foreground-muted"
                 )}
               >
@@ -213,7 +213,7 @@ function CanvasMock({ step, phase }: { step: number; phase: number }) {
       >
         <div className="mb-[3cqh] size-[8cqw] rounded-full bg-[#c7cdd1]" />
         {["Profile", "Settings", "Notifications", "Files"].map((l) => (
-          <p key={l} className={cn("py-[1.2cqh] text-[1.9cqw] text-[#0374b5]", l === "Settings" && "font-bold underline")}>
+          <p key={l} className={cn("py-[1.2cqh] text-[1.9cqw] text-[#0374b5]", l === "Settings" && "font-semibold underline")}>
             {l}
           </p>
         ))}
@@ -223,7 +223,7 @@ function CanvasMock({ step, phase }: { step: number; phase: number }) {
       <div className="relative flex-1 overflow-hidden">
         <div className="transition-transform duration-700 ease-in-out" style={{ transform: scrolled ? "translateY(-45%)" : "translateY(0)" }}>
           <div className="p-[3cqw]">
-            <p className="mb-[2cqh] text-[2.6cqw] font-bold">{onSettings ? "Settings" : "Dashboard"}</p>
+            <p className="mb-[2cqh] text-[2.6cqw] font-semibold">{onSettings ? "Settings" : "Dashboard"}</p>
             {Array.from({ length: 5 }, (_, i) => (
               <div key={i} className="mb-[1.6cqh] flex gap-[2cqw]">
                 <div className="h-[2.2cqh] w-[22%] rounded bg-[#e8eaec]" />
@@ -232,7 +232,7 @@ function CanvasMock({ step, phase }: { step: number; phase: number }) {
             ))}
             {onSettings && (
               <>
-                <p className="mb-[1.5cqh] mt-[4cqh] text-[2.2cqw] font-bold">Approved Integrations</p>
+                <p className="mb-[1.5cqh] mt-[4cqh] text-[2.2cqw] font-semibold">Approved Integrations</p>
                 <div className="mb-[2cqh] h-[8cqh] rounded border border-[#e8eaec] bg-[#fafbfc]" />
                 <div className="flex justify-end">
                   <span className={cn("rounded bg-[#0374b5] px-[1.6cqw] py-[1cqh] text-[1.7cqw] font-semibold text-white transition-transform", step === 1 && phase >= 1 && "scale-95")}>
@@ -247,7 +247,7 @@ function CanvasMock({ step, phase }: { step: number; phase: number }) {
         {(modal || tokenShown) && (
           <div className="guide-pop absolute inset-0 z-10 flex items-center justify-center bg-black/35">
             <div className="w-[78%] rounded-md bg-white p-[3cqw] shadow-2xl">
-              <p className="mb-[2cqh] text-[2.2cqw] font-bold">{tokenShown ? "Access Token Details" : "New Access Token"}</p>
+              <p className="mb-[2cqh] text-[2.2cqw] font-semibold">{tokenShown ? "Access Token Details" : "New Access Token"}</p>
               {modal ? (
                 <>
                   <p className="mb-[0.8cqh] text-[1.5cqw] text-[#6b7780]">Purpose *</p>
@@ -297,7 +297,7 @@ function DocketMock({ phase }: { phase: number }) {
   return (
     <div className="absolute inset-0 flex items-center justify-center bg-[#f7f7f5] text-[1.6cqw]" style={{ containerType: "size" }}>
       <div className="w-[70%] rounded-[1.6cqw] bg-white p-[3.5cqw] shadow-xl">
-        <p className="text-[2.6cqw] font-bold text-[#1f1e1b]">Continue with Canvas</p>
+        <p className="text-[2.6cqw] font-semibold text-[#1f1e1b]">Continue with Canvas</p>
         <p className="mb-[1cqh] mt-[3cqh] text-[1.6cqw] font-semibold text-[#6b6a67]">Paste your token</p>
         <div className={cn("flex h-[7cqh] items-center rounded-[1cqw] border-2 px-[1.4cqw] text-[1.9cqw] transition-colors", pasted ? "border-[#16a34a]" : "border-[#1b76d0]")}>
           {pasted ? <span className="guide-type tracking-widest text-[#1f1e1b]">••••••••••••••••••</span> : <span className="text-[#9b9a97]">Paste token…</span>}

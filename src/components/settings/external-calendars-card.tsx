@@ -175,8 +175,8 @@ export function ExternalCalendarsCard({ index = 0 }: { index?: number }) {
               <ol className="flex flex-col gap-2.5">
                 {guide.steps.map((step, i) => (
                   <li key={i} className="flex gap-3">
-                    <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-accent text-[12px] font-bold text-accent-foreground">{i + 1}</span>
-                    <span className="pt-0.5 text-[13.5px] leading-relaxed text-foreground">{step}</span>
+                    <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-accent text-[12px] font-semibold text-accent-foreground">{i + 1}</span>
+                    <span className="pt-0.5 text-[14px] leading-relaxed text-foreground">{step}</span>
                   </li>
                 ))}
               </ol>
@@ -191,7 +191,7 @@ export function ExternalCalendarsCard({ index = 0 }: { index?: number }) {
                 </a>
               )}
               {guide.tip && (
-                <p className="flex gap-2 rounded-[12px] bg-warning/10 px-3 py-2.5 text-[12.5px] leading-relaxed text-foreground">
+                <p className="flex gap-2 rounded-[12px] bg-warning/10 px-3 py-2.5 text-[13px] leading-relaxed text-foreground">
                   <Lightbulb className="mt-0.5 size-3.5 shrink-0 text-warning" />
                   <span>{guide.tip}</span>
                 </p>
@@ -204,7 +204,7 @@ export function ExternalCalendarsCard({ index = 0 }: { index?: number }) {
                     value={icsUrl}
                     onChange={(e) => takeLink(e.target.value)}
                     placeholder="Paste the calendar link here"
-                    className="glass-field h-11 min-w-0 flex-1 rounded-[12px] px-3.5 text-[13.5px] text-foreground outline-none placeholder:text-foreground-subtle"
+                    className="glass-field h-11 min-w-0 flex-1 rounded-[12px] px-3.5 text-[14px] text-foreground outline-none placeholder:text-foreground-subtle"
                   />
                   <button
                     type="button"
@@ -220,7 +220,7 @@ export function ExternalCalendarsCard({ index = 0 }: { index?: number }) {
                   value={label}
                   onChange={(e) => setLabel(e.target.value)}
                   placeholder="Name (optional), like School or Cross Country"
-                  className="glass-field h-10 rounded-[12px] px-3.5 text-[13.5px] text-foreground outline-none placeholder:text-foreground-subtle"
+                  className="glass-field h-10 rounded-[12px] px-3.5 text-[14px] text-foreground outline-none placeholder:text-foreground-subtle"
                 />
               </div>
 
@@ -234,7 +234,7 @@ export function ExternalCalendarsCard({ index = 0 }: { index?: number }) {
                   {connecting ? "Connecting…" : "Connect calendar"}
                 </button>
                 {connections.length > 0 && (
-                  <button type="button" onClick={() => setAdding(false)} className="h-10 rounded-full px-4 text-[13.5px] font-semibold text-foreground-muted hover:bg-overlay-hover">
+                  <button type="button" onClick={() => setAdding(false)} className="h-10 rounded-full px-4 text-[14px] font-semibold text-foreground-muted hover:bg-overlay-hover">
                     Cancel
                   </button>
                 )}
@@ -243,7 +243,7 @@ export function ExternalCalendarsCard({ index = 0 }: { index?: number }) {
           ) : (
             <button
               onClick={() => setAdding(true)}
-              className="glass-control flex h-10 w-fit items-center gap-1.5 rounded-full px-4 text-[13.5px] font-semibold text-foreground"
+              className="glass-control flex h-10 w-fit items-center gap-1.5 rounded-full px-4 text-[14px] font-semibold text-foreground"
             >
               <Plus className="size-4" /> Add another calendar
             </button>

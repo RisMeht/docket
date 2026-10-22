@@ -146,13 +146,13 @@ export function TimeGrid({
                 )}
                 <span
                   className={cn(
-                    "flex h-7 min-w-7 items-center justify-center rounded-full px-1 text-[17px] font-semibold tabular-nums tracking-tight",
+                    "flex h-7 min-w-7 items-center justify-center rounded-full px-1 text-[18px] font-semibold tabular-nums tracking-tight",
                     isToday ? "bg-accent text-accent-foreground" : "text-foreground"
                   )}
                 >
                   {d.day}
                 </span>
-                <span className={cn("text-[12px] font-semibold uppercase tracking-[0.06em]", isToday ? "text-accent" : "text-foreground-subtle")}>{d.toFormat("ccc")}</span>
+                <span className={cn("text-[12px] font-semibold", isToday ? "text-accent" : "text-foreground-subtle")}>{d.toFormat("ccc")}</span>
               </button>
             );
           })}
@@ -173,7 +173,7 @@ export function TimeGrid({
         ).map((lane) =>
           cols.some((c) => lane.pick(c).length) ? (
             <div key={lane.key} className="grid shrink-0 border-b border-border" style={{ gridTemplateColumns: template }}>
-              <span className="pr-2 pt-2.5 text-right text-[10.5px] font-semibold uppercase leading-tight tracking-[0.06em] text-foreground-subtle">{lane.label}</span>
+              <span className="pr-2 pt-2.5 text-right text-[12px] font-semibold leading-tight text-foreground-subtle">{lane.label}</span>
               {cols.map((c) => {
                 // Stable order: ticking one done fills its check in place rather
                 // than sending it below the fold ("+N more").
@@ -237,7 +237,7 @@ export function TimeGrid({
           <div className="relative grid" style={{ gridTemplateColumns: template, height: 24 * HOUR }}>
             <div className="relative">
               {Array.from({ length: 23 }, (_, h) => (
-                <span key={h} className="absolute right-2 -translate-y-1/2 text-[10.5px] font-medium tabular-nums text-foreground-subtle" style={{ top: (h + 1) * HOUR }}>
+                <span key={h} className="absolute right-2 -translate-y-1/2 text-[11px] font-medium tabular-nums text-foreground-subtle" style={{ top: (h + 1) * HOUR }}>
                   {DateTime.fromObject({ hour: h + 1 }).toFormat("h a")}
                 </span>
               ))}
@@ -329,7 +329,7 @@ export function TimeGrid({
                             {height >= 58 && item.location && <span className="block truncate text-[11px] leading-tight opacity-70">{item.location}</span>}
                           </>
                         ) : (
-                          <span className="block truncate text-[11.5px] font-semibold leading-[16px]">
+                          <span className="block truncate text-[12px] font-semibold leading-[16px]">
                             {item.title}
                             <span className="font-normal opacity-75"> {timeLabel(item.start)}</span>
                           </span>
@@ -367,7 +367,7 @@ function LaneChip({ item, onOpenEvent, selected, full }: { item: TimelineItem; o
         className={cn("lane-chip grid-event flex min-w-0 items-center gap-1.5 rounded-[6px] px-1.5 py-[3px] text-left", selected && "is-selected")}
         style={{ ["--tag" as string]: item.color }}
       >
-        <span className={cn("text-[11.5px] font-semibold", full ? "line-clamp-2 break-words" : "truncate")}>{item.title}</span>
+        <span className={cn("text-[12px] font-semibold", full ? "line-clamp-2 break-words" : "truncate")}>{item.title}</span>
       </button>
     );
   }
@@ -392,8 +392,8 @@ function LaneChip({ item, onOpenEvent, selected, full }: { item: TimelineItem; o
         {due.done && <Check className="size-2" strokeWidth={4} />}
       </button>
       <span className="min-w-0 flex-1">
-        <span className={cn("block text-[11.5px] font-medium text-foreground decoration-foreground-subtle transition-[text-decoration-color] duration-300", full ? "line-clamp-2 break-words" : "truncate", due.done ? "line-through" : "no-underline")}>{item.title}</span>
-        {full && !item.allDay && <span className="block text-[10.5px] tabular-nums text-foreground-subtle">{item.end.toFormat("h:mm a")}</span>}
+        <span className={cn("block text-[12px] font-medium text-foreground decoration-foreground-subtle transition-[text-decoration-color] duration-300", full ? "line-clamp-2 break-words" : "truncate", due.done ? "line-through" : "no-underline")}>{item.title}</span>
+        {full && !item.allDay && <span className="block text-[11px] tabular-nums text-foreground-subtle">{item.end.toFormat("h:mm a")}</span>}
       </span>
     </div>
   );
