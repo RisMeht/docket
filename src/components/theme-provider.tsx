@@ -1,4 +1,5 @@
 "use client";
+import { isEditions } from "@/lib/design";
 
 import { flushSync } from "react-dom";
 
@@ -32,6 +33,8 @@ export const SCENES: { id: Exclude<Scene, "custom">; label: string; group: Scene
 ];
 
 function applyCustomTheme(custom: ExtractedTheme) {
+  // The Editions redesign keeps its own coral accent.
+  if (isEditions) return;
   const root = document.documentElement.style;
   root.setProperty("--accent", custom.accent);
   root.setProperty("--accent-hover", custom.accentHover);

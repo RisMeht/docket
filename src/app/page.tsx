@@ -9,6 +9,8 @@ import { LandingNav } from "@/components/landing/nav";
 import { MaintenanceScreen } from "@/components/maintenance-screen";
 import { getSiteSettings } from "@/lib/site-settings";
 import { isCurrentUserAdmin } from "@/lib/admin";
+import { isEditions } from "@/lib/design";
+import { EditionsLanding } from "@/components/editions/landing";
 
 // Maintenance-mode and admin-bypass checks hit the database on every
 // request — without this, Next tries to prerender this page statically at
@@ -66,6 +68,15 @@ export default async function LandingPage() {
   if (settings.maintenanceMode && !(await isCurrentUserAdmin())) {
     return <MaintenanceScreen message={settings.maintenanceMessage} />;
   }
+
+  if (isEditions)
+    return (
+      <>
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }} />
+        <NeutralThemeScope />
+        <EditionsLanding faq={FAQ} />
+      </>
+    );
 
   return (
     <div className="landing-root relative isolate flex min-h-dvh flex-col bg-[#fbfbfd] text-[#1d1d1f]">

@@ -29,17 +29,17 @@ export function PageHeading({
   aside?: ReactNode;
 }) {
   return (
-    <header className={cn("glass relative overflow-hidden rounded-[var(--radius-xl)] px-5 py-5 sm:px-7 sm:py-6", className)}>
+    <header className={cn("page-heading glass relative overflow-hidden rounded-[var(--radius-xl)] px-5 py-5 sm:px-7 sm:py-6", className)}>
       {/* A soft wash of the theme's accent in the corner, like light
           catching the glass. */}
       <span aria-hidden className="heading-glow pointer-events-none absolute -right-24 -top-28 -z-10 size-72 rounded-full" />
       <div className="flex flex-col gap-4 sm:flex-row sm:items-stretch sm:justify-between">
         <div className="min-w-0 sm:self-end">
-          {eyebrow && <p className="text-[11.5px] font-semibold uppercase tracking-[0.1em] text-foreground-subtle">{eyebrow}</p>}
+          {eyebrow && <p className="page-eyebrow text-[11.5px] font-semibold uppercase tracking-[0.1em] text-foreground-subtle">{eyebrow}</p>}
           <h1
             key={titleKey}
             className={cn(
-              "heading-in text-balance text-[30px] font-semibold leading-[1.05] tracking-[-0.04em] text-foreground sm:text-[42px]",
+              "page-title heading-in text-balance text-[30px] font-semibold leading-[1.05] tracking-[-0.04em] text-foreground sm:text-[42px]",
               aside && "max-sm:pr-14",
               eyebrow && "mt-2",
               titleKey && "cal-title"

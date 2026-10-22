@@ -1,0 +1,451 @@
+/* ============================================================
+   Editions: the redesign on the `redesign` branch (see lib/design.ts).
+   Warm paper, ink type, a serif for display, mono for figures, white
+   cards with soft edges, one coral accent. Everything is scoped to
+   html[data-design="editions"]; the :not(#_) lifts it above the scene
+   themes' own token rules without !important.
+   ============================================================ */
+
+:root:not(#_)[data-design="editions"] {
+  --background: #ece9e2;
+  --background-elevated: #f4f2ec;
+  --surface: #fcfbf8;
+  --surface-glass: #fcfbf8;
+  --border: rgba(24, 22, 18, 0.09);
+  --border-strong: rgba(24, 22, 18, 0.17);
+  --overlay-hover: rgba(24, 22, 18, 0.05);
+  --overlay-hover-strong: rgba(24, 22, 18, 0.09);
+
+  --foreground: #161513;
+  --foreground-muted: #5c5850;
+  --foreground-subtle: #7d786e;
+
+  --accent: #e2542f;
+  --accent-hover: #c8441f;
+  --accent-soft: rgba(226, 84, 47, 0.11);
+  --accent-ring: rgba(226, 84, 47, 0.32);
+  --accent-foreground: #ffffff;
+
+  --success: #2c8a52;
+  --warning: #c56a0c;
+  --danger: #d23a2c;
+
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 24px;
+  --radius-xl: 30px;
+
+  --shadow-sm: 0 1px 2px rgba(40, 28, 16, 0.05);
+  --shadow-md: 0 1px 2px rgba(40, 28, 16, 0.05), 0 10px 28px -14px rgba(60, 38, 18, 0.2);
+  --shadow-lg: 0 2px 6px rgba(40, 28, 16, 0.06), 0 24px 60px -24px rgba(60, 38, 18, 0.32);
+  --shadow-glow: 0 0 0 1px var(--accent-ring), 0 8px 22px -8px rgba(226, 84, 47, 0.35);
+
+  --glass-shadow: var(--shadow-md);
+  --glass-rim-strong: rgba(255, 255, 255, 0.9);
+  --glass-rim-mid: transparent;
+  --glass-rim-weak: transparent;
+  --glass-border: var(--border);
+
+  --ed-ink: #161513;
+  --ed-ink-fg: #fcfbf8;
+  --ed-card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 1px 2px rgba(40, 28, 16, 0.04), 0 14px 34px -22px rgba(60, 38, 18, 0.28);
+  --ed-glow: rgba(255, 118, 78, 0.55);
+  --ed-glow-2: rgba(255, 170, 120, 0.45);
+  --ed-line-a: #e2542f;
+  --ed-line-b: #f2a541;
+  --ed-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --ed-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  --font-display: var(--font-serif), "Instrument Serif", Georgia, serif;
+  --font-figures: var(--font-mono), ui-monospace, "SF Mono", Menlo, monospace;
+  background: var(--background);
+}
+
+:root:not(#_)[data-design="editions"][data-theme="dark"] {
+  --background: #121110;
+  --background-elevated: #191816;
+  --surface: #1c1b19;
+  --surface-glass: #1c1b19;
+  --border: rgba(255, 248, 236, 0.08);
+  --border-strong: rgba(255, 248, 236, 0.15);
+  --overlay-hover: rgba(255, 248, 236, 0.05);
+  --overlay-hover-strong: rgba(255, 248, 236, 0.09);
+
+  --foreground: #f3efe8;
+  --foreground-muted: #aaa49a;
+  --foreground-subtle: #857f75;
+
+  --accent: #ff7a57;
+  --accent-hover: #ff9273;
+  --accent-soft: rgba(255, 122, 87, 0.14);
+  --accent-ring: rgba(255, 122, 87, 0.38);
+  --accent-foreground: #1a0e09;
+
+  --ed-ink: #f3efe8;
+  --ed-ink-fg: #161513;
+  --ed-card-shadow: inset 0 1px 0 rgba(255, 248, 236, 0.05), 0 1px 2px rgba(0, 0, 0, 0.3), 0 18px 40px -24px rgba(0, 0, 0, 0.7);
+  --ed-glow: rgba(255, 106, 66, 0.3);
+  --ed-glow-2: rgba(255, 150, 90, 0.16);
+  --glass-rim-strong: rgba(255, 248, 236, 0.05);
+}
+
+/* ---------------------------------------------------------- backdrop */
+[data-design="editions"] .ed-backdrop {
+  background: var(--background);
+}
+[data-design="editions"] .ed-glow {
+  position: absolute;
+  border-radius: 9999px;
+  will-change: transform;
+}
+[data-design="editions"] .ed-glow-a {
+  width: 82vmax;
+  height: 82vmax;
+  left: 38%;
+  top: -46vmax;
+  background: radial-gradient(closest-side, var(--ed-glow), transparent);
+  animation: ed-drift-a 46s var(--ed-ease-drawer) infinite alternate;
+}
+[data-design="editions"] .ed-glow-b {
+  width: 60vmax;
+  height: 60vmax;
+  left: -24vmax;
+  bottom: -34vmax;
+  background: radial-gradient(closest-side, var(--ed-glow-2), transparent);
+  animation: ed-drift-b 58s var(--ed-ease-drawer) infinite alternate;
+}
+[data-design="editions"] .ed-lines {
+  position: absolute;
+  right: -6vw;
+  bottom: -6vh;
+  width: max(78vw, 980px);
+  height: max(62vh, 420px);
+  opacity: 0.5;
+  -webkit-mask-image: linear-gradient(110deg, transparent 8%, #000 55%);
+  mask-image: linear-gradient(110deg, transparent 8%, #000 55%);
+  animation: ed-sway 30s ease-in-out infinite alternate;
+}
+[data-design="editions"][data-theme="dark"] .ed-lines {
+  opacity: 0.32;
+}
+[data-design="editions"] .ed-grain {
+  position: absolute;
+  inset: 0;
+}
+@keyframes ed-drift-a {
+  to {
+    transform: translate3d(-14vmax, 8vmax, 0) scale(1.08);
+  }
+}
+@keyframes ed-drift-b {
+  to {
+    transform: translate3d(10vmax, -6vmax, 0) scale(0.94);
+  }
+}
+@keyframes ed-sway {
+  to {
+    transform: translate3d(-3vw, 2vh, 0) rotate(-1.5deg);
+  }
+}
+
+/* ------------------------------------------------------------ cards */
+:root:not(#_)[data-design="editions"] {
+  & .glass,
+  & .reward-glass {
+    background: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border: 1px solid var(--border);
+    box-shadow: var(--ed-card-shadow);
+  }
+  & .glass::before,
+  & .glass::after,
+  & .reward-glass::before,
+  & .reward-glass::after {
+    display: none;
+  }
+  & .glass-lite,
+  & .glass-note,
+  & .glass-text {
+    background: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: 0 0 0 1px var(--border);
+  }
+  & .glass-control,
+  & .glass-field {
+    background: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: 0 0 0 1px var(--border), 0 1px 2px rgba(40, 28, 16, 0.05);
+    transition:
+      color 160ms ease-out,
+      background-color 160ms ease-out,
+      scale 160ms var(--ed-ease);
+  }
+  & .glass-control::after,
+  & .glass-field::after {
+    display: none;
+  }
+  /* Primary actions are ink, the way print does it; coral is kept for
+     what's on, live or due. */
+  & .glass-tint {
+    background: var(--ed-ink);
+    color: var(--ed-ink-fg);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12), 0 8px 20px -10px rgba(0, 0, 0, 0.45);
+    transition: scale 160ms var(--ed-ease), opacity 160ms ease-out;
+  }
+  & .glass-tint::after {
+    display: none;
+  }
+  & .glass-switch[data-state="checked"],
+  & .glass-check[data-state="checked"] {
+    background: var(--accent);
+    box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.1), 0 2px 8px -2px rgba(226, 84, 47, 0.5);
+  }
+  & .glass-switch[data-state="checked"]::after,
+  & .glass-check[data-state="checked"]::after {
+    display: none;
+  }
+  & .segment-pill,
+  & .tab-indicator {
+    background: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: 0 0 0 1px var(--border), 0 2px 8px -3px rgba(40, 28, 16, 0.18);
+  }
+  & .content-scrim {
+    background: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  & .heading-glow {
+    display: none;
+  }
+
+  /* Press feedback everywhere it counts. `scale` (not transform) so it
+     never fights framer-motion's transforms. */
+  & .glass-tint:active,
+  & .glass-control:active {
+    scale: 0.97;
+  }
+
+  & ::selection {
+    background: var(--accent-soft);
+    color: var(--foreground);
+  }
+
+  /* Figures in mono, like a printed timetable. */
+  & .tabular-nums {
+    font-family: var(--font-figures);
+    letter-spacing: -0.02em;
+  }
+}
+
+/* --------------------------------------------------------- headings */
+:root:not(#_)[data-design="editions"] {
+  & .page-heading {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+    padding-left: 2px;
+    padding-right: 2px;
+    overflow: visible;
+  }
+  & .page-title {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: clamp(42px, 6.2vw, 68px);
+    line-height: 0.98;
+    letter-spacing: -0.028em;
+  }
+  & .page-title em {
+    font-style: italic;
+    color: var(--accent);
+  }
+  & .page-eyebrow {
+    font-family: var(--font-figures);
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    color: var(--foreground-muted);
+  }
+  & .ed-topbar {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  & .ed-topbar::before,
+  & .ed-topbar::after {
+    display: none;
+  }
+}
+
+/* ---------------------------------------------------- scroll reveal */
+[data-design="editions"] [data-ed-reveal] {
+  opacity: 0;
+  translate: 0 16px;
+}
+[data-design="editions"] [data-ed-reveal="in"] {
+  opacity: 1;
+  translate: 0 0;
+  transition:
+    opacity 520ms var(--ed-ease) var(--ed-delay, 0ms),
+    translate 640ms var(--ed-ease) var(--ed-delay, 0ms);
+}
+
+/* -------------------------------------------------------- the index */
+[data-design="editions"] .ed-index-row {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 3px 10px;
+  border-radius: 8px;
+  font-size: 17px;
+  line-height: 1.15;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  color: color-mix(in srgb, var(--foreground) 34%, transparent);
+  transition: color 180ms ease-out;
+}
+[data-design="editions"] .ed-index-row:hover,
+[data-design="editions"] .ed-index-row[data-active] {
+  color: var(--foreground);
+}
+[data-design="editions"] .ed-index-row .ed-leader {
+  flex: 1;
+  min-width: 8px;
+  align-self: center;
+  height: 1px;
+  translate: 0 3px;
+  background-image: radial-gradient(circle, currentColor 0.6px, transparent 0.9px);
+  background-size: 4px 2px;
+  background-repeat: repeat-x;
+  opacity: 0;
+  scale: 0 1;
+  transform-origin: left;
+  transition: opacity 200ms ease-out, scale 320ms var(--ed-ease);
+}
+[data-design="editions"] .ed-index-row[data-active] .ed-leader {
+  opacity: 0.5;
+  scale: 1 1;
+}
+[data-design="editions"] .ed-numeral {
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  color: color-mix(in srgb, var(--foreground) 45%, transparent);
+}
+[data-design="editions"] .ed-index-row[data-active] .ed-numeral {
+  color: var(--accent);
+}
+
+/* ---------------------------------------------------- next-up pill */
+[data-design="editions"] .ed-pill {
+  box-shadow: 0 18px 40px -16px rgba(120, 40, 14, 0.5), 0 2px 6px rgba(40, 20, 10, 0.12);
+}
+[data-design="editions"] .ed-pill-live {
+  animation: ed-blink 1.6s steps(1) infinite;
+}
+@keyframes ed-blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+[data-design="editions"] .ed-wave span {
+  display: block;
+  width: 2px;
+  border-radius: 1px;
+  background: currentColor;
+  transform-origin: center;
+  animation: ed-wave 1.4s ease-in-out infinite alternate;
+}
+@keyframes ed-wave {
+  from {
+    transform: scaleY(0.35);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+/* --------------------------------------------------------- stillness */
+@media (prefers-reduced-motion: reduce) {
+  [data-design="editions"] .ed-glow,
+  [data-design="editions"] .ed-lines,
+  [data-design="editions"] .ed-wave span,
+  [data-design="editions"] .ed-pill-live {
+    animation: none;
+  }
+  [data-design="editions"] [data-ed-reveal] {
+    opacity: 1;
+    translate: none;
+    transition: none;
+  }
+}
+html[data-design="editions"][data-still] .ed-glow,
+html[data-design="editions"][data-still] .ed-lines,
+html[data-design="editions"][data-calm] .ed-glow,
+html[data-design="editions"][data-calm] .ed-lines {
+  animation: none;
+}
+
+/* ---------------------------------------------------------- sidebar */
+:root:not(#_)[data-design="editions"] {
+  & .ed-sidebar {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+  }
+  & .ed-sidebar .segment-pill {
+    display: none;
+  }
+  & .ed-sidebar [data-active]:not(.ed-index-row) {
+    background: var(--surface);
+    box-shadow: 0 0 0 1px var(--border);
+  }
+  & .ed-sidebar .border-t {
+    border-color: transparent;
+  }
+}
+
+/* The backdrop sits behind <body>, so the body itself stays clear. */
+html[data-design="editions"] body {
+  background: transparent;
+}
+
+/* Room under the last card for the floating next-up pill. */
+@media (min-width: 768px) {
+  html[data-design="editions"] main {
+    padding-bottom: 120px;
+  }
+}
+
+/* ------------------------------------------------------ type helpers */
+[data-design="editions"] .ed-serif {
+  font-family: var(--font-display);
+  font-weight: 400;
+}
+[data-design="editions"] .ed-serif em,
+[data-design="editions"] em.ed-serif {
+  font-style: italic;
+}
+[data-design="editions"] .ed-mono {
+  font-family: var(--font-figures);
+  letter-spacing: -0.01em;
+}
+[data-design="editions"] .ed-press {
+  transition: scale 160ms var(--ed-ease), background-color 160ms ease-out, opacity 160ms ease-out;
+}
+[data-design="editions"] .ed-press:active {
+  scale: 0.97;
+}
+[data-design="editions"] .ed-landing {
+  scroll-behavior: smooth;
+}
+html[data-design="editions"]:has(.ed-landing) {
+  scroll-padding-top: 80px;
+}

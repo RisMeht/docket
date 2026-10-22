@@ -21,6 +21,7 @@ import { countDueToday, countMissing } from "@/lib/counts";
 import { DocketWordmark } from "@/components/logo";
 import { useUnseenUpdate } from "@/lib/use-unseen-update";
 import { WorkspaceSwitcher } from "@/components/app-shell/workspace-switcher";
+import { isEditions } from "@/lib/design";
 
 // Kept deliberately short. Upcoming / Missing / Starred live as tabs and
 // cards on Today; Insights and Admin are in the avatar menu.
@@ -41,6 +42,8 @@ const BOTTOM = [
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
+const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
+
 const ROW = "relative z-[1] flex items-center gap-2.5 rounded-[10px] px-2.5 py-[7px] text-[13.5px] font-medium transition-colors duration-200";
 
 function NavLink({
@@ -51,7 +54,9 @@ function NavLink({
   tourId,
   count,
   hint,
+  numeral,
 }: {
+  numeral?: string;
   href: string;
   label: string;
   icon: typeof Sun;
@@ -61,6 +66,18 @@ function NavLink({
   /** A small note on the right (a version, or a dot for something new). */
   hint?: React.ReactNode;
 }) {
+  if (isEditions)
+    // An index, like a printed edition's contents: bold names, a dotted
+    // leader to the active one, roman numerals on the right.
+    return (
+      <Link prefetch href={href} data-tour={tourId} data-active={active || undefined} className="ed-index-row">
+        <span className="min-w-0 truncate">{label}</span>
+        {!!count && <span className="text-[11px] font-semibold tabular-nums text-accent">{count > 99 ? "99+" : count}</span>}
+        {hint}
+        <span className="ed-leader" aria-hidden />
+        {numeral && <span className="ed-numeral">{numeral}</span>}
+      </Link>
+    );
   return (
     <Link
       prefetch
@@ -170,10 +187,11 @@ export function Sidebar() {
   };
   const { data: rewards } = useSWR<{ state: { prefs?: { enabled?: boolean } } | null; shared: boolean }>("/api/rewards", fetcher, { revalidateOnFocus: false, dedupingInterval: 30_000 });
   const showRewards = !!rewards && !rewards.shared && rewards.state?.prefs?.enabled !== false;
-  const link = (item: (typeof NAV)[number] | (typeof BOTTOM)[number] | typeof REWARDS) => (
+  const link = (item: (typeof NAV)[number] | (typeof BOTTOM)[number] | typeof REWARDS, i: number) => (
     <NavLink
       key={item.href}
       {...item}
+      numeral={ROMAN[i]}
       active={current === item.href}
       count={COUNTS[item.href]}
       hint={item.href === "/settings" && unseenUpdate ? <span aria-label="Something new" className="size-1.5 shrink-0 rounded-full bg-accent" /> : undefined}
@@ -184,7 +202,7 @@ export function Sidebar() {
     // A floating glass panel with breathing room around it (macOS / Superlist
     // style) rather than a bar glued to the window edge.
     <aside onClickCapture={onNav} className="relative z-10 hidden w-[268px] shrink-0 py-3 pl-3 md:flex">
-      <div className="glass flex w-full flex-col rounded-[24px] py-4">
+      <div className="ed-sidebar glass flex w-full flex-col rounded-[24px] py-4">
       <Link href="/today" prefetch className="px-5 pb-3">
         <DocketWordmark size={26} />
       </Link>
@@ -192,7 +210,7 @@ export function Sidebar() {
 
       <div data-sidebar-scroll className="min-h-0 flex-1 scroll-py-3 overflow-y-auto overscroll-contain px-3 pb-2">
         <PillGroup watch={`${current}|${coursesOpen}|${activeCourses.length}`}>
-          <nav className="flex flex-col gap-px">{(showRewards ? [...NAV, REWARDS] : NAV).map(link)}</nav>
+          <nav className={cn("flex flex-col", isEditions ? "gap-0.5 pt-3" : "gap-px")}>{(showRewards ? [...NAV, REWARDS] : NAV).map(link)}</nav>
 
           <button
             onClick={() => setCoursesOpen((v) => !v)}
@@ -230,7 +248,7 @@ export function Sidebar() {
 
       <div className="shrink-0 border-t border-border px-3 pt-2">
         <PillGroup watch={current} className="flex flex-col gap-px">
-          {BOTTOM.map(link)}
+          {BOTTOM.map((b, i) => link(b, i + (showRewards ? NAV.length + 1 : NAV.length)))}
         </PillGroup>
       </div>
       </div>

@@ -1,18 +1,24 @@
 import { ThemeColorSync } from "@/components/theme-color-sync";
 import { splashStartupImages } from "@/lib/splash";
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { Inter, Instrument_Serif, Geist_Mono } from "next/font/google";
 import Script from "next/script";
 import { ThemeProvider, THEME_INIT_SCRIPT } from "@/components/theme-provider";
 import { SceneBackground } from "@/components/scene-background";
 import { AppToaster } from "@/components/app-toaster";
+import { DESIGN, isEditions } from "@/lib/design";
+import { EditionsBackdrop } from "@/components/editions/backdrop";
 import "./globals.css";
+import "./editions.css";
 
 const inter = Inter({
   variable: "--font-inter",
   subsets: ["latin"],
   display: "swap",
 });
+// The Editions redesign's display serif and mono figures.
+const serif = Instrument_Serif({ variable: "--font-serif", subsets: ["latin"], weight: "400", style: ["normal", "italic"], display: "swap" });
+const mono = Geist_Mono({ variable: "--font-mono", subsets: ["latin"], display: "swap" });
 
 const SITE_URL = "https://docketplanner.me";
 const DESCRIPTION =
@@ -69,8 +75,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#191919" },
+    { media: "(prefers-color-scheme: light)", color: isEditions ? "#ece9e2" : "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: isEditions ? "#121110" : "#191919" },
   ],
   width: "device-width",
   initialScale: 1,
@@ -86,7 +92,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${inter.variable} h-full`} suppressHydrationWarning>
+    <html lang="en" data-design={DESIGN} className={`${inter.variable} ${isEditions ? `${serif.variable} ${mono.variable}` : ""} h-full`} suppressHydrationWarning>
       <head>
         <Script id="theme-init" strategy="beforeInteractive">
           {THEME_INIT_SCRIPT}
@@ -94,7 +100,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="min-h-full flex flex-col bg-background text-foreground antialiased" suppressHydrationWarning>
         <ThemeProvider>
-          <SceneBackground />
+          {isEditions ? <EditionsBackdrop /> : <SceneBackground />}
           <div className="wco-drag" aria-hidden="true" />
           <ThemeColorSync />
           {children}

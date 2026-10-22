@@ -31,6 +31,11 @@ import { getCurrentUser } from "@/lib/auth";
 import { SwrProvider } from "@/components/swr-provider";
 import { DocketViewer } from "@/components/docket-viewer";
 import { TaskDeepLink } from "@/components/task/task-detail";
+import { EditionsReveal } from "@/components/editions/reveal";
+import { PrivatePreview } from "@/components/editions/private-preview";
+import { isEditions } from "@/lib/design";
+import { isAdminEmail } from "@/lib/admin";
+import { headers } from "next/headers";
 
 export const dynamic = "force-dynamic";
 
@@ -45,6 +50,13 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const user = await getCurrentUser();
   if (!user) {
     redirect("/login?deactivated=1");
+  }
+
+  // The redesign is a private preview: only the admin's account gets in
+  // (anyone can still use it on their own machine while developing).
+  if (isEditions && !isAdminEmail(user.email)) {
+    const host = (await headers()).get("host") ?? "";
+    if (!host.startsWith("localhost") && !host.startsWith("127.0.0.1")) return <PrivatePreview />;
   }
 
   const settings = await getSiteSettings();
@@ -89,6 +101,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       <WorkspaceThemeSync />
       <AppRuntime />
       <PullToRefresh />
+      {isEditions && <EditionsReveal />}
     </TourProvider>
     </SwrProvider>
   );

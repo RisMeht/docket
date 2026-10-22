@@ -2,6 +2,8 @@
 
 import { AnimatedNumber } from "@/components/motion/animated-number";
 import { PageHeading } from "@/components/page-heading";
+import { isEditions } from "@/lib/design";
+import { NextUpPill } from "@/components/editions/next-up";
 import { cn } from "@/lib/utils";
 import { PushPrompt } from "@/components/push/push-controls";
 import { InstallPrompt } from "@/components/install-prompt";
@@ -324,6 +326,7 @@ export default function TodayPage() {
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pb-10 pt-6 md:px-8 md:pt-8">
       <CustomizeDashboardDialog open={customizeOpen} onOpenChange={setCustomizeOpen} />
+      {isEditions && <NextUpPill />}
 
       {/* Nothing pinned: the week sits centered. The moment something is
           pinned (starred, missing, new from teachers), the column glides
@@ -429,7 +432,7 @@ export default function TodayPage() {
         >
         <PageHeading
           eyebrow={now.toFormat("cccc, LLLL d")}
-          title={<>{greeting}{firstName ? `, ${firstName}` : ""}</>}
+          title={isEditions ? <>Good <em>{greeting.slice(5)}</em>{firstName ? `, ${firstName}` : ""}</> : <>{greeting}{firstName ? `, ${firstName}` : ""}</>}
           subtitle={showStats ? (
             <div className="-ml-2 mt-0.5 flex flex-wrap items-center">
               <StatTile value={groupCount(thisWeek)} label="due this week" onClick={() => setTab("todo")} />
