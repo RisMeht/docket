@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.7.0";
+export const VERSION = "1.7.1";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,13 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.7.1",
+    date: "2026-10-21",
+    title: "Tidier greeting card",
+    summary: "Your streak and XP no longer overlap Plan tomorrow.",
+    items: ["On a new account, or a quiet week, the streak, level and XP sat on top of the Plan tomorrow button. They now stack neatly in one column."],
+  },
   {
     version: "1.7.0",
     date: "2026-10-21",
