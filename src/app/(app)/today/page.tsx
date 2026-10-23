@@ -1,8 +1,8 @@
 "use client";
 
 import { AnimatedNumber } from "@/components/motion/animated-number";
+import { PageHeading } from "@/components/page-heading";
 import { UpNext } from "@/components/today/up-next";
-import { WeekStrip } from "@/components/today/week-strip";
 import { DueStyleContext } from "@/components/today/due-style";
 import { cn } from "@/lib/utils";
 import { PushPrompt } from "@/components/push/push-controls";
@@ -312,7 +312,7 @@ export default function TodayPage() {
 
   if (isLoading) {
     return (
-      <div className="mx-auto w-full max-w-[1240px] px-4 pt-4 md:px-8 md:pt-5">
+      <div className="mx-auto w-full max-w-[1240px] px-4 pt-5 md:px-8 md:pt-7">
         <div className="h-3 w-40 animate-pulse rounded-full bg-overlay-hover" />
         <div className="mt-3 h-9 w-80 max-w-full animate-pulse rounded-full bg-overlay-hover" />
       </div>
@@ -334,7 +334,7 @@ export default function TodayPage() {
           and x), never by fading or scaling: either would strip the glass
           of its blur mid-animation. The main column is the same width in
           both layouts, so nothing reflows. */}
-      <div className={cn("grid grid-cols-1 gap-8 lg:items-start", hasSide && "lg:grid-cols-[minmax(0,720px)_330px] lg:justify-between")}>
+      <div className={cn("mt-6 grid grid-cols-1 gap-8 lg:items-start", hasSide && "lg:grid-cols-[minmax(0,720px)_330px] lg:justify-between")}>
         <AnimatePresence initial={false} mode="popLayout">
         {hasSide && (
         <motion.aside
@@ -429,49 +429,22 @@ export default function TodayPage() {
           transition={{ type: "spring", stiffness: 260, damping: 32, mass: 0.9 }}
           className={cn("order-1 w-full min-w-0 lg:max-w-[720px]", !hasSide && "lg:mx-auto")}
         >
-        {/* One card for the top of the day: who and when, the week's numbers,
-            your streak, then what's next beside the shape of the week. */}
-        <header className="glass relative overflow-hidden rounded-[var(--radius-xl)]">
-          <div className="flex flex-col gap-4 px-5 pb-4 pt-5 sm:flex-row sm:items-start sm:justify-between sm:px-6 sm:pt-6">
-            <div className="min-w-0">
-              <p className="text-[13px] font-medium text-foreground-muted">{now.toFormat("cccc, LLLL d")}</p>
-              <h1 className="mt-1 text-balance text-[26px] font-semibold leading-[1.1] tracking-[-0.025em] text-foreground sm:text-[30px]">
-                {greeting}
-                {firstName ? `, ${firstName}` : ""}
-              </h1>
-              {showStats && (
-                <div className="-ml-2 mt-1.5 flex flex-wrap items-center">
-                  <StatTile value={groupCount(thisWeek)} label="due this week" onClick={() => setTab("todo")} />
-                  <span aria-hidden className="mx-1 h-3.5 w-px bg-border-strong" />
-                  <StatTile value={missingCount} label="missing" alert={missingCount > 0} onClick={() => setTab("missing")} />
-                  <span aria-hidden className="mx-1 h-3.5 w-px bg-border-strong" />
-                  <StatTile value={completedThisWeekCount} label="done" onClick={() => setTab("completed")} />
-                </div>
-              )}
+        <PageHeading
+          eyebrow={now.toFormat("cccc, LLLL d")}
+          title={<>{greeting}{firstName ? `, ${firstName}` : ""}</>}
+          subtitle={showStats ? (
+            <div className="-ml-2 mt-0.5 flex flex-wrap items-center">
+              <StatTile value={groupCount(thisWeek)} label="due this week" onClick={() => setTab("todo")} />
+              <span aria-hidden className="mx-1 h-3.5 w-px bg-border-strong" />
+              <StatTile value={missingCount} label="missing" alert={missingCount > 0} onClick={() => setTab("missing")} />
+              <span aria-hidden className="mx-1 h-3.5 w-px bg-border-strong" />
+              <StatTile value={completedThisWeekCount} label="done" onClick={() => setTab("completed")} />
             </div>
-            <div className="flex shrink-0 items-center gap-2">
-              <GreetingProgress compact />
-              <PlanTomorrowTrigger />
-              <button onClick={() => setCustomizeOpen(true)} aria-label="Customize Today" title="Customize" className="glass-control hidden size-9 items-center justify-center rounded-full text-foreground-muted transition-colors hover:text-foreground sm:flex">
-                <SlidersHorizontal className="size-4" />
-              </button>
-            </div>
-          </div>
-          <div className="grid gap-3 border-t border-border px-3 py-3 sm:px-4 md:grid-cols-[minmax(0,1fr)_minmax(0,300px)] md:items-stretch">
-            <UpNext embedded />
-            <WeekStrip
-              assignments={assignments}
-              tasks={tasks}
-              timezone={tz}
-              onPick={(iso) => {
-                releaseLinger();
-                const day = DateTime.fromISO(iso, { zone: tz });
-                setTab(day < now.startOf("day") ? "missing" : day <= thisWeekEnd ? "todo" : "next");
-                requestAnimationFrame(() => document.querySelector(`[data-day="${iso}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" }));
-              }}
-            />
-          </div>
-        </header>
+          ) : undefined}
+          aside={<GreetingProgress />}
+          actions={<><PlanTomorrowTrigger /><button onClick={() => setCustomizeOpen(true)} aria-label="Customize Today" title="Customize" className="glass-control flex size-9 items-center justify-center rounded-full text-foreground-muted transition-colors hover:text-foreground"><SlidersHorizontal className="size-4" /></button></>}
+        />
+        <UpNext />
         <div className="mt-4 flex flex-col gap-3 empty:hidden">
           <CanvasHealthAlert /><InstallPrompt /><PushPrompt />
         </div>
@@ -543,7 +516,7 @@ export default function TodayPage() {
                   <div className="flex flex-col gap-4">
                     <AnimatePresence initial={false}>
                       {groups.map((g) => (
-                        <motion.section key={g.key} data-day={g.key} className="scroll-mt-24" layout="position" initial={{ opacity: 0, y: 9 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, height: 0, marginTop: -28, overflow: "hidden", transition: { duration: 0.34, delay: 0.12, ease: [0.32, 0.72, 0, 1] } }} transition={{ ...ROW_GLIDE, opacity: { duration: 0.25 }, y: { duration: 0.3 } }}>
+                        <motion.section key={g.key} layout="position" initial={{ opacity: 0, y: 9 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, height: 0, marginTop: -28, overflow: "hidden", transition: { duration: 0.34, delay: 0.12, ease: [0.32, 0.72, 0, 1] } }} transition={{ ...ROW_GLIDE, opacity: { duration: 0.25 }, y: { duration: 0.3 } }}>
                           <div className="glass relative rounded-[var(--radius-lg)]">
                             <DayHeader title={g.title} date={g.date} count={g.assignments.length + g.tasks.length} highlight={g.highlight} color={g.color} />
                             <DueStyleContext.Provider value={value === "everything" && groupBy === "class" ? "full" : "time"}>
