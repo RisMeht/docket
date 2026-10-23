@@ -52,3 +52,4 @@ skills-lock.json
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+/.taste-skill
