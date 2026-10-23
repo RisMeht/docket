@@ -42,7 +42,7 @@ export function GoogleCalendarWidget({ timezone, selectedDate }: { timezone: str
         <CalendarDays className="size-3.5" /> Google Calendar
       </h3>
       {!data ? (
-        <div className="h-16 animate-pulse rounded-[var(--radius-lg)] bg-surface" />
+        <div className="h-16 animate-pulse rounded-[var(--radius-lg)] bg-overlay-hover" />
       ) : dayEvents.length === 0 ? (
         <p className="rounded-[var(--radius-lg)] border border-dashed border-border p-4 text-center text-[13px] text-foreground-subtle">
           Nothing on your calendar this day.

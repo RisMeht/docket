@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { useLastDefined } from "@/lib/use-last-defined";
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useMemo, useState, type ReactNode } from "react";
@@ -199,14 +201,14 @@ function SearchField({ value, onChange, placeholder }: { value: string; onChange
 /** A titled glass card holding a list — the one building block of this page. */
 function Section({ title, count, tone, icon, action, children }: { title: string; count?: number; tone?: string; icon?: ReactNode; action?: ReactNode; children: ReactNode }) {
   return (
-    <section className="glass relative overflow-hidden rounded-[var(--radius-xl)]">
-      <div className="flex items-center gap-2 px-4 pb-2 pt-3.5">
+    <section className="glass relative overflow-hidden rounded-[var(--radius-lg)]">
+      <div className="flex min-h-11 items-center gap-2 px-4 pb-1 pt-3">
         {icon}
-        <h3 className="text-[14px] font-semibold tracking-tight" style={{ color: tone ?? "var(--foreground)" }}>
+        <h3 className="text-[15px] font-semibold tracking-tight" style={{ color: tone ?? "var(--foreground)" }}>
           {title}
         </h3>
         {count != null && (
-          <span className="rounded-full bg-overlay-hover px-2 py-px text-[12px] font-semibold tabular-nums text-foreground-muted">
+          <span className="text-[13px] font-medium tabular-nums text-foreground-subtle">
             <AnimatedNumber value={count} />
           </span>
         )}
@@ -225,7 +227,7 @@ function CourseDetailContent() {
   const searchParams = useSearchParams();
   const courseId = params.courseId;
   const { assignments, timezone, isLoading, toggleComplete, toggleStar, update } = useAssignmentActions();
-  const { courses, mutate: mutateCourses } = useCourses();
+  const { courses, isLoading: coursesLoading, mutate: mutateCourses } = useCourses();
   const { people, isLoading: peopleLoading } = useCoursePeople(courseId);
   const { files } = useCourseFiles(courseId);
   const { modules } = useCourseModules(courseId);
@@ -314,11 +316,25 @@ function CourseDetailContent() {
     }
   }
 
+  if (!course && !coursesLoading && !isLoading) {
+    return (
+      <div className="mx-auto flex w-full max-w-5xl flex-col p-4 md:p-6">
+        <div className="glass flex flex-col items-center gap-2 rounded-[var(--radius-lg)] px-6 py-14 text-center">
+          <p className="text-[15px] font-semibold text-foreground">This class isn&apos;t here anymore</p>
+          <p className="max-w-sm text-[14px] text-foreground-muted">It may have ended or been removed from Canvas.</p>
+          <Link href="/courses" className="glass-tint mt-3 flex h-9 items-center rounded-full px-4 text-[14px] font-semibold text-accent-foreground">
+            See your classes
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
   if (isLoading || !course) {
     return (
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 p-4 md:p-6">
-        <div className="h-44 animate-pulse rounded-[var(--radius-xl)] bg-surface" />
-        <div className="h-72 animate-pulse rounded-[var(--radius-xl)] bg-surface" />
+        <div className="h-44 animate-pulse rounded-[var(--radius-xl)] bg-overlay-hover" />
+        <div className="h-72 animate-pulse rounded-[var(--radius-xl)] bg-overlay-hover" />
       </div>
     );
   }
@@ -387,8 +403,8 @@ function CourseDetailContent() {
               aria-label="Edit the square class label"
               className="group relative -mt-9 flex size-[68px] items-center justify-center rounded-[20px] border border-white/35 text-[20px] font-semibold tracking-[-0.035em] text-white"
               style={{
-                background: `linear-gradient(145deg, color-mix(in srgb, ${course.color} 72%, white), ${course.color} 76%)`,
-                boxShadow: "0 0 0 4px var(--surface), 0 8px 18px -12px rgba(15,23,42,0.55), inset 0 1px 0 rgba(255,255,255,0.38)",
+                background: course.color,
+                boxShadow: "0 0 0 4px var(--surface), 0 6px 14px -10px rgba(15,23,42,0.5)",
               }}
             >
               {courseGlyph(course.badgeLabel ?? course.courseCode, course.name)}
@@ -446,9 +462,9 @@ function CourseDetailContent() {
 
         {/* Numbers strip: Stripe-style figures split by hairlines. */}
         <div className="grid grid-cols-3 border-t border-border/70">
-          <Stat value={toDoLive} label="To do" tone="var(--accent)" icon={<CalendarClock className="size-3.5" />} />
-          <Stat value={missing.length} label="Missing" tone={missing.length ? "var(--danger)" : undefined} icon={<AlertTriangle className="size-3.5" />} />
-          <Stat value={done} label="Done" tone="var(--success)" icon={<CheckCircle2 className="size-3.5" />} />
+          <Stat value={toDoLive} label="To do" />
+          <Stat value={missing.length} label="Missing" tone={missing.length ? "var(--danger)" : undefined} />
+          <Stat value={done} label="Done" />
         </div>
       </header>
 
@@ -689,13 +705,10 @@ function CourseDetailContent() {
   );
 }
 
-function Stat({ icon, value, label, tone }: { icon: ReactNode; value: number; label: string; tone?: string }) {
+function Stat({ value, label, tone }: { icon?: ReactNode; value: number; label: string; tone?: string }) {
   return (
     <div className="flex flex-col gap-1 border-l border-border/70 px-5 py-3.5 first:border-l-0 sm:px-7">
-      <span className="flex items-center gap-1.5 text-[12px] font-medium text-foreground-subtle">
-        <span style={{ color: tone ?? "var(--foreground-subtle)" }}>{icon}</span>
-        {label}
-      </span>
+      <span className="text-[13px] text-foreground-muted">{label}</span>
       <span className="text-[24px] font-semibold leading-none tracking-[-0.025em] tabular-nums" style={{ color: value && tone ? tone : "var(--foreground)" }}>
         <AnimatedNumber value={value} />
       </span>

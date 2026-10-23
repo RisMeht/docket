@@ -4763,12 +4763,22 @@ html[data-glow] .heading-glow { background: var(--glow-bg) !important; opacity: 
 .reward-glass {
   position: relative;
   background: linear-gradient(160deg, color-mix(in srgb, var(--surface) 94%, transparent), color-mix(in srgb, var(--surface) 86%, transparent));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), inset 0 0 0 0.5px var(--border-strong), inset 0 -18px 28px -24px rgba(99, 102, 241, 0.22), 0 20px 40px -26px rgba(15, 23, 42, 0.35), 0 2px 6px rgba(15, 23, 42, 0.06);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), inset 0 0 0 0.5px var(--border-strong), var(--glass-shadow);
 }
 :root[data-theme="dark"] .reward-glass { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 20px 40px -26px rgba(0, 0, 0, 0.7); }
 .reward-chip { background: color-mix(in srgb, var(--surface) 70%, transparent); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 0 0 0.5px var(--border-strong); border-radius: 18px; }
 .reward-track { background: color-mix(in srgb, var(--overlay-hover-strong) 90%, transparent); box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.12); }
-.reward-fill { box-shadow: 0 0 14px -2px rgba(99, 102, 241, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.5); }
+.reward-fill { box-shadow: none; }
+/* Inside a Rewards section card, inner cards are just regions of it. */
+.reward-section .reward-glass,
+.reward-section .glass-note {
+  background: none;
+  box-shadow: none;
+}
+.reward-section .reward-glass::before,
+.reward-section .reward-glass::after {
+  display: none;
+}
 
 /* Text that sits straight on a scene always gets a glass backing, so it
    reads on any background (no blur: the scene stays sharp). */
@@ -5012,4 +5022,15 @@ html[data-fx] .check-burst .check-spark { display: none !important; }
 }
 .new-task-btn {
   animation: none;
+}
+
+/* Redesign: the Rewards hero is plain glass (no tinted light pools), and
+   progress bars don't shimmer on a loop. */
+.reward-hero::before,
+.reward-hero-calm::before {
+  display: none;
+}
+.bar-sheen::after {
+  animation: none;
+  display: none;
 }

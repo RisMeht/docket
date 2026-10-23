@@ -253,7 +253,7 @@ export function AnalyticsTab() {
       .sort((a, b) => (val(b, sort) as number) - (val(a, sort) as number));
   }, [data, q, seg, sort]);
 
-  if (!data) return <div className="h-40 animate-pulse rounded-[var(--radius-lg)] bg-surface" />;
+  if (!data) return <div className="h-40 animate-pulse rounded-[var(--radius-lg)] bg-overlay-hover" />;
   const k = data.kpis;
 
   return (

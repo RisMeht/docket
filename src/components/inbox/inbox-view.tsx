@@ -425,7 +425,7 @@ export function InboxView({ courseId, className, initialId }: { courseId?: strin
   }
 
 
-  if (isLoading) return <div className={cn("h-80 animate-pulse rounded-[var(--radius-lg)] bg-surface", className)} />;
+  if (isLoading) return <div className={cn("h-80 animate-pulse rounded-[var(--radius-lg)] bg-overlay-hover", className)} />;
 
   if (items.length === 0 && graded.length === 0) {
     return (

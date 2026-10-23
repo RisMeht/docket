@@ -47,14 +47,14 @@ function Rewards() {
 
   if (r.shared) {
     return (
-      <div className="mx-auto max-w-3xl p-4 md:p-6">
+      <div className="mx-auto max-w-[1080px] px-4 pb-16 pt-5 md:px-8 md:pt-7">
         <PageHeading eyebrow="Rewards" title="Rewards" subtitle="Rewards are for your own workspace. Switch back to earn XP." />
       </div>
     );
   }
   if (r.state && !r.enabled) {
     return (
-      <div className="mx-auto flex max-w-xl flex-col items-center gap-4 p-8 text-center">
+      <div className="glass mx-4 mt-10 flex max-w-xl flex-col items-center gap-4 rounded-[var(--radius-xl)] p-8 text-center sm:mx-auto">
         <Gem className="size-14 opacity-60" />
         <h1 className="text-[24px] font-semibold tracking-[-0.03em] text-foreground">Rewards are off</h1>
         <p className="text-[15px] leading-relaxed text-foreground-muted">XP, streaks and the shop are hidden everywhere. Your progress is saved, so nothing is lost if you turn them back on.</p>
@@ -66,7 +66,7 @@ function Rewards() {
   }
   if (!r.progress || !r.state) {
     return (
-      <div className="mx-auto flex max-w-4xl flex-col gap-4 p-4 md:p-6">
+      <div className="mx-auto flex w-full max-w-[1080px] flex-col gap-4 px-4 pt-5 md:px-8 md:pt-7">
         <div className="h-52 animate-pulse rounded-[28px] bg-overlay-hover" />
         <div className="h-72 animate-pulse rounded-[28px] bg-overlay-hover" />
       </div>
@@ -77,7 +77,7 @@ function Rewards() {
   const flame = p.streak === 0 ? "out" : p.streakAtRisk ? "risk" : "lit";
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 p-4 md:p-6">
+    <div className="mx-auto flex w-full max-w-[1080px] flex-col gap-5 px-4 pb-16 pt-5 md:px-8 md:pt-7">
       {/* ---------------------------------------------------------------- hero */}
       <motion.section initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: EASE }} className="reward-glass reward-hero-calm relative overflow-hidden rounded-[28px] p-5 sm:p-7" style={{ position: "relative" }}>
         <div className="relative flex flex-wrap items-center gap-x-8 gap-y-6 max-sm:flex-col max-sm:text-center">
@@ -191,14 +191,16 @@ function Rewards() {
   );
 }
 
+/** One card per section, its heading inside the glass. Cards nested in it
+ * lose their own surface (see .reward-section in globals.css). */
 function Section({ title, hint, children }: { title: string; hint?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <section>
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 className="glass-text text-[16px] font-semibold tracking-[-0.02em] text-foreground">{title}</h2>
-        {hint && <span className="glass-text text-[12px] font-medium text-foreground-muted">{hint}</span>}
+    <section className="reward-section reward-glass rounded-[var(--radius-lg)]">
+      <div className="flex min-h-11 items-center justify-between gap-3 px-5 pb-1 pt-4">
+        <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-foreground">{title}</h2>
+        {hint && <span className="text-[13px] font-medium text-foreground-muted">{hint}</span>}
       </div>
-      {children}
+      <div className="px-2 pb-3 sm:px-3">{children}</div>
     </section>
   );
 }
@@ -311,8 +313,7 @@ function Overview({ r }: { r: R }) {
               ["Clear a day", `+${RULES.clearTheDay} when everything due is done`],
               ["Clean week", `+${RULES.cleanWeek} for a week with nothing missed`],
             ].map(([a, b]) => (
-              <li key={a} className="flex items-center gap-3 rounded-[16px] px-3.5 py-3">
-                <Gem className="size-5 shrink-0" />
+              <li key={a} className="rounded-[16px] px-3.5 py-2.5">
                 <span className="text-[14px] leading-snug text-foreground-muted">
                   <b className="font-semibold text-foreground">{a}.</b> {b}
                 </span>
