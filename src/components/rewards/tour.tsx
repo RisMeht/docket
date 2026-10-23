@@ -102,7 +102,7 @@ function FairVisual() {
       <ul className="flex max-w-xs flex-col gap-1.5 text-left text-[13px] text-foreground-muted">
         {["Undo a check-off and its XP goes back", "Daily limits keep it fair", "Early bonuses need a real turn-in"].map((t, i) => (
           <motion.li key={t} {...stagger(i)} className="flex items-start gap-2">
-            <Check className="mt-0.5 size-4 shrink-0 text-emerald-500" weight="bold" />
+            <Check className="mt-0.5 size-4 shrink-0 text-success" weight="bold" />
             {t}
           </motion.li>
         ))}

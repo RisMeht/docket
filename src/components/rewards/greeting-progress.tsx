@@ -67,7 +67,7 @@ export function GreetingProgress({ className }: { className?: string }) {
                   initial={{ opacity: 0, x: 8, scale: 0.9 }}
                   animate={{ opacity: [0, 1, 1, 0], x: [8, 0, 0, -6], scale: 1 }}
                   transition={{ duration: 1.9, times: [0, 0.15, 0.7, 1], ease: "easeOut" }}
-                  className="absolute right-0 top-1/2 -translate-y-1/2 whitespace-nowrap rounded-full bg-accent px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-white"
+                  className="absolute right-0 top-1/2 -translate-y-1/2 whitespace-nowrap rounded-full bg-accent px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-accent-foreground"
                 >
                   +{g.xp}
                 </motion.span>

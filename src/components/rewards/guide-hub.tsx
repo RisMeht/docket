@@ -34,7 +34,7 @@ function Card({ title, icon, hint, children, className }: { title: string; icon:
   return (
     <section className={cn("glass relative overflow-hidden rounded-[var(--radius-xl)] p-5", className)}>
       <div className="mb-3 flex items-center gap-2.5">
-        <span className="flex size-9 items-center justify-center rounded-[12px] text-amber-600 dark:text-amber-300">{icon}</span>
+        <span className="flex size-9 items-center justify-center rounded-[12px] text-amber-700 dark:text-amber-300">{icon}</span>
         <div className="min-w-0">
           <h2 className="text-[16px] font-semibold tracking-tight text-foreground">{title}</h2>
           {hint && <p className="text-[13px] text-foreground-muted">{hint}</p>}
@@ -61,7 +61,7 @@ function NotAGuide() {
       <PageHeading eyebrow="Docket Guides" title="The regulars" subtitle="Guides are students picked by Docket for being here day after day." />
       <section className="glass mt-4 rounded-[var(--radius-xl)] p-6">
         <div className="flex items-center gap-3">
-          <span className="flex size-12 items-center justify-center rounded-[15px] bg-amber-500 text-white">
+          <span className="flex size-12 items-center justify-center rounded-[15px] bg-amber-600 text-white">
             <Star className="size-6" weight="bold" />
           </span>
           <p className="text-[14px] leading-snug text-foreground-muted">There&apos;s no application. Use Docket, keep your streak, and send ideas. Guides are picked from the most loyal students.</p>
@@ -229,7 +229,7 @@ export function GuideHub({ embedded = false }: { embedded?: boolean }) {
                     <button
                       disabled={sent || data.kudos.left === 0 || busy === m.userId}
                       onClick={() => void run(m.userId, { action: "kudos", to: m.userId, message: msg }, `Kudos sent to ${m.name}`)}
-                      className={cn("h-8 rounded-full px-3 text-[13px] font-semibold", sent ? "bg-success-soft text-success" : "bg-amber-400/20 text-amber-700 hover:brightness-95 disabled:opacity-50 dark:text-amber-300")}
+                      className={cn("h-8 rounded-full px-3 text-[13px] font-semibold", sent ? "bg-success-soft text-success" : "bg-foreground text-background transition-[opacity,scale] hover:opacity-90 active:scale-[0.97] disabled:bg-overlay-hover-strong disabled:text-foreground-muted")}
                     >
                       {sent ? "Sent" : "Give"}
                     </button>

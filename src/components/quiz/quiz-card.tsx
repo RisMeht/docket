@@ -525,7 +525,7 @@ function AnswerInput({ q, value, onChange }: { q: Question; value: unknown; onCh
             const on = picked.includes(a.id);
             return (
               <button key={a.id} role="checkbox" aria-checked={on} onClick={() => onChange(on ? picked.filter((x) => x !== a.id) : [...picked, a.id])} className={cn(opt, on ? "border-accent bg-accent-soft" : "border-border hover:bg-overlay-hover")}>
-                <span className={cn("mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-md border", on ? "border-accent bg-accent text-white" : "border-border-strong")}>{on && <Check className="size-3.5" weight="bold" />}</span>
+                <span className={cn("mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-md border", on ? "border-accent bg-accent text-accent-foreground" : "border-border-strong")}>{on && <Check className="size-3.5" weight="bold" />}</span>
                 <span className="canvas-content min-w-0 break-words" dangerouslySetInnerHTML={{ __html: sanitizeCanvasHtml(a.html || a.text || "") }} />
               </button>
             );

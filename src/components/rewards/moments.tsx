@@ -44,7 +44,7 @@ function Art({ m }: { m: Moment }) {
 }
 
 const LABEL: Record<Moment["kind"], string> = { badge: "Badge earned", quest: "Quest complete", quests: "All quests done", streak: "Streak" };
-const TINT: Record<Moment["kind"], string> = { badge: "text-amber-600 dark:text-amber-300", quest: "text-emerald-600 dark:text-emerald-400", quests: "text-emerald-600 dark:text-emerald-400", streak: "text-orange-600 dark:text-orange-300" };
+const TINT: Record<Moment["kind"], string> = { badge: "text-amber-700 dark:text-amber-300", quest: "text-emerald-700 dark:text-emerald-400", quests: "text-emerald-600 dark:text-emerald-400", streak: "text-orange-600 dark:text-orange-300" };
 
 /** One notification at a time, dropping in under the top bar like an iOS
  * banner: glass, compact, with a hairline timer. Tap to dismiss. */

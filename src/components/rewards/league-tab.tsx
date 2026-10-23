@@ -56,7 +56,7 @@ export function LeagueTab() {
               "Top finishers move up a league; the bottom move down.",
             ].map((t) => (
               <li key={t} className="flex gap-2.5">
-                <Check className="mt-0.5 size-4 shrink-0 text-emerald-500" weight="bold" />
+                <Check className="mt-0.5 size-4 shrink-0 text-success" weight="bold" />
                 {t}
               </li>
             ))}
@@ -115,11 +115,11 @@ export function LeagueTab() {
               className={cn("relative flex items-center gap-3.5 px-4 py-3 text-[14px]", i > 0 && "border-t border-border", s.you && "bg-accent-soft")}
             >
               <span className={cn("absolute inset-y-0 left-0 w-1", promo ? "bg-emerald-500" : demo ? "bg-danger/70" : "bg-transparent")} />
-              <span className={cn("w-6 text-center text-[13px] font-semibold tabular-nums", s.rank <= 3 ? "text-amber-500" : "text-foreground-subtle")}>{s.rank}</span>
+              <span className={cn("w-6 text-center text-[13px] font-semibold tabular-nums", s.rank <= 3 ? "text-amber-700 dark:text-amber-300" : "text-foreground-subtle")}>{s.rank}</span>
               <span className="relative shrink-0">
                 <RewardAvatar initials={s.name.slice(0, 1)} icon={s.look?.icon ?? null} frame={s.look?.frame ?? null} className="size-9 text-[13px]" />
                 {s.look?.guide && (
-                  <span title="Docket Guide" className="absolute -bottom-0.5 -right-0.5 flex size-4 items-center justify-center rounded-full bg-amber-500 text-white shadow-[0_0_0_2px_var(--surface)]">
+                  <span title="Docket Guide" className="absolute -bottom-0.5 -right-0.5 flex size-4 items-center justify-center rounded-full bg-amber-600 text-white shadow-[0_0_0_2px_var(--surface)]">
                     <Star className="size-2.5" weight="bold" />
                   </span>
                 )}
@@ -131,7 +131,7 @@ export function LeagueTab() {
                 </span>
                 {s.look?.title && <span className="block truncate text-[12px] font-semibold text-foreground-muted">{s.look.title}</span>}
               </span>
-              {promo && <ArrowUp className="size-4 text-emerald-500" weight="bold" />}
+              {promo && <ArrowUp className="size-4 text-success" weight="bold" />}
               <span className="w-16 text-right font-semibold tabular-nums text-foreground">{s.xp}</span>
             </motion.li>
           );
@@ -163,7 +163,7 @@ function GuideShouts() {
     <div className="flex flex-col gap-2">
       {shouts.map((s) => (
         <motion.div key={s.name + s.at} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="reward-glass flex items-start gap-3 rounded-[20px] px-4 py-3">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-[12px] bg-amber-500 text-white">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-[12px] bg-amber-600 text-white">
             <Megaphone className="size-4" />
           </span>
           <span className="min-w-0 flex-1">

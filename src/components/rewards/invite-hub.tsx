@@ -93,7 +93,7 @@ export function InviteHub({ embedded = false }: { embedded?: boolean }) {
   return (
     <div className={embedded ? "w-full" : "mx-auto w-full max-w-5xl px-4 pb-14 pt-6 md:px-8 md:pt-8"}>
       {/* Hero */}
-      <header className="relative overflow-hidden rounded-[var(--radius-xl)] bg-accent p-6 text-white sm:p-9">
+      <header className="relative overflow-hidden rounded-[var(--radius-xl)] bg-[#1d5fb8] p-6 text-white sm:p-9">
         {/* The prize itself, set large on the right. */}
         <Gem aria-hidden className="pointer-events-none absolute -right-6 top-1/2 hidden size-48 -translate-y-1/2 rotate-12 opacity-90 sm:block" />
         <div className="relative max-w-xl">
@@ -103,7 +103,7 @@ export function InviteHub({ embedded = false }: { embedded?: boolean }) {
           <div className="mt-5 flex flex-wrap items-center gap-2">
             <div className="flex min-w-0 flex-1 items-center gap-2 rounded-full bg-white/20 py-1.5 pl-4 pr-1.5 backdrop-blur">
               <span className="min-w-0 flex-1 truncate text-[14px] font-semibold">{data.link.replace(/^https?:\/\//, "")}</span>
-              <button onClick={copy} className="flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-white px-4 text-[13px] font-semibold text-accent transition-transform active:scale-95">
+              <button onClick={copy} className="flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-white px-4 text-[13px] font-semibold text-[#1d5fb8] transition-transform active:scale-95">
                 {copied ? <Check className="size-4" weight="bold" /> : <Copy className="size-4" />} {copied ? "Copied" : "Copy"}
               </button>
             </div>
@@ -231,7 +231,7 @@ export function InviteHub({ embedded = false }: { embedded?: boolean }) {
               <ol className="mt-2 flex flex-col">
                 {data.top.map((t, i) => (
                   <li key={t.name + i} className="flex items-center gap-3 py-1.5 text-[14px]">
-                    <span className={cn("w-5 text-center font-semibold tabular-nums", i < 3 ? "text-amber-500" : "text-foreground-subtle")}>{i + 1}</span>
+                    <span className={cn("w-5 text-center font-semibold tabular-nums", i < 3 ? "text-amber-700 dark:text-amber-300" : "text-foreground-subtle")}>{i + 1}</span>
                     <span className="min-w-0 flex-1 truncate font-medium text-foreground">{t.name}</span>
                     <span className="font-semibold tabular-nums text-foreground">{t.n}</span>
                   </li>

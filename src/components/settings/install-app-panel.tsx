@@ -68,7 +68,7 @@ export function InstallAppPanel({ index = 0 }: { index?: number }) {
 function Step({ n, children }: { n: number; children: React.ReactNode }) {
   return (
     <li className="flex items-center gap-3 text-[14px] text-foreground">
-      <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-accent text-[12px] font-semibold text-white">{n}</span>
+      <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-accent text-[12px] font-semibold text-accent-foreground">{n}</span>
       <span>{children}</span>
     </li>
   );

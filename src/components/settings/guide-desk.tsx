@@ -41,7 +41,7 @@ export function GuideDesk() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center gap-3">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-[14px] bg-amber-500 text-white">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-[14px] bg-amber-600 text-white">
           <Star className="size-5" weight="bold" />
         </span>
         <div>
@@ -52,7 +52,7 @@ export function GuideDesk() {
       <ul className="flex flex-col gap-1.5">
         {PERKS.map((p) => (
           <li key={p} className="flex gap-2.5 text-[14px] text-foreground-muted">
-            <Check className="mt-0.5 size-4 shrink-0 text-emerald-500" weight="bold" />
+            <Check className="mt-0.5 size-4 shrink-0 text-success" weight="bold" />
             {p}
           </li>
         ))}

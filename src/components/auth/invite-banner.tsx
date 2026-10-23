@@ -26,7 +26,7 @@ export function InviteBanner() {
     <motion.div
       initial={{ opacity: 0, y: -6, scale: 0.98 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
-      className="mb-5 flex items-center gap-3 rounded-[18px] bg-accent p-3.5 text-white"
+      className="mb-5 flex items-center gap-3 rounded-[18px] bg-[#1d5fb8] p-3.5 text-white"
     >
       <Gift className="size-7 shrink-0" />
       <span className="min-w-0">

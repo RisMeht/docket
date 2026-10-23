@@ -232,7 +232,7 @@ export function SpotlightTour() {
                     <span />
                   )}
                   {(!isAction || stuck) && (
-                    <button onClick={() => next()} className="flex h-9 items-center gap-1.5 rounded-full bg-accent px-4 text-[14px] font-semibold text-white transition-[filter,transform] hover:brightness-110 active:scale-[0.97]">
+                    <button onClick={() => next()} className="flex h-9 items-center gap-1.5 rounded-full bg-accent px-4 text-[14px] font-semibold text-accent-foreground transition-[filter,transform] hover:brightness-110 active:scale-[0.97]">
                       Next <ArrowRight className="size-3.5" />
                     </button>
                   )}
@@ -257,7 +257,7 @@ function Welcome({ onStart, onSkip }: { onStart: () => void; onSkip: () => void 
         initial={{ scale: 0.4, rotate: -20, opacity: 0 }}
         animate={{ scale: 1, rotate: 0, opacity: 1 }}
         transition={{ type: "spring", stiffness: 320, damping: 16, delay: 0.1 }}
-        className="mt-1 flex size-14 items-center justify-center rounded-[18px] bg-accent text-white"
+        className="mt-1 flex size-14 items-center justify-center rounded-[18px] bg-accent text-accent-foreground"
       >
         <Sparkles className="size-7" />
       </motion.span>
@@ -266,7 +266,7 @@ function Welcome({ onStart, onSkip }: { onStart: () => void; onSkip: () => void 
         You&apos;ll learn it by using it: tap the real buttons as we go. It takes about two minutes and you can skip any step.
       </p>
       <div className="mt-5 flex w-full flex-col gap-2">
-        <button onClick={onStart} className="flex h-11 items-center justify-center gap-2 rounded-full bg-accent text-[15px] font-semibold text-white transition-[filter,transform] hover:brightness-110 active:scale-[0.98]">
+        <button onClick={onStart} className="flex h-11 items-center justify-center gap-2 rounded-full bg-accent text-[15px] font-semibold text-accent-foreground transition-[filter,transform] hover:brightness-110 active:scale-[0.98]">
           Show me around <ArrowRight className="size-4" />
         </button>
         <button onClick={onSkip} className="h-9 rounded-full text-[13px] font-medium text-foreground-subtle transition-colors hover:text-foreground">
@@ -310,7 +310,7 @@ function Finish({ done, onFinish }: { done: string[]; onFinish: () => void }) {
         </ul>
       )}
       <p className="mt-3 text-[13px] leading-relaxed text-foreground-muted">Replay this tour any time from Settings → App &amp; help.</p>
-      <button onClick={onFinish} className="mt-4 flex h-11 w-full items-center justify-center rounded-full bg-accent text-[15px] font-semibold text-white transition-[filter,transform] hover:brightness-110 active:scale-[0.98]">
+      <button onClick={onFinish} className="mt-4 flex h-11 w-full items-center justify-center rounded-full bg-accent text-[15px] font-semibold text-accent-foreground transition-[filter,transform] hover:brightness-110 active:scale-[0.98]">
         Start using Docket
       </button>
     </div>

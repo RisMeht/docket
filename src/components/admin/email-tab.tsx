@@ -179,7 +179,7 @@ export function EmailTab() {
                         onClick={() => setPicked((cur) => { const n = new Set(cur); if (on) n.delete(u.id); else n.add(u.id); return n; })}
                         className="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left hover:bg-overlay-hover"
                       >
-                        <span className={cn("flex size-4 shrink-0 items-center justify-center rounded border", on ? "border-accent bg-accent text-white" : "border-border-strong")}>
+                        <span className={cn("flex size-4 shrink-0 items-center justify-center rounded border", on ? "border-accent bg-accent text-accent-foreground" : "border-border-strong")}>
                           {on && <Check className="size-3" />}
                         </span>
                         <span className="min-w-0 flex-1 truncate text-[13px] text-foreground">{u.name}</span>

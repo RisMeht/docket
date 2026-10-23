@@ -86,7 +86,7 @@ function Rewards() {
               <RewardAvatar initials={initials} icon={r.equipped.icon} frame={r.equipped.frame} className="size-[56px]" />
             </LevelRing>
             <span
-              className="absolute -bottom-1 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-accent text-accent-foreground px-3 py-1 text-[12px] font-semibold tabular-nums text-white"
+              className="absolute -bottom-1 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-accent text-accent-foreground px-3 py-1 text-[12px] font-semibold tabular-nums text-accent-foreground"
               style={{ position: "absolute" }}
             >
               Level {p.level}
@@ -281,7 +281,7 @@ function Overview({ r }: { r: R }) {
                 <span
                   className={cn(
                     "flex size-11 items-center justify-center rounded-full sm:size-12",
-                    d.on ? "bg-orange-500 text-white" : d.ice ? "bg-sky-400/20" : d.today ? "bg-overlay-hover-strong ring-2 ring-orange-400/70" : "bg-overlay-hover"
+                    d.on ? "bg-orange-600 text-white" : d.ice ? "bg-sky-400/20" : d.today ? "bg-overlay-hover-strong ring-2 ring-orange-400/70" : "bg-overlay-hover"
                   )}
                 >
                   {d.on ? <Flame className="h-6 w-4.5" /> : d.ice ? <Crystal className="size-6" /> : d.weekend ? <span className="size-1.5 rounded-full bg-foreground-subtle/50" /> : d.future ? null : <span className="size-1.5 rounded-full bg-danger/50" />}
@@ -806,7 +806,7 @@ function Locker({ r, initials, name, goShop }: { r: R; initials: string; name: s
               <h3 className="text-[15px] font-semibold tracking-tight text-foreground">{empty.length === slots.length ? "Your locker is empty" : "Still empty"}</h3>
               <p className="text-[13px] text-foreground-muted">{empty.map((e) => e.title).join(", ")}</p>
             </div>
-            <button onClick={goShop} className="h-9 shrink-0 rounded-full bg-accent px-4 text-[13px] font-semibold text-white transition-transform active:scale-95">
+            <button onClick={goShop} className="h-9 shrink-0 rounded-full bg-accent px-4 text-[13px] font-semibold text-accent-foreground transition-transform active:scale-95">
               Go to the shop
             </button>
           </section>

@@ -325,7 +325,7 @@ export function TopBar() {
               <button className="relative ml-1" data-tour="themes">
                 <RewardAvatar initials={initials} icon={rewards.enabled ? rewards.equipped.icon : null} frame={rewards.enabled ? rewards.equipped.frame : null} />
                 {me?.user?.isGuide && (
-                  <span title="Docket Guide" className="absolute -bottom-0.5 -right-0.5 flex size-4 items-center justify-center rounded-full bg-amber-500 text-white shadow-[0_0_0_2px_var(--surface)]">
+                  <span title="Docket Guide" className="absolute -bottom-0.5 -right-0.5 flex size-4 items-center justify-center rounded-full bg-amber-600 text-white shadow-[0_0_0_2px_var(--surface)]">
                     <Star className="size-2.5" weight="bold" />
                   </span>
                 )}
@@ -335,7 +335,7 @@ export function TopBar() {
               <DropdownMenuLabel className="flex flex-col gap-0.5 normal-case">
                 <span className="flex items-center gap-1.5 text-[13px] font-medium text-foreground">
                   {me?.user?.name}
-                  {me?.user?.isGuide && <span className="rounded-full bg-amber-400/20 px-1.5 py-px text-[12px] font-semibold text-amber-700 dark:text-amber-300">Guide</span>}
+                  {me?.user?.isGuide && <span className="rounded-full bg-amber-100 px-1.5 py-px text-[12px] font-semibold text-amber-900 dark:bg-amber-400/20 dark:text-amber-200">Guide</span>}
                 </span>
                 <span className="text-[12px] font-normal text-foreground-subtle">{me?.user?.email}</span>
               </DropdownMenuLabel>
@@ -377,12 +377,12 @@ export function TopBar() {
               <DropdownMenuItem onClick={() => router.push("/settings")}>
                 <Settings className="size-3.5" /> Settings
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => router.push("/invite")} className="text-violet-600 dark:text-violet-300">
-                <UserPlus className="size-3.5" /> Invite friends · 300 gems
+              <DropdownMenuItem onClick={() => router.push("/invite")}>
+                <UserPlus className="size-3.5 text-accent" /> Invite friends <span className="ml-auto pl-3 text-[12px] font-semibold text-accent">+300 gems</span>
               </DropdownMenuItem>
               {me?.user?.isGuide && (
-                <DropdownMenuItem onClick={() => router.push("/guide")} className="text-amber-700 dark:text-amber-300">
-                  <Star className="size-3.5" weight="bold" /> Guide dashboard
+                <DropdownMenuItem onClick={() => router.push("/guide")}>
+                  <Star className="size-3.5 text-amber-600 dark:text-amber-300" weight="bold" /> Guide dashboard
                 </DropdownMenuItem>
               )}
               {me?.user?.isAdmin && (

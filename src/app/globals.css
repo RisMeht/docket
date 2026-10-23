@@ -21,11 +21,11 @@
   --overlay-hover-strong: rgba(55, 53, 47, 0.09);
 
   --foreground: #37352f;
-  --foreground-muted: #6b6a67;
+  --foreground-muted: #5f5e5a;
   /* Was #9b9a97 — 2.8:1 on white, a real WCAG AA failure (needs 4.5:1),
      worse still against tinted scene glass. #726f68 holds ~5:1 on white and
      ~4.2:1 against the worst-case (lightest) scene tint. */
-  --foreground-subtle: #726f68;
+  --foreground-subtle: #6b6863;
 
   /* Was #2383e2 — 3.9:1 on white, short of AA's 4.5:1 for normal text.
      #1b76d0 holds 4.6:1 and reads as more deliberate, less pastel. */
@@ -35,11 +35,11 @@
   --accent-ring: rgba(35, 131, 226, 0.35);
   --accent-foreground: #ffffff;
 
-  --success: #2f9e5b;
+  --success: #1f7a45;
   --success-soft: rgba(47, 158, 91, 0.12);
-  --warning: #d9730d;
+  --warning: #b45309;
   --warning-soft: rgba(217, 115, 13, 0.12);
-  --danger: #e03e3e;
+  --danger: #c9302c;
   --danger-soft: rgba(224, 62, 62, 0.1);
   --neutral-soft: rgba(155, 154, 151, 0.16);
 
@@ -68,9 +68,9 @@
   --overlay-hover-strong: rgba(255, 255, 255, 0.09);
 
   --foreground: #e9e9e7;
-  --foreground-muted: #9b9b99;
+  --foreground-muted: #a8a8a5;
   /* Was #6b6b69 — 3.3:1 on the dark bg. #807e7a holds ~4.3:1. */
-  --foreground-subtle: #807e7a;
+  --foreground-subtle: #908d88;
 
   --accent: #5b9eff;
   --accent-hover: #7cb0ff;
@@ -3389,7 +3389,7 @@ html[data-perf="lite"] .scene-picture {
 }
 
 [data-scene="reef"] {
-  --accent: #0d9488;
+  --accent: #0f766e;
   --accent-hover: #0f766e;
   --accent-soft: rgba(13, 148, 136, 0.1);
   --accent-ring: rgba(13, 148, 136, 0.32);
