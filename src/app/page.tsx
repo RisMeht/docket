@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { DocketWordmark } from "@/components/logo";
 import { NeutralThemeScope } from "@/components/theme-provider";
-import { LandingPage } from "@/components/landing/landing-page";
-import { FAQ } from "@/components/landing/faq";
+import { LandingHero } from "@/components/landing/hero";
+import { LandingFeatures } from "@/components/landing/features";
+import { LandingIntegrations, LandingSteps, LandingCta, LandingStatement, LandingThemes, LandingFaq } from "@/components/landing/sections";
+import { LandingNav } from "@/components/landing/nav";
 import { MaintenanceScreen } from "@/components/maintenance-screen";
 import { getSiteSettings } from "@/lib/site-settings";
 import { isCurrentUserAdmin } from "@/lib/admin";
@@ -14,7 +18,28 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
-
+const FAQ = [
+  {
+    q: "Is Docket free?",
+    a: "Yes. There's nothing to pay for.",
+  },
+  {
+    q: "Does Docket work with my school's Canvas?",
+    a: "If your school uses Canvas, yes. You connect with your school's Canvas address and an access token you make in Canvas settings. Docket walks you through it.",
+  },
+  {
+    q: "Is it safe to connect my Canvas account?",
+    a: "Your Canvas token is encrypted on the server and never sent back to your browser. You can disconnect any time in Settings.",
+  },
+  {
+    q: "Can I submit assignments from Docket?",
+    a: "Yes. Open an assignment and upload files, paste text or add a link. It goes straight to Canvas.",
+  },
+  {
+    q: "Is Docket made by Instructure?",
+    a: "No. A student made it. It isn't affiliated with Instructure, the company behind Canvas.",
+  },
+];
 
 const JSON_LD = {
   "@context": "https://schema.org",
@@ -36,17 +61,48 @@ const JSON_LD = {
   ],
 };
 
-export default async function Home() {
+export default async function LandingPage() {
   const settings = await getSiteSettings();
   if (settings.maintenanceMode && !(await isCurrentUserAdmin())) {
     return <MaintenanceScreen message={settings.maintenanceMessage} />;
   }
 
   return (
-    <>
+    <div className="landing-root relative isolate flex min-h-dvh flex-col bg-[#fbfbfd] text-[#1d1d1f]">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }} />
       <NeutralThemeScope />
-      <LandingPage />
-    </>
+      <LandingNav />
+
+      <main className="flex-1">
+        <LandingHero />
+        <LandingIntegrations />
+        <LandingStatement />
+        <LandingFeatures />
+        <LandingThemes />
+        <LandingSteps />
+        <LandingFaq items={FAQ} />
+        <LandingCta />
+      </main>
+
+      <footer className="px-5 py-12 sm:px-6">
+        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 md:flex-row md:items-center">
+          <div>
+            <DocketWordmark size={22} />
+            <p className="mt-2 text-[13px] text-[#1d1d1f]/50">A planner for Canvas, made by a student.</p>
+          </div>
+          <div className="flex gap-6 text-[13px] font-medium text-[#1d1d1f]/55">
+            <a href="#features" className="hover:text-[#1d1d1f]">Features</a>
+            <a href="#faq" className="hover:text-[#1d1d1f]">FAQ</a>
+            <Link href="/signup" className="hover:text-[#1d1d1f]">Sign up</Link>
+            <Link href="/login" className="hover:text-[#1d1d1f]">Log in</Link>
+            <Link href="/privacy" className="hover:text-[#1d1d1f]">Privacy</Link>
+            <Link href="/terms" className="hover:text-[#1d1d1f]">Terms</Link>
+          </div>
+        </div>
+        <p className="mx-auto mt-8 max-w-6xl text-[12px] text-[#1d1d1f]/35">
+          Docket isn&apos;t affiliated with or endorsed by Instructure, Inc.
+        </p>
+      </footer>
+    </div>
   );
 }
