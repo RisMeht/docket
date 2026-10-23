@@ -25,6 +25,7 @@ import { RubricFeedback } from "@/components/assignment/rubric-feedback";
 import { AssignmentFacts, useLiveAssignment } from "@/components/assignment/assignment-facts";
 import { PeerReviews } from "@/components/assignment/peer-reviews";
 import { QuizCard } from "@/components/quiz/quiz-card";
+import { PlanControls } from "@/components/assignment/plan-controls";
 
 interface Props {
   assignment: AssignmentDTO;
@@ -506,6 +507,7 @@ export function AssignmentDetail({
                   }))}
                 />
               </div>
+              <PlanControls assignment={assignment} timezone={timezone} onUpdated={onUpdated} />
             </section>
 
             <AssignmentFacts live={live} latePolicy={latePolicy} timezone={timezone} description={description} />

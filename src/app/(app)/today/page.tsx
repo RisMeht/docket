@@ -3,6 +3,8 @@
 import { AnimatedNumber } from "@/components/motion/animated-number";
 import { PageHeading } from "@/components/page-heading";
 import { UpNext } from "@/components/today/up-next";
+import { formatMinutes, usePlan } from "@/lib/plan";
+import { openUi } from "@/lib/ui-bus";
 import { DueStyleContext } from "@/components/today/due-style";
 import { cn } from "@/lib/utils";
 import { PushPrompt } from "@/components/push/push-controls";
@@ -13,7 +15,7 @@ import { useInboxFeed, feedItemHref, feedKindLabel, markFeedItemOpened } from "@
 import { useCallback, useMemo, useState, useEffect } from "react";
 import { useLinger } from "@/lib/use-linger";
 import { AnimatePresence, motion } from "framer-motion";
-import { AlertTriangle, SlidersHorizontal, Star, Mail } from "@/components/icons";
+import { AlertTriangle, Clock, SlidersHorizontal, Star, Mail } from "@/components/icons";
 import { DateTime } from "luxon";
 import { AssignmentRow } from "@/components/assignment/assignment-row";
 import { TaskRow } from "@/components/task/task-row";
@@ -42,6 +44,7 @@ function rowKey(r: Row) {
 
 export default function TodayPage() {
   const { assignments, timezone, isLoading, toggleComplete, toggleStar, update } = useAssignmentActions({ excludeHidden: true });
+  const { items: planEntries } = usePlan();
   const { items: inboxFeed } = useInboxFeed();
   const newFromTeachers = inboxFeed.filter((i) => i.unread);
   const { tasks, mutate: mutateTasks } = useTasks();
@@ -321,7 +324,17 @@ export default function TodayPage() {
 
   const showStats = widgets.stats && (groupCount(thisWeek) > 0 || missingCount > 0 || completedThisWeekCount > 0);
   const missingPreview = missingAlerts.slice(0, 5);
-  const hasSide = (widgets.missingAlerts && missingAlerts.length > 0) || (widgets.starred && starredCount > 0) || newFromTeachers.length > 0;
+  // Today's plan (from Plan tonight, or yesterday's Plan tomorrow), in order,
+  // skipping anything already done.
+  const todayIso = now.toISODate();
+  const planRows = planEntries
+    .filter((p) => p.plannedFor === todayIso)
+    .sort((a, b) => a.position - b.position)
+    .map((p) => (p.kind === "assignment" ? { kind: "assignment" as const, item: assignments.find((a) => a.id === p.id) } : { kind: "task" as const, item: tasks.find((t) => t.id === p.id) }))
+    .filter((r) => r.item && !(r.kind === "assignment" ? (r.item as AssignmentDTO).status === "completed" : (r.item as TaskDTO).completed)) as ({ kind: "assignment"; item: AssignmentDTO } | { kind: "task"; item: TaskDTO })[];
+  // Items without an estimate count as 30 minutes, like the timeline.
+  const planMinutes = planRows.reduce((n, r) => n + ((r.item as { estimateMinutes?: number | null }).estimateMinutes ?? 30), 0);
+  const hasSide = planRows.length > 0 || (widgets.missingAlerts && missingAlerts.length > 0) || (widgets.starred && starredCount > 0) || newFromTeachers.length > 0;
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pb-10 pt-6 md:px-8 md:pt-8">
@@ -346,6 +359,30 @@ export default function TodayPage() {
           className="order-2 flex flex-col lg:sticky lg:top-6"
         >
           <AnimatePresence initial={false}>
+            {planRows.length > 0 && (
+              <Collapse key="plan" group className="pb-5">
+                <SidePanel
+                  tone="accent"
+                  icon={<Clock className="size-3.5" />}
+                  title={now.hour >= 15 ? "Tonight's plan" : "Today's plan"}
+                  count={planRows.length}
+                  action={{ label: `About ${formatMinutes(planMinutes)} · Edit`, onClick: () => openUi("plan-tonight") }}
+                >
+                  <RowList className="flex flex-col gap-0.5 p-1">
+                    {planRows.map((r) => (
+                      <Collapse key={`${r.kind}:${r.item.id}`}>
+                        {r.kind === "assignment" ? (
+                          <AssignmentRow compact glideOnMove={false} assignment={r.item} timezone={tz} onToggleComplete={toggleComplete} onToggleStar={toggleStar} onUpdated={update} />
+                        ) : (
+                          <TaskRow glideOnMove={false} task={r.item} timezone={tz} onToggleComplete={toggleTask} onToggleStar={toggleTaskStar} onDelete={deleteTask} onUpdated={updateTask} />
+                        )}
+                      </Collapse>
+                    ))}
+                  </RowList>
+                </SidePanel>
+              </Collapse>
+            )}
+
             {widgets.missingAlerts && missingAlerts.length > 0 && (
               <Collapse key="missing-alerts" group className="pb-5">
                 <SidePanel

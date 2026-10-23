@@ -1,5 +1,6 @@
 "use client";
 
+import { mutate as globalMutate } from "swr";
 import useSWR, { preload } from "swr";
 import { useCallback, useMemo } from "react";
 import { toast } from "sonner";
@@ -170,6 +171,7 @@ export function useAssignmentActions(opts: { excludeHidden?: boolean } = {}) {
         const data = await res.json();
         if (data.canvasModuleSync === "marked") toast.success("Marked done on Canvas too");
         if (data.canvasModuleSync === "unmarked") toast.success("Unmarked on Canvas too");
+        if ("plannedFor" in body) void globalMutate("/api/plan");
         return computeUpdated(current);
       },
       {

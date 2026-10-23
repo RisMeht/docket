@@ -4,7 +4,10 @@ import { useUiEvent } from "@/lib/ui-bus";
 import { useMemo, useState } from "react";
 import { DateTime } from "luxon";
 import { AnimatePresence, motion } from "framer-motion";
-import { Moon, ArrowRight, ArrowLeft, Star, Check, Sparkles, X } from "@/components/icons";
+import { Moon, ArrowRight, ArrowLeft, Star, Check, Sparkles, X, Clock } from "@/components/icons";
+import { mutate as globalMutate } from "swr";
+import { saveDayPlan } from "@/lib/plan";
+import { TonightFlow, TONIGHT_STEPS } from "@/components/plan-tomorrow/plan-tonight";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { AnimatedCheckToggle } from "@/components/motion/animated-icons";
 import { useAssignmentActions, useTasks } from "@/lib/hooks";
@@ -20,23 +23,32 @@ const STEPS = [
 type Step = (typeof STEPS)[number]["key"] | "done";
 const EASE = [0.32, 0.72, 0, 1] as const;
 
+/** "Plan tonight" until 9 PM, then "Plan tomorrow". The window switches
+ * between the two either way. */
 export function PlanTomorrowTrigger() {
-  const [open, setOpen] = useState(false);
-  useUiEvent("plan-tomorrow", () => setOpen(true));
+  const [open, setOpen] = useState<null | Mode>(null);
+  const [late] = useState(() => new Date().getHours() >= 21);
+  useUiEvent("plan-tomorrow", () => setOpen("tomorrow"));
+  useUiEvent("plan-tonight", () => setOpen("tonight"));
+  const mode: Mode = late ? "tomorrow" : "tonight";
   return (
     <>
       <button
-        onClick={() => setOpen(true)}
+        onClick={() => setOpen(mode)}
         className="glass-control flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium text-foreground transition-colors hover:text-accent"
       >
-        <Moon className="size-3.5" /> Plan tomorrow
+        {mode === "tonight" ? <Clock className="size-3.5" /> : <Moon className="size-3.5" />} {mode === "tonight" ? "Plan tonight" : "Plan tomorrow"}
       </button>
-      <PlanTomorrowDialog open={open} onOpenChange={setOpen} />
+      {open && <PlanTomorrowDialog initialMode={open} open={!!open} onOpenChange={(v) => !v && setOpen(null)} />}
     </>
   );
 }
 
-function PlanTomorrowDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
+type Mode = "tonight" | "tomorrow";
+
+function PlanTomorrowDialog({ open, onOpenChange, initialMode }: { open: boolean; onOpenChange: (v: boolean) => void; initialMode: Mode }) {
+  const [mode, setMode] = useState<Mode>(initialMode);
+  const [tonightStep, setTonightStep] = useState(0);
   const { assignments, timezone, toggleComplete, toggleStar } = useAssignmentActions();
   const { tasks, mutate: mutateTasks } = useTasks();
   const [step, setStep] = useState<Step>("wrap-up");
@@ -130,6 +142,15 @@ function PlanTomorrowDialog({ open, onOpenChange }: { open: boolean; onOpenChang
 
   async function finish() {
     setSaving(true);
+    // Tomorrow's picks become tomorrow's plan on Today, in this order.
+    await saveDayPlan(
+      tomorrow.toISODate()!,
+      focusIds.map((k) => {
+        const [kind, id] = k.split(":") as ["assignment" | "task", string];
+        return { kind, id };
+      })
+    ).catch(() => {});
+    void globalMutate("/api/plan");
     for (const key of focusIds) {
       const [kind, id] = key.split(":");
       if (kind === "assignment") await toggleStar(id, true);
@@ -152,7 +173,7 @@ function PlanTomorrowDialog({ open, onOpenChange }: { open: boolean; onOpenChang
       : step === "preview"
         ? { eyebrow: "Step 2 of 3", title: `${tomorrow.toFormat("cccc")} at a glance`, sub: tomorrowItems.length ? `${tomorrowItems.length} due ${tomorrow.toFormat("cccc")} · ${load.toLowerCase()}` : `Nothing due ${tomorrow.toFormat("cccc")}.` }
         : step === "focus"
-          ? { eyebrow: "Step 3 of 3", title: "Pick your top 3", sub: "They get starred, so they lead your Today page." }
+          ? { eyebrow: "Step 3 of 3", title: "Pick your top 3", sub: "They become tomorrow\u2019s plan on Today, and get starred." }
           : { eyebrow: "All set", title: `${tomorrow.toFormat("cccc")}'s set`, sub: "That's it for tonight." };
 
   return (
@@ -176,12 +197,27 @@ function PlanTomorrowDialog({ open, onOpenChange }: { open: boolean; onOpenChang
             transition={{ duration: 0.9, ease: EASE }}
           />
           <div className="relative md:mt-20">
-            <p className="text-[12px] font-semibold text-white/60">Tonight</p>
-            <p className="mt-0.5 text-[18px] font-semibold tracking-tight">{today.toFormat("cccc, LLL d")}</p>
+            <p className="text-[12px] font-semibold text-white/60">{mode === "tonight" ? "Tonight" : "Planning"}</p>
+            <p className="mt-0.5 text-[18px] font-semibold tracking-tight">{(mode === "tonight" ? today : tomorrow).toFormat("cccc, LLL d")}</p>
           </div>
-          <ol className="relative mt-4 flex gap-1.5 md:mt-8 md:flex-col md:gap-1">
-            {STEPS.map((s, i) => {
-              const state = stepIndex > i ? "done" : stepIndex === i ? "current" : "next";
+          {/* Tonight or tomorrow: one window, two plans. */}
+          <div role="tablist" aria-label="What to plan" className="relative mt-4 grid grid-cols-2 rounded-full bg-white/10 p-1 text-[13px] font-semibold">
+            {(["tonight", "tomorrow"] as const).map((m) => (
+              <button
+                key={m}
+                role="tab"
+                aria-selected={mode === m}
+                onClick={() => setMode(m)}
+                className={cn("h-8 rounded-full transition-colors duration-200", mode === m ? "bg-white text-[#1e1b4b]" : "text-white/75 hover:text-white")}
+              >
+                {m === "tonight" ? "Tonight" : "Tomorrow"}
+              </button>
+            ))}
+          </div>
+          <ol className="relative mt-4 flex gap-1.5 md:mt-6 md:flex-col md:gap-1">
+            {(mode === "tonight" ? TONIGHT_STEPS : STEPS).map((s, i) => {
+              const idx = mode === "tonight" ? tonightStep : stepIndex;
+              const state = idx > i ? "done" : idx === i ? "current" : "next";
               return (
                 <li key={s.key} className="min-w-0 flex-1 md:flex-none">
                   <div
@@ -216,6 +252,10 @@ function PlanTomorrowDialog({ open, onOpenChange }: { open: boolean; onOpenChang
             <X className="size-4" />
           </button>
 
+          {mode === "tonight" ? (
+            <TonightFlow onStep={setTonightStep} onClose={() => handleOpenChange(false)} />
+          ) : (
+          <>
           <div className="shrink-0 px-6 pb-3 pt-6 sm:px-7">
             <AnimatePresence mode="wait" initial={false}>
               <motion.div key={step} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.2, ease: EASE }}>
@@ -386,7 +426,7 @@ function PlanTomorrowDialog({ open, onOpenChange }: { open: boolean; onOpenChang
                     )}
                     <p className="text-[13px] text-foreground-subtle">
                       {wrapped > 0 ? `You wrapped up ${wrapped} ${wrapped === 1 ? "thing" : "things"} tonight. ` : ""}
-                      Your picks are starred on Today.
+                      Tomorrow, they&apos;re your plan on Today.
                     </p>
                   </div>
                 )}
@@ -413,6 +453,8 @@ function PlanTomorrowDialog({ open, onOpenChange }: { open: boolean; onOpenChang
               {step === "done" ? <Moon className="size-4" /> : step === "focus" ? <Check className="size-4" /> : <ArrowRight className="size-4" />}
             </button>
           </footer>
+          </>
+          )}
         </section>
       </DialogContent>
     </Dialog>

@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.8.1";
+export const VERSION = "1.9.0";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,22 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.9.0",
+    date: "2026-10-23",
+    title: "Plan tonight",
+    summary: "Pick what you'll do tonight, say how long each takes, and see when you'll be done.",
+    highlights: [
+      { icon: "target", title: "Plan tonight", text: "Choose tonight's work, set a finish time and get a timeline with breaks. Move anything that won't fit to tomorrow." },
+      { icon: "calendar", title: "Time it'll take", text: "Every assignment can have an estimate and a day you'll work on it." },
+      { icon: "layers", title: "Your plan on Today", text: "Tonight's plan sits at the top of Today, in order, with the total time." },
+    ],
+    items: [
+      "The plan button says Plan tonight until 9 PM, then Plan tomorrow. Switch between them in the window.",
+      "Set Time it'll take and Work on it in any assignment's window. Estimates show on the assignment's row.",
+      "Tomorrow's top 3 now become tomorrow's plan on Today.",
+    ],
+  },
   {
     version: "1.8.1",
     date: "2026-10-23",

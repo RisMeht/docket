@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { setItemPlan } from "@/lib/plan-items";
 import { requireUser, handleApiError, jsonError } from "@/lib/api-helpers";
 import { prisma } from "@/lib/prisma";
 import { assignmentUpdateSchema } from "@/lib/validations";
@@ -28,7 +29,9 @@ export async function PATCH(request: NextRequest, ctx: RouteContext<"/api/assign
     const existing = await prisma.assignment.findUnique({ where: { id } });
     if (!existing || existing.userId !== user.id) return jsonError("Not found", 404);
 
-    const data: Record<string, unknown> = { ...body };
+    const { estimateMinutes, plannedFor, ...rest } = body;
+    if (estimateMinutes !== undefined || plannedFor !== undefined) await setItemPlan(user.id, "assignment", id, { estimateMinutes, plannedFor });
+    const data: Record<string, unknown> = { ...rest };
     if (body.reminderAt !== undefined) {
       data.reminderAt = body.reminderAt ? new Date(body.reminderAt) : null;
     }

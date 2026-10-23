@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireUser, handleApiError } from "@/lib/api-helpers";
 import { prisma } from "@/lib/prisma";
 import { classifyAssignment } from "@/lib/status";
+import { planMap, type PlanInfo } from "@/lib/plan-items";
 
 export async function GET() {
   try {
@@ -17,10 +18,14 @@ export async function GET() {
       orderBy: [{ dueAt: "asc" }],
     });
 
+    const plans = await planMap(user.id).catch(() => new Map<string, PlanInfo>());
     const withStatus = assignments.map((a) => {
       const submissionTypes = JSON.parse(a.submissionTypes) as string[];
+      const plan = plans.get(`assignment:${a.id}`);
       return {
         ...a,
+        estimateMinutes: plan?.estimateMinutes ?? null,
+        plannedFor: plan?.plannedFor ?? null,
         submissionTypes,
         status: classifyAssignment({ ...a, submissionTypes }, user.timezone),
       };

@@ -4,7 +4,8 @@ import { preloadAssignmentDescription } from "@/lib/hooks";
 
 import { memo, useEffect, useRef, useState } from "react";
 import { collapseRow, useCollapseOnExit, useExpandOnEnter, useFlipOnMove } from "@/components/motion/presence";
-import { Eye, EyeOff } from "@/components/icons";
+import { Clock, Eye, EyeOff } from "@/components/icons";
+import { formatMinutes } from "@/lib/plan";
 import { StatusBadge } from "@/components/status-badge";
 import { AnimatedCheckToggle, AnimatedStarToggle } from "@/components/motion/animated-icons";
 import { PriorityFlag } from "@/components/priority-flag";
@@ -160,6 +161,15 @@ export const AssignmentRow = memo(function AssignmentRow({ assignment, timezone,
                 </span>
               </>
             )}
+            {assignment.estimateMinutes ? (
+              <>
+                <span aria-hidden="true" className="text-foreground-subtle">·</span>
+                <span title="Time it'll take" className="flex shrink-0 items-center gap-1 text-foreground-subtle">
+                  <Clock className="size-3.5" />
+                  {formatMinutes(assignment.estimateMinutes)}
+                </span>
+              </>
+            ) : null}
             {kind && (
               <>
                 <span aria-hidden="true" className="text-foreground-subtle">·</span>

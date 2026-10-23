@@ -887,3 +887,8 @@ They're created on demand by `src/lib/task-columns.ts` (`ADD COLUMN IF NOT EXIST
 - Hidden means **off Today only** (Rishaan's call): `useAssignments({ excludeHidden: true })` / `useAssignmentActions(...)` is used by Today, and the sidebar's Today count skips hidden. Class pages, calendar, Missing, search and Grades still show them, with an Unhide pill on the row. `hiddenCount` is returned. Server-side reminders, feeds, emails and family view already skipped hidden ones (unchanged).
 - Hide: eye button on each row (hover only, not on touch screens) and in the assignment window header; both go through `setAssignmentHidden` (`src/lib/hide-assignment.ts`) which toasts with Undo. Unhide: `/hidden` page (More, Hidden), rows show an Unhide button.
 
+
+## Oct 23, 2026: Plan tonight + assignment estimates, v1.9.0 (Claude)
+- New on-demand table `PlanItem` (`src/lib/plan-items.ts`, created on first use like RewardState; nothing on Assignment/Task changed): per user and item ("assignment"/"task"), `estimateMinutes` (assignments only; tasks keep Task.estimateMinutes), `plannedFor` (YYYY-MM-DD) and `position`.
+- `/api/assignments` attaches `estimateMinutes` + `plannedFor` to each DTO; `PATCH /api/assignments/[id]` accepts both and writes PlanItem. `/api/plan` GET (all planned items), PUT (replace a day's plan in order), PATCH (move one item).
+- UI: `components/assignment/plan-controls.tsx` (Time it'll take, Work on it) in the assignment window; estimate chip on rows; Plan dialog has a Tonight/Tomorrow switch (`plan-tomorrow/plan-tonight.tsx`: pick, estimates inline, finish-by + breaks timeline, move overflow to tomorrow); Tomorrow's focus now also saves tomorrow's plan; Today shows "Tonight's plan"/"Today's plan" side card. `openUi("plan-tonight")` opens it.

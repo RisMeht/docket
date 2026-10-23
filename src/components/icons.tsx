@@ -373,6 +373,9 @@ import {
   NotebookMinimalisticLinearIcon,
   NotebookMinimalisticBoldIcon,
   NotebookMinimalisticBoldDuotoneIcon,
+  ArrowDownLinearIcon,
+  ArrowDownBoldIcon,
+  ArrowDownBoldDuotoneIcon,
 } from "@solar-icons/react";
 
 export type IconWeight = "linear" | "bold" | "duotone";
@@ -422,6 +425,7 @@ export const Apple = icon(SmartphoneLinearIcon, SmartphoneBoldIcon, SmartphoneBo
 export const ArrowLeft = icon(ArrowLeftLinearIcon, ArrowLeftBoldIcon, ArrowLeftBoldDuotoneIcon, "ArrowLeft");
 export const ArrowRight = icon(ArrowRightLinearIcon, ArrowRightBoldIcon, ArrowRightBoldDuotoneIcon, "ArrowRight");
 export const ArrowUp = icon(ArrowUpLinearIcon, ArrowUpBoldIcon, ArrowUpBoldDuotoneIcon, "ArrowUp");
+export const ArrowDown = icon(ArrowDownLinearIcon, ArrowDownBoldIcon, ArrowDownBoldDuotoneIcon, "ArrowDown");
 export const ArrowUpRight = icon(ArrowRightUpLinearIcon, ArrowRightUpBoldIcon, ArrowRightUpBoldDuotoneIcon, "ArrowUpRight");
 export const Ban = icon(ForbiddenLinearIcon, ForbiddenBoldIcon, ForbiddenBoldDuotoneIcon, "Ban");
 export const BarChart3 = icon(Chart2LinearIcon, Chart2BoldIcon, Chart2BoldDuotoneIcon, "BarChart3");

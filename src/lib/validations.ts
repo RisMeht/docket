@@ -58,6 +58,9 @@ export const assignmentUpdateSchema = z
     listId: z.string().nullable().optional(),
     reminderAt: z.string().datetime().nullable().optional(),
     hidden: z.boolean().optional(),
+    // Kept in the PlanItem table, not on the Assignment row.
+    estimateMinutes: z.number().int().min(5).max(24 * 60).nullable().optional(),
+    plannedFor: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
   })
   .strict();
 

@@ -50,6 +50,10 @@ export interface AssignmentDTO {
   listId: string | null;
   reminderAt: string | null;
   hidden: boolean;
+  /** The student's own guess at how long it takes, and the day they plan to
+   * work on it (YYYY-MM-DD). Docket-only, never sent to Canvas. */
+  estimateMinutes?: number | null;
+  plannedFor?: string | null;
   status: AssignmentStatus;
 }
 
