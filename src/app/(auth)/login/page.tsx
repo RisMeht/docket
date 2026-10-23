@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -14,14 +14,8 @@ function LoginForm() {
   const searchParams = useSearchParams();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(() => searchParams.get("error") ?? (searchParams.get("deactivated") ? "This account has been deactivated. Contact your administrator." : null));
   const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    const err = searchParams.get("error");
-    if (err) setError(err);
-    else if (searchParams.get("deactivated")) setError("This account has been deactivated. Contact your administrator.");
-  }, [searchParams]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -47,7 +41,7 @@ function LoginForm() {
   return (
     <div className="rounded-[var(--radius-xl)] border border-border bg-surface p-7 shadow-[var(--shadow-lg)]">
       <h1 className="text-[20px] font-semibold tracking-tight">Welcome back</h1>
-      <p className="mt-1 text-sm text-foreground-subtle">Log in to see what's due.</p>
+      <p className="mt-1 text-sm text-foreground-subtle">Log in to see what&apos;s due.</p>
 
       <div className="mt-6 flex flex-col gap-2.5">
         <GoogleButton />
@@ -61,11 +55,16 @@ function LoginForm() {
       <form onSubmit={submit} className="mt-1 flex flex-col gap-4">
         <div>
           <Label className="mb-1.5 block">Email</Label>
-          <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+          <Input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
         </div>
         <div>
-          <Label className="mb-1.5 block">Password</Label>
-          <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+          <div className="mb-1.5 flex items-baseline justify-between">
+            <Label>Password</Label>
+            <Link href="/forgot-password" className="text-[13px] text-foreground-subtle transition-colors hover:text-accent">
+              Forgot password?
+            </Link>
+          </div>
+          <Input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
         </div>
         {error && <p className="text-[13px] text-danger">{error}</p>}
         <Button type="submit" size="lg" disabled={loading} className="mt-1">

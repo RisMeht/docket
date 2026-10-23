@@ -4,6 +4,7 @@ import { canvasConnectSchema } from "@/lib/validations";
 import { normalizeCanvasBaseUrl, validateCanvasConnection } from "@/lib/canvas/client";
 import { connectCanvasAccount } from "@/lib/canvas/connect";
 import { DETECTED_TIMEZONE } from "@/lib/format";
+import { clientIp, hit, tooMany } from "@/lib/rate-limit";
 
 export const maxDuration = 60;
 
@@ -17,6 +18,8 @@ export const maxDuration = 60;
  */
 export async function POST(request: NextRequest) {
   try {
+    const limit = await hit(`canvas-login-ip:${clientIp(request)}`, 15, 900);
+    if (!limit.ok) return tooMany(limit.retryAfter);
     const raw = await request.json();
     const body = canvasConnectSchema.parse(raw);
     const timezone: string = typeof raw?.timezone === "string" && raw.timezone.length > 0 ? raw.timezone : DETECTED_TIMEZONE;

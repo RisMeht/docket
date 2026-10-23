@@ -27,7 +27,8 @@ import { SharedWorkspaceBar, WorkspaceThemeSync } from "@/components/workspace/w
 import { MaintenanceScreen } from "@/components/maintenance-screen";
 import { getSiteSettings } from "@/lib/site-settings";
 import { isCurrentUserAdmin } from "@/lib/admin";
-import { getCurrentUser } from "@/lib/auth";
+import { getCurrentUser, getSession } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
 import { SwrProvider } from "@/components/swr-provider";
 import { DocketViewer } from "@/components/docket-viewer";
 import { TaskDeepLink } from "@/components/task/task-detail";
@@ -48,7 +49,9 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   // until a fresh login or reactivation replaces it.)
   const user = await getCurrentUser();
   if (!user) {
-    redirect("/login?deactivated=1");
+    const session = await getSession();
+    const row = session ? await prisma.user.findUnique({ where: { id: session.userId }, select: { isActive: true } }) : null;
+    redirect(`/api/auth/logout?reason=${row && !row.isActive ? "deactivated" : "expired"}`);
   }
 
   // Only on the test site: the live site (docketplanner.me) is never locked,

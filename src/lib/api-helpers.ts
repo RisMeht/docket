@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { UnsafeUrlError } from "@/lib/net-guard";
 import type { User } from "@prisma/client";
 import { getCurrentUser } from "@/lib/auth";
 import { ZodError } from "zod";
@@ -26,6 +27,7 @@ export function handleApiError(err: unknown): NextResponse {
   if (err instanceof ZodError) {
     return jsonError(err.issues.map((i) => i.message).join(", "), 422);
   }
+  if (err instanceof UnsafeUrlError) return jsonError(err.message, 422);
   if (err instanceof CanvasApiError) {
     return jsonError(err.message, err.status && err.status >= 500 ? 502 : 422);
   }

@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { jwtVerify } from "jose";
 import { SESSION_COOKIE } from "@/lib/auth";
 
-const PUBLIC_PATHS = new Set(["/", "/login", "/signup", "/offline", "/privacy", "/terms"]);
+const PUBLIC_PATHS = new Set(["/", "/login", "/signup", "/forgot-password", "/reset-password", "/offline", "/privacy", "/terms"]);
 
 const CANONICAL_HOST = "docketplanner.me";
 
@@ -75,6 +75,20 @@ export async function proxy(request: NextRequest) {
   // API routes do their own auth; the proxy only enforces that shared
   // workspaces stay read-only.
   if (pathname.startsWith("/api/")) {
+    // Cross-site writes: a page on another website can't make a signed-in
+    // student's browser change things here. (Browser extensions, mail
+    // providers and server-to-server calls don't send a web Origin.)
+    if (!["GET", "HEAD", "OPTIONS"].includes(request.method)) {
+      const origin = request.headers.get("origin");
+      if (origin && /^https?:/.test(origin)) {
+        const host = request.headers.get("host") ?? "";
+        let originHost = "";
+        try {
+          originHost = new URL(origin).host;
+        } catch {}
+        if (originHost !== host) return NextResponse.json({ error: "Cross-site request blocked" }, { status: 403 });
+      }
+    }
     if (await sharedViewerBlocked(request)) {
       return NextResponse.json({ error: "This workspace was shared with you, so you can only add tasks and notes here." }, { status: 403 });
     }

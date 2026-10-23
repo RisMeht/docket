@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { aiAllowed } from "@/lib/ai-limit";
 import { spawnNextRepeat } from "@/lib/task-server";
 import { parseSubtasks } from "@/lib/task-repeat";
 import { resolveCanvasLink } from "@/lib/canvas/resolve-link";
@@ -1405,6 +1406,8 @@ export async function POST(request: NextRequest) {
     const user = await requireUser();
     if (!isAiConfigured()) return jsonError("AI isn't configured for this deployment yet.", 501);
     if (!(await siteFlags()).ai_assistant) return jsonError("The assistant is switched off for now. Try again later.", 503);
+    const blocked = await aiAllowed(user, "assistant");
+    if (blocked) return blocked;
 
     const body = await request.json();
     const history: { role: "user" | "assistant"; content: string }[] = Array.isArray(body?.messages) ? body.messages : [];

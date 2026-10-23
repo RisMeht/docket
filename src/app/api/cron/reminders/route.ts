@@ -18,7 +18,7 @@ export const maxDuration = 300;
  * last*SentAt fields make a duplicate cron run a no-op.
  */
 export async function GET(request: NextRequest) {
-  if (request.headers.get("authorization") !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (!process.env.CRON_SECRET || request.headers.get("authorization") !== `Bearer ${process.env.CRON_SECRET}`) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   // Everyone eligible is on this week's league board, whether or not they opened Docket.

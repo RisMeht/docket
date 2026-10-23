@@ -1,4 +1,5 @@
 import { SignJWT, jwtVerify } from "jose";
+import { createHash } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
@@ -22,7 +23,14 @@ export async function verifyPassword(password: string, hash: string): Promise<bo
 
 export type AuthMethod = "password" | "google" | "canvas" | "switch";
 
+/** A short fingerprint of the password hash, carried in the session: once
+ * the password changes, sessions made before it stop working. */
+function passwordVersion(hash: string): string {
+  return createHash("sha256").update(hash).digest("base64url").slice(0, 12);
+}
+
 interface SessionPayload {
+  pv?: string;
   sub: string; // userId
   method?: AuthMethod;
   // Set when viewing a workspace someone shared with you: the id of your own
@@ -30,8 +38,8 @@ interface SessionPayload {
   via?: string;
 }
 
-export async function createSessionToken(userId: string, method: AuthMethod, via?: string): Promise<string> {
-  return new SignJWT({ sub: userId, method, ...(via ? { via } : {}) } satisfies SessionPayload)
+export async function createSessionToken(userId: string, method: AuthMethod, via?: string, pv?: string): Promise<string> {
+  return new SignJWT({ sub: userId, method, ...(via ? { via } : {}), ...(pv ? { pv } : {}) } satisfies SessionPayload)
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime(`${SESSION_DURATION_SECONDS}s`)
@@ -43,6 +51,7 @@ interface VerifiedSession {
   method: AuthMethod | null;
   /** Your own account id when this session is a shared workspace. */
   via: string | null;
+  pv: string | null;
 }
 
 export async function verifySessionToken(token: string): Promise<VerifiedSession | null> {
@@ -55,6 +64,7 @@ export async function verifySessionToken(token: string): Promise<VerifiedSession
       userId: payload.sub,
       method: validMethods.includes(method as AuthMethod) ? (method as AuthMethod) : null,
       via: typeof payload.via === "string" ? payload.via : null,
+      pv: typeof payload.pv === "string" ? payload.pv : null,
     };
   } catch {
     return null;
@@ -62,7 +72,8 @@ export async function verifySessionToken(token: string): Promise<VerifiedSession
 }
 
 export async function setSessionCookie(userId: string, method: AuthMethod, via?: string): Promise<void> {
-  const token = await createSessionToken(userId, method, via);
+  const u = await prisma.user.findUnique({ where: { id: userId }, select: { passwordHash: true } }).catch(() => null);
+  const token = await createSessionToken(userId, method, via, u ? passwordVersion(u.passwordHash) : undefined);
   if (method !== "switch") {
     await prisma.user
       .update({ where: { id: userId }, data: { lastLoginAt: new Date(), lastLoginMethod: method, loginCount: { increment: 1 } } })
@@ -105,9 +116,12 @@ export async function getSessionUserId(): Promise<string | null> {
  * Callers decide whether to redirect or respond 401.
  */
 export async function getCurrentUser() {
-  const userId = await getSessionUserId();
-  if (!userId) return null;
-  const user = await prisma.user.findUnique({ where: { id: userId } });
+  const session = await getSession();
+  if (!session) return null;
+  const user = await prisma.user.findUnique({ where: { id: session.userId } });
   if (user && !user.isActive) return null;
+  // Signed in before the password last changed: no longer valid. (Older
+  // sessions without a fingerprint stay valid until they expire.)
+  if (user && session.pv && session.pv !== passwordVersion(user.passwordHash)) return null;
   return user;
 }

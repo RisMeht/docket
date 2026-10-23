@@ -112,6 +112,17 @@ export function verifyEmailHtml(name: string, verifyUrl: string): string {
 }
 
 
+export function resetPasswordHtml(name: string, url: string): string {
+  return emailShell(
+    "Reset your password",
+    `<p style="font-size:14px; line-height:1.6; color:#6b6a67; margin:0 0 20px;">
+       Hi ${name.split(" ")[0]}, someone asked to reset your Docket password. If it was you, choose a new one below.
+     </p>
+     <a href="${url}" style="${BUTTON_STYLE}">Choose a new password</a>
+     <p style="margin-top:20px; font-size:12px; color:#9b9a97;">This link works once and expires in an hour. If you didn't ask for it, ignore this email and nothing changes.</p>`
+  );
+}
+
 export interface SendResult {
   userId: string;
   to: string;

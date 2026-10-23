@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy policy" updated="October 13, 2026">
+    <LegalPage title="Privacy policy" updated="October 22, 2026">
       <p>Docket is a free planner for students who use Canvas. It&apos;s run by one student, not a company. This page says plainly what Docket keeps about you and what it does with it.</p>
 
       <h2>What Docket stores</h2>
@@ -20,7 +20,15 @@ export default function PrivacyPage() {
         <li>What you make in Docket: tasks, notes, stars, priorities, reminders, themes and settings.</li>
         <li>Basic usage: when you were last active, which pages you open and roughly how long, so we can tell what&apos;s working and fix what isn&apos;t.</li>
         <li>If you turn on notifications: your browser&apos;s push subscription.</li>
+        <li>If you use Rewards: your streak, XP, gems, badges and items, and your first name and look on your league board.</li>
+        <li>Security records: a short-lived count of sign-in attempts and AI requests, used only to stop abuse and cleared within two days.</li>
       </ul>
+
+      <h2>What other students can see</h2>
+      <p>Only what you choose to share. If you join a Rewards league, people in your league group see your first name and last initial, your weekly XP, and the icon, frame and title you equip. You can leave leagues or turn Rewards off in Settings. A family link or a shared workspace shows only what that page says it shows, and you can revoke it any time.</p>
+
+      <h2>Cookies</h2>
+      <p>Docket uses one cookie to keep you signed in, plus your browser&apos;s local storage for things like your theme. There are no advertising or tracking cookies.</p>
 
       <h2>What Docket does with it</h2>
       <p>Only runs Docket for you: showing your work, sending reminders you asked for, and doing what you ask on Canvas (like turning in an assignment or replying to a message). Docket has no ads, never sells your data, and never shares it for marketing.</p>
@@ -30,6 +38,7 @@ export default function PrivacyPage() {
         <li>Vercel hosts the app and Neon hosts the database.</li>
         <li>OpenRouter passes text to an AI model only when you use an AI feature (the assistant, summaries, breaking a task into steps). It gets what that request needs, such as your question and the relevant assignments.</li>
         <li>Google, only if you sign in with Google or connect Google Calendar.</li>
+        <li>Resend sends Docket&apos;s emails (verification, password resets, and reminders you turn on).</li>
         <li>Your school&apos;s Canvas, which Docket reads from and writes to on your behalf.</li>
       </ul>
 
@@ -37,14 +46,19 @@ export default function PrivacyPage() {
       <ul>
         <li>You can disconnect Canvas in Settings at any time. Docket then stops reading from it.</li>
         <li>You can set Docket to never change anything on Canvas (Settings, Connections).</li>
-        <li>To delete your account and everything stored with it, email <a href="mailto:rishaandesigns@gmail.com">rishaandesigns@gmail.com</a> from your account&apos;s email. It&apos;s done within a week.</li>
+        <li>You can delete your account and everything stored with it yourself, any time, in Settings, Account. It happens right away. Backups kept by our database host roll off within 7 days.</li>
+        <li>You can ask for a copy of your data, or for something to be corrected, by emailing <a href="mailto:rishaandesigns@gmail.com">rishaandesigns@gmail.com</a> from your account&apos;s email. We answer within 30 days.</li>
+        <li>You can turn off each kind of email and notification in Settings.</li>
       </ul>
 
+      <h2>How long it&apos;s kept</h2>
+      <p>For as long as you have an account. Copies of your Canvas data are refreshed as you use Docket, and removed when you disconnect Canvas or delete your account.</p>
+
       <h2>Students under 13</h2>
-      <p>Docket is meant for students 13 and older. If you&apos;re a parent and think a younger child signed up, email us and we&apos;ll delete the account.</p>
+      <p>Docket is meant for students 13 and older, and doesn&apos;t knowingly collect information from children under 13. If you&apos;re a parent and think a younger child signed up, email us and we&apos;ll delete the account.</p>
 
       <h2>Security</h2>
-      <p>Connections use HTTPS, Canvas tokens are encrypted, and passwords are hashed. No system is perfect; if something ever goes wrong, affected users will be told.</p>
+      <p>Connections use HTTPS, Canvas tokens are encrypted, passwords are hashed, and sign-in attempts are limited to stop guessing. Changing your password signs out your other devices. No system is perfect; if something ever goes wrong, affected users will be told promptly. To report a security problem, email <a href="mailto:rishaandesigns@gmail.com">rishaandesigns@gmail.com</a>.</p>
 
       <h2>Questions</h2>
       <p>Email <a href="mailto:rishaandesigns@gmail.com">rishaandesigns@gmail.com</a>. If this policy changes in a way that matters, Docket will say so in the app.</p>

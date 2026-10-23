@@ -6,11 +6,18 @@ import { signupSchema } from "@/lib/validations";
 import { handleApiError, jsonError } from "@/lib/api-helpers";
 import { sendEmail, verifyEmailHtml } from "@/lib/email";
 import { siteFlags } from "@/lib/admin-tables";
+import { clientIp, hitAll, tooMany } from "@/lib/rate-limit";
 
 export async function POST(request: NextRequest) {
   try {
     if (!(await siteFlags()).signups) return jsonError("New sign-ups are paused right now. Check back soon.", 403);
     const body = signupSchema.parse(await request.json());
+    const ip = clientIp(request);
+    const limit = await hitAll([
+      [`signup-ip:${ip}`, 5, 3600],
+      [`signup-ip-day:${ip}`, 15, 86400],
+    ]);
+    if (!limit.ok) return tooMany(limit.retryAfter, "Too many new accounts from this network. Try again later.");
 
     const existing = await prisma.user.findUnique({ where: { email: body.email } });
     if (existing) return jsonError("An account with that email already exists", 409);

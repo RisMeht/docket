@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function TermsPage() {
   return (
-    <LegalPage title="Terms of use" updated="October 13, 2026">
+    <LegalPage title="Terms of use" updated="October 22, 2026">
       <p>By using Docket you agree to these terms. They&apos;re short on purpose.</p>
 
       <h2>The service</h2>
@@ -22,17 +22,24 @@ export default function TermsPage() {
       <ul>
         <li>Keep your login to yourself. You&apos;re responsible for what happens in your account.</li>
         <li>Only connect a Canvas account that&apos;s yours, and follow your school&apos;s rules for using it.</li>
-        <li>Don&apos;t use Docket to cheat, harass anyone, break into anything, or overload the service.</li>
+        <li>Don&apos;t use Docket to cheat, harass anyone, break into anything, scrape it, or overload the service.</li>
+        <li>You need to be 13 or older to use Docket.</li>
       </ul>
 
       <h2>AI features</h2>
-      <p>AI answers and suggestions can be wrong. Check them, and follow your teachers&apos; rules about using AI for schoolwork.</p>
+      <p>AI answers and suggestions can be wrong. Check them, and follow your teachers&apos; rules about using AI for schoolwork. AI features have daily limits so they stay free for everyone, and they can be paused at any time.</p>
+
+      <h2>Rewards</h2>
+      <p>XP, gems, streaks, badges and shop items are just for fun. They have no cash value, can&apos;t be bought, sold or traded for money, and may be rebalanced or reset. Gaming them with fake activity can get them removed.</p>
 
       <h2>Your content</h2>
       <p>Tasks, notes and anything you write stay yours. Docket only uses them to run the app for you, as described in the <a href="/privacy">privacy policy</a>.</p>
 
       <h2>Ending</h2>
-      <p>You can stop using Docket any time and ask for your account to be deleted. Accounts that break these terms can be suspended.</p>
+      <p>You can stop using Docket any time and delete your account in Settings. Accounts that break these terms can be suspended or removed.</p>
+
+      <h2>Changes</h2>
+      <p>These terms can change as Docket does. If a change matters, Docket will say so in the app before it takes effect. Using Docket after that means you accept the new terms.</p>
 
       <h2>Liability</h2>
       <p>Docket is free and provided without warranties. To the extent the law allows, it isn&apos;t liable for missed assignments, lost data or other harm from using it.</p>

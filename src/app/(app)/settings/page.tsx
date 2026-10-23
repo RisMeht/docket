@@ -15,6 +15,7 @@ import { CanvasConnectFields } from "@/components/canvas/canvas-connect-fields";
 import { CanvasReadOnlyToggle } from "@/components/canvas/canvas-read-only-toggle";
 import { cn } from "@/lib/utils";
 import { PageHeading } from "@/components/page-heading";
+import { DeleteAccount } from "@/components/settings/delete-account";
 import { openUi } from "@/lib/ui-bus";
 import { RewardsSettings } from "@/components/rewards/settings-panel";
 import { WhatsNew } from "@/components/settings/whats-new";
@@ -276,6 +277,11 @@ function SettingsForm() {
                   </SettingRow>
                 </div>
               </Panel>
+              {me?.user && (
+                <Panel icon={UserRound} title="Delete account" description="Leave Docket and take your data with you." index={1}>
+                  <DeleteAccount email={me.user.email} />
+                </Panel>
+              )}
             </>
           )}
 

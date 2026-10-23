@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { hit, tooMany } from "@/lib/rate-limit";
 import { z } from "zod";
 import { requireUser, handleApiError } from "@/lib/api-helpers";
 import { ADMIN_EMAIL } from "@/lib/admin";
@@ -14,6 +15,8 @@ const reportSchema = z.object({
 export async function POST(request: NextRequest) {
   try {
     const user = await requireUser();
+    const limit = await hit(`bug:${user.id}`, 10, 3600);
+    if (!limit.ok) return tooMany(limit.retryAfter, "Thanks for all the reports! Try again in a bit.");
     const body = reportSchema.parse(await request.json());
 
     const guide = guideSinceFromJson(user.workspaceEmoji) !== null;

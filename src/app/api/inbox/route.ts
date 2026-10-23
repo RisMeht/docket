@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { hit, tooMany } from "@/lib/rate-limit";
 import { requireUser, handleApiError, jsonError } from "@/lib/api-helpers";
 import { z } from "zod";
 import { CanvasActionError, startThread } from "@/lib/canvas/inbox-actions";
@@ -33,6 +34,9 @@ const newSchema = z.object({ courseId: z.string().min(1).max(40), personIds: z.a
 export async function POST(request: NextRequest) {
   try {
     const user = await requireUser();
+    // New Canvas messages to teachers: enough for real use, not for spam.
+    const limit = await hit(`compose:${user.id}`, 20, 3600);
+    if (!limit.ok) return tooMany(limit.retryAfter, "You've sent a lot of messages this hour. Try again a little later.");
     await startThread(user.id, newSchema.parse(await request.json()));
     return NextResponse.json({ ok: true });
   } catch (err) {

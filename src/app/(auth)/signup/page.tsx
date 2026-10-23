@@ -82,7 +82,7 @@ export default function SignupPage() {
         </Link>
       </p>
       <p className="mt-3 text-center text-[12px] text-foreground-subtle">
-        By signing up you agree to the{" "}
+        By signing up you confirm you&apos;re 13 or older and agree to the{" "}
         <Link href="/terms" className="underline hover:text-foreground">Terms</Link> and{" "}
         <Link href="/privacy" className="underline hover:text-foreground">Privacy policy</Link>.
       </p>

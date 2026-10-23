@@ -1,3 +1,4 @@
+import { assertPublicUrl, assertPublicUrlShape } from "@/lib/net-guard";
 /**
  * Thin client for the Canvas LMS REST API. Every function here is
  * server-only — it's always called with a decrypted token that must never
@@ -23,6 +24,14 @@ export function normalizeCanvasBaseUrl(input: string): string {
     url = new URL(withProtocol);
   } catch {
     throw new CanvasApiError("That doesn't look like a valid Canvas URL.");
+  }
+  // Canvas is always served over https from a public address; anything else
+  // (http, localhost, a private IP) is refused before the server calls it.
+  if (url.protocol === "http:") url.protocol = "https:";
+  try {
+    assertPublicUrlShape(url);
+  } catch (e) {
+    throw new CanvasApiError(e instanceof Error ? e.message : "That doesn't look like a valid Canvas URL.");
   }
   return url.origin;
 }
@@ -117,6 +126,11 @@ export interface CanvasSelfUser {
 }
 
 export async function validateCanvasConnection(baseUrl: string, token: string): Promise<CanvasSelfUser> {
+  try {
+    await assertPublicUrl(baseUrl);
+  } catch (e) {
+    throw new CanvasApiError(e instanceof Error ? e.message : "That Canvas address isn't allowed.");
+  }
   const url = buildUrl({ baseUrl, token, path: "/users/self" });
   const res = await canvasRequest(url, token);
   const data = await res.json();
