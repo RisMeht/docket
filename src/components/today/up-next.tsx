@@ -25,7 +25,7 @@ function untilLabel(ms: number) {
  * left, and one button to get on with it. Hidden when nothing is due in
  * the next two weeks.
  */
-export function UpNext() {
+export function UpNext({ embedded = false }: { embedded?: boolean }) {
   const { assignments, timezone } = useAssignments();
   const { tasks } = useTasks();
   const [now, setNow] = useState(() => Date.now());
@@ -69,7 +69,7 @@ export function UpNext() {
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, ease: [0.23, 1, 0.32, 1] }}
-      className="glass group relative mt-4 cursor-pointer overflow-hidden rounded-[var(--radius-xl)] p-5 sm:px-6"
+      className={cn("group relative cursor-pointer", embedded ? "rounded-[var(--radius-lg)] bg-overlay-hover p-4 transition-colors hover:bg-overlay-hover-strong sm:p-5" : "glass mt-4 overflow-hidden rounded-[var(--radius-xl)] p-5 sm:px-6")}
       onClick={open}
     >
       <div className="flex items-center gap-2 text-[13px] font-medium text-foreground-muted">
@@ -83,12 +83,15 @@ export function UpNext() {
         )}
         <span className={cn("ml-auto shrink-0 font-semibold tabular-nums", urgent ? "text-danger" : soon ? "text-warning" : "text-foreground")}>{untilLabel(left)}</span>
       </div>
-      <div className="mt-2 flex items-end justify-between gap-4">
+      {/* Embedded: the title gets the full width, the button sits on the
+          line below beside the due time. */}
+      {embedded && <h2 className="mt-2 line-clamp-2 text-[18px] font-semibold leading-snug tracking-[-0.02em] text-foreground sm:text-[20px]">{next.title}</h2>}
+      <div className={cn("flex justify-between gap-4", embedded ? "mt-2 items-center" : "mt-2 items-end")}>
         <div className="min-w-0">
-          <h2 className="text-balance text-[20px] font-semibold leading-snug tracking-[-0.02em] text-foreground sm:text-[24px]">{next.title}</h2>
-          <p className="mt-1 text-[14px] text-foreground-muted">
+          {!embedded && <h2 className="text-balance text-[20px] font-semibold leading-snug tracking-[-0.02em] text-foreground sm:text-[24px]">{next.title}</h2>}
+          <p className={cn("text-[14px] text-foreground-muted", !embedded && "mt-1")}>
             Due {day} at {due.toFormat("h:mm a")}
-            {next.how && <> · {next.how}</>}
+            {next.how && !embedded && <span className="max-sm:hidden"> · {next.how}</span>}
           </p>
         </div>
         <button

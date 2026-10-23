@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
  * small XP line. When something is finished the XP number counts up and a
  * little "+10" rises beside it; that's the whole celebration.
  */
-export function GreetingProgress({ className }: { className?: string }) {
+export function GreetingProgress({ className, compact = false }: { className?: string; compact?: boolean }) {
   const { progress: p, state, shared, enabled } = useRewards();
   const [widgets] = useDashboardWidgets();
   const [gains, setGains] = useState<{ id: number; xp: number }[]>([]);
@@ -36,6 +36,27 @@ export function GreetingProgress({ className }: { className?: string }) {
   const flame = p.streak === 0 ? "out" : p.streakAtRisk ? "risk" : "lit";
   const into = p.earned - p.levelFrom;
   const span = p.levelTo - p.levelFrom;
+
+  if (compact)
+    // One quiet line: the flame and streak, then the title and level.
+    return (
+      <Link
+        href="/rewards"
+        data-tour="rewards"
+        aria-label={`${p.streak} day streak, ${p.levelTitle}, level ${p.level}. Open Rewards`}
+        title={p.streak === 0 ? "Finish one thing to start a streak" : p.streakAtRisk ? "Finish one thing today to keep your streak" : `${p.streak} day streak`}
+        className={cn("glass-control flex h-9 items-center gap-1.5 rounded-full pl-2.5 pr-3.5 text-[13px]", className)}
+      >
+        <Flame state={flame} className="h-5 w-4" />
+        <span className={cn("font-semibold tabular-nums", p.streak > 0 ? "text-[#c2410c] dark:text-orange-300" : "text-foreground-subtle")}>
+          <AnimatedNumber value={p.streak} />
+        </span>
+        <span aria-hidden className="mx-0.5 h-3.5 w-px bg-border-strong" />
+        <span className="font-medium text-foreground-muted">
+          {p.levelTitle} · L{p.level}
+        </span>
+      </Link>
+    );
 
   return (
     <Link
