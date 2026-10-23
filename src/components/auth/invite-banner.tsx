@@ -28,7 +28,7 @@ export function InviteBanner() {
       animate={{ opacity: 1, y: 0, scale: 1 }}
       className="mb-5 flex items-center gap-3 rounded-[18px] bg-accent p-3.5 text-white"
     >
-      <Gift className="size-7 shrink-0" weight="duotone" />
+      <Gift className="size-7 shrink-0" />
       <span className="min-w-0">
         <span className="block text-[15px] font-semibold">{name} invited you to Docket</span>
         <span className="block text-[13px] text-white/90">Join, connect Canvas and use it for 3 days. You both get 300 gems.</span>

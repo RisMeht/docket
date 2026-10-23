@@ -155,7 +155,7 @@ export function FileBrowser({ scope, color }: { scope: Scope; color: string }) {
                 <li key={`d${f.id}`}>
                   <button onClick={() => { setTrail((t) => [...t, f]); setPicked(new Set()); }} className="group flex w-full items-center gap-3 rounded-[var(--radius-md)] px-2 py-2 text-left transition-colors hover:bg-overlay-hover">
                     <span className="flex size-9 shrink-0 items-center justify-center rounded-[11px]" style={{ background: `color-mix(in srgb, ${color} 16%, transparent)`, color }}>
-                      <Folder className="size-[18px]" weight="duotone" />
+                      <Folder className="size-[18px]" />
                     </span>
                     <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-foreground">{f.name}</span>
                     <span className="shrink-0 text-[12px] text-foreground-subtle">{f.files_count ?? 0} {f.files_count === 1 ? "file" : "files"}</span>

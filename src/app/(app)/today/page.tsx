@@ -334,7 +334,7 @@ export default function TodayPage() {
           and x), never by fading or scaling: either would strip the glass
           of its blur mid-animation. The main column is the same width in
           both layouts, so nothing reflows. */}
-      <div className={cn("mt-6 grid grid-cols-1 gap-8 lg:items-start", hasSide && "lg:grid-cols-[minmax(0,720px)_330px] lg:justify-between")}>
+      <div className={cn("grid grid-cols-1 gap-8 lg:items-start", hasSide && "lg:grid-cols-[minmax(0,720px)_330px] lg:justify-between")}>
         <AnimatePresence initial={false} mode="popLayout">
         {hasSide && (
         <motion.aside

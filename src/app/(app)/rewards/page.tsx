@@ -515,7 +515,7 @@ function Shop({ r, initials }: { r: R; initials: string }) {
             return (
               <div className="shop-feature rarity-epic flex items-center gap-4 p-4">
                 <div className={cn("grid size-24 shrink-0 place-items-center rounded-[18px] bg-[var(--rar)] text-white", opening ? "mystery-open" : "mystery-box")}>
-                  <Gift className="size-11" weight="duotone" />
+                  <Gift className="size-11" />
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="text-[12px] font-semibold text-[var(--rar)]">Mystery box</p>

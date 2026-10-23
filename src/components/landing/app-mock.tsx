@@ -65,7 +65,7 @@ export function AppMock({ className, animate = true }: { className?: string; ani
                   n.active ? "bg-white/80 font-semibold text-[#1d1d1f] shadow-[0_1px_2px_rgba(0,0,0,0.06)]" : "text-black/55"
                 )}
               >
-                <n.icon className={cn("size-[15px]", n.active && "text-[#1b76d0]")} weight={n.active ? "bold" : "duotone"} />
+                <n.icon className={cn("size-[15px]", n.active && "text-[#1b76d0]")} weight={n.active ? "bold" : "linear"} />
                 <span className="flex-1">{n.label}</span>
                 {n.count && <span className="rounded-full bg-black/[0.06] px-1.5 text-[9.5px] font-semibold text-black/50">{n.count}</span>}
               </div>
@@ -78,7 +78,7 @@ export function AppMock({ className, animate = true }: { className?: string; ani
               </div>
             ))}
             <div className="mt-auto flex items-center gap-2 px-2 pt-6 text-[11.5px] text-black/45">
-              <Settings className="size-[14px]" weight="duotone" /> Settings
+              <Settings className="size-[14px]" /> Settings
             </div>
           </aside>
 

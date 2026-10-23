@@ -3,7 +3,7 @@
  * "duotone" variants), exported under the names the code already uses so
  * every import stays `from "@/components/icons"`. Add new icons here.
  *
- * Props: `weight="duotone"` for the two-tone look (sidebar, feature tiles),
+ * Props: `weight="bold"` for a selected state; line icons everywhere else,
  * `weight="bold"` for solid. Lucide-style props still work: a filled
  * `fill` becomes bold, and `strokeWidth` is scaled to Solar's thinner
  * default line. No size is set unless passed, so `size-4` classes win.
@@ -199,9 +199,6 @@ import {
   NotebookLinearIcon,
   NotebookBoldIcon,
   NotebookBoldDuotoneIcon,
-  NotesLinearIcon,
-  NotesBoldIcon,
-  NotesBoldDuotoneIcon,
   PaletteLinearIcon,
   PaletteBoldIcon,
   PaletteBoldDuotoneIcon,
@@ -373,6 +370,9 @@ import {
   GiftLinearIcon,
   GiftBoldIcon,
   GiftBoldDuotoneIcon,
+  NotebookMinimalisticLinearIcon,
+  NotebookMinimalisticBoldIcon,
+  NotebookMinimalisticBoldDuotoneIcon,
 } from "@solar-icons/react";
 
 export type IconWeight = "linear" | "bold" | "duotone";
@@ -517,7 +517,7 @@ export const Sparkles = icon(StarsLinearIcon, StarsBoldIcon, StarsBoldDuotoneIco
 export const SquarePen = icon(PenNewSquareLinearIcon, PenNewSquareBoldIcon, PenNewSquareBoldDuotoneIcon, "SquarePen");
 export const SquarePlus = icon(AddSquareLinearIcon, AddSquareBoldIcon, AddSquareBoldDuotoneIcon, "SquarePlus");
 export const Star = icon(StarLinearIcon, StarBoldIcon, StarBoldDuotoneIcon, "Star");
-export const StickyNote = icon(NotesLinearIcon, NotesBoldIcon, NotesBoldDuotoneIcon, "StickyNote");
+export const StickyNote = icon(NotebookMinimalisticLinearIcon, NotebookMinimalisticBoldIcon, NotebookMinimalisticBoldDuotoneIcon, "StickyNote");
 export const Sun = icon(SunLinearIcon, SunBoldIcon, SunBoldDuotoneIcon, "Sun");
 export const Sunrise = icon(SunriseLinearIcon, SunriseBoldIcon, SunriseBoldDuotoneIcon, "Sunrise");
 export const Sunset = icon(SunsetLinearIcon, SunsetBoldIcon, SunsetBoldDuotoneIcon, "Sunset");

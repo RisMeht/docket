@@ -38,7 +38,7 @@ export function LandingIntegrations() {
       <div className="mx-auto mt-6 flex max-w-4xl flex-wrap items-center justify-center gap-x-10 gap-y-4">
         {INTEGRATIONS.map(({ icon: Icon, label }) => (
           <span key={label} className="flex items-center gap-2 text-[15px] font-semibold tracking-[-0.01em] text-[#1d1d1f]/40 transition-colors hover:text-[#1d1d1f]/80">
-            <Icon className="size-5" weight="duotone" />
+            <Icon className="size-5" />
             {label}
           </span>
         ))}

@@ -84,7 +84,7 @@ function TurnInDemo() {
       </div>
     <div className="rounded-xl border-[1.5px] border-dashed border-black/15 p-4">
       <div className="flex items-center gap-3">
-        <FileText className="size-6 shrink-0 text-[#1b76d0]" weight="duotone" />
+        <FileText className="size-6 shrink-0 text-[#1b76d0]" />
         <div className="min-w-0 flex-1">
           <p className="truncate text-[14px] font-semibold text-[#1d1d1f]">Lab_Report_Final.pdf</p>
           <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-black/[0.07]">

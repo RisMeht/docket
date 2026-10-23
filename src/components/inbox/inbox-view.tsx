@@ -530,7 +530,7 @@ export function InboxView({ courseId, className, initialId }: { courseId?: strin
               transition={{ duration: 0.3, ease: EASE_OUT }}
               className="flex flex-col items-center gap-2 text-center"
             >
-              <Inbox className="size-7 text-foreground-subtle/70" weight="duotone" />
+              <Inbox className="size-7 text-foreground-subtle/70" />
               <p className="text-[13px] text-foreground-subtle">Pick something to read</p>
             </motion.div>
           )}

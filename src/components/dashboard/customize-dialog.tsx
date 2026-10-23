@@ -117,7 +117,7 @@ function CustomMaker() {
           <input ref={inputRef} type="file" accept="image/*" className="hidden" onChange={(e) => handleFile(e.target.files?.[0])} />
           {customTheme && !customTheme.css && <span aria-hidden className="absolute inset-0 bg-black/25" />}
           <span className="relative flex flex-col items-center gap-1.5">
-            {analyzing ? <Loader2 className="size-6 animate-spin" /> : customTheme && !customTheme.css ? <RefreshCw className="size-5" /> : <ImagePlus className="size-6" weight="duotone" />}
+            {analyzing ? <Loader2 className="size-6 animate-spin" /> : customTheme && !customTheme.css ? <RefreshCw className="size-5" /> : <ImagePlus className="size-6" />}
             {analyzing ? "Reading colours…" : customTheme && !customTheme.css ? (scene === "custom" ? "Change photo" : "Use my photo") : "Upload a photo"}
           </span>
         </button>

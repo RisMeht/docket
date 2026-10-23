@@ -69,7 +69,7 @@ function NavLink({
       data-active={active || undefined}
       className={cn(ROW, active ? "text-foreground" : "text-foreground-muted hover:bg-overlay-hover hover:text-foreground")}
     >
-      <Icon className={cn("size-[18px] shrink-0 transition-colors duration-200", active && "text-accent")} weight={active ? "bold" : "duotone"} />
+      <Icon className={cn("size-[18px] shrink-0 transition-colors duration-200", active && "text-accent")} weight={active ? "bold" : "linear"} />
       <span className="min-w-0 flex-1 truncate">{label}</span>
       {hint}
       {!!count && (

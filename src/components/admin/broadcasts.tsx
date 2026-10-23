@@ -239,7 +239,7 @@ export function BroadcastsSection({ preset }: { preset: string[] | null }) {
               )}
             >
               <span className={cn("flex size-9 items-center justify-center rounded-[11px]", t.kind === "urgent" ? "bg-danger/12 text-danger" : "bg-accent-soft text-accent")}>
-                <t.icon className="size-[18px]" weight="duotone" />
+                <t.icon className="size-[18px]" />
               </span>
               <span>
                 <span className="block text-[14px] font-semibold text-foreground">{t.label}</span>

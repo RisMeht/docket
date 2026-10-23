@@ -24,7 +24,7 @@ export function SubmissionRequiredDialog({ open, onOpenChange, onMarkDoneAnyway,
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-[360px] p-7 text-center">
         <div className="mx-auto flex size-14 items-center justify-center rounded-[20px] text-accent">
-          <Upload className="size-7" weight="duotone" />
+          <Upload className="size-7" />
         </div>
         <DialogTitle className="mt-4 text-[24px]">This needs a submission</DialogTitle>
         <DialogDescription className="mt-1.5">Checking it off won&apos;t turn anything in. Hand it in first.</DialogDescription>

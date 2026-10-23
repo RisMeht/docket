@@ -52,7 +52,7 @@ function Prize({ id, kind, initials, name }: { id: string; kind: string; initial
     const k = FLAME_SKINS[id];
     return <span style={{ ["--fl-c" as string]: k.c, ["--fl-b" as string]: k.b, ["--fl-a" as string]: k.a, ["--fl-end" as string]: k.end }}><Flame className="h-12 w-9" /></span>;
   }
-  if (kind === "effect") return <Sparkles className="size-9 text-accent" weight="duotone" />;
+  if (kind === "effect") return <Sparkles className="size-9 text-accent" />;
   return <span className="rounded-full bg-overlay-hover-strong px-2.5 py-1 text-[12px] font-semibold text-foreground">{name}</span>;
 }
 
