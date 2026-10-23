@@ -317,7 +317,7 @@ function Group({ label, count, accent, tone, children }: { label: string; count?
       <h3 className="flex items-center gap-2 px-3 pb-1 pt-2 text-[12px] font-semibold" style={{ color: tone ?? (accent ? "var(--accent)" : "var(--foreground-subtle)") }}>
         {accent && <span className="size-1.5 rounded-full bg-accent" />}
         {label}
-        {count != null && <span className="rounded-full bg-overlay-hover px-1.5 text-[11px] tabular-nums text-foreground-muted">{count}</span>}
+        {count != null && <span className="text-[12px] font-medium tabular-nums text-foreground-subtle">{count}</span>}
       </h3>
       <div className="flex flex-col gap-1">{children}</div>
     </section>
@@ -331,35 +331,24 @@ function NotifRow({ row, now, onPick }: { row: Row; now: number; onPick: (r: Row
     <button
       onClick={() => onPick(row)}
       className={cn(
-        "group relative flex w-full items-start gap-3 rounded-2xl px-3 py-2.5 text-left transition-colors",
-        row.unread ? "bg-accent-soft/70 hover:bg-accent-soft" : "hover:bg-overlay-hover"
+        "group relative flex w-full items-start gap-2.5 rounded-2xl px-3 py-2.5 text-left transition-colors hover:bg-overlay-hover"
       )}
     >
-      <span
-        className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-[13px]"
-        style={row.unread ? { background: k.tone, color: "#fff" } : { background: `color-mix(in srgb, ${k.tone} 14%, transparent)`, color: k.tone }}
-      >
-        <Icon className="size-[18px]" />
-      </span>
+      <span aria-label={row.unread ? "Unread" : undefined} className={cn("mt-[7px] size-2 shrink-0 rounded-full", row.unread ? "bg-accent" : "bg-transparent")} />
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline gap-2">
           <span className={cn("min-w-0 flex-1 truncate text-[14px] leading-snug", row.unread ? "font-semibold text-foreground" : "font-medium text-foreground-muted")}>{row.title}</span>
           <span className="shrink-0 text-[12px] tabular-nums text-foreground-subtle">{ago(row.at, now)}</span>
         </span>
         {row.body && <span className={cn("mt-0.5 line-clamp-2 block break-words text-[13px] leading-snug", row.unread ? "text-foreground-muted" : "text-foreground-subtle")}>{row.body}</span>}
-        <span className="mt-1.5 flex items-center gap-1.5 text-[11px] font-semibold" style={{ color: k.tone }}>
+        <span className="mt-1.5 flex items-center gap-1.5 text-[12px] font-medium text-foreground-subtle">
+          <Icon className="size-3.5 shrink-0" style={{ color: k.tone }} />
           {k.label}
           {row.course && (
             <span className="flex min-w-0 items-center gap-1 font-medium text-foreground-subtle">
               <span aria-hidden>·</span>
               <span className="size-1.5 shrink-0 rounded-full" style={{ background: row.course.color }} />
               <span className="truncate">{row.course.name}</span>
-            </span>
-          )}
-          {row.unread && (
-            <span className="ml-auto flex shrink-0 items-center gap-1.5 text-[12px] font-semibold text-accent">
-              New
-              <span aria-label="Unread" className="size-2.5 rounded-full bg-accent" />
             </span>
           )}
         </span>

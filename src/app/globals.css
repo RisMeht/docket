@@ -676,8 +676,8 @@
   --animate-slide-down: slide-down 0.22s cubic-bezier(0.4, 0, 1, 1);
   /* Windows grow out of whatever you clicked (dialog.tsx sets the
      transform-origin) and shrink back into it when they close. */
-  --animate-scale-in: scale-in 0.56s cubic-bezier(0.16, 1, 0.3, 1);
-  --animate-scale-out: scale-out 0.3s cubic-bezier(0.4, 0, 0.6, 1);
+  --animate-scale-in: scale-in 0.38s cubic-bezier(0.23, 1, 0.32, 1);
+  --animate-scale-out: scale-out 0.2s cubic-bezier(0.4, 0, 0.6, 1);
   /* Menus, popovers and selects grow out of what you clicked. */
   --animate-menu-in: menu-in 0.34s cubic-bezier(0.22, 1, 0.36, 1);
   --animate-menu-out: menu-out 0.22s cubic-bezier(0.4, 0, 0.6, 1);
@@ -753,9 +753,9 @@
   @keyframes scale-in {
     0% {
       opacity: 0;
-      transform: scale(0.86);
+      transform: scale(0.94);
     }
-    40% {
+    50% {
       opacity: 1;
     }
     100% {
@@ -770,7 +770,7 @@
     }
     to {
       opacity: 0;
-      transform: scale(0.9);
+      transform: scale(0.96);
     }
   }
 }
@@ -1814,12 +1814,13 @@ textarea.glass-field:focus {
   background: linear-gradient(var(--surface-glass), var(--surface-glass)), var(--background);
 }
 .glass.dialog-surface {
-  background: color-mix(in srgb, var(--surface-glass) 55%, var(--background));
+  /* Nearly solid: what's under a window shouldn't smudge through it. */
+  background: color-mix(in srgb, var(--surface) 97%, transparent);
 }
 /* As a window opens, its contents settle into place a beat behind the
    frame, top to bottom. Transform only, so glass inside keeps its blur. */
 .dialog-surface[data-state="open"] > * {
-  animation: dialog-settle 0.72s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation: dialog-settle 0.42s cubic-bezier(0.23, 1, 0.32, 1) backwards;
 }
 .dialog-surface[data-state="open"] > :nth-child(2) { animation-delay: 50ms; }
 .dialog-surface[data-state="open"] > :nth-child(3) { animation-delay: 100ms; }
@@ -1933,11 +1934,9 @@ html[data-perf="lite"] .page-in {
     inset 0 1px 0 var(--glass-rim-strong);
 }
 .search-list [cmdk-group-heading] {
-  padding: 10px 10px 6px;
-  font-size: 11px;
+  padding: 12px 10px 6px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--foreground-subtle);
 }
 .search-item {

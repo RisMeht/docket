@@ -128,11 +128,7 @@ export default function GradesPage() {
 
           return (
             <StaggerItem key={c.id}>
-              <motion.section
-                whileHover={{ y: -2 }}
-                transition={{ type: "spring", stiffness: 260, damping: 26 }}
-                className="glass relative flex h-full flex-col overflow-hidden rounded-[var(--radius-xl)]"
-              >
+              <motion.section className="glass relative flex h-full flex-col overflow-hidden rounded-[var(--radius-lg)]">
 
                 <div className="relative flex items-start justify-between gap-4 px-5 pb-4 pt-5">
                   <div className="min-w-0">
@@ -142,20 +138,23 @@ export default function GradesPage() {
                     </div>
                     {c.courseCode && c.courseCode !== c.name && <p className="mt-0.5 truncate pl-[18px] text-[13px] text-foreground-muted">{c.name}</p>}
                   </div>
-                  <div className="flex shrink-0 flex-col items-end">
-                    <button onClick={() => setWhatIf(c.id)} className="mb-1.5 rounded-full bg-overlay-hover px-2.5 py-0.5 text-[12px] font-semibold text-foreground-muted transition-colors hover:bg-accent-soft hover:text-accent">
-                      What if
-                    </button>
-                    <span className="text-[30px] font-semibold leading-none tracking-tight tabular-nums" style={{ color }}>
-                      {grade ?? "—"}
-                    </span>
-                    <span className="mt-1 text-[12px] font-medium tabular-nums text-foreground-subtle">
-                      {score != null ? <><AnimatedNumber value={score.toFixed(1)} />%</> : "No grade yet"}
-                    </span>
-                  </div>
+                  {grade || score != null ? (
+                    <div className="flex shrink-0 flex-col items-end">
+                      <span className="text-[30px] font-semibold leading-none tracking-tight tabular-nums" style={{ color }}>
+                        {grade ?? `${Math.round(score!)}%`}
+                      </span>
+                      {score != null && grade && (
+                        <span className="mt-1 text-[12px] font-medium tabular-nums text-foreground-subtle">
+                          <AnimatedNumber value={score.toFixed(1)} />%
+                        </span>
+                      )}
+                    </div>
+                  ) : (
+                    <span className="shrink-0 pt-0.5 text-[13px] text-foreground-subtle">No grade yet</span>
+                  )}
                 </div>
 
-                <div className="relative px-5">
+                <div className={cn("relative px-5", score == null && "hidden")}>
                   <div className="h-1.5 overflow-hidden rounded-full bg-overlay-hover-strong">
                     <motion.div
                       className="h-full origin-left rounded-full"
@@ -193,7 +192,7 @@ export default function GradesPage() {
                         )}
                       </AnimatePresence>
                       {more.length > 0 && (
-                        <button
+                        <button key="more"
                           onClick={() =>
                             setExpanded((cur) => {
                               const next = new Set(cur);
@@ -210,6 +209,9 @@ export default function GradesPage() {
                       )}
                     </>
                   )}
+                  <button onClick={() => setWhatIf(c.id)} className="mt-auto self-end rounded-full px-3 py-1.5 text-[13px] font-semibold text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground">
+                    Try a what-if
+                  </button>
                 </div>
               </motion.section>
             </StaggerItem>

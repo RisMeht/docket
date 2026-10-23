@@ -92,7 +92,7 @@ export function DialogContent({
         <DialogOpenMarker />
         {children}
         {showClose && (
-          <DialogPrimitive.Close style={{ position: "absolute" }} className="glass-control right-4 top-4 flex size-8 items-center justify-center rounded-full text-foreground-subtle transition-[color,transform] duration-200 hover:rotate-90 hover:text-foreground active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-ring)]">
+          <DialogPrimitive.Close style={{ position: "absolute" }} className="glass-control right-4 top-4 flex size-8 items-center justify-center rounded-full text-foreground-subtle transition-[color,scale] duration-150 hover:text-foreground active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-ring)]">
             <X className="size-3.5" />
           </DialogPrimitive.Close>
         )}
@@ -109,7 +109,7 @@ export function DialogTitle({
   className,
   ...props
 }: React.ComponentPropsWithoutRef<typeof DialogPrimitive.Title>) {
-  return <DialogPrimitive.Title className={cn("text-[24px] font-semibold leading-tight tracking-[-0.03em]", className)} {...props} />;
+  return <DialogPrimitive.Title className={cn("text-[20px] font-semibold leading-tight tracking-[-0.02em]", className)} {...props} />;
 }
 
 export function DialogDescription({

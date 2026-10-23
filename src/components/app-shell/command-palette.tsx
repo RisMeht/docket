@@ -209,7 +209,7 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
   const nextUp = useMemo(
     () =>
       assignments
-        .filter((a) => a.dueAt && (a.status === "upcoming" || a.status === "due_today"))
+        .filter((a) => a.dueAt && Date.parse(a.dueAt) > Date.now() && (a.status === "upcoming" || a.status === "due_today"))
         .sort((x, y) => (x.dueAt ?? "").localeCompare(y.dueAt ?? ""))
         .slice(0, 3),
     [assignments]
@@ -587,8 +587,8 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
 function ResultIcon({ children, color }: { children: ReactNode; color?: string }) {
   return (
     <span
-      className="flex size-8 shrink-0 items-center justify-center rounded-[10px]"
-      style={color ? { background: `color-mix(in srgb, ${color} 16%, transparent)`, color } : { background: "var(--overlay-hover)", color: "var(--foreground-muted)" }}
+      className="flex size-8 shrink-0 items-center justify-center"
+      style={{ color: color ?? "var(--foreground-subtle)" }}
     >
       {children}
     </span>

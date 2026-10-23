@@ -424,9 +424,7 @@ export function CustomizeDashboardDialog({
                             on ? "glass-control" : "glass-control opacity-70"
                           )}
                         >
-                          <span className={cn("flex size-10 shrink-0 items-center justify-center rounded-[12px] transition-colors duration-300", on ? "bg-accent-soft text-accent" : "bg-overlay-hover text-foreground-subtle")}>
-                            <Icon className="size-[18px]" />
-                          </span>
+                          <Icon className={cn("size-[18px] shrink-0 transition-colors duration-200", on ? "text-accent" : "text-foreground-subtle")} />
                           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                             <span className="text-[14px] font-semibold text-foreground">{row.label}</span>
                             <span className="text-[13px] text-foreground-muted">{row.description}</span>
