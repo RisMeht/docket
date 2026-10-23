@@ -1,4 +1,8 @@
 @import "tailwindcss";
+/* `dark:` follows Docket's own theme switch (data-theme on <html>), not the
+   computer's setting: a Mac in dark mode with Docket in light mode was
+   getting pale "dark mode" text on light surfaces. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 /* ============================================================
    Theme tokens. Light is the default (no attribute needed);
