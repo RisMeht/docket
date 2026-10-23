@@ -5,11 +5,14 @@
  */
 export const PRIVATE_PREVIEW = true;
 
-/** Who besides the admin gets in: Rishaan's test account(s), plus any
- * emails listed in PREVIEW_EMAILS (comma-separated) on Vercel. */
+/** Rishaan's test account. */
+const TESTERS = ["dockettest@gmail.com"];
+
+/** Who besides the admin gets in: the test account, plus any emails listed
+ * in PREVIEW_EMAILS (comma-separated) on Vercel. */
 export function canSeePreview(email: string): boolean {
   const e = email.toLowerCase();
-  if (e.split("@")[0].startsWith("dockettester")) return true;
+  if (TESTERS.includes(e)) return true;
   const extra = (process.env.PREVIEW_EMAILS ?? "").toLowerCase().split(",").map((s) => s.trim()).filter(Boolean);
   return extra.includes(e);
 }
