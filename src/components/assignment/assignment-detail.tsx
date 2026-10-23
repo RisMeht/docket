@@ -244,11 +244,9 @@ export function AssignmentDetail({
                 <Star className={cn("size-[17px] transition-transform duration-300", assignment.starred && "scale-110 fill-warning")} />
               </IconButton>
               <IconButton
-                label={assignment.hidden ? "Unhide" : "Hide this assignment"}
+                label={assignment.hidden ? "Show on Today again" : "Hide from Today"}
                 onClick={() => {
                   setAssignmentHidden(assignment.id, assignment.name, !assignment.hidden, onUpdated);
-                  // Hiding takes it off the page, so the window closes too.
-                  if (!assignment.hidden) onOpenChange(false);
                 }}
               >
                 {assignment.hidden ? <Eye className="size-[17px]" /> : <EyeOff className="size-[17px]" />}

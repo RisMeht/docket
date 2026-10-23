@@ -27,12 +27,12 @@ export const RELEASES: Release[] = [
   {
     version: "1.8.1",
     date: "2026-10-23",
-    title: "Hide an assignment",
-    summary: "Don't need to see something? Hide it, and bring it back any time.",
+    title: "Hide an assignment from Today",
+    summary: "Don't need to see something on Today? Hide it there, and bring it back any time.",
     items: [
-      "Hover an assignment and tap the eye to hide it, or use the eye at the top of its window.",
-      "Hidden work leaves your lists, calendar, counts and reminders.",
-      "Find everything you've hidden under More, Hidden, and unhide it in one tap. There's an Undo right after you hide something, too.",
+      "Hover an assignment and tap the eye to hide it from Today, or use the eye at the top of its window.",
+      "It still shows in its class, the calendar and Missing, with an Unhide button.",
+      "Everything you've hidden is listed under More, Hidden. There's an Undo right after you hide something, too.",
     ],
   },
   {

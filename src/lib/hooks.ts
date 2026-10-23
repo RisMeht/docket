@@ -98,18 +98,18 @@ export function useIcsCalendars() {
 }
 
 /**
- * The student's assignments. Ones they've hidden are left out everywhere
- * (lists, calendar, counts, search) unless a screen asks for them, like
- * the Hidden page or Grades.
+ * The student's assignments. Hiding one only takes it off Today, so only
+ * Today asks for `excludeHidden`; everywhere else (class pages, calendar,
+ * Missing, search) still shows it.
  */
-export function useAssignments({ includeHidden = false }: { includeHidden?: boolean } = {}) {
+export function useAssignments({ excludeHidden = false }: { excludeHidden?: boolean } = {}) {
   const { data, error, isLoading, mutate } = useSWR<{ assignments: AssignmentDTO[]; timezone: string }>(
     "/api/assignments",
     fetcher,
     { refreshInterval: 15 * 60_000 }
   );
   const all = data?.assignments;
-  const assignments = useMemo(() => (all ? (includeHidden ? all : all.filter((a) => !a.hidden)) : []), [all, includeHidden]);
+  const assignments = useMemo(() => (all ? (excludeHidden ? all.filter((a) => !a.hidden) : all) : []), [all, excludeHidden]);
   const hiddenCount = useMemo(() => all?.filter((a) => a.hidden).length ?? 0, [all]);
   return { assignments, hiddenCount, timezone: data?.timezone, error, isLoading, mutate };
 }
@@ -131,7 +131,7 @@ export function useAssignmentDescription(id: string | null | undefined) {
  * lists assignments, so a checkbox/star click feels instant instead of
  * waiting on a round trip.
  */
-export function useAssignmentActions(opts: { includeHidden?: boolean } = {}) {
+export function useAssignmentActions(opts: { excludeHidden?: boolean } = {}) {
   const { assignments, hiddenCount, timezone, isLoading, mutate } = useAssignments(opts);
 
   const patch = useCallback(async (id: string, body: Record<string, unknown>) => {

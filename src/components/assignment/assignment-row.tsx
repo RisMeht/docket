@@ -193,6 +193,7 @@ export const AssignmentRow = memo(function AssignmentRow({ assignment, timezone,
               e.stopPropagation();
               setAssignmentHidden(assignment.id, assignment.name, false, onUpdated);
             }}
+            title="Hidden from Today. Click to show it there again"
             className="relative z-10 flex h-7 shrink-0 items-center gap-1.5 rounded-full bg-overlay-hover px-2.5 text-[12px] font-semibold text-foreground transition-colors hover:bg-overlay-hover-strong"
           >
             <Eye className="size-3.5" /> Unhide
@@ -204,8 +205,8 @@ export const AssignmentRow = memo(function AssignmentRow({ assignment, timezone,
               e.stopPropagation();
               setAssignmentHidden(assignment.id, assignment.name, true, onUpdated);
             }}
-            title="Hide this assignment"
-            aria-label="Hide this assignment"
+            title="Hide from Today"
+            aria-label="Hide from Today"
             className="relative z-10 flex size-7 shrink-0 items-center justify-center rounded-full text-foreground-subtle transition-[color,background-color,opacity] hover:bg-overlay-hover hover:text-foreground focus-visible:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:none)]:hidden"
           >
             <EyeOff className="size-3.5" />

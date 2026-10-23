@@ -41,7 +41,7 @@ function rowKey(r: Row) {
 }
 
 export default function TodayPage() {
-  const { assignments, timezone, isLoading, toggleComplete, toggleStar, update } = useAssignmentActions();
+  const { assignments, timezone, isLoading, toggleComplete, toggleStar, update } = useAssignmentActions({ excludeHidden: true });
   const { items: inboxFeed } = useInboxFeed();
   const newFromTeachers = inboxFeed.filter((i) => i.unread);
   const { tasks, mutate: mutateTasks } = useTasks();

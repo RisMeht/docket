@@ -12,7 +12,7 @@ import { useLastDefined } from "@/lib/use-last-defined";
 function DeepLink() {
   const params = useSearchParams();
   const id = params.get("assignment");
-  const { assignments, timezone, toggleComplete, toggleStar, update } = useAssignmentActions({ includeHidden: true });
+  const { assignments, timezone, toggleComplete, toggleStar, update } = useAssignmentActions();
   const current = id ? assignments.find((a) => a.id === id) : undefined;
   const shown = useLastDefined(current);
   if (!shown) return null;

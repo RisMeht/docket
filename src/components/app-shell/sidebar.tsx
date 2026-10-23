@@ -163,7 +163,7 @@ export function Sidebar() {
   const unseenUpdate = useUnseenUpdate();
   const starredCount = assignments.filter((a) => a.starred).length + tasks.filter((t) => t.starred).length;
   const COUNTS: Record<string, number> = {
-    "/today": countDueToday(assignments, tasks, tz),
+    "/today": countDueToday(assignments.filter((a) => !a.hidden), tasks, tz),
     "/missing": countMissing(assignments),
     "/inbox": unreadCount,
     "/starred": starredCount,
