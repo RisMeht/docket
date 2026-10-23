@@ -50,7 +50,7 @@ const pct = (a: AssignmentDTO) => (a.score != null && a.pointsPossible ? (a.scor
 
 export default function GradesPage() {
   const { courses, isLoading } = useCourses();
-  const { assignments } = useAssignments();
+  const { assignments } = useAssignments({ includeHidden: true });
   const { data: subs } = useAllSubmissions();
   const rubricOnly = (a: AssignmentDTO) => !(a.pointsPossible && a.pointsPossible > 0) && (subs?.byAssignment[a.id]?.rubricPoints ?? null) != null;
   const [expanded, setExpanded] = useState<Set<string>>(new Set());

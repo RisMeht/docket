@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { AlertTriangle, BarChart3, CalendarDays, CalendarClock, ChevronRight, Folder, GraduationCap, History, Settings, Sparkles, Star, StickyNote, UserPlus } from "@/components/icons";
+import { EyeOff, AlertTriangle, BarChart3, CalendarDays, CalendarClock, ChevronRight, Folder, GraduationCap, History, Settings, Sparkles, Star, StickyNote, UserPlus } from "@/components/icons";
 import { useAssignments } from "@/lib/hooks";
 import { useRewards } from "@/lib/use-rewards";
 import { useMe } from "@/lib/hooks";
@@ -12,7 +12,7 @@ import { SectionCard } from "@/components/layout/section-card";
 
 /** Phone-only hub for every page that doesn't fit in the bottom bar. */
 export default function MorePage() {
-  const { assignments } = useAssignments();
+  const { assignments, hiddenCount } = useAssignments();
   const missing = countMissing(assignments);
   const rewards = useRewards();
   const { data: me } = useMe();
@@ -24,6 +24,7 @@ export default function MorePage() {
         { href: "/upcoming", label: "Upcoming", hint: "Everything coming up, soonest first", icon: CalendarDays },
         { href: "/missing", label: "Missing", hint: "Past due and not turned in", icon: AlertTriangle, count: missing },
         { href: "/starred", label: "Starred", hint: "What you pinned", icon: Star },
+        { href: "/hidden", label: "Hidden", hint: hiddenCount ? `${hiddenCount} hidden assignment${hiddenCount === 1 ? "" : "s"}` : "Assignments you've hidden", icon: EyeOff },
       ],
     },
     {

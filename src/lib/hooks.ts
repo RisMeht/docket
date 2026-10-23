@@ -1,7 +1,7 @@
 "use client";
 
 import useSWR, { preload } from "swr";
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import { toast } from "sonner";
 import { fetcher, type AssignmentDTO, type TaskDTO, type ListDTO, type NoteDTO, type CourseDTO, type DiscussionTopicDTO, type CoursePersonDTO, type CourseFileDTO, type CourseModuleDTO, type CoursePageDTO } from "@/lib/types";
 import { classifyAssignment } from "@/lib/status";
@@ -97,13 +97,21 @@ export function useIcsCalendars() {
   return { connections: data?.connections ?? [], error, isLoading, mutate };
 }
 
-export function useAssignments() {
+/**
+ * The student's assignments. Ones they've hidden are left out everywhere
+ * (lists, calendar, counts, search) unless a screen asks for them, like
+ * the Hidden page or Grades.
+ */
+export function useAssignments({ includeHidden = false }: { includeHidden?: boolean } = {}) {
   const { data, error, isLoading, mutate } = useSWR<{ assignments: AssignmentDTO[]; timezone: string }>(
     "/api/assignments",
     fetcher,
     { refreshInterval: 15 * 60_000 }
   );
-  return { assignments: data?.assignments ?? [], timezone: data?.timezone, error, isLoading, mutate };
+  const all = data?.assignments;
+  const assignments = useMemo(() => (all ? (includeHidden ? all : all.filter((a) => !a.hidden)) : []), [all, includeHidden]);
+  const hiddenCount = useMemo(() => all?.filter((a) => a.hidden).length ?? 0, [all]);
+  return { assignments, hiddenCount, timezone: data?.timezone, error, isLoading, mutate };
 }
 
 /** An assignment's description, fetched when it's opened (the list
@@ -123,8 +131,8 @@ export function useAssignmentDescription(id: string | null | undefined) {
  * lists assignments, so a checkbox/star click feels instant instead of
  * waiting on a round trip.
  */
-export function useAssignmentActions() {
-  const { assignments, timezone, isLoading, mutate } = useAssignments();
+export function useAssignmentActions(opts: { includeHidden?: boolean } = {}) {
+  const { assignments, hiddenCount, timezone, isLoading, mutate } = useAssignments(opts);
 
   const patch = useCallback(async (id: string, body: Record<string, unknown>) => {
     // Shared by optimisticData *and* the updater's resolved value — if the
@@ -178,6 +186,7 @@ export function useAssignmentActions() {
 
   return {
     assignments,
+    hiddenCount,
     timezone,
     isLoading,
     mutate,

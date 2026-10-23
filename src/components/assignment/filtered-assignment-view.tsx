@@ -56,10 +56,12 @@ interface Props {
   emptyTitle: string;
   emptyDescription: string;
   emptyIcon?: ReactNode;
+  /** Show hidden assignments too (the Hidden page). */
+  includeHidden?: boolean;
 }
 
-export function FilteredAssignmentView({ title, subtitle, filter, sort, group = true, emptyTitle, emptyDescription, emptyIcon }: Props) {
-  const { assignments, timezone, isLoading, toggleComplete, toggleStar, update } = useAssignmentActions();
+export function FilteredAssignmentView({ title, subtitle, filter, sort, group = true, emptyTitle, emptyDescription, emptyIcon, includeHidden = false }: Props) {
+  const { assignments, timezone, isLoading, toggleComplete, toggleStar, update } = useAssignmentActions({ includeHidden });
 
   const filtered = useMemo(() => {
     const items = assignments.filter(filter);

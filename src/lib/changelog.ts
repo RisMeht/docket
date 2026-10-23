@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.8.0";
+export const VERSION = "1.8.1";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,17 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.8.1",
+    date: "2026-10-23",
+    title: "Hide an assignment",
+    summary: "Don't need to see something? Hide it, and bring it back any time.",
+    items: [
+      "Hover an assignment and tap the eye to hide it, or use the eye at the top of its window.",
+      "Hidden work leaves your lists, calendar, counts and reminders.",
+      "Find everything you've hidden under More, Hidden, and unhide it in one tap. There's an Undo right after you hide something, too.",
+    ],
+  },
   {
     version: "1.8.0",
     date: "2026-10-22",

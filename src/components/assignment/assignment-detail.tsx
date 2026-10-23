@@ -1,8 +1,9 @@
 "use client";
 
+import { setAssignmentHidden } from "@/lib/hide-assignment";
 import { useEffect, useRef, useState } from "react";
 import { mutate as globalMutate } from "swr";
-import { X, ExternalLink, Star, Sparkles, CloudCheck, Flag, NotebookPen } from "@/components/icons";
+import { X, ExternalLink, Eye, EyeOff, Star, Sparkles, CloudCheck, Flag, NotebookPen } from "@/components/icons";
 import { CompleteButton, DialogClose, DueTile, IconButton, SectionLabel, SmoothHeight } from "@/components/detail/parts";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
@@ -241,6 +242,16 @@ export function AssignmentDetail({
                 className={assignment.starred ? "text-warning" : undefined}
               >
                 <Star className={cn("size-[17px] transition-transform duration-300", assignment.starred && "scale-110 fill-warning")} />
+              </IconButton>
+              <IconButton
+                label={assignment.hidden ? "Unhide" : "Hide this assignment"}
+                onClick={() => {
+                  setAssignmentHidden(assignment.id, assignment.name, !assignment.hidden, onUpdated);
+                  // Hiding takes it off the page, so the window closes too.
+                  if (!assignment.hidden) onOpenChange(false);
+                }}
+              >
+                {assignment.hidden ? <Eye className="size-[17px]" /> : <EyeOff className="size-[17px]" />}
               </IconButton>
               {assignment.htmlUrl && (
                 <IconButton label="Open in Canvas" href={assignment.htmlUrl}>

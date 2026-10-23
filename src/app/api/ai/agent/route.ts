@@ -64,7 +64,7 @@ const TOOLS: ToolDef[] = [
     starred: { type: "boolean" },
     personalNotes: { type: "string" },
     reminderText: { type: "string", description: "When to remind, verbatim ('tomorrow 7pm'), or 'none'." },
-    hidden: { type: "boolean", description: "Hide from missing alerts and counts." },
+    hidden: { type: "boolean", description: "Hide the assignment from all of Docket (lists, calendar, counts, reminders). It stays on the Hidden page. false unhides it." },
     listId: { type: ["string", "null"] },
   }, ["assignmentId"]),
   fn("create_task", "Create a personal task. Pass dueAtText exactly as the student said it ('next friday 5pm'). Can add steps, a class, a reminder, repeating and a time estimate.", {

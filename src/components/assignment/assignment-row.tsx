@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 import type { AssignmentDTO } from "@/lib/types";
 import { openAssignment } from "@/lib/open-item";
 import { SubmissionRequiredDialog } from "@/components/assignment/submission-required-dialog";
+import { setAssignmentHidden } from "@/lib/hide-assignment";
 
 interface AssignmentRowProps {
   assignment: AssignmentDTO;
@@ -126,7 +127,7 @@ export const AssignmentRow = memo(function AssignmentRow({ assignment, timezone,
         className={cn(
           "group relative flex items-center gap-3 overflow-hidden rounded-[var(--radius-md)] border border-transparent py-3 pl-3.5 pr-3",
           "hover:border-border hover:bg-overlay-hover cursor-pointer",
-          assignment.hidden && "opacity-45 hover:opacity-70"
+          assignment.hidden && "[&_.row-title]:text-foreground-muted"
         )}
         onClick={() => openAssignment(assignment.id)}
         onPointerEnter={() => preloadAssignmentDescription(assignment.id)}
@@ -184,21 +185,30 @@ export const AssignmentRow = memo(function AssignmentRow({ assignment, timezone,
           className="relative z-10"
         />}
 
-        {assignment.status === "missing" && (
+        {/* Hide (on hover) or, for a hidden one, a visible Unhide. */}
+        {assignment.hidden ? (
           <button
             type="button"
             onClick={(e) => {
               e.stopPropagation();
-              onUpdated(assignment.id, { hidden: !assignment.hidden });
+              setAssignmentHidden(assignment.id, assignment.name, false, onUpdated);
             }}
-            title={assignment.hidden ? "Unhide (show it in Missing alerts again)" : "Hide from Missing alerts (stays in the Missing list, grayed out)"}
-            aria-label={assignment.hidden ? "Unhide" : "Hide"}
-            className={cn(
-              "relative z-10 flex size-6 shrink-0 items-center justify-center rounded-[var(--radius-sm)] text-foreground-subtle transition-colors hover:bg-overlay-hover hover:text-foreground",
-              !assignment.hidden && "opacity-0 group-hover:opacity-100"
-            )}
+            className="relative z-10 flex h-7 shrink-0 items-center gap-1.5 rounded-full bg-overlay-hover px-2.5 text-[12px] font-semibold text-foreground transition-colors hover:bg-overlay-hover-strong"
           >
-            {assignment.hidden ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
+            <Eye className="size-3.5" /> Unhide
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setAssignmentHidden(assignment.id, assignment.name, true, onUpdated);
+            }}
+            title="Hide this assignment"
+            aria-label="Hide this assignment"
+            className="relative z-10 flex size-7 shrink-0 items-center justify-center rounded-full text-foreground-subtle transition-[color,background-color,opacity] hover:bg-overlay-hover hover:text-foreground focus-visible:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:none)]:hidden"
+          >
+            <EyeOff className="size-3.5" />
           </button>
         )}
 
