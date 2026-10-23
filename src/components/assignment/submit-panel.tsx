@@ -585,9 +585,7 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
               {files.length === 0 ? (
                 <>
                   <button type="button" onClick={() => fileInputRef.current?.click()} className="drop-zone group">
-                    <span className="glass-tint flex size-14 items-center justify-center rounded-[18px] text-accent-foreground transition-transform duration-300 group- group-">
-                      <Upload className="size-6" />
-                    </span>
+                    <Upload className="size-7 text-accent" />
                     <span className="mt-1 text-[16px] font-semibold tracking-tight text-foreground">
                       <span className="hidden md:inline">Drop your work here</span>
                       <span className="md:hidden">Add your work</span>
@@ -684,9 +682,7 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
                 </>
               ) : (
                 <span className="flex flex-col items-center gap-2 text-center">
-                  <span className="glass-tint flex size-14 items-center justify-center rounded-[18px] text-accent-foreground transition-transform duration-300 group- group-">
-                    <PenLine className="size-6" />
-                  </span>
+                  <PenLine className="size-7 text-accent" />
                   <span className="mt-1 text-[16px] font-semibold tracking-tight text-foreground">Write your answer</span>
                   <span className="max-w-[30ch] text-[13px] text-foreground-muted">Full screen, with the instructions beside you. Saves as you type.</span>
                 </span>

@@ -6,6 +6,8 @@ import { FilteredAssignmentView } from "@/components/assignment/filtered-assignm
 export default function MissingPage() {
   return (
     <FilteredAssignmentView
+      title="Missing"
+      subtitle="Past due and not turned in"
       filter={(a) => a.status === "missing" || a.status === "overdue"}
       sort={(a, b) => (a.dueAt ?? "").localeCompare(b.dueAt ?? "")}
       emptyTitle="Nothing missing"

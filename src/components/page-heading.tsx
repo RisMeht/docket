@@ -29,17 +29,17 @@ export function PageHeading({
   aside?: ReactNode;
 }) {
   return (
-    <header className={cn("glass relative overflow-hidden rounded-[var(--radius-xl)] px-5 py-5 sm:px-7 sm:py-6", className)}>
+    <header className={cn("glass relative overflow-hidden rounded-[var(--radius-xl)] px-5 py-4 sm:px-6 sm:py-5", className)}>
       {/* A soft wash of the theme's accent in the corner, like light
           catching the glass. */}
       <span aria-hidden className="heading-glow pointer-events-none absolute -right-24 -top-28 -z-10 size-72 rounded-full" />
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-stretch sm:justify-between">
+      <div className={cn("flex flex-col gap-3 sm:flex-row sm:justify-between", aside ? "sm:items-stretch" : "sm:items-end")}>
         <div className="min-w-0 sm:self-end">
           {eyebrow && <p className="text-[13px] font-medium text-foreground-muted">{eyebrow}</p>}
           <h1
             key={titleKey}
             className={cn(
-              "heading-in text-balance text-[24px] font-semibold leading-[1.1] tracking-[-0.025em] text-foreground sm:text-[32px]",
+              "heading-in text-balance text-[24px] font-semibold leading-[1.15] tracking-[-0.025em] text-foreground sm:text-[28px]",
               aside && "max-sm:pr-14",
               eyebrow && "mt-1",
               titleKey && "cal-title"
@@ -47,7 +47,7 @@ export function PageHeading({
           >
             {title}
           </h1>
-          {subtitle && <div className="mt-2 text-[15px] text-foreground-muted">{subtitle}</div>}
+          {subtitle && <div className="mt-1 text-[14px] text-foreground-muted">{subtitle}</div>}
         </div>
         {(actions || aside) && (
           // One right-hand column: the aside on top, actions at the bottom,

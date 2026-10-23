@@ -1,5 +1,7 @@
 "use client";
 
+import { Page } from "@/components/layout/page";
+import { PageHeading } from "@/components/page-heading";
 import { useMemo, type ReactNode } from "react";
 import { motion } from "framer-motion";
 import { AssignmentRow } from "@/components/assignment/assignment-row";
@@ -45,6 +47,9 @@ function groupByDueDate(assignments: AssignmentDTO[], timezone: string): Group[]
 }
 
 interface Props {
+  title: string;
+  /** A sentence under the title; the count is added in front of it. */
+  subtitle?: string;
   filter: (a: AssignmentDTO) => boolean;
   sort?: (a: AssignmentDTO, b: AssignmentDTO) => number;
   group?: boolean;
@@ -53,7 +58,7 @@ interface Props {
   emptyIcon?: ReactNode;
 }
 
-export function FilteredAssignmentView({ filter, sort, group = true, emptyTitle, emptyDescription, emptyIcon }: Props) {
+export function FilteredAssignmentView({ title, subtitle, filter, sort, group = true, emptyTitle, emptyDescription, emptyIcon }: Props) {
   const { assignments, timezone, isLoading, toggleComplete, toggleStar, update } = useAssignmentActions();
 
   const filtered = useMemo(() => {
@@ -68,35 +73,45 @@ export function FilteredAssignmentView({ filter, sort, group = true, emptyTitle,
 
   if (isLoading) {
     return (
-      <div className="flex flex-col gap-2 p-6">
-        {Array.from({ length: 5 }).map((_, i) => (
-          <div key={i} className="h-14 animate-pulse rounded-[var(--radius-md)] bg-surface" />
-        ))}
-      </div>
+      <Page>
+        <PageHeading title={title} subtitle={subtitle} />
+        <div className="h-64 animate-pulse rounded-[var(--radius-lg)] bg-overlay-hover" />
+      </Page>
     );
   }
 
   if (filtered.length === 0) {
     return (
-      <motion.div
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.3 }}
-        className="glass mx-4 my-10 flex flex-col items-center justify-center gap-3 rounded-[var(--radius-xl)] px-6 py-16 text-center md:mx-auto md:max-w-md"
-      >
-        {emptyIcon}
-        <p className="text-[15px] font-medium text-foreground">{emptyTitle}</p>
-        <p className="max-w-sm text-sm text-foreground-muted">{emptyDescription}</p>
-      </motion.div>
+      <Page>
+        <PageHeading title={title} subtitle={subtitle} />
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3 }}
+          className="glass flex flex-col items-center justify-center gap-2 rounded-[var(--radius-lg)] px-6 py-14 text-center"
+        >
+          {emptyIcon}
+          <p className="text-[15px] font-semibold text-foreground">{emptyTitle}</p>
+          <p className="max-w-sm text-[14px] text-foreground-muted">{emptyDescription}</p>
+        </motion.div>
+      </Page>
     );
   }
 
   return (
-    <GroupList className="stagger flex flex-col gap-6 p-4 md:p-6">
+    <Page>
+    <PageHeading title={title} subtitle={`${filtered.length} ${filtered.length === 1 ? "assignment" : "assignments"}${subtitle ? `. ${subtitle}` : ""}`} />
+    <GroupList className="stagger flex flex-col gap-4">
       {groups.map((g) => (
-        <ExitGroup key={g.key} gap={24}>
-          {g.label && <h2 className="glass-control mb-2 inline-flex rounded-full px-4 py-1.5 text-[14px] font-semibold text-foreground">{g.label}</h2>}
-          <RowList className="glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">
+        <ExitGroup key={g.key} gap={16}>
+          <div className="glass relative rounded-[var(--radius-lg)]">
+          {g.label && (
+            <div className="flex items-baseline gap-2 px-4 pb-1 pt-3.5">
+              <h2 className="text-[15px] font-semibold tracking-tight text-foreground">{g.label}</h2>
+              <span className="ml-auto text-[13px] tabular-nums text-foreground-subtle">{g.items.length}</span>
+            </div>
+          )}
+          <RowList className="relative flex flex-col gap-0.5 p-1">
             {g.items.map((a) => (
               <AssignmentRow
             leavesOnToggle
@@ -109,9 +124,11 @@ export function FilteredAssignmentView({ filter, sort, group = true, emptyTitle,
               />
             ))}
           </RowList>
+          </div>
         </ExitGroup>
       ))}
     </GroupList>
+    </Page>
   );
 }
 

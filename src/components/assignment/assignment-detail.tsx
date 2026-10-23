@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { mutate as globalMutate } from "swr";
-import { X, ExternalLink, Star, Sparkles, CalendarClock, CloudCheck, Flag, NotebookPen } from "@/components/icons";
-import { CompleteButton, DialogClose, DueTile, IconButton, PropChip, SectionLabel, SmoothHeight } from "@/components/detail/parts";
+import { X, ExternalLink, Star, Sparkles, CloudCheck, Flag, NotebookPen } from "@/components/icons";
+import { CompleteButton, DialogClose, DueTile, IconButton, SectionLabel, SmoothHeight } from "@/components/detail/parts";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
 import { DateTime } from "luxon";
@@ -222,11 +222,6 @@ export function AssignmentDetail({
         {/* Header: class, title, the one primary action. Everything else
             (dates, points, priority) lives in the details panel. */}
         <header className="relative shrink-0 overflow-hidden border-b border-border px-6 pb-5 pt-5 sm:px-8">
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-0"
-            style={{ background: `linear-gradient(180deg, color-mix(in srgb, ${color} 9%, transparent), transparent 85%)` }}
-          />
           <div className={cn("done-bar absolute inset-x-0 top-0 h-1 bg-[#22c55e]", completing && "is-on")} />
 
           <div className="relative flex items-center justify-between gap-3">
@@ -260,8 +255,33 @@ export function AssignmentDetail({
             {assignment.name}
           </DialogTitle>
 
-          <div className="relative mt-5 flex flex-wrap items-center gap-x-3 gap-y-2.5">
+          {/* One plain line of facts instead of a row of chips; the due
+              date also sits in the panel beside the instructions. */}
+          <div className="relative mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+          <p className="flex min-w-0 flex-wrap items-center gap-x-2 text-[14px] text-foreground-muted">
+            {dueRelative && <span className={cn(overdueish && "font-semibold text-danger")}>{dueRelative}</span>}
+            {assignment.pointsPossible != null && (
+              <>
+                {dueRelative && <span aria-hidden className="text-foreground-subtle">·</span>}
+                <span className="tabular-nums">{assignment.score != null ? `${assignment.score} of ${assignment.pointsPossible} points` : `${assignment.pointsPossible} points`}</span>
+              </>
+            )}
+            {submissionType && (
+              <>
+                <span aria-hidden className="text-foreground-subtle">·</span>
+                <span>{submissionType.label}</span>
+              </>
+            )}
+            {(assignment.status === "missing" || assignment.status === "excused") && (
+              <>
+                <span aria-hidden className="text-foreground-subtle">·</span>
+                <StatusBadge status={assignment.status} />
+              </>
+            )}
+          </p>
+          <div className="flex shrink-0 items-center gap-3">
             <CompleteButton
+              quiet={canTurnIn && !alreadySubmitted && !isDone}
               done={isDone}
               completing={completing}
               onClick={() => {
@@ -278,27 +298,7 @@ export function AssignmentDetail({
                 }
               }}
             />
-            {/* Properties as quiet chips, like a Superlist/Linear task. */}
-            <div className="flex flex-wrap items-center gap-1.5">
-              <StatusBadge status={assignment.status} className="h-7 rounded-full bg-overlay-hover px-2.5 text-[13px]" />
-              {dueRelative && (
-                <PropChip tone={overdueish ? "var(--danger)" : undefined}>
-                  <CalendarClock className="size-3.5" />
-                  {dueRelative}
-                </PropChip>
-              )}
-              {assignment.pointsPossible != null && (
-                <PropChip>
-                  <span className="tabular-nums">{assignment.score != null ? `${assignment.score} / ${assignment.pointsPossible}` : assignment.pointsPossible}</span> pts
-                </PropChip>
-              )}
-              {submissionType && (
-                <PropChip>
-                  <submissionType.icon className="size-3.5" />
-                  {submissionType.label}
-                </PropChip>
-              )}
-            </div>
+          </div>
           </div>
         </header>
 
@@ -386,42 +386,6 @@ export function AssignmentDetail({
           </div>
 
           <aside className="flex flex-col gap-5 border-t border-border bg-overlay-hover/40 px-6 py-6 sm:px-8 lg:overflow-y-auto lg:overscroll-contain lg:border-l lg:border-t-0 lg:px-6">
-            {/* Details, read like a properties panel: label left, value right. */}
-            <section>
-              {/* When it's due, as a calendar tile, plus the score once graded. */}
-              <div className="flex items-stretch gap-3">
-                <DueTile due={due} color={color} overdue={overdueish} relative={dueRelative} />
-                {assignment.score != null && assignment.pointsPossible ? (
-                  <ScoreRing value={assignment.score / assignment.pointsPossible} color={color} label={assignment.grade ?? `${Math.round((assignment.score / assignment.pointsPossible) * 100)}%`} />
-                ) : null}
-              </div>
-              <div className="mt-3 flex min-h-10 flex-wrap items-center justify-between gap-x-3 gap-y-2 text-[14px]">
-                <span className="shrink-0 text-foreground-subtle">Priority</span>
-                <SlidingSegment
-                  className="min-w-0"
-                  size="sm"
-                  value={assignment.priority ?? "none"}
-                  onChange={(v) => setPriority(v === "none" ? null : (v as "low" | "medium" | "high"))}
-                  options={PRIORITIES.map((p) => ({
-                    value: p.key ?? "none",
-                    color: p.key ? PRIORITY_META[p.key].color : undefined,
-                    label: (
-                      <>
-                        {p.key ? <Flag className="size-3" style={{ fill: "currentColor" }} /> : null}
-                        {p.key ? p.label : "None"}
-                      </>
-                    ),
-                  }))}
-                />
-              </div>
-            </section>
-
-            <AssignmentFacts live={live} latePolicy={latePolicy} timezone={timezone} description={description} />
-
-            <PeerReviews assignment={assignment} enabled={!!live?.peer_reviews} />
-
-            {(assignment.score != null || (live?.rubric?.length ?? 0) > 0) && <RubricFeedback assignmentId={assignment.id} color={color} />}
-
             {isQuiz && !isDone ? (
               <QuizCard assignment={assignment} quizId={live?.quiz_id ?? null} isNewQuiz={!!live?.is_quiz_lti_assignment || (assignment.submissionTypes.includes("external_tool") && !live?.quiz_id)} canvasUrl={assignment.htmlUrl} />
             ) : canTurnIn ? (
@@ -505,6 +469,42 @@ export function AssignmentDetail({
               </p>
             )}
             {alreadySubmitted && !resubmitting && <SubmissionHistory assignmentId={assignment.id} timezone={timezone} />}
+            {/* Details, read like a properties panel: label left, value right. */}
+            <section>
+              {/* When it's due, as a calendar tile, plus the score once graded. */}
+              <div className="flex items-stretch gap-3">
+                <DueTile due={due} color={color} overdue={overdueish} relative={dueRelative} />
+                {assignment.score != null && assignment.pointsPossible ? (
+                  <ScoreRing value={assignment.score / assignment.pointsPossible} color={color} label={assignment.grade ?? `${Math.round((assignment.score / assignment.pointsPossible) * 100)}%`} />
+                ) : null}
+              </div>
+              <div className="mt-3 flex min-h-10 flex-wrap items-center justify-between gap-x-3 gap-y-2 text-[14px]">
+                <span className="shrink-0 text-foreground-subtle">Priority</span>
+                <SlidingSegment
+                  className="min-w-0"
+                  size="sm"
+                  value={assignment.priority ?? "none"}
+                  onChange={(v) => setPriority(v === "none" ? null : (v as "low" | "medium" | "high"))}
+                  options={PRIORITIES.map((p) => ({
+                    value: p.key ?? "none",
+                    color: p.key ? PRIORITY_META[p.key].color : undefined,
+                    label: (
+                      <>
+                        {p.key ? <Flag className="size-3" style={{ fill: "currentColor" }} /> : null}
+                        {p.key ? p.label : "None"}
+                      </>
+                    ),
+                  }))}
+                />
+              </div>
+            </section>
+
+            <AssignmentFacts live={live} latePolicy={latePolicy} timezone={timezone} description={description} />
+
+            <PeerReviews assignment={assignment} enabled={!!live?.peer_reviews} />
+
+            {(assignment.score != null || (live?.rubric?.length ?? 0) > 0) && <RubricFeedback assignmentId={assignment.id} color={color} />}
+
           </aside>
         </div>
       </DialogContent>

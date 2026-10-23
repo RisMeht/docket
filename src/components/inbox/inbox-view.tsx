@@ -456,7 +456,7 @@ export function InboxView({ courseId, className, initialId }: { courseId?: strin
   ];
 
   return (
-    <div className={cn("glass relative flex min-h-[520px] overflow-hidden rounded-[var(--radius-lg)] lg:h-[calc(100dvh-10rem)]", className)}>
+    <div className={cn("glass relative flex min-h-[520px] overflow-hidden rounded-[var(--radius-lg)] lg:h-[calc(100dvh-15.5rem)]", className)}>
       {composeDialog}
       <div className={cn("flex w-full shrink-0 flex-col lg:w-[360px] lg:border-r lg:border-border", (isFolder ? liveConv : active) && "hidden lg:flex")}>
         {(chips.length > 1 || composeIcon) && (

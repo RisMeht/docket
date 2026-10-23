@@ -194,19 +194,17 @@ export function PushPrompt() {
           initial={fromCache ? false : { opacity: 0, y: -6 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-          className="glass relative flex items-start gap-3 rounded-[var(--radius-lg)] p-4"
+          className="glass relative flex items-center gap-3 rounded-[var(--radius-lg)] py-2.5 pl-4 pr-2.5"
         >
-          <div className="flex size-9 shrink-0 items-center justify-center text-accent">
-            <BellRing className="size-4.5" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-[14px] font-semibold text-foreground">Get a heads-up before things are due</p>
-            <p className="text-[13px] text-foreground-muted">Notifications for due-soon work, new announcements and teacher messages.</p>
-            <Button size="sm" className="mt-2.5" onClick={() => turnOn(setState)}>
-              Turn on notifications
-            </Button>
-          </div>
-          <button onClick={dismiss} aria-label="Dismiss" className="rounded-full p-1 text-foreground-subtle transition-colors hover:bg-overlay-hover hover:text-foreground">
+          <BellRing className="size-4 shrink-0 text-accent" />
+          <p className="min-w-0 flex-1 text-[14px] text-foreground">
+            <span className="font-semibold">Get a heads-up before things are due.</span>{" "}
+            <span className="text-foreground-muted max-sm:hidden">Due-soon work, announcements and teacher messages.</span>
+          </p>
+          <Button size="sm" className="shrink-0" onClick={() => turnOn(setState)}>
+            Turn on
+          </Button>
+          <button onClick={dismiss} aria-label="Dismiss" className="shrink-0 rounded-full p-1.5 text-foreground-subtle transition-colors hover:bg-overlay-hover hover:text-foreground">
             <X className="size-4" />
           </button>
         </motion.div>

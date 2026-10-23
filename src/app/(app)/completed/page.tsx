@@ -6,6 +6,8 @@ import { FilteredAssignmentView } from "@/components/assignment/filtered-assignm
 export default function CompletedPage() {
   return (
     <FilteredAssignmentView
+      title="Done"
+      subtitle="Everything you have finished"
       filter={(a) => a.status === "completed"}
       sort={(a, b) => (b.completedAt ?? b.submittedAt ?? "").localeCompare(a.completedAt ?? a.submittedAt ?? "")}
       group={false}

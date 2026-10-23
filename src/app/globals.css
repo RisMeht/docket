@@ -1043,9 +1043,7 @@ html[data-theme="dark"] body {
   border-radius: 20px;
   padding: 1.5rem 1.25rem;
   text-align: center;
-  background:
-    radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 70%),
-    color-mix(in srgb, var(--surface-glass) 45%, transparent);
+  background: color-mix(in srgb, var(--surface-glass) 45%, transparent);
   border: 1.5px dashed color-mix(in srgb, var(--foreground) 22%, transparent);
   transition:
     border-color 240ms ease,
@@ -1055,7 +1053,7 @@ html[data-theme="dark"] body {
 }
 .drop-zone:hover {
   border-color: var(--accent);
-  box-shadow: 0 10px 30px -14px color-mix(in srgb, var(--accent) 60%, transparent);
+  background: color-mix(in srgb, var(--accent) 5%, var(--surface-glass));
 }
 .drop-zone:active {
   transform: scale(0.99);

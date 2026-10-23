@@ -6,6 +6,9 @@ import { useAssignments } from "@/lib/hooks";
 import { useRewards } from "@/lib/use-rewards";
 import { useMe } from "@/lib/hooks";
 import { countMissing } from "@/lib/counts";
+import { Page } from "@/components/layout/page";
+import { PageHeading } from "@/components/page-heading";
+import { SectionCard } from "@/components/layout/section-card";
 
 /** Phone-only hub for every page that doesn't fit in the bottom bar. */
 export default function MorePage() {
@@ -18,59 +21,58 @@ export default function MorePage() {
     {
       label: "Your work",
       items: [
-        { href: "/upcoming", label: "Upcoming", icon: CalendarDays },
-        { href: "/missing", label: "Missing", icon: AlertTriangle, count: missing },
-        { href: "/starred", label: "Starred", icon: Star },
+        { href: "/upcoming", label: "Upcoming", hint: "Everything coming up, soonest first", icon: CalendarDays },
+        { href: "/missing", label: "Missing", hint: "Past due and not turned in", icon: AlertTriangle, count: missing },
+        { href: "/starred", label: "Starred", hint: "What you pinned", icon: Star },
       ],
     },
     {
       label: "From Canvas",
       items: [
-        { href: "/grades", label: "Grades", icon: GraduationCap },
-        { href: "/activity", label: "Recent activity", icon: History },
-        { href: "/files", label: "My files", icon: Folder },
-        { href: "/office-hours", label: "Office hours", icon: CalendarClock },
+        { href: "/grades", label: "Grades", hint: "Every class, with what-if scores", icon: GraduationCap },
+        { href: "/activity", label: "Recent activity", hint: "Grades, feedback and updates", icon: History },
+        { href: "/files", label: "My files", hint: "Your Canvas files", icon: Folder },
+        { href: "/office-hours", label: "Office hours", hint: "Book time with a teacher", icon: CalendarClock },
       ],
     },
     {
       label: "Rewards",
       items: [
-        { href: "/rewards", label: rewards.enabled ? "XP, streaks and badges" : "Rewards are off. Tap to turn on", icon: Sparkles },
-        { href: "/invite", label: "Invite friends, get 300 gems", icon: UserPlus },
-        { href: "/guide", label: me?.user?.isGuide ? "Guide dashboard" : "Docket Guides", icon: Star },
+        { href: "/rewards", label: "Rewards", hint: rewards.enabled ? "Streak, gems, shop and league" : "Off. Tap to turn on", icon: Sparkles },
+        { href: "/invite", label: "Invite friends", hint: "You both get 300 gems", icon: UserPlus },
+        { href: "/guide", label: me?.user?.isGuide ? "Guide dashboard" : "Docket Guides", hint: me?.user?.isGuide ? "Your Guide powers" : "How Guides are picked", icon: Star },
       ],
     },
     {
       label: "Yours",
       items: [
-        { href: "/notes", label: "Notes", icon: StickyNote },
-        { href: "/analytics", label: "Insights", icon: BarChart3 },
-        { href: "/settings", label: "Settings", icon: Settings },
+        { href: "/notes", label: "Notes", hint: "Your own notes", icon: StickyNote },
+        { href: "/analytics", label: "Insights", hint: "Your workload over time", icon: BarChart3 },
+        { href: "/settings", label: "Settings", hint: "Account, Canvas, notifications", icon: Settings },
       ],
     },
   ];
 
   return (
-    <div className="flex flex-col gap-4 p-4 pb-28 md:p-6">
-      {groups.map((g) => (
-        <section key={g.label}>
-          <p className="glass-text mb-2 ml-1 w-fit rounded-full px-3 py-1 text-[12px] font-semibold text-foreground-muted">{g.label}</p>
-          <div className="glass relative overflow-hidden rounded-[var(--radius-lg)]">
-            {g.items.map((item, i) => (
-              <Link key={item.href} href={item.href} className={`flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-overlay-hover ${i ? "border-t border-border" : ""}`}>
-                <span className="flex size-8 items-center justify-center rounded-[10px] text-accent">
-                  <item.icon className="size-4" />
+    <Page>
+      <PageHeading title="More" subtitle="Everything else in Docket" />
+      <div className="grid gap-4 md:grid-cols-2">
+        {groups.map((g) => (
+          <SectionCard key={g.label} title={g.label}>
+            {g.items.map((item) => (
+              <Link key={item.href} href={item.href} className="group flex items-center gap-3 rounded-[var(--radius-md)] px-3 py-2.5 transition-colors hover:bg-overlay-hover">
+                <item.icon className="size-[18px] shrink-0 text-foreground-subtle transition-colors group-hover:text-accent" />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[15px] font-medium text-foreground">{item.label}</span>
+                  <span className="block truncate text-[13px] text-foreground-muted">{item.hint}</span>
                 </span>
-                <span className="flex-1 text-[15px] font-medium text-foreground">{item.label}</span>
-                {"count" in item && !!item.count && (
-                  <span className="rounded-full bg-danger px-2 py-0.5 text-[12px] font-semibold text-white">{item.count}</span>
-                )}
-                <ChevronRight className="size-4 text-foreground-subtle" />
+                {"count" in item && !!item.count && <span className="rounded-full bg-danger-soft px-2 py-0.5 text-[12px] font-semibold tabular-nums text-danger">{item.count}</span>}
+                <ChevronRight className="size-4 shrink-0 text-foreground-subtle" />
               </Link>
             ))}
-          </div>
-        </section>
-      ))}
-    </div>
+          </SectionCard>
+        ))}
+      </div>
+    </Page>
   );
 }

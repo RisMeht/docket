@@ -81,14 +81,15 @@ export function DueTile({ due, color, overdue, relative, empty = "No due date", 
 
 /** The one primary action: Mark done. While `completing` it fills green,
  * draws a tick and says "Done" (the window then glides closed). */
-export function CompleteButton({ done, completing, onClick, label = "Mark done", doneLabel = "Completed" }: { done: boolean; completing: boolean; onClick: () => void; label?: string; doneLabel?: string }) {
+/** `quiet` when something else is the main job (turning it in). */
+export function CompleteButton({ done, completing, onClick, label = "Mark done", doneLabel = "Completed", quiet = false }: { done: boolean; completing: boolean; onClick: () => void; label?: string; doneLabel?: string; quiet?: boolean }) {
   return (
     <button
       onClick={onClick}
       data-complete-btn
       className={cn(
         "relative isolate flex h-10 items-center gap-2 overflow-hidden rounded-full px-4.5 text-[14px] font-semibold transition-[color,box-shadow,transform] duration-300 active:scale-[0.97]",
-        done && !completing ? "glass-control text-success" : "glass-tint text-accent-foreground hover:brightness-105",
+        done && !completing ? "glass-control text-success" : quiet && !completing ? "glass-control text-foreground" : "glass-tint text-accent-foreground",
         completing && "text-white shadow-[0_8px_24px_rgba(34,197,94,0.35)]"
       )}
     >

@@ -135,6 +135,41 @@ async function main() {
   const starMe = await prisma.assignment.findFirst({ where: { userId: user.id, name: "Midterm Exam" } });
   if (starMe) await prisma.assignment.update({ where: { id: starMe.id }, data: { starred: true, priority: "high" } });
 
+  // Inbox: announcements, a discussion and teacher messages, so the Inbox
+  // and the class pages have something to show.
+  await prisma.discussionTopic.deleteMany({ where: { userId: user.id } });
+  await prisma.canvasConversation.deleteMany({ where: { userId: user.id } });
+  const topics = [
+    { course: phys, title: "Midterm moved to next Friday", message: "<p>Hi all, the midterm is now next Friday in class. Review session on Wednesday at lunch in room 204.</p>", authorName: "Dr. Alvarez", isAnnouncement: true, postedAt: hours(-2) },
+    { course: eng, title: "Reading for next week", message: "<p>Please read chapters 10 and 11 of The Great Gatsby before Monday. Come with two questions.</p>", authorName: "Ms. Rivera", isAnnouncement: true, postedAt: days(-1) },
+    { course: cs, title: "Lab computers are back", message: "<p>The lab is open again after the update. Bring your login card.</p>", authorName: "Mr. Okafor", isAnnouncement: true, postedAt: days(-3) },
+    { course: bus, title: "Week 8 discussion: brand loyalty", message: "<p>Pick a brand you are loyal to and explain why in 150 words. Reply to two classmates.</p>", authorName: "Mrs. Chen", isAnnouncement: false, postedAt: days(-2) },
+  ];
+  for (const t of topics) {
+    await prisma.discussionTopic.create({
+      data: { userId: user.id, courseId: t.course.id, canvasId: next(), title: t.title, message: t.message, authorName: t.authorName, isAnnouncement: t.isAnnouncement, postedAt: t.postedAt, discussionType: "threaded" },
+    });
+  }
+  const convos = [
+    { course: eng, subject: "Your essay draft", from: "Ms. Rivera", body: "Strong thesis. Tighten the second paragraph and cite page numbers, then you're set.", at: hours(-5), unread: true },
+    { course: phys, subject: "Lab partner for Thursday", from: "Dr. Alvarez", body: "You'll be with Sam for the pendulum lab. Please bring a stopwatch if you have one.", at: days(-1), unread: true },
+    { course: cs, subject: "Re: extension request", from: "Mr. Okafor", body: "That's fine, you can hand Problem Set 4 in by Sunday night.", at: days(-4), unread: false },
+  ];
+  for (const c of convos) {
+    const messages = [{ id: next(), author: c.from, body: c.body, createdAt: c.at.toISOString(), attachments: [] }];
+    await prisma.canvasConversation.create({
+      data: { userId: user.id, courseId: c.course.id, canvasId: next(), subject: c.subject, preview: c.body, participants: JSON.stringify([c.from, user.name ?? "You"]), messagesJson: JSON.stringify(messages), messageCount: 1, workflowState: c.unread ? "unread" : "read", contextName: c.course.name, lastMessageAt: c.at },
+    });
+  }
+
+  // A few notes and tasks of the student's own.
+  await prisma.note.deleteMany({ where: { userId: user.id } });
+  await prisma.task.deleteMany({ where: { userId: user.id } });
+  await prisma.note.create({ data: { userId: user.id, courseId: phys.id, title: "Midterm topics", body: "Kinematics, forces, energy, momentum. Redo the practice set from chapter 6.", pinned: true } });
+  await prisma.note.create({ data: { userId: user.id, courseId: eng.id, title: "Gatsby themes", body: "The green light, class and money, the past. Find quotes for each." } });
+  await prisma.task.create({ data: { userId: user.id, title: "Email Mrs. Chen about the group project", dueAt: hours(20) } });
+  await prisma.task.create({ data: { userId: user.id, title: "Print lab handout", dueAt: days(2), courseId: phys.id } });
+
   console.log(`Seeded ${courses.length} courses and ${rows.length} assignments for ${SEED_EMAIL}`);
 }
 

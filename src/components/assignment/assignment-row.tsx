@@ -8,9 +8,9 @@ import { Eye, EyeOff } from "@/components/icons";
 import { StatusBadge } from "@/components/status-badge";
 import { AnimatedCheckToggle, AnimatedStarToggle } from "@/components/motion/animated-icons";
 import { PriorityFlag } from "@/components/priority-flag";
-import { formatDueDate } from "@/lib/format";
 import { needsCanvasSubmission } from "@/lib/status";
 import { primarySubmissionType } from "@/lib/submission-types";
+import { useDueLabel } from "@/components/today/due-style";
 import { cn } from "@/lib/utils";
 import type { AssignmentDTO } from "@/lib/types";
 import { openAssignment } from "@/lib/open-item";
@@ -114,6 +114,7 @@ export const AssignmentRow = memo(function AssignmentRow({ assignment, timezone,
   }
 
 
+  const dueLabel = useDueLabel();
   // How it gets turned in (upload, quiz, on paper, nothing…) at a glance.
   const kind = primarySubmissionType(assignment.submissionTypes);
 
@@ -154,7 +155,7 @@ export const AssignmentRow = memo(function AssignmentRow({ assignment, timezone,
                     (assignment.status === "due_today" || assignment.status === "overdue" || assignment.status === "missing") && !isDone && "font-semibold text-danger"
                   )}
                 >
-                  {formatDueDate(assignment.dueAt, timezone)}
+                  {dueLabel(assignment.dueAt, timezone)}
                 </span>
               </>
             )}
@@ -207,7 +208,7 @@ export const AssignmentRow = memo(function AssignmentRow({ assignment, timezone,
             e.stopPropagation();
             onToggleStar(assignment.id, !assignment.starred);
           }}
-          className="relative z-10"
+          className={cn("relative z-10", !assignment.starred && "[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:focus-visible:opacity-100")}
         />
       </div>
 

@@ -4,7 +4,7 @@ import { memo, useEffect, useRef, useState } from "react";
 import { collapseRow, useCollapseOnExit, useExpandOnEnter, useFlipOnMove } from "@/components/motion/presence";
 import { Trash2 } from "@/components/icons";
 import { cn } from "@/lib/utils";
-import { formatDueDate } from "@/lib/format";
+import { useDueLabel } from "@/components/today/due-style";
 import { AnimatedCheckToggle, AnimatedStarToggle } from "@/components/motion/animated-icons";
 import { PriorityFlag } from "@/components/priority-flag";
 import { PRIORITY_META } from "@/components/status-badge";
@@ -51,6 +51,7 @@ interface Props {
 }
 
 export const TaskRow = memo(function TaskRow({ task, timezone, onToggleComplete, onToggleStar, onDelete, onUpdated, leavesOnToggle, glideOnMove = true, animateLayout = false }: Props) {
+  const dueLabel = useDueLabel();
   // Opens the full task window (TaskDeepLink in the app layout).
   const openDetail = () => openTask(task.id);
   const [leaving, setLeaving] = useState<boolean | null>(null);
@@ -133,7 +134,7 @@ export const TaskRow = memo(function TaskRow({ task, timezone, onToggleComplete,
 
       {task.dueAt && (
         <div className="relative z-10 hidden shrink-0 text-xs text-foreground-muted sm:block">
-          {formatDueDate(task.dueAt, timezone)}
+          {dueLabel(task.dueAt, timezone)}
         </div>
       )}
 
@@ -145,7 +146,7 @@ export const TaskRow = memo(function TaskRow({ task, timezone, onToggleComplete,
         />
       )}
 
-      <AnimatedStarToggle starred={task.starred} onClick={() => onToggleStar(task.id, !task.starred)} className="relative z-10" />
+      <AnimatedStarToggle starred={task.starred} onClick={() => onToggleStar(task.id, !task.starred)} className={cn("relative z-10", !task.starred && "[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:focus-visible:opacity-100")} />
 
       <button
         onClick={() => onDelete(task.id)}

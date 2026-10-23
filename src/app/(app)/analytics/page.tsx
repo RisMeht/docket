@@ -4,8 +4,9 @@ import { AnimatedNumber } from "@/components/motion/animated-number";
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis, CartesianGrid } from "recharts";
 import { useAnalytics } from "@/lib/hooks";
 import { STATUS_LABEL, type AssignmentStatus } from "@/lib/status";
-import { AlertTriangle, CalendarRange, TrendingUp } from "@/components/icons";
 import type { ReactNode } from "react";
+import { Page } from "@/components/layout/page";
+import { PageHeading } from "@/components/page-heading";
 
 const STATUS_COLOR: Record<string, string> = {
   completed: "var(--success)",
@@ -17,53 +18,22 @@ const STATUS_COLOR: Record<string, string> = {
   no_due_date: "color-mix(in srgb, var(--foreground-subtle) 60%, transparent)",
 };
 
-function Ring({ value }: { value: number }) {
-  const r = 52;
-  const c = 2 * Math.PI * r;
+/** One number in the summary strip: the figure, then what it counts. */
+function Stat({ label, value, note, tone }: { label: string; value: ReactNode; note?: string; tone?: string }) {
   return (
-    <svg viewBox="0 0 128 128" className="size-32 shrink-0 -rotate-90">
-      <circle cx="64" cy="64" r={r} fill="none" stroke="var(--overlay-hover-strong)" strokeWidth="12" />
-      <circle
-        cx="64"
-        cy="64"
-        r={r}
-        fill="none"
-        stroke="url(#ring)"
-        strokeWidth="12"
-        strokeLinecap="round"
-        strokeDasharray={c}
-        strokeDashoffset={c * (1 - value)}
-        style={{ transition: "stroke-dashoffset 900ms cubic-bezier(0.32,0.72,0,1)" }}
-      />
-      <defs>
-        <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="var(--success)" />
-          <stop offset="100%" stopColor="var(--accent)" />
-        </linearGradient>
-      </defs>
-    </svg>
-  );
-}
-
-function Mini({ icon, label, value, tone }: { icon: ReactNode; label: string; value: ReactNode; tone?: string }) {
-  return (
-    <div className="glass-control flex flex-col items-start gap-2 rounded-[var(--radius-lg)] px-3 py-3 sm:flex-row sm:items-center sm:gap-3 sm:px-4">
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-overlay-hover sm:size-9" style={{ color: tone }}>
-        {icon}
-      </span>
-      <div className="min-w-0">
-        <p className="text-[24px] font-semibold leading-none tabular-nums text-foreground" style={{ color: tone }}>
-          {typeof value === "number" ? <AnimatedNumber value={value} /> : value}
-        </p>
-        <p className="mt-1 text-[12px] text-foreground-muted">{label}</p>
-      </div>
+    <div className="min-w-0 px-5 py-4">
+      <p className="text-[13px] text-foreground-muted">{label}</p>
+      <p className="mt-1 text-[28px] font-semibold leading-none tabular-nums tracking-[-0.02em] text-foreground" style={tone ? { color: tone } : undefined}>
+        {typeof value === "number" ? <AnimatedNumber value={value} /> : value}
+      </p>
+      {note && <p className="mt-1.5 text-[12px] text-foreground-subtle">{note}</p>}
     </div>
   );
 }
 
 function Card({ title, children, className = "" }: { title: string; children: ReactNode; className?: string }) {
   return (
-    <section className={`glass relative rounded-[var(--radius-xl)] p-5 sm:p-6 ${className}`}>
+    <section className={`glass relative rounded-[var(--radius-lg)] p-5 sm:p-6 ${className}`}>
       <h3 className="mb-4 text-[15px] font-semibold tracking-tight text-foreground">{title}</h3>
       {children}
     </section>
@@ -75,10 +45,11 @@ export default function AnalyticsPage() {
 
   if (isLoading || !data) {
     return (
-      <div className="flex flex-col gap-4 p-4 md:p-6">
-        <div className="h-44 animate-pulse rounded-[var(--radius-xl)] bg-surface" />
-        <div className="h-80 animate-pulse rounded-[var(--radius-xl)] bg-surface" />
-      </div>
+      <Page>
+        <PageHeading title="Insights" subtitle="How your work is going this term" />
+        <div className="h-28 animate-pulse rounded-[var(--radius-lg)] bg-overlay-hover" />
+        <div className="h-80 animate-pulse rounded-[var(--radius-lg)] bg-overlay-hover" />
+      </Page>
     );
   }
 
@@ -93,49 +64,21 @@ export default function AnalyticsPage() {
   const courses = [...data.byCourse].sort((a, b) => (b.total ? b.completed / b.total : 0) - (a.total ? a.completed / a.total : 0));
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-5 p-4 md:p-6">
-      {/* Hero: how you're doing, at a glance. */}
-      <section className="glass relative flex flex-col gap-6 overflow-hidden rounded-[var(--radius-xl)] p-5 sm:p-6 lg:flex-row lg:items-center">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 opacity-60"
-          style={{ background: "radial-gradient(60% 120% at 0% 0%, color-mix(in srgb, var(--success) 18%, transparent), transparent 70%)" }}
-        />
-        <div className="relative flex items-center gap-5">
-          <div className="relative">
-            <Ring value={data.completionRate} />
-            <div className="absolute inset-0 flex flex-col items-center justify-center">
-              <span className="text-[30px] font-semibold leading-none tabular-nums text-foreground"><AnimatedNumber value={`${pct}%`} /></span>
-              <span className="mt-1 text-[11px] font-medium text-foreground-muted">complete</span>
-            </div>
-          </div>
-          <div>
-            <p className="text-[24px] font-semibold tracking-tight text-foreground">
-              {completed} of {data.totalAssignments} done
-            </p>
-            <p className="mt-1 max-w-xs text-[14px] text-foreground-muted">
-              {missing ? `${missing} missing. Start with those.` : "Nothing missing."}
-            </p>
-          </div>
-        </div>
-        <div className="relative grid flex-1 grid-cols-3 gap-2 sm:gap-3">
-          <Mini icon={<CalendarRange className="size-4" />} label="Still to do" value={upcoming} tone="var(--accent)" />
-          <Mini icon={<AlertTriangle className="size-4" />} label="Missing" value={missing} tone={missing ? "var(--danger)" : undefined} />
-          <Mini icon={<TrendingUp className="size-4" />} label="Avg per week" value={avgPerWeek} />
-        </div>
+    <Page>
+      <PageHeading title="Insights" subtitle={missing ? `${missing} missing. Start with those.` : "Nothing missing. Nice."} />
+      {/* The summary: one card split into four, no icons. */}
+      <section className="glass grid grid-cols-2 divide-border overflow-hidden rounded-[var(--radius-lg)] sm:grid-cols-4 sm:divide-x [&>*:nth-child(-n+2)]:max-sm:border-b [&>*:nth-child(-n+2)]:max-sm:border-border [&>*:nth-child(odd)]:max-sm:border-r [&>*:nth-child(odd)]:max-sm:border-border">
+        <Stat label="Done" value={`${pct}%`} note={`${completed} of ${data.totalAssignments}`} />
+        <Stat label="Still to do" value={upcoming} />
+        <Stat label="Missing" value={missing} tone={missing ? "var(--danger)" : undefined} />
+        <Stat label="Due per week" value={avgPerWeek} note="on average" />
       </section>
 
       <Card title="Assignments due each week">
         <div className="h-64 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={data.workload} margin={{ left: -18, right: 4, top: 6 }}>
-              <defs>
-                <linearGradient id="bar" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="var(--accent)" stopOpacity={1} />
-                  <stop offset="100%" stopColor="var(--accent)" stopOpacity={0.45} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid strokeDasharray="3 6" stroke="var(--border)" vertical={false} />
+              <CartesianGrid stroke="var(--border)" vertical={false} />
               <XAxis dataKey="label" stroke="var(--foreground-subtle)" fontSize={11} tickLine={false} axisLine={false} />
               <YAxis stroke="var(--foreground-subtle)" fontSize={11} tickLine={false} axisLine={false} allowDecimals={false} />
               <Tooltip
@@ -152,7 +95,7 @@ export default function AnalyticsPage() {
                 labelStyle={{ color: "var(--foreground)", fontWeight: 600 }}
                 itemStyle={{ color: "var(--accent)" }}
               />
-              <Bar dataKey="count" name="Assignments" fill="url(#bar)" radius={[8, 8, 3, 3]} maxBarSize={34} />
+              <Bar dataKey="count" name="Assignments" fill="var(--accent)" radius={[6, 6, 0, 0]} maxBarSize={34} />
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -208,6 +151,6 @@ export default function AnalyticsPage() {
           </ul>
         </Card>
       </div>
-    </div>
+    </Page>
   );
 }

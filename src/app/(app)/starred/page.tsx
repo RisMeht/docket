@@ -6,6 +6,8 @@ import { AssignmentRow } from "@/components/assignment/assignment-row";
 import { TaskRow } from "@/components/task/task-row";
 import { useAssignmentActions, useTasks } from "@/lib/hooks";
 import type { TaskDTO } from "@/lib/types";
+import { Page } from "@/components/layout/page";
+import { PageHeading } from "@/components/page-heading";
 
 export default function StarredPage() {
   const { assignments, timezone, isLoading, toggleComplete, toggleStar, update } = useAssignmentActions();
@@ -52,27 +54,30 @@ export default function StarredPage() {
 
   if (isLoading) {
     return (
-      <div className="p-6">
-        <div className="h-24 animate-pulse rounded-[var(--radius-lg)] bg-surface" />
-      </div>
+      <Page>
+        <PageHeading title="Starred" subtitle="What you pinned to keep an eye on" />
+        <div className="h-40 animate-pulse rounded-[var(--radius-lg)] bg-overlay-hover" />
+      </Page>
     );
   }
 
   if (isEmpty) {
     return (
-      <div className="glass mx-4 my-10 flex flex-col items-center justify-center gap-3 rounded-[var(--radius-xl)] px-6 py-14 text-center md:mx-auto md:max-w-md">
-        <Star className="size-8 text-foreground-subtle" />
-        <p className="text-[15px] font-medium text-foreground">Nothing starred</p>
-        <p className="max-w-sm text-sm text-foreground-subtle">
-          Star an assignment or task to keep it here.
-        </p>
-      </div>
+      <Page>
+        <PageHeading title="Starred" subtitle="What you pinned to keep an eye on" />
+        <div className="glass flex flex-col items-center gap-2 rounded-[var(--radius-lg)] px-6 py-14 text-center">
+          <Star className="size-7 text-foreground-subtle" />
+          <p className="text-[15px] font-semibold text-foreground">Nothing starred</p>
+          <p className="max-w-sm text-[14px] text-foreground-muted">Tap the star on any assignment or task to keep it here.</p>
+        </div>
+      </Page>
     );
   }
 
   return (
-    <div className="p-4 md:p-6">
-    <RowList className="glass relative flex flex-col gap-1 rounded-[var(--radius-lg)] p-1">
+    <Page>
+    <PageHeading title="Starred" subtitle={`${starredAssignments.length + starredTasks.length} starred`} />
+    <RowList className="glass relative flex flex-col gap-0.5 rounded-[var(--radius-lg)] p-1">
       {starredAssignments.map((a) => (
         <AssignmentRow
             leavesOnToggle
@@ -97,6 +102,6 @@ export default function StarredPage() {
         />
       ))}
     </RowList>
-    </div>
+    </Page>
   );
 }

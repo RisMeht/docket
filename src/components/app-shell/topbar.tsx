@@ -1,10 +1,13 @@
 "use client";
 
+import Link from "next/link";
+
 import { markSynced, pickAutoSync, readSyncTimes } from "@/lib/auto-sync";
 import { clearOfflineData } from "@/lib/offline-data";
 import { useEffect, useRef, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { toast } from "sonner";
+import { DocketWordmark } from "@/components/logo";
 import { Star, UserPlus, Search, Plus, RefreshCw, LogOut, Settings, Bug, Palette, Sun, Moon, BarChart3, ShieldCheck, Sparkles } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { RewardAvatar } from "@/components/rewards/parts";
@@ -60,8 +63,25 @@ function usePage(): { title: string; subtitle?: string } {
   return { title: "Docket" };
 }
 
+/** True once the page has scrolled past its own heading, so the phone top
+ * bar can take over the title (the iOS large-title pattern). */
+function useScrolledPastHeading() {
+  const pathname = usePathname();
+  const [past, setPast] = useState(false);
+  useEffect(() => {
+    const main = document.querySelector("main");
+    if (!main) return;
+    const on = () => setPast(main.scrollTop > 72);
+    on();
+    main.addEventListener("scroll", on, { passive: true });
+    return () => main.removeEventListener("scroll", on);
+  }, [pathname]);
+  return past;
+}
+
 export function TopBar() {
-  const { title, subtitle } = usePage();
+  const { title } = usePage();
+  const scrolledPast = useScrolledPastHeading();
   const router = useRouter();
   const { data: me, mutate: mutateMe } = useMe();
   const { timezone: assignmentsTimezone, mutate: mutateAssignments } = useAssignments();
@@ -237,9 +257,13 @@ export function TopBar() {
         <div className="glass flex h-[58px] items-center justify-between rounded-[20px] pl-4 pr-2.5 md:pl-5">
         {/* Phones name the page here; on wider screens each page names
             itself, so this side holds search instead of a second title. */}
-        <div className="min-w-0 md:hidden">
-          <h1 className="truncate text-[20px] font-semibold leading-tight tracking-tight sm:text-[18px]">{title}</h1>
-          {subtitle && <p className="hidden truncate text-[12px] text-foreground-muted sm:block">{subtitle}</p>}
+        <div className="relative grid min-w-0 md:hidden">
+          <Link href="/today" aria-label="Docket" className={cn("col-start-1 row-start-1 transition-[opacity,translate] duration-200 ease-out", scrolledPast && "pointer-events-none -translate-y-1 opacity-0")}>
+            <DocketWordmark size={24} />
+          </Link>
+          <p aria-hidden={!scrolledPast} className={cn("col-start-1 row-start-1 truncate text-[17px] font-semibold leading-tight tracking-tight transition-[opacity,translate] duration-200 ease-out", !scrolledPast && "translate-y-1 opacity-0")}>
+            {title}
+          </p>
         </div>
         <button
           onClick={() => setPaletteOpen(true)}

@@ -2,6 +2,8 @@
 
 import { AnimatedNumber } from "@/components/motion/animated-number";
 import { PageHeading } from "@/components/page-heading";
+import { UpNext } from "@/components/today/up-next";
+import { DueStyleContext } from "@/components/today/due-style";
 import { cn } from "@/lib/utils";
 import { PushPrompt } from "@/components/push/push-controls";
 import { InstallPrompt } from "@/components/install-prompt";
@@ -442,7 +444,8 @@ export default function TodayPage() {
           aside={<GreetingProgress />}
           actions={<><PlanTomorrowTrigger /><button onClick={() => setCustomizeOpen(true)} aria-label="Customize Today" title="Customize" className="glass-control flex size-9 items-center justify-center rounded-full text-foreground-muted transition-colors hover:text-foreground"><SlidersHorizontal className="size-4" /></button></>}
         />
-        <div className="mt-5 flex flex-col gap-4 empty:hidden">
+        <UpNext />
+        <div className="mt-4 flex flex-col gap-3 empty:hidden">
           <CanvasHealthAlert /><InstallPrompt /><PushPrompt />
         </div>
         <Tabs
@@ -510,15 +513,19 @@ export default function TodayPage() {
                     <p className="text-[14px] text-foreground-muted">{empty}</p>
                   </div>
                 ) : (
-                  <div className="flex flex-col gap-7">
+                  <div className="flex flex-col gap-4">
                     <AnimatePresence initial={false}>
                       {groups.map((g) => (
                         <motion.section key={g.key} layout="position" initial={{ opacity: 0, y: 9 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, height: 0, marginTop: -28, overflow: "hidden", transition: { duration: 0.34, delay: 0.12, ease: [0.32, 0.72, 0, 1] } }} transition={{ ...ROW_GLIDE, opacity: { duration: 0.25 }, y: { duration: 0.3 } }}>
-                          <DayHeader title={g.title} date={g.date} count={g.assignments.length + g.tasks.length} highlight={g.highlight} color={g.color} />
-                          <RowList className="glass relative flex flex-col rounded-[var(--radius-lg)] p-1">
-                            {g.assignments.map((a) => renderRow({ kind: "assignment", item: a }))}
-                            {g.tasks.map((t) => renderRow({ kind: "task", item: t }))}
-                          </RowList>
+                          <div className="glass relative rounded-[var(--radius-lg)]">
+                            <DayHeader title={g.title} date={g.date} count={g.assignments.length + g.tasks.length} highlight={g.highlight} color={g.color} />
+                            <DueStyleContext.Provider value={value === "everything" && groupBy === "class" ? "full" : "time"}>
+                              <RowList className="relative flex flex-col px-1 pb-1">
+                                {g.assignments.map((a) => renderRow({ kind: "assignment", item: a }))}
+                                {g.tasks.map((t) => renderRow({ kind: "task", item: t }))}
+                              </RowList>
+                            </DueStyleContext.Provider>
+                          </div>
                         </motion.section>
                       ))}
                     </AnimatePresence>
@@ -578,17 +585,15 @@ function StatTile({ value, label, alert, onClick }: { value: number; label: stri
   );
 }
 
-/** A day's heading on a small glass pill, so it reads over any scene. */
+/** A day's heading, at the top of that day's card. */
 function DayHeader({ title, date, count, highlight, color }: { title: string; date: string; count: number; highlight?: boolean; color?: string }) {
   return (
-    <div className="mb-2.5 flex items-center gap-2">
-      <div className="glass-lite flex min-w-0 items-baseline gap-2 rounded-full py-1.5 pl-3.5 pr-4">
-        {(highlight || color) && <span aria-hidden className="size-2 shrink-0 -translate-y-px self-center rounded-full bg-accent" style={color ? { background: color } : undefined} />}
-        <h3 className="text-[15px] font-semibold tracking-tight text-foreground">{title}</h3>
-        {date && <span className="max-w-[32ch] truncate text-[13px] font-medium text-foreground-muted">{date}</span>}
-      </div>
-      <span className="glass-lite ml-auto rounded-full px-2.5 py-1 text-[12px] font-semibold tabular-nums text-foreground">
-        <AnimatedNumber value={count} />
+    <div className="flex items-baseline gap-2 px-4 pb-1.5 pt-3.5">
+      {(highlight || color) && <span aria-hidden className="size-2 shrink-0 -translate-y-px self-center rounded-full bg-accent" style={color ? { background: color } : undefined} />}
+      <h3 className="text-[15px] font-semibold tracking-tight text-foreground">{title}</h3>
+      {date && <span className="min-w-0 truncate text-[13px] text-foreground-muted">{date}</span>}
+      <span className="ml-auto text-[13px] font-medium tabular-nums text-foreground-subtle">
+        <AnimatedNumber value={count} /> {count === 1 ? "item" : "items"}
       </span>
     </div>
   );

@@ -7,6 +7,8 @@ export default function UpcomingPage() {
   const now = new Date().toISOString();
   return (
     <FilteredAssignmentView
+      title="Upcoming"
+      subtitle="Everything coming up, soonest first"
       // "upcoming" also covers past-dated items with nothing to submit
       // (never "overdue") — exclude those here since a page titled
       // "Upcoming" should only show what's actually ahead.
