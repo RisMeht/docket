@@ -1,0 +1,2399 @@
+{
+ "url": "http://localhost:3000/",
+ "at": "2026-10-23T04:36:09.863Z",
+ "allow": [],
+ "viewports": [
+  {
+   "width": 1440,
+   "height": 900,
+   "load": "load",
+   "screens": 10,
+   "filled": [
+    1,
+    0.96,
+    0.93,
+    0.97,
+    0.97,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "motion": {
+    "elements": 39,
+    "css": 0,
+    "transitions": 1,
+    "scripted": 38,
+    "videos": 0,
+    "playingVideos": 0
+   },
+   "metrics": {
+    "viewport": {
+     "w": 1440,
+     "h": 900
+    },
+    "page": {
+     "height": 8539,
+     "screens": 9.5,
+     "words": 768,
+     "img": 11,
+     "video": 0,
+     "canvas": 0,
+     "svg": 7,
+     "sections": 12,
+     "horizontalOverflow": 0,
+     "overflowCulprits": [],
+     "uiFragments": 2,
+     "uiAbuse": false,
+     "realPictures": 5,
+     "videoCount": 0,
+     "uiPictures": 1,
+     "pictureSamples": [
+      "image?url=%2Flanding%2Ftoday.jpg&w=1080&q=75",
+      "image?url=%2Flanding%2Fturn-in.jpg&w=1080&q=75",
+      "image?url=%2Flanding%2Fgrades.jpg&w=1080&q=75",
+      "image?url=%2Flanding%2Finbox.jpg&w=1080&q=75",
+      "image?url=%2Flanding%2Ftoday-forest.jpg&w=1080&q"
+     ],
+     "blendText": 0,
+     "sideScrollers": 0,
+     "brokenImages": [],
+     "emoji": [],
+     "videosNoPoster": 0
+    },
+    "hero": {
+     "text": "Your schoolwork, all sorted on time handled in order .",
+     "words": 10,
+     "chars": 54,
+     "lines": 3,
+     "size": 61.9,
+     "vw": 4.3,
+     "font": "Inter",
+     "weight": 600,
+     "tracking": -0.04,
+     "leading": 1.04,
+     "upper": false,
+     "italic": false,
+     "mono": false,
+     "align": "left",
+     "position": "left",
+     "widthRatio": 0.4,
+     "top": 300,
+     "tag": "h1",
+     "kind": "heading"
+    },
+    "h1": {
+     "text": "Your schoolwork, all sorted on time handled in order .",
+     "words": 10,
+     "lines": 3,
+     "size": 61.9,
+     "font": "Inter"
+    },
+    "headings": [
+     {
+      "text": "Your schoolwork, all sorted on time handled in order .",
+      "words": 10,
+      "chars": 54,
+      "lines": 3,
+      "size": 61.9,
+      "vw": 4.3,
+      "font": "Inter",
+      "weight": 600,
+      "tracking": -0.04,
+      "leading": 1.04,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.4,
+      "top": 300,
+      "tag": "h1",
+      "kind": "heading"
+     },
+     {
+      "text": "Today, sorted.",
+      "words": 2,
+      "chars": 14,
+      "lines": 1,
+      "size": 44,
+      "vw": 3.1,
+      "font": "Inter",
+      "weight": 600,
+      "tracking": -0.03,
+      "leading": 1.05,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.42,
+      "top": 1032,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Turn it in here.",
+      "words": 4,
+      "chars": 16,
+      "lines": 1,
+      "size": 44,
+      "vw": 3.1,
+      "font": "Inter",
+      "weight": 600,
+      "tracking": -0.03,
+      "leading": 1.05,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.42,
+      "top": 1734,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Know where you stand.",
+      "words": 4,
+      "chars": 21,
+      "lines": 1,
+      "size": 44,
+      "vw": 3.1,
+      "font": "Inter",
+      "weight": 600,
+      "tracking": -0.03,
+      "leading": 1.05,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.42,
+      "top": 2436,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Hear from teachers first.",
+      "words": 4,
+      "chars": 25,
+      "lines": 1,
+      "size": 44,
+      "vw": 3.1,
+      "font": "Inter",
+      "weight": 600,
+      "tracking": -0.03,
+      "leading": 1.05,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.42,
+      "top": 3138,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Make it yours.",
+      "words": 3,
+      "chars": 14,
+      "lines": 1,
+      "size": 44,
+      "vw": 3.1,
+      "font": "Inter",
+      "weight": 600,
+      "tracking": -0.03,
+      "leading": 1.05,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.42,
+      "top": 3840,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Say it.",
+      "words": 2,
+      "chars": 7,
+      "lines": 1,
+      "size": 80.6,
+      "vw": 5.6,
+      "font": "Inter",
+      "weight": 600,
+      "tracking": -0.035,
+      "leading": 1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.44,
+      "top": 4650,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Sorted.",
+      "words": 1,
+      "chars": 7,
+      "lines": 1,
+      "size": 80.6,
+      "vw": 5.6,
+      "font": "Inter",
+      "weight": 600,
+      "tracking": -0.035,
+      "leading": 1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "right",
+      "widthRatio": 0.44,
+      "top": 4650,
+      "tag": "p",
+      "kind": "statement"
+     },
+     {
+      "text": "Ready before the bell.",
+      "words": 4,
+      "chars": 22,
+      "lines": 2,
+      "size": 80.6,
+      "vw": 5.6,
+      "font": "Inter",
+      "weight": 600,
+      "tracking": -0.035,
+      "leading": 1.02,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.34,
+      "top": 5388,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Questions",
+      "words": 1,
+      "chars": 9,
+      "lines": 1,
+      "size": 44,
+      "vw": 3.1,
+      "font": "Inter",
+      "weight": 600,
+      "tracking": -0.025,
+      "leading": 1.5,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.19,
+      "top": 6897,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Start tonight.",
+      "words": 2,
+      "chars": 14,
+      "lines": 2,
+      "size": 80.6,
+      "vw": 5.6,
+      "font": "Inter",
+      "weight": 600,
+      "tracking": -0.045,
+      "leading": 0.92,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.38,
+      "top": 7789,
+      "tag": "h2",
+      "kind": "heading"
+     }
+    ],
+    "headingSummary": {
+     "count": 11,
+     "maxLines": 3,
+     "over2Lines": 1,
+     "statements": 1,
+     "centered": 0,
+     "medianWords": 3,
+     "mixedFontHeadings": 0
+    },
+    "type": {
+     "families": [
+      {
+       "family": "Inter",
+       "share": 1,
+       "mono": false
+      }
+     ],
+     "familyCount": 1,
+     "sizes": [
+      14,
+      16,
+      17,
+      18,
+      19,
+      32,
+      44,
+      62,
+      81
+     ],
+     "sizeCount": 9,
+     "notLoaded": [],
+     "body": {
+      "font": "Inter",
+      "size": 17,
+      "leading": 1.6,
+      "weight": 400,
+      "tracking": 0,
+      "contrast": 17.6
+     },
+     "measureChars": 64,
+     "max": {
+      "size": 80.6,
+      "vw": 5.6,
+      "font": "Inter",
+      "text": "Say it."
+     },
+     "monoShare": 0,
+     "monoProseShare": 0,
+     "monoFamilies": [],
+     "monoSamples": [],
+     "microLabels": 0,
+     "microLabelShare": 0,
+     "microSamples": [],
+     "upperShare": 0,
+     "centerShare": 0.03,
+     "smallText": 0
+    },
+    "eyebrows": [],
+    "numbered": [],
+    "color": {
+     "bodyBg": "#eff1f4",
+     "bodyBgHsl": {
+      "h": 216,
+      "s": 0.19,
+      "l": 0.95
+     },
+     "dark": false,
+     "sectionBgs": [
+      {
+       "color": "#f6f7f9",
+       "top": 0,
+       "hsl": {
+        "h": 220,
+        "s": 0.2,
+        "l": 0.97
+       }
+      },
+      {
+       "color": "#ffffff",
+       "top": 64,
+       "hsl": {
+        "h": 0,
+        "s": 0,
+        "l": 1
+       }
+      },
+      {
+       "color": "#dfe7f2",
+       "top": 76,
+       "hsl": {
+        "h": 215,
+        "s": 0.42,
+        "l": 0.91
+       }
+      },
+      {
+       "color": "#101114",
+       "top": 4524,
+       "hsl": {
+        "h": 225,
+        "s": 0.11,
+        "l": 0.07
+       }
+      },
+      {
+       "color": "#f2f4f7",
+       "top": 4524,
+       "hsl": {
+        "h": 216,
+        "s": 0.24,
+        "l": 0.96
+       }
+      },
+      {
+       "color": "#0875e1",
+       "top": 7496,
+       "hsl": {
+        "h": 210,
+        "s": 0.93,
+        "l": 0.46
+       }
+      }
+     ],
+     "textColors": [
+      {
+       "color": "#101114",
+       "share": 0.47
+      },
+      {
+       "color": "#2c3036",
+       "share": 0.35
+      },
+      {
+       "color": "#ffffff",
+       "share": 0.09
+      },
+      {
+       "color": "#4b5058",
+       "share": 0.08
+      },
+      {
+       "color": "#5f6368",
+       "share": 0
+      }
+     ],
+     "button": {
+      "bg": "#101114",
+      "hsl": {
+       "h": 225,
+       "s": 0.11,
+       "l": 0.07
+      },
+      "fg": "#ffffff"
+     },
+     "lowContrast": []
+    },
+    "buttons": {
+     "count": 4,
+     "inHero": 2,
+     "radius": "pill",
+     "height": 48,
+     "withShadow": 0,
+     "withGradient": 0,
+     "mono": 0,
+     "upper": 0,
+     "heroLabels": [
+      "Sign up free",
+      "Make my planner"
+     ]
+    },
+    "surfaces": {
+     "shadowStatic": 0,
+     "shadowOverlay": 3,
+     "shadowSamples": [],
+     "gradients": 0,
+     "scrims": 0,
+     "gradientSamples": [],
+     "gradientText": 0,
+     "hairlines": 0,
+     "hairlineSamples": [],
+     "outlinedBoxes": 0,
+     "dashed": 0,
+     "blurred": 1,
+     "roundedBoxes": 3,
+     "boxRadius": 18,
+     "squareMedia": 0,
+     "roundedMedia": 5,
+     "mediaRadius": 14,
+     "textShadow": 0,
+     "cardRows": []
+    },
+    "heroMedia": [
+     {
+      "type": "img",
+      "ratio": 0.39
+     },
+     {
+      "type": "img",
+      "ratio": 0.39
+     },
+     {
+      "type": "img",
+      "ratio": 0.39
+     },
+     {
+      "type": "img",
+      "ratio": 0.39
+     }
+    ],
+    "nav": {
+     "links": 5,
+     "fixed": true,
+     "height": 64,
+     "floatingPill": false,
+     "blur": true
+    },
+    "fontsLoaded": [
+     "inter"
+    ]
+   },
+   "layout": {
+    "viewport": {
+     "w": 1440,
+     "h": 900
+    },
+    "pageH": 8539,
+    "margins": {
+     "left": 40,
+     "right": 101
+    },
+    "sections": [
+     {
+      "sel": "div.grid.grid-cols-1",
+      "tag": "div",
+      "top": 64,
+      "height": 4334,
+      "words": 273,
+      "media": 1,
+      "middle": 151,
+      "heading": {
+       "text": "Your schoolwork,",
+       "size": 62,
+       "tag": "h1"
+      },
+      "left": 64,
+      "right": 0,
+      "textLeft": 64,
+      "textRight": 801,
+      "fullBleed": false,
+      "footer": false,
+      "hero": true,
+      "continues": false,
+      "pinned": true
+     },
+     {
+      "sel": "section.mt-[14svh].grid",
+      "tag": "section",
+      "top": 4524,
+      "height": 720,
+      "words": 67,
+      "media": 0,
+      "middle": 80,
+      "heading": {
+       "text": "Say it.",
+       "size": 81,
+       "tag": "h2"
+      },
+      "left": 40,
+      "right": 318,
+      "textLeft": 40,
+      "textRight": 318,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section#how.scroll-mt-16.bg-[#dfe7f2]",
+      "tag": "section",
+      "top": 5244,
+      "height": 718,
+      "words": 75,
+      "media": 0,
+      "middle": 244,
+      "heading": {
+       "text": "Ready before the bell.",
+       "size": 81,
+       "tag": "h2"
+      },
+      "left": 100,
+      "right": 186,
+      "textLeft": 100,
+      "textRight": 186,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section.px-6.py-[20svh]",
+      "tag": "section",
+      "top": 5962,
+      "height": 791,
+      "words": 93,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Why Docket exists",
+       "size": 19,
+       "tag": "h2"
+      },
+      "left": 450,
+      "right": 457,
+      "textLeft": 450,
+      "textRight": 457,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section#faq.scroll-mt-16.bg-white",
+      "tag": "section",
+      "top": 6753,
+      "height": 743,
+      "words": 195,
+      "media": 0,
+      "middle": 220,
+      "heading": {
+       "text": "Questions",
+       "size": 44,
+       "tag": "h2"
+      },
+      "left": 100,
+      "right": 101,
+      "textLeft": 100,
+      "textRight": 101,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section.grid.min-h-[90svh]",
+      "tag": "section",
+      "top": 7496,
+      "height": 810,
+      "words": 30,
+      "media": 0,
+      "middle": 433,
+      "heading": {
+       "text": "Start",
+       "size": 81,
+       "tag": "h2"
+      },
+      "left": 40,
+      "right": 232,
+      "textLeft": 40,
+      "textRight": 297,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "footer.grid.gap-2",
+      "tag": "footer",
+      "top": 8306,
+      "height": 233,
+      "words": 17,
+      "media": 0,
+      "middle": 384,
+      "heading": null,
+      "left": 24,
+      "right": 24,
+      "textLeft": 24,
+      "textRight": 24,
+      "fullBleed": false,
+      "footer": true,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     }
+    ],
+    "gaps": [],
+    "h1s": [
+     {
+      "text": "Your schoolwork, all sorted on time handled in order .",
+      "size": 62,
+      "top": 300,
+      "firstScreen": true
+     }
+    ],
+    "edgeText": [],
+    "edges": [
+     {
+      "x": 64,
+      "n": 10
+     },
+     {
+      "x": 40,
+      "n": 4
+     },
+     {
+      "x": 961,
+      "n": 4
+     },
+     {
+      "x": 76,
+      "n": 3
+     },
+     {
+      "x": 100,
+      "n": 3
+     },
+     {
+      "x": 450,
+      "n": 3
+     },
+     {
+      "x": 527,
+      "n": 3
+     },
+     {
+      "x": 160,
+      "n": 1
+     },
+     {
+      "x": 506,
+      "n": 1
+     }
+    ],
+    "leftBlocks": 32,
+    "bodySize": 17,
+    "stage": false,
+    "explains": true,
+    "slivers": [],
+    "voidShare": 0.11,
+    "voidBox": {
+     "x": 0,
+     "y": 660,
+     "w": 780,
+     "h": 180
+    }
+   },
+   "app": null,
+   "consoleErrors": []
+  },
+  {
+   "width": 768,
+   "height": 1024,
+   "load": "load",
+   "screens": 11,
+   "filled": [
+    1,
+    0.95,
+    0.93,
+    0.96,
+    0.93,
+    0.99,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "motion": {
+    "elements": 44,
+    "css": 0,
+    "transitions": 1,
+    "scripted": 43,
+    "videos": 0,
+    "playingVideos": 0
+   },
+   "metrics": {
+    "viewport": {
+     "w": 768,
+     "h": 1024
+    },
+    "page": {
+     "height": 10795,
+     "screens": 10.5,
+     "words": 768,
+     "img": 11,
+     "video": 0,
+     "canvas": 0,
+     "svg": 7,
+     "sections": 12,
+     "horizontalOverflow": 0,
+     "overflowCulprits": [],
+     "uiFragments": 2,
+     "uiAbuse": false,
+     "realPictures": 6,
+     "videoCount": 0,
+     "uiPictures": 0,
+     "pictureSamples": [
+      "image?url=%2Flanding%2Ftoday-phone.jpg&w=828&q=7",
+      "image?url=%2Flanding%2Ftoday.jpg&w=828&q=75",
+      "image?url=%2Flanding%2Fturn-in.jpg&w=828&q=75",
+      "image?url=%2Flanding%2Fgrades.jpg&w=828&q=75",
+      "image?url=%2Flanding%2Finbox.jpg&w=828&q=75",
+      "image?url=%2Flanding%2Ftoday-forest.jpg&w=828&q="
+     ],
+     "blendText": 0,
+     "sideScrollers": 0,
+     "brokenImages": [],
+     "emoji": [],
+     "videosNoPoster": 0
+    },
+    "hero": {
+     "text": "Your schoolwork, all sorted on time handled in order .",
+     "words": 10,
+     "chars": 54,
+     "lines": 3,
+     "size": 34,
+     "vw": 4.4,
+     "font": "Inter",
+     "weight": 600,
+     "tracking": -0.04,
+     "leading": 1.04,
+     "upper": false,
+     "italic": false,
+     "mono": false,
+     "align": "left",
+     "position": "center",
+     "widthRatio": 0.84,
+     "top": 688,
+     "tag": "h1",
+     "kind": "heading"
+    },
+    "h1": {
+     "text": "Your schoolwork, all sorted on time handled in order .",
+     "words": 10,
+     "lines": 3,
+     "size": 34,
+     "font": "Inter"
+    },
+    "headings": [
+     {
+      "text": "Your schoolwork, all sorted on time handled in order .",
+      "words": 10,
+      "chars": 54,
+      "lines": 3,
+      "size": 34,
+      "vw": 4.4,
+      "font": "Inter",
+      "weight": 600,
+      "tracking": -0.04,
+      "leading": 1.04,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.84,
+      "top": 688,
+      "tag": "h1",
+      "kind": "heading"
+     },
+     {
+      "text": "Today, sorted.",
+      "words": 2,
+      "chars": 14,
+      "lines": 1,
+      "size": 32,
+      "vw": 4.2,
+      "font": "Inter",
+      "weight": 600,
+      "tracking": -0.03,
+      "leading": 1.05,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.88,
+      "top": 1150,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Turn it in here.",
+      "words": 4,
+      "chars": 16,
+      "lines": 1,
+      "size": 32,
+      "vw": 4.2,
+      "font": "Inter",
+      "weight": 600,
+      "tracking": -0.03,
+      "leading": 1.05,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.88,
+      "top": 2123,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Know where you stand.",
+      "words": 4,
+      "chars": 21,
+      "lines": 1,
+      "size": 32,
+      "vw": 4.2,
+      "font": "Inter",
+      "weight": 600,
+      "tracking": -0.03,
+      "leading": 1.05,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.88,
+      "top": 3072,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Hear from teachers first.",
+      "words": 4,
+      "chars": 25,
+      "lines": 1,
+      "size": 32,
+      "vw": 4.2,
+      "font": "Inter",
+      "weight": 600,
+      "tracking": -0.03,
+      "leading": 1.05,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.88,
+      "top": 4005,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Make it yours.",
+      "words": 3,
+      "chars": 14,
+      "lines": 1,
+      "size": 32,
+      "vw": 4.2,
+      "font": "Inter",
+      "weight": 600,
+      "tracking": -0.03,
+      "leading": 1.05,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.88,
+      "top": 4920,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Say it.",
+      "words": 2,
+      "chars": 7,
+      "lines": 1,
+      "size": 44,
+      "vw": 5.7,
+      "font": "Inter",
+      "weight": 600,
+      "tracking": -0.035,
+      "leading": 1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.4,
+      "top": 6047,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Sorted.",
+      "words": 1,
+      "chars": 7,
+      "lines": 1,
+      "size": 44,
+      "vw": 5.7,
+      "font": "Inter",
+      "weight": 600,
+      "tracking": -0.035,
+      "leading": 1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "right",
+      "widthRatio": 0.4,
+      "top": 6047,
+      "tag": "p",
+      "kind": "statement"
+     },
+     {
+      "text": "Ready before the bell.",
+      "words": 4,
+      "chars": 22,
+      "lines": 1,
+      "size": 44,
+      "vw": 5.7,
+      "font": "Inter",
+      "weight": 600,
+      "tracking": -0.035,
+      "leading": 1.02,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.9,
+      "top": 6886,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Questions",
+      "words": 1,
+      "chars": 9,
+      "lines": 1,
+      "size": 32,
+      "vw": 4.2,
+      "font": "Inter",
+      "weight": 600,
+      "tracking": -0.025,
+      "leading": 1.5,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.18,
+      "top": 8687,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Start tonight.",
+      "words": 2,
+      "chars": 14,
+      "lines": 2,
+      "size": 44,
+      "vw": 5.7,
+      "font": "Inter",
+      "weight": 600,
+      "tracking": -0.045,
+      "leading": 0.92,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.34,
+      "top": 9986,
+      "tag": "h2",
+      "kind": "heading"
+     }
+    ],
+    "headingSummary": {
+     "count": 11,
+     "maxLines": 3,
+     "over2Lines": 1,
+     "statements": 1,
+     "centered": 0,
+     "medianWords": 3,
+     "mixedFontHeadings": 0
+    },
+    "type": {
+     "families": [
+      {
+       "family": "Inter",
+       "share": 1,
+       "mono": false
+      }
+     ],
+     "familyCount": 1,
+     "sizes": [
+      14,
+      16,
+      17,
+      18,
+      19,
+      24,
+      32,
+      34,
+      44
+     ],
+     "sizeCount": 9,
+     "notLoaded": [],
+     "body": {
+      "font": "Inter",
+      "size": 17,
+      "leading": 1.6,
+      "weight": 400,
+      "tracking": 0,
+      "contrast": 17.6
+     },
+     "measureChars": 64,
+     "max": {
+      "size": 44,
+      "vw": 5.7,
+      "font": "Inter",
+      "text": "Say it."
+     },
+     "monoShare": 0,
+     "monoProseShare": 0,
+     "monoFamilies": [],
+     "monoSamples": [],
+     "microLabels": 0,
+     "microLabelShare": 0,
+     "microSamples": [],
+     "upperShare": 0,
+     "centerShare": 0.03,
+     "smallText": 0
+    },
+    "eyebrows": [],
+    "numbered": [],
+    "color": {
+     "bodyBg": "#eff1f4",
+     "bodyBgHsl": {
+      "h": 216,
+      "s": 0.19,
+      "l": 0.95
+     },
+     "dark": false,
+     "sectionBgs": [
+      {
+       "color": "#f6f7f9",
+       "top": 0,
+       "hsl": {
+        "h": 220,
+        "s": 0.2,
+        "l": 0.97
+       }
+      },
+      {
+       "color": "#dfe7f2",
+       "top": 64,
+       "hsl": {
+        "h": 215,
+        "s": 0.42,
+        "l": 0.91
+       }
+      },
+      {
+       "color": "#ffffff",
+       "top": 584,
+       "hsl": {
+        "h": 0,
+        "s": 0,
+        "l": 1
+       }
+      },
+      {
+       "color": "#101114",
+       "top": 5903,
+       "hsl": {
+        "h": 225,
+        "s": 0.11,
+        "l": 0.07
+       }
+      },
+      {
+       "color": "#f2f4f7",
+       "top": 5903,
+       "hsl": {
+        "h": 216,
+        "s": 0.24,
+        "l": 0.96
+       }
+      },
+      {
+       "color": "#0875e1",
+       "top": 9616,
+       "hsl": {
+        "h": 210,
+        "s": 0.93,
+        "l": 0.46
+       }
+      }
+     ],
+     "textColors": [
+      {
+       "color": "#101114",
+       "share": 0.47
+      },
+      {
+       "color": "#2c3036",
+       "share": 0.35
+      },
+      {
+       "color": "#ffffff",
+       "share": 0.09
+      },
+      {
+       "color": "#4b5058",
+       "share": 0.08
+      },
+      {
+       "color": "#5f6368",
+       "share": 0
+      }
+     ],
+     "button": {
+      "bg": "#101114",
+      "hsl": {
+       "h": 225,
+       "s": 0.11,
+       "l": 0.07
+      },
+      "fg": "#ffffff"
+     },
+     "lowContrast": []
+    },
+    "buttons": {
+     "count": 4,
+     "inHero": 2,
+     "radius": "pill",
+     "height": 48,
+     "withShadow": 0,
+     "withGradient": 0,
+     "mono": 0,
+     "upper": 0,
+     "heroLabels": [
+      "Sign up free",
+      "Make my planner"
+     ]
+    },
+    "surfaces": {
+     "shadowStatic": 0,
+     "shadowOverlay": 3,
+     "shadowSamples": [],
+     "gradients": 0,
+     "scrims": 0,
+     "gradientSamples": [],
+     "gradientText": 0,
+     "hairlines": 0,
+     "hairlineSamples": [],
+     "outlinedBoxes": 0,
+     "dashed": 0,
+     "blurred": 1,
+     "roundedBoxes": 8,
+     "boxRadius": 18,
+     "squareMedia": 0,
+     "roundedMedia": 6,
+     "mediaRadius": 12,
+     "textShadow": 0,
+     "cardRows": []
+    },
+    "heroMedia": [
+     {
+      "type": "img",
+      "ratio": 0.64
+     }
+    ],
+    "nav": {
+     "links": 5,
+     "fixed": true,
+     "height": 64,
+     "floatingPill": false,
+     "blur": true
+    },
+    "fontsLoaded": [
+     "inter"
+    ]
+   },
+   "layout": {
+    "viewport": {
+     "w": 768,
+     "h": 1024
+    },
+    "pageH": 10795,
+    "margins": {
+     "left": 40,
+     "right": 41
+    },
+    "sections": [
+     {
+      "sel": "div.relative.h-[52svh]",
+      "tag": "div",
+      "top": 64,
+      "height": 532,
+      "words": 0,
+      "media": 0,
+      "middle": 0,
+      "heading": null,
+      "left": null,
+      "right": null,
+      "textLeft": null,
+      "textRight": null,
+      "fullBleed": false,
+      "footer": false,
+      "hero": true,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section.flex.flex-col",
+      "tag": "section",
+      "top": 584,
+      "height": 494,
+      "words": 48,
+      "media": 0,
+      "middle": 6,
+      "heading": {
+       "text": "Your schoolwork,",
+       "size": 34,
+       "tag": "h1"
+      },
+      "left": 60,
+      "right": 145,
+      "textLeft": 60,
+      "textRight": 145,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "div.px-3.sm:px-9",
+      "tag": "div",
+      "top": 1078,
+      "height": 4682,
+      "words": 221,
+      "media": 4,
+      "middle": 0,
+      "heading": {
+       "text": "Today, sorted.",
+       "size": 32,
+       "tag": "h2"
+      },
+      "left": 48,
+      "right": 244,
+      "textLeft": 48,
+      "textRight": 244,
+      "fullBleed": true,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section.mt-[14svh].grid",
+      "tag": "section",
+      "top": 5903,
+      "height": 819,
+      "words": 67,
+      "media": 0,
+      "middle": 80,
+      "heading": {
+       "text": "Say it.",
+       "size": 44,
+       "tag": "h2"
+      },
+      "left": 40,
+      "right": 41,
+      "textLeft": 40,
+      "textRight": 41,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section#how.scroll-mt-16.bg-[#dfe7f2]",
+      "tag": "section",
+      "top": 6723,
+      "height": 960,
+      "words": 75,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Ready before the bell.",
+       "size": 44,
+       "tag": "h2"
+      },
+      "left": 40,
+      "right": 276,
+      "textLeft": 40,
+      "textRight": 276,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section.px-6.py-[20svh]",
+      "tag": "section",
+      "top": 7683,
+      "height": 841,
+      "words": 93,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Why Docket exists",
+       "size": 19,
+       "tag": "h2"
+      },
+      "left": 114,
+      "right": 121,
+      "textLeft": 114,
+      "textRight": 121,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section#faq.scroll-mt-16.bg-white",
+      "tag": "section",
+      "top": 8523,
+      "height": 1093,
+      "words": 195,
+      "media": 0,
+      "middle": 93,
+      "heading": {
+       "text": "Questions",
+       "size": 32,
+       "tag": "h2"
+      },
+      "left": 40,
+      "right": 44,
+      "textLeft": 40,
+      "textRight": 44,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section.grid.min-h-[90svh]",
+      "tag": "section",
+      "top": 9616,
+      "height": 922,
+      "words": 30,
+      "media": 0,
+      "middle": 144,
+      "heading": {
+       "text": "Start",
+       "size": 44,
+       "tag": "h2"
+      },
+      "left": 40,
+      "right": 125,
+      "textLeft": 40,
+      "textRight": 138,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "footer.grid.gap-2",
+      "tag": "footer",
+      "top": 10537,
+      "height": 258,
+      "words": 17,
+      "media": 0,
+      "middle": 48,
+      "heading": null,
+      "left": 24,
+      "right": 24,
+      "textLeft": 24,
+      "textRight": 24,
+      "fullBleed": false,
+      "footer": true,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     }
+    ],
+    "gaps": [],
+    "h1s": [
+     {
+      "text": "Your schoolwork, all sorted on time handled in order .",
+      "size": 34,
+      "top": 688,
+      "firstScreen": true
+     }
+    ],
+    "edgeText": [],
+    "edges": [
+     {
+      "x": 40,
+      "n": 16
+     },
+     {
+      "x": 106,
+      "n": 4
+     },
+     {
+      "x": 533,
+      "n": 4
+     },
+     {
+      "x": 60,
+      "n": 3
+     },
+     {
+      "x": 283,
+      "n": 3
+     },
+     {
+      "x": 170,
+      "n": 1
+     }
+    ],
+    "leftBlocks": 31,
+    "bodySize": 17,
+    "stage": false,
+    "explains": true,
+    "slivers": [],
+    "voidShare": 0,
+    "voidBox": null
+   },
+   "app": null,
+   "consoleErrors": []
+  },
+  {
+   "width": 390,
+   "height": 844,
+   "load": "load",
+   "screens": 12,
+   "filled": [
+    0.99,
+    0.99,
+    0.93,
+    0.83,
+    0.84,
+    0.82,
+    0.99,
+    0.99,
+    1,
+    1,
+    0.99,
+    0.99
+   ],
+   "motion": {
+    "elements": 44,
+    "css": 0,
+    "transitions": 1,
+    "scripted": 43,
+    "videos": 0,
+    "playingVideos": 0
+   },
+   "metrics": {
+    "viewport": {
+     "w": 390,
+     "h": 844
+    },
+    "page": {
+     "height": 10222,
+     "screens": 12.1,
+     "words": 763,
+     "img": 11,
+     "video": 0,
+     "canvas": 0,
+     "svg": 7,
+     "sections": 12,
+     "horizontalOverflow": 0,
+     "overflowCulprits": [],
+     "uiFragments": 2,
+     "uiAbuse": false,
+     "realPictures": 6,
+     "videoCount": 0,
+     "uiPictures": 1,
+     "pictureSamples": [
+      "image?url=%2Flanding%2Ftoday-phone.jpg&w=640&q=7",
+      "image?url=%2Flanding%2Ftoday.jpg&w=640&q=75",
+      "image?url=%2Flanding%2Fturn-in.jpg&w=640&q=75",
+      "image?url=%2Flanding%2Fgrades.jpg&w=640&q=75",
+      "image?url=%2Flanding%2Finbox.jpg&w=640&q=75",
+      "image?url=%2Flanding%2Ftoday-forest.jpg&w=640&q="
+     ],
+     "blendText": 0,
+     "sideScrollers": 0,
+     "brokenImages": [],
+     "emoji": [],
+     "videosNoPoster": 0
+    },
+    "hero": {
+     "text": "Your schoolwork, all sorted on time handled in order .",
+     "words": 10,
+     "chars": 54,
+     "lines": 3,
+     "size": 34,
+     "vw": 8.7,
+     "font": "Inter",
+     "weight": 600,
+     "tracking": -0.04,
+     "leading": 1.04,
+     "upper": false,
+     "italic": false,
+     "mono": false,
+     "align": "left",
+     "position": "center",
+     "widthRatio": 0.82,
+     "top": 595,
+     "tag": "h1",
+     "kind": "heading"
+    },
+    "h1": {
+     "text": "Your schoolwork, all sorted on time handled in order .",
+     "words": 10,
+     "lines": 3,
+     "size": 34,
+     "font": "Inter"
+    },
+    "headings": [
+     {
+      "text": "Your schoolwork, all sorted on time handled in order .",
+      "words": 10,
+      "chars": 54,
+      "lines": 3,
+      "size": 34,
+      "vw": 8.7,
+      "font": "Inter",
+      "weight": 600,
+      "tracking": -0.04,
+      "leading": 1.04,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.82,
+      "top": 595,
+      "tag": "h1",
+      "kind": "heading"
+     },
+     {
+      "text": "Today, sorted.",
+      "words": 2,
+      "chars": 14,
+      "lines": 1,
+      "size": 32,
+      "vw": 8.2,
+      "font": "Inter",
+      "weight": 600,
+      "tracking": -0.03,
+      "leading": 1.05,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.88,
+      "top": 1176,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Turn it in here.",
+      "words": 4,
+      "chars": 16,
+      "lines": 1,
+      "size": 32,
+      "vw": 8.2,
+      "font": "Inter",
+      "weight": 600,
+      "tracking": -0.03,
+      "leading": 1.05,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.88,
+      "top": 1979,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Know where you stand.",
+      "words": 4,
+      "chars": 21,
+      "lines": 2,
+      "size": 32,
+      "vw": 8.2,
+      "font": "Inter",
+      "weight": 600,
+      "tracking": -0.03,
+      "leading": 1.05,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.88,
+      "top": 2683,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Hear from teachers first.",
+      "words": 4,
+      "chars": 25,
+      "lines": 2,
+      "size": 32,
+      "vw": 8.2,
+      "font": "Inter",
+      "weight": 600,
+      "tracking": -0.03,
+      "leading": 1.05,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.88,
+      "top": 3384,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Make it yours.",
+      "words": 3,
+      "chars": 14,
+      "lines": 1,
+      "size": 32,
+      "vw": 8.2,
+      "font": "Inter",
+      "weight": 600,
+      "tracking": -0.03,
+      "leading": 1.05,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.88,
+      "top": 4181,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Say it.",
+      "words": 2,
+      "chars": 7,
+      "lines": 1,
+      "size": 44,
+      "vw": 11.3,
+      "font": "Inter",
+      "weight": 600,
+      "tracking": -0.035,
+      "leading": 1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.9,
+      "top": 5037,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Ready before the bell.",
+      "words": 4,
+      "chars": 22,
+      "lines": 2,
+      "size": 44,
+      "vw": 11.3,
+      "font": "Inter",
+      "weight": 600,
+      "tracking": -0.035,
+      "leading": 1.02,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.9,
+      "top": 6117,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Questions",
+      "words": 1,
+      "chars": 9,
+      "lines": 1,
+      "size": 32,
+      "vw": 8.2,
+      "font": "Inter",
+      "weight": 600,
+      "tracking": -0.025,
+      "leading": 1.5,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.9,
+      "top": 8062,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Start tonight.",
+      "words": 2,
+      "chars": 14,
+      "lines": 2,
+      "size": 44,
+      "vw": 11.3,
+      "font": "Inter",
+      "weight": 600,
+      "tracking": -0.045,
+      "leading": 0.92,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.9,
+      "top": 9230,
+      "tag": "h2",
+      "kind": "heading"
+     }
+    ],
+    "headingSummary": {
+     "count": 10,
+     "maxLines": 3,
+     "over2Lines": 1,
+     "statements": 0,
+     "centered": 0,
+     "medianWords": 3,
+     "mixedFontHeadings": 0
+    },
+    "type": {
+     "families": [
+      {
+       "family": "Inter",
+       "share": 1,
+       "mono": false
+      }
+     ],
+     "familyCount": 1,
+     "sizes": [
+      14,
+      16,
+      17,
+      18,
+      19,
+      32,
+      34,
+      44
+     ],
+     "sizeCount": 8,
+     "notLoaded": [],
+     "body": {
+      "font": "Inter",
+      "size": 17,
+      "leading": 1.6,
+      "weight": 400,
+      "tracking": 0,
+      "contrast": 17.6
+     },
+     "measureChars": 40,
+     "max": {
+      "size": 44,
+      "vw": 11.3,
+      "font": "Inter",
+      "text": "Say it."
+     },
+     "monoShare": 0,
+     "monoProseShare": 0,
+     "monoFamilies": [],
+     "monoSamples": [],
+     "microLabels": 0,
+     "microLabelShare": 0,
+     "microSamples": [],
+     "upperShare": 0,
+     "centerShare": 0.03,
+     "smallText": 0
+    },
+    "eyebrows": [],
+    "numbered": [],
+    "color": {
+     "bodyBg": "#eff1f4",
+     "bodyBgHsl": {
+      "h": 216,
+      "s": 0.19,
+      "l": 0.95
+     },
+     "dark": false,
+     "sectionBgs": [
+      {
+       "color": "#f6f7f9",
+       "top": 0,
+       "hsl": {
+        "h": 220,
+        "s": 0.2,
+        "l": 0.97
+       }
+      },
+      {
+       "color": "#dfe7f2",
+       "top": 64,
+       "hsl": {
+        "h": 215,
+        "s": 0.42,
+        "l": 0.91
+       }
+      },
+      {
+       "color": "#ffffff",
+       "top": 491,
+       "hsl": {
+        "h": 0,
+        "s": 0,
+        "l": 1
+       }
+      },
+      {
+       "color": "#101114",
+       "top": 4935,
+       "hsl": {
+        "h": 225,
+        "s": 0.11,
+        "l": 0.07
+       }
+      },
+      {
+       "color": "#f2f4f7",
+       "top": 5459,
+       "hsl": {
+        "h": 216,
+        "s": 0.24,
+        "l": 0.96
+       }
+      },
+      {
+       "color": "#0875e1",
+       "top": 9182,
+       "hsl": {
+        "h": 210,
+        "s": 0.93,
+        "l": 0.46
+       }
+      }
+     ],
+     "textColors": [
+      {
+       "color": "#101114",
+       "share": 0.47
+      },
+      {
+       "color": "#2c3036",
+       "share": 0.36
+      },
+      {
+       "color": "#ffffff",
+       "share": 0.09
+      },
+      {
+       "color": "#4b5058",
+       "share": 0.07
+      },
+      {
+       "color": "#5f6368",
+       "share": 0
+      }
+     ],
+     "button": {
+      "bg": "#101114",
+      "hsl": {
+       "h": 225,
+       "s": 0.11,
+       "l": 0.07
+      },
+      "fg": "#ffffff"
+     },
+     "lowContrast": []
+    },
+    "buttons": {
+     "count": 4,
+     "inHero": 1,
+     "radius": "pill",
+     "height": 48,
+     "withShadow": 0,
+     "withGradient": 0,
+     "mono": 0,
+     "upper": 0,
+     "heroLabels": [
+      "Sign up free"
+     ]
+    },
+    "surfaces": {
+     "shadowStatic": 0,
+     "shadowOverlay": 3,
+     "shadowSamples": [],
+     "gradients": 0,
+     "scrims": 0,
+     "gradientSamples": [],
+     "gradientText": 0,
+     "hairlines": 0,
+     "hairlineSamples": [],
+     "outlinedBoxes": 0,
+     "dashed": 0,
+     "blurred": 1,
+     "roundedBoxes": 8,
+     "boxRadius": 18,
+     "squareMedia": 0,
+     "roundedMedia": 6,
+     "mediaRadius": 12,
+     "textShadow": 0,
+     "cardRows": []
+    },
+    "heroMedia": [
+     {
+      "type": "img",
+      "ratio": 0.46
+     }
+    ],
+    "nav": {
+     "links": 3,
+     "fixed": true,
+     "height": 64,
+     "floatingPill": false,
+     "blur": true
+    },
+    "fontsLoaded": [
+     "inter"
+    ]
+   },
+   "layout": {
+    "viewport": {
+     "w": 390,
+     "h": 844
+    },
+    "pageH": 10222,
+    "margins": {
+     "left": 20,
+     "right": 23
+    },
+    "sections": [
+     {
+      "sel": "div.relative.h-[52svh]",
+      "tag": "div",
+      "top": 64,
+      "height": 439,
+      "words": 0,
+      "media": 0,
+      "middle": 0,
+      "heading": null,
+      "left": null,
+      "right": null,
+      "textLeft": null,
+      "textRight": null,
+      "fullBleed": false,
+      "footer": false,
+      "hero": true,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section.flex.flex-col",
+      "tag": "section",
+      "top": 491,
+      "height": 626,
+      "words": 47,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Your schoolwork,",
+       "size": 34,
+       "tag": "h1"
+      },
+      "left": 36,
+      "right": 55,
+      "textLeft": 36,
+      "textRight": 55,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "div.px-3.sm:px-9",
+      "tag": "div",
+      "top": 1117,
+      "height": 3701,
+      "words": 222,
+      "media": 5,
+      "middle": 0,
+      "heading": {
+       "text": "Today, sorted.",
+       "size": 32,
+       "tag": "h2"
+      },
+      "left": 24,
+      "right": 28,
+      "textLeft": 24,
+      "textRight": 28,
+      "fullBleed": true,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section.mt-[14svh].grid",
+      "tag": "section",
+      "top": 4935,
+      "height": 1047,
+      "words": 66,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Say it.",
+       "size": 44,
+       "tag": "h2"
+      },
+      "left": 20,
+      "right": 20,
+      "textLeft": 20,
+      "textRight": 43,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section#how.scroll-mt-16.bg-[#dfe7f2]",
+      "tag": "section",
+      "top": 5982,
+      "height": 1067,
+      "words": 75,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Ready before the bell.",
+       "size": 44,
+       "tag": "h2"
+      },
+      "left": 20,
+      "right": 31,
+      "textLeft": 20,
+      "textRight": 31,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section.px-6.py-[20svh]",
+      "tag": "section",
+      "top": 7049,
+      "height": 877,
+      "words": 93,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Why Docket exists",
+       "size": 19,
+       "tag": "h2"
+      },
+      "left": 24,
+      "right": 27,
+      "textLeft": 24,
+      "textRight": 27,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section#faq.scroll-mt-16.bg-white",
+      "tag": "section",
+      "top": 7927,
+      "height": 1256,
+      "words": 195,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Questions",
+       "size": 32,
+       "tag": "h2"
+      },
+      "left": 20,
+      "right": 21,
+      "textLeft": 20,
+      "textRight": 21,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section.grid.min-h-[90svh]",
+      "tag": "section",
+      "top": 9182,
+      "height": 760,
+      "words": 30,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Start",
+       "size": 44,
+       "tag": "h2"
+      },
+      "left": 20,
+      "right": 28,
+      "textLeft": 20,
+      "textRight": 28,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "footer.grid.gap-2",
+      "tag": "footer",
+      "top": 9942,
+      "height": 280,
+      "words": 17,
+      "media": 0,
+      "middle": 0,
+      "heading": null,
+      "left": 20,
+      "right": 115,
+      "textLeft": 20,
+      "textRight": 115,
+      "fullBleed": false,
+      "footer": true,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     }
+    ],
+    "gaps": [],
+    "h1s": [
+     {
+      "text": "Your schoolwork, all sorted on time handled in order .",
+      "size": 34,
+      "top": 595,
+      "firstScreen": true
+     }
+    ],
+    "edgeText": [],
+    "edges": [
+     {
+      "x": 20,
+      "n": 26
+     },
+     {
+      "x": 36,
+      "n": 3
+     },
+     {
+      "x": 80,
+      "n": 2
+     }
+    ],
+    "leftBlocks": 31,
+    "bodySize": 17,
+    "stage": false,
+    "explains": true,
+    "slivers": [],
+    "voidShare": 0,
+    "voidBox": null
+   },
+   "app": null,
+   "consoleErrors": []
+  }
+ ],
+ "findings": [
+  {
+   "level": "FAIL",
+   "id": "headline-lines",
+   "width": 1440,
+   "message": "1 headline(s) wrap past two lines at 1440px: \"Your schoolwork, all sorted on time handled in o\" → 3 lines (10 words, 61.9px)",
+   "fix": "Cut words first (a headline is a title, not a sentence). Then give it a wider measure. Lower the size only as a last resort and never below the scale you chose. A real statement paragraph belongs in a <p> or <blockquote> at 36px or less."
+  },
+  {
+   "level": "WARN",
+   "id": "no-footage",
+   "width": 1440,
+   "message": "No video anywhere on the page.",
+   "fix": "Look for one honest clip with scripts/assets.mjs --video (the place, the material, the process) and use it as a muted loop with a poster frame. Defend its absence only if no clip fits the subject."
+  },
+  {
+   "level": "WARN",
+   "id": "off-centre",
+   "width": 1440,
+   "message": "The margins differ: 40px on the left, 101px on the right, at 1440px.",
+   "fix": "Put the navigation and the content on one pair of margins; check for padding on one side only, a scrollbar gutter, or a header on another inset than the page."
+  },
+  {
+   "level": "WARN",
+   "id": "ragged-edges",
+   "width": 1440,
+   "message": "Left-aligned text starts at 9 different lines (64px, 40px, 961px, 76px, 100px, 450px, 527px); the three most used hold only 56% of it.",
+   "fix": "Pick two or three anchor lines from the grid and start every heading and paragraph on one of them."
+  },
+  {
+   "level": "FAIL",
+   "id": "headline-lines",
+   "width": 768,
+   "message": "1 headline(s) wrap past two lines at 768px: \"Your schoolwork, all sorted on time handled in o\" → 3 lines (10 words, 34px)",
+   "fix": "Cut words first (a headline is a title, not a sentence). Then give it a wider measure. Lower the size only as a last resort and never below the scale you chose. A real statement paragraph belongs in a <p> or <blockquote> at 32px or less."
+  },
+  {
+   "level": "FAIL",
+   "id": "headline-lines",
+   "width": 390,
+   "message": "1 headline(s) wrap past two lines at 390px: \"Your schoolwork, all sorted on time handled in o\" → 3 lines (10 words, 34px)",
+   "fix": "Cut words first (a headline is a title, not a sentence). Then give it a wider measure. Lower the size only as a last resort and never below the scale you chose. A real statement paragraph belongs in a <p> or <blockquote> at 24px or less."
+  }
+ ],
+ "images": [
+  {
+   "viewport": "desktop",
+   "width": 1440,
+   "fold": "/Users/rismeht30/Developer/docket/.taste-skill/after/desktop-fold.jpg",
+   "pages": [
+    "/Users/rismeht30/Developer/docket/.taste-skill/after/desktop-page-01.jpg",
+    "/Users/rismeht30/Developer/docket/.taste-skill/after/desktop-page-02.jpg",
+    "/Users/rismeht30/Developer/docket/.taste-skill/after/desktop-page-03.jpg"
+   ],
+   "film": []
+  },
+  {
+   "viewport": "tablet",
+   "width": 768,
+   "fold": "/Users/rismeht30/Developer/docket/.taste-skill/after/tablet-fold.jpg",
+   "pages": [
+    "/Users/rismeht30/Developer/docket/.taste-skill/after/tablet-page-01.jpg",
+    "/Users/rismeht30/Developer/docket/.taste-skill/after/tablet-page-02.jpg"
+   ],
+   "film": []
+  },
+  {
+   "viewport": "mobile",
+   "width": 390,
+   "fold": "/Users/rismeht30/Developer/docket/.taste-skill/after/mobile-fold.jpg",
+   "pages": [
+    "/Users/rismeht30/Developer/docket/.taste-skill/after/mobile-page-01.jpg",
+    "/Users/rismeht30/Developer/docket/.taste-skill/after/mobile-page-02.jpg"
+   ],
+   "film": []
+  }
+ ]
+}
