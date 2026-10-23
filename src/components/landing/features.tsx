@@ -73,11 +73,18 @@ function TurnInDemo() {
     return () => clearInterval(id);
   }, []);
   return (
-    <div className="w-full rounded-2xl border-[1.5px] border-dashed border-black/15 bg-white/70 p-5">
+    <div className="w-full rounded-2xl bg-white p-4 shadow-[0_20px_40px_-24px_rgba(15,23,42,0.35)]">
+      {/* The assignment it's going to, so the upload has a context. */}
+      <div className="flex items-start gap-3 px-1 pb-4">
+        <span className="mt-0.5 h-9 w-[3px] shrink-0 rounded-full bg-[#34d399]" />
+        <div className="min-w-0 flex-1">
+          <p className="text-[15px] font-semibold text-[#1d1d1f]">Cell Respiration Lab</p>
+          <p className="text-[12px] text-black/45">AP Bio · Due tonight at 11:59 PM · PDF</p>
+        </div>
+      </div>
+    <div className="rounded-xl border-[1.5px] border-dashed border-black/15 p-4">
       <div className="flex items-center gap-3">
-        <span className="flex size-10 items-center justify-center rounded-xl bg-[#e8f0fd] text-[#1b76d0]">
-          <FileText className="size-5" weight="duotone" />
-        </span>
+        <FileText className="size-6 shrink-0 text-[#1b76d0]" weight="duotone" />
         <div className="min-w-0 flex-1">
           <p className="truncate text-[14px] font-semibold text-[#1d1d1f]">Lab_Report_Final.pdf</p>
           <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-black/[0.07]">
@@ -98,6 +105,7 @@ function TurnInDemo() {
           {phase === 0 ? "Drop your work here" : phase === 1 ? "Sending to Canvas…" : "Turned in on Canvas"}
         </motion.p>
       </AnimatePresence>
+    </div>
     </div>
   );
 }

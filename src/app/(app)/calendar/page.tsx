@@ -160,20 +160,14 @@ export default function CalendarPage() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-[1400px] flex-col px-4 pb-6 pt-6 md:px-8 md:pt-8">
+    <div className="mx-auto flex w-full max-w-[1440px] flex-col px-4 pb-6 pt-5 md:px-8 md:pt-7">
       {/* Header: where you are in time, and the few controls you need. */}
       <PageHeading
-        eyebrow={subtitle}
         title={title}
+        subtitle={subtitle || undefined}
         titleKey={`${view}-${anchor.toISODate()}`}
         actions={
           <>
-            <button
-              onClick={() => newEventAt(null)}
-              className="glass-control flex h-9 items-center gap-1.5 rounded-full pl-3 pr-3.5 text-[13px] font-semibold text-foreground transition-[filter] hover:brightness-[1.04]"
-            >
-              <Plus className="size-4" /> Event
-            </button>
             <div className="glass-control flex items-center rounded-full p-0.5">
               <button onClick={() => move(-1)} aria-label="Previous" className="flex size-8 items-center justify-center rounded-full text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground">
                 <ChevronLeft className="size-4" />
@@ -195,6 +189,12 @@ export default function CalendarPage() {
                 { value: "month" as const, label: "Month" },
               ]}
             />
+            <button
+              onClick={() => newEventAt(null)}
+              className="glass-tint flex h-9 items-center gap-1.5 rounded-full pl-3 pr-3.5 text-[13px] font-semibold text-accent-foreground"
+            >
+              <Plus className="size-4" /> Event
+            </button>
           </>
         }
       />

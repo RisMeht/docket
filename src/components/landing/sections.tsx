@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion, useScroll, useTransform, type MotionValue } from "framer-motion";
 import { ArrowRight, BookOpen, CalendarDays, CalendarRange, Mail, Apple, Plus } from "@/components/icons";
@@ -195,17 +195,14 @@ export function LandingFaq({ items }: { items: { q: string; a: string }[] }) {
 export function LandingCta() {
   return (
     <section className="px-3 pb-3 sm:px-4 sm:pb-4">
-      <div className="relative isolate overflow-hidden rounded-[32px] bg-[#0b0b0f] px-6 py-28 text-center md:py-40">
-        <div className="landing-aurora landing-aurora-dark pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
-          <span className="aurora-a" />
-          <span className="aurora-b" />
-          <span className="aurora-c" />
-        </div>
+      <div className="relative isolate overflow-hidden rounded-[32px] bg-[#0b0b0f] px-6 py-24 text-center md:py-32">
         <Reveal>
           <h2 className="mx-auto max-w-4xl text-balance text-[clamp(44px,8vw,104px)] font-semibold leading-[0.98] tracking-[-0.045em] text-white">
             Try it with your own classes.
           </h2>
-          <p className="mx-auto mt-6 max-w-md text-[18px] leading-relaxed text-white/60">Free, and set up before your next class starts.</p>
+          <p className="mx-auto mt-6 max-w-xl text-balance text-[18px] leading-relaxed text-white/60">
+            Free, and set up before your next class starts. You have <TonightClock /> until 11:59 tonight.
+          </p>
           <div className="mt-10 flex justify-center">
             <Link
               href="/signup"
@@ -219,4 +216,25 @@ export function LandingCta() {
       </div>
     </section>
   );
+}
+
+/** Time left until 11:59 PM where the visitor is: the deadline every
+ * student knows. Blank until it mounts so the server and browser agree. */
+function TonightClock() {
+  const [left, setLeft] = useState<string | null>(null);
+  useEffect(() => {
+    const tick = () => {
+      const now = new Date();
+      const due = new Date(now);
+      due.setHours(23, 59, 0, 0);
+      if (due <= now) due.setDate(due.getDate() + 1);
+      const s = Math.floor((due.getTime() - now.getTime()) / 1000);
+      const p = (n: number) => String(n).padStart(2, "0");
+      setLeft(`${Math.floor(s / 3600)}:${p(Math.floor((s % 3600) / 60))}:${p(s % 60)}`);
+    };
+    tick();
+    const t = setInterval(tick, 1000);
+    return () => clearInterval(t);
+  }, []);
+  return <span className="font-semibold tabular-nums text-white">{left ?? "a few hours"}</span>;
 }

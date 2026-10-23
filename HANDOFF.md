@@ -860,3 +860,14 @@ They're created on demand by `src/lib/task-columns.ts` (`ADD COLUMN IF NOT EXIST
   - Rewards: XP bar, level ring and level pill use the accent instead of sky→indigo→fuchsia gradients; quests show an empty/checked circle instead of 1/2/3; Invite and Guide heroes are solid fields (accent, amber-700) without floating/pulsing decorations.
   - Landing: no kicker lines ("Features", "FAQ" ...), no 01/02/03 step numerals, no glow behind the product window or dot labels under it; black pill buttons named for the action. The cycling headline word stays (Rishaan's Notion reference).
 - The first attempt (a full "Editions" re-theme: paper, serif, coral) is saved on branch `editions-preview`; Rishaan said it changed too much.
+- **Oct 22, later (same branch):** second pass, layout and hierarchy, still private on `redesign`.
+  - Shared `components/layout/page.tsx` (`Page`, widths narrow 760 / standard 1080 / wide 1240 / full 1440) and `components/layout/section-card.tsx` (heading inside the glass). Every main page now has a `PageHeading` (Inbox, Classes, More, Missing/Upcoming/Starred/Done, Insights got one); eyebrows above titles removed except Today's date.
+  - Today: new `components/today/up-next.tsx` (next thing due, time left, Turn it in / Open), day headers live inside each day's card, rows inside a dated group show only the time (`components/today/due-style.tsx` context), stars show on hover unless starred, push prompt is one line.
+  - Phone top bar shows the Docket wordmark and swaps to the page title once the page heading scrolls away.
+  - Assignment window: facts on one plain line with Mark done beside it; Turn it in is the first thing in the side panel; Mark done is secondary when there's something to turn in.
+  - Classes page uses the class cover art; class page stats and badge flattened; a deleted class shows "This class isn't here anymore" instead of a blank page.
+  - Grades: no dash/empty bar before a grade exists; one "Try a what-if" per card.
+  - Rewards: each section is one card with its heading inside; hero tint and looping bar shimmer off; page at standard width.
+  - Dialogs: open 380ms from 0.94, close 200ms, nearly solid surface, smaller titles, close button doesn't spin. Palette group labels sentence case, plain result icons. Notifications: unread dot + kind line instead of coloured icon tiles.
+  - Landing: turn-in tile shows the assignment it's going to; final CTA is a flat dark field with a live "time until 11:59 tonight".
+  - `prisma/seed.ts` also seeds announcements, a discussion, teacher messages, notes and tasks for local design work.
