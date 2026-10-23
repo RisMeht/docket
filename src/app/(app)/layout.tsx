@@ -51,9 +51,11 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     redirect("/login?deactivated=1");
   }
 
+  // Only on the test site: the live site (docketplanner.me) is never locked,
+  // even if this build gets promoted to production.
   if (PRIVATE_PREVIEW && !isAdminEmail(user.email) && !canSeePreview(user.email)) {
     const host = (await headers()).get("host") ?? "";
-    if (!host.startsWith("localhost") && !host.startsWith("127.0.0.1")) return <PrivatePreview />;
+    if (host === "test.docketplanner.me" || (host.endsWith(".vercel.app") && !host.startsWith("docket-self"))) return <PrivatePreview />;
   }
 
   const settings = await getSiteSettings();
