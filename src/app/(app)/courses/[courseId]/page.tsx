@@ -332,7 +332,7 @@ function CourseDetailContent() {
 
   if (isLoading || !course) {
     return (
-      <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 p-4 md:p-6">
+      <div className="mx-auto flex w-full max-w-[1080px] flex-col gap-5 px-4 pb-16 pt-5 md:px-8 md:pt-7">
         <div className="h-44 animate-pulse rounded-[var(--radius-xl)] bg-overlay-hover" />
         <div className="h-72 animate-pulse rounded-[var(--radius-xl)] bg-overlay-hover" />
       </div>
@@ -359,7 +359,7 @@ function CourseDetailContent() {
   );
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 p-4 md:p-6">
+    <div className="mx-auto flex w-full max-w-[1080px] flex-col gap-5 px-4 pb-16 pt-5 md:px-8 md:pt-7">
       {/* The class at a glance: its name and teacher, your grade, and how
           much is left — in the class's own color. */}
       <header className="glass relative overflow-hidden rounded-[var(--radius-xl)]">

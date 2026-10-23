@@ -312,7 +312,7 @@ export default function TodayPage() {
 
   if (isLoading) {
     return (
-      <div className="mx-auto w-full max-w-6xl px-4 pt-6 md:px-8 md:pt-9">
+      <div className="mx-auto w-full max-w-[1240px] px-4 pt-5 md:px-8 md:pt-7">
         <div className="h-3 w-40 animate-pulse rounded-full bg-overlay-hover" />
         <div className="mt-3 h-9 w-80 max-w-full animate-pulse rounded-full bg-overlay-hover" />
       </div>

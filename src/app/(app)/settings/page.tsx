@@ -190,10 +190,9 @@ function SettingsForm() {
   const nameDirty = name.trim() !== "" && name.trim() !== (me?.user?.name ?? "");
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 pb-12 pt-6 md:px-8 md:pt-8">
+    <div className="mx-auto w-full max-w-[1080px] px-4 pb-16 pt-5 md:px-8 md:pt-7">
       <PageHeading
-        eyebrow="Settings"
-        title={me?.user?.name ? `Hi, ${me.user.name.split(" ")[0]}` : "Settings"}
+        title="Settings"
         subtitle={me?.user ? <p>Signed in as <span className="font-medium text-foreground">{displayEmail(me.user.email)}</span></p> : undefined}
         actions={
           <button

@@ -206,10 +206,11 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
 
   const looksLikeQuestion = QUESTION.test(query.trim());
   const parsed = useMemo(() => parseTask(query), [query]);
+
   const nextUp = useMemo(
     () =>
       assignments
-        .filter((a) => a.dueAt && Date.parse(a.dueAt) > Date.now() && (a.status === "upcoming" || a.status === "due_today"))
+        .filter((a) => a.dueAt && (a.status === "upcoming" || a.status === "due_today"))
         .sort((x, y) => (x.dueAt ?? "").localeCompare(y.dueAt ?? ""))
         .slice(0, 3),
     [assignments]

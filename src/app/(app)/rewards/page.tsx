@@ -48,7 +48,7 @@ function Rewards() {
   if (r.shared) {
     return (
       <div className="mx-auto max-w-[1080px] px-4 pb-16 pt-5 md:px-8 md:pt-7">
-        <PageHeading eyebrow="Rewards" title="Rewards" subtitle="Rewards are for your own workspace. Switch back to earn XP." />
+        <PageHeading title="Rewards" subtitle="Rewards are for your own workspace. Switch back to earn XP." />
       </div>
     );
   }

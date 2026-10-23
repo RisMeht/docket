@@ -10,8 +10,8 @@ export default function ActivityPage() {
   const { timezone } = useAssignments();
   const [filter, setFilter] = useState<ActivityFilter>("all");
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 pb-10 pt-6 md:px-8 md:pt-8">
-      <PageHeading eyebrow="From your classes" title="Recent activity" subtitle="Grades, feedback, announcements, discussions and messages, newest first." />
+    <div className="mx-auto w-full max-w-[760px] px-4 pb-16 pt-5 md:px-8 md:pt-7">
+      <PageHeading title="Recent activity" subtitle="Grades, feedback and posts from your classes, newest first" />
       <div className="scroll-fade-x mt-4 overflow-x-auto [scrollbar-width:none]">
         <SlidingSegment
           size="sm"

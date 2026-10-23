@@ -89,9 +89,8 @@ export default function GradesPage() {
   const average = scored.length ? scored.reduce((s, c) => s + (c.currentScore ?? 0), 0) / scored.length : null;
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 pb-10 pt-6 md:px-8 md:pt-8">
+    <div className="mx-auto w-full max-w-[1080px] px-4 pb-16 pt-5 md:px-8 md:pt-7">
       <PageHeading
-        eyebrow={`${active.length} classes`}
         title="Grades"
         subtitle={
           average != null ? (
@@ -103,7 +102,9 @@ export default function GradesPage() {
               across {scored.length} graded {scored.length === 1 ? "class" : "classes"}
               {gpa != null && <span className="text-foreground-subtle"> · {gpa.toFixed(2)} GPA</span>}
             </p>
-          ) : undefined
+          ) : (
+            `${active.length} ${active.length === 1 ? "class" : "classes"}, no grades posted yet`
+          )
         }
       />
 

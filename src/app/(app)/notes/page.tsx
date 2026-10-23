@@ -212,19 +212,10 @@ function NotesView() {
   );
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col px-4 pb-6 pt-6 md:px-8 md:pt-8">
+    <div className="mx-auto flex w-full max-w-[1240px] flex-col px-4 pb-6 pt-5 md:px-8 md:pt-7">
       <PageHeading
-        eyebrow={`${notes.length} ${notes.length === 1 ? "note" : "notes"}`}
         title="Notes"
-        subtitle={<p>Your own notes, saved as you type. File them under a class if you like.</p>}
-        actions={
-          <button
-            onClick={startNew}
-            className="glass-tint flex h-10 items-center gap-2 rounded-full px-5 text-[14px] font-semibold text-accent-foreground transition-[filter,transform] hover:brightness-105 active:scale-[0.97]"
-          >
-            <Plus className="size-4" /> New note
-          </button>
-        }
+        subtitle={notes.length ? `${notes.length} ${notes.length === 1 ? "note" : "notes"}, saved as you type` : "Your own notes, saved as you type"}
       />
 
       {isLoading ? (

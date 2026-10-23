@@ -55,8 +55,8 @@ export default function OfficeHoursPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 pb-10 pt-6 md:px-8 md:pt-8">
-      <PageHeading eyebrow="From your teachers" title="Office hours" subtitle="Sign up for the time slots your teachers open up." />
+    <div className="mx-auto w-full max-w-[760px] px-4 pb-16 pt-5 md:px-8 md:pt-7">
+      <PageHeading title="Office hours" subtitle="Sign up for the time slots your teachers open up." />
       <div className="mt-4 flex flex-col gap-4">
         {loading && (
           <div className="flex items-center justify-center gap-2 py-12 text-[13px] text-foreground-muted">
