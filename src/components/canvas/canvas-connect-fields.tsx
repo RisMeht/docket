@@ -1,25 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import useSWR from "swr";
 import { toast } from "sonner";
-import { Check, ClipboardPaste, ExternalLink, PlayCircle, ShieldCheck, Search, Loader2, GraduationCap, HelpCircle } from "@/components/icons";
+import { ArrowLeft, ArrowRight, Check, ClipboardPaste, ExternalLink, ShieldCheck, Search, Loader2, GraduationCap } from "@/components/icons";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 import { CanvasTokenGuide } from "@/components/canvas/canvas-token-guide";
-
-/** Best-effort normalization so a student can type almost anything and get
- * a usable Canvas host: strips a pasted protocol/path, and — since most
- * schools run Instructure-hosted Canvas — turns a bare school name with no
- * dot in it into a `<name>.instructure.com` guess. Anything that already
- * looks like a real domain (has a dot) is left alone. */
-export function guessCanvasHost(raw: string): string {
-  let v = raw.trim();
-  if (!v) return v;
-  v = v.replace(/^https?:\/\//i, "").replace(/\/.*$/, "");
-  if (v && !v.includes(".")) v = `${v}.instructure.com`;
-  return v;
-}
+import { canvasHost } from "@/lib/canvas/host";
 
 interface Props {
   baseUrl: string;
@@ -27,229 +15,121 @@ interface Props {
   token: string;
   onTokenChange: (v: string) => void;
   autoFocusUrl?: boolean;
+  mode?: "signin" | "connect";
+  onConnect?: () => void;
+  submitLabel?: string;
 }
+interface SchoolHit { name: string; domain: string; verified: boolean | null }
 
-/** The Canvas URL + access-token inputs shared by the "Continue with
- * Canvas" sign-in dialog, onboarding, and Settings' Connect Canvas card.
- * Canvas has no cross-institution OAuth a third-party app can use (that
- * needs each school's admin to register a developer key), so a personal
- * access token is the actual trust anchor no matter what — this makes
- * *generating* that token as close to one click as possible: as soon as
- * the URL looks like a real Canvas host, a button opens the exact Canvas
- * settings page in a new tab, and the token field is ready and focused
- * the moment they tab back. */
-function StepCard({ n, title, done, children }: { n: number; title: string; done?: boolean; children: React.ReactNode }) {
-  return (
-    <div className="rounded-[var(--radius-lg)] border border-border bg-surface/60 p-3.5">
-      <div className="mb-2.5 flex items-center gap-2.5">
-        <span
-          className={cn(
-            "flex size-6 shrink-0 items-center justify-center rounded-full text-[12px] font-semibold transition-colors",
-            done ? "bg-success text-white" : "bg-accent text-accent-foreground"
-          )}
-        >
-          {done ? <Check className="size-3.5" strokeWidth={3} /> : n}
-        </span>
-        <p className="text-[14px] font-semibold text-foreground">{title}</p>
-      </div>
-      {children}
-    </div>
-  );
-}
-
-interface SchoolHit {
-  name: string;
-  domain: string;
-  verified: boolean | null;
-}
-
-/** Step 1: type a school name (or paste any Canvas link) and pick it. */
-function SchoolFinder({ onBaseUrlChange, autoFocus }: { onBaseUrlChange: (v: string) => void; autoFocus?: boolean }) {
+function SchoolFinder({ onChoose, autoFocus }: { onChoose: (host: string) => void; autoFocus?: boolean }) {
+  const id = useId();
   const [query, setQuery] = useState("");
-  const [hits, setHits] = useState<SchoolHit[] | null>(null);
-  const [searching, setSearching] = useState(false);
-  const [showHelp, setShowHelp] = useState(false);
-  const [confirmed, setConfirmed] = useState<SchoolHit | null>(null);
+  const [result, setResult] = useState<{ query: string; hits: SchoolHit[]; error?: boolean } | null>(null);
+  const q = query.trim();
+  const host = canvasHost(q);
+  const searching = !host && q.length >= 2 && result?.query !== q;
 
   useEffect(() => {
-    const q = query.trim();
-    if (confirmed || q.length < 2) return;
-    let cancelled = false;
-    const t = setTimeout(async () => {
-      setSearching(true);
+    if (host || q.length < 2) return;
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
       try {
-        const res = await fetch(`/api/canvas/schools?q=${encodeURIComponent(q)}`);
+        const res = await fetch(`/api/canvas/schools?q=${encodeURIComponent(q)}`, { signal: controller.signal });
+        if (!res.ok) throw new Error("School search unavailable");
         const data = await res.json();
-        if (!cancelled) setHits(data.results ?? []);
+        if (!controller.signal.aborted) setResult({ query: q, hits: (data.results ?? []).filter((h: SchoolHit) => h.verified !== false && canvasHost(h.domain)) });
       } catch {
-        if (!cancelled) setHits([]);
-      } finally {
-        if (!cancelled) setSearching(false);
+        if (!controller.signal.aborted) setResult({ query: q, hits: [], error: true });
       }
     }, 350);
-    return () => {
-      cancelled = true;
-      clearTimeout(t);
-    };
-  }, [query, confirmed]);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [q, host]);
 
-  function choose(h: SchoolHit) {
-    setConfirmed(h);
-    onBaseUrlChange(h.domain);
-  }
-
-  if (confirmed) {
-    return (
-      <div className="flex items-center gap-3 rounded-[var(--radius-md)] border border-success/30 bg-success-soft px-3.5 py-3">
-        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-success text-white">
-          <Check className="size-4" strokeWidth={3} />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-[14px] font-semibold text-foreground">{confirmed.name}</p>
-          <p className="truncate text-[13px] text-foreground-muted">{confirmed.domain}</p>
-        </div>
-        <button
-          type="button"
-          onClick={() => {
-            setConfirmed(null);
-            setQuery("");
-            setHits(null);
-            onBaseUrlChange("");
-          }}
-          className="shrink-0 text-[13px] font-semibold text-accent hover:underline"
-        >
-          Change
-        </button>
-      </div>
-    );
-  }
-
-  const q = query.trim();
   return (
-    <div>
-      <div className="relative">
-        <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-foreground-subtle" />
-        <Input
-          className="h-11 pl-10 text-[15px]"
-          placeholder="Type your school's name, e.g. Nueva"
-          value={query}
-          autoFocus={autoFocus}
-          onChange={(e) => {
-            setQuery(e.target.value);
-            if (e.target.value.trim().length < 2) setHits(null);
-          }}
-        />
-        {searching && <Loader2 className="absolute right-3.5 top-1/2 size-4 -translate-y-1/2 animate-spin text-foreground-subtle" />}
-      </div>
-
-      {q.length >= 2 && hits && hits.length > 0 && (
-        <ul className="mt-2 flex flex-col gap-1.5">
-          {hits.map((h) => (
-            <li key={h.domain}>
-              <button
-                type="button"
-                onClick={() => choose(h)}
-                className="glass-control flex w-full items-center gap-3 rounded-[var(--radius-md)] px-3.5 py-2.5 text-left transition-[filter] hover:brightness-[1.04]"
-              >
-                <GraduationCap className="size-4 shrink-0 text-accent" />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[14px] font-semibold text-foreground">{h.name}</span>
-                  <span className="block truncate text-[12px] text-foreground-muted">{h.domain}</span>
-                </span>
-                <span className="shrink-0 rounded-full bg-accent px-2.5 py-1 text-[12px] font-semibold text-accent-foreground">This one</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      {q.length >= 2 && hits && hits.length === 0 && !searching && (
-        <p className="mt-2 text-[13px] text-foreground-muted">Couldn&apos;t find that school. Paste your Canvas web address instead. Here&apos;s where to find it:</p>
-      )}
-
-      <button type="button" onClick={() => setShowHelp((v) => !v)} className="mt-2.5 flex items-center gap-1.5 text-[13px] font-medium text-accent hover:underline">
-        <HelpCircle className="size-3.5" /> Where do I find my Canvas address?
-      </button>
-      {(showHelp || (q.length >= 2 && hits?.length === 0 && !searching)) && (
-        <div className="mt-2 rounded-[var(--radius-md)] border border-border bg-surface p-3 text-[13px] text-foreground-muted">
-          <p className="mb-2">Open Canvas like you normally do and look at the address bar at the very top of your browser:</p>
-          <div className="flex items-center gap-1 overflow-hidden rounded-full border border-border bg-background px-3 py-1.5 font-mono text-[12px]">
-            <span className="text-foreground-subtle">https://</span>
-            <span className="rounded-md bg-accent px-1.5 py-0.5 font-semibold text-accent-foreground">yourschool.instructure.com</span>
-            <span className="truncate text-foreground-subtle">/courses/12345</span>
-          </div>
-          <p className="mt-2">The highlighted part is your Canvas address. Type it above, or paste the whole link.</p>
+    <div className="flex flex-col gap-4">
+      <div>
+        <label htmlFor={id} className="mb-2 block text-[14px] font-medium text-foreground">School name or Canvas link</label>
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 z-10 size-4 -translate-y-1/2 text-foreground-muted" />
+          <Input id={id} type="text" className="h-11 pl-10 text-[16px]" placeholder="e.g. Nueva, or paste a Canvas link" value={query} autoFocus={autoFocus} autoComplete="off" autoCapitalize="none" spellCheck={false}
+            onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (host) onChoose(host); } }} aria-describedby={`${id}-hint`} />
         </div>
-      )}
+        <p id={`${id}-hint`} className="mt-2 text-[13px] leading-relaxed text-foreground-muted">Any link from your school&apos;s Canvas works, including a class or assignment.</p>
+      </div>
+      {host ? (
+        <Button type="button" className="h-auto min-h-11 whitespace-normal py-2.5" onClick={() => onChoose(host)}>Continue with <span className="min-w-0 truncate">{host}</span> <ArrowRight /></Button>
+      ) : searching ? (
+        <p role="status" className="flex min-h-11 items-center gap-2 text-[14px] text-foreground-muted"><Loader2 className="size-4 animate-spin" /> Finding your school…</p>
+      ) : result?.query === q && q.length >= 2 ? (
+        result.hits.length ? <ul className="flex flex-col gap-2" aria-label="Schools">{result.hits.map((h) => <li key={h.domain}>
+          <button type="button" onClick={() => onChoose(canvasHost(h.domain))} className="glass-control flex min-h-14 w-full items-center gap-3 rounded-[var(--radius-md)] px-3.5 py-3 text-left hover:bg-overlay-hover focus-visible:outline-2 focus-visible:outline-accent">
+            <GraduationCap className="size-5 shrink-0 text-foreground-muted" /><span className="min-w-0 flex-1"><span className="block text-[14px] font-semibold text-foreground">{h.name}</span><span className="block truncate text-[13px] text-foreground-muted">{h.domain}</span></span><ArrowRight className="size-4 shrink-0" />
+          </button>
+        </li>)}</ul> : <p role="status" className="rounded-[var(--radius-md)] bg-overlay-hover p-3 text-[14px] leading-relaxed text-foreground-muted">{result.error ? "School search couldn't load." : "We couldn't find that school."} Open Canvas as usual, copy the address at the top of your browser, and paste it above.</p>
+      ) : null}
+      <details className="text-[13px] leading-relaxed text-foreground-muted"><summary className="cursor-pointer py-1 font-medium text-foreground">Where do I find my Canvas link?</summary><p className="mt-2">Open Canvas in your browser and copy the address bar. It usually looks like yourschool.instructure.com. A school website or Google sign-in link won&apos;t work.</p></details>
     </div>
   );
 }
 
-export function CanvasConnectFields({ baseUrl, onBaseUrlChange, token, onTokenChange, autoFocusUrl }: Props) {
+/** One task at a time, shared by sign-in, onboarding and Settings. */
+export function CanvasConnectFields({ baseUrl, onBaseUrlChange, token, onTokenChange, autoFocusUrl, mode = "connect", onConnect, submitLabel = "Connect Canvas" }: Props) {
+  const [stage, setStage] = useState(() => canvasHost(baseUrl) ? token ? 2 : 1 : 0);
+  const [manual, setManual] = useState(() => !!token);
   const tokenRef = useRef<HTMLInputElement>(null);
-  const [showGuide, setShowGuide] = useState(true);
-  const host = guessCanvasHost(baseUrl);
-  const readyToOpen = host.includes(".") && host.length > 3;
-  const tokenLooksRight = token.trim().length >= 20;
+  const id = useId();
+  const { data: oauth, isLoading: checkingOAuth } = useSWR<{ baseUrl: string | null }>("/api/canvas/oauth-config", async (url: string) => {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error("Connection options unavailable");
+    return res.json();
+  }, { revalidateOnFocus: false, shouldRetryOnError: false });
+  const host = canvasHost(baseUrl);
+  const useOAuth = !!host && !!oauth?.baseUrl && canvasHost(oauth.baseUrl) === host && !manual;
+  const oauthHref = `/api/auth/canvas/oauth?mode=${mode}&tz=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)}&returnTo=${mode === "connect" && typeof window !== "undefined" && window.location.pathname === "/settings" ? "settings" : "today"}`;
 
   async function pasteFromClipboard() {
     try {
-      const text = (await navigator.clipboard.readText()).trim();
-      if (text) onTokenChange(text);
-      else toast.error("Your clipboard is empty. Copy the token in Canvas first.");
-    } catch {
-      tokenRef.current?.focus();
-      toast("Press ⌘V (or Ctrl+V) to paste");
-    }
+      const value = (await navigator.clipboard.readText()).trim();
+      if (value) onTokenChange(value);
+      else toast("Copy the token in Canvas first, then paste it here.");
+    } catch { tokenRef.current?.focus(); toast("Paste into the token field using your keyboard or the Paste menu."); }
   }
 
   return (
-    <div className="flex flex-col gap-3">
-      <StepCard n={1} title="Find your school" done={readyToOpen}>
-        <SchoolFinder onBaseUrlChange={onBaseUrlChange} autoFocus={autoFocusUrl} />
-      </StepCard>
-
-      <StepCard n={2} title="Get your Canvas token (watch this, 30 sec)" done={tokenLooksRight}>
-        {readyToOpen ? (
-          <a
-            href={`https://${host}/profile/settings`}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={() => setTimeout(() => tokenRef.current?.focus(), 300)}
-            className="mb-3 flex items-center justify-center gap-2 rounded-[var(--radius-md)] bg-accent px-3.5 py-2.5 text-[14px] font-semibold text-accent-foreground shadow-[var(--shadow-glow)] transition-[filter] hover:brightness-105"
-          >
-            Open my Canvas settings <ExternalLink className="size-4" />
-          </a>
-        ) : (
-          <p className="mb-3 text-[13px] text-foreground-muted">Pick your school above and a button that opens the exact Canvas page appears here.</p>
-        )}
-        <button
-          type="button"
-          onClick={() => setShowGuide((v) => !v)}
-          className="mb-2 flex items-center gap-1.5 text-[13px] font-medium text-accent hover:underline"
-        >
-          <PlayCircle className="size-3.5" /> {showGuide ? "Hide" : "Watch"} the walkthrough
-        </button>
-        {showGuide && <CanvasTokenGuide />}
-      </StepCard>
-
-      <StepCard n={3} title="Paste your token here" done={tokenLooksRight}>
-        <div className="flex gap-2">
-          <Input
-            ref={tokenRef}
-            type="password"
-            placeholder="Paste your Canvas token"
-            value={token}
-            onChange={(e) => onTokenChange(e.target.value)}
-          />
-          <Button type="button" variant="secondary" onClick={pasteFromClipboard} className="shrink-0">
-            <ClipboardPaste /> Paste
-          </Button>
-        </div>
-        <p className="mt-1.5 flex items-start gap-1.5 text-[12px] text-foreground-subtle">
-          <ShieldCheck className="mt-0.5 size-3.5 shrink-0" />
-          Encrypted and stored safely. Canvas only shows the token once, so paste it right away.
-        </p>
-      </StepCard>
+    <div className="flex flex-col gap-4">
+      <div className="flex items-center gap-2 text-[13px] text-foreground-muted" aria-label={`Canvas setup: ${stage === 0 ? "Choose school" : useOAuth ? "Sign in" : stage === 1 ? "Create token" : "Connect"}`}>
+        <span className={stage === 0 ? "font-semibold text-foreground" : ""}>School</span><span aria-hidden="true">/</span><span className={stage === 1 ? "font-semibold text-foreground" : ""}>{useOAuth ? "Sign in" : "Canvas"}</span>{!useOAuth && <><span aria-hidden="true">/</span><span className={stage === 2 ? "font-semibold text-foreground" : ""}>Connect</span></>}
+      </div>
+      {stage === 0 ? <SchoolFinder autoFocus={autoFocusUrl} onChoose={(value) => { onBaseUrlChange(value); onTokenChange(""); setManual(false); setStage(1); }} /> : (
+        <>
+          <div className="flex items-center gap-2 rounded-[var(--radius-md)] bg-overlay-hover px-3 py-2.5">
+            <Check className="size-4 shrink-0 text-success" /><p className="min-w-0 flex-1 truncate text-[14px] font-medium text-foreground">{host}</p>
+            <button type="button" className="min-h-8 shrink-0 px-1 text-[13px] font-medium text-accent hover:underline" onClick={() => { setStage(0); onTokenChange(""); }}>Change</button>
+          </div>
+          {checkingOAuth && stage === 1 ? <p role="status" className="flex items-center gap-2 py-4 text-[14px] text-foreground-muted"><Loader2 className="size-4 animate-spin" /> Checking connection options…</p> : useOAuth ? <div className="canvas-setup-step flex flex-col gap-4">
+            <p className="text-[14px] leading-relaxed text-foreground-muted">Sign in at your school&apos;s Canvas and approve Docket. We&apos;ll bring you right back with your classes connected.</p>
+            <Button asChild size="lg"><a href={oauthHref}>Continue to Canvas <ArrowRight /></a></Button>
+            <p className="flex items-start gap-2 text-[13px] text-foreground-muted"><ShieldCheck className="mt-0.5 size-4 shrink-0" />Your password stays with your school. No token to copy.</p>
+            <button type="button" onClick={() => setManual(true)} className="self-start text-[13px] text-foreground-muted hover:underline">Use an access token instead</button>
+          </div> : stage === 1 ? <div className="canvas-setup-step flex flex-col gap-4">
+            <p className="text-[14px] leading-relaxed text-foreground-muted">Open Canvas settings, then follow along here.</p>
+            <Button asChild size="lg" variant="secondary"><a href={`https://${host}/profile/settings`} target="_blank" rel="noopener noreferrer">Open Canvas settings <ExternalLink /></a></Button>
+            <CanvasTokenGuide onDone={() => setStage(2)} />
+            <button type="button" className="self-start py-1 text-[13px] font-medium text-accent hover:underline" onClick={() => setStage(2)}>I already have a token <ArrowRight className="inline size-3.5" /></button>
+          </div> : <div className="canvas-setup-step flex flex-col gap-4">
+            <div>
+              <label htmlFor={id} className="mb-2 block text-[14px] font-medium text-foreground">Paste your Canvas token</label>
+              <div className="flex gap-2">
+                <Input id={id} ref={tokenRef} type="password" className="h-11 min-w-0 text-[16px]" autoFocus autoComplete="off" autoCapitalize="none" spellCheck={false} onKeyDown={(event) => { if (event.key === "Enter" && onConnect && token.trim().length >= 20) { event.preventDefault(); onConnect(); } }} placeholder="Your token" value={token} onChange={(e) => onTokenChange(e.target.value.trim())} aria-describedby={`${id}-privacy`} />
+                <Button type="button" variant="secondary" className="h-11 shrink-0" onClick={pasteFromClipboard}><ClipboardPaste /> Paste</Button>
+              </div>
+              <p id={`${id}-privacy`} className="mt-2 flex items-start gap-1.5 text-[13px] leading-relaxed text-foreground-muted"><ShieldCheck className="mt-0.5 size-4 shrink-0" />Your token is encrypted when stored. You can revoke access in Canvas settings.</p>
+            </div>
+            <Button type={onConnect ? "button" : "submit"} onClick={onConnect} size="lg" disabled={!host || token.trim().length < 20}>{submitLabel} <ArrowRight /></Button>
+            <button type="button" className="self-start py-1 text-[13px] font-medium text-foreground-muted hover:underline" onClick={() => setStage(1)}><ArrowLeft className="mr-1 inline size-3.5" /> Back to instructions</button>
+          </div>}
+        </>
+      )}
     </div>
   );
 }

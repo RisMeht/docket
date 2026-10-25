@@ -1,3 +1,4 @@
+import { MotionPreferences } from "@/components/motion/motion-preferences";
 import { ThemeColorSync } from "@/components/theme-color-sync";
 import { splashStartupImages } from "@/lib/splash";
 import type { Metadata, Viewport } from "next";
@@ -93,6 +94,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </Script>
       </head>
       <body className="min-h-full flex flex-col bg-background text-foreground antialiased" suppressHydrationWarning>
+        <MotionPreferences>
         <ThemeProvider>
           <SceneBackground />
           <div className="wco-drag" aria-hidden="true" />
@@ -100,6 +102,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           {children}
           <AppToaster />
         </ThemeProvider>
+        </MotionPreferences>
       </body>
     </html>
   );

@@ -1,11 +1,10 @@
 import * as React from "react";
 import { Slot } from "@radix-ui/react-slot";
 import { cva, type VariantProps } from "class-variance-authority";
-import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-semibold transition-[filter,color,background-color] duration-150 ease-out disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background [&_svg]:size-4 [&_svg]:shrink-0",
+  "ui-button inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-semibold transition-[scale,filter,color,background-color] duration-150 ease-out disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-background [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
@@ -34,16 +33,13 @@ export interface ButtonProps
 }
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, asChild, onDrag, onDragStart, onDragEnd, onAnimationStart, ...props }, ref) => {
+  ({ className, variant, size, asChild, ...props }, ref) => {
     if (asChild) {
       return <Slot ref={ref} className={cn(buttonVariants({ variant, size }), className)} {...props} />;
     }
     return (
-      <motion.button
+      <button
         ref={ref}
-        whileTap={{ scale: 0.96 }}
-        whileHover={{ scale: 1.015 }}
-        transition={{ type: "spring", stiffness: 320, damping: 24 }}
         className={cn(buttonVariants({ variant, size }), className)}
         {...props}
       />

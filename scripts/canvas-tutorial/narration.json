@@ -1,0 +1,10 @@
+[
+  "First, select Open Canvas settings in Docket. Canvas opens in a new tab. Sign in with your school if it asks.",
+  "In Canvas, scroll down until you see Approved Integrations. Select the button called New Access Token.",
+  "A small window opens. In the box called Purpose, type Docket.",
+  "Choose the latest expiration date your school allows. Some schools limit this to thirty days. Fill in the time if Canvas requires it. If a date is optional, you can leave it blank.",
+  "Now select Generate Token. Canvas will show your new token.",
+  "Select the entire token and copy it. On a computer, use Command C or Control C. On a phone, touch and hold, then select Copy. Copy it before closing this window.",
+  "Switch back to your Docket tab. Select Paste. If your browser blocks that button, select the token field and paste there instead.",
+  "Finally, select Connect Canvas. Your classes and assignments will load into Docket. You're done!"
+]

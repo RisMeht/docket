@@ -1,31 +1,30 @@
-/**
- * Canvas's real OAuth2 flow — the same mechanism "Log in with Google"
- * uses, just pointed at a school's Canvas instance instead of Google.
- * Unlike Google/GitHub/etc, Canvas has no single global OAuth app: each
- * school's Canvas instance needs its own Developer Key registered by that
- * school's Canvas admin (Admin → Developer Keys → + Developer Key →
- * redirect URI `${APP_URL}/api/auth/canvas/oauth/callback`), which is why
- * this whole app can't just ship "Login with Canvas" the way it ships
- * "Login with Google" — it only lights up for schools that have done that.
- * Configured here for a single institution at a time via env vars; see
- * isCanvasOAuthConfigured().
- */
+/** Canvas redirect-and-approve sign-in. This deployment supports one
+ * school via server environment variables. Schools can issue local keys;
+ * Instructure can issue global keys that each school must enable.
+ * See docs/CANVAS-OAUTH.md for activation and scope configuration. */
+
+import { canvasHost } from "@/lib/canvas/host";
 
 export function isCanvasOAuthConfigured(): boolean {
-  return Boolean(process.env.CANVAS_OAUTH_BASE_URL && process.env.CANVAS_OAUTH_CLIENT_ID && process.env.CANVAS_OAUTH_CLIENT_SECRET);
+  return Boolean(canvasOAuthBaseUrl() && process.env.CANVAS_OAUTH_CLIENT_ID && process.env.CANVAS_OAUTH_CLIENT_SECRET);
 }
 
 export function canvasOAuthBaseUrl(): string | null {
-  return process.env.CANVAS_OAUTH_BASE_URL ?? null;
+  const raw = process.env.CANVAS_OAUTH_BASE_URL ?? "";
+  const host = canvasHost(raw);
+  return host ? `https://${host}` : null;
 }
 
 export function buildCanvasAuthUrl(redirectUri: string, state: string): string {
-  const baseUrl = process.env.CANVAS_OAUTH_BASE_URL!;
+  const baseUrl = canvasOAuthBaseUrl()!;
   const url = new URL("/login/oauth2/auth", baseUrl);
   url.searchParams.set("client_id", process.env.CANVAS_OAUTH_CLIENT_ID!);
   url.searchParams.set("response_type", "code");
   url.searchParams.set("redirect_uri", redirectUri);
   url.searchParams.set("state", state);
+  url.searchParams.set("purpose", "Docket");
+  const scopes = process.env.CANVAS_OAUTH_SCOPES?.trim().split(/\s+/).join(" ");
+  if (scopes) url.searchParams.set("scope", scopes);
   return url.toString();
 }
 
@@ -42,6 +41,7 @@ export interface CanvasOAuthTokens {
 }
 
 function parseTokenResponse(data: CanvasTokenResponse): CanvasOAuthTokens {
+  if (!data.access_token || typeof data.access_token !== "string") throw new Error("Canvas did not return an access token");
   return {
     accessToken: data.access_token,
     refreshToken: data.refresh_token ?? null,
@@ -50,9 +50,11 @@ function parseTokenResponse(data: CanvasTokenResponse): CanvasOAuthTokens {
 }
 
 export async function exchangeCanvasCode(code: string, redirectUri: string): Promise<CanvasOAuthTokens> {
-  const baseUrl = process.env.CANVAS_OAUTH_BASE_URL!;
+  const baseUrl = canvasOAuthBaseUrl()!;
   const res = await fetch(new URL("/login/oauth2/token", baseUrl), {
     method: "POST",
+    redirect: "error",
+    signal: AbortSignal.timeout(15000),
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
       grant_type: "authorization_code",
@@ -70,15 +72,31 @@ export async function exchangeCanvasCode(code: string, redirectUri: string): Pro
  * tokens don't themselves expire (short of the user revoking access), so
  * this can run every time a near-expiry connection is used rather than
  * needing its own expiry tracking. */
-export async function refreshCanvasToken(baseUrl: string, refreshToken: string): Promise<CanvasOAuthTokens> {
+/** Keep the callback URI with refresh credentials: Canvas asks for the same
+ * redirect_uri on renewal. Legacy encrypted refresh tokens remain readable. */
+export function encodeCanvasRefreshCredential(token: string, redirectUri?: string | null): string {
+  return JSON.stringify({ token, redirectUri: redirectUri ?? null });
+}
+export function decodeCanvasRefreshCredential(value: string): { token: string; redirectUri: string | null } {
+  try {
+    const data = JSON.parse(value);
+    if (typeof data.token === "string" && data.token) return { token: data.token, redirectUri: typeof data.redirectUri === "string" ? data.redirectUri : null };
+  } catch {}
+  return { token: value, redirectUri: null };
+}
+export async function refreshCanvasToken(baseUrl: string, refreshToken: string, redirectUri?: string | null): Promise<CanvasOAuthTokens> {
+  if (!isCanvasOAuthConfigured() || canvasHost(baseUrl) !== canvasHost(canvasOAuthBaseUrl()!)) throw new Error("Canvas sign-in is no longer configured for this school. Please reconnect.");
   const res = await fetch(new URL("/login/oauth2/token", baseUrl), {
     method: "POST",
+    redirect: "error",
+    signal: AbortSignal.timeout(15000),
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
       grant_type: "refresh_token",
       client_id: process.env.CANVAS_OAUTH_CLIENT_ID!,
       client_secret: process.env.CANVAS_OAUTH_CLIENT_SECRET!,
       refresh_token: refreshToken,
+      ...(redirectUri ? { redirect_uri: redirectUri } : {}),
     }),
   });
   if (!res.ok) throw new Error("Couldn't refresh the Canvas connection. It may have been revoked.");

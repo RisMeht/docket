@@ -28,8 +28,12 @@ const COLLAPSE_EASE = "cubic-bezier(0.65, 0, 0.35, 1)";
  * when the element was finally removed. Resolves once it takes up no room,
  * so removing it afterwards is invisible.
  */
+const collapsing = new WeakMap<HTMLElement, Promise<void>>();
+
 export function collapseElement(el: HTMLElement, { slide = false }: { slide?: boolean } = {}): Promise<void> {
   if (el.dataset.collapsed) return Promise.resolve();
+  const pending = collapsing.get(el);
+  if (pending) return pending;
   const cs = getComputedStyle(el);
   const parent = el.parentElement;
   const pcs = parent ? getComputedStyle(parent) : null;
@@ -76,21 +80,12 @@ export function collapseElement(el: HTMLElement, { slide = false }: { slide?: bo
   );
   // Tagged so moving rows (useFlipOnMove) leave sliding sections alone.
   anim.id = "row-size";
-  return anim.finished.then(
-    () => {
-      el.dataset.collapsed = "1";
-      // Safety net: if nothing removes it (the list changed its mind),
-      // open it back up rather than leaving an invisible block.
-      setTimeout(() => {
-        if (!el.isConnected) return;
-        anim.cancel();
-        el.style.overflow = "";
-        el.style.pointerEvents = "";
-        delete el.dataset.collapsed;
-      }, 2500);
-    },
-    () => {}
-  );
+  const finished = anim.finished.then(
+    () => { el.dataset.collapsed = "1"; },
+    () => { el.style.overflow = ""; el.style.pointerEvents = ""; }
+  ).finally(() => collapsing.delete(el));
+  collapsing.set(el, finished);
+  return finished;
 }
 
 /**
@@ -160,13 +155,24 @@ export function collapseRow(row: HTMLElement): Promise<void> {
 export function useCollapseOnExit(ref: RefObject<HTMLElement | null>, slide = false, enabled = true) {
   const [isPresent, safeToRemove] = usePresence();
   useEffect(() => {
-    if (isPresent || !enabled) return;
+    if (isPresent || !enabled) {
+      const el = ref.current;
+      if (el?.dataset.collapsed || (el && collapsing.has(el))) {
+        for (const animation of el.getAnimations()) if (animation.id === "row-size") animation.cancel();
+        el.style.overflow = "";
+        el.style.pointerEvents = "";
+        delete el.dataset.collapsed;
+      }
+      return;
+    }
     const el = ref.current;
     if (!el) {
       safeToRemove?.();
       return;
     }
-    void collapseElement(el, { slide }).then(() => safeToRemove?.());
+    let exiting = true;
+    void collapseElement(el, { slide }).then(() => { if (exiting) safeToRemove?.(); });
+    return () => { exiting = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isPresent, enabled]);
 }

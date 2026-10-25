@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.9.0";
+export const VERSION = "1.10.0";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,25 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.10.0",
+    date: "2026-10-25",
+    title: "An easier start with Canvas",
+    summary: "Connect at your own pace, with one short instruction at a time and a narrated video.",
+    highlights: [
+      { icon: "file", title: "Follow along", text: "A one-minute video, captions and simple instructions show exactly what to do in Canvas." },
+      { icon: "shield", title: "Sign in through Canvas", text: "Schools with Docket access enabled can connect by signing in and approving access, with no token to copy." },
+      { icon: "zap", title: "Steadier motion", text: "Buttons, tabs and windows feel steadier when you move through Docket quickly." },
+    ],
+    items: [
+      "Paste any Canvas class or assignment link to choose your school. Search results stay in sync while you type.",
+      "The setup guide waits for you at every instruction. It explains required expiration dates and times, including school limits.",
+      "Watch a narrated video in a larger window, pause whenever you need, and return to the same instruction.",
+      "If connecting fails, your token and progress stay ready for another try.",
+      "Canvas sign-in is available in sign-up, onboarding and Settings when your school has enabled Docket's developer key.",
+      "Page changes keep your current screen readable while the next one loads. Reduced-motion preferences apply to more of the interface.",
+    ],
+  },
   {
     version: "1.9.0",
     date: "2026-10-23",

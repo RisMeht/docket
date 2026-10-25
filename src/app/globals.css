@@ -4643,7 +4643,9 @@ html[data-navigating] .nav-progress {
   100% { transform: translateX(120px) skewX(-20deg); }
 }
 .medal-earned { transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1); }
+@media (hover: hover) and (pointer: fine) {
 button:hover > .medal-earned, .medal-earned:hover { transform: translateY(-2px) scale(1.04); }
+}
 
 /* The hero's color field behind the level ring. */
 .reward-hero::before {
@@ -4671,7 +4673,9 @@ button:hover > .medal-earned, .medal-earned:hover { transform: translateY(-2px) 
   background: linear-gradient(180deg, color-mix(in srgb, var(--rar) 7%, var(--surface)), var(--surface));
   transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 260ms ease, border-color 260ms ease;
 }
+@media (hover: hover) and (pointer: fine) {
 .shop-tile:hover { transform: translateY(-3px); box-shadow: 0 18px 34px -22px color-mix(in srgb, var(--rar) 70%, transparent); border-color: color-mix(in srgb, var(--rar) 55%, var(--border)); }
+}
 .shop-tile[data-equipped] { border-color: var(--rar); box-shadow: 0 0 0 1px var(--rar), 0 16px 30px -20px color-mix(in srgb, var(--rar) 80%, transparent); }
 .shop-stage {
   border-radius: 16px; display: grid; place-items: center; height: 92px;
@@ -5013,8 +5017,8 @@ html[data-fx] .check-burst .check-spark { display: none !important; }
     background-color 160ms ease-out,
     scale 160ms cubic-bezier(0.23, 1, 0.32, 1);
 }
-.glass-tint:active:not(:disabled),
-.glass-control:active:not(:disabled) {
+:is(button, a, [role="button"]).glass-tint:active:not(:disabled),
+:is(button, a, [role="button"]).glass-control:active:not(:disabled) {
   scale: 0.97;
 }
 :root:not([data-theme="dark"]) {
@@ -5050,4 +5054,20 @@ html[data-scene="classic"]:not([data-theme="dark"]) {
 }
 html[data-scene="classic"][data-theme="dark"] body {
   background: #121212;
+}
+
+/* Shared press feedback has one owner. Combining Motion's transform scale
+   with CSS scale used to double-shrink buttons, then twitch on release. */
+.ui-button,
+.canvas-signin-button {
+  transition: scale 160ms cubic-bezier(0.23, 1, 0.32, 1), color 160ms ease, background-color 160ms ease, filter 160ms ease;
+}
+.ui-button:active:not(:disabled),
+.canvas-signin-button:active:not(:disabled) { scale: 0.97; }
+.canvas-setup-step { animation: canvas-setup-in 220ms cubic-bezier(0.23, 1, 0.32, 1); }
+@keyframes canvas-setup-in { from { opacity: 0.7; transform: translateY(4px); } }
+@media (prefers-reduced-motion: reduce) {
+  .ui-button, .canvas-signin-button, .glass-control, .glass-tint { scale: 1 !important; }
+  .canvas-setup-step { animation: none; }
+  .tab-indicator, .segment-pill { transition-duration: 0ms !important; }
 }

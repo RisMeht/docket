@@ -4,7 +4,6 @@ import { openAssignment as openAssignmentWindow } from "@/lib/open-item";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { DateTime } from "luxon";
-import { useRouter } from "next/navigation";
 import { mutate as globalMutate } from "swr";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, ArrowUp, CheckCircle2, Target, CheckCheck, ListPlus, SquarePen } from "@/components/icons";
@@ -58,7 +57,6 @@ function ThinkingLine() {
 }
 
 export function AgentLauncher() {
-  const router = useRouter();
   const applyActions = useApplyAgentActions();
   const { data: me } = useMe();
   const { assignments } = useAssignments();
@@ -278,7 +276,6 @@ export function AgentLauncher() {
                             initial={{ opacity: 0, y: 10, scale: 0.97 }}
                             animate={{ opacity: 1, y: 0, scale: 1 }}
                             transition={{ duration: 0.4, delay: 0.25 + i * 0.06, ease: [0.22, 1, 0.36, 1] }}
-                            whileHover={{ y: -2 }}
                             onClick={() => send(sg.text)}
                             className={cn(
                               "glass-control flex flex-col items-start gap-2 rounded-[18px] p-3 text-left text-[13px] font-medium leading-snug text-foreground transition-[filter] duration-200 hover:brightness-[1.04] active:scale-[0.98]",

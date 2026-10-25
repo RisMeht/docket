@@ -62,6 +62,18 @@ function SettingsForm() {
   }, [connecting]);
 
   useEffect(() => {
+    const canvasError = searchParams.get("canvas_error");
+    if (canvasError) {
+      toast.error(canvasError);
+      router.replace("/settings?tab=connections");
+      return;
+    }
+    if (searchParams.get("canvas_connected")) {
+      toast.success("Canvas connected");
+      mutate();
+      router.replace("/settings?tab=connections");
+      return;
+    }
     const connected = searchParams.get("gcal_connected");
     const error = searchParams.get("gcal_error");
     if (connected) {
@@ -127,6 +139,7 @@ function SettingsForm() {
   }
 
   async function connectCanvas() {
+    if (connecting) return;
     setConnecting(true);
     try {
       const res = await fetch("/api/canvas/connect", {
@@ -352,10 +365,7 @@ function SettingsForm() {
                     </motion.div>
                   ) : (
                     <motion.div key="connect" {...SWAP} className="flex flex-col gap-4">
-                      <CanvasConnectFields baseUrl={baseUrl} onBaseUrlChange={setBaseUrl} token={token} onTokenChange={setToken} />
-                      <Button onClick={connectCanvas} disabled={!baseUrl || !token}>
-                        Connect Canvas
-                      </Button>
+                      <CanvasConnectFields baseUrl={baseUrl} onBaseUrlChange={setBaseUrl} token={token} onTokenChange={setToken} onConnect={connectCanvas} />
                     </motion.div>
                   )}
                 </AnimatePresence>

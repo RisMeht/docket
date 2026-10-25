@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Keep verification builds separate from a running development server.
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   // Shown on the What's new page (the commit this build came from).
   env: { NEXT_PUBLIC_BUILD: (process.env.VERCEL_GIT_COMMIT_SHA ?? "dev").slice(0, 7) },
   allowedDevOrigins: ["127.0.0.1"],

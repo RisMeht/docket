@@ -94,7 +94,7 @@ function RevealOnOpen({ children }: { children: React.ReactNode }) {
   React.useLayoutEffect(() => {
     // Visible but quick: each card rises out of a light fade, one after
     // another.
-    if (ref.current) revealBlocks(ref.current, { distance: 14, stagger: 45, maxSteps: 5, duration: 380, fromOpacity: 0.12, fromScale: 0.985 });
+    if (ref.current) revealBlocks(ref.current, { distance: 8, stagger: 20, maxSteps: 3, duration: 280, fromOpacity: 0.72, fromScale: 1 });
   }, []);
   return (
     <div ref={ref} className="contents">

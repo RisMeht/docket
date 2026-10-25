@@ -4,7 +4,6 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { ArrowRight, GraduationCap } from "@/components/icons";
-import { Button } from "@/components/ui/button";
 import { CanvasSyncProgress } from "@/components/canvas/canvas-sync-progress";
 import { CanvasConnectFields } from "@/components/canvas/canvas-connect-fields";
 import { useMe } from "@/lib/hooks";
@@ -17,6 +16,7 @@ export default function OnboardingPage() {
   const [connecting, setConnecting] = useState(false);
 
   async function connect() {
+    if (connecting) return;
     setConnecting(true);
     try {
       const res = await fetch("/api/canvas/connect", {
@@ -27,7 +27,9 @@ export default function OnboardingPage() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Couldn't connect");
       toast.success(`${data.sync.assignmentsFound} assignments imported`);
+      setToken("");
       router.push("/today");
+      router.refresh();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Couldn't connect to Canvas");
     } finally {
@@ -55,10 +57,7 @@ export default function OnboardingPage() {
             <CanvasSyncProgress />
           ) : (
             <>
-              <CanvasConnectFields baseUrl={baseUrl} onBaseUrlChange={setBaseUrl} token={token} onTokenChange={setToken} autoFocusUrl />
-              <Button onClick={connect} disabled={!baseUrl || !token} size="lg">
-                Connect Canvas
-              </Button>
+              <CanvasConnectFields baseUrl={baseUrl} onBaseUrlChange={setBaseUrl} token={token} onTokenChange={setToken} autoFocusUrl onConnect={connect} />
             </>
           )}
         </div>

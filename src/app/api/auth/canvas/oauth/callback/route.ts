@@ -1,63 +1,44 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { exchangeCanvasCode, canvasOAuthBaseUrl } from "@/lib/canvas/oauth";
+import { exchangeCanvasCode, canvasOAuthBaseUrl, isCanvasOAuthConfigured } from "@/lib/canvas/oauth";
 import { validateCanvasConnection } from "@/lib/canvas/client";
-import { connectCanvasAccount } from "@/lib/canvas/connect";
-import { STATE_COOKIE } from "@/app/api/auth/canvas/oauth/route";
+import { connectCanvasAccount, linkCanvasAccount } from "@/lib/canvas/connect";
+import { getCurrentUser, getSession } from "@/lib/auth";
+import { readCanvasOAuthState, STATE_COOKIE } from "@/lib/canvas/oauth-state";
 
-function fail(origin: string, message: string) {
-  const url = new URL("/login", origin);
-  url.searchParams.set("error", message);
-  return NextResponse.redirect(url);
-}
+export const maxDuration = 60;
 
 export async function GET(request: NextRequest) {
   const origin = request.nextUrl.origin;
-  const code = request.nextUrl.searchParams.get("code");
-  const state = request.nextUrl.searchParams.get("state");
-
-  if (!code || !state) return fail(origin, "Canvas sign-in was cancelled.");
-
-  const [nonce, tzB64] = state.split(".");
   const store = await cookies();
-  const expectedNonce = store.get(STATE_COOKIE)?.value;
+  const context = await readCanvasOAuthState(store.get(STATE_COOKIE)?.value, request.nextUrl.searchParams.get("state"));
   store.delete(STATE_COOKIE);
-
-  if (!expectedNonce || expectedNonce !== nonce) {
-    return fail(origin, "That sign-in link expired. Try again.");
-  }
-
-  let timezone = "America/New_York";
-  try {
-    if (tzB64) timezone = Buffer.from(tzB64, "base64url").toString("utf8");
-  } catch {
-    // keep default
-  }
-
+  const fail = (message: string) => {
+    const url = new URL(context?.mode === "connect" ? "/settings?tab=connections" : "/login", origin);
+    url.searchParams.set(context?.mode === "connect" ? "canvas_error" : "error", message);
+    return NextResponse.redirect(url);
+  };
+  if (!context) return fail("That Canvas sign-in link expired. Please try again.");
+  const code = request.nextUrl.searchParams.get("code");
+  if (!code || request.nextUrl.searchParams.has("error")) return fail("Canvas connection cancelled. You can try again whenever you're ready.");
   const baseUrl = canvasOAuthBaseUrl();
-  if (!baseUrl) return fail(origin, "Canvas sign-in isn't configured on this deployment yet.");
-
+  if (!baseUrl || !isCanvasOAuthConfigured()) return fail("Canvas sign-in isn't configured for this school yet.");
   try {
+    // Linking must finish in the same personal workspace that began it.
+    const user = context.mode === "connect" ? await getCurrentUser() : null;
+    const session = context.mode === "connect" ? await getSession() : null;
+    if (context.mode === "connect" && (!user || user.id !== context.userId || session?.via)) return fail("Your workspace changed during setup. Please connect Canvas again.");
     const redirectUri = new URL("/api/auth/canvas/oauth/callback", origin).toString();
     const tokens = await exchangeCanvasCode(code, redirectUri);
     const self = await validateCanvasConnection(baseUrl, tokens.accessToken);
-
-    const result = await connectCanvasAccount(
-      {
-        baseUrl,
-        canvasUserId: String(self.id),
-        canvasName: self.name,
-        accessToken: tokens.accessToken,
-        refreshToken: tokens.refreshToken,
-        expiresAt: tokens.expiresAt,
-        timezone,
-      },
-      "canvas"
-    );
-
-    return NextResponse.redirect(new URL(result.isNew ? "/onboarding" : "/today", origin));
-  } catch (err) {
-    console.error(err);
-    return fail(origin, "Canvas sign-in failed. Please try again.");
+    const account = { baseUrl, canvasUserId: String(self.id), canvasName: self.name, accessToken: tokens.accessToken, refreshToken: tokens.refreshToken, expiresAt: tokens.expiresAt, timezone: context.timezone, oauthRedirectUri: redirectUri };
+    if (user) await linkCanvasAccount(user.id, account);
+    else await connectCanvasAccount(account, "canvas");
+    return NextResponse.redirect(new URL(context.mode === "connect" && context.returnTo === "settings" ? "/settings?tab=connections&canvas_connected=1" : "/today", origin));
+  } catch (error) {
+    if (error instanceof Error && "code" in error && error.code === "CANVAS_ALREADY_LINKED") {
+      return fail("This Canvas account is already connected to Docket. Sign in with Canvas to open it, or disconnect it from the other account first.");
+    }
+    return fail("Couldn't connect Canvas. Please try again. If it keeps happening, ask your school's Canvas administrator to check Docket's access.");
   }
 }

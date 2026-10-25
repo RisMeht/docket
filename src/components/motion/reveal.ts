@@ -20,9 +20,9 @@ export function revealBlocks(
   {
     distance = 10,
     stagger = 22,
-    maxSteps = 5,
-    duration = 320,
-    fromOpacity = 0.45,
+    maxSteps = 3,
+    duration = 280,
+    fromOpacity = 0.72,
     fromScale = 1,
   }: { distance?: number; stagger?: number; maxSteps?: number; duration?: number; fromOpacity?: number; fromScale?: number } = {}
 ) {
@@ -34,6 +34,10 @@ export function revealBlocks(
   const walk = (el: Element, depth: number) => {
     for (const child of Array.from(el.children)) {
       if (!(child instanceof HTMLElement) || blocks.length >= 14 || seen.has(child)) continue;
+      if (child.matches("button, input, textarea, select, [hidden], [aria-hidden=true], .nav-progress")) continue;
+      // Components with their own entrance (Motion initial styles) already
+      // have an animation owner. Don't overwrite it with a second reveal.
+      if (child.style.opacity && Number(child.style.opacity) < 1) { seen.add(child); continue; }
       const r = child.getBoundingClientRect();
       // Off-screen or invisible blocks just appear — nobody sees them land.
       if (r.height === 0 || r.width === 0 || r.top > vh || r.bottom < 0) continue;
@@ -77,11 +81,12 @@ export function revealBlocks(
  * in too, instead of popping into place.
  */
 export function revealAndWatch(root: HTMLElement, opts?: Parameters<typeof revealBlocks>[1], watchMs = 1800, initial = true) {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return () => {};
   if (initial) revealBlocks(root, opts);
   let raf = 0;
   const mo = new MutationObserver(() => {
     cancelAnimationFrame(raf);
-    raf = requestAnimationFrame(() => revealBlocks(root, { ...opts, stagger: 24, maxSteps: 5 }));
+    raf = requestAnimationFrame(() => revealBlocks(root, { ...opts, stagger: 20, maxSteps: 3 }));
   });
   mo.observe(root, { childList: true, subtree: true });
   const t = setTimeout(() => mo.disconnect(), watchMs);
@@ -89,5 +94,8 @@ export function revealAndWatch(root: HTMLElement, opts?: Parameters<typeof revea
     clearTimeout(t);
     cancelAnimationFrame(raf);
     mo.disconnect();
+    for (const animation of root.getAnimations({ subtree: true })) {
+      if (animation.id === "reveal") animation.cancel();
+    }
   };
 }

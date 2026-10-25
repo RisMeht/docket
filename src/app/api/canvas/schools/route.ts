@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { canvasHost } from "@/lib/canvas/host";
 
 /*
  * School finder for the Canvas connect flow. Public (it's used before
@@ -22,14 +23,16 @@ async function instructureHostExists(host: string): Promise<boolean> {
 
 export async function GET(request: NextRequest) {
   const q = (request.nextUrl.searchParams.get("q") ?? "").trim().toLowerCase();
-  if (q.length < 2) return NextResponse.json({ results: [] });
+  if (q.length < 2 || q.length > 200) return NextResponse.json({ results: [] });
 
   // Anything that already looks like a Canvas address: verify just that.
-  const pasted = q.replace(/^https?:\/\//, "").replace(/\/.*$/, "");
-  if (pasted.includes(".")) {
+  const pasted = canvasHost(q);
+  if (pasted) {
     const ok = pasted.endsWith(".instructure.com") ? await instructureHostExists(pasted) : null;
     return NextResponse.json({ results: [{ name: pasted, domain: pasted, verified: ok }] });
   }
+
+  if (q.includes(".") || /[:/@]/.test(q)) return NextResponse.json({ results: [] });
 
   const slug = q.replace(/[^a-z0-9]/g, "");
   const guesses = [...new Set([slug, `${slug}school`, slug.replace(/school$/, "")])].filter((g) => g.length >= 2).map((g) => `${g}.instructure.com`);
@@ -44,7 +47,7 @@ export async function GET(request: NextRequest) {
   const results: { name: string; domain: string; verified: boolean | null }[] = [];
   for (const host of probes) if (host) results.push({ name: host.replace(".instructure.com", ""), domain: host, verified: true });
   for (const r of (search as { name: string; domain: string }[]) ?? []) {
-    if (r?.domain && !results.some((x) => x.domain === r.domain)) results.push({ name: r.name.trim(), domain: r.domain, verified: true });
+    if (r?.domain && canvasHost(r.domain) && !results.some((x) => x.domain === r.domain)) results.push({ name: r.name.trim(), domain: r.domain, verified: true });
   }
   return NextResponse.json(
     { results: results.slice(0, 8) },

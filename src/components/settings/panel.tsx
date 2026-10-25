@@ -1,23 +1,19 @@
 "use client";
 
 import type { ComponentType, ReactNode } from "react";
-import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import type { IconWeight } from "@/components/icons";
 
-const EASE = [0.22, 1, 0.36, 1] as const;
-
 /**
  * One settings card: a title and a plain-words line about
- * what it does, then its controls. The glass card animates itself in (never
- * a wrapper around it) so the frost stays crisp the whole way.
+ * what it does, then its controls. The shared page/tab reveal owns its
+ * entrance, so a second animation never competes with it.
  */
 export function Panel({
   id,
   title,
   description,
   action,
-  index = 0,
   className,
   children,
 }: {
@@ -34,11 +30,8 @@ export function Panel({
   children?: ReactNode;
 }) {
   return (
-    <motion.section
+    <section
       id={id}
-      initial={{ opacity: 0, y: 18 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.55, ease: EASE, delay: 0.05 + index * 0.07 }}
       className={cn("glass relative scroll-mt-4 rounded-[var(--radius-xl)]", className)}
     >
       <header className="flex items-start gap-3.5 p-5 pb-4">
@@ -49,7 +42,7 @@ export function Panel({
         {action && <div className="shrink-0">{action}</div>}
       </header>
       {children && <div className="px-5 pb-5">{children}</div>}
-    </motion.section>
+    </section>
   );
 }
 

@@ -118,7 +118,6 @@ function AttemptView({ attempt, timezone }: { attempt: Attempt; timezone: string
       {attempt.files.map((f) => (
         <motion.a
           key={f.id}
-          whileHover={{ y: -1.5 }}
           whileTap={{ scale: 0.98 }}
           href={f.url}
           target="_blank"
@@ -156,7 +155,6 @@ function AttemptView({ attempt, timezone }: { attempt: Attempt; timezone: string
 
       {attempt.type === "online_url" && attempt.url && (
         <motion.a
-          whileHover={{ y: -1.5 }}
           whileTap={{ scale: 0.98 }}
           href={attempt.url}
           target="_blank"
