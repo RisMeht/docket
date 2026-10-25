@@ -24,6 +24,10 @@ No separate `NEXT_PUBLIC_CANVAS_OAUTH_ENABLED` flag is needed. Docket reads avai
 
 ## Message you can give your Canvas administrator
 
+A ready-to-send, friendlier email for Nueva’s technology team is in [EMAIL-TO-NUEVA-TECH.md](EMAIL-TO-NUEVA-TECH.md). It asks for a small reviewed pilot, states the write features honestly, and includes both callback URLs. No email has been sent.
+
+### Short technical version
+
 > I'm building Docket, a student planner that connects to our school's Canvas. Could you create and enable a Canvas API Developer Key for it so students can sign in through Canvas and approve access, instead of manually creating an access token?
 >
 > Please register `https://test.docketplanner.me/api/auth/canvas/oauth/callback` for testing and, when approved, `https://docketplanner.me/api/auth/canvas/oauth/callback` for the live site. Please share the client ID and secret through a secure channel.
@@ -44,7 +48,7 @@ For multiple schools, Instructure also offers global developer keys. A global ke
 
 The code validates signed, 10-minute OAuth state, consumes the state cookie on return, binds a connection to the signed-in personal workspace, rejects shared-workspace connection attempts, and stores refresh credentials. Cancelling approval leaves the existing connection alone. Live school approval and real token renewal need the administrator-issued key; local tests use mock Canvas responses and do not authorize the real school.
 
-The one-minute fallback video is narrated and captioned, uses reconstructed example screens based on the supplied recording, and contains no real personal access token. Its editable storyboard and narration are in `scripts/canvas-tutorial/`; shipped files are in `public/help/`.
+The fallback video is narrated and captioned, uses isolated real Canvas controls from the supplied recording and example Docket/token screens, and contains no real personal access token or account details. Date and time have separate instructions; “Watch this step” starts at the matching chapter. Its editable storyboard and narration are in `scripts/canvas-tutorial/`; shipped files are in `public/help/`.
 
 Sources, checked October 25, 2026:
 

@@ -42,10 +42,10 @@ export function CanvasButton() {
       </button>
       <Dialog open={open} onOpenChange={(value) => { setOpen(value); if (!value && !loading) { setToken(""); setError(null); } }}>
         <DialogContent className="max-w-lg">
-          <DialogHeader><DialogTitle>Connect your Canvas</DialogTitle><DialogDescription>Find your school. We&apos;ll guide you from there.</DialogDescription></DialogHeader>
+          <DialogHeader><DialogTitle>Connect your Canvas</DialogTitle><DialogDescription className={baseUrl ? "sr-only" : undefined}>Find your school. We&apos;ll guide you from there.</DialogDescription></DialogHeader>
           {loading && <CanvasSyncProgress />}
           <form onSubmit={submit} className={loading ? "hidden" : "flex flex-col gap-4"}>
-            <CanvasConnectFields baseUrl={baseUrl} onBaseUrlChange={setBaseUrl} token={token} onTokenChange={setToken} autoFocusUrl mode="signin" submitLabel="Connect and continue" />
+            <CanvasConnectFields baseUrl={baseUrl} onBaseUrlChange={setBaseUrl} token={token} onTokenChange={setToken} autoFocusUrl mode="signin" />
             {error && <p role="alert" className="text-[14px] leading-relaxed text-danger">{error}</p>}
           </form>
         </DialogContent>

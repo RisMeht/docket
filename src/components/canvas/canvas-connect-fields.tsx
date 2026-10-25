@@ -97,24 +97,24 @@ export function CanvasConnectFields({ baseUrl, onBaseUrlChange, token, onTokenCh
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center gap-2 text-[13px] text-foreground-muted" aria-label={`Canvas setup: ${stage === 0 ? "Choose school" : useOAuth ? "Sign in" : stage === 1 ? "Create token" : "Connect"}`}>
+      {stage !== 1 && <div className="flex items-center gap-2 text-[13px] text-foreground-muted" aria-label={`Canvas setup: ${stage === 0 ? "Choose school" : useOAuth ? "Sign in" : stage === 1 ? "Create token" : "Connect"}`}>
         <span className={stage === 0 ? "font-semibold text-foreground" : ""}>School</span><span aria-hidden="true">/</span><span className={stage === 1 ? "font-semibold text-foreground" : ""}>{useOAuth ? "Sign in" : "Canvas"}</span>{!useOAuth && <><span aria-hidden="true">/</span><span className={stage === 2 ? "font-semibold text-foreground" : ""}>Connect</span></>}
-      </div>
+      </div>}
       {stage === 0 ? <SchoolFinder autoFocus={autoFocusUrl} onChoose={(value) => { onBaseUrlChange(value); onTokenChange(""); setManual(false); setStage(1); }} /> : (
         <>
           <div className="flex items-center gap-2 rounded-[var(--radius-md)] bg-overlay-hover px-3 py-2.5">
             <Check className="size-4 shrink-0 text-success" /><p className="min-w-0 flex-1 truncate text-[14px] font-medium text-foreground">{host}</p>
-            <button type="button" className="min-h-8 shrink-0 px-1 text-[13px] font-medium text-accent hover:underline" onClick={() => { setStage(0); onTokenChange(""); }}>Change</button>
+            <button type="button" className="min-h-8 shrink-0 px-1 text-[13px] font-medium text-accent hover:underline" onClick={() => { setStage(0); onBaseUrlChange(""); onTokenChange(""); }}>Change</button>
           </div>
           {checkingOAuth && stage === 1 ? <p role="status" className="flex items-center gap-2 py-4 text-[14px] text-foreground-muted"><Loader2 className="size-4 animate-spin" /> Checking connection options…</p> : useOAuth ? <div className="canvas-setup-step flex flex-col gap-4">
             <p className="text-[14px] leading-relaxed text-foreground-muted">Sign in at your school&apos;s Canvas and approve Docket. We&apos;ll bring you right back with your classes connected.</p>
             <Button asChild size="lg"><a href={oauthHref}>Continue to Canvas <ArrowRight /></a></Button>
             <p className="flex items-start gap-2 text-[13px] text-foreground-muted"><ShieldCheck className="mt-0.5 size-4 shrink-0" />Your password stays with your school. No token to copy.</p>
             <button type="button" onClick={() => setManual(true)} className="self-start text-[13px] text-foreground-muted hover:underline">Use an access token instead</button>
-          </div> : stage === 1 ? <div className="canvas-setup-step flex flex-col gap-4">
-            <p className="text-[14px] leading-relaxed text-foreground-muted">Open Canvas settings, then follow along here.</p>
+          </div> : stage === 1 ? <div className="canvas-setup-step flex flex-col gap-3">
             <Button asChild size="lg" variant="secondary"><a href={`https://${host}/profile/settings`} target="_blank" rel="noopener noreferrer">Open Canvas settings <ExternalLink /></a></Button>
-            <CanvasTokenGuide onDone={() => setStage(2)} />
+            <p className="text-[13px] leading-relaxed text-foreground-muted">Canvas opens in a new tab. Keep this Docket tab open and follow the steps below.</p>
+            <CanvasTokenGuide schoolHost={host} onDone={() => setStage(2)} />
             <button type="button" className="self-start py-1 text-[13px] font-medium text-accent hover:underline" onClick={() => setStage(2)}>I already have a token <ArrowRight className="inline size-3.5" /></button>
           </div> : <div className="canvas-setup-step flex flex-col gap-4">
             <div>

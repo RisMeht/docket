@@ -1,0 +1,38 @@
+[
+  {
+    "title": "Open Canvas in a new tab.",
+    "start": 0
+  },
+  {
+    "title": "Click “+ New Access Token”.",
+    "start": 11.300907029478457
+  },
+  {
+    "title": "Type Docket in “Purpose”.",
+    "start": 20.099818594104306
+  },
+  {
+    "title": "Choose a future date.",
+    "start": 27.11523809523809
+  },
+  {
+    "title": "Choose an expiration time.",
+    "start": 40.48131519274376
+  },
+  {
+    "title": "Click “Generate Token”.",
+    "start": 52.37809523809523
+  },
+  {
+    "title": "Copy the entire code beside “Token”.",
+    "start": 58.6354648526077
+  },
+  {
+    "title": "Return to Docket. Paste the code.",
+    "start": 72.87229024943309
+  },
+  {
+    "title": "Click “Connect Canvas”.",
+    "start": 86.62290249433106
+  }
+]

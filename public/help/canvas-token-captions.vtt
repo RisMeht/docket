@@ -1,34 +1,77 @@
 WEBVTT
 
-1
-00:00:00.000 --> 00:00:08.095
-First, select Open Canvas settings in Docket. Canvas opens in a new tab. Sign in with your school if it asks.
+00:00:00.000 --> 00:00:04.262
+Select Open Canvas settings in Docket. Canvas opens in a new tab.
 
-2
-00:00:08.095 --> 00:00:15.361
-In Canvas, scroll down until you see Approved Integrations. Select the button called New Access Token.
+00:00:04.262 --> 00:00:08.525
+Sign in if asked. Keep your Docket tab open. Canvas calls the
 
-3
-00:00:15.361 --> 00:00:20.607
-A small window opens. In the box called Purpose, type Docket.
+00:00:08.525 --> 00:00:10.301
+connection code an access token.
 
-4
-00:00:20.607 --> 00:00:31.868
-Choose the latest expiration date your school allows. Some schools limit this to thirty days. Fill in the time if Canvas requires it. If a date is optional, you can leave it blank.
+00:00:11.301 --> 00:00:15.200
+In Canvas settings, scroll down to Approved Integrations. Find the
 
-5
-00:00:31.868 --> 00:00:36.868
-Now select Generate Token. Canvas will show your new token.
+00:00:15.200 --> 00:00:19.100
+button called New Access Token, below the list. Click it.
 
-6
-00:00:36.868 --> 00:00:48.448
-Select the entire token and copy it. On a computer, use Command C or Control C. On a phone, touch and hold, then select Copy. Copy it before closing this window.
+00:00:20.100 --> 00:00:24.216
+Find the box called Purpose. Click inside it and type Docket. This is
 
-7
-00:00:48.448 --> 00:00:57.171
-Switch back to your Docket tab. Select Paste. If your browser blocks that button, select the token field and paste there instead.
+00:00:24.216 --> 00:00:26.115
+just the name for your connection.
 
-8
-00:00:57.171 --> 00:01:04.152
-Finally, select Connect Canvas. Your classes and assignments will load into Docket. You're done!
+00:00:27.115 --> 00:00:30.894
+Find Expiration date. Click the little calendar. Choose a future date
+
+00:00:30.894 --> 00:00:35.016
+within the limit Canvas shows. In this Nueva example, the limit is
+
+00:00:35.016 --> 00:00:39.481
+thirty days. Use your own future date, not a date from a video.
+
+00:00:40.481 --> 00:00:44.699
+Now find Expiration time. Choose a time from the list. In this
+
+00:00:44.699 --> 00:00:48.918
+example, twelve A M is selected. Nueva requires both the date and
+
+00:00:48.918 --> 00:00:51.378
+time. Other schools may have different rules.
+
+00:00:52.378 --> 00:00:56.509
+Click the blue Generate Token button. A new window called Access
+
+00:00:56.509 --> 00:00:57.635
+Token Details opens.
+
+00:00:58.635 --> 00:01:03.048
+Find Token, then select and copy the entire long code beside it. On
+
+00:01:03.048 --> 00:01:07.460
+Mac, press Command C. On Windows, press Control C. On a phone, touch
+
+00:01:07.460 --> 00:01:11.872
+and hold the code, then choose Copy. Do not close this window yet.
+
+00:01:12.872 --> 00:01:16.697
+Switch back to the Docket tab. Select I've copied it. Then select
+
+00:01:16.697 --> 00:01:20.523
+Paste. If Paste is blocked, click inside the token box and press
+
+00:01:20.523 --> 00:01:25.304
+Command V or Control V. On a phone, touch and hold the box and choose
+
+00:01:25.304 --> 00:01:25.623
+Paste.
+
+00:01:26.623 --> 00:01:30.645
+Click Connect Canvas. Wait while Docket brings in your classes and
+
+00:01:30.645 --> 00:01:34.667
+assignments. Once Docket opens your planner, you can close the Canvas
+
+00:01:34.667 --> 00:01:36.130
+tab. You are connected!
 

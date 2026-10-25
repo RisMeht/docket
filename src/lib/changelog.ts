@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.10.0";
+export const VERSION = "1.10.1";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,18 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.10.1",
+    date: "2026-10-25",
+    title: "A clearer setup screen",
+    summary: "Connect Canvas in a focused space, with simpler instructions and room to follow along.",
+    items: [
+      "Canvas setup has its own screen before you enter the planner, with a visible Skip for now option.",
+      "Shorter instruction cards keep the next action easier to reach on smaller screens.",
+      "Real Canvas close-ups show the buttons to find. Date and time have separate instructions, and Watch this step jumps straight to the matching video chapter.",
+      "Press Enter after pasting your token to connect. If something goes wrong, your token and progress stay ready to retry.",
+    ],
+  },
   {
     version: "1.10.0",
     date: "2026-10-25",

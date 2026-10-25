@@ -5,7 +5,7 @@ import ImageIO
 let root=".taste-skill/tutorial/"
 let timing=try JSONSerialization.jsonObject(with:Data(contentsOf:URL(fileURLWithPath:root+"timing.json"))) as! [[String:Double]]
 let targets=try JSONSerialization.jsonObject(with:Data(contentsOf:URL(fileURLWithPath:root+"targets.json"))) as! [[String:Double]]
-let frames=(0..<8).map { i -> CGImage in let s=CGImageSourceCreateWithURL(URL(fileURLWithPath:root+"frame-\(i).png") as CFURL,nil)!;return CGImageSourceCreateImageAtIndex(s,0,nil)! }
+let frames=(0..<timing.count).map { i -> CGImage in let s=CGImageSourceCreateWithURL(URL(fileURLWithPath:root+"frame-\(i).png") as CFURL,nil)!;return CGImageSourceCreateImageAtIndex(s,0,nil)! }
 let dest=URL(fileURLWithPath:root+"silent.mp4");try? FileManager.default.removeItem(at:dest)
 let writer=try AVAssetWriter(outputURL:dest,fileType:.mp4)
 let input=AVAssetWriterInput(mediaType:.video,outputSettings:[AVVideoCodecKey:AVVideoCodecType.h264,AVVideoWidthKey:1280,AVVideoHeightKey:800,AVVideoCompressionPropertiesKey:[AVVideoAverageBitRateKey:1200000,AVVideoMaxKeyFrameIntervalKey:50]])
@@ -43,7 +43,7 @@ let composition=AVMutableComposition();let video=AVURLAsset(url:dest)
 let videoTrack=composition.addMutableTrack(withMediaType:.video,preferredTrackID:kCMPersistentTrackID_Invalid)!
 try videoTrack.insertTimeRange(CMTimeRange(start:.zero,duration:video.duration),of:video.tracks(withMediaType:.video)[0],at:.zero)
 let audioTrack=composition.addMutableTrack(withMediaType:.audio,preferredTrackID:kCMPersistentTrackID_Invalid)!
-for i in 0..<8 { let asset=AVURLAsset(url:URL(fileURLWithPath:root+"audio-\(i).aiff"));try audioTrack.insertTimeRange(CMTimeRange(start:.zero,duration:asset.duration),of:asset.tracks(withMediaType:.audio)[0],at:CMTime(seconds:timing[i]["start"]!,preferredTimescale:600)) }
+for i in 0..<timing.count { let asset=AVURLAsset(url:URL(fileURLWithPath:root+"audio-\(i).aiff"));try audioTrack.insertTimeRange(CMTimeRange(start:.zero,duration:asset.duration),of:asset.tracks(withMediaType:.audio)[0],at:CMTime(seconds:timing[i]["start"]!,preferredTimescale:600)) }
 let output=URL(fileURLWithPath:"public/help/canvas-connect.mp4");try? FileManager.default.removeItem(at:output)
 let exporter=AVAssetExportSession(asset:composition,presetName:AVAssetExportPresetHighestQuality)!
 exporter.outputURL=output;exporter.outputFileType = .mp4;exporter.shouldOptimizeForNetworkUse=true
