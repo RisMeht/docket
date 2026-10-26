@@ -23,6 +23,8 @@ export interface ClassifiableAssignment {
    */
   submissionTypes: string[];
   submissionStatus: string | null;
+  /** A grade alone does not prove that a file/link was turned in. */
+  submittedAt?: Date | string | null;
   excused: boolean;
   missingFlag: boolean;
   completedOverride: boolean | null;
@@ -50,15 +52,32 @@ export const SUBMITTED_STATES = new Set(["submitted", "graded", "pending_review"
  * Canvas submission. */
 const NON_CANVAS_SUBMISSION_TYPES = new Set([...NON_SUBMITTABLE_TYPES, "on_paper"]);
 
+/** Capability is independent of grading and Docket's personal done checkbox. */
+export function acceptsCanvasSubmission(types: string[]): boolean {
+  return Array.isArray(types) && types.some((t) => !NON_CANVAS_SUBMISSION_TYPES.has(t));
+}
+
+/** Canvas can grade work without receiving a submission (including a zero).
+ * Only an actual submission timestamp or submitted/review state proves turn-in. */
+export function hasCanvasSubmission(assignment: Pick<ClassifiableAssignment, "submissionStatus" | "submittedAt">): boolean {
+  return Boolean(assignment.submittedAt) || assignment.submissionStatus === "submitted" || assignment.submissionStatus === "pending_review";
+}
+
+/** Due dates affect lateness; only lock/unlock dates close a submission window. */
+export function canvasSubmissionWindow(assignment: { lockAt?: Date | string | null; unlockAt?: Date | string | null }, now = new Date()): "open" | "locked" | "not_open" {
+  const at = (value: Date | string | null | undefined) => value ? new Date(value).getTime() : NaN;
+  if (at(assignment.lockAt) <= now.getTime()) return "locked";
+  if (at(assignment.unlockAt) > now.getTime()) return "not_open";
+  return "open";
+}
+
 /** True when an assignment genuinely needs a real Canvas submission to be
  * complete, and doesn't have one yet — the case where Docket's own "mark
  * done" checkbox can't reflect Canvas reality. */
 export function needsCanvasSubmission(assignment: ClassifiableAssignment): boolean {
   if (assignment.excused || assignment.completedOverride === true) return false;
-  if (SUBMITTED_STATES.has(assignment.submissionStatus ?? "")) return false;
-  const types = assignment.submissionTypes;
-  if (!Array.isArray(types) || types.length === 0) return false;
-  return types.some((t) => !NON_CANVAS_SUBMISSION_TYPES.has(t));
+  if (hasCanvasSubmission(assignment)) return false;
+  return acceptsCanvasSubmission(assignment.submissionTypes);
 }
 
 /**

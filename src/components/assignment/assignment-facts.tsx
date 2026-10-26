@@ -31,6 +31,7 @@ export type LiveAssignment = {
     seconds_late?: number;
     points_deducted?: number | null;
     workflow_state?: string;
+    submitted_at?: string | null;
     missing?: boolean;
   } | null;
 };

@@ -19,6 +19,7 @@ function DeepLink() {
 
   return (
     <AssignmentDetail
+      key={shown.id}
       assignment={shown}
       timezone={timezone ?? "America/New_York"}
       open={!!current}

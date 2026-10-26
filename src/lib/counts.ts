@@ -12,7 +12,7 @@ export const isActiveAssignment = (a: AssignmentDTO) => a.status !== "completed"
 
 /** Past-due work: Canvas-flagged missing plus past-due submittable work
  * Canvas didn't flag. The same set the Missing page lists. */
-export const isMissingLike = (a: AssignmentDTO) => a.status === "missing" || a.status === "overdue";
+export const isMissingLike = (a: Pick<AssignmentDTO, "status">) => a.status === "missing" || a.status === "overdue";
 
 /** Start of today and the (exclusive) end of the To-do window. */
 export function todoWindow(tz: string, now = DateTime.now().setZone(tz)) {
@@ -52,7 +52,7 @@ export function countDueToday(assignments: AssignmentDTO[], tasks: TaskDTO[], tz
 }
 
 /** Hidden missing items stay listed (grayed) but aren't counted. */
-export function countMissing(assignments: AssignmentDTO[]) {
+export function countMissing(assignments: readonly Pick<AssignmentDTO, "status" | "hidden">[]) {
   return assignments.filter((a) => isMissingLike(a) && !a.hidden).length;
 }
 

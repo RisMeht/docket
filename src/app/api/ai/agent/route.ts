@@ -6,6 +6,7 @@ import { resolveCanvasLink } from "@/lib/canvas/resolve-link";
 import type { DocketTarget } from "@/lib/canvas/links";
 import { requireUser, handleApiError, jsonError } from "@/lib/api-helpers";
 import { prisma } from "@/lib/prisma";
+import { assistantAssignmentContext, matchesAssistantStatus } from "@/lib/assistant/assignment-context";
 import { classifyAssignment, needsCanvasSubmission } from "@/lib/status";
 import { syncCanvasForUser } from "@/lib/canvas/sync";
 import { markModuleItemDoneOnCanvas, unmarkModuleItemDoneOnCanvas } from "@/lib/canvas/module-completion";
@@ -23,7 +24,7 @@ import { fetchIcsEvents } from "@/lib/ics-calendar";
 import { decryptSecret } from "@/lib/crypto";
 import { ADMIN_EMAIL } from "@/lib/admin";
 import { adminTablesReady, siteFlags } from "@/lib/admin-tables";
-import { plainText, norm, SEARCH_STOP_WORDS, searchRank, searchRankLoose, preserveSearchSubjects, fallbackReply, tidyReply, isActionRequest, claimsAction, daysKey, type Ranker } from "@/lib/assistant/helpers";
+import { greetingReply, plainText, norm, SEARCH_STOP_WORDS, searchRank, searchRankLoose, preserveSearchSubjects, fallbackReply, tidyReply, isActionRequest, claimsAction, daysKey, type Ranker } from "@/lib/assistant/helpers";
 import type { User } from "@prisma/client";
 import { DateTime } from "luxon";
 
@@ -51,6 +52,7 @@ const TOOLS: ToolDef[] = [
     dueText: { type: "string", description: "Verbatim: 'thursday', 'day after tomorrow', 'this weekend', 'next week', 'oct 20'." },
     status: { type: "string", enum: ["missing", "overdue", "due_today", "upcoming", "completed", "no_due_date", "all"] },
     course: { type: "string", description: "Class code or id." },
+    includeHidden: { type: "boolean", description: "Only true if the student explicitly asks for hidden work. Hidden items do not count toward Today’s missing total." },
     limit: { type: "number" },
   }),
   fn("get_assignment", "One assignment's full details and instructions.", { assignmentId: ID }, ["assignmentId"]),
@@ -545,6 +547,7 @@ async function setAssignmentDone(user: User, id: string, completed: boolean): Pr
       dueAt: existing.dueAt,
       submissionTypes: JSON.parse(existing.submissionTypes) as string[],
       submissionStatus: existing.submissionStatus,
+      submittedAt: existing.submittedAt,
       excused: existing.excused,
       missingFlag: existing.missingFlag,
       completedOverride: existing.completedOverride,
@@ -1035,15 +1038,16 @@ async function runTool(user: User, name: string, args: Record<string, unknown>):
       const status = typeof args.status === "string" ? args.status : "all";
       const limit = typeof args.limit === "number" ? Math.min(args.limit, 50) : 25;
       const assignments = await prisma.assignment.findMany({
-        where: { userId: user.id, deletedAt: null, course: { isActive: true, archived: false } },
-        include: { course: true },
+        where: { userId: user.id, deletedAt: null, ...(args.includeHidden === true ? {} : { hidden: false }), course: { isActive: true, archived: false } },
+        omit: { description: true },
+        include: { course: { select: { courseCode: true, name: true } } },
         orderBy: [{ dueAt: "asc" }],
       });
       const withStatus = assignments.map((a) => {
         const submissionTypes = JSON.parse(a.submissionTypes) as string[];
         return { ...a, submissionTypes, status: classifyAssignment({ ...a, submissionTypes }, user.timezone) };
       });
-      let filtered = status === "all" ? withStatus.filter((a) => a.status !== "excused") : withStatus.filter((a) => a.status === status);
+      let filtered = withStatus.filter((a) => matchesAssistantStatus(a, status));
       if (typeof args.course === "string" && args.course.trim()) {
         const c = norm(args.course);
         filtered = filtered.filter((a) => a.courseId === args.course || norm(a.course.courseCode ?? "").startsWith(c) || norm(a.course.name).includes(c));
@@ -1062,6 +1066,7 @@ async function runTool(user: User, name: string, args: Record<string, unknown>):
         course: a.course.courseCode ?? a.course.name,
         dueAt: a.dueAt,
         status: a.status,
+        hidden: a.hidden,
         priority: a.priority,
         starred: a.starred,
         points: a.pointsPossible,
@@ -1246,8 +1251,8 @@ const INSTRUCTIONS = [
   "- Mark done: the circle on an assignment row, or Mark done in the assignment window. Priority (none/low/medium/high) and star are in the assignment window.",
   "- Past submissions: open a turned-in assignment; the Your submission card shows the files, text or link sent to Canvas and earlier attempts. Files of any size can be turned in.",
   "- Teacher comments: open any assignment; the Comments card shows the Canvas comment thread and has a box to reply to the teacher. New teacher comments also show up in the Inbox (Comments filter; you can reply there too), in the notification bell (tap one to open the assignment scrolled to that comment) and as a push notification.",
-  "- Each assignment row shows a small symbol for how it's turned in (file upload, quiz, discussion, on paper, no submission needed). Anything past its due time that wasn't turned in shows as missing/overdue right away, even earlier the same day.",
-  "- Lots of missing work that was actually done: Canvas only completes work through a submission, so in-class, on-paper and no-submission assignments stay missing there. Check them off in Docket; right after the first-run tour Docket offers to mark all missing ones that don't need a submission as done.",
+  "- Assignment status is authoritative. Never infer missing or overdue from a past date, zero points, a title or old chat messages. Only statuses missing and overdue belong to Missing; use the exact MISSING COUNT in the current snapshot for Today. Old informational work with nothing to turn in is not automatically missing.",
+  "- A greeting needs only a greeting, not an unsolicited assignment count. If the student asks about missing work, trust the current snapshot over earlier replies. On-paper work may still be overdue; informational items are not automatically overdue. Mark work done only when the student says it is done or asks you to do so.",
   "- Notes: the Notes page — New note button at the top right; the list on the left (search, filter by class, pinned first) and the open note beside it on wide screens; notes save as you type and can be filed under a class.",
   "- Grades: the Grades page — a card per class with the letter grade, percentage and recent graded work (Show all for the rest). Teacher announcements, Canvas messages and teacher comments on your work: the Inbox page (also on each class page under Updates).",
   "- Notifications (phone and browser): Settings → Notifications. On iPhone, add Docket to the Home Screen first.",
@@ -1275,24 +1280,24 @@ async function buildSnapshot(user: User): Promise<string> {
   const kind = (types: string[]) =>
     types.includes("online_quiz") ? "quiz" : types.includes("discussion_topic") ? "discussion" : types.includes("on_paper") ? "on paper" : types.some((t) => t.startsWith("online_")) ? "submit online" : types.includes("none") || types.includes("not_graded") || types.length === 0 ? "nothing to turn in" : types[0];
   const [courses, assignments, tasks, threads, events, posts, graded, staff, mine] = await Promise.all([
-    prisma.course.findMany({ where: { userId: user.id, isActive: true, archived: false }, orderBy: { name: "asc" } }),
+    prisma.course.findMany({ where: { userId: user.id, isActive: true, archived: false }, select: { id: true, courseCode: true, name: true, currentGrade: true, currentScore: true }, orderBy: { name: "asc" } }),
     prisma.assignment.findMany({
-      where: { userId: user.id, deletedAt: null, hidden: false, course: { isActive: true, archived: false }, OR: [{ dueAt: null }, { dueAt: { gte: new Date(Date.now() - 30 * 86400_000), lte: new Date(Date.now() + 14 * 86400_000) } }] },
-      include: { course: { select: { courseCode: true, name: true } } },
+      where: { userId: user.id, deletedAt: null, hidden: false, course: { isActive: true, archived: false } },
+      select: { id: true, name: true, dueAt: true, submissionTypes: true, submissionStatus: true, submittedAt: true, excused: true, missingFlag: true, completedOverride: true, hidden: true, courseId: true, pointsPossible: true, starred: true, priority: true, course: { select: { courseCode: true, name: true } } },
       orderBy: { dueAt: "asc" },
     }),
-    prisma.task.findMany({ where: { userId: user.id, completed: false }, orderBy: { dueAt: "asc" }, take: 15 }),
-    prisma.canvasConversation.findMany({ where: { userId: user.id, deletedAt: null, workflowState: "unread" }, orderBy: { lastMessageAt: "desc" }, take: 5 }),
-    prisma.canvasEvent.findMany({ where: { userId: user.id, deletedAt: null, startAt: { gte: new Date(), lte: new Date(Date.now() + 14 * 86400_000) } }, orderBy: { startAt: "asc" }, take: 8 }),
+    prisma.task.findMany({ where: { userId: user.id, completed: false }, select: { id: true, title: true, dueAt: true, priority: true }, orderBy: { dueAt: "asc" }, take: 15 }),
+    prisma.canvasConversation.findMany({ where: { userId: user.id, deletedAt: null, workflowState: "unread" }, select: { id: true, subject: true, preview: true }, orderBy: { lastMessageAt: "desc" }, take: 5 }),
+    prisma.canvasEvent.findMany({ where: { userId: user.id, deletedAt: null, startAt: { gte: new Date(), lte: new Date(Date.now() + 14 * 86400_000) } }, select: { title: true, startAt: true }, orderBy: { startAt: "asc" }, take: 8 }),
     prisma.discussionTopic.findMany({
       where: { userId: user.id, deletedAt: null, course: { isActive: true, archived: false } },
-      include: { course: { select: { courseCode: true, name: true } } },
+      select: { id: true, title: true, isAnnouncement: true, postedAt: true, course: { select: { courseCode: true, name: true } } },
       orderBy: { postedAt: "desc" },
       take: 6,
     }),
     prisma.assignment.findMany({
       where: { userId: user.id, deletedAt: null, score: { not: null }, updatedAt: { gte: new Date(Date.now() - 21 * 86400_000) }, course: { isActive: true, archived: false } },
-      include: { course: { select: { courseCode: true, name: true } } },
+      select: { id: true, name: true, score: true, pointsPossible: true, grade: true, course: { select: { courseCode: true, name: true } } },
       orderBy: { updatedAt: "desc" },
       take: 6,
     }),
@@ -1303,21 +1308,16 @@ async function buildSnapshot(user: User): Promise<string> {
   ]);
   const teachersOf = (courseId: string) => staff.filter((p) => p.courseId === courseId).map((p) => p.name).slice(0, 3).join(", ") || "-";
 
-  const rows = assignments
-    .map((a) => {
-      const submissionTypes = JSON.parse(a.submissionTypes) as string[];
-      return { a, status: classifyAssignment({ ...a, submissionTypes }, tz) };
-    })
-    .filter((r) => ["missing", "overdue", "due_today", "upcoming"].includes(r.status))
-    .slice(0, 40);
+  const { rows, missingCount } = assistantAssignmentContext(assignments, tz, now.toJSDate());
 
   const lines = [
     `Student: ${user.name}. Now: ${now.toFormat("EEE MMM d yyyy h:mma")} (${tz}).`,
     `DAYS (read dates from here, never compute them): ${daysKey(now)}`,
     "COURSES (id | name | teachers | grade):",
     ...courses.map((c) => `${c.id} | ${c.courseCode ?? c.name} | ${teachersOf(c.id)} | ${c.currentGrade ?? (c.currentScore != null ? `${c.currentScore}%` : "-")}`),
-    "ASSIGNMENTS not done (id | course | name | due | status | points | how to turn in | flags):",
-    ...rows.map(({ a, status }) => `${a.id} | ${a.course.courseCode ?? a.course.name} | ${clip(linkSafe(a.name), 70)} | ${fmt(a.dueAt)}${rel(a.dueAt)} | ${status} | ${a.pointsPossible != null ? `${a.pointsPossible} pts` : "-"} | ${kind(JSON.parse(a.submissionTypes) as string[])}${a.starred ? " | starred" : ""}${a.priority ? ` | ${a.priority} priority` : ""}`),
+    `MISSING COUNT (Today): ${missingCount}. This exact total includes visible missing + overdue work across all dates. Hidden, completed and excused work do not count. The assignment preview below may be truncated; never calculate the total from it.`,
+    "ASSIGNMENTS missing/overdue + next 14 days (id | course | name | due | status | points | how to turn in | flags):",
+    ...rows.map((a) => `${a.id} | ${a.course.courseCode ?? a.course.name} | ${clip(linkSafe(a.name), 70)} | ${fmt(a.dueAt)}${rel(a.dueAt)} | ${a.status} | ${a.pointsPossible != null ? `${a.pointsPossible} pts` : "-"} | ${kind(a.submissionTypes)}${a.starred ? " | starred" : ""}${a.priority ? ` | ${a.priority} priority` : ""}`),
     "RECENTLY GRADED (id | course | name | score):",
     ...(graded.length ? graded.map((a) => `${a.id} | ${a.course.courseCode ?? a.course.name} | ${clip(a.name, 60)} | ${a.score}${a.pointsPossible ? `/${a.pointsPossible}` : ""}${a.grade && !/^[\d.]+$/.test(a.grade) ? ` (${a.grade})` : ""}`) : ["none"]),
     "TASKS (id | title | due | priority):",
@@ -1413,6 +1413,10 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const history: { role: "user" | "assistant"; content: string }[] = Array.isArray(body?.messages) ? body.messages : [];
     if (history.length === 0) return jsonError("messages is required", 422);
+    if (history.length === 1 && history[0].role === "user") {
+      const greeting = greetingReply(String(history[0].content ?? ""), user.name ?? "");
+      if (greeting) return NextResponse.json({ reply: greeting, actions: [], clientActions: [] });
+    }
 
     const system: AgentMessage = { role: "system", content: INSTRUCTIONS };
     const snapshot: AgentMessage = { role: "system", content: `SNAPSHOT\n${await buildSnapshot(user)}` };

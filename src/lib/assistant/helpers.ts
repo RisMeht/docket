@@ -9,6 +9,14 @@ export function plainText(html: string | null): string {
 }
 
 export const norm = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+/** A fresh hello has no assignment question. Keep it deterministic and
+ * avoid inventing a workload summary (or paying for a model call). */
+export function greetingReply(message: string, name: string): string | null {
+  if (!/^(?:hi|hello|hey|hiya|hey there|good morning|good afternoon|good evening)(?: docket)?$/.test(norm(message))) return null;
+  const first = name.trim().split(/\s+/)[0];
+  return `Hi${first ? ` ${first}` : ""}! What can I help you with?`;
+}
+
 export const SEARCH_STOP_WORDS = new Set(["the", "a", "an", "for", "to", "of", "in", "on", "and", "or", "is", "was", "where", "find", "look", "search", "link", "can", "you", "your", "my", "me", "please", "tell", "show", "get", "do", "does", "did", "how", "what", "which", "who", "about", "need", "should", "could", "would", "check", "anything", "any", "her", "his", "their"]);
 export function searchRank(query: string, ...parts: (string | null | undefined)[]): number {
   const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();

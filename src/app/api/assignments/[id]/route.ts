@@ -61,6 +61,7 @@ export async function PATCH(request: NextRequest, ctx: RouteContext<"/api/assign
         dueAt: existing.dueAt,
         submissionTypes: JSON.parse(existing.submissionTypes) as string[],
         submissionStatus: existing.submissionStatus,
+      submittedAt: existing.submittedAt,
         excused: existing.excused,
         missingFlag: existing.missingFlag,
         completedOverride: existing.completedOverride,

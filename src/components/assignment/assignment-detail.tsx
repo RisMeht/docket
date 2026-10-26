@@ -11,7 +11,7 @@ import { DateTime } from "luxon";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { StatusBadge, PRIORITY_META } from "@/components/status-badge";
 import { sanitizeCanvasHtml } from "@/lib/sanitize";
-import { needsCanvasSubmission } from "@/lib/status";
+import { acceptsCanvasSubmission, canvasSubmissionWindow, hasCanvasSubmission, needsCanvasSubmission } from "@/lib/status";
 import { primarySubmissionType } from "@/lib/submission-types";
 import { cn } from "@/lib/utils";
 import type { AssignmentDTO } from "@/lib/types";
@@ -104,10 +104,14 @@ export function AssignmentDetail({
   const descText = (description ?? "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
   const readMins = Math.max(1, Math.round(descText.split(" ").filter(Boolean).length / 220));
   const isDone = assignment.status === "completed";
+  const currentSubmission = {
+    submissionStatus: live?.submission?.workflow_state ?? assignment.submissionStatus,
+    submittedAt: live?.submission?.submitted_at !== undefined ? live.submission.submitted_at : assignment.submittedAt,
+  };
   const needsSubmission = needsCanvasSubmission({
     dueAt: assignment.dueAt ? new Date(assignment.dueAt) : null,
     submissionTypes: assignment.submissionTypes,
-    submissionStatus: assignment.submissionStatus,
+    ...currentSubmission,
     excused: assignment.excused,
     missingFlag: assignment.missingFlag,
     completedOverride: assignment.completedOverride,
@@ -116,14 +120,16 @@ export function AssignmentDetail({
   const due = assignment.dueAt ? DateTime.fromISO(assignment.dueAt).setZone(timezone) : null;
   const overdueish = assignment.status === "missing" || assignment.status === "overdue";
   const dueRelative = due && !isDone ? `${due < DateTime.now() ? "Was due" : "Due"} ${due.toRelative({ style: "long" })}` : null;
-  const alreadySubmitted = Boolean(assignment.submittedAt) && !needsSubmission;
+  const acceptsSubmission = acceptsCanvasSubmission(assignment.submissionTypes);
+  const alreadySubmitted = hasCanvasSubmission(currentSubmission);
   const docketTypes = docketSubmitTypes(assignment.submissionTypes);
-  const submittedAt = assignment.submittedAt ? DateTime.fromISO(assignment.submittedAt).setZone(timezone) : null;
+  const submittedAt = currentSubmission.submittedAt ? DateTime.fromISO(currentSubmission.submittedAt).setZone(timezone) : null;
   const submittedLate = Boolean(submittedAt && due && submittedAt > due);
-  const locked = Boolean(assignment.lockAt && DateTime.fromISO(assignment.lockAt) < DateTime.now());
+  const submissionWindow = canvasSubmissionWindow({ lockAt: live?.lock_at !== undefined ? live.lock_at : assignment.lockAt, unlockAt: live?.unlock_at !== undefined ? live.unlock_at : assignment.unlockAt });
+  const locked = submissionWindow !== "open" || !!live?.locked_for_user;
   const [resubmitting, setResubmitting] = useState(false);
   const isQuiz = assignment.submissionTypes.includes("online_quiz") || !!live?.quiz_id || !!live?.is_quiz_lti_assignment;
-  const canTurnIn = (needsSubmission && docketTypes.length > 0) || (alreadySubmitted && resubmitting);
+  const canTurnIn = !assignment.excused && !locked && docketTypes.length > 0 && (!alreadySubmitted || resubmitting);
 
   // Reset per assignment only — not on every personalNotes change, so a
   // background refresh can't overwrite what's being typed.
@@ -152,6 +158,14 @@ export function AssignmentDetail({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
+  // A direct link can switch assignments without closing the dialog. Flush
+  // the old note to its own assignment before that keyed instance unmounts.
+  useEffect(() => () => {
+    if (pendingNotes.current !== savedNotes.current) void persistNotes(assignment.id, pendingNotes.current);
+    // The assignment boundary owns this cleanup; values come from refs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [assignment.id]);
+
   // The periodic background sync (topbar.tsx) can be up to ~30s stale — long
   // enough to notice right after submitting on Canvas and immediately
   // checking back here. Opening the dialog on an assignment that still
@@ -163,12 +177,12 @@ export function AssignmentDetail({
       checkedFreshnessRef.current = null;
       return;
     }
-    if (!needsSubmission || checkedFreshnessRef.current === assignment.id) return;
+    if (!acceptsSubmission || alreadySubmitted || assignment.excused || checkedFreshnessRef.current === assignment.id) return;
     checkedFreshnessRef.current = assignment.id;
     fetch("/api/canvas/sync-light", { method: "POST" })
       .then((res) => (res.ok ? globalMutate("/api/assignments") : undefined))
       .catch(() => {});
-  }, [open, needsSubmission, assignment.id]);
+  }, [open, acceptsSubmission, alreadySubmitted, assignment.excused, assignment.id]);
 
   async function summarize() {
     setSummarizing(true);
@@ -383,7 +397,7 @@ export function AssignmentDetail({
                 <NotebookPen className="mt-[3px] size-4 shrink-0 text-foreground-subtle" />
                 <textarea
                   value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
+                  onChange={(e) => { pendingNotes.current = e.target.value; setNotes(e.target.value); }}
                   onBlur={() => void persistNotes(assignment.id, notes)}
                   placeholder="Only you can see this…"
                   rows={1}
@@ -404,6 +418,8 @@ export function AssignmentDetail({
                   <div>
                     <h3 className="text-[18px] font-semibold tracking-tight text-foreground">{alreadySubmitted ? "Submit again" : "Turn it in"}</h3>
                     <p className="mt-0.5 text-[13px] text-foreground-subtle">Goes straight to Canvas · drafts save as you go</p>
+                    {!alreadySubmitted && currentSubmission.submissionStatus === "graded" && <p className="mt-2 text-[13px] leading-relaxed text-foreground-muted">Canvas has a grade, but no submission is recorded. You can still turn in your work here.</p>}
+                    {!alreadySubmitted && assignment.completedOverride === true && <p className="mt-2 text-[13px] leading-relaxed text-foreground-muted">Marked done in Docket. No Canvas submission is recorded.</p>}
                   </div>
                   {alreadySubmitted && (
                     <button onClick={() => setResubmitting(false)} className="rounded-full px-2.5 py-1 text-[13px] font-semibold text-foreground-muted hover:bg-overlay-hover hover:text-foreground">
@@ -445,7 +461,12 @@ export function AssignmentDetail({
                   </button>
                 )}
               </div>
-            ) : needsSubmission ? (
+            ) : acceptsSubmission && !assignment.excused && locked ? (
+              <div className="glass-control rounded-[var(--radius-xl)] p-5">
+                <p className="text-[15px] font-semibold text-foreground">{submissionWindow === "not_open" ? "Not open for submissions yet" : submissionWindow === "locked" ? "Closed for submissions" : "Submission unavailable"}</p>
+                <p className="mt-1.5 text-[13px] leading-relaxed text-foreground-muted">{live?.lock_explanation?.replace(/<[^>]*>/g, " ") || (submissionWindow === "not_open" ? "Your teacher has set a later opening time. You can read the instructions now." : "Canvas is not accepting submissions for this assignment right now.")}</p>
+              </div>
+            ) : acceptsSubmission && !assignment.excused ? (
               // Quizzes, discussions, recordings… still happen on Canvas —
               // say so plainly and make it one tap away.
               <div data-turn-in className="glass-control flex shrink-0 flex-col gap-3 rounded-[var(--radius-xl)] p-5">
@@ -475,7 +496,7 @@ export function AssignmentDetail({
               </div>
             ) : (
               <p className="rounded-[var(--radius-lg)] bg-overlay-hover px-4 py-3 text-[13px] leading-snug text-foreground-muted">
-                Nothing to hand in on Canvas for this one. Check it off when it&apos;s done.
+                {assignment.excused ? "Your teacher excused this assignment. You don’t need to submit it." : assignment.submissionTypes.length === 0 ? "Canvas hasn’t provided a submission method for this assignment yet." : "Nothing to hand in on Canvas for this one. Check it off when it’s done."}
               </p>
             )}
             {alreadySubmitted && !resubmitting && <SubmissionHistory assignmentId={assignment.id} timezone={timezone} />}

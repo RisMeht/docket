@@ -263,6 +263,12 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const filesLoaded = useRef(false);
+  const submitted = useRef(false);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
   const latest = useRef({ mode, text, url, files });
   useEffect(() => {
     latest.current = { mode, text, url, files };
@@ -282,6 +288,7 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
 
   useEffect(() => {
     const t = setTimeout(() => {
+      if (submitted.current) return;
       saveDraft(assignment.id, { mode: mode ?? undefined, text, url });
       setSaved(true);
     }, 400);
@@ -291,11 +298,11 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
   // Flush whatever's pending the instant the panel closes.
   useEffect(() => {
     const id = assignment.id;
-    return () => saveDraft(id, { mode: latest.current.mode ?? undefined, text: latest.current.text, url: latest.current.url });
+    return () => { if (!submitted.current) saveDraft(id, { mode: latest.current.mode ?? undefined, text: latest.current.text, url: latest.current.url }); };
   }, [assignment.id]);
 
   useEffect(() => {
-    if (filesLoaded.current) void saveDraftFiles(assignment.id, files);
+    if (filesLoaded.current && !submitted.current) void saveDraftFiles(assignment.id, files);
   }, [assignment.id, files]);
 
   const words = wordCount(text);
@@ -413,12 +420,19 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
         );
       }
 
+      submitted.current = true;
       clearDraft(assignment.id);
       files.forEach(releaseUrl);
       setWriterOpen(false);
       setPhase("done");
       // Let the check draw in before the window celebrates and closes.
       setTimeout(() => {
+        // A submission can finish after the student opens a different
+        // assignment. Refresh its data without closing the new window.
+        if (!mounted.current) {
+          void globalMutate((key) => typeof key === "string" && key.startsWith("/api/assignments"));
+          return;
+        }
         if (onSubmitted) onSubmitted();
         else void globalMutate((key) => typeof key === "string" && key.startsWith("/api/assignments"));
       }, 450);
@@ -703,10 +717,11 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
                   onKeyDown={(e) => {
                     if (e.key === "Enter" && canSubmit) void submit();
                   }}
+                  aria-label="Link to your work"
                   placeholder="Paste a link to your work"
                   type="url"
                   inputMode="url"
-                  className="h-12 rounded-full pl-10 text-[14px]"
+                  className="h-12 rounded-full pl-10 text-[16px]"
                 />
               </div>
               <AnimatePresence initial={false}>

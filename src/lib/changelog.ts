@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.10.1";
+export const VERSION = "1.10.2";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,18 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.10.2",
+    date: "2026-10-25",
+    title: "More reliable assignment handling",
+    summary: "Submission controls, saved drafts and the assistant now agree more closely with your planner.",
+    items: [
+      "Link, file and text submissions stay available when Canvas has a grade but no recorded submission, or when you marked work done in Docket.",
+      "Submission panels explain closed, not-yet-open and excused work instead of saying there is nothing to hand in.",
+      "Switching assignments keeps each draft and private note with the right assignment. Successful submissions stay cleared from saved drafts.",
+      "The assistant uses the same missing count as Today, including older overdue work. A simple hello no longer generates an unsolicited workload summary.",
+    ],
+  },
   {
     version: "1.10.1",
     date: "2026-10-25",
