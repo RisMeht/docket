@@ -1,0 +1,231 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { AgentMessage, ToolCall } from "@/lib/ai";
+
+const GOOGLE = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
+const ROUTER = "https://openrouter.ai/api/v1/chat/completions";
+const messages: AgentMessage[] = [{ role: "user", content: "What is due tomorrow?" }];
+const fetchMock = vi.fn<typeof fetch>();
+let ai: typeof import("@/lib/ai");
+
+function answer(content = "Your essay is due tomorrow.") {
+  return Response.json({ choices: [{ message: { role: "assistant", content }, finish_reason: "stop" }], usage: { prompt_tokens: 100, completion_tokens: 20 } });
+}
+
+function body(index: number) {
+  return JSON.parse(fetchMock.mock.calls[index][1]?.body as string);
+}
+
+beforeEach(async () => {
+  vi.resetModules();
+  fetchMock.mockReset();
+  vi.stubGlobal("fetch", fetchMock);
+  vi.stubEnv("GEMINI_API_KEY", "test-free-key");
+  vi.stubEnv("OPENROUTER_API_KEY", "test-fallback-key");
+  vi.stubEnv("DOCKET_AI_MODEL", "");
+  vi.stubEnv("GEMINI_API_URL", "");
+  vi.stubEnv("OPENROUTER_URL", "");
+  vi.spyOn(console, "info").mockImplementation(() => {});
+  ai = await import("@/lib/ai");
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  vi.useRealTimers();
+});
+
+describe("free-first AI", () => {
+  it("does not spend router credit when Google answers, with thinking disabled", async () => {
+    fetchMock.mockResolvedValueOnce(answer());
+    const reply = await ai.chatWithTools(messages, []);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0][0]).toBe(GOOGLE);
+    expect(fetchMock.mock.calls[0][1]?.headers).toEqual({ Authorization: "Bearer test-free-key", "Content-Type": "application/json" });
+    expect(body(0)).toMatchObject({ model: "gemini-2.5-flash", reasoning_effort: "none", max_tokens: 1200, messages });
+    expect(body(0)).not.toHaveProperty("reasoning");
+    expect(reply.usage).toEqual({ in: 100, out: 20 });
+  });
+
+  it.each([401, 403, 429, 500, 503])("falls back on Google HTTP %i", async (status) => {
+    fetchMock.mockResolvedValueOnce(new Response("unavailable", { status })).mockResolvedValueOnce(answer());
+    await expect(ai.chatWithTools(messages, [])).resolves.toHaveProperty("content", "Your essay is due tomorrow.");
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([GOOGLE, ROUTER]);
+    expect(body(1)).toMatchObject({ model: ai.AGENT_MODEL, reasoning: { enabled: false }, messages });
+    expect(fetchMock.mock.calls[1][1]?.headers).toMatchObject({ Authorization: "Bearer test-fallback-key" });
+  });
+
+  it.each([new TypeError("offline"), new DOMException("timed out", "TimeoutError")])("falls back after a connection failure", async (err) => {
+    fetchMock.mockRejectedValueOnce(err).mockResolvedValueOnce(answer());
+    await ai.chatWithTools(messages, []);
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([GOOGLE, ROUTER]);
+    expect(fetchMock.mock.calls[0][1]?.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it("bounds a real timeout and then uses the fallback", async () => {
+    vi.useFakeTimers();
+    // AbortSignal.timeout uses native timers; inject an equivalent controllable
+    // signal so the test covers abort handling without a ten-second wait.
+    vi.spyOn(AbortSignal, "timeout").mockImplementation((ms) => {
+      const controller = new AbortController();
+      setTimeout(() => controller.abort(new DOMException("timed out", "TimeoutError")), ms);
+      return controller.signal;
+    });
+    fetchMock.mockImplementationOnce((_url, init) => new Promise((_resolve, reject) => {
+      init?.signal?.addEventListener("abort", () => reject(init.signal?.reason), { once: true });
+    })).mockResolvedValueOnce(answer());
+    const pending = ai.chatWithTools(messages, []);
+    await vi.advanceTimersByTimeAsync(10_000);
+    await expect(pending).resolves.toHaveProperty("content");
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([GOOGLE, ROUTER]);
+  });
+
+  it("honors rate-limit cooldown and automatically tries Google again", async () => {
+    vi.useFakeTimers();
+    fetchMock.mockResolvedValueOnce(new Response("quota", { status: 429, headers: { "Retry-After": "120" } }))
+      .mockResolvedValueOnce(answer()).mockResolvedValueOnce(answer()).mockResolvedValueOnce(answer());
+    await ai.chatWithTools(messages, []);
+    await vi.advanceTimersByTimeAsync(60_000);
+    await ai.chatWithTools(messages, []);
+    await vi.advanceTimersByTimeAsync(60_001);
+    await ai.chatWithTools(messages, []);
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([GOOGLE, ROUTER, ROUTER, GOOGLE]);
+  });
+
+  it("honors an HTTP-date Retry-After", async () => {
+    vi.useFakeTimers();
+    fetchMock.mockResolvedValueOnce(new Response("quota", { status: 429, headers: { "Retry-After": new Date(Date.now() + 120_000).toUTCString() } }))
+      .mockResolvedValueOnce(answer()).mockResolvedValueOnce(answer());
+    await ai.chatWithTools(messages, []);
+    await vi.advanceTimersByTimeAsync(60_000);
+    await ai.chatWithTools(messages, []);
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([GOOGLE, ROUTER, ROUTER]);
+  });
+
+  it("does not let an exhausted assistant model block free smaller jobs", async () => {
+    fetchMock.mockResolvedValueOnce(new Response("quota", { status: 429 }))
+      .mockResolvedValueOnce(answer()).mockResolvedValueOnce(answer("Read the instructions."));
+    await ai.chatWithTools(messages, []);
+    await ai.summarizeDescription("<p>Read the instructions</p>", "Essay");
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([GOOGLE, ROUTER, GOOGLE]);
+    expect(body(2).model).toBe("gemini-2.5-flash-lite");
+  });
+
+  it.each(["", "  "])("falls back on a blank Google reply", async (blank) => {
+    fetchMock.mockResolvedValueOnce(answer(blank)).mockResolvedValueOnce(answer());
+    await ai.chatWithTools(messages, []);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("falls back on malformed HTTP JSON", async () => {
+    fetchMock.mockResolvedValueOnce(new Response("not JSON")).mockResolvedValueOnce(answer());
+    await ai.chatWithTools(messages, []);
+    expect(fetchMock.mock.calls[1][0]).toBe(ROUTER);
+  });
+
+  it("preserves a tool call and its results when the next round switches providers", async () => {
+    const toolCall: ToolCall = { id: "call_1", type: "function", function: { name: "create_task", arguments: '{"title":"Essay"}' } };
+    fetchMock.mockResolvedValueOnce(Response.json({ choices: [{ message: { content: null, tool_calls: [toolCall] }, finish_reason: "tool_calls" }] }))
+      .mockResolvedValueOnce(new Response("quota", { status: 429 })).mockResolvedValueOnce(answer("Created Essay."));
+    const first = await ai.chatWithTools(messages, []);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(first.tool_calls).toEqual([toolCall]);
+    const history: AgentMessage[] = [...messages, first, { role: "tool", tool_call_id: "call_1", content: '{"created":true}' }];
+    await ai.chatWithTools(history, []);
+    expect(body(2).messages).toEqual(JSON.parse(JSON.stringify(history)));
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it("rejects malformed tool calls before they could be executed", async () => {
+    fetchMock.mockResolvedValueOnce(Response.json({ choices: [{ message: { tool_calls: [{ function: { name: "create_task" } }] } }] }))
+      .mockResolvedValueOnce(answer());
+    await expect(ai.chatWithTools(messages, [])).resolves.toHaveProperty("content");
+    expect(fetchMock.mock.calls[1][0]).toBe(ROUTER);
+  });
+
+  it("accepts normal text replies that explicitly contain null tool calls", async () => {
+    fetchMock.mockResolvedValueOnce(Response.json({ choices: [{ message: { content: "Due tomorrow.", tool_calls: null } }] }));
+    await expect(ai.chatWithTools(messages, [])).resolves.toHaveProperty("content", "Due tomorrow.");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("uses free task parsing and resolves dates locally", async () => {
+    fetchMock.mockResolvedValueOnce(answer(JSON.stringify({ title: "Essay", dateText: "tomorrow at 5pm", priority: "high" })));
+    const result = await ai.parseTaskText("essay tomorrow at 5pm urgent", "2026-10-26T12:00:00-07:00", "America/Los_Angeles");
+    expect(result).toEqual({ title: "Essay", dueAt: "2026-10-28T00:00:00.000Z", priority: "high" });
+    expect(body(0).model).toBe("gemini-2.5-flash-lite");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(["not JSON", "{}", '{"title":null}'])("falls back on unusable task JSON: %s", async (invalid) => {
+    fetchMock.mockResolvedValueOnce(answer(invalid)).mockResolvedValueOnce(answer('{"title":"Essay","dateText":null,"priority":null}'));
+    await expect(ai.parseTaskText("essay", "2026-10-26T12:00:00Z", "UTC")).resolves.toEqual({ title: "Essay", dueAt: null, priority: null });
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([GOOGLE, ROUTER]);
+  });
+
+  it("keeps task steps on the free smaller model", async () => {
+    fetchMock.mockResolvedValueOnce(answer("Read the prompt | 5\nDraft the outline | 10\nWrite the essay | 25"));
+    await expect(ai.suggestTaskSteps({ title: "Essay" })).resolves.toHaveLength(3);
+    expect(body(0).model).toBe("gemini-2.5-flash-lite");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("works with only a Google key", async () => {
+    vi.stubEnv("OPENROUTER_API_KEY", "");
+    expect(ai.isAiConfigured()).toBe(true);
+    fetchMock.mockResolvedValueOnce(answer());
+    await ai.chatWithTools(messages, []);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not attempt paid calls without a router key", async () => {
+    vi.stubEnv("OPENROUTER_API_KEY", "");
+    fetchMock.mockResolvedValueOnce(new Response("quota", { status: 429 }));
+    await expect(ai.chatWithTools(messages, [])).rejects.toThrow("temporarily unavailable");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("preserves existing router-only installations", async () => {
+    vi.stubEnv("GEMINI_API_KEY", "");
+    fetchMock.mockResolvedValueOnce(answer());
+    await ai.chatWithTools(messages, []);
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([ROUTER]);
+  });
+
+  it("makes no request without keys", async () => {
+    vi.stubEnv("GEMINI_API_KEY", "");
+    vi.stubEnv("OPENROUTER_API_KEY", "");
+    expect(ai.isAiConfigured()).toBe(false);
+    await expect(ai.chatWithTools(messages, [])).rejects.toThrow("not configured");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("routes an explicitly requested recovery model straight to OpenRouter", async () => {
+    fetchMock.mockResolvedValueOnce(answer());
+    await ai.chatWithTools(messages, [], { model: "openai/gpt-4.1-mini" });
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([ROUTER]);
+    expect(body(0).model).toBe("openai/gpt-4.1-mini");
+  });
+
+  it("tries free Google before a configured non-Google paid override", async () => {
+    vi.stubEnv("DOCKET_AI_MODEL", "openai/gpt-4.1-mini");
+    fetchMock.mockResolvedValueOnce(new Response("quota", { status: 429 })).mockResolvedValueOnce(answer());
+    await ai.chatWithTools(messages, []);
+    expect(body(0).model).toBe("gemini-2.5-flash");
+    expect(body(1).model).toBe("openai/gpt-4.1-mini");
+  });
+
+  it("bounds paid retries when both services are unavailable", async () => {
+    fetchMock.mockResolvedValueOnce(new Response("quota", { status: 429 }))
+      .mockResolvedValue(new Response("unavailable", { status: 503 }));
+    await expect(ai.chatWithTools(messages, [])).rejects.toThrow("Fallback AI request failed (503)");
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([GOOGLE, ROUTER, ROUTER]);
+  });
+
+  it("does not retry a permanent paid error or leak upstream contents", async () => {
+    fetchMock.mockResolvedValueOnce(new Response("quota", { status: 429 }))
+      .mockResolvedValueOnce(new Response("private upstream response", { status: 402 }));
+    await expect(ai.chatWithTools(messages, [])).rejects.toThrow("Fallback AI request failed (402)");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+});

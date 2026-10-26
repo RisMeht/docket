@@ -1,6 +1,6 @@
 /**
  * Real-model check of the assistant. Needs a running Docket (npm run dev)
- * with OPENROUTER_API_KEY set, and a signed-in session cookie:
+ * with GEMINI_API_KEY and/or OPENROUTER_API_KEY set, and a signed-in session cookie:
  *
  *   DOCKET_COOKIE="docket_session=..." npm run eval:assistant
  *

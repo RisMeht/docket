@@ -19,8 +19,8 @@ export function AiSection({ openUser }: { openUser: (id: string) => void }) {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Kpi label="Questions, 30 days" value={t?.requests ?? 0} spark={data.days.map((d) => d.requests)} />
         <Kpi label="Tokens" value={`${Math.round(((t?.tokensIn ?? 0) + (t?.tokensOut ?? 0)) / 1000)}k`} sub={`${Math.round((t?.tokensIn ?? 0) / 1000)}k in · ${Math.round((t?.tokensOut ?? 0) / 1000)}k out`} tone="#8b5cf6" />
-        <Kpi label="Estimated cost" value={`$${(t?.cost ?? 0).toFixed(3)}`} sub="gemini-2.5-flash list price" tone="var(--success)" />
-        <Kpi label="Per question" value={t?.requests ? `$${(t.cost / t.requests).toFixed(4)}` : "—"} tone="#f59e0b" />
+        <Kpi label="Token list value" value={`$${(t?.cost ?? 0).toFixed(3)}`} sub="Includes free calls; not actual spend" tone="var(--success)" />
+        <Kpi label="List value per question" value={t?.requests ? `$${(t.cost / t.requests).toFixed(4)}` : "—"} tone="#f59e0b" />
       </div>
       <Card title="Questions per day">
         <Bars values={data.days.map((d) => d.requests)} labels={data.days.map((d) => d.day.slice(5))} color="#8b5cf6" />

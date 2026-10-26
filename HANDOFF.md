@@ -987,3 +987,12 @@ They're created on demand by `src/lib/task-columns.ts` (`ADD COLUMN IF NOT EXIST
 - Shared `src/lib/motion.ts`: 400/320ms window, 260/200ms menu, 340ms content, 420ms page, 400ms layout, 160ms feedback, 480ms confirmation with an 850ms hold. Restore immediate production ease-out response; production's symmetric curve is kept specifically for layout collapse.
 - Pages/tabs return to 0.96 initial opacity and 3–4px travel. Phone pill settles/grabs in 420/300ms with zero overshoot. Retain interruption, lifecycle, content-retention and glass fixes from v1.11.2. Do not confuse calmness with long fades, delayed starts or blanket slowdowns again.
 - See `docs/PRODUCTION-MOTION-QA.md`. TypeScript, changed-file ESLint and all 254 tests pass. Browser comparison verifies local 400/320ms windows, 260ms menus and content retained through planning exits. No student data, submission, purchase or production setting changed.
+
+
+## October 26, 2026: free-first AI with paid fallback
+
+- All AI features now try Google's direct API first using server-only GEMINI_API_KEY; OPENROUTER_API_KEY remains the paid fallback on quota, timeout, upstream failure or unusable output. Keep the Google project on the Free tier; code cannot inspect its billing status. Existing prompts/models remain in place.
+- Shared transport: src/lib/ai-provider.ts. Bounded total timeouts, one Google attempt, Retry-After cooldown per model/warm server, bounded paid retries; inference failover does not execute tools twice. Provider-only success logs contain no prompts or credentials. Recovery-model calls require the paid key.
+- Setup, limitations and privacy: docs/AI-ROUTING.md, .env.example, README and /privacy. Admin's token list value includes free calls and is explicitly not actual spend. Owner added GEMINI_API_KEY to Production, Preview and Development; both providers' secrets remain hidden.
+- Fixed an existing Next.js build blocker by moving the Google sign-in/calendar state cookie constants out of route module exports into src/lib/google-state.ts; cookie names and authentication behavior are unchanged.
+- Validation: 31 focused mocked provider tests; full suite 289 passing tests/27 files; targeted lint; optimized production webpack build with TypeScript passed. Local Turbopack is blocked from binding its worker port. SQLite Prisma client restored. No database changes. Deploy this work to redesign/test only; production requires the owner's explicit authorization.

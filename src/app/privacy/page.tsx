@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy policy" updated="October 22, 2026">
+    <LegalPage title="Privacy policy" updated="October 26, 2026">
       <p>Docket is a free planner for students who use Canvas. It&apos;s run by one student, not a company. This page says plainly what Docket keeps about you and what it does with it.</p>
 
       <h2>What Docket stores</h2>
@@ -36,8 +36,8 @@ export default function PrivacyPage() {
       <h2>Who else handles it</h2>
       <ul>
         <li>Vercel hosts the app and Neon hosts the database.</li>
-        <li>OpenRouter passes text to an AI model only when you use an AI feature (the assistant, summaries, breaking a task into steps). It gets what that request needs, such as your question and the relevant assignments.</li>
-        <li>Google, only if you sign in with Google or connect Google Calendar.</li>
+        <li>Google processes requests when you use an AI feature (the assistant, Quick Add parsing, summaries or task steps). If Google cannot answer, OpenRouter passes the request to a fallback AI model. These providers receive the information needed for the request, such as your question and relevant school data. Google&apos;s free API tier may use prompts and responses to improve its products; see <a href="https://ai.google.dev/gemini-api/terms">Google&apos;s API terms</a>. Avoid including sensitive personal information in AI requests.</li>
+        <li>Google also handles sign-in or Google Calendar if you connect those services.</li>
         <li>Resend sends Docket&apos;s emails (verification, password resets, and reminders you turn on).</li>
         <li>Your school&apos;s Canvas, which Docket reads from and writes to on your behalf.</li>
       </ul>

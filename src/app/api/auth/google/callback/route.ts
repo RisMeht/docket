@@ -4,7 +4,7 @@ import { randomBytes } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { setSessionCookie } from "@/lib/auth";
 import { exchangeGoogleCode } from "@/lib/google-oauth";
-import { STATE_COOKIE } from "@/app/api/auth/google/route";
+import { GOOGLE_SIGNIN_STATE_COOKIE as STATE_COOKIE } from "@/lib/google-state";
 
 function fail(origin: string, message: string) {
   const url = new URL("/login", origin);

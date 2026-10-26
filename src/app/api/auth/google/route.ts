@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { randomBytes } from "node:crypto";
 import { buildGoogleAuthUrl, isGoogleOAuthConfigured } from "@/lib/google-oauth";
 
-export const STATE_COOKIE = "docket_google_state";
+import { GOOGLE_SIGNIN_STATE_COOKIE as STATE_COOKIE } from "@/lib/google-state";
 
 export async function GET(request: NextRequest) {
   if (!isGoogleOAuthConfigured()) {

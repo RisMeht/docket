@@ -103,10 +103,17 @@ a re-sync.
    | `CANVAS_TOKEN_ENCRYPTION_KEY` | random 32-byte base64 string (see command above) |
    | `CRON_SECRET` | random string — protects `/api/cron/sync` |
    | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | optional — enables "Continue with Google" (see `.env.example` for setup) |
-   | `OPENROUTER_API_KEY` | optional — enables the AI "parse with sparkle" button in Quick Add ([openrouter.ai/keys](https://openrouter.ai/keys)) |
+   | `GEMINI_API_KEY` | optional — first choice for all AI features; use a Google AI Studio project on the Free tier ([create key](https://aistudio.google.com/apikey)) |
+   | `OPENROUTER_API_KEY` | optional — paid fallback if Google fails or reaches its limits; also works alone ([create key](https://openrouter.ai/keys)) |
 
    Every optional variable degrades gracefully when unset — the app works
    fully without any of them, just without that one feature.
+
+   With both AI keys, Docket tries Google first and pays OpenRouter only when
+   that attempt fails or returns unusable output. Keep the Google project on
+   the Free tier: Docket cannot inspect billing status or prevent charges if
+   you enable Google's paid tier. Google free-tier content may be used to
+   improve its products. See [AI routing and setup](docs/AI-ROUTING.md).
 
 5. Deploy. The build runs `prisma generate && next build` automatically via
    `package.json`.

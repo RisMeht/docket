@@ -1202,7 +1202,7 @@ const MAX_TURNS = 6;
 // retried once on this one. Empty when the main model is already it.
 // A different family on purpose (cheap, steady with tools), so the same
 // quirk that blanked the first answer doesn't hit twice.
-const ESCALATE_MODEL = (process.env.DOCKET_AI_MODEL || AGENT_MODEL) === "openai/gpt-4.1-mini" ? "" : "openai/gpt-4.1-mini";
+const ESCALATE_MODEL = !process.env.OPENROUTER_API_KEY || (process.env.DOCKET_AI_MODEL || AGENT_MODEL) === "openai/gpt-4.1-mini" ? "" : "openai/gpt-4.1-mini";
 
 // Static, so it forms an identical prompt prefix on every call — the
 // provider caches it and bills repeat reads at a fraction of the price.

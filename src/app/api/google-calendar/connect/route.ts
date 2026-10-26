@@ -4,7 +4,7 @@ import { randomBytes } from "node:crypto";
 import { getSessionUserId } from "@/lib/auth";
 import { buildGoogleCalendarAuthUrl, isGoogleCalendarConfigured } from "@/lib/google-calendar";
 
-export const STATE_COOKIE = "docket_gcal_state";
+import { GOOGLE_CALENDAR_STATE_COOKIE as STATE_COOKIE } from "@/lib/google-state";
 
 export async function GET(request: NextRequest) {
   const userId = await getSessionUserId();

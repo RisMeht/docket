@@ -4,7 +4,7 @@ import { getSessionUserId } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { encryptSecret } from "@/lib/crypto";
 import { exchangeGoogleCalendarCode } from "@/lib/google-calendar";
-import { STATE_COOKIE } from "@/app/api/google-calendar/connect/route";
+import { GOOGLE_CALENDAR_STATE_COOKIE as STATE_COOKIE } from "@/lib/google-state";
 
 function fail(origin: string, message: string) {
   const url = new URL("/settings", origin);

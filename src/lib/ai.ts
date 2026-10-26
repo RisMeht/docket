@@ -1,14 +1,30 @@
 import { resolveNaturalDate } from "@/lib/natural-date";
+import { requestAi } from "@/lib/ai-provider";
+export { isAiConfigured } from "@/lib/ai-provider";
 
-const OPENROUTER_URL = process.env.OPENROUTER_URL || "https://openrouter.ai/api/v1/chat/completions";
 // Cheaper than gpt-4o-mini on OpenRouter ($0.10/$0.40 vs $0.15/$0.60 per
 // million tokens) and noticeably better at picking and calling tools.
 // DOCKET_AI_MODEL overrides it. The older OPENROUTER_MODEL variable is
 // deliberately ignored so a stale value in Vercel can't pin the old model.
 const DEFAULT_MODEL = "google/gemini-2.5-flash-lite";
 
-export function isAiConfigured(): boolean {
-  return Boolean(process.env.OPENROUTER_API_KEY);
+// Only a usable answer counts as success; malformed output can use the fallback.
+interface Completion {
+  choices?: { message?: { content?: string | null; tool_calls?: ToolCall[] | null }; finish_reason?: string }[];
+  usage?: { prompt_tokens?: number; completion_tokens?: number };
+}
+
+function completion(data: unknown): Completion {
+  if (!data || typeof data !== "object" || !("choices" in data) || !Array.isArray(data.choices)) {
+    throw new Error("AI returned no message");
+  }
+  return data as Completion;
+}
+
+function textReply(data: unknown): string {
+  const content = completion(data).choices?.[0]?.message?.content;
+  if (typeof content !== "string" || !content.trim()) throw new Error("AI returned no content");
+  return content.trim();
 }
 
 export interface ParsedTask {
@@ -19,25 +35,12 @@ export interface ParsedTask {
 
 /**
  * Parses a natural-language task description ("essay due friday at 5pm,
- * high priority") into structured fields using OpenRouter. Never throws for
- * "AI unavailable" reasons — callers should treat a thrown error as "fall
- * back to using the raw text as the title", not as a hard failure.
+ * high priority") into structured fields. Callers should fall back to the raw
+ * text as the title if AI is unavailable.
  */
 export async function parseTaskText(text: string, nowIso: string, timezone: string): Promise<ParsedTask> {
-  if (!isAiConfigured()) {
-    throw new Error("AI parsing is not configured");
-  }
-
   const model = process.env.DOCKET_AI_MODEL || DEFAULT_MODEL;
-  const res = await fetch(OPENROUTER_URL, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
-      "Content-Type": "application/json",
-      "HTTP-Referer": "https://docket.app",
-      "X-Title": "Docket",
-    },
-    body: JSON.stringify({
+  const obj = await requestAi({
       model,
       response_format: { type: "json_object" },
       temperature: 0.1,
@@ -56,29 +59,13 @@ export async function parseTaskText(text: string, nowIso: string, timezone: stri
         },
         { role: "user", content: text },
       ],
-    }),
-    signal: AbortSignal.timeout(12_000),
-  });
-
-  if (!res.ok) {
-    throw new Error(`OpenRouter request failed (${res.status})`);
-  }
-
-  const data = await res.json();
-  const content: string | undefined = data?.choices?.[0]?.message?.content;
-  if (!content) throw new Error("OpenRouter returned no content");
-
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(content);
-  } catch {
-    throw new Error("OpenRouter returned invalid JSON");
-  }
-
-  if (typeof parsed !== "object" || parsed === null || !("title" in parsed)) {
-    throw new Error("OpenRouter response missing required fields");
-  }
-  const obj = parsed as Record<string, unknown>;
+  }, (data) => {
+    const parsed: unknown = JSON.parse(textReply(data));
+    if (typeof parsed !== "object" || parsed === null || !("title" in parsed) || typeof parsed.title !== "string" || !parsed.title.trim()) {
+      throw new Error("AI response missing required fields");
+    }
+    return parsed as Record<string, unknown>;
+  }, 12_000, model.startsWith("google/") ? model : DEFAULT_MODEL);
   const title = typeof obj.title === "string" && obj.title.trim() ? obj.title.trim() : text.trim();
   const dateText = typeof obj.dateText === "string" ? obj.dateText : null;
   const dueAt = resolveNaturalDate(dateText, nowIso, timezone);
@@ -112,96 +99,54 @@ export const AGENT_MODEL = "google/gemini-2.5-flash";
 
 export type AgentReply = AgentMessage & { finish?: string; usage?: { in: number; out: number } };
 
-/** One turn of a tool-calling conversation — returns the raw assistant
- * message, which may carry tool_calls instead of (or alongside) content.
- * Retries once on a transient failure or an empty answer. */
+/** One model round. Provider failover only retries inference; tools are executed
+ * by the caller after one valid response, so switching cannot repeat an action. */
 export async function chatWithTools(messages: AgentMessage[], tools: ToolDef[], opts: { model?: string } = {}): Promise<AgentReply> {
-  if (!isAiConfigured()) throw new Error("AI is not configured");
   const model = opts.model || process.env.DOCKET_AI_MODEL || AGENT_MODEL;
-
-  let lastError: Error | null = null;
-  for (let attempt = 0; attempt < 2; attempt++) {
-    let res: Response;
-    try {
-      res = await fetch(OPENROUTER_URL, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
-          "Content-Type": "application/json",
-          "HTTP-Referer": "https://docket.app",
-          "X-Title": "Docket",
-        },
-        body: JSON.stringify({
-          model,
-          temperature: 0.2,
-          max_tokens: 1200,
-          // Thinking off: it's slower and pricier, and tool use doesn't need it.
-          reasoning: { enabled: false },
-          messages,
-          tools,
-          tool_choice: "auto",
-        }),
-        signal: AbortSignal.timeout(30_000),
-      });
-    } catch (err) {
-      lastError = err instanceof Error ? err : new Error("Couldn't reach the AI");
-      continue;
-    }
-    if (res.status === 429 || res.status >= 500) {
-      lastError = new Error(`OpenRouter request failed (${res.status})`);
-      continue;
-    }
-    if (!res.ok) throw new Error(`OpenRouter request failed (${res.status})`);
-    const data = await res.json();
-    const choice = data?.choices?.[0];
+  // An explicitly requested recovery model belongs to the paid provider.
+  const freeModel = opts.model && !opts.model.startsWith("google/")
+    ? undefined : model.startsWith("google/") ? model : AGENT_MODEL;
+  return requestAi({
+    model,
+    temperature: 0.2,
+    max_tokens: 1200,
+    reasoning: { enabled: false },
+    messages,
+    tools,
+    tool_choice: "auto",
+  }, (raw) => {
+    const data = completion(raw);
+    const choice = data.choices?.[0];
     const message = choice?.message;
-    if (!message) {
-      lastError = new Error(data?.error?.message ? `AI error: ${data.error.message}` : "OpenRouter returned no message");
-      continue;
-    }
-    const reply: AgentReply = {
+    if (!message) throw new Error("AI returned no message");
+    const calls = message.tool_calls;
+    if (calls != null && (!Array.isArray(calls) || calls.some((call) =>
+      !call || typeof call.id !== "string" || !call.id || call.type !== "function" ||
+      typeof call.function?.name !== "string" || typeof call.function?.arguments !== "string"
+    ))) throw new Error("AI returned invalid tool calls");
+    const content = typeof message.content === "string" ? message.content : "";
+    if (!content.trim() && !calls?.length) throw new Error("AI returned no content");
+    return {
       role: "assistant",
-      content: message.content ?? "",
-      tool_calls: message.tool_calls?.length ? message.tool_calls : undefined,
-      finish: choice.finish_reason,
-      usage: data?.usage ? { in: Number(data.usage.prompt_tokens) || 0, out: Number(data.usage.completion_tokens) || 0 } : undefined,
+      content,
+      tool_calls: calls?.length ? calls : undefined,
+      finish: choice?.finish_reason,
+      usage: data.usage ? { in: Number(data.usage.prompt_tokens) || 0, out: Number(data.usage.completion_tokens) || 0 } : undefined,
     };
-    // An empty answer with no tool call is a hiccup: ask once more.
-    if (!reply.content.trim() && !reply.tool_calls && attempt === 0) continue;
-    return reply;
-  }
-  throw lastError ?? new Error("The AI didn't answer");
+  }, 30_000, freeModel);
 }
 
 async function chat(systemPrompt: string, userPrompt: string, maxTokens = 300): Promise<string> {
-  if (!isAiConfigured()) throw new Error("AI is not configured");
   const model = process.env.DOCKET_AI_MODEL || DEFAULT_MODEL;
-
-  const res = await fetch(OPENROUTER_URL, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
-      "Content-Type": "application/json",
-      "HTTP-Referer": "https://docket.app",
-      "X-Title": "Docket",
-    },
-    body: JSON.stringify({
-      model,
-      temperature: 0.4,
-      max_tokens: maxTokens,
-      messages: [
-        { role: "system", content: systemPrompt },
-        { role: "user", content: userPrompt },
-      ],
-    }),
-    signal: AbortSignal.timeout(20_000),
-  });
-
-  if (!res.ok) throw new Error(`OpenRouter request failed (${res.status})`);
-  const data = await res.json();
-  const content: string | undefined = data?.choices?.[0]?.message?.content;
-  if (!content) throw new Error("OpenRouter returned no content");
-  return content.trim();
+  return requestAi({
+    model,
+    temperature: 0.4,
+    max_tokens: maxTokens,
+    messages: [
+      { role: "system", content: systemPrompt },
+      { role: "user", content: userPrompt },
+    ],
+  }, textReply, 20_000, model.startsWith("google/") ? model : DEFAULT_MODEL);
 }
 
 /** Breaks a to-do into a short checklist: [{ title, minutes }]. */
