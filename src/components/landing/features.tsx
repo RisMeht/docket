@@ -1,21 +1,21 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import { Check, CheckCircle2, FileText, Moon, Star, Upload } from "@/components/icons";
-import { Reveal } from "@/components/landing/sections";
+import { CALM_EASE } from "@/lib/motion";
+import { useLandingMotion, useLandingSequence } from "@/components/landing/landing-motion";
+import { Reveal } from "@/components/landing/reveal";
 import { SpotAsk, SpotChecklist, SpotGrade, SpotMail, SpotMoon, SpotUpload } from "@/components/landing/art";
 import { cn } from "@/lib/utils";
 import { LivingOrb } from "@/components/agent/living-orb";
 
-const EASE = [0.22, 1, 0.36, 1] as const;
+const EASE = CALM_EASE;
 
 /** A bento card: big title, a line of plain copy, then a live demo. */
 function Card({ title, body, className, children, dark, spot: Spot, tint }: { title: string; body: string; className?: string; children: React.ReactNode; dark?: boolean; spot: (p: React.SVGProps<SVGSVGElement>) => React.ReactNode; tint: string }) {
   return (
     <Reveal className={cn("group relative flex min-w-0 flex-col overflow-hidden rounded-[24px] p-7 md:p-8", dark ? "text-white" : "text-[#1d1d1f]", className)} style={{ background: tint }}>
-      {/* The card's spot picture, which lifts a little on hover. */}
-      <Spot className="mb-5 size-16 transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] [@media(hover:hover)_and_(pointer:fine)]:group-hover:-translate-y-0.5" />
+      <Spot className="mb-5 size-16" />
       <h3 className="text-[24px] font-semibold leading-tight tracking-[-0.025em]">{title}</h3>
       <p className={cn("mt-2 max-w-sm text-[16px] leading-relaxed", dark ? "text-white/75" : "text-[#1d1d1f]/70")}>{body}</p>
       <div data-ui className="relative mt-8 flex min-w-0 flex-1 items-end">{children}</div>
@@ -23,101 +23,67 @@ function Card({ title, body, className, children, dark, spot: Spot, tint }: { ti
   );
 }
 
-/** A sample list the visitor can check off at their own pace. */
+/** Timed examples explain the workflow without asking visitors to operate it. */
 function TodayDemo() {
+  const { ref, phase, reduced } = useLandingSequence([1600, 1900, 4300]);
+  const shown = reduced ? 2 : phase;
   const rows = [
-    { t: "Cell Respiration Lab", c: "#34d399", m: "AP Bio · 11:59 PM" },
-    { t: "Problem Set 7", c: "#4c7eff", m: "Calculus BC · 11:59 PM" },
-    { t: "Gatsby Ch. 5 Response", c: "#f5a524", m: "English 11 · Wed" },
-    { t: "Reconstruction DBQ", c: "#a78bfa", m: "US History · Fri" },
+    { title: "Cell Respiration Lab", color: "#34d399", meta: "AP Bio · 11:59 PM" },
+    { title: "Problem Set 7", color: "#4c7eff", meta: "Calculus BC · 11:59 PM" },
+    { title: "Gatsby Ch. 5 Response", color: "#f5a524", meta: "English 11 · Wed" },
+    { title: "Reconstruction DBQ", color: "#a78bfa", meta: "US History · Fri" },
   ];
-  const [done, setDone] = useState<string[]>([]);
   return (
-    <div className="w-full rounded-2xl bg-white p-2 shadow-[0_20px_40px_-24px_rgba(15,23,42,0.35)]">
-      {rows.map((r) => {
-        const on = done.includes(r.t);
-        return (
-          <div key={r.t} className="flex items-center gap-3 rounded-xl px-3 py-2.5">
-            <span className="h-8 w-[3px] rounded-full" style={{ background: r.c }} />
-            <motion.button
-              type="button" aria-label={`${on ? "Undo" : "Complete"} ${r.t}`} aria-pressed={on}
-              onClick={() => setDone(ids => ids.includes(r.t) ? ids.filter(id => id !== r.t) : [...ids, r.t])}
-              animate={{ backgroundColor: on ? "#2f9e5b" : "rgba(0,0,0,0)", borderColor: on ? "#2f9e5b" : "rgba(0,0,0,0.22)" }}
-              transition={{ duration: 0.3, ease: EASE }}
-              className="flex size-[18px] shrink-0 items-center justify-center rounded-full border-[1.5px] text-white"
-            >
-              {on && <Check className="size-3" strokeWidth={3.5} />}
-            </motion.button>
-            <div className="min-w-0 flex-1">
-              <p className={cn("truncate text-[14px] font-medium transition-colors duration-500", on ? "text-black/35 line-through" : "text-[#1d1d1f]")}>{r.t}</p>
-              <p className="truncate text-[11.5px] text-black/40">{r.m}</p>
-            </div>
-            <Star className="size-4 text-black/20" />
+    <div ref={ref} className="w-full rounded-2xl bg-white p-2 shadow-[0_20px_40px_-24px_rgba(15,23,42,0.35)]" role="img" aria-label="Automatic example: assignments are grouped by class, and completed work is checked off.">
+      {rows.map((row, index) => {
+        const done = index < shown;
+        return <div key={row.title} className="flex items-center gap-3 rounded-xl px-3 py-2.5">
+          <span className="h-8 w-[3px] shrink-0 rounded-full" style={{ background: row.color }} />
+          <span className="relative grid size-[18px] shrink-0 place-items-center rounded-full border-[1.5px] border-black/20">
+            <motion.span initial={false} animate={{ opacity: done ? 1 : 0, transform: done ? "scale(1)" : "scale(.9)" }} transition={{ duration: .4, ease: EASE }} className="absolute -inset-[1.5px] grid place-items-center rounded-full bg-[#2f9e5b] text-white"><Check className="size-3" /></motion.span>
+          </span>
+          <div className="min-w-0 flex-1">
+            <motion.p initial={false} animate={{ opacity: done ? .45 : 1 }} transition={{ duration: .4, ease: EASE }} className={cn("truncate text-[14px] font-medium text-[#1d1d1f]", done && "line-through")}>{row.title}</motion.p>
+            <p className="truncate text-[12px] text-black/50">{row.meta}</p>
           </div>
-        );
+          <Star className="size-4 shrink-0 text-black/20" />
+        </div>;
       })}
     </div>
   );
 }
 
-/** A file drops in, uploads, and lands in Canvas. */
 function TurnInDemo() {
-  const [phase, setPhase] = useState<0 | 1 | 2>(0);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
-  function preview() {
-    if (phase === 1) return;
-    if (phase === 2) { setPhase(0); return; }
-    setPhase(1);
-    timer.current = setTimeout(() => setPhase(2), 1200);
-  }
+  const { ref, phase, reduced } = useLandingSequence([1500, 2100, 4500]);
+  const shown = reduced ? 2 : phase;
   return (
-    <div className="w-full rounded-2xl bg-white p-4 shadow-[0_20px_40px_-24px_rgba(15,23,42,0.35)]">
-      {/* The assignment it's going to, so the upload has a context. */}
+    <div ref={ref} className="w-full rounded-2xl bg-white p-4 shadow-[0_20px_40px_-24px_rgba(15,23,42,0.35)]" role="img" aria-label="Automatic example: a file is sent to Canvas and confirmed as turned in. No real work is submitted.">
       <div className="flex items-start gap-3 px-1 pb-4">
         <span className="mt-0.5 h-9 w-[3px] shrink-0 rounded-full bg-[#34d399]" />
-        <div className="min-w-0 flex-1">
-          <p className="text-[15px] font-semibold text-[#1d1d1f]">Cell Respiration Lab</p>
-          <p className="text-[12px] text-black/45">AP Bio · Due tonight at 11:59 PM · PDF</p>
+        <div className="min-w-0 flex-1"><p className="text-[15px] font-semibold text-[#1d1d1f]">Cell Respiration Lab</p><p className="mt-1 text-[12px] text-black/50">AP Bio · Due tonight · PDF</p></div>
+      </div>
+      <div className="rounded-xl bg-[#f5f7fa] p-4">
+        <div className="flex items-center gap-3">
+          <motion.span initial={false} animate={{ transform: shown === 0 ? "translateY(3px)" : "translateY(0)" }} transition={{ duration: .5, ease: EASE }}><FileText className="size-7 shrink-0 text-[#1b76d0]" /></motion.span>
+          <div className="min-w-0 flex-1"><p className="truncate text-[13px] font-semibold text-[#1d1d1f]">Lab_Report_Final.pdf</p><div className="mt-2 h-1.5 overflow-hidden rounded-full bg-black/[0.07]"><motion.div initial={false} animate={{ transform: shown === 0 ? "scaleX(.08)" : "scaleX(1)" }} transition={{ duration: shown === 1 ? 1.5 : .4, ease: shown === 1 ? "linear" : EASE }} className="h-full origin-left rounded-full bg-[#1b76d0]" /></div></div>
+        </div>
+        <div className="mt-4 grid">
+          {["Ready to turn in", "Sending to Canvas…", "Turned in on Canvas"].map((label, index) => <motion.p key={label} initial={false} animate={{ opacity: shown === index ? 1 : 0, transform: shown === index ? "translateY(0)" : "translateY(3px)" }} transition={{ duration: .35, ease: EASE }} className={cn("col-start-1 row-start-1 flex items-center gap-1.5 text-[13px] font-semibold", index === 2 ? "text-[#2f9e5b]" : "text-black/55")}>{index === 2 ? <CheckCircle2 className="size-4 shrink-0" /> : <Upload className="size-4 shrink-0" />}{label}</motion.p>)}
         </div>
       </div>
-    <div className="rounded-xl border-[1.5px] border-dashed border-black/15 p-4">
-      <div className="flex items-center gap-3">
-        <FileText className="size-6 shrink-0 text-[#1b76d0]" />
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-[14px] font-semibold text-[#1d1d1f]">Lab_Report_Final.pdf</p>
-          <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-black/[0.07]">
-            <motion.div animate={{ width: phase === 0 ? "8%" : "100%" }} transition={{ duration: phase === 1 ? 1.2 : 0.3, ease: EASE }} className="h-full rounded-full bg-[#1b76d0]" />
-          </div>
-        </div>
-      </div>
-      <AnimatePresence mode="wait">
-        <motion.p
-          key={phase}
-          initial={{ opacity: 0.8, y: 3 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -3 }}
-          transition={{ duration: 0.3 }}
-          className={cn("mt-4 flex items-center gap-1.5 text-[13px] font-semibold", phase === 2 ? "text-[#2f9e5b]" : "text-black/45")}
-        >
-          {phase === 2 ? <CheckCircle2 className="size-4" weight="bold" /> : <Upload className="size-4" />}
-          {phase === 0 ? "Drop your work here" : phase === 1 ? "Sending to Canvas…" : "Turned in on Canvas"}
-        </motion.p>
-      </AnimatePresence>
-      <button type="button" onClick={preview} disabled={phase === 1} className="mt-3 min-h-9 max-w-full whitespace-normal rounded-full bg-[#1b76d0]/10 px-3 py-2 text-[12px] font-semibold text-[#145b9e] disabled:opacity-60">{phase === 2 ? "Reset preview" : phase === 1 ? "Previewing…" : "Try the turn-in preview"}</button>
-      <p className="mt-2 text-[11px] text-black/55">Sample only. No work is submitted.</p>
-    </div>
+      <p className="mt-3 text-[11px] text-black/55">Automatic example. No work is submitted.</p>
     </div>
   );
 }
 
 /** A teacher's comment arrives, and your reply goes back. */
 function CommentDemo() {
+  const { enabled } = useLandingMotion();
   return (
     <div className="flex w-full flex-col gap-2.5">
       <motion.div
-        initial={{ opacity: 0, y: 10, scale: 0.96 }}
-        whileInView={{ opacity: 1, y: 0, scale: 1 }}
+        initial={enabled ? { opacity: 0, transform: "translateY(6px)" } : false}
+        whileInView={{ opacity: 1, transform: "translateY(0)" }}
         viewport={{ once: true }}
         transition={{ duration: 0.5, delay: 0.2, ease: EASE }}
         className="max-w-[85%] self-start rounded-[18px] rounded-bl-md bg-white px-4 py-2.5"
@@ -126,8 +92,8 @@ function CommentDemo() {
         <p className="mt-0.5 text-[14px] text-[#1d1d1f]">Great data. Add units to table 2 and you&apos;re set.</p>
       </motion.div>
       <motion.div
-        initial={{ opacity: 0, y: 10, scale: 0.96 }}
-        whileInView={{ opacity: 1, y: 0, scale: 1 }}
+        initial={enabled ? { opacity: 0, transform: "translateY(6px)" } : false}
+        whileInView={{ opacity: 1, transform: "translateY(0)" }}
         viewport={{ once: true }}
         transition={{ duration: 0.5, delay: 0.8, ease: EASE }}
         className="max-w-[70%] self-end rounded-[18px] rounded-br-md bg-[#1b76d0] px-4 py-2.5 text-[14px] text-white"
@@ -140,20 +106,22 @@ function CommentDemo() {
 
 /** The real assistant orb with a clearly illustrative question and answer. */
 function AssistantDemo() {
-  return (
-    <div className="flex w-full items-end gap-4">
-      <LivingOrb state="idle" className="size-24" />
-      <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <span className="self-end rounded-[16px] rounded-br-md bg-[#1d1d1f] px-3.5 py-2 text-[13.5px] text-white">What should I do first tonight?</span>
-        <span className="rounded-[16px] rounded-bl-md bg-white px-3.5 py-2 text-[13.5px] leading-snug text-[#1d1d1f] shadow-[0_8px_20px_-12px_rgba(0,0,0,0.25)]">
-          Start with Problem Set 7. It&apos;s due at 11:59 and worth the most.
-        </span>
+  const { ref, phase, reduced, playing } = useLandingSequence([1600, 1400, 5200]);
+  const answer = reduced || phase === 2;
+  return <div ref={ref} className="flex w-full items-end gap-4" role="img" aria-label="Automatic example: Docket answers a question about tonight’s work.">
+    <LivingOrb state={phase === 1 ? "thinking" : "idle"} still={!playing} className="size-20 sm:size-24" />
+    <div className="flex min-w-0 flex-1 flex-col gap-2">
+      <span className="self-end rounded-[16px] rounded-br-md bg-[#1d1d1f] px-3.5 py-2 text-[13.5px] text-white">What should I do first tonight?</span>
+      <div className="grid min-h-[82px] rounded-[16px] rounded-bl-md bg-white px-3.5 py-3 text-[13.5px] leading-snug text-[#1d1d1f] shadow-[0_8px_20px_-12px_rgba(0,0,0,0.25)]">
+        <motion.span initial={false} animate={{ opacity: answer ? 0 : .55 }} transition={{ duration: .3 }} className="col-start-1 row-start-1">Looking at your week…</motion.span>
+        <motion.span initial={false} animate={{ opacity: answer ? 1 : 0, transform: answer ? "translateY(0)" : "translateY(3px)" }} transition={{ duration: .45, ease: EASE }} className="col-start-1 row-start-1">Start with Problem Set 7. It’s due at 11:59 and worth the most.</motion.span>
       </div>
     </div>
-  );
+  </div>;
 }
 
 function PlanDemo() {
+  const { enabled } = useLandingMotion();
   return (
     <div className="relative w-full overflow-hidden rounded-2xl bg-white/[0.07] p-5">
       <Moon className="absolute right-4 top-4 size-6 text-[#f5e6a8]" weight="bold" />
@@ -161,8 +129,8 @@ function PlanDemo() {
       {["Problem Set 7", "Gatsby Ch. 5", "Study for bio quiz"].map((t, i) => (
         <motion.p
           key={t}
-          initial={{ opacity: 0, x: -10 }}
-          whileInView={{ opacity: 1, x: 0 }}
+          initial={enabled ? { opacity: 0, transform: "translateX(-6px)" } : false}
+          whileInView={{ opacity: 1, transform: "translateX(0)" }}
           viewport={{ once: true }}
           transition={{ delay: 0.2 + i * 0.12, duration: 0.5, ease: EASE }}
           className="mt-2.5 flex items-center gap-2.5 text-[14px] font-medium text-white/90"
@@ -176,6 +144,7 @@ function PlanDemo() {
 }
 
 function GradesDemo() {
+  const { enabled } = useLandingMotion();
   const g = [
     { c: "AP Bio", v: 94, col: "#34d399" },
     { c: "Calculus BC", v: 96, col: "#4c7eff" },
@@ -191,12 +160,12 @@ function GradesDemo() {
           </div>
           <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-black/[0.06]">
             <motion.div
-              initial={{ width: 0 }}
-              whileInView={{ width: `${x.v}%` }}
+              initial={enabled ? { transform: "scaleX(0)" } : false}
+              whileInView={{ transform: "scaleX(1)" }}
               viewport={{ once: true }}
               transition={{ duration: 1.1, delay: 0.2 + i * 0.12, ease: EASE }}
-              className="h-full rounded-full"
-              style={{ background: x.col }}
+              className="h-full origin-left rounded-full"
+              style={{ background: x.col, width: `${x.v}%` }}
             />
           </div>
         </div>

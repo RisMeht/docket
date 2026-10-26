@@ -1,13 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useRef } from "react";
 import Link from "next/link";
-import { motion, useReducedMotion, useScroll, useSpring, useTransform } from "framer-motion";
+import { motion, useScroll, useSpring, useTransform } from "framer-motion";
+import { CALM_EASE } from "@/lib/motion";
+import { useLandingMotion, useLandingSequence } from "@/components/landing/landing-motion";
 import { ArrowRight } from "@/components/icons";
 import Image from "next/image";
 import { HandWithCheck, PaperPlane, Sparkle, StudentPeek } from "@/components/landing/art";
 
-const EASE = [0.22, 1, 0.36, 1] as const;
+const EASE = CALM_EASE;
 const WORDS = [
   { text: "in order", bg: "#efe7ff", fg: "#5b34b8" },
   { text: "on time", bg: "#e2f1ff", fg: "#0a5cad" },
@@ -21,18 +23,11 @@ const WORDS = [
  * longest one (no jumping) and "all", the capsule and the period share
  * one baseline. Words slide up through the capsule at full strength.
  */
-function Headline({ onWord }: { onWord: (i: number) => void }) {
-  const [active, setActive] = useState(0);
-  const reduce = useReducedMotion();
-  useEffect(() => {
-    if (reduce) return;
-    const timer = window.setInterval(() => setActive((v) => (v + 1) % WORDS.length), 2600);
-    return () => window.clearInterval(timer);
-  }, [reduce]);
-  useEffect(() => onWord(active), [active, onWord]);
+function Headline() {
+  const { ref, phase: active } = useLandingSequence([3800, 3800, 3800, 3800]);
   const word = WORDS[active];
   return (
-    <h1 className="mx-auto max-w-[1100px] text-[clamp(44px,8vw,96px)] font-semibold leading-[1.02] tracking-[-0.045em] text-[#101114]">
+    <div ref={ref}><h1 aria-label="Your schoolwork, all in order." className="mx-auto max-w-[1100px] text-[clamp(36px,9.8vw,96px)] font-semibold leading-[1.02] tracking-[-0.045em] text-[#101114]">
       <span className="block">Your schoolwork,</span>
       <span className="mt-[0.06em] block whitespace-nowrap">
         all{" "}
@@ -57,52 +52,48 @@ function Headline({ onWord }: { onWord: (i: number) => void }) {
         </span>
         .
       </span>
-    </h1>
+    </h1></div>
   );
 }
 
 export function LandingHero() {
-  const reduce = useReducedMotion();
-  // The cycling word lives in <Headline>, so changing it never re-renders
-  // the hero. Re-rendering made framer re-measure the scroll stage and the
-  // product window snapped to a new tilt ("teleported").
-  const onWord = useCallback(() => {}, []);
+  const { enabled } = useLandingMotion();
   const stage = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({ target: stage, offset: ["start end", "start 0.15"] });
   // Springs: if layout shifts and the scroll stage is re-measured, the tilt
   // glides to its new value instead of jumping.
   const smooth = { stiffness: 140, damping: 28, mass: 0.6 };
-  const rotateX = useSpring(useTransform(scrollYProgress, [0, 1], reduce ? [0, 0] : [4, 0]), smooth);
-  const scale = useSpring(useTransform(scrollYProgress, [0, 1], reduce ? [1, 1] : [0.985, 1]), smooth);
+  const rotateX = useSpring(useTransform(scrollYProgress, [0, 1], !enabled ? [0, 0] : [4, 0]), smooth);
+  const scale = useSpring(useTransform(scrollYProgress, [0, 1], !enabled ? [1, 1] : [0.985, 1]), smooth);
   const y = useSpring(useTransform(scrollYProgress, [0, 1], [0, 0]), smooth);
 
   return (
-    <section className="relative isolate overflow-hidden bg-white px-5 pb-20 pt-28 text-center sm:px-6 md:pt-36">
+    <section id="top" className="relative isolate overflow-hidden bg-white px-5 pb-20 pt-28 text-center sm:px-6 md:pt-36">
       <div className="relative mx-auto max-w-6xl">
         {/* Doodles around the headline. */}
-        <motion.div aria-hidden initial={{ opacity: 0, x: -16, y: 10 }} animate={{ opacity: 1, x: 0, y: 0 }} transition={{ duration: 1, delay: 0.5, ease: EASE }} className="pointer-events-none absolute -top-10 right-[2%] hidden lg:block">
+        <motion.div aria-hidden initial={enabled ? { opacity: 0, transform: "translate(-12px, 6px)" } : false} animate={{ opacity: 1, transform: "translate(0, 0)" }} transition={{ duration: 1, delay: 0.5, ease: EASE }} className="pointer-events-none absolute -top-10 right-[2%] hidden lg:block">
           <PaperPlane className="w-[170px]" />
         </motion.div>
-        <motion.div aria-hidden initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.6, delay: 0.7, ease: EASE }} className="pointer-events-none absolute left-[6%] top-6 hidden lg:block">
+        <motion.div aria-hidden initial={enabled ? { opacity: 0, transform: "scale(.97)" } : false} animate={{ opacity: 1, transform: "scale(1)" }} transition={{ duration: 0.6, delay: 0.7, ease: EASE }} className="pointer-events-none absolute left-[6%] top-6 hidden lg:block">
           <Sparkle className="w-9" />
         </motion.div>
-        <motion.div aria-hidden initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.6, delay: 0.85, ease: EASE }} className="pointer-events-none absolute bottom-24 left-[12%] hidden lg:block">
+        <motion.div aria-hidden initial={enabled ? { opacity: 0, transform: "scale(.97)" } : false} animate={{ opacity: 1, transform: "scale(1)" }} transition={{ duration: 0.6, delay: 0.85, ease: EASE }} className="pointer-events-none absolute bottom-24 left-[12%] hidden lg:block">
           <Sparkle className="w-5" color="#4c7eff" />
         </motion.div>
-        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.04, ease: EASE }}>
-          <Headline onWord={onWord} />
+        <motion.div initial={enabled ? { opacity: 0, transform: "translateY(12px)" } : false} animate={{ opacity: 1, transform: "translateY(0)" }} transition={{ duration: 0.7, delay: 0.04, ease: EASE }}>
+          <Headline />
         </motion.div>
         <motion.p
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
+          initial={enabled ? { opacity: 0, transform: "translateY(8px)" } : false}
+          animate={{ opacity: 1, transform: "translateY(0)" }}
           transition={{ duration: 0.6, delay: 0.14, ease: EASE }}
           className="mx-auto mt-6 max-w-[36rem] text-balance text-[17px] leading-[1.5] text-[#30343a]/75 sm:text-[19px]"
         >
           Assignments, grades and teacher updates from Canvas, together in one simple planner.
         </motion.p>
         <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
+          initial={enabled ? { opacity: 0, transform: "translateY(6px)" } : false}
+          animate={{ opacity: 1, transform: "translateY(0)" }}
           transition={{ duration: 0.55, delay: 0.2, ease: EASE }}
           className="mt-6 flex flex-wrap items-center justify-center gap-2.5"
         >
@@ -135,10 +126,10 @@ export function LandingHero() {
         <div aria-hidden className="pointer-events-none absolute -right-1 top-[46%] w-[62px] sm:hidden">
           <HandWithCheck className="w-full" />
         </div>
-        <motion.div aria-hidden initial={{ opacity: 0, x: -30 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.9, delay: 0.6, ease: EASE }} className="pointer-events-none absolute -left-[150px] top-[4%] hidden xl:block">
+        <motion.div aria-hidden initial={enabled ? { opacity: 0, transform: "translateX(-16px)" } : false} animate={{ opacity: 1, transform: "translateX(0)" }} transition={{ duration: 0.9, delay: 0.6, ease: EASE }} className="pointer-events-none absolute -left-[150px] top-[4%] hidden xl:block">
           <StudentPeek className="w-[190px]" />
         </motion.div>
-        <motion.div aria-hidden initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, delay: 0.75, ease: EASE }} className="pointer-events-none absolute -right-[110px] top-[22%] hidden xl:block">
+        <motion.div aria-hidden initial={enabled ? { opacity: 0, transform: "translateY(16px)" } : false} animate={{ opacity: 1, transform: "translateY(0)" }} transition={{ duration: 0.9, delay: 0.75, ease: EASE }} className="pointer-events-none absolute -right-[110px] top-[22%] hidden xl:block">
           <HandWithCheck className="w-[150px]" />
         </motion.div>
       </div>

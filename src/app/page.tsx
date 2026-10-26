@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { DocketWordmark } from "@/components/logo";
 import { NeutralThemeScope } from "@/components/theme-provider";
+import { LandingMotionProvider, LandingMotionControl } from "@/components/landing/landing-motion";
 import { LandingHero } from "@/components/landing/hero";
 import { LandingFeatures } from "@/components/landing/features";
 import { LandingIntegrations, LandingSteps, LandingCta, LandingStatement, LandingThemes, LandingFaq } from "@/components/landing/sections";
@@ -68,7 +69,7 @@ export default async function LandingPage() {
   }
 
   return (
-    <div className="landing-root relative isolate flex min-h-dvh flex-col bg-[#fbfbfd] text-[#1d1d1f]">
+    <LandingMotionProvider>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }} />
       <NeutralThemeScope />
       <LandingNav />
@@ -99,10 +100,11 @@ export default async function LandingPage() {
             <Link href="/terms" className="hover:text-[#1d1d1f]">Terms</Link>
           </div>
         </div>
-        <p className="mx-auto mt-8 max-w-6xl text-[12px] text-[#1d1d1f]/65">
-          Docket isn&apos;t affiliated with or endorsed by Instructure, Inc.
+        <p className="mx-auto mt-8 flex max-w-6xl flex-wrap items-center justify-between gap-4 text-[12px] text-[#1d1d1f]/65">
+          <span>Docket isn&apos;t affiliated with or endorsed by Instructure, Inc.</span>
+          <LandingMotionControl />
         </p>
       </footer>
-    </div>
+    </LandingMotionProvider>
   );
 }

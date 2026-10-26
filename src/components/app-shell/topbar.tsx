@@ -48,7 +48,7 @@ const PAGES: Record<string, { title: string; subtitle: string }> = {
   "/notes": { title: "Notes", subtitle: "Your own notes, separate from Canvas" },
   "/analytics": { title: "Insights", subtitle: "Your workload and progress over time" },
   "/more": { title: "More", subtitle: "Everything else in Docket" },
-  "/rewards": { title: "Rewards", subtitle: "Streaks, gems, the shop and your league" },
+  "/rewards": { title: "Rewards", subtitle: "Your progress, shop and collection" },
   "/guide": { title: "Guide dashboard", subtitle: "Your powers as a Docket Guide" },
   "/invite": { title: "Invite friends", subtitle: "You both get gems" },
   "/activity": { title: "Activity", subtitle: "Grades, feedback and updates from your classes" },

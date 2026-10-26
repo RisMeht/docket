@@ -5242,3 +5242,9 @@ html[data-material] .ai-panel > .assistant-surface {
 @media (prefers-contrast:more) {
   html[data-material] .app-frame .material-chrome { box-shadow:inset 0 0 0 1px var(--border-strong); }
 }
+
+/* Pause automatic marketing motion without changing the app's preferences. */
+[data-landing-motion="paused"] *, [data-landing-motion="paused"] *::before, [data-landing-motion="paused"] *::after { animation-play-state:paused!important; }
+@media (prefers-reduced-motion:reduce) {
+  .landing-root *, .landing-root *::before, .landing-root *::after { animation:none!important; scroll-behavior:auto!important; }
+}

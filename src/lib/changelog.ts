@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.13.0";
+export const VERSION = "1.14.0";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,25 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.14.0",
+    date: "2026-10-26",
+    title: "Everything in its place",
+    summary: "A shorter sidebar, one Rewards home and a landing page that comes alive as you scroll.",
+    highlights: [
+      { icon: "target", title: "Your classes, one click away", text: "The full class list stays in the sidebar, with More and Settings at the bottom. Everyday navigation has fewer choices." },
+      { icon: "palette", title: "One place for Rewards", text: "Gems, level progress, the shop and your collection share one home. Browse items as soon as you open it." },
+      { icon: "sparkles", title: "See Docket in motion", text: "Landing demos play on their own, and themes change with your scroll. The familiar clickable questions keep their smooth opening and closing." },
+    ],
+    items: [
+      "Today, Calendar, Inbox and Rewards lead the desktop sidebar. Every active class remains directly accessible, with a collapsible list and fixed More and Settings links.",
+      "Rewards opens to Browse shop, with your gem balance and level progress above it. My collection holds your unlocks; the progress strip opens daily goals and personal progress.",
+      "More keeps two short groups of tools and a search that can find every page. Grades, notes, files and the other school tools remain available there.",
+      "The original illustrated landing page keeps its characters and colorful cards. Check-offs, a sample submission and an assistant answer now demonstrate themselves without a click.",
+      "Light and dark theme previews crossfade as you scroll. Automatic demos rest offscreen and in background tabs, and respect reduced motion.",
+      "Questions open and close on click as before. An explicitly labeled Pause animations option lives in the footer, and the Docket logo reliably returns to the top.",
+    ],
+  },
   {
     version: "1.13.0",
     date: "2026-10-26",

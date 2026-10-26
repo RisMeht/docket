@@ -3,29 +3,12 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform, type MotionValue } from "framer-motion";
-import { ArrowRight, BookOpen, CalendarDays, CalendarRange, Mail, Apple, Plus, Sun, Moon, Check } from "@/components/icons";
-import Image from "next/image";
-import { sceneAsset } from "@/lib/theme-scenes";
+import { Plus, ArrowRight, BookOpen, CalendarDays, CalendarRange, Mail, Apple } from "@/components/icons";
+import { useLandingMotion } from "@/components/landing/landing-motion";
+import { Reveal } from "@/components/landing/reveal";
 import { DeskScene, QuestionBubbles, Sparkle, SpotEyes, SpotPencil, SpotPlug } from "@/components/landing/art";
 
-const EASE = [0.22, 1, 0.36, 1] as const;
-
-/** Rises into view once, as it scrolls in. */
-export function Reveal({ children, className, delay = 0, style }: { children: React.ReactNode; className?: string; delay?: number; style?: React.CSSProperties }) {
-  const reduce = useReducedMotion();
-  return (
-    <motion.div
-      style={style}
-      initial={reduce ? false : { opacity: 0.82, transform: "translateY(10px)" }}
-      whileInView={{ opacity: 1, transform: "translateY(0)" }}
-      viewport={{ once: true, margin: "-80px" }}
-      transition={{ duration: 0.8, delay, ease: EASE }}
-      className={className}
-    >
-      {children}
-    </motion.div>
-  );
-}
+import { CALM_EASE } from "@/lib/motion";
 
 const INTEGRATIONS = [
   { icon: BookOpen, label: "Canvas" },
@@ -59,8 +42,9 @@ const STATEMENT =
 function Word({ word, progress, range }: { word: string; progress: MotionValue<number>; range: [number, number] }) {
   const opacity = useTransform(progress, range, [0.3, 1]);
   const reduce = useReducedMotion();
+  const { enabled } = useLandingMotion();
   return (
-    <motion.span style={{ opacity: reduce ? 1 : opacity }} className="inline-block">
+    <motion.span style={{ opacity: reduce || !enabled ? 1 : opacity }} className="inline-block">
       {word}&nbsp;
     </motion.span>
   );
@@ -102,7 +86,7 @@ export function LandingSteps() {
           const Spot = [SpotPlug, SpotEyes, SpotPencil][i];
           return (
           <Reveal key={s.title} delay={i * 0.08} className="group rounded-[24px] bg-[#f6f5f4] p-8 md:p-10">
-            <Spot className="mb-6 size-20 transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] [@media(hover:hover)_and_(pointer:fine)]:group-hover:-translate-y-0.5" />
+            <Spot className="mb-6 size-20" />
             <h3 className="text-[22px] font-semibold tracking-[-0.025em] text-[#1d1d1f]">{s.title}</h3>
             <p className="mt-2 text-[16px] leading-relaxed text-[#1d1d1f]/70">{s.body}</p>
           </Reveal>
@@ -113,63 +97,7 @@ export function LandingSteps() {
   );
 }
 
-/* ---------- Themes: Docket's living scenes drifting past ---------- */
-
-const SCENE_TILES = [
-  { id: "ocean", label: "Coast" },
-  { id: "cedar", label: "Cedar" },
-  { id: "sakura", label: "Blossom" },
-  { id: "space", label: "Deep Space" },
-  { id: "forest", label: "Woodland" },
-  { id: "sunset", label: "Dusk" },
-  { id: "aurora", label: "Aurora" },
-  { id: "paper", label: "Paper" },
-  { id: "observatory", label: "Observatory" },
-] as const;
-
-export function LandingThemes() {
-  const [selected, setSelected] = useState<(typeof SCENE_TILES)[number]>(SCENE_TILES[0]);
-  const [dark, setDark] = useState(false);
-  return (
-    <section id="themes" className="mx-auto max-w-6xl scroll-mt-28 px-5 pb-28 sm:px-6">
-      <Reveal className="mb-9 flex items-end justify-between gap-8">
-        <div className="max-w-2xl">
-          <h2 className="text-balance text-[clamp(36px,5.4vw,64px)] font-semibold leading-[1.02] tracking-[-0.045em] text-[#1d1d1f]">A workspace that feels like yours.</h2>
-          <p className="mt-4 max-w-xl text-[17px] leading-relaxed text-[#1d1d1f]/70">A quiet desk, a forest or a little space to think. Pick a scene below and see it in light or dark.</p>
-        </div>
-        <DeskScene aria-hidden className="hidden w-44 shrink-0 lg:block" />
-      </Reveal>
-      <div data-ui className="overflow-hidden rounded-[28px] bg-[#f1f3f5]">
-        <div className="relative isolate flex min-h-[360px] flex-col justify-between gap-8 overflow-hidden p-5 sm:min-h-[420px] sm:p-8">
-          <Image key={`${selected.id}-${dark}`} src={sceneAsset(selected.id, dark ? "dark" : "light")} alt={`${selected.label} in ${dark ? "dark" : "light"} mode`} fill sizes="(min-width: 1152px) 1100px, 100vw" className="-z-10 object-cover" />
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="rounded-full bg-white/90 px-4 py-2 text-[14px] font-semibold text-[#1d1d1f]">{selected.label}</p>
-            <div className="flex rounded-full bg-white/90 p-1 text-[#1d1d1f]" role="group" aria-label="Preview brightness">
-              {[false, true].map(value => <button key={String(value)} onClick={() => setDark(value)} aria-pressed={dark === value} className={`flex min-h-11 items-center gap-2 rounded-full px-4 text-[13px] font-semibold ${dark === value ? "bg-[#1d1d1f] text-white" : "text-[#1d1d1f]/65"}`}>{value ? <Moon className="size-4" /> : <Sun className="size-4" />}{value ? "Dark" : "Light"}</button>)}
-            </div>
-          </div>
-          <div className={`mx-auto w-full max-w-lg rounded-[24px] p-5 shadow-[0_20px_50px_-25px_rgba(0,0,0,.4)] ring-1 ring-white/30 backdrop-blur-xl sm:p-6 ${dark ? "bg-[#171d26]/90 text-white" : "bg-white/90 text-[#1d1d1f]"}`}>
-            <p className="text-[13px] opacity-65">Your space to focus</p>
-            <p className="mt-1 text-[26px] font-semibold leading-tight tracking-[-.03em] sm:text-[30px]">A little clearer, every day.</p>
-            <div className="mt-5 space-y-3">
-              {["Finish the history reflection", "Read a chapter, then take a break"].map((title, i) => <div key={title} className="flex items-center gap-3 text-[14px]"><span aria-hidden className={`grid size-6 shrink-0 place-items-center rounded-full ${i === 0 ? "bg-[#287c50] text-white" : "border border-current opacity-50"}`}>{i === 0 && <Check className="size-3.5" />}</span><span className={i === 0 ? "opacity-55 line-through" : ""}>{title}</span></div>)}
-            </div>
-          </div>
-          <p className="self-end rounded-full bg-black/55 px-3 py-1 text-[12px] text-white">Sample preview</p>
-        </div>
-        <div className="flex gap-3 overflow-x-auto p-4 sm:p-5" role="group" aria-label="Choose a theme preview">
-          {SCENE_TILES.map(tile => <button key={tile.id} onClick={() => setSelected(tile)} aria-pressed={selected.id === tile.id} className={`min-w-[112px] shrink-0 rounded-[16px] p-1.5 text-left outline-offset-2 transition-colors sm:min-w-[128px] ${selected.id === tile.id ? "bg-[#1d1d1f] text-white" : "text-[#1d1d1f] hover:bg-black/5"}`}>
-            <span className="relative block h-16 overflow-hidden rounded-[11px] sm:h-20"><Image src={sceneAsset(tile.id, dark ? "dark" : "light")} alt="" fill sizes="128px" className="object-cover" /></span>
-            <span className="mt-1.5 flex min-h-8 items-center justify-between gap-2 px-1 text-[13px] font-semibold">{tile.label}{selected.id === tile.id && <Check className="size-3.5" />}</span>
-          </button>)}
-        </div>
-      </div>
-      <p className="mt-4 text-[14px] leading-relaxed text-[#1d1d1f]/65">Inside Docket, adjust the glass, colour, spacing and motion, or use your own photo. Your preview here won’t change your account.</p>
-    </section>
-  );
-}
-
-/* ---------- FAQ with smooth open/close ---------- */
+export { LandingThemes } from "@/components/landing/theme-story";
 
 export function LandingFaq({ items }: { items: { q: string; a: string }[] }) {
   const [open, setOpen] = useState<number | null>(0);
@@ -184,19 +112,20 @@ export function LandingFaq({ items }: { items: { q: string; a: string }[] }) {
           const on = open === i;
           return (
             <div key={f.q}>
-              <button onClick={() => setOpen(on ? null : i)} className="flex w-full items-center justify-between gap-6 py-6 text-left" aria-expanded={on}>
+              <button onClick={() => setOpen(on ? null : i)} className="flex w-full items-center justify-between gap-6 py-6 text-left" aria-expanded={on} aria-controls={`faq-answer-${i}`} id={`faq-question-${i}`}>
                 <span className="text-[18px] font-semibold tracking-[-0.015em] text-[#1d1d1f]">{f.q}</span>
-                <motion.span animate={{ rotate: on ? 45 : 0 }} transition={{ duration: 0.35, ease: EASE }} className="flex size-8 shrink-0 items-center justify-center rounded-full bg-black/[0.05] text-[#1d1d1f]">
+                <motion.span animate={{ transform: on ? "rotate(45deg)" : "rotate(0deg)" }} transition={{ duration: 0.35, ease: CALM_EASE }} className="flex size-8 shrink-0 items-center justify-center rounded-full bg-black/[0.05] text-[#1d1d1f]">
                   <Plus className="size-4" />
                 </motion.span>
               </button>
               <AnimatePresence initial={false}>
                 {on && (
                   <motion.div
+                    id={`faq-answer-${i}`} role="region" aria-labelledby={`faq-question-${i}`}
                     initial={{ height: 0, opacity: 0 }}
                     animate={{ height: "auto", opacity: 1 }}
                     exit={{ height: 0, opacity: 0 }}
-                    transition={{ duration: 0.4, ease: EASE }}
+                    transition={{ duration: 0.4, ease: CALM_EASE }}
                     className="overflow-hidden"
                   >
                     <p className="max-w-xl pb-6 text-[16px] leading-relaxed text-[#1d1d1f]/60">{f.a}</p>

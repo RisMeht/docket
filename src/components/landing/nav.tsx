@@ -8,10 +8,10 @@ export function LandingNav() {
   return (
     <div className="pointer-events-none fixed inset-x-0 top-0 z-50 flex justify-center bg-white/90 px-5 pt-3 backdrop-blur-sm sm:pt-4">
       <nav className="pointer-events-auto flex w-full max-w-[1280px] items-center justify-between py-2">
-        <Link href="/" className="flex items-center gap-2" aria-label="Docket home">
+        <a href="#top" className="flex items-center gap-2" aria-label="Docket home">
           <DocketMark size={26} />
           <span className="text-[16px] font-semibold tracking-[-0.02em] text-[#1d1d1f]">Docket</span>
-        </Link>
+        </a>
         <div className="hidden items-center gap-1 text-[13.5px] font-medium text-[#1d1d1f]/70 md:flex">
           {[
             ["Features", "#features"],
