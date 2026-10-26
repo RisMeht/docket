@@ -13,16 +13,16 @@
 // Blocks that have already made their entrance — never animated twice.
 const seen = new WeakSet<Element>();
 
-const GLASS = ".glass, .glass-control, .glass-tint, .glass-field, .ai-glow, .segment-pill, .tab-indicator";
+const GLASS = ".glass, .glass-control, .glass-tint, .glass-field, .reward-glass, .reward-chip, .ai-glow, .segment-pill, .tab-indicator";
 
 export function revealBlocks(
   root: HTMLElement,
   {
-    distance = 10,
-    stagger = 22,
-    maxSteps = 3,
-    duration = 280,
-    fromOpacity = 0.72,
+    distance = 4,
+    stagger = 0,
+    maxSteps = 0,
+    duration = 420,
+    fromOpacity = 0.96,
     fromScale = 1,
   }: { distance?: number; stagger?: number; maxSteps?: number; duration?: number; fromOpacity?: number; fromScale?: number } = {}
 ) {
@@ -86,7 +86,7 @@ export function revealAndWatch(root: HTMLElement, opts?: Parameters<typeof revea
   let raf = 0;
   const mo = new MutationObserver(() => {
     cancelAnimationFrame(raf);
-    raf = requestAnimationFrame(() => revealBlocks(root, { ...opts, stagger: 20, maxSteps: 3 }));
+    raf = requestAnimationFrame(() => revealBlocks(root, opts));
   });
   mo.observe(root, { childList: true, subtree: true });
   const t = setTimeout(() => mo.disconnect(), watchMs);

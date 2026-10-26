@@ -24,7 +24,7 @@ export function PageTransition({ children }: { children: ReactNode }) {
     if (!el) return;
     const initial = !first.current;
     first.current = false;
-    return revealAndWatch(el, { distance: 8, fromOpacity: 0.82, stagger: 20, maxSteps: 3, duration: 280 }, 1000, initial);
+    return revealAndWatch(el, { distance: 4, fromOpacity: 0.96, stagger: 0, maxSteps: 0, duration: 420 }, 1000, initial);
   }, [pathname]);
 
   useEffect(() => {

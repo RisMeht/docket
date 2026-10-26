@@ -1,3 +1,4 @@
+import { ATELIER_SCENES } from "@/lib/theme-scenes";
 import { NextRequest, NextResponse } from "next/server";
 import { aiAllowed } from "@/lib/ai-limit";
 import { spawnNextRepeat } from "@/lib/task-server";
@@ -37,7 +38,7 @@ type ClientAction =
   | { type: "open_url"; url: string; title?: string }
   | { type: "open_target"; target: DocketTarget };
 
-const SCENE_IDS = ["classic", "ocean", "forest", "beach", "sunset", "aurora", "dragon", "sakura", "dino", "space", "racing", "synthwave", "city", "alpine", "reef", "rain", "garden"];
+const SCENE_IDS = [...ATELIER_SCENES, "classic", "ocean", "forest", "beach", "sunset", "aurora", "dragon", "sakura", "dino", "space", "racing", "synthwave", "city", "alpine", "reef", "rain", "garden"];
 
 // Kept terse on purpose: the whole tool list is re-sent on every model
 // round, so every word here is paid for many times over.
@@ -1235,6 +1236,8 @@ const INSTRUCTIONS = [
   "If you say you opened, changed or did something, you MUST have called the tool for it in this turn. If unsure what the student means, ask one short question instead of guessing.",
   "",
   "DOCKET GUIDE (the only source of truth for how Docket works):",
+  "- Theme studio: avatar menu → Themes & Today layout. Themes selects a background, light/dark, custom photo or accent. Layout chooses Today widgets. Display adjusts task spacing, glass/frosted panels, corners and background strength. Changes are saved on this browser. New themes include Paper, Linen, Porcelain, Dunes, Lagoon, Moonrise, Ridgeline, Tidal, Cedar, Cove, Observatory and Terraces.",
+  "- Rewards leads with personal progress. The Shop has searchable collections, Preview to inspect an item, Unlock to buy with earned gems, and Equip or Use theme after it is owned. My stuff contains existing unlocks. League, badges and history stay available in Rewards.",
   "- What's new: the sidebar's What's new item (More → What's new on a phone) lists every change to Docket with its version. A dot means there's something new.",
   "- Class color: open the class (sidebar → Classes → the class), tap the class code above the class name at the top of its page, pick a color. Changes everywhere that class appears.",
   "- Class display label: on the class page, tap the short label above the full Canvas class name. This changes only the short label used in Docket; it never renames the Canvas class.",

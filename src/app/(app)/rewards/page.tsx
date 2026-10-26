@@ -6,7 +6,7 @@ import { Suspense, useMemo, useRef, useState } from "react";
 import { DateTime } from "luxon";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, Gift, HelpCircle, Lock, Play, Settings } from "@/components/icons";
+import { Check, HelpCircle, Lock, Play, Settings, Search, Eye } from "@/components/icons";
 import { LeagueTab } from "@/components/rewards/league-tab";
 import { InviteHub } from "@/components/rewards/invite-hub";
 import { GuideHub } from "@/components/rewards/guide-hub";
@@ -21,9 +21,10 @@ import { Crystal, Flame, Gem, GemAmount, Medal, tierFor } from "@/components/rew
 import { IconTile, LevelRing, RewardAvatar } from "@/components/rewards/parts";
 import { useRewards } from "@/lib/use-rewards";
 import { useMe } from "@/lib/hooks";
+import { sceneAsset, RETIRED_SCENES } from "@/lib/theme-scenes";
 import { useTheme, SCENES } from "@/components/theme-provider";
 import { openUi } from "@/lib/ui-bus";
-import { FLAME_SKINS, GLOWS, SHOP, SLOT_KIND, dealOfDay, itemById, priceFor, type ShopItem, type Slot } from "@/lib/rewards/catalog";
+import { FLAME_SKINS, GLOWS, SHOP, SLOT_KIND, RETIRED_SHOP_ITEMS, dealOfDay, itemById, priceFor, type ShopItem, type Slot } from "@/lib/rewards/catalog";
 import { RULES, type BadgeStatus } from "@/lib/rewards/engine";
 import { cn } from "@/lib/utils";
 
@@ -74,12 +75,11 @@ function Rewards() {
   }
   const p = r.progress;
   const earnedBadges = p.badges.filter((b) => b.earned).length;
-  const flame = p.streak === 0 ? "out" : p.streakAtRisk ? "risk" : "lit";
 
   return (
     <div className="mx-auto flex w-full max-w-[1080px] flex-col gap-5 px-4 pb-16 pt-5 md:px-8 md:pt-7">
       {/* ---------------------------------------------------------------- hero */}
-      <motion.section initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: EASE }} className="reward-glass reward-hero-calm relative overflow-hidden rounded-[28px] p-5 sm:p-7" style={{ position: "relative" }}>
+      {tab === "overview" ? <motion.section initial={false} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: EASE }} className="reward-glass reward-hero-calm relative overflow-hidden rounded-[28px] p-5 sm:p-7" style={{ position: "relative" }}>
         <div className="relative flex flex-wrap items-center gap-x-8 gap-y-6 max-sm:flex-col max-sm:text-center">
           <div className="relative">
             <LevelRing level={p.level} progress={p.levelProgress} size={112} stroke={8}>
@@ -89,15 +89,15 @@ function Rewards() {
               className="absolute -bottom-1 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-accent text-accent-foreground px-3 py-1 text-[12px] font-semibold tabular-nums text-accent-foreground"
               style={{ position: "absolute" }}
             >
-              Level {p.level}
+              Level {p.level} · {p.levelTitle}
             </span>
           </div>
 
           <div className="min-w-[200px] flex-1 max-sm:w-full">
             <p className="text-[12px] font-semibold text-foreground-subtle">
-              {r.equipped.title ? SHOP.find((s) => s.id === r.equipped.title)?.name : "Your progress"}
+              A little progress, every day
             </p>
-            <h1 className="mt-0.5 text-[26px] font-semibold leading-[1.1] tracking-[-0.025em] text-foreground sm:text-[32px]">{p.levelTitle}</h1>
+            <h1 className="mt-0.5 text-[26px] font-semibold leading-[1.1] tracking-[-0.025em] text-foreground sm:text-[32px]">Your progress</h1>
             <div className="mx-auto mt-4 max-w-sm sm:mx-0">
               <div className="mb-1.5 flex items-baseline justify-between text-[13px] text-foreground-muted">
                 <span className="font-semibold tabular-nums text-foreground">{p.earned - p.levelFrom} XP</span>
@@ -106,7 +106,7 @@ function Rewards() {
               <div className="reward-track h-2.5 overflow-hidden rounded-full">
                 <motion.span
                   className="reward-fill block h-full rounded-full bg-accent"
-                  initial={{ width: 0 }}
+                  initial={false}
                   animate={{ width: `${Math.max(3, p.levelProgress * 100)}%` }}
                   transition={{ duration: 1.1, ease: EASE, delay: 0.15 }}
                 />
@@ -122,16 +122,10 @@ function Rewards() {
                 <AnimatedNumber value={r.balance} />
               </p>
             </div>
-            <div className="flex-1 reward-chip px-4 py-3 sm:min-w-[116px]">
-              <p className="text-[12px] font-semibold text-foreground-subtle">Streak</p>
-              <p className="mt-1 flex items-center gap-1 text-[24px] font-semibold leading-none tabular-nums tracking-tight text-[#ea580c]">
-                <Flame state={flame} className="h-6 w-[19px]" />
-                <AnimatedNumber value={p.streak} />
-              </p>
-            </div>
+
           </div>
         </div>
-      </motion.section>
+      </motion.section> : <PageHeading title={tab === "shop" ? "Rewards shop" : tab === "locker" ? "My collection" : tab === "league" ? "League" : tab === "badges" ? "Your milestones" : tab === "history" ? "Progress history" : "Rewards"} subtitle={tab === "shop" ? "Make your workspace feel like yours. Everything here is earned." : tab === "locker" ? "Your unlocks, ready to use." : "A little progress, every day."} />}
 
       <div className="flex items-center gap-2">
         {/* Everything Rewards in one row: it scrolls sideways on phones. */}
@@ -146,9 +140,9 @@ function Rewards() {
               { value: "overview", label: "Overview" },
               { value: "shop", label: "Shop" },
               { value: "locker", label: "My stuff" },
-              { value: "league", label: "League" },
               { value: "badges", label: `Badges ${earnedBadges}/${p.badges.length}` },
-              { value: "invite", label: "Invite · 300 gems" },
+              { value: "league", label: "League" },
+              { value: "invite", label: "Invite" },
               { value: "guide", label: me?.user?.isGuide ? "Guide" : "Guides" },
               { value: "history", label: "History" },
             ]}
@@ -176,7 +170,7 @@ function Rewards() {
       </Dialog>
 
       <AnimatePresence mode="wait" initial={false}>
-        <motion.div key={tab} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.26, ease: EASE }} className="flex flex-col gap-6">
+        <div key={tab} className="flex flex-col gap-6">
           {tab === "overview" && <Overview r={r} />}
           {tab === "league" && <LeagueTab />}
           {tab === "badges" && <Badges r={r} />}
@@ -185,7 +179,7 @@ function Rewards() {
           {tab === "invite" && <InviteHub embedded />}
           {tab === "guide" && <GuideHub embedded />}
           {tab === "history" && <History r={r} />}
-        </motion.div>
+        </div>
       </AnimatePresence>
     </div>
   );
@@ -227,7 +221,7 @@ function Overview({ r }: { r: R }) {
         <div className="reward-glass rounded-[26px] p-4 sm:p-5" style={{ position: "relative" }}>
           <ul className="grid gap-3 sm:grid-cols-3">
             {p.quests.map((q, i) => (
-              <motion.li key={q.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ ...SPRING, delay: 0.05 + i * 0.05 }} className={cn("relative overflow-hidden rounded-[18px] border p-4", q.done ? "border-emerald-500/35 bg-emerald-500/8" : "border-border bg-surface/60")}>
+              <motion.li key={q.id} initial={false} animate={{ opacity: 1, y: 0 }} transition={{ ...SPRING, delay: 0.05 + i * 0.05 }} className={cn("relative overflow-hidden rounded-[18px] border p-4", q.done ? "border-emerald-500/35 bg-emerald-500/8" : "border-border bg-surface/60")}>
                 <div className="flex items-center justify-between">
                   {/* The same circle as a to-do: empty until it's done. */}
                   <span className={cn("flex size-6 items-center justify-center rounded-full border-[1.5px] transition-colors duration-200", q.done ? "border-emerald-500 bg-emerald-500 text-white" : "border-border-strong")}>
@@ -244,7 +238,7 @@ function Overview({ r }: { r: R }) {
                 <p className="mt-3 text-[15px] font-semibold leading-tight tracking-[-0.01em] text-foreground">{q.title}</p>
                 <p className="mt-0.5 text-[13px] leading-snug text-foreground-muted">{q.hint}</p>
                 <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-overlay-hover-strong">
-                  <motion.span className="block h-full rounded-full bg-emerald-500" initial={{ width: 0 }} animate={{ width: `${q.progress * 100}%` }} transition={{ duration: 0.8, ease: EASE }} />
+                  <motion.span className="block h-full rounded-full bg-emerald-500" initial={false} animate={{ width: `${q.progress * 100}%` }} transition={{ duration: 0.8, ease: EASE }} />
                 </div>
               </motion.li>
             ))}
@@ -256,17 +250,17 @@ function Overview({ r }: { r: R }) {
         </div>
       </Section>
 
-      {/* streak */}
-      <Section title="Streak" hint={`Best: ${p.longestStreak} ${p.longestStreak === 1 ? "day" : "days"}`}>
+      {/* A quieter record of consistency, after the daily work. */}
+      <Section title="Your rhythm" hint={`Best: ${p.longestStreak} ${p.longestStreak === 1 ? "day" : "days"}`}>
         <div className="reward-glass rounded-[26px] p-5 sm:p-6" style={{ position: "relative" }}>
           <div className="flex flex-wrap items-center gap-6">
             <div className="flex items-center gap-3">
-              <Flame state={p.streak === 0 ? "out" : p.streakAtRisk ? "risk" : "lit"} className="h-16 w-12" />
+              <Flame state={p.streak === 0 ? "out" : p.streakAtRisk ? "risk" : "lit"} className="h-9 w-7" />
               <div>
-                <p className="text-[32px] font-semibold leading-none tabular-nums tracking-tight text-foreground">
+                <p className="text-[24px] font-semibold leading-none tabular-nums tracking-tight text-foreground">
                   <AnimatedNumber value={p.streak} />
                 </p>
-                <p className="mt-1 text-[13px] text-foreground-muted">{p.streak === 0 ? "Finish something to start" : p.streakAtRisk ? "Finish one thing to keep it" : "day streak"}</p>
+                <p className="mt-1 text-[13px] text-foreground-muted">{p.streak === 0 ? "Finish something to start" : p.streakAtRisk ? "One small step keeps it going" : "days of progress"}</p>
               </div>
             </div>
             <div className="ml-auto flex items-center gap-2 rounded-[18px] bg-sky-400/12 px-3.5 py-2.5 text-[13px] font-semibold text-sky-700 dark:text-sky-300">
@@ -277,7 +271,7 @@ function Overview({ r }: { r: R }) {
 
           <div className="mt-5 grid grid-cols-7 gap-2">
             {week.map((d, i) => (
-              <motion.div key={d.key} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ ...SPRING, delay: 0.1 + i * 0.045 }} className="flex flex-col items-center gap-1.5">
+              <motion.div key={d.key} initial={false} animate={{ opacity: 1, y: 0 }} transition={{ ...SPRING, delay: 0.1 + i * 0.045 }} className="flex flex-col items-center gap-1.5">
                 <span
                   className={cn(
                     "flex size-11 items-center justify-center rounded-full sm:size-12",
@@ -343,7 +337,7 @@ function Badges({ r }: { r: R }) {
         <Section key={group} title={group} hint={`${badges.filter((b) => b.earned).length} of ${badges.length}`}>
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
             {badges.map((b, i) => (
-              <motion.li key={b.id} initial={{ opacity: 0, y: 10, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ ...SPRING, delay: i * 0.035 }}>
+              <motion.li key={b.id} initial={false} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ ...SPRING, delay: i * 0.035 }}>
                 <button onClick={() => setOpen(b)} className={cn("group flex w-full flex-col items-center gap-2.5 rounded-[22px] border px-3 pb-4 pt-5 text-center transition-[transform,border-color,background-color] duration-200 active:scale-[0.97]", b.earned ? "border-amber-500/50 bg-[color-mix(in_srgb,var(--surface)_90%,#f59e0b_10%)]" : "border-border bg-surface/90")}>
                   <Medal id={b.id} tier={tierFor(b.bonus)} earned={b.earned} progress={b.value / b.goal} size={72} />
                   <span className="block">
@@ -370,7 +364,7 @@ function Badges({ r }: { r: R }) {
               ) : (
                 <div className="mt-1 w-full">
                   <div className="h-2 overflow-hidden rounded-full bg-overlay-hover-strong">
-                    <motion.span className="block h-full rounded-full bg-accent" initial={{ width: 0 }} animate={{ width: `${(shownBadge.value / shownBadge.goal) * 100}%` }} transition={{ duration: 0.7, ease: EASE }} />
+                    <motion.span className="block h-full rounded-full bg-accent" initial={false} animate={{ width: `${(shownBadge.value / shownBadge.goal) * 100}%` }} transition={{ duration: 0.7, ease: EASE }} />
                   </div>
                   <p className="mt-1.5 text-[13px] tabular-nums text-foreground-muted">{shownBadge.value} of {shownBadge.goal}</p>
                 </div>
@@ -400,15 +394,25 @@ function EffectPreview({ id }: { id: string }) {
 }
 
 function Shop({ r, initials }: { r: R; initials: string }) {
-  const { scene, setScene } = useTheme();
+  const { scene, setScene, theme } = useTheme();
   const level = r.progress!.level;
   const earned = new Set(r.progress!.badges.filter((b) => b.earned).map((b) => b.id));
   const [flash, setFlash] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [inspect, setInspect] = useState<ShopItem | null>(null);
+  const [buying, setBuying] = useState<string | null>(null);
+  const [applying, setApplying] = useState<string | null>(null);
+  const purchasePending = useRef(false);
+  async function purchaseItem(item: ShopItem) {
+    if (purchasePending.current) return;
+    purchasePending.current = true; setBuying(item.id);
+    try { if (await r.purchase(item.id, item.name)) { setFlash(item.id); setTimeout(() => setFlash(null), 900); } }
+    finally { purchasePending.current = false; setBuying(null); }
+  }
   const router = useRouter();
-  const [prize, setPrize] = useState<string | null>(null);
-  const [opening, setOpening] = useState(false);
+  const [category, setCategory] = useState("all");
   const [filter, setFilter] = useState<"all" | "afford" | "owned">("all");
-  const refs = useRef<Record<string, HTMLElement | null>>({});
+
   const { data: me } = useMe();
   const isGuide = !!me?.user?.isGuide;
   const today = DateTime.now().toISODate()!;
@@ -426,40 +430,54 @@ function Shop({ r, initials }: { r: R; initials: string }) {
     { id: "effect", title: "Check-off effects", hint: "Tap one to preview", kinds: ["effect"] },
     { id: "glow", title: "Today glows", hint: "Color in the greeting card", kinds: ["glow"] },
     { id: "sound", title: "Sounds", hint: "Tap to hear", kinds: ["sound"] },
-    { id: "theme", title: "Themes", hint: "Cinematic backgrounds", kinds: ["theme"] },
+    { id: "theme", title: "Themes", hint: "A place to make your own", kinds: ["theme"] },
     { id: "title", title: "Titles", hint: "Shown under your name", kinds: ["title"] },
     { id: "freeze", title: "Extras", hint: "Streak freezes", kinds: ["freeze"] },
   ];
+  sections.sort((a,b) => ["icon","frame","theme","effect","flame","glow","sound","title","freeze","perk","invite","gift","guide"].indexOf(a.id) - ["icon","frame","theme","effect","flame","glow","sound","title","freeze","perk","invite","gift","guide"].indexOf(b.id));
   const inSection = (i: ShopItem, sec: (typeof sections)[number]) =>
     sec.kinds.includes(i.kind) && (sec.only === "guide" ? !!i.guideOnly : sec.only === "invite" ? !!i.referral : sec.only === "gift" ? !!i.giftOnly && !i.referral : !i.guideOnly && !i.giftOnly);
-  const passes = (i: ShopItem) => filter === "all" || (filter === "owned" ? r.owns(i.id) : !r.owns(i.id) && priceFor(i, today) <= r.balance && i.price > 0 && !i.guideOnly && !i.giftOnly && (!i.minLevel || i.minLevel <= level));
+  const passes = (i: ShopItem) =>
+    (!RETIRED_SHOP_ITEMS.has(i.id) || r.owns(i.id)) &&
+    (!RETIRED_SCENES.has(i.id.replace("scene-", "")) || r.owns(i.id)) &&
+    `${i.name} ${i.desc} ${i.kind}`.toLowerCase().includes(query.toLowerCase()) &&
+    (filter === "all" || (filter === "owned" ? (i.badge ? earned.has(i.badge) : r.owns(i.id)) : !r.owns(i.id) && priceFor(i, today) <= r.balance && i.price > 0 && !i.guideOnly && !i.giftOnly && (!i.minLevel || i.minLevel <= level)));
 
-  async function openBox() {
-    if (opening) return;
-    setOpening(true);
-    const got = await r.buy("mystery", "Mystery box");
-    setTimeout(() => {
-      setOpening(false);
-      if (got) setPrize(got);
-    }, 900);
-  }
   const slotOf = (k: ShopItem["kind"]) => (Object.keys(SLOT_KIND) as Slot[]).find((s) => SLOT_KIND[s] === k) ?? null;
+  async function applyItem(item: ShopItem) {
+    if (purchasePending.current) return;
+    if (item.kind === "theme") {
+      setScene(item.id.replace("scene-", "") as Parameters<typeof setScene>[0]);
+      setInspect(null);
+      return;
+    }
+    const slot = slotOf(item.kind);
+    if (!slot) return;
+    purchasePending.current = true;
+    setApplying(item.id);
+    try {
+      if (await r.equip(slot, item.id)) setInspect((current) => current?.id === item.id ? null : current);
+    } finally {
+      purchasePending.current = false;
+      setApplying(null);
+    }
+  }
 
   function preview(item: ShopItem) {
-    if (item.kind === "icon") return <span className="block size-14"><IconTile id={item.id} /></span>;
-    if (item.kind === "frame") return <RewardAvatar initials={initials} icon={r.equipped.icon} frame={item.id} className="size-12" />;
+    if (item.kind === "icon") return <span className="block size-20"><IconTile id={item.id} /></span>;
+    if (item.kind === "frame") return <RewardAvatar initials={initials} icon={r.equipped.icon} frame={item.id} className="size-16" />;
     if (item.kind === "effect") return <EffectPreview id={item.id} />;
     if (item.kind === "freeze") return <Crystal className="size-12" />;
     if (item.kind === "perk") return <span className="flex items-center gap-3"><Crystal className="size-12" /><span className="text-[13px] font-semibold text-foreground-muted">{item.id === "perk-weekly" ? "+1 every Monday" : item.id === "perk-vault" ? "+1 freeze slot" : "Hold 3 freezes"}</span></span>;
     if (item.kind === "flame") {
       const k = FLAME_SKINS[item.id];
-      return <span style={{ ["--fl-c" as string]: k.c, ["--fl-b" as string]: k.b, ["--fl-a" as string]: k.a, ["--fl-end" as string]: k.end }}><Flame className="h-14 w-11" /></span>;
+      return <span style={{ ["--fl-c" as string]: k.c, ["--fl-b" as string]: k.b, ["--fl-a" as string]: k.a, ["--fl-end" as string]: k.end }}><Flame className="h-20 w-16" /></span>;
     }
     if (item.kind === "glow") return <span className="block h-full w-full rounded-[14px]" style={{ background: GLOWS[item.id], backgroundColor: "var(--surface)" }} />;
     if (item.kind === "sound") return <button onClick={() => playRewardSound(item.id)} aria-label="Play" className="grid size-12 place-items-center rounded-full bg-[var(--rar)] text-white shadow-md transition-transform active:scale-90"><Play className="size-5" weight="bold" /></button>;
     if (item.kind === "title") return <span className="rounded-full bg-overlay-hover-strong px-3 py-1 text-[13px] font-semibold text-foreground">{item.name}</span>;
     const id = item.id.replace("scene-", "");
-    return <span className="block h-full w-full rounded-[14px] bg-cover bg-center" style={{ backgroundImage: `url(/scenes/${id}-light.webp)` }} />;
+    return <span className="block h-full w-full rounded-[14px] bg-cover bg-center" style={{ backgroundImage: `url(${sceneAsset(id, theme)})` }} />;
   }
 
   return (
@@ -477,16 +495,21 @@ function Shop({ r, initials }: { r: R; initials: string }) {
             </button>
           ))}
         </div>
-        <div className="flex min-w-0 flex-1 gap-1 overflow-x-auto [scrollbar-width:none]">
-          {sections.map((s) => (
-            <button key={s.id} onClick={() => refs.current[s.id]?.scrollIntoView({ behavior: "smooth", block: "start" })} className="shrink-0 rounded-full px-3 py-1.5 text-[13px] font-semibold text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground">
+        <div role="group" aria-label="Shop collections" className="flex w-full gap-1 overflow-x-auto [scrollbar-width:none]">
+          <button aria-pressed={category==="all"} onClick={()=>setCategory("all")} className="shrink-0 rounded-full px-3 py-1.5 text-[13px] font-semibold text-foreground transition-colors hover:bg-overlay-hover">All collections</button>
+          {sections.filter((s)=>s.id!=="guide" || isGuide).map((s) => (
+            <button key={s.id} aria-pressed={category===s.id} onClick={() => setCategory(s.id)} className={cn("shrink-0 rounded-full px-3 py-1.5 text-[13px] font-semibold transition-colors hover:bg-overlay-hover", category===s.id ? "bg-accent-soft text-accent" : "text-foreground-muted")}>
               {s.title}
             </button>
           ))}
         </div>
       </div>
 
-      {filter === "all" && (
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div><h2 className="text-[22px] font-semibold tracking-tight text-foreground">Make it yours</h2><p className="text-[13px] text-foreground-muted">Spend gems you earn. Preview everything before you choose.</p></div>
+        <label className="glass-field flex h-10 items-center gap-2 rounded-full px-3.5 sm:w-64"><Search className="size-4 shrink-0 text-foreground-subtle" /><input value={query} onChange={(e)=>setQuery(e.target.value)} type="search" placeholder="Search the shop…" aria-label="Search the shop" className="min-w-0 flex-1 bg-transparent text-[14px] outline-none" /></label>
+      </div>
+      {filter === "all" && category === "all" && !query && (
         <div className="grid gap-3 md:grid-cols-2">
           {dealItem && deal && (
             <div className={cn("shop-feature flex items-center gap-4 p-4", `rarity-${tileRarity(dealItem)}`)}>
@@ -503,45 +526,34 @@ function Shop({ r, initials }: { r: R; initials: string }) {
                   ) : dealItem.minLevel && level < dealItem.minLevel ? (
                     <TileButton disabled label={`Level ${dealItem.minLevel}`} />
                   ) : (
-                    <TileButton disabled={r.balance < deal.price} price={deal.price} label={r.balance < deal.price ? `${deal.price - r.balance} more` : "Buy"} onClick={() => void r.buy(dealItem.id, dealItem.name)} />
+                    <TileButton disabled={r.balance < deal.price} price={deal.price} label={r.balance < deal.price ? `${deal.price - r.balance} more` : "Buy"} onClick={() => void purchaseItem(dealItem)} />
                   )}
                 </div>
               </div>
             </div>
           )}
-          {(() => {
-            const box = itemById("mystery")!;
-            const locked = !!box.minLevel && level < box.minLevel;
-            return (
-              <div className="shop-feature rarity-epic flex items-center gap-4 p-4">
-                <div className={cn("grid size-24 shrink-0 place-items-center rounded-[18px] bg-[var(--rar)] text-white", opening ? "mystery-open" : "mystery-box")}>
-                  <Gift className="size-11" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-[12px] font-semibold text-[var(--rar)]">Mystery box</p>
-                  <p className="text-[18px] font-semibold tracking-tight text-foreground">Something you don&apos;t own yet</p>
-                  <p className="text-[13px] text-foreground-muted">Icons, frames, flames, effects, sounds or titles. Could be legendary.</p>
-                  <div className="mt-2 w-36">
-                    {locked ? <TileButton disabled label={`Level ${box.minLevel}`} /> : <TileButton disabled={opening || r.balance < box.price} price={box.price} label={opening ? "Opening…" : r.balance < box.price ? `${box.price - r.balance} more` : "Buy"} onClick={() => void openBox()} />}
-                  </div>
-                </div>
-              </div>
-            );
-          })()}
+          <button onClick={() => openUi("themes")} className="shop-feature flex items-center gap-4 p-4 text-left transition-colors hover:bg-overlay-hover">
+            <span className="relative block size-24 shrink-0 overflow-hidden rounded-[18px] bg-cover bg-center" style={{ backgroundImage: `url(${sceneAsset('cedar', theme)})` }} />
+            <span className="min-w-0"><span className="text-[12px] font-semibold text-accent">The new collection</span><span className="mt-1 block text-[18px] font-semibold tracking-tight">Find your kind of calm</span><span className="mt-1 block text-[13px] text-foreground-muted">Twelve original themes, from quiet textures to small worlds. Explore in Theme studio.</span></span>
+          </button>
         </div>
       )}
 
-      {sections.map((sec) => {
-        const list = SHOP.filter((i) => inSection(i, sec) && passes(i));
+      {!SHOP.some(i=>passes(i) && sections.some(sec=>(sec.id!=="guide" || isGuide) && (category==="all" || category===sec.id || !!query) && inSection(i,sec))) && <div className="glass relative rounded-[22px] p-6 text-center"><p className="text-[15px] font-semibold">No items match yet</p><p className="mt-1 text-[13px] text-foreground-muted">Try another search or browse the full collection.</p><button onClick={()=>{setQuery("");setFilter("all");setCategory("all")}} className="mt-3 rounded-full bg-overlay-hover px-4 py-2 text-[13px] font-medium">Show all items</button></div>}
+
+      {sections.filter((s)=>(s.id!=="guide" || isGuide) && (category==="all" || category===s.id || !!query)).map((sec) => {
+        const matching = SHOP.filter((i) => inSection(i, sec) && passes(i));
+        const list = category==="all" && !query ? matching.slice(0, 6) : matching;
         if (!list.length) return null;
         return (
-        <section key={sec.id} ref={(el) => { refs.current[sec.id] = el; }} className="scroll-mt-20">
-          <div className="mb-3 flex items-center justify-between gap-3">
+        <section key={sec.id} className="scroll-mt-20">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
             <h2 className="glass-text text-[16px] font-semibold tracking-[-0.02em] text-foreground">{sec.title}</h2>
             <span className="glass-text text-[12px] font-medium text-foreground-muted">{sec.hint}</span>
           </div>
+          {matching.length > list.length && <button onClick={()=>setCategory(sec.id)} className="mb-3 rounded-full bg-overlay-hover px-3 py-1.5 text-[12px] font-semibold text-foreground-muted transition-colors hover:bg-overlay-hover-strong">View all {matching.length} {sec.title.toLowerCase()}</button>}
           <ul className="grid grid-cols-2 gap-3 md:grid-cols-3">
-            {list.map((item, idx) => {
+            {list.map((item) => {
               const sceneId = item.kind === "theme" ? item.id.replace("scene-", "") : null;
               const label = sceneId ? (SCENES.find((s) => s.id === sceneId)?.label ?? item.name) : item.name;
               const owned = item.kind === "title" && item.badge ? earned.has(item.badge) : r.owns(item.id);
@@ -553,12 +565,8 @@ function Shop({ r, initials }: { r: R; initials: string }) {
               const rarity = tileRarity(item);
               const freezeFull = item.kind === "freeze" && r.state!.freezes >= r.maxFreezes;
               return (
-                <motion.li
+                <li
                   key={item.id}
-                  initial={{ opacity: 0, y: 12 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, margin: "0px 0px -40px 0px" }}
-                  transition={{ ...SPRING, delay: (idx % 3) * 0.05 }}
                   className={cn("shop-tile flex flex-col gap-3 p-3", `rarity-${rarity}`, flash === item.id && "buy-flash", item.kind === "perk" && "col-span-2")}
                   data-equipped={equipped || owned && item.kind === "perk" ? true : undefined}
                 >
@@ -572,22 +580,23 @@ function Shop({ r, initials }: { r: R; initials: string }) {
                     {equipped && <span className="absolute right-1.5 top-1.5 grid size-5 place-items-center rounded-full bg-[var(--rar)] text-white" style={{ position: "absolute" }}><Check className="size-3" weight="bold" /></span>}
                   </div>
                   <div className="px-1">
+                    <button onClick={() => setInspect(item)} className="mb-1 flex items-center gap-1 text-[11px] font-medium text-foreground-subtle transition-colors hover:text-accent" aria-label={`Preview ${label}`}><Eye className="size-3" /> Preview</button>
                     <p className="truncate text-[14px] font-semibold tracking-[-0.01em] text-foreground">{label}</p>
                     <p className="truncate text-[12px] text-foreground-muted">{item.desc}</p>
                   </div>
                   <div className="mt-auto">
-                    {item.guideOnly && !owned ? (
-                      isGuide ? <TileButton label="Claim free" onClick={() => { setFlash(item.id); void r.buy(item.id, item.name); setTimeout(() => setFlash(null), 800); }} /> : <TileButton disabled label="Guides only" />
+                    {buying === item.id ? <TileButton disabled label="Unlocking…" /> : item.guideOnly && !owned ? (
+                      isGuide ? <TileButton label="Claim free" onClick={() => { void purchaseItem(item); }} /> : <TileButton disabled label="Guides only" />
                     ) : item.referral && !owned ? (
                       <TileButton label={`Invite ${item.referral} friend${item.referral === 1 ? "" : "s"}`} onClick={() => router.push("/invite")} />
                     ) : item.giftOnly && !owned ? (
                       <TileButton disabled label="Given by Docket" />
                     ) : item.kind === "perk" ? (
-                      owned ? <TileButton on label="Active" disabled /> : levelLocked ? <TileButton disabled label={`Level ${item.minLevel}`} /> : <TileButton disabled={need > 0} price={price} label={need > 0 ? `${need} more` : "Buy"} onClick={() => { setFlash(item.id); void r.buy(item.id, item.name); setTimeout(() => setFlash(null), 800); }} />
+                      owned ? <TileButton on label="Active" disabled /> : levelLocked ? <TileButton disabled label={`Level ${item.minLevel}`} /> : <TileButton disabled={need > 0} price={price} label={need > 0 ? `${need} more` : "Buy"} onClick={() => { void purchaseItem(item); }} />
                     ) : item.kind === "title" && item.badge && !owned ? (
                       <TileButton disabled label="Earn the badge" />
                     ) : item.kind === "freeze" ? (
-                      <TileButton disabled={freezeFull || r.balance < price} price={freezeFull ? undefined : price} label={freezeFull ? `${r.state!.freezes}/${r.maxFreezes} held` : "Buy"} onClick={() => { setFlash(item.id); void r.buy(item.id, item.name); }} />
+                      <TileButton disabled={freezeFull || r.balance < price} price={freezeFull ? undefined : price} label={freezeFull ? `${r.state!.freezes}/${r.maxFreezes} held` : "Buy"} onClick={() => { void purchaseItem(item); }} />
                     ) : owned ? (
                       <TileButton
                         on={equipped}
@@ -600,10 +609,10 @@ function Shop({ r, initials }: { r: R; initials: string }) {
                     ) : levelLocked ? (
                       <TileButton disabled label={`Level ${item.minLevel}`} />
                     ) : (
-                      <TileButton disabled={need > 0} price={price} label={need > 0 ? `${need} more` : "Buy"} onClick={() => { setFlash(item.id); void r.buy(item.id, label); setTimeout(() => setFlash(null), 800); }} />
+                      <TileButton disabled={need > 0} price={price} label={need > 0 ? `${need} more` : "Buy"} onClick={() => { void purchaseItem(item); }} />
                     )}
                   </div>
-                </motion.li>
+                </li>
               );
             })}
           </ul>
@@ -611,36 +620,22 @@ function Shop({ r, initials }: { r: R; initials: string }) {
         );
       })}
 
-      <Dialog open={!!prize} onOpenChange={(v) => !v && setPrize(null)}>
-        <DialogContent className="max-w-xs text-center">
-          {(() => {
-            const item = prize ? itemById(prize) : undefined;
-            if (!item) return null;
-            const slot = slotOf(item.kind);
-            return (
-              <div className={cn("flex flex-col items-center gap-3 pt-2", `rarity-${tileRarity(item)}`)}>
-                <p className="text-[12px] font-semibold text-[var(--rar)]">{tileRarity(item)}</p>
-                <motion.div initial={{ scale: 0.4, rotate: -10, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }} transition={{ type: "spring", stiffness: 260, damping: 14 }} className="shop-stage grid size-32 place-items-center rounded-[22px]">
-                  {preview(item)}
-                </motion.div>
-                <DialogTitle className="text-[24px]">{item.name}</DialogTitle>
-                <DialogDescription>{item.desc}</DialogDescription>
-                {slot && (
-                  <button
-                    onClick={() => {
-                      void r.equip(slot, item.id);
-                      setPrize(null);
-                    }}
-                    className="glass-tint mt-1 h-11 w-full rounded-full text-[14px] font-semibold text-accent-foreground"
-                  >
-                    Use it now
-                  </button>
-                )}
-              </div>
-            );
-          })()}
+      <Dialog open={!!inspect} onOpenChange={(open)=>!open && setInspect(null)}>
+        <DialogContent className="max-w-md">
+          {inspect && <>
+            <div className={cn("shop-detail-stage shop-stage mb-5 overflow-hidden rounded-[22px]", `rarity-${tileRarity(inspect)}`)}>{preview(inspect)}</div>
+            <DialogTitle>{SCENES.find(s=>`scene-${s.id}`===inspect.id)?.label ?? inspect.name}</DialogTitle>
+            <DialogDescription className="mt-2">{inspect.desc}</DialogDescription>
+            <p className="mt-3 text-[13px] text-foreground-muted">{inspect.kind==='icon' || inspect.kind==='frame' ? 'Appears on your profile across Docket.' : inspect.kind==='theme' ? 'Changes your workspace background. Includes light and dark versions.' : inspect.kind==='flame' ? 'Changes the streak flame everywhere you see it.' : inspect.kind==='effect' ? 'Plays when you finish an assignment or task. Tap the check above to try it.' : inspect.kind==='sound' ? 'Plays when you finish work. Tap play above to listen.' : inspect.kind==='glow' ? 'Adds a wash of colour to your Today greeting.' : 'Part of your personal Rewards collection.'}</p>
+            <div className="mt-5 border-t border-border pt-4">
+              {applying===inspect.id ? <TileButton disabled label="Applying…" /> : buying===inspect.id ? <TileButton disabled label="Unlocking…" /> : (inspect.badge ? earned.has(inspect.badge) : r.owns(inspect.id)) ? <TileButton label={inspect.kind==='theme' ? 'Use theme' : slotOf(inspect.kind) ? 'Equip' : 'Owned'} disabled={!slotOf(inspect.kind) && inspect.kind!=='theme'} onClick={()=>void applyItem(inspect)} /> : inspect.giftOnly || inspect.guideOnly || inspect.badge ? <TileButton disabled label={inspect.guideOnly?'For Docket Guides':inspect.badge?'Earn its badge to unlock':'Earn or receive this item'} /> : inspect.minLevel && level<inspect.minLevel ? <TileButton disabled label={`Unlocks at level ${inspect.minLevel}`} /> : <TileButton price={priceFor(inspect,today)} disabled={r.balance<priceFor(inspect,today)} label={r.balance<priceFor(inspect,today)?`${priceFor(inspect,today)-r.balance} more gems needed`:'Unlock'} onClick={()=>void purchaseItem(inspect)} />}
+              <p className="mt-2 text-center text-[12px] text-foreground-subtle">Your balance: {r.balance.toLocaleString()} gems</p>
+            </div>
+          </>}
         </DialogContent>
       </Dialog>
+
+
     </>
   );
 }
@@ -651,13 +646,13 @@ function TileButton({ label, onClick, disabled, on, price }: { label: string; on
       onClick={onClick}
       disabled={disabled}
       className={cn(
-        "flex h-9 w-full items-center justify-center gap-1.5 rounded-full text-[13px] font-semibold transition-[transform,filter,background-color] active:scale-[0.96] disabled:cursor-default",
+        "flex min-h-9 w-full flex-wrap items-center justify-center gap-1.5 rounded-full px-2 py-2 text-[12px] font-semibold leading-snug transition-[scale,filter,background-color] active:scale-[0.98] disabled:cursor-default",
         on ? "bg-[var(--rar)] text-white" : disabled ? "bg-overlay-hover text-foreground-muted" : "glass-tint text-accent-foreground hover:brightness-105"
       )}
     >
-      {price !== undefined && <Gem className="size-4" />}
+      <span>{label === "Buy" ? "Unlock" : label}</span>
+      {price !== undefined && <Gem className="size-3.5 shrink-0" />}
       {price !== undefined ? <span className="tabular-nums">{price}</span> : null}
-      {label !== "Buy" && <span className={price !== undefined ? "opacity-80" : ""}>{label}</span>}
     </button>
   );
 }

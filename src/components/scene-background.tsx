@@ -2,6 +2,7 @@
 
 import { memo, useEffect, useEffectEvent, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
+import { sceneAsset } from "@/lib/theme-scenes";
 import { useTheme, type Scene } from "@/components/theme-provider";
 import { customBackgroundStyle, type ExtractedTheme } from "@/lib/image-theme";
 import { VB_W, VB_H, VIEWBOX, ux, uy, ulen, StaticLayer, Stars, SunBody } from "@/components/scenes/kit";
@@ -918,7 +919,7 @@ function NewScenes({ scene }: { scene: Scene }) {
 }
 
 /** The picture of a scene (scripts/scene-thumbs.mjs, "-bg"). */
-export const scenePicture = (scene: string, mode: "light" | "dark") => `/scenes/${scene}-${mode}-bg.webp`;
+export const scenePicture = (scene: string, mode: "light" | "dark") => sceneAsset(scene, mode, "-bg");
 
 type Phase = "in" | "out" | "prep" | "still";
 
@@ -973,7 +974,7 @@ function SceneLayer({ scene, customTheme, mode, phase, onReady, onDone }: { scen
     };
   }, [src]);
   const end = (e: React.AnimationEvent) => e.target === e.currentTarget && onDone?.();
-  if (scene === "classic") return null;
+  if (scene === "classic") return <div className={cls} data-scene="classic" aria-hidden="true" style={{ background: "var(--background)" }} onAnimationEnd={end} />;
   if (scene === "custom") {
     if (!customTheme) return null;
     return <div className={cls} data-scene="custom" aria-hidden="true" style={customBackgroundStyle(customTheme)} onAnimationEnd={end} />;
@@ -981,7 +982,7 @@ function SceneLayer({ scene, customTheme, mode, phase, onReady, onDone }: { scen
   return (
     // The 4 KB thumbnail paints at once (slow or flaky wifi), and the full
     // picture loads over it.
-    <div className={cls} data-scene={scene} data-scene-theme={mode} aria-hidden="true" onAnimationEnd={end} style={{ backgroundImage: `url(/scenes/${scene}-${mode}.webp)`, backgroundSize: "cover", backgroundPosition: "center" }}>
+    <div className={cls} data-scene={scene} data-scene-theme={mode} aria-hidden="true" onAnimationEnd={end} style={{ backgroundImage: `url(${sceneAsset(scene, mode)})`, backgroundSize: "cover", backgroundPosition: "center" }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img ref={imgRef} className="scene-picture" src={src!} alt="" decoding="async" fetchPriority="high" draggable={false} />
       <div className="scene-details absolute inset-0">
@@ -1013,8 +1014,6 @@ const SceneArt = memo(function SceneArt({ scene }: { scene: Exclude<Scene, "clas
 type Stage = "prep" | "in" | "shown";
 type Layer = { key: number; scene: Scene; custom: ExtractedTheme | null; mode: "light" | "dark"; stage: Stage };
 
-const isEmpty = (l: Layer) => l.scene === "classic" || (l.scene === "custom" && !l.custom);
-
 /**
  * The app background. A change (scene, light/dark, custom photo) mounts a
  * new layer hidden ("prep"); when its picture has decoded it crossfades in
@@ -1028,8 +1027,10 @@ export function SceneBackground() {
   const top = layers[layers.length - 1];
   if (top.scene !== scene || top.custom !== customTheme || top.mode !== mode) {
     // Adjusting state during render (React's documented pattern).
-    const onScreen = layers.filter((l) => l.stage !== "prep").slice(-1);
-    setLayers([...onScreen.map((l) => ({ ...l, stage: "shown" as Stage })), { key: top.key + 1, scene, custom: customTheme, mode, stage: "prep" }]);
+    // An incoming picture keeps its current fade when another is picked.
+    // Promoting it to "shown" here snapped its opacity straight to 1.
+    const onScreen = layers.filter((l) => l.stage !== "prep");
+    setLayers([...onScreen, { key: top.key + 1, scene, custom: customTheme, mode, stage: "prep" }]);
   }
 
   const reveal = (key: number) =>
@@ -1040,7 +1041,13 @@ export function SceneBackground() {
       if (ls.length === 1 || document.hidden) return [{ ...t, stage: "shown" }];
       return [...ls.slice(0, -1), { ...t, stage: "in" }];
     });
-  const settle = () => setLayers((ls) => [{ ...ls[ls.length - 1], stage: "shown" }]);
+  const settle = (key: number) => setLayers((ls) => {
+    const index = ls.findIndex((l) => l.key === key && l.stage === "in");
+    if (index < 0) return ls;
+    // Only discard layers covered by this now-opaque picture. A newer
+    // loading/fading choice remains intact; stale callbacks do nothing.
+    return [{ ...ls[index], stage: "shown" }, ...ls.slice(index + 1)];
+  });
 
   // Backstops: a picture that never decodes still shows; a fade whose
   // animationend is skipped still finishes.
@@ -1059,18 +1066,13 @@ export function SceneBackground() {
 
   if (pathname === "/") return null;
 
-  const fading = top.stage === "in";
-  const toEmpty = isEmpty(top);
   return (
     <>
       {layers.map((l, i) => {
         const last = i === layers.length - 1;
         let phase: Phase = "still";
         if (last && l.stage === "prep") phase = "prep";
-        else if (fading && last) phase = toEmpty ? "still" : "in";
-        else if (fading && toEmpty) phase = "out";
-        // Whoever animates reports the end of the fade.
-        const reports = fading && (last ? !toEmpty : toEmpty && i === layers.length - 2);
+        else if (l.stage === "in") phase = "in";
         return (
           <SceneLayer
             key={l.key}
@@ -1079,7 +1081,7 @@ export function SceneBackground() {
             mode={l.mode}
             phase={phase}
             onReady={last && l.stage === "prep" ? () => reveal(l.key) : undefined}
-            onDone={reports ? settle : undefined}
+            onDone={l.stage === "in" ? () => settle(l.key) : undefined}
           />
         );
       })}

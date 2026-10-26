@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.10.3";
+export const VERSION = "1.11.0";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,26 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.11.0",
+    date: "2026-10-25",
+    title: "A calmer space, made yours",
+    summary: "Smoother motion, a new theme collection and a more thoughtful Rewards shop.",
+    highlights: [
+      { icon: "palette", title: "Find your kind of calm", text: "Twelve original themes in light and dark, from quiet textures to cedar forests and a hilltop observatory." },
+      { icon: "sparkles", title: "Make it yours", text: "Illustrated profile icons, refined frames and searchable shop collections with previews before you unlock." },
+      { icon: "layers", title: "Room to settle", text: "Calmer window and page transitions, steadier hover effects and a new receipt when Canvas confirms your submission." },
+    ],
+    items: [
+      "Theme studio now has Themes, Layout and Display. Adjust task spacing, glass or frosted panels, corners and background strength, with a live preview and settings saved on this browser.",
+      "Paper, Linen and Porcelain keep things minimal. Dunes, Lagoon, Moonrise, Ridgeline and Tidal add soft layers. Cedar, Cove, Observatory and Terraces create small worlds around your work.",
+      "Rewards puts personal progress first. The shop has curated collections, search, larger previews, seven illustrated icons and five new frames. Previous unlocks stay available.",
+      "Theme purchases happen inside the studio, where the Unlock button stays reachable. A failed purchase keeps your current theme and lets you retry.",
+      "Hover targets stay still, selection-pill rims keep their shape when dragged, and rapid theme changes continue from the current fade.",
+      "Windows open and close with shorter travel and a gentler settle. Page changes avoid competing heading, number and card entrances. Reduced motion and system contrast preferences are respected.",
+      "After Canvas confirms a link, file or text submission, a paper-to-seal receipt shows what arrived. Upload progress reflects actual bytes, and drafts stay protected while sending.",
+    ],
+  },
   {
     version: "1.10.3",
     date: "2026-10-25",

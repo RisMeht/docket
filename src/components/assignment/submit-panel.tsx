@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import { mutate as globalMutate } from "swr";
 import { AnimatePresence, motion } from "framer-motion";
-import { Upload, FileText, Link2, X, PenLine, Check, Camera, Plus, ArrowRight, AlertCircle, ExternalLink, Info } from "@/components/icons";
+import { Upload, FileText, Link2, X, PenLine, Check, Camera, Plus, ArrowRight, AlertCircle, ExternalLink, Info, Send } from "@/components/icons";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -13,6 +13,7 @@ import type { AssignmentDTO } from "@/lib/types";
 import { clearDraft, loadDraft, loadDraftFiles, saveDraft, saveDraftFiles, wordCount } from "@/lib/drafts";
 import { Writer } from "@/components/assignment/writer";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
+import { SubmissionReceipt } from "@/components/assignment/submission-receipt";
 
 export type DocketSubmitType = "online_upload" | "online_text_entry" | "online_url";
 
@@ -256,6 +257,7 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
   const [saved, setSaved] = useState(true);
   const [writerOpen, setWriterOpen] = useState(false);
   const [phase, setPhase] = useState<Phase>("idle");
+  const [receipt, setReceipt] = useState<{ kind: DocketSubmitType; detail: string } | null>(null);
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -264,6 +266,7 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const filesLoaded = useRef(false);
   const submitted = useRef(false);
+  const sending = useRef(false);
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
@@ -316,7 +319,7 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
   const canSubmit = ready && phase === "idle";
 
   async function addFiles(list: FileList | File[] | null | undefined, pasted = false) {
-    if (!canUpload) return;
+    if (!canUpload || sending.current) return;
     const incoming = Array.from(list ?? []).map((f, i) => (pasted ? namePasted(f, i) : f));
     if (!incoming.length) return;
     setMode("online_upload");
@@ -373,7 +376,14 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
   }
 
   async function submit() {
-    if (!canSubmit || !mode) return;
+    if (!canSubmit || !mode || sending.current) return;
+    sending.current = true;
+    const detail = mode === "online_upload"
+      ? files.length === 1 ? files[0].name : `${files.length} files · ${formatBytes(totalBytes)}`
+      : mode === "online_text_entry"
+        ? `${words.toLocaleString()} ${words === 1 ? "word" : "words"} · Text answer`
+        : link?.host ?? "Link submission";
+    setReceipt({ kind: mode, detail });
     setError(null);
     setProgress(0);
     // Only files take long enough to be worth a percentage.
@@ -425,7 +435,7 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
       files.forEach(releaseUrl);
       setWriterOpen(false);
       setPhase("done");
-      // Let the check draw in before the window celebrates and closes.
+      // Paper departs, the receipt seals, then the window settles closed.
       setTimeout(() => {
         // A submission can finish after the student opens a different
         // assignment. Refresh its data without closing the new window.
@@ -435,8 +445,9 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
         }
         if (onSubmitted) onSubmitted();
         else void globalMutate((key) => typeof key === "string" && key.startsWith("/api/assignments"));
-      }, 450);
+      }, window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 450 : 1400);
     } catch (err) {
+      sending.current = false;
       setPhase("idle");
       setError(err instanceof Error ? err.message : "Submission failed");
     }
@@ -457,7 +468,7 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
     const hasFiles = (e: DragEvent) => Array.from(e.dataTransfer?.types ?? []).includes("Files");
 
     function onPaste(e: ClipboardEvent) {
-      if (actions.current.writerOpen) return;
+      if (actions.current.writerOpen || sending.current) return;
       const pastedFiles = Array.from(e.clipboardData?.files ?? []);
       if (canUpload && pastedFiles.length) {
         e.preventDefault();
@@ -478,7 +489,7 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
     function onDragEnter(e: DragEvent) {
       if (!hasFiles(e)) return;
       depth++;
-      if (canUpload && !actions.current.writerOpen) setDragging(true);
+      if (canUpload && !sending.current && !actions.current.writerOpen) setDragging(true);
     }
     function onDragLeave(e: DragEvent) {
       if (!hasFiles(e)) return;
@@ -537,35 +548,22 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
           ? `Turn in ${link.kind ?? "link"}`
           : "Paste a link to turn in";
   const label = phase === "uploading" ? `Uploading ${Math.round(progress * 100)}%` : phase === "sending" ? "Sending to Canvas…" : readyLabel;
-  // The fill tracks the real upload, then eases on while Canvas files it.
-  const fill = phase === "uploading" ? progress * 0.7 : phase === "sending" ? 0.94 : 0;
-
-  if (phase === "done") {
-    return (
-      <motion.div
-        initial={{ opacity: 0, scale: 0.96 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.35, ease: EASE }}
-        className="flex flex-col items-center gap-3 px-4 py-10 text-center"
-      >
-        <span className="turnin-check flex size-16 items-center justify-center rounded-full bg-[#22c55e] text-white shadow-[0_10px_30px_-6px_rgba(34,197,94,0.55)]">
-          <svg viewBox="0 0 16 16" className="size-8" aria-hidden>
-            <path d="M4.2 8.4 L6.9 11 L11.8 5.6" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className="done-tick" />
-          </svg>
-        </span>
-        <p className="text-[20px] font-semibold tracking-tight text-foreground">Turned in</p>
-        <p className="text-[13px] text-foreground-muted">Canvas has it, and it&apos;s marked done.</p>
-      </motion.div>
-    );
-  }
+  // Only measured bytes get a progress fill. Waiting for Canvas is
+  // indeterminate, rather than a pretend percentage creeping toward 100.
+  const fill = phase === "uploading" ? progress : 0;
 
   return (
     <div className="flex flex-col gap-3.5">
+      {phase === "done" ? (
+        <SubmissionReceipt kind={receipt?.kind ?? mode} detail={receipt?.detail ?? "Received by Canvas"} />
+      ) : (
+      <>
       {supported.length > 1 && (
         <SlidingSegment
           fill
           value={mode}
           onChange={(m) => {
+            if (sending.current) return;
             setMode(m);
             setError(null);
           }}
@@ -709,6 +707,7 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
               <div className="relative">
                 <Link2 className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-foreground-subtle" />
                 <Input
+                  readOnly={busy}
                   value={url}
                   onChange={(e) => {
                     setUrl(e.target.value);
@@ -791,20 +790,24 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
         onClick={() => void submit()}
         disabled={!canSubmit}
         aria-busy={busy}
+        data-phase={phase}
         // In normal flow below the drop zone: pinning it to the bottom of
         // the scrolling panel made it slide over the drop zone.
         className={cn(
-          "turnin-btn z-10 flex h-12 w-full items-center justify-center gap-2 overflow-hidden rounded-full px-5 text-[15px] font-semibold transition-[transform,filter,color] duration-200",
+          "turnin-btn relative z-10 flex h-12 w-full items-center justify-center gap-2 overflow-hidden rounded-full px-5 text-[15px] font-semibold transition-[transform,filter,color] duration-200",
           ready || busy ? "glass-tint text-accent-foreground hover:brightness-105 active:scale-[0.98]" : "glass-control text-foreground-subtle"
         )}
       >
-        <span aria-hidden className="turnin-fill" style={{ transform: `scaleX(${fill})`, transitionDuration: phase === "sending" ? "9s" : "220ms" }} />
+        <span aria-hidden className="turnin-fill" style={{ transform: `scaleX(${fill})`, transitionDuration: "220ms" }} />
+        {busy && <span aria-hidden className="submission-button-shimmer pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]" />}
         <span className="relative flex items-center gap-2">
-          {mode === "online_upload" && !busy ? <Upload className="size-4" /> : busy ? null : <ArrowRight className="size-4" />}
-          {label}
+          {busy ? <span className="submission-send-icon" aria-hidden><Send className="size-4" /></span> : mode === "online_upload" ? <Upload className="size-4" /> : <ArrowRight className="size-4" />}
+          <span role={busy ? "status" : undefined}>{label}</span>
         </span>
         {canSubmit && <kbd className="relative hidden rounded-md bg-white/15 px-1.5 py-0.5 font-sans text-[11px] font-medium md:inline">⌘↵</kbd>}
       </button>
+      </>
+      )}
 
       <Writer
         open={writerOpen}

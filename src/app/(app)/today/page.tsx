@@ -348,10 +348,10 @@ export default function TodayPage() {
         {hasSide && (
         <motion.aside
           key="side"
-          initial={{ x: 460 }}
-          animate={{ x: 0 }}
-          exit={{ x: 460, transition: { duration: 0.32, ease: [0.4, 0, 1, 1] } }}
-          transition={{ type: "spring", stiffness: 260, damping: 30, mass: 0.9 }}
+          initial={{ transform: "translateX(12px)" }}
+          animate={{ transform: "translateX(0)" }}
+          exit={{ transform: "translateX(12px)", transition: { duration: 0.3, ease: [0.23, 1, 0.32, 1] } }}
+          transition={{ duration: 0.36, ease: [0.23, 1, 0.32, 1] }}
           className="order-2 flex flex-col @min-[68rem]/today:sticky @min-[68rem]/today:top-6"
         >
           <AnimatePresence initial={false}>

@@ -9,7 +9,7 @@ export interface ShopItem {
   kind: ShopKind;
   name: string;
   desc: string;
-  /** XP. 0 with `badge` means it unlocks by earning that badge. */
+  /** Gems. 0 with `badge` means it unlocks by earning that badge. */
   price: number;
   minLevel?: number;
   badge?: string;
@@ -23,8 +23,18 @@ export interface ShopItem {
   referral?: number;
 }
 
+/** Previous unlocks remain usable in the locker, but leave the new catalogue. */
+export const RETIRED_SHOP_ITEMS = new Set(["icon-runner", "icon-pin", "icon-flag", "icon-clock"]);
+
 /** Profile icon tiles: a gradient disc with a glyph, or custom art. */
-export const ICON_STYLES: Record<string, { glyph: string; from: string; to: string; art?: "gem" | "flame" | "crystal" }> = {
+export const ICON_STYLES: Record<string, { glyph: string; from: string; to: string; art?: "gem" | "flame" | "crystal" | "compass" | "peak" | "satellite" | "book" | "botanical" | "aperture" | "lantern" }> = {
+  "icon-folio": { glyph: "PenLine", from: "#9e8a6d", to: "#574c43", art: "book" },
+  "icon-botanical": { glyph: "Trees", from: "#8faaa0", to: "#365e55", art: "botanical" },
+  "icon-aperture": { glyph: "Camera", from: "#a3aab8", to: "#434f64", art: "aperture" },
+  "icon-lantern": { glyph: "Lightbulb", from: "#b89772", to: "#655363", art: "lantern" },
+  "icon-atlas": { glyph: "Target", from: "#aa9878", to: "#4c5954", art: "compass" },
+  "icon-summit": { glyph: "Trees", from: "#c39772", to: "#795b4a", art: "peak" },
+  "icon-satellite": { glyph: "Orbit", from: "#657394", to: "#283449", art: "satellite" },
   "icon-spark": { glyph: "Sparkles", from: "#60a5fa", to: "#8b5cf6" },
   "icon-flame": { glyph: "Flame", from: "#fb923c", to: "#ef4444" },
   "icon-bolt": { glyph: "Zap", from: "#fde047", to: "#f59e0b" },
@@ -90,9 +100,21 @@ export const GLOWS: Record<string, string> = {
   "glow-guide": "radial-gradient(circle at 70% 30%, rgba(251,191,36,0.7), rgba(255,255,255,0.35) 40%, rgba(245,158,11,0.3) 60%, transparent 75%)",
 };
 
-export const SCENE_PRICES: Record<string, number> = { racing: 150, city: 200, synthwave: 200, dragon: 250, space: 250 };
+export const SCENE_PRICES: Record<string, number> = { cedar: 180, cove: 180, observatory: 220, terrace: 180, lagoon: 180, moonrise: 220, racing: 150, city: 200, synthwave: 200, dragon: 250, space: 250 };
 
 export const SHOP: ShopItem[] = [
+  { id: "icon-folio", kind: "icon", name: "Folio", desc: "An open ivory book with a brass bookmark", price: 70 },
+  { id: "icon-botanical", kind: "icon", name: "Botanical", desc: "A pale sculpted branch on deep sage", price: 90, minLevel: 2 },
+  { id: "icon-aperture", kind: "icon", name: "Aperture", desc: "A six-blade lens in cool brushed silver", price: 120, minLevel: 2 },
+  { id: "icon-lantern", kind: "icon", name: "Lantern", desc: "A small warm light in smoked amber glass", price: 140, minLevel: 3 },
+  { id: "frame-graphite", kind: "frame", name: "Graphite", desc: "Satin charcoal with a fine silver edge", price: 80 },
+  { id: "frame-opal", kind: "frame", name: "Opal", desc: "A quiet iridescent rim in pearl and lavender", price: 160, minLevel: 3 },
+  { id: "icon-atlas", kind: "icon", name: "Atlas", desc: "An ivory compass on brushed olive", price: 100, minLevel: 2 },
+  { id: "icon-summit", kind: "icon", name: "Summit crest", desc: "Layered peaks in warm terracotta", price: 140, minLevel: 3 },
+  { id: "icon-satellite", kind: "icon", name: "Satellite", desc: "A silver moon with a fine gold orbit", price: 180, minLevel: 3 },
+  { id: "frame-brass", kind: "frame", name: "Brushed brass", desc: "A warm metallic rim, quietly lit", price: 90, minLevel: 2 },
+  { id: "frame-porcelain", kind: "frame", name: "Porcelain", desc: "An ivory enamel frame with a charcoal edge", price: 110, minLevel: 2 },
+  { id: "frame-tide", kind: "frame", name: "Sea glass", desc: "Translucent teal with a pale rim", price: 140, minLevel: 3 },
   // ---- Profile icons
   { id: "icon-spark", kind: "icon", name: "Spark", desc: "A little glimmer", price: 40 },
   { id: "icon-flame", kind: "icon", name: "Flame", desc: "For streak keepers", price: 70 },
@@ -235,7 +257,7 @@ export const SHOP: ShopItem[] = [
   { id: "fx-party", kind: "effect", name: "Party mode", desc: "Invite 10 friends", price: 0, giftOnly: true, referral: 10 },
   { id: "title-ambassador", kind: "title", name: "Docket Ambassador", desc: "Invite 10 friends", price: 0, giftOnly: true, referral: 10 },
   // ---- Themes
-  ...Object.entries(SCENE_PRICES).map(([scene, price]) => ({ id: `scene-${scene}`, kind: "theme" as const, name: scene, desc: "A cinematic background", price })),
+  ...Object.entries(SCENE_PRICES).map(([scene, price]) => ({ id: `scene-${scene}`, kind: "theme" as const, name: ({ terrace: "Terraces", synthwave: "Night Drive", dragon: "Ember", racing: "Circuit", city: "Metropolis", space: "Deep Space" } as Record<string, string>)[scene] ?? scene[0].toUpperCase() + scene.slice(1), desc: ({ cedar: "Layered cedar forests and a quiet woodland path", cove: "Sheltered headlands, pale sand and reflected light", observatory: "A small hilltop observatory beneath a field of stars", terrace: "Sculpted green terraces following the hillside", lagoon: "Soft water bands in misty jade", moonrise: "A pale moon above layered blue mountains" } as Record<string, string>)[scene] ?? "A background for your workspace", price })),
   // ---- Upgrades (permanent perks) and consumables
   { id: "perk-stash", kind: "perk", name: "Bigger stash", desc: "Hold 3 streak freezes instead of 2", price: 200, minLevel: 4 },
   { id: "perk-weekly", kind: "perk", name: "Weekly freeze", desc: "A free streak freeze every Monday, forever", price: 450, minLevel: 6 },

@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { motion } from "framer-motion";
 import { DateTime } from "luxon";
 import { ArrowRight } from "@/components/icons";
 import { useAssignments, useTasks } from "@/lib/hooks";
@@ -65,10 +64,7 @@ export function UpNext() {
   const open = () => (next.kind === "assignment" ? openAssignment(next.id) : openTask(next.id));
 
   return (
-    <motion.section
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4, ease: [0.23, 1, 0.32, 1] }}
+    <section
       className="glass @container/next group relative mt-4 cursor-pointer overflow-hidden rounded-[var(--radius-xl)] p-5 sm:px-6"
       onClick={open}
     >
@@ -102,6 +98,6 @@ export function UpNext() {
           <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-0.5" />
         </button>
       </div>
-    </motion.section>
+    </section>
   );
 }

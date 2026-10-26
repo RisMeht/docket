@@ -307,6 +307,7 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
+        instant
         showClose={false}
         className="search-sheet top-[9vh] flex max-h-[min(640px,82vh)] w-[calc(100vw-1.5rem)] max-w-3xl translate-y-0 flex-col gap-0 overflow-hidden p-0"
       >

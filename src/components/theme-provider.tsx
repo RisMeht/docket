@@ -2,16 +2,29 @@
 
 import { flushSync } from "react-dom";
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { ATELIER_SCENES } from "@/lib/theme-scenes";
 import type { ExtractedTheme } from "@/lib/image-theme";
 
 export type Theme = "light" | "dark";
-export type Scene = "classic" | "ocean" | "forest" | "beach" | "sunset" | "aurora" | "dragon" | "sakura" | "dino" | "space" | "racing" | "synthwave" | "city" | "alpine" | "reef" | "rain" | "garden" | "custom";
+export type Scene = typeof ATELIER_SCENES[number] | "classic" | "ocean" | "forest" | "beach" | "sunset" | "aurora" | "dragon" | "sakura" | "dino" | "space" | "racing" | "synthwave" | "city" | "alpine" | "reef" | "rain" | "garden" | "custom";
 const STORAGE_KEY = "docket-theme";
 const SCENE_STORAGE_KEY = "docket-scene";
 const CUSTOM_THEME_KEY = "docket-custom-theme";
-export type SceneGroup = "Quiet" | "Cinematic" | "Living";
+export type SceneGroup = "Minimal" | "Landscapes" | "Detailed" | "Quiet" | "Cinematic" | "Living";
 export const SCENES: { id: Exclude<Scene, "custom">; label: string; group: SceneGroup }[] = [
+  { id: "paper", label: "Paper", group: "Minimal" },
+  { id: "dunes", label: "Dunes", group: "Landscapes" },
+  { id: "lagoon", label: "Lagoon", group: "Landscapes" },
+  { id: "moonrise", label: "Moonrise", group: "Landscapes" },
+  { id: "linen", label: "Linen", group: "Minimal" },
+  { id: "porcelain", label: "Porcelain", group: "Minimal" },
+  { id: "ridgeline", label: "Ridgeline", group: "Landscapes" },
+  { id: "tidal", label: "Tidal", group: "Landscapes" },
+  { id: "cedar", label: "Cedar", group: "Detailed" },
+  { id: "cove", label: "Cove", group: "Detailed" },
+  { id: "observatory", label: "Observatory", group: "Detailed" },
+  { id: "terrace", label: "Terraces", group: "Detailed" },
   { id: "classic", label: "Studio", group: "Quiet" },
   { id: "ocean", label: "Coast", group: "Quiet" },
   { id: "alpine", label: "Alpine", group: "Quiet" },
@@ -82,7 +95,7 @@ export const THEME_INIT_SCRIPT = `
     var t = localStorage.getItem('${STORAGE_KEY}');
     if (t !== 'light' && t !== 'dark') t = 'light';
     var s = localStorage.getItem('${SCENE_STORAGE_KEY}');
-    if (!s || !['classic','ocean','forest','beach','sunset','aurora','dragon','sakura','dino','space','racing','synthwave','city','alpine','reef','rain','garden','custom'].includes(s)) s = 'classic';
+    if (!s || !${JSON.stringify([...SCENES.map((scene) => scene.id), 'custom'])}.includes(s)) s = 'classic';
     if (s === 'custom') {
       var raw = localStorage.getItem('${CUSTOM_THEME_KEY}');
       var custom = raw ? JSON.parse(raw) : null;
@@ -116,6 +129,13 @@ export const THEME_INIT_SCRIPT = `
         r.setProperty('--accent-ring', 'color-mix(in srgb, ' + accent + ' 35%, transparent)');
       }
       if (localStorage.getItem('docket-still') === '1') document.documentElement.setAttribute('data-still', '');
+      var display = {};
+      try { display = JSON.parse(localStorage.getItem('docket-display') || '{}') || {}; } catch (e) {}
+      var dr = document.documentElement;
+      dr.dataset.density = ['compact','spacious'].includes(display.density) ? display.density : 'comfortable';
+      dr.dataset.panels = display.panels === 'frosted' ? 'frosted' : 'glass';
+      dr.dataset.corners = display.corners === 'soft' ? 'soft' : 'rounded';
+      dr.style.setProperty('--scene-strength', String(typeof display.background === 'number' && isFinite(display.background) ? Math.round(Math.max(30, Math.min(100, display.background))) / 100 : 1));
     }
     document.documentElement.setAttribute('data-theme', t);
     document.documentElement.setAttribute('data-scene', s);
@@ -124,7 +144,7 @@ export const THEME_INIT_SCRIPT = `
       var pre = document.createElement('link');
       pre.rel = 'preload';
       pre.as = 'image';
-      pre.href = '/scenes/' + s + '-' + t + '-bg.webp';
+      pre.href = '/scenes/' + s + '-' + t + (${JSON.stringify(ATELIER_SCENES)}.includes(s) ? '.svg' : '-bg.webp');
       pre.setAttribute('fetchpriority', 'high');
       document.head.appendChild(pre);
     }
@@ -173,20 +193,29 @@ function crossfade(apply: () => void) {
   requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove("theme-switching")));
 }
 
+const subscribeHydration = () => () => {};
+
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<Theme>("light");
   const [scene, setSceneState] = useState<Scene>("classic");
   const [customTheme, setCustomThemeState] = useState<ExtractedTheme | null>(null);
 
-  useEffect(() => {
-    const storedTheme = localStorage.getItem(STORAGE_KEY);
-    setThemeState(storedTheme === "dark" ? "dark" : "light");
-    const stored = readStoredCustomTheme();
-    setCustomThemeState(stored);
-    const storedScene = localStorage.getItem(SCENE_STORAGE_KEY);
-    const validScenes = [...SCENES.map((s) => s.id), "custom"];
-    setSceneState(validScenes.includes(storedScene as Scene) && (storedScene !== "custom" || stored) ? (storedScene as Scene) : "classic");
-  }, []);
+  const hydrated = useSyncExternalStore(subscribeHydration, () => true, () => false);
+  const [restored, setRestored] = useState(false);
+  // Read browser preferences once after hydration, before rendering the
+  // themed children. The init script already applied their CSS before paint.
+  if (hydrated && !restored) {
+    setRestored(true);
+    try {
+      const storedTheme = localStorage.getItem(STORAGE_KEY);
+      setThemeState(storedTheme === "dark" ? "dark" : "light");
+      const stored = readStoredCustomTheme();
+      setCustomThemeState(stored);
+      const storedScene = localStorage.getItem(SCENE_STORAGE_KEY);
+      const validScenes = [...SCENES.map((s) => s.id), "custom"];
+      setSceneState(validScenes.includes(storedScene as Scene) && (storedScene !== "custom" || stored) ? (storedScene as Scene) : "classic");
+    } catch { /* Storage can be unavailable in private browsing. */ }
+  }
 
   function applyTheme(next: Theme) {
     setThemeState(next);

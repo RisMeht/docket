@@ -78,8 +78,8 @@ export function AnimatedStarToggle({
         navigator.vibrate?.(10);
         onClick(e);
       }}
-      whileTap={{ scale: 0.8, rotate: -15 }}
-      className={cn("shrink-0 text-foreground-subtle transition-colors hover:text-warning", className)}
+      whileTap={{ scale: 0.96 }}
+      className={cn("shrink-0 text-foreground-subtle transition-[color,opacity] duration-200 hover:text-warning", className)}
       aria-label={starred ? "Unstar" : "Star"}
     >
       {/*

@@ -39,7 +39,7 @@ export function PageHeading({
           <h1
             key={titleKey}
             className={cn(
-              "heading-in text-balance text-[24px] font-semibold leading-[1.15] tracking-[-0.025em] text-foreground [overflow-wrap:anywhere] sm:text-[28px]",
+              "text-balance text-[24px] font-semibold leading-[1.15] tracking-[-0.025em] text-foreground [overflow-wrap:anywhere] sm:text-[28px]",
               eyebrow && "mt-1",
               titleKey && "cal-title"
             )}

@@ -126,6 +126,8 @@ export function useRewards() {
     setPrefs: (prefs: Partial<Omit<RewardPrefs, "weeklyGrant">>) => run({ type: "prefs", prefs }),
     owns: (id: string) => !!state?.unlocked.includes(id),
     maxFreezes: maxFreezesFor(state?.unlocked ?? []),
+    /** Normal purchases expose success so previews only equip after acceptance. */
+    purchase: (id: string, name: string) => run({ type: "buy", id }, `${name} is yours`),
     buy: async (id: string, name: string) => {
       const ok = await run({ type: "buy", id }, id === "mystery" ? undefined : `${name} is yours`);
       const prize = ok && id === "mystery" ? lastPrize : null;

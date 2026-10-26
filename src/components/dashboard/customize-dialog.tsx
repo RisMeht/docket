@@ -1,26 +1,32 @@
 "use client";
 
-import { memo, useEffect, useRef, useState } from "react";
-import { Check, X, Palette, LayoutDashboard, BarChart3, AlertTriangle, Star, Sun, Moon, ImagePlus, Loader2, RefreshCw, Lock, Sparkles } from "@/components/icons";
+import { memo, useRef, useState } from "react";
+import { Check, X, BarChart3, AlertTriangle, Star, Sun, Moon, ImagePlus, Loader2, RefreshCw, Lock, Sparkles } from "@/components/icons";
 import { toast } from "sonner";
 import { DialogClose } from "@radix-ui/react-dialog";
 import { AnimatePresence, motion } from "framer-motion";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
+import { sceneAsset, RETIRED_SCENES } from "@/lib/theme-scenes";
 import { useTheme, SCENES, type Scene } from "@/components/theme-provider";
+import { useAssignments } from "@/lib/hooks";
 import { useRewards } from "@/lib/use-rewards";
 import { SCENE_PRICES } from "@/lib/rewards/catalog";
 import { extractThemeFromImage, customBackgroundStyle, BLENDS } from "@/lib/image-theme";
+import { DEFAULT_DISPLAY, useDisplayPreferences } from "@/lib/display-prefs";
 import { useDashboardWidgets } from "@/lib/dashboard-widgets";
 import { cn } from "@/lib/utils";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { ACCENT_SWATCHES, getAccent, getStill, setAccent, setStill } from "@/lib/appearance-prefs";
 
 const SCENE_GROUPS = [
+  { name: "Minimal", note: "Quiet textures and open space." },
+  { name: "Landscapes", note: "Soft layers, water and changing light." },
+  { name: "Detailed", note: "Small worlds with room for your work." },
   { name: "Quiet", note: "Soft landscapes and changing light." },
   { name: "Cinematic", note: "Deep colour, city light, and scale." },
   { name: "Living", note: "Organic forms and brighter colour." },
-].map((group) => ({ ...group, scenes: SCENES.filter((scene) => scene.group === group.name) }));
+].map((group) => ({ ...group, scenes: SCENES.filter((scene) => scene.group === group.name && !RETIRED_SCENES.has(scene.id)) }));
 
 const WIDGET_ROWS: { key: "missingAlerts" | "starred" | "stats" | "progress"; label: string; description: string }[] = [
   { key: "progress", label: "Progress", description: "Level, streak and daily quests (Rewards)" },
@@ -32,7 +38,7 @@ const WIDGET_ROWS: { key: "missingAlerts" | "starred" | "stats" | "progress"; la
 /** Pre-rendered scene pictures (scripts/scene-thumbs.mjs). Live SVG scenes
  * here meant every theme click re-drew 17 detailed scenes inside the
  * window, which Chrome showed half-drawn (the white flashes). */
-const sceneImage = (id: string, mode: "light" | "dark", tall = false) => `/scenes/${id}-${mode}${tall ? "-tall" : ""}.webp`;
+const sceneImage = (id: string, mode: "light" | "dark", tall = false) => sceneAsset(id, mode, tall ? "-tall" : "");
 
 /** A scene tile: a picture of the real scene. */
 const SceneTile = memo(function SceneTile({ id, label, active, mode, onPick, price }: { id: Exclude<Scene, "custom">; label: string; active: boolean; mode: "light" | "dark"; onPick: () => void; price?: number }) {
@@ -40,6 +46,7 @@ const SceneTile = memo(function SceneTile({ id, label, active, mode, onPick, pri
     <button
       onClick={onPick}
       aria-pressed={active}
+      aria-label={`${label}${price !== undefined ? `, ${price} gems` : ""}`}
       data-scene={id}
       className={cn(
         "scene-tile group relative isolate aspect-[16/10] overflow-hidden rounded-[18px] text-left transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2",
@@ -50,7 +57,7 @@ const SceneTile = memo(function SceneTile({ id, label, active, mode, onPick, pri
       style={id === "classic" ? { background: "linear-gradient(160deg, var(--background-elevated), var(--surface-2))" } : undefined}
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      {id !== "classic" && <img src={sceneImage(id, mode)} alt="" draggable={false} decoding="async" className="absolute inset-0 size-full object-cover" />}
+      {id !== "classic" && <img src={sceneImage(id, mode)} alt="" draggable={false} loading="lazy" decoding="async" className="absolute inset-0 size-full object-cover" />}
       {id === "classic" && (
         <span aria-hidden className="absolute inset-3 flex flex-col gap-1.5 rounded-[10px] bg-surface/80 p-2 shadow-sm">
           <span className="h-1.5 w-10 rounded-full bg-foreground/50" />
@@ -61,18 +68,14 @@ const SceneTile = memo(function SceneTile({ id, label, active, mode, onPick, pri
       <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/65 via-black/15 to-transparent" />
       <span className="absolute inset-x-2.5 bottom-2 flex items-center justify-between gap-2 text-left text-[13px] font-semibold tracking-[-0.01em] text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.6)]">
         <span className="truncate">{label}</span>
-        {price !== undefined && (
-          <span className="flex shrink-0 items-center gap-1 rounded-full bg-black/55 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-white">
-            <Lock className="size-2.5" weight="bold" /> {price} XP
-          </span>
-        )}
-        <span className={cn("flex size-[18px] shrink-0 items-center justify-center rounded-full border border-white/70 bg-white text-black shadow-sm transition-[opacity,transform] duration-300", active ? "scale-100 opacity-100" : "scale-50 opacity-0")}>
+        {active && <span className="flex size-[18px] shrink-0 items-center justify-center rounded-full border border-white/70 bg-white text-black shadow-sm">
           <Check className="size-2.5" strokeWidth={3.5} />
-        </span>
+        </span>}
       </span>
+      {price !== undefined && <span className="absolute left-2 top-2 flex items-center gap-1 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-white"><Lock className="size-2.5" weight="bold" /> {price} gems</span>}
     </button>
   );
-}, (before, after) => before.id === after.id && before.label === after.label && before.active === after.active && before.mode === after.mode && before.price === after.price);
+});
 
 /** "Make your own": a photo (with softness and brightness), or one tap on
  * a colour blend. */
@@ -132,7 +135,7 @@ function CustomMaker() {
                 aria-pressed={on}
                 onClick={() => setCustomTheme({ image: "", css: b.css, accent: b.accent, accentHover: b.accentHover, isDark: b.isDark })}
                 className={cn(
-                  "relative rounded-[12px] transition-[transform,box-shadow] duration-300 hover:scale-[1.04] active:scale-95",
+                  "relative rounded-[12px] transition-[transform,box-shadow] duration-300 active:scale-[0.98]",
                   on ? "ring-2 ring-foreground ring-offset-2 ring-offset-background" : "shadow-[inset_0_0_0_1px_rgba(0,0,0,0.08)]"
                 )}
                 style={{ background: b.css }}
@@ -186,7 +189,7 @@ function Slider({ label, min, max, step, value, onChange, format }: { label: str
         step={step}
         value={value}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="docket-range h-1.5 flex-1 cursor-pointer"
+        className="docket-range h-1.5 min-w-0 flex-1 cursor-pointer"
         style={{ ["--fill" as string]: `${((value - min) / (max - min)) * 100}%` }}
       />
       <span className="w-12 shrink-0 text-right text-[12px] tabular-nums text-foreground-subtle">{format(value)}</span>
@@ -194,19 +197,19 @@ function Slider({ label, min, max, step, value, onChange, format }: { label: str
   );
 }
 
-type Section = "appearance" | "today";
+type Section = "appearance" | "today" | "display";
 
 const WIDGET_ICONS = { stats: BarChart3, missingAlerts: AlertTriangle, starred: Star, progress: Sparkles } as const;
 
 /** The preview's picture: a new scene settles in over the old one (a soft
  * zoom and fade on the compositor), then the old one is dropped. */
 function PreviewPictures({ src }: { src: string | null }) {
-  const [shown, setShown] = useState<{ src: string | null; key: number }[]>(() => [{ src, key: 0 }]);
+  const [shown, setShown] = useState<{ src: string | null; key: number; settled: boolean }[]>(() => [{ src, key: 0, settled: true }]);
   const last = shown[shown.length - 1];
-  if (last.src !== src) setShown(src && last.src ? [last, { src, key: last.key + 1 }] : [{ src, key: last.key + 1 }]);
+  if (last.src !== src) setShown(src && last.src ? [...shown, { src, key: last.key + 1, settled: false }] : [{ src, key: last.key + 1, settled: true }]);
   return (
     <>
-      {shown.map((p, i) =>
+      {shown.map((p) =>
         p.src ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -214,8 +217,11 @@ function PreviewPictures({ src }: { src: string | null }) {
             src={p.src}
             alt=""
             draggable={false}
-            className={cn("absolute inset-0 size-full object-cover", i === shown.length - 1 && shown.length > 1 && "preview-settle")}
-            onAnimationEnd={() => setShown((s) => s.slice(-1))}
+            className={cn("absolute inset-0 size-full object-cover", !p.settled && "preview-settle")}
+            onAnimationEnd={() => setShown((s) => {
+              const index = s.findIndex((layer)=>layer.key===p.key);
+              return index<0 ? s : [{...s[index],settled:true},...s.slice(index+1)];
+            })}
           />
         ) : null
       )}
@@ -227,55 +233,27 @@ function PreviewPictures({ src }: { src: string | null }) {
 function LivePreview() {
   const { scene, customTheme, theme } = useTheme();
   const [widgets] = useDashboardWidgets();
+  const { assignments } = useAssignments();
+  const next = assignments.filter(a=>!a.hidden && a.status!=="completed" && a.status!=="excused").slice(0,3);
+  const missing = assignments.filter(a=>!a.hidden && (a.status==="missing" || a.status==="overdue")).length;
   const bg = scene === "custom" && customTheme ? customBackgroundStyle(customTheme) : scene === "classic" ? { background: "var(--background-elevated)" } : undefined;
   return (
     <div className="relative isolate flex min-h-0 flex-1 flex-col overflow-hidden rounded-[20px] shadow-[0_12px_32px_-14px_rgba(0,0,0,0.45)]">
       <span aria-hidden className="absolute inset-0 -z-10 overflow-hidden" style={bg}>
         <PreviewPictures src={scene !== "custom" && scene !== "classic" ? sceneImage(scene, theme, true) : null} />
       </span>
-      <div className="relative flex flex-col gap-2 p-3">
-        <div className="glass rounded-[12px] px-3 py-2.5">
-          <span className="block h-1.5 w-12 rounded-full bg-foreground/20" />
-          <span className="mt-1.5 block h-3 w-28 rounded-full bg-foreground/70" />
+      <div className="relative flex flex-col gap-3 p-3">
+        <div className="glass relative rounded-[14px] p-3">
+          <p className="text-[11px] text-foreground-muted">Your workspace</p>
+          <p className="mt-1 text-[24px] font-semibold tracking-tight text-foreground">Today</p>
+          {widgets.stats && <p className="mt-2 text-[11px] text-foreground-muted">{assignments.length} assignments · {missing} missing</p>}
         </div>
-        <AnimatePresence initial={false}>
-          {widgets.stats && (
-            <motion.div key="stats" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
-              <div className="grid grid-cols-3 gap-1.5">
-                {["var(--accent)", "var(--danger)", "var(--success)"].map((c, i) => (
-                  <div key={i} className="glass flex flex-col items-center gap-1 rounded-[10px] py-2">
-                    <span className="size-3 rounded-full" style={{ background: c, opacity: 0.85 }} />
-                    <span className="h-1 w-6 rounded-full bg-foreground/25" />
-                  </div>
-                ))}
-              </div>
-            </motion.div>
-          )}
-          {widgets.missingAlerts && (
-            <motion.div key="missing" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
-              <div className="glass flex items-center gap-2 rounded-[10px] px-2.5 py-2" style={{ boxShadow: "inset 3px 0 0 var(--danger)" }}>
-                <span className="h-1.5 w-20 rounded-full bg-danger/70" />
-              </div>
-            </motion.div>
-          )}
-          {widgets.starred && (
-            <motion.div key="starred" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
-              <div className="glass flex items-center gap-2 rounded-[10px] px-2.5 py-2" style={{ boxShadow: "inset 3px 0 0 var(--warning)" }}>
-                <Star className="size-2.5 fill-warning text-warning" />
-                <span className="h-1.5 w-16 rounded-full bg-foreground/30" />
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-        <div className="glass flex flex-col gap-1.5 rounded-[12px] p-2">
-          {[0.7, 0.55, 0.62].map((w, i) => (
-            <div key={i} className="flex items-center gap-2">
-              <span className="size-2.5 shrink-0 rounded-full border-[1.5px] border-foreground/30" />
-              <span className="h-1.5 rounded-full bg-foreground/30" style={{ width: `${w * 100}%` }} />
-            </div>
-          ))}
-          <span className="mt-0.5 h-5 w-16 self-end rounded-full bg-accent" />
+        <div className="glass relative flex flex-col gap-3 rounded-[14px] p-3">
+          <p className="text-[12px] font-semibold text-foreground">Your assignments</p>
+          {next.length ? next.map(a=><div key={a.id} className="flex items-center gap-2"><span className="size-3 shrink-0 rounded-full border border-foreground-subtle" /><span className="min-w-0 truncate text-[11px] text-foreground-muted">{a.name}</span></div>) : <p className="text-[11px] text-foreground-muted">Your next assignment will appear here.</p>}
+          <span className="self-start rounded-full bg-accent px-3 py-1.5 text-[11px] font-semibold text-accent-foreground">New task</span>
         </div>
+        {widgets.starred && <div className="glass relative flex items-center gap-2 rounded-[14px] p-3"><Star className="size-3.5 text-warning"/><span className="text-[11px] text-foreground-muted">Starred work</span></div>}
       </div>
       <span className="relative mt-auto m-3 self-start rounded-full border border-white/25 bg-black/25 px-3 py-1 text-[12px] font-semibold text-white backdrop-blur-md">
         {scene === "custom" ? "Your photo" : (SCENES.find((x) => x.id === scene)?.label ?? "Classic")} · {theme === "dark" ? "Dark" : "Light"}
@@ -296,32 +274,43 @@ export function CustomizeDashboardDialog({
   const { theme, setTheme, scene, setScene } = useTheme();
   // Cinematic scenes are bought with XP; one you already use is yours.
   const rewards = useRewards();
+  const [unlock, setUnlock] = useState<{ id: Exclude<Scene, "custom">; label: string; price: number } | null>(null);
+  const [unlocking, setUnlocking] = useState(false);
+  const [unlockError, setUnlockError] = useState<string | null>(null);
+  const purchasePending = useRef(false);
   const lockedPrice = (id: string) => {
     const price = SCENE_PRICES[id];
-    if (price === undefined || !rewards.ready || rewards.shared || !rewards.enabled || scene === id || rewards.owns(`scene-${id}`)) return undefined;
+    if (price === undefined || rewards.shared || !rewards.enabled || scene === id || rewards.owns(`scene-${id}`)) return undefined;
     return price;
   };
   function pickScene(id: Exclude<Scene, "custom">, label: string) {
+    if (purchasePending.current) return;
+    setUnlockError(null);
     const price = lockedPrice(id);
-    if (price === undefined) return setScene(id);
-    if (rewards.balance < price) return toast(`${label} costs ${price} XP`, { description: `You have ${rewards.balance}. Finish a few things to unlock it.` });
-    toast(`Unlock ${label} for ${price} XP?`, {
-      action: { label: "Unlock", onClick: () => void rewards.buy(`scene-${id}`, label).then((ok) => ok && setScene(id)) },
-    });
+    if (price !== undefined && !rewards.ready) return toast("Loading your gem balance…");
+    if (price === undefined) { setUnlock(null); return setScene(id); }
+    setUnlock({ id, label, price });
   }
-  // Warm the picture cache so switching scenes or light/dark never waits
-  // on a download (about 600KB for every scene, both modes).
-  useEffect(() => {
-    if (!open) return;
-    for (const { id } of SCENES) {
-      if (id === "classic") continue;
-      for (const m of ["light", "dark"] as const) {
-        new Image().src = sceneImage(id, m);
-        new Image().src = sceneImage(id, m, true);
-      }
+  async function unlockScene() {
+    if (!unlock || purchasePending.current || rewards.balance < unlock.price) return;
+    purchasePending.current = true;
+    setUnlocking(true);
+    setUnlockError(null);
+    try {
+      if (await rewards.purchase(`scene-${unlock.id}`, unlock.label)) {
+        setScene(unlock.id);
+        setUnlock(null);
+      } else setUnlockError("Couldn't confirm the unlock. Check your connection and try again.");
+    } finally {
+      purchasePending.current = false;
+      setUnlocking(false);
     }
-  }, [open]);
+  }
+  // Tiles load as they approach the scroll viewport. Opening the studio
+  // must not download every full-size theme in both brightness modes.
   const [widgets, updateWidgets] = useDashboardWidgets();
+  const [query, setQuery] = useState("");
+  const [display, updateDisplay] = useDisplayPreferences();
   const [section, setSection] = useState<Section>(initialTab === "appearance" ? "appearance" : "today");
   const shownWidgets = WIDGET_ROWS.filter((r) => widgets[r.key]).length;
 
@@ -329,19 +318,20 @@ export function CustomizeDashboardDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       {/* A two-pane studio: a live preview on the left, the controls on the
           right. One fixed size, so switching sections never moves it. */}
-      <DialogContent showClose={false} onOpenAutoFocus={(e) => e.preventDefault()} className="flex h-[min(680px,calc(100dvh-2rem))] max-w-4xl flex-col gap-0 overflow-hidden p-0 md:flex-row">
+      <DialogContent showClose={false} className="flex h-[min(680px,calc(100dvh-2rem))] max-w-4xl flex-col gap-0 overflow-hidden p-0 md:flex-row">
         <aside className="flex shrink-0 flex-col gap-4 border-b border-border bg-overlay-hover/40 p-4 md:w-[290px] md:border-b-0 md:border-r md:p-5">
           <div>
             <DialogTitle className="text-[20px] font-semibold tracking-tight">Theme studio</DialogTitle>
-            <p className="mt-0.5 text-[13px] text-foreground-muted">Shape the backdrop and colour of your workspace.</p>
+            <p className="mt-0.5 text-[13px] text-foreground-muted">Make Docket feel like yours. Changes show immediately.</p>
           </div>
           <SlidingSegment
             fill
             value={section}
             onChange={setSection}
             options={[
-              { value: "appearance" as const, label: <span className="flex items-center gap-1.5 whitespace-nowrap"><Palette className="size-3.5" /> Appearance</span> },
-              { value: "today" as const, label: <span className="flex items-center gap-1.5 whitespace-nowrap"><LayoutDashboard className="size-3.5" /> Widgets</span> },
+              { value: "appearance" as const, label: <span className="flex items-center gap-1.5 whitespace-nowrap">Themes</span> },
+              { value: "today" as const, label: <span className="flex items-center gap-1.5 whitespace-nowrap">Layout</span> },
+              { value: "display" as const, label: "Display" },
             ]}
           />
           <div className="hidden min-h-0 flex-1 md:flex md:flex-col">
@@ -351,50 +341,33 @@ export function CustomizeDashboardDialog({
 
         <div className="relative flex min-h-0 flex-1 flex-col">
           {/* Inline position: the glass material's own rule would beat "absolute". */}
-          <DialogClose style={{ position: "absolute" }} className="glass-control right-4 top-4 z-10 flex size-8 items-center justify-center rounded-full text-foreground-subtle transition-colors hover:text-foreground">
+          <DialogClose style={{ position: "absolute" }} aria-label="Close theme studio" className="glass-control right-4 top-4 z-10 flex size-8 items-center justify-center rounded-full text-foreground-subtle transition-colors hover:text-foreground">
             <X className="size-3.5" />
           </DialogClose>
-          <div key={section} className="cust-in min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-6 pt-5 md:px-7">
+          <div key={section} className=" min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-6 pt-5 md:px-7">
             {section === "appearance" ? (
               <div className="flex flex-col gap-7">
-                <Group title="Mode">
-                  <div className="grid grid-cols-2 gap-3">
-                    {(["light", "dark"] as const).map((m) => (
-                      <button
-                        key={m}
-                        onClick={() => setTheme(m)}
-                        aria-pressed={theme === m}
-                        className={cn(
-                          "group flex flex-col gap-2 rounded-[18px] p-2 text-left transition-[box-shadow,transform] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.97]",
-                          theme === m ? "ring-2 ring-accent ring-offset-2 ring-offset-background shadow-md" : "glass-control"
-                        )}
-                      >
-                        <span className={cn("flex h-20 flex-col gap-1.5 rounded-[12px] p-2.5", m === "light" ? "bg-[#f4f7fb]" : "bg-[#141821]")}>
-                          <span className={cn("h-2 w-14 rounded-full", m === "light" ? "bg-[#1f2937]/70" : "bg-white/80")} />
-                          <span className={cn("h-1.5 w-20 rounded-full", m === "light" ? "bg-[#1f2937]/25" : "bg-white/25")} />
-                          <span className={cn("mt-auto h-5 rounded-[6px]", m === "light" ? "bg-white shadow-sm" : "bg-white/10")} />
-                        </span>
-                        <span className="flex items-center gap-1.5 px-1 pb-0.5 text-[14px] font-semibold text-foreground">
-                          {m === "light" ? <Sun className="size-4" /> : <Moon className="size-4" />}
-                          {m === "light" ? "Light" : "Dark"}
-                          {theme === m && <Check className="ml-auto size-4 text-accent" strokeWidth={3} />}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
+                <Group title="Panel brightness">
+                  <SlidingSegment fill value={theme} onChange={setTheme} options={[
+                    {value:"light" as const,label:<span className="flex items-center gap-2"><Sun className="size-4" />Light</span>},
+                    {value:"dark" as const,label:<span className="flex items-center gap-2"><Moon className="size-4" />Dark</span>},
+                  ]} />
                 </Group>
 
-                <Group title="Atmosphere" hint="Animated scenery behind your workspace.">
+                {SCENES.some((s)=>RETIRED_SCENES.has(s.id) && (scene===s.id || rewards.owns(`scene-${s.id}`))) && <Group title="Previous unlocks" hint="Your earlier themes are still yours."><div className="grid grid-cols-2 gap-3">{SCENES.filter((s)=>RETIRED_SCENES.has(s.id) && (scene===s.id || rewards.owns(`scene-${s.id}`))).map(({id,label})=><SceneTile key={id} id={id} label={label} active={scene===id} mode={theme} onPick={()=>setScene(id)} />)}</div></Group>}
+
+                <Group title="Theme collection" hint="Original artwork and familiar landscapes. Select a theme to use it.">
+                  <input value={query} onChange={(event) => setQuery(event.target.value)} aria-label="Find a theme" placeholder="Find a theme…" className="glass-field mb-4 h-10 w-full rounded-full px-4 text-[14px] outline-none focus-visible:ring-2 focus-visible:ring-accent" />
                   <div data-tour="scenes" className="flex flex-col gap-5">
-                    {SCENE_GROUPS.map((g) => (
+                    {SCENE_GROUPS.filter((g) => g.scenes.some((s) => s.label.toLowerCase().includes(query.toLowerCase()))).map((g) => (
                       // Padding keeps the active ring inside the group's paint clip.
                       <div key={g.name} className="scene-group -m-2 p-2">
                         <div className="mb-2 flex items-baseline justify-between gap-2">
                           <p className="text-[12px] font-semibold text-foreground-subtle">{g.name}</p>
                           <p className="text-[11px] text-foreground-subtle">{g.note}</p>
                         </div>
-                        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                          {g.scenes.map(({ id, label }) => (
+                        <div className="grid grid-cols-2 gap-3">
+                          {g.scenes.filter((s) => s.label.toLowerCase().includes(query.toLowerCase())).map(({ id, label }) => (
                             <SceneTile key={id} id={id} label={label} active={scene === id} mode={theme} price={lockedPrice(id)} onPick={() => pickScene(id, label)} />
                           ))}
                         </div>
@@ -403,12 +376,16 @@ export function CustomizeDashboardDialog({
                   </div>
                 </Group>
 
+                  {!SCENE_GROUPS.some((g)=>g.scenes.some((s)=>s.label.toLowerCase().includes(query.toLowerCase()))) && <p className="py-4 text-[13px] text-foreground-muted">No themes match that name. Try another search.</p>}
+
                 <Group title="Make your own" hint="Your photo, or a colour blend.">
                   <CustomMaker />
                 </Group>
 
                 <AccentAndMotion />
               </div>
+            ) : section === "display" ? (
+              <DisplayControls value={display} update={updateDisplay} />
             ) : (
               <div className="flex flex-col gap-7">
                 <Group title="On your Today page" hint={`${shownWidgets} of ${WIDGET_ROWS.length} showing`}>
@@ -439,6 +416,14 @@ export function CustomizeDashboardDialog({
               </div>
             )}
           </div>
+          <footer className="flex shrink-0 flex-col gap-3 border-t border-border px-5 py-3 md:px-7">
+            {unlock && <div className="flex flex-wrap items-center justify-between gap-2" role="status" aria-live="polite">
+              <div className="min-w-0"><p className="text-[13px] font-semibold">{unlock.label} · {unlock.price} gems</p><p className="text-[12px] text-foreground-muted">{rewards.balance < unlock.price ? `${unlock.price - rewards.balance} more gems needed. Keep making progress.` : `Your balance: ${rewards.balance.toLocaleString()} gems`}</p></div>
+              <div className="flex items-center gap-2"><button disabled={unlocking} onClick={()=>{setUnlock(null);setUnlockError(null)}} className="rounded-full px-3 py-2 text-[12px] font-medium text-foreground-muted">Cancel</button><button disabled={unlocking || rewards.balance < unlock.price} onClick={()=>void unlockScene()} className="glass-tint rounded-full px-4 py-2 text-[13px] font-semibold text-accent-foreground disabled:opacity-50">{unlocking ? "Unlocking…" : "Unlock"}</button></div>
+            </div>}
+            {unlockError && <p role="alert" className="text-[12px] text-danger">{unlockError}</p>}
+            <div className="flex items-center justify-between gap-3"><p className="text-[12px] text-foreground-subtle">Saved on this browser</p><button onClick={() => onOpenChange(false)} className="glass-tint rounded-full px-5 py-2 text-[13px] font-semibold text-accent-foreground">Done</button></div>
+          </footer>
         </div>
       </DialogContent>
     </Dialog>
@@ -448,8 +433,8 @@ export function CustomizeDashboardDialog({
 function Group({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
   return (
     <section>
-      <div className="mb-3 flex items-baseline gap-2 pr-10">
-        <h3 className="text-[15px] font-semibold tracking-tight text-foreground">{title}</h3>
+      <div className="mb-3 flex flex-col gap-1 pr-10 sm:flex-row sm:items-baseline sm:gap-2">
+        <h3 className="shrink-0 text-[15px] font-semibold tracking-tight text-foreground">{title}</h3>
         {hint && <span className="text-[12px] text-foreground-subtle">{hint}</span>}
       </div>
       {children}
@@ -484,7 +469,7 @@ function AccentAndMotion() {
               key={hex}
               onClick={() => pick(hex)}
               aria-label={`Accent ${hex}`}
-              className="relative size-9 rounded-full transition-transform duration-200 hover:scale-110 active:scale-95"
+              className="relative size-9 rounded-full transition-transform duration-200 active:scale-[0.98]"
               style={{
                 background: `radial-gradient(circle at 30% 25%, color-mix(in srgb, ${hex} 55%, white), ${hex} 70%)`,
                 boxShadow: accent?.toLowerCase() === hex ? "0 0 0 2px var(--background), 0 0 0 3px var(--foreground)" : "inset 0 1px 0 rgba(255,255,255,0.4)",
@@ -519,4 +504,22 @@ function AccentAndMotion() {
       </label>
     </>
   );
+}
+
+function DisplayControls({ value, update }: { value: import('@/lib/display-prefs').DisplayPreferences; update: (p: Partial<import('@/lib/display-prefs').DisplayPreferences>) => void }) {
+  return <div className="flex flex-col gap-7 pr-5">
+    <Group title="Space between tasks" hint="Choose how much room each assignment and task gets.">
+      <SlidingSegment fill value={value.density} onChange={(density)=>update({density})} options={[{value:'compact',label:'Compact'},{value:'comfortable',label:'Standard'},{value:'spacious',label:'Roomy'}]} />
+    </Group>
+    <Group title="Panel finish" hint="Frosted panels give text a more solid background.">
+      <SlidingSegment fill value={value.panels} onChange={(panels)=>update({panels})} options={[{value:'glass',label:'Liquid glass'},{value:'frosted',label:'Frosted'}]} />
+    </Group>
+    <Group title="Corners">
+      <SlidingSegment fill value={value.corners} onChange={(corners)=>update({corners})} options={[{value:'rounded',label:'Rounded'},{value:'soft',label:'Soft square'}]} />
+    </Group>
+    <Group title="Background strength" hint="Turn it down to make your work stand out more.">
+      <Slider label="Colour" min={30} max={100} step={5} value={value.background} onChange={(background)=>update({background})} format={(v)=>`${v}%`} />
+    </Group>
+    <button onClick={()=>update(DEFAULT_DISPLAY)} className="self-start rounded-full border border-border-strong px-4 py-2 text-[13px] font-medium text-foreground-muted transition-colors hover:bg-overlay-hover">Reset display settings</button>
+  </div>;
 }

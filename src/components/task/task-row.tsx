@@ -115,7 +115,7 @@ export const TaskRow = memo(function TaskRow({ task, timezone, onToggleComplete,
       ref={rowRef}
       data-row
       data-task-id={task.id}
-      className="group relative flex items-center gap-3 overflow-hidden rounded-[var(--radius-md)] border border-transparent py-3 pl-3.5 pr-3 hover:border-border hover:bg-overlay-hover"
+      className="group relative flex items-center gap-3 overflow-hidden rounded-[var(--radius-md)] border border-transparent py-3 pl-3.5 pr-3 transition-[background-color] duration-200 hover:bg-overlay-hover"
     >
       <span
         className="absolute inset-y-2 left-1 w-[3px] rounded-full opacity-70 transition-opacity group-hover:opacity-100"

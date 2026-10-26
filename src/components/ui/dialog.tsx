@@ -30,12 +30,13 @@ export function DialogContent({
   className,
   children,
   showClose = true,
+  instant = false,
   onInteractOutside,
   ...props
-}: React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & { showClose?: boolean }) {
+}: React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & { showClose?: boolean; instant?: boolean }) {
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay className="dialog-overlay fixed inset-0 z-50 backdrop-blur-md backdrop-saturate-150 data-[state=open]:animate-fade-in data-[state=closed]:animate-fade-out" />
+      <DialogPrimitive.Overlay className={cn("dialog-overlay fixed inset-0 z-50 backdrop-blur-md backdrop-saturate-150", !instant && "data-[state=open]:animate-fade-in data-[state=closed]:animate-fade-out")} />
       <DialogPrimitive.Content
         // Radix focuses the first button on open, which drew a focus ring on
         // it (the star, the close button) every time. Focus the window
@@ -48,7 +49,7 @@ export function DialogContent({
         }}
         className={cn(
           "glass dialog-surface fixed left-1/2 top-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto overscroll-contain rounded-[calc(var(--radius-xl)+6px)] p-6 outline-none",
-          "data-[state=open]:animate-scale-in data-[state=closed]:animate-scale-out",
+          !instant && "data-[state=open]:animate-scale-in data-[state=closed]:animate-scale-out",
           className
         )}
         // The guided tour floats above windows; tapping it mustn't close them.

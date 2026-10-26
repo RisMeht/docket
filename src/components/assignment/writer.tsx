@@ -106,6 +106,7 @@ export function Writer({
           <div className="flex min-h-0 flex-1 flex-col">
             <div className="flex min-h-0 flex-1 justify-center overflow-y-auto">
               <textarea
+                readOnly={submitting}
                 ref={areaRef}
                 value={text}
                 onChange={(e) => onTextChange(e.target.value)}

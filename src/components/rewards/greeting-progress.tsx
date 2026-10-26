@@ -77,9 +77,9 @@ export function GreetingProgress({ className }: { className?: string }) {
         </span>
       </span>
       <span className="flex items-center gap-1">
-        <motion.span initial={{ scale: 0.6, opacity: 0, y: 4 }} animate={{ scale: 1, opacity: 1, y: 0 }} transition={{ type: "spring", stiffness: 320, damping: 18, delay: 0.1 }}>
+        <span>
           <Flame state={flame} className="h-8 w-[25px] sm:h-11 sm:w-[35px]" />
-        </motion.span>
+        </span>
         <span className={cn("text-[24px] font-semibold leading-none tabular-nums tracking-[-0.025em] sm:text-[32px]", p.streak > 0 ? "text-[#c2410c] dark:text-orange-300" : "text-foreground-subtle")}>
           <AnimatedNumber value={p.streak} />
         </span>
