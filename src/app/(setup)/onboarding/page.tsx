@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { ArrowRight } from "@/components/icons";
+import { ArrowRight, Check, Lock, BookOpen, CalendarDays, MessageSquare } from "@/components/icons";
 import { CanvasSyncProgress } from "@/components/canvas/canvas-sync-progress";
 import { CanvasConnectFields } from "@/components/canvas/canvas-connect-fields";
 
@@ -12,6 +12,7 @@ export default function OnboardingPage() {
   const [baseUrl, setBaseUrl] = useState("");
   const [token, setToken] = useState("");
   const [connecting, setConnecting] = useState(false);
+  const [stage, setStage] = useState<0 | 1 | 2>(0);
   const [error, setError] = useState<string | null>(null);
 
   async function connect(event: FormEvent) {
@@ -39,21 +40,25 @@ export default function OnboardingPage() {
   }
 
   return (
-    <div className="my-auto w-full max-w-lg shrink-0 py-2">
-      <section className="glass rounded-[var(--radius-xl)] p-5 sm:p-6">
-        <header className="mb-5">
-          <h1 className="text-[24px] font-semibold leading-tight tracking-tight text-foreground">Connect Canvas</h1>
-          {!baseUrl && <p className="mt-2 text-[14px] leading-relaxed text-foreground-muted">Bring your classes and assignments into Docket. We&apos;ll guide you through it.</p>}
-        </header>
-        {connecting && <CanvasSyncProgress />}
-        <form onSubmit={connect} className={connecting ? "hidden" : "flex flex-col gap-4"}>
-          <CanvasConnectFields baseUrl={baseUrl} onBaseUrlChange={setBaseUrl} token={token} onTokenChange={setToken} autoFocusUrl />
-          {error && <p role="alert" className="text-[14px] leading-relaxed text-danger">{error}</p>}
-        </form>
-      </section>
-      <button type="button" onClick={() => router.push("/today")} disabled={connecting} className="glass-control mx-auto mt-4 flex min-h-11 items-center justify-center gap-1.5 rounded-full px-4 text-[13px] font-medium text-foreground-muted transition-colors hover:text-foreground disabled:opacity-50">
-        Skip for now <ArrowRight className="size-3.5" />
-      </button>
+    <div className="onboarding-design w-full max-w-[1060px] py-5 sm:py-8">
+      <header className={stage === 0 ? "mb-6 sm:mb-7" : "mb-4"}>{stage === 0 && <p className="text-[13px] font-medium text-foreground-muted">Your first day with Docket</p>}<h1 className={stage === 0 ? "mt-3 max-w-[620px] text-[clamp(28px,3.6vw,38px)] font-semibold leading-[1.08] tracking-[-0.04em] text-foreground" : "text-[24px] font-semibold leading-tight tracking-tight text-foreground"}>{stage === 0 ? <>Your classes.<br />A little more clarity.</> : "One step at a time."}</h1></header>
+      <div className="grid min-w-0 grid-cols-1 items-start gap-7 lg:grid-cols-[.8fr_1.2fr] lg:gap-14">
+        <aside className="order-2 lg:order-1">
+          <div className="onboarding-scene hidden overflow-hidden rounded-[26px] lg:block" style={{backgroundImage:'url(/scenes/cedar-light.svg)',backgroundSize:'cover',backgroundPosition:'center'}}>
+            <div className="glass m-6 rounded-[20px] p-5"><p className="text-[12px] text-foreground-muted">A preview of your next day</p><p className="mt-2 text-[23px] font-semibold tracking-tight">Everything has a place.</p><div className="mt-6 space-y-4">{[{Icon:BookOpen,text:'Your assignments'},{Icon:CalendarDays,text:'Your own plans'},{Icon:MessageSquare,text:'Your teacher updates'}].map(({Icon,text})=><div key={text} className="flex items-center gap-3 text-[13px] text-foreground-muted"><Icon className="size-4 shrink-0" />{text}<Check className="ml-auto size-3.5 text-success" /></div>)}</div></div>
+          </div>
+          <div className="mt-0 space-y-4 lg:mt-6"><p className="max-w-[340px] text-[14px] leading-relaxed text-foreground-muted">{stage===0?"Start with the Canvas your school already uses. You don't need to know any technical details yet.":stage===1?"Keep Docket open while you connect. The instructions wait for you, and you can watch each step as often as you need.":"One last paste, then your classes can come in. If connecting fails, your code stays here so you can try again."}</p><p className="flex max-w-[340px] items-start gap-2 text-[12px] leading-relaxed text-foreground-subtle"><Lock className="mt-0.5 size-3.5 shrink-0" />Your school password stays with your school. You control Docket&apos;s access.</p></div>
+        </aside>
+        <section className="glass order-1 min-w-0 rounded-[28px] p-5 sm:p-7 lg:order-2" aria-labelledby="connect-title">
+          <header className="mb-6"><div className="mb-4 flex gap-1.5" aria-label={`Connection step ${stage+1} of 3`}>{[0,1,2].map(n=><span key={n} aria-hidden="true" className={`h-1 flex-1 rounded-full ${n<=stage?'bg-accent':'bg-overlay-hover-strong'}`} />)}</div><h2 id="connect-title" className="text-[22px] font-semibold tracking-tight text-foreground">{connecting?'Making the connection…':stage===0?'First, find your school.':stage===1?'Connect Canvas':'You’re nearly there.'}</h2>{stage !== 1 && <p className="mt-2 text-[14px] leading-relaxed text-foreground-muted">{stage===0?"Type your school’s name, or paste a link from Canvas.":"Paste the code you copied. We’ll handle the rest."}</p>}</header>
+          {connecting && <CanvasSyncProgress />}
+          <form onSubmit={connect} className={connecting ? "hidden" : "flex flex-col gap-4"}>
+            <CanvasConnectFields baseUrl={baseUrl} onBaseUrlChange={setBaseUrl} token={token} onTokenChange={setToken} onStageChange={setStage} autoFocusUrl />
+            {error && <p role="alert" className="rounded-[14px] bg-danger-soft px-4 py-3 text-[14px] leading-relaxed text-danger">{error}</p>}
+          </form>
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4"><span className="text-[12px] text-foreground-subtle">You can change this later.</span><button type="button" onClick={() => router.push("/today")} disabled={connecting} className="flex min-h-10 items-center justify-center gap-1.5 rounded-full px-2 text-[13px] font-medium text-foreground-muted transition-colors hover:text-foreground disabled:opacity-50">Skip for now <ArrowRight className="size-3.5" /></button></div>
+        </section>
+      </div>
     </div>
   );
 }

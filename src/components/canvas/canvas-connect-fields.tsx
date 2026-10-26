@@ -18,6 +18,7 @@ interface Props {
   mode?: "signin" | "connect";
   onConnect?: () => void;
   submitLabel?: string;
+  onStageChange?: (stage: 0 | 1 | 2) => void;
 }
 interface SchoolHit { name: string; domain: string; verified: boolean | null }
 
@@ -73,8 +74,8 @@ function SchoolFinder({ onChoose, autoFocus }: { onChoose: (host: string) => voi
 }
 
 /** One task at a time, shared by sign-in, onboarding and Settings. */
-export function CanvasConnectFields({ baseUrl, onBaseUrlChange, token, onTokenChange, autoFocusUrl, mode = "connect", onConnect, submitLabel = "Connect Canvas" }: Props) {
-  const [stage, setStage] = useState(() => canvasHost(baseUrl) ? token ? 2 : 1 : 0);
+export function CanvasConnectFields({ baseUrl, onBaseUrlChange, token, onTokenChange, autoFocusUrl, mode = "connect", onConnect, submitLabel = "Connect Canvas", onStageChange }: Props) {
+  const [stage, setStage] = useState<0 | 1 | 2>(() => canvasHost(baseUrl) ? token ? 2 : 1 : 0);
   const [manual, setManual] = useState(() => !!token);
   const tokenRef = useRef<HTMLInputElement>(null);
   const id = useId();
@@ -85,6 +86,7 @@ export function CanvasConnectFields({ baseUrl, onBaseUrlChange, token, onTokenCh
   }, { revalidateOnFocus: false, shouldRetryOnError: false });
   const host = canvasHost(baseUrl);
   const useOAuth = !!host && !!oauth?.baseUrl && canvasHost(oauth.baseUrl) === host && !manual;
+  useEffect(() => { onStageChange?.(stage); }, [stage, onStageChange]);
   const oauthHref = `/api/auth/canvas/oauth?mode=${mode}&tz=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)}&returnTo=${mode === "connect" && typeof window !== "undefined" && window.location.pathname === "/settings" ? "settings" : "today"}`;
 
   async function pasteFromClipboard() {
@@ -96,9 +98,9 @@ export function CanvasConnectFields({ baseUrl, onBaseUrlChange, token, onTokenCh
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      {stage !== 1 && <div className="flex items-center gap-2 text-[13px] text-foreground-muted" aria-label={`Canvas setup: ${stage === 0 ? "Choose school" : useOAuth ? "Sign in" : stage === 1 ? "Create token" : "Connect"}`}>
-        <span className={stage === 0 ? "font-semibold text-foreground" : ""}>School</span><span aria-hidden="true">/</span><span className={stage === 1 ? "font-semibold text-foreground" : ""}>{useOAuth ? "Sign in" : "Canvas"}</span>{!useOAuth && <><span aria-hidden="true">/</span><span className={stage === 2 ? "font-semibold text-foreground" : ""}>Connect</span></>}
+    <div className="canvas-connect-fields flex flex-col gap-4">
+      {stage !== 1 && <div className="canvas-connect-progress flex items-center gap-2 text-[13px] text-foreground-muted" aria-label={`Canvas setup: ${stage === 0 ? "Choose school" : useOAuth ? "Sign in" : "Connect"}`}>
+        <span className={stage === 0 ? "font-semibold text-foreground" : ""}>School</span><span aria-hidden="true">/</span><span>{useOAuth ? "Sign in" : "Canvas"}</span>{!useOAuth && <><span aria-hidden="true">/</span><span className={stage === 2 ? "font-semibold text-foreground" : ""}>Connect</span></>}
       </div>}
       {stage === 0 ? <SchoolFinder autoFocus={autoFocusUrl} onChoose={(value) => { onBaseUrlChange(value); onTokenChange(""); setManual(false); setStage(1); }} /> : (
         <>

@@ -72,9 +72,9 @@ export function LandingHero() {
   // Springs: if layout shifts and the scroll stage is re-measured, the tilt
   // glides to its new value instead of jumping.
   const smooth = { stiffness: 140, damping: 28, mass: 0.6 };
-  const rotateX = useSpring(useTransform(scrollYProgress, [0, 1], reduce ? [0, 0] : [10, 0]), smooth);
-  const scale = useSpring(useTransform(scrollYProgress, [0, 1], reduce ? [1, 1] : [0.94, 1]), smooth);
-  const y = useSpring(useTransform(scrollYProgress, [0, 1], reduce ? [0, 0] : [12, 0]), smooth);
+  const rotateX = useSpring(useTransform(scrollYProgress, [0, 1], reduce ? [0, 0] : [4, 0]), smooth);
+  const scale = useSpring(useTransform(scrollYProgress, [0, 1], reduce ? [1, 1] : [0.985, 1]), smooth);
+  const y = useSpring(useTransform(scrollYProgress, [0, 1], [0, 0]), smooth);
 
   return (
     <section className="relative isolate overflow-hidden bg-white px-5 pb-20 pt-28 text-center sm:px-6 md:pt-36">
@@ -83,10 +83,10 @@ export function LandingHero() {
         <motion.div aria-hidden initial={{ opacity: 0, x: -16, y: 10 }} animate={{ opacity: 1, x: 0, y: 0 }} transition={{ duration: 1, delay: 0.5, ease: EASE }} className="pointer-events-none absolute -top-10 right-[2%] hidden lg:block">
           <PaperPlane className="w-[170px]" />
         </motion.div>
-        <motion.div aria-hidden initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.6, delay: 0.7, ease: EASE }} className="pointer-events-none absolute left-[6%] top-6 hidden lg:block">
+        <motion.div aria-hidden initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.6, delay: 0.7, ease: EASE }} className="pointer-events-none absolute left-[6%] top-6 hidden lg:block">
           <Sparkle className="w-9" />
         </motion.div>
-        <motion.div aria-hidden initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.6, delay: 0.85, ease: EASE }} className="pointer-events-none absolute bottom-24 left-[12%] hidden lg:block">
+        <motion.div aria-hidden initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.6, delay: 0.85, ease: EASE }} className="pointer-events-none absolute bottom-24 left-[12%] hidden lg:block">
           <Sparkle className="w-5" color="#4c7eff" />
         </motion.div>
         <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.04, ease: EASE }}>
@@ -118,10 +118,10 @@ export function LandingHero() {
       <div ref={stage} className="relative mx-auto mt-14 max-w-[1080px] [perspective:1800px] md:mt-16">
         <motion.div
           style={{ rotateX, scale, y, transformOrigin: "50% 0%" }}
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
           transition={{ duration: 0.75, delay: 0.28, ease: EASE }}
-          className="relative mx-auto w-[68%] overflow-hidden rounded-[24px] bg-white shadow-[0_0_0_1px_rgba(16,17,20,0.08),0_30px_80px_-40px_rgba(25,49,76,0.45)] sm:w-full sm:rounded-[18px]"
+          className="relative mx-auto w-[74%] overflow-hidden rounded-[24px] bg-white shadow-[0_0_0_1px_rgba(16,17,20,0.08),0_30px_80px_-40px_rgba(25,49,76,0.45)] sm:w-full sm:rounded-[18px]"
         >
           {/* A real screenshot of Docket's Today page. */}
           <Image src="/landing/today.jpg" alt="Docket's Today page: a greeting, what's due this week by day, the next assignment with time left, and messages from teachers." width={2560} height={1640} priority sizes="(min-width: 1080px) 1080px, 100vw" className="hidden h-auto w-full sm:block" />

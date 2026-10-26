@@ -170,11 +170,11 @@ function NotesView() {
             onClick={startNew}
             aria-label="New note"
             title="New note"
-            className="glass-tint relative flex size-9 shrink-0 items-center justify-center rounded-full text-accent-foreground transition-[filter,transform] hover:brightness-105 active:scale-90"
+            className="glass-tint relative flex size-9 shrink-0 items-center justify-center rounded-full text-accent-foreground transition-[filter,transform] hover:brightness-105 active:scale-[0.98]"
           >
             {/* A ripple bursts out and the plus spins each time you start one. */}
             <span key={`burst-${draftN}`} aria-hidden className={cn("pointer-events-none absolute inset-0 rounded-full", draftN > 0 && "note-burst")} />
-            <motion.span key={`plus-${draftN}`} initial={draftN > 0 ? { rotate: -90, scale: 0.6 } : false} animate={{ rotate: 0, scale: 1 }} transition={{ type: "spring", stiffness: 420, damping: 16 }} className="flex">
+            <motion.span key={`plus-${draftN}`} initial={false} animate={{ rotate: 0, scale: 1 }} transition={{ duration: 0.2, ease: EASE }} className="flex">
               <Plus className="size-4" strokeWidth={2.5} />
             </motion.span>
           </button>
@@ -250,12 +250,12 @@ function NotesView() {
               <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={activeKey}
-                // A new note swings in like a turned page; opening an
-                // existing one just settles into place.
-                initial={activeKey.startsWith("new-") ? { opacity: 0, x: 36, rotateY: -14, scale: 0.97 } : { opacity: 0, y: 8 }}
-                animate={{ opacity: 1, x: 0, y: 0, rotateY: 0, scale: 1 }}
-                exit={{ opacity: 0, y: -4, transition: { duration: 0.15 } }}
-                transition={activeKey.startsWith("new-") ? { type: "spring", stiffness: 240, damping: 24 } : { duration: 0.24, ease: [0.32, 0.72, 0, 1] }}
+                // Switching the document is immediate; the editor stays
+                // in place so typing never waits for a page-turn effect.
+                initial={false}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 1, transition: { duration: 0 } }}
+                transition={{ duration: 0 }}
                 style={{ transformPerspective: 1400, transformOrigin: "0% 50%" }}
                 className="flex min-h-0 flex-1 flex-col"
               >
@@ -339,14 +339,14 @@ function NoteList({
               <div className="py-px [perspective:700px]">
                 {/* A fresh page flips down into the list, a shine runs across it. */}
                 <motion.div
-                  initial={{ rotateX: -80, y: -12, opacity: 0, scale: 0.94 }}
-                  animate={{ rotateX: 0, y: 0, opacity: 1, scale: 1 }}
-                  transition={{ type: "spring", stiffness: 260, damping: 20, mass: 0.8 }}
+                  initial={{ transform: "translateY(4px)", opacity: .8 }}
+                  animate={{ transform: "translateY(0)", opacity: 1 }}
+                  transition={{ duration: 0.4, ease: EASE }}
                   style={{ transformOrigin: "50% 0%" }}
-                  className="note-sheen relative flex w-full flex-col gap-0.5 overflow-hidden rounded-[12px] bg-accent-soft px-3 py-2.5"
+                  className="relative flex w-full flex-col gap-0.5 overflow-hidden rounded-[12px] bg-accent-soft px-3 py-2.5"
                 >
                   <span className="flex items-center gap-1.5 truncate text-[14px] font-semibold text-foreground">
-                    <motion.span initial={{ rotate: -30, y: -4 }} animate={{ rotate: [-30, 12, -6, 0], y: 0 }} transition={{ duration: 0.8, delay: 0.15 }} className="flex text-accent">
+                    <motion.span initial={false} className="flex text-accent">
                       <PenLine className="size-3.5" />
                     </motion.span>
                     New note
@@ -376,10 +376,10 @@ function NoteRow({ n, on, onOpen }: { n: NoteDTO; on: boolean; onOpen: (n: NoteD
           <AnimatePresence initial={false}>
             {n.pinned && (
               <motion.span
-                initial={{ width: 0, opacity: 0, scale: 0.4, rotate: -45 }}
-                animate={{ width: 18, opacity: 1, scale: 1, rotate: 0 }}
-                exit={{ width: 0, opacity: 0, scale: 0.4, rotate: 45 }}
-                transition={{ type: "spring", stiffness: 420, damping: 26 }}
+                initial={{ width: 18, opacity: 0 }}
+                animate={{ width: 18, opacity: 1 }}
+                exit={{ width: 18, opacity: 0 }}
+                transition={{ duration: 0.24, ease: EASE }}
                 className="flex shrink-0 items-center"
               >
                 <Pin className="size-3 fill-warning text-warning" />
@@ -535,9 +535,9 @@ function EditorBody({
           {note && (
             <motion.span
               key="actions"
-              initial={{ opacity: 0, scale: 0.85, x: 8 }}
-              animate={{ opacity: 1, scale: 1, x: 0 }}
-              exit={{ opacity: 0, scale: 0.85 }}
+              initial={false}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
               transition={{ duration: 0.32, ease: EASE }}
               className="flex items-center gap-2"
             >
@@ -545,13 +545,13 @@ function EditorBody({
                 onClick={() => onTogglePin(note)}
                 aria-label={note.pinned ? "Unpin" : "Pin"}
                 title={note.pinned ? "Unpin" : "Pin"}
-                className={cn("glass-control flex size-9 items-center justify-center rounded-full transition-colors duration-300 active:scale-90", note.pinned ? "text-warning" : "text-foreground-muted hover:text-foreground")}
+                className={cn("glass-control flex size-9 items-center justify-center rounded-full transition-colors duration-300 active:scale-[0.98]", note.pinned ? "text-warning" : "text-foreground-muted hover:text-foreground")}
               >
                 <motion.span
                   key={note.pinned ? "on" : "off"}
-                  initial={{ rotate: note.pinned ? -40 : 40, scale: 0.6, y: note.pinned ? -4 : 0 }}
-                  animate={{ rotate: 0, scale: 1, y: 0 }}
-                  transition={{ type: "spring", stiffness: 500, damping: 18 }}
+                  initial={false}
+                  animate={{ rotate: 0, scale: 1 }}
+                  transition={{ duration: 0.24, ease: EASE }}
                   className="flex"
                 >
                   <Pin className={cn("size-4 transition-[fill] duration-300", note.pinned ? "fill-warning" : "fill-transparent")} />
@@ -561,7 +561,7 @@ function EditorBody({
                 onClick={() => onDelete(note.id)}
                 aria-label="Delete note"
                 title="Delete"
-                className="glass-control flex size-9 items-center justify-center rounded-full text-foreground-muted transition-colors hover:text-danger active:scale-90"
+                className="glass-control flex size-9 items-center justify-center rounded-full text-foreground-muted transition-colors hover:text-danger active:scale-[0.98]"
               >
                 <Trash2 className="size-4" />
               </button>

@@ -1105,68 +1105,15 @@ html[data-theme="dark"] body {
   background: linear-gradient(110deg, transparent 20%, rgba(255, 255, 255, 0.2) 50%, transparent 80%);
   animation: submission-shimmer 1.8s linear infinite;
 }
-.submission-send-icon { display: inline-flex; animation: submission-send 1.2s cubic-bezier(0.77, 0, 0.175, 1) infinite; }
+.submission-send-icon { display: inline-flex; }
 @keyframes submission-shimmer {
   from { transform: translateX(-100%); }
   to { transform: translateX(100%); }
 }
-@keyframes submission-send {
-  0% { transform: translate(-6px, 4px); opacity: 0; }
-  20%, 65% { opacity: 1; }
-  100% { transform: translate(6px, -4px); opacity: 0; }
-}
-/* A confirmed submission earns one short celebration. Keep its glass
-   ancestor untouched and give every moving part a separate owner. */
-.submission-seal-aura {
-  background: radial-gradient(circle, color-mix(in srgb, var(--success) 16%, transparent), transparent 70%);
-}
-.submission-paper { animation: submission-paper-away 380ms cubic-bezier(0.23, 1, 0.32, 1) both; }
-.submission-seal {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 12px 24px -10px color-mix(in srgb, var(--success) 45%, transparent);
-  animation: submission-seal-in 420ms 180ms cubic-bezier(0.23, 1, 0.32, 1) both;
-}
-.submission-seal-shine::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(115deg, transparent 25%, rgba(255, 255, 255, 0.3), transparent 75%);
-  animation: submission-shimmer 480ms 260ms cubic-bezier(0.23, 1, 0.32, 1) both;
-}
-.submission-seal-ring { animation: submission-ripple 700ms 260ms cubic-bezier(0.23, 1, 0.32, 1) both; }
-.submission-spark { animation: submission-spark 650ms cubic-bezier(0.23, 1, 0.32, 1) both; }
-.submission-seal-check { stroke-dasharray: 1; stroke-dashoffset: 1; animation: submission-check 300ms 340ms cubic-bezier(0.23, 1, 0.32, 1) forwards; }
-.submission-receipt-title { animation: submission-copy-in 300ms 320ms cubic-bezier(0.23, 1, 0.32, 1) both; }
-.submission-receipt-copy { animation: submission-copy-in 300ms 380ms cubic-bezier(0.23, 1, 0.32, 1) both; }
-.submission-receipt-meta { animation: submission-copy-in 280ms 440ms cubic-bezier(0.23, 1, 0.32, 1) both; }
-@keyframes submission-paper-away {
-  from { transform: translate(-4px, 4px) rotate(-8deg); opacity: 1; }
-  to { transform: translate(28px, -30px) rotate(12deg) scale(0.94); opacity: 0; }
-}
-@keyframes submission-seal-in {
-  from { transform: translateY(8px) scale(0.9) rotate(-8deg); opacity: 0; }
-  to { transform: translateY(0) scale(1) rotate(0); opacity: 1; }
-}
-@keyframes submission-ripple {
-  from { transform: scale(0.9); opacity: 0.65; }
-  to { transform: scale(1.34); opacity: 0; }
-}
-@keyframes submission-spark {
-  0% { transform: translate(0, 0) scale(0.9); opacity: 0; }
-  15% { opacity: 0.8; }
-  100% { transform: translate(var(--spark-x), var(--spark-y)) scale(0.5); opacity: 0; }
-}
 @keyframes submission-check { to { stroke-dashoffset: 0; } }
-@keyframes submission-copy-in {
-  from { transform: translateY(6px); opacity: 0; }
-  to { transform: translateY(0); opacity: 1; }
-}
 @media (prefers-reduced-motion: reduce) {
-  .drop-overlay::before, .submission-send-icon,
-  .submission-seal, .submission-receipt-title, .submission-receipt-copy,
-  .submission-receipt-meta, .submission-seal-check { animation: none; }
-  .submission-seal-check { stroke-dashoffset: 0; }
-  .submission-paper, .submission-seal-ring, .submission-spark,
-  .submission-button-shimmer, .submission-seal-shine { display: none; }
+  .drop-overlay::before { animation: none; }
+  .submission-button-shimmer { display: none; }
 }
 
 /* Landing page. The page paints its own opaque background (so a signed-in
@@ -5130,3 +5077,26 @@ html[data-theme="dark"][data-scene]:not([data-scene="custom"]) {
   --glass-sheen:rgba(230,240,245,.06);
 }
 html[data-corners="soft"] :is(.glass, .reward-glass, .shop-tile) { border-radius:16px; }
+/* A confirmation keeps the form footprint, then the whole assignment closes.
+   No receipt reflow, second celebration or competing paper/spark clocks. */
+.submission-confirmation { animation: submission-confirmation-in 480ms cubic-bezier(.23,1,.32,1) both; }
+.submission-confirmation-check { stroke-dasharray:1; stroke-dashoffset:1; animation:submission-check 340ms 100ms cubic-bezier(.23,1,.32,1) forwards; }
+@keyframes submission-confirmation-in { from { opacity:0; transform:translateY(4px) scale(.97); } to { opacity:1; transform:translateY(0) scale(1); } }
+@media (prefers-reduced-motion:reduce) { .submission-confirmation,.submission-confirmation-check { animation:none; } .submission-confirmation-check { stroke-dashoffset:0; } }
+/* Setup is a guided workspace with one active task and a quiet preview. */
+.onboarding-scene { min-height:285px; display:grid; align-items:center; }
+@media(max-width:1023px) { .onboarding-scene { display:none; } }
+.onboarding-design .canvas-connect-progress { display:none; }
+.onboarding-design .canvas-connect-fields>div:first-child>div>label { font-size:13px; }
+/* Shared page hierarchy: quiet title surfaces, consistent reading space. */
+.page-heading { background:color-mix(in srgb,var(--surface-glass) 94%,transparent); }
+.page-heading::before { opacity:.5; }
+.page-heading h1 { text-wrap:balance; }
+/* Preserve the original illustrated landing page, with calmer previews. */
+.landing-marquee { animation-duration:110s; }
+@media(hover:hover) and (pointer:fine) { .landing-marquee:focus-within { animation-play-state:paused; } }
+.auth-shell .animate-entrance-fade { animation:auth-surface-in 480ms cubic-bezier(.23,1,.32,1) both; }
+@keyframes auth-surface-in { from { transform:translateY(5px) scale(.995); } to { transform:translateY(0) scale(1); } }
+@media(max-width:640px) { .auth-shell input { font-size:16px; } }
+@media(prefers-reduced-motion:reduce) { .auth-shell .animate-entrance-fade { animation:none; } }
+@media(prefers-reduced-motion:reduce) { .landing-statement span { opacity:1!important; transform:none!important; } }

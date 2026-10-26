@@ -163,6 +163,10 @@ export function useCollapseOnExit(ref: RefObject<HTMLElement | null>, slide = fa
         el.style.pointerEvents = "";
         delete el.dataset.collapsed;
       }
+      // A parent Motion row can own the exit animation. usePresence still
+      // registers this child, so release our registration instead of
+      // leaving the parent's finished, invisible row attached forever.
+      if (!isPresent && !enabled) safeToRemove?.();
       return;
     }
     const el = ref.current;

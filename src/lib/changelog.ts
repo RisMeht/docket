@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.11.0";
+export const VERSION = "1.11.1";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,20 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.11.1",
+    date: "2026-10-26",
+    title: "A gentler finish, a clearer start",
+    summary: "The familiar illustrated landing page gets a careful polish, setup has more room, and turning work in closes cleanly again.",
+    items: [
+      "The original landing page keeps its illustrations, headline and feature cards. Previews wait for your input, the theme collection is current, and tablet cards have more room.",
+      "Canvas setup has clearer progress, shorter instruction headers and a quiet workspace preview on larger screens. Tutorial controls no longer cover the screenshots.",
+      "Sign-up and login keep their familiar forms, with clearer labels, useful autofill and comfortable phone inputs.",
+      "After Canvas accepts your work, a quiet check confirms it in place. The window closes automatically and the assignment moves to Done without a larger celebration screen changing the layout.",
+      "The full-screen writer confirms success before closing with the assignment. A finished row now leaves the page completely after its animation.",
+      "Shared page headings have clearer spacing. Notes stay still when you switch documents, pin work or start writing.",
+    ],
+  },
   {
     version: "1.11.0",
     date: "2026-10-25",

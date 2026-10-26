@@ -1,29 +1,29 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, CheckCircle2, FileText, Moon, Star, Upload } from "@/components/icons";
 import { Reveal } from "@/components/landing/sections";
 import { SpotAsk, SpotChecklist, SpotGrade, SpotMail, SpotMoon, SpotUpload } from "@/components/landing/art";
 import { cn } from "@/lib/utils";
-import { LivingOrb, type OrbState } from "@/components/agent/living-orb";
+import { LivingOrb } from "@/components/agent/living-orb";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
 /** A bento card: big title, a line of plain copy, then a live demo. */
 function Card({ title, body, className, children, dark, spot: Spot, tint }: { title: string; body: string; className?: string; children: React.ReactNode; dark?: boolean; spot: (p: React.SVGProps<SVGSVGElement>) => React.ReactNode; tint: string }) {
   return (
-    <Reveal className={cn("group relative flex flex-col overflow-hidden rounded-[24px] p-7 md:p-8", dark ? "text-white" : "text-[#1d1d1f]", className)} style={{ background: tint }}>
+    <Reveal className={cn("group relative flex min-w-0 flex-col overflow-hidden rounded-[24px] p-7 md:p-8", dark ? "text-white" : "text-[#1d1d1f]", className)} style={{ background: tint }}>
       {/* The card's spot picture, which lifts a little on hover. */}
-      <Spot className="mb-5 size-16 transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:-translate-y-1 group-hover:rotate-[-4deg]" />
+      <Spot className="mb-5 size-16 transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] [@media(hover:hover)_and_(pointer:fine)]:group-hover:-translate-y-0.5" />
       <h3 className="text-[24px] font-semibold leading-tight tracking-[-0.025em]">{title}</h3>
       <p className={cn("mt-2 max-w-sm text-[16px] leading-relaxed", dark ? "text-white/75" : "text-[#1d1d1f]/70")}>{body}</p>
-      <div className="relative mt-8 flex flex-1 items-end">{children}</div>
+      <div data-ui className="relative mt-8 flex min-w-0 flex-1 items-end">{children}</div>
     </Reveal>
   );
 }
 
-/** Loops forever while on screen: rows check themselves off one by one. */
+/** A sample list the visitor can check off at their own pace. */
 function TodayDemo() {
   const rows = [
     { t: "Cell Respiration Lab", c: "#34d399", m: "AP Bio · 11:59 PM" },
@@ -31,25 +31,23 @@ function TodayDemo() {
     { t: "Gatsby Ch. 5 Response", c: "#f5a524", m: "English 11 · Wed" },
     { t: "Reconstruction DBQ", c: "#a78bfa", m: "US History · Fri" },
   ];
-  const [done, setDone] = useState(0);
-  useEffect(() => {
-    const id = setInterval(() => setDone((d) => (d + 1) % (rows.length + 2)), 1100);
-    return () => clearInterval(id);
-  }, [rows.length]);
+  const [done, setDone] = useState<string[]>([]);
   return (
     <div className="w-full rounded-2xl bg-white p-2 shadow-[0_20px_40px_-24px_rgba(15,23,42,0.35)]">
-      {rows.map((r, i) => {
-        const on = i < done;
+      {rows.map((r) => {
+        const on = done.includes(r.t);
         return (
           <div key={r.t} className="flex items-center gap-3 rounded-xl px-3 py-2.5">
             <span className="h-8 w-[3px] rounded-full" style={{ background: r.c }} />
-            <motion.span
-              animate={{ backgroundColor: on ? "#2f9e5b" : "rgba(0,0,0,0)", borderColor: on ? "#2f9e5b" : "rgba(0,0,0,0.22)", scale: on ? [1, 1.25, 1] : 1 }}
-              transition={{ duration: 0.4, ease: EASE }}
+            <motion.button
+              type="button" aria-label={`${on ? "Undo" : "Complete"} ${r.t}`} aria-pressed={on}
+              onClick={() => setDone(ids => ids.includes(r.t) ? ids.filter(id => id !== r.t) : [...ids, r.t])}
+              animate={{ backgroundColor: on ? "#2f9e5b" : "rgba(0,0,0,0)", borderColor: on ? "#2f9e5b" : "rgba(0,0,0,0.22)" }}
+              transition={{ duration: 0.3, ease: EASE }}
               className="flex size-[18px] shrink-0 items-center justify-center rounded-full border-[1.5px] text-white"
             >
               {on && <Check className="size-3" strokeWidth={3.5} />}
-            </motion.span>
+            </motion.button>
             <div className="min-w-0 flex-1">
               <p className={cn("truncate text-[14px] font-medium transition-colors duration-500", on ? "text-black/35 line-through" : "text-[#1d1d1f]")}>{r.t}</p>
               <p className="truncate text-[11.5px] text-black/40">{r.m}</p>
@@ -65,10 +63,14 @@ function TodayDemo() {
 /** A file drops in, uploads, and lands in Canvas. */
 function TurnInDemo() {
   const [phase, setPhase] = useState<0 | 1 | 2>(0);
-  useEffect(() => {
-    const id = setInterval(() => setPhase((p) => ((p + 1) % 3) as 0 | 1 | 2), 1600);
-    return () => clearInterval(id);
-  }, []);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+  function preview() {
+    if (phase === 1) return;
+    if (phase === 2) { setPhase(0); return; }
+    setPhase(1);
+    timer.current = setTimeout(() => setPhase(2), 1200);
+  }
   return (
     <div className="w-full rounded-2xl bg-white p-4 shadow-[0_20px_40px_-24px_rgba(15,23,42,0.35)]">
       {/* The assignment it's going to, so the upload has a context. */}
@@ -92,9 +94,9 @@ function TurnInDemo() {
       <AnimatePresence mode="wait">
         <motion.p
           key={phase}
-          initial={{ opacity: 0, y: 6 }}
+          initial={{ opacity: 0.8, y: 3 }}
           animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -6 }}
+          exit={{ opacity: 0, y: -3 }}
           transition={{ duration: 0.3 }}
           className={cn("mt-4 flex items-center gap-1.5 text-[13px] font-semibold", phase === 2 ? "text-[#2f9e5b]" : "text-black/45")}
         >
@@ -102,6 +104,8 @@ function TurnInDemo() {
           {phase === 0 ? "Drop your work here" : phase === 1 ? "Sending to Canvas…" : "Turned in on Canvas"}
         </motion.p>
       </AnimatePresence>
+      <button type="button" onClick={preview} disabled={phase === 1} className="mt-3 min-h-9 max-w-full whitespace-normal rounded-full bg-[#1b76d0]/10 px-3 py-2 text-[12px] font-semibold text-[#145b9e] disabled:opacity-60">{phase === 2 ? "Reset preview" : phase === 1 ? "Previewing…" : "Try the turn-in preview"}</button>
+      <p className="mt-2 text-[11px] text-black/55">Sample only. No work is submitted.</p>
     </div>
     </div>
   );
@@ -134,25 +138,11 @@ function CommentDemo() {
   );
 }
 
-/** The real assistant orb, with a question and its answer. It thinks,
- * answers, then rests, on a loop. */
+/** The real assistant orb with a clearly illustrative question and answer. */
 function AssistantDemo() {
-  const [state, setState] = useState<OrbState>("idle");
-  useEffect(() => {
-    const steps: [OrbState, number][] = [["thinking", 2600], ["done", 1600], ["idle", 3200]];
-    let i = 0;
-    let t: ReturnType<typeof setTimeout>;
-    const next = () => {
-      const [s, ms] = steps[i++ % steps.length];
-      setState(s);
-      t = setTimeout(next, ms);
-    };
-    t = setTimeout(next, 1200);
-    return () => clearTimeout(t);
-  }, []);
   return (
     <div className="flex w-full items-end gap-4">
-      <LivingOrb state={state} className="size-24" />
+      <LivingOrb state="idle" className="size-24" />
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <span className="self-end rounded-[16px] rounded-br-md bg-[#1d1d1f] px-3.5 py-2 text-[13.5px] text-white">What should I do first tonight?</span>
         <span className="rounded-[16px] rounded-bl-md bg-white px-3.5 py-2 text-[13.5px] leading-snug text-[#1d1d1f] shadow-[0_8px_20px_-12px_rgba(0,0,0,0.25)]">
@@ -220,20 +210,20 @@ export function LandingFeatures() {
     <section id="features" className="mx-auto max-w-6xl scroll-mt-28 px-5 pb-32 sm:px-6">
       <Reveal className="mb-14 max-w-2xl">
         <h2 className="text-balance text-[clamp(36px,5.4vw,64px)] font-semibold leading-[1.02] tracking-[-0.045em] text-[#1d1d1f]">
-          Everything you open Canvas for. Faster.
+          Your school day, a little clearer.
         </h2>
       </Reveal>
       <div className="grid gap-4 md:grid-cols-6">
-        <Card className="md:col-span-4" spot={SpotChecklist} tint="#eef3ff" title="Today, sorted." body="What's due this week, grouped by day. Missing work comes first, and checking things off feels good.">
+        <Card className="md:col-span-3 lg:col-span-4" spot={SpotChecklist} tint="#eef3ff" title="Today, sorted." body="What's due this week, grouped by day. Missing work comes first, and checking things off feels good.">
           <TodayDemo />
         </Card>
-        <Card className="md:col-span-2" spot={SpotUpload} tint="#fff5d9" title="Turn it in here." body="Files, links or text go straight to Canvas.">
+        <Card className="md:col-span-3 lg:col-span-2" spot={SpotUpload} tint="#fff5d9" title="Turn it in here." body="Files, links or text go straight to Canvas.">
           <TurnInDemo />
         </Card>
-        <Card className="md:col-span-2" spot={SpotMail} tint="#ffecea" title="Hear from teachers." body="Comments, messages and announcements in one Inbox. Reply without leaving.">
+        <Card className="md:col-span-3 lg:col-span-2" spot={SpotMail} tint="#ffecea" title="Hear from teachers." body="Comments, messages and announcements in one Inbox. Reply without leaving.">
           <CommentDemo />
         </Card>
-        <Card className="md:col-span-4" spot={SpotAsk} tint="#e6f7fa" title="Ask Docket." body="It knows your classes. Ask what's due, mark things done, or have it plan your night.">
+        <Card className="md:col-span-3 lg:col-span-4" spot={SpotAsk} tint="#e6f7fa" title="Ask Docket." body="It knows your classes. Ask what's due, mark things done, or have it plan your night.">
           <AssistantDemo />
         </Card>
         <Card className="md:col-span-3" dark spot={SpotMoon} tint="#1f2747" title="Plan tomorrow." body="Two minutes before bed: wrap up today, pick your top three.">

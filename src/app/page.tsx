@@ -25,7 +25,7 @@ const FAQ = [
   },
   {
     q: "Does Docket work with my school's Canvas?",
-    a: "If your school uses Canvas, yes. You connect with your school's Canvas address and an access token you make in Canvas settings. Docket walks you through it.",
+    a: "Docket works with Canvas schools that allow access. Find your school, then use school sign-in when it is enabled or follow the guided token setup. Some schools need their technology team to approve access.",
   },
   {
     q: "Is it safe to connect my Canvas account?",
@@ -33,7 +33,7 @@ const FAQ = [
   },
   {
     q: "Can I submit assignments from Docket?",
-    a: "Yes. Open an assignment and upload files, paste text or add a link. It goes straight to Canvas.",
+    a: "Yes, for assignments that accept files, text or a web link. Docket sends your work to Canvas and confirms when it arrives. Some quizzes and external tools still need Canvas.",
   },
   {
     q: "Is Docket made by Instructure?",
@@ -90,7 +90,7 @@ export default async function LandingPage() {
             <DocketWordmark size={22} />
             <p className="mt-2 text-[13px] text-[#1d1d1f]/50">A planner for Canvas, made by a student.</p>
           </div>
-          <div className="flex gap-6 text-[13px] font-medium text-[#1d1d1f]/55">
+          <div className="flex flex-wrap gap-x-6 gap-y-3 text-[13px] font-medium text-[#1d1d1f]/55">
             <a href="#features" className="hover:text-[#1d1d1f]">Features</a>
             <a href="#faq" className="hover:text-[#1d1d1f]">FAQ</a>
             <Link href="/signup" className="hover:text-[#1d1d1f]">Sign up</Link>
@@ -99,7 +99,7 @@ export default async function LandingPage() {
             <Link href="/terms" className="hover:text-[#1d1d1f]">Terms</Link>
           </div>
         </div>
-        <p className="mx-auto mt-8 max-w-6xl text-[12px] text-[#1d1d1f]/35">
+        <p className="mx-auto mt-8 max-w-6xl text-[12px] text-[#1d1d1f]/65">
           Docket isn&apos;t affiliated with or endorsed by Instructure, Inc.
         </p>
       </footer>

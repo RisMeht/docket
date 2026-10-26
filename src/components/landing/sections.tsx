@@ -1,21 +1,23 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
-import { AnimatePresence, motion, useScroll, useTransform, type MotionValue } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform, type MotionValue } from "framer-motion";
 import { ArrowRight, BookOpen, CalendarDays, CalendarRange, Mail, Apple, Plus } from "@/components/icons";
-import { StaticScene } from "@/components/scene-background";
+import Image from "next/image";
+import { sceneAsset } from "@/lib/theme-scenes";
 import { DeskScene, QuestionBubbles, Sparkle, SpotEyes, SpotPencil, SpotPlug } from "@/components/landing/art";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
 /** Rises into view once, as it scrolls in. */
 export function Reveal({ children, className, delay = 0, style }: { children: React.ReactNode; className?: string; delay?: number; style?: React.CSSProperties }) {
+  const reduce = useReducedMotion();
   return (
     <motion.div
       style={style}
-      initial={{ opacity: 0, y: 28 }}
-      whileInView={{ opacity: 1, y: 0 }}
+      initial={reduce ? false : { opacity: 0.82, transform: "translateY(10px)" }}
+      whileInView={{ opacity: 1, transform: "translateY(0)" }}
       viewport={{ once: true, margin: "-80px" }}
       transition={{ duration: 0.8, delay, ease: EASE }}
       className={className}
@@ -55,9 +57,10 @@ const STATEMENT =
   "Canvas has everything your teachers post. It just hides it across a dozen pages. Docket puts it in one list, in order, so you always know what's next.";
 
 function Word({ word, progress, range }: { word: string; progress: MotionValue<number>; range: [number, number] }) {
-  const opacity = useTransform(progress, range, [0.14, 1]);
+  const opacity = useTransform(progress, range, [0.3, 1]);
+  const reduce = useReducedMotion();
   return (
-    <motion.span style={{ opacity }} className="inline-block">
+    <motion.span style={{ opacity: reduce ? 1 : opacity }} className="inline-block">
       {word}&nbsp;
     </motion.span>
   );
@@ -69,7 +72,7 @@ export function LandingStatement() {
   const words = STATEMENT.split(" ");
   return (
     <section className="px-5 pb-32 sm:px-6">
-      <p ref={ref} className="mx-auto max-w-4xl text-balance text-[clamp(28px,4.6vw,52px)] font-semibold leading-[1.12] tracking-[-0.035em] text-[#1d1d1f]">
+      <p ref={ref} className="landing-statement mx-auto max-w-4xl text-balance text-[clamp(28px,4.6vw,52px)] font-semibold leading-[1.12] tracking-[-0.035em] text-[#1d1d1f]">
         {words.map((w, i) => (
           <Word key={i} word={w} progress={scrollYProgress} range={[i / words.length, (i + 1) / words.length]} />
         ))}
@@ -81,7 +84,7 @@ export function LandingStatement() {
 /* ---------- Steps ---------- */
 
 const STEPS = [
-  { title: "Connect Canvas", body: "Type your school's name, paste an access token. Docket shows you exactly where to get it." },
+  { title: "Connect Canvas", body: "Find your school, then follow its connection option. A captioned video and clear steps help you along." },
   { title: "See what's due", body: "Every class lands in one list, sorted by day, with missing work up top." },
   { title: "Do the work", body: "Turn things in to Canvas from Docket and check them off as you go." },
 ];
@@ -91,7 +94,7 @@ export function LandingSteps() {
     <section id="how" className="mx-auto max-w-6xl scroll-mt-28 px-5 pb-32 sm:px-6">
       <Reveal className="mb-14 max-w-2xl">
         <h2 className="text-balance text-[clamp(36px,5.4vw,64px)] font-semibold leading-[1.02] tracking-[-0.045em] text-[#1d1d1f]">
-          Set up in about two minutes.
+          A clearer start with Canvas.
         </h2>
       </Reveal>
       <div className="grid gap-4 md:grid-cols-3">
@@ -99,7 +102,7 @@ export function LandingSteps() {
           const Spot = [SpotPlug, SpotEyes, SpotPencil][i];
           return (
           <Reveal key={s.title} delay={i * 0.08} className="group rounded-[24px] bg-[#f6f5f4] p-8 md:p-10">
-            <Spot className="mb-6 size-20 transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:-translate-y-1 group-hover:rotate-[-4deg]" />
+            <Spot className="mb-6 size-20 transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] [@media(hover:hover)_and_(pointer:fine)]:group-hover:-translate-y-0.5" />
             <h3 className="text-[22px] font-semibold tracking-[-0.025em] text-[#1d1d1f]">{s.title}</h3>
             <p className="mt-2 text-[16px] leading-relaxed text-[#1d1d1f]/70">{s.body}</p>
           </Reveal>
@@ -114,17 +117,18 @@ export function LandingSteps() {
 
 const SCENE_TILES = [
   { id: "ocean", label: "Coast" },
-  { id: "dragon", label: "Ember" },
+  { id: "cedar", label: "Cedar" },
   { id: "sakura", label: "Blossom" },
   { id: "space", label: "Deep Space" },
   { id: "forest", label: "Woodland" },
   { id: "sunset", label: "Dusk" },
   { id: "aurora", label: "Aurora" },
-  { id: "dino", label: "Mesozoic" },
-  { id: "beach", label: "Sol" },
+  { id: "paper", label: "Paper" },
+  { id: "observatory", label: "Observatory" },
 ] as const;
 
 export function LandingThemes() {
+  const [paused, setPaused] = useState(false);
   const tiles = [...SCENE_TILES, ...SCENE_TILES];
   return (
     <section id="themes" className="scroll-mt-28 overflow-hidden pb-32">
@@ -135,15 +139,17 @@ export function LandingThemes() {
         <p className="mt-4 max-w-xl text-[17px] leading-relaxed text-[#1d1d1f]/60">
           Choose an atmosphere, tune its colour and motion, or make a background from a photo. The same glass surfaces adapt to light and dark.
         </p>
+        <button type="button" aria-pressed={paused} onClick={() => setPaused(p => !p)} className="mt-3 min-h-9 text-[13px] font-medium text-[#1d1d1f]/70 underline underline-offset-4">{paused ? "Resume themes" : "Pause themes"}</button>
       </Reveal>
-      <div className="landing-marquee flex w-max gap-5 px-5">
+      <div className="landing-marquee flex w-max gap-5 px-5" style={{ animationPlayState: paused ? "paused" : undefined }}>
         {tiles.map((t, i) => (
           <div
             key={`${t.id}-${i}`}
+            aria-hidden={i >= SCENE_TILES.length}
             data-scene={t.id}
             className="relative isolate h-[240px] w-[340px] shrink-0 overflow-hidden rounded-[22px] shadow-[0_24px_60px_-30px_rgba(15,23,42,0.46)] ring-1 ring-black/[0.08] sm:h-[280px] sm:w-[400px]"
           >
-            <StaticScene scene={t.id} />
+            <Image src={sceneAsset(t.id,"light")} alt={`${t.label} theme in Docket`} fill sizes="(min-width: 640px) 400px, 340px" className="object-cover" />
             <span aria-hidden className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/45 to-transparent" />
             <span className="absolute bottom-4 left-4 rounded-full border border-white/35 bg-black/20 px-3.5 py-1.5 text-[13px] font-semibold text-white shadow-sm backdrop-blur-xl">
               {t.label}
@@ -205,10 +211,10 @@ export function LandingCta() {
       <div className="relative isolate overflow-hidden rounded-[32px] bg-[#f6f5f4] px-6 pb-0 pt-24 text-center md:pt-28">
         <Reveal>
           <h2 className="mx-auto max-w-4xl text-balance text-[clamp(44px,7vw,96px)] font-semibold leading-[0.98] tracking-[-0.045em] text-[#101114]">
-            Try it with your own classes.
+            Make room for tomorrow.
           </h2>
           <p className="mx-auto mt-6 max-w-xl text-balance text-[18px] leading-relaxed text-[#101114]/70">
-            Free, and set up before your next class starts. You have <TonightClock /> until 11:59 tonight.
+            Free for students. Bring your classes, find your next step, and make a little room for the rest of your day.
           </p>
           <div className="mt-10 flex justify-center">
             <Link
@@ -229,25 +235,4 @@ export function LandingCta() {
       </div>
     </section>
   );
-}
-
-/** Time left until 11:59 PM where the visitor is: the deadline every
- * student knows. Blank until it mounts so the server and browser agree. */
-function TonightClock() {
-  const [left, setLeft] = useState<string | null>(null);
-  useEffect(() => {
-    const tick = () => {
-      const now = new Date();
-      const due = new Date(now);
-      due.setHours(23, 59, 0, 0);
-      if (due <= now) due.setDate(due.getDate() + 1);
-      const s = Math.floor((due.getTime() - now.getTime()) / 1000);
-      const p = (n: number) => String(n).padStart(2, "0");
-      setLeft(`${Math.floor(s / 3600)}:${p(Math.floor((s % 3600) / 60))}:${p(s % 60)}`);
-    };
-    tick();
-    const t = setInterval(tick, 1000);
-    return () => clearInterval(t);
-  }, []);
-  return <span className="font-semibold tabular-nums text-[#101114]">{left ?? "a few hours"}</span>;
 }

@@ -296,11 +296,11 @@ export default function TodayPage() {
         // while leaving: a permanent overflow clip cut the glass card's
         // shadow into a hard rectangle behind its rounded corners.
         exit={{
-          x: 14,
+          transform: "translateX(6px)",
           opacity: 0,
           height: 0,
           overflow: "hidden",
-          transition: { x: { duration: 0.22, ease: [0.4, 0, 1, 1] }, opacity: { duration: 0.2, ease: "easeIn" }, height: { duration: 0.3, delay: 0.14, ease: [0.32, 0.72, 0, 1] } },
+          transition: { transform: { duration: 0.36, ease: [0.23, 1, 0.32, 1] }, opacity: { duration: 0.28, ease: [0.23, 1, 0.32, 1] }, height: { duration: 0.38, ease: [0.23, 1, 0.32, 1] } },
         }}
         transition={ROW_GLIDE}
       >

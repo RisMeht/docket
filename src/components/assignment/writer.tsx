@@ -21,6 +21,7 @@ export function Writer({
   onTextChange,
   saved,
   submitting,
+  submitted = false,
   error,
   onSubmit,
 }: {
@@ -31,6 +32,7 @@ export function Writer({
   onTextChange: (v: string) => void;
   saved: boolean;
   submitting: boolean;
+  submitted?: boolean;
   error?: string | null;
   onSubmit: () => void;
 }) {
@@ -84,10 +86,10 @@ export function Writer({
           >
             <BookOpen /> <span className="hidden sm:inline">Instructions</span>
           </Button>
-          <Button size="sm" onClick={onSubmit} disabled={submitting || !text.trim()} className="shrink-0">
-            {submitting ? <Loader2 className="animate-spin" /> : <Upload />}
-            <span className="hidden sm:inline">{submitting ? "Turning in…" : "Turn in"}</span>
-            <span className="sm:hidden">{submitting ? "…" : "Turn in"}</span>
+          <Button size="sm" onClick={onSubmit} disabled={submitted || submitting || !text.trim()} className="shrink-0" style={submitted ? { opacity: 1 } : undefined}>
+            {submitted ? <Check /> : submitting ? <Loader2 className="animate-spin" /> : <Upload />}
+            <span className="hidden sm:inline">{submitted ? "Turned in" : submitting ? "Turning in…" : "Turn in"}</span>
+            <span className="sm:hidden">{submitted ? "Turned in" : submitting ? "…" : "Turn in"}</span>
           </Button>
         </header>
 
@@ -106,12 +108,12 @@ export function Writer({
           <div className="flex min-h-0 flex-1 flex-col">
             <div className="flex min-h-0 flex-1 justify-center overflow-y-auto">
               <textarea
-                readOnly={submitting}
+                readOnly={submitting || submitted}
                 ref={areaRef}
                 value={text}
                 onChange={(e) => onTextChange(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && text.trim() && !submitting) {
+                  if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && text.trim() && !submitting && !submitted) {
                     e.preventDefault();
                     onSubmit();
                   }
@@ -128,9 +130,11 @@ export function Writer({
               </div>
             )}
             <footer className="flex h-10 shrink-0 items-center justify-between border-t border-border px-4 text-[12px] text-foreground-subtle">
-              <span>
+              <span role={submitted ? "status" : undefined}>
+                {submitted ? "Canvas received your answer." : <>
                 {words} {words === 1 ? "word" : "words"} · {text.length.toLocaleString()} characters
                 <span className="hidden md:inline"> · ⌘↵ to turn in</span>
+                </>}
               </span>
               <span className="flex items-center gap-1">
                 {saved ? (

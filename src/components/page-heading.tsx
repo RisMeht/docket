@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * The top of every main page: a small eyebrow, a big title, an optional
+ * The top of every main page: a clear title, an optional context line, an optional
  * line under it, and actions on the right — on a liquid-glass card, so the
  * text stays readable over any background scene.
  */
@@ -29,24 +29,21 @@ export function PageHeading({
   aside?: ReactNode;
 }) {
   return (
-    <header className={cn("glass @container/heading relative overflow-hidden rounded-[var(--radius-xl)] px-5 py-4 sm:px-6 sm:py-5", className)}>
-      {/* A soft wash of the theme's accent in the corner, like light
-          catching the glass. */}
-      <span aria-hidden className="heading-glow pointer-events-none absolute -right-24 -top-28 -z-10 size-72 rounded-full" />
+    <header className={cn("page-heading glass @container/heading relative overflow-hidden rounded-[var(--radius-xl)] px-5 py-5 sm:px-7 sm:py-6", className)}>
       <div className={cn("flex flex-col gap-4 @min-[36rem]/heading:flex-row @min-[36rem]/heading:justify-between", aside ? "@min-[36rem]/heading:items-stretch" : "@min-[36rem]/heading:items-end")}>
         <div className="min-w-0 @min-[36rem]/heading:self-end">
           {eyebrow && <p className="text-[13px] font-medium text-foreground-muted">{eyebrow}</p>}
           <h1
             key={titleKey}
             className={cn(
-              "text-balance text-[24px] font-semibold leading-[1.15] tracking-[-0.025em] text-foreground [overflow-wrap:anywhere] sm:text-[28px]",
+              "text-balance text-[25px] font-semibold leading-[1.15] tracking-[-0.035em] text-foreground [overflow-wrap:anywhere] sm:text-[30px]",
               eyebrow && "mt-1",
               titleKey && "cal-title"
             )}
           >
             {title}
           </h1>
-          {subtitle && <div className="mt-1 text-[14px] text-foreground-muted">{subtitle}</div>}
+          {subtitle && <div className="mt-2 max-w-[64ch] text-[14px] leading-relaxed text-foreground-muted">{subtitle}</div>}
         </div>
         {(actions || aside) && (
           // Use the card's available width, including when a sidebar or

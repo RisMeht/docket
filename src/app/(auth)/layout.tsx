@@ -5,7 +5,7 @@ import { AuthEntrance } from "@/components/motion/auth-entrance";
 
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="relative flex min-h-dvh flex-col items-center justify-center bg-background px-4">
+    <div className="auth-shell relative flex min-h-dvh flex-col items-center justify-center bg-background px-4 py-8">
       <Link href="/" className="relative z-10 mb-8">
         <DocketWordmark size={30} />
       </Link>

@@ -39,7 +39,7 @@ function LoginForm() {
   }
 
   return (
-    <div className="rounded-[var(--radius-xl)] border border-border bg-surface p-7 shadow-[var(--shadow-lg)]">
+    <div className="glass rounded-[28px] p-7">
       <h1 className="text-[20px] font-semibold tracking-tight">Welcome back</h1>
       <p className="mt-1 text-sm text-foreground-subtle">Log in to see what&apos;s due.</p>
 
@@ -54,17 +54,17 @@ function LoginForm() {
 
       <form onSubmit={submit} className="mt-1 flex flex-col gap-4">
         <div>
-          <Label className="mb-1.5 block">Email</Label>
-          <Input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+          <Label htmlFor="account-email" className="mb-1.5 block">Email</Label>
+          <Input id="account-email" name="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
         </div>
         <div>
           <div className="mb-1.5 flex items-baseline justify-between">
-            <Label>Password</Label>
+            <Label htmlFor="account-password">Password</Label>
             <Link href="/forgot-password" className="text-[13px] text-foreground-subtle transition-colors hover:text-accent">
               Forgot password?
             </Link>
           </div>
-          <Input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+          <Input id="account-password" name="password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
         </div>
         {error && <p className="text-[13px] text-danger">{error}</p>}
         <Button type="submit" size="lg" disabled={loading} className="mt-1">

@@ -70,10 +70,10 @@ export function AssignmentDetail({
   // Plays the done state inside the dialog, closes it, and only then runs
   // `commit` (the list update). The dialog is rendered by the list row, so
   // committing first would unmount it mid-animation.
-  function runCompletion(commit: () => void, hold = 620) {
+  function runCompletion(commit: () => void, hold = 620, celebrate = true) {
     if (completing) return;
     setCompleting(true);
-    playEquippedFx(document.querySelector("[role=dialog] [data-complete-btn]"));
+    if (celebrate) playEquippedFx(document.querySelector("[role=dialog] [data-complete-btn]"));
     completeTimers.current.push(
       setTimeout(() => onOpenChange(false), hold),
       setTimeout(commit, hold + 320)
@@ -433,9 +433,10 @@ export function AssignmentDetail({
                     const refresh = () => globalMutate((key) => typeof key === "string" && key.startsWith("/api/assignments"));
                     if (alreadySubmitted) {
                       void refresh();
-                      completeTimers.current.push(setTimeout(() => setResubmitting(false), 180));
+                      onOpenChange(false);
+                      completeTimers.current.push(setTimeout(() => setResubmitting(false), 320));
                     } else {
-                      runCompletion(refresh, 180);
+                      runCompletion(refresh, 0, false);
                     }
                   }}
                 />

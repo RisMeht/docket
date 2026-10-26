@@ -258,6 +258,8 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
   const [writerOpen, setWriterOpen] = useState(false);
   const [phase, setPhase] = useState<Phase>("idle");
   const [receipt, setReceipt] = useState<{ kind: DocketSubmitType; detail: string } | null>(null);
+  const [receiptHeight, setReceiptHeight] = useState<number>();
+  const panelRef = useRef<HTMLDivElement>(null);
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -433,9 +435,12 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
       submitted.current = true;
       clearDraft(assignment.id);
       files.forEach(releaseUrl);
-      setWriterOpen(false);
+      // The form and its scroll position keep the exact same footprint.
+      // Replacing a short URL form with a large receipt moved the window.
+      setReceiptHeight(panelRef.current?.getBoundingClientRect().height);
       setPhase("done");
-      // Paper departs, the receipt seals, then the window settles closed.
+      // One confirmation, then one coordinated close. The writer stays
+      // visible with its own confirmed state until this same close begins.
       setTimeout(() => {
         // A submission can finish after the student opens a different
         // assignment. Refresh its data without closing the new window.
@@ -443,9 +448,10 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
           void globalMutate((key) => typeof key === "string" && key.startsWith("/api/assignments"));
           return;
         }
+        setWriterOpen(false);
         if (onSubmitted) onSubmitted();
         else void globalMutate((key) => typeof key === "string" && key.startsWith("/api/assignments"));
-      }, window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 450 : 1400);
+      }, window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 350 : 850);
     } catch (err) {
       sending.current = false;
       setPhase("idle");
@@ -553,7 +559,7 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
   const fill = phase === "uploading" ? progress : 0;
 
   return (
-    <div className="flex flex-col gap-3.5">
+    <div ref={panelRef} className="relative flex flex-col gap-3.5" style={phase === "done" ? { height: receiptHeight, minHeight: 156 } : undefined}>
       {phase === "done" ? (
         <SubmissionReceipt kind={receipt?.kind ?? mode} detail={receipt?.detail ?? "Received by Canvas"} />
       ) : (
@@ -810,6 +816,7 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
       )}
 
       <Writer
+        submitted={phase === "done"}
         open={writerOpen}
         onOpenChange={setWriterOpen}
         assignment={assignment}

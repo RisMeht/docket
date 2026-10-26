@@ -82,7 +82,7 @@ export function CanvasTokenGuide({ className, onDone, schoolHost }: { className?
         </div>
       </div>
       {step === 0 && <details className="text-[13px] leading-relaxed text-foreground-muted"><summary className="cursor-pointer py-1 font-medium text-foreground">I don&apos;t see this button</summary><p className="mt-2">In Canvas, open Account, then Settings. Scroll down to Approved Integrations. If New Access Token is missing, ask your school&apos;s Canvas support whether they can enable a Docket connection.</p></details>}
-      <div className="sticky bottom-0 z-10 -mx-1 flex items-center justify-between gap-3 rounded-[var(--radius-md)] bg-surface p-1">
+      <div className="-mx-1 flex items-center justify-between gap-3 rounded-[var(--radius-md)] bg-surface p-1">
         <Button type="button" className="min-h-11" size="sm" variant="ghost" onClick={() => setStep((i) => i - 1)} disabled={step === 0}><ArrowLeft /> Back</Button>
         {step < STEPS.length - 1 ? <Button type="button" className="min-h-11" size="sm" variant="secondary" onClick={() => setStep((i) => i + 1)}>{current.next} <ArrowRight /></Button> : <Button type="button" className="min-h-11" size="sm" onClick={onDone}>{current.next} <Check /></Button>}
       </div>
