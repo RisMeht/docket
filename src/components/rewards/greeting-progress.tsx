@@ -47,7 +47,7 @@ export function GreetingProgress({ className }: { className?: string }) {
     >
       {/* Level and XP to the left of the flame, so the block is one row
           tall and lines up with the greeting beside it. */}
-      <span className="hidden flex-col items-end sm:flex">
+      <span className="hidden flex-col items-end @min-[36rem]/heading:flex">
         <span className="flex items-baseline gap-1.5">
           <span className="text-[13px] font-semibold text-foreground">{p.levelTitle}</span>
           <span className="text-[12px] font-medium text-foreground-subtle">Level {p.level}</span>

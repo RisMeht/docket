@@ -678,13 +678,12 @@
   --animate-fade-out: fade-out 0.3s cubic-bezier(0.4, 0, 0.6, 1);
   --animate-slide-up: slide-up 0.3s cubic-bezier(0.16, 1, 0.3, 1);
   --animate-slide-down: slide-down 0.22s cubic-bezier(0.4, 0, 1, 1);
-  /* Windows grow out of whatever you clicked (dialog.tsx sets the
-     transform-origin) and shrink back into it when they close. */
-  --animate-scale-in: scale-in 0.38s cubic-bezier(0.23, 1, 0.32, 1);
-  --animate-scale-out: scale-out 0.2s cubic-bezier(0.4, 0, 0.6, 1);
+  /* Centered dialogs settle in place; anchored menus use their trigger. */
+  --animate-scale-in: scale-in 0.28s cubic-bezier(0.23, 1, 0.32, 1);
+  --animate-scale-out: scale-out 0.18s cubic-bezier(0.23, 1, 0.32, 1);
   /* Menus, popovers and selects grow out of what you clicked. */
-  --animate-menu-in: menu-in 0.34s cubic-bezier(0.22, 1, 0.36, 1);
-  --animate-menu-out: menu-out 0.22s cubic-bezier(0.4, 0, 0.6, 1);
+  --animate-menu-in: menu-in 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-menu-out: menu-out 0.16s cubic-bezier(0.23, 1, 0.32, 1);
   /* Pure-CSS, hydration-independent entrance for above-the-fold marketing
      copy and auth-screen content — applies (and starts animating) the
      instant the stylesheet paints, unlike a framer-motion initial/animate
@@ -1821,20 +1820,8 @@ textarea.glass-field:focus {
   /* Nearly solid: what's under a window shouldn't smudge through it. */
   background: color-mix(in srgb, var(--surface) 97%, transparent);
 }
-/* As a window opens, its contents settle into place a beat behind the
-   frame, top to bottom. Transform only, so glass inside keeps its blur. */
-.dialog-surface[data-state="open"] > * {
-  animation: dialog-settle 0.42s cubic-bezier(0.23, 1, 0.32, 1) backwards;
-}
-.dialog-surface[data-state="open"] > :nth-child(2) { animation-delay: 50ms; }
-.dialog-surface[data-state="open"] > :nth-child(3) { animation-delay: 100ms; }
-.dialog-surface[data-state="open"] > :nth-child(n + 4) { animation-delay: 140ms; }
-@keyframes dialog-settle {
-  from {
-    opacity: 0;
-    transform: translateY(16px);
-  }
-}
+/* The dialog surface owns its entrance. A second blanket child reveal
+   used to overwrite nested Motion transforms and re-fade glass controls. */
 /* Instructions that arrive after the window opened rise in softly
    instead of replacing the loading bars in one frame. */
 .desc-in {
@@ -1847,7 +1834,6 @@ textarea.glass-field:focus {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .dialog-surface[data-state="open"] > *,
   .desc-in {
     animation: none;
   }
@@ -2146,10 +2132,12 @@ html[data-perf="lite"] .page-in {
   background: color-mix(in srgb, var(--tag) 16%, var(--background));
   box-shadow: inset 3px 0 0 var(--tag);
 }
-.cal-event:hover,
-.lane-chip:hover {
-  filter: none !important;
-  background: color-mix(in srgb, var(--tag) 22%, var(--background));
+@media (hover: hover) and (pointer: fine) {
+  .cal-event:hover,
+  .lane-chip:hover {
+    filter: none !important;
+    background: color-mix(in srgb, var(--tag) 22%, var(--background));
+  }
 }
 
 /* The selected block in the calendar grid. */
@@ -2161,19 +2149,16 @@ html[data-perf="lite"] .page-in {
     0 10px 24px -10px rgba(15, 23, 42, 0.5) !important;
 }
 
-/* Calendar grid blocks pop in one after another, and lift when hovered. */
+/* Keep the event hit rectangle still, including at the edge of short events. */
 .grid-event {
-  animation: grid-event-in 480ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
-  transition: filter 160ms ease, box-shadow 200ms ease, transform 200ms cubic-bezier(0.32, 0.72, 0, 1);
+  animation: grid-event-in 240ms cubic-bezier(0.23, 1, 0.32, 1) backwards;
+  transition: background-color 160ms ease, box-shadow 160ms ease;
 }
-.grid-event:hover {
-  z-index: 15;
-  filter: brightness(1.08);
-  transform: translateY(-1px) scale(1.015);
-  box-shadow: 0 8px 20px -8px rgba(15, 23, 42, 0.45) !important;
-}
-.grid-event:active {
-  transform: scale(0.98);
+@media (hover: hover) and (pointer: fine) {
+  .grid-event:hover {
+    z-index: 15;
+    box-shadow: 0 8px 20px -8px rgba(15, 23, 42, 0.45) !important;
+  }
 }
 @keyframes grid-event-in {
   from {
@@ -2873,16 +2858,14 @@ html[data-perf="lite"] .scene-picture {
   }
 }
 
-/* Page headings (page-heading.tsx): display-size titles that rise out of a
-   soft blur, and an accent glow in the card's corner. */
+/* A short title reveal, with no per-frame blur on frequently visited pages. */
 .heading-in {
-  animation: heading-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: heading-in 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 @keyframes heading-in {
   from {
     opacity: 0;
     transform: translateY(0.25em);
-    filter: blur(8px);
   }
 }
 .heading-glow {
@@ -3654,53 +3637,19 @@ html[data-perf="lite"] .scene-picture {
   font-weight: 600;
   letter-spacing: -0.01em;
 }
-/* In: grows out of a small pill, like the island making room. */
-.docket-toast[data-mounted="true"] {
-  animation: toast-island 0.55s cubic-bezier(0.34, 1.25, 0.5, 1) backwards;
-}
-/* Out: shrinks back into a pill and lifts away. Sonner unmounts a toast
-   about 200ms after it starts closing, so this must finish inside that. */
-.docket-toast[data-removed="true"] {
-  animation: toast-island-out 0.19s cubic-bezier(0.4, 0, 1, 1) forwards;
-}
-@keyframes toast-island {
-  0% {
-    clip-path: inset(0 calc(50% - 20px) round 999px);
-    transform: translateY(-12px) scale(0.88);
-    opacity: 0;
-  }
-  35% {
-    opacity: 1;
-  }
-  100% {
-    clip-path: inset(0 0 round 999px);
-    transform: none;
-    opacity: 1;
-  }
-}
-@keyframes toast-island-out {
-  from {
-    clip-path: inset(0 0 round 999px);
-    transform: none;
-    opacity: 1;
-  }
-  to {
-    clip-path: inset(0 calc(50% - 18px) round 999px);
-    transform: translateY(-10px) scale(0.92);
-    opacity: 0;
-  }
-}
+/* Sonner owns root translation, opacity, stacking and swipe dismissal.
+   Animating those here made rapid toasts overlap and snap into position. */
 .docket-toast-content {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  animation: toast-text-in 0.4s 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
+  overflow-wrap: anywhere;
+  animation: toast-text-in 0.22s 0.04s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 @keyframes toast-text-in {
   from {
     opacity: 0;
     transform: translateX(-6px);
-    filter: blur(4px);
   }
 }
 .docket-toast-title {
@@ -5000,6 +4949,7 @@ html[data-fx] .check-burst .check-spark { display: none !important; }
 .glass-tint {
   transition:
     background-color 160ms ease-out,
+    filter 160ms ease,
     scale 160ms cubic-bezier(0.23, 1, 0.32, 1),
     opacity 160ms ease-out;
 }
@@ -5015,6 +4965,7 @@ html[data-fx] .check-burst .check-spark { display: none !important; }
   transition:
     color 160ms ease-out,
     background-color 160ms ease-out,
+    filter 160ms ease,
     scale 160ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 :is(button, a, [role="button"]).glass-tint:active:not(:disabled),

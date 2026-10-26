@@ -69,23 +69,23 @@ export function UpNext() {
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, ease: [0.23, 1, 0.32, 1] }}
-      className="glass group relative mt-4 cursor-pointer overflow-hidden rounded-[var(--radius-xl)] p-5 sm:px-6"
+      className="glass @container/next group relative mt-4 cursor-pointer overflow-hidden rounded-[var(--radius-xl)] p-5 sm:px-6"
       onClick={open}
     >
       <div className="flex items-center gap-2 text-[13px] font-medium text-foreground-muted">
-        <span className="text-foreground">Up next</span>
+        <span className="shrink-0 whitespace-nowrap text-foreground">Up next</span>
         {next.course && (
           <>
             <span aria-hidden className="text-foreground-subtle">·</span>
             <span className="size-2 shrink-0 rounded-full" style={{ background: next.color ?? "var(--accent)" }} />
-            <span className="truncate">{next.course}</span>
+            <span className="min-w-0 flex-1 truncate">{next.course}</span>
           </>
         )}
         <span className={cn("ml-auto shrink-0 font-semibold tabular-nums", urgent ? "text-danger" : soon ? "text-warning" : "text-foreground")}>{untilLabel(left)}</span>
       </div>
-      <div className="mt-2 flex items-end justify-between gap-4">
+      <div className="mt-2 flex flex-col items-start justify-between gap-4 @min-[30rem]/next:flex-row @min-[30rem]/next:items-end">
         <div className="min-w-0">
-          <h2 className="text-balance text-[20px] font-semibold leading-snug tracking-[-0.02em] text-foreground sm:text-[24px]">{next.title}</h2>
+          <h2 className="text-balance text-[20px] font-semibold leading-snug tracking-[-0.02em] text-foreground [overflow-wrap:anywhere] sm:text-[24px]">{next.title}</h2>
           <p className="mt-1 text-[14px] text-foreground-muted">
             Due {day} at {due.toFormat("h:mm a")}
             {next.how && <> · {next.how}</>}

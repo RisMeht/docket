@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { signal } from "@/lib/ui-bus";
 import { AnimatePresence, motion } from "framer-motion";
@@ -49,7 +49,16 @@ export function QuickAddDialog({ open, onOpenChange }: Props) {
   const [priorityOverride, setPriorityOverride] = useState<Override<Priority>>(undefined);
   const [submitting, setSubmitting] = useState(false);
   const pickerRef = useRef<HTMLInputElement>(null);
+  const resetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [now] = useState(() => DateTime.now());
+
+  useEffect(() => {
+    if (open && resetTimer.current) {
+      clearTimeout(resetTimer.current);
+      resetTimer.current = null;
+    }
+  }, [open]);
+  useEffect(() => () => { if (resetTimer.current) clearTimeout(resetTimer.current); }, []);
 
   const parsed = useMemo(() => parseTask(text), [text]);
   const due = dueOverride === undefined ? parsed.due : dueOverride;
@@ -64,6 +73,14 @@ export function QuickAddDialog({ open, onOpenChange }: Props) {
     setShowNotes(false);
     setDueOverride(undefined);
     setPriorityOverride(undefined);
+  }
+
+  function resetAfterClose() {
+    if (resetTimer.current) clearTimeout(resetTimer.current);
+    resetTimer.current = setTimeout(() => {
+      resetTimer.current = null;
+      reset();
+    }, 180);
   }
 
   async function submit() {
@@ -86,7 +103,7 @@ export function QuickAddDialog({ open, onOpenChange }: Props) {
       void mutate();
       toast.success(due ? `Added, ${describeDue(due).toLowerCase()}` : "Task added");
       onOpenChange(false);
-      setTimeout(reset, 300);
+      resetAfterClose();
     } catch {
       toast.error("Couldn't add that task");
     } finally {
@@ -99,7 +116,7 @@ export function QuickAddDialog({ open, onOpenChange }: Props) {
       open={open}
       onOpenChange={(v) => {
         onOpenChange(v);
-        if (!v) setTimeout(reset, 300);
+        if (!v) resetAfterClose();
       }}
     >
       <DialogContent showClose={false} className="max-w-xl gap-0 overflow-hidden p-0">

@@ -10,6 +10,7 @@ export const Tabs = TabsPrimitive.Root;
 
 export function TabsList({ className, children, ...props }: React.ComponentPropsWithoutRef<typeof TabsPrimitive.List>) {
   const ref = React.useRef<HTMLDivElement>(null);
+  const viewport = React.useRef<HTMLDivElement>(null);
   const [box, setBox] = React.useState<{ x: number; w: number } | null>(null);
   const pill = React.useRef<HTMLSpanElement>(null);
   // Drag the glass pill across tabs; release selects the nearest one
@@ -29,13 +30,23 @@ export function TabsList({ className, children, ...props }: React.ComponentProps
     if (!list) return;
     const measure = () => {
       const active = list.querySelector<HTMLElement>('[role="tab"][data-state="active"]');
-      if (active) setBox({ x: active.offsetLeft, w: active.offsetWidth });
+      if (active) {
+        setBox({ x: active.offsetLeft, w: active.offsetWidth });
+        const scroller = viewport.current;
+        if (scroller) {
+          const left = active.offsetLeft;
+          const right = left + active.offsetWidth;
+          if (left < scroller.scrollLeft) scroller.scrollLeft = Math.max(0, left - 4);
+          else if (right > scroller.scrollLeft + scroller.clientWidth) scroller.scrollLeft = right - scroller.clientWidth + 4;
+        }
+      }
     };
     measure();
     const mo = new MutationObserver(measure);
     mo.observe(list, { subtree: true, attributes: true, attributeFilter: ["data-state"] });
     const ro = new ResizeObserver(measure);
     ro.observe(list);
+    if (viewport.current) ro.observe(viewport.current);
     return () => {
       mo.disconnect();
       ro.disconnect();
@@ -43,10 +54,18 @@ export function TabsList({ className, children, ...props }: React.ComponentProps
   }, []);
 
   return (
+    <div ref={viewport} className="inline-grid max-w-full overflow-x-auto overscroll-x-contain align-middle [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
     <TabsPrimitive.List
       ref={ref}
-      className={cn("glass-field relative inline-flex touch-pan-y select-none items-center gap-1 rounded-full p-1", className)}
+      className={cn("glass-field relative inline-flex min-w-max select-none items-center gap-1 rounded-full p-1", className)}
       {...drag}
+      onPointerDown={(event) => {
+        // A horizontal swipe scrolls an overflowing tab bar on touch.
+        // Mouse users can still drag the selected glass pill.
+        const scroller = viewport.current;
+        if (event.pointerType === "touch" && scroller && scroller.scrollWidth > scroller.clientWidth) return;
+        drag.onPointerDown(event);
+      }}
       {...props}
     >
       {box && (
@@ -59,6 +78,7 @@ export function TabsList({ className, children, ...props }: React.ComponentProps
       )}
       {children}
     </TabsPrimitive.List>
+    </div>
   );
 }
 
@@ -66,7 +86,7 @@ export function TabsTrigger({ className, ...props }: React.ComponentPropsWithout
   return (
     <TabsPrimitive.Trigger
       className={cn(
-        "relative z-10 rounded-full px-3.5 py-1.5 text-[13px] font-medium text-foreground-muted transition-colors duration-300",
+        "relative z-10 shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] font-medium text-foreground-muted transition-colors duration-160",
         "data-[state=active]:text-foreground",
         "hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent-ring)]",
         className

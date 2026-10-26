@@ -29,18 +29,17 @@ export function PageHeading({
   aside?: ReactNode;
 }) {
   return (
-    <header className={cn("glass relative overflow-hidden rounded-[var(--radius-xl)] px-5 py-4 sm:px-6 sm:py-5", className)}>
+    <header className={cn("glass @container/heading relative overflow-hidden rounded-[var(--radius-xl)] px-5 py-4 sm:px-6 sm:py-5", className)}>
       {/* A soft wash of the theme's accent in the corner, like light
           catching the glass. */}
       <span aria-hidden className="heading-glow pointer-events-none absolute -right-24 -top-28 -z-10 size-72 rounded-full" />
-      <div className={cn("flex flex-col gap-3 sm:flex-row sm:justify-between", aside ? "sm:items-stretch" : "sm:items-end")}>
-        <div className="min-w-0 sm:self-end">
+      <div className={cn("flex flex-col gap-4 @min-[36rem]/heading:flex-row @min-[36rem]/heading:justify-between", aside ? "@min-[36rem]/heading:items-stretch" : "@min-[36rem]/heading:items-end")}>
+        <div className="min-w-0 @min-[36rem]/heading:self-end">
           {eyebrow && <p className="text-[13px] font-medium text-foreground-muted">{eyebrow}</p>}
           <h1
             key={titleKey}
             className={cn(
-              "heading-in text-balance text-[24px] font-semibold leading-[1.15] tracking-[-0.025em] text-foreground sm:text-[28px]",
-              aside && "max-sm:pr-14",
+              "heading-in text-balance text-[24px] font-semibold leading-[1.15] tracking-[-0.025em] text-foreground [overflow-wrap:anywhere] sm:text-[28px]",
               eyebrow && "mt-1",
               titleKey && "cal-title"
             )}
@@ -50,12 +49,10 @@ export function PageHeading({
           {subtitle && <div className="mt-1 text-[14px] text-foreground-muted">{subtitle}</div>}
         </div>
         {(actions || aside) && (
-          // One right-hand column: the aside on top, actions at the bottom,
-          // so they can never sit on top of each other (a short card used to
-          // put both in the same corner). On phones the aside floats in the
-          // top-right corner instead.
-          <div className={cn("flex shrink-0 flex-col gap-3 sm:items-end", aside ? "sm:justify-between" : "sm:justify-end")}>
-            {aside && <div className="max-sm:absolute max-sm:right-3.5 max-sm:top-3 max-sm:z-10">{aside}</div>}
+          // Use the card's available width, including when a sidebar or
+          // browser zoom narrows it. Compact headings keep everything in flow.
+          <div className={cn("flex min-w-0 flex-wrap items-center justify-between gap-3 @min-[36rem]/heading:shrink-0 @min-[36rem]/heading:flex-col @min-[36rem]/heading:items-end", aside ? "@min-[36rem]/heading:justify-between" : "@min-[36rem]/heading:justify-end")}>
+            {aside && <div className="min-w-0">{aside}</div>}
             {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
           </div>
         )}

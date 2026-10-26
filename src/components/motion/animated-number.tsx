@@ -21,7 +21,8 @@ export function AnimatedNumber({ value, className }: { value: number | string; c
     if (prev.current === text) return;
     const up = Number(text.replace(/[^\d.-]/g, "")) > Number(prev.current.replace(/[^\d.-]/g, ""));
     prev.current = text;
-    ref.current?.animate(
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const animation = ref.current?.animate(
       [
         { transform: "scale(1)", filter: "brightness(1)" },
         { transform: `scale(1.14) translateY(${up ? -2 : 2}px)`, filter: "brightness(1.25)", offset: 0.35 },
@@ -29,6 +30,9 @@ export function AnimatedNumber({ value, className }: { value: number | string; c
       ],
       { duration: 620, easing: "cubic-bezier(0.34, 1.56, 0.64, 1)" }
     );
+    // A newer value replaces the previous celebration instead of layering
+    // another transform animation over it. Also cancel on unmount.
+    return () => animation?.cancel();
   }, [text]);
 
   const chars = text.split("");

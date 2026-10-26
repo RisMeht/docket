@@ -78,16 +78,16 @@ export function DialogTitle({
   className,
   ...props
 }: React.ComponentPropsWithoutRef<typeof DialogPrimitive.Title>) {
-  return <DialogPrimitive.Title className={cn("text-[20px] font-semibold leading-tight tracking-[-0.02em]", className)} {...props} />;
+  return <DialogPrimitive.Title className={cn("text-[20px] font-semibold leading-tight tracking-[-0.02em] [overflow-wrap:anywhere]", className)} {...props} />;
 }
 
 export function DialogDescription({
   className,
   ...props
 }: React.ComponentPropsWithoutRef<typeof DialogPrimitive.Description>) {
-  return <DialogPrimitive.Description className={cn("text-[14px] leading-relaxed text-foreground-muted", className)} {...props} />;
+  return <DialogPrimitive.Description className={cn("text-[14px] leading-relaxed text-foreground-muted [overflow-wrap:anywhere]", className)} {...props} />;
 }
 
 export function DialogFooter({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("flex items-center justify-end gap-2 mt-6", className)} {...props} />;
+  return <div className={cn("mt-6 flex flex-wrap items-center justify-end gap-2 [&>button]:max-w-full [&>button]:whitespace-normal", className)} {...props} />;
 }

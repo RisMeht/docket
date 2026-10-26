@@ -139,7 +139,7 @@ export function MobileNav() {
   return (
     <nav
       aria-label="Main"
-      className="mobile-tabbar select-none md:hidden"
+      className="mobile-tabbar select-none lg:hidden"
       style={{ position: "fixed", touchAction: "none" }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}

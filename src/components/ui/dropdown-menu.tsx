@@ -12,7 +12,7 @@ export const DropdownMenuSub = DropdownMenuPrimitive.Sub;
 export const DropdownMenuRadioGroup = DropdownMenuPrimitive.RadioGroup;
 
 const menuContentClass =
-  "glass z-50 min-w-[180px] overflow-hidden rounded-[var(--radius-md)] p-1.5 origin-[var(--radix-dropdown-menu-content-transform-origin)] data-[state=open]:animate-menu-in data-[state=closed]:animate-menu-out";
+  "glass z-50 min-w-[180px] max-w-[calc(100vw-1rem)] max-h-[var(--radix-dropdown-menu-content-available-height)] overflow-y-auto overscroll-contain rounded-[var(--radius-md)] p-1.5 [overflow-wrap:anywhere] origin-[var(--radix-dropdown-menu-content-transform-origin)] data-[state=open]:animate-menu-in data-[state=closed]:animate-menu-out";
 
 export function DropdownMenuContent({
   className,
@@ -24,8 +24,6 @@ export function DropdownMenuContent({
       <DropdownMenuPrimitive.Content
         sideOffset={sideOffset}
         className={cn(menuContentClass, className)}
-        // Don't bounce focus back to the trigger on close (it showed a stray outline).
-        onCloseAutoFocus={(e) => e.preventDefault()}
         {...props}
       />
     </DropdownMenuPrimitive.Portal>
@@ -105,7 +103,7 @@ export function DropdownMenuLabel({
 }: React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Label> & { inset?: boolean }) {
   return (
     <DropdownMenuPrimitive.Label
-      className={cn("px-2.5 py-1.5 text-[12px] font-medium text-foreground-subtle", inset && "pl-8", className)}
+      className={cn("min-w-0 px-2.5 py-1.5 text-[12px] font-medium text-foreground-subtle [overflow-wrap:anywhere]", inset && "pl-8", className)}
       {...props}
     />
   );

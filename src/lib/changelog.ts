@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.10.2";
+export const VERSION = "1.10.3";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,19 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.10.3",
+    date: "2026-10-25",
+    title: "Better layouts and smoother interactions",
+    summary: "The planner adapts better to smaller windows, with steadier hover effects and cleaner transitions.",
+    items: [
+      "Search stays inside its button. Greetings, progress and actions arrange themselves to fit the space available.",
+      "Today and Calendar give the main content enough room before showing a side panel. Compact calendars open event details in a window.",
+      "Tabs scroll when they run out of room. Menus, popovers and long text stay within the screen.",
+      "Calendar hover targets stay still, glass hover changes ease smoothly, and notifications stack without competing animations.",
+      "Windows and menus open and close more quickly. Reopening New task keeps new text safe from a delayed reset, and number updates respect reduced motion.",
+    ],
+  },
   {
     version: "1.10.2",
     date: "2026-10-25",

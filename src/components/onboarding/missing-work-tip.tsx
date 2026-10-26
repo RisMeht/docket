@@ -116,14 +116,14 @@ export function MissingWorkTip() {
               </div>
               <div className="mt-5 flex flex-col gap-2">
                 {count > 0 && (
-                  <motion.div {...rise(3)} whileHover={{ scale: 1.015 }} whileTap={{ scale: 0.97 }}>
+                  <motion.div {...rise(3)}>
                     <Button className="w-full" onClick={markAll} disabled={busy}>
                       {busy && <Loader2 className="animate-spin" />}
                       {count === 1 ? "Mark the 1 that doesn't need a submission as done" : `Mark all ${count} that don't need a submission as done`}
                     </Button>
                   </motion.div>
                 )}
-                <motion.div {...rise(count > 0 ? 4 : 3)} whileTap={{ scale: 0.97 }}>
+                <motion.div {...rise(count > 0 ? 4 : 3)}>
                   <Button className="w-full" variant={count > 0 ? "secondary" : "primary"} onClick={close} disabled={busy}>
                     {count > 0 ? "I'll check them myself" : "Got it"}
                   </Button>

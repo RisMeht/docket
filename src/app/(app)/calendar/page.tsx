@@ -2,9 +2,8 @@
 
 import { openAssignment as openAssignmentWindow } from "@/lib/open-item";
 
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { usePathname, useRouter } from "next/navigation";
 import { DateTime } from "luxon";
 import { ChevronLeft, ChevronRight, Plus } from "@/components/icons";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
@@ -23,8 +22,6 @@ type View = "week" | "month" | "day";
 export default function CalendarPage() {
   const { assignments, timezone, isLoading, toggleComplete } = useAssignmentActions();
   const tz = timezone ?? "America/New_York";
-  const router = useRouter();
-  const pathname = usePathname();
   const [view, setView] = useState<View>("week");
   // The chosen date is kept as a plain date and rebuilt in the student's
   // timezone every render — building it before the timezone had loaded left
@@ -39,15 +36,17 @@ export default function CalendarPage() {
   const [panelOpen, setPanelOpen] = useState(true);
   // What the side panel shows: the selected event/assignment, or a day's list.
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const isWide = useSyncExternalStore(
-    (cb) => {
-      const mq = window.matchMedia("(min-width: 1024px)");
-      mq.addEventListener("change", cb);
-      return () => mq.removeEventListener("change", cb);
-    },
-    () => window.matchMedia("(min-width: 1024px)").matches,
-    () => true
-  );
+  const calendarRef = useRef<HTMLDivElement>(null);
+  const [isWide, setIsWide] = useState(false);
+  useEffect(() => {
+    const root = calendarRef.current;
+    if (!root) return;
+    // Week grid 720px + gap 20px + detail rail 336px. Match the CSS
+    // container query so event details never target an invisible rail.
+    const observer = new ResizeObserver(([entry]) => setIsWide(entry.contentRect.width >= 1076));
+    observer.observe(root);
+    return () => observer.disconnect();
+  }, [isLoading]);
 
   const openAssignment = useCallback((id: string) => openAssignmentWindow(id), []);
   // Any calendar connected (Google or an iCal link)? If not, assignments
@@ -160,7 +159,7 @@ export default function CalendarPage() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-[1440px] flex-col px-4 pb-6 pt-5 md:px-8 md:pt-7">
+    <div ref={calendarRef} className="@container/calendar mx-auto flex w-full max-w-[1440px] flex-col px-4 pb-6 pt-5 md:px-8 md:pt-7">
       {/* Header: where you are in time, and the few controls you need. */}
       <PageHeading
         title={title}
@@ -223,7 +222,7 @@ export default function CalendarPage() {
         {/* Right rail: a mini month to jump anywhere, then whatever you
             picked — a day's agenda, or one event's details. */}
         {panelOpen && (
-          <aside className="glass relative sticky top-4 hidden h-[calc(100dvh-17rem)] min-h-[520px] w-[19rem] shrink-0 flex-col overflow-hidden rounded-[var(--radius-xl)] lg:flex xl:w-[21rem]">
+          <aside className="glass relative sticky top-4 hidden h-[calc(100dvh-17rem)] min-h-[520px] w-[21rem] shrink-0 flex-col overflow-hidden rounded-[var(--radius-xl)] @min-[67.25rem]/calendar:flex">
             <MiniMonth
               month={panelDay}
               today={today}
@@ -267,8 +266,8 @@ export default function CalendarPage() {
         )}
       </div>
 
-      <HiddenEventsButton className="mx-auto mt-3 block lg:hidden" />
-      {/* Phones have no room for the panel — details open in a window. */}
+      <HiddenEventsButton className="mx-auto mt-3 block @min-[67.25rem]/calendar:hidden" />
+      {/* Compact calendars open details in a window instead of squeezing the week. */}
       <EventDetailDialog item={!isWide ? selected : null} onClose={() => setSelectedId(null)} />
       <DocketEventDialog
         open={eventDialog.open}

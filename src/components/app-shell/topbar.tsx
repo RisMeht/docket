@@ -258,7 +258,7 @@ export function TopBar() {
         <div className="glass flex h-[58px] items-center justify-between rounded-[20px] pl-4 pr-2.5 md:pl-5">
         {/* Phones name the page here; on wider screens each page names
             itself, so this side holds search instead of a second title. */}
-        <div className="relative grid min-w-0 md:hidden">
+        <div className="relative grid min-w-0 lg:hidden">
           <Link href="/today" aria-label="Docket" className={cn("col-start-1 row-start-1 transition-[opacity,translate] duration-200 ease-out", scrolledPast && "pointer-events-none -translate-y-1 opacity-0")}>
             <DocketWordmark size={24} />
           </Link>
@@ -268,18 +268,19 @@ export function TopBar() {
         </div>
         <button
           onClick={() => setPaletteOpen(true)}
-          className="glass-field hidden h-9 w-[min(340px,40%)] items-center gap-2 rounded-full px-3.5 text-[13px] text-foreground-subtle transition-colors hover:text-foreground-muted md:flex"
+          aria-label="Search assignments, classes, notes"
+          className="glass-field hidden h-9 min-w-0 w-[min(340px,40%)] items-center gap-2 rounded-full px-3.5 text-[13px] text-foreground-subtle transition-colors hover:text-foreground-muted lg:flex"
         >
-          <Search className="size-3.5" />
-          <span className="flex-1 text-left">Search assignments, classes, notes</span>
-          <kbd className="rounded border border-border-strong px-1 text-[11px]">⌘K</kbd>
+          <Search className="size-3.5 shrink-0" />
+          <span className="min-w-0 flex-1 truncate text-left">Search assignments, classes, notes</span>
+          <kbd className="shrink-0 rounded border border-border-strong px-1 text-[11px]">⌘K</kbd>
         </button>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           <button
             onClick={() => setPaletteOpen(true)}
             aria-label="Search"
-            className="glass-field hidden h-9 items-center gap-2 rounded-full px-3.5 text-[13px] text-foreground-subtle transition-colors hover:text-foreground-muted sm:flex md:hidden"
+            className="glass-field hidden h-9 items-center gap-2 rounded-full px-3.5 text-[13px] text-foreground-subtle transition-colors hover:text-foreground-muted sm:flex lg:hidden"
           >
             <Search className="size-3.5" />
             <span>Search</span>
@@ -312,7 +313,7 @@ export function TopBar() {
             <button
               onClick={() => router.push("/rewards")}
               title={`Level ${rewards.progress.level}, ${rewards.progress.streak} day streak`}
-              className="ml-1 hidden h-8 items-center gap-1.5 rounded-full bg-overlay-hover px-2.5 text-[13px] font-semibold tabular-nums text-foreground transition-[transform,background-color] hover:bg-overlay-hover-strong active:scale-95 min-[420px]:flex"
+              className="ml-1 hidden h-8 items-center gap-1.5 rounded-full bg-overlay-hover px-2.5 text-[13px] font-semibold tabular-nums text-foreground transition-[scale,background-color] hover:bg-overlay-hover-strong active:scale-95 lg:flex"
             >
               <Flame state={rewards.progress.streak === 0 ? "out" : rewards.progress.streakAtRisk ? "risk" : "lit"} className="h-4 w-3.5" />
               {rewards.progress.streak}
@@ -323,7 +324,7 @@ export function TopBar() {
           )}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button className="relative ml-1" data-tour="themes">
+              <button className="relative ml-1" data-tour="themes" aria-label="Your account">
                 <RewardAvatar initials={initials} icon={rewards.enabled ? rewards.equipped.icon : null} frame={rewards.enabled ? rewards.equipped.frame : null} />
                 {me?.user?.isGuide && (
                   <span title="Docket Guide" className="absolute -bottom-0.5 -right-0.5 flex size-4 items-center justify-center rounded-full bg-amber-600 text-white shadow-[0_0_0_2px_var(--surface)]">

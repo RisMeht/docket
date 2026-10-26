@@ -17,14 +17,14 @@ export function SelectTrigger({
   return (
     <SelectPrimitive.Trigger
       className={cn(
-        "flex h-10 w-full items-center justify-between gap-2 rounded-[var(--radius-md)] border border-border-strong bg-surface-2 px-3.5 text-sm text-foreground outline-none transition-[color,background-color,border-color,box-shadow] duration-150",
+        "flex h-10 min-w-0 w-full items-center justify-between gap-2 rounded-[var(--radius-md)] border border-border-strong bg-surface-2 px-3.5 text-sm text-foreground outline-none transition-[color,background-color,border-color,box-shadow] duration-150 [&>span]:min-w-0 [&>span]:truncate",
         "focus:border-accent focus:ring-2 focus:ring-[var(--accent-ring)] data-[placeholder]:text-foreground-subtle",
         className
       )}
       {...props}
     >
       {children}
-      <SelectPrimitive.Icon>
+      <SelectPrimitive.Icon className="shrink-0">
         <ChevronDown className="size-4 text-foreground-subtle" />
       </SelectPrimitive.Icon>
     </SelectPrimitive.Trigger>
@@ -62,7 +62,7 @@ export function SelectItem({
   return (
     <SelectPrimitive.Item
       className={cn(
-        "relative flex cursor-pointer select-none items-center gap-2 rounded-[var(--radius-sm)] py-2 pl-8 pr-3 text-[13px] text-foreground outline-none transition-colors focus:bg-overlay-hover-strong",
+        "relative flex min-w-0 cursor-pointer select-none items-center gap-2 rounded-[var(--radius-sm)] py-2 pl-8 pr-3 text-[13px] text-foreground outline-none transition-colors focus:bg-overlay-hover-strong [overflow-wrap:anywhere]",
         className
       )}
       {...props}

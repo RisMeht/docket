@@ -182,7 +182,7 @@ export function AgentLauncher() {
             transition={{ type: "spring", stiffness: 320, damping: 30, mass: 0.9 }}
             style={{ transformOrigin: "bottom right" }}
             className={cn(
-              "ai-panel fixed inset-x-2 top-[calc(env(safe-area-inset-top)+0.5rem)] bottom-[calc(var(--tabbar-clear)+80px)] z-[90] md:inset-x-auto md:top-auto md:bottom-28 md:right-6 md:h-[min(680px,calc(100dvh-150px))] md:w-[440px]",
+              "ai-panel fixed inset-x-2 top-[calc(env(safe-area-inset-top)+0.5rem)] bottom-[calc(var(--tabbar-clear)+80px)] z-[90] md:inset-x-auto md:top-auto lg:bottom-28 md:right-6 md:h-[min(680px,calc(100dvh-150px))] md:w-[440px]",
               loading && "is-thinking",
               orbState === "responding" && "is-responding",
               orbState === "done" && "is-done",
@@ -445,7 +445,7 @@ export function AgentLauncher() {
         transition={{ type: "spring", stiffness: 380, damping: 24 }}
         // The button is exactly the orb: the label below is out of flow and
         // can't be tapped, so there's no dead space left of the orb.
-        className={cn("agent-launcher group fixed bottom-[calc(var(--tabbar-clear)+12px)] right-3 z-[90] block size-14 rounded-full md:bottom-6 md:right-6", loading && "is-thinking", open && "is-open")}
+        className={cn("agent-launcher group fixed bottom-[calc(var(--tabbar-clear)+12px)] right-3 z-[90] block size-14 rounded-full lg:bottom-6 lg:right-6", loading && "is-thinking", open && "is-open")}
         aria-label={open ? "Close assistant" : "Ask Docket"}
       >
         <motion.span
