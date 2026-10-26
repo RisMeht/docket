@@ -45,6 +45,9 @@ export async function requestAi<T>(
         signal: AbortSignal.timeout(Math.min(10_000, Math.floor(timeoutMs / 2))),
       });
       if (!res.ok) {
+        // Status alone helps verify that fallback really is necessary without
+        // retaining Google's error body (which can echo request details).
+        console.warn("[ai] primary request failed", { status: res.status });
         // Respect Retry-After. A bad/missing permission key should not slow down
         // every question either; it can be fixed without changing the app.
         if ([401, 403, 429].includes(res.status) || res.status >= 500) {
@@ -55,8 +58,9 @@ export async function requestAi<T>(
       const result = read(await res.json());
       console.info("[ai] request completed", { provider: "gemini" });
       return result;
-    } catch {
+    } catch (err) {
       // Never expose upstream bodies, prompts or credentials in logs/errors.
+      console.warn("[ai] using fallback", { reason: err instanceof Error ? err.name : "Error" });
       lastError = new Error("Primary AI is temporarily unavailable");
     }
   }

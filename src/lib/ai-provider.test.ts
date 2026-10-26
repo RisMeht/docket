@@ -25,6 +25,7 @@ beforeEach(async () => {
   vi.stubEnv("GEMINI_API_URL", "");
   vi.stubEnv("OPENROUTER_URL", "");
   vi.spyOn(console, "info").mockImplementation(() => {});
+  vi.spyOn(console, "warn").mockImplementation(() => {});
   ai = await import("@/lib/ai");
 });
 
