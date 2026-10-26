@@ -5,6 +5,7 @@ import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis, CartesianGri
 import { useAnalytics } from "@/lib/hooks";
 import { STATUS_LABEL, type AssignmentStatus } from "@/lib/status";
 import type { ReactNode } from "react";
+import { LoadError } from "@/components/load-error";
 import { Page } from "@/components/layout/page";
 import { PageHeading } from "@/components/page-heading";
 
@@ -41,7 +42,9 @@ function Card({ title, children, className = "" }: { title: string; children: Re
 }
 
 export default function AnalyticsPage() {
-  const { data, isLoading } = useAnalytics();
+  const { data, isLoading, error, retry } = useAnalytics();
+
+  if (error && !data) return <Page><LoadError title="Insights" retry={retry} /></Page>;
 
   if (isLoading || !data) {
     return (
@@ -53,9 +56,9 @@ export default function AnalyticsPage() {
     );
   }
 
-  const missing = data.statusCounts["missing"] ?? 0;
+  const missing = data.missingCount ?? ((data.statusCounts.missing ?? 0) + (data.statusCounts.overdue ?? 0));
   const completed = data.statusCounts["completed"] ?? 0;
-  const upcoming = (data.statusCounts["upcoming"] ?? 0) + (data.statusCounts["due_today"] ?? 0);
+  const unfinished = data.unfinishedCount ?? Object.entries(data.statusCounts).filter(([status]) => status !== "completed" && status !== "excused").reduce((total, [, count]) => total + count, 0);
   const avgPerWeek = data.workload.length ? Math.round(data.workload.reduce((s, w) => s + w.count, 0) / data.workload.length) : 0;
   const pct = Math.round(data.completionRate * 100);
   const statuses = Object.entries(data.statusCounts)
@@ -69,7 +72,7 @@ export default function AnalyticsPage() {
       {/* The summary: one card split into four, no icons. */}
       <section className="glass grid grid-cols-2 divide-border overflow-hidden rounded-[var(--radius-lg)] sm:grid-cols-4 sm:divide-x [&>*:nth-child(-n+2)]:max-sm:border-b [&>*:nth-child(-n+2)]:max-sm:border-border [&>*:nth-child(odd)]:max-sm:border-r [&>*:nth-child(odd)]:max-sm:border-border">
         <Stat label="Done" value={`${pct}%`} note={`${completed} of ${data.totalAssignments}`} />
-        <Stat label="Still to do" value={upcoming} />
+        <Stat label="Still to do" value={unfinished} note="Including missing work" />
         <Stat label="Missing" value={missing} tone={missing ? "var(--danger)" : undefined} />
         <Stat label="Due per week" value={avgPerWeek} note="on average" />
       </section>

@@ -123,8 +123,8 @@ export function preloadAssignmentDescription(id: string) {
 }
 
 export function useAssignmentDescription(id: string | null | undefined) {
-  const { data, isLoading } = useSWR<{ description: string | null }>(id ? `/api/assignments/${id}` : null, fetcher, { revalidateOnFocus: false, dedupingInterval: 5 * 60_000 });
-  return { description: data?.description ?? null, isLoading: !!id && isLoading };
+  const { data, error, isLoading, isValidating, mutate } = useSWR<{ description: string | null }>(id ? `/api/assignments/${id}` : null, fetcher, { revalidateOnFocus: false, dedupingInterval: 5 * 60_000 });
+  return { description: data?.description ?? null, error, isLoading: !!id && isLoading, isValidating, retry: () => mutate(() => fetcher(`/api/assignments/${id}`, { cache: "no-store" }), { revalidate: false }) };
 }
 
 /**
@@ -279,13 +279,15 @@ export interface AnalyticsData {
   statusCounts: Record<string, number>;
   completionRate: number;
   totalAssignments: number;
+  missingCount?: number;
+  unfinishedCount?: number;
   workload: { weekStart: string; label: string; count: number; pointsPossible: number }[];
   byCourse: { courseId: string; name: string; color: string; total: number; completed: number }[];
 }
 
 export function useAnalytics() {
-  const { data, error, isLoading } = useSWR<AnalyticsData>("/api/analytics", fetcher);
-  return { data, error, isLoading };
+  const { data, error, isLoading, mutate } = useSWR<AnalyticsData>("/api/analytics", fetcher);
+  return { data, error, isLoading, retry: mutate };
 }
 
 export interface InboxMessage {

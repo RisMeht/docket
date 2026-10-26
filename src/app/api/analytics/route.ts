@@ -2,14 +2,15 @@ import { NextResponse } from "next/server";
 import { requireUser, handleApiError } from "@/lib/api-helpers";
 import { prisma } from "@/lib/prisma";
 import { classifyAssignment, type AssignmentStatus } from "@/lib/status";
+import { assignmentInsights } from "@/lib/assignment-insights";
 import { DateTime } from "luxon";
 
 export async function GET() {
   try {
     const user = await requireUser();
     const rows = await prisma.assignment.findMany({
-      where: { userId: user.id, deletedAt: null, course: { isActive: true, archived: false } },
-      include: { course: { omit: { syllabusBody: true } } },
+      where: { userId: user.id, deletedAt: null, hidden: false, course: { isActive: true, archived: false } },
+      select: { courseId: true, dueAt: true, pointsPossible: true, submissionTypes: true, submissionStatus: true, submittedAt: true, completedOverride: true, excused: true, missingFlag: true, course: { select: { name: true, color: true } } },
     });
 
     const assignments = rows.map((a) => {
@@ -18,14 +19,7 @@ export async function GET() {
       return { ...a, status };
     });
 
-    const statusCounts: Record<string, number> = {};
-    for (const a of assignments) {
-      statusCounts[a.status] = (statusCounts[a.status] ?? 0) + 1;
-    }
-
-    const completedCount = statusCounts["completed"] ?? 0;
-    const trackedCount = assignments.filter((a) => a.dueAt !== null).length;
-    const completionRate = trackedCount > 0 ? completedCount / trackedCount : 0;
+    const summary = assignmentInsights(assignments);
 
     // Workload: assignments due per week, 3 weeks back through 4 weeks ahead.
     const now = DateTime.now().setZone(user.timezone);
@@ -59,9 +53,7 @@ export async function GET() {
     }
 
     return NextResponse.json({
-      statusCounts,
-      completionRate,
-      totalAssignments: assignments.length,
+      ...summary,
       workload,
       byCourse: [...byCourse.values()],
     });

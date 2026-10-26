@@ -6,6 +6,7 @@ import { ChevronRight, Download, FileText, Folder, Loader2, Plus, Search, Upload
 import { openDocketTarget } from "@/components/docket-viewer";
 import { canvasWrite, useCanvas } from "@/lib/use-canvas";
 import { uploadUserFile } from "@/lib/upload-user-file";
+import { LoadError } from "@/components/load-error";
 import { cn } from "@/lib/utils";
 
 type CFolder = { id: number; name: string; full_name?: string; files_count?: number; folders_count?: number };
@@ -22,7 +23,7 @@ const fmtDate = (s?: string) => (s ? new Date(s).toLocaleDateString(undefined, {
  */
 export function FileBrowser({ scope, color }: { scope: Scope; color: string }) {
   const rootPath = scope.kind === "course" ? `/courses/${scope.canvasId}/folders/root` : scope.kind === "group" ? `/groups/${scope.id}/folders/root` : "/users/self/folders/root";
-  const { data: root, error: rootError, status: rootStatus } = useCanvas<CFolder>(rootPath);
+  const { data: root, error: rootError, status: rootStatus, retry: retryRoot } = useCanvas<CFolder>(rootPath);
   const [trail, setTrail] = useState<CFolder[]>([]);
   const current = trail.length ? trail[trail.length - 1] : root;
   const [sort, setSort] = useState<"name" | "date" | "size">("name");
@@ -96,7 +97,8 @@ export function FileBrowser({ scope, color }: { scope: Scope; color: string }) {
   }
 
   if (rootStatus === 403 || rootStatus === 404) return <p className="glass-note rounded-[14px] px-4 py-3 text-[14px] text-foreground-muted">Files are turned off here.</p>;
-  if (rootError) return <p className="glass-note rounded-[14px] px-4 py-3 text-[14px] text-foreground-muted">Files need a Canvas token connection.</p>;
+  if (rootStatus === 409) return <p className="glass-note rounded-[14px] px-4 py-3 text-[14px] text-foreground-muted">Connect Canvas in Settings → Connections to see your files.</p>;
+  if (rootError) return <LoadError embedded title="Canvas files" description="We couldn’t load the files from Canvas." retry={retryRoot} />;
 
   return (
     <div className="flex flex-col gap-3">

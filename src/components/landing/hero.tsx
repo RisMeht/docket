@@ -109,10 +109,11 @@ export function LandingHero() {
           <Link href="/signup" className="group inline-flex h-12 items-center gap-2 rounded-full bg-[#101114] px-6 text-[15px] font-semibold text-white transition-[background-color,scale] duration-150 hover:bg-black active:scale-[0.97]">
             Make my planner <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-0.5" />
           </Link>
-          <Link href="/login" className="inline-flex h-12 items-center rounded-full px-5 text-[15px] font-semibold text-[#101114]/75 transition-colors hover:text-[#101114]">
-            Log in
-          </Link>
+          <a href="#features" className="inline-flex h-12 items-center rounded-full px-5 text-[15px] font-semibold text-[#101114]/75 transition-colors hover:text-[#101114]">
+            Explore Docket
+          </a>
         </motion.div>
+        <p className="mt-4 text-[13px] text-[#30343a]/65">Free to use. Made by a student, for students.</p>
       </div>
 
       <div ref={stage} className="relative mx-auto mt-14 max-w-[1080px] [perspective:1800px] md:mt-16">
@@ -121,17 +122,17 @@ export function LandingHero() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 0.75, delay: 0.28, ease: EASE }}
-          className="relative mx-auto w-[74%] overflow-hidden rounded-[24px] bg-white shadow-[0_0_0_1px_rgba(16,17,20,0.08),0_30px_80px_-40px_rgba(25,49,76,0.45)] sm:w-full sm:rounded-[18px]"
+          className="relative mx-auto w-[82%] overflow-hidden rounded-[24px] bg-white shadow-[0_0_0_1px_rgba(16,17,20,0.08),0_30px_80px_-40px_rgba(25,49,76,0.45)] sm:w-full sm:rounded-[18px]"
         >
           {/* A real screenshot of Docket's Today page. */}
           <Image src="/landing/today.jpg" alt="Docket's Today page: a greeting, what's due this week by day, the next assignment with time left, and messages from teachers." width={2560} height={1640} priority sizes="(min-width: 1080px) 1080px, 100vw" className="hidden h-auto w-full sm:block" />
           <Image src="/landing/today-phone.jpg" alt="Docket's Today page on a phone." width={780} height={1688} priority sizes="70vw" className="block h-auto w-full sm:hidden" />
         </motion.div>
         {/* The characters, leaning on the window (a smaller pair on phones). */}
-        <div aria-hidden className="pointer-events-none absolute -left-1 top-[10%] w-[92px] sm:hidden">
+        <div aria-hidden className="pointer-events-none absolute -left-1 top-[10%] w-[72px] sm:hidden">
           <StudentPeek className="w-full" />
         </div>
-        <div aria-hidden className="pointer-events-none absolute -right-1 top-[46%] w-[78px] sm:hidden">
+        <div aria-hidden className="pointer-events-none absolute -right-1 top-[46%] w-[62px] sm:hidden">
           <HandWithCheck className="w-full" />
         </div>
         <motion.div aria-hidden initial={{ opacity: 0, x: -30 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.9, delay: 0.6, ease: EASE }} className="pointer-events-none absolute -left-[150px] top-[4%] hidden xl:block">

@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { toast } from "sonner";
 import { DateTime } from "luxon";
 import { CalendarClock, Check, Loader2, MapPin } from "@/components/icons";
+import { LoadError } from "@/components/load-error";
 import { PageHeading } from "@/components/page-heading";
 import { useAssignments, useCourses } from "@/lib/hooks";
 import { canvasWrite, useCanvas } from "@/lib/use-canvas";
@@ -33,7 +34,7 @@ export default function OfficeHoursPage() {
   const { timezone } = useAssignments();
   const tz = timezone ?? "America/New_York";
   const codes = useMemo(() => courses.filter((c) => c.isActive && !c.archived).slice(0, 10).map((c) => `course_${c.canvasId}`), [courses]);
-  const { data, loading, error, mutate } = useCanvas<Group[]>(codes.length ? "/appointment_groups" : null, { scope: "reservable", "context_codes[]": codes, "include[]": ["appointments", "child_events"], per_page: "50" });
+  const { data, loading, error, status, mutate } = useCanvas<Group[]>(codes.length ? "/appointment_groups" : null, { scope: "reservable", "context_codes[]": codes, "include[]": ["appointments", "child_events"], per_page: "50" });
 
   async function reserve(slot: Slot) {
     try {
@@ -63,7 +64,9 @@ export default function OfficeHoursPage() {
             <Loader2 className="size-4 animate-spin" /> Looking for open slots
           </div>
         )}
-        {error && <p className="glass-note rounded-[14px] px-4 py-3 text-[14px] text-foreground-muted">Sign-ups need a Canvas token connection.</p>}
+        {error && <LoadError embedded title="Available times" description="We couldn’t load appointment times from Canvas." retry={mutate} />}
+        {status === 409 && <p className="glass-note rounded-[14px] px-4 py-3 text-[14px] text-foreground-muted">Connect Canvas in Settings → Connections to see appointment times.</p>}
+        {(status === 403 || status === 404) && <p className="glass-note rounded-[14px] px-4 py-3 text-[14px] text-foreground-muted">Your school hasn’t made appointment times available here.</p>}
         {data && data.length === 0 && <p className="glass-note rounded-[14px] px-4 py-3 text-[14px] text-foreground-muted">Nobody has opened any slots right now.</p>}
         {(data ?? []).map((g) => {
           const course = courses.find((c) => g.context_codes?.includes(`course_${c.canvasId}`));

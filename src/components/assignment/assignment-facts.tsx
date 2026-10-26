@@ -9,6 +9,7 @@ import type { AssignmentDTO } from "@/lib/types";
 
 export type LiveAssignment = {
   id: number;
+  description?: string | null;
   allowed_attempts?: number | null;
   unlock_at?: string | null;
   lock_at?: string | null;
@@ -19,7 +20,7 @@ export type LiveAssignment = {
   quiz_id?: number | null;
   is_quiz_lti_assignment?: boolean;
   is_quiz_assignment?: boolean;
-  discussion_topic?: { id: number; title?: string; require_initial_post?: boolean } | null;
+  discussion_topic?: { id: number; title?: string; message?: string | null; require_initial_post?: boolean } | null;
   external_tool_tag_attributes?: { url?: string } | null;
   use_rubric_for_grading?: boolean;
   rubric?: unknown[] | null;
@@ -56,7 +57,7 @@ export function useLiveAssignment(a: AssignmentDTO, enabled: boolean) {
   const live = useCanvas<LiveAssignment>(base ? `${base}/assignments/${a.canvasId}` : null, { "include[]": ["submission"] });
   const policy = useCanvas<{ late_policy?: LatePolicy } | LatePolicy>(base ? `${base}/late_policy` : null);
   const latePolicy = policy.data ? ("late_policy" in policy.data ? policy.data.late_policy : (policy.data as LatePolicy)) : undefined;
-  return { live: live.data, latePolicy, loading: live.loading };
+  return { live: live.data, latePolicy, loading: live.loading || (enabled && !me), error: live.error ?? (live.status && live.status >= 400 ? new Error("Canvas could not provide these details.") : undefined), retry: live.retry };
 }
 
 /** File links in the instructions, so a teacher's handouts are one tap. */

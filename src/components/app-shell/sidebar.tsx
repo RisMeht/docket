@@ -2,7 +2,7 @@
 
 import { AnimatedNumber } from "@/components/motion/animated-number";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import {
   Sun,
   CalendarRange,
@@ -10,7 +10,7 @@ import {
   GraduationCap,
   Settings,
   ChevronDown,
-  Mail, LayoutGrid, Flame } from "@/components/icons";
+  Mail, LayoutGrid, Flame, ShoppingBag } from "@/components/icons";
 import useSWR from "swr";
 import { fetcher } from "@/lib/types";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
@@ -35,6 +35,8 @@ const NAV = [
 // Shown only while Rewards is on, so it's one click away instead of hidden
 // behind the streak chip.
 const REWARDS = { href: "/rewards", label: "Rewards", icon: Flame, tourId: undefined as string | undefined };
+
+const SHOP_LINK = { href: "/rewards?tab=shop", label: "Shop", icon: ShoppingBag };
 
 const BOTTOM = [
   { href: "/more", label: "More", icon: LayoutGrid },
@@ -144,17 +146,19 @@ function PillGroup({ children, className, watch }: { children: ReactNode; classN
 
 export function Sidebar() {
   const pathname = usePathname();
+  const params = useSearchParams();
+  const route = pathname === "/rewards" && params.get("tab") === "shop" ? SHOP_LINK.href : pathname;
   const { courses } = useCourses();
   const { assignments, timezone } = useAssignments();
   const { tasks } = useTasks();
   const [coursesOpen, setCoursesOpen] = useState(true);
   // Highlight the clicked item immediately; the real route catches up.
   const [pending, setPending] = useState<{ href: string; from: string } | null>(null);
-  const current = pending && pending.from === pathname ? pending.href : pathname;
+  const current = pending && pending.from === route ? pending.href : route;
   const onNav = (e: React.MouseEvent) => {
     const a = (e.target as HTMLElement).closest("a");
     const href = a?.getAttribute("href");
-    if (href && href.startsWith("/") && !e.metaKey && !e.ctrlKey) setPending({ href, from: pathname });
+    if (href && href.startsWith("/") && !e.metaKey && !e.ctrlKey) setPending({ href, from: route });
   };
   const activeCourses = courses.filter((c) => c.isActive && !c.archived);
 
@@ -192,7 +196,7 @@ export function Sidebar() {
 
       <div data-sidebar-scroll className="min-h-0 flex-1 scroll-py-3 overflow-y-auto overscroll-contain px-3 pb-2">
         <PillGroup watch={`${current}|${coursesOpen}|${activeCourses.length}`}>
-          <nav className="flex flex-col gap-px">{(showRewards ? [...NAV, REWARDS] : NAV).map(link)}</nav>
+          <nav className="flex flex-col gap-px">{(showRewards ? [...NAV, REWARDS, SHOP_LINK] : NAV).map(link)}</nav>
 
           <button
             onClick={() => setCoursesOpen((v) => !v)}

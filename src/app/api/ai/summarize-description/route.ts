@@ -5,7 +5,7 @@ import { requireUser, handleApiError, jsonError } from "@/lib/api-helpers";
 import { prisma } from "@/lib/prisma";
 import { isAiConfigured, summarizeDescription } from "@/lib/ai";
 
-const bodySchema = z.object({ assignmentId: z.string().min(1) });
+const bodySchema = z.object({ assignmentId: z.string().min(1), description: z.string().max(200_000).optional() });
 
 export const maxDuration = 30;
 
@@ -16,14 +16,15 @@ export async function POST(request: NextRequest) {
     const blocked = await aiAllowed(user, "small");
     if (blocked) return blocked;
 
-    const { assignmentId } = bodySchema.parse(await request.json());
+    const { assignmentId, description: displayedDescription } = bodySchema.parse(await request.json());
     const assignment = await prisma.assignment.findUnique({ where: { id: assignmentId } });
     if (!assignment || assignment.userId !== user.id) return jsonError("Not found", 404);
-    if (!assignment.description || assignment.description.trim().length < 40) {
+    const description = displayedDescription ?? assignment.description;
+    if (!description || description.trim().length < 40) {
       return jsonError("This description is already short enough to just read.", 422);
     }
 
-    const summary = await summarizeDescription(assignment.description, assignment.name);
+    const summary = await summarizeDescription(description, assignment.name);
     return NextResponse.json({ summary });
   } catch (err) {
     return handleApiError(err);

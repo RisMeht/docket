@@ -50,7 +50,7 @@ function useMinute() {
 export function useRewards() {
   const { assignments, timezone, isLoading: loadingA } = useAssignments();
   const { tasks, isLoading: loadingT } = useTasks();
-  const { data, mutate } = useSWR<Payload>("/api/rewards", fetcher, { revalidateOnFocus: false, dedupingInterval: 30_000 });
+  const { data, error, mutate } = useSWR<Payload>("/api/rewards", fetcher, { revalidateOnFocus: false, dedupingInterval: 30_000 });
   const minute = useMinute();
   const state = data?.state ?? null;
   const shared = data?.shared ?? false;
@@ -115,6 +115,8 @@ export function useRewards() {
 
   return {
     ready: !!state && !!progress,
+    error,
+    retry: mutate,
     shared,
     state,
     progress,

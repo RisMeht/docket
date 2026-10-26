@@ -20,6 +20,7 @@ import { SubmissionRequiredDialog } from "@/components/assignment/submission-req
 import { SubmitPanel, docketSubmitTypes } from "@/components/assignment/submit-panel";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { SubmissionHistory, AssignmentComments } from "@/components/assignment/submission-history";
+import { resolveAssignmentDescription } from "@/lib/assignment-instructions";
 import { useAssignmentDescription } from "@/lib/hooks";
 import { playEquippedFx } from "@/lib/rewards/fx";
 import { RubricFeedback } from "@/components/assignment/rubric-feedback";
@@ -100,8 +101,17 @@ export function AssignmentDetail({
   // blank it mid-animation, and reopening is instant).
   const [everOpened, setEverOpened] = useState(open);
   if (open && !everOpened) setEverOpened(true);
-  const { description, isLoading: descLoading } = useAssignmentDescription(everOpened ? assignment.id : null);
-  const { live, latePolicy } = useLiveAssignment(assignment, everOpened);
+  const savedInstructions = useAssignmentDescription(everOpened ? assignment.id : null);
+  const { live, latePolicy, loading: liveLoading, error: liveError, retry: retryLive } = useLiveAssignment(assignment, everOpened);
+  const description = resolveAssignmentDescription(savedInstructions.description, live);
+  const descLoading = savedInstructions.isLoading || liveLoading;
+  const instructionError = savedInstructions.error || liveError;
+  const [retryingInstructions, setRetryingInstructions] = useState(false);
+  const retryInstructions = async () => {
+    setRetryingInstructions(true);
+    await Promise.allSettled([savedInstructions.retry(), retryLive()]);
+    setRetryingInstructions(false);
+  };
   const descText = (description ?? "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
   const readMins = Math.max(1, Math.round(descText.split(" ").filter(Boolean).length / 220));
   const isDone = assignment.status === "completed";
@@ -191,7 +201,7 @@ export function AssignmentDetail({
       const res = await fetch("/api/ai/summarize-description", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ assignmentId: assignment.id }),
+        body: JSON.stringify({ assignmentId: assignment.id, description: description ?? undefined }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Couldn't summarize this");
@@ -378,17 +388,13 @@ export function AssignmentDetail({
                   <span className="ai-shimmer h-3.5 w-[60%] rounded-full" />
                 </div>
               ) : (
-                <p className="rounded-[var(--radius-md)] bg-overlay-hover px-4 py-5 text-[14px] text-foreground-muted">
-                  Your teacher didn&apos;t add instructions for this one.
-                  {assignment.htmlUrl && (
-                    <>
-                      {" "}
-                      <a href={assignment.htmlUrl} target="_blank" rel="noopener noreferrer" className="font-medium text-accent hover:underline">
-                        Check it in Canvas
-                      </a>
-                    </>
-                  )}
-                </p>
+                <div className="rounded-[var(--radius-md)] bg-overlay-hover px-4 py-5 text-[14px] text-foreground-muted" role="status">
+                  <p>{instructionError ? "We couldn’t load the instructions. Your work and notes are still here." : "No instructions came through from Canvas for this assignment."}</p>
+                  <div className="mt-3 flex flex-wrap items-center gap-3">
+                    <button type="button" onClick={() => void retryInstructions()} disabled={retryingInstructions} className="glass-control min-h-11 rounded-full px-4 font-semibold text-foreground">{retryingInstructions ? "Checking…" : instructionError ? "Try again" : "Check again"}</button>
+                    {assignment.htmlUrl && <a href={assignment.htmlUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-medium text-accent hover:underline">View in Canvas</a>}
+                  </div>
+                </div>
               )}
             </section>
 

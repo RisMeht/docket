@@ -104,6 +104,18 @@ export function AgentLauncher() {
     if (shownNow) requestAnimationFrame(() => listRef.current?.scrollTo({ top: listRef.current.scrollHeight }));
   }, [shownNow]);
 
+  useEffect(() => {
+    if (!shownNow) return;
+    const close = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !event.defaultPrevented) {
+        setOpen(false);
+        document.querySelector<HTMLButtonElement>('[data-tour="assistant"]')?.focus();
+      }
+    };
+    document.addEventListener("keydown", close);
+    return () => document.removeEventListener("keydown", close);
+  }, [shownNow]);
+
   function openAssignment(id: string) {
     openAssignmentWindow(id);
   }
@@ -177,6 +189,9 @@ export function AgentLauncher() {
         {shown && (
           <motion.div
             key="assistant"
+            role="dialog"
+            aria-label="Docket assistant"
+            aria-modal={false}
             initial={{ opacity: 0, transform: "translateY(8px) scale(0.995)" }}
             animate={{ opacity: 1, transform: "translateY(0) scale(1)" }}
             exit={{ opacity: 0, transform: "translateY(8px) scale(0.995)", transition: { duration: MOTION.exit / 1000, ease: CALM_EASE } }}
@@ -219,7 +234,7 @@ export function AgentLauncher() {
                       }}
                       title="New chat"
                       aria-label="New chat"
-                      className="glass-control flex size-8 items-center justify-center rounded-full text-foreground-muted transition-colors hover:text-foreground"
+                      className="glass-control flex size-11 shrink-0 items-center justify-center rounded-full text-foreground-muted transition-colors hover:text-foreground"
                     >
                       <SquarePen className="size-4" />
                     </motion.button>
@@ -227,7 +242,7 @@ export function AgentLauncher() {
                 </AnimatePresence>
                 <button
                   onClick={() => setOpen(false)}
-                  className="glass-control flex size-8 items-center justify-center rounded-full text-foreground-muted transition-colors hover:text-foreground"
+                  className="glass-control flex size-11 shrink-0 items-center justify-center rounded-full text-foreground-muted transition-colors hover:text-foreground"
                   aria-label="Close assistant"
                 >
                   <X className="size-4" />
@@ -412,7 +427,8 @@ export function AgentLauncher() {
                     onBlur={() => setInputFocused(false)}
                     rows={1}
                     placeholder="Ask Docket anything…"
-                    className="field-sizing-content max-h-28 min-h-6 flex-1 resize-none bg-transparent py-1.5 text-[14px] text-foreground placeholder:text-foreground-subtle focus:outline-none"
+                    aria-label="Message Docket"
+                    className="field-sizing-content max-h-28 min-h-6 min-w-0 flex-1 resize-none bg-transparent py-1.5 text-[16px] md:text-[14px] text-foreground placeholder:text-foreground-subtle focus:outline-none"
                   />
                   <motion.button
                     onClick={() => send(input)}

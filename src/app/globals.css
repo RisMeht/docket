@@ -5214,3 +5214,31 @@ html[data-perf="lite"][data-material] :is(.app-frame .material-chrome, .dialog-s
     background:var(--surface); -webkit-backdrop-filter:none; backdrop-filter:none;
   }
 }
+
+/* Glass belongs to the navigation layer. Reading surfaces stay quiet and
+   opaque enough to read; only floating chrome gets the optical rim. */
+html[data-material] .app-frame .glass:not(.material-chrome) {
+  box-shadow:inset 0 1px 0 rgb(255 255 255 / calc(var(--material-reflection) * .4)), 0 2px 12px -10px rgb(var(--material-shadow-rgb) / .2);
+}
+html[data-material] .app-frame .glass:not(.material-chrome)::after { opacity:calc(var(--material-reflection) * .28); }
+html[data-material] .app-frame .material-chrome {
+  box-shadow:inset 0 1px 0 rgb(255 255 255 / calc(.18 + var(--material-reflection) * .75)), inset 0 -1px 0 rgb(var(--material-shadow-rgb) / .08), 0 8px 24px -16px rgb(var(--material-shadow-rgb) / calc(.1 + var(--material-depth) * .3));
+}
+html[data-material] .app-frame .material-chrome::before {
+  background:radial-gradient(ellipse at 12% 0%,rgb(255 255 255 / .35),transparent 65%);
+}
+/* The material is painted on the outer animation wrapper too: both layers
+   need the same radius, including the Soft corners preference. */
+.ai-panel { border-radius:calc(var(--radius-xl) + 4px); isolation:isolate; }
+html[data-corners="soft"] .ai-panel { border-radius:20px; }
+html[data-material] .ai-panel > .assistant-surface {
+  border-radius:inherit;
+  background:transparent;
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
+}
+.ai-panel .ai-glow-ring { border-radius:inherit; }
+/* Keep existing reduced transparency/performance behavior intact. */
+@media (prefers-contrast:more) {
+  html[data-material] .app-frame .material-chrome { box-shadow:inset 0 0 0 1px var(--border-strong); }
+}

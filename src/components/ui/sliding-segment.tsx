@@ -24,7 +24,7 @@ export function SlidingSegment<T extends string>({
   fill = false,
 }: {
   options: SegmentOption<T>[];
-  value: T;
+  value: T | null;
   onChange: (v: T) => void;
   className?: string;
   size?: "sm" | "md";
@@ -39,7 +39,7 @@ export function SlidingSegment<T extends string>({
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     const current = options.findIndex((option) => option.value === value);
     const direction = event.key === "ArrowRight" || event.key === "ArrowDown" ? 1 : event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 0;
-    const nextIndex = event.key === "Home" ? 0 : event.key === "End" ? options.length - 1 : direction ? (current + direction + options.length) % options.length : -1;
+    const nextIndex = event.key === "Home" ? 0 : event.key === "End" ? options.length - 1 : direction ? (current < 0 ? (direction > 0 ? 0 : options.length - 1) : (current + direction + options.length) % options.length) : -1;
     if (nextIndex < 0) return;
     event.preventDefault();
     const next = options[nextIndex];
@@ -54,7 +54,8 @@ export function SlidingSegment<T extends string>({
     if (!b || !p) return;
     const place = () => {
       const el = b.querySelector<HTMLElement>(`[data-seg="${value}"]`);
-      if (!el) return;
+      if (!el) { p.style.opacity = "0"; return; }
+      p.style.opacity = "1";
       p.style.transition = placed.current
         ? "transform var(--motion-content) var(--motion-ease), width var(--motion-content) var(--motion-ease), background-color 300ms ease, box-shadow 300ms ease"
         : "none";
@@ -90,6 +91,7 @@ export function SlidingSegment<T extends string>({
             type="button"
             role="radio"
             aria-checked={active}
+            tabIndex={active || (!selected && o === options[0]) ? 0 : -1}
             data-seg={o.value}
             onClick={() => onChange(o.value)}
             className={cn(

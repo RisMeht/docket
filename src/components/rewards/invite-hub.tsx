@@ -11,6 +11,7 @@ import { IconTile, RewardAvatar } from "@/components/rewards/parts";
 import { FLAME_SKINS } from "@/lib/rewards/catalog";
 import { useMe } from "@/lib/hooks";
 import { fetcher } from "@/lib/types";
+import { LoadError } from "@/components/load-error";
 import { cn } from "@/lib/utils";
 
 type Data = {
@@ -67,12 +68,12 @@ const STEPS = (d: Data) => [
  * each friend is getting on. */
 export function InviteHub({ embedded = false }: { embedded?: boolean }) {
   const { data: me } = useMe();
-  const { data, error } = useSWR<Data>("/api/referrals", fetcher, { revalidateOnFocus: false });
+  const { data, error, mutate } = useSWR<Data>("/api/referrals", fetcher, { revalidateOnFocus: false });
   const [copied, setCopied] = useState(false);
   const [qrOpen, setQrOpen] = useState(false);
   const initials = (me?.user?.name ?? "?").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("");
 
-  if (error) return <p className="glass-note mx-auto mt-10 max-w-md rounded-[14px] px-4 py-3 text-center text-[14px] text-foreground-muted">Invites are only for your own account.</p>;
+  if (error && !data) return <div className={embedded ? "" : "px-4 py-6"}><LoadError title="Invite friends" retry={mutate} embedded={embedded} /></div>;
   if (!data) return <div className="mx-auto mt-8 h-80 w-full max-w-5xl animate-pulse rounded-[var(--radius-xl)] bg-overlay-hover" />;
 
   const message = `I use Docket to keep track of everything on Canvas. Join with my link and we both get ${data.gems} gems: ${data.link}`;

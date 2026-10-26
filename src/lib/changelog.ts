@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.12.0";
+export const VERSION = "1.13.0";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,26 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.13.0",
+    date: "2026-10-26",
+    title: "Less hunting, more doing",
+    summary: "A simpler Shop, clearer navigation and more reliable assignment instructions.",
+    highlights: [
+      { icon: "target", title: "Find your way", text: "Shop is one click from the sidebar. More is a searchable directory, and global search finds pages too." },
+      { icon: "palette", title: "A calmer workspace", text: "Three main Rewards sections, quieter reading surfaces and properly rounded assistant glass." },
+      { icon: "file", title: "Current instructions", text: "Assignment windows now use the instructions arriving from Canvas, with a clear retry when loading fails." },
+    ],
+    items: [
+      "Rewards groups occasional features into More. Progress, Shop and My collection stay in view, and browser Back follows your section changes.",
+      "Shop puts search and the collection picker together. Smaller navigation and fewer promotions bring the items closer.",
+      "The illustrated landing page keeps its characters and adds a theme preview you can control in light and dark mode.",
+      "The assistant’s outer material and content now share their rounded corners. Escape closes it and returns focus to the launcher.",
+      "Assignment instructions prefer current Canvas content over the saved sync copy, including discussion prompts. Summaries use the instructions you are reading.",
+      "Files, office hours, Guides, invites and Rewards explain failed requests instead of looking empty or loading forever.",
+      "Insights includes overdue work in Missing, counts all unfinished work and keeps completion percentages consistent. The Guide header no longer squeezes into one-letter lines on phones.",
+    ],
+  },
   {
     version: "1.12.0",
     date: "2026-10-26",

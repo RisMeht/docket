@@ -162,8 +162,8 @@ export interface CoursePageDTO {
   canvasUpdatedAt: string | null;
 }
 
-export const fetcher = (url: string) =>
-  fetch(url).then((res) => {
+export const fetcher = (url: string, options?: RequestInit) =>
+  fetch(url, options).then((res) => {
     if (!res.ok) throw new Error(`Request failed: ${res.status}`);
     return res.json();
   });

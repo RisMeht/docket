@@ -4,10 +4,10 @@ import { useState } from "react";
 import Link from "next/link";
 import useSWR from "swr";
 import { DateTime } from "luxon";
-import { motion } from "framer-motion";
 import { toast } from "sonner";
 import { Check, Heart, Lock, Megaphone, Send, Sparkles, Star, Users } from "@/components/icons";
 import { Gem } from "@/components/rewards/art";
+import { LoadError } from "@/components/load-error";
 import { PageHeading } from "@/components/page-heading";
 import { useMe } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
@@ -84,13 +84,14 @@ function NotAGuide() {
 export function GuideHub({ embedded = false }: { embedded?: boolean }) {
   const { data: me } = useMe();
   const isGuide = !!me?.user?.isGuide;
-  const { data, mutate } = useSWR<Data>(isGuide ? "/api/guide" : null, fetcher, { revalidateOnFocus: false });
+  const { data, error, mutate } = useSWR<Data>(isGuide ? "/api/guide" : null, fetcher, { revalidateOnFocus: false });
   const [msg, setMsg] = useState(0);
   const [shout, setShout] = useState<string | null>(null);
   const [idea, setIdea] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
 
   if (me && !isGuide) return <NotAGuide />;
+  if (error && !data) return <div className={embedded ? "" : "px-4 py-6"}><LoadError title="Docket Guides" retry={mutate} embedded={embedded} /></div>;
   if (!data) return <div className="mx-auto mt-8 h-72 w-full max-w-5xl animate-pulse rounded-[var(--radius-xl)] bg-overlay-hover" />;
 
   const shoutText = shout ?? data.shout ?? "";
@@ -124,27 +125,12 @@ export function GuideHub({ embedded = false }: { embedded?: boolean }) {
 
   return (
     <div className={embedded ? "w-full" : "mx-auto w-full max-w-5xl px-4 pb-12 pt-6 md:px-8 md:pt-8"}>
-      <header className="relative overflow-hidden rounded-[var(--radius-xl)] bg-amber-700 p-6 text-white sm:p-8">
-        <div className="relative flex flex-wrap items-center gap-5">
-          <Star className="size-10 shrink-0 text-amber-200" weight="bold" />
-          <div className="min-w-0 flex-1">
-            <p className="text-[12px] font-semibold text-white/80">Docket Guide</p>
-            <h1 className="text-[30px] font-semibold leading-tight tracking-[-0.03em] sm:text-[32px]">Hey {me?.user?.name?.split(" ")[0]}, thanks for being here.</h1>
-            <p className="mt-1 text-[14px] text-white/85">Guide since {DateTime.fromISO(data.since).toFormat("LLLL d, yyyy")}</p>
-          </div>
-          <div className="flex gap-2">
-            {[
-              [data.kudos.total, "kudos given"],
-              [data.ideas, "ideas sent"],
-            ].map(([n, l]) => (
-              <div key={l as string} className="rounded-[16px] bg-white/20 px-4 py-2.5 text-center backdrop-blur">
-                <p className="text-[24px] font-semibold leading-none tabular-nums">{n}</p>
-                <p className="mt-1 text-[12px] font-semibold text-white/80">{l}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </header>
+      <PageHeading
+        eyebrow="Docket Guides"
+        title={`Thanks for being here, ${me?.user?.name?.split(" ")[0] ?? "friend"}.`}
+        subtitle={`Guide since ${DateTime.fromISO(data.since).toFormat("LLLL d, yyyy")}`}
+        actions={<div className="flex flex-wrap gap-5 text-[13px] text-foreground-muted"><span><b className="text-foreground">{data.kudos.total}</b> kudos given</span><span><b className="text-foreground">{data.ideas}</b> ideas sent</span></div>}
+      />
 
       <div className="mt-5 grid gap-4 lg:grid-cols-2">
         <Card title="Weekly stipend" icon={<Sparkles className="size-4" />} hint="A thank-you, every Monday">

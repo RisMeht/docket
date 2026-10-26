@@ -20,7 +20,7 @@ function key(path: string, q: CanvasQuery = {}, all = false): string {
  * a couple of minutes, like everything else. */
 export function useCanvas<T = unknown>(path: string | null, q?: CanvasQuery, opts: { all?: boolean } = {}) {
   const { data, error, isLoading, mutate } = useSWR<{ data: T | null; status?: number }>(path ? key(path, q, opts.all) : null, fetcher, { revalidateOnFocus: false, shouldRetryOnError: false });
-  return { data: (data?.data ?? undefined) as T | undefined, status: data?.status, error: error as Error | undefined, loading: isLoading, mutate };
+  return { data: (data?.data ?? undefined) as T | undefined, status: data?.status, error: error as Error | undefined, loading: isLoading, mutate, retry: () => path ? mutate(() => fetcher(key(path, q, opts.all), { cache: "no-store" }), { revalidate: false }) : Promise.resolve(undefined) };
 }
 
 /** A Canvas write through the gateway. Throws with the server's plain message. */

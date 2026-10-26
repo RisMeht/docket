@@ -11,6 +11,8 @@ import { DateTime } from "luxon";
 import { toast } from "sonner";
 import {
   Sun,
+  Check,
+  Star,
   CalendarRange,
   Mail,
   GraduationCap,
@@ -63,6 +65,17 @@ const PAGES = [
   { href: "/grades", label: "Grades", icon: GraduationCap },
   { href: "/notes", label: "Notes", icon: StickyNote },
   { href: "/settings", label: "Settings", icon: Settings },
+  { href: "/rewards?tab=shop", label: "Shop · spend earned gems", icon: Sparkles },
+  { href: "/rewards?tab=locker", label: "My collection · unlocked items", icon: Sparkles },
+  { href: "/rewards", label: "Rewards · progress and milestones", icon: Sparkles },
+  { href: "/courses", label: "Classes · assignments and materials", icon: GraduationCap },
+  { href: "/missing", label: "Missing assignments", icon: ListChecks },
+  { href: "/completed", label: "Done · completed work", icon: Check },
+  { href: "/starred", label: "Starred", icon: Star },
+  { href: "/files", label: "My Canvas files", icon: FileText },
+  { href: "/activity", label: "Recent activity · grades and feedback", icon: RefreshCw },
+  { href: "/analytics", label: "Insights · workload over time", icon: ListChecks },
+  { href: "/more", label: "Explore Docket · all pages", icon: Search },
 ];
 
 const SCOPES: { key: Scope; label: string }[] = [
@@ -203,6 +216,8 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
     if (want("people")) for (const p of peopleData?.people ?? []) out.push({ kind: "person", key: `p:${p.id}`, score: score(p.name, q) * 0.8, p });
     return out.sort((x, y) => y.score - x.score).slice(0, scope === "all" ? 24 : 50);
   }, [q, scope, assignments, courses, feed, tasks, notesData, peopleData]);
+
+  const matchingPages = useMemo(() => q && scope === "all" ? PAGES.filter(page => score(page.label, q) > 0) : [], [q, scope]);
 
   const looksLikeQuestion = QUESTION.test(query.trim());
   const parsed = useMemo(() => parseTask(query), [query]);
@@ -448,7 +463,7 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
                     <>
                       <Command.Group heading="Jump to">
                         <div className="grid grid-cols-3 gap-2 px-1.5 pb-1 sm:grid-cols-6">
-                          {PAGES.map((p) => (
+                          {PAGES.slice(0, 6).map((p) => (
                             <Command.Item key={p.href} value={`go:${p.href}`} onSelect={() => go(p.href)} className="search-tile">
                               <p.icon className="size-5" />
                               <span className="text-[12px] font-semibold">{p.label}</span>
@@ -521,6 +536,7 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
                     </>
                   ) : (
                     <>
+                      {matchingPages.length > 0 && <Command.Group heading="Pages">{matchingPages.map(page => <Command.Item key={page.href} value={`page:${page.href}`} onSelect={() => go(page.href)} className="search-item"><ResultIcon><page.icon className="size-4" /></ResultIcon><ItemText title={page.label} /></Command.Item>)}</Command.Group>}
                       {looksLikeQuestion && <Command.Group heading="Assistant">{askItem}</Command.Group>}
                       {results.length > 0 && (
                         <Command.Group heading={scope === "all" ? "Best matches" : SCOPES.find((s) => s.key === scope)?.label}>
@@ -532,7 +548,7 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
                         </Command.Group>
                       )}
                       {!looksLikeQuestion && <Command.Group heading="Assistant">{askItem}</Command.Group>}
-                      {results.length === 0 && (
+                      {results.length === 0 && matchingPages.length === 0 && (
                         <div className="mx-2 my-3 rounded-2xl border border-border/60 bg-surface/45 px-4 py-5 text-center">
                           <p className="text-[14px] font-medium text-foreground">No matches yet</p>
                           <p className="mt-1 text-[12px] text-foreground-muted">Try a class name, a shorter phrase, or ask Docket to search course materials and teacher posts.</p>
