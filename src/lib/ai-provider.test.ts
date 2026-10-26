@@ -37,13 +37,13 @@ afterEach(() => {
 });
 
 describe("free-first AI", () => {
-  it("does not spend router credit when Google answers, with thinking disabled", async () => {
+  it("does not spend router credit when Google answers, with a bounded thinking allowance", async () => {
     fetchMock.mockResolvedValueOnce(answer());
     const reply = await ai.chatWithTools(messages, []);
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock.mock.calls[0][0]).toBe(GOOGLE);
     expect(fetchMock.mock.calls[0][1]?.headers).toEqual({ Authorization: "Bearer test-free-key", "Content-Type": "application/json" });
-    expect(body(0)).toMatchObject({ model: "gemini-2.5-flash", reasoning_effort: "none", max_tokens: 1200, messages });
+    expect(body(0)).toMatchObject({ model: "gemini-3.8-flash", reasoning_effort: "low", max_tokens: 2224, messages });
     expect(body(0)).not.toHaveProperty("reasoning");
     expect(reply.usage).toEqual({ in: 100, out: 20 });
   });
@@ -109,7 +109,7 @@ describe("free-first AI", () => {
     await ai.chatWithTools(messages, []);
     await ai.summarizeDescription("<p>Read the instructions</p>", "Essay");
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([GOOGLE, ROUTER, GOOGLE]);
-    expect(body(2).model).toBe("gemini-2.5-flash-lite");
+    expect(body(2).model).toBe("gemini-3.5-flash-lite");
   });
 
   it.each(["", "  "])("falls back on a blank Google reply", async (blank) => {
@@ -154,7 +154,7 @@ describe("free-first AI", () => {
     fetchMock.mockResolvedValueOnce(answer(JSON.stringify({ title: "Essay", dateText: "tomorrow at 5pm", priority: "high" })));
     const result = await ai.parseTaskText("essay tomorrow at 5pm urgent", "2026-10-26T12:00:00-07:00", "America/Los_Angeles");
     expect(result).toEqual({ title: "Essay", dueAt: "2026-10-28T00:00:00.000Z", priority: "high" });
-    expect(body(0).model).toBe("gemini-2.5-flash-lite");
+    expect(body(0).model).toBe("gemini-3.5-flash-lite");
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
@@ -167,7 +167,7 @@ describe("free-first AI", () => {
   it("keeps task steps on the free smaller model", async () => {
     fetchMock.mockResolvedValueOnce(answer("Read the prompt | 5\nDraft the outline | 10\nWrite the essay | 25"));
     await expect(ai.suggestTaskSteps({ title: "Essay" })).resolves.toHaveLength(3);
-    expect(body(0).model).toBe("gemini-2.5-flash-lite");
+    expect(body(0).model).toBe("gemini-3.5-flash-lite");
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
@@ -212,7 +212,7 @@ describe("free-first AI", () => {
     vi.stubEnv("DOCKET_AI_MODEL", "openai/gpt-4.1-mini");
     fetchMock.mockResolvedValueOnce(new Response("quota", { status: 429 })).mockResolvedValueOnce(answer());
     await ai.chatWithTools(messages, []);
-    expect(body(0).model).toBe("gemini-2.5-flash");
+    expect(body(0).model).toBe("gemini-3.8-flash");
     expect(body(1).model).toBe("openai/gpt-4.1-mini");
   });
 

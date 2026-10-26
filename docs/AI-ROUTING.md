@@ -1,7 +1,8 @@
 # AI routing
 
 All AI features use Google first: assistant, Quick Add parsing, assignment
-summaries and task steps. They keep their existing models and prompts.
+summaries and task steps. Google uses current Flash/Flash-Lite models because new projects cannot access
+legacy 2.5 models. OpenRouter keeps the existing cheaper models and prompts.
 OpenRouter is used only if the Google request fails, times out or returns
 unusable output. Tools execute after a valid model response; failover does not
 repeat an already executed action.
@@ -35,7 +36,7 @@ Without either, AI routes report that AI is unconfigured.
   after a successful reply or a permanent HTTP error. The assistant's existing
   recovery model is used only for cut-off replies and requires an OpenRouter key.
 - DOCKET_AI_MODEL overrides the router model. A Google model override is also
-  used directly; a non-Google override keeps the default Google first attempt.
+  used directly (choose a model your project can access); a non-Google override keeps the default Google first attempt.
 - The admin token list value includes free traffic; use the provider dashboards
   for actual spend. Fallback is paid and is not a monthly spending cap.
 - Google free-tier requests may be used to improve Google's products. The

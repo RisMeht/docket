@@ -7,6 +7,8 @@ export { isAiConfigured } from "@/lib/ai-provider";
 // DOCKET_AI_MODEL overrides it. The older OPENROUTER_MODEL variable is
 // deliberately ignored so a stale value in Vercel can't pin the old model.
 const DEFAULT_MODEL = "google/gemini-2.5-flash-lite";
+const FREE_DEFAULT_MODEL = "google/gemini-3.5-flash-lite";
+const FREE_AGENT_MODEL = "google/gemini-3.8-flash";
 
 // Only a usable answer counts as success; malformed output can use the fallback.
 interface Completion {
@@ -65,7 +67,7 @@ export async function parseTaskText(text: string, nowIso: string, timezone: stri
       throw new Error("AI response missing required fields");
     }
     return parsed as Record<string, unknown>;
-  }, 12_000, model.startsWith("google/") ? model : DEFAULT_MODEL);
+  }, 12_000, process.env.DOCKET_AI_MODEL?.startsWith("google/") ? model : FREE_DEFAULT_MODEL);
   const title = typeof obj.title === "string" && obj.title.trim() ? obj.title.trim() : text.trim();
   const dateText = typeof obj.dateText === "string" ? obj.dateText : null;
   const dueAt = resolveNaturalDate(dateText, nowIso, timezone);
@@ -105,7 +107,7 @@ export async function chatWithTools(messages: AgentMessage[], tools: ToolDef[], 
   const model = opts.model || process.env.DOCKET_AI_MODEL || AGENT_MODEL;
   // An explicitly requested recovery model belongs to the paid provider.
   const freeModel = opts.model && !opts.model.startsWith("google/")
-    ? undefined : model.startsWith("google/") ? model : AGENT_MODEL;
+    ? undefined : opts.model?.startsWith("google/") || process.env.DOCKET_AI_MODEL?.startsWith("google/") ? model : FREE_AGENT_MODEL;
   return requestAi({
     model,
     temperature: 0.2,
@@ -146,7 +148,7 @@ async function chat(systemPrompt: string, userPrompt: string, maxTokens = 300): 
       { role: "system", content: systemPrompt },
       { role: "user", content: userPrompt },
     ],
-  }, textReply, 20_000, model.startsWith("google/") ? model : DEFAULT_MODEL);
+  }, textReply, 20_000, process.env.DOCKET_AI_MODEL?.startsWith("google/") ? model : FREE_DEFAULT_MODEL);
 }
 
 /** Breaks a to-do into a short checklist: [{ title, minutes }]. */

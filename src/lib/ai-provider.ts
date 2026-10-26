@@ -34,6 +34,9 @@ export async function requestAi<T>(
       const googleBody = {
         ...body,
         model: freeModel.replace(/^google\//, ""),
+        // Current models count thinking inside this allowance. Leave room for
+        // the same visible answer while retaining the smaller paid budget.
+        max_tokens: Number(body.max_tokens ?? 1200) + 1024,
         reasoning_effort: freeModel.includes("gemini-2.5-flash") ? "none" : "low",
       };
       delete (googleBody as Record<string, unknown>).reasoning;
