@@ -1,4 +1,5 @@
 "use client";
+import { CALM_EASE, MOTION } from "@/lib/motion";
 
 import { useMemo, useState } from "react";
 import { DateTime } from "luxon";
@@ -12,7 +13,7 @@ import { useAssignmentActions, useTasks } from "@/lib/hooks";
 import { ESTIMATES, formatMinutes, saveDayPlan, usePlan } from "@/lib/plan";
 import { cn } from "@/lib/utils";
 
-const EASE = [0.32, 0.72, 0, 1] as const;
+const EASE = CALM_EASE;
 export const TONIGHT_STEPS = [
   { key: "pick", label: "Pick" },
   { key: "time", label: "Timeline" },
@@ -137,7 +138,7 @@ export function TonightFlow({ onStep, onClose }: { onStep: (i: number) => void; 
     <>
       <div className="shrink-0 px-6 pb-3 pt-6 sm:px-7">
         <AnimatePresence mode="wait" initial={false}>
-          <motion.div key={step} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.2, ease: EASE }}>
+          <motion.div key={step} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: MOTION.content / 1000, ease: EASE }}>
             <p className="text-[12px] font-semibold text-accent">{heading.eyebrow}</p>
             <DialogTitle className="mt-1 pr-10 text-[24px] font-semibold tracking-[-0.015em]">{heading.title}</DialogTitle>
             <p className={cn("mt-1 text-[14px]", step === "time" && over > 0 ? "text-warning" : "text-foreground-muted")}>{heading.sub}</p>
@@ -147,7 +148,7 @@ export function TonightFlow({ onStep, onClose }: { onStep: (i: number) => void; 
 
       <div className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-6 pb-4 pt-2 sm:px-7">
         <AnimatePresence mode="wait" initial={false} custom={dir}>
-          <motion.div key={step} custom={dir} initial={{ opacity: 0, x: 24 * dir }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 * dir }} transition={{ duration: 0.26, ease: EASE }}>
+          <motion.div key={step} custom={dir} initial={{ opacity: 0, x: 24 * dir }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 * dir }} transition={{ duration: MOTION.content / 1000, ease: EASE }}>
             {step === "pick" &&
               (all.length === 0 ? (
                 <p className="py-10 text-center text-[14px] text-foreground-muted">Nothing due this week. Take the night off.</p>
@@ -247,7 +248,7 @@ export function TonightFlow({ onStep, onClose }: { onStep: (i: number) => void; 
             {step === "done" && (
               <ol className="flex flex-col gap-2 pt-1">
                 {slots.map(({ it, s }, i) => (
-                  <motion.li key={it.key} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.06 * i, ease: EASE }} className="flex items-center gap-3 rounded-[16px] border border-border px-3.5 py-3">
+                  <motion.li key={it.key} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: MOTION.content / 1000, delay: 0.06 * i, ease: EASE }} className="flex items-center gap-3 rounded-[16px] border border-border px-3.5 py-3">
                     <span className="w-14 shrink-0 text-[13px] font-semibold tabular-nums text-foreground">{s.toFormat("h:mm")}</span>
                     <span className="h-7 w-[3px] shrink-0 rounded-full" style={{ background: it.color }} />
                     <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-foreground">{it.title}</span>

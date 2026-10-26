@@ -1,8 +1,9 @@
 "use client";
 
+import { CALM_EASE } from "@/lib/motion";
 import { AnimatePresence, motion } from "framer-motion";
 
-/** A bar that sweeps left-to-right across a row, then fades — the visual
+/** A gentle fill across a row, then a fade — the visual
  * "confirmation" beat when something gets checked off, before the row
  * collapses out of a to-do list a moment later. */
 export function CompletionSweep({ play }: { play: boolean }) {
@@ -16,16 +17,12 @@ export function CompletionSweep({ play }: { play: boolean }) {
         >
           <motion.div
             className="absolute inset-y-0 left-0 bg-success/[0.12]"
-            initial={{ width: "0%" }}
-            animate={{ width: "100%" }}
-            transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+            style={{ transformOrigin: "left", width: "100%" }}
+            initial={{ transform: "scaleX(0)" }}
+            animate={{ transform: "scaleX(1)" }}
+            transition={{ duration: 0.6, ease: CALM_EASE }}
           />
-          <motion.div
-            className="absolute inset-y-0 w-8 bg-gradient-to-r from-transparent via-success/25 to-transparent"
-            initial={{ left: "-10%" }}
-            animate={{ left: "100%" }}
-            transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
-          />
+
         </motion.div>
       )}
     </AnimatePresence>

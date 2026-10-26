@@ -1,3 +1,4 @@
+import { MOTION_STYLE } from "@/lib/motion";
 import { MotionPreferences } from "@/components/motion/motion-preferences";
 import { ThemeColorSync } from "@/components/theme-color-sync";
 import { splashStartupImages } from "@/lib/splash";
@@ -87,7 +88,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${inter.variable} h-full`} suppressHydrationWarning>
+    <html style={MOTION_STYLE} lang="en" className={`${inter.variable} h-full`} suppressHydrationWarning>
       <head>
         <Script id="theme-init" strategy="beforeInteractive">
           {THEME_INIT_SCRIPT}

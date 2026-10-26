@@ -1,5 +1,6 @@
 "use client";
 
+import { CALM_EASE, CALM_EASE_CSS, MOTION } from "@/lib/motion";
 import { AnimatePresence, motion, PresenceContext, usePresence } from "framer-motion";
 import { revealBlocks } from "@/components/motion/reveal";
 import { useContext, useEffect, useLayoutEffect, useRef, type HTMLAttributes, type ReactNode, type RefObject } from "react";
@@ -13,13 +14,13 @@ import { useContext, useEffect, useLayoutEffect, useRef, type HTMLAttributes, ty
  *  - FadeSwap: a list and its empty state cross-fade instead of swapping.
  */
 
-export const EASE = [0.32, 0.72, 0, 1] as const;
+export const EASE = CALM_EASE;
 
 /** Collapse timing, shared by every row, card and section. A symmetric
  * ease-in-out: a decelerating curve crawls through the last few pixels,
  * which reads as "stopped early, then snapped shut". */
-export const COLLAPSE_MS = 400;
-const COLLAPSE_EASE = "cubic-bezier(0.65, 0, 0.35, 1)";
+export const COLLAPSE_MS = MOTION.layout;
+const COLLAPSE_EASE = CALM_EASE_CSS;
 
 /**
  * Smoothly closes an element down to *zero* space — its height, padding,
@@ -73,7 +74,7 @@ export function collapseElement(el: HTMLElement, { slide = false }: { slide?: bo
         marginTop: `${mt}px`,
         marginBottom: `${mb}px`,
         opacity: 0,
-        transform: slide ? "translateX(16px) scale(0.985)" : "scale(0.985)",
+        transform: slide ? "translateX(4px)" : "none",
       },
     ],
     { duration: reduce ? 1 : COLLAPSE_MS, easing: COLLAPSE_EASE, fill: "forwards" }
@@ -196,10 +197,10 @@ export function useExpandOnEnter(ref: RefObject<HTMLElement | null>, { fade = fa
     if (!entering || !el) return;
     expandElement(el);
     if (fade && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      el.animate([{ opacity: 0, transform: "translateY(-6px) scale(0.985)" }, { opacity: 1, transform: "none" }], {
-        duration: 420,
-        delay: 60,
-        easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+      el.animate([{ opacity: 0, transform: "translateY(-4px)" }, { opacity: 1, transform: "none" }], {
+        duration: MOTION.content,
+        delay: 0,
+        easing: CALM_EASE_CSS,
         fill: "backwards",
       });
     }
@@ -250,7 +251,7 @@ export function FadeSwap({ id, children, quiet = false }: { id: string; children
 function RevealSwap({ children, quiet = false }: { children: ReactNode; quiet?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    if (!quiet && ref.current) revealBlocks(ref.current, { distance: 8, stagger: 20, maxSteps: 4, duration: 280 });
+    if (!quiet && ref.current) revealBlocks(ref.current, { distance: 4, stagger: 0, maxSteps: 0, duration: MOTION.content });
   }, [quiet]);
   return <div ref={ref}>{children}</div>;
 }
@@ -330,8 +331,8 @@ export function useFlipOnMove(ref: RefObject<HTMLElement | null>, id?: string) {
       anim.current.cancel();
     }
     anim.current = el.animate([{ transform: `translate(${dx + ox}px, ${dy + oy}px)` }, { transform: "translate(0, 0)" }], {
-      duration: Math.min(700, 380 + Math.hypot(dx, dy) * 0.4),
-      easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+      duration: Math.min(900, MOTION.layout + Math.hypot(dx, dy) * 0.3),
+      easing: CALM_EASE_CSS,
     });
   });
   // On the way out, note where it was (it may reappear in another day).

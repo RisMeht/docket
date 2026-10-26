@@ -1,4 +1,5 @@
 "use client";
+import { CALM_TRANSITION, MOTION, CALM_EASE } from "@/lib/motion";
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { DateTime } from "luxon";
@@ -141,7 +142,7 @@ export function TimeGrid({
                     layoutId="week-sel"
                     aria-hidden
                     className="pointer-events-none absolute inset-x-1 bottom-0 h-[3px] rounded-full bg-accent"
-                    transition={{ type: "spring", stiffness: 460, damping: 38 }}
+                    transition={{ ...CALM_TRANSITION }}
                   />
                 )}
                 <span
@@ -197,7 +198,7 @@ export function TimeGrid({
                           initial={{ opacity: 0, scale: 0.96 }}
                           animate={{ opacity: 1, scale: 1 }}
                           exit={{ opacity: 0, scale: 0.96 }}
-                          transition={{ duration: 0.32, ease: [0.32, 0.72, 0, 1] }}
+                          transition={{ duration: MOTION.content / 1000, ease: CALM_EASE }}
                           className="min-w-0"
                         >
                           <LaneChip item={i} onOpenEvent={onOpenEvent} selected={selectedId === i.id} full={stripOpen} />
@@ -284,7 +285,7 @@ export function TimeGrid({
                             height,
                             left: `calc(${(col / n) * 100}% + 2px)`,
                             width: `calc(${100 / n}% - 4px)`,
-                            animationDelay: `${Math.min(idx, 10) * 25}ms`,
+                            animationDelay: `${Math.min(idx, 3) * 15}ms`,
                             ["--tag" as string]: item.color,
                           }}
                         >
@@ -316,7 +317,7 @@ export function TimeGrid({
                           height,
                           left: `calc(${(col / n) * 100}% + 2px)`,
                           width: `calc(${100 / n}% - 4px)`,
-                          animationDelay: `${Math.min(idx, 10) * 25}ms`,
+                          animationDelay: `${Math.min(idx, 3) * 15}ms`,
                           ["--tag" as string]: item.color,
                         }}
                       >

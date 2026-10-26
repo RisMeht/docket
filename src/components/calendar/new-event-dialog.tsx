@@ -1,4 +1,5 @@
 "use client";
+import { CALM_EASE, MOTION } from "@/lib/motion";
 
 import { useMemo, useState } from "react";
 import useSWR, { mutate as globalMutate } from "swr";
@@ -26,7 +27,7 @@ const REMINDERS: { label: string; value: number[] | null }[] = [
   { label: "1 hour before", value: [60] },
   { label: "1 day before", value: [1440] },
 ];
-const EASE = [0.32, 0.72, 0, 1] as const;
+const EASE = CALM_EASE;
 
 interface Calendar {
   id: string;
@@ -276,7 +277,7 @@ export function NewEventDialog({ open, onOpenChange, at, tz }: { open: boolean; 
             </div>
             <AnimatePresence initial={false}>
               {repeat === "custom" && (
-                <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.25, ease: EASE }} className="overflow-hidden">
+                <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: MOTION.content / 1000, ease: EASE }} className="overflow-hidden">
                   <div className="flex flex-col gap-2.5 pt-1">
                     <div className="flex items-center gap-2 text-[13px] text-foreground">
                       Every

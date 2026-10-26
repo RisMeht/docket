@@ -1,4 +1,5 @@
 "use client";
+import { CALM_EASE, MOTION, CALM_TRANSITION } from "@/lib/motion";
 
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
@@ -13,14 +14,14 @@ import { needsCanvasSubmission } from "@/lib/status";
 import { useTour } from "@/components/onboarding/tour-context";
 
 const STORAGE_KEY = "docket-missing-tip-seen";
-const EASE = [0.22, 1, 0.36, 1] as const;
+const EASE = CALM_EASE;
 
 // Each block rises in on its own (never a shared wrapper fade, which
 // would flatten the glass buttons' blur until it finished).
 const rise = (i: number) => ({
   initial: { opacity: 0, y: 10 },
   animate: { opacity: 1, y: 0 },
-  transition: { duration: 0.42, delay: 0.08 + i * 0.06, ease: EASE },
+  transition: { duration: MOTION.content / 1000, delay: 0.08 + i * 0.06, ease: EASE },
 });
 
 /**
@@ -93,12 +94,12 @@ export function MissingWorkTip() {
       <DialogContent className="max-w-md">
         <AnimatePresence mode="popLayout" initial={false}>
           {doneCount === null ? (
-            <motion.div key="ask" exit={{ opacity: 0, scale: 0.97 }} transition={{ duration: 0.2, ease: EASE }}>
+            <motion.div key="ask" exit={{ opacity: 0, scale: 0.97 }} transition={{ duration: MOTION.content / 1000, ease: EASE }}>
               <DialogHeader>
                 <motion.div
-                  initial={{ scale: 0.4, rotate: -25, opacity: 0 }}
+                  initial={{ scale: 0.985, rotate: -25, opacity: 0 }}
                   animate={{ scale: 1, rotate: 0, opacity: 1 }}
-                  transition={{ type: "spring", stiffness: 420, damping: 18, delay: 0.05 }}
+                  transition={{ ...CALM_TRANSITION, delay: 0.05 }}
                   className="flex size-9 items-center justify-center"
                 >
                   <CircleCheckBig className="size-4 text-accent" />
@@ -133,19 +134,19 @@ export function MissingWorkTip() {
           ) : (
             <motion.div
               key="done"
-              initial={{ opacity: 0, scale: 0.94 }}
+              initial={{ opacity: 0, scale: 0.985 }}
               animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.36, ease: EASE }}
+              transition={{ duration: MOTION.content / 1000, ease: EASE }}
               className="flex flex-col items-center gap-3 py-6 text-center"
             >
               <motion.span
-                initial={{ scale: 0.3 }}
+                initial={{ scale: 0.985 }}
                 animate={{ scale: 1 }}
-                transition={{ type: "spring", stiffness: 380, damping: 14 }}
+                transition={{ ...CALM_TRANSITION }}
                 className="flex size-16 items-center justify-center rounded-full bg-success text-white"
               >
                 <svg viewBox="0 0 24 24" className="size-8" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-                  <motion.path d="M5 12.5l4.5 4.5L19 7.5" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.45, delay: 0.15, ease: EASE }} />
+                  <motion.path d="M5 12.5l4.5 4.5L19 7.5" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: MOTION.content / 1000, delay: 0.15, ease: EASE }} />
                 </svg>
               </motion.span>
               <DialogTitle className="flex items-baseline gap-1.5 text-[20px]">

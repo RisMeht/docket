@@ -1,4 +1,5 @@
 "use client";
+import { CALM_EASE } from "@/lib/motion";
 
 import { motion } from "framer-motion";
 import { Flame, Flower2, GraduationCap, Lightbulb, Moon, Orbit, Sparkles, Sun, Target, Trees, Waves, Zap, Star, Heart, Palette, Footprints, Flag, Camera, Pin, Palmtree, PenLine, Clock, Users } from "@/components/icons";
@@ -62,7 +63,7 @@ export function LevelRing({ level, progress, size = 64, stroke = 6, children }: 
           strokeDasharray={c}
           initial={false}
           animate={{ strokeDashoffset: c * (1 - p) }}
-          transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: 1.1, ease: CALM_EASE }}
         />
       </svg>
       <span className="absolute flex flex-col items-center justify-center text-center leading-none">

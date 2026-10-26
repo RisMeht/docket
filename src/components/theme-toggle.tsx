@@ -1,4 +1,5 @@
 "use client";
+import { CALM_TRANSITION } from "@/lib/motion";
 
 import { Sun, Moon } from "@/components/icons";
 import { motion } from "framer-motion";
@@ -20,9 +21,9 @@ export function ThemeToggle({ className }: { className?: string }) {
     >
       <motion.span
         key={theme}
-        initial={{ rotate: -90, opacity: 0, scale: 0.6 }}
+        initial={{ rotate: -90, opacity: 0, scale: 0.985 }}
         animate={{ rotate: 0, opacity: 1, scale: 1 }}
-        transition={{ type: "spring", stiffness: 400, damping: 22 }}
+        transition={{ ...CALM_TRANSITION }}
         className="flex"
       >
         {isDark ? <Moon /> : <Sun />}

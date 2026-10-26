@@ -1,4 +1,5 @@
 "use client";
+import { CALM_EASE } from "@/lib/motion";
 
 import { useEffect, useState } from "react";
 import useSWR from "swr";
@@ -149,7 +150,7 @@ export function InviteHub({ embedded = false }: { embedded?: boolean }) {
           <p className="text-[13px] text-foreground-muted">{next ? `${next.at - data.paid} more to ${next.name}` : "You unlocked them all"}</p>
         </div>
         <div className="mt-3 h-2 overflow-hidden rounded-full bg-overlay-hover-strong">
-          <motion.div className="h-full rounded-full" style={{ background: "linear-gradient(90deg, #7c3aed, #db2777, #f59e0b)" }} initial={{ width: 0 }} animate={{ width: `${Math.max(4, pct)}%` }} transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }} />
+          <motion.div className="h-full rounded-full" style={{ background: "linear-gradient(90deg, #7c3aed, #db2777, #f59e0b)" }} initial={{ width: 0 }} animate={{ width: `${Math.max(4, pct)}%` }} transition={{ duration: 0.9, ease: CALM_EASE }} />
         </div>
         <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           {data.milestones.map((m, i) => {

@@ -1,4 +1,5 @@
 "use client";
+import { MOTION, CALM_EASE } from "@/lib/motion";
 
 import { cn } from "@/lib/utils";
 import { useEffect, useState, useSyncExternalStore } from "react";
@@ -193,7 +194,7 @@ export function PushPrompt() {
         <motion.div
           initial={fromCache ? false : { opacity: 0, y: -6 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+          transition={{ duration: MOTION.content / 1000, ease: CALM_EASE }}
           className="glass relative flex items-center gap-3 rounded-[var(--radius-lg)] py-2.5 pl-4 pr-2.5"
         >
           <BellRing className="size-4 shrink-0 text-accent" />

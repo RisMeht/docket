@@ -1,4 +1,5 @@
 "use client";
+import { CALM_TRANSITION } from "@/lib/motion";
 
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
@@ -11,7 +12,7 @@ import { useLeague } from "@/lib/use-league";
 import { LEAGUES } from "@/lib/rewards/engine";
 import { cn } from "@/lib/utils";
 
-const SPRING = { type: "spring", stiffness: 380, damping: 30 } as const;
+const SPRING = { ...CALM_TRANSITION } as const;
 
 function useCountdown(endsAt: string | undefined) {
   const [now, setNow] = useState(() => Date.now());
@@ -38,7 +39,7 @@ export function LeagueTab() {
         <div className="relative flex flex-col items-center gap-5 text-center">
           <div className="flex -space-x-4">
             {[3, 2, 4].map((i, n) => (
-              <motion.span key={i} initial={{ opacity: 0, y: 12, scale: 0.85 }} animate={{ opacity: 1, y: 0, scale: n === 1 ? 1.15 : 1 }} transition={{ ...SPRING, delay: n * 0.08 }} className={n === 1 ? "z-10" : ""}>
+              <motion.span key={i} initial={{ opacity: 0, y: 12, scale: 0.985 }} animate={{ opacity: 1, y: 0, scale: n === 1 ? 1.15 : 1 }} transition={{ ...SPRING, delay: n * 0.08 }} className={n === 1 ? "z-10" : ""}>
                 <LeagueBadge from={LEAGUES[i].from} to={LEAGUES[i].to} size={n === 1 ? 84 : 66} />
               </motion.span>
             ))}

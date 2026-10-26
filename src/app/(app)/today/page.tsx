@@ -1,4 +1,5 @@
 "use client";
+import { CALM_EASE, MOTION, CALM_TRANSITION } from "@/lib/motion";
 
 import { AnimatedNumber } from "@/components/motion/animated-number";
 import { PageHeading } from "@/components/page-heading";
@@ -33,7 +34,7 @@ import type { AssignmentDTO, TaskDTO } from "@/lib/types";
 
 /** Rows gliding into the space a finished row left: a calm ease, no spring
  * overshoot (the old spring made the list bounce). */
-const ROW_GLIDE = { layout: { duration: 0.36, ease: [0.32, 0.72, 0, 1] as [number, number, number, number] } };
+const ROW_GLIDE = { layout: { duration: 0.36, ease: CALM_EASE } };
 
 
 type Row = { kind: "assignment"; item: AssignmentDTO } | { kind: "task"; item: TaskDTO };
@@ -300,7 +301,7 @@ export default function TodayPage() {
           opacity: 0,
           height: 0,
           overflow: "hidden",
-          transition: { transform: { duration: 0.36, ease: [0.23, 1, 0.32, 1] }, opacity: { duration: 0.28, ease: [0.23, 1, 0.32, 1] }, height: { duration: 0.38, ease: [0.23, 1, 0.32, 1] } },
+          transition: { transform: { duration: MOTION.exit / 1000, ease: CALM_EASE }, opacity: { duration: MOTION.exit / 1000, ease: CALM_EASE }, height: { duration: MOTION.exit / 1000, ease: CALM_EASE } },
         }}
         transition={ROW_GLIDE}
       >
@@ -350,8 +351,8 @@ export default function TodayPage() {
           key="side"
           initial={{ transform: "translateX(12px)" }}
           animate={{ transform: "translateX(0)" }}
-          exit={{ transform: "translateX(12px)", transition: { duration: 0.3, ease: [0.23, 1, 0.32, 1] } }}
-          transition={{ duration: 0.36, ease: [0.23, 1, 0.32, 1] }}
+          exit={{ transform: "translateX(12px)", transition: { duration: MOTION.exit / 1000, ease: CALM_EASE } }}
+          transition={{ duration: MOTION.content / 1000, ease: CALM_EASE }}
           className="order-2 flex flex-col @min-[68rem]/today:sticky @min-[68rem]/today:top-6"
         >
           <AnimatePresence initial={false}>
@@ -459,7 +460,7 @@ export default function TodayPage() {
 
         <motion.div
           layout="position"
-          transition={{ type: "spring", stiffness: 260, damping: 32, mass: 0.9 }}
+          transition={{ ...CALM_TRANSITION }}
           className={cn("order-1 w-full min-w-0 @min-[68rem]/today:max-w-[720px]", !hasSide && "@min-[68rem]/today:mx-auto")}
         >
         <PageHeading
@@ -547,7 +548,7 @@ export default function TodayPage() {
                   <div className="flex flex-col gap-4">
                     <AnimatePresence initial={false}>
                       {groups.map((g) => (
-                        <motion.section key={g.key} layout="position" initial={{ opacity: 0, y: 9 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, height: 0, marginTop: -28, overflow: "hidden", transition: { duration: 0.34, delay: 0.12, ease: [0.32, 0.72, 0, 1] } }} transition={{ ...ROW_GLIDE, opacity: { duration: 0.25 }, y: { duration: 0.3 } }}>
+                        <motion.section key={g.key} layout="position" initial={{ transform: "translateY(4px)" }} animate={{ transform: "translateY(0)" }} exit={{ height: 0, marginTop: -28, overflow: "hidden", transition: { duration: MOTION.exit / 1000, ease: CALM_EASE } }} transition={{ ...ROW_GLIDE, transform: { duration: MOTION.content / 1000, ease: CALM_EASE } }}>
                           <div className="glass relative rounded-[var(--radius-lg)]">
                             <DayHeader title={g.title} date={g.date} count={g.assignments.length + g.tasks.length} highlight={g.highlight} color={g.color} />
                             <DueStyleContext.Provider value={value === "everything" && groupBy === "class" ? "full" : "time"}>

@@ -1,4 +1,5 @@
 "use client";
+import { CALM_TRANSITION } from "@/lib/motion";
 
 import { Flag } from "@/components/icons";
 import { motion, AnimatePresence } from "framer-motion";
@@ -40,10 +41,10 @@ export function PriorityFlag({ priority, onChange, className }: PriorityFlagProp
       <AnimatePresence mode="wait" initial={false}>
         <motion.span
           key={priority ?? "none"}
-          initial={{ scale: 0.5, opacity: 0 }}
+          initial={{ scale: 0.985, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
-          exit={{ scale: 0.5, opacity: 0 }}
-          transition={{ type: "spring", stiffness: 300, damping: 24 }}
+          exit={{ scale: 0.985, opacity: 0 }}
+          transition={{ ...CALM_TRANSITION }}
           className="flex items-center justify-center"
         >
           <Flag

@@ -1,5 +1,6 @@
 "use client";
 
+import { MOTION } from "@/lib/motion";
 import { usePathname } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { revealAndWatch } from "@/components/motion/reveal";
@@ -24,7 +25,7 @@ export function PageTransition({ children }: { children: ReactNode }) {
     if (!el) return;
     const initial = !first.current;
     first.current = false;
-    return revealAndWatch(el, { distance: 4, fromOpacity: 0.96, stagger: 0, maxSteps: 0, duration: 420 }, 1000, initial);
+    return revealAndWatch(el, { distance: 6, fromOpacity: 0.88, stagger: 0, maxSteps: 0, duration: MOTION.page }, 1000, initial);
   }, [pathname]);
 
   useEffect(() => {

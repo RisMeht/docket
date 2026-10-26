@@ -1,4 +1,5 @@
 "use client";
+import { CALM_EASE, MOTION } from "@/lib/motion";
 
 import { useState } from "react";
 import { motion } from "framer-motion";
@@ -13,7 +14,7 @@ import { switchWorkspace } from "@/components/workspace/switch";
 import { useMe, useWorkspaces, type WorkspaceDTO } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
 
-const EASE = [0.22, 1, 0.36, 1] as const;
+const EASE = CALM_EASE;
 
 function WorkspaceRow({ workspace, index, onEdit, onLeave }: { workspace: WorkspaceDTO; index: number; onEdit?: () => void; onLeave?: () => void }) {
   const [switching, setSwitching] = useState(false);
@@ -32,7 +33,7 @@ function WorkspaceRow({ workspace, index, onEdit, onLeave }: { workspace: Worksp
     <motion.div
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4, ease: EASE, delay: 0.04 * index }}
+      transition={{ duration: MOTION.content / 1000, ease: EASE, delay: 0.04 * index }}
       className={cn(
         "group flex items-center gap-3.5 rounded-[18px] px-3 py-2.5 transition-colors",
         workspace.isCurrent ? "bg-overlay-hover" : "hover:bg-overlay-hover"

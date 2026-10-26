@@ -1,4 +1,5 @@
 "use client";
+import { CALM_EASE, CALM_TRANSITION, MOTION } from "@/lib/motion";
 
 import { useLastDefined } from "@/lib/use-last-defined";
 
@@ -31,8 +32,8 @@ import { cn } from "@/lib/utils";
 type Tab = "overview" | "shop" | "locker" | "league" | "badges" | "invite" | "guide" | "history";
 const TABS: Tab[] = ["overview", "shop", "locker", "league", "badges", "invite", "guide", "history"];
 type R = ReturnType<typeof useRewards>;
-const EASE = [0.22, 1, 0.36, 1] as const;
-const SPRING = { type: "spring", stiffness: 380, damping: 30 } as const;
+const EASE = CALM_EASE;
+const SPRING = { ...CALM_TRANSITION } as const;
 
 const rarityOf = (price: number) => (price <= 70 ? "common" : price <= 150 ? "rare" : price <= 260 ? "epic" : "legendary");
 const tileRarity = (item: ShopItem) => (item.guideOnly ? "guide" : item.giftOnly ? "gift" : item.kind === "title" && item.badge ? "epic" : rarityOf(item.price));
@@ -79,7 +80,7 @@ function Rewards() {
   return (
     <div className="mx-auto flex w-full max-w-[1080px] flex-col gap-5 px-4 pb-16 pt-5 md:px-8 md:pt-7">
       {/* ---------------------------------------------------------------- hero */}
-      {tab === "overview" ? <motion.section initial={false} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: EASE }} className="reward-glass reward-hero-calm relative overflow-hidden rounded-[28px] p-5 sm:p-7" style={{ position: "relative" }}>
+      {tab === "overview" ? <motion.section initial={false} animate={{ opacity: 1, y: 0 }} transition={{ duration: MOTION.content / 1000, ease: EASE }} className="reward-glass reward-hero-calm relative overflow-hidden rounded-[28px] p-5 sm:p-7" style={{ position: "relative" }}>
         <div className="relative flex flex-wrap items-center gap-x-8 gap-y-6 max-sm:flex-col max-sm:text-center">
           <div className="relative">
             <LevelRing level={p.level} progress={p.levelProgress} size={112} stroke={8}>
@@ -227,7 +228,7 @@ function Overview({ r }: { r: R }) {
                   <span className={cn("flex size-6 items-center justify-center rounded-full border-[1.5px] transition-colors duration-200", q.done ? "border-emerald-500 bg-emerald-500 text-white" : "border-border-strong")}>
                     <AnimatePresence initial={false}>
                       {q.done && (
-                        <motion.span key="d" initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}>
+                        <motion.span key="d" initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: MOTION.content / 1000, ease: CALM_EASE }}>
                           <Check className="size-3.5" weight="bold" />
                         </motion.span>
                       )}

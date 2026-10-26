@@ -1,4 +1,5 @@
 "use client";
+import { CALM_EASE, MOTION, CALM_TRANSITION } from "@/lib/motion";
 
 import { openDocketTarget } from "@/components/docket-viewer";
 
@@ -18,7 +19,7 @@ import { cn } from "@/lib/utils";
 
 type Attempt = SubmissionAttemptView;
 
-const EASE = [0.32, 0.72, 0, 1] as const;
+const EASE = CALM_EASE;
 
 /**
  * This assignment's submission + comments. Normally already in the
@@ -65,7 +66,7 @@ export function SubmissionHistory({ assignmentId, timezone }: { assignmentId: st
     <motion.div
       initial={hadData ? false : { opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.32, ease: EASE }}
+      transition={{ duration: MOTION.content / 1000, ease: EASE }}
       className="glass-control flex shrink-0 flex-col gap-4 rounded-[var(--radius-xl)] p-5"
     >
       <section className="flex flex-col gap-2.5">
@@ -88,7 +89,7 @@ export function SubmissionHistory({ assignmentId, timezone }: { assignmentId: st
                 initial={{ height: 0, opacity: 0 }}
                 animate={{ height: "auto", opacity: 1 }}
                 exit={{ height: 0, opacity: 0 }}
-                transition={{ duration: 0.34, ease: EASE }}
+                transition={{ duration: MOTION.content / 1000, ease: EASE }}
                 className="flex flex-col gap-4 overflow-hidden"
               >
                 {earlier.map((a, i) => (
@@ -274,7 +275,7 @@ export function AssignmentComments({ assignmentId, timezone, className }: { assi
         <motion.div
           initial={hadData ? false : { opacity: 0 }}
           animate={{ opacity: 1 }}
-          transition={{ duration: 0.3, ease: EASE }}
+          transition={{ duration: MOTION.content / 1000, ease: EASE }}
           className="flex flex-col gap-3"
         >
           <ul ref={listRef} className="flex flex-col gap-2">
@@ -284,10 +285,10 @@ export function AssignmentComments({ assignmentId, timezone, className }: { assi
                   key={c.key}
                   data-comment-id={c.id}
                   layout="position"
-                  initial={{ opacity: 0, y: 8, scale: 0.94 }}
+                  initial={{ opacity: 0, y: 8, scale: 0.985 }}
                   animate={{ opacity: c.sending ? 0.6 : 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.94 }}
-                  transition={{ type: "spring", stiffness: 460, damping: 34 }}
+                  exit={{ opacity: 0, scale: 0.985 }}
+                  transition={{ ...CALM_TRANSITION }}
                   style={{ transformOrigin: c.mine ? "bottom right" : "bottom left" }}
                   className={cn(
                     "min-w-0 max-w-[85%] overflow-hidden rounded-[16px] px-3.5 py-2 transition-shadow duration-500",
@@ -324,11 +325,11 @@ export function AssignmentComments({ assignmentId, timezone, className }: { assi
         <AnimatePresence initial={false}>
           {text.trim() && (
             <motion.button
-              initial={{ scale: 0.5, opacity: 0 }}
+              initial={{ scale: 0.985, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.5, opacity: 0 }}
-              whileTap={{ scale: 0.9 }}
-              transition={{ type: "spring", stiffness: 520, damping: 30 }}
+              exit={{ scale: 0.985, opacity: 0 }}
+              whileTap={{ scale: 0.985 }}
+              transition={{ ...CALM_TRANSITION }}
               onClick={() => void send()}
               aria-label="Send comment"
               className="glass-tint flex size-7 shrink-0 items-center justify-center rounded-full text-accent-foreground"

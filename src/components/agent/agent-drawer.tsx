@@ -1,4 +1,5 @@
 "use client";
+import { MOTION, CALM_EASE, CALM_TRANSITION } from "@/lib/motion";
 
 import { openAssignment as openAssignmentWindow } from "@/lib/open-item";
 
@@ -46,7 +47,7 @@ function ThinkingLine() {
           initial={{ y: 14, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: -14, opacity: 0 }}
-          transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: MOTION.content / 1000, ease: CALM_EASE }}
           className="ai-thinking-text block whitespace-nowrap text-[14px] font-medium"
         >
           {THINKING_LINES[i]}
@@ -176,10 +177,10 @@ export function AgentLauncher() {
         {shown && (
           <motion.div
             key="assistant"
-            initial={{ opacity: 0, y: 24, scale: 0.9 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 16, scale: 0.94, transition: { duration: 0.22, ease: [0.4, 0, 0.6, 1] } }}
-            transition={{ type: "spring", stiffness: 320, damping: 30, mass: 0.9 }}
+            initial={{ opacity: 0, transform: "translateY(8px) scale(0.995)" }}
+            animate={{ opacity: 1, transform: "translateY(0) scale(1)" }}
+            exit={{ opacity: 0, transform: "translateY(8px) scale(0.995)", transition: { duration: MOTION.exit / 1000, ease: CALM_EASE } }}
+            transition={{ ...CALM_TRANSITION }}
             style={{ transformOrigin: "bottom right" }}
             className={cn(
               "ai-panel fixed inset-x-2 top-[calc(env(safe-area-inset-top)+0.5rem)] bottom-[calc(var(--tabbar-clear)+80px)] z-[90] md:inset-x-auto md:top-auto lg:bottom-28 md:right-6 md:h-[min(680px,calc(100dvh-150px))] md:w-[440px]",
@@ -209,9 +210,9 @@ export function AgentLauncher() {
                 <AnimatePresence initial={false}>
                   {messages.length > 0 && (
                     <motion.button
-                      initial={{ opacity: 0, scale: 0.8 }}
+                      initial={false}
                       animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0, scale: 0.8 }}
+                      exit={{ opacity: 0, scale: 0.985 }}
                       onClick={() => {
                         setMessages([]);
                         setError(null);
@@ -238,21 +239,21 @@ export function AgentLauncher() {
                   {messages.length === 0 && !error ? (
                     <motion.div
                       key="welcome"
-                      initial={{ opacity: 0, y: 10 }}
+                      initial={false}
                       animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -8, filter: "blur(4px)" }}
-                      transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                      exit={{ opacity: 1, transition: { duration: 0 } }}
+                      transition={{ duration: MOTION.content / 1000, ease: CALM_EASE }}
                       className="flex h-full flex-col justify-between gap-6 pb-1 pt-4"
                     >
                       <div className="flex flex-1 flex-col items-center justify-center gap-5 text-center">
-                        <motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 220, damping: 18, delay: 0.05 }}>
+                        <motion.div initial={false} animate={{ scale: 1, opacity: 1 }} transition={{ ...CALM_TRANSITION, delay: 0.05 }}>
                           <LivingOrb className="size-24" />
                         </motion.div>
                         <div>
                           <motion.p
-                            initial={{ opacity: 0, y: 10, filter: "blur(8px)" }}
-                            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-                            transition={{ duration: 0.6, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
+                            initial={false}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ duration: 0.6, delay: 0.12, ease: CALM_EASE }}
                             className="ai-greeting text-[30px] font-semibold leading-[1.1] tracking-[-0.025em]"
                           >
                             Hi{firstName ? ` ${firstName}` : ""}.
@@ -262,7 +263,7 @@ export function AgentLauncher() {
                           <motion.p
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
-                            transition={{ duration: 0.5, delay: 0.3 }}
+                            transition={{ duration: MOTION.content / 1000, delay: 0.3 }}
                             className="mx-auto mt-2.5 max-w-[19rem] text-[13px] leading-relaxed text-foreground-muted"
                           >
                             Ask what&apos;s due, check things off, add tasks or notes, open any assignment, or change your theme.
@@ -273,9 +274,9 @@ export function AgentLauncher() {
                         {SUGGESTIONS.map((sg, i) => (
                           <motion.button
                             key={sg.text}
-                            initial={{ opacity: 0, y: 10, scale: 0.97 }}
+                            initial={false}
                             animate={{ opacity: 1, y: 0, scale: 1 }}
-                            transition={{ duration: 0.4, delay: 0.25 + i * 0.06, ease: [0.22, 1, 0.36, 1] }}
+                            transition={{ duration: MOTION.content / 1000, delay: 0.25 + i * 0.06, ease: CALM_EASE }}
                             onClick={() => send(sg.text)}
                             className={cn(
                               "glass-control flex flex-col items-start gap-2 rounded-[18px] p-3 text-left text-[13px] font-medium leading-snug text-foreground transition-[filter] duration-200 hover:brightness-[1.04] active:scale-[0.98]",
@@ -291,13 +292,13 @@ export function AgentLauncher() {
                       </div>
                     </motion.div>
                   ) : (
-                    <motion.div key="chat" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }} className="flex flex-col gap-5 pt-3">
+                    <motion.div key="chat" initial={false} animate={{ opacity: 1 }} transition={{ duration: MOTION.content / 1000 }} className="flex flex-col gap-5 pt-3">
                       {messages.map((m, i) => (
                         <motion.div
                           key={i}
-                          initial={{ opacity: 0, y: 14, scale: 0.97, filter: "blur(4px)" }}
-                          animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
-                          transition={{ type: "spring", stiffness: 360, damping: 30 }}
+                          initial={{ opacity: 0, transform: "translateY(4px)" }}
+                          animate={{ opacity: 1, transform: "translateY(0)" }}
+                          transition={{ ...CALM_TRANSITION }}
                           style={{ transformOrigin: m.role === "user" ? "bottom right" : "bottom left" }}
                           className={cn("flex gap-2.5", m.role === "user" ? "justify-end" : "justify-start")}
                         >
@@ -308,19 +309,19 @@ export function AgentLauncher() {
                             </div>
                           ) : (
                             // Assistant replies read like a document, not a bubble.
-                            <div className={cn("min-w-0 flex-1 pt-0.5 text-[15px] leading-relaxed text-foreground", i === messages.length - 1 && "ai-reveal")}>
+                            <div className={cn("min-w-0 flex-1 pt-0.5 text-[15px] leading-relaxed text-foreground")}>
                               <ChatMessageText text={m.content} />
                               {m.opens && m.opens.length > 0 && (
                                 <div className="mt-3 flex flex-col gap-1.5">
-                                  {m.opens.map((id, oi) => {
+                                  {m.opens.map((id) => {
                                     const a = assignments.find((x) => x.id === id);
                                     if (!a) return null;
                                     return (
                                       <motion.button
                                         key={id}
-                                        initial={{ opacity: 0, y: 6 }}
+                                        initial={false}
                                         animate={{ opacity: 1, y: 0 }}
-                                        transition={{ duration: 0.32, delay: 0.12 + oi * 0.06, ease: [0.22, 1, 0.36, 1] }}
+                                        transition={{ duration: MOTION.content / 1000, ease: CALM_EASE }}
                                         onClick={() => openAssignment(id)}
                                         className="glass-control group flex items-center gap-3 rounded-[16px] px-3 py-2.5 text-left transition-[filter,transform] duration-200 hover:brightness-[1.04] active:scale-[0.98]"
                                       >
@@ -340,15 +341,15 @@ export function AgentLauncher() {
                               )}
                               {m.links && m.links.length > 0 && (
                                 <div className="mt-3 flex flex-col gap-1.5">
-                                  {m.links.map((l, li) => (
+                                  {m.links.map((l) => (
                                     <motion.a
                                       key={l.url}
                                       href={l.url}
                                       target="_blank"
                                       rel="noopener noreferrer"
-                                      initial={{ opacity: 0, y: 6 }}
+                                      initial={false}
                                       animate={{ opacity: 1, y: 0 }}
-                                      transition={{ duration: 0.32, delay: 0.12 + li * 0.06, ease: [0.22, 1, 0.36, 1] }}
+                                      transition={{ duration: MOTION.content / 1000, ease: CALM_EASE }}
                                       className="glass-control group flex items-center gap-3 rounded-[16px] px-3 py-2.5 text-left transition-[filter,transform] duration-200 hover:brightness-[1.04] active:scale-[0.98]"
                                     >
                                       <span className="min-w-0 flex-1">
@@ -365,9 +366,9 @@ export function AgentLauncher() {
                                   {m.actions.map((a, ai) => (
                                     <motion.span
                                       key={ai}
-                                      initial={{ opacity: 0, scale: 0.8 }}
+                                      initial={false}
                                       animate={{ opacity: 1, scale: 1 }}
-                                      transition={{ type: "spring", stiffness: 420, damping: 22, delay: 0.15 + ai * 0.06 }}
+                                      transition={{ ...CALM_TRANSITION, delay: 0.15 + ai * 0.06 }}
                                       className="inline-flex items-center gap-1.5 rounded-full bg-success/12 px-2.5 py-1 text-[12px] font-medium text-success"
                                     >
                                       <CheckCircle2 className="size-3 shrink-0" weight="bold" /> {a}
@@ -386,7 +387,7 @@ export function AgentLauncher() {
                             initial={{ opacity: 0, y: 8 }}
                             animate={{ opacity: 1, y: 0 }}
                             exit={{ opacity: 0, height: 0, marginTop: -20 }}
-                            transition={{ duration: 0.26, ease: [0.32, 0.72, 0, 1] }}
+                            transition={{ duration: MOTION.content / 1000, ease: CALM_EASE }}
                             className="-mx-3 -my-3 flex items-center gap-2.5 overflow-hidden px-3 py-3"
                           >
                             <LivingOrb state="thinking" className="size-6" />
@@ -417,8 +418,8 @@ export function AgentLauncher() {
                     onClick={() => send(input)}
                     disabled={!input.trim() || loading}
                     animate={{ scale: input.trim() ? 1 : 0.88, opacity: input.trim() && !loading ? 1 : 0.4 }}
-                    whileTap={{ scale: 0.85 }}
-                    transition={{ type: "spring", stiffness: 500, damping: 28 }}
+                    whileTap={{ scale: 0.985 }}
+                    transition={{ ...CALM_TRANSITION }}
                     className="glass-tint flex size-8 shrink-0 items-center justify-center rounded-full text-accent-foreground"
                     aria-label="Send"
                   >
@@ -442,7 +443,7 @@ export function AgentLauncher() {
         onHoverStart={() => setLauncherHover(true)}
         onHoverEnd={() => setLauncherHover(false)}
         whileTap={{ scale: 0.92 }}
-        transition={{ type: "spring", stiffness: 380, damping: 24 }}
+        transition={{ ...CALM_TRANSITION }}
         // The button is exactly the orb: the label below is out of flow and
         // can't be tapped, so there's no dead space left of the orb.
         className={cn("agent-launcher group fixed bottom-[calc(var(--tabbar-clear)+12px)] right-3 z-[90] block size-14 rounded-full lg:bottom-6 lg:right-6", loading && "is-thinking", open && "is-open")}
@@ -451,23 +452,23 @@ export function AgentLauncher() {
         <motion.span
           variants={{ hover: { opacity: 1, x: 0 } }}
           initial={{ opacity: 0, x: 8 }}
-          transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: MOTION.content / 1000, ease: CALM_EASE }}
           className="glass-lite pointer-events-none absolute right-full top-1/2 mr-3 hidden -translate-y-1/2 whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] font-semibold text-foreground md:block"
           style={{ position: "absolute" }}
           aria-hidden="true"
         >
           {open ? "Close" : "Ask Docket"}
         </motion.span>
-        <motion.span variants={{ hover: { scale: 1.06 } }} transition={{ type: "spring", stiffness: 380, damping: 22 }} className="relative block size-14">
+        <motion.span variants={{ hover: { scale: 1.02 } }} transition={{ ...CALM_TRANSITION }} className="relative block size-14">
           <LivingOrb state={liveOrb} className="size-14">
             <AnimatePresence initial={false}>
               {open && (
                 <motion.span
                   key="close"
-                  initial={{ scale: 0.5, opacity: 0, rotate: -60 }}
+                  initial={{ scale: 0.985, opacity: 0, rotate: -4 }}
                   animate={{ scale: 1, opacity: 1, rotate: 0 }}
-                  exit={{ scale: 0.5, opacity: 0, rotate: 60 }}
-                  transition={{ type: "spring", stiffness: 420, damping: 28 }}
+                  exit={{ scale: 0.985, opacity: 0, rotate: 4 }}
+                  transition={{ ...CALM_TRANSITION }}
                   className="absolute inset-0 flex items-center justify-center text-foreground/80 drop-shadow-[0_1px_1px_rgba(255,255,255,0.6)]"
                 >
                   <X className="size-5" strokeWidth={2.6} />

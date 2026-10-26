@@ -1,4 +1,5 @@
 "use client";
+import { CALM_EASE, MOTION, CALM_TRANSITION } from "@/lib/motion";
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -33,7 +34,7 @@ export function docketSubmitTypes(types: string[]): DocketSubmitType[] {
 // from Docket. If Canvas's storage won't take a direct upload, they're
 // relayed through Docket instead, where Vercel caps a request at 4.5 MB.
 const RELAY_MAX_BYTES = 4 * 1024 * 1024;
-const EASE = [0.32, 0.72, 0, 1] as const;
+const EASE = CALM_EASE;
 
 export function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -451,7 +452,7 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
         setWriterOpen(false);
         if (onSubmitted) onSubmitted();
         else void globalMutate((key) => typeof key === "string" && key.startsWith("/api/assignments"));
-      }, window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 350 : 850);
+      }, window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 350 : MOTION.confirmationHold);
     } catch (err) {
       sending.current = false;
       setPhase("idle");
@@ -595,7 +596,7 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
           initial={{ opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -4 }}
-          transition={{ duration: 0.18, ease: EASE }}
+          transition={{ duration: MOTION.content / 1000, ease: EASE }}
           className="flex flex-col"
         >
           {mode === "online_upload" && (
@@ -631,7 +632,7 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
                       {files.map((f) => (
                         <FileTile key={keyOf(f) + f.size} file={f} onOpen={() => setPreview(f)} onRemove={() => removeFile(f)} disabled={busy} />
                       ))}
-                      <motion.li key="add" layout transition={{ duration: 0.3, ease: EASE }}>
+                      <motion.li key="add" layout transition={{ duration: MOTION.content / 1000, ease: EASE }}>
                         <button
                           type="button"
                           onClick={() => fileInputRef.current?.click()}
@@ -735,7 +736,7 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
                     initial={{ opacity: 0, height: 0 }}
                     animate={{ opacity: 1, height: "auto" }}
                     exit={{ opacity: 0, height: 0 }}
-                    transition={{ duration: 0.25, ease: EASE }}
+                    transition={{ duration: MOTION.content / 1000, ease: EASE }}
                     className="overflow-hidden"
                   >
                     <a
@@ -773,7 +774,7 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.25, ease: EASE }}
+            transition={{ duration: MOTION.content / 1000, ease: EASE }}
             className="overflow-hidden"
           >
             <div className="flex gap-2.5 rounded-[14px] border border-danger/25 bg-danger-soft px-3.5 py-3 text-[13px] leading-snug text-foreground">
@@ -842,14 +843,14 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                transition={{ duration: 0.2 }}
+                transition={{ duration: MOTION.content / 1000 }}
                 className="drop-overlay pointer-events-none fixed inset-0 z-[80] flex items-center justify-center p-6"
               >
                 <motion.div
                   initial={{ scale: 0.92, y: 8 }}
                   animate={{ scale: 1, y: 0 }}
                   exit={{ scale: 0.96 }}
-                  transition={{ type: "spring", stiffness: 420, damping: 30 }}
+                  transition={{ ...CALM_TRANSITION }}
                   className="glass flex flex-col items-center gap-2 rounded-[28px] px-10 py-8 text-center"
                 >
                   <span className="glass-tint flex size-16 items-center justify-center rounded-[20px] text-accent-foreground">
@@ -873,10 +874,10 @@ function FileTile({ file, onOpen, onRemove, disabled }: { file: File; onOpen: ()
   return (
     <motion.li
       layout
-      initial={{ opacity: 0, scale: 0.9 }}
+      initial={{ opacity: 0, scale: 0.985 }}
       animate={{ opacity: 1, scale: 1 }}
-      exit={{ opacity: 0, scale: 0.9 }}
-      transition={{ duration: 0.3, ease: EASE }}
+      exit={{ opacity: 0, scale: 0.985 }}
+      transition={{ duration: MOTION.content / 1000, ease: EASE }}
       className="glass-control group aspect-[4/3] overflow-hidden rounded-[16px]"
     >
       <button type="button" onClick={onOpen} aria-label={`Preview ${file.name}`} className="absolute inset-0 flex items-center justify-center">

@@ -1,4 +1,5 @@
 "use client";
+import { afterDialogExitMs, CALM_EASE, MOTION } from "@/lib/motion";
 
 import { setAssignmentHidden } from "@/lib/hide-assignment";
 import { useEffect, useRef, useState } from "react";
@@ -76,7 +77,7 @@ export function AssignmentDetail({
     if (celebrate) playEquippedFx(document.querySelector("[role=dialog] [data-complete-btn]"));
     completeTimers.current.push(
       setTimeout(() => onOpenChange(false), hold),
-      setTimeout(commit, hold + 320)
+      setTimeout(commit, hold + afterDialogExitMs())
     );
   }
   // The dialog body only ever renders in the browser, so reading the saved
@@ -314,7 +315,7 @@ export function AssignmentDetail({
                   // Close first, save after the window has faded (the row may
                   // leave the list, e.g. the Done tab).
                   onOpenChange(false);
-                  completeTimers.current.push(setTimeout(() => onToggleComplete(assignment.id, false), 320));
+                  completeTimers.current.push(setTimeout(() => onToggleComplete(assignment.id, false), afterDialogExitMs()));
                 } else if (needsSubmission) {
                   setConfirmOpen(true);
                 } else {
@@ -434,7 +435,7 @@ export function AssignmentDetail({
                     if (alreadySubmitted) {
                       void refresh();
                       onOpenChange(false);
-                      completeTimers.current.push(setTimeout(() => setResubmitting(false), 320));
+                      completeTimers.current.push(setTimeout(() => setResubmitting(false), afterDialogExitMs()));
                     } else {
                       runCompletion(refresh, 0, false);
                     }
@@ -551,14 +552,14 @@ export function AssignmentDetail({
           setTimeout(() => {
             const el = document.querySelector<HTMLElement>(".turn-in-card, [data-turn-in]");
             el?.scrollIntoView({ behavior: "smooth", block: "center" });
-          }, 220)
+          }, afterDialogExitMs())
         }
         onMarkDoneAnyway={() => {
           // Let the confirm popup fade out, then play the same finish as
           // "Mark done": fill, glide closed, and only then save (saving
           // removes the row, which would otherwise yank this window away).
           setConfirmOpen(false);
-          completeTimers.current.push(setTimeout(() => runCompletion(() => onToggleComplete(assignment.id, true)), 220));
+          completeTimers.current.push(setTimeout(() => runCompletion(() => onToggleComplete(assignment.id, true)), afterDialogExitMs()));
         }}
       />
     </>
@@ -584,7 +585,7 @@ function ScoreRing({ value, color, label }: { value: number; color: string; labe
           strokeDasharray={c}
           initial={{ strokeDashoffset: c }}
           animate={{ strokeDashoffset: c * (1 - Math.max(0, Math.min(1, value))) }}
-          transition={{ duration: 1, ease: [0.22, 1, 0.36, 1], delay: 0.15 }}
+          transition={{ duration: 1, ease: CALM_EASE, delay: 0.15 }}
         />
       </svg>
       <span className="absolute text-[13px] font-semibold tabular-nums tracking-[-0.02em] text-foreground">{label}</span>
@@ -609,14 +610,14 @@ function AiSummary({ loading, text, onDismiss }: { loading: boolean; text: strin
           initial={{ height: 0 }}
           animate={{ height: "auto" }}
           exit={{ height: 0 }}
-          transition={{ duration: 0.42, ease: [0.32, 0.72, 0, 1] }}
+          transition={{ duration: MOTION.content / 1000, ease: CALM_EASE }}
           className="overflow-hidden"
         >
           <motion.div
             initial={{ opacity: 0, y: -4, scale: 0.985 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, scale: 0.985 }}
-            transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ duration: MOTION.content / 1000, ease: CALM_EASE }}
             className="ai-summary relative mb-5 rounded-[16px] px-4 pb-4 pt-3.5"
           >
             <div className="mb-1.5 flex items-center justify-between">
@@ -638,7 +639,7 @@ function AiSummary({ loading, text, onDismiss }: { loading: boolean; text: strin
             <SmoothHeight>
               <AnimatePresence mode="popLayout" initial={false}>
                 {loading ? (
-                  <motion.div key="shimmer" exit={{ opacity: 0 }} transition={{ duration: 0.18 }} className="flex flex-col gap-2 py-1">
+                  <motion.div key="shimmer" exit={{ opacity: 0 }} transition={{ duration: MOTION.content / 1000 }} className="flex flex-col gap-2 py-1">
                     <span className="ai-shimmer h-3 w-[92%] rounded-full" />
                     <span className="ai-shimmer h-3 w-[78%] rounded-full" />
                     <span className="ai-shimmer h-3 w-[55%] rounded-full" />
@@ -648,7 +649,7 @@ function AiSummary({ loading, text, onDismiss }: { loading: boolean; text: strin
                     key="text"
                     initial={{ opacity: 0, y: 4 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1], delay: 0.05 }}
+                    transition={{ duration: MOTION.content / 1000, ease: CALM_EASE, delay: 0.05 }}
                     className="text-[14px] leading-relaxed text-foreground"
                   >
                     {text}

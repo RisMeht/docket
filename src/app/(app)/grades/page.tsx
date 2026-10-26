@@ -1,4 +1,5 @@
 "use client";
+import { CALM_EASE, MOTION } from "@/lib/motion";
 
 import { openAssignment as openAssignmentWindow } from "@/lib/open-item";
 
@@ -20,7 +21,7 @@ import { useLastDefined } from "@/lib/use-last-defined";
 import type { AssignmentDTO } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-const EASE = [0.32, 0.72, 0, 1] as const;
+const EASE = CALM_EASE;
 const PREVIEW = 4;
 
 function letterFromScore(score: number | null): string | null {
@@ -183,7 +184,7 @@ export default function GradesPage() {
                             initial={{ height: 0, opacity: 0 }}
                             animate={{ height: "auto", opacity: 1 }}
                             exit={{ height: 0, opacity: 0 }}
-                            transition={{ duration: 0.4, ease: EASE }}
+                            transition={{ duration: MOTION.content / 1000, ease: EASE }}
                             className="overflow-hidden"
                           >
                             {more.map((a) => (

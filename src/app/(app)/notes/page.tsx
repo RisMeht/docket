@@ -1,4 +1,5 @@
 "use client";
+import { CALM_EASE, CALM_TRANSITION, MOTION } from "@/lib/motion";
 
 import { useLastDefined } from "@/lib/use-last-defined";
 import { Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -14,8 +15,8 @@ import type { CourseDTO, NoteDTO } from "@/lib/types";
 
 type Editing = NoteDTO | "new" | null;
 
-const EASE = [0.32, 0.72, 0, 1] as const;
-const PILL = { type: "spring", stiffness: 420, damping: 34 } as const;
+const EASE = CALM_EASE;
+const PILL = { ...CALM_TRANSITION } as const;
 
 /** Wide screens get the two-pane notes layout; phones keep list → sheet. */
 function useWide() {
@@ -174,7 +175,7 @@ function NotesView() {
           >
             {/* A ripple bursts out and the plus spins each time you start one. */}
             <span key={`burst-${draftN}`} aria-hidden className={cn("pointer-events-none absolute inset-0 rounded-full", draftN > 0 && "note-burst")} />
-            <motion.span key={`plus-${draftN}`} initial={false} animate={{ rotate: 0, scale: 1 }} transition={{ duration: 0.2, ease: EASE }} className="flex">
+            <motion.span key={`plus-${draftN}`} initial={false} animate={{ rotate: 0, scale: 1 }} transition={{ duration: MOTION.content / 1000, ease: EASE }} className="flex">
               <Plus className="size-4" strokeWidth={2.5} />
             </motion.span>
           </button>
@@ -330,7 +331,7 @@ function NoteList({
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.38, ease: EASE, layout: { type: "spring", stiffness: 380, damping: 36 } }}
+            transition={{ duration: MOTION.content / 1000, ease: EASE, layout: { ...CALM_TRANSITION } }}
             className="overflow-hidden"
           >
             {r.kind === "head" ? (
@@ -341,7 +342,7 @@ function NoteList({
                 <motion.div
                   initial={{ transform: "translateY(4px)", opacity: .8 }}
                   animate={{ transform: "translateY(0)", opacity: 1 }}
-                  transition={{ duration: 0.4, ease: EASE }}
+                  transition={{ duration: MOTION.content / 1000, ease: EASE }}
                   style={{ transformOrigin: "50% 0%" }}
                   className="relative flex w-full flex-col gap-0.5 overflow-hidden rounded-[12px] bg-accent-soft px-3 py-2.5"
                 >
@@ -379,7 +380,7 @@ function NoteRow({ n, on, onOpen }: { n: NoteDTO; on: boolean; onOpen: (n: NoteD
                 initial={{ width: 18, opacity: 0 }}
                 animate={{ width: 18, opacity: 1 }}
                 exit={{ width: 18, opacity: 0 }}
-                transition={{ duration: 0.24, ease: EASE }}
+                transition={{ duration: MOTION.content / 1000, ease: EASE }}
                 className="flex shrink-0 items-center"
               >
                 <Pin className="size-3 fill-warning text-warning" />
@@ -538,7 +539,7 @@ function EditorBody({
               initial={false}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.32, ease: EASE }}
+              transition={{ duration: MOTION.content / 1000, ease: EASE }}
               className="flex items-center gap-2"
             >
               <button
@@ -551,7 +552,7 @@ function EditorBody({
                   key={note.pinned ? "on" : "off"}
                   initial={false}
                   animate={{ rotate: 0, scale: 1 }}
-                  transition={{ duration: 0.24, ease: EASE }}
+                  transition={{ duration: MOTION.content / 1000, ease: EASE }}
                   className="flex"
                 >
                   <Pin className={cn("size-4 transition-[fill] duration-300", note.pinned ? "fill-warning" : "fill-transparent")} />

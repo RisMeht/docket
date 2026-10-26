@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.11.1";
+export const VERSION = "1.11.2";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,20 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.11.2",
+    date: "2026-10-26",
+    title: "A slower, smoother rhythm",
+    summary: "Windows, panels and page changes take their time, with less bounce and uninterrupted closing transitions.",
+    items: [
+      "Window opening and closing use a slower, even curve. Closing halfway through opening, or reopening halfway through closing, continues from the current frame.",
+      "Page changes, tabs, menus, selection pills, Calendar, chat and Rewards share a gentler pace, with smaller movement and less bounce.",
+      "Planning windows stay on screen until closing finishes. Quick Add keeps its draft visible through the fade and preserves it if reopened quickly.",
+      "Turning work in confirms success in place, then closes automatically. Assignment and task updates wait until the window has finished closing.",
+      "Writer instructions fold away smoothly. Discussion windows keep their content through closing, and mobile Inbox details finish their Back transition.",
+      "Hover shading eases gradually. Toast icons and common check-off feedback have quieter movement. Reduced motion remains available through your system settings.",
+    ],
+  },
   {
     version: "1.11.1",
     date: "2026-10-26",

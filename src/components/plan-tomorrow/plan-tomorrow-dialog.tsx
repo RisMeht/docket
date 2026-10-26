@@ -1,4 +1,5 @@
 "use client";
+import { CALM_EASE, MOTION } from "@/lib/motion";
 
 import { useUiEvent } from "@/lib/ui-bus";
 import { useMemo, useState } from "react";
@@ -21,25 +22,30 @@ const STEPS = [
   { key: "focus", label: "Focus" },
 ] as const;
 type Step = (typeof STEPS)[number]["key"] | "done";
-const EASE = [0.32, 0.72, 0, 1] as const;
+const EASE = CALM_EASE;
 
 /** "Plan tonight" until 9 PM, then "Plan tomorrow". The window switches
  * between the two either way. */
 export function PlanTomorrowTrigger() {
-  const [open, setOpen] = useState<null | Mode>(null);
+  const [open, setOpen] = useState(false);
+  const [session, setSession] = useState<{ mode: Mode; key: number } | null>(null);
+  function show(mode: Mode) {
+    setSession((previous) => ({ mode, key: (previous?.key ?? 0) + 1 }));
+    setOpen(true);
+  }
   const [late] = useState(() => new Date().getHours() >= 21);
-  useUiEvent("plan-tomorrow", () => setOpen("tomorrow"));
-  useUiEvent("plan-tonight", () => setOpen("tonight"));
+  useUiEvent("plan-tomorrow", () => show("tomorrow"));
+  useUiEvent("plan-tonight", () => show("tonight"));
   const mode: Mode = late ? "tomorrow" : "tonight";
   return (
     <>
       <button
-        onClick={() => setOpen(mode)}
+        onClick={() => show(mode)}
         className="glass-control flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium text-foreground transition-colors hover:text-accent"
       >
         {mode === "tonight" ? <Clock className="size-3.5" /> : <Moon className="size-3.5" />} {mode === "tonight" ? "Plan tonight" : "Plan tomorrow"}
       </button>
-      {open && <PlanTomorrowDialog initialMode={open} open={!!open} onOpenChange={(v) => !v && setOpen(null)} />}
+      {session && <PlanTomorrowDialog key={session.key} initialMode={session.mode} open={open} onOpenChange={setOpen} />}
     </>
   );
 }
@@ -117,13 +123,8 @@ function PlanTomorrowDialog({ open, onOpenChange, initialMode }: { open: boolean
   }
 
   function handleOpenChange(v: boolean) {
+    // Retain all content through the close. A new session resets on next open.
     onOpenChange(v);
-    if (!v)
-      setTimeout(() => {
-        setStep("wrap-up");
-        setFocusIds([]);
-        setDoneIds(new Set());
-      }, 300);
   }
 
   async function markDone(item: Item) {
@@ -258,7 +259,7 @@ function PlanTomorrowDialog({ open, onOpenChange, initialMode }: { open: boolean
           <>
           <div className="shrink-0 px-6 pb-3 pt-6 sm:px-7">
             <AnimatePresence mode="wait" initial={false}>
-              <motion.div key={step} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.2, ease: EASE }}>
+              <motion.div key={step} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: MOTION.content / 1000, ease: EASE }}>
                 <p className="text-[12px] font-semibold text-accent">{heading.eyebrow}</p>
                 <DialogTitle className="mt-1 text-[24px] font-semibold tracking-[-0.015em]">{heading.title}</DialogTitle>
                 <p className="mt-1 text-[14px] text-foreground-muted">{heading.sub}</p>
@@ -274,7 +275,7 @@ function PlanTomorrowDialog({ open, onOpenChange, initialMode }: { open: boolean
                 initial={{ opacity: 0, x: 24 * dir }}
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: -24 * dir }}
-                transition={{ duration: 0.26, ease: EASE }}
+                transition={{ duration: MOTION.content / 1000, ease: EASE }}
               >
                 {step === "wrap-up" &&
                   (todayLeftover.length === 0 ? (
@@ -321,7 +322,7 @@ function PlanTomorrowDialog({ open, onOpenChange, initialMode }: { open: boolean
                             <motion.span
                               initial={{ scaleY: 0 }}
                               animate={{ scaleY: 1 }}
-                              transition={{ duration: 0.5, delay: 0.05 * i, ease: EASE }}
+                              transition={{ duration: MOTION.content / 1000, delay: 0.05 * i, ease: EASE }}
                               className="w-full origin-bottom rounded-[6px]"
                               style={{
                                 height: `${Math.max(5, (d.items.length / busiest) * 56)}px`,
@@ -412,7 +413,7 @@ function PlanTomorrowDialog({ open, onOpenChange, initialMode }: { open: boolean
                             key={`${item.kind}:${item.id}`}
                             initial={{ opacity: 0, y: 8 }}
                             animate={{ opacity: 1, y: 0 }}
-                            transition={{ duration: 0.4, delay: 0.08 * i, ease: EASE }}
+                            transition={{ duration: MOTION.content / 1000, delay: 0.08 * i, ease: EASE }}
                             className="flex items-center gap-3 border-b border-border px-3.5 py-3 last:border-b-0"
                           >
                             <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-warning text-[12px] font-semibold text-white">{i + 1}</span>

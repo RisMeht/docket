@@ -1,4 +1,5 @@
 "use client";
+import { CALM_TRANSITION } from "@/lib/motion";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
@@ -137,7 +138,7 @@ export function XpWatcher() {
           </div>
           <span aria-hidden className="pointer-events-none absolute left-1/2 top-2 size-72 -translate-x-1/2 rounded-full opacity-60" style={{ background: "conic-gradient(from 0deg, transparent, rgba(99,102,241,0.35), transparent 25%, rgba(236,72,153,0.3), transparent 50%, rgba(245,158,11,0.3), transparent 75%)", animation: "frame-turn 9s linear infinite", maskImage: "radial-gradient(circle, #000 20%, transparent 70%)", WebkitMaskImage: "radial-gradient(circle, #000 20%, transparent 70%)" }} />
           <div className="relative flex flex-col items-center gap-2 pt-3">
-            <motion.div initial={{ scale: 0.4, rotate: -12, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }} transition={{ type: "spring", stiffness: 260, damping: 15, delay: 0.1 }}>
+            <motion.div initial={{ scale: 0.985, rotate: -2, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }} transition={{ ...CALM_TRANSITION, delay: 0.1 }}>
               <LevelShield level={shownLevel ?? 1} size={104} />
             </motion.div>
             <motion.p initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35 }} className="mt-2 text-[12px] font-semibold text-foreground-subtle">

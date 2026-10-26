@@ -1,4 +1,6 @@
 "use client";
+import { ContentTransition } from "@/components/motion/content-transition";
+import { MOTION, CALM_EASE, CALM_TRANSITION } from "@/lib/motion";
 
 import { openAssignment as openAssignmentWindow } from "@/lib/open-item";
 
@@ -199,7 +201,7 @@ export default function CalendarPage() {
       />
 
       <div className="mt-5 flex items-start gap-5">
-        <div className="min-w-0 flex-1">
+        <ContentTransition key={view} id={view} className="min-w-0 flex-1">
           {view === "week" && (
             // The glass card stays put; only what's inside slides to the new week
             // (fading the whole card in and out read as a flash).
@@ -217,7 +219,7 @@ export default function CalendarPage() {
               </div>
             </div>
           )}
-        </div>
+        </ContentTransition>
 
         {/* Right rail: a mini month to jump anywhere, then whatever you
             picked — a day's agenda, or one event's details. */}
@@ -242,7 +244,7 @@ export default function CalendarPage() {
                   initial={{ opacity: 0, x: 12 }}
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0, x: -8 }}
-                  transition={{ duration: 0.22, ease: [0.32, 0.72, 0, 1] }}
+                  transition={{ duration: MOTION.content / 1000, ease: CALM_EASE }}
                   className="flex h-full min-h-0 flex-col"
                 >
                   {selected ? (
@@ -316,7 +318,7 @@ function MiniMonth({ month, today, selected, hasItems, onPick, onOpenDay }: { mo
             initial={{ opacity: 0, y: slide * 8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: slide * -8 }}
-            transition={{ duration: 0.28, ease: [0.32, 0.72, 0, 1] }}
+            transition={{ duration: MOTION.content / 1000, ease: CALM_EASE }}
             className="text-[14px] font-semibold text-foreground"
           >
             {shown.toFormat("LLLL yyyy")}
@@ -340,10 +342,10 @@ function MiniMonth({ month, today, selected, hasItems, onPick, onOpenDay }: { mo
         <motion.div
           key={shownKey}
           custom={slide}
-          initial={{ opacity: 0, x: slide * 36 }}
+          initial={{ opacity: 0, x: slide * 6 }}
           animate={{ opacity: 1, x: 0 }}
           exit={{ opacity: 0, x: slide * -36 }}
-          transition={{ duration: 0.34, ease: [0.32, 0.72, 0, 1] }}
+          transition={{ duration: MOTION.content / 1000, ease: CALM_EASE }}
           className="grid grid-cols-7 text-center"
         >
           {days.map((d) => {
@@ -368,7 +370,7 @@ function MiniMonth({ month, today, selected, hasItems, onPick, onOpenDay }: { mo
                     layoutId="mini-sel"
                     aria-hidden
                     className="absolute inset-0 rounded-full bg-accent"
-                    transition={{ type: "spring", stiffness: 520, damping: 38 }}
+                    transition={{ ...CALM_TRANSITION }}
                   />
                 )}
                 <span className="relative">{d.day}</span>
@@ -485,7 +487,7 @@ function MonthView({
                 !isSel && "hover:bg-overlay-hover"
               )}
             >
-              {isSel && <motion.span layoutId="month-sel" aria-hidden className="pointer-events-none absolute inset-0.5 rounded-[10px] bg-accent-soft/70 ring-1 ring-accent/40" transition={{ type: "spring", stiffness: 420, damping: 36 }} />}
+              {isSel && <motion.span layoutId="month-sel" aria-hidden className="pointer-events-none absolute inset-0.5 rounded-[10px] bg-accent-soft/70 ring-1 ring-accent/40" transition={{ ...CALM_TRANSITION }} />}
               <span
                 className={cn(
                   "relative mb-0.5 flex size-6 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold tabular-nums",

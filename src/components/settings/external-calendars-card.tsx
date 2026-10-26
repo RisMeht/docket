@@ -1,4 +1,5 @@
 "use client";
+import { CALM_TRANSITION } from "@/lib/motion";
 
 import { useState } from "react";
 import { toast } from "sonner";
@@ -165,7 +166,7 @@ export function ExternalCalendarsCard({ index = 0 }: { index?: number }) {
                       provider === p.key ? "text-background" : "bg-overlay-hover text-foreground-muted hover:text-foreground"
                     )}
                   >
-                    {provider === p.key && <motion.span layoutId="ics-provider" className="absolute inset-0 rounded-full bg-foreground" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
+                    {provider === p.key && <motion.span layoutId="ics-provider" className="absolute inset-0 rounded-full bg-foreground" transition={{ ...CALM_TRANSITION }} />}
                     <span className="relative">{p.label}</span>
                   </button>
                 ))}

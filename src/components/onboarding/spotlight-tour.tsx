@@ -1,4 +1,5 @@
 "use client";
+import { CALM_EASE, MOTION, CALM_TRANSITION } from "@/lib/motion";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -19,7 +20,7 @@ interface Rect {
 const PAD = 8;
 const GAP = 16;
 const EDGE = 12;
-const EASE = [0.22, 1, 0.36, 1] as const;
+const EASE = CALM_EASE;
 // Welcome and the wrap-up aren't "steps" you do.
 const COUNTED = TOUR_STEPS.length - 2;
 
@@ -181,7 +182,7 @@ export function SpotlightTour() {
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          transition={{ duration: 0.4 }}
+          transition={{ duration: MOTION.content / 1000 }}
           className="pointer-events-auto absolute inset-0"
           style={{ background: "rgba(8,10,20,0.55)", height: vh || "100%" }}
         />
@@ -198,7 +199,7 @@ export function SpotlightTour() {
             initial={{ opacity: 0, y: 10, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -6, scale: 0.98 }}
-            transition={{ duration: 0.32, ease: EASE }}
+            transition={{ duration: MOTION.content / 1000, ease: EASE }}
             className="relative overflow-hidden rounded-[22px] border border-border bg-surface p-5 shadow-[0_24px_60px_-12px_rgba(0,0,0,0.45)]"
           >
             {step.id === "welcome" ? (
@@ -240,7 +241,7 @@ export function SpotlightTour() {
               </>
             )}
             <div className="absolute inset-x-0 bottom-0 h-[3px] bg-overlay-hover">
-              <motion.div className="h-full origin-left bg-accent" animate={{ scaleX: (stepIndex + 1) / TOUR_STEPS.length }} transition={{ duration: 0.5, ease: EASE }} />
+              <motion.div className="h-full origin-left bg-accent" animate={{ scaleX: (stepIndex + 1) / TOUR_STEPS.length }} transition={{ duration: MOTION.content / 1000, ease: EASE }} />
             </div>
           </motion.div>
         </AnimatePresence>
@@ -254,9 +255,9 @@ function Welcome({ onStart, onSkip }: { onStart: () => void; onSkip: () => void 
   return (
     <div className="flex flex-col items-center text-center">
       <motion.span
-        initial={{ scale: 0.4, rotate: -20, opacity: 0 }}
+        initial={{ scale: 0.985, rotate: -2, opacity: 0 }}
         animate={{ scale: 1, rotate: 0, opacity: 1 }}
-        transition={{ type: "spring", stiffness: 320, damping: 16, delay: 0.1 }}
+        transition={{ ...CALM_TRANSITION, delay: 0.1 }}
         className="mt-1 flex size-14 items-center justify-center rounded-[18px] bg-accent text-accent-foreground"
       >
         <Sparkles className="size-7" />
@@ -283,9 +284,9 @@ function Finish({ done, onFinish }: { done: string[]; onFinish: () => void }) {
     <div className="flex flex-col items-center text-center">
       <Burst />
       <motion.span
-        initial={{ scale: 0.3, opacity: 0 }}
+        initial={{ scale: 0.985, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
-        transition={{ type: "spring", stiffness: 380, damping: 14, delay: 0.05 }}
+        transition={{ ...CALM_TRANSITION, delay: 0.05 }}
         className="relative mt-1 flex size-14 items-center justify-center rounded-full bg-success text-white"
       >
         <Check className="size-7" strokeWidth={3} />
@@ -298,7 +299,7 @@ function Finish({ done, onFinish }: { done: string[]; onFinish: () => void }) {
               key={l}
               initial={{ opacity: 0, x: -8 }}
               animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.35, ease: EASE, delay: 0.25 + i * 0.07 }}
+              transition={{ duration: MOTION.content / 1000, ease: EASE, delay: 0.25 + i * 0.07 }}
               className="flex items-center gap-2.5 rounded-[12px] bg-overlay-hover px-3 py-2 text-[14px] font-medium text-foreground"
             >
               <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-success/15 text-success">
@@ -330,9 +331,9 @@ function Burst() {
             key={i}
             className={cn("absolute size-2 rounded-full", i % 2 && "size-1.5 rounded-[2px]")}
             style={{ background: colors[i % colors.length] }}
-            initial={{ x: 0, y: 0, opacity: 1, scale: 0.6 }}
+            initial={{ x: 0, y: 0, opacity: 1, scale: 0.985 }}
             animate={{ x: Math.cos(a) * d, y: Math.sin(a) * d, opacity: 0, scale: 1, rotate: 180 }}
-            transition={{ duration: 1.1, ease: [0.16, 1, 0.3, 1], delay: 0.1 }}
+            transition={{ duration: 1.1, ease: CALM_EASE, delay: 0.1 }}
           />
         );
       })}

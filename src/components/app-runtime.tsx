@@ -1,4 +1,5 @@
 "use client";
+import { CALM_TRANSITION } from "@/lib/motion";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { AnimatePresence, motion } from "framer-motion";
@@ -70,10 +71,10 @@ export function AppRuntime() {
     <AnimatePresence>
       {show && (
         <motion.div
-          initial={{ opacity: 0, y: -16, scale: 0.9 }}
+          initial={{ opacity: 0, y: -16, scale: 0.985 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: -16, scale: 0.9 }}
-          transition={{ type: "spring", stiffness: 420, damping: 30 }}
+          exit={{ opacity: 0, y: -16, scale: 0.985 }}
+          transition={{ ...CALM_TRANSITION }}
           className="pointer-events-none fixed left-1/2 top-[calc(env(safe-area-inset-top)+10px)] z-[150] -translate-x-1/2"
         >
           <span

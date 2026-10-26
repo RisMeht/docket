@@ -1,4 +1,5 @@
 "use client";
+import { CALM_TRANSITION, MOTION, CALM_EASE } from "@/lib/motion";
 
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
@@ -9,14 +10,14 @@ import { IconTile, RewardAvatar } from "@/components/rewards/parts";
 import { openUi, useUiEvent } from "@/lib/ui-bus";
 import { cn } from "@/lib/utils";
 
-const SPRING = { type: "spring", stiffness: 380, damping: 30 } as const;
-const stagger = (i: number) => ({ initial: { opacity: 0, y: 14, scale: 0.9 }, animate: { opacity: 1, y: 0, scale: 1 }, transition: { ...SPRING, delay: 0.12 + i * 0.09 } });
+const SPRING = { ...CALM_TRANSITION } as const;
+const stagger = (i: number) => ({ initial: { opacity: 0, y: 14, scale: 0.985 }, animate: { opacity: 1, y: 0, scale: 1 }, transition: { ...SPRING, delay: 0.12 + i * 0.09 } });
 
 // ---------------------------------------------------------------- visuals
 function XpVisual() {
   return (
     <div className="flex flex-col items-center gap-3">
-      <motion.div initial={{ scale: 0.4, rotate: -20 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 260, damping: 14 }}>
+      <motion.div initial={{ scale: 0.985, rotate: -2 }} animate={{ scale: 1, rotate: 0 }} transition={{ ...CALM_TRANSITION }}>
         <Gem className="size-24 drop-" />
       </motion.div>
       <div className="flex flex-wrap justify-center gap-2">
@@ -53,7 +54,7 @@ function QuestVisual() {
     <div className="flex w-full max-w-xs flex-col gap-2.5">
       {["Finish 2 things", "Get ahead", "Do something due today"].map((q, i) => (
         <motion.div key={q} {...stagger(i)} className="flex items-center gap-3 rounded-[16px] bg-surface px-3.5 py-3 shadow-[inset_0_0_0_1px_var(--border)]">
-          <motion.span initial={{ scale: 0.5, backgroundColor: "var(--overlay-hover)" }} animate={{ scale: 1, backgroundColor: i < 2 ? "#10b981" : "var(--overlay-hover)" }} transition={{ delay: 0.5 + i * 0.25, type: "spring", stiffness: 400, damping: 18 }} className="flex size-8 items-center justify-center rounded-full text-white">
+          <motion.span initial={{ scale: 0.985, backgroundColor: "var(--overlay-hover)" }} animate={{ scale: 1, backgroundColor: i < 2 ? "#10b981" : "var(--overlay-hover)" }} transition={{ ...CALM_TRANSITION, delay: 0.5 + i * 0.25 }} className="flex size-8 items-center justify-center rounded-full text-white">
             {i < 2 ? <Check className="size-4" weight="bold" /> : <span className="text-[12px] font-semibold text-foreground-subtle">3</span>}
           </motion.span>
           <span className="text-[14px] font-semibold text-foreground">{q}</span>
@@ -157,13 +158,13 @@ export function RewardsTour() {
       {/* The tutorial */}
       <AnimatePresence>
         {open && (
-          <motion.div key="tour" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }} className="fixed inset-0 z-[170] flex flex-col bg-background/92 backdrop-blur-xl" role="dialog" aria-label="Rewards tutorial">
+          <motion.div key="tour" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: MOTION.content / 1000 }} className="fixed inset-0 z-[170] flex flex-col bg-background/92 backdrop-blur-xl" role="dialog" aria-label="Rewards tutorial">
             <div aria-hidden className="tour-aurora pointer-events-none absolute inset-0" />
             <div className="relative flex items-center justify-between px-5 pt-[max(1rem,env(safe-area-inset-top))]">
               <div className="flex gap-1.5">
                 {STEPS.map((_, n) => (
                   <span key={n} className="h-1.5 w-8 overflow-hidden rounded-full bg-overlay-hover-strong">
-                    <motion.span className="block h-full rounded-full bg-accent" initial={false} animate={{ width: n <= i ? "100%" : "0%" }} transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }} />
+                    <motion.span className="block h-full rounded-full bg-accent" initial={false} animate={{ width: n <= i ? "100%" : "0%" }} transition={{ duration: MOTION.content / 1000, ease: CALM_EASE }} />
                   </span>
                 ))}
               </div>
@@ -180,7 +181,7 @@ export function RewardsTour() {
                   initial={{ opacity: 0, x: 40 * dir }}
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0, x: -40 * dir }}
-                  transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                  transition={{ duration: MOTION.content / 1000, ease: CALM_EASE }}
                   drag="x"
                   dragConstraints={{ left: 0, right: 0 }}
                   dragElastic={0.15}

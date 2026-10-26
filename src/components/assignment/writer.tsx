@@ -93,17 +93,17 @@ export function Writer({
           </Button>
         </header>
 
-        <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-          {showPrompt && (
-            <aside className="max-h-[38vh] shrink-0 overflow-y-auto border-b border-border bg-overlay-hover/40 px-5 py-4 lg:max-h-none lg:w-[400px] lg:border-b-0 lg:border-r lg:px-6 lg:py-6">
+        <div className="writer-body min-h-0 flex-1" data-prompt={showPrompt ? "open" : "closed"}>
+            <div className="writer-prompt min-h-0 min-w-0 overflow-hidden" inert={!showPrompt} aria-hidden={!showPrompt}>
+            <div className="min-h-0 overflow-hidden"><aside className="h-full max-h-[38vh] overflow-y-auto border-b border-border bg-overlay-hover/40 px-5 py-4 lg:max-h-none lg:w-[400px] lg:border-b-0 lg:border-r lg:px-6 lg:py-6">
               <p className="mb-2 text-[12px] font-semibold text-foreground-subtle">Instructions</p>
               {description ? (
                 <div className="canvas-content text-[14px] leading-relaxed text-foreground" dangerouslySetInnerHTML={{ __html: sanitizeCanvasHtml(description) }} />
               ) : (
                 <p className="text-[14px] text-foreground-muted">No instructions were added for this one.</p>
               )}
-            </aside>
-          )}
+            </aside></div>
+            </div>
 
           <div className="flex min-h-0 flex-1 flex-col">
             <div className="flex min-h-0 flex-1 justify-center overflow-y-auto">

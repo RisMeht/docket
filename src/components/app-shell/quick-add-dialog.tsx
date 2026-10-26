@@ -1,4 +1,5 @@
 "use client";
+import { afterDialogExitMs, CALM_EASE, MOTION } from "@/lib/motion";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -18,7 +19,7 @@ interface Props {
   onOpenChange: (open: boolean) => void;
 }
 
-const EASE = [0.32, 0.72, 0, 1] as const;
+const EASE = CALM_EASE;
 
 // undefined = follow what was typed; null = explicitly none.
 type Override<T> = T | null | undefined;
@@ -80,7 +81,7 @@ export function QuickAddDialog({ open, onOpenChange }: Props) {
     resetTimer.current = setTimeout(() => {
       resetTimer.current = null;
       reset();
-    }, 180);
+    }, afterDialogExitMs());
   }
 
   async function submit() {
@@ -176,7 +177,7 @@ export function QuickAddDialog({ open, onOpenChange }: Props) {
                   initial={{ height: 0, opacity: 0 }}
                   animate={{ height: "auto", opacity: 1 }}
                   exit={{ height: 0, opacity: 0 }}
-                  transition={{ duration: 0.3, ease: EASE }}
+                  transition={{ duration: MOTION.content / 1000, ease: EASE }}
                   className="ml-[34px] overflow-hidden"
                 >
                   <textarea
@@ -282,7 +283,7 @@ function Chip({ children, icon, tone, onClear }: { children: React.ReactNode; ic
       initial={{ opacity: 0, scale: 0.85 }}
       animate={{ opacity: 1, scale: 1 }}
       exit={{ opacity: 0, scale: 0.85 }}
-      transition={{ duration: 0.25, ease: EASE }}
+      transition={{ duration: MOTION.content / 1000, ease: EASE }}
       className="flex h-7 items-center gap-1.5 rounded-full pl-2.5 pr-1 text-[13px] font-semibold"
       style={{ color: tone, background: `color-mix(in srgb, ${tone} 13%, transparent)`, boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${tone} 25%, transparent)` }}
     >

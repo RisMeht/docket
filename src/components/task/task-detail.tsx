@@ -1,4 +1,5 @@
 "use client";
+import { afterDialogExitMs, MOTION, CALM_EASE } from "@/lib/motion";
 
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -92,7 +93,7 @@ function TaskDeepLinkInner() {
         window.dispatchEvent(ev);
         if (!ev.defaultPrevented) void saveTask(taskId, { completed: true });
         setCompletingId(null);
-      }, 940)
+      }, 620 + afterDialogExitMs())
     );
   }
 
@@ -488,7 +489,7 @@ function StepsSection({ task, title, notes, save, complete }: { task: TaskDTO; t
 
       <AnimatePresence initial={false}>
         {(ai.loading || ai.steps) && (
-          <motion.div key="ai" initial={{ height: 0 }} animate={{ height: "auto" }} exit={{ height: 0 }} transition={{ duration: 0.4, ease: [0.32, 0.72, 0, 1] }} className="overflow-hidden">
+          <motion.div key="ai" initial={{ height: 0 }} animate={{ height: "auto" }} exit={{ height: 0 }} transition={{ duration: MOTION.content / 1000, ease: CALM_EASE }} className="overflow-hidden">
             <div className="ai-summary relative mb-4 rounded-[16px] px-4 pb-3 pt-3.5">
               <div className="mb-2 flex items-center justify-between">
                 <span className="flex items-center gap-1.5 text-[12px] font-semibold text-accent">
@@ -577,7 +578,7 @@ function StepsSection({ task, title, notes, save, complete }: { task: TaskDTO; t
 
       <AnimatePresence initial={false}>
         {askDone && (
-          <motion.div key="ask" initial={{ opacity: 0, y: 6, height: 0 }} animate={{ opacity: 1, y: 0, height: "auto" }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }} className="overflow-hidden">
+          <motion.div key="ask" initial={{ opacity: 0, y: 6, height: 0 }} animate={{ opacity: 1, y: 0, height: "auto" }} exit={{ opacity: 0, height: 0 }} transition={{ duration: MOTION.content / 1000, ease: CALM_EASE }} className="overflow-hidden">
             <div className="mt-3 flex flex-wrap items-center gap-3 rounded-[14px] bg-success-soft px-4 py-3">
               <span className="flex-1 text-[14px] font-semibold text-success">All steps done. Mark the task done?</span>
               <button onClick={() => setAskDone(false)} className="h-8 rounded-full px-3 text-[13px] font-semibold text-foreground-muted hover:bg-overlay-hover">
@@ -722,7 +723,7 @@ function ProgressRing({ value, size = 22 }: { value: number; size?: number }) {
         strokeDasharray={c}
         initial={false}
         animate={{ strokeDashoffset: c * (1 - Math.max(0, Math.min(1, value))) }}
-        transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+        transition={{ duration: MOTION.content / 1000, ease: CALM_EASE }}
       />
     </svg>
   );
@@ -776,7 +777,7 @@ function WhenSection({ task, due, timezone, color, overdue, relative, save }: { 
       </div>
       <AnimatePresence initial={false}>
         {picking && (
-          <motion.div key="pick" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.25 }} className="overflow-hidden">
+          <motion.div key="pick" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: MOTION.content / 1000 }} className="overflow-hidden">
             <input
               type="datetime-local"
               value={toLocalInput(task.dueAt, timezone)}
@@ -938,7 +939,7 @@ function ReminderCard({ task, due, timezone, save }: { task: TaskDTO; due: DateT
       </div>
       <AnimatePresence initial={false}>
         {custom && (
-          <motion.div key="custom" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.25 }} className="overflow-hidden">
+          <motion.div key="custom" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: MOTION.content / 1000 }} className="overflow-hidden">
             <input type="datetime-local" value={toLocalInput(task.reminderAt, timezone)} onChange={(e) => save({ reminderAt: fromLocalInput(e.target.value, timezone) })} className="glass-field mt-2 h-10 w-full rounded-[12px] px-3 text-[13px] outline-none" />
           </motion.div>
         )}
@@ -1020,7 +1021,7 @@ function FocusCard({ task, save }: { task: TaskDTO; save: Save }) {
               strokeDasharray={c}
               initial={false}
               animate={{ strokeDashoffset: c * (1 - Math.max(0, Math.min(1, progress))) }}
-              transition={{ duration: running ? 0.9 : 0.6, ease: running ? "linear" : [0.22, 1, 0.36, 1] }}
+              transition={{ duration: running ? 0.9 : 0.6, ease: running ? "linear" : CALM_EASE }}
             />
           </svg>
           <div className="absolute flex flex-col items-center">

@@ -1,4 +1,5 @@
 "use client";
+import { MOTION, CALM_EASE } from "@/lib/motion";
 
 import { AnimatePresence, motion } from "framer-motion";
 import { useMemo } from "react";
@@ -161,7 +162,7 @@ export function AgendaList({ items, compact = false, onOpenEvent }: { items: Tim
       <AnimatePresence initial={false}>
       {items.map((i) => (
         // Rows glide when ticking one done moves it to the bottom.
-        <motion.div key={i.id} layout="position" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.32, ease: [0.32, 0.72, 0, 1] }}>
+        <motion.div key={i.id} layout="position" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: MOTION.content / 1000, ease: CALM_EASE }}>
         {i.due ? (
           <div
             key={i.id}

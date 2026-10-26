@@ -36,8 +36,9 @@ export function DialogContent({
 }: React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & { showClose?: boolean; instant?: boolean }) {
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay className={cn("dialog-overlay fixed inset-0 z-50 backdrop-blur-md backdrop-saturate-150", !instant && "data-[state=open]:animate-fade-in data-[state=closed]:animate-fade-out")} />
+      <DialogPrimitive.Overlay data-instant={instant ? "" : undefined} className={cn("dialog-overlay fixed inset-0 z-50 backdrop-blur-md backdrop-saturate-150", !instant && "data-[state=open]:animate-fade-in data-[state=closed]:animate-fade-out")} />
       <DialogPrimitive.Content
+        data-instant={instant ? "" : undefined}
         // Radix focuses the first button on open, which drew a focus ring on
         // it (the star, the close button) every time. Focus the window
         // itself instead — keyboard users are still inside it, nothing is

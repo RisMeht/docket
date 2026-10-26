@@ -1,5 +1,6 @@
 "use client";
 
+import { useLastDefined } from "@/lib/use-last-defined";
 import { useState } from "react";
 import { DateTime } from "luxon";
 import { toast } from "sonner";
@@ -44,20 +45,21 @@ function SectionTitle({ children, action }: { children: React.ReactNode; action?
 }
 
 function TopicDialog({ context, topic, tz, onClose }: { context: DiscussionContext; topic: Topic | null; tz: string; onClose: () => void }) {
+  const shown = useLastDefined(topic ?? undefined);
   return (
     <Dialog open={!!topic} onOpenChange={(v) => !v && onClose()}>
       <DialogContent className="flex max-h-[88dvh] max-w-2xl flex-col gap-0 overflow-hidden p-0">
-        {topic && (
+        {shown && (
           <>
             <DialogHeader className="mb-0 shrink-0 border-b border-border px-5 pb-4 pt-5">
-              <DialogTitle className="pr-8 text-[20px] leading-snug">{topic.title}</DialogTitle>
+              <DialogTitle className="pr-8 text-[20px] leading-snug">{shown.title}</DialogTitle>
               <p className="text-[13px] text-foreground-muted">
-                {[topic.author?.display_name ?? topic.user_name, topic.posted_at && DateTime.fromISO(topic.posted_at).setZone(tz).toFormat("MMM d, h:mm a")].filter(Boolean).join(" · ")}
+                {[shown.author?.display_name ?? shown.user_name, shown.posted_at && DateTime.fromISO(shown.posted_at).setZone(tz).toFormat("MMM d, h:mm a")].filter(Boolean).join(" · ")}
               </p>
             </DialogHeader>
             <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-5 py-4">
-              {topic.message ? <div className="canvas-content break-words text-[15px] leading-relaxed text-foreground" dangerouslySetInnerHTML={{ __html: sanitizeCanvasHtml(topic.message) }} /> : null}
-              <LiveThread className="mt-6" context={context} topicId={String(topic.id)} tz={tz} />
+              {shown.message ? <div className="canvas-content break-words text-[15px] leading-relaxed text-foreground" dangerouslySetInnerHTML={{ __html: sanitizeCanvasHtml(shown.message) }} /> : null}
+              <LiveThread className="mt-6" context={context} topicId={String(shown.id)} tz={tz} />
             </div>
           </>
         )}
@@ -107,19 +109,20 @@ function NewTopicDialog({ open, onOpenChange, courseCanvasId, onCreated }: { ope
 }
 
 function GroupDialog({ group, tz, onClose }: { group: Group | null; tz: string; onClose: () => void }) {
+  const shown = useLastDefined(group ?? undefined);
   const [tab, setTab] = useState<"people" | "discussions" | "files">("discussions");
   const [topic, setTopic] = useState<Topic | null>(null);
   const members = useCanvas<{ id: number; name: string; avatar_url?: string | null }[]>(group && tab === "people" ? `/groups/${group.id}/users` : null, { per_page: "100" }, { all: true });
   const topics = useCanvas<Topic[]>(group && tab === "discussions" ? `/groups/${group.id}/discussion_topics` : null, { per_page: "50" });
-  const ctx: DiscussionContext | null = group ? { kind: "groups", canvasId: String(group.id) } : null;
+  const ctx: DiscussionContext | null = shown ? { kind: "groups", canvasId: String(shown.id) } : null;
   return (
     <>
       <Dialog open={!!group} onOpenChange={(v) => !v && onClose()}>
         <DialogContent className="flex max-h-[88dvh] max-w-2xl flex-col gap-0 overflow-hidden p-0">
-          {group && (
+          {shown && (
             <>
               <DialogHeader className="mb-0 shrink-0 border-b border-border px-5 pb-3 pt-5">
-                <DialogTitle className="pr-8 text-[20px]">{group.name}</DialogTitle>
+                <DialogTitle className="pr-8 text-[20px]">{shown.name}</DialogTitle>
                 <div className="mt-2 flex gap-1">
                   {(["discussions", "files", "people"] as const).map((t) => (
                     <button key={t} onClick={() => setTab(t)} className={cn("rounded-full px-3.5 py-1.5 text-[13px] font-semibold capitalize transition-colors", tab === t ? "bg-accent-soft text-accent" : "text-foreground-muted hover:bg-overlay-hover")}>
@@ -140,7 +143,7 @@ function GroupDialog({ group, tz, onClose }: { group: Group | null; tz: string; 
                       ))}
                     </ul>
                   ))}
-                {tab === "files" && <FileBrowser scope={{ kind: "group", id: String(group.id) }} color="var(--accent)" />}
+                {tab === "files" && <FileBrowser scope={{ kind: "group", id: String(shown.id) }} color="var(--accent)" />}
                 {tab === "discussions" &&
                   (topics.loading ? <Loader2 className="mx-auto size-4 animate-spin" /> : !(topics.data ?? []).length ? (
                     <p className="py-8 text-center text-[14px] text-foreground-muted">No group discussions yet.</p>

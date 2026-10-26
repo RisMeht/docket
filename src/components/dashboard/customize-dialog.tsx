@@ -1,4 +1,6 @@
 "use client";
+import { ContentTransition } from "@/components/motion/content-transition";
+import { MOTION, CALM_EASE } from "@/lib/motion";
 
 import { memo, useRef, useState } from "react";
 import { Check, X, BarChart3, AlertTriangle, Star, Sun, Moon, ImagePlus, Loader2, RefreshCw, Lock, Sparkles } from "@/components/icons";
@@ -153,7 +155,7 @@ function CustomMaker() {
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ duration: MOTION.content / 1000, ease: CALM_EASE }}
             className="overflow-hidden"
           >
             <div className="glass-control grid gap-3 rounded-[16px] px-4 py-3.5">
@@ -344,7 +346,7 @@ export function CustomizeDashboardDialog({
           <DialogClose style={{ position: "absolute" }} aria-label="Close theme studio" className="glass-control right-4 top-4 z-10 flex size-8 items-center justify-center rounded-full text-foreground-subtle transition-colors hover:text-foreground">
             <X className="size-3.5" />
           </DialogClose>
-          <div key={section} className=" min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-6 pt-5 md:px-7">
+          <ContentTransition key={section} id={section} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-6 pt-5 md:px-7">
             {section === "appearance" ? (
               <div className="flex flex-col gap-7">
                 <Group title="Panel brightness">
@@ -415,7 +417,7 @@ export function CustomizeDashboardDialog({
                 <p className="text-[13px] text-foreground-subtle md:hidden">Your week list and the tabs always stay.</p>
               </div>
             )}
-          </div>
+          </ContentTransition>
           <footer className="flex shrink-0 flex-col gap-3 border-t border-border px-5 py-3 md:px-7">
             {unlock && <div className="flex flex-wrap items-center justify-between gap-2" role="status" aria-live="polite">
               <div className="min-w-0"><p className="text-[13px] font-semibold">{unlock.label} · {unlock.price} gems</p><p className="text-[12px] text-foreground-muted">{rewards.balance < unlock.price ? `${unlock.price - rewards.balance} more gems needed. Keep making progress.` : `Your balance: ${rewards.balance.toLocaleString()} gems`}</p></div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { MOTION } from "@/lib/motion";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { AssignmentDTO, TaskDTO } from "@/lib/types";
 
@@ -54,7 +55,7 @@ export function useLinger(assignments: AssignmentDTO[], tasks: TaskDTO[] = []) {
     // Rows are folding away: no clicks until they've settled.
     setSettling(true);
     if (settleTimer.current) clearTimeout(settleTimer.current);
-    settleTimer.current = setTimeout(() => setSettling(false), 380);
+    settleTimer.current = setTimeout(() => setSettling(false), window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : MOTION.layout + 32);
     setState(EMPTY);
   }, []);
 

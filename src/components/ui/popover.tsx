@@ -20,7 +20,7 @@ export function PopoverContent({
         align={align}
         sideOffset={sideOffset}
         className={cn(
-          "glass z-50 max-w-[calc(100vw-1rem)] max-h-[var(--radix-popover-content-available-height)] overflow-y-auto overscroll-contain rounded-[var(--radius-lg)] p-4 outline-none [overflow-wrap:anywhere] origin-[var(--radix-popover-content-transform-origin)] data-[state=open]:animate-menu-in data-[state=closed]:animate-menu-out",
+          "glass menu-surface z-50 max-w-[calc(100vw-1rem)] max-h-[var(--radix-popover-content-available-height)] overflow-y-auto overscroll-contain rounded-[var(--radius-lg)] p-4 outline-none [overflow-wrap:anywhere] origin-[var(--radix-popover-content-transform-origin)] data-[state=open]:animate-menu-in data-[state=closed]:animate-menu-out",
           className
         )}
         {...props}

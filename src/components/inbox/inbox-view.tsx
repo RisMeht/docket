@@ -1,4 +1,5 @@
 "use client";
+import { CALM_TRANSITION, CALM_EASE, MOTION } from "@/lib/motion";
 
 import { openAssignment as openAssignmentWindow } from "@/lib/open-item";
 
@@ -44,8 +45,8 @@ function MessageBody({ text }: { text: string }) {
 
 const KIND_LABEL = { announcement: "Announcement", discussion: "Discussion", message: "Message", comment: "Comment" } as const;
 
-const SPRING = { type: "spring", stiffness: 520, damping: 42, mass: 0.9 } as const;
-const EASE_OUT = [0.22, 1, 0.36, 1] as const;
+const SPRING = { ...CALM_TRANSITION } as const;
+const EASE_OUT = CALM_EASE;
 
 function FeedRow({ item, tz, active, onOpen }: { item: FeedItem; tz: string; active: boolean; onOpen: () => void }) {
   const when = item.at ? DateTime.fromISO(item.at).setZone(tz) : null;
@@ -359,6 +360,8 @@ export function InboxView({ courseId, className, initialId }: { courseId?: strin
     if (left < box.scrollLeft) box.scrollTo({ left: Math.max(0, left), behavior: "smooth" });
     else if (right > box.scrollLeft) box.scrollTo({ left: right, behavior: "smooth" });
   }, [filter]);
+  const [panelExiting, setPanelExiting] = useState(false);
+  function back(close: () => void) { setPanelExiting(true); close(); }
   const [activeId, setActiveId] = useState<string | null>(initialId ?? null);
   const [query, setQuery] = useState("");
   const [liveConv, setLiveConv] = useState<Parameters<typeof LiveConversationView>[0]["conv"] | null>(null);
@@ -456,9 +459,9 @@ export function InboxView({ courseId, className, initialId }: { courseId?: strin
   ];
 
   return (
-    <div className={cn("glass relative flex min-h-[520px] overflow-hidden rounded-[var(--radius-lg)] lg:h-[calc(100dvh-15.5rem)]", className)}>
+    <div className={cn("glass relative grid grid-cols-1 lg:flex min-h-[520px] overflow-hidden rounded-[var(--radius-lg)] lg:h-[calc(100dvh-15.5rem)]", className)}>
       {composeDialog}
-      <div className={cn("flex w-full shrink-0 flex-col lg:w-[360px] lg:border-r lg:border-border", (isFolder ? liveConv : active) && "hidden lg:flex")}>
+      <div className={cn("col-start-1 row-start-1 flex w-full shrink-0 flex-col lg:w-[360px] lg:border-r lg:border-border", (isFolder ? liveConv : active) && "hidden lg:flex")}>
         {(chips.length > 1 || composeIcon) && (
           // The same draggable liquid-glass slider used across Docket. It
           // scrolls sideways inside its own lane (faded at the edges) and
@@ -488,8 +491,8 @@ export function InboxView({ courseId, className, initialId }: { courseId?: strin
                 key={e.type === "item" ? e.item.id : e.row.key}
                 layout="position"
                 initial={{ opacity: 0, y: 10, scale: 0.98 }}
-                animate={{ opacity: 1, y: 0, scale: 1, transition: { duration: 0.32, ease: EASE_OUT, delay: Math.min(idx, 8) * 0.025 } }}
-                exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.16 } }}
+                animate={{ opacity: 1, y: 0, scale: 1, transition: { duration: MOTION.content / 1000, ease: EASE_OUT, delay: Math.min(idx, 8) * 0.025 } }}
+                exit={{ opacity: 0, scale: 0.97, transition: { duration: MOTION.exit / 1000 } }}
                 transition={SPRING}
               >
                 {e.type === "item" ? <FeedRow item={e.item} tz={tz} active={e.item.id === activeId} onOpen={() => open(e.item)} /> : <GradeFeedRow row={e.row} tz={tz} />}
@@ -498,27 +501,27 @@ export function InboxView({ courseId, className, initialId }: { courseId?: strin
           </AnimatePresence>
         </div>
       </div>
-      <div className={cn("min-w-0 flex-1", !(isFolder ? liveConv : active) && "hidden lg:flex lg:items-center lg:justify-center")}>
-        <AnimatePresence mode="popLayout" initial={false}>
+      <div className={cn("col-start-1 row-start-1 min-w-0 flex-1", !(panelExiting || (isFolder ? liveConv : active)) && "hidden lg:flex lg:items-center lg:justify-center")}>
+        <AnimatePresence mode="popLayout" initial={false} onExitComplete={() => setPanelExiting(false)}>
           {isFolder && liveConv ? (
-            <motion.div key={`live-${liveConv.id}`} initial={{ opacity: 0, x: isPhone ? 40 : 14 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.3, ease: EASE_OUT }} className="h-full">
-              <LiveConversationView conv={liveConv} tz={tz} onBack={() => setLiveConv(null)} onChanged={refreshThreads} />
+            <motion.div key={`live-${liveConv.id}`} initial={{ opacity: 0, x: isPhone ? 10 : 6 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} transition={{ duration: MOTION.content / 1000, ease: EASE_OUT }} className="h-full">
+              <LiveConversationView conv={liveConv} tz={tz} onBack={() => back(() => setLiveConv(null))} onChanged={refreshThreads} />
             </motion.div>
           ) : active && !isFolder ? (
             <motion.div
               key={active.id}
-              initial={{ opacity: 0, x: isPhone ? 40 : 14, scale: isPhone ? 1 : 0.995 }}
+              initial={{ opacity: 0, x: isPhone ? 10 : 6, scale: isPhone ? 1 : 0.995 }}
               animate={{ opacity: 1, x: 0, scale: 1 }}
-              exit={{ opacity: 0, x: isPhone ? 40 : -10, transition: { duration: 0.16, ease: [0.4, 0, 1, 1] } }}
-              transition={{ duration: 0.36, ease: EASE_OUT }}
+              exit={{ opacity: 0, x: isPhone ? 10 : -6, transition: { duration: MOTION.exit / 1000, ease: CALM_EASE } }}
+              transition={{ duration: MOTION.content / 1000, ease: EASE_OUT }}
               className="h-full"
             >
               {active.kind === "comment" ? (
-                <CommentView item={active} tz={tz} onBack={() => setActiveId(null)} />
+                <CommentView item={active} tz={tz} onBack={() => back(() => setActiveId(null))} />
               ) : active.kind === "message" ? (
-                <ThreadView thread={active.thread} tz={tz} canReply={canReply} canvasUrl={connection?.baseUrl ?? null} onBack={() => setActiveId(null)} onSent={refreshThreads} />
+                <ThreadView thread={active.thread} tz={tz} canReply={canReply} canvasUrl={connection?.baseUrl ?? null} onBack={() => back(() => setActiveId(null))} onSent={refreshThreads} />
               ) : (
-                <TopicView topic={active.topic} tz={tz} onBack={() => setActiveId(null)} />
+                <TopicView topic={active.topic} tz={tz} onBack={() => back(() => setActiveId(null))} />
               )}
             </motion.div>
           ) : (
@@ -527,8 +530,8 @@ export function InboxView({ courseId, className, initialId }: { courseId?: strin
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.3, ease: EASE_OUT }}
-              className="flex flex-col items-center gap-2 text-center"
+              transition={{ duration: MOTION.content / 1000, ease: EASE_OUT }}
+              className="hidden lg:flex flex-col items-center gap-2 text-center"
             >
               <Inbox className="size-7 text-foreground-subtle/70" />
               <p className="text-[13px] text-foreground-subtle">Pick something to read</p>

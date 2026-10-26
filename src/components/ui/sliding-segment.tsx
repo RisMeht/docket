@@ -56,7 +56,7 @@ export function SlidingSegment<T extends string>({
       const el = b.querySelector<HTMLElement>(`[data-seg="${value}"]`);
       if (!el) return;
       p.style.transition = placed.current
-        ? "transform 380ms cubic-bezier(0.32,0.72,0,1), width 380ms cubic-bezier(0.32,0.72,0,1), background-color 300ms ease, box-shadow 300ms ease"
+        ? "transform var(--motion-content) var(--motion-ease), width var(--motion-content) var(--motion-ease), background-color 300ms ease, box-shadow 300ms ease"
         : "none";
       p.style.transform = `translateX(${el.offsetLeft}px)`;
       p.style.width = `${el.offsetWidth}px`;

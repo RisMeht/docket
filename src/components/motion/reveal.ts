@@ -1,3 +1,5 @@
+import { CALM_EASE_CSS, MOTION } from "@/lib/motion";
+
 /*
  * Page and tab entrances that keep liquid glass intact.
  *
@@ -18,11 +20,11 @@ const GLASS = ".glass, .glass-control, .glass-tint, .glass-field, .reward-glass,
 export function revealBlocks(
   root: HTMLElement,
   {
-    distance = 4,
+    distance = 6,
     stagger = 0,
     maxSteps = 0,
-    duration = 420,
-    fromOpacity = 0.96,
+    duration = MOTION.page,
+    fromOpacity = 0.88,
     fromScale = 1,
   }: { distance?: number; stagger?: number; maxSteps?: number; duration?: number; fromOpacity?: number; fromScale?: number } = {}
 ) {
@@ -69,7 +71,7 @@ export function revealBlocks(
         { opacity: fromOpacity, transform: `${lite ? `translateY(${distance / 2}px)` : `translateY(${distance}px)`}${fromScale !== 1 ? ` scale(${fromScale})` : ""}` },
         { opacity: 1, transform: "none" },
       ],
-      { duration, delay: step * stagger, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "backwards" }
+      { duration, delay: step * stagger, easing: CALM_EASE_CSS, fill: "backwards" }
     );
     anim.id = "reveal";
   }

@@ -1,4 +1,5 @@
 "use client";
+import { MOTION, CALM_EASE } from "@/lib/motion";
 
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
@@ -66,7 +67,7 @@ export function InstallPrompt() {
         <motion.div
           initial={{ opacity: 0, y: -6 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.28, ease: [0.32, 0.72, 0, 1] }}
+          transition={{ duration: MOTION.content / 1000, ease: CALM_EASE }}
           className="glass relative flex items-start gap-3 overflow-hidden rounded-[var(--radius-lg)] p-4"
         >
           <div className="flex size-11 shrink-0 items-center justify-center rounded-[14px] bg-accent text-accent-foreground">

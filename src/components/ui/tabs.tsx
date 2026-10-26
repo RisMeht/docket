@@ -1,5 +1,6 @@
 "use client";
 
+import { MOTION } from "@/lib/motion";
 import * as React from "react";
 import * as TabsPrimitive from "@radix-ui/react-tabs";
 import { cn } from "@/lib/utils";
@@ -112,9 +113,8 @@ export function TabsContent({ className, children, ...props }: React.ComponentPr
 function RevealOnOpen({ children }: { children: React.ReactNode }) {
   const ref = React.useRef<HTMLDivElement>(null);
   React.useLayoutEffect(() => {
-    // Visible but quick: each card rises out of a light fade, one after
-    // another.
-    if (ref.current) revealBlocks(ref.current, { distance: 3, stagger: 0, maxSteps: 0, duration: 340, fromOpacity: 0.96, fromScale: 1 });
+    // One gentle entrance per arriving surface; never fade a glass ancestor.
+    if (ref.current) revealBlocks(ref.current, { distance: 4, stagger: 0, maxSteps: 0, duration: MOTION.content, fromOpacity: 0.88, fromScale: 1 });
   }, []);
   return (
     <div ref={ref} className="contents">

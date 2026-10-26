@@ -1,4 +1,5 @@
 "use client";
+import { MOTION } from "@/lib/motion";
 
 import { Page } from "@/components/layout/page";
 import { PageHeading } from "@/components/page-heading";
@@ -87,7 +88,7 @@ export function FilteredAssignmentView({ title, subtitle, filter, sort, group = 
         <motion.div
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3 }}
+          transition={{ duration: MOTION.content / 1000 }}
           className="glass flex flex-col items-center justify-center gap-2 rounded-[var(--radius-lg)] px-6 py-14 text-center"
         >
           {emptyIcon}

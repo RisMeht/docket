@@ -1,4 +1,5 @@
 "use client";
+import { CALM_EASE } from "@/lib/motion";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -54,7 +55,7 @@ export function GreetingProgress({ className }: { className?: string }) {
         </span>
         <span className="relative mt-1 flex items-center gap-2">
           <span className="h-1 w-14 overflow-hidden rounded-full bg-black/[0.08] dark:bg-white/15">
-            <motion.span className="block h-full rounded-full bg-accent" initial={false} animate={{ width: `${Math.max(6, (into / span) * 100)}%` }} transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }} />
+            <motion.span className="block h-full rounded-full bg-accent" initial={false} animate={{ width: `${Math.max(6, (into / span) * 100)}%` }} transition={{ duration: 0.7, ease: CALM_EASE }} />
           </span>
           <span className="text-[12px] font-medium tabular-nums text-foreground-muted">
             <AnimatedNumber value={into} /> <span className="text-foreground-subtle">/ {span} XP</span>

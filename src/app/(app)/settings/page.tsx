@@ -1,4 +1,5 @@
 "use client";
+import { MOTION, CALM_TRANSITION, CALM_EASE } from "@/lib/motion";
 
 import { InstallAppPanel } from "@/components/settings/install-app-panel";
 import { PushSettings } from "@/components/push/push-controls";
@@ -248,7 +249,7 @@ function SettingsForm() {
                             initial={{ opacity: 0, width: 0, scale: 0.9 }}
                             animate={{ opacity: 1, width: "auto", scale: 1 }}
                             exit={{ opacity: 0, width: 0, scale: 0.9 }}
-                            transition={{ duration: 0.32, ease: EASE }}
+                            transition={{ duration: MOTION.content / 1000, ease: EASE }}
                             className="flex shrink-0 overflow-hidden"
                           >
                             <Button type="submit" disabled={savingProfile}>
@@ -329,13 +330,13 @@ function SettingsForm() {
                       <motion.div
                         initial={justConnected ? { opacity: 0, y: 10, scale: 0.97 } : false}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
-                        transition={{ duration: 0.45, ease: EASE }}
+                        transition={{ duration: MOTION.content / 1000, ease: EASE }}
                         className="flex items-center gap-3 rounded-[16px] border border-success/20 bg-success-soft/40 p-3.5"
                       >
                         <motion.span
                           initial={justConnected ? { scale: 0.3, rotate: -30 } : false}
                           animate={{ scale: 1, rotate: 0 }}
-                          transition={{ type: "spring", stiffness: 420, damping: 15, delay: 0.1 }}
+                          transition={{ ...CALM_TRANSITION, delay: 0.1 }}
                           className="shrink-0"
                         >
                           <CheckCircle2 className="size-5 text-success" />
@@ -459,12 +460,12 @@ const TABS: { id: TabId; label: string; hint: string; icon: typeof UserRound; ti
   { id: "whatsnew", label: "What's new", hint: `Version ${VERSION} and past releases`, icon: Sparkles, tint: "#ec4899" },
 ];
 
-const EASE = [0.22, 1, 0.36, 1] as const;
+const EASE = CALM_EASE;
 const SWAP = {
   initial: { opacity: 0, y: 8 },
   animate: { opacity: 1, y: 0 },
   exit: { opacity: 0, y: -6 },
-  transition: { duration: 0.35, ease: EASE },
+  transition: { duration: MOTION.content / 1000, ease: EASE },
 } as const;
 
 function currentTab(params: URLSearchParams | ReturnType<typeof useSearchParams>): TabId {
@@ -495,7 +496,7 @@ function StatusPill({ state }: { state: "ok" | "error" }) {
     <motion.span
       initial={{ opacity: 0, scale: 0.8 }}
       animate={{ opacity: 1, scale: 1 }}
-      transition={{ type: "spring", stiffness: 420, damping: 24, delay: 0.2 }}
+      transition={{ ...CALM_TRANSITION, delay: 0.2 }}
       className={cn(
         "flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-semibold",
         state === "ok" ? "bg-success/12 text-success" : "bg-danger/12 text-danger"
@@ -661,7 +662,7 @@ function EmailSettingsInner() {
                 initial={{ opacity: 0, width: 0, scale: 0.9 }}
                 animate={{ opacity: 1, width: "auto", scale: 1 }}
                 exit={{ opacity: 0, width: 0, scale: 0.9 }}
-                transition={{ duration: 0.32, ease: EASE }}
+                transition={{ duration: MOTION.content / 1000, ease: EASE }}
                 className="flex shrink-0 overflow-hidden"
               >
                 <Button type="submit">Save</Button>

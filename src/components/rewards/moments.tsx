@@ -1,4 +1,5 @@
 "use client";
+import { CALM_EASE, CALM_TRANSITION } from "@/lib/motion";
 
 import { useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
@@ -33,10 +34,10 @@ function Art({ m }: { m: Moment }) {
           strokeDasharray={138.2}
           initial={{ strokeDashoffset: 138.2 }}
           animate={{ strokeDashoffset: m.kind === "quest" ? 138.2 * (1 - m.done / 3) : 0 }}
-          transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1], delay: 0.15 }}
+          transition={{ duration: 0.8, ease: CALM_EASE, delay: 0.15 }}
         />
       </svg>
-      <motion.span initial={{ scale: 0.3 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 420, damping: 16, delay: 0.25 }} className="grid size-8 place-items-center rounded-full bg-emerald-500 text-white">
+      <motion.span initial={{ scale: 0.985 }} animate={{ scale: 1 }} transition={{ ...CALM_TRANSITION, delay: 0.25 }} className="grid size-8 place-items-center rounded-full bg-emerald-500 text-white">
         <Check className="size-[18px]" weight="bold" />
       </motion.span>
     </span>
@@ -63,10 +64,10 @@ export function MomentStack({ moments, onDone, onOpen }: { moments: Moment[]; on
           <motion.div
             key={current.id}
             role="status"
-            initial={{ opacity: 0, y: -28, scale: 0.94 }}
+            initial={{ opacity: 0, y: -28, scale: 0.985 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -16, scale: 0.97 }}
-            transition={{ type: "spring", stiffness: 420, damping: 34 }}
+            transition={{ ...CALM_TRANSITION }}
             drag="y"
             dragConstraints={{ top: -40, bottom: 0 }}
             dragElastic={0.2}

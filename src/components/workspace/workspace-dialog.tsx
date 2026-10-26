@@ -1,4 +1,5 @@
 "use client";
+import { CALM_EASE, MOTION } from "@/lib/motion";
 
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
@@ -15,7 +16,7 @@ import { WORKSPACE_COLORS, LOGO_MAX_CHARS, type WorkspaceAppearance } from "@/li
 import { WS_SCENE_KEY } from "@/components/workspace/switch";
 import { cn } from "@/lib/utils";
 
-const EASE = [0.22, 1, 0.36, 1] as const;
+const EASE = CALM_EASE;
 
 /** Squares and shrinks an uploaded image to a 256px WebP data URL. */
 async function toLogo(file: File): Promise<string> {
@@ -128,7 +129,7 @@ function MembersSection({ workspace, enabled }: { workspace: WorkspaceDTO; enabl
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.3, ease: EASE }}
+            transition={{ duration: MOTION.content / 1000, ease: EASE }}
             className="overflow-hidden"
           >
             <div className="flex items-center gap-3 py-1.5">
@@ -258,7 +259,7 @@ export function WorkspaceDialog({ workspace, open, onOpenChange }: { workspace: 
           style={{ background: `radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, ${color} 22%, transparent), transparent 70%)` }}
         >
           <div className="flex items-center gap-4">
-            <motion.div key={look.logo ? "logo" : color} initial={{ scale: 0.85, opacity: 0.4 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.45, ease: EASE }}>
+            <motion.div key={look.logo ? "logo" : color} initial={{ scale: 0.85, opacity: 0.4 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: MOTION.content / 1000, ease: EASE }}>
               <Monogram name={look.shortName || label || workspace.label} color={color} logo={look.logo} shape="tile" className="size-16 text-[24px] shadow-[0_14px_30px_-12px_rgba(0,0,0,0.45)]" />
             </motion.div>
             <div className="min-w-0 flex-1">

@@ -1,4 +1,5 @@
 "use client";
+import { MOTION, CALM_EASE } from "@/lib/motion";
 
 import Link from "next/link";
 import { useState } from "react";
@@ -44,7 +45,7 @@ export function CanvasHealthAlert() {
         <motion.div
           initial={{ opacity: 0, y: -6 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
+          transition={{ duration: MOTION.content / 1000, ease: CALM_EASE }}
           className="relative overflow-hidden rounded-[var(--radius-xl)] border border-danger/30 bg-danger/10 p-5 backdrop-blur-md">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
         <span className="flex size-12 shrink-0 items-center justify-center rounded-[16px] bg-danger text-white shadow-md">

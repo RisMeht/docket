@@ -1,4 +1,5 @@
 "use client";
+import { CALM_TRANSITION } from "@/lib/motion";
 
 import { useEffect, useRef, useState } from "react";
 import useSWR from "swr";
@@ -115,7 +116,7 @@ export function Broadcasts() {
               initial={{ y: -16, opacity: 0, scale: 0.98 }}
               animate={{ y: 0, opacity: 1, scale: 1 }}
               exit={{ y: -12, opacity: 0, scale: 0.98 }}
-              transition={{ type: "spring", stiffness: 380, damping: 32 }}
+              transition={{ ...CALM_TRANSITION }}
               className="pointer-events-auto w-full max-w-[760px]"
             >
               <BannerStrip b={b} onClose={() => close(b)} onCta={() => cta(b)} />

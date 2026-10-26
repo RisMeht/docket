@@ -1,4 +1,5 @@
 "use client";
+import { CALM_EASE, MOTION } from "@/lib/motion";
 
 import { useEffect, useState } from "react";
 import { DateTime } from "luxon";
@@ -25,7 +26,7 @@ const ICONS: Record<HighlightIcon, typeof Zap> = {
 };
 // Each tile gets its own color so the grid reads as a set, not a wall.
 const TINTS = ["#3b82f6", "#a855f7", "#ec4899", "#f59e0b", "#10b981", "#06b6d4"];
-const EASE = [0.22, 1, 0.36, 1] as const;
+const EASE = CALM_EASE;
 
 const fmt = (iso: string, f = "LLL d, yyyy") => DateTime.fromISO(iso).toFormat(f);
 
@@ -57,7 +58,7 @@ export function WhatsNew() {
                 key={r.version}
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.4, ease: EASE, delay: 0.05 + i * 0.04 }}
+                transition={{ duration: MOTION.content / 1000, ease: EASE, delay: 0.05 + i * 0.04 }}
                 className="relative pl-10"
               >
                 <span
@@ -88,7 +89,7 @@ export function WhatsNew() {
                       initial={{ height: 0, opacity: 0 }}
                       animate={{ height: "auto", opacity: 1 }}
                       exit={{ height: 0, opacity: 0 }}
-                      transition={{ duration: 0.38, ease: [0.32, 0.72, 0, 1] }}
+                      transition={{ duration: MOTION.content / 1000, ease: CALM_EASE }}
                       className="overflow-hidden"
                     >
                       <div className="glass-lite mb-3 rounded-[var(--radius-lg)] p-4" style={{ position: "relative" }}>
@@ -140,7 +141,7 @@ function Feature({ release: r }: { release: Release }) {
     <motion.section
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, ease: EASE }}
+      transition={{ duration: MOTION.content / 1000, ease: EASE }}
       className="glass relative overflow-hidden rounded-[var(--radius-xl)]"
       style={{ position: "relative" }}
     >
@@ -173,7 +174,7 @@ function Feature({ release: r }: { release: Release }) {
                   key={h.title}
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.45, ease: EASE, delay: 0.12 + i * 0.05 }}
+                  transition={{ duration: MOTION.content / 1000, ease: EASE, delay: 0.12 + i * 0.05 }}
                   className="flex items-start gap-3.5 rounded-[var(--radius-lg)] border border-border bg-surface/55 p-4"
                 >
                   <Icon className="mt-0.5 size-5 shrink-0" style={{ color: tint }} />

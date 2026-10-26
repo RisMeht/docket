@@ -1,4 +1,5 @@
 "use client";
+import { MOTION, CALM_EASE } from "@/lib/motion";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { motion } from "framer-motion";
@@ -124,7 +125,7 @@ export function SmoothHeight({ children }: { children: ReactNode }) {
     return () => ro.disconnect();
   }, []);
   return (
-    <motion.div initial={false} animate={{ height: h }} transition={{ duration: 0.38, ease: [0.32, 0.72, 0, 1] }} className="overflow-hidden">
+    <motion.div initial={false} animate={{ height: h }} transition={{ duration: MOTION.content / 1000, ease: CALM_EASE }} className="overflow-hidden">
       <div ref={inner}>{children}</div>
     </motion.div>
   );

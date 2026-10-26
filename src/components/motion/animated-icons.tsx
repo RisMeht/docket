@@ -1,5 +1,6 @@
 "use client";
 
+import { CALM_TRANSITION } from "@/lib/motion";
 import { useState } from "react";
 
 import { motion } from "framer-motion";
@@ -91,9 +92,9 @@ export function AnimatedStarToggle({
       */}
       <motion.span
         key={String(starred)}
-        initial={starred ? { scale: 0.6, rotate: -20 } : false}
+        initial={starred ? { scale: 0.97, rotate: -2 } : false}
         animate={{ scale: 1, rotate: 0 }}
-        transition={{ type: "spring", stiffness: 300, damping: 20 }}
+        transition={CALM_TRANSITION}
         className="block"
       >
         <Star className={cn("size-4", starred && "fill-warning text-warning")} />

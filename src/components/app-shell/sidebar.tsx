@@ -108,7 +108,7 @@ function PillGroup({ children, className, watch }: { children: ReactNode; classN
       }
       // Jump into place the first time; glide on every change after.
       pill.style.transition = placed.current
-        ? "transform 420ms cubic-bezier(0.32, 0.72, 0, 1), height 420ms cubic-bezier(0.32, 0.72, 0, 1), opacity 200ms ease"
+        ? "transform var(--motion-content) var(--motion-ease), height var(--motion-content) var(--motion-ease), opacity 200ms ease"
         : "opacity 200ms ease";
       pill.style.transform = `translateY(${el.offsetTop}px)`;
       pill.style.height = `${el.offsetHeight}px`;
