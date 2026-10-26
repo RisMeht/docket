@@ -5147,3 +5147,70 @@ html[data-corners="soft"] :is(.glass, .reward-glass, .shop-tile) { border-radius
 .tooltip-surface[data-state="closed"] { opacity:0; animation:menu-retain var(--motion-feedback) linear both; }
 @starting-style { .tooltip-surface[data-state="delayed-open"] { opacity:0; } }
 @media(prefers-reduced-motion:reduce) { .tooltip-surface { transition:none; } .tooltip-surface[data-state="closed"] { animation-duration:1ms; } }
+
+/* Adjustable materials. Floating chrome is lighter than a reading surface;
+   blur is reserved for chrome and overlays, not repeated assignment cards. */
+html[data-material] {
+  --material-ground: 249 250 248;
+  --material-shadow-rgb: 26 35 40;
+  --material-shadow-weight: .24;
+  --material-surface: color-mix(in srgb, rgb(var(--material-ground) / var(--material-opacity)), var(--material-tint) var(--material-tint-strength));
+  --material-reading: color-mix(in srgb, rgb(var(--material-ground) / max(.86, var(--material-opacity))), var(--material-tint) var(--material-tint-strength));
+  --material-control: color-mix(in srgb, rgb(var(--material-ground) / calc(var(--material-opacity) * .78)), var(--material-tint) var(--material-tint-strength));
+}
+html[data-theme="dark"][data-material] {
+  --material-ground: 26 30 33;
+  --material-shadow-rgb: 0 0 0;
+  --material-shadow-weight: .65;
+}
+html[data-material] :is(.app-frame .glass, .studio-preview .glass, .dialog-surface, .ai-panel, [data-radix-popper-content-wrapper] .glass) {
+  background: var(--material-reading);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / calc(var(--material-reflection) * .8)),
+    inset 0 -1px 0 rgb(var(--material-shadow-rgb) / .045),
+    0 1px 3px rgb(var(--material-shadow-rgb) / calc(var(--material-depth) * .1)),
+    0 14px 32px -16px rgb(var(--material-shadow-rgb) / calc(var(--material-depth) * var(--material-shadow-weight)));
+}
+html[data-material] :is(.app-frame .material-chrome, .mobile-tabbar, .studio-preview .glass) {
+  background: var(--material-surface);
+  -webkit-backdrop-filter: blur(var(--material-blur)) saturate(1.35);
+  backdrop-filter: blur(var(--material-blur)) saturate(1.35);
+}
+html[data-material] :is(.dialog-surface, .ai-panel, [data-radix-popper-content-wrapper] .glass) {
+  -webkit-backdrop-filter: blur(var(--material-blur)) saturate(1.35);
+  backdrop-filter: blur(var(--material-blur)) saturate(1.35);
+}
+html[data-material] :is(.app-frame, .dialog-surface, .ai-panel) .glass-control {
+  background: var(--material-control);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / calc(var(--material-reflection) * .8)),
+    inset 0 0 0 .5px var(--border), 0 3px 10px -6px rgb(var(--material-shadow-rgb) / calc(var(--material-depth) * .3));
+}
+html[data-material] :is(.app-frame, .dialog-surface, .ai-panel) :is(.glass-field, .glass-switch, .glass-check):not([data-state="checked"]) {
+  background: var(--material-control);
+}
+html[data-material] :is(.app-frame, .dialog-surface, .ai-panel) :is(.glass::before, .glass-control::after) { opacity:var(--material-reflection); }
+html[data-material] :is(.app-frame, .dialog-surface, .ai-panel) .glass::after { opacity:calc(.2 + var(--material-reflection) * .8); }
+html[data-material] .app-frame .reward-glass {
+  background:var(--material-reading);
+  box-shadow:inset 0 1px 0 rgb(255 255 255 / calc(var(--material-reflection) * .65)), inset 0 0 0 .5px var(--border), 0 12px 30px -20px rgb(var(--material-shadow-rgb) / calc(var(--material-depth) * .4));
+}
+html[data-material] .app-frame .reward-section .reward-glass { background:none; box-shadow:none; }
+html[data-panels="frosted"][data-material] :is(.app-frame .glass, .app-frame .reward-glass, .dialog-surface, .ai-panel, .mobile-tabbar, [data-radix-popper-content-wrapper] .glass, .studio-preview .glass) {
+  background:color-mix(in srgb, var(--surface) 98%, var(--material-tint));
+  -webkit-backdrop-filter:none; backdrop-filter:none;
+}
+/* The studio is a stable editing sheet; the live preview demonstrates the
+   chosen material without making its own controls difficult to read. */
+html[data-material] .dialog-surface.material-studio { background:color-mix(in srgb,var(--surface) 97%,transparent); }
+.studio-preset { border:1px solid var(--border); transition:border-color var(--motion-feedback) ease, background-color var(--motion-feedback) ease; }
+.studio-preset[aria-pressed="true"] { border-color:var(--accent); background:var(--accent-soft); }
+@media(hover:hover) and (pointer:fine) { .studio-preset:hover { border-color:var(--border-strong); } .studio-preset[aria-pressed="true"]:hover { border-color:var(--accent); } }
+.studio-range { accent-color:var(--accent); touch-action:pan-y; }
+.studio-setting { display:flex; flex-direction:column; gap:10px; }
+.studio-setting input[type="range"] { width:100%; margin:0; height:24px; cursor:pointer; }
+html[data-perf="lite"][data-material] :is(.app-frame .material-chrome, .dialog-surface, .ai-panel, .mobile-tabbar, .studio-preview .glass, [data-radix-popper-content-wrapper] .glass) { -webkit-backdrop-filter:none; backdrop-filter:none; }
+@media(prefers-reduced-transparency:reduce), (prefers-contrast:more) {
+  html[data-material] :is(.app-frame .glass, .app-frame .reward-glass, .dialog-surface, .ai-panel, .mobile-tabbar, [data-radix-popper-content-wrapper] .glass, .studio-preview .glass) {
+    background:var(--surface); -webkit-backdrop-filter:none; backdrop-filter:none;
+  }
+}

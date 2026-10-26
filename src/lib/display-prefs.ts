@@ -1,41 +1,14 @@
 "use client";
 import { useSyncExternalStore } from "react";
-
+import { DEFAULT_DISPLAY, parseDisplay, writeDisplay, type DisplayPreferences } from "@/lib/display-settings";
+export { DEFAULT_DISPLAY, parseDisplay, type DisplayPreferences } from "@/lib/display-settings";
 export const DISPLAY_KEY = "docket-display";
-export type DisplayPreferences = {
-  density: "comfortable" | "compact" | "spacious";
-  panels: "glass" | "frosted";
-  corners: "rounded" | "soft";
-  background: number;
-};
-export const DEFAULT_DISPLAY: DisplayPreferences = {
-  density: "comfortable", panels: "glass", corners: "rounded", background: 100,
-};
-
-export function parseDisplay(raw: string | null): DisplayPreferences {
-  try {
-    const value = JSON.parse(raw ?? "{}");
-    return {
-      density: ["comfortable", "compact", "spacious"].includes(value?.density) ? value.density : "comfortable",
-      panels: value?.panels === "frosted" ? "frosted" : "glass",
-      corners: value?.corners === "soft" ? "soft" : "rounded",
-      background: typeof value?.background === "number" && Number.isFinite(value.background)
-        ? Math.round(Math.max(30, Math.min(100, value.background))) : 100,
-    };
-  } catch {
-    return { ...DEFAULT_DISPLAY };
-  }
-}
 
 export function applyDisplay(preferences: DisplayPreferences) {
-  const root = document.documentElement;
-  root.dataset.density = preferences.density;
-  root.dataset.panels = preferences.panels;
-  root.dataset.corners = preferences.corners;
-  root.style.setProperty("--scene-strength", String(preferences.background / 100));
+  writeDisplay(document.documentElement, preferences);
 }
 
-// Stable snapshots avoid a render loop when several settings read the store.
+// Shared, stable snapshots also synchronize open Docket tabs.
 let cached: DisplayPreferences | null = null;
 const listeners = new Set<() => void>();
 function read() {
@@ -44,12 +17,21 @@ function read() {
   catch { cached = { ...DEFAULT_DISPLAY }; }
   return cached;
 }
+function onStorage(event: StorageEvent) {
+  if (event.key !== DISPLAY_KEY && event.key !== null) return;
+  cached = null;
+  applyDisplay(read());
+  listeners.forEach((listener) => listener());
+}
 function subscribe(listener: () => void) {
+  if (!listeners.size) window.addEventListener("storage", onStorage);
   listeners.add(listener);
-  return () => { listeners.delete(listener); };
+  return () => {
+    listeners.delete(listener);
+    if (!listeners.size) window.removeEventListener("storage", onStorage);
+  };
 }
 const server = () => DEFAULT_DISPLAY;
-
 export function useDisplayPreferences(): [DisplayPreferences, (patch: Partial<DisplayPreferences>) => void] {
   const preferences = useSyncExternalStore(subscribe, read, server);
   return [preferences, (patch) => {

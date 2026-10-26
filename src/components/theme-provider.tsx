@@ -1,5 +1,6 @@
 "use client";
 
+import { DISPLAY_INIT_SCRIPT } from "@/lib/display-settings";
 import { flushSync } from "react-dom";
 
 import { createContext, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
@@ -129,13 +130,7 @@ export const THEME_INIT_SCRIPT = `
         r.setProperty('--accent-ring', 'color-mix(in srgb, ' + accent + ' 35%, transparent)');
       }
       if (localStorage.getItem('docket-still') === '1') document.documentElement.setAttribute('data-still', '');
-      var display = {};
-      try { display = JSON.parse(localStorage.getItem('docket-display') || '{}') || {}; } catch (e) {}
-      var dr = document.documentElement;
-      dr.dataset.density = ['compact','spacious'].includes(display.density) ? display.density : 'comfortable';
-      dr.dataset.panels = display.panels === 'frosted' ? 'frosted' : 'glass';
-      dr.dataset.corners = display.corners === 'soft' ? 'soft' : 'rounded';
-      dr.style.setProperty('--scene-strength', String(typeof display.background === 'number' && isFinite(display.background) ? Math.round(Math.max(30, Math.min(100, display.background))) / 100 : 1));
+      ${DISPLAY_INIT_SCRIPT}
     }
     document.documentElement.setAttribute('data-theme', t);
     document.documentElement.setAttribute('data-scene', s);

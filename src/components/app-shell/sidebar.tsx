@@ -184,7 +184,7 @@ export function Sidebar() {
     // A floating glass panel with breathing room around it (macOS / Superlist
     // style) rather than a bar glued to the window edge.
     <aside onClickCapture={onNav} className="relative z-10 hidden w-[268px] shrink-0 py-3 pl-3 lg:flex">
-      <div className="glass flex w-full flex-col rounded-[24px] py-4">
+      <div className="glass material-chrome flex w-full flex-col rounded-[24px] py-4">
       <Link href="/today" prefetch className="px-5 pb-3">
         <DocketWordmark size={26} />
       </Link>

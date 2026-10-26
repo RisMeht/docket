@@ -1,4 +1,5 @@
 "use client";
+import { MaterialControls } from "@/components/dashboard/material-controls";
 import { ContentTransition } from "@/components/motion/content-transition";
 import { MOTION, CALM_EASE } from "@/lib/motion";
 
@@ -199,7 +200,7 @@ function Slider({ label, min, max, step, value, onChange, format }: { label: str
   );
 }
 
-type Section = "appearance" | "today" | "display";
+type Section = "appearance" | "material" | "today" | "display";
 
 const WIDGET_ICONS = { stats: BarChart3, missingAlerts: AlertTriangle, starred: Star, progress: Sparkles } as const;
 
@@ -232,7 +233,7 @@ function PreviewPictures({ src }: { src: string | null }) {
 }
 
 /** A miniature Today page in the chosen scene — every change shows here first. */
-function LivePreview() {
+function LivePreview({ compact = false }: { compact?: boolean }) {
   const { scene, customTheme, theme } = useTheme();
   const [widgets] = useDashboardWidgets();
   const { assignments } = useAssignments();
@@ -240,26 +241,26 @@ function LivePreview() {
   const missing = assignments.filter(a=>!a.hidden && (a.status==="missing" || a.status==="overdue")).length;
   const bg = scene === "custom" && customTheme ? customBackgroundStyle(customTheme) : scene === "classic" ? { background: "var(--background-elevated)" } : undefined;
   return (
-    <div className="relative isolate flex min-h-0 flex-1 flex-col overflow-hidden rounded-[20px] shadow-[0_12px_32px_-14px_rgba(0,0,0,0.45)]">
+    <div className="studio-preview relative isolate flex min-h-0 flex-1 flex-col overflow-hidden rounded-[20px] shadow-[0_12px_32px_-14px_rgba(0,0,0,0.45)]">
       <span aria-hidden className="absolute inset-0 -z-10 overflow-hidden" style={bg}>
         <PreviewPictures src={scene !== "custom" && scene !== "classic" ? sceneImage(scene, theme, true) : null} />
       </span>
-      <div className="relative flex flex-col gap-3 p-3">
+      <div className={cn("relative", compact ? "grid grid-cols-[.8fr_1.2fr] gap-2 p-2" : "flex flex-col gap-3 p-3")}>
         <div className="glass relative rounded-[14px] p-3">
           <p className="text-[11px] text-foreground-muted">Your workspace</p>
           <p className="mt-1 text-[24px] font-semibold tracking-tight text-foreground">Today</p>
-          {widgets.stats && <p className="mt-2 text-[11px] text-foreground-muted">{assignments.length} assignments · {missing} missing</p>}
+          {widgets.stats && !compact && <p className="mt-2 text-[11px] text-foreground-muted">{assignments.length} assignments · {missing} missing</p>}
         </div>
         <div className="glass relative flex flex-col gap-3 rounded-[14px] p-3">
           <p className="text-[12px] font-semibold text-foreground">Your assignments</p>
-          {next.length ? next.map(a=><div key={a.id} className="flex items-center gap-2"><span className="size-3 shrink-0 rounded-full border border-foreground-subtle" /><span className="min-w-0 truncate text-[11px] text-foreground-muted">{a.name}</span></div>) : <p className="text-[11px] text-foreground-muted">Your next assignment will appear here.</p>}
-          <span className="self-start rounded-full bg-accent px-3 py-1.5 text-[11px] font-semibold text-accent-foreground">New task</span>
+          {next.length ? next.slice(0, compact ? 2 : 3).map(a=><div key={a.id} className="flex items-center gap-2"><span className="size-3 shrink-0 rounded-full border border-foreground-subtle" /><span className="min-w-0 truncate text-[11px] text-foreground-muted">{a.name}</span></div>) : <p className="text-[11px] text-foreground-muted">Your next assignment will appear here.</p>}
+          {!compact && <span className="self-start rounded-full bg-accent px-3 py-1.5 text-[11px] font-semibold text-accent-foreground">New task</span>}
         </div>
-        {widgets.starred && <div className="glass relative flex items-center gap-2 rounded-[14px] p-3"><Star className="size-3.5 text-warning"/><span className="text-[11px] text-foreground-muted">Starred work</span></div>}
+        {!compact && widgets.starred && <div className="glass relative flex items-center gap-2 rounded-[14px] p-3"><Star className="size-3.5 text-warning"/><span className="text-[11px] text-foreground-muted">Starred work</span></div>}
       </div>
-      <span className="relative mt-auto m-3 self-start rounded-full border border-white/25 bg-black/25 px-3 py-1 text-[12px] font-semibold text-white backdrop-blur-md">
+      {!compact && <span className="relative mt-auto m-3 self-start rounded-full border border-white/25 bg-black/25 px-3 py-1 text-[12px] font-semibold text-white backdrop-blur-md">
         {scene === "custom" ? "Your photo" : (SCENES.find((x) => x.id === scene)?.label ?? "Classic")} · {theme === "dark" ? "Dark" : "Light"}
-      </span>
+      </span>}
     </div>
   );
 }
@@ -320,22 +321,25 @@ export function CustomizeDashboardDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       {/* A two-pane studio: a live preview on the left, the controls on the
           right. One fixed size, so switching sections never moves it. */}
-      <DialogContent showClose={false} className="flex h-[min(680px,calc(100dvh-2rem))] max-w-4xl flex-col gap-0 overflow-hidden p-0 md:flex-row">
-        <aside className="flex shrink-0 flex-col gap-4 border-b border-border bg-overlay-hover/40 p-4 md:w-[290px] md:border-b-0 md:border-r md:p-5">
+      <DialogContent showClose={false} className="material-studio flex h-[min(740px,calc(100dvh-2rem))] max-w-5xl flex-col gap-0 overflow-hidden p-0 md:flex-row">
+        <aside className="flex shrink-0 flex-col gap-4 border-b border-border bg-overlay-hover/40 p-4 md:w-[270px] lg:w-[320px] md:border-b-0 md:border-r md:p-5">
           <div>
             <DialogTitle className="text-[20px] font-semibold tracking-tight">Theme studio</DialogTitle>
             <p className="mt-0.5 text-[13px] text-foreground-muted">Make Docket feel like yours. Changes show immediately.</p>
           </div>
           <SlidingSegment
             fill
+            size="sm"
             value={section}
             onChange={setSection}
             options={[
               { value: "appearance" as const, label: <span className="flex items-center gap-1.5 whitespace-nowrap">Themes</span> },
+              { value: "material" as const, label: "Glass" },
               { value: "today" as const, label: <span className="flex items-center gap-1.5 whitespace-nowrap">Layout</span> },
               { value: "display" as const, label: "Display" },
             ]}
           />
+          {section === "material" && <div className="flex h-[104px] shrink-0 flex-col md:hidden"><LivePreview compact /></div>}
           <div className="hidden min-h-0 flex-1 md:flex md:flex-col">
             <LivePreview />
           </div>
@@ -386,6 +390,8 @@ export function CustomizeDashboardDialog({
 
                 <AccentAndMotion />
               </div>
+            ) : section === "material" ? (
+              <MaterialControls value={display} update={updateDisplay} />
             ) : section === "display" ? (
               <DisplayControls value={display} update={updateDisplay} />
             ) : (
@@ -513,15 +519,12 @@ function DisplayControls({ value, update }: { value: import('@/lib/display-prefs
     <Group title="Space between tasks" hint="Choose how much room each assignment and task gets.">
       <SlidingSegment fill value={value.density} onChange={(density)=>update({density})} options={[{value:'compact',label:'Compact'},{value:'comfortable',label:'Standard'},{value:'spacious',label:'Roomy'}]} />
     </Group>
-    <Group title="Panel finish" hint="Frosted panels give text a more solid background.">
-      <SlidingSegment fill value={value.panels} onChange={(panels)=>update({panels})} options={[{value:'glass',label:'Liquid glass'},{value:'frosted',label:'Frosted'}]} />
-    </Group>
     <Group title="Corners">
       <SlidingSegment fill value={value.corners} onChange={(corners)=>update({corners})} options={[{value:'rounded',label:'Rounded'},{value:'soft',label:'Soft square'}]} />
     </Group>
     <Group title="Background strength" hint="Turn it down to make your work stand out more.">
       <Slider label="Colour" min={30} max={100} step={5} value={value.background} onChange={(background)=>update({background})} format={(v)=>`${v}%`} />
     </Group>
-    <button onClick={()=>update(DEFAULT_DISPLAY)} className="self-start rounded-full border border-border-strong px-4 py-2 text-[13px] font-medium text-foreground-muted transition-colors hover:bg-overlay-hover">Reset display settings</button>
+    <button onClick={()=>update({density:DEFAULT_DISPLAY.density,corners:DEFAULT_DISPLAY.corners,background:DEFAULT_DISPLAY.background})} className="self-start rounded-full border border-border-strong px-4 py-2 text-[13px] font-medium text-foreground-muted transition-colors hover:bg-overlay-hover">Reset display settings</button>
   </div>;
 }

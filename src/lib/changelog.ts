@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.11.3";
+export const VERSION = "1.12.0";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,24 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.12.0",
+    date: "2026-10-26",
+    title: "Make the glass your own",
+    summary: "A more personal workspace, with adjustable materials and a clearer Theme Studio.",
+    highlights: [
+      { icon: "palette", title: "Choose your finish", text: "Clear, Balanced, Soft and Focus give you four starting points, in light or dark." },
+      { icon: "layers", title: "Refine every detail", text: "Adjust transparency, blur, reflections, shadow depth and glass tint, with a live preview." },
+    ],
+    items: [
+      "Theme Studio now has a dedicated Glass tab. Pick a preset or tune its material, lighting, depth and color yourself.",
+      "Floating navigation uses a lighter material; reading panels keep more substance. Glass is consistent across the app, with blur reserved for floating surfaces.",
+      "Choose a neutral, warm, cool or accent tint, or use any custom color. Tint strength is separate from transparency and blur.",
+      "Glass settings save on this browser, return when you reload and update other open Docket tabs. Older spacing, corner and background settings are preserved.",
+      "The studio has more room on desktop and a compact material preview on phones. Glass and display each have their own reset.",
+      "Reduced-transparency and high-contrast system preferences keep panels solid. The familiar production-paced motion is preserved.",
+    ],
+  },
   {
     version: "1.11.3",
     date: "2026-10-26",

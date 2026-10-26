@@ -255,7 +255,7 @@ export function TopBar() {
   return (
     <>
       <header className="sticky top-0 z-30 shrink-0 px-3 pt-[calc(0.75rem+env(safe-area-inset-top))] md:px-4">
-        <div className="glass flex h-[58px] items-center justify-between rounded-[20px] pl-4 pr-2.5 md:pl-5">
+        <div className="glass material-chrome flex h-[58px] items-center justify-between rounded-[20px] pl-4 pr-2.5 md:pl-5">
         {/* Phones name the page here; on wider screens each page names
             itself, so this side holds search instead of a second title. */}
         <div className="relative grid min-w-0 lg:hidden">
@@ -355,7 +355,7 @@ export function TopBar() {
                   <RefreshCw className={cn("size-3.5", syncing && "animate-spin")} /> Sync with Canvas
                 </DropdownMenuItem>
                 <DropdownMenuItem data-tour="themes-item" onClick={() => setThemesOpen(true)}>
-                  <Palette className="size-3.5" /> Themes &amp; Today layout
+                  <Palette className="size-3.5" /> Theme studio
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={toggleTheme}>
                   {theme === "dark" ? <Sun className="size-3.5" /> : <Moon className="size-3.5" />} {theme === "dark" ? "Light mode" : "Dark mode"}

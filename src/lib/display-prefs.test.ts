@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_DISPLAY, parseDisplay } from './display-prefs';
+import { DISPLAY_INIT_SCRIPT, MATERIAL_PRESETS, writeDisplay } from './display-settings';
 import { sceneAsset, ATELIER_SCENES } from './theme-scenes';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { THEME_INIT_SCRIPT } from '../components/theme-provider';
 describe('saved display preferences',()=>{
  it('recovers safely from missing, invalid and obsolete values',()=>{for(const raw of [null,'bad','null','[]','{"density":"tiny","panels":"clear","corners":"pointy","background":"0"}'])expect(parseDisplay(raw)).toEqual(DEFAULT_DISPLAY)});
- it('keeps supported choices and constrains background strength',()=>{expect(parseDisplay('{"density":"spacious","panels":"frosted","corners":"soft","background":45}')).toEqual({density:'spacious',panels:'frosted',corners:'soft',background:45});expect(parseDisplay('{"background":0}').background).toBe(30);expect(parseDisplay('{"background":1000}').background).toBe(100)});
+ it('keeps supported choices and constrains background strength',()=>{expect(parseDisplay('{"density":"spacious","panels":"frosted","corners":"soft","background":45}')).toEqual({...DEFAULT_DISPLAY,density:'spacious',panels:'frosted',corners:'soft',background:45});expect(parseDisplay('{"background":0}').background).toBe(30);expect(parseDisplay('{"background":1000}').background).toBe(100)});
  it('provides self-contained light and dark artwork for every Atelier theme',()=>{for(const id of ATELIER_SCENES)for(const mode of ['light','dark'] as const){const asset=sceneAsset(id,mode,'-bg');expect(asset).toBe(sceneAsset(id,mode,'-tall'));const art=readFileSync(`public${asset}`,'utf8');expect(art).toContain('<svg');expect(art).not.toMatch(/(?:href|src)=["']https?:/) }});
  it('keeps existing background asset paths compatible',()=>{expect(sceneAsset('forest','dark','-bg')).toBe('/scenes/forest-dark-bg.webp')});
  it('restores the theme before paint even when saved display settings are corrupt', () => {
@@ -29,4 +30,36 @@ describe('saved display preferences',()=>{
    expect(properties['--scene-strength']).toBe('1');
    expect(links[0]?.href).toBe('/scenes/moonrise-dark.svg');
  });
+});
+
+
+describe('custom glass settings', () => {
+  it('migrates older saved settings without changing their layout choices', () => {
+    const saved = parseDisplay('{"density":"compact","corners":"soft","panels":"frosted","background":65}');
+    expect(saved).toEqual({ ...DEFAULT_DISPLAY, density: 'compact', corners: 'soft', panels: 'frosted', background: 65 });
+  });
+  it('bounds extreme material values and rejects unsafe CSS input', () => {
+    const saved = parseDisplay(JSON.stringify({ glassOpacity: -1, glassBlur: 999, glassTint: 'url(https://untrusted.test)', glassTintStrength: 200, glassReflections: -100, glassDepth: 12.7 }));
+    expect(saved).toMatchObject({ glassOpacity: 65, glassBlur: 28, glassTint: 'neutral', glassTintStrength: 18, glassReflections: 0, glassDepth: 13 });
+    for (const invalid of ['18', null, {}, []]) expect(parseDisplay(JSON.stringify({ glassBlur: invalid })).glassBlur).toBe(DEFAULT_DISPLAY.glassBlur);
+  });
+  it('keeps custom colors and every preset consistent through save and reload', () => {
+    expect(parseDisplay('{"glassTint":"#A4B2C9"}').glassTint).toBe('#a4b2c9');
+    for (const preset of MATERIAL_PRESETS) expect(parseDisplay(JSON.stringify({ ...DEFAULT_DISPLAY, ...preset.settings }))).toMatchObject(preset.settings);
+  });
+  it('uses the same normalized settings before paint and after hydration', () => {
+    const raw = JSON.stringify({ density: 'spacious', glassOpacity: 71, glassBlur: 27, glassTint: '#347286', glassTintStrength: 8, glassReflections: 75, glassDepth: 32 });
+    const makeRoot = () => {
+      const properties: Record<string, string> = {};
+      return { properties, root: { dataset: {} as Record<string, string>, style: { setProperty: (key: string, value: string) => { properties[key] = value; } } } };
+    };
+    const initial = makeRoot(), hydrated = makeRoot();
+    runInNewContext(DISPLAY_INIT_SCRIPT, { document: { documentElement: initial.root }, localStorage: { getItem: () => raw } });
+    writeDisplay(hydrated.root, parseDisplay(raw));
+    expect(initial.root.dataset).toEqual(hydrated.root.dataset);
+    expect(initial.properties).toEqual(hydrated.properties);
+    expect(initial.properties['--material-tint']).toBe('#347286');
+    expect(initial.properties['--material-opacity']).toBe('0.71');
+    expect(initial.properties['--material-blur']).toBe('27px');
+  });
 });
