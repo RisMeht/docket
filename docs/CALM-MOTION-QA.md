@@ -1,5 +1,7 @@
 # Calm motion, October 26, 2026
 
+> Historical v1.11.2 experiment. The user rejected this pacing as too slow. Superseded by `PRODUCTION-MOTION-QA.md`; preserve its lifecycle fixes, not these timing values.
+
 The user repeatedly found the previous motion too fast and jumpy. This release deliberately overrides the animation skills' usual fast UI budgets. Preserve this slower preference in later work.
 
 ## Motion contract

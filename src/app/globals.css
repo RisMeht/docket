@@ -5074,7 +5074,7 @@ html[data-corners="soft"] :is(.glass, .reward-glass, .shop-tile) { border-radius
 /* A confirmation keeps the form footprint, then the whole assignment closes.
    No receipt reflow, second celebration or competing paper/spark clocks. */
 .submission-confirmation { animation: submission-confirmation-in var(--motion-confirmation) var(--motion-ease) both; }
-.submission-confirmation-check { stroke-dasharray:1; stroke-dashoffset:1; animation:submission-check 600ms 80ms var(--motion-ease) forwards; }
+.submission-confirmation-check { stroke-dasharray:1; stroke-dashoffset:1; animation:submission-check 340ms 80ms var(--motion-ease) forwards; }
 @keyframes submission-confirmation-in { from { opacity:0; transform:translateY(4px) scale(.97); } to { opacity:1; transform:translateY(0) scale(1); } }
 @media (prefers-reduced-motion:reduce) { .submission-confirmation,.submission-confirmation-check { animation:none; } .submission-confirmation-check { stroke-dashoffset:0; } }
 /* Setup is a guided workspace with one active task and a quiet preview. */

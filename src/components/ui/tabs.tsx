@@ -114,7 +114,7 @@ function RevealOnOpen({ children }: { children: React.ReactNode }) {
   const ref = React.useRef<HTMLDivElement>(null);
   React.useLayoutEffect(() => {
     // One gentle entrance per arriving surface; never fade a glass ancestor.
-    if (ref.current) revealBlocks(ref.current, { distance: 4, stagger: 0, maxSteps: 0, duration: MOTION.content, fromOpacity: 0.88, fromScale: 1 });
+    if (ref.current) revealBlocks(ref.current, { distance: 3, stagger: 0, maxSteps: 0, duration: MOTION.content, fromOpacity: 0.96, fromScale: 1 });
   }, []);
   return (
     <div ref={ref} className="contents">

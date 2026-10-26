@@ -1,6 +1,6 @@
 "use client";
 
-import { CALM_EASE, CALM_EASE_CSS, MOTION } from "@/lib/motion";
+import { CALM_EASE, CALM_EASE_CSS, LAYOUT_EASE_CSS, MOTION } from "@/lib/motion";
 import { AnimatePresence, motion, PresenceContext, usePresence } from "framer-motion";
 import { revealBlocks } from "@/components/motion/reveal";
 import { useContext, useEffect, useLayoutEffect, useRef, type HTMLAttributes, type ReactNode, type RefObject } from "react";
@@ -20,7 +20,7 @@ export const EASE = CALM_EASE;
  * ease-in-out: a decelerating curve crawls through the last few pixels,
  * which reads as "stopped early, then snapped shut". */
 export const COLLAPSE_MS = MOTION.layout;
-const COLLAPSE_EASE = CALM_EASE_CSS;
+const COLLAPSE_EASE = LAYOUT_EASE_CSS;
 
 /**
  * Smoothly closes an element down to *zero* space — its height, padding,

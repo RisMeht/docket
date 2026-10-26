@@ -20,11 +20,11 @@ const GLASS = ".glass, .glass-control, .glass-tint, .glass-field, .reward-glass,
 export function revealBlocks(
   root: HTMLElement,
   {
-    distance = 6,
+    distance = 4,
     stagger = 0,
     maxSteps = 0,
     duration = MOTION.page,
-    fromOpacity = 0.88,
+    fromOpacity = 0.96,
     fromScale = 1,
   }: { distance?: number; stagger?: number; maxSteps?: number; duration?: number; fromOpacity?: number; fromScale?: number } = {}
 ) {

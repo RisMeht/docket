@@ -16,8 +16,8 @@ const ITEMS = [
 ];
 
 // The lens settles like a drop of liquid: quick, no wobble.
-const SETTLE = { type: "spring", duration: 0.62, bounce: 0 } as const;
-const GRAB = { type: "spring", duration: 0.62, bounce: 0 } as const;
+const SETTLE = { type: "spring", duration: 0.42, bounce: 0 } as const;
+const GRAB = { type: "spring", duration: 0.3, bounce: 0 } as const;
 
 /**
  * The phone tab bar: a floating liquid-glass capsule with a glass lens that

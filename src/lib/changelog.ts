@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.11.2";
+export const VERSION = "1.11.3";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,17 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.11.3",
+    date: "2026-10-26",
+    title: "Familiar pace, smoother motion",
+    summary: "The responsive production pace returns, with smoother reversals and clean finishes.",
+    items: [
+      "Windows, menus and page changes respond at the familiar production pace again. Long fades and slow starts have been removed.",
+      "Small movements and nonbouncy selection controls keep the interface steady. Rapid opening and closing continues from the current frame.",
+      "Closing windows keep their content until the transition finishes. Confirmed submissions still close automatically and move to Done.",
+    ],
+  },
   {
     version: "1.11.2",
     date: "2026-10-26",

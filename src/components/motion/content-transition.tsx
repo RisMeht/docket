@@ -7,7 +7,7 @@ import { MOTION } from "@/lib/motion";
 export function ContentTransition({ id, children, className }: { id: string; children: ReactNode; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    if (ref.current) return revealAndWatch(ref.current, { distance: 4, duration: MOTION.content, fromOpacity: 0.88 }, 700);
+    if (ref.current) return revealAndWatch(ref.current, { distance: 4, duration: MOTION.content, fromOpacity: 0.96 }, 700);
   }, [id]);
   return <div ref={ref} className={className}>{children}</div>;
 }

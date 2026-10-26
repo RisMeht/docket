@@ -1,21 +1,22 @@
 import type { CSSProperties } from "react";
 
-/** Docket deliberately uses a slower rhythm. Symmetric easing spreads the
- * movement across the whole transition instead of rushing through its first
- * frames. Keep CSS, Motion, WAAPI and post-exit work on this same clock. */
-export const CALM_EASE = [0.42, 0, 0.58, 1] as const;
-export const CALM_EASE_CSS = "cubic-bezier(0.42, 0, 0.58, 1)";
+/** Production is the pacing reference: respond immediately, then settle.
+ * Calm comes from restrained travel, no overshoot and continuous reversal,
+ * rather than long fades or delaying the start of the movement. */
+export const CALM_EASE = [0.23, 1, 0.32, 1] as const;
+export const CALM_EASE_CSS = "cubic-bezier(0.23, 1, 0.32, 1)";
+export const LAYOUT_EASE_CSS = "cubic-bezier(0.65, 0, 0.35, 1)";
 export const MOTION = {
-  window: 680,
-  exit: 520,
-  menu: 440,
-  menuExit: 360,
-  content: 600,
-  page: 680,
-  layout: 600,
-  feedback: 240,
-  confirmation: 720,
-  confirmationHold: 1200,
+  window: 400,
+  exit: 320,
+  menu: 260,
+  menuExit: 200,
+  content: 340,
+  page: 420,
+  layout: 400,
+  feedback: 160,
+  confirmation: 480,
+  confirmationHold: 850,
 } as const;
 export const CALM_TRANSITION = { type: "tween", duration: MOTION.content / 1000, ease: CALM_EASE } as const;
 export const MOTION_STYLE = {
