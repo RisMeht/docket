@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { motion } from "framer-motion";
-import { Check, CheckCircle2, FileText, Moon, Star, Upload } from "@/components/icons";
+import { CheckCircle2, FileText, Moon, Upload } from "@/components/icons";
 import { CALM_EASE } from "@/lib/motion";
 import { useLandingMotion, useLandingSequence } from "@/components/landing/landing-motion";
 import { Reveal } from "@/components/landing/reveal";
@@ -12,35 +12,12 @@ import { LivingOrb } from "@/components/agent/living-orb";
 
 const EASE = CALM_EASE;
 
-/** Timed examples explain the workflow without asking visitors to operate it. */
+/** A native Retina crop from the same real sample workspace as the hero film. */
 function TodayDemo() {
-  const { ref, phase, reduced } = useLandingSequence([1600, 1900, 4300]);
-  const shown = reduced ? 2 : phase;
-  const rows = [
-    { title: "Cell Respiration Lab", color: "#34d399", meta: "AP Bio · 11:59 PM" },
-    { title: "Problem Set 7", color: "#4c7eff", meta: "Calculus BC · 11:59 PM" },
-    { title: "Gatsby Ch. 5 Response", color: "#f5a524", meta: "English 11 · Wed" },
-    { title: "Reconstruction DBQ", color: "#a78bfa", meta: "US History · Fri" },
-  ];
-  return (
-    <div ref={ref} className="w-full rounded-2xl bg-white p-2 sm:p-3 shadow-[0_20px_40px_-24px_rgba(15,23,42,0.35)]" role="img" aria-label="Automatic example: assignments are grouped by class, and completed work is checked off.">
-      <div className="flex flex-wrap items-center justify-between gap-3 px-3 pb-3 pt-2"><div><p className="text-[12px] text-black/50">Monday, October 26</p><p className="mt-1 text-[20px] font-semibold tracking-[-0.025em] text-[#1d1d1f]">A little focus. A lighter day.</p></div><span className="shrink-0 rounded-full bg-[#eef3ff] px-2.5 py-1 text-[12px] font-medium text-[#355a99]">This week</span></div>
-      {rows.map((row, index) => {
-        const done = index < shown;
-        return <div key={row.title} className="flex items-center gap-3 rounded-xl px-3 py-2.5">
-          <span className="h-8 w-[3px] shrink-0 rounded-full" style={{ background: row.color }} />
-          <span className="relative grid size-[18px] shrink-0 place-items-center rounded-full border-[1.5px] border-black/20">
-            <motion.span initial={false} animate={{ opacity: done ? 1 : 0, transform: done ? "scale(1)" : "scale(.9)" }} transition={{ duration: .4, ease: EASE }} className="absolute -inset-[1.5px] grid place-items-center rounded-full bg-[#2f9e5b] text-white"><Check className="size-3" /></motion.span>
-          </span>
-          <div className="min-w-0 flex-1">
-            <motion.p initial={false} animate={{ opacity: done ? .45 : 1 }} transition={{ duration: .4, ease: EASE }} className={cn("truncate text-[14px] font-medium text-[#1d1d1f]", done && "line-through")}>{row.title}</motion.p>
-            <p className="truncate text-[12px] text-black/50">{row.meta}</p>
-          </div>
-          <Star className="size-4 shrink-0 text-black/20" />
-        </div>;
-      })}
-    </div>
-  );
+  return <figure className="overflow-hidden rounded-2xl bg-white">
+    <Image src="/landing/today-retina.jpg" width={1440} height={1260} sizes="(max-width: 768px) 90vw, 640px" alt="Docket’s actual Today view: upcoming work, familiar time tabs and assignments grouped by due date." className="h-auto w-full" />
+    <figcaption className="px-4 py-3 text-[12px] text-[#595e65]">Sample workspace · Today</figcaption>
+  </figure>;
 }
 
 function TurnInDemo() {
@@ -50,7 +27,7 @@ function TurnInDemo() {
     <div ref={ref} className="w-full rounded-2xl bg-white p-4 shadow-[0_20px_40px_-24px_rgba(15,23,42,0.35)]" role="img" aria-label="Automatic example: a file is sent to Canvas and confirmed as turned in. No real work is submitted.">
       <div className="flex items-start gap-3 px-1 pb-4">
         <span className="mt-0.5 h-9 w-[3px] shrink-0 rounded-full bg-[#34d399]" />
-        <div className="min-w-0 flex-1"><p className="text-[15px] font-semibold text-[#1d1d1f]">Cell Respiration Lab</p><p className="mt-1 text-[12px] text-black/50">AP Bio · Due tonight · PDF</p></div>
+        <div className="min-w-0 flex-1"><p className="text-[15px] font-semibold text-[#1d1d1f]">Cell Respiration Lab</p><p className="mt-1 text-[12px] text-black/50">AP Biology · Due tomorrow · PDF</p></div>
       </div>
       <div className="rounded-xl bg-[#f5f7fa] p-4">
         <div className="flex items-center gap-3">
@@ -104,7 +81,7 @@ function AssistantDemo() {
       <span className="self-end rounded-[16px] rounded-br-md bg-[#1d1d1f] px-3.5 py-2 text-[13.5px] text-white">What should I do first tonight?</span>
       <div className="grid min-h-[82px] rounded-[16px] rounded-bl-md bg-white px-3.5 py-3 text-[13.5px] leading-snug text-[#1d1d1f] shadow-[0_8px_20px_-12px_rgba(0,0,0,0.25)]">
         <motion.span initial={false} animate={{ opacity: answer ? 0 : .55 }} transition={{ duration: .3 }} className="col-start-1 row-start-1">Looking at your week…</motion.span>
-        <motion.span initial={false} animate={{ opacity: answer ? 1 : 0, transform: answer ? "translateY(0)" : "translateY(3px)" }} transition={{ duration: .45, ease: EASE }} className="col-start-1 row-start-1">Start with Problem Set 7. It’s due at 11:59 and worth the most.</motion.span>
+        <motion.span initial={false} animate={{ opacity: answer ? 1 : 0, transform: answer ? "translateY(0)" : "translateY(3px)" }} transition={{ duration: .45, ease: EASE }} className="col-start-1 row-start-1">Start with Cell Respiration Lab. It’s your next deadline, tomorrow at 4 PM.</motion.span>
       </div>
     </div>
   </div>;
@@ -177,13 +154,13 @@ export function LandingFeatures() {
           <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center"><SpotChecklist aria-hidden className="size-14 shrink-0 sm:size-16" /><h3 className="max-w-sm text-balance text-[clamp(28px,3.5vw,42px)] font-semibold leading-[1.08] tracking-[-0.035em] text-[#1d1d1f]">Know what’s next.</h3></div>
           <p className="max-w-md text-[17px] leading-relaxed text-[#30343a]">Every class. Every due date. One clear list. Keep your whole week in view, or focus on a single class.</p>
         </div>
-        <div data-ui className="grid min-w-0 items-start gap-5 bg-[#e1eaff] p-5 sm:p-8 md:grid-cols-[1.5fr_0.8fr] lg:p-10">
+        <div data-ui className="grid min-w-0 items-stretch gap-5 bg-[#e1eaff] p-5 sm:p-8 md:grid-cols-[1.5fr_0.8fr] lg:p-10">
           <TodayDemo />
-          <div className="rounded-2xl bg-[#1f2747] p-5 text-white sm:p-6">
+          <div className="flex h-full flex-col rounded-2xl bg-[#1f2747] p-5 text-white sm:p-7">
             <SpotMoon aria-hidden className="mb-5 size-12" />
             <p className="text-[21px] font-semibold tracking-tight">A plan you can finish.</p>
             <p className="mb-5 mt-2 text-[15px] leading-relaxed text-white/75">Pick your top three. Give each one a little time. Leave room for life.</p>
-            <PlanDemo />
+            <div className="mt-auto pt-6"><PlanDemo /></div>
           </div>
         </div>
       </Reveal>
@@ -200,32 +177,32 @@ export function LandingFeatures() {
 
       <Reveal className="overflow-hidden rounded-[28px] bg-[#f3f4f5]">
         <div className="grid items-end gap-5 p-7 sm:p-10 md:grid-cols-2 md:gap-16 lg:p-12">
-          <h3 className="max-w-sm text-balance text-[clamp(28px,4.2vw,52px)] font-semibold leading-[1.04] tracking-[-0.04em] text-[#1d1d1f]">See the week.<br />Find your space.</h3>
+          <h3 className="max-w-md text-balance text-[clamp(28px,4.2vw,52px)] font-semibold leading-[1.04] tracking-[-0.04em] text-[#1d1d1f]">See the week.<br />Find your space.</h3>
           <p className="max-w-md text-[17px] leading-relaxed text-[#30343a]">Canvas due dates and your own events, together. See a busy day coming before it becomes a late night.</p>
         </div>
-        <div className="px-4 sm:px-8 lg:px-12"><Image src="/landing/calendar.jpg" width={2560} height={1640} sizes="(max-width: 768px) 95vw, 1056px" alt="Sample Docket calendar with classes, assignment deadlines and a weekly schedule." className="h-auto w-full rounded-t-[18px]" /></div>
+        <div className="px-4 sm:px-8 lg:px-12"><Image src="/landing/calendar.jpg" width={2280} height={1300} sizes="(max-width: 768px) 95vw, 1056px" alt="Docket’s actual week calendar with eight sample assignment deadlines, colored by class." className="h-auto w-full rounded-t-[18px]" /></div>
         <p className="px-7 py-4 text-[12px] text-[#595e65] sm:px-10">Sample workspace · Calendar</p>
       </Reveal>
 
       <Reveal className="mb-10 mt-16 grid gap-6 md:mt-24 md:grid-cols-[1.1fr_0.9fr] md:gap-16">
-        <h3 className="max-w-lg text-balance text-[clamp(28px,4.2vw,52px)] font-semibold leading-[1.04] tracking-[-0.04em] text-[#1d1d1f]">Keep the context.<br />Lose the tab shuffle.</h3>
+        <h3 className="max-w-lg text-balance text-[clamp(28px,4.2vw,52px)] font-semibold leading-[1.04] tracking-[-0.04em] text-[#1d1d1f]">The whole picture.<br />In one place.</h3>
         <p className="max-w-md self-end text-[17px] leading-relaxed text-[#30343a]">Teacher feedback, questions and grades belong beside the work. Everything you need to keep moving, close at hand.</p>
       </Reveal>
-      <div className="grid gap-5 md:grid-cols-[1.1fr_0.9fr]">
-        <Reveal className="flex min-w-0 flex-col rounded-[24px] bg-[#ffecea] p-7 sm:p-9">
+      <div className="grid gap-5 lg:grid-cols-[1.1fr_0.9fr]">
+        <Reveal className="flex min-w-0 flex-col rounded-[24px] bg-[#f7f2f0] p-7 sm:p-9">
           <SpotMail aria-hidden className="mb-5 size-14" />
-          <h4 className="text-[26px] font-semibold tracking-[-0.025em] text-[#1d1d1f]">Your teachers, closer.</h4>
-          <p className="mb-8 mt-3 max-w-md text-[16px] leading-relaxed text-[#30343a]">Comments, messages and announcements in one Inbox. Reply without leaving.</p>
+          <h4 className="text-[26px] font-semibold tracking-[-0.025em] text-[#1d1d1f]">Keep the conversation.</h4>
+          <p className="mb-8 mt-3 max-w-md text-[16px] leading-relaxed text-[#30343a]">Messages and announcements in one Inbox. Assignment comments stay beside your work, where you can reply.</p>
           <div data-ui className="mt-auto"><CommentDemo /></div>
         </Reveal>
-        <Reveal className="flex min-w-0 flex-col rounded-[24px] bg-[#e6f7fa] p-7 sm:p-9">
+        <Reveal className="flex min-w-0 flex-col rounded-[24px] bg-[#edf4f8] p-7 sm:p-9">
           <SpotAsk aria-hidden className="mb-5 size-14" />
-          <h4 className="text-[26px] font-semibold tracking-[-0.025em] text-[#1d1d1f]">A little help, on hand.</h4>
+          <h4 className="text-[26px] font-semibold tracking-[-0.025em] text-[#1d1d1f]">Ask. Find. Keep going.</h4>
           <p className="mb-8 mt-3 max-w-md text-[16px] leading-relaxed text-[#30343a]">Ask Docket what’s due, find an assignment, or make a plan for tonight.</p>
           <div data-ui className="mt-auto"><AssistantDemo /></div>
         </Reveal>
       </div>
-      <Reveal className="mt-5 grid items-center gap-8 rounded-[24px] bg-[#e7f7ee] p-7 sm:p-10 md:grid-cols-2 md:gap-16">
+      <Reveal className="mt-5 grid items-center gap-8 rounded-[24px] bg-[#edf5ef] p-7 sm:p-10 md:grid-cols-2 md:gap-16">
         <div className="flex flex-col items-start gap-5 sm:flex-row"><SpotGrade aria-hidden className="size-14 shrink-0" /><div><h4 className="text-[26px] font-semibold tracking-[-0.025em] text-[#1d1d1f]">See how you’re doing.</h4><p className="mt-3 max-w-sm text-[16px] leading-relaxed text-[#30343a]">Current grades and recent scores, without digging through every class.</p></div></div>
         <div data-ui><GradesDemo /></div>
       </Reveal>

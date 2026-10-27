@@ -1,8 +1,8 @@
 # Real recording, automatic themes and page review (v1.19.0)
 
-## Open quality follow-up
+## Retina follow-up resolved in v1.19.1
 
-The user subsequently rejected the 1280px recording as soft on Retina. This remains unresolved. Removed the video frame’s perspective/scroll scaling to avoid adding an extra resampling layer, but this does not replace a higher-resolution source. A separate sample-only Chrome recording window is awaiting user permission; the browser management capability explicitly requires permission to create a window. Native capture can provide 2942px imagery. Do not claim the interim recording fixes Retina quality.
+The user approved a separate sample-only Chrome window. The interim 1280px film below is now replaced by a native 2880×1492 recording with a 1440×746 phone version, matching native poster and actual Today/Calendar crops. See [Retina landing QA](RETINA-LANDING-QA.md). The v1.19 capture details below are historical.
 
 ## Latest decisions
 

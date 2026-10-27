@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.19.0";
+export const VERSION = "1.19.1";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,18 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.19.1",
+    date: "2026-10-27",
+    title: "A sharper look at Docket",
+    summary: "A Retina recording of the real app, with clearer product views throughout the landing page.",
+    items: [
+      "Replaced the soft hero video with a native Retina recording of Docket. The desktop movie is 2880 pixels wide, with real assignment transitions and editors, a clearly framed weekly calendar and a matching sharp poster.",
+      "Phones load a smaller version of the same film. Both versions play automatically when visible and respect reduced motion, data saving and Pause animations.",
+      "The daily-work and calendar sections now use sharp captures of the actual app. Refined the evening-plan layout, quieter supporting colors and clearer wording around Inbox and assignment comments.",
+      "The automatic setup preview now fades one screen out before the next appears, without overlapping text or changing the panel height. Kept the illustrated hero, continuous theme carousel and clickable FAQ. All recording data is synthetic.",
+    ],
+  },
   {
     version: "1.19.0",
     date: "2026-10-26",
