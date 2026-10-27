@@ -67,6 +67,7 @@ const STEPS = (d: Data) => [
 /** Invite friends: your link, rewards for both of you, milestones, and how
  * each friend is getting on. */
 export function InviteHub({ embedded = false }: { embedded?: boolean }) {
+  const Title = embedded ? "h2" : "h1";
   const { data: me } = useMe();
   const { data, error, mutate } = useSWR<Data>("/api/referrals", fetcher, { revalidateOnFocus: false });
   const [copied, setCopied] = useState(false);
@@ -100,7 +101,7 @@ export function InviteHub({ embedded = false }: { embedded?: boolean }) {
         <Gem aria-hidden className="pointer-events-none absolute -right-6 top-1/2 hidden size-48 -translate-y-1/2 rotate-12 opacity-90 sm:block" />
         <div className="relative max-w-xl">
           <p className="text-[12px] font-semibold text-white/85">Invite friends</p>
-          <h1 className="mt-1 text-[26px] font-semibold leading-[1.1] tracking-[-0.025em] sm:text-[32px]">Bring a friend. You both get {data.gems} gems.</h1>
+          <Title className="mt-1 text-[26px] font-semibold leading-[1.1] tracking-[-0.025em] sm:text-[32px]">Bring a friend. You both get {data.gems} gems.</Title>
           <p className="mt-3 text-[15px] leading-relaxed text-white/90">Every friend who sticks around gets you closer to rewards nobody can buy: Recruiter, Squad, the Ambassador frame, the Wildfire flame and Party mode.</p>
           <div className="mt-5 flex flex-wrap items-center gap-2">
             <div className="flex min-w-0 flex-1 items-center gap-2 rounded-full bg-white/20 py-1.5 pl-4 pr-1.5 backdrop-blur">

@@ -24,6 +24,12 @@ export function PageTransition({ children }: { children: ReactNode }) {
     const el = ref.current;
     if (!el) return;
     const initial = !first.current;
+    // Next restores the document, but this app scrolls inside main. A new
+    // route must start at its heading, not at the previous page's offset.
+    if (initial) {
+      const scroller = el.closest("main");
+      if (scroller) scroller.scrollTop = 0;
+    }
     first.current = false;
     return revealAndWatch(el, { distance: 4, fromOpacity: 0.96, stagger: 0, maxSteps: 0, duration: MOTION.page }, 1000, initial);
   }, [pathname]);

@@ -6,7 +6,7 @@ import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform, typ
 import { Plus, ArrowRight, BookOpen, CalendarDays, CalendarRange, Mail, Apple } from "@/components/icons";
 import { useLandingMotion } from "@/components/landing/landing-motion";
 import { Reveal } from "@/components/landing/reveal";
-import { DeskScene, QuestionBubbles, Sparkle, SpotEyes, SpotPencil, SpotPlug } from "@/components/landing/art";
+import { DeskScene, QuestionBubbles, Sparkle } from "@/components/landing/art";
 
 import { CALM_EASE } from "@/lib/motion";
 
@@ -21,10 +21,10 @@ const INTEGRATIONS = [
 export function LandingIntegrations() {
   return (
     <section className="px-5 pb-28 pt-6 sm:px-6">
-      <p className="text-center text-[13px] font-medium text-[#1d1d1f]/45">Works with Canvas and the calendars you already use</p>
+      <p className="text-center text-[13px] font-medium text-[#1d1d1f]/65">Works with Canvas and the calendars you already use</p>
       <div className="mx-auto mt-6 flex max-w-4xl flex-wrap items-center justify-center gap-x-10 gap-y-4">
         {INTEGRATIONS.map(({ icon: Icon, label }) => (
-          <span key={label} className="flex items-center gap-2 text-[15px] font-semibold tracking-[-0.01em] text-[#1d1d1f]/40 transition-colors hover:text-[#1d1d1f]/80">
+          <span key={label} className="flex items-center gap-2 text-[15px] font-semibold tracking-[-0.01em] text-[#1d1d1f]/65 transition-colors hover:text-[#1d1d1f]/80">
             <Icon className="size-5" />
             {label}
           </span>
@@ -65,37 +65,7 @@ export function LandingStatement() {
   );
 }
 
-/* ---------- Steps ---------- */
-
-const STEPS = [
-  { title: "Connect Canvas", body: "Find your school, then follow its connection option. A captioned video and clear steps help you along." },
-  { title: "See what's due", body: "Every class lands in one list, sorted by day, with missing work up top." },
-  { title: "Do the work", body: "Turn things in to Canvas from Docket and check them off as you go." },
-];
-
-export function LandingSteps() {
-  return (
-    <section id="how" className="mx-auto max-w-6xl scroll-mt-28 px-5 pb-32 sm:px-6">
-      <Reveal className="mb-14 max-w-2xl">
-        <h2 className="text-balance text-[clamp(36px,5.4vw,64px)] font-semibold leading-[1.02] tracking-[-0.045em] text-[#1d1d1f]">
-          A clearer start with Canvas.
-        </h2>
-      </Reveal>
-      <div className="grid gap-4 md:grid-cols-3">
-        {STEPS.map((s, i) => {
-          const Spot = [SpotPlug, SpotEyes, SpotPencil][i];
-          return (
-          <Reveal key={s.title} delay={i * 0.08} className="group rounded-[24px] bg-[#f6f5f4] p-8 md:p-10">
-            <Spot className="mb-6 size-20" />
-            <h3 className="text-[22px] font-semibold tracking-[-0.025em] text-[#1d1d1f]">{s.title}</h3>
-            <p className="mt-2 text-[16px] leading-relaxed text-[#1d1d1f]/70">{s.body}</p>
-          </Reveal>
-          );
-        })}
-      </div>
-    </section>
-  );
-}
+export { LandingSteps } from "@/components/landing/setup-story";
 
 export { LandingThemes } from "@/components/landing/theme-story";
 

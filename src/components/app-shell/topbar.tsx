@@ -276,14 +276,14 @@ export function TopBar() {
           <kbd className="shrink-0 rounded border border-border-strong px-1 text-[11px]">⌘K</kbd>
         </button>
 
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
           <button
             onClick={() => setPaletteOpen(true)}
             aria-label="Search"
-            className="glass-field hidden h-9 items-center gap-2 rounded-full px-3.5 text-[13px] text-foreground-subtle transition-colors hover:text-foreground-muted sm:flex lg:hidden"
+            className="glass-field flex size-9 shrink-0 items-center justify-center gap-2 rounded-full text-[13px] text-foreground-muted transition-colors hover:text-foreground sm:w-auto sm:px-3.5 lg:hidden"
           >
             <Search className="size-3.5" />
-            <span>Search</span>
+            <span className="hidden sm:inline">Search</span>
           </button>
 
           <Button size="sm" onClick={() => setQuickAddOpen(true)} aria-label="New task" data-tour="new-task" className="new-task-btn h-9 gap-1.5 pl-2.5 pr-3.5 sm:pr-4">
@@ -348,9 +348,6 @@ export function TopBar() {
               <DropdownMenuSeparator />
               {/* On phones the header only has room for the essentials; the rest lives here. */}
               <div>
-                <DropdownMenuItem className="sm:hidden" onClick={() => setPaletteOpen(true)}>
-                  <Search className="size-3.5" /> Search
-                </DropdownMenuItem>
                 <DropdownMenuItem onClick={handleSync} disabled={syncing}>
                   <RefreshCw className={cn("size-3.5", syncing && "animate-spin")} /> Sync with Canvas
                 </DropdownMenuItem>

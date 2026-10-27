@@ -33,6 +33,7 @@ import {
   X,
 } from "@/components/icons";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { useLastDefined } from "@/lib/use-last-defined";
 import { fetcher } from "@/lib/types";
 import { ChatMessageText } from "@/components/agent/chat-text";
 import { useAssignments, useCourses, useTasks } from "@/lib/hooks";
@@ -67,7 +68,10 @@ const PAGES = [
   { href: "/settings", label: "Settings", icon: Settings },
   { href: "/rewards?tab=shop", label: "Shop · spend earned gems", icon: Sparkles },
   { href: "/rewards?tab=locker", label: "My collection · unlocked items", icon: Sparkles },
-  { href: "/rewards", label: "Rewards · progress and milestones", icon: Sparkles },
+  { href: "/rewards?tab=overview", label: "Rewards · progress and milestones", icon: Sparkles },
+  { href: "/rewards?tab=league", label: "League · weekly standings", icon: Sparkles },
+  { href: "/rewards?tab=invite", label: "Invite friends · share Docket", icon: UserRound },
+  { href: "/rewards?tab=guide", label: "Guide dashboard · Docket Guides", icon: Star },
   { href: "/courses", label: "Classes · assignments and materials", icon: GraduationCap },
   { href: "/missing", label: "Missing assignments", icon: ListChecks },
   { href: "/completed", label: "Done · completed work", icon: Check },
@@ -164,8 +168,12 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
   const { items: feed } = useInboxFeed();
   // Notes and people load only while search is open.
   const { data: notesData } = useSWR<{ notes: NoteDTO[] }>(open ? "/api/notes" : null, fetcher);
+  const retainedNotes = useLastDefined(notesData);
+  const stableNotes = open ? notesData : retainedNotes;
   const q = query.trim().toLowerCase();
   const { data: peopleData } = useSWR<{ people: Person[] }>(open && q.length >= 2 && (scope === "all" || scope === "people") ? `/api/search?q=${encodeURIComponent(q)}` : null, fetcher, { keepPreviousData: true });
+  const retainedPeople = useLastDefined(peopleData);
+  const stablePeople = open ? peopleData : retainedPeople;
   const tz = timezone ?? "America/New_York";
 
   // Fresh sheet every time it opens (reset on open, not close, so nothing
@@ -209,13 +217,13 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
         if (s) out.push({ kind: "task", key: `t:${t.id}`, score: s + (t.completed ? 0 : 6), t });
       }
     if (want("notes"))
-      for (const n of notesData?.notes ?? []) {
+      for (const n of stableNotes?.notes ?? []) {
         const s = Math.max(score(n.title, q), score(n.body, q) * 0.5);
         if (s) out.push({ kind: "note", key: `n:${n.id}`, score: s, n });
       }
-    if (want("people")) for (const p of peopleData?.people ?? []) out.push({ kind: "person", key: `p:${p.id}`, score: score(p.name, q) * 0.8, p });
+    if (want("people")) for (const p of stablePeople?.people ?? []) out.push({ kind: "person", key: `p:${p.id}`, score: score(p.name, q) * 0.8, p });
     return out.sort((x, y) => y.score - x.score).slice(0, scope === "all" ? 24 : 50);
-  }, [q, scope, assignments, courses, feed, tasks, notesData, peopleData]);
+  }, [q, scope, assignments, courses, feed, tasks, stableNotes, stablePeople]);
 
   const matchingPages = useMemo(() => q && scope === "all" ? PAGES.filter(page => score(page.label, q) > 0) : [], [q, scope]);
 
@@ -322,9 +330,8 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        instant
         showClose={false}
-        className="search-sheet top-[9vh] flex max-h-[min(640px,82vh)] w-[calc(100vw-1.5rem)] max-w-3xl translate-y-0 flex-col gap-0 overflow-hidden p-0"
+        className="search-sheet top-[9vh] flex h-[min(640px,82dvh)] max-h-[82dvh] w-[calc(100vw-1.5rem)] max-w-3xl translate-y-0 flex-col gap-0 overflow-hidden p-0"
       >
         <DialogTitle className="sr-only">Search</DialogTitle>
         <Command
@@ -384,6 +391,7 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
                 <Sparkles className="size-3.5" /> Ask
               </button>
             )}
+            <button type="button" onClick={() => onOpenChange(false)} aria-label="Close search" className="glass-control flex size-9 shrink-0 items-center justify-center rounded-full text-foreground-muted transition-colors hover:text-foreground"><X className="size-4" /></button>
           </div>
 
           {mode === "search" && q && (
@@ -406,7 +414,7 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
 
           <div className="min-h-0 flex-1 border-t border-border/70">
             {mode === "ai" ? (
-              <div className="flex h-full max-h-[min(520px,68vh)] flex-col">
+              <div className="flex h-full min-h-0 flex-col">
                 <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
                   <div className="flex flex-col gap-4">
                     {chat.map((m, i) =>
@@ -457,7 +465,7 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
                 </form>
               </div>
             ) : (
-              <div className="flex h-full max-h-[min(500px,64vh)] min-h-0">
+              <div className="flex h-full min-h-0">
                 <Command.List className="search-list min-h-0 flex-1 overflow-y-auto px-2.5 py-2.5">
                   {!q ? (
                     <>

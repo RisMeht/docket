@@ -7,7 +7,7 @@ import { Suspense, useMemo, useRef, useState } from "react";
 import { DateTime } from "luxon";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, Lock, Play, Search, Eye, ChevronDown, ArrowRight } from "@/components/icons";
+import { Check, Lock, Play, Search, Eye, ChevronDown, ArrowRight, ShoppingBag, TrendingUp, ShieldCheck, Users, Star, Gift } from "@/components/icons";
 import { LoadError } from "@/components/load-error";
 import { LeagueTab } from "@/components/rewards/league-tab";
 import { InviteHub } from "@/components/rewards/invite-hub";
@@ -17,7 +17,6 @@ import { playRewardSound } from "@/lib/rewards/sounds";
 import { playFx } from "@/lib/rewards/fx";
 import { PageHeading } from "@/components/page-heading";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { AnimatedNumber } from "@/components/motion/animated-number";
 import { Crystal, Flame, Gem, GemAmount, Medal, tierFor } from "@/components/rewards/art";
@@ -32,6 +31,14 @@ import { RULES, type BadgeStatus } from "@/lib/rewards/engine";
 import { cn } from "@/lib/utils";
 
 type Tab = "overview" | "shop" | "locker" | "league" | "badges" | "invite" | "guide" | "history";
+const MAIN_SECTIONS = [
+  { value: "overview", label: "Progress", icon: TrendingUp },
+  { value: "shop", label: "Shop", icon: ShoppingBag },
+  { value: "locker", label: "My collection", icon: Gift },
+  { value: "league", label: "League", icon: ShieldCheck },
+  { value: "invite", label: "Invite friends", icon: Users },
+  { value: "guide", label: "Guide dashboard", icon: Star },
+] as const;
 const TABS: Tab[] = ["overview", "shop", "locker", "league", "badges", "invite", "guide", "history"];
 type R = ReturnType<typeof useRewards>;
 const EASE = CALM_EASE;
@@ -84,10 +91,10 @@ function Rewards() {
 
   return (
     <div className="mx-auto flex w-full max-w-[1080px] flex-col gap-5 px-4 pb-16 pt-5 md:px-8 md:pt-7">
-      <header className="reward-glass reward-hero-calm overflow-hidden rounded-[28px] p-5 sm:p-6">
+      <header className="reward-glass reward-hero-calm overflow-hidden rounded-[28px] p-4 sm:p-5">
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0 flex-1">
-            <h1 className="text-[30px] font-semibold leading-tight tracking-[-0.035em] text-foreground">Rewards</h1>
+            <h1 className="whitespace-nowrap text-[26px] font-semibold leading-tight tracking-[-0.035em] text-foreground sm:text-[30px]">Rewards</h1>
           </div>
           <div className="flex shrink-0 items-center gap-2 rounded-full bg-accent-soft px-3 py-2">
             <Gem className="size-5" />
@@ -95,9 +102,9 @@ function Rewards() {
           </div>
         </div>
         <p className="mt-2 text-[14px] leading-relaxed text-foreground-muted">Finish work. Earn gems. Make Docket yours.</p>
-        <button onClick={() => setTab("overview")} aria-label="View your progress and daily goals" className="mt-4 flex w-full items-center gap-3 rounded-2xl bg-overlay-hover p-3 text-left transition-colors hover:bg-overlay-hover-strong">
-          <LevelRing level={p.level} progress={p.levelProgress} size={52} stroke={4}>
-            <RewardAvatar initials={initials} icon={r.equipped.icon} frame={r.equipped.frame} className="size-8" />
+        <button onClick={() => setTab("overview")} aria-label="View your progress and daily goals" className="mt-3 flex w-full items-center gap-3 rounded-2xl p-1 text-left transition-colors hover:bg-overlay-hover">
+          <LevelRing level={p.level} progress={p.levelProgress} size={40} stroke={3}>
+            <RewardAvatar initials={initials} icon={r.equipped.icon} frame={r.equipped.frame} className="size-6" />
           </LevelRing>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-[12px]">
@@ -112,35 +119,30 @@ function Rewards() {
         </button>
       </header>
 
-      <nav aria-label="Rewards sections" className="flex flex-wrap items-center gap-2">
-        <SlidingSegment
-          className="[&_button]:min-h-11"
-          value={["shop", "locker"].includes(tab) ? tab : null}
-          onChange={setTab}
-          options={[
-            { value: "shop", label: "Browse shop" },
-            { value: "locker", label: "My collection" },
-          ]}
-        />
+      <nav aria-label="Rewards sections" className="reward-glass rewards-navigation grid grid-cols-3 gap-1.5 rounded-[24px] p-2 sm:grid-cols-6">
+        {MAIN_SECTIONS.map(({ value, label, icon: Icon }) => <button key={value} type="button" onClick={() => setTab(value)} aria-pressed={tab === value} className={cn("reward-destination flex min-h-[56px] min-w-0 flex-col items-center justify-center gap-1.5 rounded-[18px] px-2 py-2 text-center text-[12px] font-semibold leading-tight transition-colors", tab === value ? "bg-accent-soft text-accent" : "text-foreground-muted hover:bg-overlay-hover hover:text-foreground")}>
+          <Icon className="size-[19px] shrink-0" weight={tab === value ? "bold" : "linear"} />
+          <span>{value === "guide" && !me?.user?.isGuide ? "Docket Guides" : label}</span>
+        </button>)}
+      </nav>
+      <div className="reward-glass flex flex-wrap items-center justify-between gap-2 rounded-[20px] px-3 py-2">
+        <div className="flex flex-wrap gap-1">
+          <button onClick={() => setTab("badges")} aria-pressed={tab === "badges"} className={cn("min-h-10 rounded-full px-3 text-[13px] font-medium transition-colors hover:bg-overlay-hover hover:text-foreground", tab === "badges" ? "bg-accent-soft text-accent" : "text-foreground-muted")}>Milestones <span className="tabular-nums">{earnedBadges}/{p.badges.length}</span></button>
+          <button onClick={() => setTab("history")} aria-pressed={tab === "history"} className={cn("min-h-10 rounded-full px-3 text-[13px] font-medium transition-colors hover:bg-overlay-hover hover:text-foreground", tab === "history" ? "bg-accent-soft text-accent" : "text-foreground-muted")}>History</button>
+        </div>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button className="glass-control flex min-h-11 items-center gap-2 rounded-full px-4 text-[13px] font-semibold text-foreground" aria-label="More reward pages">
-              {tab === "overview" ? "Your progress" : tab === "badges" ? "Milestones" : tab === "league" ? "League" : tab === "history" ? "History" : tab === "invite" ? "Invite friends" : tab === "guide" ? "Docket Guides" : "More"}
+            <button className="glass-control flex min-h-11 items-center gap-2 rounded-full px-4 text-[13px] font-semibold text-foreground" aria-label="Rewards help and settings">
+              Help & settings
               <ChevronDown className="size-3.5" />
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start">
-            <DropdownMenuItem onSelect={() => setTab("overview")}>Your progress & daily goals</DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => setTab("badges")}>Milestones · {earnedBadges}/{p.badges.length}</DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => setTab("league")}>League</DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => setTab("invite")}>Invite friends</DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => setTab("guide")}>Docket Guides</DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => setTab("history")}>Progress history</DropdownMenuItem>
             <DropdownMenuItem onSelect={() => openUi("rewards-tour")}>How Rewards works</DropdownMenuItem>
             <DropdownMenuItem onSelect={() => setPrefsOpen(true)}>Rewards settings</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
-      </nav>
+      </div>
       <Dialog open={prefsOpen} onOpenChange={setPrefsOpen}>
         <DialogContent className="max-w-md">
           <DialogTitle>Rewards settings</DialogTitle>
@@ -155,8 +157,8 @@ function Rewards() {
       </Dialog>
 
       <AnimatePresence mode="wait" initial={false}>
-        <div key={tab} className="flex flex-col gap-6">
-          {tab === "overview" && <><div><h2 className="text-[20px] font-semibold tracking-tight text-foreground">Your progress</h2><p className="mt-1 text-[14px] text-foreground-muted">Small steps add up. Here’s how you’re doing.</p></div><Overview r={r} /></>}
+        <motion.div key={tab} initial={{ opacity: .96, transform: "translateY(3px)" }} animate={{ opacity: 1, transform: "translateY(0)" }} transition={SPRING} className="flex flex-col gap-5">
+          {tab === "overview" && <><div className="reward-glass rounded-[22px] p-5"><h2 className="text-[20px] font-semibold tracking-tight text-foreground">Your progress</h2><p className="mt-1 text-[14px] text-foreground-muted">Small steps add up. Here’s how you’re doing.</p></div><Overview r={r} /></>}
           {tab === "league" && <LeagueTab />}
           {tab === "badges" && <Badges r={r} />}
           {tab === "shop" && <Shop r={r} initials={initials} />}
@@ -164,7 +166,7 @@ function Rewards() {
           {tab === "invite" && <InviteHub embedded />}
           {tab === "guide" && <GuideHub embedded />}
           {tab === "history" && <History r={r} />}
-        </div>
+        </motion.div>
       </AnimatePresence>
     </div>
   );
@@ -465,7 +467,7 @@ function Shop({ r, initials }: { r: R; initials: string }) {
 
   return (
     <>
-      <div className="sticky top-2 z-10 flex flex-wrap items-center gap-2 rounded-[20px] bg-surface/85 p-2 shadow-[inset_0_0_0_1px_var(--border),0_10px_24px_-16px_rgba(15,23,42,0.35)] backdrop-blur-xl">
+      <div className="sticky top-2 z-10 flex flex-wrap items-center gap-2 rounded-[20px] bg-surface/85 p-2 shadow-[inset_0_0_0_1px_var(--border),0_10px_24px_-16px_rgba(15,23,42,0.35)] backdrop-blur-xl sm:static">
         <div className="flex items-center rounded-full bg-overlay-hover p-0.5 text-[12px] font-semibold">
           {(["all", "afford", "owned"] as const).map((f) => (
             <button key={f} aria-pressed={filter === f} onClick={() => setFilter(f)} className={cn("min-h-10 rounded-full px-3 py-1 transition-colors", filter === f ? "bg-surface text-foreground shadow-sm" : "text-foreground-muted")}>
@@ -473,7 +475,8 @@ function Shop({ r, initials }: { r: R; initials: string }) {
             </button>
           ))}
         </div>
-        <div className="flex w-full flex-wrap gap-2">
+        <button onClick={() => openUi("themes")} className="glass-control ml-auto inline-flex min-h-10 items-center gap-2 rounded-full px-3 text-[12px] font-semibold text-foreground">Theme studio <ArrowRight className="size-3.5" /></button>
+        <div className="flex min-w-0 flex-1 basis-[380px] flex-wrap gap-2">
           <label className="glass-field flex min-h-11 min-w-0 flex-1 basis-44 items-center gap-2 rounded-full px-3.5"><Search className="size-4 shrink-0 text-foreground-subtle" /><input value={query} onChange={event => setQuery(event.target.value)} type="search" placeholder="Search the shop" aria-label="Search the shop" className="min-w-0 flex-1 bg-transparent text-[16px] outline-none" /></label>
           <label className="glass-field flex min-h-11 min-w-0 flex-1 basis-44 items-center gap-2 rounded-full pl-4 pr-3 text-[13px] font-medium text-foreground-muted">
             Collection
@@ -484,14 +487,7 @@ function Shop({ r, initials }: { r: R; initials: string }) {
           </label>
         </div>
       </div>
-      <p className="text-[13px] leading-relaxed text-foreground-muted">Preview an item to see how it looks. Unlock with earned gems, then use it from My collection.</p>
-      {filter === "all" && category === "all" && !query && (
-        <button onClick={() => openUi("themes")} className="shop-feature flex items-center gap-4 p-3 text-left transition-colors hover:bg-overlay-hover">
-          <span className="block size-14 shrink-0 rounded-[14px] bg-cover bg-center" style={{ backgroundImage: `url(${sceneAsset("cedar", theme)})` }} />
-          <span className="min-w-0 flex-1"><span className="block text-[15px] font-semibold">Themes & glass</span><span className="mt-0.5 block text-[13px] leading-relaxed text-foreground-muted">Choose a background and adjust your workspace in Theme studio.</span></span>
-          <ArrowRight className="mr-2 size-4 shrink-0 text-foreground-muted" />
-        </button>
-      )}
+
 
       {!SHOP.some(i=>passes(i) && sections.some(sec=>(sec.id!=="guide" || isGuide) && (category==="all" || category===sec.id || !!query) && inSection(i,sec))) && <div className="glass relative rounded-[22px] p-6 text-center"><p className="text-[15px] font-semibold">No items match yet</p><p className="mt-1 text-[13px] text-foreground-muted">Try another search or browse the full collection.</p><button onClick={()=>{setQuery("");setFilter("all");setCategory("all")}} className="mt-3 rounded-full bg-overlay-hover px-4 py-2 text-[13px] font-medium">Show all items</button></div>}
 
@@ -500,8 +496,8 @@ function Shop({ r, initials }: { r: R; initials: string }) {
         const list = category==="all" && !query ? matching.slice(0, 6) : matching;
         if (!list.length) return null;
         return (
-        <section key={sec.id} className="scroll-mt-20">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <section key={sec.id} className="reward-section reward-glass scroll-mt-20 rounded-[26px] p-3 sm:p-4">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1">
             <h2 className="text-[16px] font-semibold tracking-[-0.02em] text-foreground">{sec.title}</h2>
             <span className="text-[12px] font-medium text-foreground-muted">{sec.hint}</span>
           </div>
@@ -542,7 +538,7 @@ function Shop({ r, initials }: { r: R; initials: string }) {
                     {buying === item.id ? <TileButton disabled label="Unlocking…" /> : item.guideOnly && !owned ? (
                       isGuide ? <TileButton label="Claim free" onClick={() => { void purchaseItem(item); }} /> : <TileButton disabled label="Guides only" />
                     ) : item.referral && !owned ? (
-                      <TileButton label={`Invite ${item.referral} friend${item.referral === 1 ? "" : "s"}`} onClick={() => router.push("/invite")} />
+                      <TileButton label={`Invite ${item.referral} friend${item.referral === 1 ? "" : "s"}`} onClick={() => router.push("/rewards?tab=invite")} />
                     ) : item.giftOnly && !owned ? (
                       <TileButton disabled label="Given by Docket" />
                     ) : item.kind === "perk" ? (

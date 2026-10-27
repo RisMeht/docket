@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.14.0";
+export const VERSION = "1.15.0";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,25 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.15.0",
+    date: "2026-10-26",
+    title: "Clearer glass, everything in reach",
+    summary: "Readable glass across the app, visible Rewards destinations and smoother search.",
+    highlights: [
+      { icon: "palette", title: "Read over any scene", text: "A continuous glass reading layer protects labels between cards. Shop headings and items share their own glass sections." },
+      { icon: "target", title: "Rewards, out in the open", text: "Progress, Shop, My collection, League, Invite friends and the Guide dashboard are all directly visible." },
+      { icon: "sparkles", title: "Smoother search", text: "Search opens and closes with the shared window motion, keeps a stable height and has a visible phone launcher and close button." },
+    ],
+    items: [
+      "Rewards keeps its full navigation visible on wider screens as you browse. Milestones, History and help/settings remain easy to reach. Invites and Guides also appear directly in More.",
+      "Shop controls take less space, bringing items higher on the page. Every collection heading, caption and item has a reading surface behind it.",
+      "Search retains its results through the closing transition, and its height stays steady as you type. League, Invites and Guides can be found through global search too.",
+      "Changing pages now starts at the new heading instead of inheriting the previous page’s scroll position.",
+      "The illustrated landing page adds a floating glass navigation bar and an automatic setup story, while keeping its original hero, feature artwork and clickable FAQ.",
+      "Embedded Invites and Guides use the correct heading level. A failed League request offers a retry instead of looking as though you opted out.",
+    ],
+  },
   {
     version: "1.14.0",
     date: "2026-10-26",

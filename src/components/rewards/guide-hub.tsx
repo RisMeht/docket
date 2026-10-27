@@ -55,10 +55,10 @@ const PERKS = [
   "A direct line for ideas and bugs, read first",
 ];
 
-function NotAGuide() {
+function NotAGuide({ embedded }: { embedded: boolean }) {
   return (
-    <div className="mx-auto w-full max-w-2xl px-4 pb-12 pt-6 md:px-8 md:pt-8">
-      <PageHeading eyebrow="Docket Guides" title="The regulars" subtitle="Guides are students picked by Docket for being here day after day." />
+    <div className={embedded ? "w-full" : "mx-auto w-full max-w-2xl px-4 pb-12 pt-6 md:px-8 md:pt-8"}>
+      <PageHeading level={embedded ? 2 : 1} eyebrow="Docket Guides" title="The regulars" subtitle="Guides are students picked by Docket for being here day after day." />
       <section className="glass mt-4 rounded-[var(--radius-xl)] p-6">
         <div className="flex items-center gap-3">
           <span className="flex size-12 items-center justify-center rounded-[15px] bg-amber-600 text-white">
@@ -90,7 +90,7 @@ export function GuideHub({ embedded = false }: { embedded?: boolean }) {
   const [idea, setIdea] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
 
-  if (me && !isGuide) return <NotAGuide />;
+  if (me && !isGuide) return <NotAGuide embedded={embedded} />;
   if (error && !data) return <div className={embedded ? "" : "px-4 py-6"}><LoadError title="Docket Guides" retry={mutate} embedded={embedded} /></div>;
   if (!data) return <div className="mx-auto mt-8 h-72 w-full max-w-5xl animate-pulse rounded-[var(--radius-xl)] bg-overlay-hover" />;
 
@@ -126,7 +126,8 @@ export function GuideHub({ embedded = false }: { embedded?: boolean }) {
   return (
     <div className={embedded ? "w-full" : "mx-auto w-full max-w-5xl px-4 pb-12 pt-6 md:px-8 md:pt-8"}>
       <PageHeading
-        eyebrow="Docket Guides"
+        level={embedded ? 2 : 1}
+        eyebrow="Guide dashboard"
         title={`Thanks for being here, ${me?.user?.name?.split(" ")[0] ?? "friend"}.`}
         subtitle={`Guide since ${DateTime.fromISO(data.since).toFormat("LLLL d, yyyy")}`}
         actions={<div className="flex flex-wrap gap-5 text-[13px] text-foreground-muted"><span><b className="text-foreground">{data.kudos.total}</b> kudos given</span><span><b className="text-foreground">{data.ideas}</b> ideas sent</span></div>}

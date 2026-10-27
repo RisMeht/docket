@@ -27,8 +27,8 @@ export default function MorePage() {
       { href: "/settings", label: "Settings", hint: "Account, Canvas and notifications", icon: Settings },
       { href: "/rewards?tab=overview", label: "Progress", hint: "Your Rewards milestones and earned gems", icon: Sparkles },
       { href: "/rewards?tab=locker", label: "My collection", hint: "Use the things you have unlocked", icon: Sparkles },
-      { href: "/invite", label: "Invite friends", hint: "Invite a friend to Docket", icon: UserPlus },
-      { href: "/guide", label: me?.user?.isGuide ? "Guide dashboard" : "Docket Guides", hint: "Guide tools and community", icon: Star },
+      { href: "/rewards?tab=invite", label: "Invite friends", hint: "Invite a friend to Docket", icon: UserPlus },
+      { href: "/rewards?tab=guide", label: me?.user?.isGuide ? "Guide dashboard" : "Docket Guides", hint: "Guide tools and community", icon: Star },
       { href: "/analytics", label: "Insights", hint: "Your workload over time", icon: BarChart3 },
       { href: "/updates", label: "What’s new", hint: "The latest Docket improvements", icon: Sparkles },
     ] },
@@ -48,7 +48,7 @@ export default function MorePage() {
       { href: "/hidden", label: "Hidden", hint: hiddenCount ? `${hiddenCount} hidden assignments` : "Assignments you have hidden", icon: EyeOff },
     ] },
   ];
-  const defaults = new Set(["/notes", "/rewards", "/settings", "/grades", "/files", "/activity", "/office-hours"]);
+  const defaults = new Set(["/notes", "/rewards", "/settings", "/rewards?tab=invite", "/rewards?tab=guide", "/grades", "/files", "/activity", "/office-hours"]);
   const search = query.trim().toLowerCase();
   const visibleGroups = groups.map(group => ({ ...group, items: group.items.filter(item => search ? `${item.label} ${item.hint} ${group.label}`.toLowerCase().includes(search) : defaults.has(item.href)) })).filter(group => group.items.length);
 

@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import { ArrowUp, Check, Lock, Megaphone, Star, Users } from "@/components/icons";
 import useSWR from "swr";
 import { fetcher } from "@/lib/types";
+import { LoadError } from "@/components/load-error";
 import { LeagueBadge } from "@/components/rewards/art";
 import { RewardAvatar } from "@/components/rewards/parts";
 import { useLeague } from "@/lib/use-league";
@@ -28,8 +29,9 @@ function useCountdown(endsAt: string | undefined) {
 }
 
 export function LeagueTab() {
-  const { league, isLoading, join, leave } = useLeague(true);
+  const { league, error, retry, isLoading, join, leave } = useLeague(true);
   const left = useCountdown(league?.endsAt);
+  if (error && !league) return <div className="reward-glass rounded-[26px] p-5"><LoadError title="League" retry={retry} embedded /></div>;
   if (isLoading && !league) return <div className="h-64 animate-pulse rounded-[26px] bg-overlay-hover" />;
 
   // ------------------------------------------------ not in a league yet

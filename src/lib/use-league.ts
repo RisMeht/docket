@@ -17,7 +17,7 @@ async function post(type: "join" | "leave" | "sync") {
 
 /** The weekly league (on by default, students can leave). */
 export function useLeague(enabled = true) {
-  const { data, mutate, isLoading } = useSWR<Payload>(enabled ? "/api/rewards/league" : null, fetcher, { revalidateOnFocus: false, dedupingInterval: 60_000 });
+  const { data, error, mutate, isLoading } = useSWR<Payload>(enabled ? "/api/rewards/league" : null, fetcher, { revalidateOnFocus: false, dedupingInterval: 60_000 });
   const league = data?.league ?? null;
   const act = useCallback(
     async (type: "join" | "leave" | "sync", ok?: string) => {
@@ -31,7 +31,7 @@ export function useLeague(enabled = true) {
     },
     [mutate]
   );
-  return { league, isLoading, join: () => act("join", "You're in the league"), leave: () => act("leave", "You left the league"), sync: () => act("sync") };
+  return { league, error, retry: mutate, isLoading, join: () => act("join", "You're in the league"), leave: () => act("leave", "You left the league"), sync: () => act("sync") };
 }
 
 /** Pushes this student's week to the league a moment after their XP changes. */
