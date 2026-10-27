@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { motion } from "framer-motion";
 import { Check, CheckCircle2, FileText, Moon, Star, Upload } from "@/components/icons";
 import { CALM_EASE } from "@/lib/motion";
@@ -10,18 +11,6 @@ import { cn } from "@/lib/utils";
 import { LivingOrb } from "@/components/agent/living-orb";
 
 const EASE = CALM_EASE;
-
-/** Supporting features retain Docket’s original illustrated, colorful cards. */
-function Card({ title, body, className, children, dark, spot: Spot, tint }: { title: string; body: string; className?: string; children: React.ReactNode; dark?: boolean; spot: (p: React.SVGProps<SVGSVGElement>) => React.ReactNode; tint: string }) {
-  return (
-    <Reveal className={cn("group relative flex min-w-0 flex-col overflow-hidden rounded-[24px] p-7 md:p-8", dark ? "text-white" : "text-[#1d1d1f]", className)} style={{ background: tint }}>
-      <Spot className="mb-5 size-16" />
-      <h3 className="text-[24px] font-semibold leading-tight tracking-[-0.025em]">{title}</h3>
-      <p className={cn("mt-2 max-w-sm text-[16px] leading-relaxed", dark ? "text-white/75" : "text-[#1d1d1f]/70")}>{body}</p>
-      <div data-ui className="relative mt-8 flex min-w-0 flex-1 items-end">{children}</div>
-    </Reveal>
-  );
-}
 
 /** Timed examples explain the workflow without asking visitors to operate it. */
 function TodayDemo() {
@@ -178,45 +167,68 @@ function GradesDemo() {
 export function LandingFeatures() {
   return (
     <section id="features" className="mx-auto max-w-6xl scroll-mt-28 px-5 pb-32 sm:px-6">
-      <Reveal className="mb-14 max-w-2xl">
-        <h2 className="text-balance text-[clamp(36px,5.4vw,64px)] font-semibold leading-[1.02] tracking-[-0.045em] text-[#1d1d1f]">
-          Your school day, a little clearer.
-        </h2>
+      <Reveal className="mb-10 grid items-end gap-6 md:mb-12 md:grid-cols-[1.2fr_0.8fr] md:gap-16">
+        <h2 className="max-w-xl text-balance text-[clamp(36px,5.4vw,64px)] font-semibold leading-[1.02] tracking-[-0.045em] text-[#1d1d1f]">Less looking.<br />More doing.</h2>
+        <p className="max-w-md text-[18px] leading-relaxed text-[#30343a]">A school day has enough moving parts. Your planner should bring them together.</p>
       </Reveal>
-      <div className="space-y-5">
-        <Reveal className="grid min-w-0 overflow-hidden rounded-[28px] bg-[#eef3ff] md:grid-cols-[0.9fr_1.1fr]">
-          <div className="flex flex-col justify-center p-7 sm:p-10 lg:p-12">
-            <SpotChecklist aria-hidden className="mb-7 size-20" />
-            <h3 className="max-w-sm text-balance text-[clamp(30px,3.5vw,44px)] font-semibold leading-[1.08] tracking-[-0.035em] text-[#1d1d1f]">Less looking.<br />More doing.</h3>
-            <p className="mt-4 max-w-sm text-[17px] leading-relaxed text-[#30343a]">Every class in one clear view. See what’s due, find unfinished work, and pick your next step.</p>
-            <p className="mt-6 text-[14px] font-medium text-[#355a99]">Your school day, already sorted.</p>
+
+      <Reveal className="overflow-hidden rounded-[28px] bg-[#eef3ff]">
+        <div className="grid items-center gap-6 p-7 sm:p-10 md:grid-cols-[1fr_0.8fr] md:gap-14 lg:px-12">
+          <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center"><SpotChecklist aria-hidden className="size-14 shrink-0 sm:size-16" /><h3 className="max-w-sm text-balance text-[clamp(28px,3.5vw,42px)] font-semibold leading-[1.08] tracking-[-0.035em] text-[#1d1d1f]">Know what’s next.</h3></div>
+          <p className="max-w-md text-[17px] leading-relaxed text-[#30343a]">Every class. Every due date. One clear list. Keep your whole week in view, or focus on a single class.</p>
+        </div>
+        <div data-ui className="grid min-w-0 items-start gap-5 bg-[#e1eaff] p-5 sm:p-8 md:grid-cols-[1.5fr_0.8fr] lg:p-10">
+          <TodayDemo />
+          <div className="rounded-2xl bg-[#1f2747] p-5 text-white sm:p-6">
+            <SpotMoon aria-hidden className="mb-5 size-12" />
+            <p className="text-[21px] font-semibold tracking-tight">A plan you can finish.</p>
+            <p className="mb-5 mt-2 text-[15px] leading-relaxed text-white/75">Pick your top three. Give each one a little time. Leave room for life.</p>
+            <PlanDemo />
           </div>
-          <div data-ui className="flex min-w-0 items-center bg-[#e1eaff] p-5 sm:p-8 lg:p-10"><TodayDemo /></div>
+        </div>
+      </Reveal>
+
+      <Reveal className="my-16 grid min-w-0 items-center gap-8 md:my-24 md:grid-cols-[0.8fr_1.2fr] md:gap-14">
+        <div className="max-w-md">
+          <SpotUpload aria-hidden className="mb-6 size-20" />
+          <h3 className="max-w-sm text-balance text-[clamp(28px,4.2vw,52px)] font-semibold leading-[1.04] tracking-[-0.04em] text-[#1d1d1f]">Finished?<br />Hand it in here.</h3>
+          <p className="mt-5 text-[17px] leading-relaxed text-[#30343a]">Add a file, paste a link, or write your answer. Docket sends it to Canvas and confirms when it’s turned in.</p>
+          <p className="mt-4 text-[14px] text-[#59534a]">For supported file, text and link assignments.</p>
+        </div>
+        <div data-ui className="min-w-0 rounded-[28px] bg-[#fff0c9] p-6 sm:p-10 lg:p-14"><TurnInDemo /></div>
+      </Reveal>
+
+      <Reveal className="overflow-hidden rounded-[28px] bg-[#f3f4f5]">
+        <div className="grid items-end gap-5 p-7 sm:p-10 md:grid-cols-2 md:gap-16 lg:p-12">
+          <h3 className="max-w-sm text-balance text-[clamp(28px,4.2vw,52px)] font-semibold leading-[1.04] tracking-[-0.04em] text-[#1d1d1f]">See the week.<br />Find your space.</h3>
+          <p className="max-w-md text-[17px] leading-relaxed text-[#30343a]">Canvas due dates and your own events, together. See a busy day coming before it becomes a late night.</p>
+        </div>
+        <div className="px-4 sm:px-8 lg:px-12"><Image src="/landing/calendar.jpg" width={2560} height={1640} sizes="(max-width: 768px) 95vw, 1056px" alt="Sample Docket calendar with classes, assignment deadlines and a weekly schedule." className="h-auto w-full rounded-t-[18px]" /></div>
+        <p className="px-7 py-4 text-[12px] text-[#595e65] sm:px-10">Sample workspace · Calendar</p>
+      </Reveal>
+
+      <Reveal className="mb-10 mt-16 grid gap-6 md:mt-24 md:grid-cols-[1.1fr_0.9fr] md:gap-16">
+        <h3 className="max-w-lg text-balance text-[clamp(28px,4.2vw,52px)] font-semibold leading-[1.04] tracking-[-0.04em] text-[#1d1d1f]">Keep the context.<br />Lose the tab shuffle.</h3>
+        <p className="max-w-md self-end text-[17px] leading-relaxed text-[#30343a]">Teacher feedback, questions and grades belong beside the work. Everything you need to keep moving, close at hand.</p>
+      </Reveal>
+      <div className="grid gap-5 md:grid-cols-[1.1fr_0.9fr]">
+        <Reveal className="flex min-w-0 flex-col rounded-[24px] bg-[#ffecea] p-7 sm:p-9">
+          <SpotMail aria-hidden className="mb-5 size-14" />
+          <h4 className="text-[26px] font-semibold tracking-[-0.025em] text-[#1d1d1f]">Your teachers, closer.</h4>
+          <p className="mb-8 mt-3 max-w-md text-[16px] leading-relaxed text-[#30343a]">Comments, messages and announcements in one Inbox. Reply without leaving.</p>
+          <div data-ui className="mt-auto"><CommentDemo /></div>
         </Reveal>
-        <Reveal className="grid min-w-0 overflow-hidden rounded-[28px] bg-[#fff5d9] md:grid-cols-[1.1fr_0.9fr]">
-          <div className="flex flex-col justify-center p-7 sm:p-10 lg:col-start-2 lg:p-12 md:col-start-2 md:row-start-1">
-            <SpotUpload aria-hidden className="mb-7 size-20" />
-            <h3 className="max-w-sm text-balance text-[clamp(30px,3.5vw,44px)] font-semibold leading-[1.08] tracking-[-0.035em] text-[#1d1d1f]">Finished?<br />Hand it in here.</h3>
-            <p className="mt-4 max-w-sm text-[17px] leading-relaxed text-[#30343a]">Add a file, paste a link, or write your answer. Docket sends it to Canvas and confirms when it’s turned in.</p>
-            <p className="mt-6 text-[14px] font-medium text-[#795315]">One less tab. One less thing to remember.</p>
-          </div>
-          <div data-ui className="flex min-w-0 items-center justify-center bg-[#ffedbd] p-5 sm:p-8 md:col-start-1 md:row-start-1 lg:p-10"><div className="w-full max-w-md"><TurnInDemo /></div></div>
+        <Reveal className="flex min-w-0 flex-col rounded-[24px] bg-[#e6f7fa] p-7 sm:p-9">
+          <SpotAsk aria-hidden className="mb-5 size-14" />
+          <h4 className="text-[26px] font-semibold tracking-[-0.025em] text-[#1d1d1f]">A little help, on hand.</h4>
+          <p className="mb-8 mt-3 max-w-md text-[16px] leading-relaxed text-[#30343a]">Ask Docket what’s due, find an assignment, or make a plan for tonight.</p>
+          <div data-ui className="mt-auto"><AssistantDemo /></div>
         </Reveal>
       </div>
-      <div className="mt-5 grid gap-5 md:grid-cols-6">
-        <Card className="md:col-span-3" spot={SpotMail} tint="#ffecea" title="Hear from teachers." body="Comments, messages and announcements in one Inbox. Reply without leaving.">
-          <CommentDemo />
-        </Card>
-        <Card className="md:col-span-3" spot={SpotAsk} tint="#e6f7fa" title="Ask Docket." body="It knows your classes. Ask what's due, mark things done, or have it plan your night.">
-          <AssistantDemo />
-        </Card>
-        <Card className="md:col-span-3" dark spot={SpotMoon} tint="#1f2747" title="Plan tomorrow." body="Two minutes before bed: wrap up today, pick your top three.">
-          <PlanDemo />
-        </Card>
-        <Card className="md:col-span-3" spot={SpotGrade} tint="#e7f7ee" title="Grades at a glance." body="Every class, current grade, recent scores.">
-          <GradesDemo />
-        </Card>
-      </div>
+      <Reveal className="mt-5 grid items-center gap-8 rounded-[24px] bg-[#e7f7ee] p-7 sm:p-10 md:grid-cols-2 md:gap-16">
+        <div className="flex flex-col items-start gap-5 sm:flex-row"><SpotGrade aria-hidden className="size-14 shrink-0" /><div><h4 className="text-[26px] font-semibold tracking-[-0.025em] text-[#1d1d1f]">See how you’re doing.</h4><p className="mt-3 max-w-sm text-[16px] leading-relaxed text-[#30343a]">Current grades and recent scores, without digging through every class.</p></div></div>
+        <div data-ui><GradesDemo /></div>
+      </Reveal>
     </section>
   );
 }

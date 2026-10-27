@@ -37,7 +37,7 @@ export function LandingIntegrations() {
 /* ---------- Statement: words light up as you scroll (Apple style) ---------- */
 
 const STATEMENT =
-  "Canvas has everything your teachers post. It just hides it across a dozen pages. Docket puts it in one list, in order, so you always know what's next.";
+  "Your schoolwork shouldn’t take all day to organize. Docket brings it together, so you can spend less time finding your work and more time getting on with your day.";
 
 function Word({ word, progress, range }: { word: string; progress: MotionValue<number>; range: [number, number] }) {
   const opacity = useTransform(progress, range, [0.3, 1]);
@@ -56,7 +56,7 @@ export function LandingStatement() {
   const words = STATEMENT.split(" ");
   return (
     <section className="px-5 pb-32 sm:px-6">
-      <p ref={ref} className="landing-statement mx-auto max-w-4xl text-balance text-[clamp(28px,4.6vw,52px)] font-semibold leading-[1.12] tracking-[-0.035em] text-[#1d1d1f]">
+      <p ref={ref} className="landing-statement mx-auto max-w-4xl text-balance text-[clamp(24px,3.2vw,36px)] font-semibold leading-[1.12] tracking-[-0.035em] text-[#1d1d1f]">
         {words.map((w, i) => (
           <Word key={i} word={w} progress={scrollYProgress} range={[i / words.length, (i + 1) / words.length]} />
         ))}

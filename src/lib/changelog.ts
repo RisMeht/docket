@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.17.0";
+export const VERSION = "1.18.0";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,18 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.18.0",
+    date: "2026-10-26",
+    title: "More space for your day",
+    summary: "A compact sidebar, a class filter for Today, and a clearer look at Docket.",
+    items: [
+      "Sidebar shortcuts are smaller and closer together. Class rows are more compact too, with the full class list, custom order and bottom More/Settings preserved.",
+      "Filter Today’s task list by a class or Personal tasks across every tab. Clear filter brings everything back. Greeting totals and reminders always cover all classes.",
+      "The illustrated landing page now pairs larger product scenes with clearer typography: a daily list and evening plan, supported Canvas submissions, a full calendar preview, teacher replies, the assistant and grades.",
+      "The cycling illustrated hero now shows a sharp, live-rendered animated submission sequence: open, attach, send, receive confirmation, then automatically close and check off. No real work is submitted. Themes now move through a wide scroll-driven carousel with neighbouring previews in view. The FAQ stays clickable.",
+    ],
+  },
   {
     version: "1.17.0",
     date: "2026-10-26",

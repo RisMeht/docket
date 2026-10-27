@@ -7,7 +7,7 @@ import { DocketMark } from "@/components/logo";
 export function LandingNav() {
   return (
     <div className="pointer-events-none fixed inset-x-0 top-0 z-50 flex justify-center px-3 pt-3 sm:px-5 sm:pt-4">
-      <nav className="pointer-events-auto flex w-full max-w-[1280px] items-center justify-between rounded-full bg-white/90 px-3 py-2 shadow-[inset_0_1px_0_rgba(255,255,255,.9),inset_0_0_0_.5px_rgba(16,17,20,.08),0_8px_30px_-20px_rgba(16,17,20,.3)] backdrop-blur-xl sm:px-4">
+      <nav className="pointer-events-auto flex w-full max-w-[1280px] items-center justify-between rounded-2xl bg-white/95 px-3 py-2 backdrop-blur-xl sm:px-4">
         <a href="#top" className="flex items-center gap-2" aria-label="Docket home">
           <DocketMark size={26} />
           <span className="text-[16px] font-semibold tracking-[-0.02em] text-[#1d1d1f]">Docket</span>

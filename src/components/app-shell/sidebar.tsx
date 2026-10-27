@@ -22,7 +22,7 @@ import { WorkspaceSwitcher } from "@/components/app-shell/workspace-switcher";
 const MORE = { href: "/more", label: "More", icon: LayoutGrid, tourId: undefined };
 const SETTINGS = { href: "/settings", label: "Settings", icon: Settings, tourId: undefined };
 
-const ROW = "relative z-[1] flex items-center min-h-11 gap-3 rounded-[12px] px-3 py-2.5 text-[14px] font-medium transition-colors duration-200";
+const ROW = "relative z-[1] flex items-center min-h-9 gap-2.5 rounded-[10px] px-3 py-1.5 text-[13px] font-medium transition-colors duration-200";
 
 function NavLink({
   href,
@@ -51,7 +51,7 @@ function NavLink({
       aria-current={active ? "page" : undefined}
       className={cn(ROW, active ? "text-foreground" : "text-foreground-muted hover:bg-overlay-hover hover:text-foreground")}
     >
-      <Icon className={cn("size-[18px] shrink-0 transition-colors duration-200", active && "text-accent")} weight={active ? "bold" : "linear"} />
+      <Icon className={cn("size-[17px] shrink-0 transition-colors duration-200", active && "text-accent")} weight={active ? "bold" : "linear"} />
       <span className="min-w-0 flex-1 truncate">{label}</span>
       {hint}
       {!!count && (
@@ -187,7 +187,7 @@ export function Sidebar() {
                     data-active={active || undefined}
                     aria-current={active ? "page" : undefined}
                     tabIndex={coursesOpen ? undefined : -1}
-                    className={cn(ROW, "min-h-9 py-1.5", active ? "text-foreground" : "text-foreground-muted hover:bg-overlay-hover hover:text-foreground")}
+                    className={cn(ROW, "min-h-8 py-1", active ? "text-foreground" : "text-foreground-muted hover:bg-overlay-hover hover:text-foreground")}
                   >
                     <span className="flex size-4 shrink-0 items-center justify-center">
                       <span className="size-2 rounded-full" style={{ background: c.color }} />
@@ -210,7 +210,7 @@ export function Sidebar() {
       <div data-sidebar-scroll className="min-h-0 flex-1 scroll-py-3 overflow-y-auto overscroll-contain px-3 pb-2 pt-2">
         <PillGroup watch={`${selected}|${coursesOpen}|${activeCourses.map(course => course.id).join()}|${prefs.shortcuts.join()}|${prefs.classesFirst}`}>
           {prefs.classesFirst && classList}
-          <nav aria-label="Main" className={cn("flex flex-col gap-1", prefs.classesFirst && "mt-3")}>{NAV.filter(item => item.href !== "/rewards" || showRewards).map(link)}</nav>
+          <nav aria-label="Main" className={cn("flex flex-col gap-0.5", prefs.classesFirst && "mt-3")}>{NAV.filter(item => item.href !== "/rewards" || showRewards).map(link)}</nav>
           {!prefs.classesFirst && classList}
 
         </PillGroup>

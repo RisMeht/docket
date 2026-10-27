@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import Image from "next/image";
-import { motion, useMotionValue, useMotionValueEvent, useScroll, useSpring, useTransform, type MotionValue } from "framer-motion";
+import { motion, useMotionValue, useMotionValueEvent, useScroll, useSpring, useTransform } from "framer-motion";
 import { Check, Moon, Sun, CalendarRange, Mail, StickyNote, GraduationCap, Flame } from "@/components/icons";
 import { DeskScene } from "@/components/landing/art";
 import { useLandingMotion } from "@/components/landing/landing-motion";
@@ -16,14 +16,13 @@ const SCENES = [
   { id: "observatory", label: "Observatory", dark: true, range: [.71, .83, 1], opacity: [0, 1, 1] },
 ];
 
-function ThemeFrame({ scene, progress, index }: { scene: (typeof SCENES)[number]; progress: MotionValue<number>; index: number }) {
-  const opacity = useTransform(progress, scene.range, scene.opacity);
+function ThemeFrame({ scene, index }: { scene: (typeof SCENES)[number]; index: number }) {
   const pages = index === 0 ? [{ icon: Sun, label: "Today" }, { icon: CalendarRange, label: "Calendar" }, { icon: Mail, label: "Inbox" }]
     : index === 1 ? [{ icon: Sun, label: "Today" }, { icon: GraduationCap, label: "Grades" }, { icon: StickyNote, label: "Notes" }]
     : index === 2 ? [{ icon: Sun, label: "Today" }, { icon: StickyNote, label: "Notes" }, { icon: Mail, label: "Inbox" }]
     : [{ icon: Sun, label: "Today" }, { icon: CalendarRange, label: "Calendar" }, { icon: Flame, label: "Rewards" }];
   return (
-    <motion.div style={{ opacity }} data-theme-frame={scene.id} className="absolute inset-0 isolate flex flex-col justify-between gap-5 overflow-hidden p-5 sm:p-8" aria-hidden={index !== 0}>
+    <div data-theme-frame={scene.id} className="relative isolate flex h-[min(480px,calc(100svh-156px))] min-h-[350px] flex-col justify-between gap-5 overflow-hidden rounded-[24px] p-5 sm:p-8">
       <Image src={sceneAsset(scene.id, scene.dark ? "dark" : "light")} alt="" fill sizes="(min-width: 1152px) 1100px, 100vw" className="-z-10 object-cover" />
       <div className="flex items-center justify-between gap-3 text-[13px] font-semibold text-[#1d1d1f]">
         <span className="rounded-full bg-white/90 px-4 py-2">{scene.label}</span>
@@ -43,11 +42,12 @@ function ThemeFrame({ scene, progress, index }: { scene: (typeof SCENES)[number]
         </div>
       </div>
       <p className="self-end rounded-full bg-black/60 px-3 py-1 text-[12px] text-white">Sample preview</p>
-    </motion.div>
+    </div>
   );
 }
 
-/** A native-scroll story: no carousel controls, clicks or scroll interception. */
+/** A wide, peeking carousel tied to native vertical scroll. Reduced motion
+ * keeps all four previews available in a simple, swipeable horizontal rail. */
 export function LandingThemes() {
   const stage = useRef<HTMLDivElement>(null);
   const { enabled, reduced } = useLandingMotion();
@@ -56,21 +56,24 @@ export function LandingThemes() {
   const progress = useMotionValue(0);
   useMotionValueEvent(smooth, "change", value => { if (enabled) progress.set(value); });
   useEffect(() => { if (enabled) progress.set(smooth.get()); }, [enabled, progress, smooth]);
+  const x = useTransform(progress, [0, 1], ["0%", "-71.59%"]);
   return (
     <section id="themes" className="mx-auto max-w-6xl scroll-mt-28 px-5 pb-24 sm:px-6 md:pb-28">
       <Reveal className="mb-9 flex items-end justify-between gap-8">
         <div className="max-w-2xl">
-          <h2 className="text-balance text-[clamp(36px,5.4vw,64px)] font-semibold leading-[1.02] tracking-[-0.045em] text-[#1d1d1f]">A workspace that feels like yours.</h2>
+          <h2 className="text-balance text-[clamp(36px,5.4vw,64px)] font-semibold leading-[1.02] tracking-[-0.045em] text-[#1d1d1f]">Make it your own.</h2>
           <p className="mt-4 max-w-xl text-[17px] leading-relaxed text-[#1d1d1f]/70">Choose your backdrop. Keep your favourite pages close. Make space for the way you work.</p>
         </div>
         <DeskScene aria-hidden className="hidden w-44 shrink-0 lg:block" />
       </Reveal>
       <div ref={stage} className={reduced ? "relative" : "relative h-[180svh] min-h-[900px]"}>
         <div className={reduced ? "relative" : "sticky top-24"}>
-          <div data-ui role="img" aria-label="Docket customization examples: sidebar shortcuts and themes change with your scroll. Paper and Coast in light mode, Cedar and Observatory in dark mode." className="relative h-[min(480px,calc(100svh-156px))] min-h-[350px] overflow-hidden rounded-[28px] bg-[#f1f3f5]">
-            {SCENES.map((scene, index) => <ThemeFrame key={scene.id} scene={scene} index={index} progress={progress} />)}
-            {!reduced && <div className="absolute inset-x-0 bottom-0 h-1 bg-white/25"><motion.span style={{ scaleX: progress }} className="block h-full origin-left bg-white/85" /></div>}
+          <div data-ui role="region" aria-roledescription="carousel" aria-label="Docket themes: Paper, Coast, Cedar and Observatory" tabIndex={reduced ? 0 : undefined} className={reduced ? "overflow-x-auto overscroll-x-contain rounded-[28px]" : "overflow-hidden rounded-[28px]"}>
+            <motion.div style={reduced ? { width: "352%" } : { width: "352%", x }} className="flex">
+              {SCENES.map((scene, index) => <div key={scene.id} className="w-1/4 shrink-0 px-2 first:pl-0 last:pr-0 sm:px-3"><ThemeFrame scene={scene} index={index} /></div>)}
+            </motion.div>
           </div>
+          <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] font-medium text-[#30343a]">{SCENES.map(scene => <span key={scene.id} className="flex items-center gap-1.5">{scene.dark ? <Moon className="size-3" /> : <Sun className="size-3" />}{scene.label}</span>)}</div>
           <p className="mt-4 text-[14px] leading-relaxed text-[#1d1d1f]/65">Your pages. Your class order. Your kind of calm. Adjust the glass, change the spacing, or bring a photo of your own.</p>
         </div>
       </div>

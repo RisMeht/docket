@@ -6,7 +6,7 @@ import { motion, useScroll, useSpring, useTransform } from "framer-motion";
 import { CALM_EASE } from "@/lib/motion";
 import { useLandingMotion, useLandingSequence } from "@/components/landing/landing-motion";
 import { ArrowRight } from "@/components/icons";
-import { HeroProductVideo } from "@/components/landing/hero-video";
+import { HeroProductTour } from "@/components/landing/hero-tour";
 import { HandWithCheck, PaperPlane, Sparkle, StudentPeek } from "@/components/landing/art";
 
 const EASE = CALM_EASE;
@@ -107,21 +107,21 @@ export function LandingHero() {
         <p className="mt-4 text-[13px] text-[#30343a]/65">Free to use. Made by a student, for students.</p>
       </div>
 
-      <div ref={stage} className="relative mx-auto mt-10 max-w-[1080px] [perspective:1800px] md:mt-12">
+      <div ref={stage} className="relative mx-auto mt-10 max-w-[1120px] [perspective:1800px] md:mt-12">
         <motion.div
           style={{ rotateX, scale, y, transformOrigin: "50% 0%" }}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 0.75, delay: 0.28, ease: EASE }}
-          className="relative mx-auto w-[82%] overflow-hidden rounded-[24px] bg-white shadow-[0_0_0_1px_rgba(16,17,20,0.08),0_30px_80px_-40px_rgba(25,49,76,0.45)] sm:w-full sm:rounded-[18px]"
+          className="relative mx-auto w-full overflow-hidden rounded-[24px] bg-white shadow-[0_0_0_1px_rgba(16,17,20,0.08),0_30px_80px_-40px_rgba(25,49,76,0.45)] sm:w-full sm:rounded-[18px]"
         >
-          <HeroProductVideo />
+          <HeroProductTour />
         </motion.div>
         {/* The characters, leaning on the window (a smaller pair on phones). */}
-        <div aria-hidden className="pointer-events-none absolute -left-1 top-[10%] w-[72px] sm:hidden">
+        <div aria-hidden className="pointer-events-none absolute -left-1 top-[10%] w-[72px] hidden">
           <StudentPeek className="w-full" />
         </div>
-        <div aria-hidden className="pointer-events-none absolute -right-1 top-[46%] w-[62px] sm:hidden">
+        <div aria-hidden className="pointer-events-none absolute -right-1 top-[46%] w-[62px] hidden">
           <HandWithCheck className="w-full" />
         </div>
         <motion.div aria-hidden initial={enabled ? { opacity: 0, transform: "translateX(-16px)" } : false} animate={{ opacity: 1, transform: "translateX(0)" }} transition={{ duration: 0.9, delay: 0.6, ease: EASE }} className="pointer-events-none absolute -left-[150px] top-[4%] hidden xl:block">
