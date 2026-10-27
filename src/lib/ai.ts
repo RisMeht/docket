@@ -1,11 +1,9 @@
 import { resolveNaturalDate } from "@/lib/natural-date";
 import { requestAi } from "@/lib/ai-provider";
-export { isAiConfigured } from "@/lib/ai-provider";
+export { isAiConfigured, isPaidAiFallbackEnabled } from "@/lib/ai-provider";
 
-// Cheaper than gpt-4o-mini on OpenRouter ($0.10/$0.40 vs $0.15/$0.60 per
-// million tokens) and noticeably better at picking and calling tools.
-// DOCKET_AI_MODEL overrides it. The older OPENROUTER_MODEL variable is
-// deliberately ignored so a stale value in Vercel can't pin the old model.
+// Google is the default transport. These router model IDs are used only
+// when the owner explicitly enables paid fallback for a deployment.
 const DEFAULT_MODEL = "google/gemini-2.5-flash-lite";
 const FREE_DEFAULT_MODEL = "google/gemini-3.5-flash-lite";
 const FREE_AGENT_MODEL = "google/gemini-3.8-flash";
@@ -105,7 +103,7 @@ export type AgentReply = AgentMessage & { finish?: string; usage?: { in: number;
  * by the caller after one valid response, so switching cannot repeat an action. */
 export async function chatWithTools(messages: AgentMessage[], tools: ToolDef[], opts: { model?: string } = {}): Promise<AgentReply> {
   const model = opts.model || process.env.DOCKET_AI_MODEL || AGENT_MODEL;
-  // An explicitly requested recovery model belongs to the paid provider.
+  // A non-Google recovery model is still subject to the paid-fallback gate.
   const freeModel = opts.model && !opts.model.startsWith("google/")
     ? undefined : opts.model?.startsWith("google/") || process.env.DOCKET_AI_MODEL?.startsWith("google/") ? model : FREE_AGENT_MODEL;
   return requestAi({

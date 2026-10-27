@@ -3,6 +3,7 @@ import { UnsafeUrlError } from "@/lib/net-guard";
 import type { User } from "@prisma/client";
 import { getCurrentUser } from "@/lib/auth";
 import { ZodError } from "zod";
+import { AiUnavailableError } from "@/lib/ai-provider";
 import { CanvasApiError } from "@/lib/canvas/client";
 
 export class UnauthorizedError extends Error {}
@@ -22,6 +23,7 @@ export function jsonError(message: string, status = 400) {
 
 /** Wraps a route handler body with consistent error -> HTTP status mapping. */
 export function handleApiError(err: unknown): NextResponse {
+  if (err instanceof AiUnavailableError) return jsonError(err.message, 503);
   if (err instanceof UnauthorizedError) return jsonError("Unauthorized", 401);
   if (err instanceof ForbiddenError) return jsonError(err.message, 403);
   if (err instanceof ZodError) {

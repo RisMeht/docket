@@ -12,7 +12,7 @@ import { classifyAssignment, needsCanvasSubmission } from "@/lib/status";
 import { syncCanvasForUser } from "@/lib/canvas/sync";
 import { markModuleItemDoneOnCanvas, unmarkModuleItemDoneOnCanvas } from "@/lib/canvas/module-completion";
 import { syncAssignmentPlannerComplete } from "@/lib/canvas/planner-completion";
-import { isAiConfigured, chatWithTools, AGENT_MODEL, type AgentMessage, type ToolDef } from "@/lib/ai";
+import { isAiConfigured, isPaidAiFallbackEnabled, chatWithTools, AGENT_MODEL, type AgentMessage, type ToolDef } from "@/lib/ai";
 import { resolveNaturalDate } from "@/lib/natural-date";
 import { docketEventsEnabled, docketEventSchema } from "@/lib/docket-events";
 import { hiddenEventsFromJson, titleKey } from "@/lib/hidden-events";
@@ -1202,7 +1202,7 @@ const MAX_TURNS = 6;
 // retried once on this one. Empty when the main model is already it.
 // A different family on purpose (cheap, steady with tools), so the same
 // quirk that blanked the first answer doesn't hit twice.
-const ESCALATE_MODEL = !process.env.OPENROUTER_API_KEY || (process.env.DOCKET_AI_MODEL || AGENT_MODEL) === "openai/gpt-4.1-mini" ? "" : "openai/gpt-4.1-mini";
+const ESCALATE_MODEL = !isPaidAiFallbackEnabled() || (process.env.DOCKET_AI_MODEL || AGENT_MODEL) === "openai/gpt-4.1-mini" ? "" : "openai/gpt-4.1-mini";
 
 // Static, so it forms an identical prompt prefix on every call — the
 // provider caches it and bills repeat reads at a fraction of the price.

@@ -5,8 +5,20 @@ const ROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 // Best effort per warm server instance; no database writes or background polling.
 const cooldowns = new Map<string, number>();
 
+export class AiUnavailableError extends Error {
+  constructor() {
+    super("AI is temporarily busy. Please try again in a moment.");
+    this.name = "AiUnavailableError";
+  }
+}
+
+/** A saved router key is not permission to spend credit. */
+export function isPaidAiFallbackEnabled(): boolean {
+  return process.env.DOCKET_AI_PAID_FALLBACK === "true" && Boolean(process.env.OPENROUTER_API_KEY);
+}
+
 export function isAiConfigured(): boolean {
-  return Boolean(process.env.GEMINI_API_KEY || process.env.OPENROUTER_API_KEY);
+  return Boolean(process.env.GEMINI_API_KEY || isPaidAiFallbackEnabled());
 }
 
 function retryDelay(value: string | null): number {
@@ -15,7 +27,7 @@ function retryDelay(value: string | null): number {
   return Number.isFinite(delay) && delay > 0 ? Math.min(delay, 86_400_000) : 60_000;
 }
 
-/** Try Google once, then the paid provider only on failure. The supplied reader
+/** Try Google once. Paid failover requires an explicit deployment opt-in. The supplied reader
  * validates output before accepting it, so blank/malformed replies also fail over.
  * freeModel is omitted for an explicit non-Google recovery model. */
 export async function requestAi<T>(
@@ -26,7 +38,8 @@ export async function requestAi<T>(
 ): Promise<T> {
   if (!isAiConfigured()) throw new Error("AI is not configured");
   const deadline = Date.now() + timeoutMs;
-  let lastError = new Error("The AI didn't answer");
+  const allowPaid = isPaidAiFallbackEnabled();
+  let lastError: Error = new AiUnavailableError();
   if (process.env.GEMINI_API_KEY && freeModel && (cooldowns.get(freeModel) ?? 0) <= Date.now()) {
     try {
       // Google's compatibility API has its own thinking option. Sending the
@@ -45,7 +58,7 @@ export async function requestAi<T>(
         headers: { Authorization: `Bearer ${process.env.GEMINI_API_KEY}`, "Content-Type": "application/json" },
         body: JSON.stringify(googleBody),
         cache: "no-store",
-        signal: AbortSignal.timeout(Math.min(10_000, Math.floor(timeoutMs / 2))),
+        signal: AbortSignal.timeout(allowPaid ? Math.min(10_000, Math.floor(timeoutMs / 2)) : timeoutMs),
       });
       if (!res.ok) {
         // Status alone helps verify that fallback really is necessary without
@@ -63,12 +76,12 @@ export async function requestAi<T>(
       return result;
     } catch (err) {
       // Never expose upstream bodies, prompts or credentials in logs/errors.
-      console.warn("[ai] using fallback", { reason: err instanceof Error ? err.name : "Error" });
-      lastError = new Error("Primary AI is temporarily unavailable");
+      console.warn("[ai] primary unavailable", { paidFallback: allowPaid, reason: err instanceof Error ? err.name : "Error" });
+      lastError = new AiUnavailableError();
     }
   }
 
-  if (!process.env.OPENROUTER_API_KEY) throw lastError;
+  if (!allowPaid) throw lastError;
   for (let attempt = 0; attempt < 2 && Date.now() < deadline; attempt++) {
     try {
       const res = await fetch(process.env.OPENROUTER_URL || ROUTER_URL, {

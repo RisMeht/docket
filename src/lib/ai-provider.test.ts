@@ -21,6 +21,7 @@ beforeEach(async () => {
   vi.stubGlobal("fetch", fetchMock);
   vi.stubEnv("GEMINI_API_KEY", "test-free-key");
   vi.stubEnv("OPENROUTER_API_KEY", "test-fallback-key");
+  vi.stubEnv("DOCKET_AI_PAID_FALLBACK", "true");
   vi.stubEnv("DOCKET_AI_MODEL", "");
   vi.stubEnv("GEMINI_API_URL", "");
   vi.stubEnv("OPENROUTER_URL", "");
@@ -36,7 +37,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe("free-first AI", () => {
+describe("Google first with explicitly enabled paid fallback", () => {
   it("does not spend router credit when Google answers, with a bounded thinking allowance", async () => {
     fetchMock.mockResolvedValueOnce(answer());
     const reply = await ai.chatWithTools(messages, []);
@@ -182,7 +183,7 @@ describe("free-first AI", () => {
   it("does not attempt paid calls without a router key", async () => {
     vi.stubEnv("OPENROUTER_API_KEY", "");
     fetchMock.mockResolvedValueOnce(new Response("quota", { status: 429 }));
-    await expect(ai.chatWithTools(messages, [])).rejects.toThrow("temporarily unavailable");
+    await expect(ai.chatWithTools(messages, [])).rejects.toThrow("temporarily busy");
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
@@ -228,5 +229,68 @@ describe("free-first AI", () => {
       .mockResolvedValueOnce(new Response("private upstream response", { status: 402 }));
     await expect(ai.chatWithTools(messages, [])).rejects.toThrow("Fallback AI request failed (402)");
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+});
+
+
+describe("Google only by default", () => {
+  beforeEach(() => vi.stubEnv("DOCKET_AI_PAID_FALLBACK", ""));
+
+  it.each(["", "false", "1", "TRUE"])("does not treat %j as permission to spend router credit", async (value) => {
+    vi.stubEnv("DOCKET_AI_PAID_FALLBACK", value);
+    expect(ai.isPaidAiFallbackEnabled()).toBe(false);
+    fetchMock.mockResolvedValueOnce(new Response("busy", { status: 503 }));
+    await expect(ai.chatWithTools(messages, [])).rejects.toMatchObject({ name: "AiUnavailableError" });
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([GOOGLE]);
+  });
+
+  it.each([401, 403, 404, 429, 500, 503])("never bills the router after Google HTTP %i", async (status) => {
+    fetchMock.mockResolvedValueOnce(new Response("unavailable", { status }));
+    await expect(ai.chatWithTools(messages, [])).rejects.toThrow("temporarily busy");
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([GOOGLE]);
+  });
+
+  it.each([new TypeError("offline"), new DOMException("timed out", "TimeoutError")])("does not spend on network failures", async err => {
+    fetchMock.mockRejectedValueOnce(err);
+    await expect(ai.chatWithTools(messages, [])).rejects.toThrow("temporarily busy");
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([GOOGLE]);
+  });
+
+  it("does not spend after an unusable Google response", async () => {
+    fetchMock.mockResolvedValueOnce(Response.json({ choices: [] }));
+    await expect(ai.chatWithTools(messages, [])).rejects.toThrow("temporarily busy");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not bypass the gate with an explicitly requested paid recovery model", async () => {
+    await expect(ai.chatWithTools(messages, [], { model: "openai/gpt-4.1-mini" })).rejects.toThrow("temporarily busy");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("does not count an old router key as a configured Google installation", async () => {
+    vi.stubEnv("GEMINI_API_KEY", "");
+    expect(ai.isAiConfigured()).toBe(false);
+    await expect(ai.chatWithTools(messages, [])).rejects.toThrow("not configured");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("gives Google the full timeout when no paid fallback needs a reserve", async () => {
+    const timeout = vi.spyOn(AbortSignal, "timeout");
+    fetchMock.mockResolvedValueOnce(answer());
+    await ai.chatWithTools(messages, []);
+    expect(timeout).toHaveBeenCalledWith(30_000);
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([GOOGLE]);
+  });
+
+  it("does not spend during rate-limit cooldown and recovers on Google", async () => {
+    vi.useFakeTimers();
+    fetchMock.mockResolvedValueOnce(new Response("quota", { status: 429, headers: { "Retry-After": "60" } }));
+    await expect(ai.chatWithTools(messages, [])).rejects.toThrow("temporarily busy");
+    await expect(ai.chatWithTools(messages, [])).rejects.toThrow("temporarily busy");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(60_001);
+    fetchMock.mockResolvedValueOnce(answer());
+    await expect(ai.chatWithTools(messages, [])).resolves.toHaveProperty("content");
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([GOOGLE, GOOGLE]);
   });
 });
