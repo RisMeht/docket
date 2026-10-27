@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.16.0";
+export const VERSION = "1.16.1";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,17 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.16.1",
+    date: "2026-10-26",
+    title: "An assistant that can recover",
+    summary: "Another Google model can answer when the first is busy, with no automatic paid fallback.",
+    items: [
+      "When its Google model is overloaded, the assistant tries another Google model within the same request deadline. Conversation and tool results carry through.",
+      "Failed requests stay in a small notice inside the conversation. Your message remains in the composer, and the whole panel no longer flashes red.",
+      "Paid OpenRouter fallback stays disabled unless explicitly enabled in the deployment settings.",
+    ],
+  },
   {
     version: "1.16.0",
     date: "2026-10-26",

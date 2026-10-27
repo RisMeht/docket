@@ -2932,7 +2932,7 @@ html[data-perf="lite"] .scene-picture {
   transition: opacity 600ms ease;
 }
 /* Done (the assistant did something): one bright flare of the edge light
-   that settles back. Error: the light turns warm for a moment. */
+   that settles back. Connection errors stay local to their message. */
 .ai-panel.is-done .ai-glow-ring {
   animation: orb-turn 6s linear infinite, ai-done-ring 1.3s var(--motion-ease);
 }
@@ -2946,15 +2946,6 @@ html[data-perf="lite"] .scene-picture {
 @keyframes ai-done-halo {
   0% { opacity: 0.95; inset: -10px; }
   100% { opacity: 0; inset: -4px; }
-}
-.ai-panel.is-error {
-  --ai-conic: conic-gradient(from var(--orb-angle), #ff5a5f, #ff9a6b, #ff5a8a, #ff5a5f);
-}
-.ai-panel.is-error .ai-glow-ring {
-  opacity: 0.8;
-}
-.ai-panel.is-error .ai-glow-halo {
-  opacity: 0.45;
 }
 .ai-panel.is-thinking .ai-glow-ring,
 .ai-panel.is-thinking .ai-glow-halo,

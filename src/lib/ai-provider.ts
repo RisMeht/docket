@@ -27,9 +27,9 @@ function retryDelay(value: string | null): number {
   return Number.isFinite(delay) && delay > 0 ? Math.min(delay, 86_400_000) : 60_000;
 }
 
-/** Try Google once. Paid failover requires an explicit deployment opt-in. The supplied reader
- * validates output before accepting it, so blank/malformed replies also fail over.
- * freeModel is omitted for an explicit non-Google recovery model. */
+/** Retry inference on another Google model when the primary is unavailable.
+ * Both attempts share one deadline; tools run only after a valid response.
+ * Paid failover remains an explicit deployment opt-in. */
 export async function requestAi<T>(
   body: Record<string, unknown>,
   read: (data: unknown) => T,
@@ -40,44 +40,56 @@ export async function requestAi<T>(
   const deadline = Date.now() + timeoutMs;
   const allowPaid = isPaidAiFallbackEnabled();
   let lastError: Error = new AiUnavailableError();
-  if (process.env.GEMINI_API_KEY && freeModel && (cooldowns.get(freeModel) ?? 0) <= Date.now()) {
+  const alternate = freeModel === "google/gemini-3.5-flash-lite"
+    ? "google/gemini-3.6-flash" : "google/gemini-3.5-flash-lite";
+  // Explicit paid installations retain their existing single-Google attempt.
+  // Default installations recover within Google, never through OpenRouter.
+  const models = freeModel ? [...new Set(allowPaid ? [freeModel] : [freeModel, alternate])] : [];
+  for (let index = 0; process.env.GEMINI_API_KEY && index < models.length; index++) {
+    const candidate = models[index];
+    if ((cooldowns.get(candidate) ?? 0) > Date.now()) continue;
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) break;
     try {
-      // Google's compatibility API has its own thinking option. Sending the
-      // router-specific reasoning field would leave thinking enabled by default.
       const googleBody = {
         ...body,
-        model: freeModel.replace(/^google\//, ""),
-        // Current models count thinking inside this allowance. Leave room for
-        // the same visible answer while retaining the smaller paid budget.
+        model: candidate.replace(/^google\//, ""),
         max_tokens: Number(body.max_tokens ?? 1200) + 1024,
-        reasoning_effort: freeModel.includes("gemini-2.5-flash") ? "none" : "low",
+        reasoning_effort: candidate.includes("gemini-2.5-flash") ? "none" : "low",
       };
       delete (googleBody as Record<string, unknown>).reasoning;
+      // Current Google models use their default sampling settings. Newer
+      // versions ignore custom temperature and may reject it in the future.
+      if (candidate.includes("gemini-3")) {
+        for (const key of ["temperature", "top_p", "top_k"]) delete (googleBody as Record<string, unknown>)[key];
+      }
+      const needsReserve = allowPaid || index < models.length - 1;
+      const attemptTimeout = needsReserve ? Math.min(10_000, Math.floor(remaining / 2)) : remaining;
       const res = await fetch(process.env.GEMINI_API_URL || GOOGLE_URL, {
         method: "POST",
         headers: { Authorization: `Bearer ${process.env.GEMINI_API_KEY}`, "Content-Type": "application/json" },
         body: JSON.stringify(googleBody),
         cache: "no-store",
-        signal: AbortSignal.timeout(allowPaid ? Math.min(10_000, Math.floor(timeoutMs / 2)) : timeoutMs),
+        signal: AbortSignal.timeout(Math.max(1, attemptTimeout)),
       });
       if (!res.ok) {
-        // Status alone helps verify that fallback really is necessary without
-        // retaining Google's error body (which can echo request details).
-        console.warn("[ai] primary request failed", { status: res.status });
-        // Respect Retry-After. A bad/missing permission key should not slow down
-        // every question either; it can be fixed without changing the app.
+        // Log only model and status, never upstream bodies or user prompts.
+        console.warn("[ai] primary request failed", { model: googleBody.model, status: res.status });
         if ([401, 403, 429].includes(res.status) || res.status >= 500) {
-          cooldowns.set(freeModel, Date.now() + retryDelay(res.headers.get("Retry-After")));
+          cooldowns.set(candidate, Date.now() + retryDelay(res.headers.get("Retry-After")));
         }
-        throw new Error(`Primary AI request failed (${res.status})`);
+        // The same key/payload cannot be repaired by another model.
+        if ([400, 401, 403].includes(res.status)) break;
+        continue;
       }
       const result = read(await res.json());
-      console.info("[ai] request completed", { provider: "gemini" });
+      console.info("[ai] request completed", { provider: "gemini", model: googleBody.model });
       return result;
     } catch (err) {
-      // Never expose upstream bodies, prompts or credentials in logs/errors.
-      console.warn("[ai] primary unavailable", { paidFallback: allowPaid, reason: err instanceof Error ? err.name : "Error" });
-      lastError = new AiUnavailableError();
+      console.warn("[ai] primary unavailable", { model: candidate.replace(/^google\//, ""), paidFallback: allowPaid, reason: err instanceof Error ? err.name : "Error" });
+      // A timeout, network failure or unusable output can recover on the
+      // alternate. Briefly skip this candidate for subsequent tool rounds.
+      cooldowns.set(candidate, Date.now() + 15_000);
     }
   }
 

@@ -182,9 +182,10 @@ describe("Google first with explicitly enabled paid fallback", () => {
 
   it("does not attempt paid calls without a router key", async () => {
     vi.stubEnv("OPENROUTER_API_KEY", "");
-    fetchMock.mockResolvedValueOnce(new Response("quota", { status: 429 }));
+    fetchMock.mockImplementation(() => Promise.resolve(new Response("quota", { status: 429 })));
     await expect(ai.chatWithTools(messages, [])).rejects.toThrow("temporarily busy");
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls.every(([url]) => url === GOOGLE)).toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it("preserves existing router-only installations", async () => {
@@ -239,27 +240,27 @@ describe("Google only by default", () => {
   it.each(["", "false", "1", "TRUE"])("does not treat %j as permission to spend router credit", async (value) => {
     vi.stubEnv("DOCKET_AI_PAID_FALLBACK", value);
     expect(ai.isPaidAiFallbackEnabled()).toBe(false);
-    fetchMock.mockResolvedValueOnce(new Response("busy", { status: 503 }));
+    fetchMock.mockImplementation(() => Promise.resolve(new Response("busy", { status: 503 })));
     await expect(ai.chatWithTools(messages, [])).rejects.toMatchObject({ name: "AiUnavailableError" });
-    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([GOOGLE]);
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([GOOGLE, GOOGLE]);
   });
 
-  it.each([401, 403, 404, 429, 500, 503])("never bills the router after Google HTTP %i", async (status) => {
-    fetchMock.mockResolvedValueOnce(new Response("unavailable", { status }));
+  it.each([400, 401, 403, 404, 429, 500, 503])("never bills the router after Google HTTP %i", async (status) => {
+    fetchMock.mockImplementation(() => Promise.resolve(new Response("unavailable", { status })));
     await expect(ai.chatWithTools(messages, [])).rejects.toThrow("temporarily busy");
-    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([GOOGLE]);
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([400, 401, 403].includes(status) ? [GOOGLE] : [GOOGLE, GOOGLE]);
   });
 
   it.each([new TypeError("offline"), new DOMException("timed out", "TimeoutError")])("does not spend on network failures", async err => {
-    fetchMock.mockRejectedValueOnce(err);
+    fetchMock.mockRejectedValue(err);
     await expect(ai.chatWithTools(messages, [])).rejects.toThrow("temporarily busy");
-    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([GOOGLE]);
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([GOOGLE, GOOGLE]);
   });
 
-  it("does not spend after an unusable Google response", async () => {
-    fetchMock.mockResolvedValueOnce(Response.json({ choices: [] }));
+  it("does not spend after unusable Google responses", async () => {
+    fetchMock.mockImplementation(() => Promise.resolve(Response.json({ choices: [] })));
     await expect(ai.chatWithTools(messages, [])).rejects.toThrow("temporarily busy");
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([GOOGLE, GOOGLE]);
   });
 
   it("does not bypass the gate with an explicitly requested paid recovery model", async () => {
@@ -274,23 +275,82 @@ describe("Google only by default", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("gives Google the full timeout when no paid fallback needs a reserve", async () => {
-    const timeout = vi.spyOn(AbortSignal, "timeout");
-    fetchMock.mockResolvedValueOnce(answer());
-    await ai.chatWithTools(messages, []);
-    expect(timeout).toHaveBeenCalledWith(30_000);
-    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([GOOGLE]);
+  it("recovers from overload with another Google model and returns the real answer", async () => {
+    fetchMock.mockResolvedValueOnce(new Response("busy", { status: 503 })).mockResolvedValueOnce(answer("Start with your essay."));
+    await expect(ai.chatWithTools(messages, [])).resolves.toHaveProperty("content", "Start with your essay.");
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([GOOGLE, GOOGLE]);
+    expect([body(0).model, body(1).model]).toEqual(["gemini-3.8-flash", "gemini-3.5-flash-lite"]);
+    expect(body(1).messages).toEqual(messages);
+    expect(body(1)).not.toHaveProperty("temperature");
+  });
+
+  it("keeps using the available model during the overloaded model’s cooldown", async () => {
+    const call: ToolCall = { id: "read_1", type: "function", function: { name: "search", arguments: '{"query":"tomorrow"}' } };
+    fetchMock.mockResolvedValueOnce(new Response("busy", { status: 503 }))
+      .mockResolvedValueOnce(Response.json({ choices: [{ message: { content: null, tool_calls: [call] } }] }))
+      .mockResolvedValueOnce(answer());
+    const first = await ai.chatWithTools(messages, []);
+    expect(first.tool_calls).toEqual([call]);
+    const history: AgentMessage[] = [...messages, first, { role: "tool", tool_call_id: call.id, content: '{"assignments":[]}' }];
+    await ai.chatWithTools(history, []);
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([GOOGLE, GOOGLE, GOOGLE]);
+    expect(body(2).model).toBe("gemini-3.5-flash-lite");
+    expect(body(2).messages).toEqual(JSON.parse(JSON.stringify(history)));
+  });
+
+  it("recovers from a malformed tool call before returning any action", async () => {
+    fetchMock.mockResolvedValueOnce(Response.json({ choices: [{ message: { tool_calls: [{ function: { name: "create_task" } }] } }] }))
+      .mockResolvedValueOnce(answer("Please give the task a title."));
+    const result = await ai.chatWithTools(messages, []);
+    expect(result.tool_calls).toBeUndefined();
+    expect(result.content).toBe("Please give the task a title.");
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([GOOGLE, GOOGLE]);
+  });
+
+  it("recovers smaller jobs on another Google model with the same JSON contract", async () => {
+    fetchMock.mockResolvedValueOnce(new Response("busy", { status: 503 }))
+      .mockResolvedValueOnce(answer('{"title":"Essay","dateText":null,"priority":null}'));
+    await expect(ai.parseTaskText("Essay", "2026-10-26T12:00:00Z", "UTC")).resolves.toEqual({ title: "Essay", dueAt: null, priority: null });
+    expect([body(0).model, body(1).model]).toEqual(["gemini-3.5-flash-lite", "gemini-3.6-flash"]);
+    expect(body(1).response_format).toEqual({ type: "json_object" });
+  });
+
+  it("reserves time for Google recovery within the original total deadline", async () => {
+    vi.useFakeTimers();
+    const timeout = vi.spyOn(AbortSignal, "timeout").mockImplementation((ms) => {
+      const controller = new AbortController();
+      setTimeout(() => controller.abort(new DOMException("timed out", "TimeoutError")), ms);
+      return controller.signal;
+    });
+    fetchMock.mockImplementationOnce((_url, init) => new Promise((_resolve, reject) => {
+      init?.signal?.addEventListener("abort", () => reject(init.signal?.reason), { once: true });
+    })).mockResolvedValueOnce(answer());
+    const pending = ai.chatWithTools(messages, []);
+    await vi.advanceTimersByTimeAsync(10_000);
+    await expect(pending).resolves.toHaveProperty("content");
+    expect(timeout.mock.calls.map(([ms]) => ms)).toEqual([10_000, 20_000]);
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([GOOGLE, GOOGLE]);
+  });
+
+  it("does not start another request once the total deadline is exhausted", async () => {
+    vi.useFakeTimers();
+    fetchMock.mockImplementationOnce(async () => {
+      vi.setSystemTime(Date.now() + 30_001);
+      return new Response("busy", { status: 503 });
+    });
+    await expect(ai.chatWithTools(messages, [])).rejects.toThrow("temporarily busy");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it("does not spend during rate-limit cooldown and recovers on Google", async () => {
     vi.useFakeTimers();
-    fetchMock.mockResolvedValueOnce(new Response("quota", { status: 429, headers: { "Retry-After": "60" } }));
+    fetchMock.mockImplementation(() => Promise.resolve(new Response("quota", { status: 429, headers: { "Retry-After": "60" } })));
     await expect(ai.chatWithTools(messages, [])).rejects.toThrow("temporarily busy");
     await expect(ai.chatWithTools(messages, [])).rejects.toThrow("temporarily busy");
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
     await vi.advanceTimersByTimeAsync(60_001);
     fetchMock.mockResolvedValueOnce(answer());
     await expect(ai.chatWithTools(messages, [])).resolves.toHaveProperty("content");
-    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([GOOGLE, GOOGLE]);
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([GOOGLE, GOOGLE, GOOGLE]);
   });
 });

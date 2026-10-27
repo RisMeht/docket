@@ -201,8 +201,7 @@ export function AgentLauncher() {
               "ai-panel fixed inset-x-2 top-[calc(env(safe-area-inset-top)+0.5rem)] bottom-[calc(var(--tabbar-clear)+80px)] z-[90] md:inset-x-auto md:top-auto lg:bottom-28 md:right-6 md:h-[min(680px,calc(100dvh-150px))] md:w-[440px]",
               loading && "is-thinking",
               orbState === "responding" && "is-responding",
-              orbState === "done" && "is-done",
-              orbState === "error" && "is-error"
+              orbState === "done" && "is-done"
             )}
           >
             {/* Apple-Intelligence-style light: a soft halo blooming outside
@@ -410,7 +409,7 @@ export function AgentLauncher() {
                           </motion.div>
                         )}
                       </AnimatePresence>
-                      {error && <p className="px-1 text-[12px] text-danger">{error}</p>}
+                      {error && <div role="status" className="rounded-2xl bg-surface-2/80 px-3.5 py-3 text-[13px] leading-relaxed text-foreground-muted"><p>{error}</p><p className="mt-1 text-[12px] text-foreground-subtle">Your message is saved below.</p></div>}
                     </motion.div>
                   )}
                 </AnimatePresence>

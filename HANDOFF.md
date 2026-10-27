@@ -1,6 +1,7 @@
 # Docket: handoff for any new AI session (Claude, Codex, anything)
 
 ## Current continuation, October 26, 2026
+- **Repeated AI busy reply follow-up:** Google-only transport now recovers once on another Google model within the original deadline; skips only failed candidates during cooldowns. Assistant error notices are local/neutral and preserve the draft, with no red full-panel flare. See `docs/AI-ROUTING.md`. Do not claim live AI recovery until a real non-greeting response is verified on the deployed test site.
 - **AI billing correction:** Production logs at revision `7369693` confirmed Google HTTP 503 → implicit paid OpenRouter fallback, then later successful direct Google requests. Paid fallback now requires BOTH `DOCKET_AI_PAID_FALLBACK=true` and a router key. Default is Google only; failures return a retryable 503. A stored router key never authorizes spending. See `docs/AI-ROUTING.md`. Test-site deployment does not change production; production needs fresh explicit deployment approval.
 - **Product requirement reaffirmed:** Docket should cover the student’s Canvas workflow inside Docket, with very simple onboarding and reliable, consistent status/submission behavior. Do not call it a complete replacement or mass-market ready until the remaining gaps and real-school checks in `docs/CANVAS-READINESS.md` are resolved.
 - The current working/test branch is **`redesign`**, and Vercel's `test.docketplanner.me` alias follows it (verified with `vercel inspect`, preview target). Preserve the private preview gate. Do not push this batch to `staging` or `main`: older branch instructions below are historical and may affect the live site.
@@ -1052,3 +1053,10 @@ They're created on demand by `src/lib/task-columns.ts` (`ADD COLUMN IF NOT EXIST
 - Full class list and bottom More/Settings unchanged. All six Rewards destinations remain visible; FAQ remains clickable. No blanket motion retiming.
 - Local visual checks at 1280, 768, 390 and 320 pixels, plus scenic Today/Rewards. See `docs/SELECTIVE-GLASS-GOOGLE-QA.md` for evidence and validation.
 - AI-only commit `231f517` is separate so a production billing hotfix can be reviewed/deployed without taking the landing/design changes. Production approval remains required; pushing redesign updates only the test site.
+
+### October 26, 6:21 PM screenshot: repeated AI unavailable replies
+- Runtime logs confirmed repeated Google HTTP 503s with paid fallback disabled. Added a bounded Google-to-Google recovery path (at most two requests, shared deadline) instead of simply returning busy whenever the primary was cooling down. No router fallback without explicit opt-in.
+- Preserve inference/tool history; no tool execution inside transport retries. Skip permanent key/payload errors. Sanitized logs identify successful/failed model and HTTP status, with no user prompts or keys.
+- Removed the assistant’s red panel error treatment; a neutral notice explains failure and keeps the message in the composer.
+- Automatic approval review rejected decrypting the configured Google key for a local probe; no extraction was performed or bypassed. Continue through normal deployed app verification.
+- Verification before test deployment: 321 tests / 29 files passed (54 routing cases), TypeScript/changed-file ESLint and optimized production build passed. Local browser verified a neutral notice with its original message retained in the composer. Local SQLite Prisma client restored after build.

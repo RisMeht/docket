@@ -27,13 +27,11 @@ Without either, AI routes report that AI is unconfigured.
 
 ## Limits and cost
 
-- Google-only calls use their full bounded timeout: 12 seconds for parsing,
-  20 seconds for short text and 30 seconds per assistant round. When paid fallback
-  is explicitly enabled, Google gets at most 6/10 seconds to reserve time for it.
-  The original request deadline covers both providers together.
+- Google-only calls have a bounded recovery path: the assistant tries its Flash model, then Flash-Lite; small jobs try Flash-Lite, then the previous stable Flash model. At most two Google requests share the original deadline (12 seconds parsing, 20 seconds short text, 30 seconds per assistant round). The first gets at most half the remaining budget, capped at 10 seconds. No new timers, polling or paid calls run in the background.
+- If paid fallback is explicitly enabled, the existing single-Google attempt reserves time for the router instead. The original request deadline covers both providers together.
 - On Google 429, honor Retry-After (up to 24 hours), defaulting to a 60-second
   cooldown per model per warm server instance. Authentication and server errors
-  also cool down. After the cooldown, Google is tried again automatically.
+  also cool down. The alternate Google model remains usable during that cooldown. Network/timeout/unusable-output failures briefly cool down only the failed candidate. After the cooldown, the primary is tried again automatically. Authentication/payload errors do not retry another model with the same key or payload.
 - Cooldowns are best effort across serverless instances, not a durable global
   quota counter. Google remains the authority on its shared project quotas.
 - OpenRouter retries once on temporary failures or malformed responses, never
@@ -63,3 +61,10 @@ This was automatic paid failover during upstream overload, not a missing Google
 integration. This patch disables that spending by default and keeps the existing
 Google integration. Google project billing tier still determines whether direct
 Google calls use its free quota. No keys were displayed or changed.
+
+
+## October 26, repeated busy replies on test
+
+Logs from test.docketplanner.me confirmed repeated primary HTTP 503 failures with paid fallback disabled. Disabling spending alone did not provide Google-to-Google recovery: the single primary was skipped during its cooldown, so subsequent questions could fail without an upstream request. Added one alternate Google model within the original deadline, preserved tool history, removed custom sampling parameters for current Google models, and included the model identifier in sanitized status/success logs. This allows verifying which model recovered without logging prompts, user records, credentials or error bodies.
+
+The assistant error is a local neutral notice and retains the unsent draft. The temporary red full-panel error rim is removed. No credential or billing settings changed. A local key extraction health-check attempt was rejected by automatic approval review; it was not retried through another route. Live verification uses the ordinary deployed assistant instead.
