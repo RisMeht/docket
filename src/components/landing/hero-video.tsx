@@ -4,9 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { useInView } from "framer-motion";
 import { useLandingMotion } from "@/components/landing/landing-motion";
 
-const CHAPTERS = ["Your next step", "Your whole week", "Your teachers, closer", "Hand it in here"];
+const CHAPTERS = [{"title":"Your next step","time":0},{"title":"Your assignment, in detail","time":2.826},{"title":"Write or paste your work","time":6.332},{"title":"Files, text or a link","time":8.832},{"title":"Back to your day","time":11.327},{"title":"Your whole week","time":13.217},{"title":"All together in Docket","time":17.035}];
 
-/** A real, silent MP4 made from Docket's own sample-workspace captures.
+/** A silent recording captured from the real app with synthetic sample data.
  * Load only on screen, pause offscreen/backgrounded, retain a useful poster
  * when autoplay, data saving or reduced motion prevents playback. */
 export function HeroProductVideo() {
@@ -37,15 +37,16 @@ export function HeroProductVideo() {
     };
   }, [enabled, inView]);
   return <figure>
-    <video ref={ref} width={1280} height={820} muted playsInline loop preload="none" poster="/landing/today.jpg" disablePictureInPicture aria-label="Automatic Docket product tour: Today, Calendar, Inbox and assignment submission. Sample workspace."
+    <video ref={ref} width={1280} height={800} muted playsInline loop preload="none" poster="/landing/docket-tour-poster.jpg" disablePictureInPicture aria-label="Recording of the real Docket app: Today, assignment instructions, submission editors and Calendar. Sample student data; no real assignment is submitted."
       onTimeUpdate={() => {
-        const next = Math.min(3, Math.floor((ref.current?.currentTime ?? 0) / 6));
+        const time = ref.current?.currentTime ?? 0;
+        const next = Math.max(0, CHAPTERS.findLastIndex(chapter => time >= chapter.time));
         if (next !== lastChapter.current) { lastChapter.current = next; setChapter(next); }
       }}
-      className="block aspect-[1280/820] h-auto w-full bg-[#f5f6f8] object-cover" />
+      className="block aspect-[1280/800] h-auto w-full bg-[#f5f6f8] object-cover" />
     <figcaption className="flex flex-wrap items-center justify-between gap-2 bg-white px-4 py-3 text-left sm:px-6 sm:py-4">
-      <span className="grid text-[13px] font-semibold text-[#30343a] sm:text-[14px]" aria-hidden="true">{CHAPTERS.map((title, index) => <span key={title} className="col-start-1 row-start-1 transition-opacity duration-500" style={{ opacity: chapter === index ? 1 : 0 }}>{title}</span>)}</span>
-      <span className="flex items-center gap-3"><span className="text-[11px] text-[#30343a]/55 sm:text-[12px]">Sample workspace</span><span className="flex gap-1.5" aria-hidden="true">{CHAPTERS.map((title, index) => <span key={title} className="h-1 w-3 rounded-full transition-colors duration-500 sm:w-5" style={{ background: chapter === index ? "#4c7eff" : "#e5e7eb" }} />)}</span></span>
+      <span className="grid text-[13px] font-semibold text-[#30343a] sm:text-[14px]" aria-hidden="true">{CHAPTERS.map(({title}, index) => <span key={title} className="col-start-1 row-start-1 transition-opacity duration-500" style={{ opacity: chapter === index ? 1 : 0 }}>{title}</span>)}</span>
+      <span className="flex items-center gap-3"><span className="text-[11px] text-[#30343a]/55 sm:text-[12px]">Sample workspace</span><span className="flex gap-1.5" aria-hidden="true">{CHAPTERS.map(({title}, index) => <span key={title} className="h-1 w-3 rounded-full transition-colors duration-500 sm:w-5" style={{ background: chapter === index ? "#4c7eff" : "#e5e7eb" }} />)}</span></span>
     </figcaption>
   </figure>;
 }

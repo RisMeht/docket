@@ -7,6 +7,8 @@ import { openCanvasLinkInDocket } from "@/components/docket-viewer";
 import { openAssignment } from "@/lib/open-item";
 import { useAssignments, useCourses } from "@/lib/hooks";
 import { useCanvas } from "@/lib/use-canvas";
+import { CanvasConnectionNotice } from "@/components/canvas-connection-notice";
+import { LoadError } from "@/components/load-error";
 import { cn } from "@/lib/utils";
 
 export type ActivityFilter = "all" | "feedback" | "announcements" | "discussions" | "messages" | "reviews";
@@ -61,7 +63,7 @@ function iconFor(t: string) {
  * grades and teacher feedback, announcements, discussions, messages and
  * peer reviews. */
 export function ActivityList({ filter, timezone, className }: { filter: ActivityFilter; timezone: string; className?: string }) {
-  const { data, loading, error } = useCanvas<StreamItem[]>("/users/self/activity_stream", { only_active_courses: "true", per_page: "60" });
+  const { data, loading, error, status, retry } = useCanvas<StreamItem[]>("/users/self/activity_stream", { only_active_courses: "true", per_page: "60" });
   const { assignments } = useAssignments();
   const { courses } = useCourses();
   const byCanvas = useMemo(() => new Map(assignments.map((a) => [a.canvasId, a])), [assignments]);
@@ -80,7 +82,8 @@ export function ActivityList({ filter, timezone, className }: { filter: Activity
       </div>
     );
   }
-  if (error) return <p className="px-4 py-10 text-center text-[14px] text-foreground-muted">Activity needs a Canvas token connection.</p>;
+  if (status === 409) return <CanvasConnectionNotice description="Keep teacher feedback, grades and class updates together in your activity feed." />;
+  if (error) return <LoadError embedded title="Class updates" description="Your updates couldn’t load from Canvas. Try again in a moment." retry={retry} />;
   if (!rows.length) return <p className="px-4 py-10 text-center text-[14px] text-foreground-muted">Nothing here yet.</p>;
 
   const days = rows.map((i) => dayLabel(i.updated_at ?? i.created_at, timezone));

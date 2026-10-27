@@ -6,6 +6,7 @@ import { ChevronRight, Download, FileText, Folder, Loader2, Plus, Search, Upload
 import { openDocketTarget } from "@/components/docket-viewer";
 import { canvasWrite, useCanvas } from "@/lib/use-canvas";
 import { uploadUserFile } from "@/lib/upload-user-file";
+import { CanvasConnectionNotice } from "@/components/canvas-connection-notice";
 import { LoadError } from "@/components/load-error";
 import { cn } from "@/lib/utils";
 
@@ -97,7 +98,7 @@ export function FileBrowser({ scope, color }: { scope: Scope; color: string }) {
   }
 
   if (rootStatus === 403 || rootStatus === 404) return <p className="glass-note rounded-[14px] px-4 py-3 text-[14px] text-foreground-muted">Files are turned off here.</p>;
-  if (rootStatus === 409) return <p className="glass-note rounded-[14px] px-4 py-3 text-[14px] text-foreground-muted">Connect Canvas in Settings → Connections to see your files.</p>;
+  if (rootStatus === 409) return <CanvasConnectionNotice description="Bring your Canvas files into Docket, then attach them to messages or open them here." />;
   if (rootError) return <LoadError embedded title="Canvas files" description="We couldn’t load the files from Canvas." retry={retryRoot} />;
 
   return (

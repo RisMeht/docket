@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.18.0";
+export const VERSION = "1.19.0";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,20 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.19.0",
+    date: "2026-10-26",
+    title: "A simpler day, a real look at Docket",
+    summary: "A real app recording, an automatic theme carousel, and fewer steps around the app.",
+    items: [
+      "Removed the extra class-filter bar from Today. The familiar time tabs and full class sidebar remain.",
+      "The landing hero now plays a recording captured from Docket itself, with sample student data: Today, assignment instructions, the real submission editors and Calendar. No real work is submitted.",
+      "The theme carousel scrolls automatically in a continuous loop. It never pins the page or interrupts scrolling. Pause animations and reduced motion are supported.",
+      "Account settings now start with your profile. Guide benefits and feedback moved to App & help, while the Guide dashboard remains available from Rewards and More.",
+      "My files, Office hours and Recent activity offer a direct Connect Canvas action when needed. Failed activity requests offer Try again rather than incorrectly claiming every failure needs a token.",
+      "Reviewed all 22 main student pages for layout consistency and document overflow, while preserving the compact sidebar, long class list and bottom More/Settings controls.",
+    ],
+  },
   {
     version: "1.18.0",
     date: "2026-10-26",

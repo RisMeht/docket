@@ -1,5 +1,7 @@
 # Compact sidebar, Today filter and landing (v1.18.0)
 
+Historical record: the filter, illustrated HTML hero and scroll-driven theme carousel were rejected and replaced in v1.19. See `REAL-RECORDING-PAGE-REVIEW-QA.md` for the current implementation.
+
 ## Direction
 
 Looked at the current notion.com and linear.app pages in a real browser: Notion's friendly typography/illustration and large product storytelling, Linear's clear editorial chapters and prominent product interface. Used Docket's own art and interface content. Kept the preferred illustrated cycling headline; no external brand assets or fabricated endorsements.

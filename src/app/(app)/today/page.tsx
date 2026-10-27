@@ -27,11 +27,9 @@ import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { GreetingProgress } from "@/components/rewards/greeting-progress";
 import { PlanTomorrowTrigger } from "@/components/plan-tomorrow/plan-tomorrow-dialog";
 import { CustomizeDashboardDialog } from "@/components/dashboard/customize-dialog";
-import { useAssignmentActions, useTasks, useMe, useCourses } from "@/lib/hooks";
+import { useAssignmentActions, useTasks, useMe } from "@/lib/hooks";
 import { countDoneThisWeek, countMissing, isMissingLike } from "@/lib/counts";
 import { useDashboardWidgets } from "@/lib/dashboard-widgets";
-import { matchesTodayClass, filterTodayGroups } from "@/lib/today-filter";
-import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 import type { AssignmentDTO, TaskDTO } from "@/lib/types";
 
 /** Rows gliding into the space a finished row left: a calm ease, no spring
@@ -52,7 +50,6 @@ export default function TodayPage() {
   const newFromTeachers = inboxFeed.filter((i) => i.unread);
   const { tasks, mutate: mutateTasks } = useTasks();
   const { data: me } = useMe();
-  const { courses } = useCourses();
   const [tab, setTab] = useState(() => {
     try {
       return localStorage.getItem("docket-today-tab") ?? "todo";
@@ -69,7 +66,6 @@ export default function TodayPage() {
   });
 
 
-  const [classFilter, setClassFilter] = useState("all");
   const [customizeOpen, setCustomizeOpen] = useState(false);
   const [widgets] = useDashboardWidgets();
 
@@ -91,15 +87,6 @@ export default function TodayPage() {
   const starredAssignments = useMemo(() => assignments.filter((a) => a.starred), [assignments]);
   const starredTasks = useMemo(() => tasks.filter((t) => t.starred), [tasks]);
   const starredCount = starredAssignments.length + starredTasks.length;
-
-  // This control scopes the list only. Greeting totals and attention panels
-  // stay global, so focusing on one class cannot conceal another's warning.
-  const filterCourses = useMemo(() => {
-    const available = new Map(courses.filter(course => !course.archived).map(course => [course.id, course]));
-    for (const assignment of assignments) available.set(assignment.courseId, assignment.course);
-    return [...available.values()].sort((a, b) => a.name.localeCompare(b.name));
-  }, [assignments, courses]);
-  const visibleMissing = missingAll.filter(a => matchesTodayClass(a, classFilter));
 
   const completedThisWeekCount = useMemo(() => countDoneThisWeek(assignments, tasks, tz), [assignments, tasks, tz]);
   const missingCount = useMemo(() => countMissing(assignments), [assignments]);
@@ -222,8 +209,6 @@ export default function TodayPage() {
     });
     return rows;
   }, [completedAssignments, completedTasks]);
-
-  const visibleCompleted = completedRows.filter(row => matchesTodayClass(row.item, classFilter));
 
   const toggleTask = useCallback(async (id: string, completed: boolean) => {
     function computeUpdated(current: { tasks: TaskDTO[] } | undefined) {
@@ -518,24 +503,10 @@ export default function TodayPage() {
                 in and out of the bar). */}
             <TabsTrigger value="missing">
               Missing
-              {visibleMissing.length > 0 && <span className="ml-1.5 rounded-full bg-danger/12 px-1.5 text-[11px] font-semibold tabular-nums text-danger">{visibleMissing.length}</span>}
+              {missingCount > 0 && <span className="ml-1.5 rounded-full bg-danger/12 px-1.5 text-[11px] font-semibold tabular-nums text-danger">{missingCount}</span>}
             </TabsTrigger>
             <TabsTrigger value="completed">Done</TabsTrigger>
           </TabsList>
-
-          <div className="glass-lite mt-3 flex min-w-0 flex-wrap items-center gap-2 rounded-[18px] p-2">
-            <span className="pl-2 text-[13px] font-medium text-foreground-muted">Task list</span>
-            <Select value={classFilter} onValueChange={value => { releaseLinger(); setClassFilter(value); }}>
-              <SelectTrigger aria-label="Filter task list by class" className="h-9 w-auto min-w-0 flex-1 rounded-xl border-0 bg-transparent text-[13px] sm:max-w-[280px]"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All classes &amp; tasks</SelectItem>
-                <SelectItem value="personal">Personal tasks</SelectItem>
-                {filterCourses.map(course => <SelectItem key={course.id} value={course.id}>{course.name}</SelectItem>)}
-              </SelectContent>
-            </Select>
-            {classFilter !== "all" && <button type="button" onClick={() => { releaseLinger(); setClassFilter("all"); }} className="shrink-0 rounded-full px-3 py-2 text-[13px] font-medium text-accent hover:bg-overlay-hover">Clear filter</button>}
-          </div>
-          {classFilter !== "all" && <p className="glass-lite mt-2 w-fit max-w-full rounded-xl px-3 py-2 text-[12px] text-foreground-muted">List filtered. Summary and reminders still include every class.</p>}
 
           {(
             [
@@ -544,9 +515,7 @@ export default function TodayPage() {
               { value: "later", groups: later, empty: "Nothing further out." },
               { value: "everything", groups: everything, empty: "You're all caught up. Nothing left to do." },
             ] as const
-          ).map(({ value, groups: allGroups, empty }) => {
-            const groups = filterTodayGroups(allGroups, classFilter);
-            return (
+          ).map(({ value, groups, empty }) => (
             <TabsContent key={value} value={value} className="mt-5">
               {value === "everything" && (
                 <div className="glass-lite mb-4 flex w-fit max-w-full items-center gap-2 rounded-full py-1 pl-3.5 pr-1">
@@ -567,13 +536,13 @@ export default function TodayPage() {
                       { value: "class" as const, label: <span className="px-1 text-[13px]">Class</span> },
                     ]}
                   />
-                  <span className="px-2 text-[13px] font-semibold tabular-nums text-foreground-muted">{groupCount(groups)} to do</span>
+                  <span className="px-2 text-[13px] font-semibold tabular-nums text-foreground-muted">{groupCount(everything)} to do</span>
                 </div>
               )}
               <FadeSwap quiet id={groups.length === 0 ? "empty" : value === "everything" ? `list-${groupBy}` : "list"}>
                 {groups.length === 0 ? (
                   <div className="glass rounded-[var(--radius-lg)] px-6 py-12 text-center">
-                    <p className="text-[14px] text-foreground-muted">{classFilter === "all" ? empty : "No matching work in this view. Try another tab or clear the filter."}</p>
+                    <p className="text-[14px] text-foreground-muted">{empty}</p>
                   </div>
                 ) : (
                   <div className="flex flex-col gap-4">
@@ -596,29 +565,29 @@ export default function TodayPage() {
                 )}
               </FadeSwap>
             </TabsContent>
-          ); })}
+          ))}
 
           <TabsContent value="completed" className="mt-5">
-            <FadeSwap quiet id={visibleCompleted.length === 0 ? "empty" : "list"}>
-            {visibleCompleted.length === 0 ? (
+            <FadeSwap quiet id={completedRows.length === 0 ? "empty" : "list"}>
+            {completedRows.length === 0 ? (
               <div className="glass rounded-[var(--radius-lg)] px-6 py-12 text-center">
-                <p className="text-[14px] text-foreground-muted">{classFilter === "all" ? "Nothing completed yet." : "No completed work matches this filter."}</p>
+                <p className="text-[14px] text-foreground-muted">Nothing completed yet.</p>
               </div>
             ) : (
-              <RowList className="glass relative flex flex-col rounded-[var(--radius-lg)] p-1">{visibleCompleted.map(renderRow)}</RowList>
+              <RowList className="glass relative flex flex-col rounded-[var(--radius-lg)] p-1">{completedRows.map(renderRow)}</RowList>
             )}
             </FadeSwap>
           </TabsContent>
 
           <TabsContent value="missing" className="mt-5">
-            <FadeSwap quiet id={visibleMissing.length === 0 ? "empty" : "list"}>
-            {visibleMissing.length === 0 ? (
+            <FadeSwap quiet id={missingAll.length === 0 ? "empty" : "list"}>
+            {missingAll.length === 0 ? (
               <div className="glass rounded-[var(--radius-lg)] px-6 py-12 text-center">
-                <p className="text-[14px] text-foreground-muted">{classFilter === "all" ? "Nothing missing. Everything is turned in, excused or not due yet." : "No missing assignments match this filter. Clear the filter to see every class."}</p>
+                <p className="text-[14px] text-foreground-muted">Nothing missing. Everything is turned in, excused or not due yet.</p>
               </div>
             ) : (
               <RowList className="glass relative flex flex-col rounded-[var(--radius-lg)] p-1">
-                {visibleMissing.map((a) => renderRow({ kind: "assignment", item: a }))}
+                {missingAll.map((a) => renderRow({ kind: "assignment", item: a }))}
               </RowList>
             )}
             </FadeSwap>

@@ -16,6 +16,7 @@ import { CanvasConnectFields } from "@/components/canvas/canvas-connect-fields";
 import { CanvasReadOnlyToggle } from "@/components/canvas/canvas-read-only-toggle";
 import { cn } from "@/lib/utils";
 import { PageHeading } from "@/components/page-heading";
+import { GuideDesk } from "@/components/settings/guide-desk";
 import { DeleteAccount } from "@/components/settings/delete-account";
 import { openUi } from "@/lib/ui-bus";
 import { RewardsSettings } from "@/components/rewards/settings-panel";
@@ -25,7 +26,6 @@ import { useUnseenUpdate } from "@/lib/use-unseen-update";
 import { NotifyPrefsPanel } from "@/components/settings/notify-prefs";
 import { CalendarFeedPanel } from "@/components/settings/calendar-feed";
 import { FamilyPanel } from "@/components/settings/family-view";
-import { GuideDesk } from "@/components/settings/guide-desk";
 import { Panel, SettingRow } from "@/components/settings/panel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -227,11 +227,6 @@ function SettingsForm() {
         <div key={shownTab} className="flex min-w-0 flex-col gap-5">
           {shownTab === "account" && (
             <>
-              {me?.user?.isGuide && (
-                <Panel icon={Star} tint="#f59e0b" title="Guide desk" description="Perks and a direct line, just for Docket Guides." index={0}>
-                  <GuideDesk />
-                </Panel>
-              )}
               <Panel icon={UserRound} title="Profile" description="Your name and time zone." index={0}>
                 <div className="divide-y divide-border border-t border-border">
                   <SettingRow label="Name">
@@ -440,6 +435,7 @@ function SettingsForm() {
               </Panel>
               <Panel icon={Sparkles} tint="#a855f7" title="Ask the assistant" description="Not sure where something is? Tap the assistant button in the corner and ask. It can open anything, change your theme, plan your night and answer questions about Docket." index={3} />
               <Panel icon={RefreshCw} tint="var(--success)" title="Canvas looks out of date?" description="Docket syncs on its own. To pull the latest now, use the sync button at the top, pull down on any page on your phone, or Sync now under Connections." index={3} />
+              {me?.user?.isGuide && <Panel icon={Star} tint="#f59e0b" title="Guide desk" description="Guide benefits and a direct line for your ideas." index={4}><GuideDesk /></Panel>}
             </>
           )}
         </div>

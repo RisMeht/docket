@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { toast } from "sonner";
 import { DateTime } from "luxon";
 import { CalendarClock, Check, Loader2, MapPin } from "@/components/icons";
+import { CanvasConnectionNotice } from "@/components/canvas-connection-notice";
 import { LoadError } from "@/components/load-error";
 import { PageHeading } from "@/components/page-heading";
 import { useAssignments, useCourses } from "@/lib/hooks";
@@ -65,7 +66,7 @@ export default function OfficeHoursPage() {
           </div>
         )}
         {error && <LoadError embedded title="Available times" description="We couldn’t load appointment times from Canvas." retry={mutate} />}
-        {status === 409 && <p className="glass-note rounded-[14px] px-4 py-3 text-[14px] text-foreground-muted">Connect Canvas in Settings → Connections to see appointment times.</p>}
+        {status === 409 && <CanvasConnectionNotice description="See the appointment times your teachers offer and book a slot from Docket." />}
         {(status === 403 || status === 404) && <p className="glass-note rounded-[14px] px-4 py-3 text-[14px] text-foreground-muted">Your school hasn’t made appointment times available here.</p>}
         {data && data.length === 0 && <p className="glass-note rounded-[14px] px-4 py-3 text-[14px] text-foreground-muted">Nobody has opened any slots right now.</p>}
         {(data ?? []).map((g) => {

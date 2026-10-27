@@ -1,12 +1,11 @@
 "use client";
 
-import { useRef } from "react";
 import Link from "next/link";
-import { motion, useScroll, useSpring, useTransform } from "framer-motion";
+import { motion } from "framer-motion";
 import { CALM_EASE } from "@/lib/motion";
 import { useLandingMotion, useLandingSequence } from "@/components/landing/landing-motion";
 import { ArrowRight } from "@/components/icons";
-import { HeroProductTour } from "@/components/landing/hero-tour";
+import { HeroProductVideo } from "@/components/landing/hero-video";
 import { HandWithCheck, PaperPlane, Sparkle, StudentPeek } from "@/components/landing/art";
 
 const EASE = CALM_EASE;
@@ -58,14 +57,6 @@ function Headline() {
 
 export function LandingHero() {
   const { enabled } = useLandingMotion();
-  const stage = useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll({ target: stage, offset: ["start end", "start 0.15"] });
-  // Springs: if layout shifts and the scroll stage is re-measured, the tilt
-  // glides to its new value instead of jumping.
-  const smooth = { stiffness: 140, damping: 28, mass: 0.6 };
-  const rotateX = useSpring(useTransform(scrollYProgress, [0, 1], !enabled ? [0, 0] : [4, 0]), smooth);
-  const scale = useSpring(useTransform(scrollYProgress, [0, 1], !enabled ? [1, 1] : [0.985, 1]), smooth);
-  const y = useSpring(useTransform(scrollYProgress, [0, 1], [0, 0]), smooth);
 
   return (
     <section id="top" className="relative isolate overflow-hidden bg-white px-5 pb-20 pt-28 text-center sm:px-6 md:pt-32">
@@ -107,15 +98,14 @@ export function LandingHero() {
         <p className="mt-4 text-[13px] text-[#30343a]/65">Free to use. Made by a student, for students.</p>
       </div>
 
-      <div ref={stage} className="relative mx-auto mt-10 max-w-[1120px] [perspective:1800px] md:mt-12">
+      <div className="relative mx-auto mt-10 max-w-[1120px] md:mt-12">
         <motion.div
-          style={{ rotateX, scale, y, transformOrigin: "50% 0%" }}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 0.75, delay: 0.28, ease: EASE }}
           className="relative mx-auto w-full overflow-hidden rounded-[24px] bg-white shadow-[0_0_0_1px_rgba(16,17,20,0.08),0_30px_80px_-40px_rgba(25,49,76,0.45)] sm:w-full sm:rounded-[18px]"
         >
-          <HeroProductTour />
+          <HeroProductVideo />
         </motion.div>
         {/* The characters, leaning on the window (a smaller pair on phones). */}
         <div aria-hidden className="pointer-events-none absolute -left-1 top-[10%] w-[72px] hidden">
