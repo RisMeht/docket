@@ -1,4 +1,5 @@
 "use client";
+import { SidebarSettings } from "@/components/app-shell/sidebar-editor";
 import { MaterialControls } from "@/components/dashboard/material-controls";
 import { ContentTransition } from "@/components/motion/content-transition";
 import { MOTION, CALM_EASE } from "@/lib/motion";
@@ -12,7 +13,7 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import { sceneAsset, RETIRED_SCENES } from "@/lib/theme-scenes";
 import { useTheme, SCENES, type Scene } from "@/components/theme-provider";
-import { useAssignments } from "@/lib/hooks";
+import { useAssignments, useCourses } from "@/lib/hooks";
 import { useRewards } from "@/lib/use-rewards";
 import { SCENE_PRICES } from "@/lib/rewards/catalog";
 import { extractThemeFromImage, customBackgroundStyle, BLENDS } from "@/lib/image-theme";
@@ -200,7 +201,8 @@ function Slider({ label, min, max, step, value, onChange, format }: { label: str
   );
 }
 
-type Section = "appearance" | "material" | "today" | "display";
+export type CustomizationSection = "appearance" | "material" | "today" | "sidebar" | "display";
+type Section = CustomizationSection;
 
 const WIDGET_ICONS = { stats: BarChart3, missingAlerts: AlertTriangle, starred: Star, progress: Sparkles } as const;
 
@@ -272,7 +274,7 @@ export function CustomizeDashboardDialog({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  initialTab?: "widgets" | "appearance";
+  initialTab?: "widgets" | CustomizationSection;
 }) {
   const { theme, setTheme, scene, setScene } = useTheme();
   // Cinematic scenes are bought with XP; one you already use is yours.
@@ -314,7 +316,8 @@ export function CustomizeDashboardDialog({
   const [widgets, updateWidgets] = useDashboardWidgets();
   const [query, setQuery] = useState("");
   const [display, updateDisplay] = useDisplayPreferences();
-  const [section, setSection] = useState<Section>(initialTab === "appearance" ? "appearance" : "today");
+  const [section, setSection] = useState<Section>(initialTab === "widgets" ? "today" : initialTab ?? "appearance");
+  const { courses } = useCourses();
   const shownWidgets = WIDGET_ROWS.filter((r) => widgets[r.key]).length;
 
   return (
@@ -324,21 +327,20 @@ export function CustomizeDashboardDialog({
       <DialogContent showClose={false} className="material-studio flex h-[min(740px,calc(100dvh-2rem))] max-w-5xl flex-col gap-0 overflow-hidden p-0 md:flex-row">
         <aside className="flex shrink-0 flex-col gap-4 border-b border-border bg-overlay-hover/40 p-4 md:w-[270px] lg:w-[320px] md:border-b-0 md:border-r md:p-5">
           <div>
-            <DialogTitle className="text-[20px] font-semibold tracking-tight">Theme studio</DialogTitle>
-            <p className="mt-0.5 text-[13px] text-foreground-muted">Make Docket feel like yours. Changes show immediately.</p>
+            <DialogTitle className="text-[20px] font-semibold tracking-tight">Customize Docket</DialogTitle>
+            <p className="mt-0.5 text-[13px] text-foreground-muted">Background, sidebar and Today. Everything saves as you go.</p>
           </div>
-          <SlidingSegment
-            fill
-            size="sm"
-            value={section}
-            onChange={setSection}
-            options={[
-              { value: "appearance" as const, label: <span className="flex items-center gap-1.5 whitespace-nowrap">Themes</span> },
-              { value: "material" as const, label: "Glass" },
-              { value: "today" as const, label: <span className="flex items-center gap-1.5 whitespace-nowrap">Layout</span> },
-              { value: "display" as const, label: "Display" },
-            ]}
-          />
+          <nav aria-label="Customization sections" className="grid grid-cols-3 gap-1.5 md:grid-cols-1">
+            {([
+              ["appearance", "Background", "Themes, photos and color"],
+              ["material", "Glass", "Transparency and depth"],
+              ["today", "Today", "Choose what you see"],
+              ["sidebar", "Sidebar", "Pages and class order"],
+              ["display", "Text & spacing", "Readability and density"],
+            ] as const).map(([value, label, hint]) => <button key={value} type="button" aria-pressed={section === value} onClick={() => setSection(value)} className={cn("hover-surface min-w-0 rounded-[14px] px-3 py-2 text-left", section === value ? "bg-accent-soft text-accent" : "text-foreground-muted")}>
+              <span className="block text-[13px] font-semibold">{label}</span><span className="mt-0.5 hidden text-[11px] text-foreground-muted md:block">{hint}</span>
+            </button>)}
+          </nav>
           {section === "material" && <div className="flex h-[104px] shrink-0 flex-col md:hidden"><LivePreview compact /></div>}
           <div className="hidden min-h-0 flex-1 md:flex md:flex-col">
             <LivePreview />
@@ -347,11 +349,11 @@ export function CustomizeDashboardDialog({
 
         <div className="relative flex min-h-0 flex-1 flex-col">
           {/* Inline position: the glass material's own rule would beat "absolute". */}
-          <DialogClose style={{ position: "absolute" }} aria-label="Close theme studio" className="glass-control right-4 top-4 z-10 flex size-8 items-center justify-center rounded-full text-foreground-subtle transition-colors hover:text-foreground">
+          <DialogClose style={{ position: "absolute" }} aria-label="Close customization" className="glass-control right-4 top-4 z-10 flex size-8 items-center justify-center rounded-full text-foreground-subtle transition-colors hover:text-foreground">
             <X className="size-3.5" />
           </DialogClose>
           <ContentTransition key={section} id={section} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-6 pt-5 md:px-7">
-            {section === "appearance" ? (
+            {section === "sidebar" ? <SidebarSettings courses={courses.filter(course => course.isActive && !course.archived)} showRewards={rewards.enabled} /> : section === "appearance" ? (
               <div className="flex flex-col gap-7">
                 <Group title="Panel brightness">
                   <SlidingSegment fill value={theme} onChange={setTheme} options={[

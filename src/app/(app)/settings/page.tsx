@@ -8,7 +8,7 @@ import { Collapse } from "@/components/motion/presence";
 import { Suspense, useDeferredValue, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { CheckCircle2, RefreshCw, Unplug, PlayCircle, CalendarDays, Mail, MailWarning, UserRound, BellRing, Layers, Link2, LifeBuoy, Sparkles, Sun, CalendarRange, Users, Star } from "@/components/icons";
+import { CheckCircle2, RefreshCw, Unplug, PlayCircle, CalendarDays, Mail, MailWarning, UserRound, BellRing, Layers, Link2, LifeBuoy, Sparkles, Sun, CalendarRange, Users, Star, Palette } from "@/components/icons";
 import { ExternalCalendarsCard } from "@/components/settings/external-calendars-card";
 import { WorkspacesCard } from "@/components/settings/workspaces-card";
 import { CanvasSyncProgress } from "@/components/canvas/canvas-sync-progress";
@@ -210,13 +210,13 @@ function SettingsForm() {
         title="Settings"
         subtitle={me?.user ? <p>Signed in as <span className="font-medium text-foreground">{displayEmail(me.user.email)}</span></p> : undefined}
         actions={
-          <button
+          <div className="flex flex-wrap gap-2"><button onClick={() => openUi("themes")} className="glass-control inline-flex min-h-10 items-center gap-2 rounded-full px-4 text-[14px] font-semibold"><Palette className="size-4" />Customize Docket</button><button
             onClick={() => selectTab("connections")}
             className="glass-control flex h-10 items-center gap-2 rounded-full px-4 text-[14px] font-semibold text-foreground transition-[filter,transform] hover:brightness-[1.03] active:scale-[0.97]"
           >
             <StatusDot state={canvasState} />
             {canvasState === "ok" ? "Canvas connected" : canvasState === "error" ? "Canvas needs a fix" : canvasState === "off" ? "Connect Canvas" : "Canvas"}
-          </button>
+          </button></div>
         }
       />
 

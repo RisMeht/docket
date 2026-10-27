@@ -102,7 +102,7 @@ function Rewards() {
           </div>
         </div>
         <p className="mt-2 text-[14px] leading-relaxed text-foreground-muted">Finish work. Earn gems. Make Docket yours.</p>
-        <button onClick={() => setTab("overview")} aria-label="View your progress and daily goals" className="mt-3 flex w-full items-center gap-3 rounded-2xl p-1 text-left transition-colors hover:bg-overlay-hover">
+        <button onClick={() => setTab("overview")} aria-label="View your progress and daily goals" className="mt-3 flex w-full items-center gap-3 rounded-2xl p-1 text-left transition-colors hover-surface">
           <LevelRing level={p.level} progress={p.levelProgress} size={40} stroke={3}>
             <RewardAvatar initials={initials} icon={r.equipped.icon} frame={r.equipped.frame} className="size-6" />
           </LevelRing>
@@ -120,15 +120,15 @@ function Rewards() {
       </header>
 
       <nav aria-label="Rewards sections" className="reward-glass rewards-navigation grid grid-cols-3 gap-1.5 rounded-[24px] p-2 sm:grid-cols-6">
-        {MAIN_SECTIONS.map(({ value, label, icon: Icon }) => <button key={value} type="button" onClick={() => setTab(value)} aria-pressed={tab === value} className={cn("reward-destination flex min-h-[56px] min-w-0 flex-col items-center justify-center gap-1.5 rounded-[18px] px-2 py-2 text-center text-[12px] font-semibold leading-tight transition-colors", tab === value ? "bg-accent-soft text-accent" : "text-foreground-muted hover:bg-overlay-hover hover:text-foreground")}>
+        {MAIN_SECTIONS.map(({ value, label, icon: Icon }) => <button key={value} type="button" onClick={() => setTab(value)} aria-pressed={tab === value} className={cn("reward-destination flex min-h-[56px] min-w-0 flex-col items-center justify-center gap-1.5 rounded-[18px] px-2 py-2 text-center text-[12px] font-semibold leading-tight transition-colors", tab === value ? "bg-accent-soft text-accent" : "text-foreground-muted hover-surface hover:text-foreground")}>
           <Icon className="size-[19px] shrink-0" weight={tab === value ? "bold" : "linear"} />
           <span>{value === "guide" && !me?.user?.isGuide ? "Docket Guides" : label}</span>
         </button>)}
       </nav>
       <div className="reward-glass flex flex-wrap items-center justify-between gap-2 rounded-[20px] px-3 py-2">
         <div className="flex flex-wrap gap-1">
-          <button onClick={() => setTab("badges")} aria-pressed={tab === "badges"} className={cn("min-h-10 rounded-full px-3 text-[13px] font-medium transition-colors hover:bg-overlay-hover hover:text-foreground", tab === "badges" ? "bg-accent-soft text-accent" : "text-foreground-muted")}>Milestones <span className="tabular-nums">{earnedBadges}/{p.badges.length}</span></button>
-          <button onClick={() => setTab("history")} aria-pressed={tab === "history"} className={cn("min-h-10 rounded-full px-3 text-[13px] font-medium transition-colors hover:bg-overlay-hover hover:text-foreground", tab === "history" ? "bg-accent-soft text-accent" : "text-foreground-muted")}>History</button>
+          <button onClick={() => setTab("badges")} aria-pressed={tab === "badges"} className={cn("min-h-10 rounded-full px-3 text-[13px] font-medium transition-colors hover-surface hover:text-foreground", tab === "badges" ? "bg-accent-soft text-accent" : "text-foreground-muted")}>Milestones <span className="tabular-nums">{earnedBadges}/{p.badges.length}</span></button>
+          <button onClick={() => setTab("history")} aria-pressed={tab === "history"} className={cn("min-h-10 rounded-full px-3 text-[13px] font-medium transition-colors hover-surface hover:text-foreground", tab === "history" ? "bg-accent-soft text-accent" : "text-foreground-muted")}>History</button>
         </div>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -475,7 +475,7 @@ function Shop({ r, initials }: { r: R; initials: string }) {
             </button>
           ))}
         </div>
-        <button onClick={() => openUi("themes")} className="glass-control ml-auto inline-flex min-h-10 items-center gap-2 rounded-full px-3 text-[12px] font-semibold text-foreground">Theme studio <ArrowRight className="size-3.5" /></button>
+        <button onClick={() => openUi("themes")} className="glass-control ml-auto inline-flex min-h-10 items-center gap-2 rounded-full px-3 text-[12px] font-semibold text-foreground">Background & glass <ArrowRight className="size-3.5" /></button>
         <div className="flex min-w-0 flex-1 basis-[380px] flex-wrap gap-2">
           <label className="glass-field flex min-h-11 min-w-0 flex-1 basis-44 items-center gap-2 rounded-full px-3.5"><Search className="size-4 shrink-0 text-foreground-subtle" /><input value={query} onChange={event => setQuery(event.target.value)} type="search" placeholder="Search the shop" aria-label="Search the shop" className="min-w-0 flex-1 bg-transparent text-[16px] outline-none" /></label>
           <label className="glass-field flex min-h-11 min-w-0 flex-1 basis-44 items-center gap-2 rounded-full pl-4 pr-3 text-[13px] font-medium text-foreground-muted">
@@ -501,7 +501,7 @@ function Shop({ r, initials }: { r: R; initials: string }) {
             <h2 className="text-[16px] font-semibold tracking-[-0.02em] text-foreground">{sec.title}</h2>
             <span className="text-[12px] font-medium text-foreground-muted">{sec.hint}</span>
           </div>
-          {matching.length > list.length && <button onClick={()=>setCategory(sec.id)} className="mb-3 rounded-full bg-overlay-hover px-3 py-1.5 text-[12px] font-semibold text-foreground-muted transition-colors hover:bg-overlay-hover-strong">View all {matching.length} {sec.title.toLowerCase()}</button>}
+          {matching.length > list.length && <button onClick={()=>setCategory(sec.id)} className="mb-3 rounded-full bg-overlay-hover px-3 py-1.5 text-[12px] font-semibold text-foreground-muted transition-colors hover-surface-strong">View all {matching.length} {sec.title.toLowerCase()}</button>}
           <ul className="grid grid-cols-2 gap-3 md:grid-cols-3">
             {list.map((item) => {
               const sceneId = item.kind === "theme" ? item.id.replace("scene-", "") : null;
@@ -695,7 +695,7 @@ function Locker({ r, initials, name, goShop }: { r: R; initials: string; name: s
           if (slot === "sound") playRewardSound(item.id);
           void r.equip(slot, on ? null : item.id);
         }}
-        className={cn("flex shrink-0 items-center gap-2.5 rounded-[16px] py-2 pl-2 pr-3.5 text-left transition-[background-color,box-shadow] duration-200", on ? "bg-accent-soft" : "bg-overlay-hover hover:bg-overlay-hover-strong")}
+        className={cn("flex shrink-0 items-center gap-2.5 rounded-[16px] py-2 pl-2 pr-3.5 text-left transition-[background-color,box-shadow] duration-200", on ? "bg-accent-soft" : "bg-overlay-hover hover-surface-strong")}
       >
         {preview ?? <span className="rounded-full bg-surface px-2 py-1 text-[11px] font-semibold text-foreground">Aa</span>}
         <span className="max-w-[140px]">
@@ -733,7 +733,7 @@ function Locker({ r, initials, name, goShop }: { r: R; initials: string; name: s
                 <p className="text-[12px] text-foreground-muted">{hint}</p>
               </div>
               {eq[slot] && (
-                <button onClick={() => void r.equip(slot, null)} className="rounded-full px-2.5 py-1 text-[12px] font-semibold text-foreground-muted hover:bg-overlay-hover">
+                <button onClick={() => void r.equip(slot, null)} className="rounded-full px-2.5 py-1 text-[12px] font-semibold text-foreground-muted hover-surface">
                   Take off
                 </button>
               )}

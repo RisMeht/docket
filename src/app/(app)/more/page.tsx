@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { openUi } from "@/lib/ui-bus";
-import { Sun, Mail, Search, SlidersHorizontal, ShoppingBag, Palette, BookOpen, CheckCircle2, EyeOff, AlertTriangle, BarChart3, CalendarDays, CalendarClock, ChevronRight, Folder, GraduationCap, History, Settings, Sparkles, Star, StickyNote, UserPlus } from "@/components/icons";
+import { Sun, Mail, Search, ShoppingBag, Palette, BookOpen, CheckCircle2, EyeOff, AlertTriangle, BarChart3, CalendarDays, CalendarClock, ChevronRight, Folder, GraduationCap, History, Settings, Sparkles, Star, StickyNote, UserPlus } from "@/components/icons";
 import { useAssignments } from "@/lib/hooks";
 import { useRewards } from "@/lib/use-rewards";
 import { useMe } from "@/lib/hooks";
@@ -54,7 +54,7 @@ export default function MorePage() {
 
   return (
     <Page>
-      <PageHeading title="More" subtitle="Your other tools, together in one place." actions={<div className="flex flex-wrap gap-2"><button onClick={() => openUi("sidebar")} className="glass-control inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-[14px] font-semibold"><SlidersHorizontal className="size-4" /> Customize sidebar</button><button onClick={() => openUi("themes")} className="glass-control inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-[14px] font-semibold"><Palette className="size-4" /> Theme studio</button></div>} />
+      <PageHeading title="More" subtitle="Your other tools, together in one place." actions={<div className="flex flex-wrap gap-2"><button onClick={() => openUi("themes")} className="glass-control inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-[14px] font-semibold"><Palette className="size-4" /> Customize Docket</button></div>} />
       <label className="glass-field flex min-h-12 items-center gap-3 rounded-full px-4">
         <Search className="size-4 shrink-0 text-foreground-muted" />
         <input type="search" aria-label="Find a page" placeholder="Find any page or tool" value={query} onChange={event => setQuery(event.target.value)} className="min-w-0 flex-1 bg-transparent py-3 text-[16px] outline-none placeholder:text-foreground-subtle" />

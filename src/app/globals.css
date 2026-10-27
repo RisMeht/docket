@@ -5253,3 +5253,24 @@ html[data-material] .ai-panel > .assistant-surface {
   from { transform: translateX(0); }
   to { transform: translateX(-50%); }
 }
+
+/* Hover feedback has its own paint layer. Entering/leaving a target only
+   retargets opacity; it never rebuilds the glass rim or filters its text.
+   A short intent delay ignores incidental passes across a large nav row.
+   Layered so `absolute`/`fixed`/`sticky` utilities still win over relative. */
+@layer components {
+  .hover-surface, .hover-surface-strong { position:relative; isolation:isolate; }
+  .hover-surface::before, .hover-surface-strong::before {
+    content:""; position:absolute; inset:0; z-index:-1;
+    border-radius:inherit; background:var(--overlay-hover);
+    opacity:0; pointer-events:none;
+    transition:opacity 180ms ease-out;
+  }
+  .hover-surface-strong::before { background:var(--overlay-hover-strong); }
+  @media(hover:hover) and (pointer:fine) {
+    :is(.hover-surface, .hover-surface-strong):not(:disabled):not([aria-disabled="true"]):not([aria-pressed="true"]):not([aria-current="page"]):hover::before {
+      opacity:.7; transition-delay:45ms;
+    }
+  }
+  @media(prefers-reduced-motion:reduce) { :is(.hover-surface, .hover-surface-strong)::before { transition:none!important; } }
+}

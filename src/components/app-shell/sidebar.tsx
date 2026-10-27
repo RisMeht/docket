@@ -15,8 +15,8 @@ import { DocketWordmark } from "@/components/logo";
 import { useUnseenUpdate } from "@/lib/use-unseen-update";
 import { useSidebarPreferences } from "@/lib/sidebar-prefs";
 import { SIDEBAR_PAGES, orderSidebarClasses } from "@/lib/sidebar-settings";
-import { useUiEvent } from "@/lib/ui-bus";
-import { SidebarEditor, SIDEBAR_ICONS } from "@/components/app-shell/sidebar-editor";
+import { openUi } from "@/lib/ui-bus";
+import { SIDEBAR_ICONS } from "@/components/app-shell/sidebar-editor";
 import { WorkspaceSwitcher } from "@/components/app-shell/workspace-switcher";
 
 const MORE = { href: "/more", label: "More", icon: LayoutGrid, tourId: undefined };
@@ -49,7 +49,7 @@ function NavLink({
       data-tour={tourId}
       data-active={active || undefined}
       aria-current={active ? "page" : undefined}
-      className={cn(ROW, active ? "text-foreground" : "text-foreground-muted hover:bg-overlay-hover hover:text-foreground")}
+      className={cn(ROW, active ? "text-foreground" : "text-foreground-muted hover-surface hover:text-foreground")}
     >
       <Icon className={cn("size-[17px] shrink-0 transition-colors duration-200", active && "text-accent")} weight={active ? "bold" : "linear"} />
       <span className="min-w-0 flex-1 truncate">{label}</span>
@@ -130,8 +130,6 @@ export function Sidebar() {
   const [prefs, updatePrefs] = useSidebarPreferences();
   const coursesOpen = prefs.classesOpen;
   const activeCourses = orderSidebarClasses(courses.filter(course => course.isActive && !course.archived), prefs.classOrder);
-  const [editorOpen, setEditorOpen] = useState(false);
-  useUiEvent("sidebar", () => setEditorOpen(true));
   useLayoutEffect(() => { document.documentElement.style.setProperty("--sidebar-width", `${prefs.width}px`); }, [prefs.width]);
   const { assignments, timezone } = useAssignments();
   const { tasks } = useTasks();
@@ -168,7 +166,7 @@ export function Sidebar() {
             aria-label={coursesOpen ? "Collapse class list" : "Expand class list"}
             aria-expanded={coursesOpen}
             onClick={() => updatePrefs({ classesOpen: !coursesOpen })}
-            className="flex size-9 items-center justify-center rounded-full text-foreground-subtle transition-colors hover:bg-overlay-hover hover:text-foreground"
+            className="flex size-9 items-center justify-center rounded-full text-foreground-subtle transition-colors hover-surface hover:text-foreground"
           >
             <ChevronDown className={cn("size-3.5 transition-transform duration-300", !coursesOpen && "-rotate-90")} />
           </button>
@@ -187,7 +185,7 @@ export function Sidebar() {
                     data-active={active || undefined}
                     aria-current={active ? "page" : undefined}
                     tabIndex={coursesOpen ? undefined : -1}
-                    className={cn(ROW, "min-h-8 py-1", active ? "text-foreground" : "text-foreground-muted hover:bg-overlay-hover hover:text-foreground")}
+                    className={cn(ROW, "min-h-8 py-1", active ? "text-foreground" : "text-foreground-muted hover-surface hover:text-foreground")}
                   >
                     <span className="flex size-4 shrink-0 items-center justify-center">
                       <span className="size-2 rounded-full" style={{ background: c.color }} />
@@ -204,7 +202,7 @@ export function Sidebar() {
     <>
     <aside aria-label="Sidebar" onClickCapture={onNav} style={{ width: "var(--sidebar-width,268px)" }} className="relative z-10 hidden shrink-0 py-3 pl-3 lg:flex">
       <div className="glass material-chrome flex w-full flex-col rounded-[24px] py-4">
-      <div className="flex items-center justify-between gap-2 px-5 pb-3"><Link href="/today" prefetch><DocketWordmark size={26} /></Link><button type="button" aria-label="Customize sidebar" title="Customize sidebar" onClick={() => setEditorOpen(true)} className="flex size-8 shrink-0 items-center justify-center rounded-full text-foreground-subtle transition-colors hover:bg-overlay-hover hover:text-foreground"><Pencil className="size-3.5" /></button></div>
+      <div className="flex items-center justify-between gap-2 px-5 pb-3"><Link href="/today" prefetch><DocketWordmark size={26} /></Link><button type="button" aria-label="Customize sidebar" title="Customize sidebar" onClick={() => openUi("sidebar")} className="flex size-8 shrink-0 items-center justify-center rounded-full text-foreground-subtle transition-colors hover-surface hover:text-foreground"><Pencil className="size-3.5" /></button></div>
       <WorkspaceSwitcher />
 
       <div data-sidebar-scroll className="min-h-0 flex-1 scroll-py-3 overflow-y-auto overscroll-contain px-3 pb-2 pt-2">
@@ -220,7 +218,6 @@ export function Sidebar() {
       </div>
       </div>
     </aside>
-    <SidebarEditor open={editorOpen} onOpenChange={setEditorOpen} courses={activeCourses} showRewards={showRewards} />
     </>
   );
 }

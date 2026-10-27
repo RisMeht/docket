@@ -27,7 +27,7 @@ import { QuickAddDialog } from "@/components/app-shell/quick-add-dialog";
 import { KeyboardShortcutsDialog } from "@/components/app-shell/keyboard-shortcuts";
 import { ReportBugDialog } from "@/components/app-shell/report-bug-dialog";
 import { syncViaExtension } from "@/lib/extension-bridge";
-import { CustomizeDashboardDialog } from "@/components/dashboard/customize-dialog";
+import { CustomizeDashboardDialog, type CustomizationSection } from "@/components/dashboard/customize-dialog";
 import { useTheme } from "@/components/theme-provider";
 import { useMe, useAssignments } from "@/lib/hooks";
 import { NotificationCenter } from "@/components/app-shell/notification-center";
@@ -91,10 +91,15 @@ export function TopBar() {
   const { theme, toggle: toggleTheme } = useTheme();
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [themesOpen, setThemesOpen] = useState(false);
+  const [customizeRevision, setCustomizeRevision] = useState(0);
+  const [customizeSection, setCustomizeSection] = useState<CustomizationSection>("appearance");
+  const customize = (section: CustomizationSection = "appearance") => { setCustomizeSection(section); setCustomizeRevision(value => value + 1); setThemesOpen(true); };
   const [bugReportOpen, setBugReportOpen] = useState(false);
   useUiEvent("new-task", () => setQuickAddOpen(true));
   useUiEvent("search", () => setPaletteOpen(true));
-  useUiEvent("themes", () => setThemesOpen(true));
+  useUiEvent("themes", () => customize());
+  useUiEvent("sidebar", () => customize("sidebar"));
+  useUiEvent("customize-today", () => customize("today"));
   useUiEvent("bug-report", () => setBugReportOpen(true));
   const [syncing, setSyncing] = useState(false);
 
@@ -307,7 +312,7 @@ export function TopBar() {
           <NotificationCenter timezone={tz} />
 
 
-          <CustomizeDashboardDialog open={themesOpen} onOpenChange={setThemesOpen} initialTab="appearance" />
+          <CustomizeDashboardDialog key={customizeRevision} open={themesOpen} onOpenChange={setThemesOpen} initialTab={customizeSection} />
 
           {rewards.enabled && rewards.progress && (
             <button
@@ -351,8 +356,8 @@ export function TopBar() {
                 <DropdownMenuItem onClick={handleSync} disabled={syncing}>
                   <RefreshCw className={cn("size-3.5", syncing && "animate-spin")} /> Sync with Canvas
                 </DropdownMenuItem>
-                <DropdownMenuItem data-tour="themes-item" onClick={() => setThemesOpen(true)}>
-                  <Palette className="size-3.5" /> Theme studio
+                <DropdownMenuItem data-tour="themes-item" onClick={() => customize()}>
+                  <Palette className="size-3.5" /> Customize Docket
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={toggleTheme}>
                   {theme === "dark" ? <Sun className="size-3.5" /> : <Moon className="size-3.5" />} {theme === "dark" ? "Light mode" : "Dark mode"}

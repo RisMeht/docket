@@ -4,7 +4,7 @@
 import AVFoundation
 import AppKit
 struct Segment: Decodable { let file: String; let start: Double; let duration: Double }
-struct Edit: Decodable { let cropTop: Double; let width: Int; let height: Int; let outputScale: Double?; let segments: [Segment] }
+struct Edit: Decodable { let cropTop: Double; let cropLeft: Double?; let width: Int; let height: Int; let outputScale: Double?; let segments: [Segment] }
 let edit = try JSONDecoder().decode(Edit.self,from:Data(contentsOf:URL(fileURLWithPath:CommandLine.arguments[1])))
 let composition = AVMutableComposition()
 let video = composition.addMutableTrack(withMediaType:.video,preferredTrackID:kCMPersistentTrackID_Invalid)!
@@ -12,7 +12,7 @@ var cursor = CMTime.zero
 for segment in edit.segments {
   let source = AVURLAsset(url:URL(fileURLWithPath:segment.file))
   let track = source.tracks(withMediaType:.video).first!
-  guard track.naturalSize.width >= CGFloat(edit.width),track.naturalSize.height >= CGFloat(edit.height)+edit.cropTop else { fatalError("Source must be native resolution; upscaling is not allowed") }
+  guard track.naturalSize.width >= CGFloat(edit.width) + (edit.cropLeft ?? 0),track.naturalSize.height >= CGFloat(edit.height)+edit.cropTop else { fatalError("Source must be native resolution; upscaling is not allowed") }
   let range = CMTimeRange(start:CMTime(seconds:segment.start,preferredTimescale:600),duration:CMTime(seconds:segment.duration,preferredTimescale:600))
   try video.insertTimeRange(range,of:track,at:cursor)
   cursor = CMTimeAdd(cursor,range.duration)
@@ -20,7 +20,7 @@ for segment in edit.segments {
 let scale = edit.outputScale ?? 1
 guard scale > 0, scale <= 1 else { fatalError("Output scale must not upscale the source") }
 let layer = AVMutableVideoCompositionLayerInstruction(assetTrack:video)
-layer.setTransform(CGAffineTransform(a:scale,b:0,c:0,d:scale,tx:0,ty:-edit.cropTop*scale),at:.zero)
+layer.setTransform(CGAffineTransform(a:scale,b:0,c:0,d:scale,tx:-(edit.cropLeft ?? 0)*scale,ty:-edit.cropTop*scale),at:.zero)
 let instruction = AVMutableVideoCompositionInstruction()
 instruction.timeRange = CMTimeRange(start:.zero,duration:cursor);instruction.layerInstructions = [layer]
 let movie = AVMutableVideoComposition()

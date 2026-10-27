@@ -8,11 +8,11 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        primary: "glass-tint text-accent-foreground hover:brightness-[1.06]",
-        secondary: "glass-control text-foreground hover:brightness-[1.04]",
-        ghost: "text-foreground-muted hover:text-foreground hover:bg-overlay-hover",
-        outline: "glass-control text-foreground hover:brightness-[1.04]",
-        danger: "glass-tint text-white [--accent:var(--danger)] [--accent-hover:color-mix(in_srgb,var(--danger)_80%,black)] hover:brightness-[1.06]",
+        primary: "glass-tint text-accent-foreground",
+        secondary: "glass-control text-foreground hover-surface",
+        ghost: "text-foreground-muted hover:text-foreground hover-surface",
+        outline: "glass-control text-foreground hover-surface",
+        danger: "glass-tint text-white [--accent:var(--danger)] [--accent-hover:color-mix(in_srgb,var(--danger)_80%,black)]",
         link: "text-accent hover:text-accent-hover underline-offset-4 hover:underline",
       },
       size: {

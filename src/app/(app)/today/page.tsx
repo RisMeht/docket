@@ -26,7 +26,6 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { GreetingProgress } from "@/components/rewards/greeting-progress";
 import { PlanTomorrowTrigger } from "@/components/plan-tomorrow/plan-tomorrow-dialog";
-import { CustomizeDashboardDialog } from "@/components/dashboard/customize-dialog";
 import { useAssignmentActions, useTasks, useMe } from "@/lib/hooks";
 import { countDoneThisWeek, countMissing, isMissingLike } from "@/lib/counts";
 import { useDashboardWidgets } from "@/lib/dashboard-widgets";
@@ -66,7 +65,6 @@ export default function TodayPage() {
   });
 
 
-  const [customizeOpen, setCustomizeOpen] = useState(false);
   const [widgets] = useDashboardWidgets();
 
   const tz = timezone ?? "America/New_York";
@@ -339,7 +337,6 @@ export default function TodayPage() {
 
   return (
     <div className="mx-auto w-full max-w-6xl @container/today px-4 pb-10 pt-6 md:px-8 md:pt-8">
-      <CustomizeDashboardDialog open={customizeOpen} onOpenChange={setCustomizeOpen} />
 
       {/* Two columns need 720 + 32 + 330 = 1082px of actual content
           space. Keep a useful main column before introducing the side panel;
@@ -474,7 +471,7 @@ export default function TodayPage() {
             </div>
           ) : undefined}
           aside={<GreetingProgress />}
-          actions={<><PlanTomorrowTrigger /><button onClick={() => setCustomizeOpen(true)} aria-label="Customize Today" title="Customize" className="glass-control flex size-9 items-center justify-center rounded-full text-foreground-muted transition-colors hover:text-foreground"><SlidersHorizontal className="size-4" /></button></>}
+          actions={<><PlanTomorrowTrigger /><button onClick={() => openUi("customize-today")} aria-label="Customize Today" title="Customize" className="glass-control flex size-9 items-center justify-center rounded-full text-foreground-muted transition-colors hover:text-foreground"><SlidersHorizontal className="size-4" /></button></>}
         />
         <UpNext />
         <div className="mt-4 flex flex-col gap-3 empty:hidden">

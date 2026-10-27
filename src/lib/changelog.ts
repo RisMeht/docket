@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.20.0";
+export const VERSION = "1.21.0";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,18 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.21.0",
+    date: "2026-10-27",
+    title: "One place to make Docket yours",
+    summary: "Background, glass, Today, sidebar and text settings now live together in Customize Docket, and hovering no longer flickers.",
+    items: [
+      "Customize Docket gathers Background, Glass, Today, Sidebar and Text & spacing in one window. Open it from your avatar menu, Settings, More, the Today customize button or the pencil beside Docket in the sidebar.",
+      "Sidebar changes save automatically, right alongside your other preferences.",
+      "Hover highlights fade in on their own layer, so buttons and sidebar rows no longer flash or redraw their glass edge as the pointer passes.",
+      "The landing page shows a new continuous recording of the real app: finding an assignment, reading its instructions and preparing work.",
+    ],
+  },
   {
     version: "1.20.0",
     date: "2026-10-27",
