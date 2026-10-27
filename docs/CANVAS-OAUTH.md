@@ -55,3 +55,9 @@ Sources, checked October 25, 2026:
 - [Canvas OAuth overview and manual token policy](https://developerdocs.instructure.com/services/canvas/oauth2/file.oauth)
 - [Canvas OAuth endpoints](https://developerdocs.instructure.com/services/canvas/oauth2/file.oauth_endpoints)
 - [Local/global developer keys and school enablement](https://developerdocs.instructure.com/services/canvas/oauth2/file.developer_keys)
+
+### Recording submissions (v1.20)
+
+For native audio/video submissions, a scoped key additionally needs the Canvas developer-key scopes for `GET /api/v1/services/kaltura`, `POST /api/v1/services/kaltura_session`, `POST /api/v1/media_objects`, and the existing `POST /api/v1/courses/:course_id/assignments/:assignment_id/submissions`. Agree on these with the school and use the exact strings in its developer-key editor. No new environment variable or database migration is required. A school without an enabled/accessible Canvas media service cannot accept this flow; Docket preserves the local draft and offers Save a copy.
+
+Validate with a school-approved test assignment: voice and camera capture, saved file, teacher-visible playback, resubmission, locked assignment, permission denial, network failure/retry, and revoked OAuth. Code and mocked tests do not establish school approval or universal Canvas feature parity.

@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { motion } from "framer-motion";
+import { useRef } from "react";
+import { motion, useMotionTemplate, useScroll, useSpring, useTransform } from "framer-motion";
 import { CALM_EASE } from "@/lib/motion";
 import { useLandingMotion, useLandingSequence } from "@/components/landing/landing-motion";
 import { ArrowRight } from "@/components/icons";
@@ -57,6 +58,15 @@ function Headline() {
 
 export function LandingHero() {
   const { enabled } = useLandingMotion();
+  const stage = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({ target: stage, offset: ["start end", "start 0.15"] });
+  // Restore the original scroll handoff: the product window unfolds into
+  // a flat, full-resolution view as it reaches the reading area. The stage
+  // itself never moves, so measuring it cannot feed back into the motion.
+  const progress = useSpring(scrollYProgress, { stiffness: 140, damping: 28, mass: .6 });
+  const tilt = useTransform(progress, [0, 1], [4, 0]);
+  const scale = useTransform(progress, [0, 1], [.985, 1]);
+  const transform = useMotionTemplate`perspective(1800px) rotateX(${tilt}deg) scale(${scale})`;
 
   return (
     <section id="top" className="relative isolate overflow-hidden bg-white px-5 pb-20 pt-28 text-center sm:px-6 md:pt-32">
@@ -98,8 +108,10 @@ export function LandingHero() {
         <p className="mt-4 text-[13px] text-[#30343a]/65">Free to use. Made by a student, for students.</p>
       </div>
 
-      <div className="relative mx-auto mt-10 max-w-[1120px] md:mt-12">
+      <div ref={stage} data-hero-stage className="relative mx-auto mt-10 max-w-[1120px] md:mt-12">
         <motion.div
+          data-hero-window
+          style={{ transform: enabled ? transform : "none", transformOrigin: "50% 0%" }}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 0.75, delay: 0.28, ease: EASE }}

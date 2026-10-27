@@ -6,7 +6,7 @@ import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import { mutate as globalMutate } from "swr";
 import { AnimatePresence, motion } from "framer-motion";
-import { Upload, FileText, Link2, X, PenLine, Check, Camera, Plus, ArrowRight, AlertCircle, ExternalLink, Info, Send } from "@/components/icons";
+import { Upload, FileText, Link2, X, PenLine, Check, Camera, Plus, ArrowRight, AlertCircle, ExternalLink, Info, Send, Mic } from "@/components/icons";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -15,19 +15,22 @@ import { clearDraft, loadDraft, loadDraftFiles, saveDraft, saveDraftFiles, wordC
 import { Writer } from "@/components/assignment/writer";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { SubmissionReceipt } from "@/components/assignment/submission-receipt";
+import { MediaRecorderPanel } from "@/components/assignment/media-recorder";
+import { uploadRecording } from "@/lib/upload-recording";
 
-export type DocketSubmitType = "online_upload" | "online_text_entry" | "online_url";
+export type DocketSubmitType = "online_upload" | "online_text_entry" | "online_url" | "media_recording";
 
 const TYPE_META: Record<DocketSubmitType, { short: string; icon: typeof Upload }> = {
   online_upload: { short: "Files", icon: Upload },
   online_text_entry: { short: "Write", icon: FileText },
   online_url: { short: "Link", icon: Link2 },
+  media_recording: { short: "Record", icon: Mic },
 };
 
 /** The ways of turning something in that Docket can handle itself. Anything
- * else (quizzes, discussions, recordings) still happens on Canvas. */
+ * else (quizzes, discussions, external tools) has a separate workflow. */
 export function docketSubmitTypes(types: string[]): DocketSubmitType[] {
-  return (["online_upload", "online_text_entry", "online_url"] as const).filter((t) => types.includes(t));
+  return (["online_upload", "online_text_entry", "online_url", "media_recording"] as const).filter((t) => types.includes(t));
 }
 
 // Files normally go straight from the browser to Canvas, with no size cap
@@ -253,6 +256,8 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
     initial.mode && supported.includes(initial.mode as DocketSubmitType) ? (initial.mode as DocketSubmitType) : (supported[0] ?? null)
   );
   const [files, setFiles] = useState<File[]>([]);
+  const [mediaFile, setMediaFile] = useState<File | null>(null);
+  const mediaLoaded = useRef(false);
   const [text, setText] = useState(initial.text ?? "");
   const [url, setUrl] = useState(initial.url ?? "");
   const [saved, setSaved] = useState(true);
@@ -293,6 +298,19 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
   }, [assignment.id]);
 
   useEffect(() => {
+    let alive = true;
+    loadDraftFiles(`${assignment.id}:media`).then(files => {
+      if (!alive) return;
+      setMediaFile(files[0] ?? null);
+      mediaLoaded.current = true;
+    });
+    return () => { alive = false; };
+  }, [assignment.id]);
+  useEffect(() => {
+    if (mediaLoaded.current && !submitted.current) void saveDraftFiles(`${assignment.id}:media`, mediaFile ? [mediaFile] : []);
+  }, [assignment.id, mediaFile]);
+
+  useEffect(() => {
     const t = setTimeout(() => {
       if (submitted.current) return;
       saveDraft(assignment.id, { mode: mode ?? undefined, text, url });
@@ -318,7 +336,8 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
   const ready =
     (mode === "online_upload" && files.length > 0) ||
     (mode === "online_text_entry" && words > 0) ||
-    (mode === "online_url" && link !== null);
+    (mode === "online_url" && link !== null) ||
+    (mode === "media_recording" && mediaFile !== null);
   const canSubmit = ready && phase === "idle";
 
   async function addFiles(list: FileList | File[] | null | undefined, pasted = false) {
@@ -381,7 +400,7 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
   async function submit() {
     if (!canSubmit || !mode || sending.current) return;
     sending.current = true;
-    const detail = mode === "online_upload"
+    const detail = mode === "media_recording" ? mediaFile?.name ?? "Recording" : mode === "online_upload"
       ? files.length === 1 ? files[0].name : `${files.length} files · ${formatBytes(totalBytes)}`
       : mode === "online_text_entry"
         ? `${words.toLocaleString()} ${words === 1 ? "word" : "words"} · Text answer`
@@ -390,7 +409,7 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
     setError(null);
     setProgress(0);
     // Only files take long enough to be worth a percentage.
-    setPhase(mode === "online_upload" ? "uploading" : "sending");
+    setPhase(mode === "online_upload" || mode === "media_recording" ? "uploading" : "sending");
     try {
       const form = new FormData();
       form.set("type", mode);
@@ -423,6 +442,10 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
       }
       if (mode === "online_text_entry") form.set("body", text);
       if (mode === "online_url") form.set("url", url.trim());
+      if (mode === "media_recording" && mediaFile) {
+        form.set("mediaTicket", await uploadRecording(assignment.id, mediaFile, setProgress));
+        setPhase("sending");
+      }
 
       const res = await send(assignment.id, form, relay ? setProgress : () => {}, () => setPhase("sending"));
       if (!res.ok) {
@@ -435,6 +458,7 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
 
       submitted.current = true;
       clearDraft(assignment.id);
+      void saveDraftFiles(`${assignment.id}:media`, []);
       files.forEach(releaseUrl);
       // The form and its scroll position keep the exact same footprint.
       // Replacing a short URL form with a large receipt moved the window.
@@ -543,7 +567,7 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
   if (!mode) return null;
 
   const readyLabel =
-    mode === "online_upload"
+    mode === "media_recording" ? mediaFile ? "Turn in recording" : "Add a recording to turn in" : mode === "online_upload"
       ? files.length
           ? `Turn in ${files.length === 1 ? "1 file" : `${files.length} files`}`
           : "Add a file to turn in"
@@ -684,6 +708,13 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
               />
             </div>
           )}
+
+          {mode === "media_recording" && <MediaRecorderPanel value={mediaFile} onChange={file => {
+            if (mounted.current) setMediaFile(file);
+            // A recording stopped by closing/switching the window belongs
+            // to this assignment, even after its parent has unmounted.
+            void saveDraftFiles(`${assignment.id}:media`, file ? [file] : []);
+          }} disabled={busy} />}
 
           {mode === "online_text_entry" && (
             <button type="button" onClick={() => setWriterOpen(true)} className="drop-zone group !items-stretch !text-left">

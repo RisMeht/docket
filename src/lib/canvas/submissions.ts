@@ -5,6 +5,7 @@ export interface SubmissionAttemptView {
   submittedAt: string | null;
   type: string | null;
   late: boolean;
+  media?: { url: string; kind: "audio" | "video"; name: string } | null;
   body: string | null;
   url: string | null;
   files: { id: number; name: string; url: string; previewUrl: string | null; thumbnailUrl: string | null; size: number | null; contentType: string | null }[];
@@ -37,6 +38,11 @@ export function toSubmissionView(sub: CanvasOwnSubmission): SubmissionView {
       late: Boolean(v.late),
       body: v.body ?? null,
       url: v.url ?? null,
+      media: v.media_comment && /^https?:\/\//i.test(v.media_comment.url) ? {
+        url: v.media_comment.url,
+        kind: v.media_comment.media_type?.startsWith("audio") ? "audio" as const : "video" as const,
+        name: v.media_comment.display_name || "Your recording",
+      } : null,
       files: (v.attachments ?? []).map((f) => ({
         id: f.id,
         name: f.display_name,

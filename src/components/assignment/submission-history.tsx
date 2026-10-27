@@ -116,6 +116,11 @@ function AttemptView({ attempt, timezone }: { attempt: Attempt; timezone: string
         {attempt.late && <span className="font-medium text-warning"> · late</span>}
       </p>
 
+      {attempt.media && <div className="flex min-w-0 flex-col gap-2">
+        <p className="break-words text-[13px] font-medium">{attempt.media.name}</p>
+        {attempt.media.kind === "audio" ? <audio controls preload="none" src={attempt.media.url} aria-label="Play your submitted recording" className="w-full" /> : <video controls playsInline preload="none" src={attempt.media.url} aria-label="Play your submitted recording" className="max-h-64 w-full rounded-[var(--radius-md)] bg-black" />}
+      </div>}
+
       {attempt.files.map((f) => (
         <motion.a
           key={f.id}
@@ -167,7 +172,7 @@ function AttemptView({ attempt, timezone }: { attempt: Attempt; timezone: string
         </motion.a>
       )}
 
-      {attempt.files.length === 0 && !(attempt.type === "online_text_entry" && attempt.body) && !(attempt.type === "online_url" && attempt.url) && (
+      {!attempt.media && attempt.files.length === 0 && !(attempt.type === "online_text_entry" && attempt.body) && !(attempt.type === "online_url" && attempt.url) && (
         <p className="flex items-center gap-2 text-[13px] text-foreground-muted">
           <FileText className="size-4 shrink-0 text-foreground-subtle" />
           {kind ? `Turned in as a ${kind.label.toLowerCase()} on Canvas` : "Turned in on Canvas"}

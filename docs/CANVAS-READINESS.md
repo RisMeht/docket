@@ -1,6 +1,6 @@
 # Canvas workflow reliability and launch readiness
 
-Updated October 25, 2026. The product goal is a complete, simpler student interface for Canvas. This is a scoped reliability audit and repair, not a certification that all Canvas features or every device have been tested.
+Updated October 27, 2026. The product goal is a complete, simpler student interface for Canvas. This is a scoped reliability audit and repair, not a certification that all Canvas features or every device have been tested.
 
 ## Repaired in v1.10.2
 
@@ -25,7 +25,7 @@ Browser fixtures belong to a disposable **local SQLite account**, never a real s
 ## Remaining launch gates
 
 - **School-approved OAuth:** code is implemented; administrator-issued credentials, agreed scopes, a real school approval/refresh/revocation test and rollout approval are still needed. See `CANVAS-OAUTH.md` and `EMAIL-TO-NUEVA-TECH.md`. Manual token setup is not the public-rollout solution.
-- **Feature parity:** current native submission transport supports files, text and URLs. The code still has Canvas exits for New Quizzes, some classic quiz question types, lockdown-required assessments, external/LTI tools, media recording and annotation workflows. Discussion assignments also need a direct connection to Docket’s existing discussion interface. These are actual implementation gaps; removing the links would conceal them rather than implement parity.
+- **Feature parity:** current native submission transport supports files, text, URLs and audio/video recordings through the school’s Canvas media service. The new recording flow is tested with mocked services and a synthetic local playback/draft fixture; a real school upload and teacher-visible playback still need validation. The code still has Canvas exits for New Quizzes, some classic quiz question types, lockdown-required assessments, external/LTI tools and annotation workflows. Discussion assignments also need a direct connection to Docket’s existing discussion interface. These are actual implementation gaps; removing the links would conceal them rather than implement parity.
 - **Large upload fallback:** the browser can upload directly to Canvas storage, but blocked direct uploads over the server relay limit still require a different route. Exercise real school CORS/storage behavior and failed/retried uploads before claiming complete upload coverage.
 - **Real account matrix:** verify rubric grading without a submission, revised/locked assignments, multiple attempts, discussions, comments/attachments, peer reviews, disabled permissions, expired/revoked credentials, instructor edits and multiple schools. Do not change or submit real student work as a test without explicit authorization.
 - **Device/accessibility:** physical iPhone/Safari and Android, keyboard/screen reader, zoom, long content, offline recovery and reconnection remain distinct checks. Phone-sized desktop Chrome does not replace them.

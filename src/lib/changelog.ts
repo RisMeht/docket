@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.19.1";
+export const VERSION = "1.20.0";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,18 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.20.0",
+    date: "2026-10-27",
+    title: "Record, review, turn it in",
+    summary: "Audio and video submissions inside Docket, plus the return of the hero’s gentle scroll transition.",
+    items: [
+      "For media-recording assignments, record your voice or camera, or choose a saved recording. Review playback and save a copy before choosing Turn in. Microphone and camera access starts only when you press Record.",
+      "Recordings stay on this device as drafts. Uploads use small, retryable parts; Docket marks work done and closes the window only after Canvas confirms the submission. Submitted recordings with a playback URL appear in submission history.",
+      "Recording uploads require your school’s Canvas media service and approved access. If your school blocks uploads, Docket keeps your recording and explains the next step.",
+      "The sharp recording on the landing page gently unfolds into a flat view as you scroll, with the familiar illustrated hero and continuous theme carousel.",
+    ],
+  },
   {
     version: "1.19.1",
     date: "2026-10-27",

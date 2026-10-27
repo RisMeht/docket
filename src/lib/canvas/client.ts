@@ -640,7 +640,25 @@ export async function uploadSubmissionFile(
 export type CanvasSubmissionPayload =
   | { submission_type: "online_upload"; file_ids: number[] }
   | { submission_type: "online_text_entry"; body: string }
-  | { submission_type: "online_url"; url: string };
+  | { submission_type: "online_url"; url: string }
+  | { submission_type: "media_recording"; media_comment_id: string; media_comment_type: "audio" | "video" };
+
+/** Canvas's documented media services, also used by its student apps. */
+export async function fetchCanvasMediaConfig(baseUrl: string, token: string): Promise<{ enabled?: boolean; domain?: string }> {
+  return (await canvasRequest(buildUrl({ baseUrl, token, path: "/services/kaltura" }), token)).json();
+}
+
+export async function startCanvasMediaSession(baseUrl: string, token: string): Promise<{ ks: string }> {
+  return (await canvasRequest(buildUrl({ baseUrl, token, path: "/services/kaltura_session" }), token, "POST")).json();
+}
+
+export async function registerCanvasMedia(baseUrl: string, token: string, courseId: number, id: string, type: "audio" | "video"): Promise<string> {
+  const response = await canvasRequest(buildUrl({ baseUrl, token, path: "/media_objects" }), token, "POST", { id, context_code: `course_${courseId}`, type });
+  const data = await response.json();
+  const mediaId = data?.media_object?.media_id;
+  if (typeof mediaId !== "string" || !mediaId) throw new CanvasApiError("Canvas couldn't finish preparing your recording. Your recording is kept; try again.");
+  return mediaId;
+}
 
 export interface CanvasSubmissionResult {
   id: number;
@@ -679,6 +697,7 @@ export interface CanvasSubmissionVersion {
   url?: string | null;
   late?: boolean;
   attachments?: CanvasSubmissionAttachment[];
+  media_comment?: { url: string; media_type?: string; display_name?: string } | null;
 }
 
 export interface CanvasOwnSubmission extends CanvasSubmissionVersion {

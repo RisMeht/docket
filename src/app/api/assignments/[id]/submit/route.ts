@@ -4,6 +4,7 @@ import { requireUser, handleApiError, jsonError } from "@/lib/api-helpers";
 import { prisma } from "@/lib/prisma";
 import { getFreshCanvasToken } from "@/lib/canvas/token";
 import { uploadSubmissionFile, createCanvasSubmission, type CanvasSubmissionPayload } from "@/lib/canvas/client";
+import { finishMediaUpload } from "@/lib/canvas/media-upload";
 
 export const maxDuration = 60;
 
@@ -74,6 +75,10 @@ export async function POST(request: NextRequest, ctx: RouteContext<"/api/assignm
         return jsonError("Enter a valid URL starting with http:// or https://", 422);
       }
       payload = { submission_type: "online_url", url: url.trim() };
+    } else if (type === "media_recording") {
+      const ticket = form.get("mediaTicket");
+      if (typeof ticket !== "string" || ticket.length > 8192) return jsonError("Add a recording first", 422);
+      payload = await finishMediaUpload(ticket, { userId: user.id, assignmentId: id, connectionId: connection.id }, baseUrl, token, courseCanvasId);
     } else {
       return jsonError("Unsupported submission type", 422);
     }
