@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.15.0";
+export const VERSION = "1.16.0";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,23 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.16.0",
+    date: "2026-10-26",
+    title: "Room for your scenery",
+    summary: "Separate glass cards, a clearer product story and explicit control over paid AI fallback.",
+    highlights: [
+      { icon: "palette", title: "Glass where it helps", text: "The open scene returns between cards. Text, controls and Shop collections keep their own readable surfaces." },
+      { icon: "sparkles", title: "See the school day unfold", text: "The familiar illustrated hero stays, with larger automatic examples of finding your next task and handing work in." },
+      { icon: "shield", title: "No surprise paid fallback", text: "AI uses Google directly by default. If it is busy, Docket asks you to retry rather than silently spending OpenRouter credit." },
+    ],
+    items: [
+      "Removed the page-wide glass reading layer added in 1.15. Cards and actual content groups keep glass backing; the landscape stays visible around them.",
+      "Rewards retains prominent Progress, Shop, My collection, League, Invite friends and Guide dashboard destinations, plus readable collection headings.",
+      "The original landing hero, cycling headline and characters remain. Tighter spacing brings the planner closer, and expanded product examples explain the workflow with automatic animation.",
+      "Paid AI failover now requires an explicit deployment setting as well as a router key. Google-only requests receive their full timeout and show a retry message on overload.",
+    ],
+  },
   {
     version: "1.15.0",
     date: "2026-10-26",

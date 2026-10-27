@@ -11,7 +11,7 @@ import { LivingOrb } from "@/components/agent/living-orb";
 
 const EASE = CALM_EASE;
 
-/** A bento card: big title, a line of plain copy, then a live demo. */
+/** Supporting features retain Docket’s original illustrated, colorful cards. */
 function Card({ title, body, className, children, dark, spot: Spot, tint }: { title: string; body: string; className?: string; children: React.ReactNode; dark?: boolean; spot: (p: React.SVGProps<SVGSVGElement>) => React.ReactNode; tint: string }) {
   return (
     <Reveal className={cn("group relative flex min-w-0 flex-col overflow-hidden rounded-[24px] p-7 md:p-8", dark ? "text-white" : "text-[#1d1d1f]", className)} style={{ background: tint }}>
@@ -34,7 +34,8 @@ function TodayDemo() {
     { title: "Reconstruction DBQ", color: "#a78bfa", meta: "US History · Fri" },
   ];
   return (
-    <div ref={ref} className="w-full rounded-2xl bg-white p-2 shadow-[0_20px_40px_-24px_rgba(15,23,42,0.35)]" role="img" aria-label="Automatic example: assignments are grouped by class, and completed work is checked off.">
+    <div ref={ref} className="w-full rounded-2xl bg-white p-2 sm:p-3 shadow-[0_20px_40px_-24px_rgba(15,23,42,0.35)]" role="img" aria-label="Automatic example: assignments are grouped by class, and completed work is checked off.">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-3 pb-3 pt-2"><div><p className="text-[12px] text-black/50">Monday, October 26</p><p className="mt-1 text-[20px] font-semibold tracking-[-0.025em] text-[#1d1d1f]">A little focus. A lighter day.</p></div><span className="shrink-0 rounded-full bg-[#eef3ff] px-2.5 py-1 text-[12px] font-medium text-[#355a99]">This week</span></div>
       {rows.map((row, index) => {
         const done = index < shown;
         return <div key={row.title} className="flex items-center gap-3 rounded-xl px-3 py-2.5">
@@ -182,17 +183,31 @@ export function LandingFeatures() {
           Your school day, a little clearer.
         </h2>
       </Reveal>
-      <div className="grid gap-4 md:grid-cols-6">
-        <Card className="md:col-span-3 lg:col-span-4" spot={SpotChecklist} tint="#eef3ff" title="Today, sorted." body="What's due this week, grouped by day. Missing work comes first, and checking things off feels good.">
-          <TodayDemo />
-        </Card>
-        <Card className="md:col-span-3 lg:col-span-2" spot={SpotUpload} tint="#fff5d9" title="Turn it in here." body="Files, links or text go straight to Canvas.">
-          <TurnInDemo />
-        </Card>
-        <Card className="md:col-span-3 lg:col-span-2" spot={SpotMail} tint="#ffecea" title="Hear from teachers." body="Comments, messages and announcements in one Inbox. Reply without leaving.">
+      <div className="space-y-5">
+        <Reveal className="grid min-w-0 overflow-hidden rounded-[28px] bg-[#eef3ff] md:grid-cols-[0.9fr_1.1fr]">
+          <div className="flex flex-col justify-center p-7 sm:p-10 lg:p-12">
+            <SpotChecklist aria-hidden className="mb-7 size-20" />
+            <h3 className="max-w-sm text-balance text-[clamp(30px,3.5vw,44px)] font-semibold leading-[1.08] tracking-[-0.035em] text-[#1d1d1f]">Less looking.<br />More doing.</h3>
+            <p className="mt-4 max-w-sm text-[17px] leading-relaxed text-[#30343a]">Every class in one clear view. See what’s due, find unfinished work, and pick your next step.</p>
+            <p className="mt-6 text-[14px] font-medium text-[#355a99]">Your school day, already sorted.</p>
+          </div>
+          <div data-ui className="flex min-w-0 items-center bg-[#e1eaff] p-5 sm:p-8 lg:p-10"><TodayDemo /></div>
+        </Reveal>
+        <Reveal className="grid min-w-0 overflow-hidden rounded-[28px] bg-[#fff5d9] md:grid-cols-[1.1fr_0.9fr]">
+          <div className="flex flex-col justify-center p-7 sm:p-10 lg:col-start-2 lg:p-12 md:col-start-2 md:row-start-1">
+            <SpotUpload aria-hidden className="mb-7 size-20" />
+            <h3 className="max-w-sm text-balance text-[clamp(30px,3.5vw,44px)] font-semibold leading-[1.08] tracking-[-0.035em] text-[#1d1d1f]">Finished?<br />Hand it in here.</h3>
+            <p className="mt-4 max-w-sm text-[17px] leading-relaxed text-[#30343a]">Add a file, paste a link, or write your answer. Docket sends it to Canvas and confirms when it’s turned in.</p>
+            <p className="mt-6 text-[14px] font-medium text-[#795315]">One less tab. One less thing to remember.</p>
+          </div>
+          <div data-ui className="flex min-w-0 items-center justify-center bg-[#ffedbd] p-5 sm:p-8 md:col-start-1 md:row-start-1 lg:p-10"><div className="w-full max-w-md"><TurnInDemo /></div></div>
+        </Reveal>
+      </div>
+      <div className="mt-5 grid gap-5 md:grid-cols-6">
+        <Card className="md:col-span-3" spot={SpotMail} tint="#ffecea" title="Hear from teachers." body="Comments, messages and announcements in one Inbox. Reply without leaving.">
           <CommentDemo />
         </Card>
-        <Card className="md:col-span-3 lg:col-span-4" spot={SpotAsk} tint="#e6f7fa" title="Ask Docket." body="It knows your classes. Ask what's due, mark things done, or have it plan your night.">
+        <Card className="md:col-span-3" spot={SpotAsk} tint="#e6f7fa" title="Ask Docket." body="It knows your classes. Ask what's due, mark things done, or have it plan your night.">
           <AssistantDemo />
         </Card>
         <Card className="md:col-span-3" dark spot={SpotMoon} tint="#1f2747" title="Plan tomorrow." body="Two minutes before bed: wrap up today, pick your top three.">

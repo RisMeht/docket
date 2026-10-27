@@ -68,7 +68,7 @@ export function LandingHero() {
   const y = useSpring(useTransform(scrollYProgress, [0, 1], [0, 0]), smooth);
 
   return (
-    <section id="top" className="relative isolate overflow-hidden bg-white px-5 pb-20 pt-28 text-center sm:px-6 md:pt-36">
+    <section id="top" className="relative isolate overflow-hidden bg-white px-5 pb-20 pt-28 text-center sm:px-6 md:pt-32">
       <div className="relative mx-auto max-w-6xl">
         {/* Doodles around the headline. */}
         <motion.div aria-hidden initial={enabled ? { opacity: 0, transform: "translate(-12px, 6px)" } : false} animate={{ opacity: 1, transform: "translate(0, 0)" }} transition={{ duration: 1, delay: 0.5, ease: EASE }} className="pointer-events-none absolute -top-10 right-[2%] hidden lg:block">
@@ -107,7 +107,7 @@ export function LandingHero() {
         <p className="mt-4 text-[13px] text-[#30343a]/65">Free to use. Made by a student, for students.</p>
       </div>
 
-      <div ref={stage} className="relative mx-auto mt-14 max-w-[1080px] [perspective:1800px] md:mt-16">
+      <div ref={stage} className="relative mx-auto mt-10 max-w-[1080px] [perspective:1800px] md:mt-12">
         <motion.div
           style={{ rotateX, scale, y, transformOrigin: "50% 0%" }}
           initial={{ opacity: 0 }}
