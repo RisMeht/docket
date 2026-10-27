@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.16.1";
+export const VERSION = "1.17.0";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,19 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.17.0",
+    date: "2026-10-26",
+    title: "Your sidebar, your way",
+    summary: "Choose your shortcuts, arrange your classes, and see Docket in a new video tour.",
+    items: [
+      "The pencil beside Docket, or More → Customize sidebar, opens your sidebar editor. Add pages, remove shortcuts, and drag or use arrows to put everything in your order.",
+      "Reorder your full class list, place classes above shortcuts, and adjust sidebar width. More and Settings stay at the bottom, and Today stays available. Reset sidebar restores the original layout.",
+      "Sidebar changes save on this browser, survive reloads and update other open tabs. New classes appear automatically.",
+      "The illustrated landing hero now plays a silent 24-second product tour using Docket’s own sample workspace. It pauses offscreen, follows Pause animations and respects reduced motion and data saving.",
+      "The scroll-driven customization preview now shows different sidebar shortcuts alongside light and dark scenes. The familiar headline, characters and clickable FAQ remain.",
+    ],
+  },
   {
     version: "1.16.1",
     date: "2026-10-26",

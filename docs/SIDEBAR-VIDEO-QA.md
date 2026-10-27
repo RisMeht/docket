@@ -1,0 +1,13 @@
+# Sidebar customization and landing video
+
+October 26, 2026, v1.17.0. Test branch: redesign.
+
+- Editor: pencil beside Docket or More → Customize sidebar. Search/add/remove page shortcuts; drag handles or arrow buttons reorder pages and classes. Classes can sit above shortcuts. Width 236–340px, reset to defaults. Today always available; More/Settings remain fixed below. Full class list stays intact.
+- Preferences: browser-local, cross-tab storage synchronization, defensive known-route allowlist, width clamp and before-paint width restoration. New classes appended in original order, stale class IDs ignored. No new server polling, database writes or dependency.
+- Landing: original headline, characters and hero composition retained. Real MP4 made from Docket’s existing sample Today/Calendar/Inbox/submission captures, 24s, 1280×820, H.264 at 30fps, no audio, ~2.7 MB. Authored product film with gentle camera movement and 850ms crossfades; no actual student actions performed. Source generator: scripts/render-landing-video.swift.
+- Video loads only on screen, pauses offscreen/backgrounded or with footer Pause animations, and leaves a poster for reduced motion/data saving/autoplay failure. No per-frame React rendering; chapter labels change at six-second boundaries. Responsive video aspect is reserved before loading.
+- Themes scroll story now shows alternative sidebar shortcuts as well as scenes. Clickable FAQ preserved. Inspiration from previously inspected Notion/Linear product storytelling uses Docket’s own imagery and code.
+
+Validation: 328 tests / 30 files passed, TypeScript and changed-file lint passed. Browser verified adding Notes, two arrow moves and actual handle dragging; class reorder/classes-first; 340px width and reload persistence; second tab updated after reset. Editor fit 390×844 and 320×740 with no outer scroll/clipping. Local preferences restored. Video readyState 4, muted true, duration 24s, currentTime advancing. Offscreen pause and clickable FAQ verified; phone landing width equals viewport at 390px. Optimized production build passed and SQLite Prisma client restored. Browser screenshots: ignored .taste-skill/sidebar-landing/.
+
+Scope limits: preferences save on this browser, not across devices/accounts. Mobile tab-bar layout remains familiar; the desktop sidebar editor is available through More. Video is a product film composed from sample captures, not a continuous interaction recording. Reduced-motion/data-saving branches reviewed in code; no physical-device/Safari certification. Browser UI verification uses CUA; no separate browser-driving inspector was used. Existing illustrated/glass branding intentionally retained.

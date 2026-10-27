@@ -1,0 +1,43 @@
+import { describe, expect, it } from "vitest";
+import { runInNewContext } from "node:vm";
+import { DEFAULT_SIDEBAR, SIDEBAR_PAGES, SIDEBAR_INIT_SCRIPT, moveSidebarItem, orderSidebarClasses, parseSidebar } from "./sidebar-settings";
+
+describe("sidebar preferences", () => {
+  it("recovers from corrupt storage without losing navigation", () => {
+    for (const value of [null, "bad", "null", "[]", "42", '"oops"']) expect(parseSidebar(value)).toEqual(DEFAULT_SIDEBAR);
+  });
+  it("accepts only real destinations, removes duplicates, and keeps a way home", () => {
+    expect(parseSidebar(JSON.stringify({ shortcuts: ["notes", "https://untrusted.test", "notes", "/settings", "constructor", null, 4] })).shortcuts).toEqual(["today", "notes"]);
+    expect(parseSidebar('{"shortcuts":[]}').shortcuts).toEqual(["today"]);
+    expect(parseSidebar('{"shortcuts":["grades","today","inbox"]}').shortcuts).toEqual(["grades", "today", "inbox"]);
+  });
+  it("preserves a deliberate page and class order through save and reload", () => {
+    const settings = { shortcuts: SIDEBAR_PAGES.map(page => page.id).reverse(), classOrder: ["class-c", "class-a"], classesFirst: true, classesOpen: false, width: 314 };
+    expect(parseSidebar(JSON.stringify(settings))).toEqual(settings);
+  });
+  it("rejects malformed fields and bounds sidebar width", () => {
+    expect(parseSidebar('{"width":9999,"classOrder":["a","a",null,{},""],"classesFirst":"yes","classesOpen":"no"}')).toMatchObject({ width: 340, classOrder: ["a"], classesFirst: false, classesOpen: true });
+    expect(parseSidebar('{"width":-90}').width).toBe(236);
+    for (const width of ["320", null, {}, []]) expect(parseSidebar(JSON.stringify({ width })).width).toBe(268);
+  });
+  it("does not mutate the defaults or input lists when moving an item", () => {
+    const source = [...DEFAULT_SIDEBAR.shortcuts];
+    expect(moveSidebarItem(source, 3, 0)).toEqual(["rewards", "today", "calendar", "inbox"]);
+    expect(source).toEqual(DEFAULT_SIDEBAR.shortcuts);
+    expect(moveSidebarItem(source, -1, 0)).toBe(source);
+    expect(moveSidebarItem(source, 0, source.length)).toBe(source);
+  });
+  it("keeps new classes and ignores stale saved class IDs", () => {
+    const classes = [{ id: "new" }, { id: "b" }, { id: "a" }, { id: "another-new" }];
+    expect(orderSidebarClasses(classes, ["deleted", "a", "b"]).map(course => course.id)).toEqual(["a", "b", "new", "another-new"]);
+    expect(classes.map(course => course.id)).toEqual(["new", "b", "a", "another-new"]);
+    expect(orderSidebarClasses([], ["deleted"])).toEqual([]);
+  });
+  it("restores the same safe width before paint as after hydration", () => {
+    for (const raw of ['{"width":314}', '{"width":99999}', '{"width":-9}', '{"width":"url(bad)"}', "bad", "null"]) {
+      const properties: Record<string, string> = {};
+      runInNewContext(SIDEBAR_INIT_SCRIPT, { localStorage: { getItem: () => raw }, document: { documentElement: { style: { setProperty: (key: string, value: string) => { properties[key] = value; } } } } });
+      expect(properties["--sidebar-width"] ?? "268px").toBe(`${parseSidebar(raw).width}px`);
+    }
+  });
+});

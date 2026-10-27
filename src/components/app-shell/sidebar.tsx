@@ -5,7 +5,7 @@ import Link from "next/link";
 import useSWR from "swr";
 import { fetcher } from "@/lib/types";
 import { usePathname } from "next/navigation";
-import { Sun, CalendarRange, Mail, LayoutGrid, Flame, Settings, ChevronDown } from "@/components/icons";
+import { Sun, LayoutGrid, Settings, ChevronDown, Pencil } from "@/components/icons";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { useCourses, useAssignments, useTasks } from "@/lib/hooks";
@@ -13,15 +13,12 @@ import { useInboxFeed } from "@/lib/inbox-feed";
 import { countDueToday } from "@/lib/counts";
 import { DocketWordmark } from "@/components/logo";
 import { useUnseenUpdate } from "@/lib/use-unseen-update";
+import { useSidebarPreferences } from "@/lib/sidebar-prefs";
+import { SIDEBAR_PAGES, orderSidebarClasses } from "@/lib/sidebar-settings";
+import { useUiEvent } from "@/lib/ui-bus";
+import { SidebarEditor, SIDEBAR_ICONS } from "@/components/app-shell/sidebar-editor";
 import { WorkspaceSwitcher } from "@/components/app-shell/workspace-switcher";
 
-// Keep daily destinations short, with every class still one click away.
-const NAV = [
-  { href: "/today", label: "Today", icon: Sun, tourId: "today-nav" },
-  { href: "/calendar", label: "Calendar", icon: CalendarRange, tourId: "calendar-nav" },
-  { href: "/inbox", label: "Inbox", icon: Mail, tourId: "updates-nav" },
-  { href: "/rewards", label: "Rewards", icon: Flame, tourId: "rewards-nav" },
-];
 const MORE = { href: "/more", label: "More", icon: LayoutGrid, tourId: undefined };
 const SETTINGS = { href: "/settings", label: "Settings", icon: Settings, tourId: undefined };
 
@@ -130,8 +127,12 @@ function PillGroup({ children, className, watch }: { children: ReactNode; classN
 export function Sidebar() {
   const pathname = usePathname();
   const { courses } = useCourses();
-  const [coursesOpen, setCoursesOpen] = useState(true);
-  const activeCourses = courses.filter(course => course.isActive && !course.archived);
+  const [prefs, updatePrefs] = useSidebarPreferences();
+  const coursesOpen = prefs.classesOpen;
+  const activeCourses = orderSidebarClasses(courses.filter(course => course.isActive && !course.archived), prefs.classOrder);
+  const [editorOpen, setEditorOpen] = useState(false);
+  useUiEvent("sidebar", () => setEditorOpen(true));
+  useLayoutEffect(() => { document.documentElement.style.setProperty("--sidebar-width", `${prefs.width}px`); }, [prefs.width]);
   const { assignments, timezone } = useAssignments();
   const { tasks } = useTasks();
   // Highlight the clicked item immediately; the real route catches up.
@@ -152,6 +153,7 @@ export function Sidebar() {
     "/today": countDueToday(assignments.filter((assignment) => !assignment.hidden), tasks, tz),
     "/inbox": unreadCount,
   };
+  const NAV = prefs.shortcuts.map(id => SIDEBAR_PAGES.find(page => page.id === id)!).map(page => ({ href: page.href, label: page.label, icon: SIDEBAR_ICONS[page.icon], tourId: "tourId" in page ? page.tourId : undefined }));
   const path = current.split("?")[0];
   const selected = path.startsWith("/courses") ? path : path.startsWith("/settings") ? SETTINGS.href : NAV.find(item => path === item.href || path.startsWith(item.href + "/"))?.href ?? MORE.href;
   const link = (item: (typeof NAV)[number] | typeof MORE | typeof SETTINGS) => (
@@ -159,25 +161,13 @@ export function Sidebar() {
       hint={item.href === SETTINGS.href && unseenUpdate ? <span aria-label="Something new" className="size-1.5 shrink-0 rounded-full bg-accent" /> : undefined} />
   );
 
-  return (
-    // A floating glass panel with breathing room around it (macOS / Superlist
-    // style) rather than a bar glued to the window edge.
-    <aside onClickCapture={onNav} className="relative z-10 hidden w-[268px] shrink-0 py-3 pl-3 lg:flex">
-      <div className="glass material-chrome flex w-full flex-col rounded-[24px] py-4">
-      <Link href="/today" prefetch className="px-5 pb-3">
-        <DocketWordmark size={26} />
-      </Link>
-      <WorkspaceSwitcher />
-
-      <div data-sidebar-scroll className="min-h-0 flex-1 scroll-py-3 overflow-y-auto overscroll-contain px-3 pb-2 pt-2">
-        <PillGroup watch={`${selected}|${coursesOpen}|${activeCourses.length}`}>
-          <nav aria-label="Main" className="flex flex-col gap-1">{NAV.filter(item => item.href !== "/rewards" || showRewards).map(link)}</nav>
+  const classList = <>
           <div className="mt-3 flex items-center justify-between">
           <Link href="/courses" data-tour="classes-nav" aria-current={selected === "/courses" ? "page" : undefined} className="px-3 py-2 text-[12px] font-semibold text-foreground-subtle hover:text-foreground">Classes</Link>
           <button
             aria-label={coursesOpen ? "Collapse class list" : "Expand class list"}
             aria-expanded={coursesOpen}
-            onClick={() => setCoursesOpen((v) => !v)}
+            onClick={() => updatePrefs({ classesOpen: !coursesOpen })}
             className="flex size-9 items-center justify-center rounded-full text-foreground-subtle transition-colors hover:bg-overlay-hover hover:text-foreground"
           >
             <ChevronDown className={cn("size-3.5 transition-transform duration-300", !coursesOpen && "-rotate-90")} />
@@ -188,7 +178,7 @@ export function Sidebar() {
             <div className="flex min-h-0 flex-col gap-px overflow-hidden">
               {activeCourses.length === 0 && <p className="px-2.5 py-1 text-[12px] text-foreground-subtle">No classes yet</p>}
               {activeCourses.map((c) => {
-                const active = selected === `/courses/${c.id}`;
+                const active = selected === `/courses/${c.id}` || selected.startsWith(`/courses/${c.id}/`);
                 return (
                   <Link
                     key={c.id}
@@ -208,6 +198,20 @@ export function Sidebar() {
               })}
             </div>
           </div>
+  </>;
+
+  return (
+    <>
+    <aside aria-label="Sidebar" onClickCapture={onNav} style={{ width: "var(--sidebar-width,268px)" }} className="relative z-10 hidden shrink-0 py-3 pl-3 lg:flex">
+      <div className="glass material-chrome flex w-full flex-col rounded-[24px] py-4">
+      <div className="flex items-center justify-between gap-2 px-5 pb-3"><Link href="/today" prefetch><DocketWordmark size={26} /></Link><button type="button" aria-label="Customize sidebar" title="Customize sidebar" onClick={() => setEditorOpen(true)} className="flex size-8 shrink-0 items-center justify-center rounded-full text-foreground-subtle transition-colors hover:bg-overlay-hover hover:text-foreground"><Pencil className="size-3.5" /></button></div>
+      <WorkspaceSwitcher />
+
+      <div data-sidebar-scroll className="min-h-0 flex-1 scroll-py-3 overflow-y-auto overscroll-contain px-3 pb-2 pt-2">
+        <PillGroup watch={`${selected}|${coursesOpen}|${activeCourses.map(course => course.id).join()}|${prefs.shortcuts.join()}|${prefs.classesFirst}`}>
+          {prefs.classesFirst && classList}
+          <nav aria-label="Main" className={cn("flex flex-col gap-1", prefs.classesFirst && "mt-3")}>{NAV.filter(item => item.href !== "/rewards" || showRewards).map(link)}</nav>
+          {!prefs.classesFirst && classList}
 
         </PillGroup>
       </div>
@@ -216,5 +220,7 @@ export function Sidebar() {
       </div>
       </div>
     </aside>
+    <SidebarEditor open={editorOpen} onOpenChange={setEditorOpen} courses={activeCourses} showRewards={showRewards} />
+    </>
   );
 }

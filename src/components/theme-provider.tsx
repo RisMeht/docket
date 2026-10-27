@@ -1,5 +1,6 @@
 "use client";
 
+import { SIDEBAR_INIT_SCRIPT } from "@/lib/sidebar-settings";
 import { DISPLAY_INIT_SCRIPT } from "@/lib/display-settings";
 import { flushSync } from "react-dom";
 
@@ -131,6 +132,7 @@ export const THEME_INIT_SCRIPT = `
       }
       if (localStorage.getItem('docket-still') === '1') document.documentElement.setAttribute('data-still', '');
       ${DISPLAY_INIT_SCRIPT}
+      ${SIDEBAR_INIT_SCRIPT}
     }
     document.documentElement.setAttribute('data-theme', t);
     document.documentElement.setAttribute('data-scene', s);

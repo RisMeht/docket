@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import Image from "next/image";
 import { motion, useMotionValue, useMotionValueEvent, useScroll, useSpring, useTransform, type MotionValue } from "framer-motion";
-import { Check, Moon, Sun } from "@/components/icons";
+import { Check, Moon, Sun, CalendarRange, Mail, StickyNote, GraduationCap, Flame } from "@/components/icons";
 import { DeskScene } from "@/components/landing/art";
 import { useLandingMotion } from "@/components/landing/landing-motion";
 import { Reveal } from "@/components/landing/reveal";
@@ -18,6 +18,10 @@ const SCENES = [
 
 function ThemeFrame({ scene, progress, index }: { scene: (typeof SCENES)[number]; progress: MotionValue<number>; index: number }) {
   const opacity = useTransform(progress, scene.range, scene.opacity);
+  const pages = index === 0 ? [{ icon: Sun, label: "Today" }, { icon: CalendarRange, label: "Calendar" }, { icon: Mail, label: "Inbox" }]
+    : index === 1 ? [{ icon: Sun, label: "Today" }, { icon: GraduationCap, label: "Grades" }, { icon: StickyNote, label: "Notes" }]
+    : index === 2 ? [{ icon: Sun, label: "Today" }, { icon: StickyNote, label: "Notes" }, { icon: Mail, label: "Inbox" }]
+    : [{ icon: Sun, label: "Today" }, { icon: CalendarRange, label: "Calendar" }, { icon: Flame, label: "Rewards" }];
   return (
     <motion.div style={{ opacity }} data-theme-frame={scene.id} className="absolute inset-0 isolate flex flex-col justify-between gap-5 overflow-hidden p-5 sm:p-8" aria-hidden={index !== 0}>
       <Image src={sceneAsset(scene.id, scene.dark ? "dark" : "light")} alt="" fill sizes="(min-width: 1152px) 1100px, 100vw" className="-z-10 object-cover" />
@@ -25,11 +29,17 @@ function ThemeFrame({ scene, progress, index }: { scene: (typeof SCENES)[number]
         <span className="rounded-full bg-white/90 px-4 py-2">{scene.label}</span>
         <span className="flex items-center gap-2 rounded-full bg-white/90 px-3 py-2">{scene.dark ? <Moon className="size-3.5" /> : <Sun className="size-3.5" />}{scene.dark ? "Dark" : "Light"}</span>
       </div>
-      <div className={`mx-auto w-full max-w-lg rounded-[24px] p-5 shadow-[0_20px_50px_-25px_rgba(0,0,0,.35)] ring-1 ring-white/30 sm:p-6 ${scene.dark ? "bg-[#171d26]/95 text-white" : "bg-white/95 text-[#1d1d1f]"}`}>
-        <p className="text-[13px] opacity-65">Your space to focus</p>
-        <p className="mt-1 text-[26px] font-semibold leading-tight tracking-[-.03em] sm:text-[30px]">A little clearer, every day.</p>
-        <div className="mt-5 space-y-3">
-          {["Finish the history reflection", "Read a chapter, then take a break"].map((title, i) => <div key={title} className="flex items-center gap-3 text-[14px]"><span className={`grid size-6 shrink-0 place-items-center rounded-full ${i === 0 ? "bg-[#287c50] text-white" : "border border-current opacity-50"}`}>{i === 0 && <Check className="size-3.5" />}</span><span className={i === 0 ? "opacity-55 line-through" : ""}>{title}</span></div>)}
+      <div className="mx-auto flex w-full max-w-3xl items-stretch gap-3 sm:gap-5">
+        <div className={`hidden w-[170px] shrink-0 flex-col rounded-[22px] p-3 ring-1 ring-white/30 sm:flex ${scene.dark ? "bg-[#171d26]/90 text-white" : "bg-white/90 text-[#1d1d1f]"}`}>
+          <p className="px-2 pb-3 pt-1 text-[14px] font-semibold">Docket</p>
+          {pages.map((page, i) => <div key={page.label} className={`flex items-center gap-2 rounded-xl px-2 py-2.5 text-[13px] ${i === 0 ? scene.dark ? "bg-white/10" : "bg-black/5" : "opacity-65"}`}><page.icon className="size-4" />{page.label}</div>)}
+          <div className="mt-4 px-2"><p className="mb-2 text-[11px] font-semibold opacity-50">Classes</p>{["Biology", "History", "English"].map((name, i) => <p key={name} className="flex items-center gap-2 py-2 text-[12px] opacity-75"><span className="size-1.5 rounded-full" style={{ background: ["#55b995", "#e8b664", "#739be9"][i] }} />{name}</p>)}</div>
+        </div>
+        <div className={`min-w-0 flex-1 rounded-[24px] p-5 shadow-[0_20px_50px_-25px_rgba(0,0,0,.35)] ring-1 ring-white/30 sm:p-6 ${scene.dark ? "bg-[#171d26]/95 text-white" : "bg-white/95 text-[#1d1d1f]"}`}>
+          <p className="text-[13px] opacity-65">Your space to focus</p>
+          <p className="mt-1 text-[26px] font-semibold leading-tight tracking-[-.03em] sm:text-[30px]">A little clearer, every day.</p>
+          <div className="mt-5 space-y-3">{["Finish the history reflection", "Read a chapter, then take a break"].map((title, i) => <div key={title} className="flex items-center gap-3 text-[14px]"><span className={`grid size-6 shrink-0 place-items-center rounded-full ${i === 0 ? "bg-[#287c50] text-white" : "border border-current opacity-50"}`}>{i === 0 && <Check className="size-3.5" />}</span><span className={i === 0 ? "opacity-55 line-through" : ""}>{title}</span></div>)}</div>
+          <p className="mt-5 flex flex-wrap gap-x-3 gap-y-1 text-[12px] opacity-60 sm:hidden">{pages.map(page => <span key={page.label}>{page.label}</span>)}</p>
         </div>
       </div>
       <p className="self-end rounded-full bg-black/60 px-3 py-1 text-[12px] text-white">Sample preview</p>
@@ -51,17 +61,17 @@ export function LandingThemes() {
       <Reveal className="mb-9 flex items-end justify-between gap-8">
         <div className="max-w-2xl">
           <h2 className="text-balance text-[clamp(36px,5.4vw,64px)] font-semibold leading-[1.02] tracking-[-0.045em] text-[#1d1d1f]">A workspace that feels like yours.</h2>
-          <p className="mt-4 max-w-xl text-[17px] leading-relaxed text-[#1d1d1f]/70">From a quiet desk to a sky full of stars. Your work stays clear, whatever your backdrop.</p>
+          <p className="mt-4 max-w-xl text-[17px] leading-relaxed text-[#1d1d1f]/70">Choose your backdrop. Keep your favourite pages close. Make space for the way you work.</p>
         </div>
         <DeskScene aria-hidden className="hidden w-44 shrink-0 lg:block" />
       </Reveal>
       <div ref={stage} className={reduced ? "relative" : "relative h-[180svh] min-h-[900px]"}>
         <div className={reduced ? "relative" : "sticky top-24"}>
-          <div data-ui role="img" aria-label="Docket theme examples: Paper and Coast in light mode, Cedar and Observatory in dark mode. The scenery changes with your scroll." className="relative h-[min(480px,calc(100svh-156px))] min-h-[350px] overflow-hidden rounded-[28px] bg-[#f1f3f5]">
+          <div data-ui role="img" aria-label="Docket customization examples: sidebar shortcuts and themes change with your scroll. Paper and Coast in light mode, Cedar and Observatory in dark mode." className="relative h-[min(480px,calc(100svh-156px))] min-h-[350px] overflow-hidden rounded-[28px] bg-[#f1f3f5]">
             {SCENES.map((scene, index) => <ThemeFrame key={scene.id} scene={scene} index={index} progress={progress} />)}
             {!reduced && <div className="absolute inset-x-0 bottom-0 h-1 bg-white/25"><motion.span style={{ scaleX: progress }} className="block h-full origin-left bg-white/85" /></div>}
           </div>
-          <p className="mt-4 text-[14px] leading-relaxed text-[#1d1d1f]/65">Adjust glass, colour, spacing and motion in Docket, or bring a photo of your own.</p>
+          <p className="mt-4 text-[14px] leading-relaxed text-[#1d1d1f]/65">Your pages. Your class order. Your kind of calm. Adjust the glass, change the spacing, or bring a photo of your own.</p>
         </div>
       </div>
     </section>

@@ -6,7 +6,7 @@ import { motion, useScroll, useSpring, useTransform } from "framer-motion";
 import { CALM_EASE } from "@/lib/motion";
 import { useLandingMotion, useLandingSequence } from "@/components/landing/landing-motion";
 import { ArrowRight } from "@/components/icons";
-import Image from "next/image";
+import { HeroProductVideo } from "@/components/landing/hero-video";
 import { HandWithCheck, PaperPlane, Sparkle, StudentPeek } from "@/components/landing/art";
 
 const EASE = CALM_EASE;
@@ -115,9 +115,7 @@ export function LandingHero() {
           transition={{ duration: 0.75, delay: 0.28, ease: EASE }}
           className="relative mx-auto w-[82%] overflow-hidden rounded-[24px] bg-white shadow-[0_0_0_1px_rgba(16,17,20,0.08),0_30px_80px_-40px_rgba(25,49,76,0.45)] sm:w-full sm:rounded-[18px]"
         >
-          {/* A real screenshot of Docket's Today page. */}
-          <Image src="/landing/today.jpg" alt="Docket's Today page: a greeting, what's due this week by day, the next assignment with time left, and messages from teachers." width={2560} height={1640} priority sizes="(min-width: 1080px) 1080px, 100vw" className="hidden h-auto w-full sm:block" />
-          <Image src="/landing/today-phone.jpg" alt="Docket's Today page on a phone." width={780} height={1688} priority sizes="70vw" className="block h-auto w-full sm:hidden" />
+          <HeroProductVideo />
         </motion.div>
         {/* The characters, leaning on the window (a smaller pair on phones). */}
         <div aria-hidden className="pointer-events-none absolute -left-1 top-[10%] w-[72px] sm:hidden">
