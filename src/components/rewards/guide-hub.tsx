@@ -57,7 +57,7 @@ const PERKS = [
 
 function NotAGuide({ embedded }: { embedded: boolean }) {
   return (
-    <div className={embedded ? "w-full" : "mx-auto w-full max-w-2xl px-4 pb-12 pt-6 md:px-8 md:pt-8"}>
+    <div className={embedded ? "w-full" : "mx-auto w-full max-w-[1080px] px-4 pb-12 pt-6 md:px-8 md:pt-8"}>
       <PageHeading level={embedded ? 2 : 1} eyebrow="Docket Guides" title="The regulars" subtitle="Guides are students picked by Docket for being here day after day." />
       <section className="glass mt-4 rounded-[var(--radius-xl)] p-6">
         <div className="flex items-center gap-3">

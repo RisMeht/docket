@@ -96,29 +96,31 @@ export function InviteHub({ embedded = false }: { embedded?: boolean }) {
   return (
     <div className={embedded ? "w-full" : "mx-auto w-full max-w-5xl px-4 pb-14 pt-6 md:px-8 md:pt-8"}>
       {/* Hero */}
-      <header className="relative overflow-hidden rounded-[var(--radius-xl)] bg-[#1d5fb8] p-6 text-white sm:p-9">
+      {/* Glass with an accent wash, like the rest of Rewards; it used to be the
+          one solid saturated surface left in the app. */}
+      <header className="reward-glass relative overflow-hidden rounded-[var(--radius-xl)] p-6 text-foreground sm:p-9" style={{ backgroundImage: "radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 60%)" }}>
         {/* The prize itself, set large on the right. */}
         <Gem aria-hidden className="pointer-events-none absolute -right-6 top-1/2 hidden size-48 -translate-y-1/2 rotate-12 opacity-90 sm:block" />
         <div className="relative max-w-xl">
-          <p className="text-[12px] font-semibold text-white/85">Invite friends</p>
+          <p className="text-[12px] font-semibold text-accent">Invite friends</p>
           <Title className="mt-1 text-[26px] font-semibold leading-[1.1] tracking-[-0.025em] sm:text-[32px]">Bring a friend. You both get {data.gems} gems.</Title>
-          <p className="mt-3 text-[15px] leading-relaxed text-white/90">Every friend who sticks around gets you closer to rewards nobody can buy: Recruiter, Squad, the Ambassador frame, the Wildfire flame and Party mode.</p>
+          <p className="mt-3 text-[15px] leading-relaxed text-foreground-muted">Every friend who sticks around gets you closer to rewards nobody can buy: Recruiter, Squad, the Ambassador frame, the Wildfire flame and Party mode.</p>
           <div className="mt-5 flex flex-wrap items-center gap-2">
-            <div className="flex min-w-0 flex-1 items-center gap-2 rounded-full bg-white/20 py-1.5 pl-4 pr-1.5 backdrop-blur">
+            <div className="glass-field flex min-w-0 flex-1 items-center gap-2 rounded-full py-1.5 pl-4 pr-1.5">
               <span className="min-w-0 flex-1 truncate text-[14px] font-semibold">{data.link.replace(/^https?:\/\//, "")}</span>
-              <button onClick={copy} className="flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-white px-4 text-[13px] font-semibold text-[#1d5fb8] transition-transform active:scale-95">
+              <button onClick={copy} className="glass-tint flex h-9 shrink-0 items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold text-accent-foreground transition-transform active:scale-95">
                 {copied ? <Check className="size-4" weight="bold" /> : <Copy className="size-4" />} {copied ? "Copied" : "Copy"}
               </button>
             </div>
-            <button onClick={share} className="flex h-12 items-center gap-2 rounded-full bg-white/20 px-5 text-[14px] font-semibold backdrop-blur transition-transform active:scale-95">
+            <button onClick={share} className="glass-control flex h-12 items-center gap-2 rounded-full px-5 text-[14px] font-semibold transition-transform active:scale-95">
               <Share className="size-4" /> Share
             </button>
           </div>
           <div className="mt-3 flex flex-wrap gap-2 text-[13px] font-semibold">
-            <a href={`sms:&body=${encodeURIComponent(message)}`} className="flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 hover:bg-white/25"><MessageSquare className="size-3.5" /> Text it</a>
-            <a href={`mailto:?subject=${encodeURIComponent("Join me on Docket")}&body=${encodeURIComponent(message)}`} className="flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 hover:bg-white/25"><Mail className="size-3.5" /> Email it</a>
-            <button onClick={() => setQrOpen((v) => !v)} className="flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 hover:bg-white/25">{qrOpen ? "Hide QR code" : "Show QR code"}</button>
-            <span className="rounded-full bg-white/15 px-3 py-1.5">Code {data.code}</span>
+            <a href={`sms:&body=${encodeURIComponent(message)}`} className="flex items-center gap-1.5 hover-surface rounded-full bg-overlay-hover px-3 py-1.5 text-foreground"><MessageSquare className="size-3.5" /> Text it</a>
+            <a href={`mailto:?subject=${encodeURIComponent("Join me on Docket")}&body=${encodeURIComponent(message)}`} className="flex items-center gap-1.5 hover-surface rounded-full bg-overlay-hover px-3 py-1.5 text-foreground"><Mail className="size-3.5" /> Email it</a>
+            <button onClick={() => setQrOpen((v) => !v)} className="flex items-center gap-1.5 hover-surface rounded-full bg-overlay-hover px-3 py-1.5 text-foreground">{qrOpen ? "Hide QR code" : "Show QR code"}</button>
+            <span className="rounded-full bg-overlay-hover px-3 py-1.5 text-foreground-muted">Code {data.code}</span>
           </div>
           {qrOpen && <InviteQr link={data.link} />}
         </div>
@@ -192,7 +194,7 @@ export function InviteHub({ embedded = false }: { embedded?: boolean }) {
                 ];
                 return (
                   <li key={f.userId} className="flex flex-wrap items-center gap-3 rounded-[16px] bg-overlay-hover px-3 py-2.5">
-                    <span className="flex size-9 items-center justify-center rounded-full bg-accent-soft text-accent text-[13px] font-semibold text-white">{f.name.slice(0, 1)}</span>
+                    <span className="flex size-9 items-center justify-center rounded-full bg-accent-soft text-accent text-[13px] font-semibold">{f.name.slice(0, 1)}</span>
                     <span className="min-w-0 flex-1 truncate text-[14px] font-semibold text-foreground">{f.name}</span>
                     <span className="flex gap-1">
                       {steps.map((s) => (
