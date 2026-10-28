@@ -9,8 +9,8 @@ import { cn } from "@/lib/utils";
 import chapters from "./tutorial-chapters.json";
 
 const STEPS = [
-  { title: "Click + New Access Token", text: "In Canvas settings, scroll down to Approved Integrations. The button is below the list of apps.", next: "I found it", image: "new-token", width: 390, height: 110 },
-  { title: "Type Docket", text: "Click in the box called Purpose. Type Docket.", next: "Next", image: "purpose", width: 1460, height: 155 },
+  { title: "Click + New Access Token", text: "Docket opened your Canvas settings. Scroll down past Approved Integrations. The blue-outlined button is under the list of apps.", next: "I clicked it", image: "new-token", width: 390, height: 110 },
+  { title: "Type Docket", text: "Click the box called Purpose and type Docket. Or copy it with the button below and paste.", next: "Next", image: "purpose", width: 1460, height: 155 },
   { title: "Choose a future date", text: "Click the calendar beside Expiration date. Pick a future date within the limit shown in Canvas.", next: "Next", image: "expiration-date", width: 720, height: 210 },
   { title: "Choose a time", text: "If Canvas asks for an Expiration time, choose a time from the list. Leave it blank only if your school allows that.", next: "Next", image: "expiration-time", width: 720, height: 160 },
   { title: "Click Generate Token", text: "Canvas opens a window called Access Token Details. Keep it open.", next: "I see my token", image: "generate", width: 295, height: 100 },
@@ -19,7 +19,7 @@ const STEPS = [
 
 /** One action at a time. Canvas close-ups match the supplied recording;
  * no personal information or real token is present in the public assets. */
-export function CanvasTokenGuide({ className, onDone, schoolHost }: { className?: string; onDone?: () => void; schoolHost?: string }) {
+export function CanvasTokenGuide({ className, onDone, schoolHost, expiryDate }: { className?: string; onDone?: () => void; schoolHost?: string; expiryDate?: Date | null }) {
   const [step, setStep] = useState(0);
   const video = useRef<HTMLVideoElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
@@ -28,9 +28,11 @@ export function CanvasTokenGuide({ className, onDone, schoolHost }: { className?
   const [chapter, setChapter] = useState(1);
   const current = STEPS[step];
   const isNueva = schoolHost === "nuevaschool.instructure.com";
-  const text = isNueva && step === 2 ? "Click the calendar beside Expiration date. Pick a future date no more than 30 days away."
-    : isNueva && step === 3 ? "Nueva requires a time too. Choose a time from Expiration time. 12:00 AM is the example shown below."
+  const pick = expiryDate ? expiryDate.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }) : null;
+  const text = step === 2 && pick ? `Click the calendar beside Expiration date and pick ${pick}.${isNueva ? " Nueva allows up to 30 days, so this is the latest you can choose." : " Any later date your school allows is fine too."}`
+    : isNueva && step === 3 ? "Nueva needs a time too. Open Expiration time and choose 12:00 AM."
     : current.text;
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     if (firstStep.current) { firstStep.current = false; return; }
@@ -69,15 +71,20 @@ export function CanvasTokenGuide({ className, onDone, schoolHost }: { className?
           <p className="mt-3 text-[12px] leading-relaxed text-foreground-muted">This example uses Nueva Canvas. Your school’s colors and limits may differ. The token shown is an example.</p>
         </DialogContent>
       </Dialog>
-      <div className="flex items-center gap-3">
-        <p className="shrink-0 text-[13px] font-medium text-foreground-muted">Step {step + 1} of {STEPS.length}</p>
-        <div className="flex flex-1 gap-1" aria-hidden="true">{STEPS.map((item, i) => <span key={item.title} className={cn("h-1 flex-1 rounded-full", i <= step ? "bg-accent" : "bg-overlay-hover-strong")} />)}</div>
-      </div>
+      {/* A rail of numbered steps that tick off as you go. */}
+      <ol className="guide-rail flex items-center gap-1.5" aria-label={`Step ${step + 1} of ${STEPS.length}`}>
+        {STEPS.map((item, i) => <li key={item.title} className="flex flex-1 items-center gap-1.5" aria-current={i === step ? "step" : undefined}>
+          <span className={cn("guide-dot flex size-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold tabular-nums", i < step ? "is-done bg-success text-white" : i === step ? "bg-accent text-accent-foreground" : "bg-overlay-hover-strong text-foreground-subtle")}>{i < step ? <Check className="size-3.5" /> : i + 1}</span>
+          {i < STEPS.length - 1 && <span className={cn("h-0.5 flex-1 rounded-full transition-colors duration-500", i < step ? "bg-success" : "bg-overlay-hover-strong")} />}
+        </li>)}
+      </ol>
       <div className="canvas-setup-step" key={step}>
-        <h3 ref={title} tabIndex={-1} className="text-[16px] font-semibold text-foreground outline-none">{current.title}</h3>
-        <p className="mt-1.5 text-[14px] leading-relaxed text-foreground-muted">{text}</p>
-        <div className="mt-3 rounded-[var(--radius-md)] border border-border bg-surface p-3 text-foreground" aria-label="What to look for in Canvas">
-          {current.image ? <Image src={`/help/canvas/${current.image}.png`} alt={`Canvas ${current.title}`} width={current.width} height={current.height} unoptimized className={cn("h-auto max-h-28 w-auto max-w-full object-contain", (step === 1 || step === 2 || step === 3) && "w-full")} />
+        <h3 ref={title} tabIndex={-1} className="text-[19px] font-semibold tracking-tight text-foreground outline-none">{step === 2 && expiryDate ? `Pick ${expiryDate.toLocaleDateString(undefined, { month: "long", day: "numeric" })}` : current.title}</h3>
+        <p className="mt-1.5 text-[15px] leading-relaxed text-foreground-muted">{text}</p>
+        {step === 1 && <button type="button" onClick={() => { void navigator.clipboard?.writeText("Docket").then(() => { setCopied(true); setTimeout(() => setCopied(false), 1600); }); }} className="glass-control mt-3 inline-flex min-h-10 items-center gap-2 rounded-full px-4 text-[14px] font-semibold">{copied ? <><Check className="size-4 text-success" /> Copied “Docket”</> : <>Copy “Docket”</>}</button>}
+        {step === 2 && pick && <p className="mt-3 inline-flex items-center gap-2.5 rounded-[14px] bg-accent-soft px-3.5 py-2 text-[15px] font-semibold text-accent"><span className="rounded-[8px] bg-accent px-2 py-0.5 text-[12px] uppercase tracking-wide text-accent-foreground">{expiryDate!.toLocaleDateString(undefined, { month: "short" })}</span>{expiryDate!.getDate()} · {expiryDate!.toLocaleDateString(undefined, { weekday: "long" })}</p>}
+        <div className="guide-shot relative mt-3 overflow-hidden rounded-[var(--radius-md)] border border-border bg-surface p-3 text-foreground" aria-label="What to look for in Canvas">
+          {current.image ? <Image src={`/help/canvas/${current.image}.png`} alt={`Canvas ${current.title}`} width={current.width} height={current.height} unoptimized className={cn("h-auto max-h-40 w-auto max-w-full object-contain", (step === 1 || step === 2 || step === 3) && "w-full")} />
             : <div className="flex flex-col justify-center gap-2"><p className="text-[13px] font-semibold">Token</p><p className="rounded-md border-2 border-accent bg-accent-soft px-3 py-2 text-[14px]" aria-label="Example token, not a real credential">•••• •••• •••• •••• •••• ••••</p><p className="text-[12px] leading-relaxed text-foreground-muted">Mac: ⌘C · Windows: Ctrl+C · Phone: touch and hold, then Copy.</p></div>}
         </div>
       </div>

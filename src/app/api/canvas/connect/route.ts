@@ -14,6 +14,10 @@ export async function POST(request: NextRequest) {
     const body = canvasConnectSchema.parse(await request.json());
     const baseUrl = normalizeCanvasBaseUrl(body.baseUrl);
     const self = await validateCanvasConnection(baseUrl, body.token);
+    // Personal tokens have no refresh token, so lib/canvas/token.ts never
+    // tries to refresh on this date; it's only used to warn ahead of time.
+    const picked = body.expiresOn ? new Date(`${body.expiresOn}T12:00:00Z`) : null;
+    const expiresAt = picked && picked.getTime() > Date.now() && picked.getTime() < Date.now() + 400 * 86_400_000 ? picked : null;
 
     await prisma.canvasConnection.upsert({
       where: { userId: user.id },
@@ -22,7 +26,7 @@ export async function POST(request: NextRequest) {
         baseUrl,
         encryptedToken: encryptSecret(body.token),
         encryptedRefreshToken: null,
-        tokenExpiresAt: null,
+        tokenExpiresAt: expiresAt,
         connectionSource: "token",
         canvasUserId: String(self.id),
         canvasName: self.name,
@@ -31,7 +35,7 @@ export async function POST(request: NextRequest) {
         baseUrl,
         encryptedToken: encryptSecret(body.token),
         encryptedRefreshToken: null,
-        tokenExpiresAt: null,
+        tokenExpiresAt: expiresAt,
         connectionSource: "token",
         canvasUserId: String(self.id),
         canvasName: self.name,

@@ -35,6 +35,7 @@ export function useMe() {
       lastSyncedAt: string | null;
       lastSyncStatus: string | null;
       lastSyncError: string | null;
+      tokenExpiresAt?: string | null;
       createdAt: string;
       connectionSource: string;
     } | null;

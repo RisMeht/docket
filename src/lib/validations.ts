@@ -15,6 +15,9 @@ export const loginSchema = z.object({
 export const canvasConnectSchema = z.object({
   baseUrl: z.string().trim().min(4, "Enter your Canvas URL"),
   token: z.string().trim().min(10, "That doesn't look like a valid access token"),
+  /** The expiry date the student picked in Canvas (YYYY-MM-DD), so Docket
+   * can warn before the token stops working. */
+  expiresOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
 });
 
 export const workspaceCreateSchema = z.object({

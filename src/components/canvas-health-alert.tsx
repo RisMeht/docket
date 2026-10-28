@@ -24,7 +24,11 @@ export function CanvasHealthAlert() {
   const error = c.lastSyncStatus === "error" ? (c.lastSyncError ?? "Sync failed") : null;
   const tokenProblem = !!error && AUTH_ERROR.test(error);
   const stale = !error && c.lastSyncedAt && DateTime.fromISO(c.lastSyncedAt) < DateTime.now().minus({ hours: 24 });
-  const show = Boolean(error || stale);
+  // Personal tokens end on the date the student picked in Canvas (some
+  // schools cap it at 30 days). Warn calmly a few days ahead.
+  const ends = c.connectionSource === "token" && c.tokenExpiresAt ? DateTime.fromISO(c.tokenExpiresAt) : null;
+  const endingSoon = !error && !stale && !!ends && ends.diffNow("days").days <= 5;
+  const show = Boolean(error || stale || endingSoon);
 
   async function retry() {
     setRetrying(true);
@@ -40,7 +44,22 @@ export function CanvasHealthAlert() {
   // instead of shoving the page down in one frame.
   return (
     <AnimatePresence initial={false}>
-      {show && (
+      {endingSoon && ends && (
+        <Collapse key="canvas-renew">
+          <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: MOTION.content / 1000, ease: CALM_EASE }}
+            className="glass relative flex flex-col gap-4 rounded-[var(--radius-xl)] p-5 sm:flex-row sm:items-center">
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-[16px] bg-warning-soft text-warning"><KeyRound className="size-6" /></span>
+            <div className="min-w-0 flex-1">
+              <p className="text-[17px] font-semibold tracking-tight text-foreground">
+                {ends.diffNow("days").days <= 1 ? "Your Canvas connection ends tomorrow" : `Your Canvas connection ends ${ends.toFormat("cccc, MMM d")}`}
+              </p>
+              <p className="mt-0.5 text-[14px] text-foreground-muted">Make a new token before then so nothing stops syncing. It takes about a minute, and Docket walks you through it.</p>
+            </div>
+            <Link href="/settings?tab=connections" className="glass-tint flex h-10 shrink-0 items-center justify-center rounded-full px-5 text-[14px] font-semibold text-accent-foreground">Renew now</Link>
+          </motion.div>
+        </Collapse>
+      )}
+      {show && !endingSoon && (
         <Collapse key="canvas-health">
         <motion.div
           initial={{ opacity: 0, y: -6 }}

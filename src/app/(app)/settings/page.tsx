@@ -139,6 +139,7 @@ function SettingsForm() {
     }
   }
 
+  const [tokenExpiresOn, setTokenExpiresOn] = useState<string | null>(null);
   async function connectCanvas() {
     if (connecting) return;
     setConnecting(true);
@@ -146,7 +147,7 @@ function SettingsForm() {
       const res = await fetch("/api/canvas/connect", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ baseUrl, token }),
+        body: JSON.stringify({ baseUrl, token, ...(tokenExpiresOn ? { expiresOn: tokenExpiresOn } : {}) }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Couldn't connect");
@@ -361,7 +362,7 @@ function SettingsForm() {
                     </motion.div>
                   ) : (
                     <motion.div key="connect" {...SWAP} className="flex flex-col gap-4">
-                      <CanvasConnectFields baseUrl={baseUrl} onBaseUrlChange={setBaseUrl} token={token} onTokenChange={setToken} onConnect={connectCanvas} />
+                      <CanvasConnectFields baseUrl={baseUrl} onBaseUrlChange={setBaseUrl} token={token} onTokenChange={setToken} onConnect={connectCanvas} onExpiresOnChange={setTokenExpiresOn} />
                     </motion.div>
                   )}
                 </AnimatePresence>

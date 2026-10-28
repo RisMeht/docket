@@ -18,6 +18,7 @@ export async function GET() {
       lastSyncedAt: true,
       lastSyncStatus: true,
       lastSyncError: true,
+      tokenExpiresAt: true,
       createdAt: true,
       connectionSource: true,
     },

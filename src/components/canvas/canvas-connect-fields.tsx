@@ -19,12 +19,30 @@ interface Props {
   onConnect?: () => void;
   submitLabel?: string;
   onStageChange?: (stage: 0 | 1 | 2) => void;
+  /** Prefill the school search (e.g. from the student's email domain). */
+  initialSchoolQuery?: string;
+  /** The token's expiry date the student picks in Canvas (YYYY-MM-DD). */
+  onExpiresOnChange?: (value: string | null) => void;
 }
+
+/** A Canvas personal access token looks like "1234~" + a long code. */
+const TOKEN_SHAPE = /^\d+~[A-Za-z0-9]{40,}$/;
+
+/** The date to pick in Canvas: the latest the school allows (Nueva caps
+ * tokens at 30 days), otherwise about four months. */
+export function suggestedTokenExpiry(host: string | null) {
+  const days = host === "nuevaschool.instructure.com" ? 29 : 120;
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  return d;
+}
+const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 interface SchoolHit { name: string; domain: string; verified: boolean | null }
 
-function SchoolFinder({ onChoose, autoFocus }: { onChoose: (host: string) => void; autoFocus?: boolean }) {
+function SchoolFinder({ onChoose, autoFocus, initialQuery }: { onChoose: (host: string) => void; autoFocus?: boolean; initialQuery?: string }) {
   const id = useId();
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialQuery ?? "");
+  const guessed = !!initialQuery && query === initialQuery;
   const [result, setResult] = useState<{ query: string; hits: SchoolHit[]; error?: boolean } | null>(null);
   const q = query.trim();
   const host = canvasHost(q);
@@ -62,11 +80,11 @@ function SchoolFinder({ onChoose, autoFocus }: { onChoose: (host: string) => voi
       ) : searching ? (
         <p role="status" className="flex min-h-11 items-center gap-2 text-[14px] text-foreground-muted"><Loader2 className="size-4 animate-spin" /> Finding your school…</p>
       ) : result?.query === q && q.length >= 2 ? (
-        result.hits.length ? <ul className="flex flex-col gap-2" aria-label="Schools">{result.hits.map((h) => <li key={h.domain}>
+        result.hits.length ? <>{guessed && <p className="text-[14px] font-medium text-foreground">We found your school from your email. Is this it?</p>}<ul className="flex flex-col gap-2" aria-label="Schools">{result.hits.map((h) => <li key={h.domain}>
           <button type="button" onClick={() => onChoose(canvasHost(h.domain))} className="glass-control flex min-h-14 w-full items-center gap-3 rounded-[var(--radius-md)] px-3.5 py-3 text-left hover:bg-overlay-hover focus-visible:outline-2 focus-visible:outline-accent">
             <GraduationCap className="size-5 shrink-0 text-foreground-muted" /><span className="min-w-0 flex-1"><span className="block text-[14px] font-semibold text-foreground">{h.name}</span><span className="block truncate text-[13px] text-foreground-muted">{h.domain}</span></span><ArrowRight className="size-4 shrink-0" />
           </button>
-        </li>)}</ul> : <p role="status" className="rounded-[var(--radius-md)] bg-overlay-hover p-3 text-[14px] leading-relaxed text-foreground-muted">{result.error ? "School search couldn't load." : "We couldn't find that school."} Open Canvas as usual, copy the address at the top of your browser, and paste it above.</p>
+        </li>)}</ul></> : <p role="status" className="rounded-[var(--radius-md)] bg-overlay-hover p-3 text-[14px] leading-relaxed text-foreground-muted">{result.error ? "School search couldn't load." : "We couldn't find that school."} Open Canvas as usual, copy the address at the top of your browser, and paste it above.</p>
       ) : null}
       <details className="text-[13px] leading-relaxed text-foreground-muted"><summary className="cursor-pointer py-1 font-medium text-foreground">Where do I find my Canvas link?</summary><p className="mt-2">Open Canvas in your browser and copy the address bar. It usually looks like yourschool.instructure.com. A school website or Google sign-in link won&apos;t work.</p></details>
     </div>
@@ -74,7 +92,7 @@ function SchoolFinder({ onChoose, autoFocus }: { onChoose: (host: string) => voi
 }
 
 /** One task at a time, shared by sign-in, onboarding and Settings. */
-export function CanvasConnectFields({ baseUrl, onBaseUrlChange, token, onTokenChange, autoFocusUrl, mode = "connect", onConnect, submitLabel = "Connect Canvas", onStageChange }: Props) {
+export function CanvasConnectFields({ baseUrl, onBaseUrlChange, token, onTokenChange, autoFocusUrl, mode = "connect", onConnect, submitLabel = "Connect Canvas", onStageChange, initialSchoolQuery, onExpiresOnChange }: Props) {
   const [stage, setStage] = useState<0 | 1 | 2>(() => canvasHost(baseUrl) ? token ? 2 : 1 : 0);
   const [manual, setManual] = useState(() => !!token);
   const tokenRef = useRef<HTMLInputElement>(null);
@@ -87,12 +105,41 @@ export function CanvasConnectFields({ baseUrl, onBaseUrlChange, token, onTokenCh
   const host = canvasHost(baseUrl);
   const useOAuth = !!host && !!oauth?.baseUrl && canvasHost(oauth.baseUrl) === host && !manual;
   useEffect(() => { onStageChange?.(stage); }, [stage, onStageChange]);
+  const [expiresOn, setExpiresOn] = useState(() => isoDay(suggestedTokenExpiry(canvasHost(baseUrl))));
+  useEffect(() => { onExpiresOnChange?.(expiresOn || null); }, [expiresOn, onExpiresOnChange]);
+
+  // Connect the moment a complete token is pasted: no extra button to find.
+  const submitted = useRef("");
+  useEffect(() => {
+    const t = token.trim();
+    if (stage !== 2 || !TOKEN_SHAPE.test(t) || submitted.current === t) return;
+    submitted.current = t;
+    const timer = setTimeout(() => { if (onConnect) onConnect(); else tokenRef.current?.form?.requestSubmit(); }, 350);
+    return () => clearTimeout(timer);
+  }, [token, stage, onConnect]);
+
+  // Coming back from the Canvas tab with a token already copied: if the
+  // browser already lets Docket read the clipboard, fill it in and go.
+  useEffect(() => {
+    if (stage === 0) return;
+    const back = async () => {
+      if (document.visibilityState !== "visible" || token) return;
+      try {
+        const perm = await navigator.permissions?.query({ name: "clipboard-read" as PermissionName });
+        if (perm?.state !== "granted") return;
+        const value = (await navigator.clipboard.readText()).trim();
+        if (TOKEN_SHAPE.test(value)) { onTokenChange(value); setStage(2); toast.success("Found your token. Connecting…"); }
+      } catch { /* the student pastes it instead */ }
+    };
+    document.addEventListener("visibilitychange", back);
+    return () => document.removeEventListener("visibilitychange", back);
+  }, [stage, token, onTokenChange]);
   const oauthHref = `/api/auth/canvas/oauth?mode=${mode}&tz=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)}&returnTo=${mode === "connect" && typeof window !== "undefined" && window.location.pathname === "/settings" ? "settings" : "today"}`;
 
   async function pasteFromClipboard() {
     try {
       const value = (await navigator.clipboard.readText()).trim();
-      if (value) onTokenChange(value);
+      if (value) { onTokenChange(value); if (!TOKEN_SHAPE.test(value)) toast("That doesn't look like a whole token. Copy the full code beside Token in Canvas."); }
       else toast("Copy the token in Canvas first, then paste it here.");
     } catch { tokenRef.current?.focus(); toast("Paste into the token field using your keyboard or the Paste menu."); }
   }
@@ -102,7 +149,7 @@ export function CanvasConnectFields({ baseUrl, onBaseUrlChange, token, onTokenCh
       {stage !== 1 && <div className="canvas-connect-progress flex items-center gap-2 text-[13px] text-foreground-muted" aria-label={`Canvas setup: ${stage === 0 ? "Choose school" : useOAuth ? "Sign in" : "Connect"}`}>
         <span className={stage === 0 ? "font-semibold text-foreground" : ""}>School</span><span aria-hidden="true">/</span><span>{useOAuth ? "Sign in" : "Canvas"}</span>{!useOAuth && <><span aria-hidden="true">/</span><span className={stage === 2 ? "font-semibold text-foreground" : ""}>Connect</span></>}
       </div>}
-      {stage === 0 ? <SchoolFinder autoFocus={autoFocusUrl} onChoose={(value) => { onBaseUrlChange(value); onTokenChange(""); setManual(false); setStage(1); }} /> : (
+      {stage === 0 ? <SchoolFinder autoFocus={autoFocusUrl} initialQuery={initialSchoolQuery} onChoose={(value) => { onBaseUrlChange(value); onTokenChange(""); setManual(false); setExpiresOn(isoDay(suggestedTokenExpiry(value))); setStage(1); }} /> : (
         <>
           <div className="flex items-center gap-2 rounded-[var(--radius-md)] bg-overlay-hover px-3 py-2.5">
             <Check className="size-4 shrink-0 text-success" /><p className="min-w-0 flex-1 truncate text-[14px] font-medium text-foreground">{host}</p>
@@ -114,9 +161,9 @@ export function CanvasConnectFields({ baseUrl, onBaseUrlChange, token, onTokenCh
             <p className="flex items-start gap-2 text-[13px] text-foreground-muted"><ShieldCheck className="mt-0.5 size-4 shrink-0" />Your password stays with your school. No token to copy.</p>
             <button type="button" onClick={() => setManual(true)} className="self-start text-[13px] text-foreground-muted hover:underline">Use an access token instead</button>
           </div> : stage === 1 ? <div className="canvas-setup-step flex flex-col gap-3">
-            <Button asChild size="lg" variant="secondary"><a href={`https://${host}/profile/settings`} target="_blank" rel="noopener noreferrer">Open Canvas settings <ExternalLink /></a></Button>
-            <p className="text-[13px] leading-relaxed text-foreground-muted">Canvas opens in a new tab. Keep this Docket tab open and follow the steps below.</p>
-            <CanvasTokenGuide schoolHost={host} onDone={() => setStage(2)} />
+            <Button asChild size="lg"><a href={`https://${host}/profile/settings#access_tokens`} target="_blank" rel="noopener noreferrer">Open my Canvas settings <ExternalLink /></a></Button>
+            <p className="text-[13px] leading-relaxed text-foreground-muted">This skips straight to the right page in a new tab. Keep this tab open: the steps below wait for you.</p>
+            <CanvasTokenGuide schoolHost={host} expiryDate={expiresOn ? new Date(`${expiresOn}T12:00:00`) : null} onDone={() => setStage(2)} />
             <button type="button" className="self-start py-1 text-[13px] font-medium text-accent hover:underline" onClick={() => setStage(2)}>I already have a token <ArrowRight className="inline size-3.5" /></button>
           </div> : <div className="canvas-setup-step flex flex-col gap-4">
             <div>
@@ -125,8 +172,12 @@ export function CanvasConnectFields({ baseUrl, onBaseUrlChange, token, onTokenCh
                 <Input id={id} ref={tokenRef} type="password" className="h-11 min-w-0 text-[16px]" autoFocus autoComplete="off" autoCapitalize="none" spellCheck={false} onKeyDown={(event) => { if (event.key === "Enter" && onConnect && token.trim().length >= 20) { event.preventDefault(); onConnect(); } }} placeholder="Your token" value={token} onChange={(e) => onTokenChange(e.target.value.trim())} aria-describedby={`${id}-privacy`} />
                 <Button type="button" variant="secondary" className="h-11 shrink-0" onClick={pasteFromClipboard}><ClipboardPaste /> Paste</Button>
               </div>
-              <p id={`${id}-privacy`} className="mt-2 flex items-start gap-1.5 text-[13px] leading-relaxed text-foreground-muted"><ShieldCheck className="mt-0.5 size-4 shrink-0" />Your token is encrypted when stored. You can revoke access in Canvas settings.</p>
+              <p id={`${id}-privacy`} className="mt-2 flex items-start gap-1.5 text-[13px] leading-relaxed text-foreground-muted"><ShieldCheck className="mt-0.5 size-4 shrink-0" />Paste it and Docket connects by itself. Your token is encrypted when stored.</p>
             </div>
+            <label className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-md)] bg-overlay-hover px-3.5 py-2.5 text-[13px] text-foreground-muted">
+              <span>Expiry date you picked <span className="text-foreground-subtle">(so we can remind you)</span></span>
+              <input type="date" value={expiresOn} onChange={(e) => setExpiresOn(e.target.value)} className="min-h-9 rounded-[10px] bg-surface px-2 text-[14px] font-medium text-foreground" />
+            </label>
             <Button type={onConnect ? "button" : "submit"} onClick={onConnect} size="lg" disabled={!host || token.trim().length < 20}>{submitLabel} <ArrowRight /></Button>
             <button type="button" className="self-start py-1 text-[13px] font-medium text-foreground-muted hover:underline" onClick={() => setStage(1)}><ArrowLeft className="mr-1 inline size-3.5" /> Back to instructions</button>
           </div>}
