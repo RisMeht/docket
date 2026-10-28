@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.22.0";
+export const VERSION = "1.23.0";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,18 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.23.0",
+    date: "2026-10-28",
+    title: "Connect Canvas in three clicks",
+    summary: "No more copying a Canvas token by hand: drag one button to your bookmarks bar, open Canvas and click it.",
+    items: [
+      "The new Connect Docket button makes your Canvas key for you and brings you straight back, connected.",
+      "Setup shows a short animation of exactly what to do, one step at a time.",
+      "If your school turns the quick way off, the guided steps now play a video of each step as you go.",
+      "A fresh landing page with a longer film of the real app, plus small demos you can try.",
+    ],
+  },
   {
     version: "1.22.0",
     date: "2026-10-27",

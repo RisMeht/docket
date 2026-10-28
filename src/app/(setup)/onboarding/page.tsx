@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState, type FormEvent } from "react";
+import { useCallback, useState, useSyncExternalStore, type FormEvent } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
@@ -20,6 +20,11 @@ function schoolFromEmail(email?: string | null) {
   const parts = domain.split(".").filter((p) => !["edu", "org", "com", "net", "k12", "us", "school", "test"].includes(p));
   const label = parts.at(-1) ?? "";
   return label.length >= 3 && !PERSONAL.test(label) ? label : undefined;
+}
+
+const noSubscribe = () => () => {};
+function readPickedSchool() {
+  try { return localStorage.getItem("docket-school") ?? undefined; } catch { return undefined; }
 }
 
 type Method = "quick" | "guide" | "oauth" | null;
@@ -46,7 +51,9 @@ export default function OnboardingPage() {
   const [expiresOn, setExpiresOn] = useState<string | null>(null);
   const [done, setDone] = useState<{ count: number } | null>(null);
   const { data: me } = useMe();
-  const schoolGuess = schoolFromEmail(me?.user?.email);
+  // A school picked on the landing page beats a guess from the email.
+  const pickedSchool = useSyncExternalStore(noSubscribe, readPickedSchool, () => undefined);
+  const schoolGuess = pickedSchool ?? schoolFromEmail(me?.user?.email);
   const school = baseUrl.replace(/\.instructure\.com$/, "").split(".")[0] || "yourschool";
 
   const onMethod = useCallback((m: Method) => setMethod(m), []);

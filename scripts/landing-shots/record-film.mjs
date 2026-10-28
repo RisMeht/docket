@@ -98,37 +98,64 @@ if (process.env.FILM_PROBE) {
   process.exit(0);
 }
 
-// The story, Notion-style: one screen, a small purposeful action about once a
-// second, ~12s, ending exactly where it began so the loop is seamless.
-// Star an assignment (it joins Starred), peek at next week, come back,
-// then unstar it. Every action is real and fully reversed.
+// The story, about 25 seconds, one small purposeful action at a time:
+// star an assignment (it joins Starred), open it, close it, search for the
+// calendar, look at the week, search for the background, pick a new scene,
+// and land back on Today. Every action is real; the star is undone at the end.
 const home = { x: 1180, y: 760 };
+const pause = ms => page.waitForTimeout(ms);
+async function type(text) { for (const ch of text) { await page.keyboard.type(ch); await pause(55 + Math.random() * 45); } }
+async function palette(query) {
+  await pause(200);
+  await page.keyboard.press("Meta+k");
+  await pause(500);
+  await type(query);
+  await pause(650);
+  await page.keyboard.press("Enter");
+}
 await start();
 const t0 = Date.now();
 const mark = [];
 const note = label => mark.push({ label, at: (Date.now() - t0) / 1000 });
 note("today");
-await page.waitForTimeout(700);
-const row = page.getByText("Reconstruction DBQ Outline").first();
-await glide(...Object.values(await center(row)), 520);
-await page.waitForTimeout(260);
+await pause(800);
+const row = page.getByText("Cell Respiration Lab").first();
+await glide(...Object.values(await center(row)), 560);
+await pause(240);
 const star = row.locator("xpath=ancestor::*[.//button[@aria-label='Star' or @aria-label='Unstar']][1]").getByRole("button", { name: /^(Star|Unstar)$/ }).first();
 await clickOn(star, 420);
 note("starred");
-await page.waitForTimeout(1250);
-await clickOn(page.getByRole("button", { name: "Next week" }).or(page.getByRole("tab", { name: "Next week" })).first(), 520);
-note("next week");
-await page.waitForTimeout(1150);
-await clickOn(page.getByRole("button", { name: "This week" }).or(page.getByRole("tab", { name: "This week" })).first(), 440);
-note("this week");
-await page.waitForTimeout(950);
-await glide(...Object.values(await center(row)), 560);
-await page.waitForTimeout(220);
+await pause(1300);
+await clickOn(page.getByText("Gatsby Chapter 9 Response").first(), 620);
+note("open");
+await pause(2300);
+await page.keyboard.press("Escape");
+note("closed");
+await pause(900);
+await glide(home.x, home.y - 120, 500);
+await palette("calendar");
+note("calendar");
+await pause(2600);
+await palette("background");
+note("customize");
+await pause(1300);
+const tile = page.locator('[data-scene="forest"]').first();
+await tile.scrollIntoViewIfNeeded().catch(() => {});
+await clickOn(tile, 640);
+note("scene");
+await pause(1500);
+await page.keyboard.press("Escape");
+await pause(500);
+await palette("today");
+note("back to today");
+await pause(1600);
+await glide(...Object.values(await center(row)), 600);
+await pause(220);
 await clickOn(star, 380);
 note("unstarred");
-await page.waitForTimeout(950);
+await pause(1000);
 await glide(home.x, home.y, 620);
-await page.waitForTimeout(650);
+await pause(900);
 await cdp.send("Page.stopScreencast");
 
 const t = frames[0].time;

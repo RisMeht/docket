@@ -3,10 +3,8 @@ import Link from "next/link";
 import { DocketWordmark } from "@/components/logo";
 import { NeutralThemeScope } from "@/components/theme-provider";
 import { LandingMotionProvider, LandingMotionControl } from "@/components/landing/landing-motion";
-import { LandingHero } from "@/components/landing/hero";
-import { LandingCanvasCovered, LandingFeatures } from "@/components/landing/features";
-import { LandingIntegrations, LandingSteps, LandingCta, LandingStatement, LandingThemes, LandingFaq } from "@/components/landing/sections";
-import { LandingNav } from "@/components/landing/nav";
+import { LandingBento, LandingClose, LandingConnect, LandingCovered, LandingDark, LandingHeroSection, LandingQuestions, LandingTopNav } from "@/components/landing/chapters";
+import "@/components/landing/landing.css";
 import { MaintenanceScreen } from "@/components/maintenance-screen";
 import { getSiteSettings } from "@/lib/site-settings";
 import { isCurrentUserAdmin } from "@/lib/admin";
@@ -26,7 +24,7 @@ const FAQ = [
   },
   {
     q: "Does Docket work with my school's Canvas?",
-    a: "Docket works with Canvas schools that allow access. Find your school, then use school sign-in when it is enabled or follow the guided token setup. Some schools need their technology team to approve access.",
+    a: "Almost certainly. Find your school, then click Connect Docket on your Canvas and Docket connects itself. If your school turns that off, a short guided setup works instead.",
   },
   {
     q: "Is it safe to connect my Canvas account?",
@@ -35,6 +33,14 @@ const FAQ = [
   {
     q: "Can I submit assignments from Docket?",
     a: "Yes, for assignments that accept files, text or a web link. Docket sends your work to Canvas and confirms when it arrives. Some quizzes and external tools still need Canvas.",
+  },
+  {
+    q: "Does it work on my phone?",
+    a: "Yes. Docket works in any browser, and you can add it to your home screen so it opens like an app.",
+  },
+  {
+    q: "Will my teachers see anything different?",
+    a: "No. Docket reads your Canvas the way you do. Work you turn in through Docket arrives in Canvas exactly as if you'd used Canvas.",
   },
   {
     q: "Is Docket made by Instructure?",
@@ -71,41 +77,44 @@ export default async function LandingPage() {
   return (
     <LandingMotionProvider>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }} />
+      {/* Hides entrance pieces only when script runs, so the page reads without it. */}
+      <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js-motion')" }} />
       <NeutralThemeScope />
-      <LandingNav />
-
-      <main className="flex-1">
-        <LandingHero />
-        <LandingIntegrations />
-        <LandingStatement />
-        <LandingFeatures />
-        <LandingCanvasCovered />
-        <LandingThemes />
-        <LandingSteps />
-        <LandingFaq items={FAQ} />
-        <LandingCta />
-      </main>
-
-      <footer className="px-5 py-12 sm:px-6">
-        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 md:flex-row md:items-center">
-          <div>
-            <DocketWordmark size={22} />
-            <p className="mt-2 text-[13px] text-[#1d1d1f]/50">A planner for Canvas, made by a student.</p>
+      <div className="landing-v3">
+        <LandingTopNav />
+        <main>
+          <LandingHeroSection />
+          <LandingBento />
+          <LandingDark />
+          <LandingConnect />
+          <LandingCovered />
+          <LandingQuestions items={FAQ} />
+          <LandingClose />
+        </main>
+        <footer className="lp-footer">
+          <div className="lp-wrap">
+            <div className="flex flex-col justify-between gap-8 md:flex-row md:items-start">
+              <div>
+                <DocketWordmark size={24} />
+                <p className="mt-3 max-w-[18rem] text-[14px] leading-relaxed text-[#5b616e]">A planner for Canvas, made by a student. Free.</p>
+              </div>
+              <nav aria-label="Footer" className="grid grid-cols-2 gap-x-14 gap-y-3 text-[14px] sm:grid-cols-3">
+                <a href="#features">Features</a>
+                <a href="#connect">How it works</a>
+                <a href="#faq">FAQ</a>
+                <Link href="/signup">Sign up</Link>
+                <Link href="/login">Log in</Link>
+                <Link href="/privacy">Privacy</Link>
+                <Link href="/terms">Terms</Link>
+              </nav>
+            </div>
+            <div className="mt-12 flex flex-wrap items-center justify-between gap-4 text-[13px] text-[#5b616e]">
+              <span>Docket isn&apos;t affiliated with or endorsed by Instructure, Inc.</span>
+              <LandingMotionControl />
+            </div>
           </div>
-          <div className="flex flex-wrap gap-x-6 gap-y-3 text-[13px] font-medium text-[#1d1d1f]/55">
-            <a href="#features" className="hover:text-[#1d1d1f]">Features</a>
-            <a href="#faq" className="hover:text-[#1d1d1f]">FAQ</a>
-            <Link href="/signup" className="hover:text-[#1d1d1f]">Sign up</Link>
-            <Link href="/login" className="hover:text-[#1d1d1f]">Log in</Link>
-            <Link href="/privacy" className="hover:text-[#1d1d1f]">Privacy</Link>
-            <Link href="/terms" className="hover:text-[#1d1d1f]">Terms</Link>
-          </div>
-        </div>
-        <p className="mx-auto mt-8 flex max-w-6xl flex-wrap items-center justify-between gap-4 text-[12px] text-[#1d1d1f]/65">
-          <span>Docket isn&apos;t affiliated with or endorsed by Instructure, Inc.</span>
-          <LandingMotionControl />
-        </p>
-      </footer>
+        </footer>
+      </div>
     </LandingMotionProvider>
   );
 }
