@@ -1,0 +1,50 @@
+# Hover fix, Rewards and Customize structure, new hero film (v1.22.0)
+
+## Hover glitch: what the Oct 27 10.59.23 AM recording showed
+
+Frame-by-frame at 0.1s (production, docketplanner.me):
+
+1. **Sidebar.** Clicking a row removed its hover fill in one frame, and a single shared glass pill then glided to it from the old row, about 300ms late and sometimes past several other rows (14.4s, 20.8s). For a few frames the clicked row was empty, then the pill slid across neighbouring labels.
+2. **Rewards destinations.** Hover fades were slow in both directions, so two or three tiles stayed lit behind the pointer (2.2s: pointer on League, Invite friends and Guide dashboard lit).
+
+Brightness filters were not the main cause this time.
+
+## Fix
+
+- Each sidebar row (`.nav-row`, globals.css `@layer components`) owns its selected fill and crossfades it in place, as Notion and Linear do. `PillGroup` was replaced by `NavGroup`, which only keeps the selected row scrolled into view.
+- Hover: `.hover-surface` / `.nav-row` fade in over 70ms after a 20ms intent delay and fade out over 120ms. Everything stays inside `@layer components`, so `absolute`/`fixed`/`sticky` utilities still win.
+
+## Rewards
+
+One header card holds what Rewards is (XP raises your level, gems buy things), the gem balance (opens Shop), help and settings icons, level progress (opens Progress) and the six destinations. Milestones and History are views inside Progress, and Progress stays highlighted while they're open. Deep links `?tab=badges|history|league|…` and Back still work. The off-topic "Background & glass" shortcut was removed from the shop filter bar.
+
+## Customize Docket
+
+Sections are grouped by what a change affects: **Everywhere** (Background, Glass, Text & spacing) and **Pages** (Today, Sidebar). Each section's header says its scope. The glass sliders sit behind **Fine-tune**, which starts open only if your settings don't match a preset. Contextual entry points still open the right section, and closing hands focus back to the control that opened it.
+
+## Hero film
+
+`public/landing/docket-workflow*.mp4` comes from the optimized local build (`NEXT_DIST_DIR=.next-build`), driven by `scripts/landing-shots/record-film.mjs` and encoded by `encode-film.swift`.
+
+- Source: Chrome's own compositor frames via the DevTools screencast, at device pixels (2880×1800), about 60 fps. Each 30 fps output frame is the newest real frame: no blending, no redrawing, no upscaling.
+- macOS screen recording isn't available to this session (`screencapture` is denied by TCC, even outside the sandbox). That's why it uses the compositor feed instead of native window capture.
+- An in-page pointer follows the scripted mouse.
+- Story (30.4s, loops back to the opening Today frame): Today → open "Gatsby Chapter 9 Response" → instructions → **Write your answer** → type beside the instructions → close (the draft saves; nothing is turned in) → Calendar, pointing at the deadline → Today.
+- Data: `scripts/landing-shots/film-seed.ts` gives the local QA account a synthetic week. Its Canvas connection is extension-type with no token, so nothing contacts Canvas. Re-run the seed after recording to clear the typed draft and private notes.
+- Files: desktop 2880×1800 (9.9 MB), phone 1440×900 (4.7 MB), and a poster that is the film's first frame.
+
+## Verified (visible headed Chrome, optimized build, Oct 27)
+
+- Landing: desktop plays `docket-workflow.mp4` at 2880×1800, time advances and it loops. Phone (390) plays the compact file. Reduced motion shows the poster only, with a "Reduced motion" label. No page errors after fixing a React #418 hydration mismatch in `landing-motion.tsx`.
+- Sidebar: 7 clicks with no full reload (`window.__marker` survived). The selected row reaches full opacity 158ms after a click, never more than 2 rows are lit (the crossfade), and there are no empty frames.
+- Rewards pointer sweep: only the tile under the pointer stays lit. `?tab=history` lights Progress → History, and Back after League returns to History.
+- Customize: the sidebar pencil and Today's customize button both open the dialog, Escape closes it, and focus returns to the opener. Dark mode persisted across reload.
+- No horizontal overflow on Today, Rewards or Calendar at 320, 390, 768 or 1440.
+- TypeScript, lint (changed files), 347 tests and the production build pass.
+
+## Not done in this pass
+
+- A full visual review of every route and overlay (Inbox, class pages, Grades, Notes, Search, the assistant, Settings, onboarding) at all widths. Only Today, Rewards, Calendar, Customize and the landing hero were reviewed.
+- The Canvas parity audit against `docs/CANVAS-READINESS.md`. No changes to submission or sync logic.
+- Landing page sections below the hero were not restructured.
+- The course badge in the assignment window truncates when the course code is long and equals the course name ("Englis English 11").

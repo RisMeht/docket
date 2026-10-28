@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.21.0";
+export const VERSION = "1.22.0";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,19 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.22.0",
+    date: "2026-10-27",
+    title: "Steadier, clearer, easier to find",
+    summary: "The sidebar no longer flickers, Rewards explains itself in one place, and Customize Docket says what each change affects.",
+    items: [
+      "Choosing a page in the sidebar now highlights it instantly in place, without a highlight sliding across other rows.",
+      "Hover highlights keep up with your pointer instead of trailing behind it.",
+      "Rewards puts your gems, level and all six areas in one card at the top. Milestones and History are now part of Progress.",
+      "Customize Docket groups settings by what they change, everywhere or a single page. Detailed glass controls are under Fine-tune.",
+      "The landing page has a new, sharper recording of the real app: open an assignment, write beside the instructions, then check your week.",
+    ],
+  },
   {
     version: "1.21.0",
     date: "2026-10-27",

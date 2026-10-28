@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { MotionConfig, useInView, useReducedMotion } from "framer-motion";
+import { MotionConfig, useInView } from "framer-motion";
 import { Pause, Play } from "@/components/icons";
 
 const LandingMotion = createContext({ enabled: true, reduced: false, paused: false, toggle: () => {} });
@@ -10,9 +10,20 @@ const subscribeVisibility = (listener: () => void) => {
   return () => document.removeEventListener("visibilitychange", listener);
 };
 
+// Read after hydration: framer's useReducedMotion answers on the first client
+// render, so a reduced-motion visitor got different HTML than the server sent
+// (React #418) where the footer swaps its pause button for a label.
+const REDUCE = "(prefers-reduced-motion: reduce)";
+const subscribeReduced = (listener: () => void) => {
+  const query = window.matchMedia(REDUCE);
+  query.addEventListener("change", listener);
+  return () => query.removeEventListener("change", listener);
+};
+const useReducedPreference = () => useSyncExternalStore(subscribeReduced, () => window.matchMedia(REDUCE).matches, () => false);
+
 /** Marketing demos play without a click, and sleep when nobody can see them. */
 export function LandingMotionProvider({ children }: { children: ReactNode }) {
-  const reduced = !!useReducedMotion();
+  const reduced = useReducedPreference();
   const [paused, setPaused] = useState(false);
   return (
     <LandingMotion.Provider value={{ enabled: !paused && !reduced, reduced, paused, toggle: () => setPaused(value => !value) }}>
