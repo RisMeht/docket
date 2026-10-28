@@ -69,6 +69,15 @@ Inputs: user recordings 9.13.23 PM (row hover) and 9.14.40 PM (page switch and s
 - **Search:** pages carry keywords (store and buy → Shop; background, theme and dark mode → Customize; sidebar order → Customize › Sidebar; late work → Missing). Customize sections are results that open the right section. Verified: store, background (Enter opens Customize), late work, gatsby and sidebar order.
 - **Not verified, and why:** live model answers and latency. Local dev has no AI key ("AI isn't configured for this deployment yet"). I didn't pull production secrets or create an account in the shared test database. The client side was checked with a stubbed reply in the same response shape. No before/after speed measurements were possible, so no speed claim is made. Streaming isn't implemented (replies arrive whole).
 
+## Round 7 (remaining pages)
+
+- **Invite friends:** the solid `#1d5fb8` banner is now `reward-glass` with an accent radial wash. Copy is `glass-tint`, Share is `glass-control`, and the Text, Email, QR and Code chips use the overlay fill with the shared hover layer. Fixed a conflicting `text-accent text-white` on friend avatars.
+- **Guides (standalone):** uses the shared 1080px column (was max-w-2xl).
+- **Notes:** the editor footer's chip row, which had its own gliding solid pill (the pattern behind the old sidebar glitch), is now one glass `select` showing the class's color dot.
+- **Settings:** the header actions stay on one line on phones ("Customize" · "Canvas"; full labels from sm). The Canvas button's `hover:brightness` filter is replaced by `.hover-surface`, since filters on glass are the documented flash cause.
+- **More:** reviewed, no change.
+- **Verified:** desktop 1440 and phone 390 captures of Settings, Notes, Invite, Guides and More. Typecheck, lint and 349 tests pass.
+
 ## Customize Docket
 
 Sections are grouped by what a change affects: **Everywhere** (Background, Glass, Text & spacing) and **Pages** (Today, Sidebar). Each section's header says its scope. The glass sliders sit behind **Fine-tune**, which starts open only if your settings don't match a preset. Contextual entry points still open the right section, and closing hands focus back to the control that opened it.

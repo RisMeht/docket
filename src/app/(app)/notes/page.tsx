@@ -605,29 +605,22 @@ function EditorBody({
         />
       </div>
 
-      {/* File it under a class with one tap. */}
-      <footer className="flex shrink-0 items-center gap-2 overflow-x-auto border-t border-border px-5 py-3 [scrollbar-width:none]">
-        <span className="shrink-0 text-[12px] font-medium text-foreground-subtle">Class</span>
-        {[{ id: null as string | null, label: "None", color: undefined as string | undefined }, ...courses.map((c) => ({ id: c.id as string | null, label: c.courseCode ?? c.name, color: c.color as string | undefined }))].map((c) => {
-          const on = courseId === c.id;
-          return (
-            <button
-              key={c.id ?? "none"}
-              onClick={() => {
-                setCourseId(c.id);
-                setStatus("idle");
-              }}
-              className={cn(
-                "relative flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-medium transition-colors duration-300",
-                on ? "text-background" : "glass-control text-foreground-muted hover:text-foreground"
-              )}
-            >
-              {on && <motion.span layoutId={inline ? "note-class-pill" : "note-class-pill-sheet"} className="absolute inset-0 rounded-full bg-foreground" transition={PILL} />}
-              {c.color && <span className="relative size-2 rounded-full" style={{ background: c.color }} />}
-              <span className="relative max-w-[12rem] truncate">{c.label}</span>
-            </button>
-          );
-        })}
+      {/* File it under a class: one compact menu instead of a long chip row
+          with its own sliding pill. */}
+      <footer className="flex shrink-0 items-center gap-2 border-t border-border px-5 py-3">
+        <label className="glass-field flex min-h-9 min-w-0 items-center gap-2 rounded-full pl-3 pr-2 text-[13px] font-medium text-foreground-muted">
+          <span className="size-2 shrink-0 rounded-full" style={{ background: courses.find((c) => c.id === courseId)?.color ?? "var(--border-strong)" }} />
+          Class
+          <select
+            aria-label="Class for this note"
+            value={courseId ?? ""}
+            onChange={(event) => { setCourseId(event.target.value || null); setStatus("idle"); }}
+            className="min-w-0 max-w-[16rem] truncate bg-transparent py-1 text-[13px] font-semibold text-foreground outline-none"
+          >
+            <option value="">None</option>
+            {courses.map((c) => <option key={c.id} value={c.id}>{c.courseCode ?? c.name}</option>)}
+          </select>
+        </label>
       </footer>
     </>
   );

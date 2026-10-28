@@ -210,12 +210,12 @@ function SettingsForm() {
         title="Settings"
         subtitle={me?.user ? <p>Signed in as <span className="font-medium text-foreground">{displayEmail(me.user.email)}</span></p> : undefined}
         actions={
-          <div className="flex flex-wrap gap-2"><button onClick={() => openUi("themes")} className="glass-control inline-flex min-h-10 items-center gap-2 rounded-full px-4 text-[14px] font-semibold"><Palette className="size-4" />Customize Docket</button><button
+          <div className="flex gap-2"><button onClick={() => openUi("themes")} className="glass-control hover-surface inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full px-3.5 text-[14px] font-semibold sm:px-4"><Palette className="size-4" /><span className="sm:hidden">Customize</span><span className="hidden sm:inline">Customize Docket</span></button><button
             onClick={() => selectTab("connections")}
-            className="glass-control flex h-10 items-center gap-2 rounded-full px-4 text-[14px] font-semibold text-foreground transition-[filter,transform] hover:brightness-[1.03] active:scale-[0.97]"
+            className="glass-control hover-surface flex h-10 min-w-0 items-center gap-2 rounded-full px-3.5 text-[14px] font-semibold text-foreground transition-transform active:scale-[0.97] sm:px-4"
           >
             <StatusDot state={canvasState} />
-            {canvasState === "ok" ? "Canvas connected" : canvasState === "error" ? "Canvas needs a fix" : canvasState === "off" ? "Connect Canvas" : "Canvas"}
+            <span className="truncate">{canvasState === "ok" ? <><span className="sm:hidden">Canvas</span><span className="hidden sm:inline">Canvas connected</span></> : canvasState === "error" ? "Canvas needs a fix" : canvasState === "off" ? "Connect Canvas" : "Canvas"}</span>
           </button></div>
         }
       />
