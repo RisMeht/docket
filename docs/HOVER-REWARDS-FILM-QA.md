@@ -78,6 +78,20 @@ Inputs: user recordings 9.13.23 PM (row hover) and 9.14.40 PM (page switch and s
 - **More:** reviewed, no change.
 - **Verified:** desktop 1440 and phone 390 captures of Settings, Notes, Invite, Guides and More. Typecheck, lint and 349 tests pass.
 
+## Round 8 (sliding selectors back, broken animations)
+
+- **User report:** sliding selectors and the star animation "broke".
+- **Hover rule removed:** the global `[class*="hover:bg-overlay-hover"]` rule from Round 6 replaced each element's `transition-property` list. It left out `scale`, `translate`, `rotate` and `filter`, so scale-based effects stopped animating. Assignment rows keep `.hover-surface`, which fixed the recorded row lag on its own.
+- **Sliding selection is back:** a shared `SlidingPill` (`src/components/motion/sliding-pill.tsx`) glides to the `[aria-current]` item in the sidebar groups, Rewards destinations, Customize sections and Shop collections. Rows inside a `.pill-host` drop their in-place fill.
+  - What caused the old glitch, and how it's handled now:
+    - The old pill had a backdrop blur that re-sampled while moving; the lens has none.
+    - The clicked row lost its hover fill; rows now keep their own hover layer.
+    - It slid slowly; it now takes 240ms with a fast start and soft stop.
+  - **ResizeObserver bug:** its first callback fires on attach and was cancelling every slide. Only real size changes now re-place instantly.
+  - **Measured on the optimized build, per frame:** Today→Rewards starts moving within 22ms and lands in about 200ms. Calendar going upward is the same.
+- **Light lens:** gains a 6% foreground body so it stays visible on near-white cards (Rewards header).
+- **Star toggle:** recorded star and unstar; the framer-motion pop plays.
+
 ## Customize Docket
 
 Sections are grouped by what a change affects: **Everywhere** (Background, Glass, Text & spacing) and **Pages** (Today, Sidebar). Each section's header says its scope. The glass sliders sit behind **Fine-tune**, which starts open only if your settings don't match a preset. Contextual entry points still open the right section, and closing hands focus back to the control that opened it.

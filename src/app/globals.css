@@ -5366,7 +5366,8 @@ html:not([data-perf="lite"]) :is(.tab-indicator, .segment-pill) {
    it (Apple's selected segment). Defined last so it wins over the older
    white-chip versions above. */
 :root {
-  --lens-fill: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,0) 40%, rgba(255,255,255,0) 70%, rgba(255,255,255,.12));
+  /* A faint neutral body so the lens still reads on near-white cards. */
+  --lens-fill: linear-gradient(180deg, rgba(255,255,255,.3), rgba(255,255,255,0) 45%, rgba(255,255,255,.12)), color-mix(in srgb, var(--foreground) 6%, transparent);
   --lens-shadow:
     inset 0 1px 0 rgba(255,255,255,.9),
     inset 0 0 0 1px rgba(255,255,255,.75),
@@ -5404,12 +5405,8 @@ html[data-perf="lite"] .nav-row::after, html[data-perf="lite"] :is(.glass-pill, 
   background: color-mix(in srgb, var(--background) 55%, transparent) !important;
 }
 
-/* Every bespoke `hover:bg-overlay-hover` (138 uses) gets the shared hover
-   timing: quick in, quicker out. Their 200–300ms fades left the previous
-   row still half lit while the next one faded in, so the highlight looked
-   like it lagged behind the pointer down a list (Oct 27, 9.13 PM recording,
-   2.1–2.5s). Only background-color timing changes. */
-@media (hover:hover) and (pointer:fine) {
-  [class*="hover:bg-overlay-hover"] { transition-property: background-color, color, opacity, transform, box-shadow, border-color; transition-duration: 110ms; }
-  [class*="hover:bg-overlay-hover"]:hover { transition-duration: 60ms; }
-}
+
+/* Lists with a SlidingPill: the pill is the selection, so rows drop their
+   own in-place fill (kept as the fallback for lists without one). */
+.pill-host { position: relative; }
+.pill-host .nav-row::after { display: none; }

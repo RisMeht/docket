@@ -1,5 +1,6 @@
 "use client";
 import { SidebarSettings } from "@/components/app-shell/sidebar-editor";
+import { SlidingPill } from "@/components/motion/sliding-pill";
 import { MaterialControls } from "@/components/dashboard/material-controls";
 import { ContentTransition } from "@/components/motion/content-transition";
 import { MOTION, CALM_EASE } from "@/lib/motion";
@@ -351,7 +352,8 @@ export function CustomizeDashboardDialog({
           </div>
           {/* Grouped by what a change touches, so it's clear before you
               change it: the whole app, or one page. */}
-          <nav aria-label="Customization sections" className="flex gap-1.5 overflow-x-auto [scrollbar-width:none] md:flex-col md:gap-4 md:overflow-visible">
+          <nav aria-label="Customization sections" className="pill-host flex gap-1.5 overflow-x-auto [scrollbar-width:none] md:flex-col md:gap-4 md:overflow-visible">
+            <SlidingPill watch={section} className="rounded-[12px]" />
             {SECTION_GROUPS.map(group => <div key={group.label} className="contents md:flex md:flex-col md:gap-1">
               <p className="hidden px-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-foreground-subtle md:block">{group.label}</p>
               {group.items.map(item => <button key={item.value} type="button" aria-current={section === item.value ? "page" : undefined} onClick={() => setSection(item.value)} className={cn("nav-row min-w-0 shrink-0 rounded-[12px] px-3 py-2 text-left", section === item.value ? "text-foreground" : "text-foreground-muted hover:text-foreground")}>

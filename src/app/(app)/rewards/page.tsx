@@ -8,6 +8,7 @@ import { DateTime } from "luxon";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { ContentTransition } from "@/components/motion/content-transition";
+import { SlidingPill } from "@/components/motion/sliding-pill";
 import { Check, Lock, Play, Search, ArrowRight, HelpCircle, Settings, ShoppingBag, TrendingUp, ShieldCheck, Users, Star, Gift } from "@/components/icons";
 import { LoadError } from "@/components/load-error";
 import { LeagueTab } from "@/components/rewards/league-tab";
@@ -127,7 +128,8 @@ function Rewards() {
             <ArrowRight className="size-4 shrink-0 text-foreground-muted" />
           </button>
         </div>
-        <nav aria-label="Rewards sections" className="rewards-navigation flex gap-1 overflow-x-auto overscroll-x-contain border-t border-border px-2 py-2 [mask-image:linear-gradient(90deg,#000_88%,transparent)] [scrollbar-width:none] sm:grid sm:grid-cols-6 sm:[mask-image:none]">
+        <nav aria-label="Rewards sections" className="rewards-navigation pill-host flex gap-1 overflow-x-auto overscroll-x-contain border-t border-border px-2 py-2 [mask-image:linear-gradient(90deg,#000_88%,transparent)] [scrollbar-width:none] sm:grid sm:grid-cols-6 sm:[mask-image:none]">
+          <SlidingPill watch={section} className="rounded-[14px]" />
           {MAIN_SECTIONS.map(({ value, label, icon: Icon }) => {
             const on = section === value;
             return <button key={value} type="button" onClick={() => setTab(value)} aria-current={on ? "page" : undefined} className={cn("nav-row flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-[14px] px-3 text-[13px] font-semibold whitespace-nowrap", on ? "text-foreground" : "text-foreground-muted hover:text-foreground")}>
@@ -511,7 +513,8 @@ function Shop({ r, initials }: { r: R; initials: string }) {
       {/* Wayground-style: the collections stay visible beside the items on
           wide screens, highlighting the one you're looking at. */}
       <div className="lg:grid lg:grid-cols-[200px_minmax(0,1fr)] lg:items-start lg:gap-4">
-        <nav aria-label="Shop collections" style={{ position: "sticky" }} className="reward-glass top-3 hidden flex-col gap-0.5 rounded-[22px] p-2 lg:flex">
+        <nav aria-label="Shop collections" style={{ position: "sticky" }} className="reward-glass pill-host top-3 hidden flex-col gap-0.5 rounded-[22px] p-2 lg:flex">
+          <SlidingPill watch={visibleSection ?? ""} className="rounded-[12px]" />
           <p className="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-foreground-subtle">Collections</p>
           {shownSections.map(section => {
             const count = SHOP.filter(i => inSection(i, section) && passes(i)).length;

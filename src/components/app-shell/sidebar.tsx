@@ -17,6 +17,7 @@ import { useSidebarPreferences } from "@/lib/sidebar-prefs";
 import { SIDEBAR_PAGES, orderSidebarClasses } from "@/lib/sidebar-settings";
 import { openUi } from "@/lib/ui-bus";
 import { SIDEBAR_ICONS } from "@/components/app-shell/sidebar-editor";
+import { SlidingPill } from "@/components/motion/sliding-pill";
 import { WorkspaceSwitcher } from "@/components/app-shell/workspace-switcher";
 
 const MORE = { href: "/more", label: "More", icon: LayoutGrid, tourId: undefined };
@@ -83,7 +84,7 @@ function NavGroup({ children, className, watch }: { children: ReactNode; classNa
     const v = scroller.getBoundingClientRect();
     if (e.top < v.top + 8 || e.bottom > v.bottom - 8) el.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [watch]);
-  return <div ref={ref} className={className}>{children}</div>;
+  return <div ref={ref} className={cn("pill-host", className)}><SlidingPill watch={watch} className="rounded-[10px]" />{children}</div>;
 }
 
 export function Sidebar() {
