@@ -4,7 +4,7 @@ import { MOTION, CALM_EASE, CALM_TRANSITION } from "@/lib/motion";
 
 import { openAssignment as openAssignmentWindow } from "@/lib/open-item";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { DateTime } from "luxon";
 import { ChevronLeft, ChevronRight, Plus } from "@/components/icons";
@@ -20,11 +20,21 @@ import { useAssignmentActions, useDocketEvents, useIcsCalendars, useMe } from "@
 import { cn } from "@/lib/utils";
 
 type View = "week" | "month" | "day";
+const NARROW = "(max-width: 639px)";
+const subscribeNarrow = (listener: () => void) => {
+  const query = window.matchMedia(NARROW);
+  query.addEventListener("change", listener);
+  return () => query.removeEventListener("change", listener);
+};
 
 export default function CalendarPage() {
   const { assignments, timezone, isLoading, toggleComplete } = useAssignmentActions();
   const tz = timezone ?? "America/New_York";
-  const [view, setView] = useState<View>("week");
+  // Seven columns don't fit a phone, so until the student picks a view,
+  // phones start on a single day and wider screens on the week.
+  const [chosenView, setView] = useState<View | null>(null);
+  const narrow = useSyncExternalStore(subscribeNarrow, () => window.matchMedia(NARROW).matches, () => false);
+  const view: View = chosenView ?? (narrow ? "day" : "week");
   // The chosen date is kept as a plain date and rebuilt in the student's
   // timezone every render — building it before the timezone had loaded left
   // the grid on New York time, three hours off the events.

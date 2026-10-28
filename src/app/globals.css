@@ -5101,10 +5101,16 @@ html[data-corners="soft"] :is(.glass, .reward-glass, .shop-tile) { border-radius
   opacity:0; transition-duration:var(--motion-exit);
   animation:dialog-retain var(--motion-exit) linear both!important;
 }
-.dialog-surface:not([data-instant])[data-state="closed"] { scale:.995; }
+/* Windows grow in from slightly smaller, then leave a little faster than
+   they came. Scale only: Tailwind centers dialogs with \`translate\`, so
+   animating it would knock them off center. */
+.dialog-surface:not([data-instant])[data-state="closed"] { scale:.97; }
 @starting-style {
-  .dialog-surface:not([data-instant])[data-state="open"] { opacity:0; scale:.995; }
+  .dialog-surface:not([data-instant])[data-state="open"] { opacity:0; scale:.96; }
   .dialog-overlay:not([data-instant])[data-state="open"] { opacity:0; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .dialog-surface:not([data-instant]) { scale:1!important; }
 }
 /* Hover changes have no moving border, bounce or transform to retrigger. */
 .notification-menu-row[data-highlighted] { transform:none; }

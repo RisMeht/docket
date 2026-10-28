@@ -256,9 +256,15 @@ export function AssignmentDetail({
               className="flex min-w-0 items-center gap-2 rounded-full py-1 pl-1 pr-3 text-[13px] font-semibold"
               style={{ background: `color-mix(in srgb, ${color} 13%, transparent)`, color: `color-mix(in srgb, ${color} 72%, var(--foreground))` }}
             >
-              <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold text-white" style={{ background: color }}>
-                {(assignment.course.courseCode ?? assignment.course.name).replace(/[^A-Za-z0-9 ]/g, "").split(/\s+/)[0]?.slice(0, 6) || "•"}
-              </span>
+              {(() => {
+                // A short code chip only when it adds something: "English 11"
+                // used to render as "Englis English 11".
+                const code = (assignment.course.courseCode ?? "").replace(/[^A-Za-z0-9 ]/g, "").split(/\s+/)[0]?.slice(0, 6) ?? "";
+                const redundant = !code || assignment.course.name.toLowerCase().startsWith(code.toLowerCase());
+                return redundant
+                  ? <span className="ml-1.5 size-2.5 shrink-0 rounded-full" style={{ background: color }} />
+                  : <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold text-white" style={{ background: color }}>{code}</span>;
+              })()}
               <span className="truncate">{assignment.course.name}</span>
             </span>
             <div className="-mr-1.5 flex shrink-0 items-center gap-0.5">

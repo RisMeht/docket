@@ -31,7 +31,9 @@ export function PageTransition({ children }: { children: ReactNode }) {
       if (scroller) scroller.scrollTop = 0;
     }
     first.current = false;
-    return revealAndWatch(el, { distance: 4, fromOpacity: 0.96, stagger: 0, maxSteps: 0, duration: MOTION.page }, 1000, initial);
+    // A visible but quick cascade, top to bottom. Glass blocks only fade (see
+    // reveal.ts), so their blur holds the whole way through.
+    return revealAndWatch(el, { distance: 10, fromOpacity: 0.35, stagger: 40, maxSteps: 5, duration: MOTION.page }, 1000, initial);
   }, [pathname]);
 
   useEffect(() => {

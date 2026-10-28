@@ -49,6 +49,13 @@ User feedback: the Shop was confusing, showed only some of each collection, and 
 - **Glass "loading in" on tab switches, confirmed:** frame by frame, the My collection cards showed sharp, unblurred trees for about 300ms after each Rewards tab switch, then snapped to blur. The cause was the tab-content `motion.div` fading from 0.96 to 1. A wrapper below full opacity turns off every child's backdrop blur (the old handoff lesson), and `AnimatePresence mode="wait"` also left a blank gap between tabs. Now it uses `ContentTransition`, so each card fades in on its own. Re-recorded on the optimized build: cards are blurred from their first frame and there's no blank gap.
 - **Selectors:** `.nav-row::after`, `.glass-pill`, `.tab-indicator` and `.segment-pill` share one lens (`--lens-fill`, `--lens-shadow`, `--lens-filter`, defined last in globals.css): almost no fill, a bright inner rim, a faint dark outline and a slight backdrop saturation. Light mode dims the backdrop slightly (brightness .975), because boosting contrast turned a pill on a white card into a white chip. Checked with 2× crops in light and dark.
 
+## Round 5 (remaining pages and motion)
+
+- **Calendar:** when today is shown, it opens scrolled to now (it used to open at the week's earliest event, an empty morning at 7 PM). Phones start on Day view until the student picks one, using a hydration-safe media query.
+- **Assignment window:** the course code chip is hidden when it only repeats the start of the name ("Englis English 11" → "• English 11").
+- **Reviewed and left as is:** class page, Search (⌘K), the assistant panel and onboarding (redirects once finished), on desktop and phone.
+- **Motion (user request):** page switches now cascade from 35% opacity, 40ms apart by row (max 5 steps), and non-glass blocks rise 10px. Tab content uses 50% opacity and 30ms steps. Dialogs grow from scale .96 and close to .97, with exits at 260ms (was 320). Reduced motion only fades. **Don't animate `translate` on `.dialog-surface`:** Tailwind v4 centers dialogs with it (a recording caught a dialog stuck lower right). Recorded on the optimized build: glass stays blurred through the cascade and the dialog opens centered.
+
 ## Customize Docket
 
 Sections are grouped by what a change affects: **Everywhere** (Background, Glass, Text & spacing) and **Pages** (Today, Sidebar). Each section's header says its scope. The glass sliders sit behind **Fine-tune**, which starts open only if your settings don't match a preset. Contextual entry points still open the right section, and closing hands focus back to the control that opened it.

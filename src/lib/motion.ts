@@ -8,7 +8,7 @@ export const CALM_EASE_CSS = "cubic-bezier(0.23, 1, 0.32, 1)";
 export const LAYOUT_EASE_CSS = "cubic-bezier(0.65, 0, 0.35, 1)";
 export const MOTION = {
   window: 400,
-  exit: 320,
+  exit: 260,
   menu: 260,
   menuExit: 200,
   content: 340,
