@@ -10,12 +10,16 @@ import { cn } from "@/lib/utils";
 
 type Next = { kind: "assignment" | "task"; id: string; title: string; course: string | null; color: string | null; due: number; how: string | null; turnIn: boolean };
 
-function untilLabel(ms: number) {
+/** How long is left. Past a day it agrees with the "Due tomorrow / Friday"
+ * line below it: rounding 39 hours up used to say "in 2 days" for
+ * tomorrow afternoon. */
+export function untilLabel(ms: number, due?: DateTime, now?: DateTime) {
   const min = Math.max(1, Math.round(ms / 60_000));
   if (min < 60) return `in ${min} min`;
   const h = Math.floor(min / 60);
   if (h < 24) return min % 60 ? `in ${h} h ${min % 60} min` : `in ${h} h`;
-  const d = Math.round(h / 24);
+  if (h < 48) return h === 24 ? "in 1 day" : `in 1 day ${h - 24} h`;
+  const d = due && now ? Math.round(due.startOf("day").diff(now.startOf("day"), "days").days) : Math.floor(h / 24);
   return `in ${d} day${d === 1 ? "" : "s"}`;
 }
 
@@ -77,7 +81,7 @@ export function UpNext() {
             <span className="min-w-0 flex-1 truncate">{next.course}</span>
           </>
         )}
-        <span className={cn("ml-auto shrink-0 font-semibold tabular-nums", urgent ? "text-danger" : soon ? "text-warning" : "text-foreground")}>{untilLabel(left)}</span>
+        <span className={cn("ml-auto shrink-0 font-semibold tabular-nums", urgent ? "text-danger" : soon ? "text-warning" : "text-foreground")}>{untilLabel(left, due, today)}</span>
       </div>
       <div className="mt-2 flex flex-col items-start justify-between gap-4 @min-[30rem]/next:flex-row @min-[30rem]/next:items-end">
         <div className="min-w-0">
