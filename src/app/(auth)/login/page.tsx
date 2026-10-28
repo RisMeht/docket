@@ -39,7 +39,7 @@ function LoginForm() {
   }
 
   return (
-    <div className="glass rounded-[28px] p-7">
+    <div className="auth-card glass rounded-[28px] p-7">
       <h1 className="text-[20px] font-semibold tracking-tight">Welcome back</h1>
       <p className="mt-1 text-sm text-foreground-subtle">Log in to see what&apos;s due.</p>
 

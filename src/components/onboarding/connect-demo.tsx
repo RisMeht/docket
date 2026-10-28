@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useReducedMotion } from "framer-motion";
-import { Check, Bookmark } from "@/components/icons";
+import { Check } from "@/components/icons";
 import { cn } from "@/lib/utils";
 import { DocketMark } from "@/components/logo";
 
@@ -52,14 +52,14 @@ export function ConnectDemo({ school = "yourschool", className, onStep }: { scho
         <div className="cd-bookmarks">
           <span className="cd-bm-muted" />
           <span className="cd-bm-muted short" />
-          <span className={cn("cd-bm", bookmarked && "is-in", p === 5 && "is-pressed")}><Bookmark className="cd-ico" /> Connect Docket</span>
+          <span className={cn("cd-bm", bookmarked && "is-in", p === 5 && "is-pressed")}>☑️ Connect Docket</span>
         </div>
         {/* Page: Docket, then Canvas, then Docket again */}
         <div className="cd-page">
           <div className={cn("cd-docket", onCanvas && "is-away")}>
             {p < 7 ? <>
               <span className="cd-brand"><DocketMark size={22} /> Connect Canvas in three clicks.</span><span className="cd-line w40" />
-              <span className={cn("cd-button", dragging && "is-lifted", bookmarked && "is-ghost")}><Bookmark className="cd-ico" /> Connect Docket</span>
+              <span className={cn("cd-button", dragging && "is-lifted", bookmarked && "is-ghost")}>☑️ Connect Docket</span>
             </> : <div className="cd-done">
               <span className="cd-check"><Check /></span>
               <b>Connected</b>
@@ -76,7 +76,7 @@ export function ConnectDemo({ school = "yourschool", className, onStep }: { scho
           </div>
         </div>
         {/* What's being dragged */}
-        <span className={cn("cd-drag", dragging && "is-on")} style={{ left: `${cx}%`, top: `${cy}%` }}><Bookmark className="cd-ico" /> Connect Docket</span>
+        <span className={cn("cd-drag", dragging && "is-on")} style={{ left: `${cx}%`, top: `${cy}%` }}>☑️ Connect Docket</span>
         <span className={cn("cd-cursor", pressed && "is-pressed")} style={{ left: `${cx}%`, top: `${cy}%` }} aria-hidden>
           <svg viewBox="0 0 24 24"><path d="M5 3l14 8-6.5 1.6L9.3 19z" fill="#101114" stroke="#fff" strokeWidth="1.6" strokeLinejoin="round" /></svg>
         </span>

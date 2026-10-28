@@ -44,7 +44,7 @@ export function suggestedTokenExpiry(host: string | null) {
 const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 interface SchoolHit { name: string; domain: string; verified: boolean | null }
 
-function SchoolFinder({ onChoose, autoFocus, initialQuery }: { onChoose: (host: string) => void; autoFocus?: boolean; initialQuery?: string }) {
+function SchoolFinder({ onChoose, autoFocus, initialQuery, autoContinue }: { onChoose: (host: string) => void; autoFocus?: boolean; initialQuery?: string; autoContinue?: boolean }) {
   const id = useId();
   const [query, setQuery] = useState(initialQuery ?? "");
   const guessed = !!initialQuery && query === initialQuery;
@@ -52,6 +52,16 @@ function SchoolFinder({ onChoose, autoFocus, initialQuery }: { onChoose: (host: 
   const q = query.trim();
   const host = canvasHost(q);
   const searching = !host && q.length >= 2 && result?.query !== q;
+  // Fewer clicks: when the school is already known (picked on the landing
+  // page, or one clear match for the email), go straight on. "Change" on
+  // the next screen comes back here.
+  const auto = useRef(false);
+  useEffect(() => {
+    if (auto.current || !guessed || !autoContinue) return;
+    const only = result?.query === q && result.hits.length === 1 && result.hits[0].verified ? canvasHost(result.hits[0].domain) : null;
+    const pick = host ?? only;
+    if (pick) { auto.current = true; onChoose(pick); }
+  }, [guessed, host, result, q, onChoose, autoContinue]);
 
   useEffect(() => {
     if (host || q.length < 2) return;
@@ -112,6 +122,7 @@ export function CanvasConnectFields({ baseUrl, onBaseUrlChange, token, onTokenCh
   useEffect(() => { onStageChange?.(stage); }, [stage, onStageChange]);
   // The bookmark needs a desktop browser; phones get the guided steps.
   const [choseByHand, setByHand] = useState(false);
+  const [changedSchool, setChangedSchool] = useState(false);
   const [fromBookmark, setFromBookmark] = useState(false);
   const noBookmarks = useSyncExternalStore(noSubscribe, () => !canUseBookmark(), () => false);
   const byHand = choseByHand || noBookmarks;
@@ -161,11 +172,11 @@ export function CanvasConnectFields({ baseUrl, onBaseUrlChange, token, onTokenCh
       {stage !== 1 && <div className="canvas-connect-progress flex items-center gap-2 text-[13px] text-foreground-muted" aria-label={`Canvas setup: ${stage === 0 ? "Choose school" : useOAuth ? "Sign in" : "Connect"}`}>
         <span className={stage === 0 ? "font-semibold text-foreground" : ""}>School</span><span aria-hidden="true">/</span><span>{useOAuth ? "Sign in" : "Canvas"}</span>{!useOAuth && <><span aria-hidden="true">/</span><span className={stage === 2 ? "font-semibold text-foreground" : ""}>Connect</span></>}
       </div>}
-      {stage === 0 ? <SchoolFinder autoFocus={autoFocusUrl} initialQuery={initialSchoolQuery} onChoose={(value) => { onBaseUrlChange(value); onTokenChange(""); setManual(false); setExpiresOn(isoDay(suggestedTokenExpiry(value))); setStage(1); }} /> : (
+      {stage === 0 ? <SchoolFinder autoFocus={autoFocusUrl} initialQuery={initialSchoolQuery} autoContinue={!changedSchool && mode === "connect"} onChoose={(value) => { onBaseUrlChange(value); onTokenChange(""); setManual(false); setExpiresOn(isoDay(suggestedTokenExpiry(value))); setStage(1); }} /> : (
         <>
           <div className="flex items-center gap-2 rounded-[var(--radius-md)] bg-overlay-hover px-3 py-2.5">
             <Check className="size-4 shrink-0 text-success" /><p className="min-w-0 flex-1 truncate text-[14px] font-medium text-foreground">{host}</p>
-            <button type="button" className="min-h-8 shrink-0 px-1 text-[13px] font-medium text-accent hover:underline" onClick={() => { setStage(0); onBaseUrlChange(""); onTokenChange(""); }}>Change</button>
+            <button type="button" className="min-h-8 shrink-0 px-1 text-[13px] font-medium text-accent hover:underline" onClick={() => { setChangedSchool(true); setStage(0); onBaseUrlChange(""); onTokenChange(""); }}>Change</button>
           </div>
           {checkingOAuth && stage === 1 ? <p role="status" className="flex items-center gap-2 py-4 text-[14px] text-foreground-muted"><Loader2 className="size-4 animate-spin" /> Checking connection options…</p> : useOAuth ? <div className="canvas-setup-step flex flex-col gap-4">
             <p className="text-[14px] leading-relaxed text-foreground-muted">Sign in at your school&apos;s Canvas and approve Docket. We&apos;ll bring you right back with your classes connected.</p>

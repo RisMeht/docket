@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.23.0";
+export const VERSION = "1.23.1";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,17 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.23.1",
+    date: "2026-10-28",
+    title: "Smoother sign-up and connecting",
+    summary: "Connect Docket now works with schools that cap keys at 30 days, and getting started takes fewer clicks.",
+    items: [
+      "Connect Docket works with Canvas schools that limit how long a key lasts, and old keys are tidied up when you reconnect.",
+      "If Docket already knows your school, setup skips straight to connecting.",
+      "A new sign-up page, and pop-up messages that are easier to read.",
+    ],
+  },
   {
     version: "1.23.0",
     date: "2026-10-28",

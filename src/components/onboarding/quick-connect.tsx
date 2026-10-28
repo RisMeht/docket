@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
-import { Bookmark, Check, ExternalLink, Loader2 } from "@/components/icons";
+import { Check, ExternalLink, Loader2 } from "@/components/icons";
 import { bookmarkletHref, isCanvasTokenMessage } from "@/lib/canvas/bookmarklet";
 import { cn } from "@/lib/utils";
 
@@ -98,11 +98,14 @@ export function QuickConnect({ host, onToken, onBlocked }: {
               draggable
               onDragStart={() => setDragging(true)}
               onDragEnd={(e) => { setDragging(false); if (e.dataTransfer.dropEffect !== "none") markAdded(); }}
-              onClick={(e) => { e.preventDefault(); toast("Drag it up to your bookmarks bar instead of clicking it here."); }}
+              onClick={(e) => { e.preventDefault(); toast("Drag it up to your bookmarks bar instead."); }}
               className="qc-bookmark"
               aria-describedby="qc-bar-hint"
+              aria-label="Connect Docket"
             >
-              <Bookmark className="size-4" weight="bold" /> Connect Docket
+              {/* The bookmark takes the link's text as its name; the emoji
+                  is the only icon a bookmarklet can carry. */}
+              <span className="qc-emoji">☑️</span><span className="sr-only">&nbsp;</span>Connect Docket
             </a>
             {!added && <button type="button" onClick={markAdded} className="text-[13px] font-medium text-foreground-muted hover:text-foreground">I&apos;ve added it</button>}
           </div>
@@ -119,7 +122,7 @@ export function QuickConnect({ host, onToken, onBlocked }: {
       <li className={cn("qc-step", step === 2 && "is-active")}>
         <StepMark done={false} n={3} />
         <div className="min-w-0 flex-1">
-          <p className="qc-title">Click <span className="qc-chip"><Bookmark className="size-3.5" weight="bold" /> Connect Docket</span> on Canvas</p>
+          <p className="qc-title">Click <span className="qc-chip">☑️ Connect Docket</span> on Canvas</p>
           {opened && stuck ? <div role="status" className="mt-2 rounded-[14px] bg-overlay-hover p-3 text-[14px] leading-relaxed text-foreground-muted">
               <p className="font-medium text-foreground">Nothing yet. On the Canvas tab, click <b>Connect Docket</b> in your bookmarks bar.</p>
               <p className="mt-1">Dragged it before today&apos;s update? Drag the button above again so you have the newest one.</p>

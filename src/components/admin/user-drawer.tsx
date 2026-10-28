@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import useSWR from "swr";
+import useSWR, { useSWRConfig } from "swr";
 import { toast } from "sonner";
 import { AnimatePresence, motion } from "framer-motion";
-import { X, RefreshCw, BellRing, Megaphone, Ban, CheckCircle2, Send, Smartphone, CalendarDays, Link2, KeyRound, Sparkles, Clock, AlertTriangle } from "@/components/icons";
+import { X, RefreshCw, BellRing, Megaphone, Ban, CheckCircle2, Send, Smartphone, CalendarDays, Link2, KeyRound, Sparkles, Clock, AlertTriangle, Trash2 } from "@/components/icons";
 import { fetcher } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { SHOP } from "@/lib/rewards/catalog";
@@ -84,6 +84,23 @@ function DrawerBody({ userId, onClose, onPopup }: { userId: string; onClose: () 
   const [pushOpen, setPushOpen] = useState(false);
   const [pushTitle, setPushTitle] = useState("");
   const [pushBody, setPushBody] = useState("");
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleteText, setDeleteText] = useState("");
+  const { mutate: mutateAll } = useSWRConfig();
+
+  async function deleteAccount() {
+    setBusy("delete");
+    try {
+      await post(`/api/admin/users/${userId}`, {}, "DELETE");
+      toast.success("Account deleted");
+      await mutateAll((key) => typeof key === "string" && key.startsWith("/api/admin"));
+      onClose();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Couldn't delete the account");
+    } finally {
+      setBusy(null);
+    }
+  }
 
   async function action(name: string, body: object, success: string) {
     setBusy(name);
@@ -179,7 +196,26 @@ function DrawerBody({ userId, onClose, onPopup }: { userId: string; onClose: () 
             Reactivate
           </ActionBtn>
         )}
+        <ActionBtn icon={<Trash2 className="size-3.5" />} danger busy={busy === "delete"} onClick={() => { setDeleteOpen((v) => !v); setDeleteText(""); }}>
+          Delete account
+        </ActionBtn>
       </div>
+
+      <AnimatePresence initial={false}>
+        {deleteOpen && (
+          <motion.div initial={{ height: 0 }} animate={{ height: "auto" }} exit={{ height: 0 }} className="shrink-0 overflow-hidden border-b border-border bg-danger-soft">
+            <form className="flex flex-col gap-2.5 p-4" onSubmit={(e) => { e.preventDefault(); if (deleteText.trim().toLowerCase() === u.email.toLowerCase()) void deleteAccount(); }}>
+              <p className="text-[13px] font-semibold text-danger">Permanently delete {u.name}&apos;s account?</p>
+              <p className="text-[12px] leading-relaxed text-foreground-muted">This removes their account, Canvas connection, assignments, notes, tasks and rewards. It can&apos;t be undone. Type their email to confirm.</p>
+              <input autoFocus value={deleteText} onChange={(e) => setDeleteText(e.target.value)} placeholder={u.email} aria-label="Type the student's email to confirm" className="glass-field h-9 rounded-[10px] px-3 text-[13px] outline-none" />
+              <div className="flex gap-2">
+                <button type="submit" disabled={deleteText.trim().toLowerCase() !== u.email.toLowerCase() || busy === "delete"} className="h-9 rounded-full bg-danger px-4 text-[13px] font-semibold text-white disabled:opacity-40">{busy === "delete" ? "Deleting…" : "Delete forever"}</button>
+                <button type="button" onClick={() => setDeleteOpen(false)} className="h-9 rounded-full px-4 text-[13px] font-medium text-foreground-muted hover:text-foreground">Cancel</button>
+              </div>
+            </form>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <AnimatePresence initial={false}>
         {pushOpen && (

@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { motion, useInView, useMotionTemplate, useScroll, useSpring, useTransform, type MotionValue } from "framer-motion";
 import { ArrowRight, Bell, BookOpen, CalendarDays, Check, CheckCircle2, FileText, GraduationCap, Loader2, Mail, MessageSquare, Play, Search, Sparkles, Star, Upload } from "@/components/icons";
 import { HeroProductVideo } from "@/components/landing/hero-video";
@@ -77,6 +77,16 @@ const WORDS = [
 function Headline() {
   const { ref, phase } = useLandingSequence([3400, 3400, 3400, 3400]);
   const w = WORDS[phase];
+  // The capsule hugs the current word and slides to the next one's width.
+  const words = useRef<(HTMLSpanElement | null)[]>([]);
+  const [widths, setWidths] = useState<number[]>([]);
+  useLayoutEffect(() => {
+    const measure = () => setWidths(words.current.map((el) => el?.offsetWidth ?? 0));
+    measure();
+    void document.fonts?.ready.then(measure);
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, []);
   return (
     <div ref={ref}>
       <h1 className="lp-display" aria-label="Your schoolwork, all in order.">
@@ -85,8 +95,8 @@ function Headline() {
           all{" "}
           <span className="lp-capsule" style={{ backgroundColor: w.bg }} aria-hidden>
             <span className="lp-capsule-dot" style={{ backgroundColor: w.dot }} />
-            <span className="lp-capsule-words">
-              {WORDS.map((x, i) => <span key={x.text} style={{ color: x.fg }} className={cn(i === phase && "is-on", (phase + WORDS.length - 1) % WORDS.length === i && "is-out")}>{x.text}</span>)}
+            <span className="lp-capsule-words" style={widths[phase] ? { width: widths[phase] } : undefined}>
+              {WORDS.map((x, i) => <span key={x.text} ref={(el) => { words.current[i] = el; }} style={{ color: x.fg }} className={cn(i === phase && "is-on", (phase + WORDS.length - 1) % WORDS.length === i && "is-out")}>{x.text}</span>)}
             </span>
           </span>
           .
@@ -123,9 +133,27 @@ export function LandingHeroSection() {
           <div className="lp-window-bar" aria-hidden><span /><span /><span /><em>docketplanner.me/today</em></div>
           <HeroProductVideo />
         </motion.div>
+        <div aria-hidden className="lp-hero-float lp-hero-float-a"><span className="lp-hf-dot bg-[#22a35a]"><Check className="size-3.5" weight="bold" /></span><span><b>Turned in</b><small>Cell Respiration Lab · +20 XP</small></span></div>
+        <div aria-hidden className="lp-hero-float lp-hero-float-b"><span className="lp-hf-dot bg-[#f5a400]"><Star className="size-3.5" weight="bold" /></span><span><b>Starred</b><small>Reconstruction DBQ</small></span></div>
+        <div aria-hidden className="lp-hero-float lp-hero-float-c"><span className="lp-hf-grade">94%</span><span><b>Grade posted</b><small>AP Biology · Lab 3</small></span></div>
         <StudentPeek aria-hidden className="lp-hero-peek" />
         <HandWithCheck aria-hidden className="lp-hero-hand" />
       </div>
+    </section>
+  );
+}
+
+/* A band of classes scrolling past, where other sites put logos. */
+const CLASSES = [
+  ["AP Biology", "#22a35a"], ["English 11", "#2f6bff"], ["Calculus BC", "#d9822b"], ["US History", "#8e4ec6"], ["Spanish IV", "#e5484d"],
+  ["Chemistry", "#0ea5b7"], ["Robotics", "#5b616e"], ["Studio Art", "#e5488f"], ["Physics C", "#2453d6"], ["Debate", "#a35a00"],
+] as const;
+export function LandingClasses() {
+  const row = CLASSES.map(([c, col]) => <span key={c} className="lp-class"><i style={{ background: col }} />{c}</span>);
+  return (
+    <section className="lp-classes" aria-label="Every class you take, in one place">
+      <p>Every class you take, in one place</p>
+      <div className="lp-classes-track" aria-hidden><div>{row}{row}</div></div>
     </section>
   );
 }
@@ -291,7 +319,7 @@ export function LandingBento() {
   return (
     <section id="features" className="lp-section">
       <div className="lp-wrap">
-        <SectionHead title="Everything Canvas sends you, made clear." text="Docket reads your classes and lays out the week. Try it: change a line on the left." />
+        <SectionHead title="Canvas, finally clear." text="Docket reads every class and lays out your week. Try it: edit a line on the left and watch it sort." />
         <div className="lp-bento">
           <Tile className="lp-span-4" art={<SpotChecklist />} title="Sorted by when it's due" text="Every class in one list, grouped by day. Type like Canvas, read like Docket." ><SorterTile /></Tile>
           <Tile className="lp-span-2" delay={80} art={<SpotUpload />} title="Turn it in from here" text="Files, text and links go straight to Canvas."><TurnInTile /></Tile>
@@ -388,6 +416,16 @@ function SyncBeam() {
   );
 }
 
+function Keycaps() {
+  const { ref, phase } = useLandingSequence([1400, 260, 900]);
+  return (
+    <div ref={ref} className="lp-keys" aria-hidden>
+      <kbd className={cn(phase >= 1 && "is-down")}>⌘</kbd>
+      <kbd className={cn(phase === 1 && "is-down")}>K</kbd>
+    </div>
+  );
+}
+
 /** Linear-style: a soft light follows the pointer across dark tiles. */
 function spotlight(e: PointerEvent<HTMLElement>) {
   for (const tile of Array.from(e.currentTarget.children) as HTMLElement[]) {
@@ -405,6 +443,7 @@ export function LandingDark() {
       <div className="lp-wrap">
         <Statement />
         <Rise className="mt-20"><SyncBeam /></Rise>
+        <Rise className="lp-keys-row"><Keycaps /><div><h3>Press ⌘K anywhere.</h3><p>Jump to any class, assignment, file or page. Or just ask a question.</p></div></Rise>
         <div className="lp-dk-grid" onPointerMove={spotlight}>
           <Rise className="lp-dk-tile"><PaletteTile /><h3>Find anything with ⌘K</h3><p>Classes, assignments, files and pages, in one search.</p></Rise>
           <Rise delay={80} className="lp-dk-tile"><UpdatesTile /><h3>Know what changed</h3><p>Teacher posts, new grades and moved due dates, as they happen.</p></Rise>

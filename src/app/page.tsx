@@ -3,7 +3,7 @@ import Link from "next/link";
 import { DocketWordmark } from "@/components/logo";
 import { NeutralThemeScope } from "@/components/theme-provider";
 import { LandingMotionProvider, LandingMotionControl } from "@/components/landing/landing-motion";
-import { LandingBento, LandingClose, LandingConnect, LandingCovered, LandingDark, LandingHeroSection, LandingQuestions, LandingTopNav } from "@/components/landing/chapters";
+import { LandingBento, LandingClasses, LandingClose, LandingConnect, LandingCovered, LandingDark, LandingHeroSection, LandingQuestions, LandingTopNav } from "@/components/landing/chapters";
 import "@/components/landing/landing.css";
 import { MaintenanceScreen } from "@/components/maintenance-screen";
 import { getSiteSettings } from "@/lib/site-settings";
@@ -84,6 +84,7 @@ export default async function LandingPage() {
         <LandingTopNav />
         <main>
           <LandingHeroSection />
+          <LandingClasses />
           <LandingBento />
           <LandingDark />
           <LandingConnect />

@@ -18,6 +18,8 @@ export default function SignupPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const strength = password.length < 8 ? 0 : Math.min(3, 1 + Number(password.length >= 12) + Number(/[^A-Za-z]/.test(password) && /[A-Za-z]/.test(password)));
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -41,12 +43,12 @@ export default function SignupPage() {
   }
 
   return (
-    <div className="glass rounded-[28px] p-7">
+    <div className="auth-card glass rounded-[28px] p-7">
       <InviteBanner />
-      <h1 className="text-[20px] font-semibold tracking-tight">Create your account</h1>
-      <p className="mt-1 text-sm text-foreground-subtle">Free for students. Takes about a minute.</p>
+      <h1 className="text-[34px] font-semibold leading-[1.05] tracking-[-0.035em] text-foreground">Make your planner</h1>
+      <p className="mt-2.5 text-[16px] leading-relaxed text-foreground-muted">Free for students. You&apos;ll be looking at your week in about a minute.</p>
 
-      <div className="mt-6 flex flex-col gap-2.5">
+      <div className="mt-8 flex flex-col gap-2.5">
         <GoogleButton />
         <CanvasButton />
       </div>
@@ -66,11 +68,17 @@ export default function SignupPage() {
         </div>
         <div>
           <Label htmlFor="account-password" className="mb-1.5 block">Password</Label>
-          <Input id="account-password" name="password" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} />
-          <p className="mt-1 text-[11px] text-foreground-subtle">At least 8 characters.</p>
+          <div className="relative">
+            <Input id="account-password" name="password" type={showPassword ? "text" : "password"} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} className="pr-16" />
+            <button type="button" onClick={() => setShowPassword((v) => !v)} className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md px-2 py-1 text-[12px] font-semibold text-foreground-muted hover:text-foreground" aria-pressed={showPassword}>{showPassword ? "Hide" : "Show"}</button>
+          </div>
+          <div className="mt-2 flex items-center gap-2" aria-live="polite">
+            <span className="flex flex-1 gap-1" aria-hidden>{[0, 1, 2].map((i) => <span key={i} className={`h-1 flex-1 rounded-full transition-colors duration-300 ${strength > i ? ["bg-danger", "bg-warning", "bg-success"][strength - 1] : "bg-overlay-hover-strong"}`} />)}</span>
+            <span className="text-[12px] text-foreground-muted">{password ? ["Too short", "Okay", "Good", "Strong"][strength] : "At least 8 characters"}</span>
+          </div>
         </div>
         {error && <p className="text-[13px] text-danger">{error}</p>}
-        <Button type="submit" size="lg" disabled={loading} className="mt-1">
+        <Button type="submit" size="lg" disabled={loading} className="mt-2 h-12 text-[15px]">
           {loading ? "Creating account…" : "Create account"}
         </Button>
       </form>
