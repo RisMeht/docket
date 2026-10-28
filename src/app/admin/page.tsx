@@ -1,13 +1,14 @@
 "use client";
 
-import { Suspense, useCallback, useState } from "react";
+import { Fragment, Suspense, useCallback, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { LayoutDashboard, Zap, Users, MessagesSquare, Megaphone, BarChart3, Mail, Bug, Sparkles, Power, ScrollText, Search, ShieldCheck, ArrowLeft, Star, Layers } from "@/components/icons";
+import { LayoutDashboard, Zap, Users, MessagesSquare, Megaphone, BarChart3, Mail, Bug, Sparkles, Power, ScrollText, Search, ShieldCheck, ArrowLeft, Star, Layers, Heart } from "@/components/icons";
 import { DocketWordmark } from "@/components/logo";
 import { cn } from "@/lib/utils";
 import { OverviewSection } from "@/components/admin/overview";
+import { HealthSection } from "@/components/admin/health";
 import { LiveSection } from "@/components/admin/live";
 import { UsersSection } from "@/components/admin/users";
 import { UserDrawer } from "@/components/admin/user-drawer";
@@ -21,21 +22,23 @@ import { FeaturesSection, GuidesSection, RewardsSection } from "@/components/adm
 import { CommandK } from "@/components/admin/command-k";
 import { useAnalytics, useOverview } from "@/components/admin/data";
 
+// Grouped by what you're there to do, so the rail reads as five short lists.
 const SECTIONS = [
-  { id: "overview", label: "Overview", icon: LayoutDashboard, desc: "How Docket is doing right now." },
-  { id: "live", label: "Live", icon: Zap, desc: "Who has Docket open this minute, and where." },
-  { id: "users", label: "Students", icon: Users, desc: "Everyone, searchable. Click anyone for the full picture." },
-  { id: "messages", label: "Messages", icon: MessagesSquare, desc: "Private conversations. Students can reply from Docket." },
-  { id: "broadcasts", label: "Broadcasts", icon: Megaphone, desc: "Pop-ups, banners and urgent notices, targeted and scheduled." },
-  { id: "rewards", label: "Rewards", icon: Sparkles, desc: "Streaks, levels, badges, the shop and this week's leagues." },
-  { id: "features", label: "Features", icon: Layers, desc: "Which parts of Docket students actually use." },
-  { id: "guides", label: "Guides", icon: Star, desc: "Your loyal students: promote them and hear their ideas." },
-  { id: "analytics", label: "Analytics", icon: BarChart3, desc: "Retention, cohorts and usage in depth." },
-  { id: "email", label: "Email", icon: Mail, desc: "Designed emails to everyone, a segment, or hand-picked students." },
-  { id: "feedback", label: "Feedback", icon: Bug, desc: "Bug reports sent from inside the app." },
-  { id: "ai", label: "AI usage", icon: Sparkles, desc: "Assistant questions, tokens and cost." },
-  { id: "site", label: "Site", icon: Power, desc: "Switches, maintenance mode and accounts." },
-  { id: "audit", label: "Audit log", icon: ScrollText, desc: "A record of every admin action." },
+  { id: "overview", group: "Today", label: "Overview", icon: LayoutDashboard, desc: "What needs you right now." },
+  { id: "health", group: "Today", label: "Health", icon: Heart, desc: "Signups, Canvas connections, coursework and reach at a glance." },
+  { id: "live", group: "Today", label: "Live", icon: Zap, desc: "Who has Docket open this minute, and where." },
+  { id: "users", group: "Students", label: "Students", icon: Users, desc: "Everyone, searchable. Click anyone for the full picture." },
+  { id: "messages", group: "Students", label: "Messages", icon: MessagesSquare, desc: "Private conversations. Students can reply from Docket." },
+  { id: "feedback", group: "Students", label: "Feedback", icon: Bug, desc: "Bug reports sent from inside the app." },
+  { id: "broadcasts", group: "Reach out", label: "Broadcasts", icon: Megaphone, desc: "Pop-ups, banners and urgent notices, targeted and scheduled." },
+  { id: "email", group: "Reach out", label: "Email", icon: Mail, desc: "Designed emails to everyone, a segment, or hand-picked students." },
+  { id: "analytics", group: "Growth", label: "Analytics", icon: BarChart3, desc: "Retention, cohorts and usage in depth." },
+  { id: "features", group: "Growth", label: "Features", icon: Layers, desc: "Which parts of Docket students actually use." },
+  { id: "rewards", group: "Growth", label: "Rewards", icon: Sparkles, desc: "Streaks, levels, badges, the shop and this week's leagues." },
+  { id: "guides", group: "Growth", label: "Guides", icon: Star, desc: "Your loyal students: promote them and hear their ideas." },
+  { id: "ai", group: "System", label: "AI usage", icon: Sparkles, desc: "Assistant questions, tokens and cost." },
+  { id: "site", group: "System", label: "Site", icon: Power, desc: "Switches, maintenance mode and accounts." },
+  { id: "audit", group: "System", label: "Audit log", icon: ScrollText, desc: "A record of every admin action." },
 ] as const;
 type SectionId = (typeof SECTIONS)[number]["id"];
 
@@ -99,24 +102,24 @@ function Admin() {
           <Search className="size-3.5" /> Jump to…
           <kbd className="ml-auto rounded bg-overlay-hover px-1.5 text-[11px]">⌘K</kbd>
         </button>
-        <nav className="flex flex-col gap-0.5">
-          {SECTIONS.map((s) => (
+        <nav className="flex flex-col gap-0.5 overflow-y-auto">
+          {SECTIONS.map((s, i) => (<Fragment key={s.id}>
+            {s.group !== SECTIONS[i - 1]?.group && <p className="px-3 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-foreground-subtle first:pt-1">{s.group}</p>}
             <button
-              key={s.id}
               onClick={() => go(s.id)}
               className={cn(
                 "relative flex items-center gap-2.5 rounded-[12px] px-3 py-2 text-[14px] font-medium transition-colors",
                 section === s.id ? "text-foreground" : "text-foreground-muted hover:bg-overlay-hover hover:text-foreground"
               )}
             >
-              {section === s.id && <motion.span layoutId="admin-nav" className="absolute inset-0 rounded-[12px] bg-surface shadow-[var(--shadow-sm)]" transition={{ type: "spring", stiffness: 500, damping: 40 }} />}
+              {section === s.id && <motion.span layoutId="admin-nav" className="glass-pill absolute inset-0 rounded-[12px]" transition={{ type: "spring", stiffness: 500, damping: 40 }} />}
               <s.icon className={cn("relative size-4", section === s.id && "text-accent")} />
               <span className="relative">{s.label}</span>
               {!!badge[s.id] && (
                 <span className={cn("relative ml-auto rounded-full px-1.5 py-px text-[11px] font-semibold tabular-nums", s.id === "live" ? "bg-success/15 text-success" : "bg-accent text-accent-foreground")}>{badge[s.id]}</span>
               )}
             </button>
-          ))}
+          </Fragment>))}
         </nav>
         <Link href="/today" className="mt-auto flex items-center gap-2 rounded-[12px] px-3 py-2 text-[13px] font-medium text-foreground-muted hover:bg-overlay-hover hover:text-foreground">
           <ArrowLeft className="size-4" /> Back to Docket
@@ -154,6 +157,7 @@ function Admin() {
           <AnimatePresence mode="wait" initial={false}>
             <motion.div key={section} initial={{ y: 10 }} animate={{ y: 0 }} exit={{ y: -6 }} transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}>
               {section === "overview" && <OverviewSection openUser={openUser} go={go} />}
+              {section === "health" && <HealthSection go={go} />}
               {section === "live" && <LiveSection openUser={openUser} />}
               {section === "users" && <UsersSection openUser={openUser} onBulk={toCompose} />}
               {section === "messages" && <MessagesSection key={preset?.n ?? 0} preset={preset?.ids ?? null} />}
