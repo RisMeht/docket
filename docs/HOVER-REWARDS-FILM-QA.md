@@ -28,6 +28,16 @@ User feedback: the Shop was confusing, showed only some of each collection, and 
 - Buttons: "Unlock", "Need 20 more gems" (was "20 more 💎 120"), "Equip", "Equipped", "Level 3".
 - Verified: the Frames chip shows all 21 tiles, Owned shows the empty state when nothing is owned, and there's no overflow at 390.
 
+## Round 2 (all-pages pass, started)
+
+- **Audit:** all 21 main routes captured at 1440 and 390 on the QA account. None overflow horizontally. Findings: inconsistent widths (Files, Activity and Office hours were 760px), repetitive Grades cards, an empty Inbox reading pane, and a Shop that hid items.
+- **Glass:** the default is now clear liquid glass. Reading panels use a 62% fill with `blur(var(--material-blur)*.85) saturate(1.7)` and a brighter rim. They used to have an 86% white fill and no blur. Lite performance mode and frosted panels are unchanged. Saved custom settings are untouched. The presets are Clear, Liquid glass (default), Soft and Focus. Checked on Lagoon (light) and Metropolis (dark).
+- **Shop (after the user pointed to Duolingo, Gimkit and Wayground):** every collection shows all of its items, so there's no "See all". Chips jump to a section, a one-line explanation sits at the top, and each tile shows its price.
+- **Grades:** classes with nothing graded share one "No grades posted yet" list linking to each class. A single graded class uses the full width.
+- **Inbox:** the empty reading pane shows the unread count and a "Read the newest" button. It doesn't auto-open a message, because opening one marks it read.
+- **Widths:** Files, Recent activity and Office hours use the shared 1080px column.
+- **Still to do:** class pages, assignment window, Calendar (late-evening deadlines sit below the visible hours), Notes, Search, the assistant, Settings, More, onboarding, Invite and Guides.
+
 ## Customize Docket
 
 Sections are grouped by what a change affects: **Everywhere** (Background, Glass, Text & spacing) and **Pages** (Today, Sidebar). Each section's header says its scope. The glass sliders sit behind **Fine-tune**, which starts open only if your settings don't match a preset. Contextual entry points still open the right section, and closing hands focus back to the control that opened it.

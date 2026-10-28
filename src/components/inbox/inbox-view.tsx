@@ -534,7 +534,17 @@ export function InboxView({ courseId, className, initialId }: { courseId?: strin
               className="hidden lg:flex flex-col items-center gap-2 text-center"
             >
               <Inbox className="size-7 text-foreground-subtle/70" />
-              <p className="text-[13px] text-foreground-subtle">Pick something to read</p>
+              {(() => {
+                // A useful empty pane: what's waiting, and one click to start.
+                const newest = shown.find(i => i.unread) ?? shown[0];
+                const unread = shown.filter(i => i.unread).length;
+                if (!newest) return <p className="text-[13px] text-foreground-subtle">Nothing here yet</p>;
+                return <>
+                  <p className="text-[15px] font-semibold text-foreground">{unread ? `${unread} unread` : "You're all caught up"}</p>
+                  <p className="max-w-[30ch] text-[13px] text-foreground-muted">{unread ? "Choose a message on the left, or start with the newest." : "Choose any message on the left to read it again."}</p>
+                  {unread > 0 && <button type="button" onClick={() => open(newest)} className="glass-tint mt-2 min-h-10 rounded-full px-5 text-[14px] font-semibold text-accent-foreground">Read the newest</button>}
+                </>;
+              })()}
             </motion.div>
           )}
         </AnimatePresence>

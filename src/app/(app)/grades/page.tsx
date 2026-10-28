@@ -89,6 +89,10 @@ export default function GradesPage() {
   const gpa = scored.length ? scored.reduce((n, c) => n + gpaPoints(c.currentScore ?? 0), 0) / scored.length : null;
   const average = scored.length ? scored.reduce((s, c) => s + (c.currentScore ?? 0), 0) / scored.length : null;
 
+  const hasGrades = (c: (typeof active)[number]) => c.currentScore != null || assignments.some(a => a.courseId === c.id && (a.score != null || a.excused || rubricOnly(a)));
+  const withGrades = active.filter(hasGrades);
+  const waiting = active.filter(c => !hasGrades(c));
+
   return (
     <div className="mx-auto w-full max-w-[1080px] px-4 pb-16 pt-5 md:px-8 md:pt-7">
       <PageHeading
@@ -116,8 +120,8 @@ export default function GradesPage() {
       {view === "past" && <PastClasses archived={courses.filter((c) => c.archived || !c.isActive)} />}
 
       {view === "now" && (
-      <StaggerGroup className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-2">
-        {active.map((c) => {
+      <StaggerGroup className={cn("mt-5 grid grid-cols-1 gap-4", withGrades.length > 1 && "lg:grid-cols-2")}>
+        {withGrades.map((c) => {
           const graded = assignments
             .filter((a) => a.courseId === c.id && (a.score != null || a.excused || rubricOnly(a)))
             .sort((a, b) => (b.dueAt ?? "").localeCompare(a.dueAt ?? ""));
@@ -220,6 +224,21 @@ export default function GradesPage() {
           );
         })}
       </StaggerGroup>
+      )}
+      {/* Classes with nothing graded yet share one quiet list instead of a
+          full card each saying "No grade yet". */}
+      {view === "now" && waiting.length > 0 && (
+        <section className="glass mt-4 rounded-[var(--radius-lg)] p-2">
+          <h2 className="px-3 pb-1 pt-2 text-[14px] font-semibold text-foreground">No grades posted yet</h2>
+          <p className="px-3 pb-2 text-[13px] text-foreground-muted">They'll appear here as soon as a teacher posts a score.</p>
+          <ul className="grid gap-0.5 sm:grid-cols-2">
+            {waiting.map(c => <li key={c.id}><Link href={`/courses/${c.id}`} className="hover-surface flex min-h-11 items-center gap-2.5 rounded-[12px] px-3 text-[14px] font-medium text-foreground">
+              <span className="size-2.5 shrink-0 rounded-full" style={{ background: c.color }} />
+              <span className="min-w-0 flex-1 truncate">{c.courseCode ?? c.name}</span>
+              <span className="shrink-0 text-[12px] text-foreground-subtle">Open class</span>
+            </Link></li>)}
+          </ul>
+        </section>
       )}
       {(() => {
         const c = whatIfCourse;
