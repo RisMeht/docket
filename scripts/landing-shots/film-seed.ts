@@ -53,6 +53,14 @@ async function main() {
     a(bio.id, "Unit 3 Review Sheet", at(6, 8), ["online_upload"], "<p>Complete both sides.</p>", 10),
     a(calc.id, "Problem Set 6", at(-2, 8), ["online_upload"], "<p>Section 4.2.</p>", 20, { submissionStatus: "graded", submittedAt: at(-3, 20), score: 19, grade: "19" }),
     a(hist.id, "Primary Source Reading", at(-1, 23, 59), ["online_text_entry"], "<p>Two paragraphs.</p>", 10, { submissionStatus: "submitted", submittedAt: at(-1, 21) }),
+    // Afternoon and evening work across the week, so the calendar still
+    // reads as a real week in landing-page captures.
+    a(span.id, "Vocabulario Quiz", at(-2, 15, 30), ["online_quiz"], "<p>Unit 3 words.</p>", 10, { submissionStatus: "graded", submittedAt: at(-2, 15), score: 9, grade: "9" }),
+    a(chem.id, "Pre-lab Questions", at(-1, 17), ["online_text_entry"], "<p>Answer the five pre-lab questions.</p>", 5, { submissionStatus: "submitted", submittedAt: at(-1, 16, 30) }),
+    a(hist.id, "Chapter 14 Reading Notes", at(0, 18), ["online_upload"], "<p>Cornell notes for chapter 14.</p>", 10),
+    a(calc.id, "Related Rates Practice", at(2, 19, 30), ["online_upload"], "<p>Worksheet 4.4.</p>", 10),
+    a(bio.id, "Enzyme Lab Reflection", at(3, 16), ["online_text_entry"], "<p>One paragraph.</p>", 5),
+    a(eng.id, "Poetry Annotation", at(4, 20), ["online_upload"], "<p>Annotate the two poems.</p>", 10),
   ];
   for (const data of rows) await prisma.assignment.create({ data });
   await prisma.task.create({ data: { userId: user.id, title: "Return library books", dueAt: at(3, 15) } });

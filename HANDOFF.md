@@ -1,6 +1,7 @@
 # Docket: handoff for any new AI session (Claude, Codex, anything)
 
 ## Current continuation, October 27, 2026
+- **Landing (Oct 28, Claude):** "Canvas, covered" section plus fresh glass-era Today and Calendar stills (see Round 10 in `docs/HOVER-REWARDS-FILM-QA.md`). Image files are versioned by name; don't overwrite a landing image in place.
 - **Canvas coverage audit (Oct 28, Claude):** see "October 28 coverage audit" in `docs/CANVAS-READINESS.md`. Graded discussions are now answered inside the assignment window (`LiveThread`). The assistant's Canvas-only list is New Quizzes, lockdown quizzes and LTI tools only. Real-school check of graded-discussion posting is still pending, and the school OAuth, device and operations gates are unchanged.
 - **Round 7 (Claude):** Invite hero is glass, Guides uses the shared column, the Notes class picker is a compact select, and the Settings phone header fits one line (see `docs/HOVER-REWARDS-FILM-QA.md`). Every page from the all-pages list has now had a pass. Still open from the original brief: the Canvas parity audit (`docs/CANVAS-READINESS.md`), restructuring the landing sections below the hero, streaming assistant replies, and measuring live assistant latency from the `[ai] timing` logs.
 - **Assistant speed (Claude):** see "October 27, speed pass" in `docs/AI-ROUTING.md`. Minimal thinking for Gemini 3, 6.5s failover, parallel context and read-only tools, instant model-free navigation, and `[ai] timing` logs. Live latency still needs measuring from those logs on the test site.

@@ -4,7 +4,7 @@ import { DocketWordmark } from "@/components/logo";
 import { NeutralThemeScope } from "@/components/theme-provider";
 import { LandingMotionProvider, LandingMotionControl } from "@/components/landing/landing-motion";
 import { LandingHero } from "@/components/landing/hero";
-import { LandingFeatures } from "@/components/landing/features";
+import { LandingCanvasCovered, LandingFeatures } from "@/components/landing/features";
 import { LandingIntegrations, LandingSteps, LandingCta, LandingStatement, LandingThemes, LandingFaq } from "@/components/landing/sections";
 import { LandingNav } from "@/components/landing/nav";
 import { MaintenanceScreen } from "@/components/maintenance-screen";
@@ -79,6 +79,7 @@ export default async function LandingPage() {
         <LandingIntegrations />
         <LandingStatement />
         <LandingFeatures />
+        <LandingCanvasCovered />
         <LandingThemes />
         <LandingSteps />
         <LandingFaq items={FAQ} />

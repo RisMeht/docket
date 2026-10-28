@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { motion } from "framer-motion";
-import { CheckCircle2, FileText, Moon, Upload } from "@/components/icons";
+import { CheckCircle2, FileText, Folder, GraduationCap, ListChecks, Mail, MessageSquare, Moon, Upload } from "@/components/icons";
 import { CALM_EASE } from "@/lib/motion";
 import { useLandingMotion, useLandingSequence } from "@/components/landing/landing-motion";
 import { Reveal } from "@/components/landing/reveal";
@@ -15,7 +15,7 @@ const EASE = CALM_EASE;
 /** A native Retina crop from the same real sample workspace as the hero film. */
 function TodayDemo() {
   return <figure className="overflow-hidden rounded-2xl bg-white">
-    <Image src="/landing/today-retina.jpg" width={1440} height={1260} sizes="(max-width: 768px) 90vw, 640px" alt="Docket’s actual Today view: upcoming work, familiar time tabs and assignments grouped by due date." className="h-auto w-full" />
+    <Image src="/landing/today-glass.jpg" width={1520} height={1330} sizes="(max-width: 768px) 90vw, 640px" alt="Docket’s actual Today view: upcoming work, familiar time tabs and assignments grouped by due date." className="h-auto w-full" />
     <figcaption className="px-4 py-3 text-[12px] text-[#595e65]">Sample workspace · Today</figcaption>
   </figure>;
 }
@@ -180,7 +180,7 @@ export function LandingFeatures() {
           <h3 className="max-w-md text-balance text-[clamp(28px,4.2vw,52px)] font-semibold leading-[1.04] tracking-[-0.04em] text-[#1d1d1f]">See the week.<br />Find your space.</h3>
           <p className="max-w-md text-[17px] leading-relaxed text-[#30343a]">Canvas due dates and your own events, together. See a busy day coming before it becomes a late night.</p>
         </div>
-        <div className="px-4 sm:px-8 lg:px-12"><Image src="/landing/calendar.jpg" width={2280} height={1300} sizes="(max-width: 768px) 95vw, 1056px" alt="Docket’s actual week calendar with eight sample assignment deadlines, colored by class." className="h-auto w-full rounded-t-[18px]" /></div>
+        <div className="px-4 sm:px-8 lg:px-12"><Image src="/landing/calendar-week.jpg" width={2280} height={1300} sizes="(max-width: 768px) 95vw, 1056px" alt="Docket’s actual week calendar with a week of sample deadlines from six classes, finished ones checked off." className="h-auto w-full rounded-t-[18px]" /></div>
         <p className="px-7 py-4 text-[12px] text-[#595e65] sm:px-10">Sample workspace · Calendar</p>
       </Reveal>
 
@@ -206,6 +206,45 @@ export function LandingFeatures() {
         <div className="flex flex-col items-start gap-5 sm:flex-row"><SpotGrade aria-hidden className="size-14 shrink-0" /><div><h4 className="text-[26px] font-semibold tracking-[-0.025em] text-[#1d1d1f]">See how you’re doing.</h4><p className="mt-3 max-w-sm text-[16px] leading-relaxed text-[#30343a]">Current grades and recent scores, without digging through every class.</p></div></div>
         <div data-ui><GradesDemo /></div>
       </Reveal>
+    </section>
+  );
+}
+
+const COVERED = [
+  { icon: Upload, title: "Turn it in", text: "Files, text, links and recordings go straight to Canvas, with a receipt when it lands.", bg: "#fff0c9" },
+  { icon: ListChecks, title: "Take the quiz", text: "Classic Canvas quizzes: answers save as you go, then submit and see your score.", bg: "#edf4f8" },
+  { icon: MessageSquare, title: "Join the discussion", text: "Read, reply and like posts, including graded discussions, without leaving the assignment.", bg: "#f7f2f0" },
+  { icon: Mail, title: "Hear from teachers", text: "Announcements, messages and comments in one Inbox you can reply from.", bg: "#f1edf8" },
+  { icon: GraduationCap, title: "Know your grades", text: "Scores and feedback for every class, plus what-if grades before a test.", bg: "#edf5ef" },
+  { icon: Folder, title: "Open the materials", text: "Modules, pages, files and the syllabus open right here, not in another tab.", bg: "#f3f4f5" },
+] as const;
+
+/** What a student can do without opening Canvas, and the honest exceptions. */
+export function LandingCanvasCovered() {
+  return (
+    <section id="canvas" className="mx-auto max-w-6xl scroll-mt-28 px-5 pb-32 sm:px-6">
+      <Reveal className="mb-10 grid items-end gap-6 md:mb-12 md:grid-cols-[1.2fr_0.8fr] md:gap-16">
+        <h2 className="max-w-xl text-balance text-[clamp(36px,5.4vw,64px)] font-semibold leading-[1.02] tracking-[-0.045em] text-[#1d1d1f]">Canvas, covered.</h2>
+        <p className="max-w-md text-[18px] leading-relaxed text-[#30343a]">The things you open Canvas for, done in the same calm place you plan your day.</p>
+      </Reveal>
+      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {COVERED.map(({ icon: Icon, title, text, bg }, i) => (
+          <li key={title} className="h-full">
+            {/* Compact rows on phones (six tall cards ran ~1,800px), full cards from sm. */}
+            <Reveal delay={Math.min(i, 5) * 0.05} className="flex h-full items-start gap-4 rounded-[22px] p-5 sm:flex-col sm:gap-0 sm:rounded-[24px] sm:p-7" style={{ background: bg }}>
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-[13px] bg-white/80 text-[#1d1d1f] shadow-[0_6px_16px_-10px_rgba(15,23,42,0.35)] sm:size-11 sm:rounded-[14px]"><Icon className="size-5" /></span>
+              <div className="min-w-0">
+                <h3 className="text-[18px] font-semibold tracking-[-0.02em] text-[#1d1d1f] sm:mt-6 sm:text-[22px]">{title}</h3>
+                <p className="mt-1 text-[14px] leading-relaxed text-[#30343a] sm:mt-2 sm:text-[15px]">{text}</p>
+              </div>
+            </Reveal>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-6 flex items-start gap-2 text-[13px] leading-relaxed text-[#595e65]">
+        <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-[#2b8a5a]" />
+        <span>New Quizzes, quizzes that need a lockdown browser and outside tools still run in Canvas. Docket tells you when, and opens the right page in one tap.</span>
+      </p>
     </section>
   );
 }

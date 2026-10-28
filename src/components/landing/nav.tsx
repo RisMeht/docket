@@ -15,6 +15,7 @@ export function LandingNav() {
         <div className="hidden items-center gap-1 text-[13.5px] font-medium text-[#1d1d1f]/70 md:flex">
           {[
             ["Features", "#features"],
+            ["Canvas", "#canvas"],
             ["How it works", "#how"],
             ["Themes", "#themes"],
             ["FAQ", "#faq"],

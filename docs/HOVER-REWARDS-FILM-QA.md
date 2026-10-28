@@ -98,6 +98,13 @@ Inputs: user recordings 9.13.23 PM (row hover) and 9.14.40 PM (page switch and s
 - **Star pop:** the toggle scaled from 0.97 to 1 with a 2° turn, so it was effectively invisible. It also re-created its icon element on every toggle. It now animates the same element with `useAnimate` only when the value changes: star 0.55 → 1.2 → 0.96 → 1 with a small rotation over 0.5s, unstar 0.82 → 1 over 0.22s. Reduced motion skips both. Verified frame by frame.
 - **Hover after a toggle:** kept on the main row through star and unstar (checked with `:hover`). An earlier apparent loss was my test clicking the Starred card's copy of the row, which appears first in the page.
 
+## Round 10 (landing sections below the hero)
+
+- **Fresh product stills:** the Today and Calendar images still showed the pre-glass design (blue accent), and Calendar showed an empty morning. They were re-captured at 2× from the current app on the synthetic film account (Lagoon): `today-glass.jpg` (1520×1330) and `calendar-week.jpg` (2280×1300, week view from 2 PM with this week's deadlines and finished items checked). The new file names are deliberate, because Next's image optimizer and CDNs cache by URL, so overwriting the old names kept serving stale images. `film-seed.ts` adds six afternoon and evening assignments so the week reads as real.
+- **New section, "Canvas, covered" (`#canvas`, after the features):** six pastel tiles in the existing feature-card language (turn it in, quizzes, discussions, teachers, grades, materials) and an honest footnote that New Quizzes, lockdown quizzes and outside tools still run in Canvas. Compact rows on phones (1,810 → 1,245px tall). Linked from the top nav.
+- **Kept:** illustrated hero, cycling headline, colorful feature cards, automatic theme carousel, clickable FAQ, footer pause control.
+- **Verified:** full-page captures at 1440 and 390; no horizontal overflow or page errors at 320, 390, 768, 1024 and 1440; typecheck, lint and 349 tests.
+
 ## Customize Docket
 
 Sections are grouped by what a change affects: **Everywhere** (Background, Glass, Text & spacing) and **Pages** (Today, Sidebar). Each section's header says its scope. The glass sliders sit behind **Fine-tune**, which starts open only if your settings don't match a preset. Contextual entry points still open the right section, and closing hands focus back to the control that opened it.
