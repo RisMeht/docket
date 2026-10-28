@@ -92,6 +92,12 @@ Inputs: user recordings 9.13.23 PM (row hover) and 9.14.40 PM (page switch and s
 - **Light lens:** gains a 6% foreground body so it stays visible on near-white cards (Rewards header).
 - **Star toggle:** recorded star and unstar; the framer-motion pop plays.
 
+## Round 9 (star and moving views, from the user's Oct 28 1.04 AM recording)
+
+- **Moving views (recording at 1.51s):** starring made the Starred card appear at its final spot on top of the still-centered main column. The main column only slid aside at 1.61–1.68s, so they overlapped for about 0.1s, and unstarring did the reverse. Fix: the side column's glass cards fade in 120ms after the main column starts moving (`.side-enter`; opacity on each card keeps its own blur), and on exit the column fades and leaves in 160ms. Measured per frame on the optimized build: the card stays at 0 until the main column is about 90% across, and on unstar it's mostly gone before the column moves back.
+- **Star pop:** the toggle scaled from 0.97 to 1 with a 2° turn, so it was effectively invisible. It also re-created its icon element on every toggle. It now animates the same element with `useAnimate` only when the value changes: star 0.55 → 1.2 → 0.96 → 1 with a small rotation over 0.5s, unstar 0.82 → 1 over 0.22s. Reduced motion skips both. Verified frame by frame.
+- **Hover after a toggle:** kept on the main row through star and unstar (checked with `:hover`). An earlier apparent loss was my test clicking the Starred card's copy of the row, which appears first in the page.
+
 ## Customize Docket
 
 Sections are grouped by what a change affects: **Everywhere** (Background, Glass, Text & spacing) and **Pages** (Today, Sidebar). Each section's header says its scope. The glass sliders sit behind **Fine-tune**, which starts open only if your settings don't match a preset. Contextual entry points still open the right section, and closing hands focus back to the control that opened it.

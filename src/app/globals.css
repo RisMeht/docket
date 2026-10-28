@@ -5410,3 +5410,10 @@ html[data-perf="lite"] .nav-row::after, html[data-perf="lite"] :is(.glass-pill, 
    own in-place fill (kept as the fallback for lists without one). */
 .pill-host { position: relative; }
 .pill-host .nav-row::after { display: none; }
+
+/* Today's side column: each glass card fades in a beat after the main
+   column begins to move, so the two never overlap. Opacity on the card
+   itself keeps its own blur (fading the column would switch it off). */
+@keyframes side-card-in { from { opacity: 0; } to { opacity: 1; } }
+.side-enter :is(.glass, .reward-glass) { animation: side-card-in 260ms cubic-bezier(0.23, 1, 0.32, 1) 120ms both; }
+@media (prefers-reduced-motion: reduce) { .side-enter :is(.glass, .reward-glass) { animation: none; } }

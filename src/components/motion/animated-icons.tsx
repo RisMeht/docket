@@ -1,9 +1,8 @@
 "use client";
 
-import { CALM_TRANSITION } from "@/lib/motion";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
-import { motion } from "framer-motion";
+import { motion, useAnimate, useReducedMotion } from "framer-motion";
 import { Star } from "@/components/icons";
 import { cn } from "@/lib/utils";
 import { playFx } from "@/lib/rewards/fx";
@@ -72,6 +71,20 @@ export function AnimatedStarToggle({
   onClick: (e: React.MouseEvent) => void;
   className?: string;
 }) {
+  // Animate the same element when the value actually flips. Re-creating it
+  // (the old keyed remount) removed the node under the pointer, so the row
+  // lost :hover and its buttons faded away right after a click.
+  const [scope, animate] = useAnimate<HTMLSpanElement>();
+  const previous = useRef(starred);
+  const reduce = useReducedMotion();
+  useEffect(() => {
+    if (previous.current === starred) return;
+    previous.current = starred;
+    if (reduce || !scope.current) return;
+    void (starred
+      ? animate(scope.current, { scale: [0.55, 1.2, 0.96, 1], rotate: [-18, 8, -2, 0] }, { duration: 0.5, ease: [0.23, 1, 0.32, 1], times: [0, 0.45, 0.75, 1] })
+      : animate(scope.current, { scale: [0.82, 1] }, { duration: 0.22, ease: [0.23, 1, 0.32, 1] }));
+  }, [starred, animate, scope, reduce]);
   return (
     <motion.button
       onClick={(e) => {
@@ -79,26 +92,13 @@ export function AnimatedStarToggle({
         navigator.vibrate?.(10);
         onClick(e);
       }}
-      whileTap={{ scale: 0.96 }}
+      whileTap={{ scale: 0.9 }}
       className={cn("shrink-0 text-foreground-subtle transition-[color,opacity] duration-200 hover:text-warning", className)}
       aria-label={starred ? "Unstar" : "Star"}
     >
-      {/*
-        Keyed on `starred` so the pop only plays once, right when the value
-        actually flips — remounting via `initial` is a one-shot animation,
-        unlike driving `animate` off the boolean directly, which can replay
-        on any unrelated parent re-render (e.g. SWR's background refresh)
-        because a fresh keyframe array is a new reference every render.
-      */}
-      <motion.span
-        key={String(starred)}
-        initial={starred ? { scale: 0.97, rotate: -2 } : false}
-        animate={{ scale: 1, rotate: 0 }}
-        transition={CALM_TRANSITION}
-        className="block"
-      >
-        <Star className={cn("size-4", starred && "fill-warning text-warning")} />
-      </motion.span>
+      <span ref={scope} className="block will-change-transform">
+        <Star className={cn("size-4 transition-[fill,color] duration-150", starred && "fill-warning text-warning")} />
+      </span>
     </motion.button>
   );
 }

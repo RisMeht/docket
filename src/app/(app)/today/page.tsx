@@ -348,9 +348,12 @@ export default function TodayPage() {
           key="side"
           initial={{ transform: "translateX(12px)" }}
           animate={{ transform: "translateX(0)" }}
-          exit={{ transform: "translateX(12px)", transition: { duration: MOTION.exit / 1000, ease: CALM_EASE } }}
+          // Leaves quickly so the main column isn't sliding back under it.
+          exit={{ opacity: 0, transform: "translateX(12px)", transition: { duration: 0.16, ease: CALM_EASE } }}
           transition={{ duration: MOTION.content / 1000, ease: CALM_EASE }}
-          className="order-2 flex flex-col @min-[68rem]/today:sticky @min-[68rem]/today:top-6"
+          // side-enter: its cards fade in just after the main column starts
+          // moving aside, instead of landing on top of it (Oct 28 recording).
+          className="side-enter order-2 flex flex-col @min-[68rem]/today:sticky @min-[68rem]/today:top-6"
         >
           <AnimatePresence initial={false}>
             {planRows.length > 0 && (
