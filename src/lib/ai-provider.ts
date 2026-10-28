@@ -136,3 +136,118 @@ export async function requestAi<T>(
   }
   throw lastError;
 }
+
+type StreamedToolCall = { id: string; type: "function"; function: { name: string; arguments: string } };
+
+/**
+ * Streaming twin of requestAi for Google: text pieces go to `onDelta` as the
+ * model writes them, and the finished round is rebuilt as an ordinary
+ * completion so `read` validates it exactly as before. A candidate gets
+ * `firstChunkMs` to start answering (not to finish); if it fails after it
+ * has started, `onReset` tells the caller to drop what it showed before the
+ * alternate tries. Paid installations keep the non-streaming path.
+ */
+export async function streamAi<T>(
+  body: Record<string, unknown>,
+  read: (data: unknown) => T,
+  timeoutMs: number,
+  freeModel: string | undefined,
+  onDelta: (text: string) => void,
+  onReset: () => void,
+  firstChunkMs = 6_500,
+): Promise<T> {
+  if (!isAiConfigured()) throw new Error("AI is not configured");
+  if (isPaidAiFallbackEnabled() || !process.env.GEMINI_API_KEY || !freeModel) return requestAi(body, read, timeoutMs, freeModel);
+  const deadline = Date.now() + timeoutMs;
+  const alternate = freeModel === "google/gemini-3.5-flash-lite" ? "google/gemini-3.6-flash" : "google/gemini-3.5-flash-lite";
+  const models = [...new Set([freeModel, alternate])];
+  let effort = String(body.reasoning_effort ?? "minimal");
+  for (let index = 0; index < models.length; index++) {
+    const candidate = models[index];
+    if ((cooldowns.get(candidate) ?? 0) > Date.now()) continue;
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) break;
+    const googleBody: Record<string, unknown> = {
+      ...body,
+      model: candidate.replace(/^google\//, ""),
+      max_tokens: Number(body.max_tokens ?? 1200) + 1024,
+      reasoning_effort: candidate.includes("gemini-2.5-flash") ? "none" : effort,
+      stream: true,
+      stream_options: { include_usage: true },
+    };
+    delete googleBody.reasoning;
+    delete googleBody.__retriedEffort;
+    if (candidate.includes("gemini-3")) for (const key of ["temperature", "top_p", "top_k"]) delete googleBody[key];
+    const controller = new AbortController();
+    const last = index === models.length - 1;
+    let timer = setTimeout(() => controller.abort(), Math.max(1, last ? remaining : Math.min(firstChunkMs, Math.floor(remaining / 2))));
+    let started = false;
+    try {
+      const res = await fetch(process.env.GEMINI_API_URL || GOOGLE_URL, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${process.env.GEMINI_API_KEY}`, "Content-Type": "application/json" },
+        body: JSON.stringify(googleBody),
+        cache: "no-store",
+        signal: controller.signal,
+      });
+      if (!res.ok || !res.body) {
+        console.warn("[ai] primary request failed", { model: googleBody.model, status: res.status, stream: true });
+        if (res.status === 400 && googleBody.reasoning_effort === "minimal") { effort = "low"; index--; continue; }
+        if ([401, 403, 429].includes(res.status) || res.status >= 500) cooldowns.set(candidate, Date.now() + retryDelay(res.headers.get("Retry-After")));
+        if ([400, 401, 403].includes(res.status)) break;
+        continue;
+      }
+      let content = "";
+      let finish: string | undefined;
+      let usage: unknown;
+      const calls: StreamedToolCall[] = [];
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        if (!started) {
+          // Answering has begun: give it the rest of the deadline to finish.
+          started = true;
+          clearTimeout(timer);
+          timer = setTimeout(() => controller.abort(), Math.max(1, deadline - Date.now()));
+        }
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split("\n");
+        buffer = lines.pop() ?? "";
+        for (const raw of lines) {
+          const line = raw.trim();
+          if (!line.startsWith("data:")) continue;
+          const data = line.slice(5).trim();
+          if (!data || data === "[DONE]") continue;
+          const chunk = JSON.parse(data) as { choices?: { delta?: { content?: string | null; tool_calls?: { index?: number; id?: string; function?: { name?: string; arguments?: string } }[] }; finish_reason?: string | null }[]; usage?: unknown };
+          if (chunk.usage) usage = chunk.usage;
+          const choice = chunk.choices?.[0];
+          if (!choice) continue;
+          if (choice.finish_reason) finish = choice.finish_reason;
+          const piece = choice.delta?.content;
+          if (piece) { content += piece; onDelta(piece); }
+          for (const part of choice.delta?.tool_calls ?? []) {
+            const i = part.index ?? calls.length;
+            calls[i] ??= { id: "", type: "function", function: { name: "", arguments: "" } };
+            if (part.id) calls[i].id = part.id;
+            if (part.function?.name) calls[i].function.name += part.function.name;
+            if (part.function?.arguments) calls[i].function.arguments += part.function.arguments;
+          }
+        }
+      }
+      clearTimeout(timer);
+      const toolCalls = calls.filter(Boolean).map((c, i) => ({ ...c, id: c.id || `call_${i}` }));
+      const result = read({ choices: [{ message: { role: "assistant", content, tool_calls: toolCalls.length ? toolCalls : undefined }, finish_reason: finish }], usage });
+      console.info("[ai] request completed", { provider: "gemini", model: googleBody.model, stream: true });
+      return result;
+    } catch (err) {
+      clearTimeout(timer);
+      console.warn("[ai] primary unavailable", { model: candidate.replace(/^google\//, ""), stream: true, reason: err instanceof Error ? err.name : "Error" });
+      if (started) onReset();
+      cooldowns.set(candidate, Date.now() + 15_000);
+    }
+  }
+  throw new AiUnavailableError();
+}

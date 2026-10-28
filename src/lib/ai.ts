@@ -1,5 +1,5 @@
 import { resolveNaturalDate } from "@/lib/natural-date";
-import { requestAi } from "@/lib/ai-provider";
+import { requestAi, streamAi } from "@/lib/ai-provider";
 export { isAiConfigured, isPaidAiFallbackEnabled } from "@/lib/ai-provider";
 
 // Google is the default transport. These router model IDs are used only
@@ -101,12 +101,12 @@ export type AgentReply = AgentMessage & { finish?: string; usage?: { in: number;
 
 /** One model round. Provider failover only retries inference; tools are executed
  * by the caller after one valid response, so switching cannot repeat an action. */
-export async function chatWithTools(messages: AgentMessage[], tools: ToolDef[], opts: { model?: string } = {}): Promise<AgentReply> {
+export async function chatWithTools(messages: AgentMessage[], tools: ToolDef[], opts: { model?: string; onDelta?: (text: string) => void; onReset?: () => void } = {}): Promise<AgentReply> {
   const model = opts.model || process.env.DOCKET_AI_MODEL || AGENT_MODEL;
   // A non-Google recovery model is still subject to the paid-fallback gate.
   const freeModel = opts.model && !opts.model.startsWith("google/")
     ? undefined : opts.model?.startsWith("google/") || process.env.DOCKET_AI_MODEL?.startsWith("google/") ? model : FREE_AGENT_MODEL;
-  return requestAi({
+  const request = {
     model,
     temperature: 0.2,
     max_tokens: 1200,
@@ -114,7 +114,8 @@ export async function chatWithTools(messages: AgentMessage[], tools: ToolDef[], 
     messages,
     tools,
     tool_choice: "auto",
-  }, (raw) => {
+  };
+  const readReply = (raw: unknown): AgentReply => {
     const data = completion(raw);
     const choice = data.choices?.[0];
     const message = choice?.message;
@@ -133,7 +134,11 @@ export async function chatWithTools(messages: AgentMessage[], tools: ToolDef[], 
       finish: choice?.finish_reason,
       usage: data.usage ? { in: Number(data.usage.prompt_tokens) || 0, out: Number(data.usage.completion_tokens) || 0 } : undefined,
     };
-  }, 30_000, freeModel);
+  };
+  // Streaming shows the answer as it's written; same validation either way.
+  return opts.onDelta
+    ? streamAi(request, readReply, 30_000, freeModel, opts.onDelta, opts.onReset ?? (() => {}))
+    : requestAi(request, readReply, 30_000, freeModel);
 }
 
 async function chat(systemPrompt: string, userPrompt: string, maxTokens = 300): Promise<string> {

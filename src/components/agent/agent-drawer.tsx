@@ -13,6 +13,8 @@ import { useUiEvent } from "@/lib/ui-bus";
 import { useApplyAgentActions, type ClientAction } from "@/lib/agent-actions";
 import { ChatMessageText } from "@/components/agent/chat-text";
 import { AgentSuggestions, type AgentSuggestion } from "@/components/agent/agent-suggestions";
+import { askAgent } from "@/lib/agent-stream";
+import { settleStreaming } from "@/components/agent/chat-parse";
 import { LivingOrb, type OrbState } from "@/components/agent/living-orb";
 import { cn } from "@/lib/utils";
 
@@ -33,27 +35,21 @@ const SUGGESTIONS = [
   { text: "Quiz me on what's due this week", icon: ListPlus },
 ];
 
-const THINKING_LINES = ["Thinking…", "Checking your classes…", "Looking at what's due…", "Putting it together…"];
-
-/** "Thinking…", then what it's doing, one line at a time. */
-function ThinkingLine() {
-  const [i, setI] = useState(0);
-  useEffect(() => {
-    const id = setInterval(() => setI((n) => Math.min(n + 1, THINKING_LINES.length - 1)), 1400);
-    return () => clearInterval(id);
-  }, []);
+/** What the assistant is actually doing, as the server reports it. */
+function ThinkingLine({ status }: { status: string | null }) {
+  const line = status ?? "Thinking…";
   return (
     <span className="relative h-5 overflow-hidden">
       <AnimatePresence mode="popLayout" initial={false}>
         <motion.span
-          key={i}
+          key={line}
           initial={{ y: 14, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: -14, opacity: 0 }}
           transition={{ duration: MOTION.content / 1000, ease: CALM_EASE }}
           className="ai-thinking-text block whitespace-nowrap text-[14px] font-medium"
         >
-          {THINKING_LINES[i]}
+          {line}
         </motion.span>
       </AnimatePresence>
     </span>
@@ -123,6 +119,9 @@ export function AgentLauncher() {
     openAssignmentWindow(id);
   }
 
+  const [liveText, setLiveText] = useState("");
+  const [liveStatus, setLiveStatus] = useState<string | null>(null);
+
   async function send(text: string) {
     const trimmed = text.trim();
     if (!trimmed || loading) return;
@@ -134,13 +133,14 @@ export function AgentLauncher() {
     setOrbState("thinking");
     if (responseTimer.current) clearTimeout(responseTimer.current);
     try {
-      const res = await fetch("/api/ai/agent", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: nextHistory.map((m) => ({ role: m.role, content: m.content })), page: window.location.pathname + window.location.search }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Something went wrong");
+      setLiveStatus(null);
+      setLiveText("");
+      const data = await askAgent(
+        { messages: nextHistory.map((m) => ({ role: m.role, content: m.content })), page: window.location.pathname + window.location.search },
+        { onStatus: setLiveStatus, onText: setLiveText },
+      ) as { reply: string; actions?: string[]; clientActions?: ClientAction[]; suggestions?: AgentSuggestion[] };
+      setLiveText("");
+      setLiveStatus(null);
       const clientActions: ClientAction[] = data.clientActions ?? [];
       // Assignments it pulled up: one opens right away; several become cards
       // to tap (opening them all at once only ever showed the last one).
@@ -155,7 +155,7 @@ export function AgentLauncher() {
       // Did something (checked off, added, opened…): the orb celebrates.
       setOrbState(data.actions?.length ? "done" : "responding");
       responseTimer.current = setTimeout(() => setOrbState("idle"), 1600);
-      if (data.actions?.length > 0) {
+      if ((data.actions?.length ?? 0) > 0) {
         globalMutate("/api/assignments");
         globalMutate("/api/tasks");
         globalMutate("/api/notes");
@@ -170,6 +170,8 @@ export function AgentLauncher() {
       setError(err instanceof Error ? err.message : "Something went wrong");
       setMessages((cur) => cur.slice(0, -1));
       setInput(trimmed);
+      setLiveText("");
+      setLiveStatus(null);
     } finally {
       setLoading(false);
     }
@@ -408,8 +410,11 @@ export function AgentLauncher() {
                             transition={{ duration: MOTION.content / 1000, ease: CALM_EASE }}
                             className="-mx-3 -my-3 flex items-center gap-2.5 overflow-hidden px-3 py-3"
                           >
-                            <LivingOrb state="thinking" className="size-6" />
-                            <ThinkingLine />
+                            <LivingOrb state={liveText ? "responding" : "thinking"} className="size-6 shrink-0 self-start" />
+                            {liveText ? (
+                              // The reply as it's written; the finished message replaces it.
+                              <div className="min-w-0 flex-1 pt-0.5 text-[15px] leading-relaxed text-foreground"><ChatMessageText text={settleStreaming(liveText)} /></div>
+                            ) : <ThinkingLine status={liveStatus} />}
                           </motion.div>
                         )}
                       </AnimatePresence>

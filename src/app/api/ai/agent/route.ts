@@ -1260,6 +1260,20 @@ function navigationIntent(text: string): string | null {
   return NAV_WORDS.find(([re]) => re.test(rest))?.[1] ?? null;
 }
 
+/** One friendly line for what a tool round is doing (shown while streaming). */
+function toolStatus(names: string[]): string {
+  const n = new Set(names);
+  if (n.has("search")) return "Searching your classes…";
+  if (n.has("list_calendar") || n.has("list_events")) return "Checking your calendar…";
+  if (n.has("list_inbox")) return "Reading your inbox…";
+  if (n.has("get_grades")) return "Looking at your grades…";
+  if (n.has("list_assignments") || n.has("get_assignment")) return "Checking your assignments…";
+  if (n.has("get_course_overview")) return "Opening the class…";
+  if (n.has("get_weather")) return "Checking the weather…";
+  if (n.has("open_page") || n.has("open_item") || n.has("offer_actions")) return "Getting that ready…";
+  return "Making the change…";
+}
+
 // Lookups with no side effects: safe to run in parallel within one round.
 const READ_ONLY_TOOLS = new Set(["list_assignments", "get_assignment", "search", "find_people", "list_inbox", "list_calendar", "list_events", "get_grades", "get_course_overview", "get_weather"]);
 // When the main model returns nothing or gets cut off, that round is
@@ -1531,9 +1545,9 @@ export async function POST(request: NextRequest) {
 
     // Usage for the admin AI dashboard, written once when the request ends.
     const usage = { requests: 0, in: 0, out: 0 };
-    const call = async (msgs: AgentMessage[], model?: string) => {
+    const call = async (msgs: AgentMessage[], model?: string, emit?: { delta: (text: string) => void; reset: () => void } | null) => {
       const t = Date.now();
-      const r = await chatWithTools(msgs, TOOLS, model ? { model } : {});
+      const r = await chatWithTools(msgs, TOOLS, { ...(model ? { model } : {}), ...(emit ? { onDelta: emit.delta, onReset: emit.reset } : {}) });
       timing.modelMs.push(Date.now() - t);
       usage.requests++;
       usage.in += r.usage?.in ?? 0;
@@ -1551,15 +1565,17 @@ export async function POST(request: NextRequest) {
         })
         .catch(() => {});
     };
-    try {
+    type Emit = { status: (text: string) => void; delta: (text: string) => void; reset: () => void } | null;
+    const runAgent = async (emit: Emit) => {
     let nudged = false;
     let pushed = false;
     const results: unknown[] = [];
     const suggestions: Suggestion[] = [];
     for (let turn = 0; turn < MAX_TURNS; turn++) {
-      let assistantMsg = await call(messages);
+      let assistantMsg = await call(messages, undefined, emit);
       // Cut off or blank: redo this one round on the stronger model.
       if ((assistantMsg.finish === "length" || (!assistantMsg.content.trim() && !assistantMsg.tool_calls)) && ESCALATE_MODEL) {
+        emit?.reset();
         assistantMsg = await call(messages, ESCALATE_MODEL).catch(() => assistantMsg);
       }
 
@@ -1572,6 +1588,7 @@ export async function POST(request: NextRequest) {
         // was done ("15 done" in a list must never trigger this).
         if (!nudged && actions.length === 0 && isActionRequest(lastUser) && claimsAction(assistantMsg.content ?? "") && turn < MAX_TURNS - 1) {
           nudged = true;
+          emit?.reset();
           messages.push(assistantMsg, { role: "user", content: "(Docket note: nothing was changed yet. If the student asked you to do something, call the tool now; otherwise just answer the question.)" });
           continue;
         }
@@ -1579,14 +1596,18 @@ export async function POST(request: NextRequest) {
         if (!reply && !pushed && turn < MAX_TURNS - 1) {
           // Blank after tool results: ask for the answer once more.
           pushed = true;
+          emit?.reset();
           messages.push({ role: "user", content: "(Docket note: answer the student now, using the results above.)" });
           continue;
         }
         logTiming("answered");
-        return NextResponse.json({ reply: reply || fallbackReply(results, actions), actions, clientActions, suggestions });
+        return { reply: reply || fallbackReply(results, actions), actions, clientActions, suggestions };
       }
 
       messages.push(assistantMsg);
+      // Text written before a tool round isn't the answer; say what's happening instead.
+      emit?.reset();
+      emit?.status(toolStatus(assistantMsg.tool_calls.map(c => c.function.name)));
       // Lookups that only read run together; anything that changes data
       // still runs one at a time, in order.
       const toolStart = Date.now();
@@ -1642,12 +1663,36 @@ export async function POST(request: NextRequest) {
     }
 
     logTiming("out of turns");
-    return NextResponse.json({
+    return {
       reply: actions.length ? `Here's what I did: ${actions.join("; ")}. I ran out of steps before finishing, so ask again for anything left.` : fallbackReply(results, actions),
       actions,
       clientActions,
       suggestions,
-    });
+    };
+    };
+
+    // Streaming: NDJSON lines (status, delta, reset, done | error) so the
+    // reply appears as it's written. Plain requests get the same JSON.
+    if (body?.stream === true) {
+      const encoder = new TextEncoder();
+      const stream = new ReadableStream({
+        async start(controller) {
+          const send = (event: Record<string, unknown>) => controller.enqueue(encoder.encode(JSON.stringify(event) + "\n"));
+          try {
+            const payload = await runAgent({ status: text => send({ type: "status", text }), delta: text => send({ type: "delta", text }), reset: () => send({ type: "reset" }) });
+            send({ type: "done", ...payload });
+          } catch (err) {
+            send({ type: "error", error: err instanceof Error && err.name === "AiUnavailableError" ? err.message : "Something went wrong. Try again." });
+          } finally {
+            await logUsage();
+            controller.close();
+          }
+        },
+      });
+      return new Response(stream, { headers: { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store", "X-Accel-Buffering": "no" } });
+    }
+    try {
+      return NextResponse.json(await runAgent(null));
     } finally {
       await logUsage();
     }

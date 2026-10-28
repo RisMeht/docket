@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DateTime } from "luxon";
 import { isActionRequest, claimsAction, tidyReply, fallbackReply, preserveSearchSubjects, searchRank, searchRankLoose, daysKey, TOOL_NAMES } from "@/lib/assistant/helpers";
-import { parse, INLINE_SOURCE, ROW_START } from "@/components/agent/chat-parse";
+import { parse, INLINE_SOURCE, ROW_START, settleStreaming } from "@/components/agent/chat-parse";
 import { resolveNaturalDate } from "@/lib/natural-date";
 import fs from "node:fs";
 import path from "node:path";
@@ -167,5 +167,16 @@ describe("assistant tables", () => {
     const blocks = parse("Here you go.\n\n| Class | Due |\n|---|---|\n| Biology | Fri |\n| Calculus | Mon |");
     expect(blocks[0]).toEqual({ kind: "p", text: "Here you go." });
     expect(blocks[1]).toEqual({ kind: "table", head: ["Class", "Due"], rows: [["Biology", "Fri"], ["Calculus", "Mon"]] });
+  });
+});
+
+describe("streaming text", () => {
+  it("hides unfinished markdown while it streams", () => {
+    expect(settleStreaming("Start with **Gatsby")).toBe("Start with Gatsby");
+    expect(settleStreaming("Start with **Gatsby** now")).toBe("Start with **Gatsby** now");
+    expect(settleStreaming("Open [the Sho")).toBe("Open ");
+    expect(settleStreaming("Open [the Shop](/rew")).toBe("Open ");
+    expect(settleStreaming("Open [the Shop](/rewards) now")).toBe("Open [the Shop](/rewards) now");
+    expect(settleStreaming("Type `npm")).toBe("Type npm");
   });
 });

@@ -38,6 +38,8 @@ import { fetcher } from "@/lib/types";
 import { ChatMessageText } from "@/components/agent/chat-text";
 import { openUi, type UiTarget } from "@/lib/ui-bus";
 import { AgentSuggestions, type AgentSuggestion } from "@/components/agent/agent-suggestions";
+import { askAgent } from "@/lib/agent-stream";
+import { settleStreaming } from "@/components/agent/chat-parse";
 import { useAssignments, useCourses, useTasks } from "@/lib/hooks";
 import { useInboxFeed, feedItemHref, type FeedItem } from "@/lib/inbox-feed";
 import { parseTask, describeDue } from "@/lib/parse-task";
@@ -164,6 +166,8 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
   const [scope, setScope] = useState<Scope>("all");
   const [selected, setSelected] = useState("");
   const [mode, setMode] = useState<"search" | "ai">("search");
+  const [liveText, setLiveText] = useState("");
+  const [liveStatus, setLiveStatus] = useState<string | null>(null);
   const [chat, setChat] = useState<{ role: "user" | "assistant"; content: string; suggestions?: AgentSuggestion[] }[]>([]);
   const [asking, setAsking] = useState(false);
   const [askError, setAskError] = useState<string | null>(null);
@@ -288,21 +292,21 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
     setAsking(true);
     setAskError(null);
     try {
-      const res = await fetch("/api/ai/agent", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: messages.map(({ role, content }) => ({ role, content })), page: window.location.pathname + window.location.search }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Couldn't get an answer");
+      setLiveText(""); setLiveStatus(null);
+      const data = await askAgent(
+        { messages: messages.map(({ role, content }) => ({ role, content })), page: window.location.pathname + window.location.search },
+        { onStatus: setLiveStatus, onText: setLiveText },
+      ) as { reply: string; actions?: string[]; clientActions?: ClientAction[]; suggestions?: AgentSuggestion[] };
+      setLiveText(""); setLiveStatus(null);
       setChat((c) => [...c, { role: "assistant", content: data.reply, suggestions: data.suggestions ?? [] }]);
-      if (data.actions?.length > 0) for (const k of ["/api/assignments", "/api/tasks", "/api/notes", "/api/auth/me"]) void globalMutate(k);
+      if ((data.actions?.length ?? 0) > 0) for (const k of ["/api/assignments", "/api/tasks", "/api/notes", "/api/auth/me"]) void globalMutate(k);
       const actions = (data.clientActions ?? []) as ClientAction[];
       if (actions.some((x) => x.type !== "appearance")) close();
       const opened = actions.find((x): x is Extract<ClientAction, { type: "navigate" }> => x.type === "navigate" && x.path.startsWith("?assignment="));
       if (opened) router.push(`${window.location.pathname}${opened.path}`, { scroll: false });
       applyActions(actions);
     } catch (err) {
+      setLiveText(""); setLiveStatus(null);
       setAskError(err instanceof Error ? err.message : "Couldn't get an answer");
     } finally {
       setAsking(false);
@@ -438,9 +442,13 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
                         </div>
                       )
                     )}
-                    {asking && (
+                    {asking && liveText && (
+                      // The answer as it's written; the finished reply replaces it.
+                      <div className="ai-glow relative rounded-[18px] p-4 text-[14px] leading-relaxed text-foreground"><ChatMessageText text={settleStreaming(liveText)} /></div>
+                    )}
+                    {asking && !liveText && (
                       <div className="search-pop flex flex-col gap-2 rounded-[18px] p-4">
-                        <span className="ai-shimmer text-[13px] font-semibold">Looking through your classes…</span>
+                        <span className="ai-shimmer text-[13px] font-semibold">{liveStatus ?? "Thinking…"}</span>
                         {[0.9, 0.75, 0.55].map((w, i) => (
                           <span key={i} className="h-2.5 animate-pulse rounded-full bg-overlay-hover-strong" style={{ width: `${w * 100}%` }} />
                         ))}

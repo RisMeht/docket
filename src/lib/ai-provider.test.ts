@@ -364,3 +364,72 @@ describe("Google only by default", () => {
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([GOOGLE, GOOGLE, GOOGLE]);
   });
 });
+
+function sse(chunks: unknown[], opts: { failAfter?: number } = {}) {
+  const enc = new TextEncoder();
+  let i = 0;
+  return new Response(new ReadableStream({
+    pull(controller) {
+      if (opts.failAfter !== undefined && i === opts.failAfter) { controller.error(new TypeError("connection reset")); return; }
+      if (i < chunks.length) controller.enqueue(enc.encode(`data: ${JSON.stringify(chunks[i++])}\n\n`));
+      else { controller.enqueue(enc.encode("data: [DONE]\n\n")); controller.close(); }
+    },
+  }), { status: 200, headers: { "Content-Type": "text/event-stream" } });
+}
+
+describe("streaming replies (Google only)", () => {
+  beforeEach(async () => {
+    vi.stubEnv("DOCKET_AI_PAID_FALLBACK", "");
+    vi.resetModules();
+    ai = await import("@/lib/ai");
+  });
+
+  it("passes text pieces through as they arrive and returns the whole reply", async () => {
+    fetchMock.mockResolvedValueOnce(sse([
+      { choices: [{ delta: { content: "Your essay " } }] },
+      { choices: [{ delta: { content: "is due tomorrow." }, finish_reason: "stop" }] },
+      { choices: [], usage: { prompt_tokens: 50, completion_tokens: 8 } },
+    ]));
+    const pieces: string[] = [];
+    const reply = await ai.chatWithTools(messages, [], { onDelta: t => pieces.push(t) });
+    expect(pieces).toEqual(["Your essay ", "is due tomorrow."]);
+    expect(reply).toMatchObject({ content: "Your essay is due tomorrow.", finish: "stop", usage: { in: 50, out: 8 } });
+    expect(body(0)).toMatchObject({ stream: true, reasoning_effort: "minimal" });
+  });
+
+  it("rebuilds tool calls split across chunks", async () => {
+    fetchMock.mockResolvedValueOnce(sse([
+      { choices: [{ delta: { tool_calls: [{ index: 0, id: "call_a", function: { name: "list_", arguments: "{\"due" } }] } }] },
+      { choices: [{ delta: { tool_calls: [{ index: 0, function: { name: "assignments", arguments: "Text\":\"tomorrow\"}" } }] }, finish_reason: "tool_calls" }] },
+    ]));
+    const reply = await ai.chatWithTools(messages, [], { onDelta: () => {} });
+    expect(reply.tool_calls).toEqual([{ id: "call_a", type: "function", function: { name: "list_assignments", arguments: "{\"dueText\":\"tomorrow\"}" } }]);
+  });
+
+  it("resets shown text when a stream breaks, then answers on the alternate", async () => {
+    fetchMock.mockResolvedValueOnce(sse([{ choices: [{ delta: { content: "Half an ans" } }] }], { failAfter: 1 }));
+    fetchMock.mockResolvedValueOnce(sse([{ choices: [{ delta: { content: "A full answer." }, finish_reason: "stop" }] }]));
+    const events: string[] = [];
+    const reply = await ai.chatWithTools(messages, [], { onDelta: t => events.push(`+${t}`), onReset: () => events.push("reset") });
+    expect(events).toEqual(["+Half an ans", "reset", "+A full answer."]);
+    expect(reply.content).toBe("A full answer.");
+    expect(body(1).model).toBe("gemini-3.5-flash-lite");
+  });
+
+  it("only limits the time to start answering, not to finish", async () => {
+    vi.useFakeTimers();
+    fetchMock.mockImplementationOnce(() => Promise.resolve(new Response(new ReadableStream({
+      async start(controller) {
+        const enc = new TextEncoder();
+        controller.enqueue(enc.encode(`data: ${JSON.stringify({ choices: [{ delta: { content: "Slow " } }] })}\n\n`));
+        await new Promise(r => setTimeout(r, 9_000)); // longer than the 6.5s start budget
+        controller.enqueue(enc.encode(`data: ${JSON.stringify({ choices: [{ delta: { content: "but finished." }, finish_reason: "stop" }] })}\n\ndata: [DONE]\n\n`));
+        controller.close();
+      },
+    }), { status: 200 })));
+    const pending = ai.chatWithTools(messages, [], { onDelta: () => {} });
+    await vi.advanceTimersByTimeAsync(9_500);
+    await expect(pending).resolves.toMatchObject({ content: "Slow but finished." });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
