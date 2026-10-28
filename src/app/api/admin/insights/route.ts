@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/admin";
 import { handleApiError } from "@/lib/api-helpers";
@@ -9,9 +9,46 @@ import { adminTablesReady } from "@/lib/admin-tables";
  * reach. Counts and groupBy only, never row text, so it stays cheap on
  * Neon's transfer budget (see HANDOFF cost guardrails).
  */
-export async function GET() {
+/** Who is behind each Health number. Names and emails only, capped. */
+const LISTS: Record<string, (now: number) => object> = {
+  connected: () => ({ canvasConnection: { isNot: null } }),
+  notConnected: () => ({ canvasConnection: { is: null } }),
+  newWeek: (now) => ({ createdAt: { gte: new Date(now - 7 * 86_400_000) } }),
+  syncErrors: () => ({ canvasConnection: { is: { lastSyncStatus: "error" } } }),
+  expiringSoon: (now) => ({ canvasConnection: { is: { tokenExpiresAt: { gte: new Date(now), lt: new Date(now + 7 * 86_400_000) } } } }),
+  expired: (now) => ({ canvasConnection: { is: { tokenExpiresAt: { lt: new Date(now) }, encryptedRefreshToken: null } } }),
+  missing: () => ({ assignments: { some: { missingFlag: true, submittedAt: null } } }),
+  pushOn: () => ({ pushSubscriptions: { some: {} } }),
+  unverified: () => ({ emailVerified: false }),
+};
+
+async function list(key: string) {
+  const now = Date.now();
+  const [kind, value] = key.split(":");
+  let where: object | null = LISTS[key]?.(now) ?? null;
+  if (kind === "source" && value) where = { canvasConnection: { is: { connectionSource: value } } };
+  if (kind === "login" && value) where = value === "unknown" ? { lastLoginMethod: null } : { lastLoginMethod: value };
+  if (key === "active7" || key === "activeToday") {
+    const since = new Date(now - (key === "active7" ? 7 : 0) * 86_400_000).toISOString().slice(0, 10);
+    const ids = await prisma.userActivityDay.findMany({ where: { day: { gte: since } }, distinct: ["userId"], select: { userId: true } });
+    where = { id: { in: ids.map((r) => r.userId) } };
+  }
+  if (!where) return null;
+  const students = await prisma.user.findMany({
+    where, take: 200, orderBy: { lastLoginAt: { sort: "desc", nulls: "last" } },
+    select: { id: true, name: true, email: true, lastLoginAt: true, canvasConnection: { select: { lastSyncError: true, tokenExpiresAt: true } } },
+  });
+  return students.map((u) => ({ id: u.id, name: u.name, email: u.email, lastLoginAt: u.lastLoginAt, detail: u.canvasConnection?.lastSyncError?.slice(0, 120) ?? (u.canvasConnection?.tokenExpiresAt ? `Token ends ${u.canvasConnection.tokenExpiresAt.toISOString().slice(0, 10)}` : null) }));
+}
+
+export async function GET(request: NextRequest) {
   try {
     await requireAdmin();
+    const listKey = request.nextUrl.searchParams.get("list");
+    if (listKey) {
+      const students = await list(listKey);
+      return students ? NextResponse.json({ students }) : NextResponse.json({ error: "Unknown list" }, { status: 400 });
+    }
     const ready = await adminTablesReady();
     const now = Date.now();
     const day = (n: number) => new Date(now - n * 86_400_000);

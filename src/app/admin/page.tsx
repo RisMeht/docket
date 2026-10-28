@@ -157,7 +157,7 @@ function Admin() {
           <AnimatePresence mode="wait" initial={false}>
             <motion.div key={section} initial={{ y: 10 }} animate={{ y: 0 }} exit={{ y: -6 }} transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}>
               {section === "overview" && <OverviewSection openUser={openUser} go={go} />}
-              {section === "health" && <HealthSection go={go} />}
+              {section === "health" && <HealthSection go={go} openUser={openUser} />}
               {section === "live" && <LiveSection openUser={openUser} />}
               {section === "users" && <UsersSection openUser={openUser} onBulk={toCompose} />}
               {section === "messages" && <MessagesSection key={preset?.n ?? 0} preset={preset?.ids ?? null} />}
