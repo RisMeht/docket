@@ -44,7 +44,7 @@ describe("Google first with explicitly enabled paid fallback", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock.mock.calls[0][0]).toBe(GOOGLE);
     expect(fetchMock.mock.calls[0][1]?.headers).toEqual({ Authorization: "Bearer test-free-key", "Content-Type": "application/json" });
-    expect(body(0)).toMatchObject({ model: "gemini-3.8-flash", reasoning_effort: "low", max_tokens: 2224, messages });
+    expect(body(0)).toMatchObject({ model: "gemini-3.8-flash", reasoning_effort: "minimal", max_tokens: 2224, messages });
     expect(body(0)).not.toHaveProperty("reasoning");
     expect(reply.usage).toEqual({ in: 100, out: 20 });
   });
@@ -248,7 +248,17 @@ describe("Google only by default", () => {
   it.each([400, 401, 403, 404, 429, 500, 503])("never bills the router after Google HTTP %i", async (status) => {
     fetchMock.mockImplementation(() => Promise.resolve(new Response("unavailable", { status })));
     await expect(ai.chatWithTools(messages, [])).rejects.toThrow("temporarily busy");
-    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([400, 401, 403].includes(status) ? [GOOGLE] : [GOOGLE, GOOGLE]);
+    // 400 gets one retry at "low" thinking; 401/403 stop immediately.
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([401, 403].includes(status) ? [GOOGLE] : [GOOGLE, GOOGLE]);
+  });
+
+  it("retries a rejected minimal thinking level once at low, without internal flags", async () => {
+    fetchMock.mockImplementationOnce(() => Promise.resolve(new Response("bad effort", { status: 400 })));
+    fetchMock.mockImplementationOnce(() => Promise.resolve(Response.json({ choices: [{ message: { role: "assistant", content: "ok" }, finish_reason: "stop" }] })));
+    await ai.chatWithTools(messages, []);
+    const sent = fetchMock.mock.calls.map(([, init]) => JSON.parse(String((init as RequestInit).body)));
+    expect(sent.map(b => b.reasoning_effort)).toEqual(["minimal", "low"]);
+    expect(sent.every(b => !("__retriedEffort" in b))).toBe(true);
   });
 
   it.each([new TypeError("offline"), new DOMException("timed out", "TimeoutError")])("does not spend on network failures", async err => {
@@ -328,7 +338,7 @@ describe("Google only by default", () => {
     const pending = ai.chatWithTools(messages, []);
     await vi.advanceTimersByTimeAsync(10_000);
     await expect(pending).resolves.toHaveProperty("content");
-    expect(timeout.mock.calls.map(([ms]) => ms)).toEqual([10_000, 20_000]);
+    expect(timeout.mock.calls.map(([ms]) => ms)).toEqual([6_500, 23_500]);
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([GOOGLE, GOOGLE]);
   });
 

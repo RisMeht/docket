@@ -72,3 +72,15 @@ The assistant error is a local neutral notice and retains the unsent draft. The 
 ### Live recovery verified
 
 The test alias was READY on code commit `5ee3f97`. A fresh signed-in browser conversation successfully answered a capabilities question and a read-only question about tomorrow’s assignments; names/count/due times matched the Today list. Sanitized runtime logs confirmed primary `TimeoutError`, `paidFallback: false`, followed by a `gemini-3.5-flash-lite` completion. This was a real model reply, not the deterministic greeting. No assignment state changed, credentials were not extracted, and no OpenRouter completion appeared in the verification logs. Proof is saved locally under ignored `.taste-skill/google-recovery/live-answer.jpg`.
+
+
+## October 27, speed pass
+
+Where the time went (from the code and earlier logs): every assistant round used Gemini 3.8 Flash with `reasoning_effort: "low"`, and when it was slow the first attempt held the request for up to 10s before Flash-Lite got a turn. Answers that needed a lookup took 2 or 3 rounds, and the snapshot, page context and lookups ran one after another.
+
+Changes:
+- **Thinking:** Gemini 3 models use `reasoning_effort: "minimal"`. A 400 that rejects it retries the same model once at `"low"`, and the internal retry flag is never sent. Unit-tested.
+- **Failover:** the primary attempt budget is 6.5s (was 10s) when an alternate is available.
+- **Context and lookups:** snapshot and page context build in parallel. Within a round, read-only tool calls (`READ_ONLY_TOOLS`) run in parallel; anything that changes data still runs one at a time, in order.
+- **Instant navigation:** plain requests like "open the shop", "where is my calendar" and "take me to grades" skip the model entirely and go through the validated `open_page` handler, before any AI checks. Locally: 124–142ms end to end. Anything naming a class, date or item ("for", "in", "due"…) still goes to the model.
+- **Timing logs:** every request logs `[ai] timing` with `contextMs`, `rounds`, `modelMs[]`, `toolMs` and `totalMs`. No prompts or content are logged. Use these on test.docketplanner.me for before/after numbers. No live model timings were measured locally because there is no AI key here.

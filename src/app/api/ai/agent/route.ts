@@ -1237,6 +1237,31 @@ async function runTool(user: User, name: string, args: Record<string, unknown>):
 }
 
 const MAX_TURNS = 6;
+// "Open the shop", "where is my calendar", "take me to grades": plain
+// navigation needs no model round. Matched words → an open_page value.
+const NAV_WORDS: [RegExp, string][] = [
+  [/\b(shop|store)\b/, "shop"], [/\b(my )?collection\b/, "collection"], [/\bleague\b/, "league"], [/\binvite\b/, "invite"],
+  [/\b(milestones?|badges?)\b/, "milestones"], [/\brewards?\b/, "progress"], [/\bcalendar\b/, "calendar"], [/\binbox\b/, "inbox"],
+  [/\bgrades?\b/, "grades"], [/\bnotes\b/, "notes"], [/\bsettings\b/, "settings"], [/\b(missing|late work)\b/, "missing"],
+  [/\bstarred\b/, "starred"], [/\bfiles\b/, "files"], [/\b(classes|courses)\b/, "classes"], [/\binsights\b/, "insights"],
+  [/\boffice hours\b/, "office_hours"], [/\btoday\b/, "today"], [/\b(customi[sz]e|theme|background)\b/, "customize"],
+];
+const NAV_LABELS: Record<string, string> = {
+  shop: "the Shop", collection: "My collection", league: "League", invite: "Invite friends", milestones: "your milestones", progress: "your Rewards progress",
+  calendar: "Calendar", inbox: "Inbox", grades: "Grades", notes: "Notes", settings: "Settings", missing: "Missing work", starred: "Starred",
+  files: "My files", classes: "your classes", insights: "Insights", office_hours: "Office hours", today: "Today", customize: "Customize Docket",
+};
+function navigationIntent(text: string): string | null {
+  const t = text.toLowerCase().replace(/[?!.]+$/, "").trim();
+  if (t.length > 60) return null;
+  if (!/^(open|go to|goto|take me to|show me|show|bring up|pull up|where('?s| is| are| can i find)|how do i get to|find)\b/.test(t)) return null;
+  const rest = t.replace(/^(open|go to|goto|take me to|show me|show|bring up|pull up|where('?s| is| are| can i find)|how do i get to|find)\s+(the |my )?/, "").replace(/\s+(page|tab|section|screen)$/, "");
+  if (rest.split(/\s+/).length > 3 || /\b(for|in|from|due|about|with|of)\b/.test(rest)) return null;
+  return NAV_WORDS.find(([re]) => re.test(rest))?.[1] ?? null;
+}
+
+// Lookups with no side effects: safe to run in parallel within one round.
+const READ_ONLY_TOOLS = new Set(["list_assignments", "get_assignment", "search", "find_people", "list_inbox", "list_calendar", "list_events", "get_grades", "get_course_overview", "get_weather"]);
 // When the main model returns nothing or gets cut off, that round is
 // retried once on this one. Empty when the main model is already it.
 // A different family on purpose (cheap, steady with tools), so the same
@@ -1450,23 +1475,46 @@ async function describePage(user: User, page: string): Promise<string> {
 export async function POST(request: NextRequest) {
   try {
     const user = await requireUser();
+    const body = await request.json();
+    const history: { role: "user" | "assistant"; content: string }[] = Array.isArray(body?.messages) ? body.messages : [];
+    if (history.length === 0) return jsonError("messages is required", 422);
+    // Plain navigation answers before any AI checks: no model, no cost, and
+    // it still works when AI is unavailable.
+    {
+      // Instant navigation through the same validated open_page handler.
+      const lastText = String([...history].reverse().find(m => m.role === "user")?.content ?? "");
+      const target = navigationIntent(lastText);
+      if (target) {
+        const opened = await runTool(user, "open_page", { page: target });
+        if (opened.clientAction) {
+          console.info("[ai] timing", { outcome: "instant navigation", totalMs: 0 });
+          return NextResponse.json({ reply: `Opened ${NAV_LABELS[target] ?? target}.`, actions: [], clientActions: [opened.clientAction], suggestions: [] });
+        }
+      }
+    }
     if (!isAiConfigured()) return jsonError("AI isn't configured for this deployment yet.", 501);
     if (!(await siteFlags()).ai_assistant) return jsonError("The assistant is switched off for now. Try again later.", 503);
     const blocked = await aiAllowed(user, "assistant");
     if (blocked) return blocked;
 
-    const body = await request.json();
-    const history: { role: "user" | "assistant"; content: string }[] = Array.isArray(body?.messages) ? body.messages : [];
-    if (history.length === 0) return jsonError("messages is required", 422);
     if (history.length === 1 && history[0].role === "user") {
       const greeting = greetingReply(String(history[0].content ?? ""), user.name ?? "");
       if (greeting) return NextResponse.json({ reply: greeting, actions: [], clientActions: [] });
     }
 
+    // Where the time goes, logged per request (no prompts or content).
+    const timing = { contextMs: 0, modelMs: [] as number[], toolMs: 0, startedAt: Date.now() };
+    const logTiming = (outcome: string) => console.info("[ai] timing", { outcome, contextMs: timing.contextMs, rounds: timing.modelMs.length, modelMs: timing.modelMs, toolMs: timing.toolMs, totalMs: Date.now() - timing.startedAt });
     const system: AgentMessage = { role: "system", content: INSTRUCTIONS };
-    const snapshot: AgentMessage = { role: "system", content: `SNAPSHOT\n${await buildSnapshot(user)}` };
+    // Independent reads: build them together instead of one after another.
+    const started = Date.now();
+    const [snapshotText, page] = await Promise.all([
+      buildSnapshot(user),
+      describePage(user, typeof body?.page === "string" ? body.page : ""),
+    ]);
+    timing.contextMs = Date.now() - started;
+    const snapshot: AgentMessage = { role: "system", content: `SNAPSHOT\n${snapshotText}` };
     const recent = history.slice(-8).map((m) => ({ role: m.role, content: clip(String(m.content ?? ""), 1500) }));
-    const page = await describePage(user, typeof body?.page === "string" ? body.page : "");
     // A very short reply ("william!") refines the question before it.
     const users = history.filter((m) => m.role === "user");
     const last = String(users.at(-1)?.content ?? "");
@@ -1484,7 +1532,9 @@ export async function POST(request: NextRequest) {
     // Usage for the admin AI dashboard, written once when the request ends.
     const usage = { requests: 0, in: 0, out: 0 };
     const call = async (msgs: AgentMessage[], model?: string) => {
+      const t = Date.now();
       const r = await chatWithTools(msgs, TOOLS, model ? { model } : {});
+      timing.modelMs.push(Date.now() - t);
       usage.requests++;
       usage.in += r.usage?.in ?? 0;
       usage.out += r.usage?.out ?? 0;
@@ -1532,11 +1582,35 @@ export async function POST(request: NextRequest) {
           messages.push({ role: "user", content: "(Docket note: answer the student now, using the results above.)" });
           continue;
         }
+        logTiming("answered");
         return NextResponse.json({ reply: reply || fallbackReply(results, actions), actions, clientActions, suggestions });
       }
 
       messages.push(assistantMsg);
-      for (const call of assistantMsg.tool_calls) {
+      // Lookups that only read run together; anything that changes data
+      // still runs one at a time, in order.
+      const toolStart = Date.now();
+      const parallel = assistantMsg.tool_calls.length > 1 && assistantMsg.tool_calls.every(c => READ_ONLY_TOOLS.has(c.function.name));
+      const prefetched = parallel
+        ? await Promise.all(assistantMsg.tool_calls.map(async c => {
+            let a: Record<string, unknown> = {};
+            try { a = JSON.parse(c.function.arguments || "{}"); } catch { /* reported by the handler */ }
+            if (c.function.name === "search") {
+              const lastUserMessage = [...history].reverse().find((message) => message.role === "user")?.content ?? "";
+              a.query = preserveSearchSubjects(String(a.query ?? ""), lastUserMessage);
+              if (followUp) a.query = preserveSearchSubjects(String(a.query), prev);
+            }
+            try { return await runTool(user, c.function.name, a); } catch (err) { return { result: { error: err instanceof Error ? err.message : "Tool failed" } } as ToolResult; }
+          }))
+        : null;
+      for (const [callIndex, call] of assistantMsg.tool_calls.entries()) {
+        if (prefetched) {
+          const toolResult = prefetched[callIndex];
+          results.push(toolResult.result);
+          if (toolResult.clientAction) clientActions.push(toolResult.clientAction);
+          messages.push({ role: "tool", tool_call_id: call.id, content: clip(JSON.stringify(toolResult.result), 3500) });
+          continue;
+        }
         let args: Record<string, unknown> = {};
         try {
           args = JSON.parse(call.function.arguments || "{}");
@@ -1564,8 +1638,10 @@ export async function POST(request: NextRequest) {
           content: clip(JSON.stringify(toolResult.result), 3500),
         });
       }
+      timing.toolMs += Date.now() - toolStart;
     }
 
+    logTiming("out of turns");
     return NextResponse.json({
       reply: actions.length ? `Here's what I did: ${actions.join("; ")}. I ran out of steps before finishing, so ask again for anything left.` : fallbackReply(results, actions),
       actions,

@@ -55,16 +55,21 @@ export async function requestAi<T>(
         ...body,
         model: candidate.replace(/^google\//, ""),
         max_tokens: Number(body.max_tokens ?? 1200) + 1024,
-        reasoning_effort: candidate.includes("gemini-2.5-flash") ? "none" : "low",
+        // Minimal thinking keeps Gemini 3 Flash quick for tool routing and
+        // chat; "low" made every round think before answering.
+        reasoning_effort: candidate.includes("gemini-2.5-flash") ? "none" : String(body.reasoning_effort ?? "minimal"),
       };
       delete (googleBody as Record<string, unknown>).reasoning;
+      delete (googleBody as Record<string, unknown>).__retriedEffort;
       // Current Google models use their default sampling settings. Newer
       // versions ignore custom temperature and may reject it in the future.
       if (candidate.includes("gemini-3")) {
         for (const key of ["temperature", "top_p", "top_k"]) delete (googleBody as Record<string, unknown>)[key];
       }
       const needsReserve = allowPaid || index < models.length - 1;
-      const attemptTimeout = needsReserve ? Math.min(10_000, Math.floor(remaining / 2)) : remaining;
+      // An overloaded primary used to hold a request for 10s before the fast
+      // alternate got a turn; give it 6.5s.
+      const attemptTimeout = needsReserve ? Math.min(6_500, Math.floor(remaining / 2)) : remaining;
       const res = await fetch(process.env.GEMINI_API_URL || GOOGLE_URL, {
         method: "POST",
         headers: { Authorization: `Bearer ${process.env.GEMINI_API_KEY}`, "Content-Type": "application/json" },
@@ -77,6 +82,13 @@ export async function requestAi<T>(
         console.warn("[ai] primary request failed", { model: googleBody.model, status: res.status });
         if ([401, 403, 429].includes(res.status) || res.status >= 500) {
           cooldowns.set(candidate, Date.now() + retryDelay(res.headers.get("Retry-After")));
+        }
+        // A model that rejects "minimal" thinking gets one retry at "low".
+        if (res.status === 400 && googleBody.reasoning_effort === "minimal" && !body.__retriedEffort) {
+          (body as Record<string, unknown>).__retriedEffort = true;
+          (body as Record<string, unknown>).reasoning_effort = "low";
+          index--;
+          continue;
         }
         // The same key/payload cannot be repaired by another model.
         if ([400, 401, 403].includes(res.status)) break;
