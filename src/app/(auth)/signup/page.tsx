@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { DETECTED_TIMEZONE } from "@/lib/format";
 import { GoogleButton } from "@/components/auth/google-button";
-import { CanvasButton } from "@/components/auth/canvas-button";
 import { OrDivider } from "@/components/auth/or-divider";
 import { InviteBanner } from "@/components/auth/invite-banner";
 
@@ -50,7 +49,6 @@ export default function SignupPage() {
 
       <div className="mt-8 flex flex-col gap-2.5">
         <GoogleButton />
-        <CanvasButton />
       </div>
 
       <div className="mt-5">

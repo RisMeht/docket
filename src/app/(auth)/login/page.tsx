@@ -40,12 +40,11 @@ function LoginForm() {
 
   return (
     <div className="auth-card glass rounded-[28px] p-7">
-      <h1 className="text-[20px] font-semibold tracking-tight">Welcome back</h1>
-      <p className="mt-1 text-sm text-foreground-subtle">Log in to see what&apos;s due.</p>
+      <h1 className="text-[34px] font-semibold leading-[1.05] tracking-[-0.035em] text-foreground">Welcome back</h1>
+      <p className="mt-2.5 text-[16px] leading-relaxed text-foreground-muted">Log in to see what&apos;s due.</p>
 
-      <div className="mt-6 flex flex-col gap-2.5">
+      <div className="mt-8 flex flex-col gap-2.5">
         <GoogleButton />
-        <CanvasButton />
       </div>
 
       <div className="mt-5">
@@ -67,7 +66,7 @@ function LoginForm() {
           <Input id="account-password" name="password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
         </div>
         {error && <p className="text-[13px] text-danger">{error}</p>}
-        <Button type="submit" size="lg" disabled={loading} className="mt-1">
+        <Button type="submit" size="lg" disabled={loading} className="mt-2 h-12 text-[15px]">
           {loading ? "Logging in…" : "Log in"}
         </Button>
       </form>
@@ -77,6 +76,9 @@ function LoginForm() {
         <Link href="/signup" className="text-accent hover:text-accent-hover">
           Create an account
         </Link>
+      </p>
+      <p className="mt-2 text-center text-[13px] text-foreground-subtle">
+        Made your account with Canvas? <CanvasButton link />
       </p>
     </div>
   );

@@ -77,8 +77,6 @@ export default async function LandingPage() {
   return (
     <LandingMotionProvider>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }} />
-      {/* Hides entrance pieces only when script runs, so the page reads without it. */}
-      <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js-motion')" }} />
       <NeutralThemeScope />
       <div className="landing-v3">
         <LandingTopNav />

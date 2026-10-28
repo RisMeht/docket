@@ -7,7 +7,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { CanvasConnectFields } from "@/components/canvas/canvas-connect-fields";
 import { CanvasSyncProgress } from "@/components/canvas/canvas-sync-progress";
 
-export function CanvasButton() {
+/** `link`: a quiet text link (log-in only, for accounts first made with Canvas). */
+export function CanvasButton({ link = false }: { link?: boolean } = {}) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [baseUrl, setBaseUrl] = useState("");
@@ -37,9 +38,9 @@ export function CanvasButton() {
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="canvas-signin-button flex h-11 w-full items-center justify-center gap-2.5 rounded-[var(--radius-md)] border border-border-strong bg-surface-2 text-[14px] font-medium text-foreground transition-colors hover:bg-overlay-hover">
+      {link ? <button type="button" onClick={() => setOpen(true)} className="font-medium text-accent hover:text-accent-hover">Log in with Canvas</button> : <button type="button" onClick={() => setOpen(true)} className="canvas-signin-button flex h-11 w-full items-center justify-center gap-2.5 rounded-[var(--radius-md)] border border-border-strong bg-surface-2 text-[14px] font-medium text-foreground transition-colors hover:bg-overlay-hover">
         <GraduationCap className="size-[18px] text-accent" />Continue with Canvas
-      </button>
+      </button>}
       <Dialog open={open} onOpenChange={(value) => { setOpen(value); if (!value && !loading) { setToken(""); setError(null); } }}>
         <DialogContent className="max-w-lg">
           <DialogHeader><DialogTitle>Connect your Canvas</DialogTitle><DialogDescription className={baseUrl ? "sr-only" : undefined}>Find your school. We&apos;ll guide you from there.</DialogDescription></DialogHeader>

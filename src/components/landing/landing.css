@@ -49,7 +49,8 @@
 
 /* Entrances */
 .lp-rise { transition: opacity 650ms var(--ease), translate 750ms var(--ease), filter 650ms var(--ease); transition-delay: var(--rise-delay, 0ms); }
-.js-motion .lp-rise:not(.is-in) { opacity: 0; translate: 0 18px; filter: blur(6px); }
+/* Hidden only where script runs, so the page still reads without it. */
+@media (scripting: enabled) { .lp-rise:not(.is-in) { opacity: 0; translate: 0 18px; filter: blur(6px); } }
 
 /* Nav */
 .lp-nav { position: sticky; top: 0; z-index: 50; transition: background-color 200ms ease, box-shadow 200ms ease; }
@@ -139,6 +140,8 @@
 .lp-grade b { display: block; font-size: 16px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .lp-grade small { display: block; font-size: 12px; color: var(--faint); }
 .lp-ask { width: 100%; display: flex; flex-direction: column; gap: 10px; }
+.lp-tile .lp-ask-q { margin: 0; color: #fff; font-weight: 600; }
+.lp-tile .lp-ask-a p { margin: 0; color: var(--ink); }
 .lp-ask-q { align-self: flex-end; border-radius: 16px 16px 4px 16px; background: var(--blue); color: #fff; padding: 9px 14px; font-size: 14px; font-weight: 500; }
 .lp-ask-a { display: flex; gap: 10px; align-items: flex-start; }
 .lp-ask-a p { min-height: 64px; border-radius: 16px 16px 16px 4px; background: #fff; padding: 10px 14px; font-size: 14px; line-height: 1.5; box-shadow: 0 0 0 1px var(--line); }
@@ -236,7 +239,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .landing-v3 *, .landing-v3 *::before, .landing-v3 *::after { animation: none !important; transition-duration: 1ms !important; }
-  .js-motion .lp-rise:not(.is-in) { opacity: 1; translate: none; filter: none; }
+  .lp-rise:not(.is-in) { opacity: 1 !important; translate: none !important; filter: none !important; }
 }
 
 /* Notion-style doodles and tile art */
@@ -282,7 +285,7 @@
 .lp-hero-float b { display: block; font-size: 14px; font-weight: 650; letter-spacing: -0.01em; } .lp-hero-float small { display: block; font-size: 12.5px; color: var(--muted); }
 .lp-hero-float-a { left: -18px; top: 16%; animation-delay: 700ms, 1.6s; }
 .lp-hero-float-b { right: -22px; top: 34%; animation-delay: 950ms, 2.4s; }
-.lp-hero-float-c { left: 8%; bottom: -26px; animation-delay: 1200ms, 3.1s; }
+.lp-hero-float-c { left: 8%; bottom: 7%; animation-delay: 1200ms, 3.1s; }
 .lp-hf-dot { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 99px; color: #fff; }
 .lp-hf-grade { display: grid; place-items: center; width: 42px; height: 30px; border-radius: 10px; background: #e3f6ea; color: #1b7a43; font-size: 13px; font-weight: 750; }
 @keyframes lp-hf-in { from { opacity: 0; translate: 0 18px; scale: .9; } }
