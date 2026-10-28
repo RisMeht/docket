@@ -8,7 +8,9 @@ export const INLINE_SOURCE = /\*\*(.+?)\*\*|\[((?:[^\[\]]|\[[^\]]*\])+)\]\(((?:h
 export const ROW_START = /^\*{0,2}\[((?:[^\[\]]|\[[^\]]*\])+)\]\(#a:([^)\s]+)\)\*{0,2}[\s,:.;·-]*(.*)$/;
 
 export type Item = { text: string; sub: string[] };
-export type Block = { kind: "p" | "h" | "q"; text: string } | { kind: "ul" | "ol"; items: Item[] };
+export type Block = { kind: "p" | "h" | "q"; text: string } | { kind: "ul" | "ol"; items: Item[] } | { kind: "table"; head: string[]; rows: string[][] };
+
+const cells = (line: string) => line.replace(/^\|/, "").replace(/\|$/, "").split("|").map(c => c.trim());
 
 export function parse(text: string): Block[] {
   const blocks: Block[] = [];
@@ -29,6 +31,14 @@ export function parse(text: string): Block[] {
     const ul = /^(?:[-*•])\s+(.*)$/.exec(line);
     const ol = /^\d+[.)]\s+(.*)$/.exec(line);
     const prev = blocks[blocks.length - 1];
+    // Markdown table: | a | b | rows; the |---| divider line is skipped.
+    if (/^\|.*\|$/.test(line)) {
+      flush();
+      if (/^\|[\s:|-]+\|$/.test(line)) continue;
+      if (prev && prev.kind === "table") prev.rows.push(cells(line));
+      else blocks.push({ kind: "table", head: cells(line), rows: [] });
+      continue;
+    }
     if (h) {
       flush();
       blocks.push({ kind: "h", text: h[1].replace(/^\*\*(.*)\*\*$/, "$1") });

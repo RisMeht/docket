@@ -34,7 +34,7 @@ export const maxDuration = 60;
 type ClientAction =
   | { type: "navigate"; path: string }
   | { type: "appearance"; mode?: "light" | "dark"; scene?: string; accent?: string | null; still?: boolean }
-  | { type: "ui"; target: "new-task" | "search" | "themes" | "plan-tomorrow" | "tour"; path?: string }
+  | { type: "ui"; target: "new-task" | "search" | "themes" | "plan-tomorrow" | "tour" | "sidebar" | "customize-today"; path?: string }
   | { type: "open_url"; url: string; title?: string }
   | { type: "open_target"; target: DocketTarget };
 
@@ -177,10 +177,10 @@ const TOOLS: ToolDef[] = [
     canvasReadOnly: { type: "boolean", description: "Don't change anything on Canvas (for a second/test account)." },
   }),
   fn("report_bug", "Send a bug report or feedback to Docket's developer.", { message: { type: "string" } }, ["message"]),
-  fn("open_page", "Open a page or window in Docket. Windows: plan_tomorrow, new_task, search, themes (scene/appearance picker), new_note, tour (the hands-on tutorial).", {
+  fn("open_page", "Open a page or window in Docket. Rewards area: shop, collection, progress, milestones, reward_history, league, invite, guides. Windows: plan_tomorrow, new_task, search, customize (Customize Docket: background, glass, text), customize_sidebar, customize_today, new_note, tour.", {
     page: {
       type: "string",
-      enum: ["today", "everything", "done", "calendar", "missing", "inbox", "grades", "starred", "notes", "new_note", "insights", "settings", "settings_notifications", "settings_connections", "settings_workspaces", "settings_help", "course", "plan_tomorrow", "new_task", "search", "themes", "tour"],
+      enum: ["today", "everything", "done", "calendar", "missing", "inbox", "grades", "starred", "notes", "new_note", "insights", "classes", "files", "activity", "office_hours", "more", "updates", "shop", "collection", "progress", "milestones", "reward_history", "league", "invite", "guides", "settings", "settings_notifications", "settings_connections", "settings_workspaces", "settings_help", "course", "plan_tomorrow", "new_task", "search", "themes", "customize", "customize_sidebar", "customize_today", "tour"],
     },
     courseId: ID,
     section: { type: "string", enum: ["assignments", "inbox", "modules", "pages", "syllabus", "people", "files"] },
@@ -192,13 +192,23 @@ const TOOLS: ToolDef[] = [
     accent: { type: ["string", "null"], description: "Hex like #ec4899; null resets." },
     still: { type: "boolean" },
   }),
+  fn("offer_actions", "Offer 1 to 3 buttons for a useful next step (they appear under your reply; nothing happens until the student taps one). Use after answering when opening something or adding a task would help. kind: page (page = an open_page value), course (courseId, optional section), assignment (id), task (title, optional dueAtText).", {
+    items: { type: "array", items: { type: "object", properties: { label: { type: "string" }, kind: { type: "string", enum: ["page", "course", "assignment", "task"] }, page: { type: "string" }, courseId: ID, section: { type: "string" }, id: ID, title: { type: "string" }, dueAtText: { type: "string" } }, required: ["label", "kind"] } },
+  }, ["items"]),
   fn("get_weather", "Current weather + today's forecast. Omit location to use the student's region.", { location: { type: "string" } }),
 ];
+
+/** A button offered under a reply. Navigation reuses the validated
+ * open_page / open_item handlers; a task carries a resolved due date. */
+type Suggestion =
+  | { label: string; kind: "open"; action: ClientAction }
+  | { label: string; kind: "task"; title: string; dueAt: string | null };
 
 interface ToolResult {
   result: unknown;
   actionSummary?: string;
   clientAction?: ClientAction;
+  suggestions?: Suggestion[];
 }
 
 function extractLinks(html: string | null): string[] {
@@ -1006,19 +1016,48 @@ async function runTool(user: User, name: string, args: Record<string, unknown>):
       if (admin) await prisma.adminNotification.create({ data: { userId: admin.id, title: `Bug report from ${user.name}`, body: `${message}\n\n(sent through the assistant)` } });
       return { result: { ok: true }, actionSummary: "Sent your report to the developer" };
     }
+    case "offer_actions": {
+      const items = Array.isArray(args.items) ? (args.items as Record<string, unknown>[]).slice(0, 3) : [];
+      const suggestions: Suggestion[] = [];
+      for (const item of items) {
+        const label = String(item.label ?? "").trim().slice(0, 48);
+        if (!label) continue;
+        if (item.kind === "task") {
+          const title = String(item.title ?? "").trim().slice(0, 200);
+          if (!title) continue;
+          const dueAt = typeof item.dueAtText === "string" && item.dueAtText.trim() ? resolveNaturalDate(item.dueAtText, new Date().toISOString(), user.timezone) : null;
+          suggestions.push({ label, kind: "task", title, dueAt });
+          continue;
+        }
+        // Validate by asking the real open handlers for their action; they
+        // only check ownership and resolve a path, they change nothing.
+        const opened = item.kind === "page" ? await runTool(user, "open_page", { page: item.page })
+          : item.kind === "course" ? await runTool(user, "open_page", { page: "course", courseId: item.courseId, section: item.section })
+          : item.kind === "assignment" ? await runTool(user, "open_item", { kind: "assignment", id: item.id })
+          : null;
+        if (opened?.clientAction) suggestions.push({ label, kind: "open", action: opened.clientAction });
+      }
+      return { result: { ok: true, offered: suggestions.map(x => x.label) }, suggestions };
+    }
     case "open_page": {
       const PAGES: Record<string, string> = {
         today: "/today", everything: "/upcoming", upcoming: "/upcoming", done: "/completed", calendar: "/calendar", missing: "/missing", inbox: "/inbox",
         announcements: "/inbox", grades: "/grades", starred: "/starred", notes: "/notes", new_note: "/notes?new=1", insights: "/analytics", settings: "/settings",
         settings_notifications: "/settings?tab=notifications", settings_connections: "/settings?tab=connections",
         settings_workspaces: "/settings?tab=workspaces", settings_help: "/settings?tab=help",
+        classes: "/courses", files: "/files", activity: "/activity", office_hours: "/office-hours", more: "/more", updates: "/updates",
+        shop: "/rewards", rewards: "/rewards", collection: "/rewards?tab=locker", progress: "/rewards?tab=overview", milestones: "/rewards?tab=badges",
+        reward_history: "/rewards?tab=history", league: "/rewards?tab=league", invite: "/rewards?tab=invite", guides: "/rewards?tab=guide",
       };
-      const WINDOWS: Record<string, { target: "new-task" | "search" | "themes" | "plan-tomorrow" | "tour"; path?: string; label: string }> = {
+      const WINDOWS: Record<string, { target: "new-task" | "search" | "themes" | "plan-tomorrow" | "tour" | "sidebar" | "customize-today"; path?: string; label: string }> = {
+        customize: { target: "themes", label: "Customize Docket" },
+        customize_sidebar: { target: "sidebar", label: "Customize Docket → Sidebar" },
+        customize_today: { target: "customize-today", label: "Customize Docket → Today" },
         tour: { target: "tour", label: "the tour" },
         plan_tomorrow: { target: "plan-tomorrow", path: "/today", label: "Plan tomorrow" },
         new_task: { target: "new-task", label: "New task" },
         search: { target: "search", label: "Search" },
-        themes: { target: "themes", label: "Themes" },
+        themes: { target: "themes", label: "Customize Docket" },
       };
       const page = String(args.page ?? "");
       const win = WINDOWS[page];
@@ -1233,6 +1272,9 @@ const INSTRUCTIONS = [
   "Docket opens Canvas files, pages, assignments, announcements and module items itself: a Canvas link the student clicks shows the file in Docket's viewer (with a Download button) or the page right here. So never tell the student to go to Canvas to get a file, handout, page or material, and never call it a Canvas link; say \"open it here\". Only quizzes, replying to a discussion and outside tools still need Canvas.",
   "To connect Canvas the student uses Settings (open_page settings); you can never handle their token.",
   "HOW-TO QUESTIONS ABOUT DOCKET (\"how do I… in Docket\", \"where is…\", \"can Docket…\"): if a tool can just do it, do it. Otherwise answer from the DOCKET GUIDE below, giving the exact steps. If the guide doesn't cover it, say plainly that Docket doesn't have that (or that you're not sure) — never invent a setting, button, menu or page. Only open a page if the guide says that's where it lives.",
+  "BUTTONS: when a next step would help and the student didn't already ask you to do it, call offer_actions with 1 to 3 short labels ('Open Shop', 'Open AP Biology', 'Add task: study for quiz'). Buttons are offers; never describe an offered action as done. Never type keyboard shortcuts, slash commands or invented links: use a button, or a markdown link to a Docket path such as [Shop](/rewards).",
+  "Docket HAS a Shop: Rewards → Shop (open_page shop). Students may call it the store, the shop, buying or unlocking things, spending gems, cosmetics, themes to buy, or rewards. My collection holds what they own (open_page collection). Never say Docket has no shop.",
+  "Keep short answers short (one or two sentences). For longer answers use a one-line answer first, then short sections with bold labels or bullets; use a table only when comparing several items across the same columns.",
   "If you say you opened, changed or did something, you MUST have called the tool for it in this turn. If unsure what the student means, ask one short question instead of guessing.",
   "",
   "DOCKET GUIDE (the only source of truth for how Docket works):",
@@ -1463,6 +1505,7 @@ export async function POST(request: NextRequest) {
     let nudged = false;
     let pushed = false;
     const results: unknown[] = [];
+    const suggestions: Suggestion[] = [];
     for (let turn = 0; turn < MAX_TURNS; turn++) {
       let assistantMsg = await call(messages);
       // Cut off or blank: redo this one round on the stronger model.
@@ -1489,7 +1532,7 @@ export async function POST(request: NextRequest) {
           messages.push({ role: "user", content: "(Docket note: answer the student now, using the results above.)" });
           continue;
         }
-        return NextResponse.json({ reply: reply || fallbackReply(results, actions), actions, clientActions });
+        return NextResponse.json({ reply: reply || fallbackReply(results, actions), actions, clientActions, suggestions });
       }
 
       messages.push(assistantMsg);
@@ -1513,7 +1556,8 @@ export async function POST(request: NextRequest) {
         }
         if (toolResult.actionSummary) actions.push(toolResult.actionSummary);
         results.push(toolResult.result);
-        if (toolResult.clientAction) clientActions.push(toolResult.clientAction);
+        if (toolResult.clientAction && call.function.name !== "offer_actions") clientActions.push(toolResult.clientAction);
+        if (toolResult.suggestions) suggestions.push(...toolResult.suggestions);
         messages.push({
           role: "tool",
           tool_call_id: call.id,
@@ -1526,6 +1570,7 @@ export async function POST(request: NextRequest) {
       reply: actions.length ? `Here's what I did: ${actions.join("; ")}. I ran out of steps before finishing, so ask again for anything left.` : fallbackReply(results, actions),
       actions,
       clientActions,
+      suggestions,
     });
     } finally {
       await logUsage();

@@ -36,6 +36,8 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useLastDefined } from "@/lib/use-last-defined";
 import { fetcher } from "@/lib/types";
 import { ChatMessageText } from "@/components/agent/chat-text";
+import { openUi, type UiTarget } from "@/lib/ui-bus";
+import { AgentSuggestions, type AgentSuggestion } from "@/components/agent/agent-suggestions";
 import { useAssignments, useCourses, useTasks } from "@/lib/hooks";
 import { useInboxFeed, feedItemHref, type FeedItem } from "@/lib/inbox-feed";
 import { parseTask, describeDue } from "@/lib/parse-task";
@@ -59,27 +61,34 @@ type Result =
   | { kind: "inbox"; key: string; score: number; i: FeedItem }
   | { kind: "person"; key: string; score: number; p: Person };
 
-const PAGES = [
-  { href: "/today", label: "Today", icon: Sun },
-  { href: "/calendar", label: "Calendar", icon: CalendarRange },
-  { href: "/inbox", label: "Inbox", icon: Mail },
-  { href: "/grades", label: "Grades", icon: GraduationCap },
-  { href: "/notes", label: "Notes", icon: StickyNote },
-  { href: "/settings", label: "Settings", icon: Settings },
-  { href: "/rewards?tab=shop", label: "Shop · spend earned gems", icon: Sparkles },
-  { href: "/rewards?tab=locker", label: "My collection · unlocked items", icon: Sparkles },
-  { href: "/rewards?tab=overview", label: "Rewards · progress and milestones", icon: Sparkles },
-  { href: "/rewards?tab=league", label: "League · weekly standings", icon: Sparkles },
-  { href: "/rewards?tab=invite", label: "Invite friends · share Docket", icon: UserRound },
-  { href: "/rewards?tab=guide", label: "Guide dashboard · Docket Guides", icon: Star },
-  { href: "/courses", label: "Classes · assignments and materials", icon: GraduationCap },
-  { href: "/missing", label: "Missing assignments", icon: ListChecks },
-  { href: "/completed", label: "Done · completed work", icon: Check },
-  { href: "/starred", label: "Starred", icon: Star },
-  { href: "/files", label: "My Canvas files", icon: FileText },
-  { href: "/activity", label: "Recent activity · grades and feedback", icon: RefreshCw },
-  { href: "/analytics", label: "Insights · workload over time", icon: ListChecks },
-  { href: "/more", label: "Explore Docket · all pages", icon: Search },
+// Pages and features, with the words students actually use for them.
+// `ui:` entries open a section of Customize Docket instead of a route.
+const PAGES: { href: string; label: string; icon: typeof Sun; keywords?: string }[] = [
+  { href: "/today", label: "Today", icon: Sun, keywords: "home dashboard due today planner" },
+  { href: "/calendar", label: "Calendar", icon: CalendarRange, keywords: "schedule week month events dates deadlines" },
+  { href: "/inbox", label: "Inbox", icon: Mail, keywords: "messages announcements teachers comments mail" },
+  { href: "/grades", label: "Grades", icon: GraduationCap, keywords: "scores marks gpa what if report card" },
+  { href: "/notes", label: "Notes", icon: StickyNote, keywords: "notebook write ideas" },
+  { href: "/settings", label: "Settings", icon: Settings, keywords: "account profile canvas connect notifications password timezone preferences" },
+  { href: "/rewards?tab=shop", label: "Shop · spend earned gems", icon: Sparkles, keywords: "store buy unlock purchase cosmetics items themes icons frames gems" },
+  { href: "/rewards?tab=locker", label: "My collection · unlocked items", icon: Sparkles, keywords: "owned inventory equip locker" },
+  { href: "/rewards?tab=overview", label: "Rewards · progress and milestones", icon: Sparkles, keywords: "xp level streak quests badges achievements points" },
+  { href: "/rewards?tab=league", label: "League · weekly standings", icon: Sparkles, keywords: "leaderboard ranking compete" },
+  { href: "/rewards?tab=invite", label: "Invite friends · share Docket", icon: UserRound, keywords: "referral share link friends" },
+  { href: "/rewards?tab=guide", label: "Guide dashboard · Docket Guides", icon: Star, keywords: "ambassador guides" },
+  { href: "/courses", label: "Classes · assignments and materials", icon: GraduationCap, keywords: "courses subjects modules syllabus" },
+  { href: "/missing", label: "Missing assignments", icon: ListChecks, keywords: "late work overdue behind missed past due" },
+  { href: "/completed", label: "Done · completed work", icon: Check, keywords: "finished submitted completed" },
+  { href: "/starred", label: "Starred", icon: Star, keywords: "favorites saved important" },
+  { href: "/files", label: "My Canvas files", icon: FileText, keywords: "uploads documents pdf attachments" },
+  { href: "/activity", label: "Recent activity · grades and feedback", icon: RefreshCw, keywords: "feedback updates recent" },
+  { href: "/analytics", label: "Insights · workload over time", icon: ListChecks, keywords: "stats statistics analytics workload charts" },
+  { href: "/office-hours", label: "Office hours", icon: UserRound, keywords: "appointments book teacher meeting" },
+  { href: "/more", label: "Explore Docket · all pages", icon: Search, keywords: "more everything tools menu" },
+  { href: "ui:themes", label: "Customize Docket · background and theme", icon: Settings, keywords: "theme background scene wallpaper dark mode light mode accent color appearance look" },
+  { href: "ui:themes", label: "Customize Docket · glass", icon: Settings, keywords: "glass transparency blur material frosted" },
+  { href: "ui:sidebar", label: "Customize Docket · sidebar", icon: Settings, keywords: "sidebar shortcuts reorder classes order navigation" },
+  { href: "ui:customize-today", label: "Customize Docket · Today page", icon: Settings, keywords: "widgets cards today layout dashboard" },
 ];
 
 const SCOPES: { key: Scope; label: string }[] = [
@@ -155,7 +164,7 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
   const [scope, setScope] = useState<Scope>("all");
   const [selected, setSelected] = useState("");
   const [mode, setMode] = useState<"search" | "ai">("search");
-  const [chat, setChat] = useState<{ role: "user" | "assistant"; content: string }[]>([]);
+  const [chat, setChat] = useState<{ role: "user" | "assistant"; content: string; suggestions?: AgentSuggestion[] }[]>([]);
   const [asking, setAsking] = useState(false);
   const [askError, setAskError] = useState<string | null>(null);
   const [followUp, setFollowUp] = useState("");
@@ -225,7 +234,7 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
     return out.sort((x, y) => y.score - x.score).slice(0, scope === "all" ? 24 : 50);
   }, [q, scope, assignments, courses, feed, tasks, stableNotes, stablePeople]);
 
-  const matchingPages = useMemo(() => q && scope === "all" ? PAGES.filter(page => score(page.label, q) > 0) : [], [q, scope]);
+  const matchingPages = useMemo(() => q && scope === "all" ? PAGES.map(page => ({ page, s: Math.max(score(page.label, q), score(page.keywords, q) * 0.9) })).filter(x => x.s > 0).sort((a, b) => b.s - a.s).slice(0, 5).map(x => x.page) : [], [q, scope]);
 
   const looksLikeQuestion = QUESTION.test(query.trim());
   const parsed = useMemo(() => parseTask(query), [query]);
@@ -282,11 +291,11 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
       const res = await fetch("/api/ai/agent", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages, page: window.location.pathname + window.location.search }),
+        body: JSON.stringify({ messages: messages.map(({ role, content }) => ({ role, content })), page: window.location.pathname + window.location.search }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Couldn't get an answer");
-      setChat((c) => [...c, { role: "assistant", content: data.reply }]);
+      setChat((c) => [...c, { role: "assistant", content: data.reply, suggestions: data.suggestions ?? [] }]);
       if (data.actions?.length > 0) for (const k of ["/api/assignments", "/api/tasks", "/api/notes", "/api/auth/me"]) void globalMutate(k);
       const actions = (data.clientActions ?? []) as ClientAction[];
       if (actions.some((x) => x.type !== "appearance")) close();
@@ -425,6 +434,7 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
                       ) : (
                         <div key={i} className="search-pop ai-glow relative rounded-[18px] p-4 text-[14px] leading-relaxed text-foreground">
                           <ChatMessageText text={m.content} />
+                          {m.suggestions && m.suggestions.length > 0 && <AgentSuggestions items={m.suggestions} onOpened={close} />}
                         </div>
                       )
                     )}
@@ -471,7 +481,7 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
                     <>
                       <Command.Group heading="Jump to">
                         <div className="grid grid-cols-3 gap-2 px-1.5 pb-1 sm:grid-cols-6">
-                          {PAGES.slice(0, 6).map((p) => (
+                          {PAGES.filter(p => !p.href.startsWith("ui:")).slice(0, 6).map((p) => (
                             <Command.Item key={p.href} value={`go:${p.href}`} onSelect={() => go(p.href)} className="search-tile">
                               <p.icon className="size-5" />
                               <span className="text-[12px] font-semibold">{p.label}</span>
@@ -544,7 +554,7 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
                     </>
                   ) : (
                     <>
-                      {matchingPages.length > 0 && <Command.Group heading="Pages">{matchingPages.map(page => <Command.Item key={page.href} value={`page:${page.href}`} onSelect={() => go(page.href)} className="search-item"><ResultIcon><page.icon className="size-4" /></ResultIcon><ItemText title={page.label} /></Command.Item>)}</Command.Group>}
+                      {matchingPages.length > 0 && <Command.Group heading="Pages">{matchingPages.map(page => <Command.Item key={page.label} value={`page:${page.label}`} onSelect={() => page.href.startsWith("ui:") ? (close(), openUi(page.href.slice(3) as UiTarget)) : go(page.href)} className="search-item"><ResultIcon><page.icon className="size-4" /></ResultIcon><ItemText title={page.label} /></Command.Item>)}</Command.Group>}
                       {looksLikeQuestion && <Command.Group heading="Assistant">{askItem}</Command.Group>}
                       {results.length > 0 && (
                         <Command.Group heading={scope === "all" ? "Best matches" : SCOPES.find((s) => s.key === scope)?.label}>

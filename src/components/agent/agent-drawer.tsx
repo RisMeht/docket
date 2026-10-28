@@ -12,6 +12,7 @@ import { useMe, useAssignments } from "@/lib/hooks";
 import { useUiEvent } from "@/lib/ui-bus";
 import { useApplyAgentActions, type ClientAction } from "@/lib/agent-actions";
 import { ChatMessageText } from "@/components/agent/chat-text";
+import { AgentSuggestions, type AgentSuggestion } from "@/components/agent/agent-suggestions";
 import { LivingOrb, type OrbState } from "@/components/agent/living-orb";
 import { cn } from "@/lib/utils";
 
@@ -22,6 +23,8 @@ interface AgentChatMessage {
   /** Assignments this reply pulled up, shown as cards to open. */
   opens?: string[];
   links?: { url: string; title?: string }[];
+  /** Buttons the assistant offered for a next step. */
+  suggestions?: AgentSuggestion[];
 }
 
 const SUGGESTIONS = [
@@ -148,7 +151,7 @@ export function AgentLauncher() {
       const links = clientActions
         .filter((a): a is { type: "open_url"; url: string; title?: string } => a.type === "open_url")
         .map((a) => ({ url: a.url, title: a.title }));
-      setMessages((cur) => [...cur, { role: "assistant", content: data.reply, actions: otherActions, opens, links }]);
+      setMessages((cur) => [...cur, { role: "assistant", content: data.reply, actions: otherActions, opens, links, suggestions: data.suggestions ?? [] }]);
       // Did something (checked off, added, opened…): the orb celebrates.
       setOrbState(data.actions?.length ? "done" : "responding");
       responseTimer.current = setTimeout(() => setOrbState("idle"), 1600);
@@ -325,6 +328,7 @@ export function AgentLauncher() {
                             // Assistant replies read like a document, not a bubble.
                             <div className={cn("min-w-0 flex-1 pt-0.5 text-[15px] leading-relaxed text-foreground")}>
                               <ChatMessageText text={m.content} />
+                              {m.suggestions && m.suggestions.length > 0 && <AgentSuggestions items={m.suggestions} />}
                               {m.opens && m.opens.length > 0 && (
                                 <div className="mt-3 flex flex-col gap-1.5">
                                   {m.opens.map((id) => {

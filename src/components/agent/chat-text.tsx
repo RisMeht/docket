@@ -148,6 +148,15 @@ export function ChatMessageText({ text }: { text: string }) {
               {inline(b.text, k)}
             </blockquote>
           );
+        if (b.kind === "table")
+          return (
+            <div key={k} className="-mx-1 overflow-x-auto px-1">
+              <table className="w-full min-w-[280px] border-separate border-spacing-0 text-left text-[13px]">
+                <thead><tr>{b.head.map((c, j) => <th key={j} className="border-b border-border px-2 py-1.5 font-semibold text-foreground">{inline(c, `${k}-h${j}`)}</th>)}</tr></thead>
+                <tbody>{b.rows.map((r, ri) => <tr key={ri}>{r.map((c, j) => <td key={j} className="border-b border-border/60 px-2 py-1.5 align-top text-foreground-muted">{inline(c, `${k}-${ri}-${j}`)}</td>)}</tr>)}</tbody>
+              </table>
+            </div>
+          );
         if (!("items" in b)) return null;
         const List = b.kind === "ul" ? "ul" : "ol";
         const items = b.items;

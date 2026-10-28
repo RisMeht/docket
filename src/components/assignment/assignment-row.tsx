@@ -127,7 +127,7 @@ export const AssignmentRow = memo(function AssignmentRow({ assignment, timezone,
         data-row
         className={cn(
           "group relative flex items-center gap-3 overflow-hidden rounded-[var(--radius-md)] border border-transparent py-3 pl-3.5 pr-3",
-          "transition-[background-color] duration-200 hover:bg-overlay-hover cursor-pointer",
+          "hover-surface cursor-pointer",
           assignment.hidden && "[&_.row-title]:text-foreground-muted"
         )}
         onClick={() => openAssignment(assignment.id)}

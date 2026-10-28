@@ -12,7 +12,7 @@ export const MOTION = {
   menu: 260,
   menuExit: 200,
   content: 340,
-  page: 420,
+  page: 470,
   layout: 400,
   feedback: 160,
   confirmation: 480,

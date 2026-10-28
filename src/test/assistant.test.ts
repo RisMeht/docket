@@ -161,3 +161,11 @@ describe("dates", () => {
     expect(DateTime.fromISO(iso("next friday 5pm")!).setZone(tz).toFormat("yyyy-MM-dd HH:mm")).toMatch(/2026-10-(09|16) 17:00/);
   });
 });
+
+describe("assistant tables", () => {
+  it("parses a markdown table and skips its divider", () => {
+    const blocks = parse("Here you go.\n\n| Class | Due |\n|---|---|\n| Biology | Fri |\n| Calculus | Mon |");
+    expect(blocks[0]).toEqual({ kind: "p", text: "Here you go." });
+    expect(blocks[1]).toEqual({ kind: "table", head: ["Class", "Due"], rows: [["Biology", "Fri"], ["Calculus", "Mon"]] });
+  });
+});
