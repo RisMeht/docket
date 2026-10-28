@@ -57,7 +57,7 @@ export default function OfficeHoursPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[760px] px-4 pb-16 pt-5 md:px-8 md:pt-7">
+    <div className="mx-auto w-full max-w-[1080px] px-4 pb-16 pt-5 md:px-8 md:pt-7">
       <PageHeading title="Office hours" subtitle="Sign up for the time slots your teachers open up." />
       <div className="mt-4 flex flex-col gap-4">
         {loading && (

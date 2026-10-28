@@ -28,24 +28,26 @@ export function parseDisplay(raw: string | null): DisplayPreferences {
     panels: value.panels === "frosted" ? "frosted" : "glass",
     corners: value.corners === "soft" ? "soft" : "rounded",
     background: bounded(value.background, 30, 100, 100),
-    glassOpacity: bounded(value.glassOpacity, 65, 98, 84),
-    glassBlur: bounded(value.glassBlur, 0, 28, 18),
+    glassOpacity: bounded(value.glassOpacity, 55, 98, 66),
+    glassBlur: bounded(value.glassBlur, 0, 28, 22),
     glassTint: typeof tint === "string" && (/^#[0-9a-f]{6}$/i.test(tint) || ["neutral", "warm", "cool", "accent"].includes(tint)) ? tint.toLowerCase() : "neutral",
-    glassTintStrength: bounded(value.glassTintStrength, 0, 18, 4),
-    glassReflections: bounded(value.glassReflections, 0, 100, 45),
-    glassDepth: bounded(value.glassDepth, 0, 100, 40),
+    glassTintStrength: bounded(value.glassTintStrength, 0, 18, 0),
+    glassReflections: bounded(value.glassReflections, 0, 100, 70),
+    glassDepth: bounded(value.glassDepth, 0, 100, 34),
   };
 }
 
 export const DEFAULT_DISPLAY = parseDisplay(null);
 export type MaterialPreferences = Pick<DisplayPreferences, "panels" | "glassOpacity" | "glassBlur" | "glassTint" | "glassTintStrength" | "glassReflections" | "glassDepth">;
 export const DEFAULT_MATERIAL: MaterialPreferences = {
-  panels: "glass", glassOpacity: 84, glassBlur: 18, glassTint: "neutral", glassTintStrength: 4, glassReflections: 45, glassDepth: 40,
+  // Apple-style liquid glass: a light fill, a real blur behind text and a
+  // bright rim. Older saved settings are kept as they are.
+  panels: "glass", glassOpacity: 66, glassBlur: 22, glassTint: "neutral", glassTintStrength: 0, glassReflections: 70, glassDepth: 34,
 };
 export const MATERIAL_PRESETS: { id: string; label: string; description: string; settings: MaterialPreferences }[] = [
-  { id: "clear", label: "Clear", description: "Let your background show.", settings: { panels: "glass", glassOpacity: 68, glassBlur: 12, glassTint: "neutral", glassTintStrength: 0, glassReflections: 65, glassDepth: 38 } },
-  { id: "balanced", label: "Balanced", description: "Light, with a little depth.", settings: DEFAULT_MATERIAL },
-  { id: "soft", label: "Soft", description: "A warmer, softer finish.", settings: { panels: "glass", glassOpacity: 90, glassBlur: 24, glassTint: "warm", glassTintStrength: 5, glassReflections: 25, glassDepth: 22 } },
+  { id: "clear", label: "Clear", description: "The most see-through.", settings: { panels: "glass", glassOpacity: 57, glassBlur: 18, glassTint: "neutral", glassTintStrength: 0, glassReflections: 65, glassDepth: 38 } },
+  { id: "balanced", label: "Liquid glass", description: "Clear like Apple's glass, still easy to read.", settings: DEFAULT_MATERIAL },
+  { id: "soft", label: "Soft", description: "A warmer, frostier finish.", settings: { panels: "glass", glassOpacity: 84, glassBlur: 24, glassTint: "warm", glassTintStrength: 5, glassReflections: 25, glassDepth: 22 } },
   { id: "focus", label: "Focus", description: "Solid panels, fewer reflections.", settings: { panels: "frosted", glassOpacity: 98, glassBlur: 0, glassTint: "neutral", glassTintStrength: 0, glassReflections: 10, glassDepth: 12 } },
 ];
 

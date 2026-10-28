@@ -40,7 +40,7 @@ describe('custom glass settings', () => {
   });
   it('bounds extreme material values and rejects unsafe CSS input', () => {
     const saved = parseDisplay(JSON.stringify({ glassOpacity: -1, glassBlur: 999, glassTint: 'url(https://untrusted.test)', glassTintStrength: 200, glassReflections: -100, glassDepth: 12.7 }));
-    expect(saved).toMatchObject({ glassOpacity: 65, glassBlur: 28, glassTint: 'neutral', glassTintStrength: 18, glassReflections: 0, glassDepth: 13 });
+    expect(saved).toMatchObject({ glassOpacity: 55, glassBlur: 28, glassTint: 'neutral', glassTintStrength: 18, glassReflections: 0, glassDepth: 13 });
     for (const invalid of ['18', null, {}, []]) expect(parseDisplay(JSON.stringify({ glassBlur: invalid })).glassBlur).toBe(DEFAULT_DISPLAY.glassBlur);
   });
   it('keeps custom colors and every preset consistent through save and reload', () => {

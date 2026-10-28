@@ -470,6 +470,7 @@ function Shop({ r, initials }: { r: R; initials: string }) {
       {/* Browse: search, a plain status switch, and every collection as a
           visible chip (a dropdown hid what the Shop even contains). */}
       <div className="reward-glass flex flex-col gap-2.5 rounded-[22px] p-2.5">
+        <p className="px-2 pt-1 text-[13px] leading-relaxed text-foreground-muted"><span className="font-semibold text-foreground">Spend the gems you earn.</span> Tap anything to preview it, then unlock it. Everything you own is in My collection.</p>
         <div className="flex flex-wrap items-center gap-2">
           <label className="glass-field flex min-h-11 min-w-0 flex-1 basis-56 items-center gap-2 rounded-full px-3.5"><Search className="size-4 shrink-0 text-foreground-subtle" /><input value={query} onChange={event => setQuery(event.target.value)} type="search" placeholder="Search the shop" aria-label="Search the shop" className="min-w-0 flex-1 bg-transparent text-[16px] outline-none" /></label>
           <div role="radiogroup" aria-label="Show" className="flex items-center rounded-full bg-overlay-hover p-1 text-[13px] font-semibold">
@@ -480,34 +481,34 @@ function Shop({ r, initials }: { r: R; initials: string }) {
             ))}
           </div>
         </div>
-        <div role="radiogroup" aria-label="Collections" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none]">
+        <div role="radiogroup" aria-label="Jump to a collection" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none]">
           {[{ id: "all", title: "Everything" }, ...shownSections].map(section => {
             const count = section.id === "all" ? null : SHOP.filter(i => inSection(i, section as (typeof sections)[number]) && passes(i)).length;
             if (count === 0 && category !== section.id) return null;
             const on = category === section.id;
-            return <button key={section.id} role="radio" aria-checked={on} onClick={() => setCategory(section.id)} className={cn("flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[13px] font-semibold", on ? "bg-accent-soft text-accent" : "hover-surface text-foreground-muted hover:text-foreground")}>
+            return <button key={section.id} role="radio" aria-checked={on} onClick={() => { setCategory(section.id); if (section.id !== "all") requestAnimationFrame(() => document.getElementById(`shop-${section.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" })); }} className={cn("flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[13px] font-semibold", on ? "bg-accent-soft text-accent" : "hover-surface text-foreground-muted hover:text-foreground")}>
               {section.title}{count !== null && <span className={cn("tabular-nums text-[12px] font-medium", on ? "text-accent/80" : "text-foreground-subtle")}>{count}</span>}
             </button>;
           })}
         </div>
       </div>
 
-      {!SHOP.some(i=>passes(i) && sections.some(sec=>(sec.id!=="guide" || isGuide) && (category==="all" || category===sec.id || !!query) && inSection(i,sec))) && <div className="glass relative rounded-[22px] p-6 text-center"><p className="text-[15px] font-semibold">No items match yet</p><p className="mt-1 text-[13px] text-foreground-muted">Try another search or browse the full collection.</p><button onClick={()=>{setQuery("");setFilter("all");setCategory("all")}} className="mt-3 rounded-full bg-overlay-hover px-4 py-2 text-[13px] font-medium">Show all items</button></div>}
+      {!SHOP.some(i=>passes(i) && sections.some(sec=>(sec.id!=="guide" || isGuide) && inSection(i,sec))) && <div className="glass relative rounded-[22px] p-6 text-center"><p className="text-[15px] font-semibold">No items match yet</p><p className="mt-1 text-[13px] text-foreground-muted">Try another search or browse the full collection.</p><button onClick={()=>{setQuery("");setFilter("all");setCategory("all")}} className="mt-3 rounded-full bg-overlay-hover px-4 py-2 text-[13px] font-medium">Show all items</button></div>}
 
-      {sections.filter((s)=>(s.id!=="guide" || isGuide) && (category==="all" || category===s.id || !!query)).map((sec) => {
+      {sections.filter((s)=>s.id!=="guide" || isGuide).map((sec) => {
         const matching = SHOP.filter((i) => inSection(i, sec) && passes(i));
-        const list = category==="all" && !query ? matching.slice(0, 4) : matching;
+        const list = matching;
         if (!list.length) return null;
         return (
-        <section key={sec.id} className="reward-section reward-glass scroll-mt-20 rounded-[26px] p-3 sm:p-4">
+        <section key={sec.id} id={`shop-${sec.id}`} className="reward-section reward-glass scroll-mt-24 rounded-[26px] p-3 sm:p-4">
           <div className="mb-3 flex items-end justify-between gap-3 px-1">
             <div className="min-w-0">
               <h2 className="text-[17px] font-semibold tracking-[-0.02em] text-foreground">{sec.title}</h2>
               <p className="mt-0.5 text-[13px] text-foreground-muted">{sec.hint}</p>
             </div>
-            {matching.length > list.length && <button onClick={()=>setCategory(sec.id)} className="hover-surface flex min-h-9 shrink-0 items-center gap-1 rounded-full px-3 text-[13px] font-semibold text-accent">See all {matching.length}<ArrowRight className="size-3.5" /></button>}
+            <span className="shrink-0 text-[12px] font-medium tabular-nums text-foreground-subtle">{matching.length} item{matching.length === 1 ? "" : "s"}</span>
           </div>
-          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+          <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
             {list.map((item) => {
               const sceneId = item.kind === "theme" ? item.id.replace("scene-", "") : null;
               const label = sceneId ? (SCENES.find((s) => s.id === sceneId)?.label ?? item.name) : item.name;

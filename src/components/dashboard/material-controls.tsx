@@ -59,7 +59,7 @@ export function MaterialControls({ value, update }: { value: DisplayPreferences;
     <section className="flex flex-col gap-5 border-t border-border pt-5">
       <div><h4 className="text-[14px] font-semibold">Material</h4><p className="mt-1 text-[12px] leading-relaxed text-foreground-muted">Floating controls feel lighter. Reading panels keep a little more substance.</p></div>
       <SlidingSegment fill size="sm" value={value.panels} onChange={(panels) => update({ panels })} options={[{ value: "glass", label: "Liquid glass" }, { value: "frosted", label: "Frosted" }]} />
-      <RangeSetting label="Transparency" disabled={value.panels === "frosted"} description={value.panels === "frosted" ? "Choose Liquid glass above to see more of your background." : "More transparency lets your background show through."} min={2} max={35} value={100 - value.glassOpacity} onChange={(transparency) => update({ glassOpacity: 100 - transparency })} />
+      <RangeSetting label="Transparency" disabled={value.panels === "frosted"} description={value.panels === "frosted" ? "Choose Liquid glass above to see more of your background." : "More transparency lets your background show through."} min={2} max={45} value={100 - value.glassOpacity} onChange={(transparency) => update({ glassOpacity: 100 - transparency })} />
       <RangeSetting label="Blur" disabled={value.panels === "frosted"} description="Softens what sits behind floating panels." max={28} value={value.glassBlur} onChange={(glassBlur) => update({ glassBlur })} format={(v) => v === 0 ? "None" : `${v}px`} />
     </section>
     <section className="flex flex-col gap-5 border-t border-border pt-5">
