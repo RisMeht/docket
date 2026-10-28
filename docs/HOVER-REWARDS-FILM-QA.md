@@ -18,6 +18,16 @@ Brightness filters were not the main cause this time.
 
 One header card holds what Rewards is (XP raises your level, gems buy things), the gem balance (opens Shop), help and settings icons, level progress (opens Progress) and the six destinations. Milestones and History are views inside Progress, and Progress stays highlighted while they're open. Deep links `?tab=badges|history|league|…` and Back still work. The off-topic "Background & glass" shortcut was removed from the shop filter bar.
 
+## Shop clarity (after review)
+
+User feedback: the Shop was confusing, showed only some of each collection, and was hard to read.
+- The collection dropdown is replaced by visible chips (Everything, Profile icons 28, Frames 21, …). Each chip shows the complete collection.
+- In Everything view each collection shows one row of four, with **See all N** at the right of its header. The old "View all" pill sat above the items.
+- The filter switch reads All / Can unlock now / Owned.
+- Tiles: 2/3/4 columns. Clicking the picture or the name opens the preview. The price sits beside the name, or "Owned" if you have it. Descriptions get two lines.
+- Buttons: "Unlock", "Need 20 more gems" (was "20 more 💎 120"), "Equip", "Equipped", "Level 3".
+- Verified: the Frames chip shows all 21 tiles, Owned shows the empty state when nothing is owned, and there's no overflow at 390.
+
 ## Customize Docket
 
 Sections are grouped by what a change affects: **Everywhere** (Background, Glass, Text & spacing) and **Pages** (Today, Sidebar). Each section's header says its scope. The glass sliders sit behind **Fine-tune**, which starts open only if your settings don't match a preset. Contextual entry points still open the right section, and closing hands focus back to the control that opened it.

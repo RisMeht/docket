@@ -7,7 +7,7 @@ import { Suspense, useMemo, useRef, useState } from "react";
 import { DateTime } from "luxon";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, Lock, Play, Search, Eye, ArrowRight, HelpCircle, Settings, ShoppingBag, TrendingUp, ShieldCheck, Users, Star, Gift } from "@/components/icons";
+import { Check, Lock, Play, Search, ArrowRight, HelpCircle, Settings, ShoppingBag, TrendingUp, ShieldCheck, Users, Star, Gift } from "@/components/icons";
 import { LoadError } from "@/components/load-error";
 import { LeagueTab } from "@/components/rewards/league-tab";
 import { InviteHub } from "@/components/rewards/invite-hub";
@@ -427,6 +427,7 @@ function Shop({ r, initials }: { r: R; initials: string }) {
     `${i.name} ${i.desc} ${i.kind}`.toLowerCase().includes(query.toLowerCase()) &&
     (filter === "all" || (filter === "owned" ? (i.badge ? earned.has(i.badge) : r.owns(i.id)) : !r.owns(i.id) && priceFor(i, today) <= r.balance && i.price > 0 && !i.guideOnly && !i.giftOnly && (!i.minLevel || i.minLevel <= level)));
 
+  const shownSections = sections.filter(section => section.id !== "guide" || isGuide);
   const slotOf = (k: ShopItem["kind"]) => (Object.keys(SLOT_KIND) as Slot[]).find((s) => SLOT_KIND[s] === k) ?? null;
   async function applyItem(item: ShopItem) {
     if (purchasePending.current) return;
@@ -466,41 +467,47 @@ function Shop({ r, initials }: { r: R; initials: string }) {
 
   return (
     <>
-      <div className="sticky top-2 z-10 flex flex-wrap items-center gap-2 rounded-[20px] bg-surface/85 p-2 shadow-[inset_0_0_0_1px_var(--border),0_10px_24px_-16px_rgba(15,23,42,0.35)] backdrop-blur-xl sm:static">
-        <div className="flex items-center rounded-full bg-overlay-hover p-0.5 text-[12px] font-semibold">
-          {(["all", "afford", "owned"] as const).map((f) => (
-            <button key={f} aria-pressed={filter === f} onClick={() => setFilter(f)} className={cn("min-h-10 rounded-full px-3 py-1 transition-colors", filter === f ? "bg-surface text-foreground shadow-sm" : "text-foreground-muted")}>
-              {f === "all" ? "All" : f === "afford" ? "Can unlock" : "Unlocked"}
-            </button>
-          ))}
+      {/* Browse: search, a plain status switch, and every collection as a
+          visible chip (a dropdown hid what the Shop even contains). */}
+      <div className="reward-glass flex flex-col gap-2.5 rounded-[22px] p-2.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="glass-field flex min-h-11 min-w-0 flex-1 basis-56 items-center gap-2 rounded-full px-3.5"><Search className="size-4 shrink-0 text-foreground-subtle" /><input value={query} onChange={event => setQuery(event.target.value)} type="search" placeholder="Search the shop" aria-label="Search the shop" className="min-w-0 flex-1 bg-transparent text-[16px] outline-none" /></label>
+          <div role="radiogroup" aria-label="Show" className="flex items-center rounded-full bg-overlay-hover p-1 text-[13px] font-semibold">
+            {(["all", "afford", "owned"] as const).map((f) => (
+              <button key={f} role="radio" aria-checked={filter === f} onClick={() => setFilter(f)} className={cn("min-h-9 whitespace-nowrap rounded-full px-3.5", filter === f ? "bg-surface text-foreground shadow-sm" : "text-foreground-muted hover:text-foreground")}>
+                {f === "all" ? "All" : f === "afford" ? "Can unlock now" : "Owned"}
+              </button>
+            ))}
+          </div>
         </div>
-        <div className="flex min-w-0 flex-1 basis-[380px] flex-wrap gap-2">
-          <label className="glass-field flex min-h-11 min-w-0 flex-1 basis-44 items-center gap-2 rounded-full px-3.5"><Search className="size-4 shrink-0 text-foreground-subtle" /><input value={query} onChange={event => setQuery(event.target.value)} type="search" placeholder="Search the shop" aria-label="Search the shop" className="min-w-0 flex-1 bg-transparent text-[16px] outline-none" /></label>
-          <label className="glass-field flex min-h-11 min-w-0 flex-1 basis-44 items-center gap-2 rounded-full pl-4 pr-3 text-[13px] font-medium text-foreground-muted">
-            Collection
-            <select aria-label="Shop collection" value={category} onChange={event => setCategory(event.target.value)} className="min-w-0 flex-1 bg-transparent py-2 text-[14px] font-semibold text-foreground outline-offset-2">
-              <option value="all">All collections</option>
-              {sections.filter(section => section.id !== "guide" || isGuide).map(section => <option key={section.id} value={section.id}>{section.title}</option>)}
-            </select>
-          </label>
+        <div role="radiogroup" aria-label="Collections" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none]">
+          {[{ id: "all", title: "Everything" }, ...shownSections].map(section => {
+            const count = section.id === "all" ? null : SHOP.filter(i => inSection(i, section as (typeof sections)[number]) && passes(i)).length;
+            if (count === 0 && category !== section.id) return null;
+            const on = category === section.id;
+            return <button key={section.id} role="radio" aria-checked={on} onClick={() => setCategory(section.id)} className={cn("flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[13px] font-semibold", on ? "bg-accent-soft text-accent" : "hover-surface text-foreground-muted hover:text-foreground")}>
+              {section.title}{count !== null && <span className={cn("tabular-nums text-[12px] font-medium", on ? "text-accent/80" : "text-foreground-subtle")}>{count}</span>}
+            </button>;
+          })}
         </div>
       </div>
-
 
       {!SHOP.some(i=>passes(i) && sections.some(sec=>(sec.id!=="guide" || isGuide) && (category==="all" || category===sec.id || !!query) && inSection(i,sec))) && <div className="glass relative rounded-[22px] p-6 text-center"><p className="text-[15px] font-semibold">No items match yet</p><p className="mt-1 text-[13px] text-foreground-muted">Try another search or browse the full collection.</p><button onClick={()=>{setQuery("");setFilter("all");setCategory("all")}} className="mt-3 rounded-full bg-overlay-hover px-4 py-2 text-[13px] font-medium">Show all items</button></div>}
 
       {sections.filter((s)=>(s.id!=="guide" || isGuide) && (category==="all" || category===s.id || !!query)).map((sec) => {
         const matching = SHOP.filter((i) => inSection(i, sec) && passes(i));
-        const list = category==="all" && !query ? matching.slice(0, 6) : matching;
+        const list = category==="all" && !query ? matching.slice(0, 4) : matching;
         if (!list.length) return null;
         return (
         <section key={sec.id} className="reward-section reward-glass scroll-mt-20 rounded-[26px] p-3 sm:p-4">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1">
-            <h2 className="text-[16px] font-semibold tracking-[-0.02em] text-foreground">{sec.title}</h2>
-            <span className="text-[12px] font-medium text-foreground-muted">{sec.hint}</span>
+          <div className="mb-3 flex items-end justify-between gap-3 px-1">
+            <div className="min-w-0">
+              <h2 className="text-[17px] font-semibold tracking-[-0.02em] text-foreground">{sec.title}</h2>
+              <p className="mt-0.5 text-[13px] text-foreground-muted">{sec.hint}</p>
+            </div>
+            {matching.length > list.length && <button onClick={()=>setCategory(sec.id)} className="hover-surface flex min-h-9 shrink-0 items-center gap-1 rounded-full px-3 text-[13px] font-semibold text-accent">See all {matching.length}<ArrowRight className="size-3.5" /></button>}
           </div>
-          {matching.length > list.length && <button onClick={()=>setCategory(sec.id)} className="mb-3 rounded-full bg-overlay-hover px-3 py-1.5 text-[12px] font-semibold text-foreground-muted transition-colors hover-surface-strong">View all {matching.length} {sec.title.toLowerCase()}</button>}
-          <ul className="grid grid-cols-2 gap-3 md:grid-cols-3">
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {list.map((item) => {
               const sceneId = item.kind === "theme" ? item.id.replace("scene-", "") : null;
               const label = sceneId ? (SCENES.find((s) => s.id === sceneId)?.label ?? item.name) : item.name;
@@ -519,18 +526,21 @@ function Shop({ r, initials }: { r: R; initials: string }) {
                   data-equipped={equipped || owned && item.kind === "perk" ? true : undefined}
                 >
                   <div className={cn("shop-stage relative", (item.kind === "theme" || item.kind === "glow") && "!p-0 overflow-hidden", item.kind === "perk" && "perk-stage")}>
+                    {item.kind !== "sound" && item.kind !== "effect" && <button type="button" onClick={() => setInspect(item)} aria-label={`Preview ${label}`} className="absolute inset-0 z-[1] rounded-[inherit]" style={{ position: "absolute" }} />}
                     {preview(item)}
                     {levelLocked && (
                       <span className="absolute bottom-1.5 left-1/2 -translate-x-1/2" style={{ position: "absolute" }}>
-                        <span className="flex items-center gap-1 rounded-full bg-surface/95 px-2.5 py-1 text-[11px] font-semibold text-foreground-muted shadow-sm"><Lock className="size-3" weight="bold" /> Level {item.minLevel}</span>
+                        <span className="flex items-center gap-1 whitespace-nowrap rounded-full bg-surface/95 px-2.5 py-1 text-[11px] font-semibold text-foreground-muted shadow-sm"><Lock className="size-3" weight="bold" /> Level {item.minLevel}</span>
                       </span>
                     )}
                     {equipped && <span className="absolute right-1.5 top-1.5 grid size-5 place-items-center rounded-full bg-[var(--rar)] text-white" style={{ position: "absolute" }}><Check className="size-3" weight="bold" /></span>}
                   </div>
                   <div className="px-1">
-                    <button onClick={() => setInspect(item)} className="mb-1 flex items-center gap-1 text-[11px] font-medium text-foreground-subtle transition-colors hover:text-accent" aria-label={`Preview ${label}`}><Eye className="size-3" /> Preview</button>
-                    <p className="truncate text-[14px] font-semibold tracking-[-0.01em] text-foreground">{label}</p>
-                    <p className="truncate text-[12px] text-foreground-muted">{item.desc}</p>
+                    <div className="flex items-center justify-between gap-2">
+                      <button type="button" onClick={() => setInspect(item)} className="min-w-0 truncate text-left text-[14px] font-semibold tracking-[-0.01em] text-foreground hover:underline">{label}</button>
+                      {owned ? <span className="shrink-0 text-[12px] font-semibold text-accent">Owned</span> : price > 0 && !item.guideOnly && !item.giftOnly && !item.referral ? <span className="flex shrink-0 items-center gap-1 text-[12px] font-semibold tabular-nums text-foreground"><Gem className="size-3.5" />{price}</span> : null}
+                    </div>
+                    <p className="mt-0.5 line-clamp-2 text-[12px] leading-snug text-foreground-muted">{item.desc}</p>
                   </div>
                   <div className="mt-auto">
                     {buying === item.id ? <TileButton disabled label="Unlocking…" /> : item.guideOnly && !owned ? (
@@ -540,7 +550,7 @@ function Shop({ r, initials }: { r: R; initials: string }) {
                     ) : item.giftOnly && !owned ? (
                       <TileButton disabled label="Given by Docket" />
                     ) : item.kind === "perk" ? (
-                      owned ? <TileButton on label="Active" disabled /> : levelLocked ? <TileButton disabled label={`Level ${item.minLevel}`} /> : <TileButton disabled={need > 0} price={price} label={need > 0 ? `${need} more` : "Buy"} onClick={() => { void purchaseItem(item); }} />
+                      owned ? <TileButton on label="Active" disabled /> : levelLocked ? <TileButton disabled label={`Level ${item.minLevel}`} /> : <TileButton disabled={need > 0} label={need > 0 ? `Need ${need} more gems` : "Unlock"} onClick={() => { void purchaseItem(item); }} />
                     ) : item.kind === "title" && item.badge && !owned ? (
                       <TileButton disabled label="Earn the badge" />
                     ) : item.kind === "freeze" ? (
@@ -557,7 +567,7 @@ function Shop({ r, initials }: { r: R; initials: string }) {
                     ) : levelLocked ? (
                       <TileButton disabled label={`Level ${item.minLevel}`} />
                     ) : (
-                      <TileButton disabled={need > 0} price={price} label={need > 0 ? `${need} more` : "Buy"} onClick={() => { void purchaseItem(item); }} />
+                      <TileButton disabled={need > 0} label={need > 0 ? `Need ${need} more gems` : "Unlock"} onClick={() => { void purchaseItem(item); }} />
                     )}
                   </div>
                 </li>
