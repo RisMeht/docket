@@ -7,6 +7,7 @@ import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { DateTime } from "luxon";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
+import { ContentTransition } from "@/components/motion/content-transition";
 import { Check, Lock, Play, Search, ArrowRight, HelpCircle, Settings, ShoppingBag, TrendingUp, ShieldCheck, Users, Star, Gift } from "@/components/icons";
 import { LoadError } from "@/components/load-error";
 import { LeagueTab } from "@/components/rewards/league-tab";
@@ -155,8 +156,10 @@ function Rewards() {
         </DialogContent>
       </Dialog>
 
-      <AnimatePresence mode="wait" initial={false}>
-        <motion.div key={tab} initial={{ opacity: .96, transform: "translateY(3px)" }} animate={{ opacity: 1, transform: "translateY(0)" }} transition={SPRING} className="flex flex-col gap-5">
+      {/* Each card rises in on its own (ContentTransition). A fading wrapper
+          switched off every card's blur until the fade ended, which showed
+          as glass "loading in" on each tab switch. */}
+      <ContentTransition key={tab} id={tab} className="flex flex-col gap-5">
           {tab === "overview" && <Overview r={r} />}
           {tab === "league" && <LeagueTab />}
           {tab === "badges" && <Badges r={r} />}
@@ -165,8 +168,7 @@ function Rewards() {
           {tab === "invite" && <InviteHub embedded />}
           {tab === "guide" && <GuideHub embedded />}
           {tab === "history" && <History r={r} />}
-        </motion.div>
-      </AnimatePresence>
+      </ContentTransition>
     </div>
   );
 }

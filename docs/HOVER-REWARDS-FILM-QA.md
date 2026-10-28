@@ -44,6 +44,11 @@ User feedback: the Shop was confusing, showed only some of each collection, and 
 - **Glass during page switches:** an optimized-build screencast on a fast Mac showed cards arriving already blurred. The user's recording didn't come through, so the cause isn't confirmed. Likely cause on slower GPUs: each card slid 4px as it entered, so its blur was recomputed every frame, and Rewards nested blurred glass inside blurred glass. Now glass blocks only fade (`reveal.ts`), and glass inside glass never adds a second blur.
 - **Shop sidebar (Wayground):** on desktop, a sticky Collections list sits beside the items with counts, highlights the section on screen, and jumps when clicked. Phones keep the chips. `.reward-glass` is unlayered and sets `position: relative`, so the sticky position is applied inline.
 
+## Round 4 (from the user's 8.30 and 8.38 PM recordings)
+
+- **Glass "loading in" on tab switches, confirmed:** frame by frame, the My collection cards showed sharp, unblurred trees for about 300ms after each Rewards tab switch, then snapped to blur. The cause was the tab-content `motion.div` fading from 0.96 to 1. A wrapper below full opacity turns off every child's backdrop blur (the old handoff lesson), and `AnimatePresence mode="wait"` also left a blank gap between tabs. Now it uses `ContentTransition`, so each card fades in on its own. Re-recorded on the optimized build: cards are blurred from their first frame and there's no blank gap.
+- **Selectors:** `.nav-row::after`, `.glass-pill`, `.tab-indicator` and `.segment-pill` share one lens (`--lens-fill`, `--lens-shadow`, `--lens-filter`, defined last in globals.css): almost no fill, a bright inner rim, a faint dark outline and a slight backdrop saturation. Light mode dims the backdrop slightly (brightness .975), because boosting contrast turned a pill on a white card into a white chip. Checked with 2× crops in light and dark.
+
 ## Customize Docket
 
 Sections are grouped by what a change affects: **Everywhere** (Background, Glass, Text & spacing) and **Pages** (Today, Sidebar). Each section's header says its scope. The glass sliders sit behind **Fine-tune**, which starts open only if your settings don't match a preset. Contextual entry points still open the right section, and closing hands focus back to the control that opened it.
