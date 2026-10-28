@@ -5,8 +5,8 @@
  */
 export const PRIVATE_PREVIEW = true;
 
-/** Rishaan's test account. */
-const TESTERS = ["dockettest@gmail.com"];
+/** Rishaan's test accounts (the second is for trying onboarding). */
+const TESTERS = ["dockettest@gmail.com", "onbardtest@nuevaschool.org"];
 
 /** Who besides the admin gets in: the test account, plus any emails listed
  * in PREVIEW_EMAILS (comma-separated) on Vercel. */
