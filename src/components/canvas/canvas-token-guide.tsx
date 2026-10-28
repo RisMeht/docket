@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Image from "next/image";
 import { ArrowLeft, ArrowRight, Check, PlayCircle } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTrigger, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -16,6 +15,29 @@ const STEPS = [
   { title: "Click Generate Token", text: "Canvas opens a window called Access Token Details. Keep it open.", next: "I see my token", image: "generate", width: 295, height: 100 },
   { title: "Copy the whole code", text: "Find Token. Select all the long code beside it and copy. Keep the Canvas window open until Docket connects.", next: "I've copied it", image: null },
 ] as const;
+
+/** The tutorial's own footage of this one step, playing on a loop with no
+ * sound, so the student sees exactly what to click while they read. */
+function StepClip({ chapter, label }: { chapter: number; label: string }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  const start = chapters[chapter]?.start ?? 0;
+  const end = chapters[chapter + 1]?.start ?? start + 10;
+  useEffect(() => {
+    const v = ref.current;
+    if (!v) return;
+    const seek = () => { v.currentTime = start; void v.play().catch(() => {}); };
+    if (v.readyState >= 1) seek(); else v.addEventListener("loadedmetadata", seek, { once: true });
+  }, [start]);
+  return (
+    <div className="relative mt-3 overflow-hidden rounded-[var(--radius-md)] bg-black">
+      <video ref={ref} muted playsInline autoPlay preload="auto" aria-label={label} className="aspect-[16/10] w-full object-cover"
+        onTimeUpdate={(e) => { const v = e.currentTarget; if (v.currentTime >= end - 0.15) { v.currentTime = start; void v.play().catch(() => {}); } }}>
+        <source src="/help/canvas-connect.mp4" type="video/mp4" />
+      </video>
+      <span className="pointer-events-none absolute bottom-2 left-2 rounded-full bg-black/60 px-2.5 py-1 text-[12px] font-medium text-white">Playing this step</span>
+    </div>
+  );
+}
 
 /** One action at a time. Canvas close-ups match the supplied recording;
  * no personal information or real token is present in the public assets. */
@@ -83,10 +105,7 @@ export function CanvasTokenGuide({ className, onDone, schoolHost, expiryDate }: 
         <p className="mt-1.5 text-[15px] leading-relaxed text-foreground-muted">{text}</p>
         {step === 1 && <button type="button" onClick={() => { void navigator.clipboard?.writeText("Docket").then(() => { setCopied(true); setTimeout(() => setCopied(false), 1600); }); }} className="glass-control mt-3 inline-flex min-h-10 items-center gap-2 rounded-full px-4 text-[14px] font-semibold">{copied ? <><Check className="size-4 text-success" /> Copied “Docket”</> : <>Copy “Docket”</>}</button>}
         {step === 2 && pick && <p className="mt-3 inline-flex items-center gap-2.5 rounded-[14px] bg-accent-soft px-3.5 py-2 text-[15px] font-semibold text-accent"><span className="rounded-[8px] bg-accent px-2 py-0.5 text-[12px] uppercase tracking-wide text-accent-foreground">{expiryDate!.toLocaleDateString(undefined, { month: "short" })}</span>{expiryDate!.getDate()} · {expiryDate!.toLocaleDateString(undefined, { weekday: "long" })}</p>}
-        <div className="guide-shot relative mt-3 overflow-hidden rounded-[var(--radius-md)] border border-border bg-surface p-3 text-foreground" aria-label="What to look for in Canvas">
-          {current.image ? <Image src={`/help/canvas/${current.image}.png`} alt={`Canvas ${current.title}`} width={current.width} height={current.height} unoptimized className={cn("h-auto max-h-40 w-auto max-w-full object-contain", (step === 1 || step === 2 || step === 3) && "w-full")} />
-            : <div className="flex flex-col justify-center gap-2"><p className="text-[13px] font-semibold">Token</p><p className="rounded-md border-2 border-accent bg-accent-soft px-3 py-2 text-[14px]" aria-label="Example token, not a real credential">•••• •••• •••• •••• •••• ••••</p><p className="text-[12px] leading-relaxed text-foreground-muted">Mac: ⌘C · Windows: Ctrl+C · Phone: touch and hold, then Copy.</p></div>}
-        </div>
+        <StepClip chapter={step + 1} label={`Canvas: ${current.title}`} />
       </div>
       {step === 0 && <details className="text-[13px] leading-relaxed text-foreground-muted"><summary className="cursor-pointer py-1 font-medium text-foreground">I don&apos;t see this button</summary><p className="mt-2">In Canvas, open Account, then Settings. Scroll down to Approved Integrations. If New Access Token is missing, ask your school&apos;s Canvas support whether they can enable a Docket connection.</p></details>}
       <div className="-mx-1 flex items-center justify-between gap-3 rounded-[var(--radius-md)] bg-surface p-1">

@@ -1,0 +1,113 @@
+"use client";
+
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { toast } from "sonner";
+import { Bookmark, Check, ExternalLink, Loader2 } from "@/components/icons";
+import { bookmarkletHref, isCanvasTokenMessage } from "@/lib/canvas/bookmarklet";
+import { cn } from "@/lib/utils";
+
+const ADDED_KEY = "docket-connect-bookmark";
+
+const noSubscribe = () => () => {};
+function readAdded() {
+  try { return localStorage.getItem(ADDED_KEY) === "1"; } catch { return false; }
+}
+
+/** Phones and tablets have no bookmarks bar to drag to. */
+export function canUseBookmark() {
+  if (typeof window === "undefined") return true;
+  return window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+}
+
+/**
+ * Three moves, no token to copy: drag "Connect Docket" to the bookmarks bar,
+ * open Canvas, click the bookmark. The bookmark makes the token on Canvas
+ * and posts it back to this tab (see lib/canvas/bookmarklet.ts).
+ */
+export function QuickConnect({ host, onToken, onBlocked }: {
+  host: string;
+  onToken: (token: string, host: string, expiresOn: string | null) => void;
+  onBlocked: () => void;
+}) {
+  const link = useRef<HTMLAnchorElement>(null);
+  const canvasTab = useRef<Window | null>(null);
+  const remembered = useSyncExternalStore(noSubscribe, readAdded, () => false);
+  const [addedNow, setAdded] = useState(false);
+  const added = addedNow || remembered;
+  const [opened, setOpened] = useState(false);
+  const mac = useSyncExternalStore(noSubscribe, () => /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent), () => true);
+
+  // React refuses javascript: links in JSX, so the href is set directly.
+  useEffect(() => {
+    link.current?.setAttribute("href", bookmarkletHref(window.location.origin));
+  }, []);
+
+  useEffect(() => {
+    const receive = (event: MessageEvent) => {
+      if (!isCanvasTokenMessage(event.data)) return;
+      // Only the school's own Canvas may hand over a token, so a page the
+      // Canvas tab later wanders to can't connect a lookalike.
+      if (event.origin !== `https://${host}` || event.data.host !== host) return;
+      if (event.data.token) onToken(event.data.token, host, event.data.expires ?? null);
+      else onBlocked();
+    };
+    window.addEventListener("message", receive);
+    return () => window.removeEventListener("message", receive);
+  }, [host, onToken, onBlocked]);
+
+  function markAdded() {
+    setAdded(true);
+    try { localStorage.setItem(ADDED_KEY, "1"); } catch { /* fine */ }
+  }
+
+  function openCanvas() {
+    canvasTab.current = window.open(`https://${host}/`, "docket-canvas");
+    setOpened(true);
+  }
+
+  const step = !added ? 0 : !opened ? 1 : 2;
+
+  return (
+    <ol className="quick-connect flex flex-col gap-2.5">
+      <li className={cn("qc-step", step === 0 && "is-active", added && "is-done")}>
+        <StepMark done={added} n={1} />
+        <div className="min-w-0 flex-1">
+          <p className="qc-title">Drag this button to your bookmarks bar</p>
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <a
+              ref={link}
+              draggable
+              onDragEnd={(e) => { if (e.dataTransfer.dropEffect !== "none") markAdded(); }}
+              onClick={(e) => { e.preventDefault(); toast("Drag it up to your bookmarks bar instead of clicking it here."); }}
+              className="qc-bookmark"
+              aria-describedby="qc-bar-hint"
+            >
+              <Bookmark className="size-4" weight="bold" /> Connect Docket
+            </a>
+            {!added && <button type="button" onClick={markAdded} className="text-[13px] font-medium text-foreground-muted hover:text-foreground">I&apos;ve added it</button>}
+          </div>
+          <p id="qc-bar-hint" className="mt-2.5 text-[13px] leading-relaxed text-foreground-muted">No bookmarks bar? Press <kbd className="qc-kbd">{mac ? "⌘" : "Ctrl"}</kbd> <kbd className="qc-kbd">Shift</kbd> <kbd className="qc-kbd">B</kbd> to show it.</p>
+        </div>
+      </li>
+      <li className={cn("qc-step", step === 1 && "is-active", opened && "is-done")}>
+        <StepMark done={opened} n={2} />
+        <div className="min-w-0 flex-1">
+          <p className="qc-title">Open your Canvas</p>
+          <button type="button" onClick={openCanvas} className={cn("qc-open mt-3", step === 1 && "is-primary")}>Open {host.replace(/\.instructure\.com$/, "")} Canvas <ExternalLink className="size-4" /></button>
+        </div>
+      </li>
+      <li className={cn("qc-step", step === 2 && "is-active")}>
+        <StepMark done={false} n={3} />
+        <div className="min-w-0 flex-1">
+          <p className="qc-title">Click <span className="qc-chip"><Bookmark className="size-3.5" weight="bold" /> Connect Docket</span> on Canvas</p>
+          {opened ? <p role="status" className="mt-2 flex items-center gap-2 text-[14px] text-foreground-muted"><Loader2 className="size-4 animate-spin" /> Waiting for Canvas. This tab connects by itself.</p>
+            : <p className="mt-1.5 text-[14px] text-foreground-muted">Docket makes your Canvas key and comes right back.</p>}
+        </div>
+      </li>
+    </ol>
+  );
+}
+
+function StepMark({ done, n }: { done: boolean; n: number }) {
+  return <span aria-hidden className={cn("qc-mark", done && "is-done")}>{done ? <Check className="size-3.5" weight="bold" /> : n}</span>;
+}

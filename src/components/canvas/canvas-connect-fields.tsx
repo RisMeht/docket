@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import useSWR from "swr";
 import { toast } from "sonner";
 import { ArrowLeft, ArrowRight, Check, ClipboardPaste, ExternalLink, ShieldCheck, Search, Loader2, GraduationCap } from "@/components/icons";
@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { CanvasTokenGuide } from "@/components/canvas/canvas-token-guide";
 import { canvasHost } from "@/lib/canvas/host";
+import { QuickConnect, canUseBookmark } from "@/components/onboarding/quick-connect";
 
 interface Props {
   baseUrl: string;
@@ -23,7 +24,11 @@ interface Props {
   initialSchoolQuery?: string;
   /** The token's expiry date the student picks in Canvas (YYYY-MM-DD). */
   onExpiresOnChange?: (value: string | null) => void;
+  /** Which way the student is connecting, so the page can show the matching demo. */
+  onMethodChange?: (method: "quick" | "guide" | "oauth" | null) => void;
 }
+
+const noSubscribe = () => () => {};
 
 /** A Canvas personal access token looks like "1234~" + a long code. */
 const TOKEN_SHAPE = /^\d+~[A-Za-z0-9]{40,}$/;
@@ -92,7 +97,7 @@ function SchoolFinder({ onChoose, autoFocus, initialQuery }: { onChoose: (host: 
 }
 
 /** One task at a time, shared by sign-in, onboarding and Settings. */
-export function CanvasConnectFields({ baseUrl, onBaseUrlChange, token, onTokenChange, autoFocusUrl, mode = "connect", onConnect, submitLabel = "Connect Canvas", onStageChange, initialSchoolQuery, onExpiresOnChange }: Props) {
+export function CanvasConnectFields({ baseUrl, onBaseUrlChange, token, onTokenChange, autoFocusUrl, mode = "connect", onConnect, submitLabel = "Connect Canvas", onStageChange, initialSchoolQuery, onExpiresOnChange, onMethodChange }: Props) {
   const [stage, setStage] = useState<0 | 1 | 2>(() => canvasHost(baseUrl) ? token ? 2 : 1 : 0);
   const [manual, setManual] = useState(() => !!token);
   const tokenRef = useRef<HTMLInputElement>(null);
@@ -105,6 +110,13 @@ export function CanvasConnectFields({ baseUrl, onBaseUrlChange, token, onTokenCh
   const host = canvasHost(baseUrl);
   const useOAuth = !!host && !!oauth?.baseUrl && canvasHost(oauth.baseUrl) === host && !manual;
   useEffect(() => { onStageChange?.(stage); }, [stage, onStageChange]);
+  // The bookmark needs a desktop browser; phones get the guided steps.
+  const [choseByHand, setByHand] = useState(false);
+  const [fromBookmark, setFromBookmark] = useState(false);
+  const noBookmarks = useSyncExternalStore(noSubscribe, () => !canUseBookmark(), () => false);
+  const byHand = choseByHand || noBookmarks;
+  const method = stage !== 1 || checkingOAuth ? null : useOAuth ? "oauth" : byHand ? "guide" : "quick";
+  useEffect(() => { onMethodChange?.(method); }, [method, onMethodChange]);
   const [expiresOn, setExpiresOn] = useState(() => isoDay(suggestedTokenExpiry(canvasHost(baseUrl))));
   useEffect(() => { onExpiresOnChange?.(expiresOn || null); }, [expiresOn, onExpiresOnChange]);
 
@@ -160,6 +172,13 @@ export function CanvasConnectFields({ baseUrl, onBaseUrlChange, token, onTokenCh
             <Button asChild size="lg"><a href={oauthHref}>Continue to Canvas <ArrowRight /></a></Button>
             <p className="flex items-start gap-2 text-[13px] text-foreground-muted"><ShieldCheck className="mt-0.5 size-4 shrink-0" />Your password stays with your school. No token to copy.</p>
             <button type="button" onClick={() => setManual(true)} className="self-start text-[13px] text-foreground-muted hover:underline">Use an access token instead</button>
+          </div> : stage === 1 && !byHand ? <div className="canvas-setup-step flex flex-col gap-4">
+            <QuickConnect host={host!} onToken={(value, _host, exp) => { onTokenChange(value); if (exp) setExpiresOn(exp); setFromBookmark(true); setStage(2); }}
+              onBlocked={() => { setByHand(true); toast("Your school doesn't allow the quick way. These steps work instead."); }} />
+            <div className="flex flex-wrap gap-x-5 gap-y-1">
+              <button type="button" className="py-1 text-[13px] font-medium text-foreground-muted hover:text-foreground hover:underline" onClick={() => setByHand(true)}>Make a token by hand instead</button>
+              <button type="button" className="py-1 text-[13px] font-medium text-foreground-muted hover:text-foreground hover:underline" onClick={() => setStage(2)}>I already have a token</button>
+            </div>
           </div> : stage === 1 ? <div className="canvas-setup-step flex flex-col gap-3">
             <Button asChild size="lg"><a href={`https://${host}/profile/settings#access_tokens`} target="_blank" rel="noopener noreferrer">Open my Canvas settings <ExternalLink /></a></Button>
             <p className="text-[13px] leading-relaxed text-foreground-muted">This skips straight to the right page in a new tab. Keep this tab open: the steps below wait for you.</p>
@@ -174,10 +193,10 @@ export function CanvasConnectFields({ baseUrl, onBaseUrlChange, token, onTokenCh
               </div>
               <p id={`${id}-privacy`} className="mt-2 flex items-start gap-1.5 text-[13px] leading-relaxed text-foreground-muted"><ShieldCheck className="mt-0.5 size-4 shrink-0" />Paste it and Docket connects by itself. Your token is encrypted when stored.</p>
             </div>
-            <label className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-md)] bg-overlay-hover px-3.5 py-2.5 text-[13px] text-foreground-muted">
+            {!fromBookmark && <label className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-md)] bg-overlay-hover px-3.5 py-2.5 text-[13px] text-foreground-muted">
               <span>Expiry date you picked <span className="text-foreground-subtle">(so we can remind you)</span></span>
               <input type="date" value={expiresOn} onChange={(e) => setExpiresOn(e.target.value)} className="min-h-9 rounded-[10px] bg-surface px-2 text-[14px] font-medium text-foreground" />
-            </label>
+            </label>}
             <Button type={onConnect ? "button" : "submit"} onClick={onConnect} size="lg" disabled={!host || token.trim().length < 20}>{submitLabel} <ArrowRight /></Button>
             <button type="button" className="self-start py-1 text-[13px] font-medium text-foreground-muted hover:underline" onClick={() => setStage(1)}><ArrowLeft className="mr-1 inline size-3.5" /> Back to instructions</button>
           </div>}
