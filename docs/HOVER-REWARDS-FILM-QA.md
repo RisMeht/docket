@@ -38,6 +38,12 @@ User feedback: the Shop was confusing, showed only some of each collection, and 
 - **Widths:** Files, Recent activity and Office hours use the shared 1080px column.
 - **Still to do:** class pages, assignment window, Calendar (late-evening deadlines sit below the visible hours), Notes, Search, the assistant, Settings, More, onboarding, Invite and Guides.
 
+## Round 3 (glass leftovers, transition, Shop sidebar)
+
+- **White leftovers:** the selected row (`.nav-row::after`), sliding pills (`.segment-pill`, `.tab-indicator`), the Shop's All/Owned switch (new `.glass-pill`), and shop tiles and stages were solid `--surface`/`--background` fills. They're now translucent with a bright rim, in both themes.
+- **Glass during page switches:** an optimized-build screencast on a fast Mac showed cards arriving already blurred. The user's recording didn't come through, so the cause isn't confirmed. Likely cause on slower GPUs: each card slid 4px as it entered, so its blur was recomputed every frame, and Rewards nested blurred glass inside blurred glass. Now glass blocks only fade (`reveal.ts`), and glass inside glass never adds a second blur.
+- **Shop sidebar (Wayground):** on desktop, a sticky Collections list sits beside the items with counts, highlights the section on screen, and jumps when clicked. Phones keep the chips. `.reward-glass` is unlayered and sets `position: relative`, so the sticky position is applied inline.
+
 ## Customize Docket
 
 Sections are grouped by what a change affects: **Everywhere** (Background, Glass, Text & spacing) and **Pages** (Today, Sidebar). Each section's header says its scope. The glass sliders sit behind **Fine-tune**, which starts open only if your settings don't match a preset. Contextual entry points still open the right section, and closing hands focus back to the control that opened it.

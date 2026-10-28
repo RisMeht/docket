@@ -64,12 +64,18 @@ export function revealBlocks(
       step = Math.min(step + (lastTop === -Infinity ? 0 : 1), maxSteps);
       lastTop = top;
     }
+    // A blurred glass card that moves must re-blur its backdrop every frame,
+    // which on slower GPUs showed as glass "loading in" after a page switch.
+    // Glass blocks only fade; non-glass blocks keep the small rise.
+    const moves = !el.matches(GLASS);
     const anim = el.animate(
       [
         // Never from fully invisible: the first frame of a new page used to be
         // blank (every block at 0), which read as a flash between pages.
-        { opacity: fromOpacity, transform: `${lite ? `translateY(${distance / 2}px)` : `translateY(${distance}px)`}${fromScale !== 1 ? ` scale(${fromScale})` : ""}` },
-        { opacity: 1, transform: "none" },
+        moves
+          ? { opacity: fromOpacity, transform: `${lite ? `translateY(${distance / 2}px)` : `translateY(${distance}px)`}${fromScale !== 1 ? ` scale(${fromScale})` : ""}` }
+          : { opacity: fromOpacity },
+        moves ? { opacity: 1, transform: "none" } : { opacity: 1 },
       ],
       { duration, delay: step * stagger, easing: CALM_EASE_CSS, fill: "backwards" }
     );

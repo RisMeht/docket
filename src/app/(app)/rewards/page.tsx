@@ -3,7 +3,7 @@ import { CALM_EASE, CALM_TRANSITION, MOTION } from "@/lib/motion";
 
 import { useLastDefined } from "@/lib/use-last-defined";
 
-import { Suspense, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { DateTime } from "luxon";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
@@ -428,6 +428,19 @@ function Shop({ r, initials }: { r: R; initials: string }) {
     (filter === "all" || (filter === "owned" ? (i.badge ? earned.has(i.badge) : r.owns(i.id)) : !r.owns(i.id) && priceFor(i, today) <= r.balance && i.price > 0 && !i.guideOnly && !i.giftOnly && (!i.minLevel || i.minLevel <= level)));
 
   const shownSections = sections.filter(section => section.id !== "guide" || isGuide);
+  const sectionsRef = useRef<HTMLDivElement>(null);
+  const [visibleSection, setVisibleSection] = useState<string | null>(null);
+  useEffect(() => {
+    const root = sectionsRef.current;
+    if (!root) return;
+    // The topmost section in the upper part of the screen is "current".
+    const io = new IntersectionObserver(entries => {
+      const top = entries.filter(e => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+      if (top) setVisibleSection(top.target.id.replace("shop-", ""));
+    }, { rootMargin: "-10% 0px -60% 0px" });
+    root.querySelectorAll("section[id^='shop-']").forEach(el => io.observe(el));
+    return () => io.disconnect();
+  }, [query, filter]);
   const slotOf = (k: ShopItem["kind"]) => (Object.keys(SLOT_KIND) as Slot[]).find((s) => SLOT_KIND[s] === k) ?? null;
   async function applyItem(item: ShopItem) {
     if (purchasePending.current) return;
@@ -475,13 +488,13 @@ function Shop({ r, initials }: { r: R; initials: string }) {
           <label className="glass-field flex min-h-11 min-w-0 flex-1 basis-56 items-center gap-2 rounded-full px-3.5"><Search className="size-4 shrink-0 text-foreground-subtle" /><input value={query} onChange={event => setQuery(event.target.value)} type="search" placeholder="Search the shop" aria-label="Search the shop" className="min-w-0 flex-1 bg-transparent text-[16px] outline-none" /></label>
           <div role="radiogroup" aria-label="Show" className="flex items-center rounded-full bg-overlay-hover p-1 text-[13px] font-semibold">
             {(["all", "afford", "owned"] as const).map((f) => (
-              <button key={f} role="radio" aria-checked={filter === f} onClick={() => setFilter(f)} className={cn("min-h-9 whitespace-nowrap rounded-full px-3.5", filter === f ? "bg-surface text-foreground shadow-sm" : "text-foreground-muted hover:text-foreground")}>
+              <button key={f} role="radio" aria-checked={filter === f} onClick={() => setFilter(f)} className={cn("min-h-9 whitespace-nowrap rounded-full px-3.5", filter === f ? "glass-pill text-foreground" : "text-foreground-muted hover:text-foreground")}>
                 {f === "all" ? "All" : f === "afford" ? "Can unlock now" : "Owned"}
               </button>
             ))}
           </div>
         </div>
-        <div role="radiogroup" aria-label="Jump to a collection" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none]">
+        <div role="radiogroup" aria-label="Jump to a collection" className="-mx-1 flex gap-1.5 lg:hidden overflow-x-auto px-1 pb-0.5 [scrollbar-width:none]">
           {[{ id: "all", title: "Everything" }, ...shownSections].map(section => {
             const count = section.id === "all" ? null : SHOP.filter(i => inSection(i, section as (typeof sections)[number]) && passes(i)).length;
             if (count === 0 && category !== section.id) return null;
@@ -493,6 +506,21 @@ function Shop({ r, initials }: { r: R; initials: string }) {
         </div>
       </div>
 
+      {/* Wayground-style: the collections stay visible beside the items on
+          wide screens, highlighting the one you're looking at. */}
+      <div className="lg:grid lg:grid-cols-[200px_minmax(0,1fr)] lg:items-start lg:gap-4">
+        <nav aria-label="Shop collections" style={{ position: "sticky" }} className="reward-glass top-3 hidden flex-col gap-0.5 rounded-[22px] p-2 lg:flex">
+          <p className="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-foreground-subtle">Collections</p>
+          {shownSections.map(section => {
+            const count = SHOP.filter(i => inSection(i, section) && passes(i)).length;
+            if (!count) return null;
+            const on = visibleSection === section.id;
+            return <button key={section.id} type="button" aria-current={on ? "true" : undefined} onClick={() => { setVisibleSection(section.id); document.getElementById(`shop-${section.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" }); }} className={cn("nav-row flex min-h-10 items-center justify-between gap-2 rounded-[12px] px-3 text-left text-[13px] font-semibold", on ? "text-foreground" : "text-foreground-muted hover:text-foreground")}>
+              <span className="truncate">{section.title}</span><span className="shrink-0 text-[12px] font-medium tabular-nums text-foreground-subtle">{count}</span>
+            </button>;
+          })}
+        </nav>
+        <div ref={sectionsRef} className="flex min-w-0 flex-col gap-5">
       {!SHOP.some(i=>passes(i) && sections.some(sec=>(sec.id!=="guide" || isGuide) && inSection(i,sec))) && <div className="glass relative rounded-[22px] p-6 text-center"><p className="text-[15px] font-semibold">No items match yet</p><p className="mt-1 text-[13px] text-foreground-muted">Try another search or browse the full collection.</p><button onClick={()=>{setQuery("");setFilter("all");setCategory("all")}} className="mt-3 rounded-full bg-overlay-hover px-4 py-2 text-[13px] font-medium">Show all items</button></div>}
 
       {sections.filter((s)=>s.id!=="guide" || isGuide).map((sec) => {
@@ -508,7 +536,7 @@ function Shop({ r, initials }: { r: R; initials: string }) {
             </div>
             <span className="shrink-0 text-[12px] font-medium tabular-nums text-foreground-subtle">{matching.length} item{matching.length === 1 ? "" : "s"}</span>
           </div>
-          <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
+          <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-4">
             {list.map((item) => {
               const sceneId = item.kind === "theme" ? item.id.replace("scene-", "") : null;
               const label = sceneId ? (SCENES.find((s) => s.id === sceneId)?.label ?? item.name) : item.name;
@@ -578,6 +606,9 @@ function Shop({ r, initials }: { r: R; initials: string }) {
         </section>
         );
       })}
+
+        </div>
+      </div>
 
       <Dialog open={!!inspect} onOpenChange={(open)=>!open && setInspect(null)}>
         <DialogContent className="max-w-md">
