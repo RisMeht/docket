@@ -35,6 +35,8 @@ export function QuickConnect({ host, onToken, onBlocked }: {
   const [addedNow, setAdded] = useState(false);
   const added = addedNow || remembered;
   const [opened, setOpened] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const [stuck, setStuck] = useState(false);
   const mac = useSyncExternalStore(noSubscribe, () => /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent), () => true);
 
   // React refuses javascript: links in JSX, so the href is set directly.
@@ -63,11 +65,28 @@ export function QuickConnect({ host, onToken, onBlocked }: {
   function openCanvas() {
     canvasTab.current = window.open(`https://${host}/`, "docket-canvas");
     setOpened(true);
+    setStuck(false);
   }
+
+  // Back on this tab a while after opening Canvas with nothing received:
+  // say what to check instead of leaving a spinner.
+  useEffect(() => {
+    if (!opened) return;
+    let timer = 0;
+    const back = () => {
+      if (document.visibilityState !== "visible") return;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setStuck(true), 2500);
+    };
+    document.addEventListener("visibilitychange", back);
+    return () => { document.removeEventListener("visibilitychange", back); window.clearTimeout(timer); };
+  }, [opened]);
 
   const step = !added ? 0 : !opened ? 1 : 2;
 
   return (
+    <>
+    {dragging && <div aria-hidden className="qc-drop"><span className="qc-drop-arrow">↑</span> Drop it on your bookmarks bar, right above this page</div>}
     <ol className="quick-connect flex flex-col gap-2.5">
       <li className={cn("qc-step", step === 0 && "is-active", added && "is-done")}>
         <StepMark done={added} n={1} />
@@ -77,7 +96,8 @@ export function QuickConnect({ host, onToken, onBlocked }: {
             <a
               ref={link}
               draggable
-              onDragEnd={(e) => { if (e.dataTransfer.dropEffect !== "none") markAdded(); }}
+              onDragStart={() => setDragging(true)}
+              onDragEnd={(e) => { setDragging(false); if (e.dataTransfer.dropEffect !== "none") markAdded(); }}
               onClick={(e) => { e.preventDefault(); toast("Drag it up to your bookmarks bar instead of clicking it here."); }}
               className="qc-bookmark"
               aria-describedby="qc-bar-hint"
@@ -100,11 +120,17 @@ export function QuickConnect({ host, onToken, onBlocked }: {
         <StepMark done={false} n={3} />
         <div className="min-w-0 flex-1">
           <p className="qc-title">Click <span className="qc-chip"><Bookmark className="size-3.5" weight="bold" /> Connect Docket</span> on Canvas</p>
-          {opened ? <p role="status" className="mt-2 flex items-center gap-2 text-[14px] text-foreground-muted"><Loader2 className="size-4 animate-spin" /> Waiting for Canvas. This tab connects by itself.</p>
+          {opened && stuck ? <div role="status" className="mt-2 rounded-[14px] bg-overlay-hover p-3 text-[14px] leading-relaxed text-foreground-muted">
+              <p className="font-medium text-foreground">Nothing yet. On the Canvas tab, click <b>Connect Docket</b> in your bookmarks bar.</p>
+              <p className="mt-1">Dragged it before today&apos;s update? Drag the button above again so you have the newest one.</p>
+              <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1"><button type="button" onClick={openCanvas} className="font-semibold text-accent hover:underline">Open Canvas again</button><button type="button" onClick={onBlocked} className="font-semibold text-foreground-muted hover:text-foreground hover:underline">Use the guided steps</button></div>
+            </div>
+            : opened ? <p role="status" className="mt-2 flex items-center gap-2 text-[14px] text-foreground-muted"><Loader2 className="size-4 animate-spin" /> Waiting for Canvas. This tab connects by itself.</p>
             : <p className="mt-1.5 text-[14px] text-foreground-muted">Docket makes your Canvas key and comes right back.</p>}
         </div>
       </li>
     </ol>
+    </>
   );
 }
 

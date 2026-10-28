@@ -21,8 +21,8 @@ const env = Object.fromEntries(fs.readFileSync(new URL("../../.env.local", impor
 fs.mkdirSync(OUT, { recursive: true });
 
 const W = 1440, H = 900;
-const browser = await chromium.launch({ executablePath: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", headless: false, args: [`--window-size=${W},${H + 120}`, "--hide-scrollbars", "--force-device-scale-factor=2"] });
-const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 2 });
+const browser = await chromium.launch({ executablePath: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", headless: false, args: [`--window-size=${W},${H + 120}`, "--hide-scrollbars", "--force-device-scale-factor=3"] });
+const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 3 });
 await ctx.addInitScript(() => {
   for (const k of ["docket-tour-seen", "docket-missing-tip-seen", "docket-install-dismissed", "docket-push-prompt-dismissed", "docket-v1-seen", "docket-rewards-tour-seen"]) localStorage.setItem(k, "1");
 });
@@ -86,7 +86,7 @@ cdp.on("Page.screencastFrame", async ({ data, metadata, sessionId }) => {
   frames.push({ file, time: metadata.timestamp });
   await cdp.send("Page.screencastFrameAck", { sessionId }).catch(() => {});
 });
-const start = async () => cdp.send("Page.startScreencast", { format: "jpeg", quality: 94, maxWidth: W * 2, maxHeight: H * 2, everyNthFrame: 1 });
+const start = async () => cdp.send("Page.startScreencast", { format: "jpeg", quality: 94, maxWidth: W * 3, maxHeight: H * 3, everyNthFrame: 1 });
 
 if (process.env.FILM_PROBE) {
   await start();
@@ -98,67 +98,84 @@ if (process.env.FILM_PROBE) {
   process.exit(0);
 }
 
-// The story, about 25 seconds, one small purposeful action at a time:
-// star an assignment (it joins Starred), open it, close it, search for the
-// calendar, look at the week, search for the background, pick a new scene,
-// and land back on Today. Every action is real; the star is undone at the end.
+// The story, about 22 seconds, with a camera that leans in on each action
+// (applied when encoding; see encode-film.swift): star an assignment and
+// watch it join Starred, ask Docket what to do first, jump to the calendar,
+// switch the background, and come back to Today. The star is undone.
 const home = { x: 1180, y: 760 };
 const pause = ms => page.waitForTimeout(ms);
-async function type(text) { for (const ch of text) { await page.keyboard.type(ch); await pause(55 + Math.random() * 45); } }
-async function palette(query) {
-  await pause(200);
+async function type(text) { for (const ch of text) { await page.keyboard.type(ch); await pause(32 + Math.random() * 30); } }
+async function palette(query, key = "Enter") {
   await page.keyboard.press("Meta+k");
-  await pause(500);
+  await pause(380);
   await type(query);
-  await pause(650);
-  await page.keyboard.press("Enter");
+  await pause(380);
+  await page.keyboard.press(key);
 }
 await start();
 const t0 = Date.now();
-const mark = [];
-const note = label => mark.push({ label, at: (Date.now() - t0) / 1000 });
+const mark = [], camera = [];
+const now = () => (Date.now() - t0) / 1000;
+const note = label => mark.push({ label, at: now() });
+const cam = (x, y, z, dur = 0.9) => camera.push({ at: now(), dur, x, y, z });
 note("today");
-await pause(800);
+await pause(500);
 const row = page.getByText("Cell Respiration Lab").first();
-await glide(...Object.values(await center(row)), 560);
-await pause(240);
+const rowAt = await center(row);
+cam(rowAt.x + 120, rowAt.y - 120, 1.45, 1.0);
+await glide(rowAt.x, rowAt.y, 620);
+await pause(160);
 const star = row.locator("xpath=ancestor::*[.//button[@aria-label='Star' or @aria-label='Unstar']][1]").getByRole("button", { name: /^(Star|Unstar)$/ }).first();
-await clickOn(star, 420);
+await clickOn(star, 360);
 note("starred");
-await pause(1300);
-await clickOn(page.getByText("Gatsby Chapter 9 Response").first(), 620);
-note("open");
-await pause(2300);
+await pause(250);
+cam(1010, 240, 1.6, 0.9);
+await pause(1100);
+cam(720, 450, 1, 0.8);
+await glide(home.x, home.y - 140, 500);
+await palette("what should I do first?", "Tab");
+note("ask");
+cam(720, 330, 1.5, 0.8);
+await pause(3300);
 await page.keyboard.press("Escape");
-note("closed");
-await pause(900);
-await glide(home.x, home.y - 120, 500);
+cam(720, 450, 1, 0.7);
+await pause(300);
 await palette("calendar");
 note("calendar");
-await pause(2600);
+await pause(500);
+cam(600, 420, 1.2, 1.2);
+await pause(1500);
+cam(720, 450, 1, 0.6);
 await palette("background");
 note("customize");
-await pause(1300);
+await pause(700);
 const tile = page.locator('[data-scene="forest"]').first();
 await tile.scrollIntoViewIfNeeded().catch(() => {});
-await clickOn(tile, 640);
+await pause(250);
+const tileAt = await center(tile);
+cam(tileAt.x - 60, tileAt.y - 40, 1.4, 0.9);
+await clickOn(tile, 520);
 note("scene");
-await pause(1500);
+await pause(1000);
+cam(720, 450, 1, 0.8);
 await page.keyboard.press("Escape");
-await pause(500);
+await pause(350);
 await palette("today");
 note("back to today");
-await pause(1600);
-await glide(...Object.values(await center(row)), 600);
-await pause(220);
-await clickOn(star, 380);
-note("unstarred");
-await pause(1000);
-await glide(home.x, home.y, 620);
 await pause(900);
+const rowAgain = await center(row);
+cam(rowAgain.x + 120, rowAgain.y - 120, 1.35, 0.9);
+await glide(rowAgain.x, rowAgain.y, 560);
+await pause(140);
+await clickOn(star, 320);
+note("unstarred");
+await pause(500);
+cam(720, 450, 1, 0.9);
+await glide(home.x, home.y, 600);
+await pause(700);
 await cdp.send("Page.stopScreencast");
 
 const t = frames[0].time;
-fs.writeFileSync(path.join(OUT, "manifest.json"), JSON.stringify({ frames: frames.map(f => ({ file: f.file, time: +(f.time - t).toFixed(4) })), marks: mark }, null, 1));
+fs.writeFileSync(path.join(OUT, "manifest.json"), JSON.stringify({ frames: frames.map(f => ({ file: f.file, time: +(f.time - t).toFixed(4) })), marks: mark, camera, cssWidth: W }, null, 1));
 console.log(`Recorded ${frames.length} frames over ${(frames.at(-1).time - t).toFixed(1)}s`);
 await browser.close();

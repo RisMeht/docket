@@ -29,3 +29,12 @@ describe("Connect Docket bookmark", () => {
     expect(isCanvasTokenMessage(null)).toBe(false);
   });
 });
+
+describe("Connect Docket script", () => {
+  it("accepts the token Canvas returns as visible_token", async () => {
+    const { bookmarkletScript } = await import("@/lib/canvas/bookmarklet");
+    const code = bookmarkletScript("https://docketplanner.me");
+    expect(code).toContain("visible_token");
+    expect(() => new Function(code)).not.toThrow();
+  });
+});

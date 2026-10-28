@@ -41,7 +41,8 @@ for(var i=0;i<days.length;i++){
 var at=new Date(Date.now()+days[i]*864e5);at.setHours(23,0,0,0);
 var r=await fetch("/api/v1/users/self/tokens",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json",Accept:"application/json","X-CSRF-Token":csrf},body:JSON.stringify({token:{purpose:"Docket",expires_at:at.toISOString()}})}).catch(function(){return null;});
 if(r&&r.ok){var j=await r.json().catch(function(){return {};});
-if(j&&typeof j.token==="string"&&j.token.indexOf("~")>0){var y=at.getFullYear(),mo=String(at.getMonth()+1).padStart(2,"0"),d=String(at.getDate()).padStart(2,"0");
+var tok=j&&[j.token,j.visible_token].filter(function(v){return typeof v==="string"&&/^\\d+~[A-Za-z0-9]{40,}$/.test(v);})[0];
+if(tok){j.token=tok;var y=at.getFullYear(),mo=String(at.getMonth()+1).padStart(2,"0"),d=String(at.getDate()).padStart(2,"0");
 send({token:j.token,host:location.host,expires:y+"-"+mo+"-"+d});return;}}
 last=r?String(r.status):"network";if(r&&(r.status===401||r.status===403))break;}
 say("Your school doesn't let Docket make a token here. Go back to Docket for the other way.");
@@ -49,10 +50,21 @@ send({error:"blocked-"+last,host:location.host});setTimeout(function(){box.remov
 })();`;
 }
 
-/** The `javascript:` link to drag to the bookmarks bar. */
+/** The whole connect script on one line, served at /connect-docket.js. */
+export function bookmarkletScript(docketOrigin: string) {
+  return script(docketOrigin).split("\n").join("");
+}
+
+/**
+ * The `javascript:` link to drag to the bookmarks bar. It loads the latest
+ * script from Docket, so a saved bookmark picks up fixes without being
+ * dragged again, and runs its own built-in copy where a school's Canvas
+ * doesn't allow outside scripts.
+ */
 export function bookmarkletHref(docketOrigin: string) {
-  const oneLine = script(docketOrigin).split("\n").join("");
-  return `javascript:${encodeURIComponent(oneLine)}`;
+  const inline = bookmarkletScript(docketOrigin);
+  const loader = `(function(){var s=document.createElement("script");s.src=${JSON.stringify(docketOrigin + "/connect-docket.js")}+"?v="+Date.now();s.onerror=function(){${inline}};document.body.appendChild(s);})();`;
+  return `javascript:${encodeURIComponent(loader)}`;
 }
 
 export function isCanvasTokenMessage(data: unknown): data is CanvasTokenMessage {

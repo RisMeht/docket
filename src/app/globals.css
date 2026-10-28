@@ -5504,3 +5504,9 @@ html[data-perf="lite"] .nav-row::after, html[data-perf="lite"] :is(.glass-pill, 
 @media (prefers-reduced-motion: reduce) { .cd-drag, .cd-cursor, .cd-docket, .cd-canvas, .cd-bm, .cd-toast { transition: none; } .cd-done, .cd-check { animation: none; } }
 .cd-brand { display: flex; align-items: center; gap: 1.6cqw; font-size: 3.6cqw; font-weight: 650; letter-spacing: -0.03em; }
 .cd-brand svg { width: 4.6cqw; height: 4.6cqw; }
+/* While "Connect Docket" is being dragged: point at the bookmarks bar. */
+.qc-drop { position: fixed; z-index: 100; left: 50%; top: 10px; translate: -50% 0; display: flex; align-items: center; gap: 10px; border-radius: 999px; background: var(--accent); color: var(--accent-foreground); padding: 12px 22px; font-size: 15px; font-weight: 650; box-shadow: 0 16px 40px -14px var(--accent); animation: qc-drop-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both; pointer-events: none; }
+.qc-drop-arrow { display: inline-block; font-size: 20px; animation: qc-drop-bob 900ms ease-in-out infinite; }
+@keyframes qc-drop-in { from { opacity: 0; translate: -50% -12px; } }
+@keyframes qc-drop-bob { 50% { translate: 0 -5px; } }
+@media (prefers-reduced-motion: reduce) { .qc-drop, .qc-drop-arrow { animation: none; } }

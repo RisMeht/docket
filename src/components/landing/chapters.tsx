@@ -3,13 +3,13 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { motion, useInView, useMotionTemplate, useScroll, useSpring, useTransform, type MotionValue } from "framer-motion";
-import { ArrowRight, Bell, Check, CheckCircle2, FileText, Loader2, Play, Search, Sparkles, Star, Upload } from "@/components/icons";
+import { ArrowRight, Bell, BookOpen, CalendarDays, Check, CheckCircle2, FileText, GraduationCap, Loader2, Mail, MessageSquare, Play, Search, Sparkles, Star, Upload } from "@/components/icons";
 import { HeroProductVideo } from "@/components/landing/hero-video";
 import { useLandingMotion, useLandingSequence } from "@/components/landing/landing-motion";
 import { ConnectDemo } from "@/components/onboarding/connect-demo";
-import { HandWithCheck, StudentPeek } from "@/components/landing/art";
+import { HandWithCheck, PaperPlane, Sparkle, SpotAsk, SpotChecklist, SpotGrade, SpotUpload, StudentPeek } from "@/components/landing/art";
 import { DocketMark } from "@/components/logo";
 import { cn } from "@/lib/utils";
 
@@ -106,7 +106,10 @@ export function LandingHeroSection() {
   const transform = useMotionTemplate`perspective(2000px) rotateX(${tilt}deg) scale(${scale})`;
   return (
     <section id="top" className="lp-hero">
-      <div className="lp-wrap text-center">
+      <div className="lp-wrap relative text-center">
+        <PaperPlane aria-hidden className="lp-doodle lp-doodle-plane" />
+        <Sparkle aria-hidden className="lp-doodle lp-doodle-spark" />
+        <Sparkle aria-hidden color="#4c7eff" className="lp-doodle lp-doodle-spark2" />
         <Rise><Headline /></Rise>
         <Rise delay={90}><p className="lp-lede">Assignments, grades and teacher updates from Canvas, sorted into one calm planner. Connect in three clicks.</p></Rise>
         <Rise delay={160} className="mt-8 flex flex-wrap items-center justify-center gap-3">
@@ -275,10 +278,10 @@ function AskTile() {
   );
 }
 
-function Tile({ title, text, children, className, delay }: { title: string; text: string; children: ReactNode; className?: string; delay?: number }) {
+function Tile({ title, text, children, className, delay, art }: { title: string; text: string; children: ReactNode; className?: string; delay?: number; art?: ReactNode }) {
   return (
     <Rise delay={delay} className={cn("lp-tile", className)}>
-      <div className="lp-tile-copy"><h3>{title}</h3><p>{text}</p></div>
+      <div className="lp-tile-copy">{art && <span className="lp-tile-art" aria-hidden>{art}</span>}<h3>{title}</h3><p>{text}</p></div>
       <div className="lp-tile-demo">{children}</div>
     </Rise>
   );
@@ -290,11 +293,11 @@ export function LandingBento() {
       <div className="lp-wrap">
         <SectionHead title="Everything Canvas sends you, made clear." text="Docket reads your classes and lays out the week. Try it: change a line on the left." />
         <div className="lp-bento">
-          <Tile className="lp-span-4" title="Sorted by when it's due" text="Every class in one list, grouped by day. Type like Canvas, read like Docket." ><SorterTile /></Tile>
-          <Tile className="lp-span-2" delay={80} title="Turn it in from here" text="Files, text and links go straight to Canvas."><TurnInTile /></Tile>
-          <Tile className="lp-span-2" title="Star what matters" text="Starred work waits at the top until it's done."><StarTile /></Tile>
-          <Tile className="lp-span-2" delay={80} title="Grades at a glance" text="Every class's grade, the moment it's posted."><GradesTile /></Tile>
-          <Tile className="lp-span-2" delay={160} title="Ask Docket" text="Plain questions, straight answers about your work."><AskTile /></Tile>
+          <Tile className="lp-span-4" art={<SpotChecklist />} title="Sorted by when it's due" text="Every class in one list, grouped by day. Type like Canvas, read like Docket." ><SorterTile /></Tile>
+          <Tile className="lp-span-2" delay={80} art={<SpotUpload />} title="Turn it in from here" text="Files, text and links go straight to Canvas."><TurnInTile /></Tile>
+          <Tile className="lp-span-2" art={<Sparkle color="#f5b400" />} title="Star what matters" text="Starred work waits at the top until it's done."><StarTile /></Tile>
+          <Tile className="lp-span-2" delay={80} art={<SpotGrade />} title="Grades at a glance" text="Every class's grade, the moment it's posted."><GradesTile /></Tile>
+          <Tile className="lp-span-2" delay={160} art={<SpotAsk />} title="Ask Docket" text="Plain questions, straight answers about your work."><AskTile /></Tile>
         </div>
       </div>
     </section>
@@ -306,7 +309,7 @@ export function LandingBento() {
 const STATEMENT = "Docket does the busywork. It reads Canvas for you, sorts every class by what's due and tells you what changed, so you can just do the work.";
 
 function Word({ word, i, n, progress }: { word: string; i: number; n: number; progress: MotionValue<number> }) {
-  const opacity = useTransform(progress, [i / n, (i + 1) / n], [0.22, 1]);
+  const opacity = useTransform(progress, [i / n, (i + 1) / n], [0.3, 1]);
   return <motion.span style={{ opacity }}>{word} </motion.span>;
 }
 
@@ -362,13 +365,47 @@ function SceneTile() {
   );
 }
 
+/* Canvas on one side, Docket on the other, and everything flowing across. */
+const FLOW = [
+  { label: "Assignments", Icon: BookOpen },
+  { label: "Grades", Icon: GraduationCap },
+  { label: "Announcements", Icon: MessageSquare },
+  { label: "Messages", Icon: Mail },
+  { label: "Due dates", Icon: CalendarDays },
+  { label: "Files", Icon: FileText },
+];
+function SyncBeam() {
+  return (
+    <div className="lp-sync" aria-label="Docket brings assignments, grades, announcements, messages, due dates and files over from Canvas.">
+      <div className="lp-sync-node"><span className="lp-sync-canvas"><GraduationCap className="size-7" weight="bold" /></span><b>Your school&apos;s Canvas</b></div>
+      <div className="lp-sync-track" aria-hidden>
+        <span className="lp-sync-line" />
+        <span className="lp-sync-pulse" />
+        {FLOW.map(({ label, Icon }, i) => <span key={label} className="lp-sync-chip" style={{ "--i": i } as CSSProperties}><Icon className="size-3.5" />{label}</span>)}
+      </div>
+      <div className="lp-sync-node"><span className="lp-sync-docket"><DocketMark size={44} /></span><b>Docket</b></div>
+    </div>
+  );
+}
+
+/** Linear-style: a soft light follows the pointer across dark tiles. */
+function spotlight(e: PointerEvent<HTMLElement>) {
+  for (const tile of Array.from(e.currentTarget.children) as HTMLElement[]) {
+    const r = tile.getBoundingClientRect();
+    tile.style.setProperty("--mx", `${e.clientX - r.left}px`);
+    tile.style.setProperty("--my", `${e.clientY - r.top}px`);
+  }
+}
+
 export function LandingDark() {
   return (
     <section className="lp-dark">
       <div className="lp-glow" aria-hidden />
+      <div className="lp-gridlines" aria-hidden />
       <div className="lp-wrap">
         <Statement />
-        <div className="lp-dk-grid">
+        <Rise className="mt-20"><SyncBeam /></Rise>
+        <div className="lp-dk-grid" onPointerMove={spotlight}>
           <Rise className="lp-dk-tile"><PaletteTile /><h3>Find anything with ⌘K</h3><p>Classes, assignments, files and pages, in one search.</p></Rise>
           <Rise delay={80} className="lp-dk-tile"><UpdatesTile /><h3>Know what changed</h3><p>Teacher posts, new grades and moved due dates, as they happen.</p></Rise>
           <Rise delay={160} className="lp-dk-tile"><SceneTile /><h3>Make it yours</h3><p>Thirty painted scenes behind clear glass. Light or dark.</p></Rise>
