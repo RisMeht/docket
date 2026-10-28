@@ -267,6 +267,25 @@ function LivePreview({ compact = false }: { compact?: boolean }) {
   );
 }
 
+const SECTION_GROUPS = [
+  { label: "Everywhere", items: [
+    { value: "appearance", label: "Background", hint: "Theme, light or dark, accent" },
+    { value: "material", label: "Glass", hint: "How see-through panels are" },
+    { value: "display", label: "Text & spacing", hint: "Room between tasks, corners" },
+  ] },
+  { label: "Pages", items: [
+    { value: "today", label: "Today", hint: "Cards beside your week" },
+    { value: "sidebar", label: "Sidebar", hint: "Shortcuts and class order" },
+  ] },
+] as const satisfies readonly { label: string; items: readonly { value: CustomizationSection; label: string; hint: string }[] }[];
+const SECTION_META: Record<CustomizationSection, { label: string; scope: string }> = {
+  appearance: { label: "Background", scope: "Everywhere in Docket" },
+  material: { label: "Glass", scope: "Everywhere in Docket" },
+  display: { label: "Text & spacing", scope: "Everywhere in Docket" },
+  today: { label: "Today page", scope: "Only the Today page" },
+  sidebar: { label: "Sidebar", scope: "The sidebar on computers" },
+};
+
 export function CustomizeDashboardDialog({
   open,
   onOpenChange,
@@ -328,18 +347,17 @@ export function CustomizeDashboardDialog({
         <aside className="flex shrink-0 flex-col gap-4 border-b border-border bg-overlay-hover/40 p-4 md:w-[270px] lg:w-[320px] md:border-b-0 md:border-r md:p-5">
           <div>
             <DialogTitle className="text-[20px] font-semibold tracking-tight">Customize Docket</DialogTitle>
-            <p className="mt-0.5 text-[13px] text-foreground-muted">Background, sidebar and Today. Everything saves as you go.</p>
+            <p className="mt-0.5 text-[13px] text-foreground-muted">Changes show right away and save on this browser.</p>
           </div>
-          <nav aria-label="Customization sections" className="grid grid-cols-3 gap-1.5 md:grid-cols-1">
-            {([
-              ["appearance", "Background", "Themes, photos and color"],
-              ["material", "Glass", "Transparency and depth"],
-              ["today", "Today", "Choose what you see"],
-              ["sidebar", "Sidebar", "Pages and class order"],
-              ["display", "Text & spacing", "Readability and density"],
-            ] as const).map(([value, label, hint]) => <button key={value} type="button" aria-pressed={section === value} onClick={() => setSection(value)} className={cn("hover-surface min-w-0 rounded-[14px] px-3 py-2 text-left", section === value ? "bg-accent-soft text-accent" : "text-foreground-muted")}>
-              <span className="block text-[13px] font-semibold">{label}</span><span className="mt-0.5 hidden text-[11px] text-foreground-muted md:block">{hint}</span>
-            </button>)}
+          {/* Grouped by what a change touches, so it's clear before you
+              change it: the whole app, or one page. */}
+          <nav aria-label="Customization sections" className="flex gap-1.5 overflow-x-auto [scrollbar-width:none] md:flex-col md:gap-4 md:overflow-visible">
+            {SECTION_GROUPS.map(group => <div key={group.label} className="contents md:flex md:flex-col md:gap-1">
+              <p className="hidden px-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-foreground-subtle md:block">{group.label}</p>
+              {group.items.map(item => <button key={item.value} type="button" aria-current={section === item.value ? "page" : undefined} onClick={() => setSection(item.value)} className={cn("nav-row min-w-0 shrink-0 rounded-[12px] px-3 py-2 text-left", section === item.value ? "text-foreground" : "text-foreground-muted hover:text-foreground")}>
+                <span className="block whitespace-nowrap text-[13px] font-semibold">{item.label}</span><span className="mt-0.5 hidden text-[11px] text-foreground-muted md:block">{item.hint}</span>
+              </button>)}
+            </div>)}
           </nav>
           {section === "material" && <div className="flex h-[104px] shrink-0 flex-col md:hidden"><LivePreview compact /></div>}
           <div className="hidden min-h-0 flex-1 md:flex md:flex-col">
@@ -353,6 +371,10 @@ export function CustomizeDashboardDialog({
             <X className="size-3.5" />
           </DialogClose>
           <ContentTransition key={section} id={section} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-6 pt-5 md:px-7">
+            <div className="mb-6 pr-10">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-foreground-subtle">{SECTION_META[section].scope}</p>
+              <h2 className="mt-1 text-[20px] font-semibold tracking-tight text-foreground">{SECTION_META[section].label}</h2>
+            </div>
             {section === "sidebar" ? <SidebarSettings courses={courses.filter(course => course.isActive && !course.archived)} showRewards={rewards.enabled} /> : section === "appearance" ? (
               <div className="flex flex-col gap-7">
                 <Group title="Panel brightness">
@@ -398,7 +420,7 @@ export function CustomizeDashboardDialog({
               <DisplayControls value={display} update={updateDisplay} />
             ) : (
               <div className="flex flex-col gap-7">
-                <Group title="On your Today page" hint={`${shownWidgets} of ${WIDGET_ROWS.length} showing`}>
+                <Group title="Cards beside your week" hint={`${shownWidgets} of ${WIDGET_ROWS.length} showing`}>
                   <div className="flex flex-col gap-2.5">
                     {WIDGET_ROWS.map((row) => {
                       const Icon = WIDGET_ICONS[row.key];

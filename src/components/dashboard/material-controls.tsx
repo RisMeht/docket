@@ -1,7 +1,8 @@
 "use client";
 
-import type { CSSProperties } from "react";
-import { Check } from "@/components/icons";
+import { useState, type CSSProperties } from "react";
+import { Check, ChevronDown } from "@/components/icons";
+import { cn } from "@/lib/utils";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { DEFAULT_MATERIAL, MATERIAL_PRESETS, type DisplayPreferences } from "@/lib/display-settings";
 
@@ -23,13 +24,16 @@ function RangeSetting({ label, description, value, min = 0, max = 100, onChange,
   </label>;
 }
 
+const matchesPreset = (value: DisplayPreferences) => MATERIAL_PRESETS.some((preset) => Object.entries(preset.settings).every(([key, setting]) => value[key as keyof DisplayPreferences] === setting));
+
 export function MaterialControls({ value, update }: { value: DisplayPreferences; update: (patch: Partial<DisplayPreferences>) => void }) {
   const isCustomTint = /^#[0-9a-f]{6}$/i.test(value.glassTint);
+  const [fineTune, setFineTune] = useState(() => !matchesPreset(value));
   const activePreset = MATERIAL_PRESETS.find((preset) => Object.entries(preset.settings).every(([key, setting]) => value[key as keyof DisplayPreferences] === setting));
   return <div className="flex flex-col gap-7">
     <div>
       <div className="mb-4 flex items-start justify-between gap-3 pr-8">
-        <div><h3 className="text-[20px] font-semibold tracking-tight">Liquid glass</h3><p className="mt-1 max-w-sm text-[13px] leading-relaxed text-foreground-muted">Start with a finish, then make it your own.</p></div>
+        <p className="max-w-sm text-[13px] leading-relaxed text-foreground-muted">Pick a finish. Each one balances how much of your background shows through with how easy text is to read.</p>
         <span className="shrink-0 rounded-full bg-overlay-hover px-2.5 py-1 text-[11px] font-medium text-foreground-muted">{activePreset?.label ?? "Custom"}</span>
       </div>
       <div className="grid grid-cols-2 gap-2.5" role="group" aria-label="Glass presets">
@@ -45,6 +49,13 @@ export function MaterialControls({ value, update }: { value: DisplayPreferences;
         </button>)}
       </div>
     </div>
+    {/* Presets cover most people; the individual controls are one step away. */}
+    <button type="button" aria-expanded={fineTune} onClick={() => setFineTune(open => !open)} className="hover-surface -mx-2 flex items-center justify-between rounded-[12px] border-t border-border px-2 pb-1 pt-4 text-left">
+      <span><span className="block text-[14px] font-semibold">Fine-tune</span><span className="mt-0.5 block text-[12px] text-foreground-muted">Transparency, blur, reflections, depth and tint</span></span>
+      <ChevronDown className={cn("size-4 shrink-0 text-foreground-muted transition-transform duration-200", fineTune && "rotate-180")} />
+    </button>
+    <div className={cn("-mt-4 grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]", fineTune ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0")} inert={!fineTune}>
+      <div className="flex min-h-0 flex-col gap-7 overflow-hidden pt-4">
     <section className="flex flex-col gap-5 border-t border-border pt-5">
       <div><h4 className="text-[14px] font-semibold">Material</h4><p className="mt-1 text-[12px] leading-relaxed text-foreground-muted">Floating controls feel lighter. Reading panels keep a little more substance.</p></div>
       <SlidingSegment fill size="sm" value={value.panels} onChange={(panels) => update({ panels })} options={[{ value: "glass", label: "Liquid glass" }, { value: "frosted", label: "Frosted" }]} />
@@ -67,6 +78,8 @@ export function MaterialControls({ value, update }: { value: DisplayPreferences;
       </div>
       <RangeSetting label="Tint strength" max={18} value={value.glassTintStrength} onChange={(glassTintStrength) => update({ glassTintStrength })} />
     </section>
+      </div>
+    </div>
     <button type="button" onClick={() => update(DEFAULT_MATERIAL)} className="self-start rounded-full border border-border-strong px-4 py-2 text-[13px] font-medium text-foreground-muted transition-colors hover:bg-overlay-hover">Reset glass settings</button>
   </div>;
 }

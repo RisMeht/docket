@@ -5256,21 +5256,53 @@ html[data-material] .ai-panel > .assistant-surface {
 
 /* Hover feedback has its own paint layer. Entering/leaving a target only
    retargets opacity; it never rebuilds the glass rim or filters its text.
-   A short intent delay ignores incidental passes across a large nav row.
+   Quick in, quicker out: a slow fade-out left two or three neighbours lit
+   behind the pointer as it crossed a row of tiles (Rewards, Oct 27 video).
    Layered so `absolute`/`fixed`/`sticky` utilities still win over relative. */
 @layer components {
-  .hover-surface, .hover-surface-strong { position:relative; isolation:isolate; }
-  .hover-surface::before, .hover-surface-strong::before {
+  .hover-surface, .hover-surface-strong, .nav-row { position:relative; isolation:isolate; }
+  .hover-surface::before, .hover-surface-strong::before, .nav-row::before {
     content:""; position:absolute; inset:0; z-index:-1;
     border-radius:inherit; background:var(--overlay-hover);
     opacity:0; pointer-events:none;
-    transition:opacity 180ms ease-out;
+    transition:opacity 120ms ease-out;
   }
   .hover-surface-strong::before { background:var(--overlay-hover-strong); }
   @media(hover:hover) and (pointer:fine) {
-    :is(.hover-surface, .hover-surface-strong):not(:disabled):not([aria-disabled="true"]):not([aria-pressed="true"]):not([aria-current="page"]):hover::before {
-      opacity:.7; transition-delay:45ms;
+    :is(.hover-surface, .hover-surface-strong):not(:disabled):not([aria-disabled="true"]):not([aria-pressed="true"]):not([aria-current="page"]):hover::before,
+    .nav-row:hover::before {
+      opacity:.8; transition-duration:70ms; transition-delay:20ms;
     }
   }
-  @media(prefers-reduced-motion:reduce) { :is(.hover-surface, .hover-surface-strong)::before { transition:none!important; } }
+
+  /* Selected navigation row (sidebar). Each row owns its raised fill and
+     crossfades it in place, the way Notion and Linear do. This replaced one
+     shared pill that glided between rows: it started late, crossed other
+     labels, and the clicked row's hover fill vanished before it arrived. */
+  .nav-row::after {
+    content:""; position:absolute; inset:0; z-index:-1;
+    border-radius:inherit; pointer-events:none; opacity:0;
+    background:
+      linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,.12) 60%),
+      color-mix(in srgb, var(--background) 72%, transparent);
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,.95),
+      inset 0 0 0 .5px rgba(255,255,255,.6),
+      0 1px 2px rgba(15,23,42,.1),
+      0 6px 18px -6px rgba(15,23,42,.22);
+    transition:opacity 110ms ease-out;
+  }
+  :root[data-theme="dark"] .nav-row::after {
+    background:
+      linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.03) 60%),
+      color-mix(in srgb, var(--foreground) 12%, transparent);
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,.22),
+      inset 0 0 0 .5px rgba(255,255,255,.12),
+      0 1px 2px rgba(0,0,0,.35),
+      0 6px 18px -6px rgba(0,0,0,.5);
+  }
+  .nav-row[aria-current="page"]::after { opacity:1; transition-duration:150ms; }
+
+  @media(prefers-reduced-motion:reduce) { :is(.hover-surface, .hover-surface-strong, .nav-row)::before, .nav-row::after { transition:none!important; } }
 }

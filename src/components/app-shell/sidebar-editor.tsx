@@ -35,8 +35,7 @@ export function SidebarSettings({ courses, showRewards }: { courses: { id: strin
   const move = (from: number, to: number) => { const label = section === "shortcuts" ? SIDEBAR_PAGES.find(page => page.id === prefs.shortcuts[from])!.label : ordered[from].courseCode || ordered[from].name; update(section === "shortcuts" ? { shortcuts: moveSidebarItem(prefs.shortcuts, from, to) } : { classOrder: moveSidebarItem(classIds, from, to) }); setAnnouncement(`${label} moved to position ${to + 1}.`); };
   return <div className="flex min-w-0 flex-col">
       <header className="shrink-0 pb-4 pr-8">
-        <h3 className="text-[17px] font-semibold">Your sidebar</h3>
-        <p className="mt-1 text-[13px] text-foreground-muted">Keep the pages you use. Put them in the order that feels right.</p>
+        <p className="text-[13px] text-foreground-muted">Keep the pages you use. Put them in the order that feels right.</p>
         <div className="mt-5"><SlidingSegment value={section} onChange={setSection} options={[{ value: "shortcuts", label: "Shortcuts" }, { value: "classes", label: "Classes" }]} /></div>
       </header>
       <motion.div layoutScroll className="min-w-0 pb-5">

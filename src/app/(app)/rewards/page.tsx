@@ -7,7 +7,7 @@ import { Suspense, useMemo, useRef, useState } from "react";
 import { DateTime } from "luxon";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, Lock, Play, Search, Eye, ChevronDown, ArrowRight, ShoppingBag, TrendingUp, ShieldCheck, Users, Star, Gift } from "@/components/icons";
+import { Check, Lock, Play, Search, Eye, ArrowRight, HelpCircle, Settings, ShoppingBag, TrendingUp, ShieldCheck, Users, Star, Gift } from "@/components/icons";
 import { LoadError } from "@/components/load-error";
 import { LeagueTab } from "@/components/rewards/league-tab";
 import { InviteHub } from "@/components/rewards/invite-hub";
@@ -16,7 +16,6 @@ import { RewardsSettings } from "@/components/rewards/settings-panel";
 import { playRewardSound } from "@/lib/rewards/sounds";
 import { playFx } from "@/lib/rewards/fx";
 import { PageHeading } from "@/components/page-heading";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { AnimatedNumber } from "@/components/motion/animated-number";
 import { Crystal, Flame, Gem, GemAmount, Medal, tierFor } from "@/components/rewards/art";
@@ -55,6 +54,8 @@ function Rewards() {
   const tab: Tab = TABS.includes(asked as Tab) ? asked as Tab : "shop";
   const setTab = (value: Tab) => window.history.pushState(null, "", value === "shop" ? "/rewards" : `/rewards?tab=${value}`);
   const [prefsOpen, setPrefsOpen] = useState(false);
+  // Milestones and History are views of Progress, so Progress stays lit.
+  const section: Tab = tab === "badges" || tab === "history" ? "overview" : tab;
   const initials = (me?.user?.name ?? "?").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("");
 
   if (r.error && !r.state) return <div className="px-4 py-6"><LoadError title="Rewards" retry={r.retry} /></div>;
@@ -91,58 +92,56 @@ function Rewards() {
 
   return (
     <div className="mx-auto flex w-full max-w-[1080px] flex-col gap-5 px-4 pb-16 pt-5 md:px-8 md:pt-7">
-      <header className="reward-glass reward-hero-calm overflow-hidden rounded-[28px] p-4 sm:p-5">
-        <div className="flex items-center justify-between gap-3">
-          <div className="min-w-0 flex-1">
-            <h1 className="whitespace-nowrap text-[26px] font-semibold leading-tight tracking-[-0.035em] text-foreground sm:text-[30px]">Rewards</h1>
+      {/* One card answers the four questions a student has here: what this
+          is, what I have, how close I am, where to go next. Six destinations
+          sit inside it; Milestones and History live under Progress. */}
+      <header className="reward-glass reward-hero-calm overflow-hidden rounded-[28px]">
+        <div className="p-4 sm:p-5">
+          <div className="flex items-center justify-between gap-3">
+            <h1 className="min-w-0 flex-1 text-[26px] font-semibold leading-tight tracking-[-0.035em] text-foreground sm:text-[30px]">Rewards</h1>
+            <div className="flex shrink-0 items-center gap-1.5">
+              <button type="button" onClick={() => setTab("shop")} aria-label={`${r.balance} gems. Open the Shop`} className="hover-surface flex min-h-10 items-center gap-1.5 rounded-full bg-accent-soft px-3">
+                <Gem className="size-[18px]" />
+                <span className="text-[16px] font-semibold tabular-nums text-foreground"><AnimatedNumber value={r.balance} /></span>
+                <span className="hidden text-[12px] font-medium text-foreground-muted sm:inline">gems</span>
+              </button>
+              <button type="button" onClick={() => openUi("rewards-tour")} aria-label="How Rewards works" title="How Rewards works" className="hover-surface flex size-10 items-center justify-center rounded-full text-foreground-muted hover:text-foreground"><HelpCircle className="size-[18px]" /></button>
+              <button type="button" onClick={() => setPrefsOpen(true)} aria-label="Rewards settings" title="Rewards settings" className="hover-surface flex size-10 items-center justify-center rounded-full text-foreground-muted hover:text-foreground"><Settings className="size-[18px]" /></button>
+            </div>
           </div>
-          <div className="flex shrink-0 items-center gap-2 rounded-full bg-accent-soft px-3 py-2">
-            <Gem className="size-5" />
-            <p className="text-[18px] font-semibold tabular-nums text-foreground"><AnimatedNumber value={r.balance} /> <span className="text-[12px] font-medium text-foreground-muted">gems</span></p>
-          </div>
+          <p className="mt-1.5 max-w-[60ch] text-[14px] leading-relaxed text-foreground-muted">Finishing schoolwork earns <span className="font-semibold text-foreground">XP</span>, which raises your level, and <span className="font-semibold text-foreground">gems</span>, which you spend in the Shop.</p>
+          <button onClick={() => setTab("overview")} aria-label="View your progress and daily goals" className="hover-surface mt-3 flex w-full items-center gap-3 rounded-2xl p-1 text-left">
+            <LevelRing level={p.level} progress={p.levelProgress} size={40} stroke={3}>
+              <RewardAvatar initials={initials} icon={r.equipped.icon} frame={r.equipped.frame} className="size-6" />
+            </LevelRing>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-[12px]">
+                <span className="font-semibold text-foreground">Level {p.level} · {p.levelTitle}</span>
+                <span className="tabular-nums text-foreground-muted">{p.levelTo - p.earned} XP to level {p.level + 1}</span>
+              </div>
+              <div className="reward-track mt-2 h-1.5 overflow-hidden rounded-full" role="progressbar" aria-label="Progress to next level" aria-valuenow={Math.round(p.levelProgress * 100)} aria-valuemin={0} aria-valuemax={100}>
+                <motion.span className="reward-fill block h-full w-full origin-left rounded-full bg-accent" initial={false} animate={{ transform: `scaleX(${Math.max(.03, p.levelProgress)})` }} transition={SPRING} />
+              </div>
+            </div>
+            <ArrowRight className="size-4 shrink-0 text-foreground-muted" />
+          </button>
         </div>
-        <p className="mt-2 text-[14px] leading-relaxed text-foreground-muted">Finish work. Earn gems. Make Docket yours.</p>
-        <button onClick={() => setTab("overview")} aria-label="View your progress and daily goals" className="mt-3 flex w-full items-center gap-3 rounded-2xl p-1 text-left transition-colors hover-surface">
-          <LevelRing level={p.level} progress={p.levelProgress} size={40} stroke={3}>
-            <RewardAvatar initials={initials} icon={r.equipped.icon} frame={r.equipped.frame} className="size-6" />
-          </LevelRing>
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-[12px]">
-              <span className="font-semibold text-foreground">Level {p.level} · {p.levelTitle}</span>
-              <span className="tabular-nums text-foreground-muted">{p.levelTo - p.earned} XP to level {p.level + 1}</span>
-            </div>
-            <div className="reward-track mt-2 h-1.5 overflow-hidden rounded-full" role="progressbar" aria-label="Progress to next level" aria-valuenow={Math.round(p.levelProgress * 100)} aria-valuemin={0} aria-valuemax={100}>
-              <motion.span className="reward-fill block h-full w-full origin-left rounded-full bg-accent" initial={false} animate={{ transform: `scaleX(${Math.max(.03, p.levelProgress)})` }} transition={SPRING} />
-            </div>
-          </div>
-          <ArrowRight className="size-4 shrink-0 text-foreground-muted" />
-        </button>
+        <nav aria-label="Rewards sections" className="rewards-navigation flex gap-1 overflow-x-auto overscroll-x-contain border-t border-border px-2 py-2 [mask-image:linear-gradient(90deg,#000_88%,transparent)] [scrollbar-width:none] sm:grid sm:grid-cols-6 sm:[mask-image:none]">
+          {MAIN_SECTIONS.map(({ value, label, icon: Icon }) => {
+            const on = section === value;
+            return <button key={value} type="button" onClick={() => setTab(value)} aria-current={on ? "page" : undefined} className={cn("nav-row flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-[14px] px-3 text-[13px] font-semibold whitespace-nowrap", on ? "text-foreground" : "text-foreground-muted hover:text-foreground")}>
+              <Icon className={cn("size-[17px] shrink-0", on && "text-accent")} weight={on ? "bold" : "linear"} />
+              <span>{value === "guide" && !me?.user?.isGuide ? "Docket Guides" : label}</span>
+            </button>;
+          })}
+        </nav>
       </header>
-
-      <nav aria-label="Rewards sections" className="reward-glass rewards-navigation grid grid-cols-3 gap-1.5 rounded-[24px] p-2 sm:grid-cols-6">
-        {MAIN_SECTIONS.map(({ value, label, icon: Icon }) => <button key={value} type="button" onClick={() => setTab(value)} aria-pressed={tab === value} className={cn("reward-destination flex min-h-[56px] min-w-0 flex-col items-center justify-center gap-1.5 rounded-[18px] px-2 py-2 text-center text-[12px] font-semibold leading-tight transition-colors", tab === value ? "bg-accent-soft text-accent" : "text-foreground-muted hover-surface hover:text-foreground")}>
-          <Icon className="size-[19px] shrink-0" weight={tab === value ? "bold" : "linear"} />
-          <span>{value === "guide" && !me?.user?.isGuide ? "Docket Guides" : label}</span>
-        </button>)}
-      </nav>
-      <div className="reward-glass flex flex-wrap items-center justify-between gap-2 rounded-[20px] px-3 py-2">
-        <div className="flex flex-wrap gap-1">
-          <button onClick={() => setTab("badges")} aria-pressed={tab === "badges"} className={cn("min-h-10 rounded-full px-3 text-[13px] font-medium transition-colors hover-surface hover:text-foreground", tab === "badges" ? "bg-accent-soft text-accent" : "text-foreground-muted")}>Milestones <span className="tabular-nums">{earnedBadges}/{p.badges.length}</span></button>
-          <button onClick={() => setTab("history")} aria-pressed={tab === "history"} className={cn("min-h-10 rounded-full px-3 text-[13px] font-medium transition-colors hover-surface hover:text-foreground", tab === "history" ? "bg-accent-soft text-accent" : "text-foreground-muted")}>History</button>
+      {section === "overview" && (
+        <div role="tablist" aria-label="Progress views" className="reward-glass flex w-fit max-w-full gap-1 overflow-x-auto rounded-full p-1">
+          {([["overview", "Overview"], ["badges", `Milestones ${earnedBadges}/${p.badges.length}`], ["history", "History"]] as const).map(([value, label]) =>
+            <button key={value} type="button" role="tab" aria-selected={tab === value} onClick={() => setTab(value)} className={cn("min-h-9 whitespace-nowrap rounded-full px-3.5 text-[13px] font-semibold", tab === value ? "bg-accent-soft text-accent" : "hover-surface text-foreground-muted hover:text-foreground")}>{label}</button>)}
         </div>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <button className="glass-control flex min-h-11 items-center gap-2 rounded-full px-4 text-[13px] font-semibold text-foreground" aria-label="Rewards help and settings">
-              Help & settings
-              <ChevronDown className="size-3.5" />
-            </button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start">
-            <DropdownMenuItem onSelect={() => openUi("rewards-tour")}>How Rewards works</DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => setPrefsOpen(true)}>Rewards settings</DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
+      )}
       <Dialog open={prefsOpen} onOpenChange={setPrefsOpen}>
         <DialogContent className="max-w-md">
           <DialogTitle>Rewards settings</DialogTitle>
@@ -158,7 +157,7 @@ function Rewards() {
 
       <AnimatePresence mode="wait" initial={false}>
         <motion.div key={tab} initial={{ opacity: .96, transform: "translateY(3px)" }} animate={{ opacity: 1, transform: "translateY(0)" }} transition={SPRING} className="flex flex-col gap-5">
-          {tab === "overview" && <><div className="reward-glass rounded-[22px] p-5"><h2 className="text-[20px] font-semibold tracking-tight text-foreground">Your progress</h2><p className="mt-1 text-[14px] text-foreground-muted">Small steps add up. Here’s how you’re doing.</p></div><Overview r={r} /></>}
+          {tab === "overview" && <Overview r={r} />}
           {tab === "league" && <LeagueTab />}
           {tab === "badges" && <Badges r={r} />}
           {tab === "shop" && <Shop r={r} initials={initials} />}
@@ -475,7 +474,6 @@ function Shop({ r, initials }: { r: R; initials: string }) {
             </button>
           ))}
         </div>
-        <button onClick={() => openUi("themes")} className="glass-control ml-auto inline-flex min-h-10 items-center gap-2 rounded-full px-3 text-[12px] font-semibold text-foreground">Background & glass <ArrowRight className="size-3.5" /></button>
         <div className="flex min-w-0 flex-1 basis-[380px] flex-wrap gap-2">
           <label className="glass-field flex min-h-11 min-w-0 flex-1 basis-44 items-center gap-2 rounded-full px-3.5"><Search className="size-4 shrink-0 text-foreground-subtle" /><input value={query} onChange={event => setQuery(event.target.value)} type="search" placeholder="Search the shop" aria-label="Search the shop" className="min-w-0 flex-1 bg-transparent text-[16px] outline-none" /></label>
           <label className="glass-field flex min-h-11 min-w-0 flex-1 basis-44 items-center gap-2 rounded-full pl-4 pr-3 text-[13px] font-medium text-foreground-muted">

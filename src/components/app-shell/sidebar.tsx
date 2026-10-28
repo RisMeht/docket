@@ -22,7 +22,7 @@ import { WorkspaceSwitcher } from "@/components/app-shell/workspace-switcher";
 const MORE = { href: "/more", label: "More", icon: LayoutGrid, tourId: undefined };
 const SETTINGS = { href: "/settings", label: "Settings", icon: Settings, tourId: undefined };
 
-const ROW = "relative z-[1] flex items-center min-h-9 gap-2.5 rounded-[10px] px-3 py-1.5 text-[13px] font-medium transition-colors duration-200";
+const ROW = "flex items-center min-h-9 gap-2.5 rounded-[10px] px-3 py-1.5 text-[13px] font-medium transition-colors duration-200";
 
 function NavLink({
   href,
@@ -49,7 +49,7 @@ function NavLink({
       data-tour={tourId}
       data-active={active || undefined}
       aria-current={active ? "page" : undefined}
-      className={cn(ROW, active ? "text-foreground" : "text-foreground-muted hover-surface hover:text-foreground")}
+      className={cn(ROW, "nav-row", active ? "text-foreground" : "text-foreground-muted hover:text-foreground")}
     >
       <Icon className={cn("size-[17px] shrink-0 transition-colors duration-200", active && "text-accent")} weight={active ? "bold" : "linear"} />
       <span className="min-w-0 flex-1 truncate">{label}</span>
@@ -69,59 +69,21 @@ function NavLink({
 }
 
 /**
- * One raised pill that glides to whichever link is active. It's moved with
- * a CSS transform measured from the link itself — no page-wide layout
- * measuring — so it can't jump when pages change or the list scrolls.
+ * Keeps the selected row in view when the sidebar is scrolled past it. The
+ * selected fill itself lives on each row (`.nav-row` in globals.css) and
+ * crossfades in place, so nothing travels across other labels.
  */
-function PillGroup({ children, className, watch }: { children: ReactNode; className?: string; watch: string }) {
+function NavGroup({ children, className, watch }: { children: ReactNode; className?: string; watch: string }) {
   const ref = useRef<HTMLDivElement>(null);
-  const pillRef = useRef<HTMLSpanElement>(null);
-  const placed = useRef(false);
-
   useLayoutEffect(() => {
-    const box = ref.current;
-    const pill = pillRef.current;
-    if (!box || !pill) return;
-    const place = () => {
-      const el = box.querySelector<HTMLElement>("[data-active]");
-      if (!el) {
-        pill.style.opacity = "0";
-        return;
-      }
-      // Jump into place the first time; glide on every change after.
-      pill.style.transition = placed.current
-        ? "transform var(--motion-content) var(--motion-ease), height var(--motion-content) var(--motion-ease), opacity 200ms ease"
-        : "opacity 200ms ease";
-      pill.style.transform = `translateY(${el.offsetTop}px)`;
-      pill.style.height = `${el.offsetHeight}px`;
-      pill.style.opacity = "1";
-      placed.current = true;
-    };
-    place();
-    // Bring the active item into view if the sidebar is scrolled past it.
-    const el = box.querySelector<HTMLElement>("[data-active]");
-    const scroller = box.closest<HTMLElement>("[data-sidebar-scroll]");
-    if (el && scroller) {
-      const e = el.getBoundingClientRect();
-      const v = scroller.getBoundingClientRect();
-      if (e.top < v.top + 8 || e.bottom > v.bottom - 8) el.scrollIntoView({ block: "nearest", behavior: "smooth" });
-    }
-    const ro = new ResizeObserver(place);
-    ro.observe(box);
-    return () => ro.disconnect();
+    const el = ref.current?.querySelector<HTMLElement>("[data-active]");
+    const scroller = ref.current?.closest<HTMLElement>("[data-sidebar-scroll]");
+    if (!el || !scroller) return;
+    const e = el.getBoundingClientRect();
+    const v = scroller.getBoundingClientRect();
+    if (e.top < v.top + 8 || e.bottom > v.bottom - 8) el.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [watch]);
-
-  return (
-    <div ref={ref} className={cn("relative", className)}>
-      <span
-        ref={pillRef}
-        aria-hidden
-        className="segment-pill pointer-events-none left-0 right-0 top-0 rounded-[10px] opacity-0 will-change-transform"
-        style={{ position: "absolute" }}
-      />
-      {children}
-    </div>
-  );
+  return <div ref={ref} className={className}>{children}</div>;
 }
 
 export function Sidebar() {
@@ -185,7 +147,7 @@ export function Sidebar() {
                     data-active={active || undefined}
                     aria-current={active ? "page" : undefined}
                     tabIndex={coursesOpen ? undefined : -1}
-                    className={cn(ROW, "min-h-8 py-1", active ? "text-foreground" : "text-foreground-muted hover-surface hover:text-foreground")}
+                    className={cn(ROW, "nav-row min-h-8 py-1", active ? "text-foreground" : "text-foreground-muted hover:text-foreground")}
                   >
                     <span className="flex size-4 shrink-0 items-center justify-center">
                       <span className="size-2 rounded-full" style={{ background: c.color }} />
@@ -206,15 +168,15 @@ export function Sidebar() {
       <WorkspaceSwitcher />
 
       <div data-sidebar-scroll className="min-h-0 flex-1 scroll-py-3 overflow-y-auto overscroll-contain px-3 pb-2 pt-2">
-        <PillGroup watch={`${selected}|${coursesOpen}|${activeCourses.map(course => course.id).join()}|${prefs.shortcuts.join()}|${prefs.classesFirst}`}>
+        <NavGroup watch={`${selected}|${coursesOpen}|${activeCourses.map(course => course.id).join()}|${prefs.shortcuts.join()}|${prefs.classesFirst}`}>
           {prefs.classesFirst && classList}
           <nav aria-label="Main" className={cn("flex flex-col gap-0.5", prefs.classesFirst && "mt-3")}>{NAV.filter(item => item.href !== "/rewards" || showRewards).map(link)}</nav>
           {!prefs.classesFirst && classList}
 
-        </PillGroup>
+        </NavGroup>
       </div>
       <div className="shrink-0 border-t border-border px-3 pt-2">
-        <PillGroup watch={selected}>{link(MORE)}{link(SETTINGS)}</PillGroup>
+        <NavGroup watch={selected}>{link(MORE)}{link(SETTINGS)}</NavGroup>
       </div>
       </div>
     </aside>

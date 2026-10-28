@@ -93,7 +93,12 @@ export function TopBar() {
   const [themesOpen, setThemesOpen] = useState(false);
   const [customizeRevision, setCustomizeRevision] = useState(0);
   const [customizeSection, setCustomizeSection] = useState<CustomizationSection>("appearance");
-  const customize = (section: CustomizationSection = "appearance") => { setCustomizeSection(section); setCustomizeRevision(value => value + 1); setThemesOpen(true); };
+  // Opened from anywhere through the UI bus, so remember the control that
+  // opened it and hand focus back there on close (Radix only does this for
+  // its own trigger).
+  const customizeOpener = useRef<HTMLElement | null>(null);
+  const closeCustomize = (open: boolean) => { setThemesOpen(open); if (!open) requestAnimationFrame(() => customizeOpener.current?.isConnected && customizeOpener.current.focus()); };
+  const customize = (section: CustomizationSection = "appearance") => { customizeOpener.current = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null; setCustomizeSection(section); setCustomizeRevision(value => value + 1); setThemesOpen(true); };
   const [bugReportOpen, setBugReportOpen] = useState(false);
   useUiEvent("new-task", () => setQuickAddOpen(true));
   useUiEvent("search", () => setPaletteOpen(true));
@@ -312,7 +317,7 @@ export function TopBar() {
           <NotificationCenter timezone={tz} />
 
 
-          <CustomizeDashboardDialog key={customizeRevision} open={themesOpen} onOpenChange={setThemesOpen} initialTab={customizeSection} />
+          <CustomizeDashboardDialog key={customizeRevision} open={themesOpen} onOpenChange={closeCustomize} initialTab={customizeSection} />
 
           {rewards.enabled && rewards.progress && (
             <button
