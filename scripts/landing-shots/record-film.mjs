@@ -41,8 +41,9 @@ await page.goto(BASE + "/today");
 await page.waitForTimeout(6000);
 
 const HIDE = `[data-nextjs-toast], nextjs-portal, [data-tour-ui] { display:none !important }
-#film-pointer { position:fixed; left:0; top:0; z-index:2147483647; pointer-events:none; width:22px; height:22px; translate:-3px -2px; filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.35)); transition:scale 120ms ease-out }
-#film-pointer.down { scale:.86 }`;
+#film-pointer { position:fixed; left:-3px; top:-2px; z-index:2147483647; pointer-events:none; width:22px; height:22px; filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.35)) }
+#film-pointer svg { display:block; transform-origin:3px 2px; transition:scale 110ms ease-out }
+#film-pointer.down svg { scale:.88 }`;
 const pointer = async () => {
   await page.addStyleTag({ content: HIDE });
   await page.evaluate(() => {
@@ -51,7 +52,7 @@ const pointer = async () => {
     el.id = "film-pointer";
     el.innerHTML = `<svg viewBox="0 0 22 22" width="22" height="22"><path d="M3 2l14.5 9.2-6.4 1.2 3.7 6.9-2.6 1.4-3.7-6.9L3.9 18.5z" fill="#111" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
     document.body.appendChild(el);
-    addEventListener("mousemove", e => { el.style.transform = `translate(${e.clientX}px,${e.clientY}px)`; }, { capture: true, passive: true });
+    addEventListener("mousemove", e => { el.style.translate = `${e.clientX}px ${e.clientY}px`; }, { capture: true, passive: true });
     addEventListener("mousedown", () => el.classList.add("down"), true);
     addEventListener("mouseup", () => el.classList.remove("down"), true);
   });
@@ -97,41 +98,37 @@ if (process.env.FILM_PROBE) {
   process.exit(0);
 }
 
-// The story: today's next step -> its instructions -> writing the response
-// right there -> back to the day -> the whole week -> home again (loops).
+// The story, Notion-style: one screen, a small purposeful action about once a
+// second, ~12s, ending exactly where it began so the loop is seamless.
+// Star an assignment (it joins Starred), peek at next week, come back,
+// then unstar it. Every action is real and fully reversed.
+const home = { x: 1180, y: 760 };
 await start();
 const t0 = Date.now();
 const mark = [];
 const note = label => mark.push({ label, at: (Date.now() - t0) / 1000 });
 note("today");
-await page.waitForTimeout(1000);
-const row = page.getByText("Gatsby Chapter 9 Response").first();
-await clickOn(row, 1100);
-note("assignment");
-await page.waitForTimeout(2200);
-await clickOn(page.getByText("Write your answer").first(), 800);
-await page.waitForTimeout(1000);
-const editor = page.locator('textarea[placeholder="Start writing…"]');
-await clickOn(editor, 600);
-await page.waitForTimeout(250);
-await page.keyboard.type("The green light at the end of Daisy's dock is Gatsby's dream made visible: close enough to see, but always across the water.", { delay: 34 });
-note("typed");
-await page.waitForTimeout(1600);
-// Close the writer, then the assignment. The draft stays saved; nothing is turned in.
-await page.keyboard.press("Escape");
-await page.waitForTimeout(900);
-if (await page.getByRole("dialog").count()) { await page.keyboard.press("Escape"); await page.waitForTimeout(1000); }
-await clickOn(page.locator('aside[aria-label="Sidebar"] a.nav-row[href="/calendar"]'), 900);
-note("calendar");
-await page.waitForTimeout(1300);
-const due = page.locator("main").getByText(/^Gatsby/).first();
-if (await due.count()) { const c = await center(due); await glide(c.x, c.y, 900); }
-await page.waitForTimeout(1700);
-await clickOn(page.locator('aside[aria-label="Sidebar"] a.nav-row[href="/today"]'), 900);
-note("home");
-await page.waitForTimeout(1500);
-await glide(1180, 760, 900);
-await page.waitForTimeout(500);
+await page.waitForTimeout(700);
+const row = page.getByText("Reconstruction DBQ Outline").first();
+await glide(...Object.values(await center(row)), 520);
+await page.waitForTimeout(260);
+const star = row.locator("xpath=ancestor::*[.//button[@aria-label='Star' or @aria-label='Unstar']][1]").getByRole("button", { name: /^(Star|Unstar)$/ }).first();
+await clickOn(star, 420);
+note("starred");
+await page.waitForTimeout(1250);
+await clickOn(page.getByRole("button", { name: "Next week" }).or(page.getByRole("tab", { name: "Next week" })).first(), 520);
+note("next week");
+await page.waitForTimeout(1150);
+await clickOn(page.getByRole("button", { name: "This week" }).or(page.getByRole("tab", { name: "This week" })).first(), 440);
+note("this week");
+await page.waitForTimeout(950);
+await glide(...Object.values(await center(row)), 560);
+await page.waitForTimeout(220);
+await clickOn(star, 380);
+note("unstarred");
+await page.waitForTimeout(950);
+await glide(home.x, home.y, 620);
+await page.waitForTimeout(650);
 await cdp.send("Page.stopScreencast");
 
 const t = frames[0].time;

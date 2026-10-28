@@ -41,7 +41,7 @@ export function HeroProductVideo() {
     };
   }, [enabled, inView]);
   return <figure>
-    <video ref={ref} width={2880} height={1800} muted playsInline loop preload="none" poster="/landing/docket-workflow-poster.jpg" disablePictureInPicture aria-label="A recording of the real Docket app with sample data: open tomorrow’s English response from Today, read the instructions, start writing beside them, then check the week in Calendar. Nothing is turned in."
+    <video ref={ref} width={2880} height={1800} muted playsInline loop preload="none" poster="/landing/docket-workflow-poster.jpg" disablePictureInPicture aria-label="A recording of the real Docket app with sample data: star an assignment so it joins Starred, look ahead to next week, come back, then unstar it."
       className="block aspect-[16/10] h-auto w-full bg-[#dfe9e6] object-cover" />
     <figcaption className="sr-only">Recorded in the real Docket app with sample data. No assignment was submitted.</figcaption>
   </figure>;

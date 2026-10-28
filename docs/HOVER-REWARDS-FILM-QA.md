@@ -33,6 +33,12 @@ Sections are grouped by what a change affects: **Everywhere** (Background, Glass
 - Data: `scripts/landing-shots/film-seed.ts` gives the local QA account a synthetic week. Its Canvas connection is extension-type with no token, so nothing contacts Canvas. Re-run the seed after recording to clear the typed draft and private notes.
 - Files: desktop 2880×1800 (9.9 MB), phone 1440×900 (4.7 MB), and a poster that is the film's first frame.
 
+## Film revision (same day, after review)
+
+User feedback: the pointer jumped on every click, and the film felt slow.
+- **Jump:** the press effect used `scale` on the same element positioned with `transform`. Individual `scale` applies before `transform`, so the whole offset shrank toward the top-left on each press. Now the position uses `translate` on the wrapper and the press scales only the arrow, anchored at its tip.
+- **Pacing:** measured the live notion.com hero: an 11s, 3840×2400 loop that never leaves one board, with a small action about every second. linear.app has no video, just a sharp static product render. The film is now 13.3s on one screen, Today: star "Reconstruction DBQ Outline" (it joins Starred) → Next week → This week → unstar → back to the start. The first and last frames match. Glides take 380–620ms. Files are 3.7 MB desktop and 1.8 MB phone.
+
 ## Verified (visible headed Chrome, optimized build, Oct 27)
 
 - Landing: desktop plays `docket-workflow.mp4` at 2880×1800, time advances and it loops. Phone (390) plays the compact file. Reduced motion shows the poster only, with a "Reduced motion" label. No page errors after fixing a React #418 hydration mismatch in `landing-motion.tsx`.
