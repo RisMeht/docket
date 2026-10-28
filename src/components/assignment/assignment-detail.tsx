@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils";
 import type { AssignmentDTO } from "@/lib/types";
 import { SubmissionRequiredDialog } from "@/components/assignment/submission-required-dialog";
 import { SubmitPanel, docketSubmitTypes } from "@/components/assignment/submit-panel";
+import { LiveThread } from "@/components/discuss/live-thread";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { SubmissionHistory, AssignmentComments } from "@/components/assignment/submission-history";
 import { resolveAssignmentDescription } from "@/lib/assignment-instructions";
@@ -479,6 +480,19 @@ export function AssignmentDetail({
               <div className="glass-control rounded-[var(--radius-xl)] p-5">
                 <p className="text-[15px] font-semibold text-foreground">{submissionWindow === "not_open" ? "Not open for submissions yet" : submissionWindow === "locked" ? "Closed for submissions" : "Submission unavailable"}</p>
                 <p className="mt-1.5 text-[13px] leading-relaxed text-foreground-muted">{live?.lock_explanation?.replace(/<[^>]*>/g, " ") || (submissionWindow === "not_open" ? "Your teacher has set a later opening time. You can read the instructions now." : "Canvas is not accepting submissions for this assignment right now.")}</p>
+              </div>
+            ) : acceptsSubmission && !assignment.excused && live?.discussion_topic?.id ? (
+              // A graded discussion is turned in by posting, which Docket
+              // does itself: show the live thread and its reply box here
+              // instead of sending the student to Canvas.
+              <div data-turn-in className="glass-control flex shrink-0 flex-col gap-3 rounded-[var(--radius-xl)] p-5">
+                <div>
+                  <p className="text-[15px] font-semibold tracking-tight text-foreground">Post in the discussion</p>
+                  <p className="mt-0.5 text-[13px] leading-snug text-foreground-muted">
+                    Your reply goes straight to Canvas and counts as your submission.{live.discussion_topic.require_initial_post ? " You'll see classmates' posts after you post." : ""}
+                  </p>
+                </div>
+                <LiveThread context={{ kind: "courses", canvasId: assignment.course.canvasId }} topicId={String(live.discussion_topic.id)} tz={timezone} />
               </div>
             ) : acceptsSubmission && !assignment.excused ? (
               // Quizzes, discussions, recordings… still happen on Canvas —

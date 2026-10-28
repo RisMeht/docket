@@ -22,6 +22,26 @@ Unit checks cover the screenshot's old informational item, stale missing flags o
 
 Browser fixtures belong to a disposable **local SQLite account**, never a real student's Canvas account. URL submissions are mocked; the checks must not submit student work or spend AI credit. Coverage includes link/file/text controls, marked-done work, real prior submissions and Submit again, informational/excused/closed/not-open states, cross-assignment draft/private-note isolation, failure retry, and clearing a successful draft. The matrix passes at 1440px and 390px; screenshots were reviewed, and five client-side navigations keep the document alive. All 249 unit tests in 25 files pass. TypeScript, targeted ESLint and the production build also pass. This does not establish real-school end-to-end success.
 
+## October 28 coverage audit
+
+What a student can do inside Docket today, checked against the code (`src/lib/canvas/gateway.ts` allow-list and the components that use it):
+
+| Workflow | In Docket | Notes |
+| --- | --- | --- |
+| Turn in files, text, links, audio/video recordings | Yes | Recordings need the school's Canvas media service. |
+| Graded discussions | **Yes (new)** | The assignment window shows the live thread with a reply box. Posting counts as the submission. Previously it sent students to Canvas. |
+| Discussions and announcements (reply, nested reply, like, delete) | Yes | `live-thread.tsx` |
+| Classic quizzes (start, autosave answers, flag, submit, score) | Yes | 11 question types. |
+| New Quizzes, lockdown-browser quizzes, file-upload quiz questions | No: external | New Quizzes run as an LTI tool inside Canvas, and Canvas doesn't expose taking them through its API. Docket explains this and links straight to Canvas. |
+| External tools (LTI assignments) | No: external | They need a launch inside a Canvas session. Same one-tap link. |
+| Peer reviews, rubrics, multiple attempts, submission comments | Yes | `peer-reviews.tsx`, assignment facts, comments. |
+| Modules, pages, files, syllabus, people | Yes | Opened in Docket's own viewer. |
+| Inbox messages (read, reply), grades, calendar | Yes | |
+
+The assistant's instructions said quizzes and discussion replies needed Canvas. They now list what Docket handles and name only New Quizzes, lockdown quizzes and outside tools as Canvas-only.
+
+**Verification of the graded-discussion change:** in the local browser, with stand-in Canvas responses for the assignment, thread and profile, on a temporary local QA assignment (removed afterwards). The window shows "Post in the discussion", the classmate's reply and the composer, and the Canvas fallback card is gone. Not yet verified against a real school's graded discussion. Posting there should be checked once on a test course before relying on it.
+
 ## Remaining launch gates
 
 - **School-approved OAuth:** code is implemented; administrator-issued credentials, agreed scopes, a real school approval/refresh/revocation test and rollout approval are still needed. See `CANVAS-OAUTH.md` and `EMAIL-TO-NUEVA-TECH.md`. Manual token setup is not the public-rollout solution.
