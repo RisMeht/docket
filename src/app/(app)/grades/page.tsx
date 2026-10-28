@@ -230,7 +230,7 @@ export default function GradesPage() {
       {view === "now" && waiting.length > 0 && (
         <section className="glass mt-4 rounded-[var(--radius-lg)] p-2">
           <h2 className="px-3 pb-1 pt-2 text-[14px] font-semibold text-foreground">No grades posted yet</h2>
-          <p className="px-3 pb-2 text-[13px] text-foreground-muted">They'll appear here as soon as a teacher posts a score.</p>
+          <p className="px-3 pb-2 text-[13px] text-foreground-muted">They&rsquo;ll appear here as soon as a teacher posts a score.</p>
           <ul className="grid gap-0.5 sm:grid-cols-2">
             {waiting.map(c => <li key={c.id}><Link href={`/courses/${c.id}`} className="hover-surface flex min-h-11 items-center gap-2.5 rounded-[12px] px-3 text-[14px] font-medium text-foreground">
               <span className="size-2.5 shrink-0 rounded-full" style={{ background: c.color }} />
