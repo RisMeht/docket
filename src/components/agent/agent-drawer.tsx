@@ -190,6 +190,7 @@ export function AgentLauncher() {
   }
 
   const shown = shownNow;
+  const empty = messages.length === 0 && !error;
   const lastAsk = [...messages].reverse().find((m) => m.role === "user")?.content ?? "";
   const deep = !!lastAsk && studyTier(lastAsk) === "deep";
   // At rest the orb perks up while you're about to talk to it.
@@ -241,7 +242,11 @@ export function AgentLauncher() {
             <div data-tour="assistant-panel" className="glass assistant-surface relative flex h-full flex-col overflow-hidden rounded-[calc(var(--radius-xl)+4px)]">
               <span className="ai-glow-inner" aria-hidden="true" />
               <header className="flex shrink-0 items-center gap-2.5 px-4 pb-2 pt-3.5">
-                <LivingOrb state={liveOrb} className="size-7" />
+                {/* The same orb as the corner button, flown up into the window
+                    (shared layoutId). It swells while Docket thinks. */}
+                {empty ? <span className="block size-9 shrink-0" aria-hidden /> : <motion.span layoutId="docket-orb" animate={{ scale: loading ? 1.16 : 1 }} transition={{ type: "spring", stiffness: 320, damping: 20 }} className="relative block size-9 shrink-0">
+                  <LivingOrb state={liveOrb} className="size-9" />
+                </motion.span>}
                 <div className="min-w-0 flex-1">
                   <p className="text-[14px] font-semibold leading-tight tracking-[-0.01em] text-foreground">Docket</p>
                   <p className="relative h-4 overflow-hidden whitespace-nowrap text-[12px] text-foreground-subtle">
@@ -289,8 +294,10 @@ export function AgentLauncher() {
                       className="flex h-full flex-col justify-between gap-6 pb-1 pt-4"
                     >
                       <div className="flex flex-1 flex-col items-center justify-center gap-5 text-center">
-                        <motion.div initial={false} animate={{ scale: 1, opacity: 1 }} transition={{ ...CALM_TRANSITION, delay: 0.05 }}>
-                          <LivingOrb className="size-24" />
+                        {/* Lands here when the window opens; the first message
+                            sends it up to the header. */}
+                        <motion.div layoutId="docket-orb" transition={{ type: "spring", stiffness: 260, damping: 24 }} className="relative size-24">
+                          <LivingOrb state={liveOrb} className="size-24" />
                         </motion.div>
                         <div>
                           <motion.p
@@ -489,48 +496,39 @@ export function AgentLauncher() {
           sphere, an iridescent rim turns around it, and the whole thing
           slowly changes shape like a drop of liquid. Hovering wakes it up
           and slides out a label; while it's working the rim spins faster. */}
-      <motion.button
-        onClick={() => setOpen((v) => !v)}
-        data-tour="assistant"
-        whileHover="hover"
-        onHoverStart={() => setLauncherHover(true)}
-        onHoverEnd={() => setLauncherHover(false)}
-        whileTap={{ scale: 0.92 }}
-        transition={{ ...CALM_TRANSITION }}
-        // The button is exactly the orb: the label below is out of flow and
-        // can't be tapped, so there's no dead space left of the orb.
-        className={cn("agent-launcher group fixed bottom-[calc(var(--tabbar-clear)+12px)] right-3 z-[90] block size-14 rounded-full lg:bottom-6 lg:right-6", loading && "is-thinking", open && "is-open")}
-        aria-label={open ? "Close assistant" : "Ask Docket"}
-      >
-        <motion.span
-          variants={{ hover: { opacity: 1, x: 0 } }}
-          initial={{ opacity: 0, x: 8 }}
-          transition={{ duration: MOTION.content / 1000, ease: CALM_EASE }}
-          className="glass-lite pointer-events-none absolute right-full top-1/2 mr-3 hidden -translate-y-1/2 whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] font-semibold text-foreground md:block"
-          style={{ position: "absolute" }}
-          aria-hidden="true"
+      {/* The corner orb. Opening the assistant flies it into the window, and
+          closing flies it back. */}
+      <AnimatePresence initial={false}>
+        {!shown && (
+        <motion.button
+          onClick={() => setOpen(true)}
+          data-tour="assistant"
+          whileHover="hover"
+          onHoverStart={() => setLauncherHover(true)}
+          onHoverEnd={() => setLauncherHover(false)}
+          whileTap={{ scale: 0.92 }}
+          transition={{ ...CALM_TRANSITION }}
+          // The button is exactly the orb: the label below is out of flow and
+          // can't be tapped, so there's no dead space left of the orb.
+          className={cn("agent-launcher group fixed bottom-[calc(var(--tabbar-clear)+12px)] right-3 z-[90] block size-14 rounded-full lg:bottom-6 lg:right-6", loading && "is-thinking", open && "is-open")}
+          aria-label="Ask Docket"
         >
-          {open ? "Close" : "Ask Docket"}
-        </motion.span>
-        <motion.span variants={{ hover: { scale: 1.02 } }} transition={{ ...CALM_TRANSITION }} className="relative block size-14">
-          <LivingOrb state={liveOrb} className="size-14">
-            <AnimatePresence initial={false}>
-              {open && (
-                <motion.span
-                  key="close"
-                  initial={{ scale: 0.985, opacity: 0, rotate: -4 }}
-                  animate={{ scale: 1, opacity: 1, rotate: 0 }}
-                  exit={{ scale: 0.985, opacity: 0, rotate: 4 }}
-                  transition={{ ...CALM_TRANSITION }}
-                  className="absolute inset-0 flex items-center justify-center text-foreground/80 drop-shadow-[0_1px_1px_rgba(255,255,255,0.6)]"
-                >
-                  <X className="size-5" strokeWidth={2.6} />
-                </motion.span>
-              )}
-            </AnimatePresence>
-          </LivingOrb>
-        </motion.span>
-      </motion.button>
+          <motion.span
+            variants={{ hover: { opacity: 1, x: 0 } }}
+            initial={{ opacity: 0, x: 8 }}
+            transition={{ duration: MOTION.content / 1000, ease: CALM_EASE }}
+            className="glass-lite pointer-events-none absolute right-full top-1/2 mr-3 hidden -translate-y-1/2 whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] font-semibold text-foreground md:block"
+            style={{ position: "absolute" }}
+            aria-hidden="true"
+          >
+            Ask Docket
+          </motion.span>
+          <motion.span layoutId="docket-orb" variants={{ hover: { scale: 1.04 } }} transition={{ type: "spring", stiffness: 320, damping: 24 }} className="relative block size-14">
+            <LivingOrb state={liveOrb} className="size-14" />
+          </motion.span>
+        </motion.button>
+        )}
+      </AnimatePresence>
     </>
   );
 }
