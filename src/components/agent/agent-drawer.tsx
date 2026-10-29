@@ -7,7 +7,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { DateTime } from "luxon";
 import { mutate as globalMutate } from "swr";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, ArrowUp, CheckCircle2, Target, CheckCheck, ListPlus, SquarePen, CalendarDays, Sparkles, Zap } from "@/components/icons";
+import { ArrowUp, CheckCircle2, Target, CheckCheck, ListPlus, SquarePen, CalendarDays, Sparkles, Zap } from "@/components/icons";
 import { useMe, useAssignments } from "@/lib/hooks";
 import { useAskEvent, useUiEvent } from "@/lib/ui-bus";
 import { studyTier } from "@/lib/ai-tier";
@@ -209,7 +209,7 @@ export function AgentLauncher() {
             exit={{ opacity: 0, transition: { duration: MOTION.exit / 1000 } }}
             transition={{ duration: MOTION.content / 1000 }}
             onClick={() => setOpen(false)}
-            className="fixed inset-0 z-[89] bg-black/20 backdrop-blur-[3px]"
+            className="fixed inset-0 z-[89] bg-black/25 backdrop-blur-[2px]"
           />
         )}
       </AnimatePresence>
@@ -220,129 +220,65 @@ export function AgentLauncher() {
             role="dialog"
             aria-label="Docket assistant"
             aria-modal={false}
-            initial={{ opacity: 0, transform: "translateY(8px) scale(0.995)" }}
-            animate={{ opacity: 1, transform: "translateY(0) scale(1)" }}
-            exit={{ opacity: 0, transform: "translateY(8px) scale(0.995)", transition: { duration: MOTION.exit / 1000, ease: CALM_EASE } }}
-            transition={{ ...CALM_TRANSITION }}
+            // Drops in from the top like Siri's bar: a quick slide and a
+            // slight stretch that settles.
+            initial={{ opacity: 0, y: -18, scaleX: 0.92 }}
+            animate={{ opacity: 1, y: 0, scaleX: 1 }}
+            exit={{ opacity: 0, y: -12, scaleX: 0.96, transition: { duration: MOTION.exit / 1000, ease: CALM_EASE } }}
+            transition={{ type: "spring", stiffness: 420, damping: 32 }}
             style={{ transformOrigin: "50% 0%" }}
-            className={cn(
-              // Where search opens: centred near the top, a little wider.
-              "ai-panel fixed inset-x-2 top-[calc(env(safe-area-inset-top)+0.5rem)] bottom-[calc(var(--tabbar-clear)+80px)] z-[90] md:inset-x-0 md:mx-auto md:top-[9vh] md:bottom-auto md:h-[min(680px,82dvh)] md:w-[min(760px,calc(100vw-3rem))]",
-              loading && "is-thinking",
-              orbState === "responding" && "is-responding",
-              orbState === "done" && "is-done"
-            )}
+            className={cn("ask-wrap fixed inset-x-3 top-[calc(env(safe-area-inset-top)+10px)] z-[90] mx-auto flex max-h-[calc(100dvh-var(--tabbar-clear)-90px)] w-auto max-w-[720px] flex-col gap-2.5 md:top-[7vh] md:max-h-[84dvh]", loading && "is-thinking")}
           >
-            {/* Apple-Intelligence-style light: a soft halo blooming outside
-                the edges and a crisp iridescent rim. Faint at rest; while it
-                thinks they flare up and turn. (No filter on any ancestor —
-                that's what made the old glow glitch.) */}
-            <span className="ai-glow-halo" aria-hidden="true" />
-            <span className="ai-glow-ring" aria-hidden="true" />
-            <div data-tour="assistant-panel" className="glass assistant-surface relative flex h-full flex-col overflow-hidden rounded-[calc(var(--radius-xl)+4px)]">
-              <span className="ai-glow-inner" aria-hidden="true" />
-              <header className="flex shrink-0 items-center gap-2.5 px-4 pb-2 pt-3.5">
-                {/* The same orb as the corner button, flown up into the window
-                    (shared layoutId). It swells while Docket thinks. */}
-                {empty ? <span className="block size-9 shrink-0" aria-hidden /> : <motion.span layoutId="docket-orb" animate={{ scale: loading ? 1.16 : 1 }} transition={{ type: "spring", stiffness: 320, damping: 20 }} className="relative block size-9 shrink-0">
-                  <LivingOrb state={liveOrb} className="size-9" />
-                </motion.span>}
-                <div className="min-w-0 flex-1">
-                  <p className="text-[14px] font-semibold leading-tight tracking-[-0.01em] text-foreground">Docket</p>
-                  <p className="relative h-4 overflow-hidden whitespace-nowrap text-[12px] text-foreground-subtle">
-                    <span className={cn("absolute inset-0 transition-[opacity,transform] duration-300", loading ? "-translate-y-2 opacity-0" : "opacity-100")}>Knows your classes, grades and Canvas</span>
-                    <span className={cn("ai-thinking-text absolute inset-0 transition-[opacity,transform] duration-300", loading ? "opacity-100" : "translate-y-2 opacity-0")}>{deep ? "Thinking it through…" : "Thinking…"}</span>
-                  </p>
-                </div>
-                {lastAsk && <span className={cn("ai-tier", deep && "is-deep")} title={deep ? "Study help uses Docket's deeper model" : "Quick answers use Docket's fastest model"}>{deep ? <Sparkles className="size-3.5" /> : <Zap className="size-3.5" />}{deep ? "Deep" : "Fast"}</span>}
-                <AnimatePresence initial={false}>
-                  {messages.length > 0 && (
-                    <motion.button
-                      initial={false}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0, scale: 0.985 }}
-                      onClick={() => {
-                        setMessages([]);
-                        setError(null);
-                      }}
-                      title="New chat"
-                      aria-label="New chat"
-                      className="glass-control flex size-11 shrink-0 items-center justify-center rounded-full text-foreground-muted transition-colors hover:text-foreground"
-                    >
-                      <SquarePen className="size-4" />
-                    </motion.button>
-                  )}
-                </AnimatePresence>
-                <button
-                  onClick={() => setOpen(false)}
-                  className="glass-control flex size-11 shrink-0 items-center justify-center rounded-full text-foreground-muted transition-colors hover:text-foreground"
-                  aria-label="Close assistant"
-                >
-                  <X className="size-4" />
-                </button>
-              </header>
+            {/* The bar: dark glass, the orb inside it, the question in large type. */}
+            <div className="ask-bar">
+              <span className="ask-bar-light" aria-hidden />
+              <span className="ask-bar-orb"><LivingOrb state={liveOrb} className="size-9" /></span>
+              <textarea
+                ref={inputRef}
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={handleKeyDown}
+                onFocus={() => setInputFocused(true)}
+                onBlur={() => setInputFocused(false)}
+                rows={1}
+                placeholder={empty ? "Search or ask Docket" : "Ask a follow-up"}
+                aria-label="Message Docket"
+                className="ask-bar-input field-sizing-content"
+              />
+              {messages.length > 0 && !loading && (
+                <button type="button" onClick={() => { setMessages([]); setError(null); }} title="New chat" aria-label="New chat" className="ask-bar-btn"><SquarePen className="size-4" /></button>
+              )}
+              <motion.button
+                type="button"
+                onClick={() => send(input)}
+                disabled={!input.trim() || loading}
+                animate={{ scale: input.trim() ? 1 : 0.85, opacity: input.trim() && !loading ? 1 : 0 }}
+                transition={{ type: "spring", stiffness: 500, damping: 30 }}
+                className="ask-bar-send"
+                aria-label="Send"
+              >
+                <ArrowUp className="size-4" strokeWidth={2.6} />
+              </motion.button>
+            </div>
 
-              <div ref={listRef} className="flex-1 overflow-y-auto px-4 pb-4">
-                <AnimatePresence mode="wait" initial={false}>
-                  {messages.length === 0 && !error ? (
-                    <motion.div
-                      key="welcome"
-                      initial={false}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 1, transition: { duration: 0 } }}
-                      transition={{ duration: MOTION.content / 1000, ease: CALM_EASE }}
-                      className="flex h-full flex-col justify-between gap-6 pb-1 pt-4"
-                    >
-                      <div className="flex flex-1 flex-col items-center justify-center gap-5 text-center">
-                        {/* Lands here when the window opens; the first message
-                            sends it up to the header. */}
-                        <motion.div layoutId="docket-orb" transition={{ type: "spring", stiffness: 260, damping: 24 }} className="relative size-24">
-                          <LivingOrb state={liveOrb} className="size-24" />
-                        </motion.div>
-                        <div>
-                          <motion.p
-                            initial={false}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ duration: 0.6, delay: 0.12, ease: CALM_EASE }}
-                            className="ai-greeting text-[30px] font-semibold leading-[1.1] tracking-[-0.025em]"
-                          >
-                            Hi{firstName ? ` ${firstName}` : ""}.
-                            <br />
-                            What can I do?
-                          </motion.p>
-                          <motion.p
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            transition={{ duration: MOTION.content / 1000, delay: 0.3 }}
-                            className="mx-auto mt-2.5 max-w-[19rem] text-[13px] leading-relaxed text-foreground-muted"
-                          >
-                            Ask what&apos;s due, make a study plan, get practice questions, check things off, or open anything.
-                          </motion.p>
-                        </div>
+            {/* Below the bar: starters, or the conversation. */}
+            <AnimatePresence initial={false} mode="popLayout">
+              {empty ? (
+                <motion.div key="starters" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6, transition: { duration: 0.12 } }} transition={{ duration: 0.28, ease: CALM_EASE, delay: 0.06 }} className="ask-starters">
+                  {SUGGESTIONS.map((sg, i) => (
+                    <motion.button key={sg.text} type="button" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, delay: 0.1 + i * 0.05, ease: CALM_EASE }} onClick={() => send(sg.text)} className="ask-chip">
+                      <sg.icon className="size-4" />{sg.text}
+                    </motion.button>
+                  ))}
+                </motion.div>
+              ) : (
+                <motion.div key="sheet" layout initial={{ opacity: 0, y: -10, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -8 }} transition={{ type: "spring", stiffness: 380, damping: 34 }} style={{ transformOrigin: "50% 0%" }} className="ask-sheet">
+                  <div ref={listRef} className="ask-sheet-scroll">
+                    <div className="flex flex-col gap-5">
+                      <div className="flex items-center justify-between gap-2 text-[12px] font-medium text-foreground-subtle">
+                        <span>{firstName ? `Docket, for ${firstName}` : "Docket"}</span>
+                        {lastAsk && <span className={cn("ai-tier", deep && "is-deep")} title={deep ? "Study help uses Docket's deeper model" : "Quick answers use Docket's fastest model"}>{deep ? <Sparkles className="size-3.5" /> : <Zap className="size-3.5" />}{deep ? "Deep" : "Fast"}</span>}
                       </div>
-                      <div className="grid grid-cols-2 gap-2">
-                        {SUGGESTIONS.map((sg, i) => (
-                          <motion.button
-                            key={sg.text}
-                            initial={false}
-                            animate={{ opacity: 1, y: 0, scale: 1 }}
-                            transition={{ duration: MOTION.content / 1000, delay: 0.25 + i * 0.06, ease: CALM_EASE }}
-                            onClick={() => send(sg.text)}
-                            className={cn(
-                              "glass-control flex flex-col items-start gap-2 rounded-[18px] p-3 text-left text-[13px] font-medium leading-snug text-foreground transition-[filter] duration-200 hover:brightness-[1.04] active:scale-[0.98]",
-                              "flex-row items-center"
-                            )}
-                          >
-                            <span className="flex size-8 shrink-0 items-center justify-center rounded-[10px] text-accent">
-                              <sg.icon className="size-4" />
-                            </span>
-                            <span className="flex-1">{sg.text}</span>
-                          </motion.button>
-                        ))}
-                      </div>
-                    </motion.div>
-                  ) : (
-                    <motion.div key="chat" initial={false} animate={{ opacity: 1 }} transition={{ duration: MOTION.content / 1000 }} className="flex flex-col gap-5 pt-3">
                       {messages.map((m, i) => (
                         <motion.div
                           key={i}
@@ -450,83 +386,36 @@ export function AgentLauncher() {
                         )}
                       </AnimatePresence>
                       {error && <div role="status" className="rounded-2xl bg-surface-2/80 px-3.5 py-3 text-[13px] leading-relaxed text-foreground-muted"><p>{error}</p><p className="mt-1 text-[12px] text-foreground-subtle">Your message is saved below.</p></div>}
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-
-              <div className="shrink-0 px-3 pb-3 pt-1">
-                <div className="ai-composer glass-field flex items-end gap-2 rounded-[24px] py-1.5 pl-4 pr-1.5">
-                  <textarea
-                    ref={inputRef}
-                    value={input}
-                    onChange={(e) => setInput(e.target.value)}
-                    onKeyDown={handleKeyDown}
-                    onFocus={() => setInputFocused(true)}
-                    onBlur={() => setInputFocused(false)}
-                    rows={1}
-                    placeholder="Ask Docket anything…"
-                    aria-label="Message Docket"
-                    className="field-sizing-content max-h-28 min-h-6 min-w-0 flex-1 resize-none bg-transparent py-1.5 text-[16px] md:text-[14px] text-foreground placeholder:text-foreground-subtle focus:outline-none"
-                  />
-                  <motion.button
-                    onClick={() => send(input)}
-                    disabled={!input.trim() || loading}
-                    animate={{ scale: input.trim() ? 1 : 0.88, opacity: input.trim() && !loading ? 1 : 0.4 }}
-                    whileTap={{ scale: 0.985 }}
-                    transition={{ ...CALM_TRANSITION }}
-                    className="glass-tint flex size-8 shrink-0 items-center justify-center rounded-full text-accent-foreground"
-                    aria-label="Send"
-                  >
-                    <ArrowUp className="size-4" strokeWidth={2.5} />
-                  </motion.button>
-                </div>
-                <p className="mt-2 hidden items-center gap-3 px-2 text-[11.5px] text-foreground-subtle md:flex" aria-hidden>
-                  <span><kbd className="search-kbd">↵</kbd> send</span>
-                  <span><kbd className="search-kbd">⇧↵</kbd> new line</span>
-                  <span className="ml-auto"><kbd className="search-kbd">esc</kbd> close</span>
-                </p>
-              </div>
-            </div>
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+            <p className="ask-hints" aria-hidden><span><kbd>↵</kbd> send</span><span><kbd>⇧↵</kbd> new line</span><span className="ml-auto"><kbd>esc</kbd> close</span></p>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* The assistant: a living orb. Coloured light swirls inside a glass
-          sphere, an iridescent rim turns around it, and the whole thing
-          slowly changes shape like a drop of liquid. Hovering wakes it up
-          and slides out a label; while it's working the rim spins faster. */}
-      {/* The corner orb. Opening the assistant flies it into the window, and
-          closing flies it back. */}
+      {/* The corner orb opens the bar. */}
       <AnimatePresence initial={false}>
         {!shown && (
-        <motion.button
-          onClick={() => setOpen(true)}
-          data-tour="assistant"
-          whileHover="hover"
-          onHoverStart={() => setLauncherHover(true)}
-          onHoverEnd={() => setLauncherHover(false)}
-          whileTap={{ scale: 0.92 }}
-          transition={{ ...CALM_TRANSITION }}
-          // The button is exactly the orb: the label below is out of flow and
-          // can't be tapped, so there's no dead space left of the orb.
-          className={cn("agent-launcher group fixed bottom-[calc(var(--tabbar-clear)+12px)] right-3 z-[90] block size-14 rounded-full lg:bottom-6 lg:right-6", loading && "is-thinking", open && "is-open")}
-          aria-label="Ask Docket"
-        >
-          <motion.span
-            variants={{ hover: { opacity: 1, x: 0 } }}
-            initial={{ opacity: 0, x: 8 }}
-            transition={{ duration: MOTION.content / 1000, ease: CALM_EASE }}
-            className="glass-lite pointer-events-none absolute right-full top-1/2 mr-3 hidden -translate-y-1/2 whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] font-semibold text-foreground md:block"
-            style={{ position: "absolute" }}
-            aria-hidden="true"
+          <motion.button
+            key="launcher"
+            initial={{ opacity: 0, scale: 0.8 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.8, transition: { duration: 0.15 } }}
+            onClick={() => setOpen(true)}
+            data-tour="assistant"
+            onHoverStart={() => setLauncherHover(true)}
+            onHoverEnd={() => setLauncherHover(false)}
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.92 }}
+            transition={{ type: "spring", stiffness: 420, damping: 26 }}
+            className={cn("agent-launcher group fixed bottom-[calc(var(--tabbar-clear)+12px)] right-3 z-[90] block size-14 rounded-full lg:bottom-6 lg:right-6", loading && "is-thinking")}
+            aria-label="Ask Docket"
           >
-            Ask Docket
-          </motion.span>
-          <motion.span layoutId="docket-orb" variants={{ hover: { scale: 1.04 } }} transition={{ type: "spring", stiffness: 320, damping: 24 }} className="relative block size-14">
             <LivingOrb state={liveOrb} className="size-14" />
-          </motion.span>
-        </motion.button>
+          </motion.button>
         )}
       </AnimatePresence>
     </>

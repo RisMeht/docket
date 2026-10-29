@@ -298,7 +298,7 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showClose={false}
-        className="search-sheet top-[9vh] flex h-[min(640px,82dvh)] max-h-[82dvh] w-[calc(100vw-1.5rem)] max-w-3xl translate-y-0 flex-col gap-0 overflow-hidden p-0"
+        className="search-sheet search-ask top-[7vh] flex h-[min(660px,84dvh)] max-h-[84dvh] w-[calc(100vw-1.5rem)] max-w-[720px] translate-y-0 flex-col gap-0 overflow-visible p-0"
       >
         <DialogTitle className="sr-only">Search</DialogTitle>
         <Command
@@ -315,8 +315,9 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
           }}
         >
           {/* The field. */}
-          <div className="flex shrink-0 items-center gap-3 px-5 py-4">
-            <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-full bg-overlay-hover text-foreground-muted"><Search className="size-4" /></span>
+          {/* The same dark bar the assistant uses, so asking feels continuous. */}
+          <div className="ask-bar shrink-0">
+            <span aria-hidden className="grid size-11 shrink-0 place-items-center text-white/70"><Search className="size-5" /></span>
               <Command.Input
                 autoFocus
                 value={query}
@@ -325,24 +326,25 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
                   setSelected("");
                 }}
                 aria-label="Search your classes and planner"
-                placeholder="Search classes, assignments, notes…"
-                className="min-w-0 flex-1 bg-transparent text-[18px] font-medium tracking-[-0.02em] text-foreground outline-none placeholder:font-normal placeholder:text-foreground-subtle sm:text-[18px]"
+                placeholder="Search or ask Docket"
+                className="ask-bar-input"
               />
             {query && (
-              <button onClick={() => setQuery("")} aria-label="Clear" className="rounded-full p-1.5 text-foreground-subtle transition-colors hover:bg-overlay-hover hover:text-foreground">
+              <button onClick={() => setQuery("")} aria-label="Clear" className="ask-bar-btn">
                 <X className="size-4" />
               </button>
             )}
             {q && (
               <button
                 onClick={() => ask(query)}
-                className="ai-orb hidden h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-white sm:flex"
+                className="hidden h-10 shrink-0 items-center gap-1.5 rounded-full bg-white px-4 text-[14px] font-semibold text-[#111] transition-transform active:scale-95 sm:flex"
               >
-                <Sparkles className="size-3.5" /> Ask
+                <Sparkles className="size-4 text-[#8e4ec6]" /> Ask <kbd className="ml-1 rounded bg-black/10 px-1.5 text-[11px] font-semibold">Tab</kbd>
               </button>
             )}
-            <button type="button" onClick={() => onOpenChange(false)} aria-label="Close search" className="glass-control flex size-9 shrink-0 items-center justify-center rounded-full text-foreground-muted transition-colors hover:text-foreground"><X className="size-4" /></button>
+            <button type="button" onClick={() => onOpenChange(false)} aria-label="Close search" className="ask-bar-btn"><X className="size-4" /></button>
           </div>
+          <div className="ask-sheet mt-2.5 flex min-h-0 flex-1 flex-col">
 
           {q && (
             <div className="flex shrink-0 gap-1.5 overflow-x-auto px-5 pb-3 [scrollbar-width:none]">
@@ -503,6 +505,7 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
               <kbd className="search-kbd">esc</kbd> close
             </span>
           </footer>
+          </div>
         </Command>
       </DialogContent>
     </Dialog>
