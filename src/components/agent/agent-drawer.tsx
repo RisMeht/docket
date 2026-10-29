@@ -7,9 +7,10 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { DateTime } from "luxon";
 import { mutate as globalMutate } from "swr";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, ArrowUp, CheckCircle2, Target, CheckCheck, ListPlus, SquarePen } from "@/components/icons";
+import { X, ArrowUp, CheckCircle2, Target, CheckCheck, ListPlus, SquarePen, CalendarDays, Sparkles, Zap } from "@/components/icons";
 import { useMe, useAssignments } from "@/lib/hooks";
-import { useUiEvent } from "@/lib/ui-bus";
+import { useAskEvent, useUiEvent } from "@/lib/ui-bus";
+import { studyTier } from "@/lib/ai-tier";
 import { useApplyAgentActions, type ClientAction } from "@/lib/agent-actions";
 import { ChatMessageText } from "@/components/agent/chat-text";
 import { AgentSuggestions, type AgentSuggestion } from "@/components/agent/agent-suggestions";
@@ -31,8 +32,9 @@ interface AgentChatMessage {
 
 const SUGGESTIONS = [
   { text: "What should I focus on today?", icon: Target },
+  { text: "Make me a study plan for this week", icon: CalendarDays },
+  { text: "Give me practice questions for my next quiz", icon: ListPlus },
   { text: "Mark my oldest missing assignment done", icon: CheckCheck },
-  { text: "Quiz me on what's due this week", icon: ListPlus },
 ];
 
 /** What the assistant is actually doing, as the server reports it. */
@@ -63,6 +65,8 @@ export function AgentLauncher() {
   const firstName = me?.user?.name?.split(" ")[0];
   const [open, setOpen] = useState(false);
   useUiEvent("assistant", () => setOpen(true));
+  // Search hands questions over here, so there's one assistant in one place.
+  useAskEvent((text) => { setOpen(true); void send(text); });
   const [messages, setMessages] = useState<AgentChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -185,11 +189,27 @@ export function AgentLauncher() {
   }
 
   const shown = shownNow;
+  const lastAsk = [...messages].reverse().find((m) => m.role === "user")?.content ?? "";
+  const deep = !!lastAsk && studyTier(lastAsk) === "deep";
   // At rest the orb perks up while you're about to talk to it.
   const liveOrb: OrbState = orbState !== "idle" ? orbState : launcherHover || (open && (inputFocused || !!input.trim())) ? "listening" : "idle";
 
   return (
     <>
+      <AnimatePresence>
+        {shown && (
+          <motion.div
+            key="assistant-scrim"
+            aria-hidden
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, transition: { duration: MOTION.exit / 1000 } }}
+            transition={{ duration: MOTION.content / 1000 }}
+            onClick={() => setOpen(false)}
+            className="fixed inset-0 z-[89] bg-black/20 backdrop-blur-[3px]"
+          />
+        )}
+      </AnimatePresence>
       <AnimatePresence>
         {shown && (
           <motion.div
@@ -201,9 +221,10 @@ export function AgentLauncher() {
             animate={{ opacity: 1, transform: "translateY(0) scale(1)" }}
             exit={{ opacity: 0, transform: "translateY(8px) scale(0.995)", transition: { duration: MOTION.exit / 1000, ease: CALM_EASE } }}
             transition={{ ...CALM_TRANSITION }}
-            style={{ transformOrigin: "bottom right" }}
+            style={{ transformOrigin: "50% 0%" }}
             className={cn(
-              "ai-panel fixed inset-x-2 top-[calc(env(safe-area-inset-top)+0.5rem)] bottom-[calc(var(--tabbar-clear)+80px)] z-[90] md:inset-x-auto md:top-auto lg:bottom-28 md:right-6 md:h-[min(680px,calc(100dvh-150px))] md:w-[440px]",
+              // Where search opens: centred near the top, a little wider.
+              "ai-panel fixed inset-x-2 top-[calc(env(safe-area-inset-top)+0.5rem)] bottom-[calc(var(--tabbar-clear)+80px)] z-[90] md:inset-x-0 md:mx-auto md:top-[9vh] md:bottom-auto md:h-[min(680px,82dvh)] md:w-[min(760px,calc(100vw-3rem))]",
               loading && "is-thinking",
               orbState === "responding" && "is-responding",
               orbState === "done" && "is-done"
@@ -222,10 +243,11 @@ export function AgentLauncher() {
                 <div className="min-w-0 flex-1">
                   <p className="text-[14px] font-semibold leading-tight tracking-[-0.01em] text-foreground">Docket</p>
                   <p className="relative h-4 overflow-hidden whitespace-nowrap text-[12px] text-foreground-subtle">
-                    <span className={cn("absolute inset-0 transition-[opacity,transform] duration-300", loading ? "-translate-y-2 opacity-0" : "opacity-100")}>Knows your classes and assignments</span>
-                    <span className={cn("ai-thinking-text absolute inset-0 transition-[opacity,transform] duration-300", loading ? "opacity-100" : "translate-y-2 opacity-0")}>Thinking…</span>
+                    <span className={cn("absolute inset-0 transition-[opacity,transform] duration-300", loading ? "-translate-y-2 opacity-0" : "opacity-100")}>Knows your classes, grades and Canvas</span>
+                    <span className={cn("ai-thinking-text absolute inset-0 transition-[opacity,transform] duration-300", loading ? "opacity-100" : "translate-y-2 opacity-0")}>{deep ? "Thinking it through…" : "Thinking…"}</span>
                   </p>
                 </div>
+                {lastAsk && <span className={cn("ai-tier", deep && "is-deep")} title={deep ? "Study help uses Docket's deeper model" : "Quick answers use Docket's fastest model"}>{deep ? <Sparkles className="size-3.5" /> : <Zap className="size-3.5" />}{deep ? "Deep" : "Fast"}</span>}
                 <AnimatePresence initial={false}>
                   {messages.length > 0 && (
                     <motion.button
@@ -285,7 +307,7 @@ export function AgentLauncher() {
                             transition={{ duration: MOTION.content / 1000, delay: 0.3 }}
                             className="mx-auto mt-2.5 max-w-[19rem] text-[13px] leading-relaxed text-foreground-muted"
                           >
-                            Ask what&apos;s due, check things off, add tasks or notes, open any assignment, or change your theme.
+                            Ask what&apos;s due, make a study plan, get practice questions, check things off, or open anything.
                           </motion.p>
                         </div>
                       </div>
@@ -299,7 +321,7 @@ export function AgentLauncher() {
                             onClick={() => send(sg.text)}
                             className={cn(
                               "glass-control flex flex-col items-start gap-2 rounded-[18px] p-3 text-left text-[13px] font-medium leading-snug text-foreground transition-[filter] duration-200 hover:brightness-[1.04] active:scale-[0.98]",
-                              i === 0 && "col-span-2 flex-row items-center"
+                              "flex-row items-center"
                             )}
                           >
                             <span className="flex size-8 shrink-0 items-center justify-center rounded-[10px] text-accent">
@@ -450,6 +472,11 @@ export function AgentLauncher() {
                     <ArrowUp className="size-4" strokeWidth={2.5} />
                   </motion.button>
                 </div>
+                <p className="mt-2 hidden items-center gap-3 px-2 text-[11.5px] text-foreground-subtle md:flex" aria-hidden>
+                  <span><kbd className="search-kbd">↵</kbd> send</span>
+                  <span><kbd className="search-kbd">⇧↵</kbd> new line</span>
+                  <span className="ml-auto"><kbd className="search-kbd">esc</kbd> close</span>
+                </p>
               </div>
             </div>
           </motion.div>

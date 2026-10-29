@@ -13,6 +13,7 @@ import { syncCanvasForUser } from "@/lib/canvas/sync";
 import { markModuleItemDoneOnCanvas, unmarkModuleItemDoneOnCanvas } from "@/lib/canvas/module-completion";
 import { syncAssignmentPlannerComplete } from "@/lib/canvas/planner-completion";
 import { isAiConfigured, isPaidAiFallbackEnabled, chatWithTools, AGENT_MODEL, type AgentMessage, type ToolDef } from "@/lib/ai";
+import { studyTier } from "@/lib/ai-tier";
 import { resolveNaturalDate } from "@/lib/natural-date";
 import { docketEventsEnabled, docketEventSchema } from "@/lib/docket-events";
 import { hiddenEventsFromJson, titleKey } from "@/lib/hidden-events";
@@ -1538,7 +1539,11 @@ export async function POST(request: NextRequest) {
 
     // Every system note goes up front: Gemini handles system messages in the
     // middle of a conversation badly (it was returning empty answers).
-    const context = [page, followUp].filter(Boolean).join("\n");
+    // Study work (plans, practice questions, explanations) gets the stronger
+    // model and room to be thorough; everything else stays on the fast one.
+    const tier = studyTier(lastUser);
+    const studyNote = tier === "deep" ? "STUDY TASK: the student wants real study help. Be thorough and well organized: use ### headings, numbered questions or steps, and include an answer key at the end for practice questions (under ### Answers). Up to about 450 words. Base it on their actual class, assignment or Canvas material when the snapshot or a tool has it; otherwise use your own knowledge of the subject." : "";
+    const context = [page, followUp, studyNote].filter(Boolean).join("\n");
     const messages: AgentMessage[] = [system, { ...snapshot, content: snapshot.content + (context ? `\n\nRIGHT NOW\n${context}` : "") }, ...recent];
     const actions: string[] = [];
     const clientActions: ClientAction[] = [];
@@ -1547,7 +1552,7 @@ export async function POST(request: NextRequest) {
     const usage = { requests: 0, in: 0, out: 0 };
     const call = async (msgs: AgentMessage[], model?: string, emit?: { delta: (text: string) => void; reset: () => void } | null) => {
       const t = Date.now();
-      const r = await chatWithTools(msgs, TOOLS, { ...(model ? { model } : {}), ...(emit ? { onDelta: emit.delta, onReset: emit.reset } : {}) });
+      const r = await chatWithTools(msgs, TOOLS, { tier, ...(model ? { model } : {}), ...(emit ? { onDelta: emit.delta, onReset: emit.reset } : {}) });
       timing.modelMs.push(Date.now() - t);
       usage.requests++;
       usage.in += r.usage?.in ?? 0;
@@ -1567,6 +1572,7 @@ export async function POST(request: NextRequest) {
     };
     type Emit = { status: (text: string) => void; delta: (text: string) => void; reset: () => void } | null;
     const runAgent = async (emit: Emit) => {
+    if (tier === "deep") emit?.status("Thinking it through…");
     let nudged = false;
     let pushed = false;
     const results: unknown[] = [];

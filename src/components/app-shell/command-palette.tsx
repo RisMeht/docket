@@ -2,8 +2,7 @@
 
 import { openAssignment as openAssignmentWindow } from "@/lib/open-item";
 
-import { useApplyAgentActions, type ClientAction } from "@/lib/agent-actions";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import useSWR, { mutate as globalMutate } from "swr";
 import { Command } from "cmdk";
@@ -24,22 +23,16 @@ import {
   ListChecks,
   UserRound,
   Sparkles,
-  ArrowLeft,
   Search,
   CornerDownLeft,
   Clock,
   BookOpen,
-  ArrowUp,
   X,
 } from "@/components/icons";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useLastDefined } from "@/lib/use-last-defined";
 import { fetcher } from "@/lib/types";
-import { ChatMessageText } from "@/components/agent/chat-text";
-import { openUi, type UiTarget } from "@/lib/ui-bus";
-import { AgentSuggestions, type AgentSuggestion } from "@/components/agent/agent-suggestions";
-import { askAgent } from "@/lib/agent-stream";
-import { settleStreaming } from "@/components/agent/chat-parse";
+import { askDocket, openUi, type UiTarget } from "@/lib/ui-bus";
 import { useAssignments, useCourses, useTasks } from "@/lib/hooks";
 import { useInboxFeed, feedItemHref, type FeedItem } from "@/lib/inbox-feed";
 import { parseTask, describeDue } from "@/lib/parse-task";
@@ -161,19 +154,10 @@ function saveRecent(q: string) {
 export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
   const router = useRouter();
   const pathname = usePathname();
-  const applyActions = useApplyAgentActions();
   const [query, setQuery] = useState("");
   const [scope, setScope] = useState<Scope>("all");
   const [selected, setSelected] = useState("");
-  const [mode, setMode] = useState<"search" | "ai">("search");
-  const [liveText, setLiveText] = useState("");
-  const [liveStatus, setLiveStatus] = useState<string | null>(null);
-  const [chat, setChat] = useState<{ role: "user" | "assistant"; content: string; suggestions?: AgentSuggestion[] }[]>([]);
-  const [asking, setAsking] = useState(false);
-  const [askError, setAskError] = useState<string | null>(null);
-  const [followUp, setFollowUp] = useState("");
   const [recent, setRecent] = useState<string[]>([]);
-  const chatEnd = useRef<HTMLDivElement>(null);
 
   const { assignments, timezone } = useAssignments();
   const { tasks } = useTasks();
@@ -197,9 +181,6 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
     if (open) {
       setQuery("");
       setScope("all");
-      setMode("search");
-      setChat([]);
-      setAskError(null);
       setRecent(readRecent());
     }
   }
@@ -253,10 +234,6 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
   );
   const preview = results.find((r) => r.key === selected) ?? null;
 
-  useEffect(() => {
-    chatEnd.current?.scrollIntoView({ block: "end", behavior: "smooth" });
-  }, [chat.length, asking]);
-
   function close() {
     onOpenChange(false);
   }
@@ -281,36 +258,13 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
     return go(`/courses/${r.p.courseId}?tab=people`);
   }
 
-  async function ask(text: string) {
+  // Questions go to the one assistant (the same window the orb opens).
+  function ask(text: string) {
     const question = text.trim();
-    if (!question || asking) return;
+    if (!question) return;
     saveRecent(question);
-    const messages = [...chat, { role: "user" as const, content: question }];
-    setChat(messages);
-    setMode("ai");
-    setFollowUp("");
-    setAsking(true);
-    setAskError(null);
-    try {
-      setLiveText(""); setLiveStatus(null);
-      const data = await askAgent(
-        { messages: messages.map(({ role, content }) => ({ role, content })), page: window.location.pathname + window.location.search },
-        { onStatus: setLiveStatus, onText: setLiveText },
-      ) as { reply: string; actions?: string[]; clientActions?: ClientAction[]; suggestions?: AgentSuggestion[] };
-      setLiveText(""); setLiveStatus(null);
-      setChat((c) => [...c, { role: "assistant", content: data.reply, suggestions: data.suggestions ?? [] }]);
-      if ((data.actions?.length ?? 0) > 0) for (const k of ["/api/assignments", "/api/tasks", "/api/notes", "/api/auth/me"]) void globalMutate(k);
-      const actions = (data.clientActions ?? []) as ClientAction[];
-      if (actions.some((x) => x.type !== "appearance")) close();
-      const opened = actions.find((x): x is Extract<ClientAction, { type: "navigate" }> => x.type === "navigate" && x.path.startsWith("?assignment="));
-      if (opened) router.push(`${window.location.pathname}${opened.path}`, { scroll: false });
-      applyActions(actions);
-    } catch (err) {
-      setLiveText(""); setLiveStatus(null);
-      setAskError(err instanceof Error ? err.message : "Couldn't get an answer");
-    } finally {
-      setAsking(false);
-    }
+    close();
+    askDocket(question);
   }
 
   async function createTask() {
@@ -354,7 +308,7 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
           loop
           className="flex min-h-0 flex-1 flex-col"
           onKeyDown={(e) => {
-            if (mode === "search" && e.key === "Tab" && q) {
+            if (e.key === "Tab" && q) {
               e.preventDefault();
               void ask(query);
             }
@@ -362,18 +316,7 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
         >
           {/* The field. */}
           <div className="flex shrink-0 items-center gap-3 px-5 py-4">
-            {mode === "ai" ? (
-              <button
-                onClick={() => setMode("search")}
-                aria-label="Back to search"
-                className="flex size-8 shrink-0 items-center justify-center rounded-full text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground"
-              >
-                <ArrowLeft className="size-4" />
-              </button>
-            ) : (
-                <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-full bg-overlay-hover text-foreground-muted"><Search className="size-4" /></span>
-            )}
-            {mode === "search" ? (
+            <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-full bg-overlay-hover text-foreground-muted"><Search className="size-4" /></span>
               <Command.Input
                 autoFocus
                 value={query}
@@ -385,18 +328,12 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
                 placeholder="Search classes, assignments, notes…"
                 className="min-w-0 flex-1 bg-transparent text-[18px] font-medium tracking-[-0.02em] text-foreground outline-none placeholder:font-normal placeholder:text-foreground-subtle sm:text-[18px]"
               />
-            ) : (
-              <p className="min-w-0 flex-1 truncate text-[16px] font-semibold text-foreground">
-                <Sparkles className="mr-1.5 inline size-4 -translate-y-px text-accent" />
-                Docket assistant
-              </p>
-            )}
-            {mode === "search" && query && (
+            {query && (
               <button onClick={() => setQuery("")} aria-label="Clear" className="rounded-full p-1.5 text-foreground-subtle transition-colors hover:bg-overlay-hover hover:text-foreground">
                 <X className="size-4" />
               </button>
             )}
-            {mode === "search" && q && (
+            {q && (
               <button
                 onClick={() => ask(query)}
                 className="ai-orb hidden h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-white sm:flex"
@@ -407,7 +344,7 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
             <button type="button" onClick={() => onOpenChange(false)} aria-label="Close search" className="glass-control flex size-9 shrink-0 items-center justify-center rounded-full text-foreground-muted transition-colors hover:text-foreground"><X className="size-4" /></button>
           </div>
 
-          {mode === "search" && q && (
+          {q && (
             <div className="flex shrink-0 gap-1.5 overflow-x-auto px-5 pb-3 [scrollbar-width:none]">
               {SCOPES.map((s) => (
                 <button
@@ -426,63 +363,7 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
           )}
 
           <div className="min-h-0 flex-1 border-t border-border/70">
-            {mode === "ai" ? (
-              <div className="flex h-full min-h-0 flex-col">
-                <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
-                  <div className="flex flex-col gap-4">
-                    {chat.map((m, i) =>
-                      m.role === "user" ? (
-                        <p key={i} className="search-pop self-end rounded-[18px] rounded-br-md bg-accent px-3.5 py-2 text-[14px] font-medium text-accent-foreground">
-                          {m.content}
-                        </p>
-                      ) : (
-                        <div key={i} className="search-pop ai-glow relative rounded-[18px] p-4 text-[14px] leading-relaxed text-foreground">
-                          <ChatMessageText text={m.content} />
-                          {m.suggestions && m.suggestions.length > 0 && <AgentSuggestions items={m.suggestions} onOpened={close} />}
-                        </div>
-                      )
-                    )}
-                    {asking && liveText && (
-                      // The answer as it's written; the finished reply replaces it.
-                      <div className="ai-glow relative rounded-[18px] p-4 text-[14px] leading-relaxed text-foreground"><ChatMessageText text={settleStreaming(liveText)} /></div>
-                    )}
-                    {asking && !liveText && (
-                      <div className="search-pop flex flex-col gap-2 rounded-[18px] p-4">
-                        <span className="ai-shimmer text-[13px] font-semibold">{liveStatus ?? "Thinking…"}</span>
-                        {[0.9, 0.75, 0.55].map((w, i) => (
-                          <span key={i} className="h-2.5 animate-pulse rounded-full bg-overlay-hover-strong" style={{ width: `${w * 100}%` }} />
-                        ))}
-                      </div>
-                    )}
-                    {askError && <p className="text-[13px] text-danger">{askError}</p>}
-                    <div ref={chatEnd} />
-                  </div>
-                </div>
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    void ask(followUp);
-                  }}
-                  className="flex shrink-0 items-center gap-2 border-t border-border/70 px-4 py-3"
-                >
-                  <input
-                    autoFocus
-                    value={followUp}
-                    onChange={(e) => setFollowUp(e.target.value)}
-                    placeholder="Ask a follow-up…"
-                    className="glass-field h-10 min-w-0 flex-1 rounded-full px-4 text-[14px] text-foreground outline-none placeholder:text-foreground-subtle"
-                  />
-                  <button
-                    type="submit"
-                    disabled={!followUp.trim() || asking}
-                    aria-label="Send"
-                    className="glass-tint flex size-10 shrink-0 items-center justify-center rounded-full text-accent-foreground transition-[opacity,transform] active:scale-95 disabled:opacity-40"
-                  >
-                    <ArrowUp className="size-4" />
-                  </button>
-                </form>
-              </div>
-            ) : (
+            {(
               <div className="flex h-full min-h-0">
                 <Command.List className="search-list min-h-0 flex-1 overflow-y-auto px-2.5 py-2.5">
                   {!q ? (

@@ -5550,3 +5550,7 @@ html[data-perf="lite"] .nav-row::after, html[data-perf="lite"] :is(.glass-pill, 
 .auth-showcase-copy ul { margin-top: 18px; display: flex; flex-direction: column; gap: 9px; font-size: 15px; color: rgb(255 255 255 / .78); }
 .auth-showcase-copy li { display: flex; align-items: center; gap: 10px; } .auth-showcase-copy li svg { color: #7fb0ff; }
 @media (prefers-reduced-motion: reduce) { .auth-showcase-glow, .auth-shot, .auth-float { animation: none; } }
+/* Which model is answering: Fast (Flash-Lite) or Deep (study help). */
+.ai-tier { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px; border-radius: 999px; background: var(--overlay-hover); color: var(--foreground-muted); font-size: 12px; font-weight: 650; animation: toast-badge-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.ai-tier.is-deep { background: color-mix(in srgb, #8e4ec6 16%, transparent); color: #7a3fb3; }
+:root[data-theme="dark"] .ai-tier.is-deep { color: #c9a3f0; }

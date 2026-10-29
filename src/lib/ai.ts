@@ -101,15 +101,23 @@ export type AgentReply = AgentMessage & { finish?: string; usage?: { in: number;
 
 /** One model round. Provider failover only retries inference; tools are executed
  * by the caller after one valid response, so switching cannot repeat an action. */
-export async function chatWithTools(messages: AgentMessage[], tools: ToolDef[], opts: { model?: string; onDelta?: (text: string) => void; onReset?: () => void } = {}): Promise<AgentReply> {
+/** "fast": everyday questions and actions on Flash-Lite, the quickest
+ * model. "deep": study plans, practice questions, explanations, on Flash
+ * with some thinking and room for a longer answer. */
+export type AgentTier = "fast" | "deep";
+const FAST_AGENT_MODEL = "google/gemini-3.5-flash-lite";
+
+export async function chatWithTools(messages: AgentMessage[], tools: ToolDef[], opts: { model?: string; tier?: AgentTier; onDelta?: (text: string) => void; onReset?: () => void } = {}): Promise<AgentReply> {
   const model = opts.model || process.env.DOCKET_AI_MODEL || AGENT_MODEL;
+  const deep = opts.tier === "deep";
   // A non-Google recovery model is still subject to the paid-fallback gate.
   const freeModel = opts.model && !opts.model.startsWith("google/")
-    ? undefined : opts.model?.startsWith("google/") || process.env.DOCKET_AI_MODEL?.startsWith("google/") ? model : FREE_AGENT_MODEL;
+    ? undefined : opts.model?.startsWith("google/") || process.env.DOCKET_AI_MODEL?.startsWith("google/") ? model : deep ? FREE_AGENT_MODEL : FAST_AGENT_MODEL;
   const request = {
     model,
     temperature: 0.2,
-    max_tokens: 1200,
+    max_tokens: deep ? 2600 : 1200,
+    ...(deep ? { reasoning_effort: "low" } : {}),
     reasoning: { enabled: false },
     messages,
     tools,
@@ -137,7 +145,7 @@ export async function chatWithTools(messages: AgentMessage[], tools: ToolDef[], 
   };
   // Streaming shows the answer as it's written; same validation either way.
   return opts.onDelta
-    ? streamAi(request, readReply, 30_000, freeModel, opts.onDelta, opts.onReset ?? (() => {}))
+    ? streamAi(request, readReply, deep ? 45_000 : 30_000, freeModel, opts.onDelta, opts.onReset ?? (() => {}), deep ? 12_000 : 6_500)
     : requestAi(request, readReply, 30_000, freeModel);
 }
 

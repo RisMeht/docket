@@ -52,3 +52,26 @@ export function onSignal(cb: (s: Signal) => void) {
   window.addEventListener(SIGNAL_EVENT, on);
   return () => window.removeEventListener(SIGNAL_EVENT, on);
 }
+
+const ASK_EVENT = "docket:ask";
+let pendingAsk: { text: string; at: number } | null = null;
+
+/** Open the assistant and send it this question (search's "Ask Docket"). */
+export function askDocket(text: string) {
+  pendingAsk = { text, at: Date.now() };
+  window.dispatchEvent(new CustomEvent(ASK_EVENT, { detail: text }));
+}
+
+export function useAskEvent(handler: (text: string) => void) {
+  const fire = useEffectEvent(handler);
+  useEffect(() => {
+    if (pendingAsk && Date.now() - pendingAsk.at < 6000) {
+      const { text } = pendingAsk;
+      pendingAsk = null;
+      setTimeout(() => fire(text), 120);
+    }
+    const on = (e: Event) => { pendingAsk = null; fire((e as CustomEvent<string>).detail); };
+    window.addEventListener(ASK_EVENT, on);
+    return () => window.removeEventListener(ASK_EVENT, on);
+  }, []);
+}
