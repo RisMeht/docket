@@ -22,6 +22,8 @@ import { cn } from "@/lib/utils";
 interface AgentChatMessage {
   role: "user" | "assistant";
   content: string;
+  /** Typed in live: already on screen, so it doesn't animate in again. */
+  streamed?: boolean;
   actions?: string[];
   /** Assignments this reply pulled up, shown as cards to open. */
   opens?: string[];
@@ -36,6 +38,34 @@ const SUGGESTIONS = [
   { text: "Give me practice questions for my next quiz", icon: ListPlus },
   { text: "Mark my oldest missing assignment done", icon: CheckCheck },
 ];
+
+/** Streamed text, revealed at a steady pace instead of in network-sized
+ * bursts: each frame shows a slice of the backlog (more when it's long),
+ * so a burst of 200 characters still glides in. A target that changes
+ * underneath (the tidied final reply) continues from the shared prefix. */
+function useSmoothText(target: string) {
+  const [shown, setShown] = useState("");
+  const current = useRef("");
+  useEffect(() => {
+    let raf = 0;
+    const tick = () => {
+      let cur = current.current;
+      if (!target.startsWith(cur)) {
+        let i = 0;
+        while (i < cur.length && i < target.length && cur[i] === target[i]) i++;
+        cur = target.slice(0, i);
+      }
+      const backlog = target.length - cur.length;
+      if (backlog > 0) cur = target.slice(0, cur.length + Math.max(1, Math.ceil(backlog / 16)));
+      current.current = cur;
+      setShown(cur);
+      if (cur.length < target.length) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [target]);
+  return { shown, length: current };
+}
 
 /** Each step the server reports, ticking off as the next begins, with a
  * running timer on the current one. */
@@ -126,6 +156,7 @@ export function AgentLauncher() {
 
   const [liveText, setLiveText] = useState("");
   const [steps, setSteps] = useState<string[]>([]);
+  const smooth = useSmoothText(liveText);
   const [startedAt, setStartedAt] = useState(0);
 
   async function send(text: string) {
@@ -146,6 +177,17 @@ export function AgentLauncher() {
         { messages: nextHistory.map((m) => ({ role: m.role, content: m.content })), page: window.location.pathname + window.location.search },
         { onStatus: (t) => { setSteps((cur) => cur.at(-1) === t ? cur : [...cur, t]); }, onText: setLiveText },
       ) as { reply: string; actions?: string[]; clientActions?: ClientAction[]; suggestions?: AgentSuggestion[] };
+      // Let the typing finish on the final text before it becomes the
+      // message, so the answer never jumps when streaming ends.
+      const streamed = !!smooth.length.current;
+      if (streamed) {
+        setLiveText(data.reply);
+        await new Promise<void>((resolve) => {
+          const started = Date.now();
+          const check = () => (smooth.length.current.length >= data.reply.length || Date.now() - started > 2000 ? resolve() : requestAnimationFrame(check));
+          requestAnimationFrame(check);
+        });
+      }
       setLiveText("");
       const clientActions: ClientAction[] = data.clientActions ?? [];
       // Assignments it pulled up: one opens right away; several become cards
@@ -157,7 +199,7 @@ export function AgentLauncher() {
       const links = clientActions
         .filter((a): a is { type: "open_url"; url: string; title?: string } => a.type === "open_url")
         .map((a) => ({ url: a.url, title: a.title }));
-      setMessages((cur) => [...cur, { role: "assistant", content: data.reply, actions: otherActions, opens, links, suggestions: data.suggestions ?? [] }]);
+      setMessages((cur) => [...cur, { role: "assistant", content: data.reply, streamed, actions: otherActions, opens, links, suggestions: data.suggestions ?? [] }]);
       // Did something (checked off, added, opened…): the orb celebrates.
       setOrbState(data.actions?.length ? "done" : "responding");
       responseTimer.current = setTimeout(() => setOrbState("idle"), 1600);
@@ -285,7 +327,7 @@ export function AgentLauncher() {
                       {messages.map((m, i) => (
                         <motion.div
                           key={i}
-                          initial={{ opacity: 0, transform: "translateY(4px)" }}
+                          initial={m.streamed ? false : { opacity: 0, transform: "translateY(4px)" }}
                           animate={{ opacity: 1, transform: "translateY(0)" }}
                           transition={{ ...CALM_TRANSITION }}
                           style={{ transformOrigin: m.role === "user" ? "bottom right" : "bottom left" }}
@@ -376,14 +418,16 @@ export function AgentLauncher() {
                             key="thinking"
                             initial={{ opacity: 0, y: 8 }}
                             animate={{ opacity: 1, y: 0 }}
-                            exit={{ opacity: 0, height: 0, marginTop: -20 }}
+                            // Hands over to the finished message in the same frame:
+                            // a fading copy left the answer on screen twice.
+                            exit={{ opacity: 0, transition: { duration: 0 } }}
                             transition={{ duration: MOTION.content / 1000, ease: CALM_EASE }}
                             className="flex items-start gap-3"
                           >
-                            <LivingOrb state={liveText ? "responding" : "thinking"} className={cn("ask-think-orb shrink-0", liveText ? "size-6" : "size-8")} />
+                            <LivingOrb state={liveText ? "responding" : "thinking"} className="ask-think-orb size-7 shrink-0" />
                             {liveText ? (
                               // The reply as it's written; the finished message replaces it.
-                              <div className="ask-stream min-w-0 flex-1 pt-0.5 text-[15px] leading-relaxed text-foreground"><ChatMessageText text={settleStreaming(liveText)} /></div>
+                              <div className="min-w-0 flex-1 pt-0.5 text-[15px] leading-relaxed text-foreground"><ChatMessageText text={settleStreaming(smooth.shown)} /></div>
                             ) : (
                               // Thinking: the live step on top, then light sweeping
                               // through lines where the answer will be.
@@ -408,7 +452,7 @@ export function AgentLauncher() {
 
       {/* The corner orb opens the bar. */}
       <AnimatePresence initial={false}>
-        {!shown && (
+        {!open && !windowOpen && (
           <motion.button
             key="launcher"
             initial={{ opacity: 0, scale: 0.8 }}

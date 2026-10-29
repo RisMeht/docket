@@ -5635,7 +5635,27 @@ html[data-perf="lite"] .nav-row::after, html[data-perf="lite"] :is(.glass-pill, 
 .ask-lines i:nth-child(3) { width: 54%; animation-delay: .36s, .16s; }
 @keyframes ask-sweep { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 @keyframes ask-line-in { from { opacity: 0; scale: .96 1; } }
-/* The streamed answer: each new paragraph eases in. */
-.ask-stream > * > * { animation: ask-word-in 420ms var(--motion-ease) both; }
-@keyframes ask-word-in { from { opacity: 0; filter: blur(4px); translate: 0 3px; } }
-@media (prefers-reduced-motion: reduce) { .ask-think-orb, .ask-lines i, .ask-stream > * > * { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ask-think-orb, .ask-lines i { animation: none; } }
+/* Assignments inside answers (chat-text.tsx). */
+.ask-inline-chip { display: inline-flex; align-items: center; gap: 6px; margin: 0 1px; padding: 1px 9px 1px 7px; border-radius: 999px; vertical-align: baseline; font-weight: 600; color: var(--foreground); background: color-mix(in srgb, var(--chip) 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--chip) 24%, transparent); transition: background-color 150ms ease, scale 150ms ease-out; }
+.ask-inline-chip:hover { background: color-mix(in srgb, var(--chip) 22%, transparent); }
+.ask-inline-chip:active { scale: .97; }
+.ask-inline-dot { width: 7px; height: 7px; border-radius: 99px; background: var(--chip); }
+.ask-card { position: relative; display: flex; width: 100%; align-items: center; gap: 12px; overflow: hidden; border-radius: 16px; padding: 11px 14px 11px 12px; text-align: left; background: color-mix(in srgb, var(--surface) 70%, transparent); box-shadow: inset 0 1px 0 rgb(255 255 255 / .55), 0 0 0 1px var(--border), 0 8px 22px -16px rgb(20 30 60 / .45); transition: translate 220ms var(--motion-ease), box-shadow 220ms ease, background-color 150ms ease; animation: ask-card-in 360ms var(--motion-ease) both; }
+.ask-card:hover { translate: 0 -1px; background: var(--surface); box-shadow: inset 0 1px 0 rgb(255 255 255 / .6), 0 0 0 1px color-mix(in srgb, var(--chip) 35%, var(--border)), 0 14px 30px -18px rgb(20 30 60 / .5); }
+.ask-card:active { translate: 0 0; scale: .99; }
+li:nth-child(2) > .ask-card { animation-delay: 50ms; } li:nth-child(3) > .ask-card { animation-delay: 100ms; } li:nth-child(4) > .ask-card { animation-delay: 150ms; } li:nth-child(n+5) > .ask-card { animation-delay: 200ms; }
+@keyframes ask-card-in { from { opacity: 0; translate: 0 6px; } }
+.ask-card-bar { align-self: stretch; width: 4px; flex-shrink: 0; border-radius: 99px; background: var(--chip); }
+.ask-due { border-radius: 999px; padding: 2px 9px; font-size: 12px; font-weight: 600; white-space: nowrap; color: var(--foreground-muted); background: var(--overlay-hover); }
+.ask-due.is-late { color: var(--danger); background: var(--danger-soft); }
+.ask-open { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; font-weight: 650; color: var(--accent); opacity: 0; translate: 4px 0; transition: opacity 180ms ease, translate 220ms var(--motion-ease); }
+.ask-card:hover .ask-open, .ask-card:focus-visible .ask-open { opacity: 1; translate: 0 0; }
+@media (hover: none) { .ask-open { opacity: 1; translate: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .ask-card { animation: none; } }
+.ask-action { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; border-radius: 999px; padding: 0 15px; font-size: 13.5px; font-weight: 600; color: var(--foreground); background: color-mix(in srgb, var(--surface) 70%, transparent); box-shadow: inset 0 1px 0 rgb(255 255 255 / .55), 0 0 0 1px var(--border); transition: background-color 150ms ease, scale 150ms ease-out, box-shadow 150ms ease; animation: ask-card-in 380ms var(--motion-ease) both; }
+.ask-action:hover { background: var(--surface); box-shadow: inset 0 1px 0 rgb(255 255 255 / .6), 0 0 0 1px var(--border-strong); }
+.ask-action:active { scale: .97; }
+.ask-action.is-primary { color: var(--accent-foreground); background: var(--accent); box-shadow: inset 0 1px 0 rgb(255 255 255 / .28), 0 6px 18px -8px var(--accent); }
+.ask-action.is-primary:hover { background: var(--accent-hover); }
+.ask-action:disabled { cursor: default; }

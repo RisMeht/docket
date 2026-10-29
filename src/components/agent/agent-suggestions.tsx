@@ -42,7 +42,7 @@ export function AgentSuggestions({ items, onOpened }: { items: AgentSuggestion[]
   }
 
   return (
-    <div className="mt-2.5 flex flex-wrap gap-1.5" role="group" aria-label="Suggested next steps">
+    <div className="mt-3.5 flex flex-wrap gap-2" role="group" aria-label="Suggested next steps">
       {items.map((item, i) => {
         const st = state[i] ?? "idle";
         const Icon = st === "done" ? Check : item.kind === "task" ? Plus : ArrowRight;
@@ -54,9 +54,11 @@ export function AgentSuggestions({ items, onOpened }: { items: AgentSuggestion[]
             disabled={st === "pending" || st === "done"}
             aria-live="polite"
             onClick={() => void run(item, i)}
+            style={{ animationDelay: `${120 + i * 60}ms` }}
             className={cn(
-              "glass-control inline-flex min-h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold transition-opacity disabled:cursor-default",
-              st === "done" ? "text-success" : st === "error" ? "text-danger" : "text-foreground",
+              "ask-action",
+              i === 0 && st === "idle" && "is-primary",
+              st === "done" ? "text-success" : st === "error" ? "text-danger" : "",
               st === "pending" && "opacity-70"
             )}
           >

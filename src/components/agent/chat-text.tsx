@@ -7,6 +7,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { ArrowUpRight, FileText } from "@/components/icons";
 import { useAssignments } from "@/lib/hooks";
 import type { ReactNode } from "react";
+import { DateTime } from "luxon";
 import { INLINE_SOURCE, ROW_START, parse } from "@/components/agent/chat-parse";
 
 /*
@@ -40,14 +41,10 @@ function AssignmentChip({ id, label }: { id: string; label: string }) {
   const open = useOpenAssignment();
   const a = assignments.find((x) => x.id === id);
   if (!a) return <strong className="font-semibold text-foreground">{label}</strong>;
+  // An inline pill: the class colour, the name, tap to open.
   return (
-    <button
-      type="button"
-      onClick={() => open(id)}
-      className="inline font-semibold text-foreground underline decoration-2 underline-offset-[3px] transition-colors hover:text-accent"
-      style={{ textDecorationColor: `color-mix(in srgb, ${a.course.color} 55%, transparent)` }}
-    >
-      {label}
+    <button type="button" onClick={() => open(id)} className="ask-inline-chip" style={{ "--chip": a.course.color } as React.CSSProperties}>
+      <span aria-hidden className="ask-inline-dot" />{label}
     </button>
   );
 }
@@ -55,30 +52,44 @@ function AssignmentChip({ id, label }: { id: string; label: string }) {
 /** A list item that starts with an assignment becomes a small row card:
  * class color bar, name, then the rest of the line as detail. */
 
+function dueText(iso: string | null) {
+  if (!iso) return null;
+  const d = DateTime.fromISO(iso);
+  const days = Math.round(d.startOf("day").diff(DateTime.now().startOf("day"), "days").days);
+  const day = days === 0 ? "Today" : days === 1 ? "Tomorrow" : days === -1 ? "Yesterday" : days > 1 && days < 7 ? d.toFormat("cccc") : d.toFormat("LLL d");
+  return `${day} · ${d.toFormat("h:mm a")}`;
+}
+
 function AssignmentRow({ id, label, rest, sub, k }: { id: string; label: string; rest: string; sub: string[]; k: string }) {
   const { assignments } = useAssignments();
   const open = useOpenAssignment();
   const a = assignments.find((x) => x.id === id);
   if (!a) return null;
+  const due = dueText(a.dueAt);
+  const late = a.status === "missing" || a.status === "overdue";
+  // A card: class colour, name, why it matters, then when it's due and an
+  // Open button that appears on hover.
   return (
-    <button
-      type="button"
-      onClick={() => open(id)}
-      className="glass-control group flex w-full items-stretch gap-3 rounded-[14px] px-3 py-2 text-left transition-[filter,transform] duration-200 hover:brightness-[1.04] active:scale-[0.985]"
-    >
-      <span className="w-[3px] shrink-0 rounded-full" style={{ background: a.course.color }} />
+    <button type="button" onClick={() => open(id)} className="ask-card group" style={{ "--chip": a.course.color } as React.CSSProperties}>
+      <span aria-hidden className="ask-card-bar" />
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[14px] font-semibold text-foreground">{label}</span>
+        <span className="flex items-baseline gap-2">
+          <span className="truncate text-[14.5px] font-semibold text-foreground">{label}</span>
+          <span className="shrink-0 text-[12px] font-medium text-foreground-subtle">{a.course.courseCode ?? a.course.name}</span>
+        </span>
         {(rest || sub.length > 0) && (
-          <span className="block text-[13px] leading-snug text-foreground-muted">
-            {rest && inline(rest, k)}
+          <span className="mt-0.5 block text-[13px] leading-snug text-foreground-muted">
+            {rest && inline(rest.replace(/^\s*[·-]\s*/, ""), k)}
             {sub.map((x, i) => (
               <span key={i} className="block">{inline(x, `${k}-s${i}`)}</span>
             ))}
           </span>
         )}
       </span>
-      <ArrowUpRight className="mt-0.5 size-3.5 shrink-0 text-foreground-subtle transition-colors group-hover:text-accent" />
+      <span className="flex shrink-0 flex-col items-end gap-1">
+        {due && <span className={late ? "ask-due is-late" : "ask-due"}>{late ? "Missing" : due}</span>}
+        <span className="ask-open">Open <ArrowUpRight className="size-3" /></span>
+      </span>
     </button>
   );
 }
