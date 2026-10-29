@@ -317,7 +317,7 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
           {/* The field. */}
           {/* The same dark bar the assistant uses, so asking feels continuous. */}
           <div className="ask-bar shrink-0">
-            <span aria-hidden className="grid size-11 shrink-0 place-items-center text-white/70"><Search className="size-5" /></span>
+            <span aria-hidden className="relative z-[1] grid size-11 shrink-0 place-items-center text-foreground-muted"><Search className="size-5" /></span>
               <Command.Input
                 autoFocus
                 value={query}
@@ -337,9 +337,9 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
             {q && (
               <button
                 onClick={() => ask(query)}
-                className="hidden h-10 shrink-0 items-center gap-1.5 rounded-full bg-white px-4 text-[14px] font-semibold text-[#111] transition-transform active:scale-95 sm:flex"
+                className="relative z-[1] hidden h-10 shrink-0 items-center gap-1.5 rounded-full bg-accent px-4 text-[14px] font-semibold text-accent-foreground transition-transform active:scale-95 sm:flex"
               >
-                <Sparkles className="size-4 text-[#8e4ec6]" /> Ask <kbd className="ml-1 rounded bg-black/10 px-1.5 text-[11px] font-semibold">Tab</kbd>
+                <Sparkles className="size-4" /> Ask <kbd className="ml-1 rounded bg-white/20 px-1.5 text-[11px] font-semibold">Tab</kbd>
               </button>
             )}
             <button type="button" onClick={() => onOpenChange(false)} aria-label="Close search" className="ask-bar-btn"><X className="size-4" /></button>

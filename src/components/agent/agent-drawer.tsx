@@ -209,7 +209,7 @@ export function AgentLauncher() {
             exit={{ opacity: 0, transition: { duration: MOTION.exit / 1000 } }}
             transition={{ duration: MOTION.content / 1000 }}
             onClick={() => setOpen(false)}
-            className="fixed inset-0 z-[89] bg-black/25 backdrop-blur-[2px]"
+            className="fixed inset-0 z-[89] bg-black/10 backdrop-blur-[6px]"
           />
         )}
       </AnimatePresence>
