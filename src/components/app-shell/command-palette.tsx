@@ -328,6 +328,8 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
                 aria-label="Search your classes and planner"
                 placeholder="Search or ask Docket"
                 className="ask-bar-input"
+                data-gramm="false"
+                data-enable-grammarly="false"
               />
             {query && (
               <button onClick={() => setQuery("")} aria-label="Clear" className="ask-bar-btn">
@@ -347,7 +349,7 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
           <div className="ask-sheet mt-2.5 flex min-h-0 flex-1 flex-col">
 
           {q && (
-            <div className="flex shrink-0 gap-1.5 overflow-x-auto px-5 pb-3 [scrollbar-width:none]">
+            <div className="flex shrink-0 gap-1.5 overflow-x-auto px-4 pb-3 pt-3.5 [scrollbar-width:none]">
               {SCOPES.map((s) => (
                 <button
                   key={s.key}

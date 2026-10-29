@@ -241,7 +241,10 @@ export function AgentLauncher() {
                 onFocus={() => setInputFocused(true)}
                 onBlur={() => setInputFocused(false)}
                 rows={1}
-                placeholder={empty ? "Search or ask Docket" : "Ask a follow-up"}
+                placeholder={empty ? "Ask Docket anything" : "Ask a follow-up"}
+                data-gramm="false"
+                data-gramm_editor="false"
+                data-enable-grammarly="false"
                 aria-label="Message Docket"
                 className="ask-bar-input field-sizing-content"
               />
@@ -290,7 +293,7 @@ export function AgentLauncher() {
                         >
                           {m.role === "assistant" && <LivingOrb state={i === messages.length - 1 && (orbState === "responding" || orbState === "done") ? orbState : "idle"} still={i !== messages.length - 1} className="mt-0.5 size-6" />}
                           {m.role === "user" ? (
-                            <div className="glass-tint max-w-[82%] rounded-[22px] rounded-br-[8px] px-4 py-2.5 text-[14px] leading-relaxed text-accent-foreground">
+                            <div className="ask-you max-w-[80%]">
                               <ChatMessageText text={m.content} />
                             </div>
                           ) : (
@@ -375,13 +378,20 @@ export function AgentLauncher() {
                             animate={{ opacity: 1, y: 0 }}
                             exit={{ opacity: 0, height: 0, marginTop: -20 }}
                             transition={{ duration: MOTION.content / 1000, ease: CALM_EASE }}
-                            className="-mx-3 -my-3 flex items-center gap-2.5 overflow-hidden px-3 py-3"
+                            className="flex items-start gap-3"
                           >
-                            <LivingOrb state={liveText ? "responding" : "thinking"} className="size-6 shrink-0 self-start" />
+                            <LivingOrb state={liveText ? "responding" : "thinking"} className={cn("ask-think-orb shrink-0", liveText ? "size-6" : "size-8")} />
                             {liveText ? (
                               // The reply as it's written; the finished message replaces it.
-                              <div className="min-w-0 flex-1 pt-0.5 text-[15px] leading-relaxed text-foreground"><ChatMessageText text={settleStreaming(liveText)} /></div>
-                            ) : <ThinkingSteps steps={steps} startedAt={startedAt} />}
+                              <div className="ask-stream min-w-0 flex-1 pt-0.5 text-[15px] leading-relaxed text-foreground"><ChatMessageText text={settleStreaming(liveText)} /></div>
+                            ) : (
+                              // Thinking: the live step on top, then light sweeping
+                              // through lines where the answer will be.
+                              <div className="min-w-0 flex-1 pt-1">
+                                <ThinkingSteps steps={steps} startedAt={startedAt} />
+                                <div className="ask-lines" aria-hidden><i /><i /><i /></div>
+                              </div>
+                            )}
                           </motion.div>
                         )}
                       </AnimatePresence>
