@@ -433,3 +433,19 @@ describe("streaming replies (Google only)", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("assistant tiers", () => {
+  it("answers everyday asks on Flash-Lite and study asks on Flash with some thinking", async () => {
+    vi.stubEnv("GEMINI_API_KEY", "test-key");
+    const bodies: Record<string, unknown>[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (_url: string, init: RequestInit) => {
+      bodies.push(JSON.parse(String(init.body)));
+      return new Response(JSON.stringify({ choices: [{ message: { content: "Ok." }, finish_reason: "stop" }] }), { status: 200 });
+    }));
+    const ai = await import("@/lib/ai");
+    await ai.chatWithTools([{ role: "user", content: "what's due?" }], [], { tier: "fast" });
+    await ai.chatWithTools([{ role: "user", content: "make a study plan" }], [], { tier: "deep" });
+    expect(bodies[0]).toMatchObject({ model: "gemini-3.5-flash-lite", reasoning_effort: "minimal" });
+    expect(bodies[1]).toMatchObject({ model: "gemini-3.8-flash", reasoning_effort: "low" });
+  });
+});

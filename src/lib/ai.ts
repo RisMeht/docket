@@ -110,9 +110,11 @@ const FAST_AGENT_MODEL = "google/gemini-3.5-flash-lite";
 export async function chatWithTools(messages: AgentMessage[], tools: ToolDef[], opts: { model?: string; tier?: AgentTier; onDelta?: (text: string) => void; onReset?: () => void } = {}): Promise<AgentReply> {
   const model = opts.model || process.env.DOCKET_AI_MODEL || AGENT_MODEL;
   const deep = opts.tier === "deep";
+  // No tier: Flash with minimal thinking, as before. The assistant route
+  // always says which it wants.
   // A non-Google recovery model is still subject to the paid-fallback gate.
   const freeModel = opts.model && !opts.model.startsWith("google/")
-    ? undefined : opts.model?.startsWith("google/") || process.env.DOCKET_AI_MODEL?.startsWith("google/") ? model : deep ? FREE_AGENT_MODEL : FAST_AGENT_MODEL;
+    ? undefined : opts.model?.startsWith("google/") || process.env.DOCKET_AI_MODEL?.startsWith("google/") ? model : opts.tier === "fast" ? FAST_AGENT_MODEL : FREE_AGENT_MODEL;
   const request = {
     model,
     temperature: 0.2,
