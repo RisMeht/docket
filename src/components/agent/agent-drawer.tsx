@@ -269,8 +269,10 @@ export function AgentLauncher() {
             aria-hidden
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0, transition: { duration: MOTION.exit / 1000 } }}
-            transition={{ duration: MOTION.content / 1000 }}
+            // The blur lands first and the bar follows, so the bar never sits
+            // over sharp page text; closing clears both together, quickly.
+            exit={{ opacity: 0, transition: { duration: 0.14, ease: "easeIn" } }}
+            transition={{ duration: 0.16, ease: "easeOut" }}
             onClick={() => setOpen(false)}
             className="fixed inset-0 z-[89] bg-black/10 backdrop-blur-[6px]"
           />
@@ -289,8 +291,8 @@ export function AgentLauncher() {
             // globals.css): fading this wrapper would turn off their blur.
             initial={{ "--ask-o": 0, y: -18, scaleX: 0.92 } as never}
             animate={{ "--ask-o": 1, y: 0, scaleX: 1 } as never}
-            exit={{ "--ask-o": 0, y: -12, scaleX: 0.96, transition: { duration: 0.15, ease: CALM_EASE } } as never}
-            transition={{ type: "spring", stiffness: 420, damping: 32, "--ask-o": { duration: 0.12, ease: "easeOut" } } as never}
+            exit={{ "--ask-o": 0, y: -8, scaleX: 0.97, transition: { duration: 0.12, ease: "easeIn" } } as never}
+            transition={{ type: "spring", stiffness: 420, damping: 32, delay: 0.06, "--ask-o": { duration: 0.14, ease: "easeOut", delay: 0.06 } } as never}
             style={{ transformOrigin: "50% 0%" }}
             className={cn("ask-wrap fixed inset-x-3 top-[calc(env(safe-area-inset-top)+10px)] z-[90] mx-auto flex max-h-[calc(100dvh-var(--tabbar-clear)-90px)] w-auto max-w-[720px] flex-col gap-2.5 md:top-[7vh] md:max-h-[84dvh]", loading && "is-thinking")}
           >
@@ -332,7 +334,7 @@ export function AgentLauncher() {
             {/* Below the bar: starters, or the conversation. */}
             <AnimatePresence initial={false} mode="popLayout">
               {empty ? (
-                <motion.div key="starters" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6, transition: { duration: 0.12 } }} transition={{ duration: 0.28, ease: CALM_EASE, delay: 0.06 }} className="ask-starters">
+                <motion.div key="starters" initial={{ y: -6 }} animate={{ y: 0 }} exit={{ y: -6, transition: { duration: 0.12 } }} transition={{ duration: 0.28, ease: CALM_EASE, delay: 0.06 }} className="ask-starters">
                   {SUGGESTIONS.map((sg, i) => (
                     <motion.button key={sg.text} type="button" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, delay: 0.1 + i * 0.05, ease: CALM_EASE }} onClick={() => send(sg.text)} className="ask-chip">
                       <sg.icon className="size-4" />{sg.text}
@@ -340,7 +342,7 @@ export function AgentLauncher() {
                   ))}
                 </motion.div>
               ) : (
-                <motion.div key="sheet" initial={{ opacity: 0, y: -10, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -8 }} transition={{ type: "spring", stiffness: 380, damping: 34 }} style={{ transformOrigin: "50% 0%" }} className="ask-sheet">
+                <motion.div key="sheet" initial={{ y: -10, scale: 0.98 }} animate={{ y: 0, scale: 1 }} exit={{ y: -8 }} transition={{ type: "spring", stiffness: 380, damping: 34 }} style={{ transformOrigin: "50% 0%" }} className="ask-sheet">
                   <div ref={listRef} className="ask-sheet-scroll" style={{ height: sheetHeight || undefined }}>
                     <div ref={contentRef} className="flex flex-col gap-5">
                       <div className="flex items-center justify-between gap-2 text-[12px] font-medium text-foreground-subtle">

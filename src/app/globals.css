@@ -5685,3 +5685,9 @@ li:nth-child(2) > .ask-card { animation-delay: 50ms; } li:nth-child(3) > .ask-ca
 /* Closing windows: gone quickly, so the page and the window overlap for as
    little time as possible. */
 .dialog-surface:not([data-instant])[data-state="closed"] { transition: opacity 150ms cubic-bezier(0.4, 0, 1, 1), scale 200ms var(--motion-ease) !important; }
+/* Their own fade-in is CSS, so their opacity stays free for --ask-o (an
+   inline opacity from the animation library pinned the sheet at full while
+   the rest of the bar faded out, then it vanished in one frame). */
+.ask-starters, .ask-sheet { animation: ask-piece-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+@keyframes ask-piece-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ask-starters, .ask-sheet { animation: none; } }

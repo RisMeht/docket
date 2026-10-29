@@ -37,9 +37,18 @@ export function holdPage(page: HTMLElement) {
   const copy = page.cloneNode(true) as HTMLElement;
   // Same width as the real page, shifted by how far it was scrolled.
   Object.assign(copy.style, { width: `${page.getBoundingClientRect().width}px`, transform: `translateY(${-scroller.scrollTop}px)`, marginLeft: `${page.getBoundingClientRect().left - box.left}px` });
-  copy.querySelectorAll("video, canvas, iframe").forEach((n) => n.remove());
+  // Inside the app frame (its own stacking context), so the tab bar and
+  // other floating chrome stay above the copy instead of under it.
   frame.appendChild(copy);
-  document.body.appendChild(frame);
+  (scroller.closest(".app-frame") ?? document.body).appendChild(frame);
+  // A copy starts every inner scroller at the top: put each back where the
+  // real one was (the calendar copy jumped to 1 AM).
+  const real = page.querySelectorAll<HTMLElement>("*");
+  const twin = copy.querySelectorAll<HTMLElement>("*");
+  for (let i = 0; i < real.length && i < twin.length; i++) {
+    if (real[i].scrollTop || real[i].scrollLeft) { twin[i].scrollTop = real[i].scrollTop; twin[i].scrollLeft = real[i].scrollLeft; }
+  }
+  copy.querySelectorAll("video, canvas, iframe").forEach((n) => n.remove());
   // The copy stands in for the page: two layers of frosted glass looked
   // whiter than one (a flash the moment the copy appeared).
   page.style.visibility = "hidden";
