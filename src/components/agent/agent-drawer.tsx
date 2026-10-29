@@ -37,26 +37,27 @@ const SUGGESTIONS = [
   { text: "Mark my oldest missing assignment done", icon: CheckCheck },
 ];
 
-/** What the assistant is actually doing, as the server reports it. */
-function ThinkingLine({ status }: { status: string | null }) {
-  const line = status ?? "Thinking…";
+/** Each step the server reports, ticking off as the next begins, with a
+ * running timer on the current one. */
+function ThinkingSteps({ steps, startedAt }: { steps: string[]; startedAt: number }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 500);
+    return () => clearInterval(t);
+  }, []);
+  const list = steps.length ? steps : ["Thinking"];
+  const seconds = Math.max(0, Math.floor((now - startedAt) / 1000));
   return (
-    <span className="relative h-5 overflow-hidden">
-      <AnimatePresence mode="popLayout" initial={false}>
-        <motion.span
-          key={line}
-          initial={{ y: 14, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          exit={{ y: -14, opacity: 0 }}
-          transition={{ duration: MOTION.content / 1000, ease: CALM_EASE }}
-          className="ai-thinking-text block whitespace-nowrap text-[14px] font-medium"
-        >
-          {line}
-        </motion.span>
-      </AnimatePresence>
-    </span>
+    <div className="ai-steps" role="status" aria-live="polite">
+      {list.map((step, i) => i < list.length - 1 ? (
+        <span key={step + i} className="ai-step"><CheckCircle2 className="size-3.5" weight="bold" />{step.replace(/…$/, "")}</span>
+      ) : (
+        <span key={step + i} className="ai-step"><span className="ai-step-dot" aria-hidden /><span className="ai-thinking-text font-medium">{step}</span>{seconds >= 2 && <span className="ai-step-time">{seconds}s</span>}</span>
+      ))}
+    </div>
   );
 }
+
 
 export function AgentLauncher() {
   const applyActions = useApplyAgentActions();
@@ -124,7 +125,8 @@ export function AgentLauncher() {
   }
 
   const [liveText, setLiveText] = useState("");
-  const [liveStatus, setLiveStatus] = useState<string | null>(null);
+  const [steps, setSteps] = useState<string[]>([]);
+  const [startedAt, setStartedAt] = useState(0);
 
   async function send(text: string) {
     const trimmed = text.trim();
@@ -137,14 +139,14 @@ export function AgentLauncher() {
     setOrbState("thinking");
     if (responseTimer.current) clearTimeout(responseTimer.current);
     try {
-      setLiveStatus(null);
       setLiveText("");
+      setSteps([]);
+      setStartedAt(Date.now());
       const data = await askAgent(
         { messages: nextHistory.map((m) => ({ role: m.role, content: m.content })), page: window.location.pathname + window.location.search },
-        { onStatus: setLiveStatus, onText: setLiveText },
+        { onStatus: (t) => { setSteps((cur) => cur.at(-1) === t ? cur : [...cur, t]); }, onText: setLiveText },
       ) as { reply: string; actions?: string[]; clientActions?: ClientAction[]; suggestions?: AgentSuggestion[] };
       setLiveText("");
-      setLiveStatus(null);
       const clientActions: ClientAction[] = data.clientActions ?? [];
       // Assignments it pulled up: one opens right away; several become cards
       // to tap (opening them all at once only ever showed the last one).
@@ -175,7 +177,6 @@ export function AgentLauncher() {
       setMessages((cur) => cur.slice(0, -1));
       setInput(trimmed);
       setLiveText("");
-      setLiveStatus(null);
     } finally {
       setLoading(false);
     }
@@ -196,6 +197,7 @@ export function AgentLauncher() {
 
   return (
     <>
+      {shown && loading && !liveText && <span className="ai-screen-glow" aria-hidden />}
       <AnimatePresence>
         {shown && (
           <motion.div
@@ -436,7 +438,7 @@ export function AgentLauncher() {
                             {liveText ? (
                               // The reply as it's written; the finished message replaces it.
                               <div className="min-w-0 flex-1 pt-0.5 text-[15px] leading-relaxed text-foreground"><ChatMessageText text={settleStreaming(liveText)} /></div>
-                            ) : <ThinkingLine status={liveStatus} />}
+                            ) : <ThinkingSteps steps={steps} startedAt={startedAt} />}
                           </motion.div>
                         )}
                       </AnimatePresence>

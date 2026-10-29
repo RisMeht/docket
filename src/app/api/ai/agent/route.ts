@@ -1610,7 +1610,9 @@ export async function POST(request: NextRequest) {
         return { reply: reply || fallbackReply(results, actions), actions, clientActions, suggestions };
       }
 
-      messages.push(assistantMsg);
+      // Only what the model said goes back (with each call's thought
+      // signature intact), not our bookkeeping fields.
+      messages.push({ role: "assistant", content: assistantMsg.content, tool_calls: assistantMsg.tool_calls });
       // Text written before a tool round isn't the answer; say what's happening instead.
       emit?.reset();
       emit?.status(toolStatus(assistantMsg.tool_calls.map(c => c.function.name)));

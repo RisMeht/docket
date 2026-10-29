@@ -6,7 +6,7 @@ import { PageHeading } from "@/components/page-heading";
 import { UpNext } from "@/components/today/up-next";
 import { formatMinutes, usePlan } from "@/lib/plan";
 import { openUi } from "@/lib/ui-bus";
-import { DueStyleContext } from "@/components/today/due-style";
+import { DueStyleContext, dueStyleFor } from "@/components/today/due-style";
 import { cn } from "@/lib/utils";
 import { PushPrompt } from "@/components/push/push-controls";
 import { InstallPrompt } from "@/components/install-prompt";
@@ -551,7 +551,7 @@ export default function TodayPage() {
                         <motion.section key={g.key} layout="position" initial={{ transform: "translateY(4px)" }} animate={{ transform: "translateY(0)" }} exit={{ height: 0, marginTop: -28, overflow: "hidden", transition: { duration: MOTION.exit / 1000, ease: CALM_EASE } }} transition={{ ...ROW_GLIDE, transform: { duration: MOTION.content / 1000, ease: CALM_EASE } }}>
                           <div className="glass relative rounded-[var(--radius-lg)]">
                             <DayHeader title={g.title} date={g.date} count={g.assignments.length + g.tasks.length} highlight={g.highlight} color={g.color} />
-                            <DueStyleContext.Provider value={value === "everything" && groupBy === "class" ? "full" : "time"}>
+                            <DueStyleContext.Provider value={value === "everything" && groupBy === "class" ? "full" : dueStyleFor([...g.assignments.map((a) => a.dueAt), ...g.tasks.map((t) => t.dueAt)], tz)}>
                               <RowList className="relative flex flex-col px-1 pb-1">
                                 {g.assignments.map((a) => renderRow({ kind: "assignment", item: a }))}
                                 {g.tasks.map((t) => renderRow({ kind: "task", item: t }))}

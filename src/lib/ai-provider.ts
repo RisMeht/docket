@@ -137,7 +137,9 @@ export async function requestAi<T>(
   throw lastError;
 }
 
-type StreamedToolCall = { id: string; type: "function"; function: { name: string; arguments: string } };
+/** `extra_content` carries Gemini 3's thought signature for the call. It
+ * must go back with the next round unchanged, or Google answers HTTP 400. */
+type StreamedToolCall = { id: string; type: "function"; function: { name: string; arguments: string }; extra_content?: unknown };
 
 /**
  * Streaming twin of requestAi for Google: text pieces go to `onDelta` as the
@@ -221,7 +223,7 @@ export async function streamAi<T>(
           if (!line.startsWith("data:")) continue;
           const data = line.slice(5).trim();
           if (!data || data === "[DONE]") continue;
-          const chunk = JSON.parse(data) as { choices?: { delta?: { content?: string | null; tool_calls?: { index?: number; id?: string; function?: { name?: string; arguments?: string } }[] }; finish_reason?: string | null }[]; usage?: unknown };
+          const chunk = JSON.parse(data) as { choices?: { delta?: { content?: string | null; tool_calls?: { index?: number; id?: string; function?: { name?: string; arguments?: string }; extra_content?: unknown }[] }; finish_reason?: string | null }[]; usage?: unknown };
           if (chunk.usage) usage = chunk.usage;
           const choice = chunk.choices?.[0];
           if (!choice) continue;
@@ -234,6 +236,7 @@ export async function streamAi<T>(
             if (part.id) calls[i].id = part.id;
             if (part.function?.name) calls[i].function.name += part.function.name;
             if (part.function?.arguments) calls[i].function.arguments += part.function.arguments;
+            if (part.extra_content) calls[i].extra_content = part.extra_content;
           }
         }
       }

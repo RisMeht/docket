@@ -68,7 +68,7 @@ export function LandingTopNav() {
 /* Hero: Notion's capsule headline, then the film in a real window -------- */
 
 const WORDS = [
-  { text: "in order", bg: "#e8efff", fg: "#2453d6", dot: "#2f6bff" },
+  { text: "in order", bg: "#e6f0fa", fg: "#1662ac", dot: "#1b76d0" },
   { text: "on time", bg: "#fff1db", fg: "#a35a00", dot: "#f59e0b" },
   { text: "sorted", bg: "#e3f6ea", fg: "#1b7a43", dot: "#22a35a" },
   { text: "handled", bg: "#fde8f1", fg: "#b1286a", dot: "#e5488f" },
@@ -145,8 +145,8 @@ export function LandingHeroSection() {
 
 /* A band of classes scrolling past, where other sites put logos. */
 const CLASSES = [
-  ["AP Biology", "#22a35a"], ["English 11", "#2f6bff"], ["Calculus BC", "#d9822b"], ["US History", "#8e4ec6"], ["Spanish IV", "#e5484d"],
-  ["Chemistry", "#0ea5b7"], ["Robotics", "#5b616e"], ["Studio Art", "#e5488f"], ["Physics C", "#2453d6"], ["Debate", "#a35a00"],
+  ["AP Biology", "#22a35a"], ["English 11", "#1b76d0"], ["Calculus BC", "#d9822b"], ["US History", "#8e4ec6"], ["Spanish IV", "#e5484d"],
+  ["Chemistry", "#0ea5b7"], ["Robotics", "#5b616e"], ["Studio Art", "#e5488f"], ["Physics C", "#1662ac"], ["Debate", "#a35a00"],
 ] as const;
 export function LandingClasses() {
   const row = CLASSES.map(([c, col]) => <span key={c} className="lp-class"><i style={{ background: col }} />{c}</span>);
@@ -161,7 +161,7 @@ export function LandingClasses() {
 /* Bento of live demos (light) --------------------------------------------- */
 
 const DAY_NAMES = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
-const CLASS_COLORS = ["#2f6bff", "#e5484d", "#22a35a", "#d9822b", "#8e4ec6", "#0ea5b7"];
+const CLASS_COLORS = ["#1b76d0", "#e5484d", "#22a35a", "#d9822b", "#8e4ec6", "#0ea5b7"];
 const SAMPLE = `AP Bio: Lab 4 write-up, due Friday
 English: Gatsby ch. 9 response, due tomorrow
 US History: Chapter 14 notes, due today
@@ -239,10 +239,10 @@ function TurnInTile() {
         </div>
         <div className="mt-4 rounded-[14px] bg-[#f4f6f9] p-3.5">
           <div className="flex items-center gap-3">
-            <FileText className="size-7 shrink-0 text-[#2f6bff]" />
+            <FileText className="size-7 shrink-0 text-[#1b76d0]" />
             <div className="min-w-0 flex-1">
               <p className="truncate text-[13px] font-semibold">Lab_Report_Final.pdf</p>
-              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-black/[0.07]"><span className="lp-progress block h-full origin-left rounded-full bg-[#2f6bff]" data-phase={phase} /></div>
+              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-black/[0.07]"><span className="lp-progress block h-full origin-left rounded-full bg-[#1b76d0]" data-phase={phase} /></div>
             </div>
           </div>
           <p className={cn("mt-3 flex items-center gap-1.5 text-[13px] font-semibold", phase === 2 ? "text-[#1b7a43]" : "text-black/55")}>
@@ -274,7 +274,7 @@ function StarTile() {
 function GradesTile() {
   const ref = useRef<HTMLDivElement>(null);
   const seen = useInView(ref, { once: true, amount: 0.4 });
-  const rows = [{ c: "AP Biology", g: 94, col: "#22a35a" }, { c: "English 11", g: 88, col: "#2f6bff" }, { c: "Calculus BC", g: 91, col: "#d9822b" }];
+  const rows = [{ c: "AP Biology", g: 94, col: "#22a35a" }, { c: "English 11", g: 88, col: "#1b76d0" }, { c: "Calculus BC", g: 91, col: "#d9822b" }];
   return (
     <div ref={ref} className="lp-grades" aria-label="Grades: AP Biology 94%, English 11 88%, Calculus BC 91%.">
       {rows.map((r, i) => (
@@ -364,7 +364,7 @@ function PaletteTile() {
 }
 
 const UPDATES = [
-  { who: "Ms. Rivera", what: "posted the essay rubric", tint: "#2f6bff" },
+  { who: "Ms. Rivera", what: "posted the essay rubric", tint: "#1b76d0" },
   { who: "Grade posted", what: "Lab 3 · 18/20", tint: "#22a35a" },
   { who: "Due date moved", what: "Problem Set 7 is now Friday", tint: "#f59e0b" },
 ];

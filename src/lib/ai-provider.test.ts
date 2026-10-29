@@ -449,3 +449,17 @@ describe("assistant tiers", () => {
     expect(bodies[1]).toMatchObject({ model: "gemini-3.8-flash", reasoning_effort: "low" });
   });
 });
+
+describe("Gemini 3 thought signatures", () => {
+  it("keeps a streamed tool call's extra_content so the next round is accepted", async () => {
+    vi.stubEnv("GEMINI_API_KEY", "test-key");
+    vi.stubEnv("DOCKET_AI_PAID_FALLBACK", "");
+    const sse = [
+      { choices: [{ delta: { tool_calls: [{ index: 0, id: "c1", function: { name: "list_assignments", arguments: "{}" }, extra_content: { google: { thought_signature: "sig123" } } }] }, finish_reason: "tool_calls" }] },
+    ].map((o) => `data: ${JSON.stringify(o)}\n\n`).join("") + "data: [DONE]\n\n";
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(sse, { status: 200, headers: { "Content-Type": "text/event-stream" } })));
+    const ai = await import("@/lib/ai");
+    const reply = await ai.chatWithTools([{ role: "user", content: "what's due?" }], [], { tier: "fast", onDelta: () => {} });
+    expect(reply.tool_calls?.[0]).toMatchObject({ id: "c1", extra_content: { google: { thought_signature: "sig123" } } });
+  });
+});

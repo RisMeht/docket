@@ -78,6 +78,8 @@ export interface ToolCall {
   id: string;
   type: "function";
   function: { name: string; arguments: string };
+  /** Gemini 3's thought signature; sent back as received. */
+  extra_content?: unknown;
 }
 
 export interface AgentMessage {

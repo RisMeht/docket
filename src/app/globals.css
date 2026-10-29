@@ -2872,20 +2872,13 @@ html[data-perf="lite"] .scene-picture {
    a crisp rim, a soft halo outside the panel, and light washing inward from
    every edge. At rest only a faint rim shows; .is-thinking flares it all up. */
 .ai-panel {
+  /* Siri's light: the same warm-to-cool colours on every theme. */
   --ai-c1: #ff6778;
   --ai-c2: #ffba71;
   --ai-c3: #8d9fff;
   --ai-c4: #bc82f3;
   --ai-c5: #f5b9ea;
   --ai-c6: #6ee7f9;
-  /* Follows the theme, like the orb: the accent and its neighbours. (The
-     hex values above stay for browsers without relative colors.) */
-  --ai-c1: var(--accent);
-  --ai-c2: oklch(from var(--accent) calc(l + 0.12) c calc(h + 25));
-  --ai-c3: oklch(from var(--accent) 0.86 calc(c * 0.55) calc(h + 15));
-  --ai-c4: oklch(from var(--accent) calc(l + 0.05) c calc(h - 18));
-  --ai-c5: oklch(from var(--accent) 0.92 calc(c * 0.35) h);
-  --ai-c6: oklch(from var(--accent) calc(l + 0.08) c calc(h + 38));
   --ai-conic: conic-gradient(from var(--orb-angle), var(--ai-c3), var(--ai-c4), var(--ai-c1), var(--ai-c2), var(--ai-c5), var(--ai-c6), var(--ai-c3));
 }
 .ai-glow-ring,
@@ -2953,16 +2946,17 @@ html[data-perf="lite"] .scene-picture {
   animation-duration: 2.4s;
 }
 .ai-panel.is-thinking .ai-glow-ring {
-  opacity: 0.9;
-  padding: 2px;
+  opacity: 1;
+  padding: 3px;
 }
 .ai-panel.is-thinking .ai-glow-halo {
-  opacity: 0.5;
-  inset: -7px;
+  opacity: 0.85;
+  inset: -12px;
+  filter: blur(22px);
   animation: orb-turn 2.4s linear infinite, ai-halo-breathe 1.6s ease-in-out infinite alternate;
 }
 .ai-panel.is-thinking .ai-glow-inner {
-  opacity: 0.28;
+  opacity: 0.42;
 }
 :root[data-theme="dark"] .ai-panel.is-thinking .ai-glow-inner {
   opacity: 0.38;
@@ -2971,6 +2965,30 @@ html[data-perf="lite"] .scene-picture {
   from { scale: 0.99; }
   to { scale: 1.006; }
 }
+/* While Docket works, Siri-style light runs around the edges of the whole
+   screen (fixed, pointer-events none, under the panel). */
+.ai-screen-glow {
+  --ai-conic: conic-gradient(from var(--orb-angle), #8d9fff, #bc82f3, #ff6778, #ffba71, #f5b9ea, #6ee7f9, #8d9fff);
+  position: fixed; inset: 0; z-index: 88; pointer-events: none;
+  background: var(--ai-conic);
+  -webkit-mask: linear-gradient(to right, #000, transparent 70px, transparent calc(100% - 70px), #000), linear-gradient(to bottom, #000, transparent 70px, transparent calc(100% - 70px), #000);
+  -webkit-mask-composite: source-over;
+  mask: linear-gradient(to right, #000, transparent 70px, transparent calc(100% - 70px), #000), linear-gradient(to bottom, #000, transparent 70px, transparent calc(100% - 70px), #000);
+  mask-composite: add;
+  filter: blur(18px) saturate(1.3);
+  opacity: 0.75;
+  animation: orb-turn 2.4s linear infinite, ai-screen-in 500ms var(--motion-ease) both, ai-screen-breathe 1.8s ease-in-out infinite alternate;
+}
+@keyframes ai-screen-in { from { opacity: 0; } }
+@keyframes ai-screen-breathe { to { opacity: 0.5; } }
+/* The steps Docket is taking, ticking off as it goes. */
+.ai-steps { display: flex; flex-direction: column; gap: 7px; }
+.ai-step { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--foreground-muted); animation: lp-step-in 300ms var(--motion-ease) both; }
+.ai-step svg { color: var(--success); }
+.ai-step-dot { width: 14px; height: 14px; border-radius: 99px; background: conic-gradient(from var(--orb-angle), #8d9fff, #bc82f3, #ff6778, #ffba71, #8d9fff); animation: orb-turn 1.2s linear infinite; -webkit-mask: radial-gradient(circle, transparent 3.5px, #000 4px); mask: radial-gradient(circle, transparent 3.5px, #000 4px); }
+.ai-step-time { margin-left: 4px; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--foreground-subtle); }
+@keyframes lp-step-in { from { opacity: 0; translate: 0 4px; } }
+@media (prefers-reduced-motion: reduce) { .ai-screen-glow, .ai-step-dot { animation: none; } }
 /* Replies sweep into view, top to bottom, like they're being written. */
 .ai-reveal {
   -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 45%, transparent 55%);
@@ -5530,7 +5548,7 @@ html[data-perf="lite"] .nav-row::after, html[data-perf="lite"] :is(.glass-pill, 
 .auth-showcase { position: relative; display: none; overflow: hidden; margin: 12px; border-radius: 28px; background: #07080a; color: #fff; isolation: isolate; }
 @media (min-width: 1024px) { .auth-showcase { display: flex; flex-direction: column; justify-content: space-between; } }
 .auth-showcase-grid { position: absolute; inset: 0; opacity: .55; background-image: linear-gradient(rgb(255 255 255 / .05) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / .05) 1px, transparent 1px); background-size: 56px 56px; -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 40%, #000, transparent); mask-image: radial-gradient(ellipse 80% 60% at 50% 40%, #000, transparent); }
-.auth-showcase-glow { position: absolute; left: 50%; top: 8%; width: 760px; height: 520px; translate: -50% 0; border-radius: 50%; background: radial-gradient(closest-side, rgb(47 107 255 / .42), rgb(108 77 255 / .14) 55%, transparent); filter: blur(24px); animation: auth-glow 9s ease-in-out infinite; }
+.auth-showcase-glow { position: absolute; left: 50%; top: 8%; width: 760px; height: 520px; translate: -50% 0; border-radius: 50%; background: radial-gradient(closest-side, rgb(27 118 208 / .42), rgb(108 77 255 / .14) 55%, transparent); filter: blur(24px); animation: auth-glow 9s ease-in-out infinite; }
 @keyframes auth-glow { 50% { scale: 1.08; translate: -46% 3%; } }
 .auth-showcase-stage { position: relative; flex: 1; display: grid; place-items: center; padding: 64px 56px 24px; }
 .auth-shot { width: min(520px, 88%); overflow: hidden; border-radius: 18px; box-shadow: 0 0 0 1px rgb(255 255 255 / .1), 0 40px 90px -30px rgb(0 0 0 / .8); rotate: -2deg; animation: auth-shot-in 1100ms cubic-bezier(0.22, 1, 0.36, 1) both, auth-bob 8s ease-in-out 1.1s infinite; }
@@ -5548,7 +5566,7 @@ html[data-perf="lite"] .nav-row::after, html[data-perf="lite"] :is(.glass-pill, 
 .auth-showcase-copy { position: relative; padding: 0 56px 52px; }
 .auth-showcase-title { font-size: clamp(28px, 2.6vw, 38px); font-weight: 650; letter-spacing: -0.035em; line-height: 1.05; }
 .auth-showcase-copy ul { margin-top: 18px; display: flex; flex-direction: column; gap: 9px; font-size: 15px; color: rgb(255 255 255 / .78); }
-.auth-showcase-copy li { display: flex; align-items: center; gap: 10px; } .auth-showcase-copy li svg { color: #7fb0ff; }
+.auth-showcase-copy li { display: flex; align-items: center; gap: 10px; } .auth-showcase-copy li svg { color: #7db8ec; }
 @media (prefers-reduced-motion: reduce) { .auth-showcase-glow, .auth-shot, .auth-float { animation: none; } }
 /* Which model is answering: Fast (Flash-Lite) or Deep (study help). */
 .ai-tier { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px; border-radius: 999px; background: var(--overlay-hover); color: var(--foreground-muted); font-size: 12px; font-weight: 650; animation: toast-badge-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
