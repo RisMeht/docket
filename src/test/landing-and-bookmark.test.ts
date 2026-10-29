@@ -38,3 +38,14 @@ describe("Connect Docket script", () => {
     expect(() => new Function(code)).not.toThrow();
   });
 });
+
+describe("streaming text", () => {
+  it("never shows half-written links or bare bullets", async () => {
+    const { settleStreaming } = await import("@/components/agent/chat-parse");
+    expect(settleStreaming("Start here:\n- [Gatsby Response]")).toBe("Start here:\n");
+    expect(settleStreaming("Start here:\n- [Gatsby Response](#a:12")).toBe("Start here:\n");
+    expect(settleStreaming("Start here:\n- ")).toBe("Start here:\n");
+    expect(settleStreaming("- [Gatsby](#a:12) due Fri")).toBe("- [Gatsby](#a:12) due Fri");
+    expect(settleStreaming("an [aside] here")).toBe("an [aside] here");
+  });
+});

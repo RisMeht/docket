@@ -157,6 +157,27 @@ export function AgentLauncher() {
   const [liveText, setLiveText] = useState("");
   const [steps, setSteps] = useState<string[]>([]);
   const smooth = useSmoothText(liveText);
+  // The sheet's height follows its content with a CSS transition (never a
+  // transform, which stretched the text), capped by the scroll area.
+  const contentRef = useRef<HTMLDivElement>(null);
+  const [sheetHeight, setSheetHeight] = useState(0);
+  const hasChat = messages.length > 0;
+  useEffect(() => {
+    const el = contentRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => {
+      const max = Math.min(window.innerHeight * 0.62, 620);
+      const full = el.scrollHeight + 40;
+      setSheetHeight(Math.min(full, max));
+      // Once the answer outgrows the sheet, stay on the newest line (unless
+      // the student scrolled up to read). Before that the sheet just grows;
+      // scrolling while it grew made everything jump up and back.
+      const list = listRef.current;
+      if (full > max && list && list.scrollHeight - list.scrollTop - list.clientHeight < 120) list.scrollTop = list.scrollHeight;
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [hasChat, shownNow]);
   const [startedAt, setStartedAt] = useState(0);
 
   async function send(text: string) {
@@ -317,9 +338,9 @@ export function AgentLauncher() {
                   ))}
                 </motion.div>
               ) : (
-                <motion.div key="sheet" layout initial={{ opacity: 0, y: -10, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -8 }} transition={{ type: "spring", stiffness: 380, damping: 34 }} style={{ transformOrigin: "50% 0%" }} className="ask-sheet">
-                  <div ref={listRef} className="ask-sheet-scroll">
-                    <div className="flex flex-col gap-5">
+                <motion.div key="sheet" initial={{ opacity: 0, y: -10, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -8 }} transition={{ type: "spring", stiffness: 380, damping: 34 }} style={{ transformOrigin: "50% 0%" }} className="ask-sheet">
+                  <div ref={listRef} className="ask-sheet-scroll" style={{ height: sheetHeight || undefined }}>
+                    <div ref={contentRef} className="flex flex-col gap-5">
                       <div className="flex items-center justify-between gap-2 text-[12px] font-medium text-foreground-subtle">
                         <span>{firstName ? `Docket, for ${firstName}` : "Docket"}</span>
                         {lastAsk && <span className={cn("ai-tier", deep && "is-deep")} title={deep ? "Study help uses Docket's deeper model" : "Quick answers use Docket's fastest model"}>{deep ? <Sparkles className="size-3.5" /> : <Zap className="size-3.5" />}{deep ? "Deep" : "Fast"}</span>}
@@ -422,12 +443,14 @@ export function AgentLauncher() {
                             // a fading copy left the answer on screen twice.
                             exit={{ opacity: 0, transition: { duration: 0 } }}
                             transition={{ duration: MOTION.content / 1000, ease: CALM_EASE }}
-                            className="flex items-start gap-3"
+                            // Same orb size and gap as a finished reply, so the
+                            // hand-off doesn't shift the text sideways.
+                            className="flex items-start gap-2.5"
                           >
-                            <LivingOrb state={liveText ? "responding" : "thinking"} className="ask-think-orb size-7 shrink-0" />
+                            <LivingOrb state={liveText ? "responding" : "thinking"} className="ask-think-orb mt-0.5 size-6 shrink-0" />
                             {liveText ? (
                               // The reply as it's written; the finished message replaces it.
-                              <div className="min-w-0 flex-1 pt-0.5 text-[15px] leading-relaxed text-foreground"><ChatMessageText text={settleStreaming(smooth.shown)} /></div>
+                              <div className="min-h-[76px] min-w-0 flex-1 pt-0.5 text-[15px] leading-relaxed text-foreground"><ChatMessageText text={settleStreaming(smooth.shown)} /></div>
                             ) : (
                               // Thinking: the live step on top, then light sweeping
                               // through lines where the answer will be.

@@ -69,12 +69,16 @@ export function parse(text: string): Block[] {
  * finished reply is always rendered from the complete text. */
 export function settleStreaming(text: string): string {
   let t = text;
-  // A link still being written: hold it back until its ")" arrives.
+  // A link still being written: hold it back until its ")" arrives. That
+  // includes "[name]" at the very end, whose "(…)" may be next.
   const open = t.lastIndexOf("[");
   if (open !== -1) {
     const tail = t.slice(open);
-    if (!/^\[[^\]]*\]\([^)\s]*\)/.test(tail) && !/^\[[^\]]*\](?!\()/.test(tail)) t = t.slice(0, open);
+    const complete = /^\[[^\]]*\]\([^)\s]*\)/.test(tail) || /^\[[^\]]*\][^(]/.test(tail);
+    if (!complete) t = t.slice(0, open);
   }
+  // A list bullet or heading mark with nothing after it yet.
+  t = t.replace(/(^|\n)[ \t]*(?:[-*]|\d+\.|#{1,4})[ \t]*$/, "$1");
   if ((t.match(/\*\*/g)?.length ?? 0) % 2 === 1) { const i = t.lastIndexOf("**"); t = t.slice(0, i) + t.slice(i + 2); }
   if ((t.match(/`/g)?.length ?? 0) % 2 === 1) { const i = t.lastIndexOf("`"); t = t.slice(0, i) + t.slice(i + 1); }
   return t;
