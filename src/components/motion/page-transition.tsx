@@ -4,6 +4,7 @@ import { MOTION } from "@/lib/motion";
 import { usePathname } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { revealAndWatch } from "@/components/motion/reveal";
+import { holdPage, releasePage } from "@/components/motion/page-ghost";
 
 export const NAVIGATE_EVENT = "docket:navigate";
 const SHOW_AFTER_MS = 140;
@@ -30,10 +31,13 @@ export function PageTransition({ children }: { children: ReactNode }) {
       const scroller = el.closest("main");
       if (scroller) scroller.scrollTop = 0;
     }
+    // The previous page's copy clears first; the new page's blocks then rise
+    // in from clear, just as it goes (no muddy overlap of two full pages).
+    const handedOff = initial && releasePage();
     first.current = false;
     // A visible but quick cascade, top to bottom. Glass blocks only fade (see
     // reveal.ts), so their blur holds the whole way through.
-    return revealAndWatch(el, { distance: 10, fromOpacity: 0.35, stagger: 45, maxSteps: 5, duration: MOTION.page }, 1000, initial);
+    return revealAndWatch(el, handedOff ? { distance: 10, fromOpacity: 0, stagger: 40, maxSteps: 5, duration: 380, delay: 60 } : { distance: 10, fromOpacity: 0.35, stagger: 45, maxSteps: 5, duration: MOTION.page }, 1000, initial);
   }, [pathname]);
 
   useEffect(() => {
@@ -44,6 +48,7 @@ export function PageTransition({ children }: { children: ReactNode }) {
     };
     const waiting = () => {
       clearWait();
+      if (ref.current) holdPage(ref.current);
       timer.current = window.setTimeout(() => { document.documentElement.dataset.navigating = "1"; }, SHOW_AFTER_MS);
       giveUp.current = window.setTimeout(clearWait, 8000);
     };

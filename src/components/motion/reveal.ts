@@ -26,7 +26,8 @@ export function revealBlocks(
     duration = MOTION.page,
     fromOpacity = 0.96,
     fromScale = 1,
-  }: { distance?: number; stagger?: number; maxSteps?: number; duration?: number; fromOpacity?: number; fromScale?: number } = {}
+    delay = 0,
+  }: { distance?: number; stagger?: number; maxSteps?: number; duration?: number; fromOpacity?: number; fromScale?: number; delay?: number } = {}
 ) {
   if (typeof window === "undefined" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const lite = document.documentElement.dataset.perf === "lite";
@@ -77,7 +78,7 @@ export function revealBlocks(
           : { opacity: fromOpacity },
         moves ? { opacity: 1, transform: "none" } : { opacity: 1 },
       ],
-      { duration, delay: step * stagger, easing: CALM_EASE_CSS, fill: "backwards" }
+      { duration, delay: delay + step * stagger, easing: CALM_EASE_CSS, fill: "backwards" }
     );
     anim.id = "reveal";
   }

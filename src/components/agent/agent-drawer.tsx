@@ -285,10 +285,12 @@ export function AgentLauncher() {
             aria-modal={false}
             // Drops in from the top like Siri's bar: a quick slide and a
             // slight stretch that settles.
-            initial={{ opacity: 0, y: -18, scaleX: 0.92 }}
-            animate={{ opacity: 1, y: 0, scaleX: 1 }}
-            exit={{ opacity: 0, y: -12, scaleX: 0.96, transition: { duration: MOTION.exit / 1000, ease: CALM_EASE } }}
-            transition={{ type: "spring", stiffness: 420, damping: 32 }}
+            // Opacity goes through --ask-o to each glass piece (see
+            // globals.css): fading this wrapper would turn off their blur.
+            initial={{ "--ask-o": 0, y: -18, scaleX: 0.92 } as never}
+            animate={{ "--ask-o": 1, y: 0, scaleX: 1 } as never}
+            exit={{ "--ask-o": 0, y: -12, scaleX: 0.96, transition: { duration: 0.15, ease: CALM_EASE } } as never}
+            transition={{ type: "spring", stiffness: 420, damping: 32, "--ask-o": { duration: 0.12, ease: "easeOut" } } as never}
             style={{ transformOrigin: "50% 0%" }}
             className={cn("ask-wrap fixed inset-x-3 top-[calc(env(safe-area-inset-top)+10px)] z-[90] mx-auto flex max-h-[calc(100dvh-var(--tabbar-clear)-90px)] w-auto max-w-[720px] flex-col gap-2.5 md:top-[7vh] md:max-h-[84dvh]", loading && "is-thinking")}
           >

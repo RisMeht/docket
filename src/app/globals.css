@@ -3525,8 +3525,7 @@ html[data-perf="lite"] .scene-picture {
 }
 @keyframes item-window-in {
   from {
-    opacity: 0;
-    transform: translateY(4px) scale(0.995);
+    transform: translateY(6px);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -5125,6 +5124,11 @@ html[data-corners="soft"] :is(.glass, .reward-glass, .shop-tile) { border-radius
 .dialog-surface:not([data-instant]), .dialog-overlay:not([data-instant]) {
   transition: opacity var(--motion-window) var(--motion-ease), scale var(--motion-window) var(--motion-ease);
 }
+/* A window turns solid almost at once and only its growth takes the full
+   time: a slow fade showed the page through the window (double image). */
+.dialog-surface:not([data-instant])[data-state="open"] {
+  transition: opacity 90ms cubic-bezier(0.2, 0.8, 0.2, 1), scale var(--motion-window) var(--motion-ease);
+}
 .dialog-surface:not([data-instant])[data-state="open"],
 .dialog-overlay:not([data-instant])[data-state="open"] { opacity:1; scale:1; animation:none; }
 .dialog-surface:not([data-instant])[data-state="closed"],
@@ -5137,7 +5141,9 @@ html[data-corners="soft"] :is(.glass, .reward-glass, .shop-tile) { border-radius
    animating it would knock them off center. */
 .dialog-surface:not([data-instant])[data-state="closed"] { scale:.97; }
 @starting-style {
-  .dialog-surface:not([data-instant])[data-state="open"] { opacity:0; scale:.96; }
+  /* From half-visible: a window's inner glass can't blur while it fades,
+     so a fade from zero showed the page through it for several frames. */
+  .dialog-surface:not([data-instant])[data-state="open"] { opacity:.5; scale:.96; }
   .dialog-overlay:not([data-instant])[data-state="open"] { opacity:0; }
 }
 @media(prefers-reduced-motion:reduce) {
@@ -5154,7 +5160,10 @@ html[data-corners="soft"] :is(.glass, .reward-glass, .shop-tile) { border-radius
 .menu-surface[data-state="open"] { opacity:1; scale:1; animation:none; }
 .menu-surface[data-state="closed"] { opacity:0; scale:.995; transition-duration:var(--motion-menuExit); animation:menu-retain var(--motion-menuExit) linear both; }
 @keyframes menu-retain { from { --docket-presence:0; } to { --docket-presence:1; } }
-@starting-style { .menu-surface[data-state="open"] { opacity:0; scale:.995; } }
+/* Popovers turn solid fast (from half) and only their growth takes time,
+   so the page doesn't show through their glass while they open. */
+.menu-surface[data-state="open"] { transition: opacity 90ms cubic-bezier(0.2, 0.8, 0.2, 1), scale var(--motion-menu) var(--motion-ease); }
+@starting-style { .menu-surface[data-state="open"] { opacity:.5; scale:.985; } }
 @media(prefers-reduced-motion:reduce) { .menu-surface[data-state] { transition-duration:1ms!important; animation-duration:1ms!important; scale:1!important; } }
 
 .writer-body { display:flex; flex-direction:column; }
@@ -5661,3 +5670,18 @@ li:nth-child(2) > .ask-card { animation-delay: 50ms; } li:nth-child(3) > .ask-ca
 .ask-action:disabled { cursor: default; }
 .ask-sheet-scroll { transition: height 240ms cubic-bezier(0.22, 1, 0.36, 1); }
 @media (prefers-reduced-motion: reduce) { .ask-sheet-scroll { transition: none; } }
+/* The previous page, held over the new one while it fades out (page-ghost.ts). */
+.page-ghost { position: fixed; z-index: 30; overflow: hidden; pointer-events: none; }
+
+/* Search and the assistant fade their glass pieces, not their wrapper:
+   fading a wrapper switches off the blur inside it, so the bar and sheet
+   went see-through (a double image) until the fade ended. --ask-o is the
+   one opacity every piece reads. */
+@property --ask-o { syntax: "<number>"; inherits: true; initial-value: 1; }
+.ask-bar, .ask-starters, .ask-sheet, .ask-hints { opacity: var(--ask-o, 1); }
+.search-ask.search-ask:not([data-instant]) { opacity: 1 !important; transition: --ask-o 120ms cubic-bezier(0.2, 0.8, 0.2, 1), scale var(--motion-window) var(--motion-ease); }
+.search-ask.search-ask:not([data-instant])[data-state="closed"] { --ask-o: 0; transition: --ask-o 140ms cubic-bezier(0.4, 0, 1, 1), scale 200ms var(--motion-ease) !important; }
+@starting-style { .search-ask.search-ask:not([data-instant])[data-state="open"] { --ask-o: 0; } }
+/* Closing windows: gone quickly, so the page and the window overlap for as
+   little time as possible. */
+.dialog-surface:not([data-instant])[data-state="closed"] { transition: opacity 150ms cubic-bezier(0.4, 0, 1, 1), scale 200ms var(--motion-ease) !important; }
