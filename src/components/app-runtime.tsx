@@ -2,6 +2,7 @@
 import { CALM_TRANSITION } from "@/lib/motion";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { CloudOff } from "@/components/icons";
 import { useAssignments } from "@/lib/hooks";
@@ -33,6 +34,14 @@ export function AppRuntime() {
   );
   const [backOnline, setBackOnline] = useState(false);
   const { assignments } = useAssignments();
+  const router = useRouter();
+
+  // The Mac and iPhone apps' menus and shortcuts move between pages
+  // without reloading the app.
+  useEffect(() => {
+    window.__docketNavigate = (path) => router.push(path);
+    return () => { delete window.__docketNavigate; };
+  }, [router]);
 
   useEffect(() => {
     if (!("serviceWorker" in navigator) || process.env.NODE_ENV !== "production") return;

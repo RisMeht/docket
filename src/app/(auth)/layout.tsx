@@ -8,7 +8,7 @@ import { AuthShowcase } from "@/components/auth/auth-showcase";
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
     <div className="auth-shell auth-split relative grid min-h-dvh bg-background lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
-      <div className="relative flex min-h-dvh flex-col px-6 py-6 sm:px-10">
+      <div className="relative flex min-h-dvh flex-col px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,env(safe-area-inset-top))] sm:px-10">
         <Link href="/" className="relative z-10 self-start" aria-label="Docket home">
           <DocketWordmark size={28} />
         </Link>

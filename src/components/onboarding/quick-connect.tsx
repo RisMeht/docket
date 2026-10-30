@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { Check, ExternalLink, Loader2 } from "@/components/icons";
 import { bookmarkletHref, isCanvasTokenMessage } from "@/lib/canvas/bookmarklet";
+import { nativeApp } from "@/lib/native-app";
 import { cn } from "@/lib/utils";
 
 const ADDED_KEY = "docket-connect-bookmark";
@@ -13,9 +14,11 @@ function readAdded() {
   try { return localStorage.getItem(ADDED_KEY) === "1"; } catch { return false; }
 }
 
-/** Phones and tablets have no bookmarks bar to drag to. */
+/** Phones and tablets have no bookmarks bar to drag to. The Mac and
+ * iPhone apps don't need one: they run the same script themselves. */
 export function canUseBookmark() {
   if (typeof window === "undefined") return true;
+  if (nativeApp()) return true;
   return window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 }
 
@@ -24,7 +27,16 @@ export function canUseBookmark() {
  * open Canvas, click the bookmark. The bookmark makes the token on Canvas
  * and posts it back to this tab (see lib/canvas/bookmarklet.ts).
  */
-export function QuickConnect({ host, onToken, onBlocked }: {
+export function QuickConnect(props: {
+  host: string;
+  onToken: (token: string, host: string, expiresOn: string | null) => void;
+  onBlocked: () => void;
+}) {
+  const native = useSyncExternalStore(noSubscribe, () => !!nativeApp(), () => false);
+  return native ? <AppConnect {...props} /> : <BookmarkConnect {...props} />;
+}
+
+function BookmarkConnect({ host, onToken, onBlocked }: {
   host: string;
   onToken: (token: string, host: string, expiresOn: string | null) => void;
   onBlocked: () => void;
@@ -126,7 +138,7 @@ export function QuickConnect({ host, onToken, onBlocked }: {
           {opened && stuck ? <div role="status" className="mt-2 rounded-[14px] bg-overlay-hover p-3 text-[14px] leading-relaxed text-foreground-muted">
               <p className="font-medium text-foreground">Nothing yet. On the Canvas tab, click <b>Connect Docket</b> in your bookmarks bar.</p>
               <p className="mt-1">Dragged it before today&apos;s update? Drag the button above again so you have the newest one.</p>
-              <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1"><button type="button" onClick={openCanvas} className="font-semibold text-accent hover:underline">Open Canvas again</button><button type="button" onClick={onBlocked} className="font-semibold text-foreground-muted hover:text-foreground hover:underline">Use the guided steps</button></div>
+              <button type="button" onClick={openCanvas} className="mt-2 font-semibold text-accent hover:underline">Open Canvas again</button>
             </div>
             : opened ? <p role="status" className="mt-2 flex items-center gap-2 text-[14px] text-foreground-muted"><Loader2 className="size-4 animate-spin" /> Waiting for Canvas. This tab connects by itself.</p>
             : <p className="mt-1.5 text-[14px] text-foreground-muted">Docket makes your Canvas key and comes right back.</p>}
@@ -134,6 +146,59 @@ export function QuickConnect({ host, onToken, onBlocked }: {
       </li>
     </ol>
     </>
+  );
+}
+
+/**
+ * In the Mac and iPhone apps: Canvas opens in an app window, the student
+ * signs in, and the app makes the key with the same script the bookmark
+ * runs, then hands it back here.
+ */
+function AppConnect({ host, onToken, onBlocked }: {
+  host: string;
+  onToken: (token: string, host: string, expiresOn: string | null) => void;
+  onBlocked: () => void;
+}) {
+  const [opened, setOpened] = useState(false);
+
+  useEffect(() => {
+    window.__docketNativeCanvas = (params) => {
+      // The app only reads a key from the school's own Canvas; check it's
+      // the school chosen here too.
+      if (params.host !== host) return false;
+      if (params.token) onToken(params.token, host, params.expires || null);
+      else onBlocked();
+      return true;
+    };
+    return () => { delete window.__docketNativeCanvas; };
+  }, [host, onToken, onBlocked]);
+
+  function openCanvas() {
+    nativeApp()?.connectCanvas(host);
+    setOpened(true);
+  }
+
+  return (
+    <ol className="quick-connect flex flex-col gap-2.5">
+      <li className={cn("qc-step", !opened && "is-active", opened && "is-done")}>
+        <StepMark done={opened} n={1} />
+        <div className="min-w-0 flex-1">
+          <p className="qc-title">Open your Canvas</p>
+          <button type="button" onClick={openCanvas} className={cn("qc-open mt-3", !opened && "is-primary")}>Open {host.replace(/\.instructure\.com$/, "")} Canvas</button>
+        </div>
+      </li>
+      <li className={cn("qc-step", opened && "is-active")}>
+        <StepMark done={false} n={2} />
+        <div className="min-w-0 flex-1">
+          <p className="qc-title">Sign in to Canvas</p>
+          {opened ? <div role="status" className="mt-2 text-[14px] text-foreground-muted">
+              <p className="flex items-center gap-2"><Loader2 className="size-4 animate-spin" /> Docket connects as soon as you&apos;re in.</p>
+              <button type="button" onClick={openCanvas} className="mt-2 font-semibold text-accent hover:underline">Open Canvas again</button>
+            </div>
+            : <p className="mt-1.5 text-[14px] text-foreground-muted">Docket makes your Canvas key and comes right back. Nothing to copy.</p>}
+        </div>
+      </li>
+    </ol>
   );
 }
 

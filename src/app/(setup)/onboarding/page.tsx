@@ -10,6 +10,7 @@ import { CanvasConnectFields } from "@/components/canvas/canvas-connect-fields";
 import { ConnectDemo } from "@/components/onboarding/connect-demo";
 import { SpotChecklist } from "@/components/landing/art";
 import { useMe } from "@/lib/hooks";
+import { nativeApp } from "@/lib/native-app";
 import { cn } from "@/lib/utils";
 
 // Personal email services say nothing about the school.
@@ -33,6 +34,7 @@ const EASE = [0.22, 1, 0.36, 1] as const;
 const COPY = {
   school: { title: "Which school do you go to?", text: "Docket finds your school's Canvas. Type a few letters." },
   quick: { title: "Connect Canvas in three clicks.", text: "Nothing to copy, no password to share. Watch how, then do the same." },
+  app: { title: "Connect Canvas.", text: "Sign in to your Canvas and Docket does the rest. Nothing to copy, no password to share." },
   guide: { title: "Make your Canvas key.", text: "Six short steps. Each one plays on its own so you can follow along." },
   oauth: { title: "Sign in with Canvas.", text: "Approve Docket at your school and you're done." },
   paste: { title: "Paste your Canvas key.", text: "Docket connects the moment it's pasted." },
@@ -82,10 +84,13 @@ export default function OnboardingPage() {
     }
   }
 
-  const key = done ? "done" : connecting ? "connecting" : stage === 0 ? "school" : stage === 2 ? "paste" : method ?? "quick";
+  // The Mac and iPhone apps connect without the bookmark (or its demo).
+  const inApp = useSyncExternalStore(noSubscribe, () => !!nativeApp(), () => false);
+  const step = method ?? "quick";
+  const key = done ? "done" : connecting ? "connecting" : stage === 0 ? "school" : stage === 2 ? "paste" : step === "quick" && inApp ? "app" : step;
   const copy = COPY[key];
   const progress = done ? 2 : stage === 0 ? 0 : 1;
-  const showDemo = !done && !connecting && stage === 1 && method === "quick";
+  const showDemo = !done && !connecting && stage === 1 && method === "quick" && !inApp;
   const showPreview = !done && !connecting && stage === 0;
   const wide = showDemo || showPreview;
 
