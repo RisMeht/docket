@@ -15,7 +15,7 @@ planner for Canvas, made by a student for students.
 
 Get it free at https://docketplanner.me
 
-Music: <song title> by <artist> (credit exactly as the music library asks)
+Music: "Vibe On" by Top-Flow, via Pixabay
 
 **Tags:** Docket, Canvas, student planner, homework planner, study app, Canvas LMS, school planner
 

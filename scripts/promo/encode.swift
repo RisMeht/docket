@@ -10,8 +10,12 @@ let args = CommandLine.arguments
 let folder = URL(fileURLWithPath: args[1]), music = URL(fileURLWithPath: args[2]), output = URL(fileURLWithPath: args[3])
 let width = Int(args[4])!, bitrate = Int(args[5])!
 let fps: Int32 = 30
-let files = try FileManager.default.contentsOfDirectory(atPath: folder.path).filter { $0.hasSuffix(".jpg") }.sorted()
-let first = NSImage(contentsOf: folder.appendingPathComponent(files[0]))!
+// Frames named 00012-0.jpg, 00012-1.jpg… are sub-frames of one frame
+// (render.mjs --sub): they're averaged into motion blur.
+let all = try FileManager.default.contentsOfDirectory(atPath: folder.path).filter { $0.hasSuffix(".jpg") && !$0.hasPrefix("at-") }.sorted()
+let files: [[String]] = Dictionary(grouping: all) { String($0.split(separator: "-").first ?? Substring($0)).replacingOccurrences(of: ".jpg", with: "") }
+  .sorted { $0.key < $1.key }.map { $0.value.sorted() }
+let first = NSImage(contentsOf: folder.appendingPathComponent(files[0][0]))!
 let height = Int(Double(width) * first.size.height / first.size.width) & ~1
 
 try? FileManager.default.removeItem(at: output)
@@ -43,15 +47,19 @@ reader.startReading()
 guard writer.startWriting() else { fatalError(writer.error?.localizedDescription ?? "Encoder unavailable") }
 writer.startSession(atSourceTime: .zero)
 
-func buffer(_ file: String) -> CVPixelBuffer {
+func buffer(_ group: [String]) -> CVPixelBuffer {
   var pb: CVPixelBuffer?
   CVPixelBufferPoolCreatePixelBuffer(nil, adaptor.pixelBufferPool!, &pb)
   let buf = pb!
   CVPixelBufferLockBaseAddress(buf, [])
   let ctx = CGContext(data: CVPixelBufferGetBaseAddress(buf), width: width, height: height, bitsPerComponent: 8, bytesPerRow: CVPixelBufferGetBytesPerRow(buf), space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipFirst.rawValue)!
   ctx.interpolationQuality = .high
-  let src = CGImageSourceCreateWithURL(folder.appendingPathComponent(file) as CFURL, nil)!
-  ctx.draw(CGImageSourceCreateImageAtIndex(src, 0, nil)!, in: CGRect(x: 0, y: 0, width: width, height: height))
+  // A running average: the k-th sub-frame goes on at 1/k opacity.
+  for (k, file) in group.enumerated() {
+    let src = CGImageSourceCreateWithURL(folder.appendingPathComponent(file) as CFURL, nil)!
+    ctx.setAlpha(1 / CGFloat(k + 1))
+    ctx.draw(CGImageSourceCreateImageAtIndex(src, 0, nil)!, in: CGRect(x: 0, y: 0, width: width, height: height))
+  }
   CVPixelBufferUnlockBaseAddress(buf, [])
   return buf
 }
@@ -85,7 +93,7 @@ let size = (try FileManager.default.attributesOfItem(atPath: output.path)[.size]
 print("wrote \(output.lastPathComponent): \(width)x\(height), \(files.count) frames, \(size) MB")
 
 if args.count > 7 {
-  let frame = files[min(files.count - 1, Int(Double(args[7])! * Double(fps)))]
+  let frame = files[min(files.count - 1, Int(Double(args[7])! * Double(fps)))][0]
   let image = NSImage(contentsOf: folder.appendingPathComponent(frame))!
   let rep = NSBitmapImageRep(data: image.tiffRepresentation!)!
   try rep.representation(using: .jpeg, properties: [.compressionFactor: 0.82])!.write(to: URL(fileURLWithPath: args[6]))
