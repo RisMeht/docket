@@ -1,7 +1,13 @@
 """The promo film's soundtrack, synthesized from scratch (no samples, so
-nothing to license). 120 BPM in D major, 50 seconds, laid out on the film's
-two-second bars: a soft intro under the opening words, drums when the Mac
-rises (8s), a melody for the iPhone (30s), a riser into the logo hit (42s).
+nothing to license). Punchy electronic, 120 BPM in D minor, 50 seconds,
+laid out on the film's two-second bars:
+
+  0-8s   filtered pulse, a sub boom under each opening word
+  8s     the drop as the Mac rises: rolling bass, tight drums, a chord stab
+         on every cut
+  30s    second drop with a lead arpeggio (Mac and iPhone)
+  40s    filter sweep and snare roll
+  42s    the impact on the logo, then it rings out
 
     python3 scripts/promo/music.py out.wav
 """
@@ -13,21 +19,22 @@ SR = 44100
 LENGTH = 50.0
 BEAT = 0.5
 BAR = 2.0
+S16 = BEAT / 4
 N = int(SR * (LENGTH + 3))
-rng = np.random.default_rng(7)
+rng = np.random.default_rng(11)
 
-music = np.zeros((N, 2))   # pads, keys, plucks, melody: gets reverb
-drums = np.zeros((N, 2))   # kept drier
-bass = np.zeros(N)
+synths = np.zeros((N, 2))  # stabs, pads, leads: gets reverb
+drums = np.zeros((N, 2))
+low = np.zeros(N)          # bass and sub booms: mono, dry
 
 def hz(note):
-    names = {"C": 0, "C#": 1, "D": 2, "D#": 3, "E": 4, "F": 5, "F#": 6, "G": 7, "G#": 8, "A": 9, "A#": 10, "B": 11}
+    names = {"C": 0, "C#": 1, "D": 2, "D#": 3, "Eb": 3, "E": 4, "F": 5, "F#": 6, "G": 7, "G#": 8, "A": 9, "Bb": 10, "B": 11}
     name, octave = note[:-1], int(note[-1])
     return 440.0 * 2 ** ((names[name] + 12 * (octave + 1) - 69) / 12)
 
 def add(buf, start, sig, pan=0.0, gain=1.0):
     i = int(start * SR)
-    if i >= len(buf): return
+    if i >= len(buf) or i < 0: return
     sig = sig[: len(buf) - i] * gain
     if sig.ndim == 2:
         buf[i:i + len(sig)] += sig
@@ -37,197 +44,235 @@ def add(buf, start, sig, pan=0.0, gain=1.0):
         buf[i:i + len(sig), 0] += sig * np.sqrt(0.5 * (1 - pan))
         buf[i:i + len(sig), 1] += sig * np.sqrt(0.5 * (1 + pan))
 
-def tone(freq, dur, amps, decays, attack=0.004, release=0.08, inharm=0.0):
-    t = np.arange(int(SR * (dur + release))) / SR
-    out = np.zeros_like(t)
-    for n, (a, d) in enumerate(zip(amps, decays), start=1):
-        f = freq * n * np.sqrt(1 + inharm * n * n)
-        if f > SR / 2.2: break
-        out += a * np.sin(2 * np.pi * f * t + rng.uniform(0, 6.28)) * np.exp(-d * t)
-    env = np.minimum(1, t / attack)
-    env *= np.where(t > dur, np.maximum(0, 1 - (t - dur) / release), 1)
-    return out * env
-
-def piano(freq, dur=1.6):
-    n = np.arange(1, 9)
-    return tone(freq, dur, 1 / n ** 1.3, 1.6 + n * 1.1, release=0.25, inharm=0.0004)
-
-def pluck(freq, dur=0.35):
-    n = np.arange(1, 11)
-    return tone(freq, dur, 1 / n, 7 + n * 2.6, attack=0.002, release=0.05)
-
-def bell(freq, dur=0.9):
-    return tone(freq, dur, [1, 0.35, 0.18, 0.08], [3.2, 5, 7, 9], attack=0.003, release=0.2)
-
-def pad(freqs, dur, brightness=4.0):
-    t = np.arange(int(SR * (dur + 0.8))) / SR
-    left = np.zeros_like(t); right = np.zeros_like(t)
-    for f0 in freqs:
-        for cents, side in [(-7, 0), (0, 2), (7, 1)]:
-            f = f0 * 2 ** (cents / 1200)
-            v = sum(np.sin(2 * np.pi * f * n * t + rng.uniform(0, 6.28)) * np.exp(-n / brightness) / n for n in range(1, 11) if f * n < 9000)
-            if side in (0, 2): left += v
-            if side in (1, 2): right += v
-    env = np.minimum(1, t / 0.45) * np.where(t > dur, np.maximum(0, 1 - (t - dur) / 0.8), 1)
-    return np.stack([left * env, right * env], axis=1) / (len(freqs) * 3)
+def times(dur):
+    return np.arange(int(SR * dur)) / SR
 
 def band_noise(dur, lo, hi):
-    n = int(SR * dur)
+    n = max(int(SR * dur), 2)
     spec = np.fft.rfft(rng.standard_normal(n))
     f = np.fft.rfftfreq(n, 1 / SR)
     spec[(f < lo) | (f > hi)] = 0
     out = np.fft.irfft(spec, n)
     return out / (np.abs(out).max() + 1e-9)
 
+def saw(freq, t, cutoff, harmonics=40):
+    """A band-limited saw through a moving low-pass: harmonic n is shaded by
+    the cutoff (Hz, scalar or per-sample) like a 2-pole filter."""
+    out = np.zeros_like(t)
+    phase = rng.uniform(0, 6.28)
+    for n in range(1, harmonics + 1):
+        f = freq * n
+        if f > SR / 2.3: break
+        out += np.sin(2 * np.pi * f * t + phase * n) / n / (1 + (f / cutoff) ** 2)
+    return out
+
+def supersaw(freqs, dur, cutoff_start, cutoff_end, decay=6.0, release=0.12, voices=(-14, -6, 0, 6, 14), sweep=False):
+    """Detuned saws. The cutoff falls from start to end at `decay`, or with
+    sweep=True climbs from start to end across the note."""
+    t = times(dur + release)
+    if sweep:
+        cut = cutoff_start * (cutoff_end / cutoff_start) ** np.minimum(1, t / dur)
+    else:
+        cut = cutoff_end + (cutoff_start - cutoff_end) * np.exp(-t * decay)
+    left = np.zeros_like(t); right = np.zeros_like(t)
+    for f0 in freqs:
+        for i, cents in enumerate(voices):
+            v = saw(f0 * 2 ** (cents / 1200), t, cut, harmonics=30)
+            if i % 2 == 0: left += v
+            if i % 2 == 1 or cents == 0: right += v
+    env = np.minimum(1, t / 0.004) * np.where(t > dur, np.maximum(0, 1 - (t - dur) / release), 1)
+    return np.stack([left * env, right * env], axis=1) / (len(freqs) * len(voices))
+
+def square_pluck(freq, dur=0.16):
+    t = times(dur + 0.05)
+    out = sum(np.sin(2 * np.pi * freq * n * t) / n * np.exp(-t * (14 + n * 3)) for n in range(1, 16, 2) if freq * n < SR / 2.3)
+    return out * np.minimum(1, t / 0.002)
+
+def bass_note(freq, dur):
+    t = times(dur + 0.03)
+    cut = 320 + 2600 * np.exp(-t * 18)
+    out = saw(freq, t, cut, harmonics=24) + 0.6 * np.sin(2 * np.pi * freq * t)
+    env = np.minimum(1, t / 0.003) * np.exp(-t * 3) * np.where(t > dur, np.maximum(0, 1 - (t - dur) / 0.03), 1)
+    return out * env
+
 def kick():
-    t = np.arange(int(SR * 0.45)) / SR
-    f = 46 + 95 * np.exp(-t * 32)
-    body = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 7.5)
-    click = band_noise(0.45, 1500, 6000) * np.exp(-t * 300) * 0.25
-    return body + click
+    t = times(0.42)
+    f = 48 + 150 * np.exp(-t * 45)
+    body = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 9)
+    click = band_noise(0.42, 2500, 9000) * np.exp(-t * 400) * 0.4
+    return np.tanh((body + click) * 1.6)
+
+def snare():
+    t = times(0.28)
+    tone_ = np.sin(2 * np.pi * 190 * t) * np.exp(-t * 28)
+    noise = band_noise(0.28, 1200, 9000) * np.exp(-t * 17)
+    return tone_ * 0.55 + noise * 0.75
 
 def clap():
-    t = np.arange(int(SR * 0.3)) / SR
-    noise = band_noise(0.3, 900, 3200)
-    env = sum(np.where(t >= o, np.exp(-(t - o) * (180 if o < 0.02 else 22)), 0) for o in (0, 0.011, 0.023))
+    t = times(0.25)
+    noise = band_noise(0.25, 900, 4000)
+    env = sum(np.where(t >= o, np.exp(-(t - o) * (200 if o < 0.02 else 24)), 0) for o in (0, 0.009, 0.019))
     return noise * env * 0.7
 
 def hat(open_=False):
-    d = 0.32 if open_ else 0.06
-    t = np.arange(int(SR * d)) / SR
-    return band_noise(d, 7000, 16000) * np.exp(-t * (9 if open_ else 70))
+    d = 0.28 if open_ else 0.045
+    t = times(d)
+    return band_noise(d, 7500, 17000) * np.exp(-t * (11 if open_ else 85))
 
-def crash():
-    t = np.arange(int(SR * 2.4)) / SR
-    return band_noise(2.4, 3500, 15000) * np.exp(-t * 2.2)
+def crash(d=2.6):
+    t = times(d)
+    return band_noise(d, 3500, 16000) * np.exp(-t * 2.0)
 
-# I-V-vi-IV in D, one chord per bar.
+def boom(d=1.6):
+    """A sub drop with a little grit: the hit under a word or the logo."""
+    t = times(d)
+    f = 34 + 70 * np.exp(-t * 6)
+    return np.tanh(np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 2.2) * 1.4)
+
+def swell(d, lo=400, hi=9000):
+    """Reverse-style noise swell that ends on the next downbeat."""
+    t = times(d)
+    k = t / d
+    out = np.zeros_like(t)
+    chunk = int(SR * 0.04)
+    for c in range(0, len(t), chunk):
+        kk = c / len(t)
+        seg = band_noise(chunk / SR, lo + (hi - lo) * kk ** 2 * 0.3, lo + (hi - lo) * kk ** 1.5)
+        out[c:c + len(seg)] = seg[: len(t) - c]
+    return out * k ** 2.2
+
+# i - VI - III - VII in D minor, one chord per bar.
 CHORDS = [
-    (["D4", "F#4", "A4", "D5"], "D2"),
-    (["C#4", "E4", "A4", "C#5"], "A1"),
-    (["D4", "F#4", "B4", "D5"], "B1"),
-    (["D4", "G4", "B4", "D5"], "G1"),
+    (["D4", "F4", "A4"], "D2"),
+    (["Bb3", "D4", "F4"], "Bb1"),
+    (["F4", "A4", "C5"], "F2"),
+    (["C4", "E4", "G4"], "C2"),
 ]
-ARP = [0, 2, 1, 3, 2, 1, 3, 2]
-MELODY = [
-    [("A4", 0), ("D5", 1), ("F#5", 2), ("E5", 3), ("D5", 3.5)],
-    [("C#5", 0), ("E5", 1), ("A5", 2), ("F#5", 3), ("E5", 3.5)],
-    [("D5", 0), ("F#5", 1), ("B5", 2), ("A5", 3), ("F#5", 3.5)],
-    [("G5", 0), ("F#5", 1), ("E5", 2), ("D5", 3)],
-]
+# Rolling bass: sixteenths that skip the kick, root with an octave flick.
+BASS = [0, 1, 1, 2, 0, 1, 1, 2, 0, 1, 1, 2, 0, 1, 2, 1]  # 0 = rest, 1 = root, 2 = octave
+LEAD = [0, 2, 1, 2, 3, 2, 1, 2, 0, 2, 1, 2, 3, 4, 3, 2]  # index into chord + octave
 
 kicks = []
 for bar in range(25):
     t0 = bar * BAR
     notes, root = CHORDS[bar % 4]
     freqs = [hz(n) for n in notes]
-    final = bar >= 21
+    r = hz(root)
 
-    if final:
-        if bar == 21:
-            # The logo: a big D chord that rings out to the end.
-            add(music, t0, pad([hz(n) for n in ["D3", "A3", "D4", "F#4", "A4"]], 6.5, brightness=5.5), gain=1.25)
-            for n, delay in zip(["D3", "A3", "D4", "F#4", "A4", "D5"], [0, .02, .04, .06, .08, .1]):
-                add(music, t0 + delay, piano(hz(n), 4.5), pan=(delay * 6 - .3), gain=0.32)
-            add(bass, t0, tone(hz("D1"), 4.0, [1, .3], [0.6, 1.2], attack=0.01, release=0.8), gain=0.9)
-            add(drums, t0, crash(), gain=0.5)
-            add(drums, t0, kick(), gain=1.1)
-        if bar == 23:
-            for i, n in enumerate(["A5", "F#5", "D6"]):
-                add(music, t0 + 0.5 + i * 0.5, bell(hz(n), 1.6), pan=0.3 - i * .3, gain=0.22)
+    if bar <= 3:
+        # Intro: a muted sixteenth pulse that opens up, and a boom per word.
+        for i in range(16):
+            open_up = (bar * 16 + i) / 64
+            f = freqs[i % 3] / 2 if i % 4 else r * 2
+            add(synths, t0 + i * S16, supersaw([f], 0.09, 300 + 2800 * open_up, 250 + 900 * open_up, decay=30, release=0.03, voices=(-8, 0, 8)), pan=0.3 if i % 2 else -0.3, gain=0.35 + 0.35 * open_up)
+        add(low, t0, boom(1.5), gain=0.45)
+        add(drums, t0 - 0.5, swell(0.5, 600, 7000), gain=0.18 if bar else 0)
+        if bar == 3:
+            for i in range(8):
+                add(drums, t0 + BAR / 2 + i * S16, snare(), gain=0.15 + 0.35 * (i / 7) ** 2)
+            add(drums, t0, swell(BAR, 300, 12000), gain=0.35)
         continue
 
-    breakdown = bar == 20
-    add(music, t0, pad([f / 2 for f in freqs] + freqs[1:3], BAR, brightness=3.0 if breakdown else 6.0), gain=0.55 if bar < 4 else 0.45)
-
-    # Keys: a soft chord on each bar (the opening words land on these).
-    if bar < 4 or bar >= 15:
-        for i, f in enumerate(freqs):
-            add(music, t0 + i * 0.012, piano(f, 1.4), pan=-0.2 + i * 0.13, gain=0.2 if bar < 4 else 0.13)
-
-    # Plucked arpeggio: eighths in the intro, sixteenths once the beat is in.
-    if not breakdown:
-        step = BEAT / 2 if bar >= 4 else BEAT
-        for i in range(int(BAR / step)):
-            f = freqs[ARP[i % 8]]
-            add(music, t0 + i * step, pluck(f), pan=0.35 if i % 2 else -0.35, gain=0.17 if bar >= 4 else 0.12)
-
-    if 15 <= bar <= 19:
-        for note, beat in MELODY[bar % 4]:
-            add(music, t0 + beat * BEAT, bell(hz(note)), pan=0.1, gain=0.26)
-
-    if 4 <= bar <= 19:
-        for b in range(4):
-            tb = t0 + b * BEAT
-            add(drums, tb, kick(), gain=0.65)
-            kicks.append(tb)
-            if b in (1, 3): add(drums, tb, clap(), pan=0.05, gain=0.42)
-            add(drums, tb + BEAT / 2, hat(open_=(b == 3 and bar % 2 == 1)), pan=0.25, gain=0.11)
-            if bar >= 8:
-                add(drums, tb + BEAT / 4, hat(), pan=-0.25, gain=0.045)
-                add(drums, tb + 3 * BEAT / 4, hat(), pan=-0.25, gain=0.045)
-            # Bass: root eighths, the second one pushed up an octave.
-            for k in range(2):
-                f = hz(root) * (2 if k else 1) * 2
-                add(bass, tb + k * BEAT / 2, tone(f, 0.2, [1, .6, .35, .15], [4, 7, 10, 13], attack=0.006, release=0.06), gain=0.4)
-        if bar in (4, 15, 18, 19):
-            add(drums, t0, crash(), gain=0.3)
-
-    if breakdown:
-        # A rising snare roll and a filtered noise sweep into the logo.
+    if bar == 20:
+        # The build: everything thins out, a snare roll speeds up, the
+        # filter opens and a tone rises into the logo.
+        add(synths, t0, supersaw(freqs, BAR, 400, 6000, release=0.05, sweep=True), gain=0.55)
         for i in range(16):
-            add(drums, t0 + i * BEAT / 4, clap(), pan=0, gain=0.08 + 0.3 * (i / 15) ** 2)
-        d = BAR
-        n = int(SR * d)
-        sweep = np.zeros(n)
-        chunk = int(SR * 0.05)
-        for c in range(0, n, chunk):
-            k = c / n
-            seg = band_noise(chunk / SR, 300 + 9000 * k ** 2, 1200 + 12000 * k ** 2)
-            sweep[c:c + len(seg)] = seg[: n - c] * (0.05 + 0.5 * k ** 2)
-        add(drums, t0, sweep, gain=0.45)
+            when = t0 + BAR * (1 - (1 - i / 16) ** 1.6)
+            add(drums, when, snare(), gain=0.12 + 0.45 * (i / 15) ** 2)
+        add(drums, t0, swell(BAR, 300, 14000), gain=0.5)
+        t = times(BAR)
+        rise = np.sin(2 * np.pi * np.cumsum(220 * 2 ** (t / BAR * 2)) / SR) * (t / BAR) ** 2
+        add(synths, t0, rise, gain=0.12)
+        continue
 
-# Sidechain: pads, plucks and bass duck under each kick, the dance-pop pump.
+    if bar >= 21:
+        if bar == 21:
+            # The logo: an impact, a wide chord that rings, a crash.
+            add(low, t0, boom(3.5), gain=1.0)
+            add(drums, t0, kick(), gain=1.0)
+            add(drums, t0, crash(4.0), gain=0.55)
+            add(synths, t0, supersaw([hz(n) for n in ["D3", "A3", "D4", "F4", "A4", "D5"]], 5.0, 9000, 1800, decay=0.7, release=1.8), gain=1.3)
+        if bar == 23:
+            for i, n in enumerate(["A5", "F5", "D6"]):
+                add(synths, t0 + 0.5 + i * 0.5, square_pluck(hz(n), 0.6), pan=0.3 - i * 0.3, gain=0.22)
+        continue
+
+    # The drops (bars 4 to 19).
+    second = bar >= 15
+    # A chord stab on the downbeat, where the film cuts.
+    add(synths, t0, supersaw(freqs, 0.32, 8000, 900, decay=9), gain=1.25)
+    # Off-beat stabs keep it moving.
+    for b in (1, 3):
+        add(synths, t0 + b * BEAT + S16 * 2, supersaw(freqs, 0.1, 3500, 700, decay=20, release=0.04), pan=0.2 * (b - 2), gain=0.4)
+    if bar in (4, 15, 18, 19):
+        add(drums, t0, crash(), gain=0.32)
+        add(low, t0, boom(1.0), gain=0.5)
+
+    for i, step in enumerate(BASS):
+        if step:
+            add(low, t0 + i * S16, bass_note(r * (2 if step == 2 else 1), S16 * 0.85), gain=0.5)
+    for b in range(4):
+        tb = t0 + b * BEAT
+        add(drums, tb, kick(), gain=0.7)
+        kicks.append(tb)
+        if b in (1, 3):
+            add(drums, tb, snare(), pan=0.03, gain=0.55)
+            add(drums, tb, clap(), pan=-0.05, gain=0.35)
+        add(drums, tb + BEAT / 2, hat(open_=True), pan=0.2, gain=0.13)
+        for s in (1, 3):
+            add(drums, tb + s * S16, hat(), pan=-0.22, gain=0.09 if second else 0.06)
+        add(drums, tb, hat(), pan=-0.22, gain=0.05)
+
+    if second:
+        for i, step in enumerate(LEAD):
+            f = freqs[step % 3] * (2 if step >= 3 else 1) * 2
+            add(synths, t0 + i * S16, square_pluck(f), pan=0.35 if i % 2 else -0.35, gain=0.2)
+    # A short fill into every fourth bar.
+    if bar % 4 == 3 and bar != 19:
+        for i in range(4):
+            add(drums, t0 + BAR - BEAT + i * S16, snare(), gain=0.2 + 0.08 * i)
+
+# Sidechain: everything but the drums pumps under the kick.
 duck = np.ones(N)
-tk = np.arange(int(SR * 0.4)) / SR
-shape = 1 - 0.55 * np.exp(-tk * 9)
+tk = times(0.42)
+shape = 1 - 0.7 * np.exp(-tk * 11)
 for k in kicks:
     i = int(k * SR)
     duck[i:i + len(shape)] = np.minimum(duck[i:i + len(shape)], shape[: N - i])
-music *= duck[:, None]
-bass *= duck
+synths *= duck[:, None]
+low *= duck
 
-def reverb(x, seconds=2.4, wet=0.28):
+def reverb(x, seconds=2.0, wet=0.25):
     n = int(SR * seconds)
     t = np.arange(n) / SR
     out = np.zeros_like(x)
     for ch in range(2):
-        ir = band_noise(seconds, 200, 7000) * np.exp(-t * 2.6)
-        ir[: int(SR * 0.012)] = 0
+        ir = band_noise(seconds, 250, 8000) * np.exp(-t * 3.0)
+        ir[: int(SR * 0.015)] = 0
         size = 1 << int(np.ceil(np.log2(len(x) + n)))
         y = np.fft.irfft(np.fft.rfft(x[:, ch], size) * np.fft.rfft(ir, size), size)[: len(x)]
         out[:, ch] = y / (np.abs(y).max() + 1e-9) * np.abs(x[:, ch]).max()
     return x + wet * out
 
-mix = reverb(music) * 0.9 + reverb(drums, 1.2, 0.12) + np.stack([bass, bass], axis=1) * 0.65
-# Fade the tail to silence right as the film ends.
+mix = reverb(synths) * 1.25 + reverb(drums, 0.9, 0.08) + np.stack([low, low], axis=1) * 0.42
 t = np.arange(N) / SR
-mix *= np.clip((LENGTH - t) / 3.5, 0, 1)[:, None]
+mix *= np.clip((LENGTH - t) / 3.0, 0, 1)[:, None]
 mix = mix[: int(SR * LENGTH)]
 
 def master_eq(x):
-    """Linear-phase EQ over the whole track: trim rumble, lift presence and
-    air so it still sounds bright on laptop and phone speakers."""
+    """Linear-phase EQ over the whole track: trim rumble and mud, lift
+    presence and air so it still punches on laptop and phone speakers."""
     f = np.fft.rfftfreq(len(x), 1 / SR)
-    db = -9 * np.clip((45 - f) / 25, 0, 1)                      # below ~45 Hz
-    db += -2.5 * np.exp(-((np.log2(np.maximum(f, 1) / 250)) ** 2) / 0.5)  # less mud
-    db += 7 * np.clip((np.log2(np.maximum(f, 1) / 1200)) / 1.6, 0, 1)  # presence shelf
-    db += 2 * np.clip((f - 9000) / 4000, 0, 1)                   # air
+    db = -12 * np.clip((38 - f) / 20, 0, 1)
+    db += -3 * np.exp(-((np.log2(np.maximum(f, 1) / 280)) ** 2) / 0.45)
+    db += 6 * np.clip((np.log2(np.maximum(f, 1) / 1500)) / 1.5, 0, 1)
+    db += 2.5 * np.clip((f - 9000) / 4000, 0, 1)
     gain = 10 ** (db / 20)
     return np.stack([np.fft.irfft(np.fft.rfft(x[:, c]) * gain, len(x)) for c in range(2)], axis=1)
 
 mix = master_eq(mix)
-mix = np.tanh(mix / (np.abs(mix).max() + 1e-9) * 2.4)
+mix = np.tanh(mix / (np.abs(mix).max() + 1e-9) * 3.0)
 mix *= 0.89 / np.abs(mix).max()
 
 out = sys.argv[1] if len(sys.argv) > 1 else "promo-music.wav"

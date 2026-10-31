@@ -71,7 +71,7 @@ export function FilmPlayer() {
           <motion.video
             ref={video}
             className="lp-film-video"
-            src={small ? "/landing/docket-promo-compact.mp4" : "/landing/docket-promo.mp4"}
+            src={small ? "/landing/docket-promo-v2-compact.mp4" : "/landing/docket-promo-v2.mp4"}
             poster="/landing/docket-promo-poster.jpg"
             controls
             playsInline
