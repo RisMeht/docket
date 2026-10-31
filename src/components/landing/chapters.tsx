@@ -7,6 +7,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import { motion, useInView, useMotionTemplate, useScroll, useSpring, useTransform, type MotionValue } from "framer-motion";
 import { ArrowRight, Bell, BookOpen, CalendarDays, Check, CheckCircle2, FileText, GraduationCap, Loader2, Mail, MessageSquare, Play, Search, Sparkles, Star, Upload } from "@/components/icons";
 import { HeroProductVideo } from "@/components/landing/hero-video";
+import { FilmPoster, openFilm } from "@/components/landing/film-player";
 import { useLandingMotion, useLandingSequence } from "@/components/landing/landing-motion";
 import { ConnectDemo } from "@/components/onboarding/connect-demo";
 import { HandWithCheck, PaperPlane, Sparkle, SpotAsk, SpotChecklist, SpotGrade, SpotUpload, StudentPeek } from "@/components/landing/art";
@@ -124,7 +125,7 @@ export function LandingHeroSection() {
         <Rise delay={90}><p className="lp-lede">Assignments, grades and teacher updates from Canvas, sorted into one calm planner. Connect in three clicks.</p></Rise>
         <Rise delay={160} className="mt-8 flex flex-wrap items-center justify-center gap-3">
           <Link href="/signup" className="lp-btn lp-btn-blue">Get Docket free <ArrowRight className="size-4" /></Link>
-          <a href="#film" className="lp-btn lp-btn-ghost"><Play className="size-4" weight="bold" /> Watch the film</a>
+          <button type="button" onClick={openFilm} className="lp-btn lp-btn-ghost"><Play className="size-4" weight="bold" /> Watch the film</button>
         </Rise>
         <Rise delay={220}><p className="lp-fine">Free for students. Works with any school that uses Canvas.</p></Rise>
       </div>
@@ -442,6 +443,7 @@ export function LandingDark() {
       <div className="lp-gridlines" aria-hidden />
       <div className="lp-wrap">
         <Statement />
+        <Rise className="mt-20"><FilmPoster /></Rise>
         <Rise className="mt-20"><SyncBeam /></Rise>
         <Rise className="lp-keys-row"><Keycaps /><div><h3>Press ⌘K anywhere.</h3><p>Jump to any class, assignment, file or page. Or just ask a question.</p></div></Rise>
         <div className="lp-dk-grid" onPointerMove={spotlight}>

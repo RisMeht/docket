@@ -1,0 +1,239 @@
+<!doctype html>
+<!--
+  The Docket promo film, drawn as a page. `renderAt(seconds)` puts every
+  layer where it belongs at that moment, so render.mjs can step through it
+  frame by frame. Cuts land on the two-second bars of music.py (120 BPM).
+  Footage and stills are the real app (public/landing).
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Docket film</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { background: #000; overflow: hidden; }
+  #stage {
+    position: relative; width: 1920px; height: 1080px; overflow: hidden; background: #000;
+    font-family: -apple-system, "SF Pro Display", system-ui, sans-serif; color: #f5f5f7;
+    -webkit-font-smoothing: antialiased;
+  }
+  .layer { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; opacity: 0; will-change: opacity, transform, filter; }
+  .big { font-size: 148px; font-weight: 700; letter-spacing: -0.045em; line-height: 1; text-align: center; }
+  .grad { background: linear-gradient(100deg, #6cb6ff 0%, #2383e2 45%, #7b6cff 100%); -webkit-background-clip: text; background-clip: text; color: transparent; padding: 0 .06em .08em; }
+  #glow { position: absolute; inset: -20%; background: radial-gradient(42% 38% at 50% 62%, rgba(35,131,226,.38), rgba(123,108,255,.12) 45%, transparent 70%); opacity: 0; }
+
+  #head { position: absolute; left: 0; right: 0; top: 64px; height: 170px; }
+  .headline { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; opacity: 0; }
+  .headline h2 { font-size: 76px; font-weight: 700; letter-spacing: -0.04em; line-height: 1.05; }
+  .headline p { margin-top: 14px; font-size: 30px; font-weight: 500; letter-spacing: -0.01em; color: #86868b; }
+
+  #rig { position: absolute; left: 0; right: 0; top: 0; bottom: 0; perspective: 2600px; }
+  #mac { position: absolute; left: 50%; top: 262px; width: 1152px; margin-left: -576px; transform-origin: 50% 100%; opacity: 0; }
+  .bezel { background: #0d0d0f; border-radius: 26px; padding: 16px; box-shadow: 0 0 0 1.5px #3a3a3e, 0 40px 120px rgba(0,0,0,.6); }
+  .screen { position: relative; width: 1120px; height: 700px; border-radius: 10px; overflow: hidden; background: #e9eef0; }
+  .screen > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; opacity: 0; transform-origin: 50% 40%; }
+  .notch { position: absolute; left: 50%; top: 16px; width: 150px; height: 22px; margin-left: -75px; background: #0d0d0f; border-radius: 0 0 12px 12px; z-index: 2; }
+  .base { height: 22px; margin: 0 -78px; background: linear-gradient(#c9c9ce, #8e8e93 60%, #5b5b60); border-radius: 0 0 18px 18px; position: relative; }
+  .base::after { content: ""; position: absolute; left: 50%; top: 0; width: 180px; height: 9px; margin-left: -90px; background: #6e6e73; border-radius: 0 0 10px 10px; }
+
+  #phone { position: absolute; left: 50%; top: 290px; width: 336px; margin-left: 286px; opacity: 0; }
+  #phone .frame { background: #0d0d0f; border-radius: 58px; padding: 12px; box-shadow: 0 0 0 2px #3a3a3e, 0 50px 120px rgba(0,0,0,.7); }
+  #phone .pscreen { position: relative; height: 676px; border-radius: 46px; overflow: hidden; background: #fff; }
+  #phone .status { height: 54px; display: flex; align-items: center; padding: 6px 34px 0 40px; font-size: 17px; font-weight: 600; color: #111; background: #fbfbfa; }
+  #phone img { width: 100%; height: calc(100% - 54px); object-fit: cover; object-position: 50% 0; display: block; }
+  #phone .island { position: absolute; left: 50%; top: 14px; width: 104px; height: 30px; margin-left: -52px; background: #000; border-radius: 20px; }
+
+  #logo { flex-direction: column; gap: 0; }
+  #logo svg { width: 170px; height: 170px; filter: drop-shadow(0 30px 60px rgba(35,131,226,.45)); }
+  #logo .name { margin-top: 34px; font-size: 128px; font-weight: 700; letter-spacing: -0.05em; }
+  #logo .tag { margin-top: 18px; font-size: 44px; font-weight: 600; letter-spacing: -0.025em; }
+  #logo .url { margin-top: 40px; font-size: 28px; font-weight: 500; color: #86868b; letter-spacing: 0; }
+  #logo > * { opacity: 0; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="glow"></div>
+
+  <div class="layer big" id="w1">Every class.</div>
+  <div class="layer big" id="w2">Every assignment.</div>
+  <div class="layer big" id="w3">Every due date.</div>
+  <div class="layer big" id="w4"><span class="grad">One place.</span></div>
+
+  <div id="head">
+    <div class="headline" data-from="8.7" data-to="14"><h2>Today, at a glance.</h2><p>Everything due, from every class.</p></div>
+    <div class="headline" data-from="14" data-to="18"><h2>Just ask.</h2><p>Docket knows your week.</p></div>
+    <div class="headline" data-from="18" data-to="20"><h2>Your week, laid out.</h2></div>
+    <div class="headline" data-from="20" data-to="22"><h2>Turn it in. Right here.</h2></div>
+    <div class="headline" data-from="22" data-to="24"><h2>Grades that make sense.</h2></div>
+    <div class="headline" data-from="24" data-to="26"><h2>Every teacher message.</h2></div>
+    <div class="headline" data-from="26" data-to="30"><h2>Make it yours.</h2><p>Scenes, glass and colors.</p></div>
+    <div class="headline" data-from="30" data-to="36"><h2>Now on Mac and iPhone.</h2><p>A real app, in your Dock and on your Home Screen.</p></div>
+  </div>
+
+  <div id="rig">
+    <div id="mac">
+      <div class="bezel">
+        <div class="screen" id="screen">
+          <video id="film" src="../../public/landing/docket-film.mp4" muted playsinline preload="auto"></video>
+          <img id="s-calendar" src="../../public/landing/calendar-week.jpg">
+          <img id="s-turnin" src="../../public/landing/turn-in.jpg">
+          <img id="s-grades" src="../../public/landing/grades.jpg">
+          <img id="s-inbox" src="../../public/landing/inbox.jpg">
+          <img id="s-forest" src="../../public/landing/today-forest.jpg">
+        </div>
+      </div>
+      <div class="notch"></div>
+      <div class="base"></div>
+    </div>
+    <div id="phone">
+      <div class="frame"><div class="pscreen"><div class="status">9:41</div><img src="../../public/landing/today-phone.jpg"><div class="island"></div></div></div>
+    </div>
+  </div>
+
+  <div class="layer big" id="s1">Free.</div>
+  <div class="layer big" id="s2">Made by a student.</div>
+  <div class="layer big" id="s3"><span class="grad">Built for every student.</span></div>
+
+  <div class="layer" id="logo">
+    <svg viewBox="0 0 64 64" id="icon">
+      <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2383E2"/><stop offset="1" stop-color="#0B6FCC"/></linearGradient></defs>
+      <rect width="64" height="64" rx="14.3" fill="url(#g)"/>
+      <rect x="11.2" y="11.2" width="41.6" height="41.6" rx="11" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="1.4"/>
+      <path id="check" d="M24.4 33.6L30.4 39.4L42.4 26.4" fill="none" stroke="#fff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>
+    </svg>
+    <div class="name">Docket</div>
+    <div class="tag"><span class="grad">Your whole week, sorted.</span></div>
+    <div class="url">Free for students · docketplanner.me</div>
+  </div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const clamp = (x) => Math.max(0, Math.min(1, x));
+const prog = (t, a, b) => clamp((t - a) / (b - a));
+const ease = {
+  out: (x) => 1 - Math.pow(1 - x, 3),
+  outQuint: (x) => 1 - Math.pow(1 - x, 5),
+  inOut: (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2),
+  back: (x) => { const c = 1.45; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); },
+};
+
+/** Apple's text move: rise a little out of a blur, then soften away. */
+function reveal(el, t, from, to, { dur = 0.75, exit = 0.32, rise = 26, blur = 16, drift = 0.02 } = {}) {
+  const i = ease.outQuint(prog(t, from, from + dur));
+  const o = 1 - ease.inOut(prog(t, to - exit, to));
+  const v = Math.min(i, o);
+  el.style.opacity = v;
+  el.style.filter = v >= 1 ? "none" : `blur(${((1 - i) * blur + (1 - o) * blur * 0.7).toFixed(2)}px)`;
+  const life = prog(t, from, to);
+  el.style.transform = `translateY(${((1 - i) * rise - (1 - o) * rise * 0.35).toFixed(2)}px) scale(${(1 + drift * life).toFixed(4)})`;
+  return v;
+}
+
+// What the Mac's screen shows, and when. Video entries map to film seconds.
+const SCREEN = [
+  { from: 8, to: 14, video: 0.0, zoom: [1, 1.04] },
+  { from: 14, to: 18, video: 8.0, zoom: [1.06, 1.2], origin: "50% 30%" },
+  { from: 18, to: 20, img: "s-calendar", zoom: [1.02, 1.08], origin: "30% 45%" },
+  { from: 20, to: 22, img: "s-turnin", zoom: [1.08, 1.14], origin: "35% 30%" },
+  { from: 22, to: 24, img: "s-grades", zoom: [1.02, 1.08], origin: "60% 35%" },
+  { from: 24, to: 26, img: "s-inbox", zoom: [1.02, 1.08], origin: "50% 30%" },
+  { from: 26, to: 30, video: 17.0, zoom: [1, 1.03] },
+  { from: 30, to: 36.5, img: "s-forest", zoom: [1, 1.04] },
+];
+
+const film = $("film");
+function seek(time) {
+  return new Promise((resolve) => {
+    if (Math.abs(film.currentTime - time) < 0.004) return resolve();
+    const done = () => { film.removeEventListener("seeked", done); resolve(); };
+    film.addEventListener("seeked", done);
+    film.currentTime = time;
+  });
+}
+const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+window.renderAt = async function (t) {
+  // Opening words, one per bar.
+  reveal($("w1"), t, 0.15, 1.97);
+  reveal($("w2"), t, 2.0, 3.97);
+  reveal($("w3"), t, 4.0, 5.97);
+  const w4 = $("w4");
+  reveal(w4, t, 6.0, 8.55, { dur: 0.9, drift: 0.04 });
+  // "One place." lifts away as the Mac arrives.
+  if (t > 7.8) w4.style.transform += ` translateY(${(-ease.inOut(prog(t, 7.8, 8.6)) * 160).toFixed(1)}px)`;
+
+  // Headlines over the devices.
+  for (const h of document.querySelectorAll(".headline")) {
+    reveal(h, t, +h.dataset.from, +h.dataset.to, { dur: 0.6, exit: 0.22, rise: 18, blur: 12, drift: 0 });
+  }
+
+  // The Mac rises and tips up flat, stays for the tour, then steps aside.
+  const mac = $("mac");
+  const rise = ease.outQuint(prog(t, 8.0, 9.5));
+  const aside = ease.inOut(prog(t, 30.0, 31.3));
+  const leave = ease.inOut(prog(t, 35.6, 36.3));
+  const settle = 1 + 0.025 * prog(t, 9.5, 30);
+  mac.style.opacity = Math.min(clamp(rise * 3), 1 - leave);
+  mac.style.filter = leave > 0 ? `blur(${(leave * 14).toFixed(1)}px)` : "none";
+  mac.style.transform = [
+    `translateX(${(-232 * aside).toFixed(1)}px)`,
+    `translateY(${((1 - rise) * 560 + aside * 40 + leave * 60).toFixed(1)}px)`,
+    `rotateX(${((1 - rise) * 32).toFixed(2)}deg)`,
+    `scale(${((0.9 + 0.1 * rise) * settle * (1 - 0.2 * aside) * (1 - 0.05 * leave)).toFixed(4)})`,
+  ].join(" ");
+
+  const phone = $("phone");
+  const up = ease.outQuint(prog(t, 30.25, 31.6));
+  phone.style.opacity = Math.min(clamp(up * 2.5), 1 - leave);
+  phone.style.filter = leave > 0 ? `blur(${(leave * 14).toFixed(1)}px)` : "none";
+  phone.style.transform = `translateY(${((1 - up) * 720 + leave * 60).toFixed(1)}px) rotate(${((1 - up) * 6).toFixed(2)}deg) scale(${(1 + 0.02 * prog(t, 31.6, 36)).toFixed(4)})`;
+
+  $("glow").style.opacity = (0.9 * rise * (1 - leave) + 1.0 * ease.out(prog(t, 42, 42.6)) * (1 - prog(t, 46, 50))).toFixed(3);
+
+  // The Mac's screen: hard cuts on the beat, a slow push within each shot.
+  let needsVideo = null;
+  for (const el of $("screen").children) el.style.opacity = 0;
+  const shot = SCREEN.find((s) => t >= s.from && t < s.to) ?? (t >= 8 && t < 36.5 ? SCREEN[0] : null);
+  if (shot) {
+    const el = shot.img ? $(shot.img) : film;
+    const k = ease.inOut(prog(t, shot.from, shot.to));
+    el.style.opacity = 1;
+    el.style.transformOrigin = shot.origin ?? "50% 40%";
+    el.style.transform = `scale(${(shot.zoom[0] + (shot.zoom[1] - shot.zoom[0]) * k).toFixed(4)})`;
+    if (shot.video !== undefined) needsVideo = shot.video + (t - shot.from);
+  }
+
+  // Closing words over the build.
+  reveal($("s1"), t, 36.1, 37.97, { drift: 0.03 });
+  reveal($("s2"), t, 38.0, 39.97, { drift: 0.03 });
+  reveal($("s3"), t, 40.0, 41.94, { dur: 0.6, exit: 0.12, drift: 0.09 });
+
+  // The logo lands on the hit at 42.
+  const logo = $("logo");
+  logo.style.opacity = 1 - ease.inOut(prog(t, 48.4, 49.8));
+  const pop = prog(t, 42.0, 42.9);
+  const icon = $("icon");
+  icon.style.opacity = clamp(pop * 4);
+  icon.style.transform = `scale(${(0.55 + 0.45 * ease.back(pop)).toFixed(4)}) translateY(${(-ease.inOut(prog(t, 42.6, 43.4)) * 0).toFixed(1)}px)`;
+  $("check").style.strokeDashoffset = (1 - ease.out(prog(t, 42.25, 42.85))).toFixed(4);
+  const name = logo.querySelector(".name"), tag = logo.querySelector(".tag"), url = logo.querySelector(".url");
+  reveal(name, t, 42.45, 60, { dur: 0.8, rise: 22, drift: 0 });
+  reveal(tag, t, 43.3, 60, { dur: 0.9, rise: 18, drift: 0 });
+  reveal(url, t, 44.6, 60, { dur: 0.9, rise: 12, drift: 0 });
+
+  if (needsVideo !== null) await seek(needsVideo);
+  await frame();
+};
+
+window.ready = (async () => {
+  await document.fonts.ready;
+  await Promise.all([...document.images].map((i) => i.decode().catch(() => {})));
+  if (film.readyState < 2) await new Promise((r) => film.addEventListener("loadeddata", r, { once: true }));
+  await window.renderAt(0);
+  return true;
+})();
+</script>
+</body>
+</html>

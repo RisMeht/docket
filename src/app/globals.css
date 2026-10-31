@@ -5718,3 +5718,30 @@ li:nth-child(2) > .ask-card { animation-delay: 50ms; } li:nth-child(3) > .ask-ca
 .grade-row { display: flex; width: 100%; align-items: center; gap: 12px; border-radius: 14px; padding: 9px 10px; text-align: left; transition: background-color 140ms ease; }
 .grade-row:hover { background: var(--overlay-hover); }
 .grade-row-bar { align-self: stretch; width: 4px; flex-shrink: 0; border-radius: 99px; }
+
+/* Windows on phones. A window covers nearly the whole screen, so the page
+   behind it is mostly read *through* it: blur the page harder and give the
+   glass more body so the window's text stands on its own. */
+@media (max-width: 640px) {
+  .dialog-overlay {
+    background: rgba(15, 23, 42, 0.36);
+    -webkit-backdrop-filter: blur(18px) saturate(1.2);
+    backdrop-filter: blur(18px) saturate(1.2);
+  }
+  :root[data-theme="dark"] .dialog-overlay { background: rgba(0, 0, 0, 0.66); }
+  html[data-material] :is(.dialog-surface, .ai-panel) {
+    background: color-mix(in srgb, var(--surface) 88%, transparent);
+    -webkit-backdrop-filter: blur(calc(var(--material-blur) * 1.6)) saturate(1.5);
+    backdrop-filter: blur(calc(var(--material-blur) * 1.6)) saturate(1.5);
+  }
+}
+/* Lite performance mode has no blur at all, so windows and menus go nearly
+   solid instead of showing the page through their text. */
+html[data-perf="lite"] .dialog-overlay { background: rgba(15, 23, 42, 0.5); }
+html[data-perf="lite"][data-theme="dark"] .dialog-overlay { background: rgba(0, 0, 0, 0.72); }
+html[data-perf="lite"][data-material] :is(.dialog-surface, .ai-panel, [data-radix-popper-content-wrapper] .glass) {
+  background: var(--surface);
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  html[data-material] :is(.dialog-surface, .ai-panel) { background: var(--surface); }
+}

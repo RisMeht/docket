@@ -4,6 +4,7 @@ import { DocketWordmark } from "@/components/logo";
 import { NeutralThemeScope } from "@/components/theme-provider";
 import { LandingMotionProvider, LandingMotionControl } from "@/components/landing/landing-motion";
 import { LandingBento, LandingClasses, LandingClose, LandingConnect, LandingCovered, LandingDark, LandingHeroSection, LandingQuestions, LandingTopNav } from "@/components/landing/chapters";
+import { FilmPlayer } from "@/components/landing/film-player";
 import "@/components/landing/landing.css";
 import { MaintenanceScreen } from "@/components/maintenance-screen";
 import { getSiteSettings } from "@/lib/site-settings";
@@ -80,6 +81,7 @@ export default async function LandingPage() {
       <NeutralThemeScope />
       <div className="landing-v3">
         <LandingTopNav />
+        <FilmPlayer />
         <main>
           <LandingHeroSection />
           <LandingClasses />

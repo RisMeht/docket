@@ -90,8 +90,11 @@ export const THEME_INIT_SCRIPT = `
   try {
     // Weaker machines (most school Chromebooks) get a lighter glass so
     // blur doesn't eat every frame. See [data-perf="lite"] in globals.css.
+    // iPhones and iPads blur with ease, but Safari reports few cores, so
+    // they'd lose the blur behind every window for nothing.
     var cores = navigator.hardwareConcurrency || 8, mem = navigator.deviceMemory || 8;
-    if (cores <= 4 || mem <= 4) document.documentElement.setAttribute('data-perf', 'lite');
+    var apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (!apple && (cores <= 4 || mem <= 4)) document.documentElement.setAttribute('data-perf', 'lite');
   } catch (e) {}
   try {
     var t = localStorage.getItem('${STORAGE_KEY}');

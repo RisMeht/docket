@@ -140,6 +140,13 @@ describe("chat markdown", () => {
     expect(ul.items).toHaveLength(2);
     expect(ul.items[0].sub).toEqual(["sub point"]);
   });
+  it("reads bolded and glued headings, and keeps list numbers going", () => {
+    const blocks = parse("Here you go!\n\n**### Spanish 2 Quiz**\n\n1. One\n2. Two\n\n→ blank\n\n3. Three\n\nReady! ### Part 2\n##### Small\n#1 priority");
+    expect(blocks.map((b) => b.kind)).toEqual(["p", "h", "ol", "p", "ol", "p", "h", "h", "p"]);
+    expect(blocks[1]).toEqual({ kind: "h", text: "Spanish 2 Quiz" });
+    expect((blocks[4] as { items: { n?: number }[] }).items[0].n).toBe(3);
+    expect(blocks[6]).toEqual({ kind: "h", text: "Part 2" });
+  });
 });
 
 describe("dates", () => {

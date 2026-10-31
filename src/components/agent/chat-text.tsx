@@ -187,7 +187,7 @@ export function ChatMessageText({ text }: { text: string }) {
                   {b.kind === "ul" ? (
                     <span className="size-1.5 rounded-full bg-accent" />
                   ) : (
-                    <span className="-mt-[0.35em] min-w-4 text-[12px] font-semibold tabular-nums text-accent">{j + 1}.</span>
+                    <span className="-mt-[0.35em] min-w-4 text-[12px] font-semibold tabular-nums text-accent">{item.n ?? j + 1}.</span>
                   )}
                 </span>
                 <span className="min-w-0 flex-1">
