@@ -154,7 +154,13 @@ function seek(time) {
 }
 const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
 
-window.renderAt = async function (t) {
+// The timeline is written for 120 BPM (two-second bars). For another song,
+// render.mjs passes ?bar=<seconds per bar>, and the whole film stretches to
+// it so every cut still lands on a downbeat.
+const SCALE = (Number(new URLSearchParams(location.search).get("bar")) || 2) / 2;
+
+window.renderAt = async function (seconds) {
+  const t = seconds / SCALE;
   // Opening words, one per bar.
   reveal($("w1"), t, 0.15, 1.97);
   reveal($("w2"), t, 2.0, 3.97);

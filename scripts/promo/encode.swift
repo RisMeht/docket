@@ -1,6 +1,8 @@
 // Joins render.mjs frames and music.py's track into an MP4 (H.264 + AAC).
 //
 //   swift scripts/promo/encode.swift <frames-folder> <music.wav> <out.mp4> <width> <bitrate> [poster.jpg poster-second]
+//
+// AUDIO_BITRATE (default 192000) sets the AAC rate; YouTube suggests 384000.
 import AVFoundation
 import AppKit
 
@@ -25,7 +27,7 @@ let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: video, sour
   kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32ARGB, kCVPixelBufferWidthKey as String: width, kCVPixelBufferHeightKey as String: height,
 ])
 let audio = AVAssetWriterInput(mediaType: .audio, outputSettings: [
-  AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: 44100, AVNumberOfChannelsKey: 2, AVEncoderBitRateKey: 192_000,
+  AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: 44100, AVNumberOfChannelsKey: 2, AVEncoderBitRateKey: Int(ProcessInfo.processInfo.environment["AUDIO_BITRATE"] ?? "") ?? 192_000,
 ])
 audio.expectsMediaDataInRealTime = false
 writer.add(video)
