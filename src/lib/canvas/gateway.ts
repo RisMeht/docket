@@ -21,6 +21,7 @@ const rules: Rule[] = [
     `^/courses/${id}/folders/root$`,
     `^/courses/${id}/files$`,
     `^/courses/${id}/groups$`,
+    `^/courses/${id}/tabs$`,
     `^/(?:courses|groups)/${id}/discussion_topics$`,
     `^/(?:courses|groups)/${id}/discussion_topics/${id}$`,
     `^/(?:courses|groups)/${id}/discussion_topics/${id}/view$`,
@@ -42,6 +43,7 @@ const rules: Rule[] = [
     `^/users/self/files$`,
     `^/users/self/groups$`,
     `^/users/self/courses$`,
+    `^/users/self/enrollments$`,
     `^/users/self/profile$`,
     `^/users/self/activity_stream$`,
     `^/users/self/activity_stream/summary$`,
@@ -63,6 +65,8 @@ const rules: Rule[] = [
     `^/groups/${id}/folders$`,
     `^/groups/${id}/folders/root$`,
     `^/groups/${id}/activity_stream$`,
+    `^/groups/${id}/pages$`,
+    `^/groups/${id}/pages/[A-Za-z0-9_-]+$`,
     `^/files/${id}$`,
   ].map((p): Rule => ({ method: "GET", re: new RegExp(p) })),
   // Writes
@@ -77,6 +81,9 @@ const rules: Rule[] = [
     ["PUT", `^/(?:courses|groups)/${id}/discussion_topics/${id}/read$`],
     ["PUT", `^/(?:courses|groups)/${id}/discussion_topics/${id}/entries/${id}/read$`],
     ["PUT", `^/(?:courses|groups)/${id}/discussion_topics/${id}/read_all$`],
+    ["PUT", `^/(?:courses|groups)/${id}/discussion_topics/${id}/subscribed$`],
+    ["DELETE", `^/(?:courses|groups)/${id}/discussion_topics/${id}/subscribed$`],
+    ["POST", `^/courses/${id}/enrollments/${id}/(?:accept|reject)$`],
     ["POST", `^/courses/${id}/assignments/${id}/submissions/${id}/peer_reviews$`],
     ["PUT", `^/courses/${id}/assignments/${id}/submissions/${id}$`],
     ["POST", `^/courses/${id}/quizzes/${id}/submissions$`],
@@ -118,6 +125,9 @@ export function isAllowedCanvasPath(method: string, path: string): boolean {
 /** Canvas course ids named in a path (so the route can check they're the
  * student's own classes). */
 export function courseIdInPath(path: string): string | null {
+  // A class you're invited to isn't one of yours yet; Canvas itself only
+  // lets you answer your own invitation.
+  if (/^\/courses\/[0-9]+\/enrollments\/[0-9]+\/(?:accept|reject)$/.test(path)) return null;
   const m = path.match(/^\/courses\/([0-9]+)/);
   return m ? m[1] : null;
 }

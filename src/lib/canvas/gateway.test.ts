@@ -26,4 +26,17 @@ describe("canvas gateway allowlist", () => {
     expect(courseIdInPath("/courses/77/files")).toBe("77");
     expect(courseIdInPath("/users/self/files")).toBeNull();
   });
+  it("answers an invitation without owning the class yet", () => {
+    expect(isAllowedCanvasPath("POST", "/courses/77/enrollments/5/accept")).toBe(true);
+    expect(isAllowedCanvasPath("POST", "/courses/77/enrollments/5/reject")).toBe(true);
+    expect(isAllowedCanvasPath("POST", "/courses/77/enrollments/5")).toBe(false);
+    expect(courseIdInPath("/courses/77/enrollments/5/accept")).toBeNull();
+    expect(courseIdInPath("/courses/77/enrollments/5/accept/x")).toBe("77");
+  });
+  it("follows discussions and reads class tools", () => {
+    expect(isAllowedCanvasPath("PUT", "/courses/12/discussion_topics/3/subscribed")).toBe(true);
+    expect(isAllowedCanvasPath("DELETE", "/groups/9/discussion_topics/3/subscribed")).toBe(true);
+    expect(isAllowedCanvasPath("GET", "/courses/12/tabs")).toBe(true);
+    expect(isAllowedCanvasPath("GET", "/groups/9/pages/meeting-notes")).toBe(true);
+  });
 });

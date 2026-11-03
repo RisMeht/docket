@@ -43,6 +43,7 @@ import { FileBrowser } from "@/components/files/file-browser";
 import { CourseGrades } from "@/components/grades/course-grades";
 import { DiscussHub } from "@/components/discuss/discuss-hub";
 import { CourseGroups, useMyGroups } from "@/components/groups/groups";
+import { ClassTools, useClassTools } from "@/components/course/class-tools";
 import { TakeAlong } from "@/components/course/take-along";
 import { fetcher } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -237,6 +238,7 @@ function CourseDetailContent() {
   const { items: feed, unreadCount } = useInboxFeed(courseId);
   const [tab, setTab] = useState(() => tabFor(searchParams.get("tab")));
   const myGroups = useMyGroups();
+  const tools = useClassTools(courses.find((c) => c.id === courseId)?.canvasId);
   const [peopleOpen, setPeopleOpen] = useState(searchParams.get("tab") === "people");
   const [showEarlier, setShowEarlier] = useState(searchParams.get("tab") === "completed");
   const [openPage, setOpenPage] = useState<CoursePageDTO | null>(null);
@@ -280,7 +282,7 @@ function CourseDetailContent() {
     .filter((m) => match(m.name) || m.items.length > 0);
   const shownPages = pages.filter((p) => match(p.title));
   const shownFiles = files.filter((f) => match(f.displayName));
-  const hasMaterials = modules.length + pages.length + files.length > 0 || !!course?.hasSyllabus;
+  const hasMaterials = modules.length + pages.length + files.length + tools.length > 0 || !!course?.hasSyllabus;
   // First module open by default; searching opens everything that matches.
   const isModuleOpen = (id: string, i: number) => (q ? true : openModules ? openModules.has(id) : i === 0);
   const toggleModule = (id: string, i: number) =>
@@ -601,6 +603,8 @@ function CourseDetailContent() {
                 <span className="shrink-0 text-[13px] font-semibold text-accent group-hover:underline">Read</span>
               </button>
             )}
+
+            {!q && <ClassTools tools={tools} color={course.color} />}
 
             {shownModules.length > 0 && (
               <div className="flex flex-col gap-2.5">

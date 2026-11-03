@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { DateTime } from "luxon";
 import { toast } from "sonner";
-import { Heart, Loader2, Reply, Send, Trash2 } from "@/components/icons";
+import { Bell, Heart, Loader2, Pencil, Reply, Send, Trash2 } from "@/components/icons";
 import { sanitizeCanvasHtml } from "@/lib/sanitize";
 import { canvasWrite, useCanvas } from "@/lib/use-canvas";
 import { cn } from "@/lib/utils";
@@ -32,12 +32,18 @@ const toHtml = (text: string) =>
     .map((p) => `<p>${p.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\n/g, "<br>")}</p>`)
     .join("");
 
+// Back to plain text, for editing a post written in Canvas or here.
+function toText(html: string) {
+  const doc = new DOMParser().parseFromString(html.replace(/<br\s*\/?>/gi, "\n").replace(/<\/p>\s*<p[^>]*>/gi, "\n\n"), "text/html");
+  return (doc.body.textContent ?? "").trim();
+}
+
 function count(list: Entry[]): number {
   return list.reduce((n, e) => n + (e.deleted ? 0 : 1) + count(e.replies ?? []), 0);
 }
 
-function Composer({ placeholder, onSend, autoFocus, compact }: { placeholder: string; onSend: (text: string) => Promise<boolean>; autoFocus?: boolean; compact?: boolean }) {
-  const [text, setText] = useState("");
+function Composer({ placeholder, onSend, autoFocus, compact, initial = "", action = "Post", onCancel }: { placeholder: string; onSend: (text: string) => Promise<boolean>; autoFocus?: boolean; compact?: boolean; initial?: string; action?: string; onCancel?: () => void }) {
+  const [text, setText] = useState(initial);
   const [busy, setBusy] = useState(false);
   async function send() {
     if (!text.trim() || busy) return;
@@ -53,13 +59,17 @@ function Composer({ placeholder, onSend, autoFocus, compact }: { placeholder: st
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) void send();
+          if (e.key === "Escape" && onCancel) { e.stopPropagation(); onCancel(); }
         }}
         rows={compact ? 1 : 2}
         placeholder={placeholder}
         className="field-sizing-content max-h-48 min-h-10 min-w-0 flex-1 resize-none bg-transparent px-2 py-1.5 text-[14px] outline-none placeholder:text-foreground-subtle"
       />
-      <button onClick={() => void send()} disabled={!text.trim() || busy} className="glass-tint flex h-9 shrink-0 items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold text-accent-foreground disabled:opacity-50">
-        {busy ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />} Post
+      {onCancel && (
+        <button onClick={onCancel} className="h-9 shrink-0 rounded-full px-3 text-[13px] font-semibold text-foreground-muted hover:bg-overlay-hover">Cancel</button>
+      )}
+      <button onClick={() => void send()} disabled={!text.trim() || busy || text.trim() === initial.trim()} className="glass-tint flex h-9 shrink-0 items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold text-accent-foreground disabled:opacity-50">
+        {busy ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />} {action}
       </button>
     </div>
   );
@@ -67,14 +77,19 @@ function Composer({ placeholder, onSend, autoFocus, compact }: { placeholder: st
 
 /**
  * A whole discussion, live from Canvas: nested replies, likes, replying to
- * any entry, deleting your own, and unread highlights. Used for class and
+ * any entry, editing and deleting your own, following the topic, and
+ * unread highlights. Used for class and
  * group discussions and for announcement comments.
  */
 export function LiveThread({ context, topicId, tz, isAnnouncement, className }: { context: DiscussionContext; topicId: string; tz: string; isAnnouncement?: boolean; className?: string }) {
   const base = `/${context.kind}/${context.canvasId}/discussion_topics/${topicId}`;
   const { data, status, error, loading, mutate } = useCanvas<View>(`${base}/view`);
   const { data: me } = useCanvas<{ id: number }>("/users/self/profile");
+  const topic = useCanvas<{ subscribed?: boolean; can_reply?: boolean }>(base);
+  const [following, setFollowing] = useState<boolean | null>(null);
   const [replyTo, setReplyTo] = useState<number | null>(null);
+  const [editing, setEditing] = useState<number | null>(null);
+  const [edited, setEdited] = useState<Record<number, string>>({});
   const [liked, setLiked] = useState<Record<string, boolean>>({});
   const [removed, setRemoved] = useState<Set<number>>(new Set());
   const marked = useRef(false);
@@ -101,6 +116,35 @@ export function LiveThread({ context, topicId, tz, isAnnouncement, className }: 
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Couldn't post that");
       return false;
+    }
+  }
+
+  async function edit(e: Entry, text: string) {
+    try {
+      const html = toHtml(text);
+      await canvasWrite("PUT", `${base}/entries/${e.id}`, { message: html });
+      setEdited((m) => ({ ...m, [e.id]: html }));
+      setEditing(null);
+      toast.success("Saved");
+      void mutate();
+      return true;
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Couldn't save that");
+      return false;
+    }
+  }
+
+  // Canvas emails (and Docket notifies) about new replies to topics you follow.
+  const isFollowing = following ?? !!topic.data?.subscribed;
+  async function follow() {
+    const now = !isFollowing;
+    setFollowing(now);
+    try {
+      await canvasWrite(now ? "PUT" : "DELETE", `${base}/subscribed`);
+      toast.success(now ? "You'll hear about new replies" : "Stopped following");
+    } catch (err) {
+      setFollowing(!now);
+      toast.error(err instanceof Error ? err.message : "Couldn't change that");
     }
   }
 
@@ -163,7 +207,11 @@ export function LiveThread({ context, topicId, tz, isAnnouncement, className }: 
             {unread.has(e.id) && <span className="rounded-full bg-accent-soft px-1.5 py-px text-[11px] font-semibold text-accent">New</span>}
             <span className="ml-auto text-[12px] text-foreground-subtle">{DateTime.fromISO(e.created_at).setZone(tz).toFormat("MMM d, h:mm a")}</span>
           </div>
-          <div className="canvas-content break-words text-[14px] leading-relaxed text-foreground" dangerouslySetInnerHTML={{ __html: sanitizeCanvasHtml(e.message ?? "") }} />
+          {editing === e.id ? (
+            <Composer autoFocus initial={toText(edited[e.id] ?? e.message ?? "")} action="Save" placeholder="Your post" onSend={(t) => edit(e, t)} onCancel={() => setEditing(null)} />
+          ) : (
+            <div className="canvas-content break-words text-[14px] leading-relaxed text-foreground" dangerouslySetInnerHTML={{ __html: sanitizeCanvasHtml(edited[e.id] ?? e.message ?? "") }} />
+          )}
           <div className="mt-2 flex items-center gap-1 text-[13px] font-semibold">
             <button onClick={() => void like(e)} aria-pressed={isLiked} className={cn("flex items-center gap-1 rounded-full px-2 py-1 transition-colors hover:bg-overlay-hover", isLiked ? "text-danger" : "text-foreground-muted")}>
               <Heart className="size-3.5" weight={isLiked ? "bold" : undefined} />
@@ -174,8 +222,13 @@ export function LiveThread({ context, topicId, tz, isAnnouncement, className }: 
                 <Reply className="size-3.5" /> {replyTo === e.id ? "Cancel" : "Reply"}
               </button>
             )}
+            {mine && editing !== e.id && (
+              <button onClick={() => setEditing(e.id)} className="ml-auto flex items-center gap-1 rounded-full px-2 py-1 text-foreground-subtle transition-colors hover:bg-overlay-hover hover:text-foreground">
+                <Pencil className="size-3.5" /> Edit
+              </button>
+            )}
             {mine && (
-              <button onClick={() => void remove(e)} className="ml-auto flex items-center gap-1 rounded-full px-2 py-1 text-foreground-subtle transition-colors hover:bg-danger-soft hover:text-danger">
+              <button onClick={() => void remove(e)} className="flex items-center gap-1 rounded-full px-2 py-1 text-foreground-subtle transition-colors hover:bg-danger-soft hover:text-danger">
                 <Trash2 className="size-3.5" /> Delete
               </button>
             )}
@@ -195,10 +248,17 @@ export function LiveThread({ context, topicId, tz, isAnnouncement, className }: 
 
   return (
     <section className={cn("border-t border-border pt-5", className)}>
-      <h3 className="mb-3 text-[14px] font-semibold text-foreground">
-        {isAnnouncement ? "Comments" : "Replies"}
-        {total > 0 && <span className="ml-1.5 font-normal text-foreground-subtle">{total}</span>}
-      </h3>
+      <div className="mb-3 flex items-center gap-2">
+        <h3 className="text-[14px] font-semibold text-foreground">
+          {isAnnouncement ? "Comments" : "Replies"}
+          {total > 0 && <span className="ml-1.5 font-normal text-foreground-subtle">{total}</span>}
+        </h3>
+        {topic.data && (
+          <button onClick={() => void follow()} aria-pressed={isFollowing} className={cn("ml-auto flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-semibold transition-colors", isFollowing ? "bg-accent-soft text-accent" : "text-foreground-muted hover:bg-overlay-hover")}>
+            <Bell className="size-3.5" weight={isFollowing ? "bold" : undefined} /> {isFollowing ? "Following" : "Follow"}
+          </button>
+        )}
+      </div>
       {loading ? (
         <div className="flex flex-col gap-2">
           <span className="ai-shimmer h-3 w-[70%] rounded-full" />

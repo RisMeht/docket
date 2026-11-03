@@ -42,7 +42,7 @@ function SectionTitle({ children, action }: { children: React.ReactNode; action?
   );
 }
 
-export function TopicDialog({ context, topic, tz, onClose }: { context: DiscussionContext; topic: Topic | null; tz: string; onClose: () => void }) {
+export function TopicDialog({ context, topic, tz, isAnnouncement, onClose }: { context: DiscussionContext; topic: Topic | null; tz: string; isAnnouncement?: boolean; onClose: () => void }) {
   const shown = useLastDefined(topic ?? undefined);
   return (
     <Dialog open={!!topic} onOpenChange={(v) => !v && onClose()}>
@@ -57,7 +57,7 @@ export function TopicDialog({ context, topic, tz, onClose }: { context: Discussi
             </DialogHeader>
             <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-5 py-4">
               {shown.message ? <div className="canvas-content break-words text-[15px] leading-relaxed text-foreground" dangerouslySetInnerHTML={{ __html: sanitizeCanvasHtml(shown.message) }} /> : null}
-              <LiveThread className="mt-6" context={context} topicId={String(shown.id)} tz={tz} />
+              <LiveThread className="mt-6" context={context} topicId={String(shown.id)} tz={tz} isAnnouncement={isAnnouncement} />
             </div>
           </>
         )}
@@ -66,7 +66,7 @@ export function TopicDialog({ context, topic, tz, onClose }: { context: Discussi
   );
 }
 
-function NewTopicDialog({ open, onOpenChange, courseCanvasId, onCreated }: { open: boolean; onOpenChange: (v: boolean) => void; courseCanvasId: string; onCreated: () => void }) {
+export function NewTopicDialog({ open, onOpenChange, context, onCreated }: { open: boolean; onOpenChange: (v: boolean) => void; context: DiscussionContext; onCreated: () => void }) {
   const [title, setTitle] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -75,7 +75,7 @@ function NewTopicDialog({ open, onOpenChange, courseCanvasId, onCreated }: { ope
     setBusy(true);
     try {
       const html = message.split(/\n{2,}/).map((p) => `<p>${p.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\n/g, "<br>")}</p>`).join("");
-      await canvasWrite("POST", `/courses/${courseCanvasId}/discussion_topics`, { title: title.trim(), message: html, discussion_type: "threaded" });
+      await canvasWrite("POST", `/${context.kind}/${context.canvasId}/discussion_topics`, { title: title.trim(), message: html, discussion_type: "threaded" });
       toast.success("Discussion started");
       setTitle("");
       setMessage("");
@@ -223,7 +223,7 @@ export function DiscussHub({ courseCanvasId, tz }: { courseCanvasId: string; tz:
       )}
 
       <TopicDialog context={ctx} topic={open} tz={tz} onClose={() => setOpen(null)} />
-      <NewTopicDialog open={creating} onOpenChange={setCreating} courseCanvasId={courseCanvasId} onCreated={() => void topics.mutate()} />
+      <NewTopicDialog open={creating} onOpenChange={setCreating} context={ctx} onCreated={() => void topics.mutate()} />
     </div>
   );
 }

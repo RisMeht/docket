@@ -7,6 +7,7 @@ import { StaggerGroup, StaggerItem } from "@/components/motion/stagger";
 import { CourseCover } from "@/components/course/course-cover";
 import { Page } from "@/components/layout/page";
 import { PageHeading } from "@/components/page-heading";
+import { ClassInvites } from "@/components/course/class-invites";
 import type { AssignmentDTO, CourseDTO } from "@/lib/types";
 
 export default function CoursesPage() {
@@ -18,6 +19,7 @@ export default function CoursesPage() {
   return (
     <Page width="wide">
       <PageHeading title="Classes" subtitle={isLoading ? " " : active.length ? `${active.length} this term` : "From Canvas"} />
+      <ClassInvites />
       {isLoading ? (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 6 }).map((_, i) => (
