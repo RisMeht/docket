@@ -7,12 +7,12 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Play, X } from "@/components/icons";
 
 /*
- * "Watch the film": the 56-second promo (scripts/promo) full screen, with
+ * "Watch the film": the 59-second promo (scripts/promo) full screen, with
  * sound. Any button can open it with openFilm(); the player is mounted once
  * on the landing page.
  */
 const OPEN_EVENT = "docket:film";
-const LENGTH = "0:56";
+const LENGTH = "0:59";
 const noSubscribe = () => () => {};
 
 export function openFilm() {
@@ -71,8 +71,8 @@ export function FilmPlayer() {
           <motion.video
             ref={video}
             className="lp-film-video"
-            src={small ? "/landing/docket-promo-v3-compact.mp4" : "/landing/docket-promo-v3.mp4"}
-            poster="/landing/docket-promo-v3-poster.jpg"
+            src={small ? "/landing/docket-promo-v4-compact.mp4" : "/landing/docket-promo-v4.mp4"}
+            poster="/landing/docket-promo-v4-poster.jpg"
             controls
             playsInline
             preload="auto"
@@ -96,7 +96,7 @@ export function FilmPlayer() {
 export function FilmPoster() {
   return (
     <button type="button" onClick={openFilm} className="lp-film-poster" aria-label={`Watch the Docket film, ${LENGTH}`}>
-      <Image src="/landing/docket-promo-v3-poster.jpg" alt="" fill sizes="(max-width: 1180px) 100vw, 1120px" className="object-cover" />
+      <Image src="/landing/docket-promo-v4-poster.jpg" alt="" fill sizes="(max-width: 1180px) 100vw, 1120px" className="object-cover" />
       <span className="lp-film-play" aria-hidden><Play className="size-7" weight="bold" /></span>
       <span className="lp-film-caption" aria-hidden><b>Watch the film</b><span>{LENGTH}</span></span>
     </button>

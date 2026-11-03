@@ -25,13 +25,13 @@ const hideSyncWarning = () => {
   }
 };
 
-async function shot(name, path, { w = 1440, h = 900, scale = 2, phone = false, scene = "forest", act } = {}) {
+async function shot(name, path, { w = 1440, h = 900, scale = 3, phone = false, scene = "forest", theme = "light", act } = {}) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: scale, ...(phone ? { isMobile: true, hasTouch: true } : {}) });
-  await ctx.addInitScript((scene) => {
+  await ctx.addInitScript(([scene, theme]) => {
     for (const k of ["docket-tour-seen", "docket-missing-tip-seen", "docket-install-dismissed", "docket-push-prompt-dismissed", "docket-v1-seen", "docket-rewards-tour-seen"]) localStorage.setItem(k, "1");
     localStorage.setItem("docket-scene", scene);
-    localStorage.setItem("docket-theme", "light");
-  }, scene);
+    localStorage.setItem("docket-theme", theme);
+  }, [scene, theme]);
   const page = await ctx.newPage();
   await page.goto(BASE + "/login");
   await page.getByLabel("Email").fill(env.QA_TEST_EMAIL);
@@ -56,4 +56,10 @@ await shot("mac-today", "/today");
 await shot("mac-calendar", "/calendar");
 await shot("mac-inbox", "/inbox", { act: (p) => p.getByText("Your essay draft").first().click() });
 await shot("phone-today", "/today", { w: 390, h: 844, scale: 3, phone: true });
+// The same Today in other scenes, for the film's beat cuts (FILM_SCENES=0 skips).
+if (process.env.FILM_SCENES !== "0") {
+  for (const [scene, theme] of [["aurora", "dark"], ["sakura", "light"], ["synthwave", "dark"], ["ocean", "light"], ["space", "dark"], ["sunset", "light"], ["city", "dark"], ["garden", "light"], ["alpine", "light"], ["reef", "dark"], ["beach", "light"], ["rain", "dark"]]) {
+    await shot(`scene-${scene}`, "/today", { scene, theme, scale: 2 });
+  }
+}
 await browser.close();

@@ -2,7 +2,7 @@
 //
 //   swift scripts/promo/encode.swift <frames-folder> <music.wav> <out.mp4> <width> <bitrate> [poster.jpg poster-second]
 //
-// AUDIO_BITRATE (default 192000) sets the AAC rate; YouTube suggests 384000.
+// AUDIO_BITRATE (default 192000) sets the AAC rate, up to 320000 (the most AAC takes).
 import AVFoundation
 import AppKit
 

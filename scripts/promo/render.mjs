@@ -1,11 +1,12 @@
 // Renders film.html frame by frame in Chrome (each frame is renderAt(t),
 // then a screenshot), so timing is exact however slow the machine is.
 //
-//   node scripts/promo/render.mjs <out-folder> [fps=30] [--bar 1.875] [--scale 2] [--sub 4] [--at 1,10,33]
+//   node scripts/promo/render.mjs <out-folder> [fps=30] [--bar 1.875] [--scale 2] [--sub 4] [--at 1,10,33] [--part 1/4]
 //
 // --bar is seconds per bar for a song that isn't 120 BPM (beats.py prints
 // it). --scale 2 renders 4K frames, for YouTube. --at writes just those
-// moments, for checking the composition.
+// moments, for checking the composition. --part 2/4 renders the second
+// quarter of the frames, so four copies can run side by side.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -19,8 +20,8 @@ const only = atIndex > 0 ? process.argv[atIndex + 1].split(",").map(Number) : nu
 const flag = (name, fallback) => (process.argv.includes(name) ? Number(process.argv[process.argv.indexOf(name) + 1]) : fallback);
 const BAR = flag("--bar", 2);
 const SCALE = flag("--scale", 1);
-// film.html is laid out on two-second bars; --bar stretches it to a song.
-const LENGTH = flag("--length", 56) * BAR / 2;
+// --bar 2 plays film.html as written; another value stretches its timeline.
+const LENGTH = flag("--length", 59) * BAR / 2;
 // --sub 4 renders four moments per frame, which encode.swift blends into
 // motion blur (a 180° shutter, like a film camera).
 const SUB = flag("--sub", 1);
@@ -38,8 +39,10 @@ await page.evaluate(() => window.ready);
 const stage = page.locator("#stage");
 
 const frames = only ?? Array.from({ length: Math.round(LENGTH * fps) }, (_, i) => i / fps);
+const [part, parts] = (process.argv.includes("--part") ? process.argv[process.argv.indexOf("--part") + 1] : "1/1").split("/").map(Number);
+const first = Math.floor((frames.length * (part - 1)) / parts), last = Math.floor((frames.length * part) / parts);
 const started = Date.now();
-for (let i = 0; i < frames.length; i++) {
+for (let i = first; i < last; i++) {
   for (let s = 0; s < SUB; s++) {
     const t = frames[i] + (SUB > 1 ? ((s + 0.5) / SUB - 0.5) * (0.5 / fps) : 0);
     await page.evaluate((x) => window.renderAt(x), t / (BAR / 2));
