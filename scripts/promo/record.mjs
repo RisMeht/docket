@@ -1,10 +1,12 @@
-// Records the real app in motion for the film, at 3x so close-ups stay
-// sharp in 4K. Headless Chrome paints 3x slowly (its screencast even sends
-// half-painted frames), so while a clip records, the page's clock, animation
-// frames and CSS animations run at FILM_SPEED (3%) and every frame is a full
-// screenshot stamped with the page's own clock: 40 to 60 frames per second
-// of app time. film.html plays the clips back at full speed. The pointer and
-// scrolling are animated inside the page on the same slowed clock.
+// Records the real app in motion for the film: Chrome's own frames (CDP
+// screencast) at 2x (FILM_SCALE), at real speed, about 30 to 60 fps.
+// Chrome paints on the GPU: in software, headless Chrome shows half-painted
+// tiles as white blocks, which no real browser does. Each clip opens its
+// dialog or palette once before recording, so the
+// code it needs is already loaded and the take doesn't stall. (FILM_SPEED
+// below 1 slows the page's clock for more frames, but a stretched clock
+// makes Docket's dialogs flicker, so it's off.) The pointer and scrolling
+// are animated inside the page.
 //
 //   NEXT_DIST_DIR=.next-build npx next start -p 3100   (or FILM_BASE=http://localhost:3000)
 //   node scripts/promo/record.mjs [clip names…]        (all of them by default)
@@ -21,7 +23,9 @@ if (!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(BASE)) throw new Error("R
 const env = Object.fromEntries(fs.readFileSync(new URL("../../.env.local", import.meta.url), "utf8").split("\n").filter((l) => /^QA_TEST_/.test(l)).map((l) => l.split("=")));
 const ROOT = new URL("./shots/clips/", import.meta.url).pathname;
 const INDEX = new URL("./shots/clips.js", import.meta.url).pathname;
-const K = Number(process.env.FILM_SPEED ?? 0.03); // app seconds per real second while recording
+const K = Number(process.env.FILM_SPEED ?? 1); // app seconds per real second while recording
+// 2x keeps real-time capture near 30 fps; 3x is sharper but stutters.
+const SCALE = Number(process.env.FILM_SCALE ?? 2);
 
 const HIDE = `nextjs-portal, [data-nextjs-toast], [data-tour-ui], .agent-launcher { display: none !important; }
 #film-pointer { position: fixed; left: -3px; top: -2px; z-index: 2147483647; pointer-events: none; width: 22px; height: 22px; filter: drop-shadow(0 1px 1.5px rgba(0,0,0,.35)); }
@@ -35,6 +39,14 @@ function slowClock() {
   const now = () => base + (real() - from) * k;
   window.__filmSpeed = (next) => { base = now(); from = real(); k = next; };
   performance.now = now;
+  // Timers and Date slow down with everything else, so nothing in the app
+  // runs ahead of its own animations.
+  const realDate = Date.now.bind(Date), dateBase = realDate() - real();
+  Date.now = () => dateBase + now();
+  for (const name of ["setTimeout", "setInterval"]) {
+    const orig = window[name].bind(window);
+    window[name] = (fn, ms = 0, ...rest) => orig(fn, ms / k, ...rest);
+  }
   const raf = window.requestAnimationFrame.bind(window);
   window.requestAnimationFrame = (cb) => raf(() => cb(now()));
   // Eased moves on the slowed clock, for the pointer and for scrolling.
@@ -57,12 +69,19 @@ function pointer() {
   addEventListener("mouseup", () => el.classList.remove("down"), true);
 }
 
-const browser = await chromium.launch({ executablePath: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", args: ["--hide-scrollbars", "--force-device-scale-factor=3"] });
+// Headless Chrome paints in software unless told to use the GPU, and slow
+// software painting at 3x shows unpainted tiles as white blocks (a browser on
+// the GPU never does). So: the GPU (Metal), and every tile painted before a
+// frame is shown.
+const browser = await chromium.launch({
+  executablePath: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  args: ["--hide-scrollbars", `--force-device-scale-factor=${SCALE}`, "--use-angle=metal", "--enable-gpu", "--enable-gpu-rasterization", "--ignore-gpu-blocklist", "--run-all-compositor-stages-before-draw", "--disable-checker-imaging"],
+});
 
-async function open(route, { phone = false, scene = "forest" } = {}) {
+async function open(route, { phone = false, scene = "forest", warm } = {}) {
   const ctx = await browser.newContext(phone
     ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }
-    : { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 3 });
+    : { viewport: { width: 1440, height: 900 }, deviceScaleFactor: SCALE });
   await ctx.addInitScript((scene) => {
     for (const k of ["docket-tour-seen", "docket-missing-tip-seen", "docket-install-dismissed", "docket-push-prompt-dismissed", "docket-v1-seen", "docket-rewards-tour-seen"]) localStorage.setItem(k, "1");
     localStorage.setItem("docket-scene", scene);
@@ -78,6 +97,11 @@ async function open(route, { phone = false, scene = "forest" } = {}) {
   await page.waitForURL(/\/(today|onboarding)/, { timeout: 120000 });
   await page.goto(BASE + route);
   await page.waitForTimeout(9000);
+  if (warm) {
+    await warm(page);
+    await page.goto(BASE + route);
+    await page.waitForTimeout(6000);
+  }
   await page.addStyleTag({ content: HIDE });
   if (!phone) await page.evaluate(pointer);
   return { ctx, page, phone };
@@ -95,18 +119,19 @@ async function record(name, { ctx, page, phone }, act) {
   if (!phone) await page.mouse.move(cursor.x, cursor.y);
   await page.evaluate((k) => window.__filmSpeed(k), K);
   await cdp.send("Animation.setPlaybackRate", { playbackRate: K });
-  // Full screenshots, back to back, each stamped with the page's clock.
+  // Chrome's own frames as it draws them (complete now that it paints on the
+  // GPU), timed in app seconds. Back-to-back screenshots fight the slowed
+  // clock and catch half-built frames, so they aren't used.
   const frames = [];
-  let recording = true;
-  const t0 = await page.evaluate(() => performance.now());
-  const shooting = (async () => {
-    while (recording) {
-      const t = await page.evaluate(() => performance.now());
-      const file = `${String(frames.length).padStart(5, "0")}.jpg`;
-      await page.screenshot({ path: path.join(dir, file), type: "jpeg", quality: 90 });
-      frames.push({ file, t: +((t - t0) / 1000).toFixed(4) });
-    }
-  })();
+  let start = null;
+  cdp.on("Page.screencastFrame", async ({ data, metadata, sessionId }) => {
+    start ??= metadata.timestamp;
+    const file = `${String(frames.length).padStart(5, "0")}.jpg`;
+    frames.push({ file, t: +((metadata.timestamp - start) * K).toFixed(4) });
+    fs.writeFileSync(path.join(dir, file), Buffer.from(data, "base64"));
+    await cdp.send("Page.screencastFrameAck", { sessionId }).catch(() => {});
+  });
+  await cdp.send("Page.startScreencast", { format: "jpeg", quality: 90, maxWidth: phone ? 1170 : 1440 * SCALE, maxHeight: phone ? 2532 : 900 * SCALE, everyNthFrame: 1 });
 
   // Helpers in app seconds.
   const wait = (s) => page.waitForTimeout((s * 1000) / K);
@@ -132,15 +157,14 @@ async function record(name, { ctx, page, phone }, act) {
   }, [dy, s]);
 
   await act({ page, wait, glide, click, type, scroll });
-  recording = false;
-  await shooting;
+  await cdp.send("Page.stopScreencast");
   await cdp.send("Animation.setPlaybackRate", { playbackRate: 1 });
   await page.evaluate(() => window.__filmSpeed(1));
   await new Promise((r) => setTimeout(r, 1500));
   fs.rmSync(path.join(ROOT, name), { recursive: true, force: true });
   fs.renameSync(dir, path.join(ROOT, name));
   console.log(`${name}: ${frames.length} frames, ${frames.at(-1)?.t.toFixed(2)} s`);
-  return { w: phone ? 1170 : 4320, h: phone ? 2532 : 2700, frames };
+  return { w: phone ? 1170 : 1440 * SCALE, h: phone ? 2532 : 900 * SCALE, frames };
 }
 
 const CLIPS = {
@@ -150,27 +174,27 @@ const CLIPS = {
     await row.evaluate((el) => el.scrollIntoView({ block: "center" }));
     await wait(0.5);
     await click(row.locator("xpath=ancestor::*[.//button[@aria-label='Mark as done']][1]").getByRole("button", { name: "Mark as done" }).first(), 0.7);
-    await wait(1.8);
+    await wait(2.4);
   }],
   // Up next, Turn it in: the real dialog opening.
-  turnin: [{ route: "/today" }, async ({ page, wait, click }) => {
+  turnin: [{ route: "/today", warm: async (page) => { await page.getByRole("button", { name: "Turn it in" }).first().click(); await page.waitForTimeout(2000); } }, async ({ page, wait, click }) => {
     await wait(0.3);
     await click(page.getByRole("button", { name: "Turn it in" }).first(), 0.7);
-    await wait(1.8);
+    await wait(2.4);
   }],
   // Ask Docket a real question and let the answer stream in.
   // (From the search palette: Tab sends the question to the assistant.)
-  ask: [{ route: "/today" }, async ({ page, wait, type }) => {
+  ask: [{ route: "/today", warm: async (page) => { await page.keyboard.press("Meta+k"); await page.waitForTimeout(800); await page.keyboard.type("What"); await page.keyboard.press("Tab"); await page.waitForTimeout(2500); } }, async ({ page, wait, type }) => {
     await wait(0.3);
     await page.keyboard.press("Meta+k");
     await wait(0.4);
     await type("What should I do first?");
     await wait(0.3);
     await page.keyboard.press("Tab");
-    await wait(1.2);
+    await wait(2.8);
   }],
   // The calendar: next week, then the month.
-  calendar: [{ route: "/calendar" }, async ({ page, wait, click }) => {
+  calendar: [{ route: "/calendar", warm: async (page) => { await page.getByRole("button", { name: "Next", exact: true }).click(); await page.waitForTimeout(1000); await page.getByText("Month", { exact: true }).first().click(); await page.waitForTimeout(1500); } }, async ({ page, wait, click }) => {
     await wait(0.3);
     await click(page.getByRole("button", { name: "Next", exact: true }), 0.7);
     await wait(0.7);
@@ -178,10 +202,10 @@ const CLIPS = {
     await wait(1.4);
   }],
   // A teacher's message opening.
-  inbox: [{ route: "/inbox" }, async ({ page, wait, click }) => {
+  inbox: [{ route: "/inbox", warm: async (page) => { await page.getByText("Mr. Okafor").first().click(); await page.waitForTimeout(1500); } }, async ({ page, wait, click }) => {
     await wait(0.3);
     await click(page.getByText("Lab partner for Thursday").first(), 0.7);
-    await wait(1.4);
+    await wait(2.4);
   }],
   grades: [{ route: "/grades" }, async ({ page, wait, click }) => {
     await wait(0.3);

@@ -71,8 +71,8 @@ export function FilmPlayer() {
           <motion.video
             ref={video}
             className="lp-film-video"
-            src={small ? "/landing/docket-promo-v4-compact.mp4" : "/landing/docket-promo-v4.mp4"}
-            poster="/landing/docket-promo-v4-poster.jpg"
+            src={small ? "/landing/docket-promo-v5-compact.mp4" : "/landing/docket-promo-v5.mp4"}
+            poster="/landing/docket-promo-v5-poster.jpg"
             controls
             playsInline
             preload="auto"
@@ -96,7 +96,7 @@ export function FilmPlayer() {
 export function FilmPoster() {
   return (
     <button type="button" onClick={openFilm} className="lp-film-poster" aria-label={`Watch the Docket film, ${LENGTH}`}>
-      <Image src="/landing/docket-promo-v4-poster.jpg" alt="" fill sizes="(max-width: 1180px) 100vw, 1120px" className="object-cover" />
+      <Image src="/landing/docket-promo-v5-poster.jpg" alt="" fill sizes="(max-width: 1180px) 100vw, 1120px" className="object-cover" />
       <span className="lp-film-play" aria-hidden><Play className="size-7" weight="bold" /></span>
       <span className="lp-film-caption" aria-hidden><b>Watch the film</b><span>{LENGTH}</span></span>
     </button>

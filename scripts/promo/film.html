@@ -16,7 +16,7 @@
   Cut to "Creative Technology Showreel" by Pumpupthemind (Pixabay), 150 BPM,
   1.6-second bars, edited by cut.py:
     0      intro: the name in the dark
-    3.2    the drop: the Mac opens, the iPhone turns, then a line and a clip per bar
+    3.2    the drop: the Mac opens, then a line and a two-bar clip, so every action plays out
     27.2   a scene on every beat
     30.4   breakdown: Just ask
     38.4   the build: Now on Mac and iPhone
@@ -44,7 +44,6 @@
   .line .k { color: #69b4ff; text-shadow: 0 0 2px rgba(160,210,255,.6), 0 0 24px rgba(50,140,255,.6), 0 0 70px rgba(40,110,255,.45); }
   .fn { position: absolute; left: 0; right: 0; bottom: 46px; text-align: center; font-size: 17px; font-weight: 400; color: #6e6e73; letter-spacing: 0; }
   .line .rainbow, .rainbow { background: linear-gradient(90deg, #4f9dff 0%, #8f6bff 30%, #ff5fa2 58%, #ff9a3c 82%, #ffd25a 100%); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; }
-  #flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 50; }
 
   /* Devices: space black, on a long lens (so nothing flares toward the camera). */
   .rig { position: absolute; inset: 0; perspective: 7000px; perspective-origin: 50% 20%; }
@@ -74,7 +73,7 @@
   /* The real app full screen: a 1440x900 window the camera moves over. */
   #app { position: absolute; left: 0; top: 0; width: 1440px; height: 900px; transform-origin: 0 0; overflow: hidden; }
   #app img { position: absolute; inset: 0; width: 1440px; height: 900px; display: block; }
-  #answer { position: absolute; left: 360px; top: 140px; width: 720px; border-radius: 26px; background: rgba(250, 251, 249, .97); box-shadow: 0 0 0 1px rgba(0,0,0,.05), 0 18px 50px -18px rgba(0,0,0,.25); padding: 22px 24px 24px; font-family: Inter, -apple-system, system-ui, sans-serif; color: #1d1d1f; letter-spacing: -0.01em; display: none; }
+  #answer { position: absolute; left: 360px; top: 140px; width: 720px; border-radius: 26px; background: rgb(250, 251, 249); box-shadow: 0 0 0 1px rgba(0,0,0,.05), 0 18px 50px -18px rgba(0,0,0,.25); padding: 22px 24px 24px; font-family: Inter, -apple-system, system-ui, sans-serif; color: #1d1d1f; letter-spacing: -0.01em; display: none; }
   #answer .who { font-size: 13px; font-weight: 500; color: #6e6e73; }
   #answer .txt { margin-top: 16px; font-size: 15px; line-height: 1.55; }
   #answer .li { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: 15px; }
@@ -120,7 +119,7 @@
     </div>
   </div>
 
-  <!-- iPhones: 6.4-8 it turns; 25.6-27.2 and 46.4-48 close on it -->
+  <!-- iPhones: 25.6-27.2 and 46.4-48, close on it -->
   <div class="scene" id="sc-phone">
     <div class="halo" style="opacity:.8"></div>
     <div class="rig" style="perspective: 3000px; perspective-origin: 50% 50%;">
@@ -166,7 +165,6 @@
     <div class="fn" id="lurl" style="bottom: 120px; font-size: 26px; color: #86868b;">docketplanner.me</div>
   </div>
 
-  <div id="flash"></div>
 </div>
 
 <script>
@@ -197,7 +195,8 @@ const STILLS = {
   "mac-today": ["shots/mac-today.jpg", "../../public/landing/today-forest.jpg"],
   "phone-today": ["shots/phone-today.jpg", "../../public/landing/today-phone.jpg"],
 };
-const SCENES = ["aurora", "sakura", "synthwave", "ocean", "space", "sunset", "city", "garden", "alpine", "reef", "beach", "rain"];
+// Light to dark, so the beat cuts never strobe.
+const SCENES = ["sakura", "garden", "alpine", "sunset", "aurora", "synthwave", "space", "city"];
 const stillSrc = {};
 
 /** The clip's frame at t seconds of app time (the newest one recorded by then). */
@@ -219,11 +218,10 @@ async function show(img, src) {
 // Every line in the film: when it's on screen, and when each word lands
 // (on the beat: 0.4 s apart, 0.2 for a quick pair). k marks the blue words.
 const LINES = [
-  { from: 8.0, to: 9.6, words: [["Every", 8.0], ["class.", 8.2], ["Every", 8.8], ["due date.", 9.0, "k"]] },
-  { from: 12.8, to: 14.4, words: [["Your", 12.8], ["next", 13.0], ["step,", 13.2], ["first.", 13.6, "k"]] },
+  { from: 6.4, to: 8.0, words: [["Every", 6.4], ["class.", 6.6], ["Every", 7.2], ["due date.", 7.4, "k"]] },
+  { from: 11.2, to: 12.8, words: [["Your", 11.2], ["next", 11.4], ["step,", 11.6], ["first.", 12.0, "k"]] },
   { from: 16.0, to: 17.6, words: [["Turn", 16.0], ["it", 16.2], ["in", 16.4], ["to Canvas.", 16.8, "k"]] },
-  { from: 19.2, to: 20.8, words: [["Grades", 19.2], ["that", 19.6], ["make", 19.8], ["sense.", 20.0, "k"]] },
-  { from: 22.4, to: 24.0, words: [["Every", 22.4], ["message", 22.6], ["from", 23.0], ["your teachers.", 23.2, "k"]] },
+  { from: 20.8, to: 22.4, words: [["Every", 20.8], ["message", 21.0], ["from", 21.4], ["your teachers.", 21.6, "k"]] },
   { from: 36.8, to: 38.4, words: [["Plan", 36.8], ["your", 37.0], ["night.", 37.2, "k"]], fn: "Pick what's next and see when you'll be done." },
   { from: 38.4, to: 41.6, words: [["Now", 38.4], ["on", 38.6], ["Mac", 39.2, "k"], ["and", 39.6], ["iPhone.", 39.8, "k"]], rush: 41.1 },
   { from: 44.8, to: 46.4, words: [["Syncs", 44.8], ["with", 45.0], ["Canvas.", 45.2, "k"]], fn: "Works with any school that uses Canvas." },
@@ -235,19 +233,18 @@ const LINES = [
 // shot starts; `cam` is where the camera looks, in the app's CSS pixels
 // [app time, x, y, zoom], eased from key to key.
 const APP = [
-  { from: 9.6, to: 12.8, clip: "calendar", at: 0.15, cam: [[0, 720, 450, 1.08], [0.9, 808, 300, 1.35], [1.6, 760, 420, 1.22], [2.3, 860, 330, 1.32], [3.3, 720, 470, 1.15]] },
-  { from: 14.4, to: 16.0, clip: "check", at: 0.6, cam: [[0.6, 640, 450, 1.5], [1.3, 560, 450, 2.1], [2.2, 600, 450, 1.9]] },
-  { from: 17.6, to: 19.2, clip: "turnin", at: 0.4, cam: [[0.4, 820, 300, 1.7], [1.1, 860, 330, 1.9], [1.5, 720, 450, 1.15], [2.0, 720, 450, 1.08]] },
-  // (Stops before the what-if opens: the local account has no Canvas to load it from.)
-  { from: 20.8, to: 22.4, clip: "grades", at: 0, rate: 0.72, cam: [[0, 640, 360, 1.5], [0.8, 700, 380, 1.75], [1.15, 720, 390, 1.85]] },
-  { from: 24.0, to: 25.6, clip: "inbox", at: 0.3, cam: [[0.3, 560, 420, 1.45], [1.0, 640, 400, 1.6], [1.9, 860, 330, 1.7]] },
-  { from: 32.0, to: 33.6, clip: "ask", at: 0.25, cam: [[0.25, 720, 300, 1.25], [0.8, 720, 160, 1.75], [1.85, 720, 130, 1.9]], glow: true },
-  // The answer, drawn over the real assistant panel in the app's own type.
-  { from: 33.6, to: 36.8, clip: "ask", at: 99, cam: [[0, 720, 220, 1.9], [3.2, 720, 260, 1.75]], glow: true, answer: true },
+  { from: 8.0, to: 11.2, clip: "calendar", at: 0.5, cam: [[0.5, 720, 450, 1.08], [1.2, 808, 300, 1.35], [1.8, 760, 420, 1.22], [2.4, 860, 330, 1.32], [3.7, 720, 470, 1.15]] },
+  { from: 12.8, to: 16.0, clip: "check", at: 0, cam: [[0, 700, 450, 1.3], [1.1, 560, 450, 2.0], [2.2, 600, 450, 1.9], [3.2, 660, 440, 1.6]] },
+  { from: 17.6, to: 20.8, clip: "turnin", at: 0, cam: [[0, 760, 330, 1.5], [1.0, 860, 330, 1.9], [1.6, 720, 450, 1.15], [3.2, 720, 450, 1.06]] },
+  { from: 22.4, to: 25.6, clip: "inbox", at: 0, cam: [[0, 560, 420, 1.45], [1.0, 640, 400, 1.6], [1.7, 860, 330, 1.7], [3.2, 900, 320, 1.78]] },
+  // One shot: the question typed into the real palette, the real assistant
+  // opening, and the answer drawn over its reply card in the app's own type
+  // (a local build has no AI key). Keys on shot time.
+  { from: 32.0, to: 36.8, clip: "ask", at: 0.25, glow: true, answer: 34.15, shotCam: true, cam: [[0, 720, 300, 1.25], [0.6, 720, 160, 1.75], [1.9, 720, 130, 1.9], [2.4, 720, 230, 1.85], [4.8, 720, 260, 1.72]] },
 ];
 
 // Where the iPhone clip is in each phone shot (app seconds at the start).
-const PHONE_AT = { 6.4: 0.1, 25.6: 1.6, 46.4: 0.2 };
+const PHONE_AT = { 25.6: 0.1, 46.4: 2.0 };
 
 /* ---------- lines ---------- */
 
@@ -296,28 +293,34 @@ function camAt(cam, a) {
   return cam[cam.length - 1].slice(1);
 }
 
-const ANSWER_WORDS = "Start with <b>Gatsby Chapter 9 Response</b>. It's due tomorrow at 4:00 PM, and it's a short one. After that:".split(" ");
+// Matches the seeded week the clips show (film-seed.ts, recorded on a Tuesday).
+const ANSWER_WORDS = "Start with <b>Chapter 14 Reading Notes</b>. It's due today at 6:00 PM. After that:".split(" ");
 async function renderApp(t, A) {
   const local = t - A.from;
   const clipT = A.at + local * (A.rate ?? 1);
   await show($("appImg"), clipSrc(A.clip, clipT, "mac-today"));
   // Cameras key on clip time; the answer shot keys on its own time.
-  const [cx, cy, zoom] = camAt(A.cam, A.answer ? local : clipT);
+  const [cx, cy, zoom] = camAt(A.cam, A.shotCam ? local : clipT);
   const s = (1920 / 1440) * zoom;
   const x = clamp(960 - cx * s, 1920 - 1440 * s, 0), y = clamp(540 - cy * s, 1080 - 900 * s, 0);
   // A quick focus pull at each cut, the way a camera finds the screen.
-  const pull = A.answer ? 0 : 1 - E.out(prog(t, A.from, A.from + 0.28));
+  const pull = 1 - E.out(prog(t, A.from, A.from + 0.28));
   set($("app"), { transform: `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${s.toFixed(4)})`, filter: blur(pull * 8) });
 
   const ans = $("answer");
-  ans.style.display = A.answer ? "block" : "none";
-  if (A.answer) {
-    const shown = Math.floor(clamp((t - 33.8) / 1.0) * ANSWER_WORDS.length);
+  // The app's reply card fades in 2.22 to 2.34 s into the ask clip; the drawn
+  // one lands with it, a touch quicker, so the "AI isn't configured" message
+  // under it doesn't show through.
+  const cardIn = A.answer ? prog(clipT, 2.2, 2.3) : 0;
+  ans.style.display = cardIn > 0 ? "block" : "none";
+  ans.style.opacity = cardIn.toFixed(3);
+  if (cardIn > 0) {
+    const shown = Math.floor(clamp((t - A.answer) / 1.0) * ANSWER_WORDS.length);
     const li = (dot, title, when, at) => (t >= at ? `<div class="li" style="opacity:${clamp(prog(t, at, at + 0.2)).toFixed(2)};transform:translateY(${((1 - E.out(prog(t, at, at + 0.3))) * 8).toFixed(1)}px)"><i style="background:${dot}"></i><b style="font-weight:600">${title}</b><span>${when}</span></div>` : "");
-    ans.innerHTML = `<div class="who">Docket, for Maya</div><div class="txt">${ANSWER_WORDS.slice(0, shown).join(" ") || "​"}</div>${li("#3fae7a", "Cell Respiration Lab", "tomorrow, 10:59 PM", 35.0)}${li("#4c7eff", "Problem Set 7", "Wednesday, 8:00 AM", 35.4)}${li("#2fa9c4", "Stoichiometry Quiz", "Thursday, 9:00 AM", 35.8)}`;
+    ans.innerHTML = `<div class="who">Docket, for Maya</div><div class="txt">${ANSWER_WORDS.slice(0, shown).join(" ") || "​"}</div>${li("#e0884a", "Gatsby Chapter 9 Response", "tomorrow, 4:00 PM", A.answer + 1.0)}${li("#3fae7a", "Cell Respiration Lab", "tomorrow, 10:59 PM", A.answer + 1.3)}${li("#4c7eff", "Problem Set 7", "Thursday, 8:00 AM", A.answer + 1.6)}`;
   }
   // Apple Intelligence's glow around the screen while Docket answers.
-  const g = A.glow ? (A.answer ? 1 : E.out(prog(t, 32.9, 33.6))) * (1 - E.in(prog(t, 36.5, 36.8))) : 0;
+  const g = A.glow ? E.out(prog(clipT, 2.2, 2.6)) * (1 - E.in(prog(t, 36.5, 36.8))) : 0;
   const hue = t * 70;
   set($("edgeGlow"), { opacity: (0.75 * g).toFixed(3) });
   $("edgeGlow").style.setProperty("--c1", `hsl(${(hue % 360).toFixed(0)} 90% 62%)`);
@@ -336,8 +339,8 @@ async function renderMac(t) {
     $("lid").style.transform = `rotateX(${lerp(-88, 10, o).toFixed(2)}deg)`;
     $("macDim").style.opacity = (1 - E.out(prog(t, 3.9, 4.9))).toFixed(3);
     await show($("macImg"), clipSrc("calendar", 0, "mac-today"));
-    const push = E.sine(prog(t, 3.2, 5.8)), smash = E.in(prog(t, 5.8, 6.4));
-    set($("macRig"), { transformOrigin: "960px 450px", transform: `scale(${(0.86 + 0.08 * push + smash * 0.62).toFixed(4)}) translateY(${lerp(90, 40, o).toFixed(1)}px)`, filter: blur(smash * 6) });
+    const push = E.sine(prog(t, 3.2, 6.4));
+    set($("macRig"), { transformOrigin: "960px 450px", transform: `scale(${(0.86 + 0.1 * push).toFixed(4)}) translateY(${lerp(90, 40, o).toFixed(1)}px)`, filter: "none" });
     $("mac").style.transform = "none";
     $("macGlare").style.backgroundPosition = `${(120 - 140 * E.inOut(prog(t, 4.4, 6.2))).toFixed(1)}% 0`;
     $("macHalo").style.opacity = (0.3 + 0.7 * E.out(prog(t, 3.9, 5))).toFixed(3);
@@ -368,14 +371,10 @@ async function renderMac(t) {
 }
 
 async function renderPhone(t) {
-  const start = t < 8 ? 6.4 : t < 30 ? 25.6 : 46.4;
+  const start = t < 30 ? 25.6 : 46.4;
   await show($("phoneImg"), clipSrc("phone", PHONE_AT[start] + (t - start), "phone-today"));
   const ph = $("phone");
-  if (start === 6.4) {
-    // The iPhone turns to face the camera.
-    const k = E.quint(prog(t, 6.4, 7.6));
-    set(ph, { transform: `translateY(${lerp(60, 0, k).toFixed(1)}px) rotateY(${lerp(72, -8, k).toFixed(2)}deg) rotateZ(${lerp(-5, 0, k).toFixed(2)}deg) scale(${lerp(0.9, 0.96, prog(t, 6.4, 8)).toFixed(4)})`, filter: "none" });
-  } else if (start === 25.6) {
+  if (start === 25.6) {
     // Close, low, sliding along the edge.
     const k = E.sine(prog(t, 25.6, 27.2));
     set(ph, { transform: `translate(${lerp(-220, -120, k).toFixed(1)}px, ${lerp(230, 140, k).toFixed(1)}px) rotateY(${lerp(44, 30, k).toFixed(2)}deg) rotateX(${lerp(12, 6, k).toFixed(2)}deg) scale(1.65)`, filter: blur((1 - E.out(prog(t, 25.6, 25.9))) * 8) });
@@ -395,16 +394,13 @@ window.renderAt = async function (t) {
   const scenes = {
     "sc-open": t < 3.2,
     "sc-mac": (t >= 3.2 && t < 6.4) || (t >= 41.6 && t < 44.8) || (t >= 49.6 && t < 52.8),
-    "sc-phone": (t >= 6.4 && t < 8.0) || (t >= 25.6 && t < 27.2) || (t >= 46.4 && t < 48.0),
+    "sc-phone": (t >= 25.6 && t < 27.2) || (t >= 46.4 && t < 48.0),
     "sc-line": !!L, "sc-app": !!A,
     "sc-themes": t >= 27.2 && t < 30.4, "sc-ask": t >= 30.4 && t < 32.0,
     "sc-logo": t >= 54.4,
   };
   for (const id in scenes) $(id).style.display = scenes[id] ? "block" : "none";
 
-  // A white flash on each drop.
-  const flash = (t >= 3.2 ? 0.5 * (1 - prog(t, 3.2, 3.5)) : 0) + (t >= 41.6 ? 0.6 * (1 - prog(t, 41.6, 41.95)) : 0);
-  $("flash").style.opacity = flash.toFixed(3);
 
   if (L) renderLine(t, L);
   if (A) await renderApp(t, A);
@@ -422,12 +418,11 @@ window.renderAt = async function (t) {
     set($("streak"), { transform: `translateX(${(s * 2700).toFixed(1)}px) scaleX(${(0.4 + 0.6 * Math.sin(Math.PI * s)).toFixed(3)})`, opacity: (Math.sin(Math.PI * s) * 0.9).toFixed(3) });
   }
 
-  /* 27.2-30.4 the real app in a new scene on every beat, then every half beat */
+  /* 27.2-30.4 the real app in a new scene on every beat */
   if (scenes["sc-themes"]) {
-    const i = t < 28.8 ? Math.floor((t - 27.2) / 0.4) : 4 + Math.floor((t - 28.8) / 0.2);
+    const i = Math.floor((t - 27.2) / 0.4);
     await show($("themeImg"), stillSrc[`scene-${SCENES[clamp(i, 0, SCENES.length - 1)]}`]);
-    const len = t < 28.8 ? 0.4 : 0.2;
-    const inBeat = ((t - 27.2) % len) / len;
+    const inBeat = ((t - 27.2) % 0.4) / 0.4;
     set($("themeImg"), { transform: `scale(${(1.1 - 0.04 * E.out(inBeat)).toFixed(4)})` });
     const tl = $("themeLine");
     word(tl.firstChild, t, 27.6);

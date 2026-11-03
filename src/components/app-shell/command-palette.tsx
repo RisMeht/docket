@@ -2,7 +2,7 @@
 
 import { openAssignment as openAssignmentWindow } from "@/lib/open-item";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import useSWR, { mutate as globalMutate } from "swr";
 import { Command } from "cmdk";
@@ -261,10 +261,13 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
   }
 
   // Questions go to the one assistant (the same window the orb opens).
+  const handingOff = useRef(false);
   function ask(text: string) {
     const question = text.trim();
     if (!question) return;
     saveRecent(question);
+    // The assistant takes focus; search mustn't hand it back to the page.
+    handingOff.current = true;
     close();
     askDocket(question);
   }
@@ -301,6 +304,11 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
       <DialogContent
         showClose={false}
         className="search-sheet search-ask top-[7vh] flex h-[min(660px,84dvh)] max-h-[84dvh] w-[calc(100vw-1.5rem)] max-w-[720px] translate-y-0 flex-col gap-0 overflow-visible p-0"
+        onCloseAutoFocus={(e) => {
+          if (!handingOff.current) return;
+          handingOff.current = false;
+          e.preventDefault();
+        }}
       >
         <DialogTitle className="sr-only">Search</DialogTitle>
         <Command

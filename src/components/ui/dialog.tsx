@@ -14,16 +14,31 @@ export const DialogClose = DialogPrimitive.Close;
 let openDialogs = 0;
 function DialogOpenMarker() {
   // Lives inside the content, so it mounts on every open (DialogContent
-  // itself stays mounted while closed).
+  // itself stays mounted while closed). It lets go as soon as the window
+  // starts closing (Radix sets data-state="closed"), not when the closing
+  // animation ends: the assistant waits for windows to close, so holding on
+  // through the fade showed the bare page between search and the assistant.
+  const ref = React.useRef<HTMLSpanElement>(null);
   React.useEffect(() => {
-    openDialogs++;
-    document.documentElement.setAttribute("data-dialog-open", "");
+    const content = ref.current?.closest("[data-state]");
+    let held = false;
+    const hold = (on: boolean) => {
+      if (on === held) return;
+      held = on;
+      openDialogs = Math.max(0, openDialogs + (on ? 1 : -1));
+      if (openDialogs) document.documentElement.setAttribute("data-dialog-open", "");
+      else document.documentElement.removeAttribute("data-dialog-open");
+    };
+    const sync = () => hold(content?.getAttribute("data-state") !== "closed");
+    sync();
+    const observer = content ? new MutationObserver(sync) : null;
+    if (content) observer?.observe(content, { attributes: true, attributeFilter: ["data-state"] });
     return () => {
-      openDialogs = Math.max(0, openDialogs - 1);
-      if (!openDialogs) document.documentElement.removeAttribute("data-dialog-open");
+      observer?.disconnect();
+      hold(false);
     };
   }, []);
-  return null;
+  return <span ref={ref} hidden />;
 }
 
 export function DialogContent({
