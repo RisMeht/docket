@@ -108,7 +108,12 @@ export default function GradesPage() {
               {gpa != null && <span className="text-foreground-subtle"> · {gpa.toFixed(2)} GPA</span>}
             </p>
           ) : (
-            `${active.length} ${active.length === 1 ? "class" : "classes"}, no grades posted yet`
+            // Scores can be back before Canvas works out a class average.
+            (() => {
+              const posted = assignments.filter((a) => active.some((c) => c.id === a.courseId) && a.score != null).length;
+              const classes = `${active.length} ${active.length === 1 ? "class" : "classes"}`;
+              return posted ? `${classes} · ${posted} ${posted === 1 ? "grade" : "grades"} back, no class averages yet` : `${classes}, no grades posted yet`;
+            })()
           )
         }
       />

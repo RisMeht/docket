@@ -5691,11 +5691,17 @@ li:nth-child(2) > .ask-card { animation-delay: 50ms; } li:nth-child(3) > .ask-ca
 @property --ask-o { syntax: "<number>"; inherits: true; initial-value: 1; }
 .ask-bar, .ask-starters, .ask-sheet, .ask-hints { opacity: var(--ask-o, 1); }
 .search-ask.search-ask:not([data-instant]) { opacity: 1 !important; transition: --ask-o 120ms cubic-bezier(0.2, 0.8, 0.2, 1), scale var(--motion-window) var(--motion-ease); }
-.search-ask.search-ask:not([data-instant])[data-state="closed"] { --ask-o: 0; transition: --ask-o 140ms cubic-bezier(0.4, 0, 1, 1), scale 200ms var(--motion-ease) !important; }
+.search-ask.search-ask:not([data-instant])[data-state="closed"] { --ask-o: 0; transition: --ask-o 130ms cubic-bezier(0.23, 1, 0.32, 1), scale 200ms var(--motion-ease) !important; }
 @starting-style { .search-ask.search-ask:not([data-instant])[data-state="open"] { --ask-o: 0; } }
 /* Closing windows: gone quickly, so the page and the window overlap for as
-   little time as possible. */
-.dialog-surface:not([data-instant])[data-state="closed"] { transition: opacity 150ms cubic-bezier(0.4, 0, 1, 1), scale 200ms var(--motion-ease) !important; }
+   little time as possible. Ease-out, not ease-in: an ease-in fade held the
+   window near full opacity until the end, so its text ghosted over the
+   page for most of the fade. The backdrop keeps its own slower fade. */
+.dialog-surface:not([data-instant])[data-state="closed"] { transition: opacity 130ms cubic-bezier(0.23, 1, 0.32, 1), scale 200ms var(--motion-ease) !important; }
+/* The backdrop waits for the window to clear before it un-blurs, so the
+   window never fades over sharp page text. Same total time as before. */
+.dialog-overlay:not([data-instant])[data-state="closed"] { transition: opacity calc(var(--motion-exit) - 70ms) cubic-bezier(0.23, 1, 0.32, 1) 70ms; }
+@media (prefers-reduced-motion: reduce) { .dialog-overlay:not([data-instant])[data-state="closed"] { transition-delay: 0ms; } }
 /* Their own fade-in is CSS, so their opacity stays free for --ask-o (an
    inline opacity from the animation library pinned the sheet at full while
    the rest of the bar faded out, then it vanished in one frame). */

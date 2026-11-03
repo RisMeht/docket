@@ -188,8 +188,10 @@ async function uploadDirect(assignmentId: string, file: File, onProgress: (loade
   };
 
   const target = await call({ action: "start", name: file.name, size: file.size, contentType: file.type || "application/octet-stream" });
+  // Never show a student a raw script error if Canvas answers oddly.
+  if (typeof target?.uploadUrl !== "string") throw new Error("Canvas didn't accept that file. Try again in a moment.");
   const form = new FormData();
-  for (const [k, v] of Object.entries(target.uploadParams as Record<string, string | null>)) {
+  for (const [k, v] of Object.entries((target.uploadParams ?? {}) as Record<string, string | null>)) {
     if (v != null) form.append(k, v);
   }
   form.append("file", file, file.name);
@@ -464,23 +466,32 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
       // Replacing a short URL form with a large receipt moved the window.
       setReceiptHeight(panelRef.current?.getBoundingClientRect().height);
       setPhase("done");
-      // One confirmation, then one coordinated close. The writer stays
-      // visible with its own confirmed state until this same close begins.
-      setTimeout(() => {
+      // One confirmation, then the windows close one at a time. Closing the
+      // writer and the assignment window together showed both fading over
+      // the page at once (a triple exposure) and hid the receipt. Now the
+      // writer steps away first, the receipt below it gets a moment, and
+      // then the assignment window closes on its own.
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const refresh = () => void globalMutate((key) => typeof key === "string" && key.startsWith("/api/assignments"));
+      const closeWindow = () => {
         // A submission can finish after the student opens a different
         // assignment. Refresh its data without closing the new window.
-        if (!mounted.current) {
-          void globalMutate((key) => typeof key === "string" && key.startsWith("/api/assignments"));
-          return;
-        }
-        setWriterOpen(false);
+        if (!mounted.current) return refresh();
         if (onSubmitted) onSubmitted();
-        else void globalMutate((key) => typeof key === "string" && key.startsWith("/api/assignments"));
-      }, window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 350 : MOTION.confirmationHold);
+        else refresh();
+      };
+      setTimeout(() => {
+        if (!mounted.current) return refresh();
+        if (!actions.current.writerOpen) return closeWindow();
+        setWriterOpen(false);
+        setTimeout(closeWindow, reduce ? 300 : MOTION.exit + MOTION.receiptView);
+      }, reduce ? 350 : MOTION.confirmationHold);
     } catch (err) {
       sending.current = false;
       setPhase("idle");
-      setError(err instanceof Error ? err.message : "Submission failed");
+      // Our own errors are written for students; a TypeError is a dropped
+      // connection or a bug, and its text would mean nothing to them.
+      setError(err instanceof Error && !(err instanceof TypeError) ? err.message : "That didn't go through. Check your connection and try again.");
     }
   }
 

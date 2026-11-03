@@ -17,6 +17,8 @@ export const MOTION = {
   feedback: 160,
   confirmation: 480,
   confirmationHold: 850,
+  /** How long a receipt stays readable after the writer steps away. */
+  receiptView: 650,
 } as const;
 export const CALM_TRANSITION = { type: "tween", duration: MOTION.content / 1000, ease: CALM_EASE } as const;
 export const MOTION_STYLE = {

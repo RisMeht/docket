@@ -67,7 +67,9 @@ export function releasePage(): boolean {
   const parts: HTMLElement[] = [];
   blocks(el.firstElementChild ?? el, parts);
   const anims = parts.map((p) =>
-    p.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(-3px)" }], { duration: 110, easing: "cubic-bezier(0.4, 0, 1, 1)", fill: "forwards" }),
+    // Ease-out: an ease-in fade kept the old page nearly solid while the new
+    // one rose in underneath, so both pages' text showed at once.
+    p.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(-3px)" }], { duration: 120, easing: "cubic-bezier(0.23, 1, 0.32, 1)", fill: "forwards" }),
   );
   Promise.all(anims.map((a) => a.finished.catch(() => {}))).then(() => el.remove());
   // Never leave it on screen if an animation is interrupted.

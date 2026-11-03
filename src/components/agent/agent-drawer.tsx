@@ -271,7 +271,7 @@ export function AgentLauncher() {
             animate={{ opacity: 1 }}
             // The blur lands first and the bar follows, so the bar never sits
             // over sharp page text; closing clears both together, quickly.
-            exit={{ opacity: 0, transition: { duration: 0.14, ease: "easeIn" } }}
+            exit={{ opacity: 0, transition: { duration: 0.14, ease: [0.23, 1, 0.32, 1] } }}
             transition={{ duration: 0.16, ease: "easeOut" }}
             onClick={() => setOpen(false)}
             className="fixed inset-0 z-[89] bg-black/10 backdrop-blur-[6px]"
@@ -291,7 +291,7 @@ export function AgentLauncher() {
             // globals.css): fading this wrapper would turn off their blur.
             initial={{ "--ask-o": 0, y: -18, scaleX: 0.92 } as never}
             animate={{ "--ask-o": 1, y: 0, scaleX: 1 } as never}
-            exit={{ "--ask-o": 0, y: -8, scaleX: 0.97, transition: { duration: 0.12, ease: "easeIn" } } as never}
+            exit={{ "--ask-o": 0, y: -8, scaleX: 0.97, transition: { duration: 0.12, ease: [0.23, 1, 0.32, 1] } } as never}
             transition={{ type: "spring", stiffness: 420, damping: 32, delay: 0.06, "--ask-o": { duration: 0.14, ease: "easeOut", delay: 0.06 } } as never}
             style={{ transformOrigin: "50% 0%" }}
             className={cn("ask-wrap fixed inset-x-3 top-[calc(env(safe-area-inset-top)+10px)] z-[90] mx-auto flex max-h-[calc(100dvh-var(--tabbar-clear)-90px)] w-auto max-w-[720px] flex-col gap-2.5 md:top-[7vh] md:max-h-[84dvh]", loading && "is-thinking")}

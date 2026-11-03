@@ -267,7 +267,10 @@ export function TourProvider({ children }: { children: ReactNode }) {
     } catch {
       // localStorage unavailable — skip the auto-tour, replay still works
     }
-    if (!seen) {
+    // A link to one assignment or message (from a notification or email)
+    // shows that first; the tour's first step would navigate away from it.
+    const deepLink = /[?&](assignment|comment|message|event|task)=/.test(location.search);
+    if (!seen && !deepLink) {
       const t = setTimeout(start, 900);
       return () => clearTimeout(t);
     }
