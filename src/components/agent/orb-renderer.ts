@@ -316,6 +316,8 @@ function draw(e: Entry, g: GL, now: number) {
   e.ctx.clearRect(0, 0, px, px);
   // GL's origin is bottom-left: the orb sits in the bottom rows of the canvas.
   e.ctx.drawImage(canvas, 0, canvas.height - px, px, px, 0, 0, px, px);
+  // Until its first frame, the orb shows the CSS stand-in (not a blank disc).
+  if (!e.lastDraw) e.canvas.parentElement?.setAttribute("data-drawn", "");
   e.lastDraw = now;
   e.dirty = false;
 }

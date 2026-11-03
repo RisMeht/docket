@@ -89,7 +89,7 @@ function NavGroup({ children, className, watch }: { children: ReactNode; classNa
 
 export function Sidebar() {
   const pathname = usePathname();
-  const { courses } = useCourses();
+  const { courses, isLoading: coursesLoading } = useCourses();
   const [prefs, updatePrefs] = useSidebarPreferences();
   const coursesOpen = prefs.classesOpen;
   const activeCourses = orderSidebarClasses(courses.filter(course => course.isActive && !course.archived), prefs.classOrder);
@@ -137,7 +137,9 @@ export function Sidebar() {
           {/* Grid-rows 0fr→1fr animates to the real height smoothly, no JS measuring. */}
           <div className={cn("grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]", coursesOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0")}>
             <div className="flex min-h-0 flex-col gap-px overflow-hidden">
-              {activeCourses.length === 0 && <p className="px-2.5 py-1 text-[12px] text-foreground-subtle">No classes yet</p>}
+              {activeCourses.length === 0 && (coursesLoading
+                ? <span aria-hidden className="mx-2.5 my-1.5 block h-3 w-24 animate-pulse rounded-full bg-overlay-hover" />
+                : <p className="px-2.5 py-1 text-[12px] text-foreground-subtle">No classes yet</p>)}
               {activeCourses.map((c) => {
                 const active = selected === `/courses/${c.id}` || selected.startsWith(`/courses/${c.id}/`);
                 return (

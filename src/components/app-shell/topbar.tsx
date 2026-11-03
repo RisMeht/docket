@@ -255,7 +255,8 @@ export function TopBar() {
   }
 
   const rewards = useRewards();
-  const initials = (me?.user?.name ?? "?")
+  // Blank (not "?") while the account loads.
+  const initials = (me?.user?.name ?? "")
     .split(" ")
     .map((n) => n[0])
     .slice(0, 2)

@@ -91,7 +91,7 @@ export function WorkspaceSwitcher() {
   const [editing, setEditing] = useState<WorkspaceDTO | null>(null);
   const [switching, setSwitching] = useState<string | null>(null);
 
-  const currentLabel = me?.user?.workspaceLabel ?? me?.user?.name ?? "Docket";
+  const currentLabel = me ? (me.user?.workspaceLabel ?? me.user?.name ?? "Docket") : "";
   const look = me?.user?.workspaceAppearance ?? {};
   const viewer = me?.user?.sharedViewer ?? null;
   const current = [...workspaces, ...shared].find((w) => w.isCurrent) ?? null;
@@ -132,6 +132,14 @@ export function WorkspaceSwitcher() {
           <button className="group mx-2 mb-3 flex items-center gap-2.5 rounded-[var(--radius-lg)] p-1.5 pr-2.5 text-left transition-[background-color,transform] duration-200 hover:bg-overlay-hover active:scale-[0.98] data-[state=open]:bg-overlay-hover">
             <Monogram name={look.shortName || currentLabel} color={look.color} logo={look.logo} shape="tile" className="size-9 text-[13px]" />
             <span className="min-w-0 flex-1 leading-tight">
+              {/* Until the account loads, quiet bars: not "Docket" and
+                  "Canvas not connected", which flashed on slow wifi. */}
+              {!me ? (
+                <>
+                  <span className="block h-3.5 w-24 animate-pulse rounded-full bg-overlay-hover" />
+                  <span className="mt-1.5 block h-2.5 w-28 animate-pulse rounded-full bg-overlay-hover" />
+                </>
+              ) : (<>
               <span className="block truncate text-[14px] font-semibold tracking-[-0.01em] text-foreground">{currentLabel}</span>
               <span className="mt-0.5 flex items-center gap-1.5 truncate text-[12px] text-foreground-subtle">
                 {viewer ? (
@@ -146,6 +154,7 @@ export function WorkspaceSwitcher() {
                   </>
                 )}
               </span>
+              </>)}
             </span>
             <ChevronsUpDown className="size-3.5 shrink-0 text-foreground-subtle transition-colors group-hover:text-foreground-muted" />
           </button>
