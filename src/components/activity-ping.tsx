@@ -11,10 +11,15 @@ function device() {
   return w < 768 ? "mobile" : w < 1100 ? "tablet" : "desktop";
 }
 
-/** Presence heartbeat: reports this tab every 5 minutes while it's visible,
- * marks it idle after 5 minutes without input, and removes it when the tab
- * closes or stays hidden for 2 minutes. (Quick tab switches send nothing:
- * reporting every switch was a real share of the server's CPU.) */
+/** Presence heartbeat: reports this tab every 5 minutes while it's visible
+ * and in use, marks it idle once after 5 minutes without input, then goes
+ * quiet until the student touches the page again. It removes the tab when
+ * it closes or stays hidden for 2 minutes. (Quick tab switches send
+ * nothing: reporting every switch was a real share of the server's CPU.)
+ *
+ * Going quiet matters for the database: it sleeps after 5 minutes without
+ * a query, and a beat every 5 minutes from a window left open overnight
+ * kept it awake (and billed) around the clock. */
 const AWAY_MS = 2 * 60_000;
 export function ActivityPing() {
   const pathname = usePathname();
@@ -68,7 +73,13 @@ export function ActivityPing() {
     };
 
     send("open");
-    const id = setInterval(() => send("beat"), BEAT_MS);
+    let quiet = false;
+    const id = setInterval(() => {
+      const idle = Date.now() - lastInput.current > IDLE_MS;
+      if (idle && quiet) return;
+      quiet = idle;
+      send("beat");
+    }, BEAT_MS);
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("pagehide", leave);
     for (const ev of ["pointerdown", "keydown", "wheel", "touchstart"]) window.addEventListener(ev, onInput, { passive: true });
