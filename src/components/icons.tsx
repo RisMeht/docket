@@ -382,6 +382,9 @@ import {
   BookmarkLinearIcon,
   BookmarkBoldIcon,
   BookmarkBoldDuotoneIcon,
+  CrownLinearIcon,
+  CrownBoldIcon,
+  CrownBoldDuotoneIcon,
 } from "@solar-icons/react";
 
 export type IconWeight = "linear" | "bold" | "duotone";
@@ -526,6 +529,7 @@ export const Sparkle = icon(StarShineLinearIcon, StarShineBoldIcon, StarShineBol
 export const Sparkles = icon(StarsLinearIcon, StarsBoldIcon, StarsBoldDuotoneIcon, "Sparkles");
 export const SquarePen = icon(PenNewSquareLinearIcon, PenNewSquareBoldIcon, PenNewSquareBoldDuotoneIcon, "SquarePen");
 export const SquarePlus = icon(AddSquareLinearIcon, AddSquareBoldIcon, AddSquareBoldDuotoneIcon, "SquarePlus");
+export const Crown = icon(CrownLinearIcon, CrownBoldIcon, CrownBoldDuotoneIcon, "Crown");
 export const Star = icon(StarLinearIcon, StarBoldIcon, StarBoldDuotoneIcon, "Star");
 export const StickyNote = icon(NotebookMinimalisticLinearIcon, NotebookMinimalisticBoldIcon, NotebookMinimalisticBoldDuotoneIcon, "StickyNote");
 export const Sun = icon(SunLinearIcon, SunBoldIcon, SunBoldDuotoneIcon, "Sun");

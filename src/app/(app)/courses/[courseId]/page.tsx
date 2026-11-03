@@ -42,6 +42,7 @@ import { SyllabusView } from "@/components/course/syllabus-view";
 import { FileBrowser } from "@/components/files/file-browser";
 import { CourseGrades } from "@/components/grades/course-grades";
 import { DiscussHub } from "@/components/discuss/discuss-hub";
+import { CourseGroups, useMyGroups } from "@/components/groups/groups";
 import { TakeAlong } from "@/components/course/take-along";
 import { fetcher } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -90,10 +91,11 @@ function formatBytes(bytes: number | null): string {
 }
 
 // Old links (and the assistant) use the previous tab names.
-function tabFor(requested: string | null): "work" | "updates" | "materials" | "grades" | "discuss" {
+function tabFor(requested: string | null): "work" | "updates" | "materials" | "grades" | "discuss" | "groups" {
   if (!requested) return "work";
   if (requested === "grades") return "grades";
-  if (requested === "discuss" || requested === "groups") return "discuss";
+  if (requested === "groups") return "groups";
+  if (requested === "discuss") return "discuss";
   if (["inbox", "announcements", "messages", "updates"].includes(requested)) return "updates";
   if (["modules", "pages", "files", "syllabus", "materials"].includes(requested)) return "materials";
   return "work";
@@ -234,6 +236,7 @@ function CourseDetailContent() {
   const { pages } = useCoursePages(courseId);
   const { items: feed, unreadCount } = useInboxFeed(courseId);
   const [tab, setTab] = useState(() => tabFor(searchParams.get("tab")));
+  const myGroups = useMyGroups();
   const [peopleOpen, setPeopleOpen] = useState(searchParams.get("tab") === "people");
   const [showEarlier, setShowEarlier] = useState(searchParams.get("tab") === "completed");
   const [openPage, setOpenPage] = useState<CoursePageDTO | null>(null);
@@ -469,7 +472,7 @@ function CourseDetailContent() {
       </header>
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)}>
-        {/* Five tabs don't fit a phone: the lane scrolls sideways. */}
+        {/* Five or six tabs don't fit a phone: the lane scrolls sideways. */}
         <div className="scroll-fade-x -mx-1 overflow-x-auto px-1 py-1 [scrollbar-width:none]">
         <TabsList className="w-max min-w-full sm:min-w-0">
           <TabsTrigger value="work" className="flex-1 sm:flex-none sm:px-5">
@@ -487,6 +490,11 @@ function CourseDetailContent() {
           <TabsTrigger value="discuss" className="flex-1 sm:flex-none sm:px-5">
             Discuss
           </TabsTrigger>
+          {(tab === "groups" || (myGroups.data ?? []).some((g) => String(g.course_id) === course.canvasId)) && (
+            <TabsTrigger value="groups" className="flex-1 sm:flex-none sm:px-5">
+              Groups
+            </TabsTrigger>
+          )}
           <TabsTrigger value="grades" className="flex-1 sm:flex-none sm:px-5">
             Grades
           </TabsTrigger>
@@ -664,6 +672,10 @@ function CourseDetailContent() {
 
         <TabsContent value="discuss" className="mt-4">
           {tab === "discuss" && <DiscussHub courseCanvasId={course.canvasId} tz={tz} />}
+        </TabsContent>
+
+        <TabsContent value="groups" className="mt-4">
+          {tab === "groups" && <CourseGroups courseCanvasId={course.canvasId} tz={tz} />}
         </TabsContent>
 
         <TabsContent value="grades" className="mt-4">

@@ -53,6 +53,7 @@ const PAGES: Record<string, { title: string; subtitle: string }> = {
   "/invite": { title: "Invite friends", subtitle: "You both get gems" },
   "/activity": { title: "Activity", subtitle: "Grades, feedback and updates from your classes" },
   "/files": { title: "My files", subtitle: "Your Canvas files" },
+  "/groups": { title: "Groups", subtitle: "Your Canvas groups" },
   "/office-hours": { title: "Office hours", subtitle: "Sign up for time with your teachers" },
   "/settings": { title: "Settings", subtitle: "Your account, Canvas and notifications" },
 };

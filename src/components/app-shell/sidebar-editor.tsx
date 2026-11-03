@@ -2,13 +2,13 @@
 
 import { useState, type ReactNode } from "react";
 import { motion, Reorder, useDragControls, useReducedMotion } from "framer-motion";
-import { ArrowDown, ArrowUp, GripVertical, Plus, X, Search, Sun, CalendarRange, Mail, Flame, GraduationCap, StickyNote, Star, AlertTriangle, CheckCircle2, Folder, History, CalendarClock, BarChart3, EyeOff, Sparkles } from "@/components/icons";
+import { ArrowDown, ArrowUp, GripVertical, Plus, X, Search, Sun, CalendarRange, Mail, Flame, GraduationCap, StickyNote, Star, AlertTriangle, CheckCircle2, Folder, History, CalendarClock, BarChart3, EyeOff, Sparkles, UsersRound } from "@/components/icons";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { Switch } from "@/components/ui/switch";
 import { useSidebarPreferences } from "@/lib/sidebar-prefs";
 import { DEFAULT_SIDEBAR, SIDEBAR_PAGES, moveSidebarItem, orderSidebarClasses } from "@/lib/sidebar-settings";
 
-export const SIDEBAR_ICONS = { sun: Sun, calendar: CalendarRange, mail: Mail, flame: Flame, grades: GraduationCap, notes: StickyNote, star: Star, alert: AlertTriangle, check: CheckCircle2, folder: Folder, history: History, clock: CalendarClock, chart: BarChart3, hidden: EyeOff, sparkles: Sparkles };
+export const SIDEBAR_ICONS = { sun: Sun, calendar: CalendarRange, mail: Mail, flame: Flame, grades: GraduationCap, notes: StickyNote, star: Star, alert: AlertTriangle, check: CheckCircle2, folder: Folder, history: History, clock: CalendarClock, groups: UsersRound, chart: BarChart3, hidden: EyeOff, sparkles: Sparkles };
 
 function SortRow({ id, label, children, up, down, remove }: { id: string; label: string; children: ReactNode; up?: () => void; down?: () => void; remove?: () => void }) {
   const controls = useDragControls();

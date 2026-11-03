@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { openUi } from "@/lib/ui-bus";
-import { Sun, Mail, Search, ShoppingBag, Palette, BookOpen, CheckCircle2, EyeOff, AlertTriangle, BarChart3, CalendarDays, CalendarClock, ChevronRight, Folder, GraduationCap, History, Settings, Sparkles, Star, StickyNote, UserPlus } from "@/components/icons";
+import { Sun, Mail, Search, ShoppingBag, Palette, BookOpen, CheckCircle2, EyeOff, AlertTriangle, BarChart3, CalendarDays, CalendarClock, ChevronRight, Folder, GraduationCap, History, Settings, Sparkles, Star, StickyNote, UserPlus, UsersRound } from "@/components/icons";
 import { useAssignments } from "@/lib/hooks";
 import { useRewards } from "@/lib/use-rewards";
 import { useMe } from "@/lib/hooks";
@@ -37,6 +37,7 @@ export default function MorePage() {
       { href: "/files", label: "My files", hint: "Your Canvas files", icon: Folder },
       { href: "/activity", label: "Recent activity", hint: "Grades, feedback and teacher updates", icon: History },
       { href: "/office-hours", label: "Office hours", hint: "Book a time your teacher has opened", icon: CalendarClock },
+      { href: "/groups", label: "Groups", hint: "Your groups, members and leaders", icon: UsersRound },
       { href: "/today", label: "Today", hint: "Everything to do, including Missing and Done", icon: Sun },
       { href: "/calendar", label: "Calendar", hint: "Plan your day, week and month", icon: CalendarDays },
       { href: "/inbox", label: "Inbox", hint: "Announcements and teacher messages", icon: Mail },
@@ -48,7 +49,7 @@ export default function MorePage() {
       { href: "/hidden", label: "Hidden", hint: hiddenCount ? `${hiddenCount} hidden assignments` : "Assignments you have hidden", icon: EyeOff },
     ] },
   ];
-  const defaults = new Set(["/notes", "/rewards", "/settings", "/rewards?tab=invite", "/rewards?tab=guide", "/grades", "/files", "/activity", "/office-hours"]);
+  const defaults = new Set(["/notes", "/rewards", "/settings", "/rewards?tab=invite", "/rewards?tab=guide", "/grades", "/files", "/activity", "/office-hours", "/groups"]);
   const search = query.trim().toLowerCase();
   const visibleGroups = groups.map(group => ({ ...group, items: group.items.filter(item => search ? `${item.label} ${item.hint} ${group.label}`.toLowerCase().includes(search) : defaults.has(item.href)) })).filter(group => group.items.length);
 

@@ -12,6 +12,7 @@ export const SIDEBAR_PAGES = [
   { id: "completed", href: "/completed", label: "Done", hint: "Finished assignments and tasks", icon: "check" },
   { id: "files", href: "/files", label: "My files", hint: "Your files from Canvas", icon: "folder" },
   { id: "activity", href: "/activity", label: "Recent activity", hint: "Grades, feedback and updates", icon: "history" },
+  { id: "groups", href: "/groups", label: "Groups", hint: "Your groups and who leads them", icon: "groups" },
   { id: "office-hours", href: "/office-hours", label: "Office hours", hint: "Find a time with your teacher", icon: "clock" },
   { id: "analytics", href: "/analytics", label: "Insights", hint: "Your workload over time", icon: "chart" },
   { id: "hidden", href: "/hidden", label: "Hidden", hint: "Work hidden from your lists", icon: "hidden" },

@@ -181,7 +181,7 @@ const TOOLS: ToolDef[] = [
   fn("open_page", "Open a page or window in Docket. Rewards area: shop, collection, progress, milestones, reward_history, league, invite, guides. Windows: plan_tomorrow, new_task, search, customize (Customize Docket: background, glass, text), customize_sidebar, customize_today, new_note, tour.", {
     page: {
       type: "string",
-      enum: ["today", "everything", "done", "calendar", "missing", "inbox", "grades", "starred", "notes", "new_note", "insights", "classes", "files", "activity", "office_hours", "more", "updates", "shop", "collection", "progress", "milestones", "reward_history", "league", "invite", "guides", "settings", "settings_notifications", "settings_connections", "settings_workspaces", "settings_help", "course", "plan_tomorrow", "new_task", "search", "themes", "customize", "customize_sidebar", "customize_today", "tour"],
+      enum: ["today", "everything", "done", "calendar", "missing", "inbox", "grades", "starred", "notes", "new_note", "insights", "classes", "files", "activity", "office_hours", "groups", "more", "updates", "shop", "collection", "progress", "milestones", "reward_history", "league", "invite", "guides", "settings", "settings_notifications", "settings_connections", "settings_workspaces", "settings_help", "course", "plan_tomorrow", "new_task", "search", "themes", "customize", "customize_sidebar", "customize_today", "tour"],
     },
     courseId: ID,
     section: { type: "string", enum: ["assignments", "inbox", "modules", "pages", "syllabus", "people", "files"] },
@@ -1046,7 +1046,7 @@ async function runTool(user: User, name: string, args: Record<string, unknown>):
         announcements: "/inbox", grades: "/grades", starred: "/starred", notes: "/notes", new_note: "/notes?new=1", insights: "/analytics", settings: "/settings",
         settings_notifications: "/settings?tab=notifications", settings_connections: "/settings?tab=connections",
         settings_workspaces: "/settings?tab=workspaces", settings_help: "/settings?tab=help",
-        classes: "/courses", files: "/files", activity: "/activity", office_hours: "/office-hours", more: "/more", updates: "/updates",
+        classes: "/courses", files: "/files", activity: "/activity", office_hours: "/office-hours", groups: "/groups", more: "/more", updates: "/updates",
         shop: "/rewards", rewards: "/rewards", collection: "/rewards?tab=locker", progress: "/rewards?tab=overview", milestones: "/rewards?tab=badges",
         reward_history: "/rewards?tab=history", league: "/rewards?tab=league", invite: "/rewards?tab=invite", guides: "/rewards?tab=guide",
       };
@@ -1245,12 +1245,12 @@ const NAV_WORDS: [RegExp, string][] = [
   [/\b(milestones?|badges?)\b/, "milestones"], [/\brewards?\b/, "progress"], [/\bcalendar\b/, "calendar"], [/\binbox\b/, "inbox"],
   [/\bgrades?\b/, "grades"], [/\bnotes\b/, "notes"], [/\bsettings\b/, "settings"], [/\b(missing|late work)\b/, "missing"],
   [/\bstarred\b/, "starred"], [/\bfiles\b/, "files"], [/\b(classes|courses)\b/, "classes"], [/\binsights\b/, "insights"],
-  [/\boffice hours\b/, "office_hours"], [/\btoday\b/, "today"], [/\b(customi[sz]e|theme|background)\b/, "customize"],
+  [/\boffice hours\b/, "office_hours"], [/\bgroups?\b/, "groups"], [/\btoday\b/, "today"], [/\b(customi[sz]e|theme|background)\b/, "customize"],
 ];
 const NAV_LABELS: Record<string, string> = {
   shop: "the Shop", collection: "My collection", league: "League", invite: "Invite friends", milestones: "your milestones", progress: "your Rewards progress",
   calendar: "Calendar", inbox: "Inbox", grades: "Grades", notes: "Notes", settings: "Settings", missing: "Missing work", starred: "Starred",
-  files: "My files", classes: "your classes", insights: "Insights", office_hours: "Office hours", today: "Today", customize: "Customize Docket",
+  files: "My files", classes: "your classes", insights: "Insights", office_hours: "Office hours", groups: "Groups", today: "Today", customize: "Customize Docket",
 };
 function navigationIntent(text: string): string | null {
   const t = text.toLowerCase().replace(/[?!.]+$/, "").trim();
