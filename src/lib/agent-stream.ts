@@ -1,10 +1,13 @@
 /** Asks the assistant and streams its reply when the server streams.
  * Instant navigation, greetings and errors still come back as plain JSON,
  * so both shapes resolve to the same final payload. */
-export type AgentPayload = { reply: string; actions?: string[]; clientActions?: unknown[]; suggestions?: unknown[]; error?: string };
+/** A message to a teacher the assistant drafted and is waiting on a yes
+ * for. The app hands it back with the next question, sealed by the server. */
+export type PendingDraft = { kind: "reply" | "comment"; target: string; text: string; draftId: string; goesTo: Record<string, unknown> };
+export type AgentPayload = { reply: string; actions?: string[]; clientActions?: unknown[]; suggestions?: unknown[]; pendingDraft?: PendingDraft | null; error?: string };
 
 export async function askAgent(
-  body: { messages: { role: "user" | "assistant"; content: string }[]; page: string },
+  body: { messages: { role: "user" | "assistant"; content: string }[]; page: string; pendingDraft?: PendingDraft | null },
   handlers: { onStatus?: (text: string) => void; onText?: (text: string) => void; signal?: AbortSignal } = {},
 ): Promise<AgentPayload> {
   const res = await fetch("/api/ai/agent", {

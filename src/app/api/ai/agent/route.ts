@@ -20,6 +20,7 @@ import { hiddenEventsFromJson, titleKey } from "@/lib/hidden-events";
 import { hideEvent, unhideEvent } from "@/lib/hidden-events-server";
 import { CanvasActionError, commentOnAssignment, replyToThread } from "@/lib/canvas/inbox-actions";
 import { isCanvasReadOnly } from "@/lib/canvas/read-only";
+import { checkDraftId, makeDraftId } from "@/lib/assistant/send-guard";
 import { fetchUpcomingEvents } from "@/lib/google-calendar";
 import { getGoogleAccessToken } from "@/lib/google-calendar-token";
 import { fetchIcsEvents } from "@/lib/ics-calendar";
@@ -153,14 +154,16 @@ const TOOLS: ToolDef[] = [
     all: { type: "boolean" },
     undo: { type: "boolean", description: "Show it again instead." },
   }, ["key", "title", "source"]),
-  fn("reply_to_message", "Reply to a teacher's Canvas Inbox message. First call without confirmed to get the draft shown to the student; only send (confirmed=true) after they say yes.", {
+  fn("reply_to_message", "Reply to a teacher's Canvas Inbox message. First call without confirmed: you get the draft, who it goes to and a draftId. Show the student the exact words and the conversation it goes to, then stop and wait. Only after they say yes, call again with the same threadId, the same body, draftId and confirmed=true.", {
     threadId: ID,
     body: { type: "string" },
+    draftId: { type: "string" },
     confirmed: { type: "boolean" },
   }, ["threadId", "body"]),
-  fn("comment_on_assignment", "Send a comment to the teacher on an assignment in Canvas. First call without confirmed to show the draft; only send (confirmed=true) after the student says yes.", {
+  fn("comment_on_assignment", "Send a comment to the teacher on one assignment in Canvas. Find the right assignment first (search by the name the student used, and if more than one could fit, ask which). First call without confirmed: you get the draft, the assignment's name, class and due date, and a draftId. Show the student the exact words AND which assignment it goes on, then stop and wait. Only after they say yes, call again with the same assignmentId, the same text, draftId and confirmed=true.", {
     assignmentId: ID,
     text: { type: "string" },
+    draftId: { type: "string" },
     confirmed: { type: "boolean" },
   }, ["assignmentId", "text"]),
   fn("mark_inbox_read", "Mark Canvas Inbox messages read.", { threadIds: { type: "array", items: ID } }, ["threadIds"]),
@@ -586,6 +589,24 @@ async function setAssignmentDone(user: User, id: string, completed: boolean): Pr
   return existing.name;
 }
 
+// Drafts made while answering this request (keyed by the request's user
+// object), so a draft can't be approved and sent in one go.
+export type PendingDraft = { kind: "reply" | "comment"; target: string; text: string; draftId: string; goesTo: Record<string, unknown> };
+const draftsMade = new WeakMap<User, Set<string>>();
+const lastDraft = new WeakMap<User, PendingDraft>();
+function draftsThisRequest(user: User) {
+  let set = draftsMade.get(user);
+  if (!set) draftsMade.set(user, (set = new Set()));
+  return set;
+}
+/** The draft the app sent back from the last answer, if its seal holds. */
+function pendingFrom(raw: unknown, userId: string): PendingDraft | null {
+  if (!raw || typeof raw !== "object") return null;
+  const d = raw as Partial<PendingDraft>;
+  if ((d.kind !== "reply" && d.kind !== "comment") || typeof d.target !== "string" || typeof d.text !== "string") return null;
+  return checkDraftId(d.draftId, userId, d.kind, d.target, d.text).ok ? (d as PendingDraft) : null;
+}
+
 async function runTool(user: User, name: string, args: Record<string, unknown>): Promise<ToolResult> {
   switch (name) {
     case "find_people": {
@@ -915,18 +936,62 @@ async function runTool(user: User, name: string, args: Record<string, unknown>):
     case "comment_on_assignment": {
       const isReply = name === "reply_to_message";
       const text = String((isReply ? args.body : args.text) ?? "").trim();
+      const target = String((isReply ? args.threadId : args.assignmentId) ?? "");
+      const kind = isReply ? "reply" : "comment";
       if (!text) return { result: { error: "Nothing to send" } };
       if (await isCanvasReadOnly(user.id)) return { result: { error: "This account is set to not change anything on Canvas (Settings → Connections)." } };
-      if (args.confirmed !== true) {
-        return { result: { draft: text, sent: false, note: "Not sent. Show the student this exact draft and ask if you should send it. Send only after they say yes, with confirmed=true." } };
+      // Who it goes to, in words the student recognizes.
+      let goesTo: Record<string, unknown>;
+      if (isReply) {
+        const thread = await prisma.canvasConversation.findFirst({ where: { id: target, userId: user.id }, select: { subject: true, participants: true } });
+        if (!thread) return { result: { error: "Couldn't find that conversation. Look it up again with the inbox tools." } };
+        let people: unknown = [];
+        try { people = JSON.parse(thread.participants); } catch {}
+        goesTo = { conversation: thread.subject || "(No subject)", with: people };
+      } else {
+        const a = await prisma.assignment.findFirst({ where: { id: target, userId: user.id }, select: { name: true, dueAt: true, course: { select: { name: true } } } });
+        if (!a) return { result: { error: "Couldn't find that assignment. Search for it again by name." } };
+        goesTo = { assignment: a.name, class: a.course.name, due: a.dueAt ? DateTime.fromJSDate(a.dueAt).setZone(user.timezone).toFormat("ccc, LLL d") : null };
       }
+      if (args.confirmed !== true) {
+        const draftId = makeDraftId(user.id, kind, target, text);
+        draftsThisRequest(user).add(draftId);
+        lastDraft.set(user, { kind, target, text, draftId, goesTo });
+        return {
+          result: {
+            sent: false,
+            draft: text,
+            goesTo,
+            draftId,
+            note: isReply
+              ? `Not sent. Show the student this exact draft and say it goes to the conversation "${goesTo.conversation}". Ask if you should send it, then stop and wait for their answer.`
+              : `Not sent. Show the student this exact draft and say it goes on "${goesTo.assignment}" in ${goesTo.class}. Ask if that's the right assignment and if you should send it, then stop and wait for their answer.`,
+          },
+        };
+      }
+      // The student has to answer the draft: never send in the same turn
+      // that made it, or anything other than what they saw.
+      if (typeof args.draftId === "string" && draftsThisRequest(user).has(args.draftId)) {
+        return { result: { error: "Not sent. The student hasn't answered the draft yet. Show it to them and wait." } };
+      }
+      const check = checkDraftId(args.draftId, user.id, kind, target, text);
+      if (!check.ok) {
+        return {
+          result: {
+            error: check.reason === "expired"
+              ? "Not sent: that draft is too old. Show the student a fresh draft first."
+              : "Not sent: this isn't the draft the student approved (different words or a different place). Make a new draft, show it to them, and wait for a yes.",
+          },
+        };
+      }
+      lastDraft.delete(user);
       try {
         if (isReply) {
-          const { subject } = await replyToThread(user.id, String(args.threadId ?? ""), text);
-          return { result: { ok: true, sent: true }, actionSummary: `Replied to "${subject}"` };
+          const { subject } = await replyToThread(user.id, target, text);
+          return { result: { ok: true, sent: true, goesTo }, actionSummary: `Replied to "${subject}"` };
         }
-        const { name: assignmentName } = await commentOnAssignment(user.id, String(args.assignmentId ?? ""), text);
-        return { result: { ok: true, sent: true }, actionSummary: `Commented on "${assignmentName}"` };
+        const { name: assignmentName } = await commentOnAssignment(user.id, target, text);
+        return { result: { ok: true, sent: true, goesTo, undo: "If it went on the wrong assignment, the student can delete it with the trash icon on their comment in that assignment's Comments." }, actionSummary: `Commented on "${assignmentName}"` };
       } catch (err) {
         return { result: { error: err instanceof CanvasActionError || err instanceof Error ? err.message : "Couldn't send it" } };
       }
@@ -1297,7 +1362,7 @@ const INSTRUCTIONS = [
   "Finding things: when the student asks about anything not in the SNAPSHOT (a teacher's post, a link, a file, a page, a past assignment), call search with 2 to 5 key words (names, topic, class code), not their whole sentence. If search returns nothing, try once more with fewer or different words (a synonym, the class code, the teacher's last name) before saying you couldn't find it. If results come back marked partial, say they're the closest matches.",
   "Match assignments loosely by meaning: 'the bio lab' matches 'Cell Respiration Lab' in a biology class; 'math hw' matches a problem set in the math class. Use the ids from the SNAPSHOT for any action.",
   "Act, don't ask: when the student asks you to do something (mark done, star, prioritize, add/edit/delete a task or note, recolor a class, change the theme/scene/mode/accent, open a page or window, sync), do it right away with the tool. Ask only if two items genuinely match.",
-  "Calendar: list_calendar shows every event (Docket, Google, linked calendars, Canvas) with a key; create_event / update_event for their own Docket events (pass times verbatim); hide_event to take any other event off their Docket calendar. Teachers: reply_to_message and comment_on_assignment always show a draft first and send only after the student says yes. Also: get_grades, manage_lists, update_settings, mark_inbox_read, reminders and hiding via update_assignment, report_bug for anything broken.",
+  "Calendar: list_calendar shows every event (Docket, Google, linked calendars, Canvas) with a key; create_event / update_event for their own Docket events (pass times verbatim); hide_event to take any other event off their Docket calendar. Teachers: reply_to_message and comment_on_assignment always show a draft first (the exact words and where it goes: the assignment and class, or the conversation) and send only after the student says yes, passing back the draftId. If the student says a comment went on the wrong assignment, tell them to delete it with the trash icon on their comment in that assignment's Comments, then offer to post it on the right one. Also: get_grades, manage_lists, update_settings, mark_inbox_read, reminders and hiding via update_assignment, report_bug for anything broken.",
   "You can run all of Docket: set_appearance for any look request (\"dragon theme\" = scene dragon, \"galaxy\" = space, \"dinosaurs\" = dino, \"F1\"/\"cars\"/\"racing\" = racing, \"retro\"/\"80s\" = synthwave, \"night city\"/\"neon\" = city, \"snow\"/\"mountains\" = alpine, \"underwater\"/\"fish\" = reef, \"rain\"/\"cozy\" = rain, \"butterflies\"/\"flowers\" = garden; a color = accent), open_page for any page or window (plan tomorrow, new task, search, themes, settings tabs), open_item for any assignment, inbox item, note or class, search for finding anything. If one thing truly isn't possible, say what you can do instead in the same reply.",
   "Show, don't tell: whenever the student wants to see, open, find, check or pull up something (a page, a class section, an assignment, an announcement or message), OPEN it with open_page or open_item in the same turn, then reply in one short line. Never just describe where it is.",
   "For anything teachers posted or sent (announcements, messages, discussions, links they shared), use list_inbox or search.",
@@ -1490,6 +1555,10 @@ async function describePage(user: User, page: string): Promise<string> {
 export async function POST(request: NextRequest) {
   try {
     const user = await requireUser();
+    // A fresh start for drafts: only ones made while answering this request
+    // count as "the student hasn't answered yet".
+    draftsMade.delete(user);
+    lastDraft.delete(user);
     const body = await request.json();
     const history: { role: "user" | "assistant"; content: string }[] = Array.isArray(body?.messages) ? body.messages : [];
     if (history.length === 0) return jsonError("messages is required", 422);
@@ -1543,7 +1612,13 @@ export async function POST(request: NextRequest) {
     // model and room to be thorough; everything else stays on the fast one.
     const tier = studyTier(lastUser);
     const studyNote = tier === "deep" ? "STUDY TASK: the student wants real study help. Be thorough and well organized: use ### headings, numbered questions or steps, and include an answer key at the end for practice questions (under ### Answers). Up to about 450 words. Base it on their actual class, assignment or Canvas material when the snapshot or a tool has it; otherwise use your own knowledge of the subject." : "";
-    const context = [page, followUp, studyNote].filter(Boolean).join("\n");
+    // A draft waiting on the student's answer: the exact one they saw, so a
+    // "yes" sends that and nothing else.
+    const pending = pendingFrom(body?.pendingDraft, user.id);
+    const pendingNote = pending
+      ? `WAITING ON THE STUDENT: last time you showed this draft and asked to send it. ${pending.kind === "comment" ? `Tool comment_on_assignment, assignmentId "${pending.target}", goes on ${JSON.stringify(pending.goesTo)}` : `Tool reply_to_message, threadId "${pending.target}", goes to ${JSON.stringify(pending.goesTo)}`}, draftId "${pending.draftId}", exact text: ${JSON.stringify(pending.text)}. If their message says yes, send it with exactly these values and confirmed=true. If they want changes or a different assignment, make a new draft instead and show it.`
+      : "";
+    const context = [page, followUp, studyNote, pendingNote].filter(Boolean).join("\n");
     const messages: AgentMessage[] = [system, { ...snapshot, content: snapshot.content + (context ? `\n\nRIGHT NOW\n${context}` : "") }, ...recent];
     const actions: string[] = [];
     const clientActions: ClientAction[] = [];
@@ -1607,7 +1682,7 @@ export async function POST(request: NextRequest) {
           continue;
         }
         logTiming("answered");
-        return { reply: reply || fallbackReply(results, actions), actions, clientActions, suggestions };
+        return { reply: reply || fallbackReply(results, actions), actions, clientActions, suggestions, pendingDraft: lastDraft.get(user) ?? null };
       }
 
       // Only what the model said goes back (with each call's thought
@@ -1676,6 +1751,7 @@ export async function POST(request: NextRequest) {
       actions,
       clientActions,
       suggestions,
+      pendingDraft: lastDraft.get(user) ?? null,
     };
     };
 

@@ -759,6 +759,19 @@ export async function postCanvasSubmissionComment(
   await canvasRequest(url, token, "PUT", { comment: { text_comment: text } });
 }
 
+/** Deletes one of the student's own comments on their submission. Canvas
+ * lets the author remove their comment; anyone else's is refused. */
+export async function deleteCanvasSubmissionComment(
+  baseUrl: string,
+  token: string,
+  courseId: number,
+  assignmentId: number,
+  commentId: number
+): Promise<void> {
+  const url = buildUrl({ baseUrl, token, path: `/courses/${courseId}/assignments/${assignmentId}/submissions/self/comments/${commentId}` });
+  await canvasRequest(url, token, "DELETE");
+}
+
 export interface CanvasConversation {
   id: number;
   subject: string | null;

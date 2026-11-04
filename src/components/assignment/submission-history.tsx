@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import useSWR, { mutate as globalMutate } from "swr";
 import { DateTime } from "luxon";
-import { ArrowUp, ChevronDown, ExternalLink, FileText, Link2, MessageSquare, Paperclip } from "@/components/icons";
+import { ArrowUp, ChevronDown, ExternalLink, FileText, Link2, MessageSquare, Paperclip, Trash2 } from "@/components/icons";
 import { AnimatePresence, motion } from "framer-motion";
 import { fetcher } from "@/lib/types";
 import { sanitizeCanvasHtml } from "@/lib/sanitize";
@@ -207,6 +207,7 @@ export function AssignmentComments({ assignmentId, timezone, className }: { assi
   const data = useSubmission(assignmentId);
   const [text, setText] = useState("");
   const [pending, setPending] = useState<string[]>([]);
+  const [removed, setRemoved] = useState<Set<number>>(new Set());
   const [hadData] = useState(() => data !== undefined);
   // Opened from a comment notification (?comment=<id>): bring that comment
   // into view and mark it for a moment, once it has loaded.
@@ -242,7 +243,7 @@ export function AssignmentComments({ assignmentId, timezone, className }: { assi
     return `m:${body}:${n}`;
   };
   const items = [
-    ...(data?.comments ?? []).map((c) => ({ ...c, key: keyFor(c.mine, c.body, c.id), sending: false })),
+    ...(data?.comments ?? []).filter((c) => !removed.has(c.id)).map((c) => ({ ...c, key: keyFor(c.mine, c.body, c.id), sending: false })),
     ...pending.map((body, i) => ({ id: -1 - i, author: "You", mine: true, body, createdAt: "", key: keyFor(true, body, -1 - i), sending: true })),
   ];
 
@@ -268,6 +269,27 @@ export function AssignmentComments({ assignmentId, timezone, className }: { assi
         const i = p.indexOf(body);
         return i < 0 ? p : [...p.slice(0, i), ...p.slice(i + 1)];
       });
+    }
+  }
+
+  // Posted on the wrong assignment, or by mistake: Canvas lets you take
+  // your own comment back.
+  async function remove(id: number) {
+    if (!window.confirm("Delete your comment? Your teacher won't see it on Canvas anymore.")) return;
+    setRemoved((r) => new Set(r).add(id));
+    try {
+      const res = await fetch(`/api/assignments/${assignmentId}/submissions?commentId=${id}`, { method: "DELETE" });
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(out.error ?? "Couldn't delete that comment");
+      toast.success("Comment deleted");
+      await refreshSubmission(assignmentId);
+    } catch (err) {
+      setRemoved((r) => {
+        const n = new Set(r);
+        n.delete(id);
+        return n;
+      });
+      toast.error(err instanceof Error ? err.message : "Couldn't delete that comment");
     }
   }
 
@@ -304,6 +326,11 @@ export function AssignmentComments({ assignmentId, timezone, className }: { assi
                   <p className="text-[12px] text-foreground-subtle">
                     <span className="font-semibold text-foreground-muted">{c.mine ? "You" : c.author}</span> ·{" "}
                     {c.sending ? "Sending…" : ago(c.createdAt, timezone)}
+                    {c.mine && !c.sending && (
+                      <button onClick={() => void remove(c.id)} aria-label="Delete your comment" className="ml-1.5 inline-flex translate-y-[2px] items-center rounded-full p-0.5 text-foreground-subtle transition-colors hover:text-danger">
+                        <Trash2 className="size-3.5" />
+                      </button>
+                    )}
                   </p>
                   <p className="mt-0.5 whitespace-pre-wrap break-words text-[14px] leading-relaxed text-foreground [overflow-wrap:anywhere]">{linkify(c.body)}</p>
                 </motion.li>

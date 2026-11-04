@@ -4,7 +4,7 @@ import { z } from "zod";
 import { requireUser, handleApiError, jsonError } from "@/lib/api-helpers";
 import { prisma } from "@/lib/prisma";
 import { getFreshCanvasToken } from "@/lib/canvas/token";
-import { fetchCanvasOwnSubmission, postCanvasSubmissionComment } from "@/lib/canvas/client";
+import { deleteCanvasSubmissionComment, fetchCanvasOwnSubmission, postCanvasSubmissionComment } from "@/lib/canvas/client";
 import { toSubmissionView } from "@/lib/canvas/submissions";
 
 /** Every attempt the student has turned in on Canvas (newest first), plus
@@ -49,6 +49,34 @@ export async function POST(request: NextRequest, ctx: RouteContext<"/api/assignm
 
     const token = await getFreshCanvasToken(connection);
     await postCanvasSubmissionComment(connection.baseUrl, token, Number(assignment.course.canvasId), Number(assignment.canvasId), text);
+    return NextResponse.json({ ok: true });
+  } catch (err) {
+    return handleApiError(err);
+  }
+}
+
+/** Deletes one of the student's own comments (?commentId=). */
+export async function DELETE(request: NextRequest, ctx: RouteContext<"/api/assignments/[id]/submissions">) {
+  try {
+    const user = await requireUser();
+    await assertCanvasWritable(user.id);
+    const { id } = await ctx.params;
+    const commentId = Number(request.nextUrl.searchParams.get("commentId"));
+    if (!Number.isInteger(commentId) || commentId <= 0) return jsonError("Pick a comment", 422);
+
+    const assignment = await prisma.assignment.findUnique({ where: { id }, include: { course: true } });
+    if (!assignment || assignment.userId !== user.id) return jsonError("Not found", 404);
+    const connection = await prisma.canvasConnection.findUnique({ where: { userId: user.id } });
+    if (!connection) return jsonError("No Canvas connection", 400);
+
+    const token = await getFreshCanvasToken(connection);
+    try {
+      await deleteCanvasSubmissionComment(connection.baseUrl, token, Number(assignment.course.canvasId), Number(assignment.canvasId), commentId);
+    } catch (err) {
+      const status = (err as { status?: number }).status;
+      if (status === 401 || status === 403) return jsonError("Canvas won't let you delete this comment. Your teacher may have turned that off.", 403);
+      throw err;
+    }
     return NextResponse.json({ ok: true });
   } catch (err) {
     return handleApiError(err);

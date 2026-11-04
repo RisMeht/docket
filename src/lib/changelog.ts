@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.26.0";
+export const VERSION = "1.26.1";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,17 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.26.1",
+    date: "2026-11-03",
+    title: "The assistant checks before it messages your teacher",
+    summary: "Comments and replies from the assistant now say exactly which assignment or conversation they go to, and only that one gets sent.",
+    items: [
+      "When the assistant drafts a comment, it tells you which assignment and class it goes on before you say yes.",
+      "Saying yes sends exactly the draft you saw, to exactly that place. It can't switch to a different assignment or change the words.",
+      "Delete your own comment on an assignment with the trash icon next to it, in case one goes in the wrong place.",
+    ],
+  },
   {
     version: "1.26.0",
     date: "2026-11-03",

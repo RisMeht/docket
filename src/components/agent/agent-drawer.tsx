@@ -14,7 +14,7 @@ import { studyTier } from "@/lib/ai-tier";
 import { useApplyAgentActions, type ClientAction } from "@/lib/agent-actions";
 import { ChatMessageText } from "@/components/agent/chat-text";
 import { AgentSuggestions, type AgentSuggestion } from "@/components/agent/agent-suggestions";
-import { askAgent } from "@/lib/agent-stream";
+import { askAgent, type PendingDraft } from "@/lib/agent-stream";
 import { settleStreaming } from "@/components/agent/chat-parse";
 import { LivingOrb, type OrbState } from "@/components/agent/living-orb";
 import { cn } from "@/lib/utils";
@@ -105,6 +105,8 @@ export function AgentLauncher() {
   const [inputFocused, setInputFocused] = useState(false);
   const [launcherHover, setLauncherHover] = useState(false);
   const responseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // A teacher message waiting on the student's yes (see agent-stream).
+  const pendingDraft = useRef<PendingDraft | null>(null);
   const [error, setError] = useState<string | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -195,9 +197,10 @@ export function AgentLauncher() {
       setSteps([]);
       setStartedAt(Date.now());
       const data = await askAgent(
-        { messages: nextHistory.map((m) => ({ role: m.role, content: m.content })), page: window.location.pathname + window.location.search },
+        { messages: nextHistory.map((m) => ({ role: m.role, content: m.content })), page: window.location.pathname + window.location.search, pendingDraft: pendingDraft.current },
         { onStatus: (t) => { setSteps((cur) => cur.at(-1) === t ? cur : [...cur, t]); }, onText: setLiveText },
-      ) as { reply: string; actions?: string[]; clientActions?: ClientAction[]; suggestions?: AgentSuggestion[] };
+      ) as { reply: string; actions?: string[]; clientActions?: ClientAction[]; suggestions?: AgentSuggestion[]; pendingDraft?: PendingDraft | null };
+      pendingDraft.current = data.pendingDraft ?? null;
       // Let the typing finish on the final text before it becomes the
       // message, so the answer never jumps when streaming ends.
       const streamed = !!smooth.length.current;
@@ -316,7 +319,7 @@ export function AgentLauncher() {
                 className="ask-bar-input field-sizing-content"
               />
               {messages.length > 0 && !loading && (
-                <button type="button" onClick={() => { setMessages([]); setError(null); }} title="New chat" aria-label="New chat" className="ask-bar-btn"><SquarePen className="size-4" /></button>
+                <button type="button" onClick={() => { setMessages([]); setError(null); pendingDraft.current = null; }} title="New chat" aria-label="New chat" className="ask-bar-btn"><SquarePen className="size-4" /></button>
               )}
               <motion.button
                 type="button"
