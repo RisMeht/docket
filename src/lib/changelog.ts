@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.23.1";
+export const VERSION = "1.26.0";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,60 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.26.0",
+    date: "2026-11-03",
+    title: "Groups, and the rest of Canvas",
+    summary: "Your groups have their own place, with leaders marked, and the last pieces of Canvas students use are now in Docket.",
+    highlights: [
+      { icon: "layers", title: "Groups", text: "A Groups tab on every class and a Groups page for all of them, with who leads each group." },
+      { icon: "mail", title: "Message your group", text: "Send one message to everyone in a group, start group discussions, and read group announcements and pages." },
+      { icon: "target", title: "Class tools", text: "Zoom, Gradescope and other apps your teacher adds to Canvas show up under Materials." },
+    ],
+    items: [
+      "Groups moved out of Discuss into their own tab on each class, plus a Groups page in More, search and the sidebar.",
+      "The group window opens on People, with the leader first and a Leader badge, and real photos when Canvas has them.",
+      "Groups now have Announcements, Discussions, Pages and Files, a New button for group discussions, and Message group.",
+      "Edit your own discussion replies, and follow a discussion to hear about new replies.",
+      "When a teacher invites you to a class, accept or decline it on the Classes page.",
+      "Apps your teacher adds to a class's Canvas menu are listed under Materials and open in Canvas.",
+      "A new cut of the Docket film: no white flashes, and every clip plays through.",
+      "Asking from search goes straight to the assistant without the page blinking in between.",
+    ],
+  },
+  {
+    version: "1.25.0",
+    date: "2026-11-02",
+    title: "Smoother everywhere",
+    summary: "Submitting, closing windows and switching pages were tuned frame by frame, and loading looks like Docket instead of white boxes.",
+    items: [
+      "Submitting an assignment now closes the writer first, shows your receipt, then closes the window, in that order.",
+      "Windows and pages fade out with a quick ease instead of lingering over what comes next.",
+      "Loading placeholders are frosted glass with a soft shimmer, not white blocks over your background.",
+      "The sidebar and workspace switcher no longer flash \"No classes yet\" or a question mark while loading.",
+      "Grades says how many scores are back for each class.",
+      "Docket checks for updates less often when a window is left open and unused, so it stays fast and free to run. Notifications still arrive as before.",
+    ],
+  },
+  {
+    version: "1.24.0",
+    date: "2026-10-30",
+    title: "Docket for Mac and iPhone",
+    summary: "Docket comes as a real app for Mac and iPhone, class grades were rebuilt, and the assistant got a new look.",
+    highlights: [
+      { icon: "phone", title: "Mac and iPhone apps", text: "Docket as its own app, with its own window, icon and notifications." },
+      { icon: "sparkles", title: "A new assistant", text: "A Siri-style ask bar that streams answers as they're written." },
+      { icon: "target", title: "Class grades", text: "Each class's grades put what you need first: where you stand and what's left." },
+    ],
+    items: [
+      "Docket is now an app for Mac and iPhone.",
+      "The assistant is a Siri-style ask bar with a thinking state, answers that stream in smoothly, and real headings instead of ### marks.",
+      "Class grades were rebuilt around what students check most.",
+      "On phones, open windows blur what's behind them, so they're easy to read.",
+      "Every animation was checked frame by frame on desktop and phone, and the glitchy ones were fixed.",
+      "Watch the Docket film from the landing page.",
+    ],
+  },
   {
     version: "1.23.1",
     date: "2026-10-28",
