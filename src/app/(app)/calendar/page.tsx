@@ -32,13 +32,16 @@ export default function CalendarPage() {
   const tz = timezone ?? "America/New_York";
   // Seven columns don't fit a phone, so until the student picks a view,
   // phones start on a single day and wider screens on the week.
-  const [chosenView, setView] = useState<View | null>(null);
+  // Search opens a date here with ?date=YYYY-MM-DD (read once, on arrival).
+  const [linked] = useState(() => (typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("date")));
+  const linkedDay = linked && /^\d{4}-\d{2}-\d{2}$/.test(linked) ? linked : null;
+  const [chosenView, setView] = useState<View | null>(linkedDay ? "day" : null);
   const narrow = useSyncExternalStore(subscribeNarrow, () => window.matchMedia(NARROW).matches, () => false);
   const view: View = chosenView ?? (narrow ? "day" : "week");
   // The chosen date is kept as a plain date and rebuilt in the student's
   // timezone every render — building it before the timezone had loaded left
   // the grid on New York time, three hours off the events.
-  const [anchorKey, setAnchorKey] = useState<string | null>(null);
+  const [anchorKey, setAnchorKey] = useState<string | null>(linkedDay);
   const anchor = anchorKey ? DateTime.fromISO(anchorKey, { zone: tz }) : DateTime.now().setZone(tz).startOf("day");
   const setAnchor = (next: DateTime | ((a: DateTime) => DateTime)) =>
     setAnchorKey((key) => (typeof next === "function" ? next(key ? DateTime.fromISO(key, { zone: tz }) : DateTime.now().setZone(tz).startOf("day")) : next).toISODate()!);

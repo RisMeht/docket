@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.26.1";
+export const VERSION = "1.26.2";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,20 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.26.2",
+    date: "2026-11-03",
+    title: "Search finds more, and finds it right",
+    summary: "Search now covers class files, class pages and calendar events, understands short forms and typos, and keeps numbers apart.",
+    items: [
+      "Find class files, class pages and calendar events from search, with new Files & pages and Calendar filters.",
+      "\"unit 3\" finds Unit 3, not Unit 4 or Unit 30.",
+      "Short forms work: \"hw 3\", \"ps 7\", \"chem lab\".",
+      "A small typo still finds the thing: \"calculs\" finds Calculus.",
+      "Short words no longer match inside other words, so \"lab\" doesn't bring up the syllabus.",
+      "Picking a calendar event in search opens that day on the Calendar.",
+    ],
+  },
   {
     version: "1.26.1",
     date: "2026-11-03",

@@ -38,6 +38,8 @@ import { useAssignments, useCourses, useTasks } from "@/lib/hooks";
 import { useInboxFeed, feedItemHref, type FeedItem } from "@/lib/inbox-feed";
 import { parseTask, describeDue } from "@/lib/parse-task";
 import { cn } from "@/lib/utils";
+import { searchScore } from "@/lib/search-score";
+import { openDocketTarget } from "@/components/docket-viewer";
 import type { AssignmentDTO, CourseDTO, NoteDTO, TaskDTO } from "@/lib/types";
 
 interface Props {
@@ -46,8 +48,13 @@ interface Props {
   onQuickAdd: () => void;
 }
 
-type Scope = "all" | "assignments" | "classes" | "inbox" | "notes" | "tasks" | "people";
-type Person = { id: string; name: string; role: string | null; courseId: string; course: { id: string; name: string; courseCode: string | null; color: string } };
+type Scope = "all" | "assignments" | "classes" | "materials" | "events" | "inbox" | "notes" | "tasks" | "people";
+type CourseRef = { id: string; name: string; courseCode: string | null; color: string };
+type Person = { id: string; name: string; role: string | null; courseId: string; course: CourseRef; score: number };
+type FileHit = { id: string; canvasId: string; displayName: string; contentType: string | null; course: CourseRef; score: number };
+type PageHit = { id: string; title: string; courseId: string; course: CourseRef; score: number };
+type EventHit = { id: string; title: string; startAt: string | null; allDay: boolean; location: string | null; course: CourseRef | null; source: "canvas" | "docket"; score: number };
+type ServerHits = { people: Person[]; files?: FileHit[]; pages?: PageHit[]; events?: EventHit[] };
 
 type Result =
   | { kind: "assignment"; key: string; score: number; a: AssignmentDTO }
@@ -55,7 +62,10 @@ type Result =
   | { kind: "note"; key: string; score: number; n: NoteDTO }
   | { kind: "class"; key: string; score: number; c: CourseDTO }
   | { kind: "inbox"; key: string; score: number; i: FeedItem }
-  | { kind: "person"; key: string; score: number; p: Person };
+  | { kind: "person"; key: string; score: number; p: Person }
+  | { kind: "file"; key: string; score: number; f: FileHit }
+  | { kind: "page"; key: string; score: number; pg: PageHit }
+  | { kind: "event"; key: string; score: number; e: EventHit };
 
 // Pages and features, with the words students actually use for them.
 // `ui:` entries open a section of Customize Docket instead of a route.
@@ -92,6 +102,8 @@ const SCOPES: { key: Scope; label: string }[] = [
   { key: "all", label: "All" },
   { key: "assignments", label: "Assignments" },
   { key: "classes", label: "Classes" },
+  { key: "materials", label: "Files & pages" },
+  { key: "events", label: "Calendar" },
   { key: "inbox", label: "Inbox" },
   { key: "notes", label: "Notes" },
   { key: "tasks", label: "Tasks" },
@@ -102,24 +114,9 @@ const SUGGESTIONS = ["What's due this week?", "What should I work on first?", "S
 const RECENT_KEY = "docket-recent-searches";
 const QUESTION = /\?\s*$|^(what|whats|what's|when|where|which|who|how|why|should|do|does|did|can|could|is|are|am|summari[sz]e|explain|help|plan|tell|give)\b/i;
 
-/** Favor phrase/title matches, then reward coverage of the words the
- * student typed. Diacritics and punctuation never block a useful result. */
-function score(text: string | null | undefined, q: string): number {
-  if (!text) return 0;
-  const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-  const t = normalize(text);
-  const query = normalize(q);
-  if (!query) return 0;
-  if (t === query) return 130;
-  if (t.includes(query)) return t.startsWith(query) ? 112 : 88;
-  const terms = [...new Set(query.split(" ").filter((term) => term.length > 1 && !["the", "a", "an", "for", "to", "of", "in", "on", "and", "or", "is", "was", "can", "you", "your", "my", "me", "please", "tell", "show", "get", "do", "does", "did", "how", "what", "which", "who", "about", "need", "should", "could", "would", "check", "anything", "any"].includes(term)))];
-  if (!terms.length) return 0;
-  const words = t.split(" ");
-  const found = terms.filter((term) => words.some((word) => word.startsWith(term) || (term.length >= 4 && word.includes(term))));
-  const coverage = found.length / terms.length;
-  if (!found.length || (terms.length > 2 && coverage < 0.5)) return 0;
-  return Math.round(coverage * 72 + found.length * 7);
-}
+// Phrase and title matches first, then word coverage; numbers, short forms
+// ("hw 3") and small typos are understood. See lib/search-score.
+const score = searchScore;
 
 function Highlight({ text, q }: { text: string; q: string }) {
   const i = q ? text.toLowerCase().indexOf(q) : -1;
@@ -170,7 +167,7 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
   const retainedNotes = useLastDefined(notesData);
   const stableNotes = open ? notesData : retainedNotes;
   const q = query.trim().toLowerCase();
-  const { data: peopleData } = useSWR<{ people: Person[] }>(open && q.length >= 2 && (scope === "all" || scope === "people") ? `/api/search?q=${encodeURIComponent(q)}` : null, fetcher, { keepPreviousData: true });
+  const { data: peopleData } = useSWR<ServerHits>(open && q.length >= 2 && ["all", "people", "materials", "events"].includes(scope) ? `/api/search?q=${encodeURIComponent(q)}` : null, fetcher, { keepPreviousData: true });
   const retainedPeople = useLastDefined(peopleData);
   const stablePeople = open ? peopleData : retainedPeople;
   const tz = timezone ?? "America/New_York";
@@ -217,7 +214,12 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
         const s = Math.max(score(n.title, q), score(n.body, q) * 0.5);
         if (s) out.push({ kind: "note", key: `n:${n.id}`, score: s, n });
       }
-    if (want("people")) for (const p of stablePeople?.people ?? []) out.push({ kind: "person", key: `p:${p.id}`, score: score(p.name, q) * 0.8, p });
+    if (want("people")) for (const p of stablePeople?.people ?? []) out.push({ kind: "person", key: `p:${p.id}`, score: p.score * 0.8, p });
+    if (want("materials")) {
+      for (const f of stablePeople?.files ?? []) out.push({ kind: "file", key: `f:${f.id}`, score: f.score * 0.9, f });
+      for (const pg of stablePeople?.pages ?? []) out.push({ kind: "page", key: `pg:${pg.id}`, score: pg.score * 0.9, pg });
+    }
+    if (want("events")) for (const e of stablePeople?.events ?? []) out.push({ kind: "event", key: `e:${e.id}`, score: e.score * 0.85, e });
     return out.sort((x, y) => y.score - x.score).slice(0, scope === "all" ? 24 : 50);
   }, [q, scope, assignments, courses, feed, tasks, stableNotes, stablePeople]);
 
@@ -257,6 +259,17 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
     if (r.kind === "inbox") return go(r.i.kind === "comment" ? feedItemHref(r.i, pathname) : `/inbox?item=${r.i.id}`);
     if (r.kind === "task") return go("/today");
     if (r.kind === "note") return go("/notes");
+    if (r.kind === "file") {
+      if (q) saveRecent(query.trim());
+      close();
+      return openDocketTarget({ kind: "file", fileId: r.f.canvasId, name: r.f.displayName });
+    }
+    if (r.kind === "page") {
+      if (q) saveRecent(query.trim());
+      close();
+      return openDocketTarget({ kind: "page", courseId: r.pg.courseId, pageId: r.pg.id, title: r.pg.title });
+    }
+    if (r.kind === "event") return go(r.e.startAt ? `/calendar?date=${DateTime.fromISO(r.e.startAt).setZone(tz).toISODate()}` : "/calendar");
     return go(`/courses/${r.p.courseId}?tab=people`);
   }
 
@@ -472,7 +485,7 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
                       {results.length === 0 && matchingPages.length === 0 && (
                         <div className="mx-2 my-3 rounded-2xl border border-border/60 bg-surface/45 px-4 py-5 text-center">
                           <p className="text-[14px] font-medium text-foreground">No matches yet</p>
-                          <p className="mt-1 text-[12px] text-foreground-muted">Try a class name, a shorter phrase, or ask Docket to search course materials and teacher posts.</p>
+                          <p className="mt-1 text-[12px] text-foreground-muted">Try a class name or a shorter phrase, or press Tab to ask Docket.</p>
                         </div>
                       )}
                       <Command.Group heading="Actions">
@@ -544,7 +557,7 @@ function ItemText({ title, meta }: { title: ReactNode; meta?: ReactNode }) {
   );
 }
 
-const KIND_LABEL: Record<Result["kind"], string> = { assignment: "Assignment", task: "Task", note: "Note", class: "Class", inbox: "Inbox", person: "Person" };
+const KIND_LABEL: Record<Result["kind"], string> = { assignment: "Assignment", task: "Task", note: "Note", class: "Class", inbox: "Inbox", person: "Person", file: "File", page: "Class page", event: "Event" };
 
 function ResultRow({ r, q, tz }: { r: Result; q: string; tz: string }) {
   const due = (iso: string | null) => (iso ? DateTime.fromISO(iso).setZone(tz).toRelative() : null);
@@ -571,6 +584,18 @@ function ResultRow({ r, q, tz }: { r: Result; q: string; tz: string }) {
     icon = <ResultIcon color={r.n.course?.color}><FileText className="size-4" /></ResultIcon>;
     title = r.n.title;
     meta = r.n.body.slice(0, 80) || "Note";
+  } else if (r.kind === "file") {
+    icon = <ResultIcon color={r.f.course.color}><FileText className="size-4" /></ResultIcon>;
+    title = r.f.displayName;
+    meta = r.f.course.courseCode ?? r.f.course.name;
+  } else if (r.kind === "page") {
+    icon = <ResultIcon color={r.pg.course.color}><BookOpen className="size-4" /></ResultIcon>;
+    title = r.pg.title;
+    meta = `Page · ${r.pg.course.courseCode ?? r.pg.course.name}`;
+  } else if (r.kind === "event") {
+    icon = <ResultIcon color={r.e.course?.color}><CalendarRange className="size-4" /></ResultIcon>;
+    title = r.e.title;
+    meta = [r.e.startAt && DateTime.fromISO(r.e.startAt).setZone(tz).toFormat(r.e.allDay ? "ccc, LLL d" : "ccc, LLL d · h:mm a"), r.e.course?.courseCode ?? r.e.course?.name ?? (r.e.source === "docket" ? "Your event" : null)].filter(Boolean).join(" · ");
   } else {
     icon = <ResultIcon color={r.p.course.color}><UserRound className="size-4" /></ResultIcon>;
     title = r.p.name;
@@ -588,8 +613,8 @@ function ResultRow({ r, q, tz }: { r: Result; q: string; tz: string }) {
 function Preview({ r, tz, onOpen }: { r: Result; tz: string; onOpen: () => void }) {
   const strip = (html: string | null) => (html ?? "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
   const color =
-    r.kind === "assignment" ? r.a.course.color : r.kind === "class" ? r.c.color : r.kind === "inbox" ? r.i.course?.color : r.kind === "person" ? r.p.course.color : r.kind === "note" ? r.n.course?.color : undefined;
-  const title = r.kind === "assignment" ? r.a.name : r.kind === "class" ? r.c.name : r.kind === "inbox" ? r.i.title : r.kind === "task" ? r.t.title : r.kind === "note" ? r.n.title : r.p.name;
+    r.kind === "assignment" ? r.a.course.color : r.kind === "class" ? r.c.color : r.kind === "inbox" ? r.i.course?.color : r.kind === "person" ? r.p.course.color : r.kind === "note" ? r.n.course?.color : r.kind === "file" ? r.f.course.color : r.kind === "page" ? r.pg.course.color : r.kind === "event" ? r.e.course?.color : undefined;
+  const title = r.kind === "assignment" ? r.a.name : r.kind === "class" ? r.c.name : r.kind === "inbox" ? r.i.title : r.kind === "task" ? r.t.title : r.kind === "note" ? r.n.title : r.kind === "file" ? r.f.displayName : r.kind === "page" ? r.pg.title : r.kind === "event" ? r.e.title : r.p.name;
   const facts: string[] = [];
   let body = "";
   if (r.kind === "assignment") {
@@ -611,6 +636,15 @@ function Preview({ r, tz, onOpen }: { r: Result; tz: string; onOpen: () => void 
     body = r.t.description ?? "";
   } else if (r.kind === "note") {
     body = r.n.body;
+  } else if (r.kind === "file") {
+    facts.push(r.f.course.name);
+    if (r.f.contentType) facts.push(r.f.contentType.split("/").pop()!.toUpperCase().slice(0, 8));
+  } else if (r.kind === "page") {
+    facts.push(r.pg.course.name);
+  } else if (r.kind === "event") {
+    if (r.e.startAt) facts.push(DateTime.fromISO(r.e.startAt).setZone(tz).toFormat(r.e.allDay ? "ccc, LLL d" : "ccc, LLL d · h:mm a"));
+    if (r.e.location) facts.push(r.e.location);
+    if (r.e.course) facts.push(r.e.course.name);
   } else {
     facts.push(r.p.role === "teacher" ? "Teacher" : r.p.role ?? "Classmate", r.p.course.name);
   }
