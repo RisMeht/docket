@@ -1,10 +1,12 @@
 "use client";
 
-import { AlertTriangle, Bug, KeyRound, Mail, Megaphone, MessagesSquare, Power, Sparkles, Zap } from "@/components/icons";
+import { AlertTriangle, Bug, KeyRound, Mail, Megaphone, MessagesSquare, Sparkles, Zap } from "@/components/icons";
 import { RELEASES, VERSION } from "@/lib/changelog";
 import Link from "next/link";
 import { Bars, Card, Chip, Dot, Empty, Initials, Kpi, pageName, timeAgo } from "@/components/admin/ui";
 import { useAnalytics, useOverview } from "@/components/admin/data";
+import useSWR from "swr";
+import { fetcher } from "@/lib/types";
 
 export function OverviewSection({ openUser, go }: { openUser: (id: string) => void; go: (section: string) => void }) {
   const { data } = useAnalytics();
@@ -67,8 +69,8 @@ export function OverviewSection({ openUser, go }: { openUser: (id: string) => vo
           { label: "Announce release", icon: Sparkles, run: () => { try { sessionStorage.setItem("docket-admin-template", "release"); } catch {} go("broadcasts"); } },
           { label: "Message", icon: MessagesSquare, run: () => go("messages") },
           { label: "Send an email", icon: Mail, run: () => go("email") },
-          { label: "Who's online", icon: Zap, run: () => go("live") },
-          { label: "Switches", icon: Power, run: () => go("site") },
+          { label: "Watch live", icon: Zap, run: () => go("watch") },
+          { label: "Who's slipping", icon: AlertTriangle, run: () => go("retention") },
         ].map((a) => (
           <button key={a.label} onClick={a.run} className="admin-card flex items-center gap-2.5 rounded-[16px] border border-border/70 bg-surface px-3.5 py-3 text-left text-[13px] font-semibold text-foreground shadow-[var(--shadow-sm)] transition-[transform,border-color] duration-200 hover:border-border-strong active:scale-[0.97]">
             <span className="flex size-8 shrink-0 items-center justify-center rounded-[10px] bg-accent-soft text-accent">
@@ -140,6 +142,8 @@ export function OverviewSection({ openUser, go }: { openUser: (id: string) => vo
           )}
         </Card>
       </div>
+
+      <OwnerPulse go={go} openUser={openUser} />
 
       <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-4">
         <Card title="Most used pages, 7 days">
@@ -214,6 +218,72 @@ export function OverviewSection({ openUser, go }: { openUser: (id: string) => vo
           </div>
         </Card>
       </div>
+    </div>
+  );
+}
+
+type PulseFeed = { feed: { at: string; kind: string; userId: string; name: string; text: string; path?: string }[] };
+type PulseRetention = { segments: { id: string; n: number }[]; people: { id: string; name: string; segment: string; d7: number; prev7: number; lastActiveAt: string | null }[]; averageScore: number };
+
+/** The live feed (work and joins, not page opens) beside who's slipping. */
+function OwnerPulse({ go, openUser }: { go: (section: string) => void; openUser: (id: string) => void }) {
+  const { data: watch } = useSWR<PulseFeed>("/api/admin/watch?hours=24", fetcher, { refreshInterval: 30_000 });
+  const { data: ret } = useSWR<PulseRetention>("/api/admin/retention", fetcher, { refreshInterval: 5 * 60_000 });
+  const events = (watch?.feed ?? []).filter((f) => f.kind !== "page").slice(0, 8);
+  const slipping = (ret?.people ?? []).filter((p) => p.segment === "slipping").sort((a, b) => b.prev7 - a.prev7).slice(0, 5);
+  const n = (id: string) => ret?.segments.find((x) => x.id === id)?.n ?? 0;
+  return (
+    <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
+      <Card title="Happening now" action={<button onClick={() => go("watch")} className="text-[12px] font-semibold text-accent">Open Watch</button>}>
+        {!watch ? (
+          <div className="h-40 animate-pulse rounded-[14px] bg-overlay-hover" />
+        ) : events.length === 0 ? (
+          <Empty>Quiet so far today.</Empty>
+        ) : (
+          <ul className="flex flex-col gap-0.5">
+            {events.map((f, i) => (
+              <li key={i}>
+                <button onClick={() => openUser(f.userId)} className="flex w-full items-center gap-2.5 rounded-[10px] px-2 py-1.5 text-left text-[13px] hover:bg-overlay-hover">
+                  <span className="w-12 shrink-0 text-[11px] tabular-nums text-foreground-subtle">{timeAgo(f.at).replace(" ago", "")}</span>
+                  <b className="shrink-0 font-semibold text-foreground">{f.name}</b>
+                  <span className="min-w-0 flex-1 truncate text-foreground-muted">{f.text}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+      <Card title={<span className="flex items-center gap-2">Retention {ret && <Chip tone={ret.averageScore >= 50 ? "good" : ret.averageScore >= 25 ? "warn" : "bad"}>health {ret.averageScore}</Chip>}</span>} action={<button onClick={() => go("retention")} className="text-[12px] font-semibold text-accent">Open Retention</button>}>
+        {!ret ? (
+          <div className="h-40 animate-pulse rounded-[14px] bg-overlay-hover" />
+        ) : (
+          <>
+            <div className="mb-3 grid grid-cols-4 gap-2 text-center">
+              {[["Power", n("power"), "text-success"], ["Regular", n("regular"), "text-accent"], ["Slipping", n("slipping"), "text-warning"], ["Quiet", n("churned") + n("never"), "text-danger"]].map(([label, v, c]) => (
+                <div key={label as string} className="rounded-[12px] bg-overlay-hover py-2">
+                  <p className={`text-[20px] font-semibold tabular-nums ${c}`}>{v}</p>
+                  <p className="text-[11px] text-foreground-muted">{label}</p>
+                </div>
+              ))}
+            </div>
+            {slipping.length === 0 ? (
+              <Empty>Nobody is slipping right now.</Empty>
+            ) : (
+              <ul className="flex flex-col gap-0.5">
+                {slipping.map((p) => (
+                  <li key={p.id}>
+                    <button onClick={() => openUser(p.id)} className="flex w-full items-center gap-2.5 rounded-[10px] px-2 py-1.5 text-left text-[13px] hover:bg-overlay-hover">
+                      <Initials name={p.name} className="size-7 text-[11px]" />
+                      <span className="min-w-0 flex-1 truncate font-medium text-foreground">{p.name}</span>
+                      <span className="text-[12px] text-foreground-muted">{p.prev7}→{p.d7} days</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
+        )}
+      </Card>
     </div>
   );
 }

@@ -328,3 +328,24 @@ export async function moveTier(userId: string, delta: 1 | -1): Promise<{ from: n
   );
   return { from, to };
 }
+
+/** Every board of the latest week, for the admin's league view: full names
+ * (from User), tiers and groups in order, XP high to low. */
+export async function adminBoards(): Promise<{ week: string | null; boards: { tier: number; tierName: string; grp: number; up: number; down: number; members: { userId: string; name: string; xp: number; updatedAt: string }[] }[] }> {
+  await ensure();
+  const latestWeek = await prisma.$queryRawUnsafe<{ week: string | null }[]>(`SELECT MAX("week") AS "week" FROM "RewardBoard"`);
+  const week = latestWeek[0]?.week ?? null;
+  if (!week) return { week: null, boards: [] };
+  const all = await prisma.$queryRawUnsafe<Row[]>(`SELECT * FROM "RewardBoard" WHERE "week" = ${ph(1)} ORDER BY "tier" DESC, "grp" ASC, "xp" DESC, "updatedAt" ASC`, week);
+  const users = await prisma.user.findMany({ where: { id: { in: all.map((r) => r.userId) } }, select: { id: true, name: true } });
+  const names = new Map(users.map((u) => [u.id, u.name]));
+  const boards = new Map<string, { tier: number; tierName: string; grp: number; up: number; down: number; members: { userId: string; name: string; xp: number; updatedAt: string }[] }>();
+  for (const r of all) {
+    const tier = num(r.tier), grp = num(r.grp);
+    const k = `${tier}:${grp}`;
+    if (!boards.has(k)) boards.set(k, { tier, tierName: LEAGUES[tier]?.name ?? `Tier ${tier}`, grp, up: 0, down: 0, members: [] });
+    boards.get(k)!.members.push({ userId: r.userId, name: names.get(r.userId) ?? r.name, xp: num(r.xp), updatedAt: r.updatedAt });
+  }
+  for (const b of boards.values()) Object.assign(b, leagueMoves(b.members.length, b.tier));
+  return { week, boards: [...boards.values()] };
+}

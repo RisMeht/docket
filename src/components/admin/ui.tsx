@@ -41,9 +41,26 @@ export function pageName(path: string | null | undefined): string {
     "/everything": "Everything",
     "/onboarding": "Onboarding",
     "/admin": "Admin",
+    "/groups": "Groups",
+    "/courses": "Classes",
+    "/rewards": "Rewards",
+    "/more": "More",
+    "/files": "My files",
+    "/activity": "Recent activity",
+    "/office-hours": "Office hours",
+    "/starred": "Starred",
+    "/completed": "Done",
+    "/hidden": "Hidden",
+    "/updates": "What's new",
+    "/": "Landing page",
+    "/login": "Log in",
+    "/signup": "Sign up",
   };
   if (map[p]) return map[p] + (path.includes("assignment=") ? " · assignment" : "");
-  if (p.startsWith("/courses/")) return "Class page";
+  if (p.startsWith("/courses/")) {
+    const tab = path.match(/[?&]tab=([a-z]+)/)?.[1];
+    return `Class page${tab ? ` · ${tab}` : ""}${path.includes("assignment=") ? " · assignment" : ""}`;
+  }
   if (p.startsWith("/onboarding")) return "Onboarding";
   return p;
 }

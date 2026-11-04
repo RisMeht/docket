@@ -4,12 +4,14 @@ import { Fragment, Suspense, useCallback, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { LayoutDashboard, Zap, Users, MessagesSquare, Megaphone, BarChart3, Mail, Bug, Sparkles, Power, ScrollText, Search, ShieldCheck, ArrowLeft, Star, Layers, Heart } from "@/components/icons";
+import { LayoutDashboard, Zap, Users, MessagesSquare, Megaphone, BarChart3, Mail, Bug, Sparkles, Power, ScrollText, Search, ArrowLeft, Star, Layers, Heart, Eye, TrendingUp, Crown } from "@/components/icons";
 import { DocketWordmark } from "@/components/logo";
 import { cn } from "@/lib/utils";
 import { OverviewSection } from "@/components/admin/overview";
 import { HealthSection } from "@/components/admin/health";
-import { LiveSection } from "@/components/admin/live";
+import { WatchSection } from "@/components/admin/watch";
+import { RetentionSection } from "@/components/admin/retention";
+import { LeaguesSection } from "@/components/admin/leagues";
 import { UsersSection } from "@/components/admin/users";
 import { UserDrawer } from "@/components/admin/user-drawer";
 import { MessagesSection } from "@/components/admin/messages";
@@ -22,24 +24,29 @@ import { FeaturesSection, GuidesSection, RewardsSection } from "@/components/adm
 import { CommandK } from "@/components/admin/command-k";
 import { useAnalytics, useOverview } from "@/components/admin/data";
 
-// Grouped by what you're there to do, so the rail reads as five short lists.
+// Grouped by what you're there to do: run it, know the students, talk to
+// them, the game, the product, and the switches.
 const SECTIONS = [
-  { id: "overview", group: "Today", label: "Overview", icon: LayoutDashboard, desc: "What needs you right now." },
-  { id: "health", group: "Today", label: "Health", icon: Heart, desc: "Signups, Canvas connections, coursework and reach at a glance." },
-  { id: "live", group: "Today", label: "Live", icon: Zap, desc: "Who has Docket open this minute, and where." },
+  { id: "overview", group: "Command", label: "Overview", icon: LayoutDashboard, desc: "Everything that matters right now, on one screen." },
+  { id: "watch", group: "Command", label: "Watch", icon: Eye, desc: "Who's in Docket this minute, everything they're doing, and Spectate to follow anyone live." },
+  { id: "health", group: "Command", label: "Health", icon: Heart, desc: "Signups, Canvas connections, coursework and reach at a glance." },
   { id: "users", group: "Students", label: "Students", icon: Users, desc: "Everyone, searchable. Click anyone for the full picture." },
-  { id: "messages", group: "Students", label: "Messages", icon: MessagesSquare, desc: "Private conversations. Students can reply from Docket." },
-  { id: "feedback", group: "Students", label: "Feedback", icon: Bug, desc: "Bug reports sent from inside the app." },
-  { id: "broadcasts", group: "Reach out", label: "Broadcasts", icon: Megaphone, desc: "Pop-ups, banners and urgent notices, targeted and scheduled." },
-  { id: "email", group: "Reach out", label: "Email", icon: Mail, desc: "Designed emails to everyone, a segment, or hand-picked students." },
-  { id: "analytics", group: "Growth", label: "Analytics", icon: BarChart3, desc: "Retention, cohorts and usage in depth." },
-  { id: "features", group: "Growth", label: "Features", icon: Layers, desc: "Which parts of Docket students actually use." },
-  { id: "rewards", group: "Growth", label: "Rewards", icon: Sparkles, desc: "Streaks, levels, badges, the shop and this week's leagues." },
-  { id: "guides", group: "Growth", label: "Guides", icon: Star, desc: "Your loyal students: promote them and hear their ideas." },
-  { id: "ai", group: "System", label: "AI usage", icon: Sparkles, desc: "Assistant questions, tokens and cost." },
+  { id: "retention", group: "Students", label: "Retention", icon: TrendingUp, desc: "Who's sticking, who's slipping and who's gone quiet, with a health score for everyone." },
+  { id: "guides", group: "Students", label: "Guides", icon: Star, desc: "Your loyal students: promote them and hear their ideas." },
+  { id: "messages", group: "Talk", label: "Messages", icon: MessagesSquare, desc: "Private conversations. Students can reply from Docket." },
+  { id: "feedback", group: "Talk", label: "Feedback", icon: Bug, desc: "Bug reports sent from inside the app." },
+  { id: "broadcasts", group: "Talk", label: "Broadcasts", icon: Megaphone, desc: "Pop-ups, banners and urgent notices, targeted and scheduled." },
+  { id: "email", group: "Talk", label: "Email", icon: Mail, desc: "Designed emails to everyone, a segment, or hand-picked students." },
+  { id: "leagues", group: "Game", label: "Leagues", icon: Crown, desc: "Every league this week, live, with owner moves up and down." },
+  { id: "rewards", group: "Game", label: "Rewards", icon: Sparkles, desc: "Streaks, levels, badges and the shop." },
+  { id: "analytics", group: "Product", label: "Analytics", icon: BarChart3, desc: "Usage, cohorts and day-by-day numbers in depth." },
+  { id: "features", group: "Product", label: "Features", icon: Layers, desc: "Which parts of Docket students actually use." },
+  { id: "ai", group: "Product", label: "AI usage", icon: Zap, desc: "Assistant questions, tokens and cost." },
   { id: "site", group: "System", label: "Site", icon: Power, desc: "Switches, maintenance mode and accounts." },
   { id: "audit", group: "System", label: "Audit log", icon: ScrollText, desc: "A record of every admin action." },
 ] as const;
+// Old links (and muscle memory) for sections that were renamed.
+const RENAMED: Record<string, string> = { live: "watch" };
 type SectionId = (typeof SECTIONS)[number]["id"];
 
 export default function AdminPage() {
@@ -54,7 +61,8 @@ function Admin() {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
-  const section = (SECTIONS.find((s) => s.id === params.get("s"))?.id ?? "overview") as SectionId;
+  const asked = params.get("s");
+  const section = (SECTIONS.find((s) => s.id === (asked && RENAMED[asked] ? RENAMED[asked] : asked))?.id ?? "overview") as SectionId;
   const userId = params.get("u");
   const [kOpen, setKOpen] = useState(false);
   const [preset, setPreset] = useState<{ ids: string[]; n: number } | null>(null);
@@ -84,7 +92,7 @@ function Admin() {
 
   const meta = SECTIONS.find((s) => s.id === section)!;
   const badge: Partial<Record<SectionId, number>> = {
-    live: data?.live.people,
+    watch: data?.live.people,
     messages: ov?.attention.unreadReplies,
     feedback: ov?.attention.openBugs,
   };
@@ -94,8 +102,8 @@ function Admin() {
       <aside className="admin-rail sticky top-0 hidden h-dvh w-[248px] shrink-0 flex-col gap-1 border-r border-border px-3 py-4 lg:flex">
         <div className="mb-3 flex items-center gap-2 px-2">
           <DocketWordmark size={21} />
-          <span className="flex items-center gap-1 rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent">
-            <ShieldCheck className="size-3" /> Admin
+          <span className="flex items-center gap-1 rounded-full bg-gradient-to-r from-amber-300 to-orange-400 px-2 py-0.5 text-[11px] font-semibold text-amber-950">
+            <Crown className="size-3" /> Owner
           </span>
         </div>
         <button onClick={() => setKOpen(true)} className="glass-field mb-2 flex h-9 items-center gap-2 rounded-[12px] px-3 text-[13px] text-foreground-subtle">
@@ -116,7 +124,7 @@ function Admin() {
               <s.icon className={cn("relative size-4", section === s.id && "text-accent")} />
               <span className="relative">{s.label}</span>
               {!!badge[s.id] && (
-                <span className={cn("relative ml-auto rounded-full px-1.5 py-px text-[11px] font-semibold tabular-nums", s.id === "live" ? "bg-success/15 text-success" : "bg-accent text-accent-foreground")}>{badge[s.id]}</span>
+                <span className={cn("relative ml-auto rounded-full px-1.5 py-px text-[11px] font-semibold tabular-nums", s.id === "watch" ? "bg-success/15 text-success" : "bg-accent text-accent-foreground")}>{badge[s.id]}</span>
               )}
             </button>
           </Fragment>))}
@@ -158,7 +166,9 @@ function Admin() {
             <motion.div key={section} initial={{ y: 10 }} animate={{ y: 0 }} exit={{ y: -6 }} transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}>
               {section === "overview" && <OverviewSection openUser={openUser} go={go} />}
               {section === "health" && <HealthSection go={go} openUser={openUser} />}
-              {section === "live" && <LiveSection openUser={openUser} />}
+              {section === "watch" && <WatchSection openUser={openUser} />}
+              {section === "retention" && <RetentionSection openUser={openUser} onBulk={toCompose} />}
+              {section === "leagues" && <LeaguesSection openUser={openUser} />}
               {section === "users" && <UsersSection openUser={openUser} onBulk={toCompose} />}
               {section === "messages" && <MessagesSection key={preset?.n ?? 0} preset={preset?.ids ?? null} />}
               {section === "broadcasts" && <BroadcastsSection key={preset?.n ?? 0} preset={preset?.ids ?? null} />}
