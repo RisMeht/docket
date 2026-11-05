@@ -1,5 +1,6 @@
 import { SignJWT, jwtVerify } from "jose";
 import { createHash } from "node:crypto";
+import { AsyncLocalStorage } from "node:async_hooks";
 import bcrypt from "bcryptjs";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
@@ -115,7 +116,22 @@ export async function getSessionUserId(): Promise<string | null> {
  * signed out everywhere this is used, not just blocked from mutations.
  * Callers decide whether to redirect or respond 401.
  */
+// /api/batch answers many reads in one request; they share one account
+// lookup instead of each reading the account again.
+type CurrentUser = Awaited<ReturnType<typeof lookupCurrentUser>>;
+const shared = new AsyncLocalStorage<{ user?: Promise<CurrentUser> }>();
+export function withSharedUser<T>(run: () => Promise<T>): Promise<T> {
+  return shared.run({}, run);
+}
+
 export async function getCurrentUser() {
+  const scope = shared.getStore();
+  if (!scope) return lookupCurrentUser();
+  scope.user ??= lookupCurrentUser();
+  return scope.user;
+}
+
+async function lookupCurrentUser() {
   const session = await getSession();
   if (!session) return null;
   const user = await prisma.user.findUnique({ where: { id: session.userId } });

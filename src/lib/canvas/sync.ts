@@ -74,7 +74,9 @@ export async function upsertCoursesAndAssignments(
   // courseId -> Docket Course.id, needed to scope assignment upserts
   const courseIdMap = new Map<number, string>();
 
-    const storedCourses = await prisma.course.findMany({ where: { userId } });
+    // Syllabi aren't read back to compare (each is a page of HTML, and this
+    // runs every light sync): the database compares them itself below.
+    const storedCourses = await prisma.course.findMany({ where: { userId }, omit: { syllabusBody: true } });
     const storedByCanvasId = new Map(storedCourses.map((c) => [c.canvasId, c]));
     const courseRows = [];
     for (const cc of canvasCourses) {
@@ -105,9 +107,21 @@ export async function upsertCoursesAndAssignments(
         syllabusBody: cc.syllabus_body ?? null,
       });
     }
-    const coursePlan = planWrites(storedCourses, courseRows, (r) => r.canvasId);
+    const coursePlan = planWrites(storedCourses, courseRows, (r) => r.canvasId, (r) => without(r, "syllabusBody"));
     const newCourses = coursePlan.creates.length ? await prisma.course.createManyAndReturn({ data: coursePlan.creates }) : [];
     await runBatched(coursePlan.updates.map(([id, data]) => prisma.course.update({ where: { id }, data })));
+    // Each syllabus goes to the database, which only writes it if it changed,
+    // so nothing has to be read back out to find that out.
+    const fresh = new Set(newCourses.map((c) => c.canvasId));
+    await runBatched(
+      courseRows
+        .filter((row) => !fresh.has(row.canvasId))
+        .map((row) =>
+          row.syllabusBody == null
+            ? prisma.course.updateMany({ where: { userId, canvasId: row.canvasId, syllabusBody: { not: null } }, data: { syllabusBody: null } })
+            : prisma.course.updateMany({ where: { userId, canvasId: row.canvasId, OR: [{ syllabusBody: null }, { syllabusBody: { not: row.syllabusBody } }] }, data: { syllabusBody: row.syllabusBody } })
+        )
+    );
     created += newCourses.length;
     updated += coursePlan.updates.length;
     for (const c of [...storedCourses, ...newCourses]) {

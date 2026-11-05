@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireUser, handleApiError, jsonError } from "@/lib/api-helpers";
 import { BATCHABLE } from "@/lib/batch-paths";
+import { withSharedUser } from "@/lib/auth";
 import { GET as me } from "@/app/api/auth/me/route";
 import { GET as assignments } from "@/app/api/assignments/route";
 import { GET as courses } from "@/app/api/courses/route";
@@ -39,6 +40,10 @@ const ROUTES: Record<(typeof BATCHABLE)[number], Handler> = {
 };
 
 export async function POST(request: NextRequest) {
+  return withSharedUser(() => answer(request));
+}
+
+async function answer(request: NextRequest) {
   try {
     await requireUser();
     const body = (await request.json().catch(() => null)) as { urls?: unknown } | null;
