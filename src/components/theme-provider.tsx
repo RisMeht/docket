@@ -1,5 +1,7 @@
 "use client";
 
+import { saveLookSoon } from "@/lib/look-client";
+import { applyAccent, getAccent } from "@/lib/appearance-prefs";
 import { SIDEBAR_INIT_SCRIPT } from "@/lib/sidebar-settings";
 import { DISPLAY_INIT_SCRIPT } from "@/lib/display-settings";
 import { flushSync } from "react-dom";
@@ -60,6 +62,9 @@ function clearCustomThemeOverrides() {
   root.removeProperty("--accent-hover");
   root.removeProperty("--accent-soft");
   root.removeProperty("--accent-ring");
+  // A custom background's colors are gone; the accent you picked stays.
+  const accent = getAccent();
+  if (accent) applyAccent(accent);
 }
 
 export function readStoredCustomTheme(): ExtractedTheme | null {
@@ -220,6 +225,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   function applyTheme(next: Theme) {
     setThemeState(next);
     localStorage.setItem(STORAGE_KEY, next);
+    saveLookSoon();
     document.documentElement.setAttribute("data-theme", next);
   }
 
@@ -231,6 +237,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     crossfade(() => {
       setSceneState(next);
       localStorage.setItem(SCENE_STORAGE_KEY, next);
+      saveLookSoon();
       document.documentElement.setAttribute("data-scene", next);
       if (next !== "custom") clearCustomThemeOverrides();
       else if (customTheme) applyCustomTheme(customTheme);

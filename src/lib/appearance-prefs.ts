@@ -4,6 +4,8 @@
  * (paused) backgrounds. Stored per browser; applied before first paint by
  * THEME_INIT_SCRIPT, and live by these helpers. */
 
+import { saveLookSoon } from "@/lib/look-client";
+
 export const ACCENT_KEY = "docket-accent";
 export const STILL_KEY = "docket-still";
 
@@ -37,6 +39,7 @@ export function setAccent(hex: string | null) {
     else localStorage.removeItem(ACCENT_KEY);
   } catch {}
   applyAccent(hex);
+  saveLookSoon();
 }
 
 export function getStill(): boolean {
@@ -53,4 +56,5 @@ export function setStill(still: boolean) {
     else localStorage.removeItem(STILL_KEY);
   } catch {}
   document.documentElement.toggleAttribute("data-still", still);
+  saveLookSoon();
 }

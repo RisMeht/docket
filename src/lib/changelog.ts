@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.26.4";
+export const VERSION = "1.26.5";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,17 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.26.5",
+    date: "2026-11-04",
+    title: "Your look follows you",
+    summary: "Your background, light or dark mode, accent color and display settings are saved to your account, so they come back on any browser.",
+    items: [
+      "Your background, light or dark mode, accent color and Customize Docket settings are saved to your account.",
+      "Signing in on a new browser, or one that cleared its data, brings your look back instead of starting from the default.",
+      "Picking a new background no longer resets your accent color until you reload.",
+    ],
+  },
   {
     version: "1.26.4",
     date: "2026-11-04",

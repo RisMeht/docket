@@ -28,6 +28,7 @@ export function useMe() {
       workspaceAppearance?: WorkspaceAppearance;
       inWorkspaceGroup: boolean;
       createdAt?: string;
+      look?: import("@/lib/saved-look").SavedLook | null;
       sharedViewer?: { id: string; name: string } | null;
     } | null;
     canvasConnection: {

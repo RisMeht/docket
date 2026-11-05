@@ -23,6 +23,7 @@ import { IcsWarmup } from "@/components/calendar/ics-warmup";
 import { SubmissionsWarmup } from "@/components/assignment/submissions-warmup";
 import { TestSiteBadge } from "@/components/test-site-badge";
 import { AppearanceSync } from "@/components/appearance-sync";
+import { LookSync } from "@/components/look-sync";
 import { SharedWorkspaceBar, WorkspaceThemeSync } from "@/components/workspace/workspace-sync";
 import { MaintenanceScreen } from "@/components/maintenance-screen";
 import { getSiteSettings } from "@/lib/site-settings";
@@ -100,6 +101,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       <SubmissionsWarmup />
       <TestSiteBadge />
       <AppearanceSync />
+      <LookSync />
       <WorkspaceThemeSync />
       <AppRuntime />
       <PullToRefresh />

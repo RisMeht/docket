@@ -1,4 +1,5 @@
 import { guideSinceFromJson } from "@/lib/guide";
+import { lookFromJson } from "@/lib/saved-look";
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { isAdminEmail } from "@/lib/admin";
@@ -53,6 +54,7 @@ export async function GET() {
       workspaceAppearance: parseAppearance(user.workspaceEmoji),
       inWorkspaceGroup: Boolean(user.workspaceGroupId),
       createdAt: user.createdAt,
+      look: lookFromJson(user.workspaceEmoji),
       // Set when you're viewing someone else's shared workspace.
       sharedViewer: viewer ? { id: viewer.id, name: viewer.name } : null,
     },

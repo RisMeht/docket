@@ -2,6 +2,7 @@
 import { useSyncExternalStore } from "react";
 import { DEFAULT_DISPLAY, parseDisplay, writeDisplay, type DisplayPreferences } from "@/lib/display-settings";
 export { DEFAULT_DISPLAY, parseDisplay, type DisplayPreferences } from "@/lib/display-settings";
+import { saveLookSoon } from "@/lib/look-client";
 export const DISPLAY_KEY = "docket-display";
 
 export function applyDisplay(preferences: DisplayPreferences) {
@@ -39,5 +40,6 @@ export function useDisplayPreferences(): [DisplayPreferences, (patch: Partial<Di
     try { localStorage.setItem(DISPLAY_KEY, JSON.stringify(cached)); } catch { /* Still apply for this visit. */ }
     applyDisplay(cached);
     listeners.forEach((listener) => listener());
+    saveLookSoon();
   }];
 }

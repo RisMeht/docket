@@ -17,8 +17,10 @@ export function WorkspaceThemeSync() {
   const { setScene } = useTheme();
   const id = data?.user?.id;
   const scene = data?.user?.workspaceAppearance?.scene;
+  // The student's own saved look wins over the workspace's starting one.
+  const ownScene = data?.user?.look?.scene;
   useEffect(() => {
-    if (!id || !scene || !SCENES.some((s) => s.id === scene)) return;
+    if (!id || !scene || ownScene || !SCENES.some((s) => s.id === scene)) return;
     try {
       if (localStorage.getItem(WS_SCENE_KEY) === id) return;
       localStorage.setItem(WS_SCENE_KEY, id);
@@ -28,7 +30,7 @@ export function WorkspaceThemeSync() {
     setScene(scene as Scene);
     // Only when the workspace (or its saved theme) changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, scene]);
+  }, [id, scene, ownScene]);
   return null;
 }
 
