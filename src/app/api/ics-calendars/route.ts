@@ -3,7 +3,8 @@ import { z } from "zod";
 import { requireUser, handleApiError, jsonError } from "@/lib/api-helpers";
 import { prisma } from "@/lib/prisma";
 import { encryptSecret } from "@/lib/crypto";
-import { normalizeIcsUrl, fetchIcsEvents } from "@/lib/ics-calendar";
+import { normalizeIcsUrl, fetchIcsEvents, IcsFeedError } from "@/lib/ics-calendar";
+import { UnsafeUrlError } from "@/lib/net-guard";
 
 export async function GET() {
   try {
@@ -34,10 +35,13 @@ export async function POST(request: NextRequest) {
     if (!/^https:\/\//i.test(icsUrl)) return jsonError("The link should start with https:// or webcal://", 422);
 
     // Validate by actually fetching+parsing it once before saving.
+    // The reason goes back to the student: "not shared", "a web page, not
+    // a feed" and "copied only partly" each need a different fix.
     try {
       await fetchIcsEvents(icsUrl, 1);
-    } catch {
-      return jsonError("Couldn't read that calendar. If it's a Google calendar, it needs to be public, or use its secret iCal address.", 422);
+    } catch (err) {
+      const reason = err instanceof IcsFeedError || err instanceof UnsafeUrlError ? err.message : "Couldn't read that calendar. Copy its .ics link again and paste it here.";
+      return jsonError(reason, 422);
     }
 
     const connection = await prisma.icsCalendarConnection.create({

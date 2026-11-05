@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.26.2";
+export const VERSION = "1.26.3";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,20 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.26.3",
+    date: "2026-11-04",
+    title: "Linked calendars that keep working",
+    summary: "Google and other calendar links are more reliable, and when one can't be read, Docket says exactly why and how to fix it.",
+    items: [
+      "One broken event in a calendar no longer stops the whole calendar from showing up.",
+      "When a calendar link doesn't work, Docket tells you why: a school account that blocks outside sharing, a secret address that was reset or copied only partly, or a website link instead of a calendar feed.",
+      "If a calendar can't be reached for a moment, its events stay on your calendar instead of disappearing.",
+      "Calendars load faster and get checked less often, so busy calendars stop getting turned away.",
+      "Cancelled events no longer show up, and big calendars load.",
+      "Outlook's web link works too, not just its .ics link.",
+    ],
+  },
   {
     version: "1.26.2",
     date: "2026-11-03",

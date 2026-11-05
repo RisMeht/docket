@@ -14,7 +14,10 @@ export interface MergedEvent {
   calendarLabel: string;
   provider: string;
   color?: string;
+  connectionId?: string;
 }
+
+type Feed = { events: MergedEvent[]; failed?: string[] };
 
 const KEY = "/api/ics-calendars/events";
 const STORE = "docket-ics-events";
@@ -34,8 +37,18 @@ function stored(): { events: MergedEvent[] } | undefined {
  * swaps in quietly in the background. Warmed from the app layout, so it's
  * ready before Calendar is even opened.
  */
+// A calendar the server couldn't read this time keeps the events this
+// browser last had for it, instead of vanishing until the next try.
+async function fetchKeepingFailed(url: string): Promise<Feed> {
+  const fresh = (await fetcher(url)) as Feed;
+  if (!fresh.failed?.length) return fresh;
+  const failed = new Set(fresh.failed);
+  const kept = (stored()?.events ?? []).filter((e) => e.connectionId && failed.has(e.connectionId));
+  return { ...fresh, events: [...fresh.events, ...kept].sort((a, b) => a.start.localeCompare(b.start)) };
+}
+
 export function useIcsEvents(enabled: boolean) {
-  return useSWR<{ events: MergedEvent[] }>(enabled ? KEY : null, fetcher, {
+  return useSWR<Feed>(enabled ? KEY : null, fetchKeepingFailed, {
     fallbackData: typeof window === "undefined" ? undefined : stored(),
     revalidateOnMount: true,
     revalidateOnFocus: false,

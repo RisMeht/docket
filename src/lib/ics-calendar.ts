@@ -11,7 +11,9 @@ export function normalizeIcsUrl(input: string): string {
   // A pasted Google "embed code" (<iframe src="...">): use its link.
   const frame = trimmed.match(/src\s*=\s*["']([^"']+)["']/i);
   if (frame) trimmed = frame[1].replace(/&amp;/g, "&");
-  if (trimmed.startsWith("webcal://")) return `https://${trimmed.slice("webcal://".length)}`;
+  if (/^webcals?:\/\//i.test(trimmed)) trimmed = `https://${trimmed.replace(/^webcals?:\/\//i, "")}`;
+  // Outlook's "HTML" link is the same calendar as its ICS link.
+  if (/^https:\/\/outlook\.(office365|live|office)\.com\/owa\/calendar\//i.test(trimmed)) trimmed = trimmed.replace(/\/calendar\.html(\?.*)?$/i, "/calendar.ics");
   const google = googleCalendarIcs(trimmed);
   return google ?? trimmed;
 }
@@ -67,7 +69,26 @@ function textValue(v: ParameterValue | undefined): string | null {
  * included (the calendar shouldn't go blank behind "now"), and there's no
  * small cap — a busy school feed used to fill it within days and push
  * every other calendar out. */
-const MAX_FEED_BYTES = 8 * 1024 * 1024;
+// A personal Google calendar with years of history can be big.
+const MAX_FEED_BYTES = 25 * 1024 * 1024;
+
+/** A calendar link that can't be read, with a reason a student can act on. */
+export class IcsFeedError extends Error {
+  status = 422;
+}
+
+function reasonFor(status: number, url: string): string {
+  const google = /(^|\.)google\.com$/i.test(new URL(url).hostname);
+  if (google && (status === 404 || status === 403 || status === 401)) {
+    return /\/private-[^/]+\//.test(url)
+      ? "Google says that secret address doesn't work. It may have been reset or copied only partly. In Google Calendar, open the calendar's settings and copy \"Secret address in iCal format\" again."
+      : "Google says this calendar isn't shared. School Google accounts often block sharing outside the school even when it's set to public, so use the \"Secret address in iCal format\" from the calendar's settings instead.";
+  }
+  if (status === 404) return "That calendar link doesn't exist anymore. Copy a fresh one from your calendar app.";
+  if (status === 401 || status === 403) return "That calendar is private. Use its secret or published link instead.";
+  if (status === 429) return "That calendar is busy right now. Docket will try again soon.";
+  return `That calendar couldn't be read right now (error ${status}). Docket will try again soon.`;
+}
 
 /** Downloads a calendar feed from a public address only: every hop of a
  * redirect is checked (no internal addresses), and big files are cut off. */
@@ -75,13 +96,22 @@ async function fetchFeedText(start: string): Promise<string> {
   let url = start;
   for (let hop = 0; hop < 4; hop++) {
     await assertPublicUrl(url, { allowHttp: true });
-    const res = await fetch(url, { headers: { Accept: "text/calendar" }, cache: "no-store", redirect: "manual", signal: AbortSignal.timeout(15_000) });
+    let res: Response;
+    try {
+      res = await fetch(url, { headers: { Accept: "text/calendar, text/plain;q=0.9, */*;q=0.5", "User-Agent": "Docket Calendar (+https://docketplanner.me)" }, cache: "no-store", redirect: "manual", signal: AbortSignal.timeout(25_000) });
+    } catch (err) {
+      if (err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError")) throw new IcsFeedError("That calendar took too long to answer. Docket will try again soon.");
+      throw new IcsFeedError("Couldn't reach that calendar link. Check that it's copied in full.");
+    }
     if (res.status >= 300 && res.status < 400 && res.headers.get("location")) {
-      url = new URL(res.headers.get("location")!, url).toString();
+      const next = new URL(res.headers.get("location")!, url);
+      // A sign-in page means the calendar isn't shared with the outside.
+      if (/^accounts\.google\.com$|^login\.(microsoftonline|live)\.com$/i.test(next.hostname)) throw new IcsFeedError(reasonFor(403, url));
+      url = next.toString();
       continue;
     }
-    if (!res.ok) throw new Error(`Calendar feed request failed (${res.status})`);
-    if (Number(res.headers.get("content-length") ?? 0) > MAX_FEED_BYTES) throw new Error("That calendar is too big to load.");
+    if (!res.ok) throw new IcsFeedError(reasonFor(res.status, url));
+    if (Number(res.headers.get("content-length") ?? 0) > MAX_FEED_BYTES) throw new IcsFeedError("That calendar is too big to load.");
     const reader = res.body?.getReader();
     if (!reader) return await res.text();
     const chunks: Uint8Array[] = [];
@@ -92,27 +122,73 @@ async function fetchFeedText(start: string): Promise<string> {
       size += value.byteLength;
       if (size > MAX_FEED_BYTES) {
         await reader.cancel();
-        throw new Error("That calendar is too big to load.");
+        throw new IcsFeedError("That calendar is too big to load.");
       }
       chunks.push(value);
     }
     return new TextDecoder().decode(Buffer.concat(chunks));
   }
-  throw new Error("That calendar link redirects too many times.");
+  throw new IcsFeedError("That calendar link redirects too many times.");
 }
 
 export async function fetchIcsEvents(icsUrl: string, daysAhead = 120, daysBack = 60): Promise<IcsEvent[]> {
-  const text = await fetchFeedText(normalizeIcsUrl(icsUrl));
-  const data = ical.parseICS(text);
+  const url = normalizeIcsUrl(icsUrl);
+  if (/^https:\/\/calendar\.google\.com\//i.test(url) && !/^https:\/\/calendar\.google\.com\/calendar\/ical\//i.test(url)) {
+    throw new IcsFeedError("That's a link to the Google Calendar website, not a calendar feed. In Google Calendar, open the calendar's Settings and copy \"Secret address in iCal format\".");
+  }
+  return parseIcsEvents(await fetchFeedText(url), daysAhead, daysBack);
+}
 
-  const now = new Date();
+function parseEventByEvent(text: string): ReturnType<typeof ical.parseICS> {
+  const zones = text.match(/BEGIN:VTIMEZONE[\s\S]*?END:VTIMEZONE\r?\n?/g) ?? [];
+  const head = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\n" + zones.join("");
+  const out: ReturnType<typeof ical.parseICS> = {};
+  // A repeating event and its edited occurrences share a UID and have to be
+  // read together, or the edits replace the series.
+  const groups = new Map<string, string[]>();
+  for (const block of text.match(/BEGIN:VEVENT[\s\S]*?END:VEVENT/g) ?? []) {
+    const uid = block.match(/^UID:(.*)$/m)?.[1]?.trim() ?? `#${groups.size}`;
+    groups.set(uid, [...(groups.get(uid) ?? []), block]);
+  }
+  for (const blocks of groups.values()) {
+    try {
+      Object.assign(out, ical.parseICS(`${head}${blocks.join("\r\n")}\r\nEND:VCALENDAR`));
+    } catch {
+      // This one event can't be read; skip it.
+    }
+  }
+  return out;
+}
+
+/** Every event in an ICS file between `daysBack` days ago and `daysAhead`
+ * days out. One broken event (a bad date or repeat rule, which real
+ * personal calendars have) is skipped, never the whole calendar. */
+export function parseIcsEvents(raw: string, daysAhead = 120, daysBack = 60, now = new Date()): IcsEvent[] {
+  const text = raw.replace(/^\uFEFF/, "");
+  if (!/BEGIN:VCALENDAR/i.test(text.slice(0, 2000))) {
+    throw new IcsFeedError(/<html|<!doctype/i.test(text.slice(0, 500)) ? "That link opens a web page, not a calendar feed. Copy the link that ends in .ics (in Google Calendar: \"Secret address in iCal format\")." : "That link isn't a calendar feed. Copy the link that ends in .ics.");
+  }
+  let data: ReturnType<typeof ical.parseICS>;
+  try {
+    data = ical.parseICS(text);
+  } catch {
+    // The parser gives up on the whole file over one bad event. Read the
+    // events one at a time instead (each with the file's time zones) and
+    // keep every one that reads.
+    data = parseEventByEvent(text);
+    if (!Object.keys(data).length) throw new IcsFeedError("That calendar file is damaged, so Docket couldn't read it.");
+  }
+
   const windowStart = new Date(now.getTime() - daysBack * 86_400_000);
   const windowEnd = new Date(now.getTime() + daysAhead * 86_400_000);
   const events: IcsEvent[] = [];
 
+  const valid = (d: Date | undefined | null): d is Date => d instanceof Date && !Number.isNaN(d.getTime());
   for (const key of Object.keys(data)) {
     const e = data[key];
-    if (!e || e.type !== "VEVENT" || !e.start) continue;
+    if (!e || e.type !== "VEVENT" || !valid(e.start)) continue;
+    if ((e as { status?: string }).status === "CANCELLED") continue;
+    try {
 
     if (e.rrule) {
       let instances;
@@ -122,11 +198,12 @@ export async function fetchIcsEvents(icsUrl: string, daysAhead = 120, daysBack =
         continue; // malformed RRULE — skip rather than crash the whole feed
       }
       for (const inst of instances) {
+        if (!valid(inst.start)) continue;
         events.push({
           id: `${e.uid ?? key}:${inst.start.toISOString()}`,
           title: textValue(inst.summary) || "(untitled event)",
           start: inst.start.toISOString(),
-          end: inst.end ? inst.end.toISOString() : null,
+          end: valid(inst.end) ? inst.end.toISOString() : null,
           allDay: inst.isFullDay,
           location: textValue(inst.event.location),
           description: textValue(inst.event.description)?.slice(0, 2000) ?? null,
@@ -134,16 +211,19 @@ export async function fetchIcsEvents(icsUrl: string, daysAhead = 120, daysBack =
       }
     } else {
       if (e.start.getTime() > windowEnd.getTime()) continue;
-      if ((e.end ?? e.start).getTime() < windowStart.getTime()) continue;
+      if ((valid(e.end) ? e.end : e.start).getTime() < windowStart.getTime()) continue;
       events.push({
         id: e.uid ?? key,
         title: textValue(e.summary) || "(untitled event)",
         start: e.start.toISOString(),
-        end: e.end ? e.end.toISOString() : null,
+        end: valid(e.end) ? e.end.toISOString() : null,
         allDay: Boolean(e.start.dateOnly),
         location: textValue(e.location),
         description: textValue(e.description)?.slice(0, 2000) ?? null,
       });
+    }
+    } catch {
+      // One unreadable event; keep the rest of the calendar.
     }
   }
 
