@@ -27,6 +27,7 @@ export function useMe() {
       workspaceEmoji: string | null;
       workspaceAppearance?: WorkspaceAppearance;
       inWorkspaceGroup: boolean;
+      createdAt?: string;
       sharedViewer?: { id: string; name: string } | null;
     } | null;
     canvasConnection: {

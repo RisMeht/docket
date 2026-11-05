@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { useUiEvent } from "@/lib/ui-bus";
+import { useMe } from "@/lib/hooks";
 
 /** What the tour knows while it runs (e.g. the practice task you added). */
 export interface TourVars {
@@ -250,6 +251,11 @@ export function TourProvider({ children }: { children: ReactNode }) {
   // Hold the tour until onboarding is done — it points at the sidebar,
   // which means nothing while they're still connecting Canvas.
   const onboarding = pathname?.startsWith("/onboarding") ?? false;
+  // The tour is for new accounts (first 3 days). Some browsers (managed school profiles
+  // especially) wipe saved site data, which used to replay "Welcome to
+  // Docket" for students who've used it for months.
+  const { data: me } = useMe();
+  const joined = me?.user?.createdAt ?? null;
 
   const start = useCallback(() => {
     setStepIndex(0);
@@ -260,7 +266,7 @@ export function TourProvider({ children }: { children: ReactNode }) {
   useUiEvent("tour", start);
 
   useEffect(() => {
-    if (onboarding) return;
+    if (onboarding || !joined || Date.now() - new Date(joined).getTime() > 3 * 86400_000) return;
     let seen = true;
     try {
       seen = localStorage.getItem(STORAGE_KEY) === "1";
@@ -274,7 +280,7 @@ export function TourProvider({ children }: { children: ReactNode }) {
       const t = setTimeout(start, 900);
       return () => clearTimeout(t);
     }
-  }, [onboarding, start]);
+  }, [onboarding, joined, start]);
 
   const finish = useCallback(() => {
     setActive(false);

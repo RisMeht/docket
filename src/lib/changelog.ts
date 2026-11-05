@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.26.3";
+export const VERSION = "1.26.4";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,16 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.26.4",
+    date: "2026-11-04",
+    title: "Stay signed in",
+    summary: "Docket keeps you signed in while you use it, and the welcome tour is only for brand-new accounts.",
+    items: [
+      "Your sign-in now lasts 30 days from the last time you used Docket, not 30 days from when you logged in, so you aren't signed out in the middle of using it.",
+      "The \"Welcome to Docket\" tour no longer comes back on its own after you've been using Docket for a few days. You can still replay it from Settings → App & help.",
+    ],
+  },
   {
     version: "1.26.3",
     date: "2026-11-04",

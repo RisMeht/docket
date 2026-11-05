@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { jwtVerify } from "jose";
+import { jwtVerify, SignJWT, type JWTPayload } from "jose";
 import { SESSION_COOKIE } from "@/lib/auth";
 
 const PUBLIC_PATHS = new Set(["/", "/login", "/signup", "/forgot-password", "/reset-password", "/offline", "/privacy", "/terms", "/canvas-connect", "/connect-docket.js"]);
@@ -22,17 +22,36 @@ function isLocalHost(host: string): boolean {
   return host.startsWith("localhost:") || host.startsWith("127.0.0.1:") || host === "localhost";
 }
 
-async function hasValidSession(request: NextRequest): Promise<boolean> {
+async function validSession(request: NextRequest): Promise<JWTPayload | null> {
   const token = request.cookies.get(SESSION_COOKIE)?.value;
-  if (!token) return false;
+  if (!token) return null;
   const secret = process.env.SESSION_SECRET;
-  if (!secret) return false;
+  if (!secret) return null;
   try {
-    await jwtVerify(token, new TextEncoder().encode(secret));
-    return true;
+    return (await jwtVerify(token, new TextEncoder().encode(secret))).payload;
   } catch {
-    return false;
+    return null;
   }
+}
+
+// Sessions last 30 days from the last time you used Docket, not from the
+// day you logged in: a session more than a day old is re-issued (same
+// account, sign-in method and password fingerprint) as you open pages.
+// Without this, everyone was signed out mid-use once a month.
+const SESSION_SECONDS = 60 * 60 * 24 * 30;
+const RENEW_AFTER_SECONDS = 60 * 60 * 24;
+
+async function renewSession(res: NextResponse, payload: JWTPayload): Promise<NextResponse> {
+  const secret = process.env.SESSION_SECRET;
+  if (!secret || typeof payload.sub !== "string" || !payload.iat || Date.now() / 1000 - payload.iat < RENEW_AFTER_SECONDS) return res;
+  const { sub, method, via, pv } = payload as JWTPayload & { method?: string; via?: string; pv?: string };
+  const token = await new SignJWT({ sub, method, ...(via ? { via } : {}), ...(pv ? { pv } : {}) })
+    .setProtectedHeader({ alg: "HS256" })
+    .setIssuedAt()
+    .setExpirationTime(`${SESSION_SECONDS}s`)
+    .sign(new TextEncoder().encode(secret));
+  res.cookies.set(SESSION_COOKIE, token, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: SESSION_SECONDS });
+  return res;
 }
 
 /** What someone viewing a shared workspace may change: their tasks, notes
@@ -116,7 +135,8 @@ export async function proxy(request: NextRequest) {
     return res;
   };
 
-  const authed = await hasValidSession(request);
+  const session = await validSession(request);
+  const authed = !!session;
 
   if (pathname.startsWith("/family/") || pathname.startsWith("/r/")) return pass();
 
@@ -127,13 +147,13 @@ export async function proxy(request: NextRequest) {
     return pass();
   }
 
-  if (!authed) {
+  if (!session) {
     const url = new URL("/login", request.url);
     if (pathname !== "/today") url.searchParams.set("next", pathname);
     return NextResponse.redirect(url);
   }
 
-  return pass();
+  return renewSession(pass(), session);
 }
 
 export const config = {

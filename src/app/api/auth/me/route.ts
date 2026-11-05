@@ -52,6 +52,7 @@ export async function GET() {
       workspaceEmoji: user.workspaceEmoji,
       workspaceAppearance: parseAppearance(user.workspaceEmoji),
       inWorkspaceGroup: Boolean(user.workspaceGroupId),
+      createdAt: user.createdAt,
       // Set when you're viewing someone else's shared workspace.
       sharedViewer: viewer ? { id: viewer.id, name: viewer.name } : null,
     },
