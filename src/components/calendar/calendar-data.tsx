@@ -2,15 +2,16 @@
 import { MOTION, CALM_EASE } from "@/lib/motion";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import useSWR from "swr";
 import { DateTime } from "luxon";
 import { MapPin, Check, ExternalLink } from "@/components/icons";
 import { fetcher } from "@/lib/types";
 import { useIcsEvents } from "@/lib/ics-events";
-import { useCanvasEvents, useCourses, useDocketEvents, useIcsCalendars, useMe } from "@/lib/hooks";
+import { useCanvasEvents, useCourses, useDocketEvents, useIcsCalendars, useLists, useMe, useTasks } from "@/lib/hooks";
+import { openTask } from "@/lib/open-item";
 import { eventColorKey, matchCourse, useEventColors } from "@/lib/event-colors";
-import type { AssignmentDTO } from "@/lib/types";
+import type { AssignmentDTO, TaskDTO } from "@/lib/types";
 import type { TimelineItem } from "@/components/calendar/day-view";
 import { cn } from "@/lib/utils";
 import { titleKey } from "@/lib/hidden-events";
@@ -31,7 +32,8 @@ interface GoogleEvent {
 
 /**
  * Everything on the calendar, from every source — Google calendars, linked
- * calendar feeds, Canvas events and assignments — bucketed by day once, so
+ * calendar feeds, Canvas events, assignments and your own tasks with a due
+ * date — bucketed by day once, so
  * every view (week, month, day) shows exactly the same things.
  */
 export function useCalendarItems({
@@ -58,6 +60,21 @@ export function useCalendarItems({
   const { courses } = useCourses();
   const custom = useEventColors();
   const { hidden } = useHiddenEvents();
+  const { tasks, mutate: mutateTasks } = useTasks();
+  const { lists } = useLists();
+
+  // Ticking a task off here, the same way Today does (shown at once, undone if it fails).
+  const toggleTask = useCallback(async (id: string, completed: boolean) => {
+    const apply = (current: { tasks: TaskDTO[] } | undefined) => ({ tasks: (current?.tasks ?? []).map((t) => (t.id === id ? { ...t, completed, ...(completed ? { priority: null, starred: false } : {}) } : t)) });
+    await mutateTasks(
+      async (current) => {
+        const res = await fetch(`/api/tasks/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ completed }) });
+        if (!res.ok) throw new Error("Couldn't update that task");
+        return apply(current);
+      },
+      { optimisticData: apply, rollbackOnError: true, revalidate: true }
+    ).catch(() => {});
+  }, [mutateTasks]);
 
   return useMemo(() => {
     // Events the student removed from their Docket calendar.
@@ -145,11 +162,30 @@ export function useCalendarItems({
         due: { done, onOpen: () => onOpenAssignment(a.id), onToggle: () => onToggleAssignment(a.id, !done) },
       });
     }
+    // Your tasks with a due date: tick to finish, tap to open, like assignments.
+    for (const t of tasks) {
+      if (!t.dueAt) continue;
+      const due = DateTime.fromISO(t.dueAt).setZone(tz);
+      const list = t.listId ? lists.find((l) => l.id === t.listId) : undefined;
+      const course = t.courseId ? courses.find((c) => c.id === t.courseId) : undefined;
+      const overdue = !t.completed && due < DateTime.now();
+      add(due.toISODate(), {
+        id: `t-${t.id}`,
+        title: t.title,
+        start: due.minus({ minutes: 30 }),
+        end: due,
+        allDay: false,
+        color: overdue ? "var(--danger)" : (course?.color ?? list?.color ?? "var(--accent)"),
+        source: list?.name ?? (course ? (course.courseCode ?? course.name) : "Task"),
+        description: t.description,
+        due: { done: t.completed, onOpen: () => openTask(t.id), onToggle: () => void toggleTask(t.id, !t.completed) },
+      });
+    }
     // All-day first, then by time (assignments sit at their due time).
     const at = (i: TimelineItem) => (i.allDay ? -1 : (i.due ? i.end : i.start).toMillis());
     for (const list of map.values()) list.sort((x, y) => at(x) - at(y));
     return map;
-  }, [google, ics, canvas, mine, assignments, tz, onOpenAssignment, onToggleAssignment, onEditEvent, courses, custom, hidden]);
+  }, [google, ics, canvas, mine, assignments, tasks, lists, toggleTask, tz, onOpenAssignment, onToggleAssignment, onEditEvent, courses, custom, hidden]);
 }
 
 const timeLabel = (d: DateTime) => (d.hour === 23 && d.minute === 59 ? "11:59 PM" : d.toFormat(d.minute ? "h:mm a" : "h a"));

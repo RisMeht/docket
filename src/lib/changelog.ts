@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.26.6";
+export const VERSION = "1.27.0";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,20 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.27.0",
+    date: "2026-11-04",
+    title: "Your tasks on the calendar",
+    summary: "Any task with a due date now shows up on the Calendar, right next to your assignments.",
+    highlights: [
+      { icon: "calendar", title: "Tasks on the calendar", text: "Add a task with a due date and it appears on that day, at its time." },
+    ],
+    items: [
+      "Tasks with a due date show on the Calendar in the day, week and month views, at their due time.",
+      "Tick a task off right on the Calendar, or tap it to open it.",
+      "A task takes its list's or class's color, and turns red if it's past due.",
+    ],
+  },
   {
     version: "1.26.6",
     date: "2026-11-04",
