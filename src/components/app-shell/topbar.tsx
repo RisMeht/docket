@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 
 import { markSynced, pickAutoSync, readSyncTimes } from "@/lib/auto-sync";
 import { clearOfflineData } from "@/lib/offline-data";

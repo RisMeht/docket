@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { useState } from "react";
 import { openUi } from "@/lib/ui-bus";
 import { Sun, Mail, Search, ShoppingBag, Palette, BookOpen, CheckCircle2, EyeOff, AlertTriangle, BarChart3, CalendarDays, CalendarClock, ChevronRight, Folder, GraduationCap, History, Settings, Sparkles, Star, StickyNote, UserPlus, UsersRound } from "@/components/icons";

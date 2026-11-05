@@ -2,7 +2,7 @@
 
 import { openAssignment as openAssignmentWindow } from "@/lib/open-item";
 
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { usePathname, useRouter } from "next/navigation";
 import { ArrowUpRight, FileText } from "@/components/icons";
 import { useAssignments } from "@/lib/hooks";

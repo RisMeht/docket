@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { usePathname, useRouter } from "next/navigation";
 import { DateTime } from "luxon";
 import { AlertTriangle, Bell, CalendarClock, CheckCheck, CheckCircle2, GraduationCap, Inbox, Mail, Megaphone, MessageSquare, MessagesSquare, Plus, Settings, ShieldCheck, Sparkles } from "@/components/icons";

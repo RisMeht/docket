@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.26.5";
+export const VERSION = "1.26.6";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,16 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.26.6",
+    date: "2026-11-04",
+    title: "Lighter on the server",
+    summary: "Opening a page now takes a few requests instead of about thirty, so Docket stays fast and free to run as more students join.",
+    items: [
+      "Docket loads your assignments, classes, inbox and the rest in one request when a page opens, instead of one request each.",
+      "Pages load when you point at or touch their link, instead of every link loading the moment it appears.",
+    ],
+  },
   {
     version: "1.26.5",
     date: "2026-11-04",

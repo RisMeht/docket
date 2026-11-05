@@ -1,7 +1,7 @@
 "use client";
 
+import { IntentLink } from "@/components/ui/intent-link";
 import { AnimatedNumber } from "@/components/motion/animated-number";
-import Link from "next/link";
 import useSWR from "swr";
 import { fetcher } from "@/lib/types";
 import { usePathname } from "next/navigation";
@@ -44,8 +44,7 @@ function NavLink({
   hint?: React.ReactNode;
 }) {
   return (
-    <Link
-      prefetch
+    <IntentLink
       href={href}
       data-tour={tourId}
       data-active={active || undefined}
@@ -65,7 +64,7 @@ function NavLink({
           <AnimatedNumber value={count > 99 ? "99+" : count} />
         </span>
       )}
-    </Link>
+    </IntentLink>
   );
 }
 
@@ -124,7 +123,7 @@ export function Sidebar() {
 
   const classList = <>
           <div className="mt-3 flex items-center justify-between">
-          <Link href="/courses" data-tour="classes-nav" aria-current={selected === "/courses" ? "page" : undefined} className="px-3 py-2 text-[12px] font-semibold text-foreground-subtle hover:text-foreground">Classes</Link>
+          <IntentLink href="/courses" data-tour="classes-nav" aria-current={selected === "/courses" ? "page" : undefined} className="px-3 py-2 text-[12px] font-semibold text-foreground-subtle hover:text-foreground">Classes</IntentLink>
           <button
             aria-label={coursesOpen ? "Collapse class list" : "Expand class list"}
             aria-expanded={coursesOpen}
@@ -143,9 +142,8 @@ export function Sidebar() {
               {activeCourses.map((c) => {
                 const active = selected === `/courses/${c.id}` || selected.startsWith(`/courses/${c.id}/`);
                 return (
-                  <Link
+                  <IntentLink
                     key={c.id}
-                    prefetch
                     href={`/courses/${c.id}`}
                     data-active={active || undefined}
                     aria-current={active ? "page" : undefined}
@@ -156,7 +154,7 @@ export function Sidebar() {
                       <span className="size-2 rounded-full" style={{ background: c.color }} />
                     </span>
                     <span className="truncate">{c.courseCode ?? c.name}</span>
-                  </Link>
+                  </IntentLink>
                 );
               })}
             </div>
@@ -167,7 +165,7 @@ export function Sidebar() {
     <>
     <aside aria-label="Sidebar" onClickCapture={onNav} style={{ width: "var(--sidebar-width,268px)" }} className="relative z-10 hidden shrink-0 py-3 pl-3 lg:flex">
       <div className="glass material-chrome flex w-full flex-col rounded-[24px] py-4">
-      <div className="flex items-center justify-between gap-2 px-5 pb-3"><Link href="/today" prefetch><DocketWordmark size={26} /></Link><button type="button" aria-label="Customize sidebar" title="Customize sidebar" onClick={() => openUi("sidebar")} className="flex size-8 shrink-0 items-center justify-center rounded-full text-foreground-subtle transition-colors hover-surface hover:text-foreground"><Pencil className="size-3.5" /></button></div>
+      <div className="flex items-center justify-between gap-2 px-5 pb-3"><IntentLink href="/today"><DocketWordmark size={26} /></IntentLink><button type="button" aria-label="Customize sidebar" title="Customize sidebar" onClick={() => openUi("sidebar")} className="flex size-8 shrink-0 items-center justify-center rounded-full text-foreground-subtle transition-colors hover-surface hover:text-foreground"><Pencil className="size-3.5" /></button></div>
       <WorkspaceSwitcher />
 
       <div data-sidebar-scroll className="min-h-0 flex-1 scroll-py-3 overflow-y-auto overscroll-contain px-3 pb-2 pt-2">

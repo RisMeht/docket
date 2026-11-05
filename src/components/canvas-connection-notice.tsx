@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { Link2 } from "@/components/icons";
 
 /** A connection requirement should offer the next step, not send people

@@ -3,7 +3,7 @@ import { CALM_EASE, MOTION } from "@/lib/motion";
 
 import { useMemo, useState } from "react";
 import useSWR, { mutate as globalMutate } from "swr";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { DateTime } from "luxon";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";

@@ -2,7 +2,7 @@
 
 import { AlertTriangle, Bug, KeyRound, Mail, Megaphone, MessagesSquare, Sparkles, Zap } from "@/components/icons";
 import { RELEASES, VERSION } from "@/lib/changelog";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { Bars, Card, Chip, Dot, Empty, Initials, Kpi, pageName, timeAgo } from "@/components/admin/ui";
 import { useAnalytics, useOverview } from "@/components/admin/data";
 import useSWR from "swr";

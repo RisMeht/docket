@@ -1,7 +1,7 @@
 "use client";
 import { MOTION, CALM_EASE } from "@/lib/motion";
 
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Collapse } from "@/components/motion/presence";

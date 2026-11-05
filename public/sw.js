@@ -13,7 +13,9 @@ const PAGES = `docket-pages-${VERSION}`;
 const DATA = `docket-data-${VERSION}`;
 const OFFLINE_URL = "/offline";
 
-// Data that's safe and useful to keep for offline viewing.
+// Data that's safe and useful to keep for offline viewing. The app also
+// writes these when it loads them together (OFFLINE_PATHS in
+// src/lib/batch-paths.ts; keep the two in step).
 const DATA_PATHS = [
   "/api/assignments",
   "/api/courses",

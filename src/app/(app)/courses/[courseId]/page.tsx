@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 
 import { useLastDefined } from "@/lib/use-last-defined";
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { DateTime } from "luxon";
 import { toast } from "sonner";
 import { Check, Send, Star } from "@/components/icons";

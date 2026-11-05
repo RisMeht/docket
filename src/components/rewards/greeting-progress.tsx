@@ -2,7 +2,7 @@
 import { CALM_EASE } from "@/lib/motion";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { AnimatePresence, motion } from "framer-motion";
 import { AnimatedNumber } from "@/components/motion/animated-number";
 import { Flame } from "@/components/rewards/art";

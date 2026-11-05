@@ -68,6 +68,8 @@ const SHARED_VIEWER_WRITABLE = [
   "/api/analytics",
   "/api/push",
   "/api/bug-reports",
+  // Several reads in one request (only GET handlers run there).
+  "/api/batch",
   // Pulling fresh data from Canvas only reads from it.
   "/api/canvas/sync",
   "/api/canvas/sync-light",

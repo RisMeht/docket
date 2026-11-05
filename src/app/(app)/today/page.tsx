@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 import { PushPrompt } from "@/components/push/push-controls";
 import { InstallPrompt } from "@/components/install-prompt";
 import { CanvasHealthAlert } from "@/components/canvas-health-alert";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { useInboxFeed, feedItemHref, feedKindLabel, markFeedItemOpened } from "@/lib/inbox-feed";
 import { useCallback, useMemo, useState, useEffect } from "react";
 import { useLinger } from "@/lib/use-linger";
@@ -663,7 +663,7 @@ function SidePanel({
         <span className="text-[13px] font-medium tabular-nums text-foreground-subtle">{count}</span>
         {action &&
           (action.href ? (
-            <Link href={action.href} prefetch className="ml-auto text-[13px] font-medium text-accent hover:underline">
+            <Link href={action.href} className="ml-auto text-[13px] font-medium text-accent hover:underline">
               {action.label}
             </Link>
           ) : (

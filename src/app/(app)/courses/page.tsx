@@ -1,6 +1,7 @@
 "use client";
 
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
+import { IntentLink } from "@/components/ui/intent-link";
 import { BookOpen } from "@/components/icons";
 import { useCourses, useAssignments } from "@/lib/hooks";
 import { StaggerGroup, StaggerItem } from "@/components/motion/stagger";
@@ -61,7 +62,7 @@ function CourseGrid({ list, assignments, past = false }: { list: CourseDTO[]; as
         const pct = mine.length ? Math.round((done / mine.length) * 100) : 0;
         return (
           <StaggerItem key={c.id}>
-            <Link prefetch href={`/courses/${c.id}`} className="glass group relative flex h-full flex-col overflow-hidden rounded-[var(--radius-lg)] transition-shadow duration-200 hover:shadow-[var(--shadow-md)]">
+            <IntentLink href={`/courses/${c.id}`} className="glass group relative flex h-full flex-col overflow-hidden rounded-[var(--radius-lg)] transition-shadow duration-200 hover:shadow-[var(--shadow-md)]">
               <div className="relative h-24 overflow-hidden">
                 <CourseCover seed={c.id} color={c.color} className={past ? "absolute inset-0 grayscale-[0.6]" : "absolute inset-0"} />
                 <span className="absolute bottom-2.5 left-3.5 rounded-full bg-white/90 px-2.5 py-0.5 text-[12px] font-semibold text-neutral-900">{c.courseCode ?? c.name.split(" ")[0]}</span>
@@ -89,7 +90,7 @@ function CourseGrid({ list, assignments, past = false }: { list: CourseDTO[]; as
                   </div>
                 </div>
               </div>
-            </Link>
+            </IntentLink>
           </StaggerItem>
         );
       })}

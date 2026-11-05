@@ -41,9 +41,8 @@ export function MobileNav() {
   const [over, setOver] = useState<number | null>(null);
   const [pending, setPending] = useState<{ idx: number; from: string } | null>(null);
 
-  useEffect(() => {
-    ITEMS.forEach((i) => router.prefetch(i.href));
-  }, [router]);
+  // No preloading every tab up front (each is a full server render): a tab
+  // loads as the finger touches it, below.
 
   const matched = ITEMS.findIndex((i) => pathname === i.href || pathname.startsWith(i.href + "/"));
   // Pages reached from the More screen keep "More" highlighted.

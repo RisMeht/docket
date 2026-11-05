@@ -8,7 +8,7 @@ import { PastClasses } from "@/components/grades/past-classes";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { gpaPoints } from "@/lib/grades";
 import { useState } from "react";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown, GraduationCap } from "@/components/icons";
 import { useCourses, useAssignments, useAllSubmissions } from "@/lib/hooks";
