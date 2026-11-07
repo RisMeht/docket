@@ -10,6 +10,11 @@ export const metadata: Metadata = {
 export default function CanvasThemesPage() {
   return (
     <GuidePage
+      path="/canvas-themes"
+      faq={[
+        { q: "Does Docket have dark mode?", a: "Yes, and painted backgrounds, glass panels and your own accent color too." },
+        { q: "Will my theme show on my other devices?", a: "Yes. Your look is saved to your account and comes back on any browser you sign in on." },
+      ]}
       eyebrow="Canvas themes"
       title="Canvas, but it looks like yours."
       intro="Docket shows your Canvas classes and assignments with dark mode, painted backgrounds, frosted glass and your own accent color. Pick a look once and it follows you to every device."

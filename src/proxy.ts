@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { jwtVerify, SignJWT, type JWTPayload } from "jose";
 import { SESSION_COOKIE } from "@/lib/auth";
 
-const PUBLIC_PATHS = new Set(["/", "/login", "/signup", "/forgot-password", "/reset-password", "/offline", "/privacy", "/terms", "/canvas-connect", "/connect-docket.js", "/canvas-planner", "/canvas-google-calendar", "/canvas-themes"]);
+const PUBLIC_PATHS = new Set(["/", "/login", "/signup", "/forgot-password", "/reset-password", "/offline", "/privacy", "/terms", "/canvas-connect", "/connect-docket.js", "/canvas-planner", "/canvas-google-calendar", "/canvas-themes", "/canvas-grade-calculator", "/canvas-reminders"]);
 
 const CANONICAL_HOST = "docketplanner.me";
 
@@ -141,6 +141,8 @@ export async function proxy(request: NextRequest) {
   const authed = !!session;
 
   if (pathname.startsWith("/family/") || pathname.startsWith("/r/")) return pass();
+  // Google Search Console's ownership file.
+  if (/^\/google[0-9a-f]{16}\.html$/.test(pathname)) return pass();
 
   if (PUBLIC_PATHS.has(pathname)) {
     if (authed && (pathname === "/login" || pathname === "/signup")) {

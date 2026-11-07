@@ -10,6 +10,13 @@ export const metadata: Metadata = {
 export default function CanvasPlannerPage() {
   return (
     <GuidePage
+      path="/canvas-planner"
+      faq={[
+        { q: "Is Docket free?", a: "Yes. Docket is free for students, with no ads." },
+        { q: "Does Docket work with my school's Canvas?", a: "If your school uses Canvas, yes. Find your school when you sign up, or paste your Canvas address." },
+        { q: "Can I turn in assignments from Docket?", a: "Yes, for assignments that take files, text, links or recordings. They arrive in Canvas the same as if you used Canvas." },
+        { q: "Is Docket made by Instructure?", a: "No. A student made Docket. It isn't affiliated with Instructure, the company behind Canvas." },
+      ]}
       eyebrow="Canvas planner"
       title="Every Canvas class, in one planner."
       intro="Docket pulls your assignments, due dates, grades and teacher messages from Canvas and lays out your week, so you stop clicking through every class to find what's due."

@@ -10,6 +10,12 @@ export const metadata: Metadata = {
 export default function CanvasGoogleCalendarPage() {
   return (
     <GuidePage
+      path="/canvas-google-calendar"
+      faq={[
+        { q: "Does it update when a due date changes?", a: "Yes. Google Calendar checks the link regularly, so new and moved due dates show up on their own." },
+        { q: "Does it work with Apple Calendar and Outlook?", a: "Yes. Any calendar app that can subscribe to a calendar link works." },
+        { q: "Can I see my Google Calendar inside Docket?", a: "Yes. Connect Google Calendar or add any calendar link in Settings and it shows next to your assignments." },
+      ]}
       eyebrow="Canvas + Google Calendar"
       title="Your Canvas due dates, in Google Calendar."
       intro="Docket keeps a calendar of every Canvas assignment that you can add to Google Calendar, Apple Calendar or Outlook once. New and moved due dates show up on their own."
