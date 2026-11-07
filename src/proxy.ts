@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { jwtVerify, SignJWT, type JWTPayload } from "jose";
 import { SESSION_COOKIE } from "@/lib/auth";
 
-const PUBLIC_PATHS = new Set(["/", "/login", "/signup", "/forgot-password", "/reset-password", "/offline", "/privacy", "/terms", "/canvas-connect", "/connect-docket.js"]);
+const PUBLIC_PATHS = new Set(["/", "/login", "/signup", "/forgot-password", "/reset-password", "/offline", "/privacy", "/terms", "/canvas-connect", "/connect-docket.js", "/canvas-planner", "/canvas-google-calendar", "/canvas-themes"]);
 
 const CANONICAL_HOST = "docketplanner.me";
 

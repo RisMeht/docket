@@ -85,7 +85,7 @@ function SchoolFinder({ onChoose, autoFocus, initialQuery, autoContinue }: { onC
         <label htmlFor={id} className="mb-2 block text-[14px] font-medium text-foreground">School name or Canvas link</label>
         <div className="relative">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 z-10 size-4 -translate-y-1/2 text-foreground-muted" />
-          <Input id={id} type="text" className="h-11 pl-10 text-[16px]" placeholder="e.g. Nueva, or paste a Canvas link" value={query} autoFocus={autoFocus} autoComplete="off" autoCapitalize="none" spellCheck={false}
+          <Input id={id} type="text" className="h-11 pl-10 text-[16px]" placeholder="Your school, or paste your Canvas link" value={query} autoFocus={autoFocus} autoComplete="off" autoCapitalize="none" spellCheck={false}
             onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (host) onChoose(host); } }} aria-describedby={`${id}-hint`} />
         </div>
         <p id={`${id}-hint`} className="mt-2 text-[13px] leading-relaxed text-foreground-muted">Any link from your school&apos;s Canvas works, including a class or assignment.</p>

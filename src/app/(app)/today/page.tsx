@@ -26,6 +26,8 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { GreetingProgress } from "@/components/rewards/greeting-progress";
 import { PlanTomorrowTrigger } from "@/components/plan-tomorrow/plan-tomorrow-dialog";
+import { ShareWeekButton } from "@/components/share/share-week";
+import { InvitePrompt } from "@/components/share/invite-prompt";
 import { useAssignmentActions, useTasks, useMe } from "@/lib/hooks";
 import { countDoneThisWeek, countMissing, isMissingLike } from "@/lib/counts";
 import { useDashboardWidgets } from "@/lib/dashboard-widgets";
@@ -474,11 +476,11 @@ export default function TodayPage() {
             </div>
           ) : undefined}
           aside={<GreetingProgress />}
-          actions={<><PlanTomorrowTrigger /><button onClick={() => openUi("customize-today")} aria-label="Customize Today" title="Customize" className="glass-control flex size-9 items-center justify-center rounded-full text-foreground-muted transition-colors hover:text-foreground"><SlidersHorizontal className="size-4" /></button></>}
+          actions={<><PlanTomorrowTrigger /><ShareWeekButton /><button onClick={() => openUi("customize-today")} aria-label="Customize Today" title="Customize" className="glass-control flex size-9 items-center justify-center rounded-full text-foreground-muted transition-colors hover:text-foreground"><SlidersHorizontal className="size-4" /></button></>}
         />
         <UpNext />
         <div className="mt-4 flex flex-col gap-3 empty:hidden">
-          <CanvasHealthAlert /><InstallPrompt /><PushPrompt />
+          <CanvasHealthAlert /><InstallPrompt /><PushPrompt /><InvitePrompt />
         </div>
         <Tabs
           value={tab}

@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.27.0";
+export const VERSION = "1.28.0";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,22 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.28.0",
+    date: "2026-11-07",
+    title: "Share your week",
+    summary: "Make a picture of your week to post anywhere, with your invite link on it, and bring friends from any school.",
+    highlights: [
+      { icon: "sparkles", title: "Share my week", text: "A picture of what's due, what's done and your streak, sized for stories, with your invite link." },
+      { icon: "target", title: "Invite friends", text: "Friends who join with your link get you both 300 gems." },
+    ],
+    items: [
+      "Share my week on Today makes a picture of your week to post or send, and you can hide assignment names first.",
+      "Every shared picture carries your invite link, so friends who join get you both gems.",
+      "A small card on Today reminds you that you can invite friends, and stays away for three weeks once you close it.",
+      "Finding your school when you sign up puts the main campus first, with its real name.",
+    ],
+  },
   {
     version: "1.27.0",
     date: "2026-11-04",

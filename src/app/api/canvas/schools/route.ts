@@ -44,11 +44,21 @@ export async function GET(request: NextRequest) {
     ...guesses.map(async (host) => ((await instructureHostExists(host)) ? host : null)),
   ]);
 
+  // Best first: a school whose name is exactly what was typed ("UCLA"), then
+  // a guessed <name>.instructure.com that exists (often the main campus),
+  // then the rest of Canvas's search (programs, other campuses).
+  const norm = (v: string) => v.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const listed = ((search as { name: string; domain: string }[]) ?? []).filter((r) => r?.domain && canvasHost(r.domain));
+  const exact = listed.filter((r) => norm(r.name) === slug);
   const results: { name: string; domain: string; verified: boolean | null }[] = [];
-  for (const host of probes) if (host) results.push({ name: host.replace(".instructure.com", ""), domain: host, verified: true });
-  for (const r of (search as { name: string; domain: string }[]) ?? []) {
-    if (r?.domain && canvasHost(r.domain) && !results.some((x) => x.domain === r.domain)) results.push({ name: r.name.trim(), domain: r.domain, verified: true });
-  }
+  const push = (name: string, domain: string) => {
+    if (!results.some((x) => x.domain === domain)) results.push({ name, domain, verified: true });
+  };
+  for (const r of exact) push(r.name.trim(), r.domain);
+  // The guess is the same Canvas as an exact match under another address.
+  const title = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+  if (!exact.length) for (const host of probes) if (host) push(title(host.replace(".instructure.com", "")), host);
+  for (const r of listed) push(r.name.trim(), r.domain);
   return NextResponse.json(
     { results: results.slice(0, 8) },
     { headers: { "Cache-Control": "public, max-age=3600" } }
