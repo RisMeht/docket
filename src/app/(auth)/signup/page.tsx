@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -18,6 +18,14 @@ export default function SignupPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  // From the Docket Chrome extension (or a school link): ?school=<Canvas
+  // address> picks the school, so onboarding skips straight to connecting.
+  useEffect(() => {
+    const school = new URLSearchParams(window.location.search).get("school")?.trim().toLowerCase() ?? "";
+    if (/^[a-z0-9.-]+\.[a-z]{2,}$/.test(school) && school.length < 120) {
+      try { localStorage.setItem("docket-school", school); } catch { /* fine */ }
+    }
+  }, []);
   const strength = password.length < 8 ? 0 : Math.min(3, 1 + Number(password.length >= 12) + Number(/[^A-Za-z]/.test(password) && /[A-Za-z]/.test(password)));
 
   async function submit(e: React.FormEvent) {
