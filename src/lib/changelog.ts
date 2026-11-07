@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.28.0";
+export const VERSION = "1.28.1";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,18 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.28.1",
+    date: "2026-11-07",
+    title: "A better Share my week",
+    summary: "The share picture uses your own background, shows a ring for how much is done, and Share works in Chrome.",
+    items: [
+      "Share my week is drawn on your own Docket background, with frosted glass and a ring for how much of the week is done.",
+      "Finished work shows a check and is crossed off, and classes use their short names.",
+      "Hide assignment names now shows one line per class, like \"1 of 3 done\".",
+      "Share opens right away in Chrome; if sharing isn't available, the picture saves and your link is copied.",
+    ],
+  },
   {
     version: "1.28.0",
     date: "2026-11-07",

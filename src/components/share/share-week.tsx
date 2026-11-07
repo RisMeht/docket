@@ -7,28 +7,26 @@ import { toast } from "sonner";
 import { Copy, Download, Share } from "@/components/icons";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
-import { useAssignments } from "@/lib/hooks";
+import { useAssignments, useCourses } from "@/lib/hooks";
 import { useRewards } from "@/lib/use-rewards";
 import { fetcher } from "@/lib/types";
 
 /*
- * "Share my week": a picture of your week (what's due, what's done, your
- * streak) sized for TikTok and Instagram, with your invite link on it. It's
- * drawn right here in the browser, so it costs the server nothing, and you
- * see exactly what you're sharing first (assignment names can be hidden).
- * Every shared picture is an invite: friends who join through the link
- * earn you both gems.
+ * "Share my week": a picture of your week sized for TikTok and Instagram,
+ * on your own Docket background, with a ring for how much is done, your
+ * streak and your invite link. Drawn here in the browser (no server cost),
+ * and you see exactly what you share first; "Hide assignment names" shows
+ * each class's count instead. Every shared picture is an invite: friends
+ * who join through the link earn you both gems.
  */
 
 const W = 1080;
 const H = 1350;
 
-type Row = { title: string; course: string; color: string; when: string; done: boolean };
+type Row = { title: string; sub: string; color: string; when: string; done: boolean };
+type Card = { rows: Row[]; total: number; done: number; streak: number; link: string; range: string; scene: string | null; dark: boolean };
 
-function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
-  ctx.beginPath();
-  ctx.roundRect(x, y, w, h, r);
-}
+const font = (weight: number, size: number) => `${weight} ${size}px ui-sans-serif, -apple-system, "SF Pro Display", "Inter", system-ui, sans-serif`;
 
 function fit(ctx: CanvasRenderingContext2D, text: string, max: number) {
   if (ctx.measureText(text).width <= max) return text;
@@ -37,102 +35,200 @@ function fit(ctx: CanvasRenderingContext2D, text: string, max: number) {
   return `${t.trimEnd()}…`;
 }
 
-function draw(canvas: HTMLCanvasElement, { rows, due, done, streak, link, accent, range }: { rows: Row[]; due: number; done: number; streak: number; link: string; accent: string; range: string }) {
+function loadImage(src: string) {
+  return new Promise<HTMLImageElement | null>((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
+
+// Your current background, as a picture (tall version when there is one).
+async function sceneImage(scene: string | null, dark: boolean) {
+  if (!scene || scene === "custom" || scene === "classic") return null;
+  const mode = dark ? "dark" : "light";
+  for (const name of [`${scene}-${mode}-tall.webp`, `${scene}-${mode}.svg`, `${scene}-${mode}.webp`]) {
+    const img = await loadImage(`/scenes/${name}`);
+    if (img) return img;
+  }
+  return null;
+}
+
+function cover(ctx: CanvasRenderingContext2D, img: HTMLImageElement) {
+  const s = Math.max(W / img.width, H / img.height);
+  const w = img.width * s, h = img.height * s;
+  ctx.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
+}
+
+/** A frosted panel: the background blurred inside it where the browser can. */
+function glass(ctx: CanvasRenderingContext2D, bg: HTMLImageElement | null, x: number, y: number, w: number, h: number, r: number, tint: string) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, r);
+  ctx.clip();
+  if (bg && "filter" in ctx) {
+    ctx.filter = "blur(36px) saturate(140%)";
+    cover(ctx, bg);
+    ctx.filter = "none";
+  }
+  ctx.fillStyle = tint;
+  ctx.fillRect(x, y, w, h);
+  ctx.restore();
+  ctx.beginPath();
+  ctx.roundRect(x + 1, y + 1, w - 2, h - 2, r);
+  ctx.strokeStyle = "rgba(255,255,255,0.45)";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+}
+
+async function draw(canvas: HTMLCanvasElement, card: Card, accent: string) {
   const ctx = canvas.getContext("2d")!;
   canvas.width = W;
   canvas.height = H;
-  const font = (weight: number, size: number) => `${weight} ${size}px ui-sans-serif, -apple-system, "SF Pro Display", "Inter", system-ui, sans-serif`;
+  const bg = await sceneImage(card.scene, card.dark);
 
-  // A soft sky in the accent color.
-  const bg = ctx.createLinearGradient(0, 0, W, H);
-  bg.addColorStop(0, accent);
-  bg.addColorStop(1, "#0f172a");
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, W, H);
-  const glow = ctx.createRadialGradient(W * 0.8, H * 0.12, 40, W * 0.8, H * 0.12, 700);
-  glow.addColorStop(0, "rgba(255,255,255,0.35)");
-  glow.addColorStop(1, "rgba(255,255,255,0)");
-  ctx.fillStyle = glow;
+  // Background: your scene, or a sky in your accent color.
+  if (bg) cover(ctx, bg);
+  else {
+    const g = ctx.createLinearGradient(0, 0, W, H);
+    g.addColorStop(0, accent);
+    g.addColorStop(1, "#0b1020");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+  }
+  // A soft shade top and bottom so white text always reads.
+  const shade = ctx.createLinearGradient(0, 0, 0, H);
+  shade.addColorStop(0, "rgba(0,0,0,0.42)");
+  shade.addColorStop(0.35, "rgba(0,0,0,0.08)");
+  shade.addColorStop(0.7, "rgba(0,0,0,0.12)");
+  shade.addColorStop(1, "rgba(0,0,0,0.55)");
+  ctx.fillStyle = shade;
   ctx.fillRect(0, 0, W, H);
 
-  // Logo and heading.
-  roundRect(ctx, 80, 84, 76, 76, 20);
+  // Brand.
+  ctx.beginPath();
+  ctx.roundRect(80, 80, 64, 64, 18);
   ctx.fillStyle = "#ffffff";
   ctx.fill();
   ctx.strokeStyle = accent;
-  ctx.lineWidth = 9;
+  ctx.lineWidth = 8;
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
   ctx.beginPath();
-  ctx.moveTo(100, 123);
-  ctx.lineTo(113, 137);
-  ctx.lineTo(137, 106);
+  ctx.moveTo(97, 113);
+  ctx.lineTo(108, 125);
+  ctx.lineTo(128, 99);
   ctx.stroke();
   ctx.fillStyle = "#ffffff";
-  ctx.font = font(700, 44);
-  ctx.fillText("Docket", 178, 136);
+  ctx.font = font(700, 40);
+  ctx.fillText("Docket", 162, 125);
+  ctx.font = font(500, 32);
+  ctx.fillStyle = "rgba(255,255,255,0.85)";
+  const range = card.range;
+  ctx.fillText(range, W - 80 - ctx.measureText(range).width, 124);
 
-  ctx.font = font(700, 92);
-  ctx.fillText("My week", 80, 300);
-  ctx.font = font(500, 38);
-  ctx.fillStyle = "rgba(255,255,255,0.78)";
-  ctx.fillText(range, 82, 356);
+  // The ring: how much of the week is done.
+  const cx = 230, cy = 360, r = 120;
+  const pct = card.total ? card.done / card.total : 1;
+  ctx.lineCap = "round";
+  ctx.lineWidth = 30;
+  ctx.strokeStyle = "rgba(255,255,255,0.25)";
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.strokeStyle = "#ffffff";
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.001, pct));
+  ctx.stroke();
+  ctx.fillStyle = "#ffffff";
+  ctx.font = font(700, 76);
+  const pctText = `${Math.round(pct * 100)}%`;
+  ctx.fillText(pctText, cx - ctx.measureText(pctText).width / 2, cy + 18);
+  ctx.font = font(500, 26);
+  ctx.fillStyle = "rgba(255,255,255,0.85)";
+  ctx.fillText("done", cx - ctx.measureText("done").width / 2, cy + 56);
 
-  // Three numbers.
-  const stats: [string, string][] = [[String(due), "due this week"], [String(done), "done"], [streak > 0 ? `${streak}🔥` : "0", "day streak"]];
-  stats.forEach(([n, label], i) => {
-    const x = 80 + i * 316;
-    roundRect(ctx, x, 410, 288, 168, 36);
-    ctx.fillStyle = "rgba(255,255,255,0.16)";
-    ctx.fill();
+  // The headline beside it.
+  const left = card.total - card.done;
+  ctx.fillStyle = "#ffffff";
+  ctx.font = font(700, 70);
+  const headline = card.total === 0 ? "A clear week" : left === 0 ? "All caught up" : `${left} to go`;
+  ctx.fillText(headline, 420, 330);
+  ctx.font = font(500, 34);
+  ctx.fillStyle = "rgba(255,255,255,0.88)";
+  ctx.fillText(card.total ? `${card.done} of ${card.total} done this week` : "Nothing due this week", 422, 384);
+  if (card.streak > 0) {
+    ctx.font = font(700, 30);
+    const chip = `🔥 ${card.streak} day streak`;
+    const cw = ctx.measureText(chip).width + 44;
+    glass(ctx, bg, 420, 418, cw, 58, 29, "rgba(255,255,255,0.22)");
     ctx.fillStyle = "#ffffff";
-    ctx.font = font(700, 76);
-    ctx.fillText(n, x + 32, 500);
-    ctx.font = font(500, 30);
-    ctx.fillStyle = "rgba(255,255,255,0.8)";
-    ctx.fillText(label, x + 34, 548);
-  });
-
-  // The list.
-  roundRect(ctx, 80, 620, W - 160, 560, 44);
-  ctx.fillStyle = "rgba(255,255,255,0.94)";
-  ctx.fill();
-  if (!rows.length) {
-    ctx.fillStyle = "#334155";
-    ctx.font = font(600, 40);
-    ctx.fillText("Nothing due. A clear week.", 130, 900);
+    ctx.fillText(chip, 442, 458);
   }
-  rows.slice(0, 6).forEach((r, i) => {
-    const y = 700 + i * 82;
+
+  // The list, on frosted glass.
+  const top = 560, rowH = 92, shown = card.rows.slice(0, 6);
+  const panelH = Math.max(1, shown.length) * rowH + 48;
+  glass(ctx, bg, 64, top, W - 128, panelH, 44, "rgba(255,255,255,0.78)");
+  if (!shown.length) {
+    ctx.fillStyle = "#334155";
+    ctx.font = font(600, 38);
+    ctx.fillText("Nothing due. Enjoy it.", 120, top + 82);
+  }
+  shown.forEach((row, i) => {
+    const y = top + 24 + i * rowH;
+    if (i > 0) {
+      ctx.fillStyle = "rgba(15,23,42,0.07)";
+      ctx.fillRect(120, y, W - 240, 2);
+    }
+    const mid = y + rowH / 2;
+    // Check circle: filled with a tick when done, the class color when not.
     ctx.beginPath();
-    ctx.arc(140, y - 12, 15, 0, Math.PI * 2);
-    if (r.done) {
+    ctx.arc(130, mid, 20, 0, Math.PI * 2);
+    if (row.done) {
       ctx.fillStyle = "#16a34a";
       ctx.fill();
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(120, mid);
+      ctx.lineTo(127, mid + 8);
+      ctx.lineTo(141, mid - 8);
+      ctx.stroke();
     } else {
       ctx.lineWidth = 5;
-      ctx.strokeStyle = r.color;
+      ctx.strokeStyle = row.color;
       ctx.stroke();
     }
-    ctx.fillStyle = r.done ? "#94a3b8" : "#0f172a";
-    ctx.font = font(600, 36);
-    ctx.fillText(fit(ctx, r.title, 560), 180, y);
-    ctx.fillStyle = "#64748b";
-    ctx.font = font(500, 28);
-    const when = fit(ctx, r.when, 220);
-    ctx.fillText(when, W - 130 - ctx.measureText(when).width, y);
-    ctx.fillStyle = r.color;
+    ctx.fillStyle = row.done ? "rgba(15,23,42,0.45)" : "#0f172a";
+    ctx.font = font(650, 34);
+    const title = fit(ctx, row.title, 560);
+    ctx.fillText(title, 176, mid - 4);
+    if (row.done) {
+      const tw = ctx.measureText(title).width;
+      ctx.fillRect(176, mid - 15, tw, 3);
+    }
     ctx.font = font(600, 24);
-    ctx.fillText(fit(ctx, r.course, 560), 180, y + 32);
+    ctx.fillStyle = row.color;
+    ctx.fillText(fit(ctx, row.sub, 560), 176, mid + 28);
+    ctx.font = font(600, 26);
+    ctx.fillStyle = "rgba(15,23,42,0.55)";
+    const when = fit(ctx, row.when, 200);
+    ctx.fillText(when, W - 120 - ctx.measureText(when).width, mid + 8);
   });
-
-  // The invite.
+  // The invite, as a glass pill at the bottom.
+  glass(ctx, bg, 64, H - 170, W - 128, 106, 53, "rgba(255,255,255,0.2)");
   ctx.fillStyle = "#ffffff";
-  ctx.font = font(700, 40);
-  ctx.fillText("Free planner for Canvas", 80, 1252);
-  ctx.font = font(500, 34);
-  ctx.fillStyle = "rgba(255,255,255,0.82)";
-  ctx.fillText(link.replace(/^https?:\/\//, ""), 80, 1302);
+  ctx.font = font(700, 34);
+  ctx.fillText("Free planner for Canvas", 112, H - 112);
+  ctx.font = font(500, 28);
+  ctx.fillStyle = "rgba(255,255,255,0.88)";
+  ctx.fillText(card.link.replace(/^https?:\/\//, ""), 112, H - 76);
+  ctx.font = font(700, 30);
+  ctx.fillStyle = "#ffffff";
+  const join = "Join free →";
+  ctx.fillText(join, W - 112 - ctx.measureText(join).width, H - 94);
 }
 
 export function ShareWeekButton() {
@@ -149,64 +245,92 @@ export function ShareWeekButton() {
 
 export function ShareWeekDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
   const { assignments, timezone } = useAssignments();
+  const { courses } = useCourses();
   const rewards = useRewards();
   const { data: invite } = useSWR<{ link: string }>(open ? "/api/referrals" : null, fetcher);
   const [hideNames, setHideNames] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [ready, setReady] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  // The finished picture, made ahead of time: sharing has to start right
+  // in the click, or the browser refuses it.
+  const file = useRef<File | null>(null);
   const tz = timezone ?? "America/New_York";
   const link = invite?.link ?? "https://docketplanner.me";
 
   useEffect(() => {
     if (!open || !canvasRef.current) return;
+    setReady(false);
+    file.current = null;
     const now = DateTime.now().setZone(tz);
     const start = now.startOf("week");
     const end = start.plus({ days: 7 });
+    const label = new Map(courses.map((c) => [c.id, c.badgeLabel || c.courseCode || c.name]));
+    const short = (a: (typeof assignments)[number]) => label.get(a.courseId) ?? a.course.courseCode ?? a.course.name;
     const week = assignments.filter((a) => a.dueAt && DateTime.fromISO(a.dueAt) >= start && DateTime.fromISO(a.dueAt) < end);
-    const done = week.filter((a) => a.status === "completed").length;
-    const rows: Row[] = [...week]
-      .sort((a, b) => Number(a.status === "completed") - Number(b.status === "completed") || (a.dueAt ?? "").localeCompare(b.dueAt ?? ""))
-      .map((a) => {
-        const course = a.course.courseCode ?? a.course.name;
-        return { title: hideNames ? course : a.name, course: hideNames ? "" : course, color: a.course.color, when: DateTime.fromISO(a.dueAt!).setZone(tz).toFormat("ccc h:mm a"), done: a.status === "completed" };
-      });
-    const accent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#2383e2";
-    void document.fonts?.ready.then(() =>
-      canvasRef.current && draw(canvasRef.current, { rows, due: week.length - done, done, streak: rewards.progress?.streak ?? 0, link, accent, range: `${start.toFormat("LLL d")} – ${end.minus({ days: 1 }).toFormat("LLL d")}` })
-    );
-  }, [open, assignments, hideNames, link, tz, rewards.progress?.streak]);
-
-  const blob = () => new Promise<Blob | null>((resolve) => canvasRef.current?.toBlob(resolve, "image/png") ?? resolve(null));
-
-  async function share() {
-    setBusy(true);
-    try {
-      const b = await blob();
-      if (!b) throw new Error();
-      const file = new File([b], "my-docket-week.png", { type: "image/png" });
-      if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], text: `My week, planned in Docket. Try it free: ${link}` });
-      } else {
-        await download();
-        await navigator.clipboard.writeText(link).catch(() => {});
-        toast.success("Picture saved and your invite link copied");
+    const isDone = (a: (typeof assignments)[number]) => a.status === "completed" || a.status === "excused";
+    const done = week.filter(isDone).length;
+    let rows: Row[];
+    if (hideNames) {
+      // One line per class: how much is done there, no titles.
+      const byClass = new Map<string, { color: string; done: number; total: number; next: string | null }>();
+      for (const a of week) {
+        const k = short(a);
+        const c = byClass.get(k) ?? { color: a.course.color, done: 0, total: 0, next: null };
+        c.total++;
+        if (isDone(a)) c.done++;
+        else if (!c.next || a.dueAt! < c.next) c.next = a.dueAt!;
+        byClass.set(k, c);
       }
-    } catch (err) {
-      if (!(err instanceof DOMException && err.name === "AbortError")) toast.error("Couldn't share that. Try saving it instead.");
-    } finally {
-      setBusy(false);
+      rows = [...byClass.entries()]
+        .sort((a, b) => Number(a[1].done === a[1].total) - Number(b[1].done === b[1].total) || b[1].total - a[1].total)
+        .map(([name, c]) => ({ title: name, sub: c.done === c.total ? `All ${c.total} done` : `${c.done} of ${c.total} done`, color: c.color, when: c.next ? DateTime.fromISO(c.next).setZone(tz).toFormat("ccc") : "Done", done: c.done === c.total }));
+    } else {
+      rows = [...week]
+        .sort((a, b) => Number(isDone(a)) - Number(isDone(b)) || (a.dueAt ?? "").localeCompare(b.dueAt ?? ""))
+        .map((a) => ({ title: a.name, sub: short(a), color: a.course.color, when: DateTime.fromISO(a.dueAt!).setZone(tz).toFormat("ccc h:mm a"), done: isDone(a) }));
     }
-  }
+    const root = document.documentElement;
+    const accent = getComputedStyle(root).getPropertyValue("--accent").trim() || "#2383e2";
+    const card: Card = { rows, total: week.length, done, streak: rewards.progress?.streak ?? 0, link, range: `${start.toFormat("LLL d")} – ${end.minus({ days: 1 }).toFormat("LLL d")}`, scene: root.getAttribute("data-scene"), dark: root.getAttribute("data-theme") === "dark" };
+    let cancelled = false;
+    void (async () => {
+      await document.fonts?.ready;
+      if (cancelled || !canvasRef.current) return;
+      await draw(canvasRef.current, card, accent);
+      canvasRef.current.toBlob((b) => {
+        if (cancelled || !b) return;
+        file.current = new File([b], "my-docket-week.png", { type: "image/png" });
+        setReady(true);
+      }, "image/png");
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [open, assignments, courses, hideNames, link, tz, rewards.progress?.streak]);
 
-  async function download() {
-    const b = await blob();
-    if (!b) return;
-    const url = URL.createObjectURL(b);
+  function download() {
+    if (!file.current) return;
+    const url = URL.createObjectURL(file.current);
     const a = document.createElement("a");
     a.href = url;
     a.download = "my-docket-week.png";
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
+
+  function share() {
+    const f = file.current;
+    if (!f) return;
+    const fallback = () => {
+      download();
+      void navigator.clipboard.writeText(link).catch(() => {});
+      toast.success("Picture saved and your invite link copied. Post it anywhere.");
+    };
+    // Called straight from the click, so the browser lets it open.
+    if (!navigator.canShare?.({ files: [f] })) return fallback();
+    navigator.share({ files: [f], text: `My week, planned in Docket. Try it free: ${link}` }).catch((err) => {
+      if (!(err instanceof DOMException && err.name === "AbortError")) fallback();
+    });
   }
 
   return (
@@ -215,17 +339,17 @@ export function ShareWeekDialog({ open, onOpenChange }: { open: boolean; onOpenC
         <DialogHeader>
           <DialogTitle>Share my week</DialogTitle>
         </DialogHeader>
-        <p className="-mt-1 text-[13px] text-foreground-muted">Post it anywhere. Friends who join with your link get you both gems.</p>
-        <canvas ref={canvasRef} className="mx-auto mt-2 aspect-[4/5] w-full max-w-[300px] rounded-[18px] shadow-[var(--shadow-md)]" />
+        <p className="-mt-1 text-[13px] text-foreground-muted">Post it anywhere. Friends who join with your link get you both 300 gems.</p>
+        <canvas ref={canvasRef} className="mx-auto mt-2 aspect-[4/5] w-full max-w-[300px] rounded-[18px] bg-overlay-hover shadow-[var(--shadow-md)]" />
         <label className="mt-2 flex items-center justify-between gap-3 text-[14px] text-foreground">
           Hide assignment names
           <Switch checked={hideNames} onCheckedChange={setHideNames} aria-label="Hide assignment names" />
         </label>
         <div className="mt-2 flex flex-wrap gap-2">
-          <button onClick={() => void share()} disabled={busy} className="glass-tint flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full px-4 text-[14px] font-semibold text-accent-foreground disabled:opacity-60">
+          <button onClick={share} disabled={!ready} className="glass-tint flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full px-4 text-[14px] font-semibold text-accent-foreground disabled:opacity-60">
             <Share className="size-4" /> Share
           </button>
-          <button onClick={() => void download()} className="glass-control flex h-10 items-center gap-1.5 rounded-full px-4 text-[14px] font-semibold text-foreground">
+          <button onClick={download} disabled={!ready} className="glass-control flex h-10 items-center gap-1.5 rounded-full px-4 text-[14px] font-semibold text-foreground disabled:opacity-60">
             <Download className="size-4" /> Save
           </button>
           <button onClick={() => void navigator.clipboard.writeText(link).then(() => toast.success("Invite link copied"))} className="glass-control flex h-10 items-center gap-1.5 rounded-full px-4 text-[14px] font-semibold text-foreground">
