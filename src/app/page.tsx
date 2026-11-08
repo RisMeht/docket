@@ -116,6 +116,7 @@ export default async function LandingPage() {
             </div>
             <div className="mt-12 flex flex-wrap items-center justify-between gap-4 text-[13px] text-[#5b616e]">
               <span>Docket isn&apos;t affiliated with or endorsed by Instructure, Inc.</span>
+              <span>Featured on <a href="https://startupfa.me" className="underline">Startup Fame</a> · <a href="https://twelve.tools" className="underline">Twelve Tools</a> · <a href="https://www.uneed.best" className="underline">Uneed</a></span>
               <LandingMotionControl />
             </div>
           </div>
