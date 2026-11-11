@@ -13,6 +13,11 @@ export const GUIDES = [
   { href: "/canvas-grade-calculator", label: "Canvas grade calculator" },
   { href: "/canvas-reminders", label: "Canvas reminders" },
   { href: "/canvas-themes", label: "Canvas themes" },
+  { href: "/canvas-to-do-list", label: "Canvas to-do list" },
+  { href: "/canvas-calendar", label: "Canvas calendar" },
+  { href: "/homework-planner", label: "Homework planner" },
+  { href: "/mystudylife-alternative", label: "MyStudyLife alternative" },
+  { href: "/canvas-student-app-alternative", label: "Canvas Student app alternative" },
 ];
 
 export type Faq = { q: string; a: string };

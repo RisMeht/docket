@@ -112,6 +112,9 @@ export default async function LandingPage() {
                 <Link href="/canvas-grade-calculator">Grade calculator</Link>
                 <Link href="/canvas-reminders">Canvas reminders</Link>
                 <Link href="/canvas-themes">Canvas themes</Link>
+                <Link href="/canvas-to-do-list">Canvas to-do list</Link>
+                <Link href="/canvas-calendar">Canvas calendar</Link>
+                <Link href="/homework-planner">Homework planner</Link>
               </nav>
             </div>
             <div className="mt-12 flex flex-wrap items-center justify-between gap-4 text-[13px] text-[#5b616e]">

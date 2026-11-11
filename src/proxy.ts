@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { jwtVerify, SignJWT, type JWTPayload } from "jose";
 import { SESSION_COOKIE } from "@/lib/auth";
 
-const PUBLIC_PATHS = new Set(["/", "/login", "/signup", "/forgot-password", "/reset-password", "/offline", "/privacy", "/terms", "/canvas-connect", "/connect-docket.js", "/canvas-planner", "/canvas-google-calendar", "/canvas-themes", "/canvas-grade-calculator", "/canvas-reminders"]);
+const PUBLIC_PATHS = new Set(["/", "/login", "/signup", "/forgot-password", "/reset-password", "/offline", "/privacy", "/terms", "/canvas-connect", "/connect-docket.js", "/canvas-planner", "/canvas-google-calendar", "/canvas-themes", "/canvas-grade-calculator", "/canvas-reminders", "/mystudylife-alternative", "/canvas-to-do-list", "/canvas-calendar", "/canvas-student-app-alternative", "/homework-planner"]);
 
 const CANONICAL_HOST = "docketplanner.me";
 
@@ -143,6 +143,8 @@ export async function proxy(request: NextRequest) {
   if (pathname.startsWith("/family/") || pathname.startsWith("/r/")) return pass();
   // Google Search Console's ownership file.
   if (/^\/google[0-9a-f]{16}\.html$/.test(pathname)) return pass();
+  // IndexNow key (Bing and others check it before indexing pages we ping).
+  if (pathname === "/421b4b478a7ea81be21ba754d2997ce5.txt") return pass();
 
   if (PUBLIC_PATHS.has(pathname)) {
     if (authed && (pathname === "/login" || pathname === "/signup")) {
