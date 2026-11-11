@@ -25,6 +25,7 @@ const TABLES: Table[] = [
   { name: "AdminUserNote", pk: "userId", userFk: true, cols: [["userId", "text"], ["note", "text", { def: "''" }], ["tags", "text", { def: "'[]'" }], ["updatedAt", "date"]] },
   { name: "AiUsage", pk: "id", userFk: true, cols: [["id", "text"], ["userId", "text"], ["day", "text"], ["requests", "int", { def: "0" }], ["tokensIn", "int", { def: "0" }], ["tokensOut", "int", { def: "0" }]], unique: [["userId", "day"]], index: [["day"]] },
   { name: "AdminAudit", pk: "id", cols: [["id", "text"], ["action", "text"], ["targetUserId", "text", { null: true }], ["detail", "text", { null: true }], ["at", "date", { def: "now" }]], index: [["at"]] },
+  { name: "AppReview", pk: "id", userFk: true, cols: [["id", "text"], ["userId", "text"], ["broadcastId", "text", { null: true }], ["stars", "int"], ["comment", "text", { def: "''" }], ["createdAt", "date", { def: "now" }]], index: [["createdAt"], ["userId"]] },
   { name: "SiteFlag", pk: "key", cols: [["key", "text"], ["value", "text"], ["updatedAt", "date"]] },
 ];
 
@@ -83,6 +84,28 @@ export async function adminTablesReady(): Promise<boolean> {
     return probe.ok;
   })();
   return creating;
+}
+
+/* The review table came after the others, so existing databases won't have
+ * it even when adminTablesReady() is true. Create just this one on demand. */
+let reviewsProbe: { at: number; ok: boolean } | null = null;
+export async function appReviewsReady(): Promise<boolean> {
+  if (reviewsProbe && (reviewsProbe.ok || Date.now() - reviewsProbe.at < 60_000)) return reviewsProbe.ok;
+  try {
+    await prisma.appReview.findFirst({ select: { id: true } });
+    reviewsProbe = { at: Date.now(), ok: true };
+  } catch {
+    try {
+      const pg = !(process.env.DATABASE_URL ?? "").startsWith("file:");
+      const table = TABLES.find((t) => t.name === "AppReview")!;
+      for (const statement of sqlFor(table, pg)) await prisma.$executeRawUnsafe(statement);
+      reviewsProbe = { at: Date.now(), ok: true };
+    } catch (err) {
+      console.error("review table", err);
+      reviewsProbe = { at: Date.now(), ok: false };
+    }
+  }
+  return reviewsProbe.ok;
 }
 
 /** Records an admin action for the audit log (best-effort). */

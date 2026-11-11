@@ -692,6 +692,19 @@ model BroadcastView {
   @@index([userId])
 }
 
+/// A star rating and comment a student leaves from a "review" broadcast.
+model AppReview {
+  id          String   @id @default(cuid())
+  userId      String
+  broadcastId String?
+  stars       Int
+  comment     String   @default("")
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([userId])
+}
+
 /// The admin's private note and tags about a student.
 model AdminUserNote {
   userId    String   @id

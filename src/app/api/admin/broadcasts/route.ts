@@ -38,7 +38,7 @@ export async function GET() {
 }
 
 const schema = z.object({
-  kind: z.enum(["popup", "banner", "urgent"]),
+  kind: z.enum(["popup", "banner", "urgent", "review"]),
   title: z.string().trim().min(1).max(120),
   body: z.string().trim().max(2000).default(""),
   ctaLabel: z.string().trim().max(40).optional().nullable(),

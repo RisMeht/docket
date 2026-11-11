@@ -10,8 +10,10 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { fetcher } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { runCta } from "@/lib/cta";
+import { toast } from "sonner";
+import { ReviewCard } from "@/components/review-card";
 
-export type BroadcastItem = { id: string; kind: "popup" | "banner" | "urgent"; title: string; body: string; ctaLabel: string | null; ctaUrl: string | null; dismissible: boolean };
+export type BroadcastItem = { id: string; kind: "popup" | "banner" | "urgent" | "review"; title: string; body: string; ctaLabel: string | null; ctaUrl: string | null; dismissible: boolean };
 
 function track(id: string, event: "seen" | "dismissed" | "clicked") {
   if (id.startsWith("preview")) return;
@@ -82,8 +84,8 @@ export function Broadcasts() {
   const [closed, setClosed] = useState<Set<string>>(new Set());
   const seen = useRef(new Set<string>());
   const list = (data?.broadcasts ?? []).filter((b) => !closed.has(b.id));
-  const popup = list.find((b) => b.kind === "popup");
-  const strips = list.filter((b) => b.kind !== "popup").sort((a, b) => (a.kind === "urgent" ? -1 : 0) - (b.kind === "urgent" ? -1 : 0));
+  const popup = list.find((b) => b.kind === "popup" || b.kind === "review");
+  const strips = list.filter((b) => b.kind === "banner" || b.kind === "urgent").sort((a, b) => (a.kind === "urgent" ? -1 : 0) - (b.kind === "urgent" ? -1 : 0));
 
   useEffect(() => {
     for (const b of list) {
@@ -98,6 +100,20 @@ export function Broadcasts() {
     setClosed((c) => new Set(c).add(b.id));
     track(b.id, "dismissed");
     void mutate();
+  }
+  async function review(b: BroadcastItem, stars: number, comment: string) {
+    const res = await fetch("/api/reviews", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ stars, comment, broadcastId: b.id }) }).catch(() => null);
+    if (!res?.ok) {
+      toast.error("Couldn't send that. Try again in a moment.");
+      return false;
+    }
+    // No refetch here: the server now hides this request, and refetching
+    // would close the window before the thank-you shows.
+    return true;
+  }
+  function closeReview(b: BroadcastItem) {
+    setClosed((c) => new Set(c).add(b.id));
+    track(b.id, "dismissed");
   }
   function cta(b: BroadcastItem) {
     track(b.id, "clicked");
@@ -124,8 +140,14 @@ export function Broadcasts() {
           ))}
         </AnimatePresence>
       </div>
-      <Dialog open={!!popup} onOpenChange={(v) => !v && popup && close(popup)}>
-        <DialogContent className="max-w-sm">{popup && <PopupCard b={popup} onClose={() => close(popup)} onCta={() => cta(popup)} Title={DialogTitle} />}</DialogContent>
+      <Dialog open={!!popup} onOpenChange={(v) => !v && popup && (popup.kind === "review" ? closeReview(popup) : close(popup))}>
+        <DialogContent className="max-w-sm">
+          {popup?.kind === "review" ? (
+            <ReviewCard key={popup.id} title={popup.title} body={popup.body} Title={DialogTitle} onSubmit={(s, c) => review(popup, s, c)} onClose={() => closeReview(popup)} />
+          ) : (
+            popup && <PopupCard b={popup} onClose={() => close(popup)} onCta={() => cta(popup)} Title={DialogTitle} />
+          )}
+        </DialogContent>
       </Dialog>
     </>
   );

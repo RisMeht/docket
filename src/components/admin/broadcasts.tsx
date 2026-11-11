@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import useSWR from "swr";
 import { toast } from "sonner";
 import { AnimatePresence, motion } from "framer-motion";
-import { Megaphone, AlertTriangle, LayoutDashboard, Trash2, Copy, Sparkles, Bug, Palmtree, UserPlus, Wrench, PartyPopper, Lightbulb, Send, Clock, Users } from "@/components/icons";
+import { Megaphone, AlertTriangle, LayoutDashboard, Trash2, Copy, Sparkles, Bug, Palmtree, UserPlus, Wrench, PartyPopper, Lightbulb, Send, Clock, Users, Star } from "@/components/icons";
+import { ReviewCard } from "@/components/review-card";
 import { fetcher } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { BannerStrip, PopupCard, type BroadcastItem } from "@/components/broadcasts";
@@ -14,7 +15,7 @@ import { CTA_ACTIONS, CTA_PAGES } from "@/lib/cta-actions";
 import { RELEASES } from "@/lib/changelog";
 import { useMe } from "@/lib/hooks";
 
-type Kind = "popup" | "banner" | "urgent";
+type Kind = "popup" | "banner" | "urgent" | "review";
 type Row = BroadcastItem & { audience: string; startsAt: string; endsAt: string | null; createdAt: string; status: "live" | "scheduled" | "expired" | "ended"; reach: number; seen: number; dismissed: number; clicked: number };
 
 const AUDIENCES = [
@@ -31,11 +32,13 @@ const KINDS = [
   { id: "popup", label: "Pop-up", hint: "A window they see once", icon: Megaphone },
   { id: "banner", label: "Banner", hint: "A strip under the top bar", icon: LayoutDashboard },
   { id: "urgent", label: "Urgent", hint: "Red, can't be closed", icon: AlertTriangle },
+  { id: "review", label: "Review", hint: "Stars and a comment", icon: Star },
 ] as const;
 
 type Template = { id: string; label: string; hint: string; icon: typeof Megaphone; kind: Kind; title: string; body: string; ctaLabel: string; cta: string; audience: string; push?: boolean };
 const latest = RELEASES[0];
 const TEMPLATES: Template[] = [
+  { id: "review", label: "Ask for a review", hint: "Stars and a comment", icon: Star, kind: "review", title: "Enjoying Docket?", body: "Tap a star and tell me what you think. It takes 10 seconds and helps me make Docket better for you.", ctaLabel: "", cta: "", audience: "all" },
   { id: "release", label: "New release", hint: `What's new in v${latest.version}`, icon: Sparkles, kind: "popup", title: `What's new in Docket ${latest.version}`, body: latest.items.slice(0, 4).map((x) => `• ${x}`).join("\n"), ctaLabel: "See what's new", cta: "docket:updates", audience: "all" },
   { id: "tip", label: "Quick tip", hint: "Point at a feature", icon: Lightbulb, kind: "banner", title: "Tip: ask the assistant to plan your night", body: "Try “what should I do first tonight?”", ctaLabel: "Try it", cta: "docket:assistant", audience: "active7" },
   { id: "canvas", label: "Connect Canvas", hint: "For students without it", icon: UserPlus, kind: "popup", title: "Bring in your assignments", body: "Connect Canvas once and everything due shows up here automatically.", ctaLabel: "Connect Canvas", cta: "/settings?tab=connections", audience: "no_canvas" },
@@ -177,8 +180,8 @@ export function BroadcastsSection({ preset }: { preset: string[] | null }) {
         kind,
         title,
         body,
-        ctaLabel: hasCta ? ctaLabel : null,
-        ctaUrl: hasCta ? ctaUrl : null,
+        ctaLabel: hasCta && kind !== "review" ? ctaLabel : null,
+        ctaUrl: hasCta && kind !== "review" ? ctaUrl : null,
         audience: onlyMe ? `users:${me!.user!.id}` : aud === "picked" ? `users:${picked.join(",")}` : aud,
         startsAt: !onlyMe && startsAt ? startsAt : undefined,
         endsAt: onlyMe ? new Date(nowMs() + 10 * 60_000) : endFrom(startsAt?.getTime() ?? nowMs()),
@@ -253,7 +256,7 @@ export function BroadcastsSection({ preset }: { preset: string[] | null }) {
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
         <div className="flex flex-col gap-4">
           <Card title="1 · Format">
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {KINDS.map((k) => (
                 <button
                   key={k.id}
@@ -281,6 +284,7 @@ export function BroadcastsSection({ preset }: { preset: string[] | null }) {
             </div>
           </Card>
 
+          {kind !== "review" && (
           <Card title="3 · Button" action={<span className="text-[12px] text-foreground-subtle">optional</span>}>
             <div className="flex flex-col gap-2.5">
               <input value={ctaLabel} onChange={(e) => setCtaLabel(e.target.value)} maxLength={40} placeholder="Button label, e.g. Ask the assistant" className="glass-field h-10 rounded-[12px] px-3 text-[13px] outline-none" />
@@ -313,7 +317,9 @@ export function BroadcastsSection({ preset }: { preset: string[] | null }) {
             </div>
           </Card>
 
-          <Card title="4 · Who sees it" action={reach != null ? <Chip tone="accent">{reach} {reach === 1 ? "student" : "students"}</Chip> : undefined}>
+          )}
+
+          <Card title={kind === "review" ? "3 · Who sees it" : "4 · Who sees it"} action={reach != null ? <Chip tone="accent">{reach} {reach === 1 ? "student" : "students"}</Chip> : undefined}>
             <div className="grid gap-1.5 sm:grid-cols-2">
               {AUDIENCES.map((x) => {
                 const n = x.id === "picked" ? picked.length : counts?.counts[x.id];
@@ -355,7 +361,7 @@ export function BroadcastsSection({ preset }: { preset: string[] | null }) {
             </AnimatePresence>
           </Card>
 
-          <Card title="5 · When">
+          <Card title={kind === "review" ? "4 · When" : "5 · When"}>
             <div className="flex flex-col gap-3">
               <div>
                 <p className="mb-1.5 text-[12px] font-semibold text-foreground-muted">Starts</p>
@@ -408,13 +414,13 @@ export function BroadcastsSection({ preset }: { preset: string[] | null }) {
           >
             <div className="admin-preview relative flex min-h-[380px] items-center justify-center overflow-hidden rounded-[18px] p-4">
               <motion.div layout transition={{ type: "spring", stiffness: 380, damping: 36 }} className={cn("relative flex flex-col gap-3 overflow-hidden rounded-[20px] bg-background/70 p-3 shadow-[var(--shadow-md)]", device === "phone" ? "h-[440px] w-[250px]" : "min-h-[340px] w-full")}>
-                {kind === "popup" ? (
+                {kind === "popup" || kind === "review" ? (
                   <>
                     <div className="h-8 rounded-[10px] bg-surface/80" />
                     <div className="h-14 rounded-[14px] bg-surface/60" />
                     <div className="absolute inset-0 flex items-center justify-center bg-black/25 p-4">
                       <div className="w-full max-w-[290px] rounded-[24px] bg-surface p-5 shadow-2xl">
-                        <PopupCard b={preview} onClose={() => {}} />
+                        {kind === "review" ? <ReviewCard title={preview.title} body={body} onClose={() => {}} /> : <PopupCard b={preview} onClose={() => {}} />}
                       </div>
                     </div>
                   </>
@@ -448,6 +454,8 @@ export function BroadcastsSection({ preset }: { preset: string[] | null }) {
         </div>
       </div>
 
+      <ReviewsCard />
+
       <Card title="Sent and scheduled" action={<span className="text-[12px] text-foreground-subtle">{list.length} total</span>}>
         {list.length === 0 ? (
           <Empty>Nothing yet. Your first broadcast will show up here with how many saw it.</Empty>
@@ -456,7 +464,7 @@ export function BroadcastsSection({ preset }: { preset: string[] | null }) {
             {list.map((b) => (
               <li key={b.id} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center">
                 <span className={cn("flex size-10 shrink-0 items-center justify-center rounded-[13px]", b.kind === "urgent" ? "bg-danger/12 text-danger" : "bg-accent-soft text-accent")}>
-                  {b.kind === "urgent" ? <AlertTriangle className="size-[18px]" /> : b.kind === "banner" ? <LayoutDashboard className="size-[18px]" /> : <Megaphone className="size-[18px]" />}
+                  {b.kind === "urgent" ? <AlertTriangle className="size-[18px]" /> : b.kind === "banner" ? <LayoutDashboard className="size-[18px]" /> : b.kind === "review" ? <Star className="size-[18px]" /> : <Megaphone className="size-[18px]" />}
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="flex items-center gap-2 truncate text-[14px] font-semibold text-foreground">
@@ -514,5 +522,62 @@ function Funnel({ reach, seen, clicked, dismissed }: { reach: number; seen: numb
         <span><b className="text-foreground">{dismissed}</b> closed</span>
       </p>
     </div>
+  );
+}
+
+type ReviewsData = { count: number; average: number | null; spread: number[]; reviews: { id: string; userId: string; name: string; stars: number; comment: string; createdAt: string }[] };
+
+/** What students said when asked to rate Docket. */
+function ReviewsCard() {
+  const { data } = useSWR<ReviewsData>("/api/admin/reviews", fetcher, { refreshInterval: 60_000 });
+  const [filter, setFilter] = useState<number | null>(null);
+  if (!data || data.count === 0) return null;
+  const list = data.reviews.filter((r) => filter == null || r.stars === filter);
+  const top = Math.max(1, ...data.spread);
+  return (
+    <Card title="Reviews" action={<span className="text-[12px] text-foreground-subtle">{data.count} {data.count === 1 ? "review" : "reviews"}</span>}>
+      <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
+        <div className="flex shrink-0 flex-col items-center gap-1 sm:w-36">
+          <span className="text-[40px] font-semibold leading-none tracking-tight text-foreground tabular-nums">{data.average?.toFixed(1)}</span>
+          <Stars n={Math.round(data.average ?? 0)} />
+          <span className="text-[12px] text-foreground-muted">average</span>
+        </div>
+        <div className="flex flex-1 flex-col gap-1.5">
+          {[5, 4, 3, 2, 1].map((n) => (
+            <button key={n} onClick={() => setFilter(filter === n ? null : n)} className={cn("flex items-center gap-2 rounded-full px-1.5 py-0.5 text-left", filter === n && "bg-accent-soft")}>
+              <span className="w-3 text-[12px] font-semibold tabular-nums text-foreground-muted">{n}</span>
+              <Star weight="bold" className="size-3 text-[#f5b301]" />
+              <span className="h-2 flex-1 overflow-hidden rounded-full bg-overlay-hover">
+                <span className="block h-full rounded-full bg-gradient-to-r from-[#ffd25e] to-[#f59e0b]" style={{ width: `${(data.spread[n - 1] / top) * 100}%` }} />
+              </span>
+              <span className="w-6 text-right text-[12px] tabular-nums text-foreground-subtle">{data.spread[n - 1]}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+      <ul className="mt-5 flex max-h-[420px] flex-col divide-y divide-border overflow-y-auto">
+        {list.map((r) => (
+          <li key={r.id} className="flex flex-col gap-1 py-3">
+            <div className="flex items-center gap-2">
+              <Stars n={r.stars} />
+              <span className="truncate text-[13px] font-semibold text-foreground">{r.name}</span>
+              <span className="ml-auto shrink-0 text-[11px] text-foreground-subtle">{timeAgo(r.createdAt)}</span>
+            </div>
+            {r.comment ? <p className="whitespace-pre-line break-words text-[13px] leading-relaxed text-foreground-muted">{r.comment}</p> : <p className="text-[12px] italic text-foreground-subtle">No comment</p>}
+          </li>
+        ))}
+        {list.length === 0 && <li className="py-3 text-[13px] text-foreground-muted">No {filter}-star reviews yet.</li>}
+      </ul>
+    </Card>
+  );
+}
+
+function Stars({ n }: { n: number }) {
+  return (
+    <span className="flex gap-0.5" aria-label={`${n} of 5 stars`}>
+      {[1, 2, 3, 4, 5].map((i) => (
+        <Star key={i} weight={i <= n ? "bold" : "linear"} className={cn("size-3.5", i <= n ? "text-[#f5b301]" : "text-foreground-subtle/50")} />
+      ))}
+    </span>
   );
 }
