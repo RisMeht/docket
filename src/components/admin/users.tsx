@@ -2,8 +2,8 @@
 
 import { useMemo, useState } from "react";
 import { Download, Search, Send, Megaphone } from "@/components/icons";
-import { Chip, Dot, Empty, Initials, Segmented, minutes, pageName, timeAgo } from "@/components/admin/ui";
-import { useAnalytics, useOverview, type AdminUserRow } from "@/components/admin/data";
+import { Chip, Dot, Empty, Initials, Segmented, minutes, timeAgo } from "@/components/admin/ui";
+import { useAnalytics, type AdminUserRow } from "@/components/admin/data";
 import { cn } from "@/lib/utils";
 
 type Filter = "all" | "online" | "today" | "week" | "dormant" | "no_canvas" | "never";
@@ -21,27 +21,25 @@ const FILTERS: { id: Filter; label: string; test: (u: AdminUserRow) => boolean }
 
 export function UsersSection({ openUser, onBulk }: { openUser: (id: string) => void; onBulk: (kind: "message" | "broadcast", ids: string[]) => void }) {
   const { data } = useAnalytics();
-  const { data: ov } = useOverview();
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [sort, setSort] = useState<Sort>("lastSeen");
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const users = useMemo(() => data?.users ?? [], [data]);
-  const tags = useMemo(() => ov?.tags ?? {}, [ov]);
 
   const shown = useMemo(() => {
     const f = FILTERS.find((x) => x.id === filter)!;
     const needle = q.trim().toLowerCase();
-    const list = users.filter((u) => f.test(u) && (!needle || u.name.toLowerCase().includes(needle) || u.email.toLowerCase().includes(needle) || (tags[u.id] ?? []).some((t) => t.toLowerCase().includes(needle))));
+    const list = users.filter((u) => f.test(u) && (!needle || u.name.toLowerCase().includes(needle) || u.email.toLowerCase().includes(needle)));
     const t = (d: string | null) => (d ? new Date(d).getTime() : 0);
     return list.sort((a, b) =>
       sort === "name" ? a.name.localeCompare(b.name) : sort === "createdAt" ? t(b.createdAt) - t(a.createdAt) : sort === "lastSeen" ? t(b.lastSeen) - t(a.lastSeen) : (b[sort] as number) - (a[sort] as number)
     );
-  }, [users, filter, q, sort, tags]);
+  }, [users, filter, q, sort]);
 
   function exportCsv() {
-    const head = ["name", "email", "joined", "last seen", "last page", "minutes 7d", "opens 7d", "active days 30d", "streak", "canvas", "assignments", "completed", "tasks", "notes"];
-    const rows = shown.map((u) => [u.name, u.email, u.createdAt.slice(0, 10), u.lastSeen ?? "", u.lastPath ?? "", u.minutes7, u.opens7, u.activeDays30, u.streak, u.canvas ?? "", u.assignments, u.completed, u.tasks, u.notes]);
+    const head = ["name", "email", "joined", "last seen", "minutes 7d", "opens 7d", "active days 30d", "streak", "canvas", "assignments", "completed", "tasks", "notes"];
+    const rows = shown.map((u) => [u.name, u.email, u.createdAt.slice(0, 10), u.lastSeen ?? "", u.minutes7, u.opens7, u.activeDays30, u.streak, u.canvas ?? "", u.assignments, u.completed, u.tasks, u.notes]);
     const csv = [head, ...rows].map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
@@ -143,11 +141,6 @@ export function UsersSection({ openUser, onBulk }: { openUser: (id: string) => v
                         <span className="min-w-0">
                           <span className="flex items-center gap-1.5 font-semibold text-foreground">
                             {u.name} <Dot state={u.online} />
-                            {(tags[u.id] ?? []).slice(0, 2).map((t) => (
-                              <Chip key={t} tone="accent">
-                                {t}
-                              </Chip>
-                            ))}
                             {!u.isActive && <Chip tone="bad">deactivated</Chip>}
                           </span>
                           <span className="block text-[12px] text-foreground-muted">{u.email}</span>
@@ -156,7 +149,6 @@ export function UsersSection({ openUser, onBulk }: { openUser: (id: string) => v
                     </td>
                     <td className="py-2.5 pr-3">
                       <span className="block font-medium text-foreground">{timeAgo(u.lastSeen)}</span>
-                      <span className="block text-[12px] text-foreground-muted">{pageName(u.lastPath)}</span>
                     </td>
                     <td className="py-2.5 pr-3 tabular-nums">
                       <span className="block font-medium text-foreground">{minutes(u.minutes7)}</span>

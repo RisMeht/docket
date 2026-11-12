@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import useSWR, { useSWRConfig } from "swr";
 import { toast } from "sonner";
 import { AnimatePresence, motion } from "framer-motion";
@@ -8,7 +8,7 @@ import { X, RefreshCw, BellRing, Megaphone, Ban, CheckCircle2, Send, Smartphone,
 import { fetcher } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { SHOP } from "@/lib/rewards/catalog";
-import { Card, Chip, Empty, Heatmap, Initials, minutes, pageName, timeAgo } from "@/components/admin/ui";
+import { Card, Chip, Heatmap, Initials, minutes, timeAgo } from "@/components/admin/ui";
 
 interface Profile {
   user: {
@@ -23,7 +23,6 @@ interface Profile {
     lastLoginMethod: string | null;
     loginCount: number;
     lastActiveAt: string | null;
-    lastPath: string | null;
     totalOpens: number;
     totalActiveMinutes: number;
     emailVerified: boolean;
@@ -41,10 +40,9 @@ interface Profile {
     workspaces: { id: string; name: string; workspaceLabel: string | null }[];
   };
   counts: { courses: number; assignments: number; tasks: number; notes: number; lists: number; bugReports: number; completed: number; missing: number; events: number };
-  activity: { days: { day: string; opens: number; activeMinutes: number }[]; streak: number; online: { path: string; idle: boolean; device: string | null; startedAt: string }[]; pages: { path: string; device: string | null; at: string }[]; topPages: { path: string; n: number }[] };
+  activity: { days: { day: string; opens: number; activeMinutes: number }[]; streak: number; online: { idle: boolean; device: string | null; startedAt: string }[] };
   ai: { d7: { requests: number; tokens: number }; d30: { requests: number; tokens: number } };
   syncs: { status: string; startedAt: string; error: string | null; created: number | null; updated: number | null }[];
-  note: { note: string; tags: string[] };
   rewards?: { enabled: boolean; leagueOut: boolean; level: number; title: string; xp: number; spent: number; streak: number; badges: number; unlocked: number } | null;
   messages: { id: string; fromAdmin: boolean; body: string; createdAt: string; readAt: string | null }[];
 }
@@ -144,7 +142,7 @@ function DrawerBody({ userId, onClose, onPopup }: { userId: string; onClose: () 
             <h2 className="truncate text-[24px] font-semibold tracking-tight">{u.name}</h2>
             <p className="truncate text-[13px] text-white/80">{u.email}</p>
             <p className="mt-1 text-[12px] text-white/70">
-              {online ? `On ${pageName(p.activity.online[0].path)} right now` : `Last seen ${timeAgo(u.lastActiveAt)}${u.lastPath ? ` on ${pageName(u.lastPath)}` : ""}`} · joined {new Date(u.createdAt).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}
+              {online ? "In Docket right now" : `Last seen ${timeAgo(u.lastActiveAt)}`} · joined {new Date(u.createdAt).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}
             </p>
           </div>
         </div>
@@ -261,43 +259,8 @@ function DrawerBody({ userId, onClose, onPopup }: { userId: string; onClose: () 
             <Heatmap days={p.activity.days} />
           </Card>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Card title="Page history">
-              {p.activity.pages.length ? (
-                <ol className="relative flex max-h-72 flex-col gap-2 overflow-y-auto pl-4 before:absolute before:inset-y-1 before:left-[5px] before:w-px before:bg-border">
-                  {p.activity.pages.map((v, i) => (
-                    <li key={i} className="relative text-[13px]">
-                      <span className="absolute -left-4 top-1.5 size-2.5 rounded-full border-2 border-surface bg-accent" />
-                      <span className="font-medium text-foreground">{pageName(v.path)}</span>
-                      <span className="text-foreground-subtle">
-                        {" "}
-                        · {timeAgo(v.at)}
-                        {v.device === "mobile" ? " · phone" : ""}
-                      </span>
-                    </li>
-                  ))}
-                </ol>
-              ) : (
-                <Empty>No page history yet (it started Oct 7).</Empty>
-              )}
-            </Card>
-            <Card title="Favourite pages">
-              {p.activity.topPages.length ? (
-                <ul className="flex flex-col gap-2">
-                  {p.activity.topPages.map((t) => (
-                    <li key={t.path} className="flex items-center gap-2 text-[13px]">
-                      <span className="w-24 shrink-0 truncate font-medium text-foreground">{pageName(t.path)}</span>
-                      <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-overlay-hover">
-                        <span className="block h-full rounded-full bg-accent" style={{ width: `${(t.n / p.activity.topPages[0].n) * 100}%` }} />
-                      </span>
-                      <span className="w-6 text-right tabular-nums text-foreground-subtle">{t.n}</span>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <Empty>Nothing yet.</Empty>
-              )}
-              <div className="mt-4 grid grid-cols-2 gap-2 border-t border-border pt-3 text-[12px] text-foreground-muted">
+          <Card title="Also">
+              <div className="grid grid-cols-2 gap-2 text-[12px] text-foreground-muted">
                 <span className="flex items-center gap-1.5">
                   <Sparkles className="size-3.5 text-accent" /> {p.ai.d7.requests} AI asks this week
                 </span>
@@ -305,8 +268,7 @@ function DrawerBody({ userId, onClose, onPopup }: { userId: string; onClose: () 
                   <Clock className="size-3.5" /> {u.timezone.replace("_", " ")}
                 </span>
               </div>
-            </Card>
-          </div>
+          </Card>
 
           <Card title="Their Docket">
             <div className="grid grid-cols-3 gap-2 text-center sm:grid-cols-6">
@@ -403,7 +365,6 @@ function DrawerBody({ userId, onClose, onPopup }: { userId: string; onClose: () 
             )}
           </Card>
 
-          <NoteCard userId={u.id} initial={p.note} />
           <Thread userId={u.id} name={u.name} messages={p.messages} onSent={() => mutate()} />
         </div>
       </div>
@@ -450,63 +411,6 @@ function HealthRow({ icon, label, ok, children }: { icon: React.ReactNode; label
   );
 }
 
-function NoteCard({ userId, initial }: { userId: string; initial: { note: string; tags: string[] } }) {
-  const [note, setNote] = useState(initial.note);
-  const [tags, setTags] = useState(initial.tags);
-  const [tag, setTag] = useState("");
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const save = (body: object) => post(`/api/admin/notes/${userId}`, body, "PUT").catch(() => toast.error("Couldn't save the note"));
-  useEffect(() => () => {
-    if (timer.current) clearTimeout(timer.current);
-  }, []);
-  return (
-    <Card title="Your private note" action={<span className="text-[11px] text-foreground-subtle">only you see this</span>}>
-      <div className="mb-2 flex flex-wrap items-center gap-1.5">
-        {tags.map((t) => (
-          <button
-            key={t}
-            onClick={() => {
-              const next = tags.filter((x) => x !== t);
-              setTags(next);
-              void save({ tags: next });
-            }}
-            className="group"
-          >
-            <Chip tone="accent">
-              {t} <span className="opacity-50 group-hover:opacity-100">×</span>
-            </Chip>
-          </button>
-        ))}
-        <input
-          value={tag}
-          onChange={(e) => setTag(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && tag.trim()) {
-              const next = [...new Set([...tags, tag.trim()])];
-              setTags(next);
-              setTag("");
-              void save({ tags: next });
-            }
-          }}
-          placeholder="+ tag (Enter)"
-          className="w-28 bg-transparent text-[12px] outline-none placeholder:text-foreground-subtle"
-        />
-      </div>
-      <textarea
-        value={note}
-        onChange={(e) => {
-          setNote(e.target.value);
-          if (timer.current) clearTimeout(timer.current);
-          const v = e.target.value;
-          timer.current = setTimeout(() => void save({ note: v }), 700);
-        }}
-        rows={3}
-        placeholder="Beta tester, friend of…, asked about…"
-        className="glass-field w-full resize-none rounded-[12px] px-3 py-2 text-[13px] outline-none"
-      />
-    </Card>
-  );
-}
 
 function Thread({ userId, name, messages, onSent }: { userId: string; name: string; messages: Profile["messages"]; onSent: () => void }) {
   const [text, setText] = useState("");

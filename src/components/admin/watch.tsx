@@ -2,36 +2,34 @@
 
 import { useState } from "react";
 import useSWR from "swr";
-import { AlertTriangle, ArrowUp, Bug, CheckCircle2, Clock, Eye, LayoutDashboard, ListChecks, Mail, Send, Smartphone, Sparkles, StickyNote, UserPlus, X } from "@/components/icons";
+import { AlertTriangle, ArrowUp, Bug, CheckCircle2, Eye, ListChecks, Mail, Send, Smartphone, StickyNote, UserPlus, X } from "@/components/icons";
 import { fetcher } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { Card, Chip, Empty, Initials, Segmented, minutes, pageName, timeAgo } from "@/components/admin/ui";
+import { Card, Chip, Empty, Initials, Segmented, minutes, timeAgo } from "@/components/admin/ui";
 
 /*
- * The Watch room: everyone in Docket this minute, everything they've been
- * doing as one feed, and Spectate, which follows one student live (the
- * page they're on, today's trail with time on each page, what they got
- * done and what their Docket looks like). Built only from what Docket
- * already records; task and note titles stay private.
+ * The Watch room: who's in Docket this minute (by name), a feed of what's
+ * been happening, and one student's day in numbers. Privacy line (Nov 11):
+ * no grades, no assignment or class names, no task or note titles, and no
+ * page-by-page trail. See the comment in /api/admin/watch.
  */
 
-type FloorPerson = { userId: string; name: string; email: string; active: boolean; since: string; trail: string[]; tabs: { path: string; idle: boolean; device: string | null; since: string; lastSeenAt: string }[] };
-type FeedKind = "page" | "signup" | "login" | "done" | "submitted" | "task" | "task-done" | "note" | "bug" | "reply" | "sync-error" | "ai";
-type FeedItem = { at: string; kind: FeedKind; userId: string; name: string; text: string; path?: string };
+type FloorPerson = { userId: string; name: string; email: string; active: boolean; mobile: boolean; tabs: number; since: string };
+type FeedKind = "signup" | "login" | "done" | "submitted" | "task" | "task-done" | "note" | "bug" | "reply" | "sync-error";
+type FeedItem = { at: string; kind: FeedKind; userId: string; name: string; text: string };
 type WatchData = { people: FloorPerson[]; feed: FeedItem[]; at: string };
-type Spectate = {
-  user: { id: string; name: string; email: string; timezone: string; lastActiveAt: string | null; lastPath: string | null; createdAt: string; totalActiveMinutes: number };
+type Today = {
+  user: { id: string; name: string; email: string; lastActiveAt: string | null; createdAt: string; totalActiveMinutes: number };
   online: boolean;
-  tabs: { path: string; idle: boolean; device: string | null; startedAt: string; lastSeenAt: string }[];
-  today: { minutes: number; opens: number; ai: number; tasksDone: number; tasksAdded: number; done: { name: string; course: string | null; at: string }[]; submitted: { name: string; course: string | null; at: string }[] };
-  trail: { path: string; at: string; device: string | null; seconds: number | null; current: boolean }[];
-  docket: { due: { name: string; dueAt: string; status: string | null; course: string | null; color: string | null }[]; missing: number; courses: { name: string; color: string; currentGrade: string | null; currentScore: number | null }[] };
+  active: boolean;
+  mobile: boolean;
+  tabs: number;
+  today: { minutes: number; opens: number; ai: number; done: number; submitted: number; tasksDone: number; tasksAdded: number };
 };
 
 const FILTERS = [
   { id: "all", label: "Everything" },
   { id: "work", label: "Work" },
-  { id: "pages", label: "Pages" },
   { id: "people", label: "Joins" },
   { id: "problems", label: "Problems" },
 ] as const;
@@ -39,13 +37,11 @@ type Filter = (typeof FILTERS)[number]["id"];
 const IN_FILTER: Record<Filter, FeedKind[] | null> = {
   all: null,
   work: ["done", "submitted", "task", "task-done", "note"],
-  pages: ["page"],
   people: ["signup", "login"],
   problems: ["bug", "sync-error", "reply"],
 };
 
 const KIND: Record<FeedKind, { icon: typeof Eye; tone: string }> = {
-  page: { icon: LayoutDashboard, tone: "text-foreground-subtle" },
   signup: { icon: UserPlus, tone: "text-accent" },
   login: { icon: ArrowUp, tone: "text-foreground-muted" },
   done: { icon: CheckCircle2, tone: "text-success" },
@@ -56,11 +52,9 @@ const KIND: Record<FeedKind, { icon: typeof Eye; tone: string }> = {
   bug: { icon: Bug, tone: "text-danger" },
   reply: { icon: Mail, tone: "text-accent" },
   "sync-error": { icon: AlertTriangle, tone: "text-warning" },
-  ai: { icon: Sparkles, tone: "text-accent" },
 };
 
 const clock = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
-const dur = (s: number | null) => (s == null ? "" : s < 60 ? `${s}s` : `${Math.round(s / 60)}m`);
 
 export function WatchSection({ openUser }: { openUser: (id: string) => void }) {
   const [hours, setHours] = useState<"1" | "24" | "168">("24");
@@ -82,7 +76,7 @@ export function WatchSection({ openUser }: { openUser: (id: string) => void }) {
         Live · {people.filter((p) => p.active).length} active, {people.filter((p) => !p.active).length} idle · updates every 15 seconds
       </div>
 
-      {/* The floor: everyone here right now, and where they've been this visit. */}
+      {/* The floor: who's here right now. Names and presence only, never which page. */}
       <Card title="On the floor">
         {!data ? (
           <div className="h-24 animate-pulse rounded-[14px] bg-overlay-hover" />
@@ -100,24 +94,14 @@ export function WatchSection({ openUser }: { openUser: (id: string) => void }) {
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[14px] font-semibold text-foreground">{p.name}</span>
                     <span className="block truncate text-[12px] text-foreground-muted">
-                      {p.active ? "On" : "Idle on"} <b className="font-semibold text-foreground">{pageName(p.tabs[0]?.path)}</b> · {timeAgo(p.since).replace(" ago", "")} visit
+                      {p.active ? "Active" : "Idle"} · here {timeAgo(p.since).replace(" ago", "")}
                     </span>
                   </span>
-                  {p.tabs.some((t) => t.device === "mobile") && <Smartphone className="size-3.5 text-foreground-subtle" />}
+                  {p.mobile && <Smartphone className="size-3.5 text-foreground-subtle" />}
                 </div>
-                {p.trail.length > 1 && (
-                  <div className="flex flex-wrap items-center gap-1 text-[11px] text-foreground-subtle">
-                    {p.trail.slice(-6).map((path, i, a) => (
-                      <span key={i} className="flex items-center gap-1">
-                        <span className={cn("rounded-full px-1.5 py-0.5", i === a.length - 1 ? "bg-accent-soft font-semibold text-accent" : "bg-overlay-hover")}>{pageName(path)}</span>
-                        {i < a.length - 1 && "→"}
-                      </span>
-                    ))}
-                  </div>
-                )}
                 <div className="flex gap-1.5">
                   <button onClick={() => setSpying(p.userId)} className="flex items-center gap-1 rounded-full bg-accent px-3 py-1 text-[12px] font-semibold text-accent-foreground">
-                    <Eye className="size-3.5" /> Spectate
+                    <Eye className="size-3.5" /> Today
                   </button>
                   <button onClick={() => openUser(p.userId)} className="rounded-full bg-overlay-hover px-3 py-1 text-[12px] font-semibold text-foreground-muted hover:text-foreground">Profile</button>
                 </div>
@@ -161,9 +145,9 @@ export function WatchSection({ openUser }: { openUser: (id: string) => void }) {
                     <K.icon className={cn("size-3.5 shrink-0", K.tone)} />
                     <button onClick={() => setWho(f.userId)} className="shrink-0 text-[13px] font-semibold text-foreground hover:underline">{f.name}</button>
                     <span className="min-w-0 flex-1 truncate text-[13px] text-foreground-muted">
-                      {f.text} {f.path && <b className="font-medium text-foreground">{pageName(f.path)}</b>}
+                      {f.text}
                     </span>
-                    <button onClick={() => setSpying(f.userId)} aria-label={`Spectate ${f.name}`} className="opacity-0 transition-opacity group-hover:opacity-100">
+                    <button onClick={() => setSpying(f.userId)} aria-label={`${f.name}'s day`} className="opacity-0 transition-opacity group-hover:opacity-100">
                       <Eye className="size-3.5 text-foreground-subtle" />
                     </button>
                   </div>
@@ -174,52 +158,37 @@ export function WatchSection({ openUser }: { openUser: (id: string) => void }) {
         )}
       </Card>
 
-      {spying && <SpectatePanel userId={spying} onClose={() => setSpying(null)} openUser={openUser} />}
+      {spying && <TodayPanel userId={spying} onClose={() => setSpying(null)} openUser={openUser} />}
     </div>
   );
 }
 
-/** Follows one student live, refreshing every 5 seconds. */
-function SpectatePanel({ userId, onClose, openUser }: { userId: string; onClose: () => void; openUser: (id: string) => void }) {
-  const { data } = useSWR<Spectate>(`/api/admin/watch?u=${userId}`, fetcher, { refreshInterval: 5_000 });
-  const current = data?.trail.find((t) => t.current) ?? null;
-  const pageTime = new Map<string, number>();
-  for (const t of data?.trail ?? []) pageTime.set(pageName(t.path), (pageTime.get(pageName(t.path)) ?? 0) + (t.seconds ?? 0));
-  const topPages = [...pageTime.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
-
+/** One student's day in numbers. No pages, assignments or grades. */
+function TodayPanel({ userId, onClose, openUser }: { userId: string; onClose: () => void; openUser: (id: string) => void }) {
+  const { data } = useSWR<Today>(`/api/admin/watch?u=${userId}`, fetcher, { refreshInterval: 30_000 });
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-black/30 backdrop-blur-[2px]" onClick={onClose}>
-      <aside onClick={(e) => e.stopPropagation()} className="admin-rail flex h-full w-full max-w-[560px] flex-col overflow-y-auto border-l border-border bg-background p-5 shadow-2xl">
+      <aside onClick={(e) => e.stopPropagation()} className="admin-rail flex h-full w-full max-w-[480px] flex-col overflow-y-auto border-l border-border bg-background p-5 shadow-2xl">
         <header className="mb-4 flex items-center gap-3">
           {data ? <Initials name={data.user.name} className="size-11 text-[14px]" /> : <span className="size-11 animate-pulse rounded-full bg-overlay-hover" />}
           <div className="min-w-0 flex-1">
             <p className="flex items-center gap-2 text-[17px] font-semibold text-foreground">
               {data?.user.name ?? "Loading"}
-              {data && <Chip tone={data.online ? "good" : "neutral"}>{data.online ? (data.tabs.some((t) => !t.idle) ? "Live" : "Idle") : `Seen ${timeAgo(data.user.lastActiveAt)}`}</Chip>}
+              {data && <Chip tone={data.online ? "good" : "neutral"}>{data.online ? (data.active ? "Here now" : "Idle") : `Seen ${timeAgo(data.user.lastActiveAt)}`}</Chip>}
             </p>
             <p className="truncate text-[12px] text-foreground-muted">{data?.user.email}</p>
           </div>
-          <button onClick={() => openUser(userId)} className="rounded-full bg-overlay-hover px-3 py-1.5 text-[12px] font-semibold text-foreground-muted hover:text-foreground">Full profile</button>
-          <button onClick={onClose} aria-label="Stop spectating" className="flex size-8 items-center justify-center rounded-full bg-overlay-hover"><X className="size-4" /></button>
+          <button onClick={() => openUser(userId)} className="rounded-full bg-overlay-hover px-3 py-1.5 text-[12px] font-semibold text-foreground-muted hover:text-foreground">Profile</button>
+          <button onClick={onClose} aria-label="Close" className="flex size-8 items-center justify-center rounded-full bg-overlay-hover"><X className="size-4" /></button>
         </header>
-
         {!data ? (
-          <div className="h-64 animate-pulse rounded-[18px] bg-overlay-hover" />
+          <div className="h-48 animate-pulse rounded-[18px] bg-overlay-hover" />
         ) : (
           <div className="flex flex-col gap-4">
-            {/* Right now. */}
-            <div className="admin-hero relative overflow-hidden rounded-[20px] p-4 text-white">
-              <p className="text-[12px] font-semibold text-white/70">{data.online ? "Right now" : "Last seen"}</p>
-              <p className="mt-1 text-[24px] font-semibold leading-tight">{pageName(data.online ? (data.tabs[0]?.path ?? data.user.lastPath) : data.user.lastPath)}</p>
-              <p className="mt-1 text-[13px] text-white/75">
-                {data.online ? `${current ? `for ${dur(current.seconds)}` : ""} · ${data.tabs.length} tab${data.tabs.length === 1 ? "" : "s"} · ${data.tabs.some((t) => t.device === "mobile") ? "on a phone" : "on a computer"}` : timeAgo(data.user.lastActiveAt)}
-              </p>
-            </div>
-
             <div className="grid grid-cols-3 gap-2">
               {[
-                { label: "Today", value: minutes(data.today.minutes), sub: `${data.today.opens} visits` },
-                { label: "Got done", value: data.today.done.length + data.today.submitted.length + data.today.tasksDone, sub: `${data.today.submitted.length} turned in` },
+                { label: "Today", value: minutes(data.today.minutes), sub: `${data.today.opens} visits${data.online ? (data.mobile ? " · on a phone" : " · on a computer") : ""}` },
+                { label: "Got done", value: data.today.done + data.today.submitted + data.today.tasksDone, sub: `${data.today.submitted} turned in` },
                 { label: "Assistant", value: data.today.ai, sub: "questions today" },
               ].map((s) => (
                 <div key={s.label} className="rounded-[14px] border border-border/70 p-3">
@@ -229,69 +198,13 @@ function SpectatePanel({ userId, onClose, openUser }: { userId: string; onClose:
                 </div>
               ))}
             </div>
-
-            <Card title="Today's trail" action={<span className="text-[11px] text-foreground-subtle">{data.trail.length} pages</span>}>
-              {data.trail.length === 0 ? (
-                <Empty>No pages opened today.</Empty>
-              ) : (
-                <ol className="relative flex max-h-[320px] flex-col gap-0.5 overflow-y-auto border-l border-border pl-3">
-                  {[...data.trail].reverse().map((t, i) => (
-                    <li key={i} className="relative flex items-center gap-2 py-1 text-[13px]">
-                      <span className={cn("absolute -left-[17px] size-2 rounded-full", t.current ? "bg-success ring-4 ring-success/20" : "bg-border-strong")} />
-                      <span className="w-14 shrink-0 text-[11px] tabular-nums text-foreground-subtle">{clock(t.at)}</span>
-                      <span className={cn("min-w-0 flex-1 truncate", t.current ? "font-semibold text-foreground" : "text-foreground-muted")}>{pageName(t.path)}</span>
-                      {t.device === "mobile" && <Smartphone className="size-3 text-foreground-subtle" />}
-                      <span className="text-[11px] tabular-nums text-foreground-subtle">{t.current ? "now" : dur(t.seconds)}</span>
-                    </li>
-                  ))}
-                </ol>
-              )}
-              {topPages.length > 1 && (
-                <div className="mt-3 flex flex-wrap gap-1.5 border-t border-border pt-3">
-                  {topPages.map(([name, s]) => <Chip key={name}>{name} · {dur(s)}</Chip>)}
-                </div>
-              )}
-            </Card>
-
-            <Card title="What they got done today">
-              {data.today.done.length + data.today.submitted.length === 0 && data.today.tasksDone === 0 ? (
-                <Empty>Nothing checked off yet today.</Empty>
-              ) : (
-                <ul className="flex flex-col gap-1.5 text-[13px]">
-                  {data.today.submitted.map((a, i) => <li key={`s${i}`} className="flex items-center gap-2"><Send className="size-3.5 text-success" /> Turned in <b className="font-semibold text-foreground">{a.name}</b><span className="text-foreground-subtle">{a.course}</span></li>)}
-                  {data.today.done.map((a, i) => <li key={`d${i}`} className="flex items-center gap-2"><CheckCircle2 className="size-3.5 text-success" /> Finished <b className="font-semibold text-foreground">{a.name}</b><span className="text-foreground-subtle">{a.course}</span></li>)}
-                  {data.today.tasksDone > 0 && <li className="flex items-center gap-2"><ListChecks className="size-3.5 text-success" /> Checked off {data.today.tasksDone} task{data.today.tasksDone === 1 ? "" : "s"}</li>}
-                  {data.today.tasksAdded > 0 && <li className="flex items-center gap-2 text-foreground-muted"><ListChecks className="size-3.5" /> Added {data.today.tasksAdded} task{data.today.tasksAdded === 1 ? "" : "s"}</li>}
-                </ul>
-              )}
-            </Card>
-
-            <Card title="What their Docket shows" action={data.docket.missing ? <Chip tone="bad">{data.docket.missing} missing</Chip> : <Chip tone="good">Nothing missing</Chip>}>
-              {data.docket.due.length === 0 ? (
-                <Empty>Nothing due in the next 7 days.</Empty>
-              ) : (
-                <ul className="mb-3 flex flex-col gap-1.5">
-                  {data.docket.due.map((a, i) => (
-                    <li key={i} className="flex items-center gap-2 text-[13px]">
-                      <span className="size-2 shrink-0 rounded-full" style={{ background: a.color ?? "var(--accent)" }} />
-                      <span className="min-w-0 flex-1 truncate text-foreground">{a.name}</span>
-                      {a.status === "submitted" || a.status === "graded" ? <Chip tone="good">in</Chip> : null}
-                      <span className="flex shrink-0 items-center gap-1 text-[11px] text-foreground-subtle"><Clock className="size-3" />{new Date(a.dueAt).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {data.docket.courses.length > 0 && (
-                <div className="flex flex-wrap gap-1.5 border-t border-border pt-3">
-                  {data.docket.courses.map((c) => (
-                    <span key={c.name} className="flex items-center gap-1.5 rounded-full bg-overlay-hover px-2.5 py-1 text-[12px] text-foreground-muted">
-                      <span className="size-2 rounded-full" style={{ background: c.color }} />
-                      <span className="max-w-[160px] truncate">{c.name}</span>
-                      {(c.currentGrade || c.currentScore != null) && <b className="font-semibold text-foreground">{c.currentGrade ?? `${Math.round(c.currentScore!)}%`}</b>}
-                    </span>
-                  ))}
-                </div>
-              )}
+            <Card title="Today">
+              <ul className="flex flex-col gap-1.5 text-[13px] text-foreground-muted">
+                <li className="flex items-center gap-2"><Send className="size-3.5 text-success" /> Turned in {data.today.submitted} assignment{data.today.submitted === 1 ? "" : "s"}</li>
+                <li className="flex items-center gap-2"><CheckCircle2 className="size-3.5 text-success" /> Marked {data.today.done} assignment{data.today.done === 1 ? "" : "s"} done</li>
+                <li className="flex items-center gap-2"><ListChecks className="size-3.5 text-success" /> Checked off {data.today.tasksDone} task{data.today.tasksDone === 1 ? "" : "s"}, added {data.today.tasksAdded}</li>
+              </ul>
+              <p className="mt-3 text-[11px] text-foreground-subtle">Counts only. Grades, assignment names and which pages they open aren&apos;t shown, on purpose.</p>
             </Card>
           </div>
         )}

@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy policy" updated="October 26, 2026">
+    <LegalPage title="Privacy policy" updated="November 11, 2026">
       <p>Docket is a free planner for students who use Canvas. It&apos;s run by one student, not a company. This page says plainly what Docket keeps about you and what it does with it.</p>
 
       <h2>What Docket stores</h2>
@@ -18,7 +18,7 @@ export default function PrivacyPage() {
         <li>Your Canvas connection: your school&apos;s Canvas address and an access token, encrypted before it&apos;s saved.</li>
         <li>Your Canvas data, copied so Docket can show it quickly: classes, assignments, due dates, grades and scores, submission status, announcements, discussions, Inbox messages, files lists, pages, modules and class rosters.</li>
         <li>What you make in Docket: tasks, notes, stars, priorities, reminders, themes and settings.</li>
-        <li>Basic usage: when you were last active, which pages you open and roughly how long, so we can tell what&apos;s working and fix what isn&apos;t.</li>
+        <li>Basic usage: when you were last active, how much you use Docket, and which pages get opened. Pages are only looked at as totals across everyone, to see what&apos;s working, and page records are deleted after 30 days.</li>
         <li>If you turn on notifications: your browser&apos;s push subscription.</li>
         <li>If you use Rewards: your streak, XP, gems, badges and items, and your first name and look on your league board.</li>
         <li>Security records: a short-lived count of sign-in attempts and AI requests, used only to stop abuse and cleared within two days.</li>
@@ -26,6 +26,17 @@ export default function PrivacyPage() {
 
       <h2>What other students can see</h2>
       <p>Only what you choose to share. If you join a Rewards league, people in your league group see your first name and last initial, your weekly XP, and the icon, frame and title you equip. You can leave leagues or turn Rewards off in Settings. A family link or a shared workspace shows only what that page says it shows, and you can revoke it any time.</p>
+
+      <h2>What the person who runs Docket can see</h2>
+      <p>Docket is run by one student. To keep it working and help when something breaks, they can see:</p>
+      <ul>
+        <li>Your name, email, when you joined and when you were last active.</li>
+        <li>Whether you&apos;re using Docket right now, and roughly how much you use it (visits and time per day).</li>
+        <li>Counts, like how many assignments you turned in or tasks you checked off. Never which ones.</li>
+        <li>Whether your Canvas connection is working, and its error if it isn&apos;t.</li>
+        <li>Anything you send them on purpose: feedback, bug reports, replies and reviews.</li>
+      </ul>
+      <p>They can&apos;t see your grades, the names of your assignments or classes, the text of your notes, tasks or messages, or which pages you open. They can&apos;t see your password or Canvas key.</p>
 
       <h2>Cookies</h2>
       <p>Docket uses one cookie to keep you signed in, plus your browser&apos;s local storage for things like your theme. There are no advertising or tracking cookies.</p>

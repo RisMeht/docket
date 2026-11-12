@@ -15,7 +15,7 @@ import { Card, Chip, Empty, Initials, Kpi, pageName, timeAgo } from "@/component
  */
 
 type Segment = "new" | "power" | "regular" | "casual" | "slipping" | "churned" | "never";
-type Person = { id: string; name: string; email: string; segment: Segment; score: number; d7: number; prev7: number; d30: number; quietDays: number | null; ageDays: number; canvas: boolean; lastPath: string | null; lastActiveAt: string | null; minutes14: number };
+type Person = { id: string; name: string; email: string; segment: Segment; score: number; d7: number; prev7: number; d30: number; quietDays: number | null; ageDays: number; canvas: boolean; lastActiveAt: string | null; minutes14: number };
 type Data = { segments: { id: Segment; n: number }[]; people: Person[]; weeks: { weekOf: string; active: number; new: number; returning: number; resurrected: number }[]; lastPages: { path: string; n: number }[]; averageScore: number };
 
 export const SEGMENT: Record<Segment, { label: string; hint: string; tone: "good" | "accent" | "neutral" | "warn" | "bad" }> = {
@@ -113,7 +113,7 @@ export function RetentionSection({ openUser, onBulk }: { openUser: (id: string) 
                         {!p.canvas && <Chip tone="warn">no Canvas</Chip>}
                       </span>
                       <span className="block truncate text-[12px] text-foreground-muted">
-                        {p.d7} days this week, {p.prev7} last week · last on {pageName(p.lastPath)} {timeAgo(p.lastActiveAt)}
+                        {p.d7} days this week, {p.prev7} last week · last seen {timeAgo(p.lastActiveAt)}
                       </span>
                     </span>
                     <span className="flex w-24 shrink-0 items-center gap-2">

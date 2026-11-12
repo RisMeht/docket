@@ -13,7 +13,6 @@ export interface AdminUserRow {
   lastLoginMethod: string | null;
   loginCount: number;
   lastSeen: string | null;
-  lastPath: string | null;
   lastSync: string | null;
   online: "active" | "idle" | null;
   openTabs: number;
@@ -59,7 +58,6 @@ export interface Analytics {
 export interface Overview {
   attention: { syncErrors: { userId: string; name: string; error: string | null; at: string | null }[]; expiring: { userId: string; name: string; at: string }[]; openBugs: number; unreadReplies: number };
   topPages: { path: string; n: number }[];
-  tags: Record<string, string[]>;
   ai7: { requests: number; tokens: number };
   tablesReady: boolean;
 }

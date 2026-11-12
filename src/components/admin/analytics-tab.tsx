@@ -16,7 +16,6 @@ interface Row {
   lastLoginMethod: string | null;
   loginCount: number;
   lastSeen: string | null;
-  lastPath: string | null;
   lastSync: string | null;
   online: "active" | "idle" | null;
   openTabs: number;
@@ -38,7 +37,6 @@ interface LiveTab {
   tabId: string;
   name: string;
   email: string;
-  path: string;
   idle: boolean;
   device: string | null;
   since: string;
@@ -68,11 +66,6 @@ function mins(m: number) {
   return m < 60 ? `${m}m` : `${Math.floor(m / 60)}h ${m % 60}m`;
 }
 
-function pageName(path: string | null) {
-  if (!path) return "";
-  const p = path.split("/")[1] || "today";
-  return p.charAt(0).toUpperCase() + p.slice(1);
-}
 
 function segment(r: Row): { label: string; cls: string } {
   if (r.online === "active") return { label: "Online now", cls: "bg-success text-white" };
@@ -206,10 +199,6 @@ function LivePanel({ live }: { live: Data["live"] }) {
             <div key={t.tabId} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2 text-[13px]">
               <span className={cn("size-2 shrink-0 rounded-full", t.idle ? "bg-warning" : "bg-success")} />
               <span className="min-w-40 font-medium text-foreground">{t.name}</span>
-              <span className="text-foreground-muted">
-                on <b className="font-semibold text-foreground">{pageName(t.path)}</b>
-                <span className="text-foreground-subtle"> {t.path}</span>
-              </span>
               <span className="text-foreground-muted">{t.device ?? ""}</span>
               <span className="text-foreground-muted">{t.idle ? "idle" : "active"} · tab open {ago(t.since).replace(" ago", "")}</span>
               <span className="ml-auto text-foreground-subtle">last beat {ago(t.lastSeenAt)}</span>
@@ -329,7 +318,6 @@ export function AnalyticsTab() {
                     </td>
                     <td className="whitespace-nowrap px-3 py-2 text-foreground">
                       {r.online ? (r.online === "active" ? "now" : "idle now") : ago(r.lastSeen)}
-                      {r.lastPath && <span className="text-foreground-subtle"> · {pageName(r.lastPath)}</span>}
                       {r.openTabs > 1 && <span className="text-foreground-subtle"> · {r.openTabs} tabs</span>}
                     </td>
                     <td className="px-3 py-2 tabular-nums text-foreground">{mins(r.minutes7)}</td>

@@ -174,7 +174,7 @@ export function OverviewSection({ openUser, go }: { openUser: (id: string) => vo
                       {u.name} <Dot state={u.online} />
                     </span>
                     <span className="block truncate text-[12px] text-foreground-muted">
-                      {pageName(u.lastPath)} · {timeAgo(u.lastSeen)}
+                      {timeAgo(u.lastSeen)}
                     </span>
                   </span>
                   {u.streak > 1 && <Chip tone="warn">{u.streak} day streak</Chip>}

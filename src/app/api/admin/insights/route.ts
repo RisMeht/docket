@@ -17,7 +17,6 @@ const LISTS: Record<string, (now: number) => object> = {
   syncErrors: () => ({ canvasConnection: { is: { lastSyncStatus: "error" } } }),
   expiringSoon: (now) => ({ canvasConnection: { is: { tokenExpiresAt: { gte: new Date(now), lt: new Date(now + 7 * 86_400_000) } } } }),
   expired: (now) => ({ canvasConnection: { is: { tokenExpiresAt: { lt: new Date(now) }, encryptedRefreshToken: null } } }),
-  missing: () => ({ assignments: { some: { missingFlag: true, submittedAt: null } } }),
   pushOn: () => ({ pushSubscriptions: { some: {} } }),
   unverified: () => ({ emailVerified: false }),
 };

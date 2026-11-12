@@ -10,8 +10,8 @@ import { readState, serverProgress } from "@/lib/rewards/server";
 
 /**
  * Everything the admin deep dive shows about one student: activity and
- * setup only. Never the text of their notes, tasks, assignments or
- * messages, and never tokens or passwords.
+ * setup only. Never grades, the pages they open, the text or names of their
+ * notes, tasks or assignments, and never tokens or passwords.
  */
 export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> }) {
   try {
@@ -31,23 +31,18 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
 
     const since90 = new Date(Date.now() - 90 * 86400_000).toISOString().slice(0, 10);
     const ready = await adminTablesReady();
-    const [days, tabs, syncs, completed, missing, events, pages, ai, note, messages, siblings] = await Promise.all([
+    const [days, tabs, syncs, completed, missing, events, ai, messages, siblings] = await Promise.all([
       prisma.userActivityDay.findMany({ where: { userId: id, day: { gte: since90 } }, select: { day: true, opens: true, activeMinutes: true } }),
-      prisma.tabPresence.findMany({ where: { userId: id, lastSeenAt: { gte: new Date(Date.now() - 11 * 60_000) } }, select: { path: true, idle: true, device: true, startedAt: true, lastSeenAt: true } }),
+      prisma.tabPresence.findMany({ where: { userId: id, lastSeenAt: { gte: new Date(Date.now() - 11 * 60_000) } }, select: { idle: true, device: true, startedAt: true, lastSeenAt: true } }),
       prisma.syncLog.findMany({ where: { userId: id }, orderBy: { startedAt: "desc" }, take: 10 }),
       prisma.assignment.count({ where: { userId: id, OR: [{ completedOverride: true }, { completedAt: { not: null } }] } }),
       prisma.assignment.count({ where: { userId: id, deletedAt: null, hidden: false, dueAt: { lt: new Date() }, completedOverride: null, completedAt: null, submittedAt: null } }),
       prisma.docketEvent.count({ where: { userId: id } }).catch(() => 0),
-      ready ? prisma.pageView.findMany({ where: { userId: id }, orderBy: { at: "desc" }, take: 120, select: { path: true, device: true, at: true } }) : [],
       ready ? prisma.aiUsage.findMany({ where: { userId: id, day: { gte: since90 } }, select: { day: true, requests: true, tokensIn: true, tokensOut: true } }) : [],
-      ready ? prisma.adminUserNote.findUnique({ where: { userId: id } }) : null,
       ready ? prisma.adminMessage.findMany({ where: { userId: id }, orderBy: { createdAt: "asc" }, take: 200 }) : [],
       u.workspaceGroupId ? prisma.user.findMany({ where: { workspaceGroupId: u.workspaceGroupId, NOT: { id } }, select: { id: true, name: true, workspaceLabel: true } }) : [],
     ]);
 
-    const counts = new Map<string, number>();
-    for (const p of pages) counts.set(p.path, (counts.get(p.path) ?? 0) + 1);
-    const topPages = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([path, n]) => ({ path, n }));
     const sumAi = (n: number) => {
       const from = new Date(Date.now() - n * 86400_000).toISOString().slice(0, 10);
       return ai.filter((a) => a.day >= from).reduce((s, a) => ({ requests: s.requests + a.requests, tokens: s.tokens + a.tokensIn + a.tokensOut }), { requests: 0, tokens: 0 });
@@ -84,7 +79,6 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
         lastLoginMethod: u.lastLoginMethod,
         loginCount: u.loginCount,
         lastActiveAt: u.lastActiveAt,
-        lastPath: u.lastPath,
         totalOpens: u.totalOpens,
         totalActiveMinutes: u.totalActiveMinutes,
         emailVerified: u.emailVerified,
@@ -103,10 +97,9 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
         workspaces: siblings,
       },
       counts: { ...u._count, completed, missing, events },
-      activity: { days, streak, online: tabs, pages: pages.slice(0, 60), topPages },
+      activity: { days, streak, online: tabs },
       ai: { d7: sumAi(7), d30: sumAi(30), days: ai },
       syncs: syncs.map((s) => ({ status: s.status, startedAt: s.startedAt, finishedAt: s.finishedAt, error: s.errorMessage, created: s.created, updated: s.updated })),
-      note: note ? { note: note.note, tags: safeTags(note.tags) } : { note: "", tags: [] },
       messages,
     });
   } catch (err) {
@@ -114,14 +107,6 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
   }
 }
 
-function safeTags(raw: string): string[] {
-  try {
-    const v = JSON.parse(raw);
-    return Array.isArray(v) ? v.filter((t) => typeof t === "string") : [];
-  } catch {
-    return [];
-  }
-}
 
 function deviceName(ua: string | null): string {
   if (!ua) return "Unknown device";

@@ -146,7 +146,7 @@ export function HealthSection({ go, openUser }: { go: (id: string) => void; open
             {[["Assignments", w.assignments], ["Turned in", w.submitted], ["Graded", w.graded], ["Checked off in Docket", w.markedDone]].map(([k, v]) => (
               <div key={k as string} className="rounded-[14px] bg-overlay-hover px-3 py-2.5"><dt className="text-foreground-subtle">{k}</dt><dd className="mt-0.5 text-[20px] font-semibold tabular-nums text-foreground">{v as number}</dd></div>
             ))}
-            <Tap onClick={() => open("missing", "Students with missing work")} className="rounded-[14px] bg-danger-soft px-3 py-2.5"><dt className="text-danger">Missing · who?</dt><dd className="mt-0.5 text-[20px] font-semibold tabular-nums text-danger">{w.missing}</dd></Tap>
+            <div className="rounded-[14px] bg-danger-soft px-3 py-2.5"><dt className="text-danger">Missing</dt><dd className="mt-0.5 text-[20px] font-semibold tabular-nums text-danger">{w.missing}</dd></div>
             <div className="rounded-[14px] bg-accent-soft px-3 py-2.5"><dt className="text-accent">Turn-in rate</dt><dd className="mt-0.5 text-[20px] font-semibold tabular-nums text-accent">{pct(w.submitted, w.assignments)}%</dd></div>
           </dl>
         </Card>

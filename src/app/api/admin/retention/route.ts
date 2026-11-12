@@ -62,7 +62,7 @@ export async function GET() {
       // 0 to 100: days used this month, this week and minutes, with a nudge
       // for using it more than last week.
       const score = Math.max(0, Math.min(100, Math.round((d30 / 30) * 45 + (d7 / 7) * 35 + Math.min(1, minutesIn(u.id, 14) / 120) * 20 + (d7 > prev7 ? 5 : d7 < prev7 ? -5 : 0))));
-      return { id: u.id, name: u.name, email: u.email, segment, score, d7, prev7, d30, quietDays, ageDays, canvas: !!u.canvasConnection, lastPath: u.lastPath, lastActiveAt: u.lastActiveAt, minutes14: minutesIn(u.id, 14) };
+      return { id: u.id, name: u.name, email: u.email, segment, score, d7, prev7, d30, quietDays, ageDays, canvas: !!u.canvasConnection, lastActiveAt: u.lastActiveAt, minutes14: minutesIn(u.id, 14) };
     });
 
     // Weekly active, new, returning (active last week too) and came back
@@ -85,7 +85,12 @@ export async function GET() {
 
     // Where people were the last time before going quiet.
     const quietPages = new Map<string, number>();
-    for (const p of people) if ((p.segment === "slipping" || p.segment === "churned") && p.lastPath) quietPages.set(p.lastPath, (quietPages.get(p.lastPath) ?? 0) + 1);
+    // Aggregate only: which pages quiet students left from, never who left from where.
+    const lastPathOf = new Map(users.map((u) => [u.id, u.lastPath]));
+    for (const p of people) {
+      const last = lastPathOf.get(p.id);
+      if ((p.segment === "slipping" || p.segment === "churned") && last) quietPages.set(last, (quietPages.get(last) ?? 0) + 1);
+    }
 
     const segments = (["power", "regular", "casual", "new", "slipping", "churned", "never"] as Segment[]).map((s) => ({ id: s, n: people.filter((p) => p.segment === s).length }));
     return NextResponse.json({
