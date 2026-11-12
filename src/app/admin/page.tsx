@@ -28,7 +28,7 @@ import { useAnalytics, useOverview } from "@/components/admin/data";
 // them, the game, the product, and the switches.
 const SECTIONS = [
   { id: "overview", group: "Command", label: "Overview", icon: LayoutDashboard, desc: "Everything that matters right now, on one screen." },
-  { id: "watch", group: "Command", label: "Watch", icon: Eye, desc: "Who's in Docket this minute, everything they're doing, and Spectate to follow anyone live." },
+  { id: "watch", group: "Command", label: "Watch", icon: Eye, desc: "Who's in Docket right now, what's been happening, and each student's day in numbers." },
   { id: "health", group: "Command", label: "Health", icon: Heart, desc: "Signups, Canvas connections, coursework and reach at a glance." },
   { id: "users", group: "Students", label: "Students", icon: Users, desc: "Everyone, searchable. Click anyone for the full picture." },
   { id: "retention", group: "Students", label: "Retention", icon: TrendingUp, desc: "Who's sticking, who's slipping and who's gone quiet, with a health score for everyone." },
