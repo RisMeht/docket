@@ -2,7 +2,7 @@ import { DateTime } from "luxon";
 import { prisma } from "@/lib/prisma";
 import { classifyAssignment } from "@/lib/status";
 import { sendEmailBatch } from "@/lib/email";
-import { shell, p, button, stats, itemList, bullets, textToHtml, esc, type EmailItem } from "@/lib/email-templates";
+import { shell, p, button, stats, itemList, bullets, callout, textToHtml, esc, type EmailItem } from "@/lib/email-templates";
 
 export const TEMPLATES = {
   day_ahead: { label: "Looking ahead (assignments)", personal: true },
@@ -96,7 +96,10 @@ async function dayAhead(user: Recipient, appUrl: string, requireContent: boolean
     .sort(byDue);
   const missing = active.filter((a) => a.status === "missing" || a.status === "overdue").sort(byDue);
   const total = dueToday.length + tomorrow.length + week.length + missing.length;
-  if (requireContent && total === 0) return null;
+  // The automatic daily email only goes out when something is due today or
+  // tomorrow. The same missing list every morning reads as nagging, and
+  // ignored mail is what gets a sender filed as spam.
+  if (requireContent && dueToday.length + tomorrow.length === 0) return null;
 
   // The date keeps each day's email in its own Gmail conversation instead
   // of piling onto an older one with the same subject.
@@ -110,26 +113,29 @@ async function dayAhead(user: Recipient, appUrl: string, requireContent: boolean
           : "You're all clear";
   const subject = `${now.toFormat("EEE, MMM d")} · ${summary}`;
 
+  const first = esc(firstName(user.name));
+  const subtitle =
+    total === 0
+      ? `Nothing due this week and nothing missing, ${first}. Enjoy it.`
+      : dueToday.length
+        ? `Morning, ${first}. ${dueToday.length} thing${dueToday.length === 1 ? "" : "s"} due today. Here's the plan.`
+        : `Morning, ${first}. Nothing due today, so here's what's coming.`;
   const body =
-    p(
-      total === 0
-        ? `Hi ${esc(firstName(user.name))} — nothing due in the next week and nothing missing. `
-        : `Morning, ${esc(firstName(user.name))}. Here's what's on your plate, so nothing sneaks up on you.`
-    ) +
     stats([
-      { value: dueToday.length, label: "Due today", color: "#1b76d0" },
+      { value: dueToday.length, label: "Due today", color: "#2563eb" },
       { value: tomorrow.length + week.length, label: "Rest of week", color: "#7c3aed" },
-      { value: missing.length, label: "Missing", color: missing.length ? "#d93025" : "#9b9a97" },
+      { value: missing.length, label: "Missing", color: missing.length ? "#dc2626" : "#cbd5e1" },
     ]) +
-    itemList("Missing — needs attention", missing.slice(0, 6).map((a) => toItem(a, tz, { label: "Missing", color: "#d93025" })), "#d93025", missing.length) +
-    itemList("Due today", dueToday.map((a) => toItem(a, tz))) +
-    itemList("Tomorrow", tomorrow.map((a) => toItem(a, tz))) +
-    itemList("Later this week", week.slice(0, 10).map((a) => toItem(a, tz)), undefined, week.length) +
+    (missing.length ? callout(`<b>${missing.length} missing</b> ${missing.length === 1 ? "assignment is" : "assignments are"} still open. Turning in late usually beats a zero.`, "#dc2626") : "") +
+    itemList("Due today", dueToday.map((a) => toItem(a, tz)), "#2563eb") +
+    itemList("Tomorrow", tomorrow.map((a) => toItem(a, tz)), "#7c3aed") +
+    itemList("Later this week", week.slice(0, 8).map((a) => toItem(a, tz)), undefined, week.length) +
+    itemList("Missing", missing.slice(0, 5).map((a) => toItem(a, tz, { label: "Missing", color: "#dc2626" })), "#dc2626", missing.length) +
     button("Open today in Docket", `${appUrl}/today`);
 
   return {
     subject,
-    html: shell({ preheader: subject, eyebrow: now.toFormat("EEEE, MMMM d"), title: total ? "Your day ahead" : "All clear", body, appUrl }),
+    html: shell({ preheader: subject, eyebrow: now.toFormat("EEEE, MMM d"), title: total ? "Your day ahead" : "You're all clear", subtitle, body, appUrl }),
   };
 }
 
@@ -157,22 +163,21 @@ async function weekly(user: Recipient, appUrl: string) {
   ).sort((a, b) => b[1] - a[1])[0];
 
   const subject = `Week of ${now.startOf("week").toFormat("MMM d")} · ${done.length} done, ${next.length} coming up`;
+  const first = esc(firstName(user.name));
+  const subtitle = done.length ? `${done.length} done last week, ${first}. Nice work. Here's what's next.` : `Hi ${first}. Here's your week at a glance.`;
   const body =
-    p(
-      `Hi ${esc(firstName(user.name))}, here's your week in review${done.length ? " — nice work" : ""}.` +
-        (busiest && busiest[1] > 1 ? ` Heads up: <b style="color:#1f1e1b;">${busiest[0]}</b> is your busiest day ahead with ${busiest[1]} things due.` : "")
-    ) +
     stats([
-      { value: done.length, label: "Done last 7 days", color: "#16a34a" },
-      { value: next.length, label: "Due next 7 days", color: "#1b76d0" },
-      { value: missing.length, label: "Missing", color: missing.length ? "#d93025" : "#9b9a97" },
+      { value: done.length, label: "Done last week", color: "#16a34a" },
+      { value: next.length, label: "Due this week", color: "#2563eb" },
+      { value: missing.length, label: "Missing", color: missing.length ? "#dc2626" : "#cbd5e1" },
     ]) +
-    (minutes._sum.activeMinutes ? p(`You spent <b style="color:#1f1e1b;">${minutes._sum.activeMinutes} minutes</b> planning in Docket this week.`) : "") +
-    itemList("Missing — catch up", missing.slice(0, 6).map((a) => toItem(a, tz, { label: "Missing", color: "#d93025" })), "#d93025", missing.length) +
-    itemList("The week ahead", next.slice(0, 12).map((a) => toItem(a, tz)), undefined, next.length) +
-    itemList("Finished this week", done.slice(0, 6).map((a) => toItem(a, tz, { label: "Done", color: "#16a34a" })), "#16a34a", done.length) +
-    button("Plan your week", `${appUrl}/upcoming`);
-  return { subject, html: shell({ preheader: subject, eyebrow: "Weekly summary", title: "Your week in Docket", body, appUrl, accent: "#7c3aed" }) };
+    (busiest && busiest[1] > 1 ? callout(`Heads up: <b>${busiest[0]}</b> is your busiest day, with ${busiest[1]} things due.`, "#7c3aed") : "") +
+    (minutes._sum.activeMinutes ? p(`You spent <b style="color:#0f172a;">${minutes._sum.activeMinutes} minutes</b> planning in Docket this week.`) : "") +
+    itemList("The week ahead", next.slice(0, 10).map((a) => toItem(a, tz)), "#2563eb", next.length) +
+    itemList("Missing", missing.slice(0, 5).map((a) => toItem(a, tz, { label: "Missing", color: "#dc2626" })), "#dc2626", missing.length) +
+    itemList("Finished last week", done.slice(0, 5).map((a) => toItem(a, tz, { label: "Done", color: "#16a34a" })), "#16a34a", done.length) +
+    button("Plan your week", `${appUrl}/upcoming`, "#7c3aed");
+  return { subject, html: shell({ preheader: subject, eyebrow: "Weekly summary", title: "Your week in Docket", subtitle, body, appUrl, accent: "#7c3aed" }) };
 }
 
 async function winback(user: Recipient, appUrl: string, f: TemplateFields) {
@@ -213,7 +218,7 @@ function promo(user: Recipient, appUrl: string, f: TemplateFields) {
             "Star and prioritize what matters most this week",
             "See Google, Outlook or Apple calendar events next to your due dates",
             "Get an AI summary of long assignment instructions",
-            "Pick a living theme — Ocean, Forest, Aurora, or your own photo",
+            "Pick a living theme: Ocean, Forest, Aurora, or your own photo",
           ]
     ) +
     (f.message ? textToHtml(f.message) : "") +

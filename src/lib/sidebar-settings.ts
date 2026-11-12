@@ -26,10 +26,12 @@ export interface SidebarPreferences {
   classesFirst: boolean;
   classesOpen: boolean;
   width: number;
+  /** 2 = saved after Grades came back to the default sidebar (Nov 11). */
+  v: 2;
 }
 export const DEFAULT_SIDEBAR: SidebarPreferences = {
-  shortcuts: ["today", "calendar", "inbox", "rewards"],
-  classOrder: [], classesFirst: false, classesOpen: true, width: 268,
+  shortcuts: ["today", "calendar", "inbox", "grades", "rewards"],
+  classOrder: [], classesFirst: false, classesOpen: true, width: 268, v: 2,
 };
 
 export function parseSidebar(raw: string | null): SidebarPreferences {
@@ -42,12 +44,19 @@ export function parseSidebar(raw: string | null): SidebarPreferences {
       : [...DEFAULT_SIDEBAR.shortcuts];
     // There is always a clear way home, even after editing or damaged storage.
     if (!shortcuts.includes("today")) shortcuts.unshift("today");
+    // Layouts saved before Grades was a default get it back once, after
+    // Inbox. Someone who removes it later (a v2 save) keeps it removed.
+    if (value.v !== 2 && Array.isArray(value.shortcuts) && !shortcuts.includes("grades")) {
+      const at = shortcuts.indexOf("inbox");
+      shortcuts.splice(at >= 0 ? at + 1 : shortcuts.length, 0, "grades");
+    }
     return {
       shortcuts,
       classOrder: Array.isArray(value.classOrder) ? [...new Set<string>(value.classOrder.filter((id: unknown) => typeof id === "string" && id.length > 0 && id.length < 150))].slice(0, 500) : [],
       classesFirst: value.classesFirst === true,
       classesOpen: typeof value.classesOpen === "boolean" ? value.classesOpen : true,
       width: typeof value.width === "number" && Number.isFinite(value.width) ? Math.min(340, Math.max(236, Math.round(value.width))) : 268,
+      v: 2,
     };
   } catch { return DEFAULT_SIDEBAR; }
 }

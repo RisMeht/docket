@@ -1,6 +1,7 @@
 import { createHmac } from "node:crypto";
 import { siteUrl } from "@/lib/site-url";
 import { Resend } from "resend";
+import { shell, p, button, esc } from "@/lib/email-templates";
 
 const FROM = process.env.EMAIL_FROM ?? "Docket <onboarding@resend.dev>";
 const REPLY_TO = process.env.EMAIL_REPLY_TO || undefined;
@@ -79,48 +80,35 @@ export async function sendEmail({ to, subject, html, userId }: { to: string; sub
   if (error) console.error(`[email] Resend rejected "${subject}" to ${to}:`, error);
 }
 
-const WRAPPER_STYLE =
-  "font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 480px; margin: 0 auto; padding: 32px 24px;";
-const BUTTON_STYLE =
-  "display: inline-block; background: #2383e2; color: #ffffff; text-decoration: none; padding: 11px 20px; border-radius: 10px; font-weight: 600; font-size: 14px;";
-
-function emailShell(title: string, bodyHtml: string): string {
-  return `<!DOCTYPE html>
-<html>
-  <body style="background:#f7f7f5; margin:0; padding:32px 16px;">
-    <div style="${WRAPPER_STYLE} background:#ffffff; border-radius:18px; border:1px solid rgba(55,53,47,0.09);">
-      <p style="font-size:20px; font-weight:700; color:#37352f; margin:0 0 4px;">Docket</p>
-      <h1 style="font-size:18px; font-weight:600; color:#37352f; margin:20px 0 8px;">${title}</h1>
-      ${bodyHtml}
-      <p style="margin-top:28px; font-size:12px; color:#9b9a97;">
-        Docket is an independent student productivity tool and is not affiliated with or endorsed by Instructure, Inc.
-      </p>
-    </div>
-  </body>
-</html>`;
-}
+/* Account emails use the same design as everything else Docket sends. */
+const firstOf = (name: string) => esc(name.split(" ")[0] || "there");
 
 export function verifyEmailHtml(name: string, verifyUrl: string): string {
-  return emailShell(
-    "Verify your email",
-    `<p style="font-size:14px; line-height:1.6; color:#6b6a67; margin:0 0 20px;">
-       Hi ${name.split(" ")[0]}, confirm this is your email address to finish setting up Docket.
-     </p>
-     <a href="${verifyUrl}" style="${BUTTON_STYLE}">Verify email</a>
-     <p style="margin-top:20px; font-size:12px; color:#9b9a97;">This link expires in 24 hours.</p>`
-  );
+  return shell({
+    preheader: "Confirm your email to finish setting up Docket.",
+    eyebrow: "Welcome",
+    title: "One tap and you're in",
+    subtitle: `Hi ${firstOf(name)}, confirm this is your email to finish setting up Docket.`,
+    body:
+      p("Docket puts every class, due date and grade on one page. Confirm your email and you're ready to connect Canvas.") +
+      button("Verify my email", verifyUrl) +
+      `<p style="margin:18px 0 0;font-size:13px;line-height:1.6;color:#94a3b8;">This link expires in 24 hours. If you didn't sign up for Docket, you can ignore this email.</p>`,
+    appUrl: APP_URL,
+  });
 }
 
-
 export function resetPasswordHtml(name: string, url: string): string {
-  return emailShell(
-    "Reset your password",
-    `<p style="font-size:14px; line-height:1.6; color:#6b6a67; margin:0 0 20px;">
-       Hi ${name.split(" ")[0]}, someone asked to reset your Docket password. If it was you, choose a new one below.
-     </p>
-     <a href="${url}" style="${BUTTON_STYLE}">Choose a new password</a>
-     <p style="margin-top:20px; font-size:12px; color:#9b9a97;">This link works once and expires in an hour. If you didn't ask for it, ignore this email and nothing changes.</p>`
-  );
+  return shell({
+    preheader: "Choose a new Docket password.",
+    eyebrow: "Account",
+    title: "Reset your password",
+    subtitle: `Hi ${firstOf(name)}, someone asked to reset your Docket password.`,
+    body:
+      p("If it was you, choose a new one below. Your other devices will be signed out.") +
+      button("Choose a new password", url) +
+      `<p style="margin:18px 0 0;font-size:13px;line-height:1.6;color:#94a3b8;">This link works once and expires in an hour. If you didn't ask for it, ignore this email and nothing changes.</p>`,
+    appUrl: APP_URL,
+  });
 }
 
 export interface SendResult {

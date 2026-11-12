@@ -7,12 +7,17 @@ describe("sidebar preferences", () => {
     for (const value of [null, "bad", "null", "[]", "42", '"oops"']) expect(parseSidebar(value)).toEqual(DEFAULT_SIDEBAR);
   });
   it("accepts only real destinations, removes duplicates, and keeps a way home", () => {
-    expect(parseSidebar(JSON.stringify({ shortcuts: ["notes", "https://untrusted.test", "notes", "/settings", "constructor", null, 4] })).shortcuts).toEqual(["today", "notes"]);
-    expect(parseSidebar('{"shortcuts":[]}').shortcuts).toEqual(["today"]);
+    expect(parseSidebar(JSON.stringify({ v: 2, shortcuts: ["notes", "https://untrusted.test", "notes", "/settings", "constructor", null, 4] })).shortcuts).toEqual(["today", "notes"]);
+    expect(parseSidebar('{"v":2,"shortcuts":[]}').shortcuts).toEqual(["today"]);
     expect(parseSidebar('{"shortcuts":["grades","today","inbox"]}').shortcuts).toEqual(["grades", "today", "inbox"]);
   });
+  it("puts Grades back once in layouts saved before it was a default", () => {
+    expect(parseSidebar('{"shortcuts":["today","calendar","inbox","rewards"]}').shortcuts).toEqual(["today", "calendar", "inbox", "grades", "rewards"]);
+    expect(parseSidebar('{"shortcuts":["today","notes"]}').shortcuts).toEqual(["today", "notes", "grades"]);
+    expect(parseSidebar('{"v":2,"shortcuts":["today","calendar"]}').shortcuts).toEqual(["today", "calendar"]);
+  });
   it("preserves a deliberate page and class order through save and reload", () => {
-    const settings = { shortcuts: SIDEBAR_PAGES.map(page => page.id).reverse(), classOrder: ["class-c", "class-a"], classesFirst: true, classesOpen: false, width: 314 };
+    const settings = { shortcuts: SIDEBAR_PAGES.map(page => page.id).reverse(), classOrder: ["class-c", "class-a"], classesFirst: true, classesOpen: false, width: 314, v: 2 as const };
     expect(parseSidebar(JSON.stringify(settings))).toEqual(settings);
   });
   it("rejects malformed fields and bounds sidebar width", () => {
@@ -22,7 +27,7 @@ describe("sidebar preferences", () => {
   });
   it("does not mutate the defaults or input lists when moving an item", () => {
     const source = [...DEFAULT_SIDEBAR.shortcuts];
-    expect(moveSidebarItem(source, 3, 0)).toEqual(["rewards", "today", "calendar", "inbox"]);
+    expect(moveSidebarItem(source, 4, 0)).toEqual(["rewards", "today", "calendar", "inbox", "grades"]);
     expect(source).toEqual(DEFAULT_SIDEBAR.shortcuts);
     expect(moveSidebarItem(source, -1, 0)).toBe(source);
     expect(moveSidebarItem(source, 0, source.length)).toBe(source);

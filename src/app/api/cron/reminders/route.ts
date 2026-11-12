@@ -32,17 +32,22 @@ export async function GET(request: NextRequest) {
 
   const users = await prisma.user.findMany({
     where: { isActive: true, OR: [{ emailNotificationsEnabled: true }, { weeklySummaryEnabled: true }] },
-    select: { ...RECIPIENT_SELECT, emailNotificationsEnabled: true, weeklySummaryEnabled: true, lastDueReminderSentAt: true, lastWeeklySummaryAt: true },
+    select: { ...RECIPIENT_SELECT, emailNotificationsEnabled: true, weeklySummaryEnabled: true, lastDueReminderSentAt: true, lastWeeklySummaryAt: true, lastActiveAt: true },
   });
 
   const isSunday = (tz: string) => DateTime.now().setZone(tz).weekday === 7;
+  // Deliverability (Nov 11): school Gmail started filing Docket into spam
+  // because lots of students got a daily email they never opened. Only mail
+  // people who actually use Docket: daily for the last 14 days, weekly 30.
+  const activeWithin = (u: { lastActiveAt: Date | null }, days: number) => !!u.lastActiveAt && u.lastActiveAt.getTime() > Date.now() - days * 86400_000;
   const weeklyUsers = users.filter(
-    (u) => u.weeklySummaryEnabled && isSunday(u.timezone) && (!u.lastWeeklySummaryAt || u.lastWeeklySummaryAt < fiveDaysAgo)
+    (u) => u.weeklySummaryEnabled && activeWithin(u, 30) && isSunday(u.timezone) && (!u.lastWeeklySummaryAt || u.lastWeeklySummaryAt < fiveDaysAgo)
   );
   const weeklyIds = new Set(weeklyUsers.map((u) => u.id));
   const dailyUsers = users.filter(
     (u) =>
       u.emailNotificationsEnabled &&
+      activeWithin(u, 14) &&
       !weeklyIds.has(u.id) &&
       (!u.lastDueReminderSentAt || u.lastDueReminderSentAt < twentyHoursAgo)
   );
