@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.28.1";
+export const VERSION = "1.29.0";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,27 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.29.0",
+    date: "2026-11-12",
+    title: "A clearer week, a new Rewards and Grades",
+    summary: "Today's list lives in one card with your week at a glance, search sits front and center, and Rewards and Grades are redesigned.",
+    highlights: [
+      { icon: "calendar", title: "Your week in one card", text: "To do, Missing and Done in one place, sorted by date or by class, with a bar that fills as you finish this week's work." },
+      { icon: "target", title: "Smarter grades", text: "Each class shows where it's headed, and Explain my grade reads your scores, rubrics and teacher comments." },
+      { icon: "sparkles", title: "A new Rewards", text: "A summary with rings for your level, quests and week, plus awards, a Shop you can swipe through, and your league." },
+    ],
+    items: [
+      "Search sits in the middle of the top bar and cycles through examples of what you can ask.",
+      "Customize opens as a panel beside the page, so every change shows right away.",
+      "Today: day headings are little calendar tiles, and a row of days lets you jump ahead.",
+      "Rewards: Summary, Awards, Shop, Collection, League and Invite friends, plus Docket Guides for Guides.",
+      "More has a Make Docket yours card that opens Customize.",
+      "New accounts get a welcome that shows what Docket does, then pick a look.",
+      "Share my week can make a Week or Stats picture, as a post or a story.",
+      "Assignments with nothing to turn in count as missing once their day passes, until you mark them done.",
+    ],
+  },
   {
     version: "1.28.1",
     date: "2026-11-07",

@@ -107,7 +107,7 @@ export function useIcsCalendars() {
  * Missing, search) still shows it.
  */
 export function useAssignments({ excludeHidden = false }: { excludeHidden?: boolean } = {}) {
-  const { data, error, isLoading, mutate } = useSWR<{ assignments: AssignmentDTO[]; timezone: string }>(
+  const { data, error, mutate } = useSWR<{ assignments: AssignmentDTO[]; timezone: string }>(
     "/api/assignments",
     fetcher,
     { refreshInterval: 15 * 60_000 }
@@ -115,7 +115,9 @@ export function useAssignments({ excludeHidden = false }: { excludeHidden?: bool
   const all = data?.assignments;
   const assignments = useMemo(() => (all ? (excludeHidden ? all.filter((a) => !a.hidden) : all) : []), [all, excludeHidden]);
   const hiddenCount = useMemo(() => all?.filter((a) => a.hidden).length ?? 0, [all]);
-  return { assignments, hiddenCount, timezone: data?.timezone, error, isLoading, mutate };
+  // "No data yet", not SWR's isLoading: that one is false on the server and
+  // true on the first client render, which broke hydration (Today, Grades).
+  return { assignments, hiddenCount, timezone: data?.timezone, error, isLoading: data === undefined && !error, mutate };
 }
 
 /** An assignment's description, fetched when it's opened (the list
@@ -217,8 +219,10 @@ export function useNotes() {
 }
 
 export function useCourses() {
-  const { data, error, isLoading, mutate } = useSWR<{ courses: CourseDTO[] }>("/api/courses", fetcher);
-  return { courses: data?.courses ?? [], error, isLoading, mutate };
+  const { data, error, mutate } = useSWR<{ courses: CourseDTO[] }>("/api/courses", fetcher);
+  // `loaded` is false on the server and on the first client render alike, so
+  // "loading vs. empty" UI hydrates without a mismatch (isLoading differs).
+  return { courses: data?.courses ?? [], error, isLoading: data === undefined && !error, loaded: data !== undefined, mutate };
 }
 
 export function useDiscussions() {

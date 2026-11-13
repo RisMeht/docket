@@ -10,6 +10,12 @@
  */
 import { forwardRef, type ComponentType, type SVGProps } from "react";
 import {
+  KeyboardLinearIcon,
+  MenuDotsLinearIcon,
+  MenuDotsBoldIcon,
+  MenuDotsBoldDuotoneIcon,
+  KeyboardBoldIcon,
+  KeyboardBoldDuotoneIcon,
   Bag2LinearIcon,
   Bag2BoldIcon,
   Bag2BoldDuotoneIcon,
@@ -563,4 +569,6 @@ export const UsersRound = icon(UsersGroupRoundedLinearIcon, UsersGroupRoundedBol
 export const Plane = icon(SuitcaseLinearIcon, SuitcaseBoldIcon, SuitcaseBoldDuotoneIcon, "Plane");
 export const Gift = icon(GiftLinearIcon, GiftBoldIcon, GiftBoldDuotoneIcon, "Gift");
 
+export const MoreHorizontal = icon(MenuDotsLinearIcon, MenuDotsBoldIcon, MenuDotsBoldDuotoneIcon, "MoreHorizontal");
+export const Keyboard = icon(KeyboardLinearIcon, KeyboardBoldIcon, KeyboardBoldDuotoneIcon, "Keyboard");
 export const ShoppingBag = icon(Bag2LinearIcon, Bag2BoldIcon, Bag2BoldDuotoneIcon, "ShoppingBag");

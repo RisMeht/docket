@@ -7,8 +7,8 @@ import { clearOfflineData } from "@/lib/offline-data";
 import { useEffect, useRef, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { toast } from "sonner";
-import { DocketWordmark } from "@/components/logo";
-import { Star, UserPlus, Search, Plus, RefreshCw, LogOut, Settings, Bug, Palette, Sun, Moon, BarChart3, ShieldCheck, Sparkles } from "@/components/icons";
+import { DocketMark, DocketWordmark } from "@/components/logo";
+import { Star, UserPlus, Search, Plus, RefreshCw, LogOut, Settings, Bug, Palette, Sun, Moon, ShieldCheck, Keyboard } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { RewardAvatar } from "@/components/rewards/parts";
 import { Flame, Gem } from "@/components/rewards/art";
@@ -24,7 +24,10 @@ import {
 import { CommandPalette } from "@/components/app-shell/command-palette";
 import { useUiEvent } from "@/lib/ui-bus";
 import { QuickAddDialog } from "@/components/app-shell/quick-add-dialog";
-import { KeyboardShortcutsDialog } from "@/components/app-shell/keyboard-shortcuts";
+import { KeyboardShortcutsDialog, SearchKey } from "@/components/app-shell/keyboard-shortcuts";
+import { GO_TO, isTyping } from "@/lib/shortcuts";
+import { LivingOrb } from "@/components/agent/living-orb";
+import { openUi } from "@/lib/ui-bus";
 import { ReportBugDialog } from "@/components/app-shell/report-bug-dialog";
 import { syncViaExtension } from "@/lib/extension-bridge";
 import { CustomizeDashboardDialog, type CustomizationSection } from "@/components/dashboard/customize-dialog";
@@ -33,13 +36,11 @@ import { useMe, useAssignments } from "@/lib/hooks";
 import { NotificationCenter } from "@/components/app-shell/notification-center";
 import { relativeSyncLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { RotatingHint, SHORT_HINTS } from "@/components/app-shell/rotating-hint";
 
 const PAGES: Record<string, { title: string; subtitle: string }> = {
   "/today": { title: "Today", subtitle: "What's due this week, sorted by day" },
-  "/upcoming": { title: "Upcoming", subtitle: "Everything coming up, soonest first" },
   "/calendar": { title: "Calendar", subtitle: "Your classes, events and due dates" },
-  "/missing": { title: "Missing", subtitle: "Past due and not turned in" },
-  "/completed": { title: "Done", subtitle: "Everything you've finished" },
   "/inbox": { title: "Inbox", subtitle: "Announcements, messages and comments from your teachers" },
   "/grades": { title: "Grades", subtitle: "Your current grades in every class" },
   "/courses": { title: "Classes", subtitle: "All your Canvas classes" },
@@ -51,7 +52,7 @@ const PAGES: Record<string, { title: string; subtitle: string }> = {
   "/rewards": { title: "Rewards", subtitle: "Your progress, shop and collection" },
   "/guide": { title: "Guide dashboard", subtitle: "Your powers as a Docket Guide" },
   "/invite": { title: "Invite friends", subtitle: "You both get gems" },
-  "/activity": { title: "Activity", subtitle: "Grades, feedback and updates from your classes" },
+  "/activity": { title: "Recent activity", subtitle: "Grades, feedback and updates from your classes" },
   "/files": { title: "My files", subtitle: "Your Canvas files" },
   "/groups": { title: "Groups", subtitle: "Your Canvas groups" },
   "/office-hours": { title: "Office hours", subtitle: "Sign up for time with your teachers" },
@@ -107,6 +108,7 @@ export function TopBar() {
   useUiEvent("sidebar", () => customize("sidebar"));
   useUiEvent("customize-today", () => customize("today"));
   useUiEvent("bug-report", () => setBugReportOpen(true));
+  useUiEvent("sync", () => void handleSync());
   const [syncing, setSyncing] = useState(false);
 
   const pendingG = useRef(false);
@@ -177,25 +179,24 @@ export function TopBar() {
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
-      const target = e.target as HTMLElement | null;
-      const typing = target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable);
-
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setPaletteOpen(true);
         return;
       }
-      if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (isTyping(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
+      // Something else (a window, a menu) already took this key.
+      if (e.defaultPrevented || document.querySelector("[role=dialog][data-state=open],[role=menu][data-state=open]")) return;
 
       const key = e.key.toLowerCase();
 
       if (pendingG.current) {
         pendingG.current = false;
         if (pendingGTimer.current) clearTimeout(pendingGTimer.current);
-        const dest: Record<string, string> = { t: "/today", u: "/upcoming", c: "/calendar", k: "/courses" };
-        if (dest[key]) {
+        const dest = GO_TO.find((g) => g.key === key);
+        if (dest) {
           e.preventDefault();
-          router.push(dest[key]);
+          router.push(dest.href);
         }
         return;
       }
@@ -204,10 +205,16 @@ export function TopBar() {
         pendingG.current = true;
         pendingGTimer.current = setTimeout(() => {
           pendingG.current = false;
-        }, 800);
+        }, 900);
         return;
       }
-      if (key === "q") {
+      if (e.key === "/") {
+        e.preventDefault();
+        setPaletteOpen(true);
+        return;
+      }
+      // N is the one people guess; Q still works for anyone used to it.
+      if (key === "n" || key === "q") {
         e.preventDefault();
         setQuickAddOpen(true);
         return;
@@ -267,41 +274,57 @@ export function TopBar() {
   return (
     <>
       <header className="sticky top-0 z-30 shrink-0 px-3 pt-[calc(0.75rem+env(safe-area-inset-top))] md:px-4">
-        <div className="glass material-chrome flex h-[58px] items-center justify-between rounded-[20px] pl-4 pr-2.5 md:pl-5">
-        {/* Phones name the page here; on wider screens each page names
-            itself, so this side holds search instead of a second title. */}
-        <div className="relative grid min-w-0 lg:hidden">
-          <Link href="/today" aria-label="Docket" className={cn("col-start-1 row-start-1 transition-[opacity,translate] duration-200 ease-out", scrolledPast && "pointer-events-none -translate-y-1 opacity-0")}>
-            <DocketWordmark size={24} />
-          </Link>
-          <p aria-hidden={!scrolledPast} className={cn("col-start-1 row-start-1 truncate text-[17px] font-semibold leading-tight tracking-tight transition-[opacity,translate] duration-200 ease-out", !scrolledPast && "translate-y-1 opacity-0")}>
-            {title}
-          </p>
-        </div>
-        <button
-          onClick={() => setPaletteOpen(true)}
-          aria-label="Search assignments, classes, notes"
-          className="glass-field hidden h-9 min-w-0 w-[min(340px,40%)] items-center gap-2 rounded-full px-3.5 text-[13px] text-foreground-subtle transition-colors hover:text-foreground-muted lg:flex"
-        >
-          <Search className="size-3.5 shrink-0" />
-          <span className="min-w-0 flex-1 truncate text-left">Search assignments, classes, notes</span>
-          <kbd className="shrink-0 rounded border border-border-strong px-1 text-[11px]">⌘K</kbd>
-        </button>
-
-        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+        <div className="glass material-chrome flex h-[58px] items-center justify-between rounded-[20px] pl-4 pr-2.5 md:pl-5 lg:grid lg:grid-cols-[1fr_minmax(0,640px)_1fr] lg:gap-3">
+        {/* Phones and tablets: the logo, then a big search bar. Once the page
+            has scrolled past its own heading the bar names the page (like
+            Safari's address bar), and a tap still searches. */}
+        <Link href="/today" aria-label="Docket, go to Today" className="shrink-0 lg:hidden">
+          <DocketMark size={28} className="sm:hidden" />
+          <DocketWordmark size={24} className="max-sm:hidden" />
+        </Link>
+        <div className="glass-field relative mx-2 flex h-10 min-w-0 flex-1 items-center rounded-full sm:mx-3 lg:hidden">
           <button
             onClick={() => setPaletteOpen(true)}
-            aria-label="Search"
-            className="glass-field flex size-9 shrink-0 items-center justify-center gap-2 rounded-full text-[13px] text-foreground-muted transition-colors hover:text-foreground sm:w-auto sm:px-3.5 lg:hidden"
+            aria-label="Search Docket"
+            className="relative grid h-full min-w-0 flex-1 items-center pl-9 pr-1 text-left text-[15px]"
           >
-            <Search className="size-3.5" />
-            <span className="hidden sm:inline">Search</span>
+            <Search className="absolute left-3.5 size-4 text-foreground-muted" />
+            <span className={cn("col-start-1 row-start-1 flex min-w-0 text-foreground-subtle transition-[opacity,translate] duration-200 ease-out", scrolledPast && "-translate-y-1 opacity-0")}><RotatingHint hints={SHORT_HINTS} /></span>
+            <span aria-hidden className={cn("col-start-1 row-start-1 truncate font-semibold tracking-tight text-foreground transition-[opacity,translate] duration-200 ease-out", !scrolledPast && "translate-y-1 opacity-0")}>{title}</span>
           </button>
+          <button type="button" onClick={() => openUi("assistant")} aria-label="Ask Docket" className="mr-1 flex size-8 shrink-0 items-center justify-center rounded-full">
+            <LivingOrb state="idle" className="size-7" />
+          </button>
+        </div>
+        {/* Wide screens: search sits in the middle of the bar, like Spotlight,
+            with examples of what it can do. */}
+        <span aria-hidden className="hidden lg:block" />
+        {/* Search and the assistant share one bar, at the top of every page:
+            type to find anything, or tap the orb to ask. */}
+        <div data-tour="search" className="search-trigger glass-field hidden h-12 min-w-0 w-full items-center rounded-full pr-1.5 shadow-[0_10px_30px_-18px_rgba(0,0,0,0.45)] ring-1 ring-border-strong transition-[box-shadow] hover:ring-accent/40 lg:flex">
+          <button
+            onClick={() => setPaletteOpen(true)}
+            aria-label="Search assignments, classes, grades and settings"
+            className="group flex h-full min-w-0 flex-1 items-center gap-3 pl-4 pr-2 text-[15px] text-foreground-subtle transition-colors hover:text-foreground-muted"
+          >
+            <Search className="size-[18px] shrink-0 text-accent" />
+            <RotatingHint />
+            <SearchKey className="shrink-0 rounded-[6px] border border-border-strong px-1.5 py-0.5 text-[11px] font-medium" />
+          </button>
+          <span aria-hidden className="mx-1 h-5 w-px bg-border-strong" />
+          <button type="button" onClick={() => openUi("assistant")} className="flex h-8 shrink-0 items-center gap-1.5 rounded-full pl-0.5 pr-3 text-[13px] font-semibold text-foreground transition-colors hover:bg-overlay-hover">
+            <LivingOrb state="idle" className="size-7" />
+            Ask
+          </button>
+        </div>
+
+        <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2 lg:justify-self-end">
 
           <Button size="sm" onClick={() => setQuickAddOpen(true)} aria-label="New task" data-tour="new-task" className="new-task-btn h-9 gap-1.5 pl-2.5 pr-3.5 sm:pr-4">
             <Plus className="size-4" strokeWidth={2.5} />
             <span className="hidden sm:inline">New task</span>
           </Button>
+
 
           <Button
             data-tour="sync"
@@ -310,12 +333,16 @@ export function TopBar() {
             onClick={handleSync}
             disabled={syncing}
             aria-label="Sync with Canvas"
-            title="Sync with Canvas"
+            title="Sync with Canvas (R)"
             className="hidden sm:inline-flex"
           >
             <RefreshCw className={cn(syncing && "animate-spin")} />
           </Button>
 
+          {/* Customize is one tap away on every page. */}
+          <Button size="icon" variant="ghost" onClick={() => customize()} aria-label="Customize Docket" title="Customize Docket" data-tour="customize" className="max-sm:hidden">
+            <Palette className="size-[18px]" weight="duotone" />
+          </Button>
           <NotificationCenter timezone={tz} />
 
 
@@ -371,20 +398,6 @@ export function TopBar() {
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
               </div>
-              {rewards.enabled ? (
-                <DropdownMenuItem onClick={() => router.push("/rewards")}>
-                  <Sparkles className="size-3.5" /> Rewards
-                </DropdownMenuItem>
-              ) : (
-                !rewards.shared && (
-                  <DropdownMenuItem onClick={() => void rewards.setPrefs({ enabled: true })}>
-                    <Sparkles className="size-3.5" /> Turn on Rewards
-                  </DropdownMenuItem>
-                )
-              )}
-              <DropdownMenuItem onClick={() => router.push("/analytics")}>
-                <BarChart3 className="size-3.5" /> Insights
-              </DropdownMenuItem>
               <DropdownMenuItem onClick={() => router.push("/settings")}>
                 <Settings className="size-3.5" /> Settings
               </DropdownMenuItem>
@@ -401,6 +414,9 @@ export function TopBar() {
                   <ShieldCheck className="size-3.5" /> Admin
                 </DropdownMenuItem>
               )}
+              <DropdownMenuItem onClick={() => openUi("shortcuts")} className="max-lg:hidden">
+                <Keyboard className="size-3.5" /> Keyboard shortcuts <kbd className="ml-auto pl-3 text-[11px] text-foreground-subtle">?</kbd>
+              </DropdownMenuItem>
               <DropdownMenuItem onClick={() => setBugReportOpen(true)}>
                 <Bug className="size-3.5" /> Report a bug
               </DropdownMenuItem>

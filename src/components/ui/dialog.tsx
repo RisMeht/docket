@@ -47,11 +47,19 @@ export function DialogContent({
   showClose = true,
   instant = false,
   onInteractOutside,
+  variant = "window",
   ...props
-}: React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & { showClose?: boolean; instant?: boolean }) {
+}: React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & {
+  showClose?: boolean;
+  instant?: boolean;
+  /** "panel": a side panel (a bottom sheet on phones) with no blur behind it,
+   * so what you change shows on the real page as you change it. */
+  variant?: "window" | "panel";
+}) {
+  const panel = variant === "panel";
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay data-instant={instant ? "" : undefined} className={cn("dialog-overlay fixed inset-0 z-50 backdrop-blur-md backdrop-saturate-150", !instant && "data-[state=open]:animate-fade-in data-[state=closed]:animate-fade-out")} />
+      <DialogPrimitive.Overlay data-instant={instant ? "" : undefined} className={cn("fixed inset-0 z-50", panel ? "bg-transparent" : "dialog-overlay backdrop-blur-md backdrop-saturate-150", !instant && "data-[state=open]:animate-fade-in data-[state=closed]:animate-fade-out")} />
       <DialogPrimitive.Content
         data-instant={instant ? "" : undefined}
         // Radix focuses the first button on open, which drew a focus ring on
@@ -64,8 +72,10 @@ export function DialogContent({
           if (el && !el.contains(document.activeElement)) el.focus({ preventScroll: true });
         }}
         className={cn(
-          "glass dialog-surface fixed left-1/2 top-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto overscroll-contain rounded-[calc(var(--radius-xl)+6px)] p-6 outline-none",
-          !instant && "data-[state=open]:animate-scale-in data-[state=closed]:animate-scale-out",
+          panel
+            ? "glass dialog-surface fixed z-50 overflow-hidden outline-none max-md:inset-x-2 max-md:bottom-2 max-md:h-[min(78dvh,680px)] max-md:rounded-[28px] md:bottom-3 md:right-3 md:top-3 md:w-[440px] md:rounded-[28px] data-[state=open]:animate-[panel-in_var(--motion-window)_var(--motion-ease)] data-[state=closed]:animate-[panel-out_var(--motion-exit)_var(--motion-ease)]"
+            : "glass dialog-surface fixed left-1/2 top-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto overscroll-contain rounded-[calc(var(--radius-xl)+6px)] p-6 outline-none",
+          !instant && !panel && "data-[state=open]:animate-scale-in data-[state=closed]:animate-scale-out",
           className
         )}
         // The guided tour floats above windows; tapping it mustn't close them.

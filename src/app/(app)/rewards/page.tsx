@@ -1,44 +1,46 @@
 "use client";
-import { CALM_EASE, CALM_TRANSITION, MOTION } from "@/lib/motion";
+import { CALM_EASE, CALM_TRANSITION } from "@/lib/motion";
 
 import { useLastDefined } from "@/lib/use-last-defined";
 
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useMemo, useRef, useState } from "react";
 import { DateTime } from "luxon";
 import { useRouter, useSearchParams } from "next/navigation";
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import { ContentTransition } from "@/components/motion/content-transition";
 import { SlidingPill } from "@/components/motion/sliding-pill";
-import { Check, Lock, Play, Search, ArrowRight, HelpCircle, Settings, ShoppingBag, TrendingUp, ShieldCheck, Users, Star, Gift } from "@/components/icons";
+import { Check, Lock, Play, Search, ArrowRight, HelpCircle, Settings, ShoppingBag, TrendingUp, ShieldCheck, Star, Gift, Users } from "@/components/icons";
 import { LoadError } from "@/components/load-error";
 import { LeagueTab } from "@/components/rewards/league-tab";
 import { InviteHub } from "@/components/rewards/invite-hub";
 import { GuideHub } from "@/components/rewards/guide-hub";
 import { RewardsSettings } from "@/components/rewards/settings-panel";
+import { RewardsSummary } from "@/components/rewards/summary";
 import { playRewardSound } from "@/lib/rewards/sounds";
 import { playFx } from "@/lib/rewards/fx";
 import { PageHeading } from "@/components/page-heading";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { AnimatedNumber } from "@/components/motion/animated-number";
 import { Crystal, Flame, Gem, GemAmount, Medal, tierFor } from "@/components/rewards/art";
-import { IconTile, LevelRing, RewardAvatar } from "@/components/rewards/parts";
+import { IconTile, RewardAvatar } from "@/components/rewards/parts";
 import { useRewards } from "@/lib/use-rewards";
 import { useMe } from "@/lib/hooks";
 import { sceneAsset, RETIRED_SCENES } from "@/lib/theme-scenes";
 import { useTheme, SCENES } from "@/components/theme-provider";
 import { openUi } from "@/lib/ui-bus";
 import { FLAME_SKINS, GLOWS, SHOP, SLOT_KIND, RETIRED_SHOP_ITEMS, itemById, priceFor, type ShopItem, type Slot } from "@/lib/rewards/catalog";
-import { RULES, type BadgeStatus } from "@/lib/rewards/engine";
+import { type BadgeStatus } from "@/lib/rewards/engine";
 import { cn } from "@/lib/utils";
 
 type Tab = "overview" | "shop" | "locker" | "league" | "badges" | "invite" | "guide" | "history";
 const MAIN_SECTIONS = [
-  { value: "overview", label: "Progress", icon: TrendingUp },
+  { value: "overview", label: "Summary", icon: TrendingUp },
+  { value: "badges", label: "Awards", icon: Star },
   { value: "shop", label: "Shop", icon: ShoppingBag },
-  { value: "locker", label: "My collection", icon: Gift },
+  { value: "locker", label: "Collection", icon: Gift },
   { value: "league", label: "League", icon: ShieldCheck },
   { value: "invite", label: "Invite friends", icon: Users },
-  { value: "guide", label: "Guide dashboard", icon: Star },
+  { value: "guide", label: "Docket Guides", icon: Star },
 ] as const;
 const TABS: Tab[] = ["overview", "shop", "locker", "league", "badges", "invite", "guide", "history"];
 type R = ReturnType<typeof useRewards>;
@@ -53,11 +55,17 @@ function Rewards() {
   const { data: me } = useMe();
   const params = useSearchParams();
   const asked = params.get("tab");
-  const tab: Tab = TABS.includes(asked as Tab) ? asked as Tab : "shop";
-  const setTab = (value: Tab) => window.history.pushState(null, "", value === "shop" ? "/rewards" : `/rewards?tab=${value}`);
+  const tab: Tab = TABS.includes(asked as Tab) ? asked as Tab : "overview";
+  const setTab = (value: Tab) => {
+    window.history.pushState(null, "", value === "overview" ? "/rewards" : `/rewards?tab=${value}`);
+    // Jump (not glide) back up only if you'd scrolled away: a smooth scroll
+    // while the content swaps underneath is what made switching feel rough.
+    const main = document.querySelector("main");
+    if (main && main.scrollTop > 160) main.scrollTo({ top: 0 });
+  };
   const [prefsOpen, setPrefsOpen] = useState(false);
-  // Milestones and History are views of Progress, so Progress stays lit.
-  const section: Tab = tab === "badges" || tab === "history" ? "overview" : tab;
+  // History, Invite and Guides open from Summary, so Summary stays lit.
+  const section: Tab = tab === "history" ? "overview" : tab;
   const initials = (me?.user?.name ?? "?").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("");
 
   if (r.error && !r.state) return <div className="px-4 py-6"><LoadError title="Rewards" retry={r.retry} /></div>;
@@ -90,60 +98,46 @@ function Rewards() {
     );
   }
   const p = r.progress;
-  const earnedBadges = p.badges.filter((b) => b.earned).length;
 
   return (
     <div className="mx-auto flex w-full max-w-[1080px] flex-col gap-5 px-4 pb-16 pt-5 md:px-8 md:pt-7">
       {/* One card answers the four questions a student has here: what this
           is, what I have, how close I am, where to go next. Six destinations
           sit inside it; Milestones and History live under Progress. */}
-      <header className="reward-glass reward-hero-calm overflow-hidden rounded-[28px]">
-        <div className="p-4 sm:p-5">
-          <div className="flex items-center justify-between gap-3">
-            <h1 className="min-w-0 flex-1 text-[26px] font-semibold leading-tight tracking-[-0.035em] text-foreground sm:text-[30px]">Rewards</h1>
-            <div className="flex shrink-0 items-center gap-1.5">
-              <button type="button" onClick={() => setTab("shop")} aria-label={`${r.balance} gems. Open the Shop`} className="hover-surface flex min-h-10 items-center gap-1.5 rounded-full bg-accent-soft px-3">
-                <Gem className="size-[18px]" />
-                <span className="text-[16px] font-semibold tabular-nums text-foreground"><AnimatedNumber value={r.balance} /></span>
-                <span className="hidden text-[12px] font-medium text-foreground-muted sm:inline">gems</span>
-              </button>
-              <button type="button" onClick={() => openUi("rewards-tour")} aria-label="How Rewards works" title="How Rewards works" className="hover-surface flex size-10 items-center justify-center rounded-full text-foreground-muted hover:text-foreground"><HelpCircle className="size-[18px]" /></button>
-              <button type="button" onClick={() => setPrefsOpen(true)} aria-label="Rewards settings" title="Rewards settings" className="hover-surface flex size-10 items-center justify-center rounded-full text-foreground-muted hover:text-foreground"><Settings className="size-[18px]" /></button>
-            </div>
+      {/* A slim bar: who you are, your gems, and five places to go. How
+          today is going lives in Summary's rings, not up here. */}
+      <header className="reward-glass overflow-hidden rounded-[26px]">
+        <div className="flex items-center gap-3 px-4 pb-2 pt-4 sm:px-5">
+          <RewardAvatar initials={initials} icon={r.equipped.icon} frame={r.equipped.frame} className="size-10" />
+          <div className="min-w-0 flex-1">
+            <h1 className="text-[24px] font-bold leading-tight tracking-[-0.035em] text-foreground sm:text-[28px]">Rewards</h1>
+            <p className="truncate text-[13px] font-medium text-foreground-muted">Level {p.level} · {p.levelTitle} · {p.levelTo - p.earned} XP to level {p.level + 1}</p>
           </div>
-          <p className="mt-1.5 max-w-[60ch] text-[14px] leading-relaxed text-foreground-muted">Finishing schoolwork earns <span className="font-semibold text-foreground">XP</span>, which raises your level, and <span className="font-semibold text-foreground">gems</span>, which you spend in the Shop.</p>
-          <button onClick={() => setTab("overview")} aria-label="View your progress and daily goals" className="hover-surface mt-3 flex w-full items-center gap-3 rounded-2xl p-1 text-left">
-            <LevelRing level={p.level} progress={p.levelProgress} size={40} stroke={3}>
-              <RewardAvatar initials={initials} icon={r.equipped.icon} frame={r.equipped.frame} className="size-6" />
-            </LevelRing>
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-[12px]">
-                <span className="font-semibold text-foreground">Level {p.level} · {p.levelTitle}</span>
-                <span className="tabular-nums text-foreground-muted">{p.levelTo - p.earned} XP to level {p.level + 1}</span>
-              </div>
-              <div className="reward-track mt-2 h-1.5 overflow-hidden rounded-full" role="progressbar" aria-label="Progress to next level" aria-valuenow={Math.round(p.levelProgress * 100)} aria-valuemin={0} aria-valuemax={100}>
-                <motion.span className="reward-fill block h-full w-full origin-left rounded-full bg-accent" initial={false} animate={{ transform: `scaleX(${Math.max(.03, p.levelProgress)})` }} transition={SPRING} />
-              </div>
-            </div>
-            <ArrowRight className="size-4 shrink-0 text-foreground-muted" />
-          </button>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <button type="button" onClick={() => setTab("shop")} aria-label={`${r.balance} gems. Open the Shop`} className="hover-surface flex min-h-10 items-center gap-1.5 rounded-full bg-accent-soft px-3">
+              <Gem className="size-[18px]" />
+              <span className="text-[16px] font-semibold tabular-nums text-foreground"><AnimatedNumber value={r.balance} /></span>
+            </button>
+            <button type="button" onClick={() => openUi("rewards-tour")} aria-label="How Rewards works" title="How Rewards works" className="hover-surface hidden size-10 items-center justify-center rounded-full text-foreground-muted hover:text-foreground sm:flex"><HelpCircle className="size-[18px]" /></button>
+            <button type="button" onClick={() => setPrefsOpen(true)} aria-label="Rewards settings" title="Rewards settings" className="hover-surface flex size-10 items-center justify-center rounded-full text-foreground-muted hover:text-foreground"><Settings className="size-[18px]" /></button>
+          </div>
         </div>
-        <nav aria-label="Rewards sections" className="rewards-navigation pill-host flex gap-1 overflow-x-auto overscroll-x-contain border-t border-border px-2 py-2 [mask-image:linear-gradient(90deg,#000_88%,transparent)] [scrollbar-width:none] sm:grid sm:grid-cols-6 sm:[mask-image:none]">
+        <nav aria-label="Rewards sections" className="rewards-navigation pill-host flex gap-1 overflow-x-auto overscroll-x-contain px-2 pb-2 pt-1 [scrollbar-width:none] lg:grid lg:auto-cols-fr lg:grid-flow-col">
           <SlidingPill watch={section} className="rounded-[14px]" />
-          {MAIN_SECTIONS.map(({ value, label, icon: Icon }) => {
+          {/* Docket Guides only shows for Guides. */}
+          {MAIN_SECTIONS.filter((x) => x.value !== "guide" || me?.user?.isGuide).map(({ value, label, icon: Icon }) => {
             const on = section === value;
-            return <button key={value} type="button" onClick={() => setTab(value)} aria-current={on ? "page" : undefined} className={cn("nav-row flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-[14px] px-3 text-[13px] font-semibold whitespace-nowrap", on ? "text-foreground" : "text-foreground-muted hover:text-foreground")}>
+            return <button key={value} type="button" onClick={() => setTab(value)} aria-current={on ? "page" : undefined} className={cn("nav-row flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-[14px] px-3 text-[14px] font-semibold whitespace-nowrap lg:min-w-0 lg:px-2", on ? "text-foreground" : "text-foreground-muted hover:text-foreground")}>
               <Icon className={cn("size-[17px] shrink-0", on && "text-accent")} weight={on ? "bold" : "linear"} />
-              <span>{value === "guide" && !me?.user?.isGuide ? "Docket Guides" : label}</span>
+              <span>{label}</span>
             </button>;
           })}
         </nav>
       </header>
-      {section === "overview" && (
-        <div role="tablist" aria-label="Progress views" className="reward-glass flex w-fit max-w-full gap-1 overflow-x-auto rounded-full p-1">
-          {([["overview", "Overview"], ["badges", `Milestones ${earnedBadges}/${p.badges.length}`], ["history", "History"]] as const).map(([value, label]) =>
-            <button key={value} type="button" role="tab" aria-selected={tab === value} onClick={() => setTab(value)} className={cn("min-h-9 whitespace-nowrap rounded-full px-3.5 text-[13px] font-semibold", tab === value ? "bg-accent-soft text-accent" : "hover-surface text-foreground-muted hover:text-foreground")}>{label}</button>)}
-        </div>
+      {tab === "history" && (
+        <button type="button" onClick={() => setTab("overview")} className="glass-lite -mb-1 flex h-9 w-fit items-center gap-1 rounded-full pl-2.5 pr-3.5 text-[14px] font-semibold text-accent">
+          <ArrowRight className="size-4 rotate-180" /> Summary
+        </button>
       )}
       <Dialog open={prefsOpen} onOpenChange={setPrefsOpen}>
         <DialogContent className="max-w-md">
@@ -162,7 +156,7 @@ function Rewards() {
           switched off every card's blur until the fade ended, which showed
           as glass "loading in" on each tab switch. */}
       <ContentTransition key={tab} id={tab} className="flex flex-col gap-5">
-          {tab === "overview" && <Overview r={r} />}
+          {tab === "overview" && <RewardsSummary r={r} initials={initials} go={setTab} openPrefs={() => setPrefsOpen(true)} />}
           {tab === "league" && <LeagueTab />}
           {tab === "badges" && <Badges r={r} />}
           {tab === "shop" && <Shop r={r} initials={initials} />}
@@ -189,128 +183,6 @@ function Section({ title, hint, children }: { title: string; hint?: React.ReactN
   );
 }
 
-// ------------------------------------------------------------- overview
-function Overview({ r }: { r: R }) {
-  const p = r.progress!;
-  const frozen = new Set(r.state!.frozenDays);
-  const active = new Set(p.activeDays);
-  const week = Array.from({ length: 7 }, (_, i) => {
-    const d = DateTime.fromISO(p.today).startOf("week").plus({ days: i });
-    const key = d.toISODate()!;
-    return { key, label: d.toFormat("ccc"), on: active.has(key), ice: frozen.has(key), today: key === p.today, weekend: d.weekday >= 6, future: key > p.today };
-  });
-  const weeks = 14;
-  const start = DateTime.fromISO(p.today).startOf("week").minus({ weeks: weeks - 1 });
-  const days = Array.from({ length: weeks * 7 }, (_, i) => start.plus({ days: i }).toISODate()!);
-  const questsDone = p.quests.filter((q) => q.done).length;
-
-  return (
-    <>
-      {/* quests: a three step track that ends in a bonus */}
-      <Section title="Today's quests" hint={`${questsDone} of 3`}>
-        <div className="reward-glass rounded-[26px] p-4 sm:p-5" style={{ position: "relative" }}>
-          <ul className="grid gap-3 sm:grid-cols-3">
-            {p.quests.map((q, i) => (
-              <motion.li key={q.id} initial={false} animate={{ opacity: 1, y: 0 }} transition={{ ...SPRING, delay: 0.05 + i * 0.05 }} className={cn("relative overflow-hidden rounded-[18px] border p-4", q.done ? "border-emerald-500/35 bg-emerald-500/8" : "border-border bg-surface/60")}>
-                <div className="flex items-center justify-between">
-                  {/* The same circle as a to-do: empty until it's done. */}
-                  <span className={cn("flex size-6 items-center justify-center rounded-full border-[1.5px] transition-colors duration-200", q.done ? "border-emerald-500 bg-emerald-500 text-white" : "border-border-strong")}>
-                    <AnimatePresence initial={false}>
-                      {q.done && (
-                        <motion.span key="d" initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: MOTION.content / 1000, ease: CALM_EASE }}>
-                          <Check className="size-3.5" weight="bold" />
-                        </motion.span>
-                      )}
-                    </AnimatePresence>
-                  </span>
-                  <GemAmount n={`+${RULES.questXp}`} size="sm" className="text-foreground-muted" />
-                </div>
-                <p className="mt-3 text-[15px] font-semibold leading-tight tracking-[-0.01em] text-foreground">{q.title}</p>
-                <p className="mt-0.5 text-[13px] leading-snug text-foreground-muted">{q.hint}</p>
-                <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-overlay-hover-strong">
-                  <motion.span className="block h-full rounded-full bg-emerald-500" initial={false} animate={{ width: `${q.progress * 100}%` }} transition={{ duration: 0.8, ease: EASE }} />
-                </div>
-              </motion.li>
-            ))}
-          </ul>
-          <div className={cn("mt-3 flex items-center gap-3 rounded-[16px] px-4 py-2.5 text-[13px] transition-colors", questsDone === 3 ? "bg-amber-400/15 text-amber-700 dark:text-amber-300" : "bg-overlay-hover text-foreground-muted")}>
-            <Gem className="size-5" />
-            <span className="font-semibold">{questsDone === 3 ? `Bonus earned: +${RULES.allQuestsXp} XP` : `Finish all three for a +${RULES.allQuestsXp} XP bonus`}</span>
-          </div>
-        </div>
-      </Section>
-
-      {/* A quieter record of consistency, after the daily work. */}
-      <Section title="Your rhythm" hint={`Best: ${p.longestStreak} ${p.longestStreak === 1 ? "day" : "days"}`}>
-        <div className="reward-glass rounded-[26px] p-5 sm:p-6" style={{ position: "relative" }}>
-          <div className="flex flex-wrap items-center gap-6">
-            <div className="flex items-center gap-3">
-              <Flame state={p.streak === 0 ? "out" : p.streakAtRisk ? "risk" : "lit"} className="h-9 w-7" />
-              <div>
-                <p className="text-[24px] font-semibold leading-none tabular-nums tracking-tight text-foreground">
-                  <AnimatedNumber value={p.streak} />
-                </p>
-                <p className="mt-1 text-[13px] text-foreground-muted">{p.streak === 0 ? "Finish something to start" : p.streakAtRisk ? "One small step keeps it going" : "days of progress"}</p>
-              </div>
-            </div>
-            <div className="ml-auto flex items-center gap-2 rounded-[18px] bg-sky-400/12 px-3.5 py-2.5 text-[13px] font-semibold text-sky-700 dark:text-sky-300">
-              <Crystal className="size-5" />
-              {r.state!.freezes} of {r.maxFreezes} freezes
-            </div>
-          </div>
-
-          <div className="mt-5 grid grid-cols-7 gap-2">
-            {week.map((d, i) => (
-              <motion.div key={d.key} initial={false} animate={{ opacity: 1, y: 0 }} transition={{ ...SPRING, delay: 0.1 + i * 0.045 }} className="flex flex-col items-center gap-1.5">
-                <span
-                  className={cn(
-                    "flex size-11 items-center justify-center rounded-full sm:size-12",
-                    d.on ? "bg-orange-600 text-white" : d.ice ? "bg-sky-400/20" : d.today ? "bg-overlay-hover-strong ring-2 ring-orange-400/70" : "bg-overlay-hover"
-                  )}
-                >
-                  {d.on ? <Flame className="h-6 w-4.5" /> : d.ice ? <Crystal className="size-6" /> : d.weekend ? <span className="size-1.5 rounded-full bg-foreground-subtle/50" /> : d.future ? null : <span className="size-1.5 rounded-full bg-danger/50" />}
-                </span>
-                <span className={cn("text-[11px] font-semibold", d.today ? "text-foreground" : "text-foreground-subtle")}>{d.label}</span>
-              </motion.div>
-            ))}
-          </div>
-
-          <div className="mt-6 overflow-x-auto pb-1">
-            <div className="grid grid-flow-col gap-[5px]" style={{ gridTemplateRows: "repeat(7, 14px)" }}>
-              {days.map((d) => (
-                <span key={d} title={d} className={cn("size-[14px] rounded-[4px]", d > p.today ? "opacity-0" : active.has(d) ? "bg-orange-500" : frozen.has(d) ? "bg-sky-400" : "bg-overlay-hover-strong")} />
-              ))}
-            </div>
-          </div>
-          <p className="glass-note mt-4 text-[13px] text-foreground-muted">Weekends never break your streak. Freezes cover a missed weekday for you.</p>
-        </div>
-      </Section>
-
-      <Section title="How XP works">
-        <div className="reward-glass rounded-[26px] p-2 sm:p-3" style={{ position: "relative" }}>
-          <ul className="grid sm:grid-cols-2">
-            {[
-              ["Finish an assignment", `${RULES.assignmentBase} XP, more for big ones`],
-              ["Turn it in early", `Up to +${RULES.earlyThreeDays}, and +${RULES.turnedIn} for handing in`],
-              ["Finish a task", `${RULES.taskBase} XP, more for steps and focus`],
-              ["Keep a streak", "Bonus XP each day, up to +20"],
-              ["Clear a day", `+${RULES.clearTheDay} when everything due is done`],
-              ["Clean week", `+${RULES.cleanWeek} for a week with nothing missed`],
-            ].map(([a, b]) => (
-              <li key={a} className="rounded-[16px] px-3.5 py-2.5">
-                <span className="text-[14px] leading-snug text-foreground-muted">
-                  <b className="font-semibold text-foreground">{a}.</b> {b}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-        <p className="glass-note mt-3 text-[13px] text-foreground-muted">XP counts what you actually finish. Undoing something takes its XP back, and daily limits stop a quick burst running away with it.</p>
-      </Section>
-    </>
-  );
-}
-
 // ------------------------------------------------------------- badges
 function Badges({ r }: { r: R }) {
   const [open, setOpen] = useState<BadgeStatus | null>(null);
@@ -321,8 +193,30 @@ function Badges({ r }: { r: R }) {
     for (const b of r.progress!.badges) out.set(b.group, [...(out.get(b.group) ?? []), b]);
     return [...out];
   }, [r.progress]);
+  const all = r.progress!.badges;
+  const earnedN = all.filter((b) => b.earned).length;
+  const next = all.filter((b) => !b.earned).sort((a, b) => b.value / b.goal - a.value / a.goal)[0];
   return (
     <>
+      <section className="reward-glass flex flex-wrap items-center gap-5 rounded-[26px] p-5 sm:p-6" style={{ position: "relative" }}>
+        <div className="min-w-0 flex-1">
+          <p className="text-[13px] font-semibold text-foreground-muted">Awards earned</p>
+          <p className="text-[34px] font-bold leading-none tabular-nums tracking-[-0.035em] text-foreground">{earnedN}<span className="text-[18px] text-foreground-muted"> of {all.length}</span></p>
+          <div className="reward-track mt-3 h-2 max-w-[360px] overflow-hidden rounded-full">
+            <motion.span className="block h-full origin-left rounded-full bg-gradient-to-r from-amber-300 to-amber-500" initial={{ scaleX: 0 }} animate={{ scaleX: earnedN / Math.max(1, all.length) }} transition={{ type: "spring", stiffness: 70, damping: 18 }} />
+          </div>
+        </div>
+        {next && (
+          <button type="button" onClick={() => setOpen(next)} className="hover-surface flex items-center gap-3 rounded-[20px] p-2 pr-4 text-left">
+            <Medal id={next.id} tier={tierFor(next.bonus)} earned={false} progress={next.value / next.goal} size={56} />
+            <span>
+              <span className="block text-[12px] font-semibold text-foreground-muted">Up next</span>
+              <span className="block text-[15px] font-semibold text-foreground">{next.name}</span>
+              <span className="block text-[12px] tabular-nums text-foreground-muted">{next.value} / {next.goal}</span>
+            </span>
+          </button>
+        )}
+      </section>
       {groups.map(([group, badges]) => (
         <Section key={group} title={group} hint={`${badges.filter((b) => b.earned).length} of ${badges.length}`}>
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
@@ -432,19 +326,13 @@ function Shop({ r, initials }: { r: R; initials: string }) {
     (filter === "all" || (filter === "owned" ? (i.badge ? earned.has(i.badge) : r.owns(i.id)) : !r.owns(i.id) && priceFor(i, today) <= r.balance && i.price > 0 && !i.guideOnly && !i.giftOnly && (!i.minLevel || i.minLevel <= level)));
 
   const shownSections = sections.filter(section => section.id !== "guide" || isGuide);
-  const sectionsRef = useRef<HTMLDivElement>(null);
-  const [visibleSection, setVisibleSection] = useState<string | null>(null);
-  useEffect(() => {
-    const root = sectionsRef.current;
-    if (!root) return;
-    // The topmost section in the upper part of the screen is "current".
-    const io = new IntersectionObserver(entries => {
-      const top = entries.filter(e => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
-      if (top) setVisibleSection(top.target.id.replace("shop-", ""));
-    }, { rootMargin: "-10% 0px -60% 0px" });
-    root.querySelectorAll("section[id^='shop-']").forEach(el => io.observe(el));
-    return () => io.disconnect();
-  }, [query, filter]);
+  // One item up top: the best thing you can afford right now, or the next
+  // thing to save for. Same pick all day so it doesn't jump around.
+  const buyable = SHOP.filter((i) => i.price > 0 && !i.guideOnly && !i.giftOnly && !i.referral && !i.badge && i.kind !== "freeze" && i.kind !== "perk" && !r.owns(i.id) && !RETIRED_SHOP_ITEMS.has(i.id) && !RETIRED_SCENES.has(i.id.replace("scene-", "")) && (!i.minLevel || i.minLevel <= level));
+  const affordable = buyable.filter((i) => priceFor(i, today) <= r.balance).sort((a, b) => priceFor(b, today) - priceFor(a, today));
+  const dayIndex = Number(today.replace(/-/g, "")) % Math.max(1, Math.min(3, affordable.length));
+  const featured: ShopItem | null = affordable[dayIndex] ?? [...buyable].sort((a, b) => priceFor(a, today) - priceFor(b, today))[0] ?? null;
+  const featuredAffordable = !!featured && priceFor(featured, today) <= r.balance;
   const slotOf = (k: ShopItem["kind"]) => (Object.keys(SLOT_KIND) as Slot[]).find((s) => SLOT_KIND[s] === k) ?? null;
   async function applyItem(item: ShopItem) {
     if (purchasePending.current) return;
@@ -482,67 +370,8 @@ function Shop({ r, initials }: { r: R; initials: string }) {
     return <span className="block h-full w-full rounded-[14px] bg-cover bg-center" style={{ backgroundImage: `url(${sceneAsset(id, theme)})` }} />;
   }
 
-  return (
-    <>
-      {/* Browse: search, a plain status switch, and every collection as a
-          visible chip (a dropdown hid what the Shop even contains). */}
-      <div className="reward-glass flex flex-col gap-2.5 rounded-[22px] p-2.5">
-        <p className="px-2 pt-1 text-[13px] leading-relaxed text-foreground-muted"><span className="font-semibold text-foreground">Spend the gems you earn.</span> Tap anything to preview it, then unlock it. Everything you own is in My collection.</p>
-        <div className="flex flex-wrap items-center gap-2">
-          <label className="glass-field flex min-h-11 min-w-0 flex-1 basis-56 items-center gap-2 rounded-full px-3.5"><Search className="size-4 shrink-0 text-foreground-subtle" /><input value={query} onChange={event => setQuery(event.target.value)} type="search" placeholder="Search the shop" aria-label="Search the shop" className="min-w-0 flex-1 bg-transparent text-[16px] outline-none" /></label>
-          <div role="radiogroup" aria-label="Show" className="flex items-center rounded-full bg-overlay-hover p-1 text-[13px] font-semibold">
-            {(["all", "afford", "owned"] as const).map((f) => (
-              <button key={f} role="radio" aria-checked={filter === f} onClick={() => setFilter(f)} className={cn("min-h-9 whitespace-nowrap rounded-full px-3.5", filter === f ? "glass-pill text-foreground" : "text-foreground-muted hover:text-foreground")}>
-                {f === "all" ? "All" : f === "afford" ? "Can unlock now" : "Owned"}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div role="radiogroup" aria-label="Jump to a collection" className="-mx-1 flex gap-1.5 lg:hidden overflow-x-auto px-1 pb-0.5 [scrollbar-width:none]">
-          {[{ id: "all", title: "Everything" }, ...shownSections].map(section => {
-            const count = section.id === "all" ? null : SHOP.filter(i => inSection(i, section as (typeof sections)[number]) && passes(i)).length;
-            if (count === 0 && category !== section.id) return null;
-            const on = category === section.id;
-            return <button key={section.id} role="radio" aria-checked={on} onClick={() => { setCategory(section.id); if (section.id !== "all") requestAnimationFrame(() => document.getElementById(`shop-${section.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" })); }} className={cn("flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[13px] font-semibold", on ? "bg-accent-soft text-accent" : "hover-surface text-foreground-muted hover:text-foreground")}>
-              {section.title}{count !== null && <span className={cn("tabular-nums text-[12px] font-medium", on ? "text-accent/80" : "text-foreground-subtle")}>{count}</span>}
-            </button>;
-          })}
-        </div>
-      </div>
-
-      {/* Wayground-style: the collections stay visible beside the items on
-          wide screens, highlighting the one you're looking at. */}
-      <div className="lg:grid lg:grid-cols-[200px_minmax(0,1fr)] lg:items-start lg:gap-4">
-        <nav aria-label="Shop collections" style={{ position: "sticky" }} className="reward-glass pill-host top-3 hidden flex-col gap-0.5 rounded-[22px] p-2 lg:flex">
-          <SlidingPill watch={visibleSection ?? ""} className="rounded-[12px]" />
-          <p className="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-foreground-subtle">Collections</p>
-          {shownSections.map(section => {
-            const count = SHOP.filter(i => inSection(i, section) && passes(i)).length;
-            if (!count) return null;
-            const on = visibleSection === section.id;
-            return <button key={section.id} type="button" aria-current={on ? "true" : undefined} onClick={() => { setVisibleSection(section.id); document.getElementById(`shop-${section.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" }); }} className={cn("nav-row flex min-h-10 items-center justify-between gap-2 rounded-[12px] px-3 text-left text-[13px] font-semibold", on ? "text-foreground" : "text-foreground-muted hover:text-foreground")}>
-              <span className="truncate">{section.title}</span><span className="shrink-0 text-[12px] font-medium tabular-nums text-foreground-subtle">{count}</span>
-            </button>;
-          })}
-        </nav>
-        <div ref={sectionsRef} className="flex min-w-0 flex-col gap-5">
-      {!SHOP.some(i=>passes(i) && sections.some(sec=>(sec.id!=="guide" || isGuide) && inSection(i,sec))) && <div className="glass relative rounded-[22px] p-6 text-center"><p className="text-[15px] font-semibold">No items match yet</p><p className="mt-1 text-[13px] text-foreground-muted">Try another search or browse the full collection.</p><button onClick={()=>{setQuery("");setFilter("all");setCategory("all")}} className="mt-3 rounded-full bg-overlay-hover px-4 py-2 text-[13px] font-medium">Show all items</button></div>}
-
-      {sections.filter((s)=>s.id!=="guide" || isGuide).map((sec) => {
-        const matching = SHOP.filter((i) => inSection(i, sec) && passes(i));
-        const list = matching;
-        if (!list.length) return null;
-        return (
-        <section key={sec.id} id={`shop-${sec.id}`} className="reward-section reward-glass scroll-mt-24 rounded-[26px] p-3 sm:p-4">
-          <div className="mb-3 flex items-end justify-between gap-3 px-1">
-            <div className="min-w-0">
-              <h2 className="text-[17px] font-semibold tracking-[-0.02em] text-foreground">{sec.title}</h2>
-              <p className="mt-0.5 text-[13px] text-foreground-muted">{sec.hint}</p>
-            </div>
-            <span className="shrink-0 text-[12px] font-medium tabular-nums text-foreground-subtle">{matching.length} item{matching.length === 1 ? "" : "s"}</span>
-          </div>
-          <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-4">
-            {list.map((item) => {
+  // One shop tile. On a shelf it has a fixed width and snaps as you swipe.
+  const tile = (item: ShopItem, shelfClass?: string) => {
               const sceneId = item.kind === "theme" ? item.id.replace("scene-", "") : null;
               const label = sceneId ? (SCENES.find((s) => s.id === sceneId)?.label ?? item.name) : item.name;
               const owned = item.kind === "title" && item.badge ? earned.has(item.badge) : r.owns(item.id);
@@ -556,7 +385,7 @@ function Shop({ r, initials }: { r: R; initials: string }) {
               return (
                 <li
                   key={item.id}
-                  className={cn("shop-tile flex flex-col gap-3 p-3", `rarity-${rarity}`, flash === item.id && "buy-flash", item.kind === "perk" && "col-span-2")}
+                  className={cn("shop-tile flex flex-col gap-3 p-3", `rarity-${rarity}`, flash === item.id && "buy-flash", item.kind === "perk" && "col-span-2", shelfClass && (item.kind === "perk" ? "w-[320px] shrink-0 snap-start" : shelfClass))}
                   data-equipped={equipped || owned && item.kind === "perk" ? true : undefined}
                 >
                   <div className={cn("shop-stage relative", (item.kind === "theme" || item.kind === "glow") && "!p-0 overflow-hidden", item.kind === "perk" && "perk-stage")}>
@@ -570,11 +399,10 @@ function Shop({ r, initials }: { r: R; initials: string }) {
                     {equipped && <span className="absolute right-1.5 top-1.5 grid size-5 place-items-center rounded-full bg-[var(--rar)] text-white" style={{ position: "absolute" }}><Check className="size-3" weight="bold" /></span>}
                   </div>
                   <div className="px-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <button type="button" onClick={() => setInspect(item)} className="min-w-0 truncate text-left text-[14px] font-semibold tracking-[-0.01em] text-foreground hover:underline">{label}</button>
+                    <div className="flex items-start justify-between gap-2">
+                      <button type="button" onClick={() => setInspect(item)} className="min-w-0 break-words text-left text-[14px] font-semibold leading-snug tracking-[-0.01em] text-foreground hover:underline">{label}</button>
                       {owned ? <span className="shrink-0 text-[12px] font-semibold text-accent">Owned</span> : price > 0 && !item.guideOnly && !item.giftOnly && !item.referral ? <span className="flex shrink-0 items-center gap-1 text-[12px] font-semibold tabular-nums text-foreground"><Gem className="size-3.5" />{price}</span> : null}
                     </div>
-                    <p className="mt-0.5 line-clamp-2 text-[12px] leading-snug text-foreground-muted">{item.desc}</p>
                   </div>
                   <div className="mt-auto">
                     {buying === item.id ? <TileButton disabled label="Unlocking…" /> : item.guideOnly && !owned ? (
@@ -606,8 +434,95 @@ function Shop({ r, initials }: { r: R; initials: string }) {
                   </div>
                 </li>
               );
-            })}
-          </ul>
+  };
+  // Browsing (no search, filter or collection picked): App Store-style
+  // shelves, ten items each with "See all". Otherwise a grid of just what
+  // you asked for. Shelves also keep the first render light.
+  const browsing = !query && filter === "all" && category === "all";
+  const shelfOrder = (list: ShopItem[]) => {
+    const rank = (i: ShopItem) => (i.badge ? earned.has(i.badge) : r.owns(i.id)) ? 2 : priceFor(i, today) <= r.balance ? 0 : 1;
+    return [...list].sort((a, b) => rank(a) - rank(b));
+  };
+
+  return (
+    <>
+      {/* Browse: search, a plain status switch, and every collection as a
+          visible chip (a dropdown hid what the Shop even contains). */}
+      <div className="reward-glass flex flex-col gap-2.5 rounded-[22px] p-2.5">
+        <p className="px-2 pt-1 text-[13px] leading-relaxed text-foreground-muted"><span className="font-semibold text-foreground">Spend the gems you earn.</span> Tap anything to preview it, then unlock it. Everything you own is in My collection.</p>
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="glass-field flex min-h-11 min-w-0 flex-1 basis-56 items-center gap-2 rounded-full px-3.5"><Search className="size-4 shrink-0 text-foreground-subtle" /><input value={query} onChange={event => setQuery(event.target.value)} type="search" placeholder="Search the shop" aria-label="Search the shop" className="min-w-0 flex-1 bg-transparent text-[16px] outline-none" /></label>
+          <div role="radiogroup" aria-label="Show" className="flex items-center rounded-full bg-overlay-hover p-1 text-[13px] font-semibold">
+            {(["all", "afford", "owned"] as const).map((f) => (
+              <button key={f} role="radio" aria-checked={filter === f} onClick={() => setFilter(f)} className={cn("min-h-9 whitespace-nowrap rounded-full px-3.5", filter === f ? "glass-pill text-foreground" : "text-foreground-muted hover:text-foreground")}>
+                {f === "all" ? "All" : f === "afford" ? "Can unlock now" : "Owned"}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div role="radiogroup" aria-label="Jump to a collection" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none]">
+          {[{ id: "all", title: "Everything" }, ...shownSections].map(section => {
+            const count = section.id === "all" ? null : SHOP.filter(i => inSection(i, section as (typeof sections)[number]) && passes(i)).length;
+            if (count === 0 && category !== section.id) return null;
+            const on = category === section.id;
+            return <button key={section.id} role="radio" aria-checked={on} onClick={() => setCategory(section.id)} className={cn("flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[13px] font-semibold", on ? "bg-accent-soft text-accent" : "hover-surface text-foreground-muted hover:text-foreground")}>
+              {section.title}{count !== null && <span className={cn("tabular-nums text-[12px] font-medium", on ? "text-accent/80" : "text-foreground-subtle")}>{count}</span>}
+            </button>;
+          })}
+        </div>
+      </div>
+
+      {/* One way to move around: the collection chips above. The items get
+          the full width. */}
+      <div>
+        <div className="flex min-w-0 flex-col gap-5">
+      {!SHOP.some(i=>passes(i) && sections.some(sec=>(sec.id!=="guide" || isGuide) && inSection(i,sec))) && <div className="glass relative rounded-[22px] p-6 text-center"><p className="text-[15px] font-semibold">No items match yet</p><p className="mt-1 text-[13px] text-foreground-muted">Try another search or browse the full collection.</p><button onClick={()=>{setQuery("");setFilter("all");setCategory("all")}} className="mt-3 rounded-full bg-overlay-hover px-4 py-2 text-[13px] font-medium">Show all items</button></div>}
+
+      {featured && !query && filter === "all" && (
+        <section className={cn("reward-glass flex flex-col gap-4 overflow-hidden rounded-[26px] p-3 sm:flex-row sm:items-stretch sm:p-4")}>
+          <button type="button" onClick={() => setInspect(featured)} aria-label={`Preview ${featured.name}`} className={cn("shop-stage shop-detail-stage relative min-h-[180px] shrink-0 overflow-hidden rounded-[20px] sm:w-[46%]", `rarity-${tileRarity(featured)}`, (featured.kind === "theme" || featured.kind === "glow") && "!p-0")}>
+            {featured.kind === "theme" || featured.kind === "glow" ? preview(featured) : <span className="inline-block scale-[1.7]">{preview(featured)}</span>}
+          </button>
+          <div className="flex min-w-0 flex-1 flex-col justify-center gap-2 px-1 pb-1 sm:py-2">
+            <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-accent">{featuredAffordable ? "Picked for you" : "Something to save for"}</p>
+            <h2 className="break-words text-[26px] font-bold leading-tight tracking-[-0.02em] text-foreground">{SCENES.find((x) => `scene-${x.id}` === featured.id)?.label ?? featured.name}</h2>
+            <p className="text-[14px] leading-relaxed text-foreground-muted">{featured.desc}</p>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <div className="min-w-[160px]">
+                {buying === featured.id ? <TileButton disabled label="Unlocking…" /> : <TileButton price={priceFor(featured, today)} disabled={r.balance < priceFor(featured, today)} label={r.balance < priceFor(featured, today) ? `${priceFor(featured, today) - r.balance} more gems` : "Unlock"} onClick={() => { void purchaseItem(featured); }} />}
+              </div>
+              <button type="button" onClick={() => setInspect(featured)} className="inline-flex min-h-9 items-center rounded-full px-4 text-[13px] font-semibold text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground">Preview</button>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {shownSections.filter((sec) => category === "all" || sec.id === category).map((sec) => {
+        const matching = SHOP.filter((i) => inSection(i, sec) && passes(i));
+        if (!matching.length) return null;
+        const list = browsing ? shelfOrder(matching).slice(0, 10) : matching;
+        return (
+        <section key={sec.id} id={`shop-${sec.id}`} className="reward-section reward-glass scroll-mt-24 overflow-hidden rounded-[26px] p-3 sm:p-4">
+          <div className="mb-3 flex items-end justify-between gap-3 px-1">
+            <div className="min-w-0">
+              <h2 className="text-[17px] font-semibold tracking-[-0.02em] text-foreground">{sec.title}</h2>
+              <p className="mt-0.5 text-[13px] text-foreground-muted">{sec.hint}</p>
+            </div>
+            {browsing && matching.length > list.length ? (
+              <button type="button" onClick={() => { setCategory(sec.id); document.querySelector("main")?.scrollTo({ top: 0 }); }} className="hover-surface -mr-1 flex h-8 shrink-0 items-center gap-0.5 rounded-full px-2.5 text-[13px] font-semibold text-accent">See all {matching.length}<ArrowRight className="size-3.5" /></button>
+            ) : (
+              <span className="shrink-0 text-[12px] font-medium tabular-nums text-foreground-subtle">{matching.length} item{matching.length === 1 ? "" : "s"}</span>
+            )}
+          </div>
+          {browsing ? (
+            <ul className="-mx-3 flex snap-x snap-mandatory scroll-px-3 gap-2.5 overflow-x-auto overscroll-x-contain px-3 pb-1 [scrollbar-width:none] sm:-mx-4 sm:scroll-px-4 sm:px-4">
+              {list.map((item) => tile(item, "w-[168px] shrink-0 snap-start"))}
+            </ul>
+          ) : (
+            <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+              {list.map((item) => tile(item))}
+            </ul>
+          )}
         </section>
         );
       })}

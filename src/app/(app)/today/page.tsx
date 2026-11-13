@@ -7,6 +7,9 @@ import { UpNext } from "@/components/today/up-next";
 import { formatMinutes, usePlan } from "@/lib/plan";
 import { openUi } from "@/lib/ui-bus";
 import { DueStyleContext, dueStyleFor } from "@/components/today/due-style";
+import { WeekProgress } from "@/components/today/week-progress";
+import { WeekStrip, type StripDay } from "@/components/today/week-strip";
+import { useSearchParams } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { PushPrompt } from "@/components/push/push-controls";
 import { InstallPrompt } from "@/components/install-prompt";
@@ -40,6 +43,14 @@ const ROW_GLIDE = { layout: { duration: 0.36, ease: CALM_EASE } };
 
 type Row = { kind: "assignment"; item: AssignmentDTO } | { kind: "task"; item: TaskDTO };
 
+const TODAY_TABS = ["todo", "missing", "completed"];
+/** How many missing items To do previews before "See all". */
+const MISSING_PREVIEW = 3;
+/** How many days To do lists one by one before grouping by week. */
+const DAY_HORIZON = 14;
+/** Old tab names (This week, Next week, Later, Everything) all live in To do now. */
+const toTab = (v: string | null | undefined) => (v === "missing" || v === "completed" ? v : "todo");
+
 function rowKey(r: Row) {
   return `${r.kind}:${r.item.id}`;
 }
@@ -53,11 +64,18 @@ export default function TodayPage() {
   const { data: me } = useMe();
   const [tab, setTab] = useState(() => {
     try {
-      return localStorage.getItem("docket-today-tab") ?? "todo";
+      return toTab(localStorage.getItem("docket-today-tab"));
     } catch {
       return "todo";
     }
   });
+  // Links like /today?tab=missing land on that tab.
+  const urlTab = useSearchParams().get("tab");
+  const [seenUrlTab, setSeenUrlTab] = useState<string | null>(null);
+  if (urlTab !== seenUrlTab) {
+    setSeenUrlTab(urlTab);
+    if (urlTab && (TODAY_TABS.includes(urlTab) || ["next", "later", "everything", "done"].includes(urlTab))) setTab(urlTab === "done" ? "completed" : toTab(urlTab));
+  }
   const [groupBy, setGroupBy] = useState<"date" | "class">(() => {
     try {
       return localStorage.getItem("docket-everything-by") === "class" ? "class" : "date";
@@ -99,7 +117,6 @@ export default function TodayPage() {
   // the following Monday to Sunday, and "Later" is everything after, grouped
   // by week, with undated items at the end. Missing work has its own view.
   const thisWeekEnd = now.endOf("week");
-  const nextWeekEnd = thisWeekEnd.plus({ weeks: 1 });
   const assignmentDue = (a: AssignmentDTO) => (a.dueAt ? DateTime.fromISO(a.dueAt, { zone: "utc" }).setZone(tz) : null);
   const taskDue = (t: TaskDTO) => (t.dueAt ? DateTime.fromISO(t.dueAt).setZone(tz) : null);
   const openAssignments = listAssignments.filter((a) => isActive(a) && !isMissingLike(a));
@@ -125,29 +142,18 @@ export default function TodayPage() {
     return list;
   };
   const thisWeek = dayGroups(now, thisWeekEnd);
-  const nextWeek = dayGroups(thisWeekEnd.plus({ days: 1 }).startOf("day"), nextWeekEnd);
-  const later: Group[] = [];
-  {
-    const weeks = new Map<string, Group>();
-    const weekOf = (d: DateTime) => {
-      const start = d.startOf("week");
-      const key = start.toISODate() ?? "";
-      if (!weeks.has(key)) weeks.set(key, { key, title: `Week of ${start.toFormat("LLL d")}`, date: `${start.toFormat("LLL d")} to ${start.endOf("week").toFormat("LLL d")}`, assignments: [], tasks: [] });
-      return weeks.get(key)!;
-    };
-    for (const a of openAssignments) {
-      const d = assignmentDue(a);
-      if (d && d > nextWeekEnd) weekOf(d).assignments.push(a);
-    }
-    for (const t of openTasks) {
-      const d = taskDue(t);
-      if (d && d > nextWeekEnd) weekOf(d).tasks.push(t);
-    }
-    later.push(...[...weeks.values()].sort((x, y) => x.key.localeCompare(y.key)).map((g) => ({ ...g, assignments: byPriority(g.assignments), tasks: byPriority(g.tasks) })));
-    const undatedA = byPriority(openAssignments.filter((a) => !a.dueAt));
-    const undatedT = byPriority(openTasks.filter((t) => !t.dueAt));
-    if (undatedA.length + undatedT.length) later.push({ key: "undated", title: "No due date", date: "Anytime", assignments: undatedA, tasks: undatedT });
-  }
+  // This week's scorecard (live items, so it moves the instant you check one).
+  // Done: anything due this week (Mon to Sun) that's finished. Left: missing
+  // work due this week plus everything due from today through Sunday.
+  const weekStart = now.startOf("week");
+  const weekEndAt = now.endOf("week");
+  const inWeek = (d: DateTime | null) => !!d && d >= weekStart && d <= weekEndAt;
+  const weekAssignments = [...liveAssignments.values()].filter((a) => !a.hidden && inWeek(assignmentDue(a)));
+  const weekTasks = [...liveTasks.values()].filter((t) => inWeek(taskDue(t)));
+  const weekDone = weekAssignments.filter((a) => !isActive(a)).length + weekTasks.filter((t) => t.completed).length;
+  const today0 = now.startOf("day");
+  const weekLeft = weekAssignments.filter((a) => isActive(a) && (isMissingLike(a) || (assignmentDue(a) ?? now) >= today0)).length + weekTasks.filter((t) => !t.completed).length;
+  const weekTotal = weekDone + weekLeft;
   // Everything still to do, in one organized list: by date (missing first,
   // then today, tomorrow, the rest of this week, next week, later, no date)
   // or by class (each class's work in due order, own tasks at the end).
@@ -155,7 +161,7 @@ export default function TodayPage() {
     const dueKey = (d: DateTime | null) => (d ? d.toMillis() : Number.MAX_SAFE_INTEGER);
     const sortA = (list: AssignmentDTO[]) => [...list].sort((x, y) => dueKey(assignmentDue(x)) - dueKey(assignmentDue(y)) || priorityRank(x.priority) - priorityRank(y.priority));
     const sortT = (list: TaskDTO[]) => [...list].sort((x, y) => dueKey(taskDue(x)) - dueKey(taskDue(y)) || priorityRank(x.priority) - priorityRank(y.priority));
-    const missingOpen = missingAll.filter((a) => isActive(a));
+    const missingOpen = missingAll.filter((a) => isActive(a) && !a.hidden);
     if (groupBy === "class") {
       const byCourse = new Map<string, Group & { color?: string }>();
       for (const a of [...missingOpen, ...openAssignments]) {
@@ -173,25 +179,58 @@ export default function TodayPage() {
       if (ownTasks.length) out.push({ key: "own", title: "Your tasks", date: "Not tied to a class", assignments: [], tasks: sortT(ownTasks) });
       return out;
     }
-    const buckets: { key: string; title: string; date: string; highlight?: boolean; test: (d: DateTime | null) => boolean }[] = [
-      { key: "today", title: "Today", date: now.toFormat("ccc, LLL d"), highlight: true, test: (d) => !!d && d.hasSame(now, "day") },
-      { key: "tomorrow", title: "Tomorrow", date: now.plus({ days: 1 }).toFormat("ccc, LLL d"), test: (d) => !!d && d.hasSame(now.plus({ days: 1 }), "day") },
-      { key: "week", title: "Later this week", date: `Through ${thisWeekEnd.toFormat("ccc")}`, test: (d) => !!d && d > now.plus({ days: 1 }).endOf("day") && d <= thisWeekEnd },
-      { key: "next", title: "Next week", date: `${thisWeekEnd.plus({ days: 1 }).toFormat("LLL d")} to ${nextWeekEnd.toFormat("LLL d")}`, test: (d) => !!d && d > thisWeekEnd && d <= nextWeekEnd },
-      { key: "later", title: "Later", date: `After ${nextWeekEnd.toFormat("LLL d")}`, test: (d) => !!d && d > nextWeekEnd },
-      { key: "none", title: "No due date", date: "Anytime", test: (d) => !d },
-    ];
+    // Day by day for the next two weeks (Today, Tomorrow, then each day by
+    // name), so a student sees exactly what lands when. After that, one
+    // group per week, then anything with no due date.
     const out: Group[] = [];
-    if (missingOpen.length) out.push({ key: "missing", title: "Missing", date: "Past due, not turned in", assignments: sortA(missingOpen), tasks: [] });
-    // Tasks that slipped past their date sit with "Today" so they aren't lost.
+    if (missingOpen.length) out.push({ key: "missing", title: "Missing", date: "Past due, not done yet", assignments: sortA(missingOpen), tasks: [] });
+    // Tasks that slipped past their date sit with Today so they aren't lost.
     const overdueTasks = openTasks.filter((t) => { const d = taskDue(t); return !!d && d < now.startOf("day"); });
-    for (const b of buckets) {
-      const as = openAssignments.filter((a) => b.test(assignmentDue(a)));
-      const ts = [...openTasks.filter((t) => b.test(taskDue(t))), ...(b.key === "today" ? overdueTasks : [])];
-      if (as.length + ts.length) out.push({ key: b.key, title: b.title, date: b.date, highlight: b.highlight, assignments: sortA(as), tasks: sortT(ts) });
+    const horizon = now.startOf("day").plus({ days: DAY_HORIZON });
+    for (let i = 0; i < DAY_HORIZON; i++) {
+      const d = now.startOf("day").plus({ days: i });
+      const as = openAssignments.filter((a) => assignmentDue(a)?.hasSame(d, "day"));
+      const ts = [...openTasks.filter((t) => taskDue(t)?.hasSame(d, "day")), ...(i === 0 ? overdueTasks : [])];
+      if (!as.length && !ts.length) continue;
+      out.push({
+        key: d.toISODate()!,
+        title: i === 0 ? "Today" : i === 1 ? "Tomorrow" : d.toFormat("cccc"),
+        date: d.toFormat(i < 2 ? "ccc, LLL d" : "LLL d"),
+        highlight: i === 0,
+        assignments: sortA(as),
+        tasks: sortT(ts),
+      });
     }
+    const weeks = new Map<string, Group>();
+    const weekOf = (d: DateTime) => {
+      const start = d.startOf("week");
+      const key = `w-${start.toISODate()}`;
+      if (!weeks.has(key)) weeks.set(key, { key, title: `Week of ${start.toFormat("LLL d")}`, date: "", assignments: [], tasks: [] });
+      return weeks.get(key)!;
+    };
+    for (const a of openAssignments) { const d = assignmentDue(a); if (d && d >= horizon) weekOf(d).assignments.push(a); }
+    for (const t of openTasks) { const d = taskDue(t); if (d && d >= horizon) weekOf(d).tasks.push(t); }
+    out.push(...[...weeks.values()].sort((x, y) => x.key.localeCompare(y.key)).map((g) => ({ ...g, assignments: sortA(g.assignments), tasks: sortT(g.tasks) })));
+    const undatedA = openAssignments.filter((a) => !a.dueAt);
+    const undatedT = openTasks.filter((t) => !t.dueAt);
+    if (undatedA.length + undatedT.length) out.push({ key: "none", title: "No due date", date: "Anytime", assignments: sortA(undatedA), tasks: sortT(undatedT) });
     return out;
   })();
+  // The week strip: how much is due on each of the next seven days.
+  const stripDays: StripDay[] = Array.from({ length: 7 }, (_, i) => {
+    const d = now.startOf("day").plus({ days: i });
+    const count =
+      openAssignments.filter((a) => assignmentDue(a)?.hasSame(d, "day")).length +
+      openTasks.filter((t) => { const due = taskDue(t); return !!due && (due.hasSame(d, "day") || (i === 0 && due < now.startOf("day"))); }).length;
+    return { iso: d.toISODate()!, weekday: d.toFormat("ccc"), day: d.toFormat("d"), count, today: i === 0 };
+  });
+  function jumpToDay(iso: string) {
+    releaseLinger();
+    setTab("todo");
+    setGroupBy("date");
+    // Wait for the list to be on screen, then glide to that day.
+    setTimeout(() => document.getElementById(`todo-${iso}`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 120);
+  }
   const groupCount = (gs: Group[]) => gs.reduce((n, g) => n + g.assignments.length + g.tasks.length, 0);
 
   // "Completed": most recently finished first.
@@ -493,71 +532,81 @@ export default function TodayPage() {
               // fine: it just won't be remembered
             }
           }}
-          className="mt-6"
+          className="glass relative mt-5 rounded-[var(--radius-xl)] p-2 sm:p-3"
           {...linger.pointerProps}
         >
+          {/* Your week lives in one glass card: the tabs, a row of days, then
+              each day as a section, the way Things and Reminders do it. */}
+          <div className="flex flex-wrap items-center justify-between gap-2 px-1 pt-1">
           <TabsList className="today-tabs max-w-full [&_button]:whitespace-nowrap max-sm:[&_button]:px-2.5 max-sm:[&_button]:text-[13px]">
-            <TabsTrigger value="todo"><span className="sm:hidden">Week</span><span className="max-sm:hidden">This week</span></TabsTrigger>
-            <TabsTrigger value="next"><span className="sm:hidden">Next</span><span className="max-sm:hidden">Next week</span></TabsTrigger>
-            <TabsTrigger value="later">Later</TabsTrigger>
-            <TabsTrigger value="everything"><span className="sm:hidden">All</span><span className="max-sm:hidden">Everything</span></TabsTrigger>
-            {/* Always there (it used to appear only while open, so it popped
-                in and out of the bar). */}
+            <TabsTrigger value="todo">To do</TabsTrigger>
             <TabsTrigger value="missing">
               Missing
               {missingCount > 0 && <span className="ml-1.5 rounded-full bg-danger/12 px-1.5 text-[11px] font-semibold tabular-nums text-danger">{missingCount}</span>}
             </TabsTrigger>
             <TabsTrigger value="completed">Done</TabsTrigger>
           </TabsList>
+          {/* Sort To do by date or by class, on the same row as the tabs. */}
+          {tab === "todo" && everything.length > 0 && (
+            <div className="max-sm:hidden">
+            <SlidingSegment
+              value={groupBy}
+              onChange={(v) => {
+                releaseLinger();
+                setGroupBy(v);
+                try {
+                  localStorage.setItem("docket-everything-by", v);
+                } catch {
+                  // fine
+                }
+              }}
+              options={[
+                { value: "date" as const, label: <span className="px-1 text-[13px]">By date</span> },
+                { value: "class" as const, label: <span className="px-1 text-[13px]">By class</span> },
+              ]}
+            />
+            </div>
+          )}
+          </div>
 
+          {tab === "todo" && <WeekProgress done={weekDone} total={weekTotal} weekKey={weekStart.toISODate()!} />}
+          {tab === "todo" && groupBy === "date" && (
+            <div className="mt-2 border-b border-border/70 pb-1">
+              <WeekStrip days={stripDays} onPick={jumpToDay} />
+            </div>
+          )}
           {(
             [
-              { value: "todo", groups: thisWeek, empty: "Nothing else due this week." },
-              { value: "next", groups: nextWeek, empty: "Nothing due next week yet." },
-              { value: "later", groups: later, empty: "Nothing further out." },
-              { value: "everything", groups: everything, empty: "You're all caught up. Nothing left to do." },
+              { value: "todo", groups: everything, empty: "You're all caught up. Nothing left to do.", then: { tab: "completed", label: "See what you finished" } },
             ] as const
-          ).map(({ value, groups, empty }) => (
-            <TabsContent key={value} value={value} className="mt-5">
-              {value === "everything" && (
-                <div className="glass-lite mb-4 flex w-fit max-w-full items-center gap-2 rounded-full py-1 pl-3.5 pr-1">
-                  <span className="text-[13px] font-medium text-foreground-muted">Organize by</span>
-                  <SlidingSegment
-                    value={groupBy}
-                    onChange={(v) => {
-                      releaseLinger();
-                      setGroupBy(v);
-                      try {
-                        localStorage.setItem("docket-everything-by", v);
-                      } catch {
-                        // fine
-                      }
-                    }}
-                    options={[
-                      { value: "date" as const, label: <span className="px-1 text-[13px]">Date</span> },
-                      { value: "class" as const, label: <span className="px-1 text-[13px]">Class</span> },
-                    ]}
-                  />
-                  <span className="px-2 text-[13px] font-semibold tabular-nums text-foreground-muted">{groupCount(everything)} to do</span>
-                </div>
-              )}
-              <FadeSwap quiet id={groups.length === 0 ? "empty" : value === "everything" ? `list-${groupBy}` : "list"}>
+          ).map(({ value, groups, empty, then }) => (
+            <TabsContent key={value} value={value} className="mt-1">
+              <FadeSwap quiet id={groups.length === 0 ? "empty" : `list-${groupBy}`}>
                 {groups.length === 0 ? (
-                  <div className="glass rounded-[var(--radius-lg)] px-6 py-12 text-center">
-                    <p className="text-[14px] text-foreground-muted">{empty}</p>
+                  <div className="flex flex-col items-center gap-4 px-6 py-12 text-center">
+                    <p className="text-[15px] font-medium text-foreground">{empty}</p>
+                    <div className="flex flex-wrap justify-center gap-2">
+                      <button type="button" onClick={() => setTab(then.tab)} className="glass-control inline-flex h-9 items-center rounded-full px-4 text-[13px] font-semibold text-foreground">{then.label}</button>
+                      <button type="button" onClick={() => openUi("new-task")} className="glass-control inline-flex h-9 items-center rounded-full px-4 text-[13px] font-semibold text-foreground">Add a task</button>
+                    </div>
                   </div>
                 ) : (
-                  <div className="flex flex-col gap-4">
+                  <div className="flex flex-col">
                     <AnimatePresence initial={false}>
                       {groups.map((g) => (
-                        <motion.section key={g.key} layout="position" initial={{ transform: "translateY(4px)" }} animate={{ transform: "translateY(0)" }} exit={{ height: 0, marginTop: -28, overflow: "hidden", transition: { duration: MOTION.exit / 1000, ease: CALM_EASE } }} transition={{ ...ROW_GLIDE, transform: { duration: MOTION.content / 1000, ease: CALM_EASE } }}>
-                          <div className="glass relative rounded-[var(--radius-lg)]">
-                            <DayHeader title={g.title} date={g.date} count={g.assignments.length + g.tasks.length} highlight={g.highlight} color={g.color} />
-                            <DueStyleContext.Provider value={value === "everything" && groupBy === "class" ? "full" : dueStyleFor([...g.assignments.map((a) => a.dueAt), ...g.tasks.map((t) => t.dueAt)], tz)}>
+                        <motion.section key={g.key} id={`todo-${g.key}`} className={cn("scroll-mt-24", g.key === "missing" && widgets.missingAlerts && missingAlerts.length > 0 && "@min-[68rem]/today:hidden")} layout="position" initial={{ transform: "translateY(4px)" }} animate={{ transform: "translateY(0)" }} exit={{ height: 0, overflow: "hidden", transition: { duration: MOTION.exit / 1000, ease: CALM_EASE } }} transition={{ ...ROW_GLIDE, transform: { duration: MOTION.content / 1000, ease: CALM_EASE } }}>
+                          <div className="relative border-b border-border/70 pb-1 last:border-b-0">
+                            <DayHeader title={g.title} date={/^\d{4}-\d{2}-\d{2}$/.test(g.key) ? DateTime.fromISO(g.key).toFormat(g.title === DateTime.fromISO(g.key).toFormat("cccc") ? "LLLL d" : "cccc, LLLL d") : g.date} count={g.assignments.length + g.tasks.length} highlight={g.highlight} color={g.color} day={/^\d{4}-\d{2}-\d{2}$/.test(g.key) ? g.key : g.key.startsWith("w-") ? g.key.slice(2) : undefined} week={g.key.startsWith("w-")} icon={g.key === "missing" ? <AlertTriangle className="size-[18px] text-danger" /> : undefined} />
+                            <DueStyleContext.Provider value={groupBy === "class" || g.key === "missing" ? "full" : dueStyleFor([...g.assignments.map((a) => a.dueAt), ...g.tasks.map((t) => t.dueAt)], tz)}>
                               <RowList className="relative flex flex-col px-1 pb-1">
-                                {g.assignments.map((a) => renderRow({ kind: "assignment", item: a }))}
+                                {(g.key === "missing" ? g.assignments.slice(0, MISSING_PREVIEW) : g.assignments).map((a) => renderRow({ kind: "assignment", item: a }))}
                                 {g.tasks.map((t) => renderRow({ kind: "task", item: t }))}
                               </RowList>
+                              {g.key === "missing" && g.assignments.length > MISSING_PREVIEW && (
+                                <button type="button" onClick={() => setTab("missing")} className="mx-2 mb-2 flex h-9 w-[calc(100%-1rem)] items-center justify-center rounded-[12px] text-[13px] font-semibold text-danger transition-colors hover:bg-overlay-hover">
+                                  See all {g.assignments.length} missing
+                                </button>
+                              )}
                             </DueStyleContext.Provider>
                           </div>
                         </motion.section>
@@ -569,26 +618,26 @@ export default function TodayPage() {
             </TabsContent>
           ))}
 
-          <TabsContent value="completed" className="mt-5">
+          <TabsContent value="completed" className="mt-1">
             <FadeSwap quiet id={completedRows.length === 0 ? "empty" : "list"}>
             {completedRows.length === 0 ? (
-              <div className="glass rounded-[var(--radius-lg)] px-6 py-12 text-center">
-                <p className="text-[14px] text-foreground-muted">Nothing completed yet.</p>
+              <div className="px-6 py-12 text-center">
+                <p className="text-[15px] font-medium text-foreground">Nothing finished yet.</p>
               </div>
             ) : (
-              <RowList className="glass relative flex flex-col rounded-[var(--radius-lg)] p-1">{completedRows.map(renderRow)}</RowList>
+              <RowList className="relative flex flex-col p-1">{completedRows.map(renderRow)}</RowList>
             )}
             </FadeSwap>
           </TabsContent>
 
-          <TabsContent value="missing" className="mt-5">
+          <TabsContent value="missing" className="mt-2">
             <FadeSwap quiet id={missingAll.length === 0 ? "empty" : "list"}>
             {missingAll.length === 0 ? (
-              <div className="glass rounded-[var(--radius-lg)] px-6 py-12 text-center">
-                <p className="text-[14px] text-foreground-muted">Nothing missing. Everything is turned in, excused or not due yet.</p>
+              <div className="px-6 py-12 text-center">
+                <p className="text-[15px] font-medium text-foreground">Nothing missing. Everything is turned in, excused or not due yet.</p>
               </div>
             ) : (
-              <RowList className="glass relative flex flex-col rounded-[var(--radius-lg)] p-1">
+              <RowList className="relative flex flex-col p-1">
                 {missingAll.map((a) => renderRow({ kind: "assignment", item: a }))}
               </RowList>
             )}
@@ -620,14 +669,28 @@ function StatTile({ value, label, alert, onClick }: { value: number; label: stri
 }
 
 /** A day's heading, at the top of that day's card. */
-function DayHeader({ title, date, count, highlight, color }: { title: string; date: string; count: number; highlight?: boolean; color?: string }) {
+function DayHeader({ title, date, count, highlight, color, icon, day, week }: { title: string; date: string; count: number; highlight?: boolean; color?: string; icon?: React.ReactNode; day?: string; week?: boolean }) {
+  // Day groups get a little calendar tile (weekday over the date, like the
+  // Calendar app icon); Today's is filled in the accent color.
+  const d = day ? DateTime.fromISO(day) : null;
   return (
-    <div className="flex items-baseline gap-2 px-4 pb-1.5 pt-3.5">
-      {(highlight || color) && <span aria-hidden className="size-2 shrink-0 -translate-y-px self-center rounded-full bg-accent" style={color ? { background: color } : undefined} />}
-      <h3 className="text-[15px] font-semibold tracking-tight text-foreground">{title}</h3>
-      {date && <span className="min-w-0 truncate text-[13px] text-foreground-muted">{date}</span>}
-      <span className="ml-auto text-[13px] font-medium tabular-nums text-foreground-subtle">
-        <AnimatedNumber value={count} /> {count === 1 ? "item" : "items"}
+    <div className="flex items-center gap-3 px-3 pb-2 pt-5">
+      {d ? (
+        <span aria-hidden className={cn("flex w-11 shrink-0 flex-col items-center overflow-hidden rounded-[11px] border shadow-[0_6px_14px_-10px_rgba(0,0,0,0.45)]", highlight ? "border-transparent bg-accent text-accent-foreground" : "border-border bg-surface/80 text-foreground")}>
+          <span className={cn("w-full py-[3px] text-center text-[10px] font-bold uppercase leading-none tracking-[0.06em]", highlight ? "bg-black/10" : week ? "bg-foreground/75 text-background" : "bg-danger/90 text-white")}>{d.toFormat(week ? "LLL" : "ccc")}</span>
+          <span className="py-1 text-[19px] font-bold leading-none tabular-nums tracking-[-0.03em]">{d.toFormat("d")}</span>
+        </span>
+      ) : icon ? (
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-[11px] bg-overlay-hover">{icon}</span>
+      ) : color ? (
+        <span aria-hidden className="size-3 shrink-0 rounded-full" style={{ background: color }} />
+      ) : null}
+      <span className="min-w-0 flex-1">
+        <h3 className={cn("text-[19px] font-bold leading-tight tracking-[-0.02em]", highlight ? "text-accent" : "text-foreground")}>{title}</h3>
+        {date && <span className="block text-[13px] font-medium leading-tight text-foreground-muted">{date}</span>}
+      </span>
+      <span className={cn("flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full px-2 text-[12px] font-bold tabular-nums", highlight ? "bg-accent text-accent-foreground" : "bg-overlay-hover-strong text-foreground-muted")}>
+        <AnimatedNumber value={count} />
       </span>
     </div>
   );

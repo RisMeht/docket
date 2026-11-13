@@ -1,6 +1,7 @@
 "use client";
 
-import { openAssignment as openAssignmentWindow } from "@/lib/open-item";
+import { openAssignment as openAssignmentWindow, openTask } from "@/lib/open-item";
+import { useTheme } from "@/components/theme-provider";
 
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
@@ -29,6 +30,11 @@ import {
   Clock,
   BookOpen,
   X,
+  EyeOff,
+  Palette,
+  Moon,
+  Keyboard,
+  Bug,
 } from "@/components/icons";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useLastDefined } from "@/lib/use-last-defined";
@@ -67,36 +73,60 @@ type Result =
   | { kind: "page"; key: string; score: number; pg: PageHit }
   | { kind: "event"; key: string; score: number; e: EventHit };
 
-// Pages and features, with the words students actually use for them.
-// `ui:` entries open a section of Customize Docket instead of a route.
-const PAGES: { href: string; label: string; icon: typeof Sun; keywords?: string }[] = [
-  { href: "/today", label: "Today", icon: Sun, keywords: "home dashboard due today planner" },
+// Pages, settings and things you can do, with the words students actually
+// use for them. `ui:` opens a piece of UI instead of a route, and `do:` runs
+// an action (see runCommand below).
+type PageEntry = { href: string; label: string; icon: typeof Sun; keywords?: string; group?: "page" | "setting" | "action" };
+const PAGES: PageEntry[] = [
+  { href: "/today", label: "Today", icon: Sun, keywords: "home dashboard due today planner this week to do upcoming next week later" },
   { href: "/calendar", label: "Calendar", icon: CalendarRange, keywords: "schedule week month events dates deadlines" },
-  { href: "/inbox", label: "Inbox", icon: Mail, keywords: "messages announcements teachers comments mail" },
-  { href: "/grades", label: "Grades", icon: GraduationCap, keywords: "scores marks gpa what if report card" },
+  { href: "/inbox", label: "Inbox", icon: Mail, keywords: "messages announcements teachers comments mail feedback" },
+  { href: "/grades", label: "Grades", icon: GraduationCap, keywords: "scores marks gpa what if report card percent" },
+  { href: "/today?tab=missing", label: "Missing", icon: ListChecks, keywords: "late work overdue behind missed past due missing assignments" },
   { href: "/notes", label: "Notes", icon: StickyNote, keywords: "notebook write ideas" },
-  { href: "/settings", label: "Settings", icon: Settings, keywords: "account profile canvas connect notifications password timezone preferences" },
-  { href: "/rewards?tab=shop", label: "Shop · spend earned gems", icon: Sparkles, keywords: "store buy unlock purchase cosmetics items themes icons frames gems" },
-  { href: "/rewards?tab=locker", label: "My collection · unlocked items", icon: Sparkles, keywords: "owned inventory equip locker" },
-  { href: "/rewards?tab=overview", label: "Rewards · progress and milestones", icon: Sparkles, keywords: "xp level streak quests badges achievements points" },
-  { href: "/rewards?tab=league", label: "League · weekly standings", icon: Sparkles, keywords: "leaderboard ranking compete" },
-  { href: "/rewards?tab=invite", label: "Invite friends · share Docket", icon: UserRound, keywords: "referral share link friends" },
-  { href: "/rewards?tab=guide", label: "Guide dashboard · Docket Guides", icon: Star, keywords: "ambassador guides" },
-  { href: "/courses", label: "Classes · assignments and materials", icon: GraduationCap, keywords: "courses subjects modules syllabus" },
-  { href: "/missing", label: "Missing assignments", icon: ListChecks, keywords: "late work overdue behind missed past due" },
-  { href: "/completed", label: "Done · completed work", icon: Check, keywords: "finished submitted completed" },
-  { href: "/starred", label: "Starred", icon: Star, keywords: "favorites saved important" },
-  { href: "/files", label: "My Canvas files", icon: FileText, keywords: "uploads documents pdf attachments" },
-  { href: "/activity", label: "Recent activity · grades and feedback", icon: RefreshCw, keywords: "feedback updates recent" },
-  { href: "/analytics", label: "Insights · workload over time", icon: ListChecks, keywords: "stats statistics analytics workload charts" },
-  { href: "/groups", label: "Groups · members and leaders", icon: UsersRound, keywords: "group project team members leader classmates" },
+  { href: "/settings", label: "Settings", icon: Settings, keywords: "account profile preferences options" },
+  { href: "/courses", label: "Classes", icon: BookOpen, keywords: "courses subjects modules syllabus" },
+  { href: "/today?tab=completed", label: "Done", icon: Check, keywords: "finished submitted completed turned in" },
+  { href: "/starred", label: "Starred", icon: Star, keywords: "favorites saved important pinned" },
+  { href: "/hidden", label: "Hidden", icon: EyeOff, keywords: "hidden unhide removed" },
+  { href: "/files", label: "My files", icon: FileText, keywords: "uploads documents pdf attachments canvas files" },
+  { href: "/activity", label: "Recent activity", icon: RefreshCw, keywords: "feedback updates recent grades posted" },
+  { href: "/analytics", label: "Insights", icon: ListChecks, keywords: "stats statistics analytics workload charts" },
+  { href: "/groups", label: "Groups", icon: UsersRound, keywords: "group project team members leader classmates" },
   { href: "/office-hours", label: "Office hours", icon: UserRound, keywords: "appointments book teacher meeting" },
-  { href: "/more", label: "Explore Docket · all pages", icon: Search, keywords: "more everything tools menu" },
-  { href: "ui:themes", label: "Customize Docket · background and theme", icon: Settings, keywords: "theme background scene wallpaper dark mode light mode accent color appearance look" },
-  { href: "ui:themes", label: "Customize Docket · glass", icon: Settings, keywords: "glass transparency blur material frosted" },
-  { href: "ui:sidebar", label: "Customize Docket · sidebar", icon: Settings, keywords: "sidebar shortcuts reorder classes order navigation" },
-  { href: "ui:customize-today", label: "Customize Docket · Today page", icon: Settings, keywords: "widgets cards today layout dashboard" },
+  { href: "/rewards?tab=shop", label: "Rewards shop", icon: Sparkles, keywords: "store buy unlock purchase cosmetics items themes icons frames gems" },
+  { href: "/rewards?tab=locker", label: "My collection", icon: Sparkles, keywords: "owned inventory equip locker unlocked" },
+  { href: "/rewards?tab=overview", label: "Rewards", icon: Sparkles, keywords: "xp level streak quests badges achievements points progress" },
+  { href: "/rewards?tab=league", label: "League", icon: Sparkles, keywords: "leaderboard ranking compete weekly standings" },
+  { href: "/rewards?tab=invite", label: "Invite friends", icon: UserRound, keywords: "referral share link friends" },
+  { href: "/rewards?tab=guide", label: "Docket Guides", icon: Star, keywords: "ambassador guides guide dashboard" },
+  { href: "/updates", label: "What’s new", icon: Sparkles, keywords: "updates changelog release version new features" },
+  { href: "/more", label: "More", icon: Search, keywords: "everything tools menu all pages explore" },
+  // Settings, each opening the right tab.
+  { group: "setting", href: "/settings?tab=canvas", label: "Connect Canvas", icon: Settings, keywords: "canvas token reconnect sync connection disconnect expired" },
+  { group: "setting", href: "/settings?tab=calendars", label: "Calendar links", icon: CalendarRange, keywords: "google calendar ical ics subscribe import school calendar outlook apple" },
+  { group: "setting", href: "/settings?tab=family", label: "Family view", icon: UsersRound, keywords: "parent guardian mom dad share family" },
+  { group: "setting", href: "/settings?tab=notifications", label: "Notifications", icon: Settings, keywords: "push alerts reminders email notify quiet hours ping" },
+  { group: "setting", href: "/settings?tab=profile", label: "Name and time zone", icon: UserRound, keywords: "timezone name profile email account" },
+  { group: "setting", href: "/settings?tab=delete", label: "Delete account", icon: UserRound, keywords: "delete remove account leave export data" },
+  { group: "setting", href: "/settings?tab=workspaces", label: "Workspaces", icon: Settings, keywords: "workspace switch another school account space" },
+  { group: "setting", href: "/settings?tab=rewards", label: "Turn Rewards on or off", icon: Sparkles, keywords: "rewards off disable xp streak hide gamification" },
+  { group: "setting", href: "/settings?tab=app", label: "Get the app", icon: Settings, keywords: "install app iphone android phone home screen desktop download" },
+  { group: "setting", href: "ui:themes", label: "Theme and background", icon: Palette, keywords: "theme background scene wallpaper accent color appearance look customize glass" },
+  { group: "setting", href: "ui:sidebar", label: "Edit the sidebar", icon: Palette, keywords: "sidebar shortcuts reorder classes order navigation customize" },
+  { group: "setting", href: "ui:customize-today", label: "Customize Today", icon: Palette, keywords: "widgets cards today layout dashboard" },
+  // Things you can do right from here.
+  { group: "action", href: "do:task", label: "New task", icon: Plus, keywords: "add create todo reminder" },
+  { group: "action", href: "/notes?new=1", label: "New note", icon: StickyNote, keywords: "add create write" },
+  { group: "action", href: "do:sync", label: "Sync with Canvas", icon: RefreshCw, keywords: "refresh update reload pull latest" },
+  { group: "action", href: "do:theme", label: "Switch light or dark mode", icon: Moon, keywords: "dark mode light mode night theme" },
+  { group: "action", href: "do:plan", label: "Plan tonight", icon: Clock, keywords: "plan schedule tonight homework time estimate" },
+  { group: "action", href: "ui:shortcuts", label: "Keyboard shortcuts", icon: Keyboard, keywords: "keys hotkeys shortcuts keyboard" },
+  { group: "action", href: "ui:tour", label: "Take the tour", icon: Sparkles, keywords: "tour help tutorial walkthrough how to start" },
+  { group: "action", href: "ui:bug-report", label: "Report a bug", icon: Bug, keywords: "bug problem broken feedback help issue" },
 ];
+const JUMP = ["/today", "/calendar", "/inbox", "/grades", "/today?tab=missing", "/notes"];
+const TRY = ["missing", "chem lab", "dark mode", "notifications", "grades"];
 
 const SCOPES: { key: Scope; label: string }[] = [
   { key: "all", label: "All" },
@@ -223,7 +253,9 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
     return out.sort((x, y) => y.score - x.score).slice(0, scope === "all" ? 24 : 50);
   }, [q, scope, assignments, courses, feed, tasks, stableNotes, stablePeople]);
 
-  const matchingPages = useMemo(() => q && scope === "all" ? PAGES.map(page => ({ page, s: Math.max(score(page.label, q), score(page.keywords, q) * 0.9) })).filter(x => x.s > 0).sort((a, b) => b.s - a.s).slice(0, 5).map(x => x.page) : [], [q, scope]);
+  const matchingEntries = useMemo(() => q && scope === "all" ? PAGES.map(page => ({ page, s: Math.max(score(page.label, q) * 1.1, score(page.keywords, q) * 0.9) })).filter(x => x.s > 0).sort((a, b) => b.s - a.s).map(x => x.page) : [], [q, scope]);
+  const matchingPages = matchingEntries.filter(p => p.group !== "action").slice(0, 6);
+  const matchingActions = matchingEntries.filter(p => p.group === "action").slice(0, 3);
 
   const looksLikeQuestion = QUESTION.test(query.trim());
   const parsed = useMemo(() => parseTask(query), [query]);
@@ -237,6 +269,29 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
     [assignments]
   );
   const preview = results.find((r) => r.key === selected) ?? null;
+  const { toggle: toggleTheme } = useTheme();
+
+  /** Open a page, a setting, or run an action from the list above. */
+  function runCommand(entry: PageEntry) {
+    const { href } = entry;
+    if (href.startsWith("ui:")) {
+      if (q) saveRecent(query.trim());
+      close();
+      return openUi(href.slice(3) as UiTarget);
+    }
+    if (href.startsWith("do:")) {
+      close();
+      if (href === "do:task") return onQuickAdd();
+      if (href === "do:sync") return openUi("sync");
+      if (href === "do:theme") return toggleTheme();
+      if (href === "do:plan") {
+        if (pathname !== "/today") router.push("/today");
+        return openUi("plan-tonight");
+      }
+      return;
+    }
+    go(href);
+  }
 
   function close() {
     onOpenChange(false);
@@ -257,8 +312,12 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
     if (r.kind === "assignment") return go(`${pathname}?assignment=${r.a.id}`);
     if (r.kind === "class") return go(`/courses/${r.c.id}`);
     if (r.kind === "inbox") return go(r.i.kind === "comment" ? feedItemHref(r.i, pathname) : `/inbox?item=${r.i.id}`);
-    if (r.kind === "task") return go("/today");
-    if (r.kind === "note") return go("/notes");
+    if (r.kind === "task") {
+      if (q) saveRecent(query.trim());
+      close();
+      return openTask(r.t.id);
+    }
+    if (r.kind === "note") return go(`/notes?note=${r.n.id}`);
     if (r.kind === "file") {
       if (q) saveRecent(query.trim());
       close();
@@ -349,7 +408,7 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
                   setSelected("");
                 }}
                 aria-label="Search your classes and planner"
-                placeholder="Search or ask Docket"
+                placeholder="Search or ask anything"
                 className="ask-bar-input"
                 data-gramm="false"
                 data-enable-grammarly="false"
@@ -397,7 +456,7 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
                     <>
                       <Command.Group heading="Jump to">
                         <div className="grid grid-cols-3 gap-2 px-1.5 pb-1 sm:grid-cols-6">
-                          {PAGES.filter(p => !p.href.startsWith("ui:")).slice(0, 6).map((p) => (
+                          {JUMP.map((href) => PAGES.find((p) => p.href === href)!).map((p) => (
                             <Command.Item key={p.href} value={`go:${p.href}`} onSelect={() => go(p.href)} className="search-tile">
                               <p.icon className="size-5" />
                               <span className="text-[12px] font-semibold">{p.label}</span>
@@ -429,6 +488,17 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
                           ))}
                         </Command.Group>
                       )}
+                      {recent.length === 0 && (
+                        <Command.Group heading="Try searching for">
+                          <div className="flex flex-wrap gap-1.5 px-1.5 pb-1">
+                            {TRY.map((t) => (
+                              <Command.Item key={t} value={`try:${t}`} onSelect={() => setQuery(t)} className="search-chip">
+                                <Search className="size-3.5 text-foreground-subtle" /> {t}
+                              </Command.Item>
+                            ))}
+                          </div>
+                        </Command.Group>
+                      )}
                       <Command.Group heading="Ask Docket">
                         <div className="flex flex-wrap gap-1.5 px-1.5 pb-1">
                           {SUGGESTIONS.map((s) => (
@@ -456,8 +526,7 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
                           value="act:sync"
                           onSelect={() => {
                             close();
-                            void fetch("/api/canvas/sync?force=1", { method: "POST" }).then(() => globalMutate("/api/assignments"));
-                            toast.success("Syncing with Canvas…");
+                            openUi("sync");
                           }}
                           className="search-item"
                         >
@@ -470,7 +539,8 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
                     </>
                   ) : (
                     <>
-                      {matchingPages.length > 0 && <Command.Group heading="Pages">{matchingPages.map(page => <Command.Item key={page.label} value={`page:${page.label}`} onSelect={() => page.href.startsWith("ui:") ? (close(), openUi(page.href.slice(3) as UiTarget)) : go(page.href)} className="search-item"><ResultIcon><page.icon className="size-4" /></ResultIcon><ItemText title={page.label} /></Command.Item>)}</Command.Group>}
+                      {matchingPages.length > 0 && <Command.Group heading="Pages and settings">{matchingPages.map(page => <Command.Item key={page.label} value={`page:${page.label}`} onSelect={() => runCommand(page)} className="search-item"><ResultIcon><page.icon className="size-4" /></ResultIcon><ItemText title={<Highlight text={page.label} q={q} />} meta={page.group === "setting" ? "Setting" : undefined} /></Command.Item>)}</Command.Group>}
+                      {matchingActions.length > 0 && <Command.Group heading="Actions">{matchingActions.map(action => <Command.Item key={action.label} value={`do:${action.label}`} onSelect={() => runCommand(action)} className="search-item"><ResultIcon><action.icon className="size-4" /></ResultIcon><ItemText title={<Highlight text={action.label} q={q} />} /></Command.Item>)}</Command.Group>}
                       {looksLikeQuestion && <Command.Group heading="Assistant">{askItem}</Command.Group>}
                       {results.length > 0 && (
                         <Command.Group heading={scope === "all" ? "Best matches" : SCOPES.find((s) => s.key === scope)?.label}>
@@ -482,13 +552,13 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
                         </Command.Group>
                       )}
                       {!looksLikeQuestion && <Command.Group heading="Assistant">{askItem}</Command.Group>}
-                      {results.length === 0 && matchingPages.length === 0 && (
+                      {results.length === 0 && matchingPages.length === 0 && matchingActions.length === 0 && (
                         <div className="mx-2 my-3 rounded-2xl border border-border/60 bg-surface/45 px-4 py-5 text-center">
                           <p className="text-[14px] font-medium text-foreground">No matches yet</p>
                           <p className="mt-1 text-[12px] text-foreground-muted">Try a class name or a shorter phrase, or press Tab to ask Docket.</p>
                         </div>
                       )}
-                      <Command.Group heading="Actions">
+                      <Command.Group heading="Add">
                         <Command.Item value="create" onSelect={createTask} className="search-item">
                           <ResultIcon>
                             <Plus className="size-4" />

@@ -31,3 +31,20 @@ export function afterDialogExitMs() {
   const reduce = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   return (reduce ? 1 : MOTION.exit) + 32;
 }
+
+/**
+ * Open/close for anything that grows in place (a details panel, a picker, a
+ * list of earlier attempts). Spread it on a motion.div inside AnimatePresence.
+ *
+ * Height and opacity are timed apart, the way iOS does it: opening, the space
+ * makes room first and the content fades in a beat later; closing, the
+ * content fades out first, then the space closes, so text is never seen
+ * being sliced by the edge. One curve everywhere, so nothing feels different
+ * from the next thing.
+ */
+export const EXPAND = {
+  initial: { height: 0, opacity: 0 },
+  animate: { height: "auto", opacity: 1, transition: { height: { duration: 0.34, ease: [0.32, 0.72, 0, 1] }, opacity: { duration: 0.22, delay: 0.08, ease: "easeOut" } } },
+  exit: { height: 0, opacity: 0, transition: { height: { duration: 0.28, ease: [0.32, 0.72, 0, 1], delay: 0.04 }, opacity: { duration: 0.14, ease: "easeIn" } } },
+  style: { overflow: "hidden" },
+} as const;

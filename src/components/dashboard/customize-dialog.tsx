@@ -6,7 +6,7 @@ import { ContentTransition } from "@/components/motion/content-transition";
 import { MOTION, CALM_EASE } from "@/lib/motion";
 
 import { memo, useRef, useState } from "react";
-import { Check, X, BarChart3, AlertTriangle, Star, Sun, Moon, ImagePlus, Loader2, RefreshCw, Lock, Sparkles } from "@/components/icons";
+import { Check, X, BarChart3, AlertTriangle, Star, Sun, Moon, ImagePlus, Loader2, RefreshCw, Lock, Sparkles, Palette, Layers, SlidersHorizontal, LayoutDashboard } from "@/components/icons";
 import { toast } from "sonner";
 import { DialogClose } from "@radix-ui/react-dialog";
 import { AnimatePresence, motion } from "framer-motion";
@@ -14,10 +14,10 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import { sceneAsset, RETIRED_SCENES } from "@/lib/theme-scenes";
 import { useTheme, SCENES, type Scene } from "@/components/theme-provider";
-import { useAssignments, useCourses } from "@/lib/hooks";
+import { useCourses } from "@/lib/hooks";
 import { useRewards } from "@/lib/use-rewards";
 import { SCENE_PRICES } from "@/lib/rewards/catalog";
-import { extractThemeFromImage, customBackgroundStyle, BLENDS } from "@/lib/image-theme";
+import { extractThemeFromImage, BLENDS } from "@/lib/image-theme";
 import { DEFAULT_DISPLAY, useDisplayPreferences } from "@/lib/display-prefs";
 import { useDashboardWidgets } from "@/lib/dashboard-widgets";
 import { cn } from "@/lib/utils";
@@ -209,76 +209,16 @@ const WIDGET_ICONS = { stats: BarChart3, missingAlerts: AlertTriangle, starred: 
 
 /** The preview's picture: a new scene settles in over the old one (a soft
  * zoom and fade on the compositor), then the old one is dropped. */
-function PreviewPictures({ src }: { src: string | null }) {
-  const [shown, setShown] = useState<{ src: string | null; key: number; settled: boolean }[]>(() => [{ src, key: 0, settled: true }]);
-  const last = shown[shown.length - 1];
-  if (last.src !== src) setShown(src && last.src ? [...shown, { src, key: last.key + 1, settled: false }] : [{ src, key: last.key + 1, settled: true }]);
-  return (
-    <>
-      {shown.map((p) =>
-        p.src ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            key={p.key}
-            src={p.src}
-            alt=""
-            draggable={false}
-            className={cn("absolute inset-0 size-full object-cover", !p.settled && "preview-settle")}
-            onAnimationEnd={() => setShown((s) => {
-              const index = s.findIndex((layer)=>layer.key===p.key);
-              return index<0 ? s : [{...s[index],settled:true},...s.slice(index+1)];
-            })}
-          />
-        ) : null
-      )}
-    </>
-  );
-}
 
 /** A miniature Today page in the chosen scene — every change shows here first. */
-function LivePreview({ compact = false }: { compact?: boolean }) {
-  const { scene, customTheme, theme } = useTheme();
-  const [widgets] = useDashboardWidgets();
-  const { assignments } = useAssignments();
-  const next = assignments.filter(a=>!a.hidden && a.status!=="completed" && a.status!=="excused").slice(0,3);
-  const missing = assignments.filter(a=>!a.hidden && (a.status==="missing" || a.status==="overdue")).length;
-  const bg = scene === "custom" && customTheme ? customBackgroundStyle(customTheme) : scene === "classic" ? { background: "var(--background-elevated)" } : undefined;
-  return (
-    <div className="studio-preview relative isolate flex min-h-0 flex-1 flex-col overflow-hidden rounded-[20px] shadow-[0_12px_32px_-14px_rgba(0,0,0,0.45)]">
-      <span aria-hidden className="absolute inset-0 -z-10 overflow-hidden" style={bg}>
-        <PreviewPictures src={scene !== "custom" && scene !== "classic" ? sceneImage(scene, theme, true) : null} />
-      </span>
-      <div className={cn("relative", compact ? "grid grid-cols-[.8fr_1.2fr] gap-2 p-2" : "flex flex-col gap-3 p-3")}>
-        <div className="glass relative rounded-[14px] p-3">
-          <p className="text-[11px] text-foreground-muted">Your workspace</p>
-          <p className="mt-1 text-[24px] font-semibold tracking-tight text-foreground">Today</p>
-          {widgets.stats && !compact && <p className="mt-2 text-[11px] text-foreground-muted">{assignments.length} assignments · {missing} missing</p>}
-        </div>
-        <div className="glass relative flex flex-col gap-3 rounded-[14px] p-3">
-          <p className="text-[12px] font-semibold text-foreground">Your assignments</p>
-          {next.length ? next.slice(0, compact ? 2 : 3).map(a=><div key={a.id} className="flex items-center gap-2"><span className="size-3 shrink-0 rounded-full border border-foreground-subtle" /><span className="min-w-0 truncate text-[11px] text-foreground-muted">{a.name}</span></div>) : <p className="text-[11px] text-foreground-muted">Your next assignment will appear here.</p>}
-          {!compact && <span className="self-start rounded-full bg-accent px-3 py-1.5 text-[11px] font-semibold text-accent-foreground">New task</span>}
-        </div>
-        {!compact && widgets.starred && <div className="glass relative flex items-center gap-2 rounded-[14px] p-3"><Star className="size-3.5 text-warning"/><span className="text-[11px] text-foreground-muted">Starred work</span></div>}
-      </div>
-      {!compact && <span className="relative mt-auto m-3 self-start rounded-full border border-white/25 bg-black/25 px-3 py-1 text-[12px] font-semibold text-white backdrop-blur-md">
-        {scene === "custom" ? "Your photo" : (SCENES.find((x) => x.id === scene)?.label ?? "Classic")} · {theme === "dark" ? "Dark" : "Light"}
-      </span>}
-    </div>
-  );
-}
 
-const SECTION_GROUPS = [
-  { label: "Everywhere", items: [
-    { value: "appearance", label: "Background", hint: "Theme, light or dark, accent" },
-    { value: "material", label: "Glass", hint: "How see-through panels are" },
-    { value: "display", label: "Text & spacing", hint: "Room between tasks, corners" },
-  ] },
-  { label: "Pages", items: [
-    { value: "today", label: "Today", hint: "Cards beside your week" },
-    { value: "sidebar", label: "Sidebar", hint: "Shortcuts and class order" },
-  ] },
-] as const satisfies readonly { label: string; items: readonly { value: CustomizationSection; label: string; hint: string }[] }[];
+const PANEL_TABS = [
+  { value: "appearance", label: "Theme", icon: Palette },
+  { value: "material", label: "Glass", icon: Layers },
+  { value: "display", label: "Spacing", icon: SlidersHorizontal },
+  { value: "today", label: "Today", icon: Sun },
+  { value: "sidebar", label: "Sidebar", icon: LayoutDashboard },
+] as const;
 const SECTION_META: Record<CustomizationSection, { label: string; scope: string }> = {
   appearance: { label: "Background", scope: "Everywhere in Docket" },
   material: { label: "Glass", scope: "Everywhere in Docket" },
@@ -342,41 +282,35 @@ export function CustomizeDashboardDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      {/* A two-pane studio: a live preview on the left, the controls on the
-          right. One fixed size, so switching sections never moves it. */}
-      <DialogContent showClose={false} className="material-studio flex h-[min(740px,calc(100dvh-2rem))] max-w-5xl flex-col gap-0 overflow-hidden p-0 md:flex-row">
-        <aside className="flex shrink-0 flex-col gap-4 border-b border-border bg-overlay-hover/40 p-4 md:w-[270px] lg:w-[320px] md:border-b-0 md:border-r md:p-5">
-          <div>
-            <DialogTitle className="text-[20px] font-semibold tracking-tight">Customize Docket</DialogTitle>
-            <p className="mt-0.5 text-[13px] text-foreground-muted">Changes show right away and save on this browser.</p>
+      {/* A side panel (a bottom sheet on phones) with nothing blurred behind
+          it: every change shows on the real page as you make it, so there's
+          no fake preview to squint at. */}
+      <DialogContent variant="panel" showClose={false} className="flex flex-col gap-0 p-0">
+        <header className="shrink-0 px-5 pb-3 pt-5">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <DialogTitle className="text-[22px] font-bold tracking-[-0.02em]">Customize</DialogTitle>
+              <p className="mt-0.5 text-[13px] text-foreground-muted">Changes show on the page as you make them.</p>
+            </div>
+            <DialogClose aria-label="Close customization" className="glass-control flex size-8 shrink-0 items-center justify-center rounded-full text-foreground-subtle transition-colors hover:text-foreground">
+              <X className="size-3.5" />
+            </DialogClose>
           </div>
-          {/* Grouped by what a change touches, so it's clear before you
-              change it: the whole app, or one page. */}
-          <nav aria-label="Customization sections" className="pill-host flex gap-1.5 overflow-x-auto [scrollbar-width:none] md:flex-col md:gap-4 md:overflow-visible">
+          {/* Five places to change, as icon tabs. */}
+          <nav aria-label="Customization sections" className="pill-host relative mt-4 grid grid-cols-5 gap-1 rounded-[16px] bg-overlay-hover p-1">
             <SlidingPill watch={section} className="rounded-[12px]" />
-            {SECTION_GROUPS.map(group => <div key={group.label} className="contents md:flex md:flex-col md:gap-1">
-              <p className="hidden px-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-foreground-subtle md:block">{group.label}</p>
-              {group.items.map(item => <button key={item.value} type="button" aria-current={section === item.value ? "page" : undefined} onClick={() => setSection(item.value)} className={cn("nav-row min-w-0 shrink-0 rounded-[12px] px-3 py-2 text-left", section === item.value ? "text-foreground" : "text-foreground-muted hover:text-foreground")}>
-                <span className="block whitespace-nowrap text-[13px] font-semibold">{item.label}</span><span className="mt-0.5 hidden text-[11px] text-foreground-muted md:block">{item.hint}</span>
-              </button>)}
-            </div>)}
+            {PANEL_TABS.map((t) => (
+              <button key={t.value} type="button" aria-current={section === t.value ? "page" : undefined} onClick={() => setSection(t.value)} className={cn("nav-row relative flex flex-col items-center gap-1 rounded-[12px] px-1 py-2 text-[11px] font-semibold transition-colors", section === t.value ? "text-foreground" : "text-foreground-muted hover:text-foreground")}>
+                <t.icon className={cn("size-[18px]", section === t.value && "text-accent")} weight="duotone" />
+                {t.label}
+              </button>
+            ))}
           </nav>
-          {section === "material" && <div className="flex h-[104px] shrink-0 flex-col md:hidden"><LivePreview compact /></div>}
-          <div className="hidden min-h-0 flex-1 md:flex md:flex-col">
-            <LivePreview />
-          </div>
-        </aside>
+        </header>
 
         <div className="relative flex min-h-0 flex-1 flex-col">
-          {/* Inline position: the glass material's own rule would beat "absolute". */}
-          <DialogClose style={{ position: "absolute" }} aria-label="Close customization" className="glass-control right-4 top-4 z-10 flex size-8 items-center justify-center rounded-full text-foreground-subtle transition-colors hover:text-foreground">
-            <X className="size-3.5" />
-          </DialogClose>
-          <ContentTransition key={section} id={section} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-6 pt-5 md:px-7">
-            <div className="mb-6 pr-10">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-foreground-subtle">{SECTION_META[section].scope}</p>
-              <h2 className="mt-1 text-[20px] font-semibold tracking-tight text-foreground">{SECTION_META[section].label}</h2>
-            </div>
+          <ContentTransition key={section} id={section} className="min-h-0 flex-1 overflow-y-auto overscroll-contain border-t border-border px-5 pb-6 pt-4">
+            <p className="mb-5 text-[12px] font-medium text-foreground-subtle">{SECTION_META[section].scope}</p>
             {section === "sidebar" ? <SidebarSettings courses={courses.filter(course => course.isActive && !course.archived)} showRewards={rewards.enabled} /> : section === "appearance" ? (
               <div className="flex flex-col gap-7">
                 <Group title="Panel brightness">
@@ -423,17 +357,14 @@ export function CustomizeDashboardDialog({
             ) : (
               <div className="flex flex-col gap-7">
                 <Group title="Cards beside your week" hint={`${shownWidgets} of ${WIDGET_ROWS.length} showing`}>
-                  <div className="flex flex-col gap-2.5">
+                  <div className="divide-y divide-border/70 overflow-hidden rounded-[18px] border border-border">
                     {WIDGET_ROWS.map((row) => {
                       const Icon = WIDGET_ICONS[row.key];
                       const on = widgets[row.key];
                       return (
                         <label
                           key={row.key}
-                          className={cn(
-                            "flex cursor-pointer items-center gap-3.5 rounded-[18px] px-4 py-3.5 transition-[box-shadow,opacity] duration-300",
-                            on ? "glass-control" : "glass-control opacity-70"
-                          )}
+                          className="flex cursor-pointer items-center gap-3.5 bg-surface/40 px-4 py-3.5 transition-colors hover:bg-overlay-hover"
                         >
                           <Icon className={cn("size-[18px] shrink-0 transition-colors duration-200", on ? "text-accent" : "text-foreground-subtle")} />
                           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -450,7 +381,7 @@ export function CustomizeDashboardDialog({
               </div>
             )}
           </ContentTransition>
-          <footer className="flex shrink-0 flex-col gap-3 border-t border-border px-5 py-3 md:px-7">
+          <footer className="flex shrink-0 flex-col gap-3 border-t border-border px-5 py-3">
             {unlock && <div className="flex flex-wrap items-center justify-between gap-2" role="status" aria-live="polite">
               <div className="min-w-0"><p className="text-[13px] font-semibold">{unlock.label} · {unlock.price} gems</p><p className="text-[12px] text-foreground-muted">{rewards.balance < unlock.price ? `${unlock.price - rewards.balance} more gems needed. Keep making progress.` : `Your balance: ${rewards.balance.toLocaleString()} gems`}</p></div>
               <div className="flex items-center gap-2"><button disabled={unlocking} onClick={()=>{setUnlock(null);setUnlockError(null)}} className="rounded-full px-3 py-2 text-[12px] font-medium text-foreground-muted">Cancel</button><button disabled={unlocking || rewards.balance < unlock.price} onClick={()=>void unlockScene()} className="glass-tint rounded-full px-4 py-2 text-[13px] font-semibold text-accent-foreground disabled:opacity-50">{unlocking ? "Unlocking…" : "Unlock"}</button></div>
@@ -540,17 +471,53 @@ function AccentAndMotion() {
   );
 }
 
+/** A choice drawn as a little picture of what it does, not a word. */
+function PictureChoice({ on, label, onPick, children }: { on: boolean; label: string; onPick: () => void; children: React.ReactNode }) {
+  return (
+    <button type="button" onClick={onPick} aria-pressed={on} className={cn("flex flex-col items-stretch gap-2 rounded-[16px] p-2 text-center transition-[box-shadow,background-color] duration-200", on ? "bg-accent-soft ring-2 ring-accent" : "bg-overlay-hover hover:bg-overlay-hover-strong")}>
+      <span className="flex h-[72px] flex-col justify-center gap-[var(--g)] overflow-hidden rounded-[11px] bg-surface/80 px-2.5">{children}</span>
+      <span className={cn("text-[12px] font-semibold", on ? "text-accent" : "text-foreground-muted")}>{label}</span>
+    </button>
+  );
+}
+
+function MiniRows({ gap, h, radius }: { gap: number; h: number; radius: number }) {
+  return (
+    <span className="flex flex-col" style={{ gap }}>
+      {[0.9, 0.7, 0.8].map((w, i) => (
+        <span key={i} className="flex items-center gap-1.5 bg-overlay-hover-strong px-1.5" style={{ height: h, borderRadius: radius }}>
+          <span className="size-1.5 shrink-0 rounded-full bg-accent" />
+          <span className="h-1 rounded-full bg-foreground/25" style={{ width: `${w * 100}%` }} />
+        </span>
+      ))}
+    </span>
+  );
+}
+
 function DisplayControls({ value, update }: { value: import('@/lib/display-prefs').DisplayPreferences; update: (p: Partial<import('@/lib/display-prefs').DisplayPreferences>) => void }) {
-  return <div className="flex flex-col gap-7 pr-5">
-    <Group title="Space between tasks" hint="Choose how much room each assignment and task gets.">
-      <SlidingSegment fill value={value.density} onChange={(density)=>update({density})} options={[{value:'compact',label:'Compact'},{value:'comfortable',label:'Standard'},{value:'spacious',label:'Roomy'}]} />
+  const density = [
+    { value: "compact" as const, label: "Compact", gap: 2, h: 13 },
+    { value: "comfortable" as const, label: "Standard", gap: 4, h: 15 },
+    { value: "spacious" as const, label: "Roomy", gap: 7, h: 16 },
+  ];
+  return <div className="flex flex-col gap-7">
+    <Group title="Space between tasks" hint="How much room each assignment and task gets.">
+      <div className="grid grid-cols-3 gap-2">
+        {density.map((d) => <PictureChoice key={d.value} on={value.density === d.value} label={d.label} onPick={() => update({ density: d.value })}><MiniRows gap={d.gap} h={d.h} radius={value.corners === "soft" ? 4 : 8} /></PictureChoice>)}
+      </div>
     </Group>
-    <Group title="Corners">
-      <SlidingSegment fill value={value.corners} onChange={(corners)=>update({corners})} options={[{value:'rounded',label:'Rounded'},{value:'soft',label:'Soft square'}]} />
+    <Group title="Corners" hint="The shape of cards and rows.">
+      <div className="grid grid-cols-2 gap-2">
+        {([{ value: "rounded", label: "Rounded", r: 16 }, { value: "soft", label: "Soft square", r: 6 }] as const).map((c) => (
+          <PictureChoice key={c.value} on={value.corners === c.value} label={c.label} onPick={() => update({ corners: c.value })}>
+            <span className="mx-auto h-11 w-[78%] border-2 border-accent/60 bg-accent-soft" style={{ borderRadius: c.r }} />
+          </PictureChoice>
+        ))}
+      </div>
     </Group>
-    <Group title="Background strength" hint="Turn it down to make your work stand out more.">
+    <Group title="Background strength" hint="Turn it down and your work stands out more.">
       <Slider label="Colour" min={30} max={100} step={5} value={value.background} onChange={(background)=>update({background})} format={(v)=>`${v}%`} />
     </Group>
-    <button onClick={()=>update({density:DEFAULT_DISPLAY.density,corners:DEFAULT_DISPLAY.corners,background:DEFAULT_DISPLAY.background})} className="self-start rounded-full border border-border-strong px-4 py-2 text-[13px] font-medium text-foreground-muted transition-colors hover:bg-overlay-hover">Reset display settings</button>
+    <button onClick={()=>update({density:DEFAULT_DISPLAY.density,corners:DEFAULT_DISPLAY.corners,background:DEFAULT_DISPLAY.background})} className="self-start rounded-full px-3 py-2 text-[13px] font-medium text-foreground-muted transition-colors hover:bg-overlay-hover">Reset to standard</button>
   </div>;
 }

@@ -10,6 +10,8 @@ import { Switch } from "@/components/ui/switch";
 import { useAssignments, useCourses } from "@/lib/hooks";
 import { useRewards } from "@/lib/use-rewards";
 import { fetcher } from "@/lib/types";
+import { SlidingSegment } from "@/components/ui/sliding-segment";
+import { cn } from "@/lib/utils";
 
 /*
  * "Share my week": a picture of your week sized for TikTok and Instagram,
@@ -21,10 +23,13 @@ import { fetcher } from "@/lib/types";
  */
 
 const W = 1080;
-const H = 1350;
+// 1350 for a post (4:5), 1920 for a story (9:16). Set at the start of each draw.
+let H = 1350;
+type Style = "week" | "stats";
+type Size = "post" | "story";
 
 type Row = { title: string; sub: string; color: string; when: string; done: boolean };
-type Card = { rows: Row[]; total: number; done: number; streak: number; link: string; range: string; scene: string | null; dark: boolean };
+type Card = { rows: Row[]; total: number; done: number; streak: number; link: string; range: string; scene: string | null; dark: boolean; busiest: string | null; classes: number; tasksDone: number };
 
 const font = (weight: number, size: number) => `${weight} ${size}px ui-sans-serif, -apple-system, "SF Pro Display", "Inter", system-ui, sans-serif`;
 
@@ -82,7 +87,9 @@ function glass(ctx: CanvasRenderingContext2D, bg: HTMLImageElement | null, x: nu
   ctx.stroke();
 }
 
-async function draw(canvas: HTMLCanvasElement, card: Card, accent: string) {
+async function draw(canvas: HTMLCanvasElement, card: Card, accent: string, style: Style, size: Size) {
+  H = size === "story" ? 1920 : 1350;
+  if (style === "stats") return drawStats(canvas, card, accent);
   const ctx = canvas.getContext("2d")!;
   canvas.width = W;
   canvas.height = H;
@@ -231,6 +238,90 @@ async function draw(canvas: HTMLCanvasElement, card: Card, accent: string) {
   ctx.fillText(join, W - 112 - ctx.measureText(join).width, H - 94);
 }
 
+/** The poster: one huge number, a ring, and three stats. Made for stories. */
+async function drawStats(canvas: HTMLCanvasElement, card: Card, accent: string) {
+  const ctx = canvas.getContext("2d")!;
+  canvas.width = W;
+  canvas.height = H;
+  const bg = await sceneImage(card.scene, card.dark);
+  if (bg) cover(ctx, bg);
+  else {
+    const g = ctx.createLinearGradient(0, 0, W, H);
+    g.addColorStop(0, accent);
+    g.addColorStop(1, "#0b1020");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+  }
+  const shade = ctx.createLinearGradient(0, 0, 0, H);
+  shade.addColorStop(0, "rgba(0,0,0,0.5)");
+  shade.addColorStop(0.5, "rgba(0,0,0,0.25)");
+  shade.addColorStop(1, "rgba(0,0,0,0.65)");
+  ctx.fillStyle = shade;
+  ctx.fillRect(0, 0, W, H);
+  const mid = W / 2;
+  const centered = (text: string, y: number) => ctx.fillText(text, mid - ctx.measureText(text).width / 2, y);
+
+  // Brand, centered.
+  ctx.fillStyle = "#ffffff";
+  ctx.font = font(700, 42);
+  centered("Docket", H * 0.09);
+  ctx.font = font(600, 30);
+  ctx.fillStyle = "rgba(255,255,255,0.75)";
+  centered(`MY WEEK · ${card.range.toUpperCase()}`, H * 0.09 + 54);
+
+  // The big number inside a ring.
+  const cy = H * 0.36;
+  const r = Math.min(300, H * 0.17);
+  const pct = card.total ? card.done / card.total : 0;
+  ctx.lineCap = "round";
+  ctx.lineWidth = 34;
+  ctx.strokeStyle = "rgba(255,255,255,0.18)";
+  ctx.beginPath();
+  ctx.arc(mid, cy, r, 0, Math.PI * 2);
+  ctx.stroke();
+  if (pct > 0) {
+    ctx.strokeStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(mid, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pct);
+    ctx.stroke();
+  }
+  ctx.fillStyle = "#ffffff";
+  ctx.font = font(800, r * 0.95);
+  centered(String(card.done + card.tasksDone), cy + r * 0.32);
+  ctx.font = font(600, 40);
+  ctx.fillStyle = "rgba(255,255,255,0.85)";
+  centered("things done this week", cy + r + 90);
+
+  // Three stats on glass.
+  const stats = [
+    { big: card.streak ? `${card.streak}` : "0", small: card.streak === 1 ? "day streak" : "day streak" },
+    { big: card.total ? `${Math.round(pct * 100)}%` : "–", small: "of schoolwork" },
+    { big: card.busiest ?? "–", small: "busiest day" },
+  ];
+  const top = cy + r + 170;
+  const gap = 24;
+  const w = (W - 160 - gap * 2) / 3;
+  stats.forEach((st, i) => {
+    const x = 80 + i * (w + gap);
+    glass(ctx, bg, x, top, w, 220, 36, "rgba(10,14,24,0.38)");
+    ctx.fillStyle = "#ffffff";
+    ctx.font = font(800, 76);
+    const t = fit(ctx, st.big, w - 40);
+    ctx.fillText(t, x + w / 2 - ctx.measureText(t).width / 2, top + 118);
+    ctx.font = font(600, 28);
+    ctx.fillStyle = "rgba(255,255,255,0.8)";
+    ctx.fillText(st.small, x + w / 2 - ctx.measureText(st.small).width / 2, top + 168);
+  });
+
+  // Footer: what Docket is, and the link.
+  ctx.fillStyle = "#ffffff";
+  ctx.font = font(700, 38);
+  centered("Free planner for Canvas", H - 150);
+  ctx.font = font(600, 32);
+  ctx.fillStyle = "rgba(255,255,255,0.8)";
+  centered(card.link.replace(/^https?:\/\//, ""), H - 100);
+}
+
 export function ShareWeekButton() {
   const [open, setOpen] = useState(false);
   return (
@@ -249,6 +340,8 @@ export function ShareWeekDialog({ open, onOpenChange }: { open: boolean; onOpenC
   const rewards = useRewards();
   const { data: invite } = useSWR<{ link: string }>(open ? "/api/referrals" : null, fetcher);
   const [hideNames, setHideNames] = useState(false);
+  const [style, setStyle] = useState<Style>("week");
+  const [size, setSize] = useState<Size>("post");
   const [ready, setReady] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   // The finished picture, made ahead of time: sharing has to start right
@@ -291,12 +384,15 @@ export function ShareWeekDialog({ open, onOpenChange }: { open: boolean; onOpenC
     }
     const root = document.documentElement;
     const accent = getComputedStyle(root).getPropertyValue("--accent").trim() || "#2383e2";
-    const card: Card = { rows, total: week.length, done, streak: rewards.progress?.streak ?? 0, link, range: `${start.toFormat("LLL d")} – ${end.minus({ days: 1 }).toFormat("LLL d")}`, scene: root.getAttribute("data-scene"), dark: root.getAttribute("data-theme") === "dark" };
+    const perDay = new Map<string, number>();
+    for (const a of week) { const d = DateTime.fromISO(a.dueAt!).setZone(tz).toFormat("ccc"); perDay.set(d, (perDay.get(d) ?? 0) + 1); }
+    const busiest = [...perDay.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+    const card: Card = { rows, total: week.length, done, streak: rewards.progress?.streak ?? 0, link, range: `${start.toFormat("LLL d")} – ${end.minus({ days: 1 }).toFormat("LLL d")}`, scene: root.getAttribute("data-scene"), dark: root.getAttribute("data-theme") === "dark", busiest, classes: new Set(week.map((a) => a.courseId)).size, tasksDone: 0 };
     let cancelled = false;
     void (async () => {
       await document.fonts?.ready;
       if (cancelled || !canvasRef.current) return;
-      await draw(canvasRef.current, card, accent);
+      await draw(canvasRef.current, card, accent, style, size);
       canvasRef.current.toBlob((b) => {
         if (cancelled || !b) return;
         file.current = new File([b], "my-docket-week.png", { type: "image/png" });
@@ -306,7 +402,7 @@ export function ShareWeekDialog({ open, onOpenChange }: { open: boolean; onOpenC
     return () => {
       cancelled = true;
     };
-  }, [open, assignments, courses, hideNames, link, tz, rewards.progress?.streak]);
+  }, [open, assignments, courses, hideNames, link, tz, rewards.progress?.streak, style, size]);
 
   function download() {
     if (!file.current) return;
@@ -340,11 +436,17 @@ export function ShareWeekDialog({ open, onOpenChange }: { open: boolean; onOpenC
           <DialogTitle>Share my week</DialogTitle>
         </DialogHeader>
         <p className="-mt-1 text-[13px] text-foreground-muted">Post it anywhere. Friends who join with your link get you both 300 gems.</p>
-        <canvas ref={canvasRef} className="mx-auto mt-2 aspect-[4/5] w-full max-w-[300px] rounded-[18px] bg-overlay-hover shadow-[var(--shadow-md)]" />
-        <label className="mt-2 flex items-center justify-between gap-3 text-[14px] text-foreground">
-          Hide assignment names
-          <Switch checked={hideNames} onCheckedChange={setHideNames} aria-label="Hide assignment names" />
-        </label>
+        <div className="mt-1 grid grid-cols-2 gap-2">
+          <SlidingSegment size="sm" fill value={style} onChange={setStyle} options={[{ value: "week", label: "Week" }, { value: "stats", label: "Stats" }]} />
+          <SlidingSegment size="sm" fill value={size} onChange={setSize} options={[{ value: "post", label: "Post" }, { value: "story", label: "Story" }]} />
+        </div>
+        <canvas ref={canvasRef} className={cn("mx-auto mt-3 w-full rounded-[18px] bg-overlay-hover shadow-[var(--shadow-md)] transition-[max-width] duration-300", size === "story" ? "aspect-[9/16] max-w-[230px]" : "aspect-[4/5] max-w-[300px]")} />
+        {style === "week" && (
+          <label className="mt-2 flex items-center justify-between gap-3 text-[14px] text-foreground">
+            Hide assignment names
+            <Switch checked={hideNames} onCheckedChange={setHideNames} aria-label="Hide assignment names" />
+          </label>
+        )}
         <div className="mt-2 flex flex-wrap gap-2">
           <button onClick={share} disabled={!ready} className="glass-tint flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full px-4 text-[14px] font-semibold text-accent-foreground disabled:opacity-60">
             <Share className="size-4" /> Share

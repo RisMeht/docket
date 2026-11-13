@@ -96,7 +96,24 @@ describe("classifyAssignment", () => {
     expect(classifyAssignment(a, TZ, NOW)).toBe("overdue");
   });
 
-  it("past due but submission_types is ['none'] -> never overdue (nothing to hand in)", () => {
+  it("nothing to submit, past due yesterday -> overdue until marked done", () => {
+    const a = base({ dueAt: new Date("2025-06-10T14:00:00.000Z"), submissionTypes: ["none"] });
+    expect(classifyAssignment(a, TZ, NOW)).toBe("overdue");
+    expect(classifyAssignment({ ...a, completedOverride: true }, TZ, NOW)).toBe("completed");
+  });
+
+  it("nothing to submit, on paper or not graded, past due within two weeks -> overdue", () => {
+    const due = new Date("2025-05-30T14:00:00.000Z");
+    expect(classifyAssignment(base({ dueAt: due, submissionTypes: ["not_graded"] }), TZ, NOW)).toBe("overdue");
+    expect(classifyAssignment(base({ dueAt: due, submissionTypes: [] }), TZ, NOW)).toBe("overdue");
+  });
+
+  it("nothing to submit, graded on paper -> completed, not overdue", () => {
+    const a = base({ dueAt: new Date("2025-06-10T14:00:00.000Z"), submissionTypes: ["none"], submissionStatus: "graded" });
+    expect(classifyAssignment(a, TZ, NOW)).toBe("completed");
+  });
+
+  it("past due but submission_types is ['none'] long ago -> not overdue (older than two weeks)", () => {
     const a = base({
       dueAt: new Date("2025-01-01T14:00:00.000Z"),
       missingFlag: false,

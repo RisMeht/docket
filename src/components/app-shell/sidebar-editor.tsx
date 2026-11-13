@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { motion, Reorder, useDragControls, useReducedMotion } from "framer-motion";
-import { ArrowDown, ArrowUp, GripVertical, Plus, X, Search, Sun, CalendarRange, Mail, Flame, GraduationCap, StickyNote, Star, AlertTriangle, CheckCircle2, Folder, History, CalendarClock, BarChart3, EyeOff, Sparkles, UsersRound } from "@/components/icons";
+import { Reorder, useDragControls, useReducedMotion } from "framer-motion";
+import { ArrowDown, ArrowUp, GripVertical, Plus, Search, Sun, CalendarRange, Mail, Flame, GraduationCap, StickyNote, Star, AlertTriangle, CheckCircle2, Folder, History, CalendarClock, BarChart3, EyeOff, Sparkles, UsersRound } from "@/components/icons";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { Switch } from "@/components/ui/switch";
 import { useSidebarPreferences } from "@/lib/sidebar-prefs";
@@ -10,19 +10,24 @@ import { DEFAULT_SIDEBAR, SIDEBAR_PAGES, moveSidebarItem, orderSidebarClasses } 
 
 export const SIDEBAR_ICONS = { sun: Sun, calendar: CalendarRange, mail: Mail, flame: Flame, grades: GraduationCap, notes: StickyNote, star: Star, alert: AlertTriangle, check: CheckCircle2, folder: Folder, history: History, clock: CalendarClock, groups: UsersRound, chart: BarChart3, hidden: EyeOff, sparkles: Sparkles };
 
+/** One row in an iOS-style edit list: a remove button on the left, the
+ * name in full, and a grip on the right to drag. Arrow keys still move it
+ * (the up/down buttons appear on hover or keyboard focus). */
 function SortRow({ id, label, children, up, down, remove }: { id: string; label: string; children: ReactNode; up?: () => void; down?: () => void; remove?: () => void }) {
   const controls = useDragControls();
   const reduced = useReducedMotion();
-  return <Reorder.Item value={id} dragListener={false} dragControls={controls} layout="position" transition={reduced ? { duration: 0 } : { type: "spring", bounce: 0, duration: .32 }} className="glass-control relative flex min-w-0 items-center gap-2 rounded-2xl px-2 py-2" style={{ position: "relative" }}>
-    <button type="button" aria-label={`Drag ${label}`} title="Drag to reorder, or use the arrow buttons" onPointerDown={event => controls.start(event)} className="flex size-9 shrink-0 touch-none items-center justify-center rounded-full text-foreground-subtle hover-surface focus-visible:ring-2 focus-visible:ring-accent"><GripVertical className="size-4" /></button>
+  return <Reorder.Item value={id} dragListener={false} dragControls={controls} layout="position" transition={reduced ? { duration: 0 } : { type: "spring", bounce: 0, duration: .32 }} className="group relative flex min-h-[52px] min-w-0 items-center gap-3 bg-surface/40 px-3 py-2" style={{ position: "relative" }}>
+    {remove ? <button type="button" aria-label={`Remove ${label} from sidebar`} onClick={remove} className="flex size-[22px] shrink-0 items-center justify-center rounded-full bg-danger text-white transition-transform active:scale-90"><span className="h-[2.5px] w-2.5 rounded-full bg-white" /></button> : <span aria-hidden className="size-[22px] shrink-0" />}
     {children}
-    <div className="ml-auto flex shrink-0 items-center">
-      <button type="button" aria-label={`Move ${label} up`} disabled={!up} onClick={up} className="flex size-8 items-center justify-center rounded-full text-foreground-muted hover-surface disabled:opacity-25"><ArrowUp className="size-3.5" /></button>
-      <button type="button" aria-label={`Move ${label} down`} disabled={!down} onClick={down} className="flex size-8 items-center justify-center rounded-full text-foreground-muted hover-surface disabled:opacity-25"><ArrowDown className="size-3.5" /></button>
-      {remove && <button type="button" aria-label={`Remove ${label} from sidebar`} onClick={remove} className="flex size-8 items-center justify-center rounded-full text-foreground-subtle hover-surface hover:text-foreground"><X className="size-3.5" /></button>}
+    <div className="ml-auto flex shrink-0 items-center opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:hidden">
+      <button type="button" aria-label={`Move ${label} up`} disabled={!up} onClick={up} className="flex size-7 items-center justify-center rounded-full text-foreground-muted hover-surface disabled:opacity-25"><ArrowUp className="size-3.5" /></button>
+      <button type="button" aria-label={`Move ${label} down`} disabled={!down} onClick={down} className="flex size-7 items-center justify-center rounded-full text-foreground-muted hover-surface disabled:opacity-25"><ArrowDown className="size-3.5" /></button>
     </div>
+    <button type="button" aria-label={`Drag ${label}`} title="Drag to reorder" onPointerDown={event => controls.start(event)} className="flex size-9 shrink-0 cursor-grab touch-none items-center justify-center rounded-full text-foreground-subtle active:cursor-grabbing focus-visible:ring-2 focus-visible:ring-accent"><GripVertical className="size-4" /></button>
   </Reorder.Item>;
 }
+
+const WIDTHS = [{ value: "compact", label: "Compact", px: 240 }, { value: "comfortable", label: "Standard", px: 268 }, { value: "roomy", label: "Roomy", px: 320 }] as const;
 
 export function SidebarSettings({ courses, showRewards }: { courses: { id: string; name: string; courseCode: string | null; color: string }[]; showRewards: boolean }) {
   const [prefs, update] = useSidebarPreferences();
@@ -33,41 +38,39 @@ export function SidebarSettings({ courses, showRewards }: { courses: { id: strin
   const classIds = ordered.map(course => course.id);
   const reordered = () => setAnnouncement("Sidebar order updated.");
   const move = (from: number, to: number) => { const label = section === "shortcuts" ? SIDEBAR_PAGES.find(page => page.id === prefs.shortcuts[from])!.label : ordered[from].courseCode || ordered[from].name; update(section === "shortcuts" ? { shortcuts: moveSidebarItem(prefs.shortcuts, from, to) } : { classOrder: moveSidebarItem(classIds, from, to) }); setAnnouncement(`${label} moved to position ${to + 1}.`); };
-  return <div className="flex min-w-0 flex-col">
-      <header className="shrink-0 pb-4 pr-8">
-        <p className="text-[13px] text-foreground-muted">Keep the pages you use. Put them in the order that feels right.</p>
-        <div className="mt-5"><SlidingSegment value={section} onChange={setSection} options={[{ value: "shortcuts", label: "Shortcuts" }, { value: "classes", label: "Classes" }]} /></div>
-      </header>
-      <motion.div layoutScroll className="min-w-0 pb-5">
-        <p className="mb-4 text-[13px] text-foreground-muted">Drag the handles, or use the arrows to move things.</p>
-        {section === "shortcuts" ? <div className="grid items-start gap-6 sm:grid-cols-2">
-          <section className="min-w-0"><h3 className="mb-3 text-[14px] font-semibold">In your sidebar</h3>
-            <Reorder.Group axis="y" values={prefs.shortcuts} onReorder={shortcuts => { update({ shortcuts }); reordered(); }} className="space-y-2" aria-label="Sidebar shortcuts">
-              {prefs.shortcuts.map((id, index) => { const page = SIDEBAR_PAGES.find(page => page.id === id)!; const Icon = SIDEBAR_ICONS[page.icon]; return <SortRow key={id} id={id} label={page.label} up={index ? () => move(index, index - 1) : undefined} down={index < prefs.shortcuts.length - 1 ? () => move(index, index + 1) : undefined} remove={id === "today" ? undefined : () => { update({ shortcuts: prefs.shortcuts.filter(item => item !== id) }); setAnnouncement(`${page.label} removed. It is still available in More.`); }}><Icon className="size-4 shrink-0 text-accent" /><span className="min-w-0 flex-1 truncate text-[13px] font-medium" title={page.label}>{page.label}{id === "rewards" && !showRewards && <span className="ml-1 text-[11px] text-foreground-subtle">(off)</span>}</span></SortRow>; })}
-            </Reorder.Group>
-            <p className="mt-3 text-[12px] leading-relaxed text-foreground-subtle">Today stays as your way home. More and Settings stay at the bottom.</p>
-          </section>
-          <section className="min-w-0"><h3 className="mb-3 text-[14px] font-semibold">Add a shortcut</h3>
-            <label className="glass-field mb-2 flex min-h-10 items-center gap-2 rounded-full px-3"><Search className="size-3.5 shrink-0 text-foreground-subtle" /><input type="search" aria-label="Find a shortcut" placeholder="Find a page" value={query} onChange={event => setQuery(event.target.value)} className="min-w-0 flex-1 bg-transparent py-2 text-[14px] outline-none" /></label>
-            <div className="max-h-[340px] space-y-1 overflow-y-auto overscroll-contain">{SIDEBAR_PAGES.filter(page => !prefs.shortcuts.includes(page.id) && `${page.label} ${page.hint}`.toLowerCase().includes(query.trim().toLowerCase())).map(page => { const Icon = SIDEBAR_ICONS[page.icon]; return <button key={page.id} type="button" aria-label={`Add ${page.label} to sidebar`} onClick={() => { update({ shortcuts: [...prefs.shortcuts, page.id] }); setAnnouncement(`${page.label} added to sidebar.`); }} className="flex min-h-12 w-full items-center gap-3 rounded-2xl px-3 py-2 text-left transition-colors hover-surface"><Icon className="size-4 shrink-0 text-foreground-subtle" /><span className="min-w-0 flex-1"><span className="block text-[14px] font-medium">{page.label}</span><span className="block text-[12px] leading-relaxed text-foreground-muted">{page.hint}</span></span><Plus className="size-4 shrink-0 text-foreground-subtle" /></button>; })}{!SIDEBAR_PAGES.some(page => !prefs.shortcuts.includes(page.id) && `${page.label} ${page.hint}`.toLowerCase().includes(query.trim().toLowerCase())) && <p className="py-4 text-[13px] text-foreground-muted">{query ? "No matching pages. Try another name." : "All pages are in your sidebar."}</p>}</div>
-          </section>
-        </div> : <section>
-          <label className="glass-control mb-4 flex items-center justify-between gap-4 rounded-2xl p-4"><span><span className="block text-[14px] font-medium">Classes above shortcuts</span><span className="block text-[12px] text-foreground-muted">Keep your classes closest to the top.</span></span><Switch checked={prefs.classesFirst} onCheckedChange={classesFirst => update({ classesFirst })} /></label>
-          <Reorder.Group axis="y" values={classIds} onReorder={classOrder => { update({ classOrder }); reordered(); }} className="space-y-2" aria-label="Class order">
-            {ordered.map((course, index) => <SortRow key={course.id} id={course.id} label={course.courseCode || course.name} up={index ? () => move(index, index - 1) : undefined} down={index < ordered.length - 1 ? () => move(index, index + 1) : undefined}><span className="size-2 shrink-0 rounded-full" style={{ background: course.color }} /><span className="min-w-0 flex-1 truncate text-[14px] font-medium" title={course.name}>{course.courseCode || course.name}</span></SortRow>)}
+  const available = SIDEBAR_PAGES.filter(page => !prefs.shortcuts.includes(page.id) && `${page.label} ${page.hint}`.toLowerCase().includes(query.trim().toLowerCase()));
+  const width = prefs.width < 255 ? "compact" : prefs.width > 300 ? "roomy" : "comfortable";
+  return <div className="flex min-w-0 flex-col gap-6">
+      <SlidingSegment fill value={section} onChange={setSection} options={[{ value: "shortcuts", label: "Pages" }, { value: "classes", label: "Classes" }]} />
+      {section === "shortcuts" ? <>
+        <section className="min-w-0">
+          <h3 className="mb-2 px-1 text-[13px] font-semibold text-foreground-muted">In your sidebar</h3>
+          <Reorder.Group axis="y" values={prefs.shortcuts} onReorder={shortcuts => { update({ shortcuts }); reordered(); }} className="divide-y divide-border/70 overflow-hidden rounded-[18px] border border-border" aria-label="Sidebar pages">
+            {prefs.shortcuts.map((id, index) => { const page = SIDEBAR_PAGES.find(page => page.id === id)!; const Icon = SIDEBAR_ICONS[page.icon]; return <SortRow key={id} id={id} label={page.label} up={index ? () => move(index, index - 1) : undefined} down={index < prefs.shortcuts.length - 1 ? () => move(index, index + 1) : undefined} remove={id === "today" ? undefined : () => { update({ shortcuts: prefs.shortcuts.filter(item => item !== id) }); setAnnouncement(`${page.label} removed. It is still in More.`); }}><Icon className="size-[18px] shrink-0 text-accent" weight="duotone" /><span className="min-w-0 flex-1 text-[15px] font-medium">{page.label}{id === "rewards" && !showRewards && <span className="ml-1.5 text-[12px] font-normal text-foreground-subtle">(off)</span>}</span></SortRow>; })}
           </Reorder.Group>
-          {!courses.length && <p className="rounded-2xl bg-overlay-hover p-4 text-[14px] text-foreground-muted">Your classes appear here after Canvas connects.</p>}
-          <p className="mt-3 text-[12px] text-foreground-subtle">All active classes stay available. New classes appear automatically.</p>
-        </section>}
-        <section className="mt-6 rounded-2xl bg-overlay-hover p-4">
-          <label className="flex items-center justify-between gap-3 text-[14px] font-medium" htmlFor="sidebar-width">Desktop sidebar width <span className="text-[12px] font-normal text-foreground-muted">{prefs.width < 255 ? "Compact" : prefs.width > 300 ? "Roomy" : "Comfortable"}</span></label>
-          <input id="sidebar-width" type="range" min={236} max={340} value={prefs.width} onChange={event => update({ width: Number(event.target.value) })} className="mt-3 h-7 w-full accent-[var(--accent)]" />
+          <p className="mt-2 px-1 text-[12px] leading-relaxed text-foreground-subtle">Drag the grip to reorder. Today always stays, and More and Settings sit at the bottom.</p>
         </section>
-        <p className="sr-only" role="status" aria-live="polite">{announcement}</p>
-      </motion.div>
-      <footer className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-border py-4">
+        <section className="min-w-0">
+          <h3 className="mb-2 px-1 text-[13px] font-semibold text-foreground-muted">Add more</h3>
+          {SIDEBAR_PAGES.length - prefs.shortcuts.length > 8 && <label className="glass-field mb-2 flex min-h-10 items-center gap-2 rounded-full px-3"><Search className="size-3.5 shrink-0 text-foreground-subtle" /><input type="search" aria-label="Find a page" placeholder="Find a page" value={query} onChange={event => setQuery(event.target.value)} className="min-w-0 flex-1 bg-transparent py-2 text-[14px] outline-none" /></label>}
+          <div className="divide-y divide-border/70 overflow-hidden rounded-[18px] border border-border">{available.map(page => { const Icon = SIDEBAR_ICONS[page.icon]; return <button key={page.id} type="button" aria-label={`Add ${page.label} to sidebar`} onClick={() => { update({ shortcuts: [...prefs.shortcuts, page.id] }); setAnnouncement(`${page.label} added to sidebar.`); }} className="flex min-h-[52px] w-full items-center gap-3 bg-surface/40 px-3 py-2 text-left transition-colors hover:bg-overlay-hover"><span className="flex size-[22px] shrink-0 items-center justify-center rounded-full bg-success text-white"><Plus className="size-3.5" strokeWidth={3} /></span><Icon className="size-[18px] shrink-0 text-foreground-subtle" weight="duotone" /><span className="min-w-0 flex-1"><span className="block text-[15px] font-medium">{page.label}</span><span className="block text-[12px] leading-snug text-foreground-muted">{page.hint}</span></span></button>; })}{available.length === 0 && <p className="px-4 py-4 text-[13px] text-foreground-muted">{query ? "No matching pages. Try another name." : "Every page is in your sidebar."}</p>}</div>
+        </section>
+      </> : <section className="flex flex-col gap-3">
+        <label className="flex items-center justify-between gap-4 rounded-[18px] border border-border bg-surface/40 px-4 py-3.5"><span><span className="block text-[15px] font-medium">Classes above pages</span><span className="block text-[12px] text-foreground-muted">Keep your classes closest to the top.</span></span><Switch checked={prefs.classesFirst} onCheckedChange={classesFirst => update({ classesFirst })} /></label>
+        <Reorder.Group axis="y" values={classIds} onReorder={classOrder => { update({ classOrder }); reordered(); }} className="divide-y divide-border/70 overflow-hidden rounded-[18px] border border-border" aria-label="Class order">
+          {ordered.map((course, index) => <SortRow key={course.id} id={course.id} label={course.courseCode || course.name} up={index ? () => move(index, index - 1) : undefined} down={index < ordered.length - 1 ? () => move(index, index + 1) : undefined}><span className="size-2.5 shrink-0 rounded-full" style={{ background: course.color }} /><span className="min-w-0 flex-1 text-[15px] font-medium" title={course.name}>{course.courseCode || course.name}</span></SortRow>)}
+        </Reorder.Group>
+        {!courses.length && <p className="rounded-[18px] bg-overlay-hover p-4 text-[14px] text-foreground-muted">Your classes appear here after Canvas connects.</p>}
+        <p className="px-1 text-[12px] text-foreground-subtle">New classes show up on their own.</p>
+      </section>}
+      <section className="hidden min-w-0 md:block">
+        <h3 className="mb-2 px-1 text-[13px] font-semibold text-foreground-muted">Sidebar width</h3>
+        <SlidingSegment fill value={width} onChange={(v) => update({ width: WIDTHS.find((w) => w.value === v)!.px })} options={WIDTHS.map((w) => ({ value: w.value, label: w.label }))} />
+      </section>
+      <div className="flex items-center justify-between gap-3">
         <button type="button" onClick={() => { update(DEFAULT_SIDEBAR); setAnnouncement("Default sidebar restored."); }} className="rounded-full px-3 py-2 text-[13px] font-medium text-foreground-muted hover-surface">Reset sidebar</button>
-        <span className="text-[12px] text-foreground-muted">Changes save automatically</span>
-      </footer>
+        <span className="text-[12px] text-foreground-subtle">Saves on its own</span>
+      </div>
+      <p className="sr-only" role="status" aria-live="polite">{announcement}</p>
   </div>;
 }

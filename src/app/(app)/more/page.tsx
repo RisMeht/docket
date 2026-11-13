@@ -1,83 +1,134 @@
 "use client";
 
 import { IntentLink as Link } from "@/components/ui/intent-link";
-import { useState } from "react";
-import { openUi } from "@/lib/ui-bus";
-import { Sun, Mail, Search, ShoppingBag, Palette, BookOpen, CheckCircle2, EyeOff, AlertTriangle, BarChart3, CalendarDays, CalendarClock, ChevronRight, Folder, GraduationCap, History, Settings, Sparkles, Star, StickyNote, UserPlus, UsersRound } from "@/components/icons";
-import { useAssignments } from "@/lib/hooks";
-import { useRewards } from "@/lib/use-rewards";
-import { useMe } from "@/lib/hooks";
+import { openUi, type UiTarget } from "@/lib/ui-bus";
+import { cn } from "@/lib/utils";
+import { Sun, Search, ShoppingBag, Palette, EyeOff, AlertTriangle, CheckCircle2, GraduationCap, BarChart3, CalendarClock, ChevronRight, Folder, History, Settings, Sparkles, Star, StickyNote, UserPlus, UsersRound, Keyboard, PlayCircle, Bug, BookOpen } from "@/components/icons";
+import { useAssignments, useMe } from "@/lib/hooks";
 import { countMissing } from "@/lib/counts";
-import { Page } from "@/components/layout/page";
-import { PageHeading } from "@/components/page-heading";
-import { SectionCard } from "@/components/layout/section-card";
+import { useRewards } from "@/lib/use-rewards";
+import { relativeSyncLabel } from "@/lib/format";
+import useSWR from "swr";
+import { fetcher, type NoteDTO } from "@/lib/types";
 
-/** A small, searchable home for occasional tools on every device. */
+type Row = { href?: string; ui?: UiTarget; label: string; icon: typeof Sun; detail?: string; desktopOnly?: boolean };
+
+/**
+ * Everything in Docket in one calm place, laid out like Apple's Reminders:
+ * four tiles for the lists you check most, each with its count, then short
+ * grouped lists for the rest. Every word sits on glass, and the icons are
+ * the same quiet duotone set the sidebar uses.
+ */
 export default function MorePage() {
   const { assignments, hiddenCount } = useAssignments();
   const missing = countMissing(assignments);
-  const [query, setQuery] = useState("");
+  const starred = assignments.filter((a) => a.starred).length;
   const rewards = useRewards();
   const { data: me } = useMe();
+  const { data: notes } = useSWR<{ notes: NoteDTO[] }>("/api/notes", fetcher, { revalidateOnFocus: false });
+  const initials = (me?.user?.name ?? "").split(" ").map((n) => n[0]).slice(0, 2).join("").toUpperCase();
+  const conn = me?.canvasConnection;
 
-  const groups = [
-    { label: "Your space", items: [
-      { href: "/notes", label: "Notes", hint: "Your own notes, saved as you type", icon: StickyNote },
-      { href: "/rewards", label: "Rewards & shop", hint: rewards.enabled ? "Earned gems, themes and your collection" : "Rewards are off. Your progress is saved", icon: ShoppingBag },
-      { href: "/settings", label: "Settings", hint: "Account, Canvas and notifications", icon: Settings },
-      { href: "/rewards?tab=overview", label: "Progress", hint: "Your Rewards milestones and earned gems", icon: Sparkles },
-      { href: "/rewards?tab=locker", label: "My collection", hint: "Use the things you have unlocked", icon: Sparkles },
-      { href: "/rewards?tab=invite", label: "Invite friends", hint: "Invite a friend to Docket", icon: UserPlus },
-      { href: "/rewards?tab=guide", label: me?.user?.isGuide ? "Guide dashboard" : "Docket Guides", hint: "Guide tools and community", icon: Star },
-      { href: "/analytics", label: "Insights", hint: "Your workload over time", icon: BarChart3 },
-      { href: "/updates", label: "What’s new", hint: "The latest Docket improvements", icon: Sparkles },
+  const tiles: { href: string; label: string; icon: typeof Sun; count: number | null; alert?: boolean }[] = [
+    { href: "/today?tab=missing", label: "Missing", icon: AlertTriangle, count: missing, alert: missing > 0 },
+    { href: "/starred", label: "Starred", icon: Star, count: starred },
+    { href: "/notes", label: "Notes", icon: StickyNote, count: notes?.notes.length ?? null },
+    { href: "/grades", label: "Grades", icon: GraduationCap, count: null },
+  ];
+
+  const groups: { label: string; rows: Row[] }[] = [
+    { label: "Your work", rows: [
+      { href: "/today?tab=completed", label: "Done", icon: CheckCircle2 },
+      { href: "/hidden", label: "Hidden", icon: EyeOff, detail: hiddenCount ? String(hiddenCount) : undefined },
     ] },
-    { label: "From school", items: [
-      { href: "/grades", label: "Grades", hint: "Every class, with what-if scores", icon: GraduationCap },
-      { href: "/files", label: "My files", hint: "Your Canvas files", icon: Folder },
-      { href: "/activity", label: "Recent activity", hint: "Grades, feedback and teacher updates", icon: History },
-      { href: "/office-hours", label: "Office hours", hint: "Book a time your teacher has opened", icon: CalendarClock },
-      { href: "/groups", label: "Groups", hint: "Your groups, members and leaders", icon: UsersRound },
-      { href: "/today", label: "Today", hint: "Everything to do, including Missing and Done", icon: Sun },
-      { href: "/calendar", label: "Calendar", hint: "Plan your day, week and month", icon: CalendarDays },
-      { href: "/inbox", label: "Inbox", hint: "Announcements and teacher messages", icon: Mail },
-      { href: "/courses", label: "Classes", hint: "Assignments, grades and class materials", icon: BookOpen },
-      { href: "/completed", label: "Done", hint: "Finished assignments and tasks", icon: CheckCircle2 },
-      { href: "/upcoming", label: "Upcoming", hint: "Everything coming up, soonest first", icon: CalendarDays },
-      { href: "/missing", label: "Missing", hint: "Past due and not turned in", icon: AlertTriangle, count: missing },
-      { href: "/starred", label: "Starred", hint: "What you pinned", icon: Star },
-      { href: "/hidden", label: "Hidden", hint: hiddenCount ? `${hiddenCount} hidden assignments` : "Assignments you have hidden", icon: EyeOff },
+    { label: "School", rows: [
+      { href: "/courses", label: "All classes", icon: BookOpen },
+      { href: "/activity", label: "Recent activity", icon: History },
+      { href: "/files", label: "My files", icon: Folder },
+      { href: "/office-hours", label: "Office hours", icon: CalendarClock },
+      { href: "/groups", label: "Groups", icon: UsersRound },
+    ] },
+    { label: "Extras", rows: [
+      { href: "/rewards", label: "Rewards and shop", icon: ShoppingBag, detail: rewards.enabled ? undefined : "Off" },
+      { href: "/analytics", label: "Insights", icon: BarChart3 },
+      { href: "/rewards?tab=invite", label: "Invite friends", icon: UserPlus },
+      { href: "/rewards?tab=guide", label: me?.user?.isGuide ? "Guide desk" : "Docket Guides", icon: Star },
+    ] },
+    { label: "Help", rows: [
+      { href: "/settings", label: "Settings", icon: Settings },
+      { ui: "themes", label: "Customize Docket", icon: Palette },
+      { ui: "tour", label: "Take the tour", icon: PlayCircle },
+      { ui: "shortcuts", label: "Keyboard shortcuts", icon: Keyboard, desktopOnly: true },
+      { href: "/settings?tab=whatsnew", label: "What’s new", icon: Sparkles },
+      { ui: "bug-report", label: "Report a bug", icon: Bug },
     ] },
   ];
-  const defaults = new Set(["/notes", "/rewards", "/settings", "/rewards?tab=invite", "/rewards?tab=guide", "/grades", "/files", "/activity", "/office-hours", "/groups"]);
-  const search = query.trim().toLowerCase();
-  const visibleGroups = groups.map(group => ({ ...group, items: group.items.filter(item => search ? `${item.label} ${item.hint} ${group.label}`.toLowerCase().includes(search) : defaults.has(item.href)) })).filter(group => group.items.length);
+
+  const row = (r: Row) => {
+    const body = (
+      <>
+        <r.icon className="size-[19px] shrink-0 text-foreground-muted transition-colors group-hover:text-accent" weight="duotone" />
+        <span className="min-w-0 flex-1 truncate text-[15px] text-foreground">{r.label}</span>
+        {r.detail && <span className="text-[14px] tabular-nums text-foreground-subtle">{r.detail}</span>}
+        <ChevronRight className="size-4 shrink-0 text-foreground-subtle" />
+      </>
+    );
+    const cls = cn("group flex min-h-12 w-full items-center gap-3.5 px-4 text-left hover:bg-overlay-hover", r.desktopOnly && "max-lg:hidden");
+    return r.ui
+      ? <button key={r.label} type="button" onClick={() => openUi(r.ui!)} className={cls}>{body}</button>
+      : <Link key={r.label} href={r.href!} className={cls}>{body}</Link>;
+  };
 
   return (
-    <Page>
-      <PageHeading title="More" subtitle="Your other tools, together in one place." actions={<div className="flex flex-wrap gap-2"><button onClick={() => openUi("themes")} className="glass-control inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-[14px] font-semibold"><Palette className="size-4" /> Customize Docket</button></div>} />
-      <label className="glass-field flex min-h-12 items-center gap-3 rounded-full px-4">
-        <Search className="size-4 shrink-0 text-foreground-muted" />
-        <input type="search" aria-label="Find a page" placeholder="Find any page or tool" value={query} onChange={event => setQuery(event.target.value)} className="min-w-0 flex-1 bg-transparent py-3 text-[16px] outline-none placeholder:text-foreground-subtle" />
-      </label>
-      {visibleGroups.length === 0 && <p role="status" className="py-8 text-center text-[14px] text-foreground-muted">No pages match “{query}”. Try a shorter name.</p>}
-      <div className="grid gap-4 md:grid-cols-2">
-        {visibleGroups.map((g) => (
-          <SectionCard key={g.label} title={g.label}>
-            {g.items.map((item) => (
-              <Link key={item.href} href={item.href} className="group flex items-center gap-3 rounded-[var(--radius-md)] px-3 py-2.5 transition-colors hover:bg-overlay-hover">
-                <item.icon className="size-[18px] shrink-0 text-foreground-subtle transition-colors group-hover:text-accent" />
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[15px] font-medium text-foreground">{item.label}</span>
-                  <span className="block text-[13px] leading-relaxed text-foreground-muted">{item.hint}</span>
-                </span>
-                {"count" in item && typeof item.count === "number" && item.count > 0 && <span className="rounded-full bg-danger-soft px-2 py-0.5 text-[12px] font-semibold tabular-nums text-danger">{item.count}</span>}
-                <ChevronRight className="size-4 shrink-0 text-foreground-subtle" />
-              </Link>
-            ))}
-          </SectionCard>
+    <div className="mx-auto flex w-full max-w-[760px] flex-col gap-4 px-4 pb-16 pt-5 md:px-8 md:pt-7">
+      <Link href="/settings" className="glass group flex items-center gap-3.5 rounded-[var(--radius-xl)] p-4">
+        <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-accent text-[16px] font-semibold text-accent-foreground">{initials}</span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[18px] font-semibold tracking-tight text-foreground">{me?.user?.name ?? " "}</span>
+          <span className="flex items-center gap-1.5 truncate text-[13px] text-foreground-muted">
+            <span className={cn("size-1.5 shrink-0 rounded-full", !conn ? "bg-foreground-subtle/50" : conn.lastSyncStatus === "error" ? "bg-danger" : "bg-success")} />
+            {!me ? " " : !conn ? "Canvas not connected" : conn.lastSyncStatus === "error" ? "Canvas needs a fix" : `Canvas · ${relativeSyncLabel(conn.lastSyncedAt).toLowerCase()}`}
+          </span>
+        </span>
+        <ChevronRight className="size-5 shrink-0 text-foreground-subtle transition-transform group-hover:translate-x-0.5" />
+      </Link>
+
+      <button type="button" onClick={() => openUi("search")} className="glass-field flex h-12 w-full items-center gap-3 rounded-full px-4 text-left text-[16px] text-foreground-subtle transition-colors hover:text-foreground-muted">
+        <Search className="size-[18px] shrink-0 text-foreground-muted" />
+        <span className="min-w-0 flex-1 truncate">Search everything in Docket</span>
+      </button>
+
+      {/* Customize is a first-class thing to do, not a buried setting. */}
+      <button type="button" onClick={() => openUi("themes")} className="glass group flex items-center gap-3.5 rounded-[var(--radius-lg)] p-4 text-left transition-transform active:scale-[0.98]">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-[14px] bg-accent text-accent-foreground">
+          <Palette className="size-[22px]" weight="duotone" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[16px] font-semibold text-foreground">Make Docket yours</span>
+          <span className="block text-[13px] text-foreground-muted">Theme, glass, spacing and what Today shows</span>
+        </span>
+        <ChevronRight className="size-5 shrink-0 text-foreground-subtle transition-transform group-hover:translate-x-0.5" />
+      </button>
+
+      {/* The four lists you check most, Reminders style. */}
+      <div className="grid grid-cols-2 gap-3">
+        {tiles.map((t) => (
+          <Link key={t.label} href={t.href} className="glass group flex flex-col justify-between gap-5 rounded-[var(--radius-lg)] p-4 transition-transform active:scale-[0.98]">
+            <span className="flex items-start justify-between">
+              <t.icon className={cn("size-6", t.alert ? "text-danger" : "text-accent")} weight="duotone" />
+              {t.count !== null && <span className={cn("text-[26px] font-semibold leading-none tracking-tight tabular-nums", t.alert ? "text-danger" : "text-foreground")}>{t.count}</span>}
+            </span>
+            <span className="text-[15px] font-semibold text-foreground">{t.label}</span>
+          </Link>
         ))}
       </div>
-    </Page>
+
+      {groups.map((g) => (
+        <section key={g.label} className="glass overflow-hidden rounded-[var(--radius-lg)]">
+          <h2 className="px-4 pb-1 pt-3.5 text-[13px] font-semibold text-foreground-muted">{g.label}</h2>
+          <div className="flex flex-col divide-y divide-border/60 pb-1">{g.rows.map(row)}</div>
+        </section>
+      ))}
+    </div>
   );
 }

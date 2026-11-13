@@ -202,3 +202,48 @@ export async function summarizeDescription(html: string, assignmentName: string)
   const user = `Assignment: ${assignmentName}\n\nInstructions (HTML):\n${html.slice(0, 6000)}`;
   return chat(system, user, 200);
 }
+
+export type GradeInsight = { summary: string; strengths: string[]; focus: string; estimate: number | null };
+
+/** A short, honest read of one class grade: where it comes from and the one
+ * move that would help most. Uses only the numbers we pass; no guessing at
+ * weights it can't see. Replies as JSON. */
+export async function explainGrade(input: {
+  className: string;
+  current: number | null;
+  likely: number | null;
+  ifCaughtUp: number | null;
+  graded: { name: string; score: number; possible: number; rubric?: string | null }[];
+  missing: { name: string; possible: number }[];
+  upcoming: { name: string; possible: number; due: string | null }[];
+}): Promise<GradeInsight> {
+  const system = [
+    "You explain a high school or college student's grade in one class, kindly and plainly. No markdown.",
+    "Use only the numbers given. Canvas may weight categories differently; never claim exact weights.",
+    'Reply with JSON only: {"summary": string (2 short sentences on where the grade comes from), "strengths": string[] (1-2 short phrases), "focus": string (the single most useful next move, one sentence, concrete: name an assignment if possible), "estimate": number|null (your best estimate of where the grade lands, percent)}.',
+    "No em dashes. Talk to the student as \"you\".",
+  ].join("\n");
+  const lines = [
+    `Class: ${input.className}`,
+    `Current grade: ${input.current ?? "unknown"}%`,
+    input.likely != null ? `Projected if things go like your average so far: ${input.likely}%` : "",
+    input.ifCaughtUp != null ? `Projected if missing work is turned in at your average: ${input.ifCaughtUp}%` : "",
+    `Graded work (name: score/possible${input.graded.some((g) => g.rubric) ? ", rubric notes" : ""}):`,
+    ...input.graded.slice(0, 25).map((g) => `- ${g.name}: ${g.possible ? `${g.score}/${g.possible}` : "no points (rubric only)"}${g.rubric ? ` (${g.rubric})` : ""}`),
+    input.missing.length ? `Missing: ${input.missing.slice(0, 10).map((m) => `${m.name} (${m.possible} pts)`).join("; ")}` : "Missing: none",
+    input.upcoming.length ? `Coming up: ${input.upcoming.slice(0, 8).map((u) => `${u.name} (${u.possible} pts${u.due ? `, due ${u.due}` : ""})`).join("; ")}` : "",
+  ].filter(Boolean);
+  const raw = await chat(system, lines.join("\n"), 380);
+  const json = raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1);
+  try {
+    const v = JSON.parse(json) as Partial<GradeInsight>;
+    return {
+      summary: String(v.summary ?? "").slice(0, 400),
+      strengths: Array.isArray(v.strengths) ? v.strengths.map(String).slice(0, 2) : [],
+      focus: String(v.focus ?? "").slice(0, 240),
+      estimate: typeof v.estimate === "number" && v.estimate >= 0 && v.estimate <= 150 ? Math.round(v.estimate * 10) / 10 : null,
+    };
+  } catch {
+    return { summary: raw.replace(/[{}"]/g, "").slice(0, 400), strengths: [], focus: "", estimate: null };
+  }
+}
