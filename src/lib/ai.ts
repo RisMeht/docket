@@ -257,3 +257,50 @@ export async function explainGrade(input: {
     return { summary: raw.replace(/[{}"]/g, "").slice(0, 400), strengths: [], focus: "", estimate: null, low: null, high: null, confidence: "low" };
   }
 }
+
+
+export type GradesOverview = {
+  summary: string;
+  focus: string;
+  classes: { id: string; estimate: number | null; outlook: "up" | "steady" | "down"; note: string }[];
+};
+
+/** One read across every class: where each is heading and what to do first.
+ * One call for the whole Grades page (not one per class). */
+export async function overviewGrades(classes: {
+  id: string;
+  name: string;
+  current: number | null;
+  average: number | null;
+  recent: string[];
+  missing: number;
+  pending: number;
+  upcomingPoints: number;
+}[]): Promise<GradesOverview> {
+  const system = [
+    "You look at a student's grades across all their classes and say where each is heading. Kind, plain, specific. No markdown, no em dashes. Talk to the student as \"you\".",
+    "Use only the numbers given. Recent scores (newest first) show the trend; missing work drags a grade down; work waiting for a grade and big upcoming assignments can still move it.",
+    'Reply with JSON only: {"summary": string (2 short sentences on the term overall), "focus": string (the single most useful move this week, naming a class), "classes": [{"id": string, "estimate": number|null (likely end-of-term percent), "outlook": "up"|"steady"|"down", "note": string (under 12 words, why)}]}.',
+  ].join("\n");
+  const lines = classes.map((c) => `- id ${c.id} | ${c.name} | now ${c.current ?? "unknown"}% | avg score ${c.average ?? "n/a"}% | recent: ${c.recent.join(", ") || "none"} | missing ${c.missing} | waiting for grade ${c.pending} | upcoming points ${c.upcomingPoints}`);
+  const raw = await chat(system, `Classes:\n${lines.join("\n")}`, 700);
+  const json = raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1);
+  const ids = new Set(classes.map((c) => c.id));
+  try {
+    const v = JSON.parse(json) as { summary?: unknown; focus?: unknown; classes?: { id?: unknown; estimate?: unknown; outlook?: unknown; note?: unknown }[] };
+    return {
+      summary: String(v.summary ?? "").slice(0, 420),
+      focus: String(v.focus ?? "").slice(0, 260),
+      classes: (Array.isArray(v.classes) ? v.classes : [])
+        .filter((c) => ids.has(String(c.id)))
+        .map((c) => ({
+          id: String(c.id),
+          estimate: typeof c.estimate === "number" && c.estimate >= 0 && c.estimate <= 150 ? Math.round(c.estimate * 10) / 10 : null,
+          outlook: c.outlook === "up" || c.outlook === "down" ? c.outlook : "steady",
+          note: String(c.note ?? "").slice(0, 120),
+        })),
+    };
+  } catch {
+    return { summary: raw.replace(/[{}"]/g, "").slice(0, 400), focus: "", classes: [] };
+  }
+}

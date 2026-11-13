@@ -6,6 +6,8 @@ import { openAssignment as openAssignmentWindow } from "@/lib/open-item";
 import { WhatIfDialog } from "@/components/grades/what-if-dialog";
 import { PastClasses } from "@/components/grades/past-classes";
 import { GradeOutlook } from "@/components/grades/grade-outlook";
+import { AiGradesOverview } from "@/components/grades/ai-grades-overview";
+import { useRouter } from "next/navigation";
 import { ClassesSwitch } from "@/components/course/classes-switch";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { gpaPoints } from "@/lib/grades";
@@ -51,6 +53,7 @@ function gradeColor(score: number | null): string {
 const pct = (a: AssignmentDTO) => (a.score != null && a.pointsPossible ? (a.score / a.pointsPossible) * 100 : null);
 
 export default function GradesPage() {
+  const router = useRouter();
   const { courses, loaded, error: coursesError } = useCourses();
   // Same on server and first client render (see useCourses), so no hydration mismatch.
   const isLoading = !loaded && !coursesError;
@@ -153,6 +156,13 @@ export default function GradesPage() {
               </dl>
             </section>
           </StaggerItem>
+
+          {/* AI: where every class is heading, one read for the whole term. */}
+          {active.length > 0 && (
+            <StaggerItem>
+              <AiGradesOverview courses={active} onOpen={(id) => router.push(`/courses/${id}?tab=grades`)} />
+            </StaggerItem>
+          )}
 
           <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
             {/* Every class in one list, always in the same place. Tap to see its grades. */}
