@@ -30,6 +30,7 @@ export const RELEASES: Release[] = [
     title: "AI grade estimates and a better Plan tomorrow",
     summary: "Every class shows an AI estimate of where your grade lands, and Plan tomorrow only shows what's actually left.",
     items: [
+      "Today has a New / Classic switch: Classic brings back the old tabs (This week, Next week, Later, Everything, Missing, Done). Your choice is remembered.",
       "The Grades page opens with an AI outlook: where every class is heading, an estimated end-of-term GPA, and the one move that matters most this week.",
       "Each class's Grades tab and the Grades page show an AI grade estimate with a likely range, what's going well and the best next move. It reads your scores, rubric criteria and teacher comments, learning-outcome mastery, work waiting for a grade and missing work.",
       "Anything past its due date that isn't done counts as missing, whether or not it needs a submission, until you mark it done. Work with nothing to turn in that was due before Nov 13 counts as done, so you start with a clean slate.",
