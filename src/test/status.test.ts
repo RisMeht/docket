@@ -113,31 +113,31 @@ describe("classifyAssignment", () => {
     expect(classifyAssignment(a, TZ, NOW)).toBe("completed");
   });
 
-  it("past due but submission_types is ['none'] long ago -> not overdue (older than two weeks)", () => {
+  it("nothing to submit, past due long ago and not done -> overdue (no time limit)", () => {
     const a = base({
       dueAt: new Date("2025-01-01T14:00:00.000Z"),
       missingFlag: false,
       submissionTypes: ["none"],
     });
-    expect(classifyAssignment(a, TZ, NOW)).toBe("upcoming");
+    expect(classifyAssignment(a, TZ, NOW)).toBe("overdue");
   });
 
-  it("past due but submission_types is ['not_graded'] -> never overdue", () => {
+  it("past due, not graded, not done -> overdue", () => {
     const a = base({
       dueAt: new Date("2025-01-01T14:00:00.000Z"),
       missingFlag: false,
       submissionTypes: ["not_graded"],
     });
-    expect(classifyAssignment(a, TZ, NOW)).toBe("upcoming");
+    expect(classifyAssignment(a, TZ, NOW)).toBe("overdue");
   });
 
-  it("past due with empty submission_types array -> never overdue", () => {
+  it("past due with empty submission_types array, not done -> overdue", () => {
     const a = base({
       dueAt: new Date("2025-01-01T14:00:00.000Z"),
       missingFlag: false,
       submissionTypes: [],
     });
-    expect(classifyAssignment(a, TZ, NOW)).toBe("upcoming");
+    expect(classifyAssignment(a, TZ, NOW)).toBe("overdue");
   });
 
   it("manual completedOverride=true wins over everything, even missing+excused", () => {

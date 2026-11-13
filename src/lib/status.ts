@@ -37,8 +37,6 @@ export interface ClassifiableAssignment {
  */
 export const NON_SUBMITTABLE_TYPES = new Set(["none", "not_graded"]);
 
-/** How far back nothing-to-submit work turns overdue when left unchecked. */
-export const NO_SUBMISSION_GRACE_DAYS = 14;
 
 export function hasSubmittableType(types: string[]): boolean {
   if (!Array.isArray(types) || types.length === 0) return false;
@@ -102,10 +100,9 @@ export function needsCanvasSubmission(assignment: ClassifiableAssignment): boole
  *                                    called it missing
  *   6. due_today                   — due later today (or earlier today with
  *                                    nothing to submit)
- *   7. upcoming                    — also covers nothing-to-submit work that
- *                                    went past due more than 14 days ago
- *                                    (recent ones are overdue until you mark
- *                                    them done)
+ *   7. upcoming                    — due later (past-due work with nothing
+ *                                    to submit is overdue until you mark it
+ *                                    done, however old)
  *   8. no_due_date                 — never "overdue", no matter how old
  */
 export function classifyAssignment(
@@ -131,14 +128,11 @@ export function classifyAssignment(
   if (isPast) {
     if (assignment.missingFlag) return "missing";
     if (hasSubmittableType(assignment.submissionTypes)) return "overdue";
-    // Nothing to hand in on Canvas (a reading, a test, on-paper work): stays
-    // on today's list until the day ends, then counts as overdue until you
-    // mark it done yourself, since Canvas can't know you did it (Rishaan,
-    // Nov 12). Only recent ones, so connecting Canvas mid-semester doesn't
-    // bury you under months of old readings.
-    if (isToday) return "due_today";
-    if (nowZ.startOf("day").diff(dueZ.startOf("day"), "days").days <= NO_SUBMISSION_GRACE_DAYS) return "overdue";
-    return "upcoming";
+    // Nothing to hand in on Canvas (a reading, a test, on-paper work): it
+    // stays on today's list until the day ends, then it's missing until you
+    // mark it done yourself, since Canvas can't know you did it. No time
+    // limit: past due and not done is missing (Rishaan, Nov 12).
+    return isToday ? "due_today" : "overdue";
   }
 
   if (isToday) return "due_today";
