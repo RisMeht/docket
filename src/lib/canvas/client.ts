@@ -746,6 +746,28 @@ export async function fetchCanvasCourseSubmissions(
   });
 }
 
+/** The student's learning-outcome mastery in one class (standards-based
+ * grading). A student token only ever sees their own rollup. */
+export async function fetchCanvasOutcomeRollups(
+  baseUrl: string,
+  token: string,
+  courseId: number
+): Promise<{ title: string; score: number; possible: number | null; mastery: number | null }[]> {
+  const url = buildUrl({ baseUrl, token, path: `/courses/${courseId}/outcome_rollups`, searchParams: { "include[]": ["outcomes"] } });
+  const res = await canvasRequest(url, token);
+  const body = (await res.json()) as {
+    rollups?: { scores?: { score?: number | null; links?: { outcome?: string | number } }[] }[];
+    linked?: { outcomes?: { id: number | string; title: string; mastery_points?: number | null; points_possible?: number | null }[] };
+  };
+  const outcomes = new Map((body.linked?.outcomes ?? []).map((o) => [String(o.id), o]));
+  return (body.rollups?.[0]?.scores ?? [])
+    .filter((s) => typeof s.score === "number" && outcomes.has(String(s.links?.outcome)))
+    .map((s) => {
+      const o = outcomes.get(String(s.links?.outcome))!;
+      return { title: o.title, score: s.score as number, possible: o.points_possible ?? null, mastery: o.mastery_points ?? null };
+    });
+}
+
 /** Adds a comment from the student on their own submission — the same
  * comment thread teachers use to give feedback on an assignment. */
 export async function postCanvasSubmissionComment(

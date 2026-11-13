@@ -1,14 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
-import { Sparkles, TrendingUp } from "@/components/icons";
+import { TrendingUp } from "@/components/icons";
 import { projectGrade } from "@/lib/grade-projection";
+import { AiGradeEstimate } from "@/components/grades/ai-grade-estimate";
 import type { AssignmentDTO } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { CALM_EASE } from "@/lib/motion";
-
-type Insight = { summary: string; strengths: string[]; focus: string; estimate: number | null };
 
 const letter = (s: number) => (s >= 93 ? "A" : s >= 90 ? "A-" : s >= 87 ? "B+" : s >= 83 ? "B" : s >= 80 ? "B-" : s >= 77 ? "C+" : s >= 73 ? "C" : s >= 70 ? "C-" : s >= 67 ? "D+" : s >= 60 ? "D" : "F");
 
@@ -19,9 +16,6 @@ const letter = (s: number) => (s >= 93 ? "A" : s >= 90 ? "A-" : s >= 87 ? "B+" :
  */
 export function GradeOutlook({ courseId, currentScore, assignments, rubricPct }: { courseId: string; currentScore: number | null; assignments: AssignmentDTO[]; rubricPct: (a: AssignmentDTO) => number | null }) {
   const [openedAt] = useState(() => Date.now());
-  const [state, setState] = useState<"idle" | "loading" | "done" | "error">("idle");
-  const [insight, setInsight] = useState<Insight | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const p = projectGrade({
     currentScore,
     assignments: assignments.map((a) => ({
@@ -34,21 +28,6 @@ export function GradeOutlook({ courseId, currentScore, assignments, rubricPct }:
       rubricPct: rubricPct(a),
     })),
   });
-
-  async function explain() {
-    setState("loading");
-    setError(null);
-    try {
-      const res = await fetch("/api/ai/grade-insight", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ courseId }) });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error ?? "Couldn't explain this grade right now.");
-      setInsight(data);
-      setState("done");
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Couldn't explain this grade right now.");
-      setState("error");
-    }
-  }
 
   if (p.likely == null && p.now == null) return null;
   const tiles = [
@@ -76,31 +55,9 @@ export function GradeOutlook({ courseId, currentScore, assignments, rubricPct }:
         ))}
       </div>
 
-      <AnimatePresence initial={false} mode="wait">
-        {state === "done" && insight ? (
-          <motion.div key="insight" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, ease: CALM_EASE }} className="mt-2.5 rounded-[14px] bg-accent-soft px-3.5 py-3">
-            <p className="flex items-center gap-1.5 text-[12px] font-semibold text-accent">
-              <Sparkles className="size-3.5" /> Docket&apos;s read{insight.estimate != null ? ` · about ${letter(insight.estimate)} (${Math.round(insight.estimate)}%)` : ""}
-            </p>
-            <p className="mt-1.5 text-[14px] leading-relaxed text-foreground">{insight.summary}</p>
-            {insight.strengths.length > 0 && <p className="mt-1.5 text-[13px] text-foreground-muted">Going well: {insight.strengths.join(", ")}</p>}
-            {insight.focus && (
-              <p className="mt-2 rounded-[10px] bg-surface/70 px-3 py-2 text-[13px] font-medium text-foreground">
-                <span className="font-semibold text-accent">Best move: </span>
-                {insight.focus}
-              </p>
-            )}
-          </motion.div>
-        ) : (
-          <motion.div key="ask" className="mt-2.5 flex flex-wrap items-center gap-2">
-            <button type="button" onClick={explain} disabled={state === "loading"} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-accent-soft px-4 text-[13px] font-semibold text-accent transition-opacity disabled:opacity-60">
-              <Sparkles className={cn("size-3.5", state === "loading" && "animate-pulse")} />
-              {state === "loading" ? "Reading your grades…" : "Explain my grade"}
-            </button>
-            {error && <p className="text-[12px] text-danger">{error}</p>}
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <div className="mt-2.5">
+        <AiGradeEstimate courseId={courseId} compact />
+      </div>
       <p className="mt-2 px-1 text-[11px] text-foreground-subtle">Estimates use your points. Your teacher may weight categories differently.</p>
     </div>
   );

@@ -203,7 +203,7 @@ export async function summarizeDescription(html: string, assignmentName: string)
   return chat(system, user, 200);
 }
 
-export type GradeInsight = { summary: string; strengths: string[]; focus: string; estimate: number | null };
+export type GradeInsight = { summary: string; strengths: string[]; focus: string; estimate: number | null; low: number | null; high: number | null; confidence: "low" | "medium" | "high" };
 
 /** A short, honest read of one class grade: where it comes from and the one
  * move that would help most. Uses only the numbers we pass; no guessing at
@@ -216,34 +216,44 @@ export async function explainGrade(input: {
   graded: { name: string; score: number; possible: number; rubric?: string | null }[];
   missing: { name: string; possible: number }[];
   upcoming: { name: string; possible: number; due: string | null }[];
+  outcomes?: { title: string; score: number; possible: number | null; mastery: number | null }[];
+  pending?: string[];
 }): Promise<GradeInsight> {
   const system = [
-    "You explain a high school or college student's grade in one class, kindly and plainly. No markdown.",
-    "Use only the numbers given. Canvas may weight categories differently; never claim exact weights.",
-    'Reply with JSON only: {"summary": string (2 short sentences on where the grade comes from), "strengths": string[] (1-2 short phrases), "focus": string (the single most useful next move, one sentence, concrete: name an assignment if possible), "estimate": number|null (your best estimate of where the grade lands, percent)}.',
+    "You estimate and explain a student's grade in one class, kindly and plainly. No markdown.",
+    "Weigh everything given: points scored, rubric criteria and teacher comments, learning-outcome mastery (standards-based classes often grade mostly from these), work turned in but not graded yet, missing work and what's coming up.",
+    "Canvas may weight categories differently; never claim exact weights. If the current grade is unknown, estimate it from the scores and outcomes.",
+    'Reply with JSON only: {"estimate": number|null (where the final grade most likely lands, percent), "low": number|null, "high": number|null (a realistic range), "confidence": "low"|"medium"|"high", "summary": string (2 short sentences on where the grade comes from and why you estimated that), "strengths": string[] (1-2 short phrases, cite rubric criteria or outcomes when you can), "focus": string (the single most useful next move, one concrete sentence, name an assignment or outcome)}.',
     "No em dashes. Talk to the student as \"you\".",
   ].join("\n");
   const lines = [
     `Class: ${input.className}`,
-    `Current grade: ${input.current ?? "unknown"}%`,
-    input.likely != null ? `Projected if things go like your average so far: ${input.likely}%` : "",
-    input.ifCaughtUp != null ? `Projected if missing work is turned in at your average: ${input.ifCaughtUp}%` : "",
-    `Graded work (name: score/possible${input.graded.some((g) => g.rubric) ? ", rubric notes" : ""}):`,
-    ...input.graded.slice(0, 25).map((g) => `- ${g.name}: ${g.possible ? `${g.score}/${g.possible}` : "no points (rubric only)"}${g.rubric ? ` (${g.rubric})` : ""}`),
+    `Current grade in Canvas: ${input.current ?? "unknown"}%`,
+    input.likely != null ? `Projection if things go like your average so far: ${input.likely}%` : "",
+    input.ifCaughtUp != null ? `Projection if missing work is turned in at your average: ${input.ifCaughtUp}%` : "",
+    `Graded work (name: score/possible${input.graded.some((g) => g.rubric) ? ", rubric" : ""}):`,
+    ...input.graded.slice(0, 30).map((g) => `- ${g.name}: ${g.possible ? `${g.score}/${g.possible}` : "no points (rubric only)"}${g.rubric ? ` (${g.rubric})` : ""}`),
+    input.outcomes?.length ? "Learning outcomes (score/possible, mastery at):" : "",
+    ...(input.outcomes ?? []).slice(0, 20).map((o) => `- ${o.title.slice(0, 90)}: ${o.score}${o.possible ? `/${o.possible}` : ""}${o.mastery != null ? ` (mastery ${o.mastery})` : ""}`),
+    input.pending?.length ? `Turned in, not graded yet: ${input.pending.slice(0, 8).join("; ")}` : "",
     input.missing.length ? `Missing: ${input.missing.slice(0, 10).map((m) => `${m.name} (${m.possible} pts)`).join("; ")}` : "Missing: none",
     input.upcoming.length ? `Coming up: ${input.upcoming.slice(0, 8).map((u) => `${u.name} (${u.possible} pts${u.due ? `, due ${u.due}` : ""})`).join("; ")}` : "",
   ].filter(Boolean);
-  const raw = await chat(system, lines.join("\n"), 380);
+  const raw = await chat(system, lines.join("\n"), 520);
   const json = raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1);
+  const pct = (v: unknown) => (typeof v === "number" && v >= 0 && v <= 150 ? Math.round(v * 10) / 10 : null);
   try {
-    const v = JSON.parse(json) as Partial<GradeInsight>;
+    const v = JSON.parse(json) as Record<string, unknown>;
     return {
-      summary: String(v.summary ?? "").slice(0, 400),
+      summary: String(v.summary ?? "").slice(0, 420),
       strengths: Array.isArray(v.strengths) ? v.strengths.map(String).slice(0, 2) : [],
-      focus: String(v.focus ?? "").slice(0, 240),
-      estimate: typeof v.estimate === "number" && v.estimate >= 0 && v.estimate <= 150 ? Math.round(v.estimate * 10) / 10 : null,
+      focus: String(v.focus ?? "").slice(0, 260),
+      estimate: pct(v.estimate),
+      low: pct(v.low),
+      high: pct(v.high),
+      confidence: v.confidence === "high" || v.confidence === "medium" ? v.confidence : "low",
     };
   } catch {
-    return { summary: raw.replace(/[{}"]/g, "").slice(0, 400), strengths: [], focus: "", estimate: null };
+    return { summary: raw.replace(/[{}"]/g, "").slice(0, 400), strengths: [], focus: "", estimate: null, low: null, high: null, confidence: "low" };
   }
 }

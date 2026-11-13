@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import useSWR from "swr";
+import { AiGradeEstimate } from "@/components/grades/ai-grade-estimate";
 import { TrendingUp, Target, SlidersHorizontal } from "@/components/icons";
 import { WhatIfDialog } from "@/components/grades/what-if-dialog";
 import { classPercent, neededOnFinal, runningPercents, type GradeGroup } from "@/lib/grades";
@@ -266,6 +267,9 @@ export function CourseGrades({ course, assignments }: { course: CourseDTO; assig
         {insight && <p className={cn("grade-verdict mt-4", insight.tone)}>{insight.text}</p>}
         {moves && <div className="mt-4"><Trend points={trend} color={course.color} compact /></div>}
       </section>
+
+      {/* Docket's AI estimate: scores, rubrics, outcomes and missing work together. */}
+      <AiGradeEstimate courseId={course.id} color={course.color} />
 
       {/* Scores, newest first; tap one for the assignment and feedback */}
       <Card

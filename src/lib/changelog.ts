@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.29.0";
+export const VERSION = "1.29.1";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,18 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.29.1",
+    date: "2026-11-12",
+    title: "AI grade estimates and a better Plan tomorrow",
+    summary: "Every class shows an AI estimate of where your grade lands, and Plan tomorrow only shows what's actually left.",
+    items: [
+      "Each class's Grades tab and the Grades page show an AI grade estimate with a likely range, what's going well and the best next move. It reads your scores, rubric criteria and teacher comments, learning-outcome mastery, work waiting for a grade and missing work.",
+      "Plan tomorrow checks Canvas when it opens, so things you've turned in drop off, and hidden assignments stay hidden.",
+      "Plan tomorrow is two steps: wrap up today, then plan tomorrow in order with a time for each item and a running total.",
+      "Wrap up shows late work from the past week only; older missing work links to the Missing tab.",
+    ],
+  },
   {
     version: "1.29.0",
     date: "2026-11-12",
