@@ -96,16 +96,30 @@ describe("classifyAssignment", () => {
     expect(classifyAssignment(a, TZ, NOW)).toBe("overdue");
   });
 
-  it("nothing to submit, past due yesterday -> overdue until marked done", () => {
+  it("nothing to submit, due before the clean-slate cutoff -> counts as done", () => {
+    expect(classifyAssignment(base({ dueAt: new Date("2026-10-22T19:10:00Z"), submissionTypes: ["none"] }), TZ, new Date("2026-11-20T18:00:00Z"))).toBe("completed");
+    // Unticking it brings it back as missing.
+    expect(classifyAssignment(base({ dueAt: new Date("2026-10-22T19:10:00Z"), submissionTypes: ["none"], completedOverride: false }), TZ, new Date("2026-11-20T18:00:00Z"))).toBe("overdue");
+  });
+
+  it("nothing to submit, due after the cutoff and past due -> overdue until marked done", () => {
+    const later = new Date("2026-12-01T18:00:00Z");
+    expect(classifyAssignment(base({ dueAt: new Date("2026-11-20T18:00:00Z"), submissionTypes: ["none"] }), TZ, later)).toBe("overdue");
+    expect(classifyAssignment(base({ dueAt: new Date("2026-11-14T18:00:00Z"), submissionTypes: ["not_graded"] }), TZ, later)).toBe("overdue");
+    expect(classifyAssignment(base({ dueAt: new Date("2026-11-14T18:00:00Z"), submissionTypes: [] }), TZ, later)).toBe("overdue");
+    expect(classifyAssignment(base({ dueAt: new Date("2026-11-14T18:00:00Z"), submissionTypes: ["none"], completedOverride: true }), TZ, later)).toBe("completed");
+  });
+
+  it("nothing to submit, past due yesterday (before the cutoff) -> done", () => {
     const a = base({ dueAt: new Date("2025-06-10T14:00:00.000Z"), submissionTypes: ["none"] });
-    expect(classifyAssignment(a, TZ, NOW)).toBe("overdue");
+    expect(classifyAssignment(a, TZ, NOW)).toBe("completed");
     expect(classifyAssignment({ ...a, completedOverride: true }, TZ, NOW)).toBe("completed");
   });
 
-  it("nothing to submit, on paper or not graded, past due within two weeks -> overdue", () => {
+  it("nothing to submit or not graded, past due before the cutoff -> done", () => {
     const due = new Date("2025-05-30T14:00:00.000Z");
-    expect(classifyAssignment(base({ dueAt: due, submissionTypes: ["not_graded"] }), TZ, NOW)).toBe("overdue");
-    expect(classifyAssignment(base({ dueAt: due, submissionTypes: [] }), TZ, NOW)).toBe("overdue");
+    expect(classifyAssignment(base({ dueAt: due, submissionTypes: ["not_graded"] }), TZ, NOW)).toBe("completed");
+    expect(classifyAssignment(base({ dueAt: due, submissionTypes: [] }), TZ, NOW)).toBe("completed");
   });
 
   it("nothing to submit, graded on paper -> completed, not overdue", () => {
@@ -113,31 +127,31 @@ describe("classifyAssignment", () => {
     expect(classifyAssignment(a, TZ, NOW)).toBe("completed");
   });
 
-  it("nothing to submit, past due long ago and not done -> overdue (no time limit)", () => {
+  it("nothing to submit, past due long before the cutoff -> done", () => {
     const a = base({
       dueAt: new Date("2025-01-01T14:00:00.000Z"),
       missingFlag: false,
       submissionTypes: ["none"],
     });
-    expect(classifyAssignment(a, TZ, NOW)).toBe("overdue");
+    expect(classifyAssignment(a, TZ, NOW)).toBe("completed");
   });
 
-  it("past due, not graded, not done -> overdue", () => {
+  it("past due, not graded, before the cutoff -> done", () => {
     const a = base({
       dueAt: new Date("2025-01-01T14:00:00.000Z"),
       missingFlag: false,
       submissionTypes: ["not_graded"],
     });
-    expect(classifyAssignment(a, TZ, NOW)).toBe("overdue");
+    expect(classifyAssignment(a, TZ, NOW)).toBe("completed");
   });
 
-  it("past due with empty submission_types array, not done -> overdue", () => {
+  it("past due with empty submission_types, before the cutoff -> done", () => {
     const a = base({
       dueAt: new Date("2025-01-01T14:00:00.000Z"),
       missingFlag: false,
       submissionTypes: [],
     });
-    expect(classifyAssignment(a, TZ, NOW)).toBe("overdue");
+    expect(classifyAssignment(a, TZ, NOW)).toBe("completed");
   });
 
   it("manual completedOverride=true wins over everything, even missing+excused", () => {

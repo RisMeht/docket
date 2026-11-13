@@ -37,6 +37,10 @@ export interface ClassifiableAssignment {
  */
 export const NON_SUBMITTABLE_TYPES = new Set(["none", "not_graded"]);
 
+/** Nov 13, 2026 00:00 Pacific. Nothing-to-submit work due before this counts
+ * as done; due after it, it's missing until you mark it done. */
+export const NO_SUBMISSION_CLEAN_SLATE = Date.UTC(2026, 10, 13, 8, 0, 0);
+
 
 export function hasSubmittableType(types: string[]): boolean {
   if (!Array.isArray(types) || types.length === 0) return false;
@@ -132,7 +136,15 @@ export function classifyAssignment(
     // stays on today's list until the day ends, then it's missing until you
     // mark it done yourself, since Canvas can't know you did it. No time
     // limit: past due and not done is missing (Rishaan, Nov 12).
-    return isToday ? "due_today" : "overdue";
+    if (isToday) return "due_today";
+    // One-time clean slate (Rishaan, Nov 12): nothing-to-submit work that was
+    // already past due when this rule arrived counts as done, so nobody gets
+    // months of old readings dumped into Missing. Anything due from the
+    // cutoff on is missing until you check it off. Untick one of the old ones
+    // (completedOverride false) and it shows as missing again. No database
+    // writes, and no XP, since there's no completion time.
+    if (assignment.completedOverride === null && assignment.dueAt.getTime() < NO_SUBMISSION_CLEAN_SLATE) return "completed";
+    return "overdue";
   }
 
   if (isToday) return "due_today";
