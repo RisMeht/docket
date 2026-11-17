@@ -4,7 +4,6 @@ import { ThemeColorSync } from "@/components/theme-color-sync";
 import { splashStartupImages } from "@/lib/splash";
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
-import Script from "next/script";
 import { ThemeProvider, THEME_INIT_SCRIPT } from "@/components/theme-provider";
 import { SceneBackground } from "@/components/scene-background";
 import { AppToaster } from "@/components/app-toaster";
@@ -90,9 +89,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html style={MOTION_STYLE} lang="en" className={`${inter.variable} h-full`} suppressHydrationWarning>
       <head>
-        <Script id="theme-init" strategy="beforeInteractive">
-          {THEME_INIT_SCRIPT}
-        </Script>
+        {/* A plain inline script, not next/script: "beforeInteractive" is
+            queued until Next's runtime loads, after the page has painted
+            once in the default look, so every load flashed blue buttons
+            and the plain background before the student's theme. */}
+        <script id="theme-init" dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body className="min-h-full flex flex-col bg-background text-foreground antialiased" suppressHydrationWarning>
         <MotionPreferences>

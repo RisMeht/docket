@@ -5788,3 +5788,11 @@ html[data-perf="lite"] .animate-pulse.bg-overlay-hover { -webkit-backdrop-filter
   @keyframes panel-in { from { opacity: 0; } to { opacity: 1; } }
   @keyframes panel-out { from { opacity: 1; } to { opacity: 0; } }
 }
+
+/* One even veil over the whole app, sidebar gutter included (it used to
+   cover only the page area, so the strip of scene between the sidebar and
+   the cards showed through at full strength and read as a dark band next
+   to the glass, Nov 17). A plain background, no filter, so the glass inside
+   still sees the scene. */
+.app-veil { background: color-mix(in srgb, var(--surface-glass) 34%, transparent); }
+:root[data-theme="dark"] .app-veil { background: color-mix(in srgb, var(--surface-glass) 26%, transparent); }

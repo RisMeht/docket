@@ -88,8 +88,8 @@ interface ThemeContextValue {
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
-/** Inline, runs before paint (see next/script strategy="beforeInteractive"
- * in the root layout) so there's never a flash of the wrong theme/scene. */
+/** Inline, runs before paint (a plain <script> in the root layout's
+ * head) so there's never a flash of the wrong theme/scene. */
 export const THEME_INIT_SCRIPT = `
 (function () {
   try {
@@ -194,7 +194,9 @@ export function NeutralThemeScope() {
 function crossfade(apply: () => void) {
   const root = document.documentElement;
   root.classList.add("theme-switching");
-  flushSync(apply);
+  // A microtask later (still before paint), so a change made from an effect
+  // doesn't call flushSync while React is rendering (it errored on Today).
+  queueMicrotask(() => flushSync(apply));
   requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove("theme-switching")));
 }
 

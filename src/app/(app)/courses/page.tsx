@@ -9,17 +9,20 @@ import { CourseCover } from "@/components/course/course-cover";
 import { Page } from "@/components/layout/page";
 import { PageHeading } from "@/components/page-heading";
 import { ClassInvites } from "@/components/course/class-invites";
+import { ClassesSwitch } from "@/components/course/classes-switch";
 import type { AssignmentDTO, CourseDTO } from "@/lib/types";
 
 export default function CoursesPage() {
-  const { courses, isLoading } = useCourses();
+  const { courses, loaded, error: coursesError } = useCourses();
+  // Same on server and first client render (see useCourses), so no hydration mismatch.
+  const isLoading = !loaded && !coursesError;
   const { assignments } = useAssignments();
   const active = courses.filter((c) => c.isActive && !c.archived);
   const inactive = courses.filter((c) => !c.isActive || c.archived);
 
   return (
     <Page width="wide">
-      <PageHeading title="Classes" subtitle={isLoading ? " " : active.length ? `${active.length} this term` : "From Canvas"} />
+      <PageHeading title="Classes" subtitle={isLoading ? " " : active.length ? `${active.length} this term` : "From Canvas"} actions={<ClassesSwitch />} />
       <ClassInvites />
       {isLoading ? (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -60,10 +63,12 @@ function CourseGrid({ list, assignments, past = false }: { list: CourseDTO[]; as
         const missing = mine.filter((a) => a.status === "missing" || a.status === "overdue").length;
         const done = mine.filter((a) => a.status === "completed").length;
         const pct = mine.length ? Math.round((done / mine.length) * 100) : 0;
+        // The grade is what students come here for, so it leads when Canvas has one.
+        const grade = c.currentGrade ?? (c.currentScore != null ? `${Math.round(c.currentScore * 10) / 10}%` : null);
         return (
           <StaggerItem key={c.id}>
             <IntentLink href={`/courses/${c.id}`} className="glass group relative flex h-full flex-col overflow-hidden rounded-[var(--radius-lg)] transition-shadow duration-200 hover:shadow-[var(--shadow-md)]">
-              <div className="relative h-24 overflow-hidden">
+              <div className="relative h-14 overflow-hidden sm:h-24">
                 <CourseCover seed={c.id} color={c.color} className={past ? "absolute inset-0 grayscale-[0.6]" : "absolute inset-0"} />
                 <span className="absolute bottom-2.5 left-3.5 rounded-full bg-white/90 px-2.5 py-0.5 text-[12px] font-semibold text-neutral-900">{c.courseCode ?? c.name.split(" ")[0]}</span>
               </div>
@@ -83,7 +88,11 @@ function CourseGrid({ list, assignments, past = false }: { list: CourseDTO[]; as
                         </span>
                       </>
                     )}
-                    <span className="ml-auto tabular-nums text-foreground-subtle">{pct}% done</span>
+                    {grade ? (
+                      <span className="ml-auto text-[14px] font-semibold tabular-nums text-foreground">{grade}</span>
+                    ) : (
+                      <span className="ml-auto tabular-nums text-foreground-subtle">{pct}% done</span>
+                    )}
                   </p>
                   <div className="mt-2 h-1 overflow-hidden rounded-full bg-overlay-hover-strong">
                     <div className="h-full rounded-full transition-[width] duration-500" style={{ width: `${pct}%`, background: c.color }} />

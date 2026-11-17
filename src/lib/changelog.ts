@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.30.0";
+export const VERSION = "1.30.1";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,20 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.30.1",
+    date: "2026-11-17",
+    title: "Class pages are back, and no more flashing",
+    summary: "The redesigned class pages return, and Docket opens in your theme from the very first frame.",
+    highlights: [
+      { icon: "layers", title: "Redesigned class pages", text: "Each class opens with a shorter cover and quick buttons for Syllabus, Materials, Updates, Grades and People. Your classes list shows each grade on its card." },
+      { icon: "bug", title: "No more flashing", text: "Docket used to show blue buttons and a plain background for a moment before your theme loaded. Your look is now there before anything shows." },
+    ],
+    items: [
+      "Fixed a dark strip that showed between the sidebar and the page on some backgrounds.",
+      "Fixed an error that could hit Today when your theme changed.",
+    ],
+  },
   {
     version: "1.30.0",
     date: "2026-11-17",

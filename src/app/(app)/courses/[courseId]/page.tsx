@@ -25,6 +25,8 @@ import {
   ScrollText,
   X,
   Pencil,
+  GraduationCap,
+  UsersRound,
 } from "@/components/icons";
 import useSWR from "swr";
 import { InboxView } from "@/components/inbox/inbox-view";
@@ -347,7 +349,6 @@ function CourseDetailContent() {
   // Counts follow the live data (held rows still sit in "Up next").
   const mineLive = assignments.filter((a) => a.courseId === courseId);
   const done = mineLive.filter((a) => a.status === "completed").length;
-  const toDoLive = upNext.filter((a) => (liveAssignments.get(a.id) ?? a).status !== "completed").length;
   const total = missing.length + upNext.length + earlier.length;
   const grade = course.currentGrade ?? (course.currentScore != null ? `${Math.round(course.currentScore * 10) / 10}%` : null);
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -369,7 +370,7 @@ function CourseDetailContent() {
           much is left — in the class's own color. */}
       <header className="glass relative overflow-hidden rounded-[var(--radius-xl)]">
         {/* Cover: generated art in the class color (Notion-style cover). */}
-        <div className="relative h-[84px] overflow-hidden sm:h-[148px]">
+        <div className="relative h-[64px] overflow-hidden sm:h-[96px]">
           <CourseCover seed={course.id} color={course.color} className="absolute inset-0 size-full" />
           <Popover>
             <PopoverTrigger asChild>
@@ -465,11 +466,22 @@ function CourseDetailContent() {
           </div>
         </div>
 
-        {/* Numbers strip: Stripe-style figures split by hairlines. */}
-        <div className="grid grid-cols-3 border-t border-border/70">
-          <Stat value={toDoLive} label="To do" />
-          <Stat value={missing.length} label="Missing" tone={missing.length ? "var(--danger)" : undefined} />
-          <Stat value={done} label="Done" />
+        {/* The things students come to a class page for, one tap each. */}
+        <div className="flex gap-2 overflow-x-auto border-t border-border/70 px-5 py-3 [scrollbar-width:none] sm:px-7">
+          {[
+            course.hasSyllabus && { label: "Syllabus", icon: ScrollText, onClick: () => setSyllabusOpen(true) },
+            hasMaterials && { label: "Materials", icon: BookOpen, onClick: () => setTab("materials") },
+            { label: "Updates", icon: MessageSquare, onClick: () => setTab("updates") },
+            { label: "Grades", icon: GraduationCap, onClick: () => setTab("grades") },
+            people.length > 0 && { label: "People", icon: UsersRound, onClick: () => setPeopleOpen(true) },
+          ]
+            .filter((x): x is { label: string; icon: typeof BookOpen; onClick: () => void } => !!x)
+            .map((x) => (
+              <button key={x.label} type="button" onClick={x.onClick} className="glass-control flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold text-foreground transition-transform active:scale-95">
+                <x.icon className="size-4" style={{ color: course.color }} />
+                {x.label}
+              </button>
+            ))}
         </div>
       </header>
 
@@ -717,17 +729,6 @@ function CourseDetailContent() {
           </div>
         </DialogContent>
       </Dialog>
-    </div>
-  );
-}
-
-function Stat({ value, label, tone }: { icon?: ReactNode; value: number; label: string; tone?: string }) {
-  return (
-    <div className="flex flex-col gap-1 border-l border-border/70 px-5 py-3.5 first:border-l-0 sm:px-7">
-      <span className="text-[13px] text-foreground-muted">{label}</span>
-      <span className="text-[24px] font-semibold leading-none tracking-[-0.025em] tabular-nums" style={{ color: value && tone ? tone : "var(--foreground)" }}>
-        <AnimatedNumber value={value} />
-      </span>
     </div>
   );
 }

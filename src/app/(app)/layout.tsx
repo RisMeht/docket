@@ -70,14 +70,14 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   return (
     <SwrProvider>
     <TourProvider>
-      <div className="app-frame flex h-dvh w-full overflow-hidden">
+      <div className="app-frame app-veil flex h-dvh w-full overflow-hidden">
       <ActivityPing />
       <ReferralClaim />
       <FxLayer />
         <Sidebar />
         <div className="flex min-w-0 flex-1 flex-col">
           <TopBar />
-          <main className="content-scrim flex-1 overflow-x-hidden overflow-y-auto pb-[calc(var(--tabbar-clear)+5rem)] lg:pb-0">
+          <main className="flex-1 overflow-x-hidden overflow-y-auto pb-[calc(var(--tabbar-clear)+5rem)] lg:pb-0">
             <SharedWorkspaceBar />
             <PageTransition>{children}</PageTransition>
           </main>
