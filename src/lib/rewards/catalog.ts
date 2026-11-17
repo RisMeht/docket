@@ -247,6 +247,7 @@ export const SHOP: ShopItem[] = [
   { id: "fx-supernova", kind: "effect", name: "Supernova", desc: "Given by Docket", price: 0, giftOnly: true },
   { id: "title-og", kind: "title", name: "OG", desc: "Given by Docket", price: 0, giftOnly: true },
   { id: "title-champion", kind: "title", name: "League champion", desc: "Given by Docket", price: 0, giftOnly: true },
+  { id: "title-diamond", kind: "title", name: "Diamond champion", desc: "First place in the Diamond league", price: 0, giftOnly: true },
   { id: "title-founding", kind: "title", name: "Founding member", desc: "Given by Docket", price: 0, giftOnly: true },
   // ---- Referral rewards (invite friends who stick around)
   { id: "icon-plusone", kind: "icon", name: "Plus one", desc: "Joined with a friend's invite", price: 0, giftOnly: true },

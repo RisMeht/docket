@@ -616,8 +616,16 @@ export const LEAGUES = [
 ] as const;
 
 /** How many finishers move up and down in a group of `size`. */
-export function leagueMoves(size: number, tier: number) {
-  const up = tier >= LEAGUES.length - 1 ? 0 : Math.max(1, Math.min(10, Math.ceil(size * 0.33)));
-  const down = tier === 0 || size < 8 ? 0 : Math.min(5, Math.floor(size * 0.17));
+/** Every league, lowest to highest (Diamond last). */
+export const ALL_TIERS: number[] = LEAGUES.map((l) => l.id);
+
+/** How many move up and down from a group. `ladder` is the leagues in use,
+ * lowest first (the owner can turn some off); the top one (always Diamond)
+ * has nowhere to go up, and the bottom one nowhere to go down. */
+export function leagueMoves(size: number, tier: number, ladder: number[] = ALL_TIERS) {
+  const top = ladder[ladder.length - 1] ?? LEAGUES.length - 1;
+  const bottom = ladder[0] ?? 0;
+  const up = tier >= top ? 0 : Math.max(1, Math.min(10, Math.ceil(size * 0.33)));
+  const down = tier <= bottom || size < 8 ? 0 : Math.min(5, Math.floor(size * 0.17));
   return { up, down };
 }

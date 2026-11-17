@@ -73,3 +73,53 @@ describe("settleWeek", () => {
     expect(r.last.result).toBe("stayed");
   });
 });
+
+import { DIAMOND, ladderFrom, prizeFor, snapTier, stepDown, stepUp } from "@/lib/rewards/league-rules";
+import { leagueMoves } from "@/lib/rewards/engine";
+
+describe("league ladder (owner picks which leagues are on)", () => {
+  it("always ends in Diamond, sorted, no duplicates", () => {
+    expect(ladderFrom([2, 0, 0])).toEqual([0, 2, DIAMOND]);
+    expect(ladderFrom([])).toEqual([DIAMOND]);
+    expect(ladderFrom(null)).toHaveLength(10);
+  });
+  it("moves along only the leagues that are on", () => {
+    const ladder = ladderFrom([0, 2]); // Bronze, Gold, Diamond
+    expect(stepUp(0, ladder)).toBe(2);
+    expect(stepUp(2, ladder)).toBe(DIAMOND);
+    expect(stepUp(DIAMOND, ladder)).toBe(DIAMOND);
+    expect(stepDown(DIAMOND, ladder)).toBe(2);
+    expect(stepDown(0, ladder)).toBe(0);
+    // Someone in Sapphire (3, now off) lands in Gold.
+    expect(snapTier(3, ladder)).toBe(2);
+  });
+  it("settles a week on the short ladder, Diamond can't go higher", () => {
+    const ladder = ladderFrom([0, 2]);
+    expect(settleWeek({ tier: 2, xp: 50 }, group(9), "u1", ladder).tier).toBe(DIAMOND);
+    expect(settleWeek({ tier: DIAMOND, xp: 50 }, group(9), "u1", ladder).tier).toBe(DIAMOND);
+    expect(leagueMoves(30, DIAMOND, ladder).up).toBe(0);
+    expect(leagueMoves(30, 0, ladder).down).toBe(0);
+    expect(leagueMoves(30, 2, ladder).down).toBeGreaterThan(0);
+  });
+});
+
+describe("weekly prizes", () => {
+  const ladder = ladderFrom([0, 1, 2]);
+  it("top three only, more higher up", () => {
+    expect(prizeFor(0, 4, ladder)).toBeNull();
+    expect(prizeFor(0, 1, ladder)!.gems).toBe(100);
+    expect(prizeFor(2, 1, ladder)!.gems).toBeGreaterThan(prizeFor(0, 1, ladder)!.gems);
+    expect(prizeFor(0, 2, ladder)!.gems).toBeLessThan(prizeFor(0, 1, ladder)!.gems);
+  });
+  it("Diamond first place is the big one", () => {
+    const first = prizeFor(DIAMOND, 1, ladder)!;
+    expect(first.gems).toBe(500);
+    expect(first.items).toContain("title-diamond");
+    expect(first.items).toContain("frame-crown");
+    expect(prizeFor(DIAMOND, 2, ladder)!.gems).toBe(250);
+  });
+  it("comes with the settled week only when you earned XP", () => {
+    expect(settleWeek({ tier: 0, xp: 40 }, group(9), "u1", ladder).last.prize?.gems).toBe(100);
+    expect(settleWeek({ tier: 0, xp: 0 }, group(9), "u1", ladder).last.prize).toBeNull();
+  });
+});

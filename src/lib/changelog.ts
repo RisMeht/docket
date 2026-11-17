@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.29.1";
+export const VERSION = "1.30.0";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,20 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.30.0",
+    date: "2026-11-17",
+    title: "Leagues with prizes",
+    summary: "Finish in the top three of your league for gems, and win Diamond to become the Diamond champion.",
+    highlights: [
+      { icon: "target", title: "Weekly prizes", text: "The top three in every league win gems when the week ends, more the higher your league." },
+      { icon: "sparkles", title: "Diamond champion", text: "Diamond is the top league. First place there wins 500 gems, the Diamond champion title, the Royal crown frame and two streak freezes." },
+    ],
+    items: [
+      "Your league shows this week's prizes for 1st, 2nd and 3rd, and which leagues are in play.",
+      "Last week's banner tells you what you won.",
+    ],
+  },
   {
     version: "1.29.1",
     date: "2026-11-12",

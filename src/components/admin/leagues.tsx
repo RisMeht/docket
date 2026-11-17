@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { ArrowDown, ArrowUp, Eye } from "@/components/icons";
 import { fetcher } from "@/lib/types";
 import { LEAGUES } from "@/lib/rewards/engine";
+import { DIAMOND, ladderFrom, prizeFor } from "@/lib/rewards/league-rules";
 import { cn } from "@/lib/utils";
 import { Card, Chip, Empty, Initials, timeAgo } from "@/components/admin/ui";
 
@@ -16,14 +17,16 @@ import { Card, Chip, Empty, Initials, timeAgo } from "@/components/admin/ui";
  */
 
 type Board = { tier: number; tierName: string; grp: number; up: number; down: number; members: { userId: string; name: string; xp: number; updatedAt: string }[] };
-type Data = { week: string | null; boards: Board[] };
+type Config = { tiers: number[]; prizes: boolean };
+type Data = { config: Config; week: string | null; boards: Board[] };
 
 export function LeaguesSection({ openUser }: { openUser: (id: string) => void }) {
   const { data, mutate } = useSWR<Data>("/api/admin/leagues", fetcher, { refreshInterval: 60_000 });
   const [tier, setTier] = useState<number | "all">("all");
   const [busy, setBusy] = useState<string | null>(null);
   if (!data) return <div className="h-96 animate-pulse rounded-[20px] bg-overlay-hover" />;
-  if (!data.week || !data.boards.length) return <Empty>Nobody is in a league yet. Leagues start once students with Rewards on use Docket this week.</Empty>;
+  const setup = <LeagueSetup config={data.config} onSaved={() => void mutate()} />;
+  if (!data.week || !data.boards.length) return <div className="flex flex-col gap-5">{setup}<Empty>Nobody is in a league yet. Leagues start once students with Rewards on use Docket this week.</Empty></div>;
 
   const tiers = [...new Set(data.boards.map((b) => b.tier))].sort((a, b) => b - a);
   const boards = data.boards.filter((b) => tier === "all" || b.tier === tier);
@@ -47,6 +50,7 @@ export function LeaguesSection({ openUser }: { openUser: (id: string) => void })
 
   return (
     <div className="flex flex-col gap-5">
+      {setup}
       <div className="flex flex-wrap items-center gap-2 text-[13px] text-foreground-muted">
         Week of <b className="text-foreground">{data.week}</b> · {players} players in {data.boards.length} group{data.boards.length === 1 ? "" : "s"}
         {leader && <>· top of everything: <b className="text-foreground">{leader.name}</b> with {leader.xp} XP in {leader.tierName}</>}
@@ -111,5 +115,74 @@ function Divider({ label, tone }: { label: string; tone: "good" | "bad" }) {
     <div className={cn("my-1 flex items-center gap-2 px-2 text-[10px] font-semibold uppercase tracking-[0.08em]", tone === "good" ? "text-success" : "text-danger")}>
       <span className="h-px flex-1 bg-current opacity-30" /> {label} <span className="h-px flex-1 bg-current opacity-30" />
     </div>
+  );
+}
+
+/** Which leagues are in use and whether weekly prizes are paid. Fewer leagues
+ * when there are fewer students keeps the competition real. Diamond is always
+ * on and always the top. */
+function LeagueSetup({ config, onSaved }: { config: Config; onSaved: () => void }) {
+  const [tiers, setTiers] = useState<number[]>(config.tiers);
+  const [prizes, setPrizes] = useState(config.prizes);
+  const [saving, setSaving] = useState(false);
+  const ladder = ladderFrom(tiers);
+  const dirty = ladder.join() !== ladderFrom(config.tiers).join() || prizes !== config.prizes;
+  const toggle = (id: number) => id !== DIAMOND && setTiers((cur) => (cur.includes(id) ? cur.filter((t) => t !== id) : [...cur, id]));
+
+  async function save() {
+    setSaving(true);
+    try {
+      const res = await fetch("/api/admin/leagues", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tiers: ladder, prizes }) });
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(out.error ?? "Couldn't save");
+      toast.success(out.moved ? `Saved. ${out.moved} student${out.moved === 1 ? "" : "s"} moved to a league that's on.` : "League setup saved");
+      onSaved();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Couldn't save");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Card title="League setup" action={<span className="text-[11px] text-foreground-subtle">{ladder.length} league{ladder.length === 1 ? "" : "s"} in use</span>}>
+      <p className="text-[13px] text-foreground-muted">Turn leagues off when there aren&apos;t many students, so everyone still has someone to beat. Diamond is always on and always the top league. Turning one off moves its students down to the nearest league that&apos;s on.</p>
+      <div className="mt-3 flex flex-wrap gap-1.5">
+        {LEAGUES.map((l) => {
+          const on = ladder.includes(l.id);
+          const locked = l.id === DIAMOND;
+          return (
+            <button key={l.id} type="button" onClick={() => toggle(l.id)} disabled={locked} aria-pressed={on} title={locked ? "Diamond is always the top league" : on ? "Turn off" : "Turn on"} className={cn("flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-semibold transition-colors", on ? "bg-foreground text-background" : "bg-overlay-hover text-foreground-subtle line-through", locked && "cursor-default")}>
+              <span className="size-2.5 rounded-full" style={{ background: `linear-gradient(135deg, ${l.from}, ${l.to})` }} />
+              {l.name}{locked ? " (top)" : ""}
+            </button>
+          );
+        })}
+      </div>
+      <p className="mt-2 text-[12px] text-foreground-subtle">Ladder: {ladder.map((id) => LEAGUES[id].name).join(" → ")}</p>
+
+      <label className="mt-4 flex items-center gap-3 text-[13px] font-semibold text-foreground">
+        <input type="checkbox" checked={prizes} onChange={(e) => setPrizes(e.target.checked)} className="size-4 accent-[var(--accent)]" />
+        Weekly prizes for the top 3 in every league
+      </label>
+      <div className={cn("mt-2 grid gap-1 text-[12px] text-foreground-muted sm:grid-cols-2", !prizes && "opacity-50")}>
+        {[...ladder].reverse().map((id) => {
+          const p = [1, 2, 3].map((r) => prizeFor(id, r, ladder)!);
+          return (
+            <p key={id}>
+              <b className="text-foreground">{LEAGUES[id].name}:</b> {p.map((x, i) => `${["1st", "2nd", "3rd"][i]} ${x.gems}`).join(" · ")} gems
+              {id === DIAMOND ? " · 1st also gets the Diamond champion title, the Royal crown frame and 2 streak freezes" : ""}
+            </p>
+          );
+        })}
+      </div>
+      <p className="mt-2 text-[11px] text-foreground-subtle">Paid once when each week rolls over, to students who earned League XP that week. Nothing is created in the database until you save here.</p>
+
+      <div className="mt-4 flex justify-end">
+        <button type="button" onClick={() => void save()} disabled={!dirty || saving} className="h-9 rounded-full bg-accent px-5 text-[13px] font-semibold text-accent-foreground disabled:opacity-40">
+          {saving ? "Saving…" : "Save league setup"}
+        </button>
+      </div>
+    </Card>
   );
 }
