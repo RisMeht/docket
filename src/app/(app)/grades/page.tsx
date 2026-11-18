@@ -19,7 +19,6 @@ import { useCourses, useAssignments, useAllSubmissions } from "@/lib/hooks";
 import useSWR from "swr";
 import { fetcher } from "@/lib/types";
 import { StaggerGroup, StaggerItem } from "@/components/motion/stagger";
-import { AnimatedNumber } from "@/components/motion/animated-number";
 import { PageHeading } from "@/components/page-heading";
 import { useLastDefined } from "@/lib/use-last-defined";
 import type { AssignmentDTO } from "@/lib/types";
@@ -133,56 +132,47 @@ export default function GradesPage() {
         <StaggerGroup className="mt-4 flex flex-col gap-4">
           {/* The one number that matters, at a glance. */}
           <StaggerItem>
-            <section className="glass flex flex-col gap-5 rounded-[var(--radius-xl)] p-5 sm:flex-row sm:items-center sm:gap-8 sm:p-7">
-              <div className="flex items-center gap-5">
-                <ScoreRing score={average} />
-                <div className="min-w-0">
-                  <p className="text-[13px] font-semibold uppercase tracking-[0.06em] text-foreground-subtle">Overall</p>
-                  {average != null ? (
-                    <>
-                      <p className={cn("mt-1 text-[34px] font-bold leading-none tracking-[-0.03em] tabular-nums", calmInk(average))} style={{ color: gradeColor(average) }}>
-                        {letterFromScore(average)}
-                      </p>
-                      <p className="mt-1.5 text-[14px] text-foreground-muted">
-                        <span className="font-semibold tabular-nums text-foreground">{average.toFixed(1)}%</span> average
-                      </p>
-                      {/* The one thing worth knowing: where you're lowest. */}
-                      {lowest && (
-                        <button type="button" onClick={() => router.push(`/courses/${lowest.id}?tab=grades`)} className="mt-2 flex items-center gap-1.5 text-left text-[13px] text-foreground-muted transition-colors hover:text-foreground">
-                          <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: lowest.color }} />
-                          <span>
-                            Lowest: <span className="font-semibold text-foreground">{lowest.courseCode ?? lowest.name}</span> at{" "}
-                            <span className={cn("font-semibold tabular-nums", (lowest.currentScore ?? 100) < 80 ? "text-danger" : "text-foreground")}>{(lowest.currentScore ?? 0).toFixed(1)}%</span>
-                          </span>
-                        </button>
-                      )}
-                    </>
-                  ) : (
-                    <p className="mt-1 max-w-[16rem] text-[15px] leading-snug text-foreground-muted">Your average shows up once a class has a grade.</p>
-                  )}
-                </div>
+            {/* The term in one band: your overall, GPA, where you're lowest,
+                and what came back this week. */}
+            <section className="glass grid grid-cols-3 overflow-hidden rounded-[var(--radius-xl)] md:grid-cols-[minmax(0,1.3fr)_repeat(3,minmax(0,1fr))]">
+              <div className="col-span-3 flex items-center gap-4 p-5 md:col-span-1 sm:p-6">
+                {average != null ? (
+                  <>
+                    <span className={cn("text-[52px] font-semibold leading-none tracking-[-0.04em]", calmInk(average))} style={{ color: gradeColor(average) }}>{letterFromScore(average)}</span>
+                    <span className="min-w-0">
+                      <span className="block text-[13px] font-semibold text-foreground-muted">Overall</span>
+                      <span className="block text-[20px] font-semibold tabular-nums tracking-[-0.02em] text-foreground">{average.toFixed(1)}%</span>
+                      <span className="block text-[12px] text-foreground-subtle">Average of {scored.length} class{scored.length === 1 ? "" : "es"}</span>
+                    </span>
+                  </>
+                ) : (
+                  <p className="text-[15px] leading-snug text-foreground-muted">Your average shows up once a class has a grade.</p>
+                )}
               </div>
-              <dl className="grid grid-cols-3 gap-2 sm:ml-auto sm:min-w-[340px]">
-                <Stat label="GPA" value={gpa != null ? gpa.toFixed(2) : "–"} hint="Unweighted" />
-                <Stat label="Graded" value={`${scored.length}/${active.length}`} hint="Classes" />
-                <Stat label="This week" value={String(backThisWeek)} hint={backThisWeek === 1 ? "Grade back" : "Grades back"} />
-              </dl>
+              <BandStat className="max-md:border-t md:border-l" label="GPA" value={gpa != null ? gpa.toFixed(2) : "–"} hint="Unweighted" />
+              {lowest ? (
+                <button type="button" onClick={() => router.push(`/courses/${lowest.id}?tab=grades`)} className="flex min-w-0 flex-col justify-center border-l border-[var(--hairline)] p-4 text-left transition-colors hover:bg-overlay-hover max-md:border-t sm:p-6">
+                  <span className="text-[13px] font-semibold text-foreground-muted">Lowest</span>
+                  <span className={cn("mt-1 text-[20px] sm:text-[24px] font-semibold leading-none tabular-nums tracking-[-0.02em]", (lowest.currentScore ?? 100) < 80 ? "text-danger" : "text-foreground")}>{(lowest.currentScore ?? 0).toFixed(1)}%</span>
+                  <span className="mt-1 flex min-w-0 items-center gap-1.5 text-[12px] text-foreground-subtle">
+                    <span aria-hidden className="size-1.5 shrink-0 rounded-full" style={{ background: lowest.color }} />
+                    <span className="truncate">{lowest.courseCode ?? lowest.name}</span>
+                  </span>
+                </button>
+              ) : (
+                <BandStat className="border-l max-md:border-t" label="Graded" value={`${scored.length}/${active.length}`} hint="Classes" />
+              )}
+              <BandStat className="border-l max-md:border-t" label="This week" value={String(backThisWeek)} hint={backThisWeek === 1 ? "Grade back" : "Grades back"} />
             </section>
           </StaggerItem>
 
-          {/* AI: where every class is heading, one read for the whole term. */}
-          {active.length > 0 && (
-            <StaggerItem>
-              <AiGradesOverview courses={active} onOpen={(id) => router.push(`/courses/${id}?tab=grades`)} />
-            </StaggerItem>
-          )}
 
           <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
             {/* Every class in one list, always in the same place. Tap to see its grades. */}
             <StaggerItem>
               <section className="glass overflow-hidden rounded-[var(--radius-lg)]">
                 <header className="flex items-baseline justify-between px-5 pb-2 pt-4">
-                  <h2 className="text-[17px] font-bold tracking-[-0.01em] text-foreground">Classes</h2>
+                  <h2 className="text-[17px] font-bold tracking-[-0.01em] text-foreground">Report card</h2>
                   <span className="text-[12px] text-foreground-subtle">Tap a class to see every grade</span>
                 </header>
                 <ul className="divide-y divide-border/70">
@@ -222,8 +212,9 @@ export default function GradesPage() {
                                   {latest ? <>Latest: {latest.name} <span className={cn("font-semibold tabular-nums", calmInk(pct(latest)))} style={{ color: gradeColor(pct(latest)) }}>{Math.round(pct(latest)!)}%</span></> : `${graded.length} graded`}
                                 </span>
                               </span>
+                              {score != null && <GradeScale score={score} color={c.color} />}
                               {grade || score != null ? (
-                                <span className="flex shrink-0 flex-col items-end">
+                                <span className="flex w-14 shrink-0 flex-col items-end">
                                   <span className={cn("text-[24px] font-bold leading-none tracking-[-0.02em] tabular-nums", calmInk(score ?? null))} style={{ color }}>{grade ?? `${Math.round(score!)}%`}</span>
                                   {score != null && grade && <span className="mt-1 text-[12px] font-medium tabular-nums text-foreground-subtle">{score.toFixed(1)}%</span>}
                                 </span>
@@ -311,6 +302,13 @@ export default function GradesPage() {
               </section>
             </StaggerItem>
           </div>
+
+          {/* AI: where every class is heading, one read for the whole term. */}
+          {active.length > 0 && (
+            <StaggerItem>
+              <AiGradesOverview courses={active} onOpen={(id) => router.push(`/courses/${id}?tab=grades`)} />
+            </StaggerItem>
+          )}
         </StaggerGroup>
       )}
       {(() => {
@@ -321,51 +319,35 @@ export default function GradesPage() {
   );
 }
 
-/** The overall average as a ring that fills up, like Activity rings. */
-function ScoreRing({ score }: { score: number | null }) {
-  const r = 42;
-  const len = 2 * Math.PI * r;
-  const color = gradeColor(score);
-  return (
-    <div className="relative size-[104px] shrink-0">
-      <svg viewBox="0 0 100 100" className="size-full -rotate-90">
-        <circle cx="50" cy="50" r={r} fill="none" stroke="var(--overlay-hover-strong)" strokeWidth="9" />
-        {score != null && (
-          <motion.circle
-            cx="50"
-            cy="50"
-            r={r}
-            fill="none"
-            stroke={color}
-            strokeWidth="9"
-            strokeLinecap="round"
-            strokeDasharray={len}
-            initial={{ strokeDashoffset: len }}
-            animate={{ strokeDashoffset: len * (1 - Math.min(1, score / 100)) }}
-            transition={{ duration: 1, ease: EASE, delay: 0.1 }}
-          />
-        )}
-      </svg>
-      <span className="absolute inset-0 flex items-center justify-center text-[20px] font-bold tabular-nums tracking-[-0.02em] text-foreground">
-        {score != null ? <><AnimatedNumber value={Math.round(score)} />%</> : <GraduationCap className="size-7 text-foreground-subtle" />}
-      </span>
-    </div>
-  );
-}
 
 /** Grades that are fine read in ink; color stays only on the ones that
  * need attention (under 80%). */
 const calmInk = (score: number | null | undefined) => (score != null && score >= 80 ? "!text-foreground" : "");
 
-function Stat({ label, value, hint }: { label: string; value: string; hint: string }) {
+/** Where a class sits on one shared scale (60 to 100), with the letter
+ * lines marked, so the report card reads at a glance. */
+function GradeScale({ score, color }: { score: number; color: string }) {
+  const at = (v: number) => `${Math.max(0, Math.min(100, ((v - 60) / 40) * 100))}%`;
   return (
-    <div className="py-1 pl-4 shadow-[inset_1px_0_0_var(--hairline)]">
-      <dt className="text-[12px] font-semibold text-foreground-subtle">{label}</dt>
-      <dd className="mt-1 text-[22px] font-bold leading-none tracking-[-0.02em] tabular-nums text-foreground">{value}</dd>
-      <dd className="mt-1 text-[11px] text-foreground-subtle">{hint}</dd>
+    <span aria-hidden className="relative hidden h-2 w-32 shrink-0 rounded-full bg-overlay-hover-strong sm:block lg:w-40">
+      {[70, 80, 90].map((t) => <span key={t} className="absolute inset-y-0 w-px bg-background/80" style={{ left: at(t) }} />)}
+      <span className="absolute inset-y-0 left-0 rounded-full opacity-80" style={{ width: at(score), background: color }} />
+      <span className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-background" style={{ left: at(score), background: color }} />
+    </span>
+  );
+}
+
+/** One figure in the term band. */
+function BandStat({ label, value, hint, className }: { label: string; value: string; hint: string; className?: string }) {
+  return (
+    <div className={cn("flex min-w-0 flex-col justify-center border-[var(--hairline)] p-4 sm:p-6", className)}>
+      <span className="text-[13px] font-semibold text-foreground-muted">{label}</span>
+      <span className="mt-1 text-[20px] sm:text-[24px] font-semibold leading-none tabular-nums tracking-[-0.02em] text-foreground">{value}</span>
+      <span className="mt-1 text-[12px] text-foreground-subtle">{hint}</span>
     </div>
   );
 }
+
 
 /** One graded assignment: name, a small bar for how it went, the score. */
 function GradeRow({ a, rubricPoints }: { a: AssignmentDTO; rubricPoints: number | null }) {

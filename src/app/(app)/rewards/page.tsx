@@ -115,7 +115,7 @@ function Rewards() {
             {section !== "overview" && <p className="truncate text-[13px] font-medium text-foreground-muted">Level {p.level} · {p.levelTitle} · {p.levelTo - p.earned} XP to level {p.level + 1}</p>}
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
-            <button type="button" onClick={() => setTab("shop")} aria-label={`${r.balance} gems. Open the Shop`} className="hover-surface flex min-h-10 items-center gap-1.5 rounded-full bg-accent-soft px-3">
+            <button type="button" onClick={() => setTab("shop")} aria-label={`${r.balance} gems. Open the Shop`} className={cn("hover-surface flex min-h-10 items-center gap-1.5 rounded-full bg-accent-soft px-3", section === "overview" && "md:hidden")}>
               <Gem className="size-[18px]" />
               <span className="text-[16px] font-semibold tabular-nums text-foreground"><AnimatedNumber value={r.balance} /></span>
             </button>
