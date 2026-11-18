@@ -22,7 +22,7 @@ import { DEFAULT_DISPLAY, useDisplayPreferences } from "@/lib/display-prefs";
 import { useDashboardWidgets } from "@/lib/dashboard-widgets";
 import { cn } from "@/lib/utils";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
-import { ACCENT_SWATCHES, getAccent, getStill, setAccent, setStill } from "@/lib/appearance-prefs";
+import { ACCENT_SWATCHES, getAccent, getStill, getUiStyle, setAccent, setStill, setUiStyle, type UiStyle } from "@/lib/appearance-prefs";
 
 const SCENE_GROUPS = [
   { name: "Minimal", note: "Quiet textures and open space." },
@@ -356,6 +356,7 @@ export function CustomizeDashboardDialog({
               <DisplayControls value={display} update={updateDisplay} />
             ) : (
               <div className="flex flex-col gap-7">
+                <TodayLayoutChoice />
                 <Group title="Cards beside your week" hint={`${shownWidgets} of ${WIDGET_ROWS.length} showing`}>
                   <div className="divide-y divide-border/70 overflow-hidden rounded-[18px] border border-border">
                     {WIDGET_ROWS.map((row) => {
@@ -412,12 +413,33 @@ function Group({ title, hint, children }: { title: string; hint?: string; childr
 function AccentAndMotion() {
   const [accent, setAccentState] = useState<string | null>(() => (typeof window === "undefined" ? null : getAccent()));
   const [still, setStillState] = useState(() => (typeof window === "undefined" ? false : getStill()));
+  const [uiStyle, setUiStyleState] = useState<UiStyle>(() => (typeof window === "undefined" ? "original" : getUiStyle()));
   const pick = (hex: string | null) => {
     setAccent(hex);
     setAccentState(hex);
   };
+  const pickStyle = (v: UiStyle) => {
+    setUiStyle(v);
+    setUiStyleState(v);
+  };
   return (
     <>
+      <Group title="Style" hint="Refined is calmer: matte glass, quieter color and less on screen at once.">
+        <div className="grid grid-cols-2 gap-2.5">
+          <PictureChoice on={uiStyle === "original"} label="Original" onPick={() => pickStyle("original")}>
+            <span className="flex flex-col gap-1.5">
+              <span className="h-4 rounded-[7px] bg-white/80 shadow-[inset_0_1px_0_white,0_3px_8px_-3px_rgba(0,0,0,0.25)] ring-1 ring-white/70" />
+              <span className="flex h-4 items-center gap-1 rounded-[7px] bg-white/70 px-1.5 shadow-[inset_0_1px_0_white,0_3px_8px_-3px_rgba(0,0,0,0.25)]"><span className="h-2.5 w-[3px] rounded-full bg-accent" /><span className="h-1 w-3/5 rounded-full bg-foreground/25" /></span>
+            </span>
+          </PictureChoice>
+          <PictureChoice on={uiStyle === "refined"} label="Refined" onPick={() => pickStyle("refined")}>
+            <span className="flex flex-col gap-1.5">
+              <span className="h-4 rounded-[5px] bg-white/85 ring-1 ring-foreground/10" />
+              <span className="flex h-4 items-center gap-1 rounded-[5px] bg-white/85 px-1.5 ring-1 ring-foreground/10"><span className="size-1.5 rounded-full bg-accent" /><span className="h-1 w-3/5 rounded-full bg-foreground/25" /></span>
+            </span>
+          </PictureChoice>
+        </div>
+      </Group>
       <Group title="Accent color" hint="Buttons, highlights and the selection pill.">
         <div className="flex flex-wrap items-center gap-2.5">
           <button
@@ -468,6 +490,38 @@ function AccentAndMotion() {
         />
       </label>
     </>
+  );
+}
+
+/** New (your week in one card) or Classic (the old tabs). Same setting as
+ * the switch on Today itself. */
+function TodayLayoutChoice() {
+  const [view, setView] = useState<"card" | "classic">(() => {
+    try {
+      return localStorage.getItem("docket-today-view") === "classic" ? "classic" : "card";
+    } catch {
+      return "card";
+    }
+  });
+  const pick = (next: "card" | "classic") => {
+    setView(next);
+    try { localStorage.setItem("docket-today-view", next); } catch {}
+    window.dispatchEvent(new CustomEvent("docket:today-view", { detail: next }));
+  };
+  return (
+    <Group title="Layout" hint="How your week shows on Today.">
+      <div className="grid grid-cols-2 gap-2.5">
+        <PictureChoice on={view === "card"} label="New" onPick={() => pick("card")}>
+          <MiniRows gap={4} h={14} radius={6} />
+        </PictureChoice>
+        <PictureChoice on={view === "classic"} label="Classic tabs" onPick={() => pick("classic")}>
+          <span className="flex flex-col gap-1.5">
+            <span className="flex gap-1">{[0, 1, 2, 3].map((i) => <span key={i} className={cn("h-2.5 flex-1 rounded-full", i === 0 ? "bg-foreground/35" : "bg-foreground/12")} />)}</span>
+            <MiniRows gap={3} h={11} radius={5} />
+          </span>
+        </PictureChoice>
+      </div>
+    </Group>
   );
 }
 

@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.30.1";
+export const VERSION = "1.31.0";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,21 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "1.31.0",
+    date: "2026-11-17",
+    title: "Try the Refined style",
+    summary: "A calmer Docket: same scenes and glass, with less on screen at once. Turn it on in Customize, under Appearance.",
+    highlights: [
+      { icon: "palette", title: "Matte glass", text: "Panels are frosted without the shine, glow and heavy shadows, so your work stands out instead of the frames." },
+      { icon: "layers", title: "Less at once", text: "Today shows one reminder at a time, your level lives in the top bar instead of twice, and class colors are small dots instead of bars." },
+    ],
+    items: [
+      "Grades that are fine read in plain ink. Color is saved for the ones that need you.",
+      "The New and Classic Today layouts are also in Customize, under Today.",
+      "Switch back to Original any time.",
+    ],
+  },
   {
     version: "1.30.1",
     date: "2026-11-17",

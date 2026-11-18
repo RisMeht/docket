@@ -135,7 +135,7 @@ export const AssignmentRow = memo(function AssignmentRow({ assignment, timezone,
         onPointerDown={() => preloadAssignmentDescription(assignment.id)}
       >
         <span
-          className="absolute inset-y-2 left-1 w-[3px] rounded-full opacity-70 transition-opacity group-hover:opacity-100"
+          className="absolute inset-y-2 left-1 w-[3px] rounded-full opacity-70 transition-opacity group-hover:opacity-100 refined:hidden"
           style={{ background: isDone ? "var(--foreground-subtle)" : assignment.course.color }}
         />
         
@@ -147,6 +147,7 @@ export const AssignmentRow = memo(function AssignmentRow({ assignment, timezone,
             <span className={cn("strike-draw", isDone && "is-struck")}>{assignment.name}</span>
           </p>
           <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[13px] text-foreground-muted">
+            <span aria-hidden="true" className="hidden size-1.5 shrink-0 rounded-full refined:inline-block" style={{ background: isDone ? "var(--foreground-subtle)" : assignment.course.color }} />
             <span className="truncate">{assignment.course.courseCode ?? assignment.course.name}</span>
             {!compact && assignment.dueAt && (
               <>

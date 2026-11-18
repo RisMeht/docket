@@ -58,3 +58,28 @@ export function setStill(still: boolean) {
   document.documentElement.toggleAttribute("data-still", still);
   saveLookSoon();
 }
+
+/** The overall style: "original" (the full liquid glass) or "refined"
+ * (matte glass, quieter color, less on screen). Kept in this browser. */
+export const STYLE_KEY = "docket-style";
+export type UiStyle = "original" | "refined";
+
+export function getUiStyle(): UiStyle {
+  try {
+    return localStorage.getItem(STYLE_KEY) === "refined" ? "refined" : "original";
+  } catch {
+    return "original";
+  }
+}
+
+export function setUiStyle(style: UiStyle) {
+  try {
+    if (style === "refined") localStorage.setItem(STYLE_KEY, "refined");
+    else localStorage.removeItem(STYLE_KEY);
+  } catch {}
+  const root = document.documentElement;
+  root.classList.add("theme-switching");
+  if (style === "refined") root.setAttribute("data-style", "refined");
+  else root.removeAttribute("data-style");
+  requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove("theme-switching")));
+}

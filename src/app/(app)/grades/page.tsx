@@ -137,7 +137,7 @@ export default function GradesPage() {
                   <p className="text-[13px] font-semibold uppercase tracking-[0.06em] text-foreground-subtle">Overall</p>
                   {average != null ? (
                     <>
-                      <p className="mt-1 text-[34px] font-bold leading-none tracking-[-0.03em] tabular-nums" style={{ color: gradeColor(average) }}>
+                      <p className={cn("mt-1 text-[34px] font-bold leading-none tracking-[-0.03em] tabular-nums", calmInk(average))} style={{ color: gradeColor(average) }}>
                         {letterFromScore(average)}
                       </p>
                       <p className="mt-1.5 text-[14px] text-foreground-muted">
@@ -192,7 +192,8 @@ export default function GradesPage() {
                       <li key={c.id}>
                         {waiting ? (
                           <Link href={`/courses/${c.id}`} className="flex min-h-[68px] items-center gap-3.5 px-5 py-3 transition-colors hover:bg-overlay-hover">
-                            <span className="h-9 w-1 shrink-0 rounded-full opacity-60" style={{ background: c.color }} />
+                            <span className="h-9 w-1 shrink-0 rounded-full opacity-60 refined:hidden" style={{ background: c.color }} />
+                            <span aria-hidden className="hidden size-2 shrink-0 rounded-full opacity-60 refined:block" style={{ background: c.color }} />
                             <span className="min-w-0 flex-1">
                               <span className="block break-words text-[15px] font-semibold text-foreground">{c.courseCode ?? c.name}</span>
                               <span className="block text-[13px] text-foreground-subtle">No grades posted yet</span>
@@ -202,16 +203,17 @@ export default function GradesPage() {
                         ) : (
                           <>
                             <button type="button" onClick={toggle} aria-expanded={open} className="flex min-h-[68px] w-full items-center gap-3.5 px-5 py-3 text-left transition-colors hover:bg-overlay-hover">
-                              <span className="h-9 w-1 shrink-0 rounded-full" style={{ background: c.color }} />
+                              <span className="h-9 w-1 shrink-0 rounded-full refined:hidden" style={{ background: c.color }} />
+                              <span aria-hidden className="hidden size-2 shrink-0 rounded-full refined:block" style={{ background: c.color }} />
                               <span className="min-w-0 flex-1">
                                 <span className="block break-words text-[15px] font-semibold text-foreground">{c.courseCode ?? c.name}</span>
                                 <span className="block break-words text-[13px] text-foreground-muted">
-                                  {latest ? <>Latest: {latest.name} <span className="font-semibold tabular-nums" style={{ color: gradeColor(pct(latest)) }}>{Math.round(pct(latest)!)}%</span></> : `${graded.length} graded`}
+                                  {latest ? <>Latest: {latest.name} <span className={cn("font-semibold tabular-nums", calmInk(pct(latest)))} style={{ color: gradeColor(pct(latest)) }}>{Math.round(pct(latest)!)}%</span></> : `${graded.length} graded`}
                                 </span>
                               </span>
                               {grade || score != null ? (
                                 <span className="flex shrink-0 flex-col items-end">
-                                  <span className="text-[24px] font-bold leading-none tracking-[-0.02em] tabular-nums" style={{ color }}>{grade ?? `${Math.round(score!)}%`}</span>
+                                  <span className={cn("text-[24px] font-bold leading-none tracking-[-0.02em] tabular-nums", calmInk(score ?? null))} style={{ color }}>{grade ?? `${Math.round(score!)}%`}</span>
                                   {score != null && grade && <span className="mt-1 text-[12px] font-medium tabular-nums text-foreground-subtle">{score.toFixed(1)}%</span>}
                                 </span>
                               ) : (
@@ -340,9 +342,13 @@ function ScoreRing({ score }: { score: number | null }) {
   );
 }
 
+/** Refined style: grades that are fine read in ink; color stays only on
+ * the ones that need attention (under 80%). */
+const calmInk = (score: number | null | undefined) => (score != null && score >= 80 ? "refined:!text-foreground" : "");
+
 function Stat({ label, value, hint }: { label: string; value: string; hint: string }) {
   return (
-    <div className="rounded-[16px] bg-overlay-hover/70 px-3 py-3">
+    <div className="rounded-[16px] bg-overlay-hover/70 px-3 py-3 refined:rounded-none refined:bg-transparent refined:py-1 refined:pl-4 refined:shadow-[inset_1px_0_0_var(--refined-line)]">
       <dt className="text-[12px] font-semibold text-foreground-subtle">{label}</dt>
       <dd className="mt-1 text-[22px] font-bold leading-none tracking-[-0.02em] tabular-nums text-foreground">{value}</dd>
       <dd className="mt-1 text-[11px] text-foreground-subtle">{hint}</dd>

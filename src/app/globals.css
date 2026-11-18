@@ -3,6 +3,8 @@
    computer's setting: a Mac in dark mode with Docket in light mode was
    getting pale "dark mode" text on light surfaces. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+/* `refined:` applies only in the Refined style (Customize > Appearance). */
+@custom-variant refined (&:where([data-style="refined"] *));
 
 /* ============================================================
    Theme tokens. Light is the default (no attribute needed);
@@ -5796,3 +5798,82 @@ html[data-perf="lite"] .animate-pulse.bg-overlay-hover { -webkit-backdrop-filter
    still sees the scene. */
 .app-veil { background: color-mix(in srgb, var(--surface-glass) 34%, transparent); }
 :root[data-theme="dark"] .app-veil { background: color-mix(in srgb, var(--surface-glass) 26%, transparent); }
+
+
+/* ============================================================
+   Refined style (Customize > Appearance > Style). One calm planner:
+   the scene stays and the glass stays, but the glass is matte (no
+   shine streaks, rims or drop shadows), corners are tighter, buttons
+   are flat, labels are sentence case and color is kept for what
+   needs you. Everything here is scoped to html[data-style="refined"],
+   so the Original style is untouched. !important is used because the
+   material and scene rules above are very specific.
+   ============================================================ */
+html[data-style="refined"] {
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --refined-line: color-mix(in srgb, var(--foreground) 8%, transparent);
+  --refined-lift: 0 1px 2px rgb(15 23 42 / 0.04);
+}
+html[data-style="refined"][data-theme="dark"] {
+  --refined-line: rgb(255 255 255 / 0.08);
+  --refined-lift: 0 1px 2px rgb(0 0 0 / 0.3);
+}
+/* Panels: frosted, opaque enough to read, one hairline, no gloss. */
+html[data-style="refined"] .app-frame :is(.glass, .reward-glass) {
+  background: color-mix(in srgb, var(--surface-glass) 92%, var(--surface)) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(1.2) !important;
+  backdrop-filter: blur(24px) saturate(1.2) !important;
+  border: 1px solid var(--refined-line) !important;
+  box-shadow: var(--refined-lift) !important;
+}
+html[data-style="refined"] .app-frame :is(.glass, .reward-glass) :is(.glass, .reward-glass) {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  box-shadow: none !important;
+}
+html[data-style="refined"] :is(.glass, .glass-control, .glass-tint, .glass-switch, .glass-check)::before,
+html[data-style="refined"] :is(.glass, .glass-control, .glass-tint, .glass-switch, .glass-check)::after {
+  display: none !important;
+}
+/* Top bar and sidebar: the same matte glass, a touch lighter. */
+html[data-style="refined"] .app-frame .material-chrome {
+  background: color-mix(in srgb, var(--surface-glass) 80%, transparent) !important;
+}
+/* Controls: a flat chip with a hairline, no bevel. */
+html[data-style="refined"] .glass-control {
+  background: color-mix(in srgb, var(--surface) 55%, transparent) !important;
+  box-shadow: inset 0 0 0 1px var(--refined-line) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html[data-style="refined"] .glass-field {
+  background: color-mix(in srgb, var(--surface) 60%, transparent) !important;
+  box-shadow: inset 0 0 0 1px var(--refined-line) !important;
+}
+html[data-style="refined"] .search-trigger { box-shadow: inset 0 0 0 1px var(--refined-line) !important; --tw-ring-shadow: 0 0 #0000 !important; }
+/* Primary buttons and switches: one flat accent, no glow. */
+html[data-style="refined"] :is(.glass-tint, .glass-switch[data-state="checked"], .glass-check[data-state="checked"]) {
+  background: var(--accent) !important;
+  box-shadow: none !important;
+}
+html[data-style="refined"] .glass-thumb { background: #fff !important; box-shadow: 0 1px 2px rgb(0 0 0 / 0.2) !important; }
+/* No decorative light blobs behind cards. */
+html[data-style="refined"] .app-frame :is(.blur-3xl, .blur-2xl)[aria-hidden] { display: none !important; }
+/* Labels read as words, not shouting. */
+html[data-style="refined"] .app-frame .uppercase { text-transform: none !important; letter-spacing: 0 !important; }
+/* Calmer weight: bold becomes semibold; headings tighten. */
+html[data-style="refined"] .app-frame :is(.font-bold, .font-extrabold) { font-weight: 600 !important; }
+html[data-style="refined"] .app-frame main h1 { letter-spacing: -0.022em; }
+/* Tabs and segmented controls: the selected pill is a plain surface. */
+html[data-style="refined"] .app-frame [role="tablist"] { box-shadow: inset 0 0 0 1px var(--refined-line) !important; }
+/* Selected tab, segment and sidebar row: a plain chip, not a lit lens. */
+:root[data-style="refined"] {
+  --lens-fill: color-mix(in srgb, var(--surface) 88%, transparent);
+  --lens-shadow: 0 0 0 1px var(--refined-line), 0 1px 2px rgb(15 23 42 / 0.05);
+}
+:root[data-style="refined"][data-theme="dark"] {
+  --lens-fill: rgb(255 255 255 / 0.1);
+  --lens-shadow: 0 0 0 1px rgb(255 255 255 / 0.06);
+}

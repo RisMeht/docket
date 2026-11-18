@@ -65,13 +65,13 @@ export function CanvasHealthAlert() {
           initial={{ opacity: 0, y: -6 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: MOTION.content / 1000, ease: CALM_EASE }}
-          className="relative overflow-hidden rounded-[var(--radius-xl)] border border-danger/30 bg-danger/10 p-5 backdrop-blur-md">
+          className="relative overflow-hidden rounded-[var(--radius-xl)] border border-danger/30 bg-danger/10 p-5 backdrop-blur-md refined:border-[var(--refined-line)] refined:bg-[color-mix(in_srgb,var(--surface-glass)_92%,var(--surface))] refined:px-5 refined:py-4">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-        <span className="flex size-12 shrink-0 items-center justify-center rounded-[16px] bg-danger text-white shadow-md">
+        <span className="flex size-12 shrink-0 items-center justify-center rounded-[16px] bg-danger text-white shadow-md refined:size-10 refined:rounded-full refined:bg-danger-soft refined:text-danger refined:shadow-none refined:max-sm:hidden">
           {tokenProblem ? <KeyRound className="size-6" /> : <AlertTriangle className="size-6" />}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[18px] font-semibold tracking-tight text-foreground">
+          <p className="text-[18px] font-semibold tracking-tight text-foreground refined:text-[16px]">
             {tokenProblem ? "Your Canvas token expired, so assignments aren't syncing" : stale ? "Canvas hasn't synced in over a day" : "Canvas isn't syncing"}
           </p>
           <p className="mt-0.5 text-[14px] text-foreground-muted">
@@ -86,7 +86,7 @@ export function CanvasHealthAlert() {
               {retrying ? <Loader2 className="size-4 animate-spin" /> : <RefreshCw className="size-4" />} Try again
             </button>
           )}
-          <Link href="/settings?tab=connections" className="flex h-10 items-center rounded-full bg-danger px-5 text-[14px] font-semibold text-white shadow-md transition-[filter] hover:brightness-110">
+          <Link href="/settings?tab=connections" className="flex h-10 items-center rounded-full bg-danger px-5 text-[14px] font-semibold text-white shadow-md transition-[filter] hover:brightness-110 refined:bg-foreground refined:text-background refined:shadow-none">
             {tokenProblem ? "Reconnect Canvas" : "Open Settings"}
           </Link>
         </div>

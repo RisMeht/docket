@@ -99,6 +99,16 @@ export default function TodayPage() {
     setView(next);
     try { localStorage.setItem("docket-today-view", next); } catch {}
   }
+  // Customize > Today can switch the layout too (it's tucked away there in
+  // the Refined style).
+  useEffect(() => {
+    const onPick = (e: Event) => {
+      const next = (e as CustomEvent<"card" | "classic">).detail;
+      if (next === "card" || next === "classic") setView(next);
+    };
+    window.addEventListener("docket:today-view", onPick);
+    return () => window.removeEventListener("docket:today-view", onPick);
+  }, []);
   const [groupBy, setGroupBy] = useState<"date" | "class">(() => {
     try {
       return localStorage.getItem("docket-everything-by") === "class" ? "class" : "date";
@@ -606,11 +616,11 @@ export default function TodayPage() {
               <StatTile value={completedThisWeekCount} label="done" onClick={() => setTab("completed")} />
             </div>
           ) : undefined}
-          aside={<GreetingProgress />}
+          aside={<div className="refined:hidden"><GreetingProgress /></div>}
           actions={<><PlanTomorrowTrigger /><ShareWeekButton /><button onClick={() => openUi("customize-today")} aria-label="Customize Today" title="Customize" className="glass-control flex size-9 items-center justify-center rounded-full text-foreground-muted transition-colors hover:text-foreground"><SlidersHorizontal className="size-4" /></button></>}
         />
         <UpNext />
-        <div className="mt-4 flex flex-col gap-3 empty:hidden">
+        <div className="mt-4 flex flex-col gap-3 empty:hidden refined:[&>*~*]:hidden">
           <CanvasHealthAlert /><InstallPrompt /><PushPrompt /><InvitePrompt />
         </div>
 {view === "classic" ? (
@@ -926,7 +936,7 @@ function ClassicDayHeader({ title, date, count, highlight, color }: { title: str
 /** New (one card with your week) or Classic (the old tabs). */
 function ViewSwitch({ view, onChange }: { view: "card" | "classic"; onChange: (v: "card" | "classic") => void }) {
   return (
-    <div role="radiogroup" aria-label="Today layout" className="glass-control flex shrink-0 items-center rounded-full p-1 text-[12px] font-semibold">
+    <div role="radiogroup" aria-label="Today layout" className="glass-control flex shrink-0 items-center rounded-full p-1 text-[12px] font-semibold refined:hidden">
       {(["card", "classic"] as const).map((v) => (
         <button
           key={v}
