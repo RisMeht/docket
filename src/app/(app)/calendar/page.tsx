@@ -494,7 +494,14 @@ function MonthView({
         style={{ gridTemplateRows: `repeat(${weeks}, minmax(0, 1fr))` }}
       >
         {days.map((d, idx) => {
-          const items = [...itemsOn(d).filter((i) => !i.due), ...itemsOn(d).filter((i) => i.due && !i.due.done), ...itemsOn(d).filter((i) => i.due?.done)];
+          // What's due comes first (that's what a month is for); a day's class
+          // meetings fold into one line instead of crowding deadlines out.
+          const all = itemsOn(d);
+          const dues = [...all.filter((i) => i.due && !i.due.done), ...all.filter((i) => i.due?.done)];
+          const timed = all.filter((i) => !i.due && !i.allDay);
+          const allDay = all.filter((i) => !i.due && i.allDay);
+          const meetings = timed.length > 2 ? timed : [];
+          const items = [...dues, ...allDay, ...(meetings.length ? [] : timed)];
           const inMonth = d.month === monthStart.month;
           const isToday = d.hasSame(today, "day");
           const isSel = d.toISODate() === selectedDay;
@@ -539,9 +546,10 @@ function MonthView({
                   )
                 )}
                 {items.length > max && <span className="px-0.5 text-[11px] font-semibold text-foreground-subtle">+{items.length - max} more</span>}
+                {meetings.length > 0 && <span className="truncate px-0.5 text-[11px] font-medium text-foreground-subtle">{meetings.length} classes</span>}
               </span>
               <span className="flex flex-wrap gap-1 sm:hidden">
-                {items.slice(0, 5).map((i) => (
+                {[...items, ...meetings].slice(0, 5).map((i) => (
                   <span key={i.id} className="size-1.5 rounded-full" style={{ background: i.color }} />
                 ))}
               </span>

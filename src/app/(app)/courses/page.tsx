@@ -70,7 +70,8 @@ function CourseGrid({ list, assignments, past = false }: { list: CourseDTO[]; as
             <IntentLink href={`/courses/${c.id}`} className="glass group relative flex h-full flex-col overflow-hidden rounded-[var(--radius-lg)] transition-shadow duration-200 hover:shadow-[var(--shadow-md)]">
               <div className="relative h-14 overflow-hidden sm:h-24">
                 <CourseCover seed={c.id} color={c.color} className={past ? "absolute inset-0 grayscale-[0.6]" : "absolute inset-0"} />
-                <span className="absolute bottom-2.5 left-3.5 rounded-full bg-white/90 px-2.5 py-0.5 text-[12px] font-semibold text-neutral-900">{c.courseCode ?? c.name.split(" ")[0]}</span>
+                {/* The code only when it says something the title doesn't. */}
+                {c.courseCode && c.courseCode !== c.name && <span className="absolute bottom-2.5 left-3.5 rounded-full bg-white/90 px-2.5 py-0.5 text-[12px] font-semibold text-neutral-900">{c.courseCode}</span>}
               </div>
               <div className="flex flex-1 flex-col p-4">
                 <p className="line-clamp-2 text-[15px] font-semibold leading-snug text-foreground">{c.name}</p>

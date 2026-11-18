@@ -51,6 +51,8 @@ export const RELEASES: Release[] = [
       "Done is grouped by when you finished: this week, last week, then by month.",
       "More uses the whole screen on computers, with its sections side by side.",
       "Fixed an error that could show when Notes first loaded.",
+      "Calendar's month view shows what's due first and folds a day's class meetings into one line.",
+      "Class cards don't repeat the class name above the title.",
       "Things appearing or leaving (a starred item, a finished row, a new section) open and close in one smooth motion, without stopping and jumping at the end.",
       "The New and Classic Today layouts are in Customize, under Today.",
     ],
