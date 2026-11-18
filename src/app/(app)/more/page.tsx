@@ -80,7 +80,7 @@ export default function MorePage() {
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-[760px] flex-col gap-4 px-4 pb-16 pt-5 md:px-8 md:pt-7">
+    <div className="mx-auto flex w-full max-w-[760px] flex-col gap-4 px-4 pb-16 pt-5 md:px-8 md:pt-7 xl:max-w-[1080px]">
       <Link href="/settings" className="glass group flex items-center gap-3.5 rounded-[var(--radius-xl)] p-4">
         <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-accent text-[16px] font-semibold text-accent-foreground">{initials}</span>
         <span className="min-w-0 flex-1">
@@ -111,7 +111,7 @@ export default function MorePage() {
       </button>
 
       {/* The four lists you check most, Reminders style. */}
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         {tiles.map((t) => (
           <Link key={t.label} href={t.href} className="glass group flex flex-col justify-between gap-5 rounded-[var(--radius-lg)] p-4 transition-transform active:scale-[0.98]">
             <span className="flex items-start justify-between">
@@ -123,12 +123,16 @@ export default function MorePage() {
         ))}
       </div>
 
-      {groups.map((g) => (
-        <section key={g.label} className="glass overflow-hidden rounded-[var(--radius-lg)]">
-          <h2 className="px-4 pb-1 pt-3.5 text-[13px] font-semibold text-foreground-muted">{g.label}</h2>
-          <div className="flex flex-col divide-y divide-border/60 pb-1">{g.rows.map(row)}</div>
-        </section>
-      ))}
+      {/* On wide screens the groups sit in two columns, so the page uses
+          the width instead of one narrow strip down the middle. */}
+      <div className="flex flex-col gap-4 xl:block xl:columns-2 xl:gap-4">
+        {groups.map((g) => (
+          <section key={g.label} className="glass overflow-hidden rounded-[var(--radius-lg)] xl:mb-4 xl:break-inside-avoid">
+            <h2 className="px-4 pb-1 pt-3.5 text-[13px] font-semibold text-foreground-muted">{g.label}</h2>
+            <div className="flex flex-col divide-y divide-border/60 pb-1">{g.rows.map(row)}</div>
+          </section>
+        ))}
+      </div>
     </div>
   );
 }

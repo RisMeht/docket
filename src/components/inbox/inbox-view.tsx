@@ -489,13 +489,14 @@ export function InboxView({ courseId, className, initialId }: { courseId?: strin
           {isFolder && <FolderList folder={filter as Folder} tz={tz} activeId={liveConv?.id ?? null} onOpen={setLiveConv} />}
           {entries.length === 0 && needle && filter !== "feedback" && !isFolder && <p className="px-3 py-8 text-center text-[13px] text-foreground-subtle">Nothing matches &ldquo;{query.trim()}&rdquo;.</p>}
           <AnimatePresence initial={false} mode="popLayout">
-            {entries.map((e, idx) => (
+            {entries.map((e) => (
               <motion.div
                 key={e.type === "item" ? e.item.id : e.row.key}
                 layout="position"
-                initial={{ opacity: 0, y: 10, scale: 0.98 }}
-                animate={{ opacity: 1, y: 0, scale: 1, transition: { duration: MOTION.content / 1000, ease: EASE_OUT, delay: Math.min(idx, 8) * 0.025 } }}
-                exit={{ opacity: 0, scale: 0.97, transition: { duration: MOTION.exit / 1000 } }}
+                // Switching filters happens a lot: rows just fade, no rise or stagger.
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1, transition: { duration: 0.16, ease: EASE_OUT } }}
+                exit={{ opacity: 0, transition: { duration: 0.1 } }}
                 transition={SPRING}
               >
                 {e.type === "item" ? <FeedRow item={e.item} tz={tz} active={e.item.id === active?.id} onOpen={() => open(e.item)} /> : <GradeFeedRow row={e.row} tz={tz} />}

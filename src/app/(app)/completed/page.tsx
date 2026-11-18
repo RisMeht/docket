@@ -10,7 +10,7 @@ export default function CompletedPage() {
       subtitle="Everything you have finished"
       filter={(a) => a.status === "completed"}
       sort={(a, b) => (b.completedAt ?? b.submittedAt ?? "").localeCompare(a.completedAt ?? a.submittedAt ?? "")}
-      group={false}
+      group="finished"
       emptyTitle="Nothing completed yet"
       emptyDescription="Assignments you finish, in Canvas or here, show up in this list."
       emptyIcon={<CheckCircle2 className="size-8 text-foreground-subtle" />}

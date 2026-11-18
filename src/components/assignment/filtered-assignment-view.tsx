@@ -18,6 +18,22 @@ interface Group {
   items: AssignmentDTO[];
 }
 
+/** Done work, by when you finished it: this week, last week, then months. */
+function groupByFinished(assignments: AssignmentDTO[], timezone: string): Group[] {
+  const now = DateTime.now().setZone(timezone);
+  const thisWeek = now.startOf("week");
+  const lastWeek = thisWeek.minus({ weeks: 1 });
+  const groups = new Map<string, Group>();
+  for (const a of assignments) {
+    const iso = a.completedAt ?? a.submittedAt ?? a.dueAt;
+    const d = iso ? DateTime.fromISO(iso).setZone(timezone) : null;
+    const [key, label] = !d ? ["none", "Earlier"] : d >= thisWeek ? ["week", "This week"] : d >= lastWeek ? ["last", "Last week"] : [d.toFormat("yyyy-LL"), d.hasSame(now, "year") ? d.toFormat("LLLL") : d.toFormat("LLLL yyyy")];
+    if (!groups.has(key)) groups.set(key, { key, label, items: [] });
+    groups.get(key)!.items.push(a);
+  }
+  return [...groups.values()];
+}
+
 function groupByDueDate(assignments: AssignmentDTO[], timezone: string): Group[] {
   const groups = new Map<string, Group>();
   const now = DateTime.now().setZone(timezone);
@@ -53,7 +69,8 @@ interface Props {
   subtitle?: string;
   filter: (a: AssignmentDTO) => boolean;
   sort?: (a: AssignmentDTO, b: AssignmentDTO) => number;
-  group?: boolean;
+  /** Group by due date (true), by when it was finished ("finished"), or not at all. */
+  group?: boolean | "finished";
   emptyTitle: string;
   emptyDescription: string;
   emptyIcon?: ReactNode;
@@ -68,7 +85,7 @@ export function FilteredAssignmentView({ title, subtitle, filter, sort, group = 
   }, [assignments, filter, sort]);
 
   const groups = useMemo(
-    () => (group ? groupByDueDate(filtered, timezone ?? "America/New_York") : [{ key: "all", label: "", items: filtered }]),
+    () => (group === "finished" ? groupByFinished(filtered, timezone ?? "America/New_York") : group ? groupByDueDate(filtered, timezone ?? "America/New_York") : [{ key: "all", label: "", items: filtered }]),
     [filtered, timezone, group]
   );
 

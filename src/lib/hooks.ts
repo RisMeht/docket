@@ -97,8 +97,8 @@ export interface IcsCalendarConnectionDTO {
 }
 
 export function useIcsCalendars() {
-  const { data, error, isLoading, mutate } = useSWR<{ connections: IcsCalendarConnectionDTO[] }>("/api/ics-calendars", fetcher);
-  return { connections: data?.connections ?? [], error, isLoading, mutate };
+  const { data, error, mutate } = useSWR<{ connections: IcsCalendarConnectionDTO[] }>("/api/ics-calendars", fetcher);
+  return { connections: data?.connections ?? [], error, isLoading: data === undefined && !error, mutate };
 }
 
 /**
@@ -217,18 +217,18 @@ export function useAssignmentActions(opts: { excludeHidden?: boolean } = {}) {
 }
 
 export function useTasks() {
-  const { data, error, isLoading, mutate } = useSWR<{ tasks: TaskDTO[] }>("/api/tasks", fetcher);
-  return { tasks: data?.tasks ?? [], error, isLoading, mutate };
+  const { data, error, mutate } = useSWR<{ tasks: TaskDTO[] }>("/api/tasks", fetcher);
+  return { tasks: data?.tasks ?? [], error, isLoading: data === undefined && !error, mutate };
 }
 
 export function useLists() {
-  const { data, error, isLoading, mutate } = useSWR<{ lists: ListDTO[] }>("/api/lists", fetcher);
-  return { lists: data?.lists ?? [], error, isLoading, mutate };
+  const { data, error, mutate } = useSWR<{ lists: ListDTO[] }>("/api/lists", fetcher);
+  return { lists: data?.lists ?? [], error, isLoading: data === undefined && !error, mutate };
 }
 
 export function useNotes() {
-  const { data, error, isLoading, mutate } = useSWR<{ notes: NoteDTO[] }>("/api/notes", fetcher);
-  return { notes: data?.notes ?? [], error, isLoading, mutate };
+  const { data, error, mutate } = useSWR<{ notes: NoteDTO[] }>("/api/notes", fetcher);
+  return { notes: data?.notes ?? [], error, isLoading: data === undefined && !error, mutate };
 }
 
 export function useCourses() {
@@ -274,10 +274,10 @@ export function useCourseModules(courseId: string | undefined) {
 }
 
 export function useMyNotifications() {
-  const { data, error, isLoading, mutate } = useSWR<{
+  const { data, error, mutate } = useSWR<{
     notifications: { id: string; title: string; body: string; createdAt: string; readAt: string | null; batchId: string | null }[];
   }>("/api/notifications", fetcher, { refreshInterval: 15 * 60_000 });
-  return { notifications: data?.notifications ?? [], error, isLoading, mutate };
+  return { notifications: data?.notifications ?? [], error, isLoading: data === undefined && !error, mutate };
 }
 
 /** Every assignment's Canvas submission + comment thread, warmed in the

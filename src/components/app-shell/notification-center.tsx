@@ -156,7 +156,9 @@ export function NotificationCenter({ timezone }: { timezone: string }) {
     if (v) {
       openedAt.current = Date.now();
       setNow(Date.now());
-      setTab("updates");
+      // Open where something is waiting: new updates first, otherwise what
+      // needs you (it used to always open on an empty Updates tab).
+      setTab(unread.length > 0 || attention === 0 ? "updates" : "attention");
     } else if (open && Date.now() - openedAt.current > 1200) {
       // Looked at them: clear the stored ones. Teacher posts clear when opened.
       const ids = notifications.filter((n) => !n.readAt).map((n) => n.id);

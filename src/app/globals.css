@@ -5809,3 +5809,8 @@ html[data-perf="lite"] .animate-pulse.bg-overlay-hover { -webkit-backdrop-filter
 .app-frame .uppercase { text-transform: none !important; letter-spacing: 0 !important; }
 .app-frame :is(.font-bold, .font-extrabold) { font-weight: 600 !important; }
 .app-frame main h1 { letter-spacing: -0.022em; }
+
+/* Search opens many times a day: it appears almost at once and closes
+   instantly (a slow palette makes every search feel slow). */
+.search-sheet[data-state="open"] { animation-duration: 120ms !important; }
+.search-sheet[data-state="closed"] { animation-duration: 1ms !important; }

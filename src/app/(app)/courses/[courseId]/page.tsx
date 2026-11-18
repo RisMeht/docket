@@ -624,7 +624,7 @@ function CourseDetailContent() {
                 </button>
               }
             >
-              <div className={cn("grid transition-[grid-template-rows,opacity] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)]", showEarlier ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0")}>
+              <div className={cn("grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]", showEarlier ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0")}>
                 <div className="min-h-0 overflow-hidden">
                   {showEarlier && <RowList className="flex flex-col gap-0.5 p-1 pt-0">{earlier.map((a) => row(a, false))}</RowList>}
                 </div>
@@ -676,7 +676,7 @@ function CourseDetailContent() {
                         {m.state === "completed" && <CheckCircle2 className="size-4 shrink-0 text-success" />}
                         <span className="shrink-0 text-[12px] tabular-nums text-foreground-subtle">{m.items.filter((it) => it.type !== "SubHeader").length}</span>
                       </button>
-                      <div className={cn("grid transition-[grid-template-rows] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)]", open ? "grid-rows-[1fr]" : "grid-rows-[0fr]")}>
+                      <div className={cn("grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]", open ? "grid-rows-[1fr]" : "grid-rows-[0fr]")}>
                         <div className="min-h-0 overflow-hidden">
                           <div className="flex flex-col gap-px px-2 pb-2">
                             {m.items.length === 0 && <p className="px-3 pb-2 text-[13px] text-foreground-subtle">Nothing in this module yet.</p>}

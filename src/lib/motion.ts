@@ -6,15 +6,18 @@ import type { CSSProperties } from "react";
 export const CALM_EASE = [0.23, 1, 0.32, 1] as const;
 export const CALM_EASE_CSS = "cubic-bezier(0.23, 1, 0.32, 1)";
 export const LAYOUT_EASE_CSS = "cubic-bezier(0.65, 0, 0.35, 1)";
+// UI budgets (Nov 17 motion pass): interface motion stays under ~300ms.
+// Windows 280, menus 180, content swaps 240, layout (rows opening and
+// closing) 300; exits are quicker than entrances so the system snaps back.
 export const MOTION = {
-  window: 400,
-  exit: 260,
-  menu: 260,
-  menuExit: 200,
-  content: 340,
-  page: 470,
-  layout: 400,
-  feedback: 160,
+  window: 280,
+  exit: 180,
+  menu: 180,
+  menuExit: 130,
+  content: 240,
+  page: 240,
+  layout: 300,
+  feedback: 140,
   confirmation: 480,
   confirmationHold: 850,
   /** How long a receipt stays readable after the writer steps away. */
