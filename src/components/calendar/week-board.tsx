@@ -32,14 +32,14 @@ export function WeekBoard({
   return (
     // Seven columns when there's room; on a phone, the days stack.
     <div className="@container/board flex min-h-0 flex-1 flex-col overflow-y-auto">
-    <div className="grid min-h-full grid-cols-1 divide-y divide-[var(--hairline)] @[44rem]/board:grid-cols-7 @[44rem]/board:divide-x @[44rem]/board:divide-y-0">
+    <div className={cn("grid min-h-full grid-cols-1", days.length > 1 && "divide-y divide-[var(--hairline)] @[44rem]/board:grid-cols-7 @[44rem]/board:divide-x @[44rem]/board:divide-y-0")}>
       {days.map((d) => {
         const isToday = d.hasSame(today, "day");
         const past = d < today.startOf("day");
         const items = [...itemsOn(d)].sort((a, b) => Number(b.allDay) - Number(a.allDay) || (a.due ? a.end : a.start).toMillis() - (b.due ? b.end : b.start).toMillis());
         return (
           <section key={d.toISODate()} className={cn("group/day flex min-h-full min-w-0 flex-col", past && "opacity-70")}>
-            <button type="button" onClick={() => onPickDay?.(d)} className="sticky top-0 z-10 flex items-baseline gap-1.5 px-3 pb-2 pt-3.5 text-left">
+            <button type="button" onClick={() => onPickDay?.(d)} className="flex items-baseline gap-1.5 px-3 pb-2 pt-3.5 text-left">
               <span className={cn("text-[12px] font-semibold", isToday ? "text-accent" : "text-foreground-muted")}>{d.toFormat("ccc")}</span>
               <span className={cn("flex size-7 items-center justify-center rounded-full text-[15px] font-semibold tabular-nums", isToday ? "bg-accent text-accent-foreground" : "text-foreground")}>{d.toFormat("d")}</span>
             </button>

@@ -77,6 +77,12 @@ export default function CalendarPage() {
   const newEventAt = useCallback((at: DateTime | null) => setEventDialog({ open: true, id: null, at }), []);
   const byDay = useCalendarItems({ tz, assignments, onOpenAssignment: openAssignment, onToggleAssignment: toggleComplete, onEditEvent: editEvent });
   const itemsOn = useCallback((d: DateTime): TimelineItem[] => byDay.get(d.toISODate()!) ?? [], [byDay]);
+  // The hour grid when there's a schedule to put on it: a connected
+  // calendar, or any timed events at all (Canvas class meetings, events made
+  // in Docket). Only a student with deadlines and nothing timed gets the
+  // board, where deadlines read as lists instead of blocks in empty hours.
+  const hasTimed = useMemo(() => [...byDay.values()].some((list) => list.some((i) => !i.due && !i.allDay)), [byDay]);
+  const useHourGrid = hasCalendars || hasTimed;
   // "Today" in the student's timezone (not the computer's), everywhere.
   const today = DateTime.now().setZone(tz).startOf("day");
   const todayKey = today.toISODate()!;
@@ -221,8 +227,8 @@ export default function CalendarPage() {
             // (fading the whole card in and out read as a flash).
             <div className="glass flex h-[calc(100dvh-17rem)] min-h-[520px] flex-col overflow-hidden rounded-[var(--radius-xl)]">
               <div key={`w-${weekStart.toISODate()}`} className={cn("flex min-h-0 flex-1 flex-col", dir === 1 ? "cal-slide-next" : "cal-slide-prev")}>
-                {hasCalendars ? (
-                  <TimeGrid days={weekDays} itemsOn={itemsOn} tz={tz} onPickDay={showDay} onOpenDay={openDay} onSlot={newEventAt} onOpenEvent={select} selectedId={selectedId} selectedDay={pickedDayKey} />
+                {useHourGrid ? (
+                  <TimeGrid days={weekDays} itemsOn={itemsOn} tz={tz} onPickDay={showDay} onOpenDay={openDay} onSlot={newEventAt} onOpenEvent={select} selectedId={selectedId} selectedDay={pickedDayKey} duesInGrid={!hasCalendars} />
                 ) : (
                   // No calendar connected: deadlines as a week board, not an empty hour grid.
                   <WeekBoard days={weekDays} today={today} itemsOn={itemsOn} onPickDay={showDay} onOpenEvent={select} onAdd={newEventAt} selectedId={selectedId} />
@@ -234,8 +240,8 @@ export default function CalendarPage() {
           {view === "day" && (
             <div className="glass flex h-[calc(100dvh-17rem)] min-h-[520px] flex-col overflow-hidden rounded-[var(--radius-xl)]">
               <div key={`d-${anchor.toISODate()}`} className={cn("flex min-h-0 flex-1 flex-col", dir === 1 ? "cal-slide-next" : "cal-slide-prev")}>
-                {hasCalendars ? (
-                  <TimeGrid days={[anchor]} itemsOn={itemsOn} tz={tz} onSlot={newEventAt} onOpenEvent={select} selectedId={selectedId} />
+                {useHourGrid ? (
+                  <TimeGrid days={[anchor]} itemsOn={itemsOn} tz={tz} onSlot={newEventAt} onOpenEvent={select} selectedId={selectedId} duesInGrid={!hasCalendars} />
                 ) : (
                   <WeekBoard days={[anchor]} today={today} itemsOn={itemsOn} onOpenEvent={select} onAdd={newEventAt} selectedId={selectedId} />
                 )}

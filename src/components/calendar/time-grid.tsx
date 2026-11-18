@@ -105,15 +105,19 @@ export function TimeGrid({
   const template = `3.25rem repeat(${days.length}, minmax(0, 1fr))`;
   const showsToday = days.some((d) => d.hasSame(now, "day"));
 
-  // Open at "now" when today is shown, so the evening's deadlines are on
-  // screen at 7 PM instead of an empty morning; other weeks open at their
-  // first event (or the start of the school day).
+  // Where the hours open: see below.
   useLayoutEffect(() => {
     const el = scroller.current;
     if (!el) return;
     const starts = cols.flatMap((c) => c.timed.map((t) => t.top));
     const first = starts.length ? Math.min(...starts) - 0.5 : 7.5;
-    const target = showsToday ? now.hour + now.minute / 60 - 1.5 : first;
+    // Today: open at "now" while something is still ahead today (the
+    // evening's deadlines at 7 PM); once the day's schedule is over, open at
+    // its first event so the day is on screen, not an empty evening.
+    const nowH = now.hour + now.minute / 60;
+    const todayCol = cols.find((c) => c.date.hasSame(now, "day"));
+    const ahead = !!todayCol && todayCol.timed.some((t) => t.top >= nowH - 0.25);
+    const target = showsToday && ahead ? nowH - 1.5 : first;
     el.scrollTop = Math.max(0, target * HOUR);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [days[0]?.toISODate(), days.length]);

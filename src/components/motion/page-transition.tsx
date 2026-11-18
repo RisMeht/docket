@@ -1,6 +1,5 @@
 "use client";
 
-import { MOTION } from "@/lib/motion";
 import { usePathname } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { revealAndWatch } from "@/components/motion/reveal";
@@ -31,13 +30,15 @@ export function PageTransition({ children }: { children: ReactNode }) {
       const scroller = el.closest("main");
       if (scroller) scroller.scrollTop = 0;
     }
-    // The previous page's copy clears first; the new page's blocks then rise
-    // in from clear, just as it goes (no muddy overlap of two full pages).
+    // The previous page's copy clears first, then the new page fades up.
     const handedOff = initial && releasePage();
     first.current = false;
     // A visible but quick cascade, top to bottom. Glass blocks only fade (see
     // reveal.ts), so their blur holds the whole way through.
-    return revealAndWatch(el, handedOff ? { distance: 10, fromOpacity: 0, stagger: 40, maxSteps: 5, duration: 380, delay: 60 } : { distance: 10, fromOpacity: 0.35, stagger: 45, maxSteps: 5, duration: MOTION.page }, 1000, initial);
+    // Quiet arrivals: a short fade, no rise and no cascade, and no second
+    // wave for content that lands a moment later (that read as things
+    // jumping in one by one, and blocks dipping to 35% read as a flash).
+    return revealAndWatch(el, handedOff ? { distance: 0, fromOpacity: 0.5, stagger: 0, maxSteps: 0, duration: 200 } : { distance: 0, fromOpacity: 0.88, stagger: 0, maxSteps: 0, duration: 160 }, 0, initial);
   }, [pathname]);
 
   useEffect(() => {

@@ -137,6 +137,15 @@ export function useAssignmentDescription(id: string | null | undefined) {
  * lists assignments, so a checkbox/star click feels instant instead of
  * waiting on a round trip.
  */
+/** One re-read from the server shortly after a change, once the motion it
+ * set off has finished (several quick changes share one re-read). */
+const revalidateTimers = new WeakMap<object, ReturnType<typeof setTimeout>>();
+export function revalidateSoon(mutate: () => unknown, ms = 1100) {
+  const prev = revalidateTimers.get(mutate);
+  if (prev) clearTimeout(prev);
+  revalidateTimers.set(mutate, setTimeout(() => void mutate(), ms));
+}
+
 export function useAssignmentActions(opts: { excludeHidden?: boolean } = {}) {
   const { assignments, hiddenCount, timezone, isLoading, mutate } = useAssignments(opts);
 
@@ -182,9 +191,13 @@ export function useAssignmentActions(opts: { excludeHidden?: boolean } = {}) {
       {
         optimisticData: computeUpdated,
         rollbackOnError: true,
-        revalidate: true,
+        // Re-read from the server once the row's animation is over: a full
+        // re-render mid-animation (the page redrawing every row) was what
+        // made a checked-off row glide, stall, then jump away.
+        revalidate: false,
       }
     );
+    revalidateSoon(mutate);
   }, [mutate]);
 
   const toggleComplete = useCallback((id: string, next: boolean) => patch(id, { completedOverride: next }), [patch]);
@@ -226,12 +239,14 @@ export function useCourses() {
 }
 
 export function useDiscussions() {
-  const { data, error, isLoading, mutate } = useSWR<{ topics: DiscussionTopicDTO[] }>(
+  const { data, error, mutate } = useSWR<{ topics: DiscussionTopicDTO[] }>(
     "/api/discussions",
     fetcher,
     { refreshInterval: 15 * 60_000 }
   );
-  return { topics: data?.topics ?? [], error, isLoading, mutate };
+  // "No data yet" on the server and the first client render alike (SWR's
+  // isLoading differs between them, which broke hydration on Inbox).
+  return { topics: data?.topics ?? [], error, isLoading: data === undefined && !error, mutate };
 }
 
 export function useCoursePeople(courseId: string | undefined) {
@@ -321,12 +336,12 @@ export interface InboxThread {
 
 /** Canvas Inbox threads (teacher messages), optionally for one course. */
 export function useInbox(courseId?: string) {
-  const { data, error, isLoading, mutate } = useSWR<{ threads: InboxThread[] }>(
+  const { data, error, mutate } = useSWR<{ threads: InboxThread[] }>(
     courseId ? `/api/inbox?courseId=${courseId}` : "/api/inbox",
     fetcher,
     { refreshInterval: 15 * 60_000 }
   );
-  return { threads: data?.threads ?? [], error, isLoading, mutate };
+  return { threads: data?.threads ?? [], error, isLoading: data === undefined && !error, mutate };
 }
 
 export interface CanvasEventDTO {
