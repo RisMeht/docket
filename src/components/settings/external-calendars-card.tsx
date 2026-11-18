@@ -66,6 +66,8 @@ export function ExternalCalendarsCard({ index = 0 }: { index?: number }) {
   const { connections, mutate } = useIcsCalendars();
   const [adding, setAdding] = useState(connections.length === 0);
   const [provider, setProvider] = useState<Provider>("google");
+  // The step-by-step guide is there when you need it, folded when you don't.
+  const [showGuide, setShowGuide] = useState(false);
   const [label, setLabel] = useState("");
   const [icsUrl, setIcsUrl] = useState("");
   const [connecting, setConnecting] = useState(false);
@@ -172,7 +174,11 @@ export function ExternalCalendarsCard({ index = 0 }: { index?: number }) {
                 ))}
               </div>
 
-              {/* 2. Exactly what to click */}
+              {/* 2. Exactly what to click (folded until asked for) */}
+              <button type="button" onClick={() => setShowGuide((v) => !v)} aria-expanded={showGuide} className="flex w-fit items-center gap-1.5 text-[13px] font-semibold text-accent hover:underline">
+                <Lightbulb className="size-3.5" /> {showGuide ? "Hide the steps" : "How do I find the link?"}
+              </button>
+              {showGuide && <>
               <ol className="flex flex-col gap-2.5">
                 {guide.steps.map((step, i) => (
                   <li key={i} className="flex gap-3">
@@ -197,6 +203,7 @@ export function ExternalCalendarsCard({ index = 0 }: { index?: number }) {
                   <span>{guide.tip}</span>
                 </p>
               )}
+              </>}
 
               {/* 3. The link */}
               <div className="flex flex-col gap-2">

@@ -1,4 +1,5 @@
 "use client";
+import { friendlyCourseName } from "@/lib/course-name";
 import { CALM_TRANSITION, CALM_EASE, MOTION } from "@/lib/motion";
 
 import { openAssignment as openAssignmentWindow } from "@/lib/open-item";
@@ -73,7 +74,7 @@ function FeedRow({ item, tz, active, onOpen }: { item: FeedItem; tz: string; act
           {item.course && (
             <>
               <span className="size-1.5 shrink-0 rounded-full" style={{ background: item.course.color }} />
-              <span className="min-w-0 truncate">{(item.course.courseCode ?? item.course.name).split(/\s+[-|–]\s+/)[0]}</span>
+              <span className="min-w-0 truncate">{friendlyCourseName(item.course.courseCode, item.course.name)}</span>
               <span aria-hidden className="text-foreground-subtle">·</span>
             </>
           )}

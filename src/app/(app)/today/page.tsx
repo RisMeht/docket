@@ -1,4 +1,5 @@
 "use client";
+import { friendlyCourseName } from "@/lib/course-name";
 import { CALM_EASE, MOTION, CALM_TRANSITION } from "@/lib/motion";
 
 import { AnimatedNumber } from "@/components/motion/animated-number";
@@ -628,7 +629,7 @@ export default function TodayPage() {
                             <span className="block truncate text-[14px] font-semibold text-foreground">{i.title}</span>
                             <span className="block truncate text-[12px] text-foreground-muted">
                               {i.kind === "comment" ? `${i.from ?? "Teacher"} commented` : (i.from ?? feedKindLabel(i.kind))}
-                              {i.course ? ` · ${i.course.courseCode ?? i.course.name}` : ""}
+                              {i.course ? ` · ${friendlyCourseName(i.course.courseCode, i.course.name)}` : ""}
                             </span>
                           </span>
                         </Link>

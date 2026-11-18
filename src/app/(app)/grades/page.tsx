@@ -1,4 +1,5 @@
 "use client";
+import { friendlyCourseName } from "@/lib/course-name";
 import { CALM_EASE, EXPAND } from "@/lib/motion";
 
 import { openAssignment as openAssignmentWindow } from "@/lib/open-item";
@@ -156,7 +157,7 @@ export default function GradesPage() {
                   <span className={cn("mt-1 text-[20px] sm:text-[24px] font-semibold leading-none tabular-nums tracking-[-0.02em]", (lowest.currentScore ?? 100) < 80 ? "text-danger" : "text-foreground")}>{(lowest.currentScore ?? 0).toFixed(1)}%</span>
                   <span className="mt-1 flex min-w-0 items-center gap-1.5 text-[12px] text-foreground-subtle">
                     <span aria-hidden className="size-1.5 shrink-0 rounded-full" style={{ background: lowest.color }} />
-                    <span className="truncate">{lowest.courseCode ?? lowest.name}</span>
+                    <span className="truncate">{friendlyCourseName(lowest.courseCode, lowest.name)}</span>
                   </span>
                 </button>
               ) : (
@@ -197,7 +198,7 @@ export default function GradesPage() {
                           <Link href={`/courses/${c.id}`} className="flex min-h-[68px] items-center gap-3.5 px-5 py-3 transition-colors hover:bg-overlay-hover">
                             <span aria-hidden className="size-2 shrink-0 rounded-full opacity-60" style={{ background: c.color }} />
                             <span className="min-w-0 flex-1">
-                              <span className="block break-words text-[15px] font-semibold text-foreground">{c.courseCode ?? c.name}</span>
+                              <span className="block break-words text-[15px] font-semibold text-foreground">{friendlyCourseName(c.courseCode, c.name)}</span>
                               <span className="block text-[13px] text-foreground-subtle">No grades posted yet</span>
                             </span>
                             <ChevronRight className="size-4 shrink-0 text-foreground-subtle" />
@@ -207,7 +208,7 @@ export default function GradesPage() {
                             <button type="button" onClick={toggle} aria-expanded={open} className="flex min-h-[68px] w-full items-center gap-3.5 px-5 py-3 text-left transition-colors hover:bg-overlay-hover">
                               <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: c.color }} />
                               <span className="min-w-0 flex-1">
-                                <span className="block break-words text-[15px] font-semibold text-foreground">{c.courseCode ?? c.name}</span>
+                                <span className="block break-words text-[15px] font-semibold text-foreground">{friendlyCourseName(c.courseCode, c.name)}</span>
                                 <span className="block break-words text-[13px] text-foreground-muted">
                                   {latest ? <>Latest: {latest.name} <span className={cn("font-semibold tabular-nums", calmInk(pct(latest)))} style={{ color: gradeColor(pct(latest)) }}>{Math.round(pct(latest)!)}%</span></> : `${graded.length} graded`}
                                 </span>
@@ -313,7 +314,7 @@ export default function GradesPage() {
       )}
       {(() => {
         const c = whatIfCourse;
-        return c ? <WhatIfDialog key={c.id} courseId={c.id} name={c.courseCode ?? c.name} color={c.color} open={!!whatIf} onOpenChange={(v) => !v && setWhatIf(null)} /> : null;
+        return c ? <WhatIfDialog key={c.id} courseId={c.id} name={friendlyCourseName(c.courseCode, c.name)} color={c.color} open={!!whatIf} onOpenChange={(v) => !v && setWhatIf(null)} /> : null;
       })()}
     </div>
   );

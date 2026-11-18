@@ -1,5 +1,6 @@
 "use client";
 
+import { friendlyCourseName } from "@/lib/course-name";
 import { useCallback, useEffect, useState } from "react";
 import { ArrowRight, RefreshCw, Sparkles } from "@/components/icons";
 import { gpaPoints } from "@/lib/grades";
@@ -105,7 +106,7 @@ export function AiGradesOverview({ courses, onOpen }: { courses: CourseDTO[]; on
                     <button type="button" onClick={() => onOpen?.(r.id)} className="flex w-full items-center gap-3 px-3.5 py-2.5 text-left hover:bg-overlay-hover">
                       <span className="size-2.5 shrink-0 rounded-full" style={{ background: c.color }} />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[14px] font-semibold text-foreground">{c.courseCode ?? c.name}</span>
+                        <span className="block truncate text-[14px] font-semibold text-foreground">{friendlyCourseName(c.courseCode, c.name)}</span>
                         {r.note && <span className="block truncate text-[12px] text-foreground-muted">{r.note}</span>}
                       </span>
                       <span className="shrink-0 text-[12px] tabular-nums text-foreground-subtle">{c.currentScore != null ? `${Math.round(c.currentScore)}%` : "–"}</span>

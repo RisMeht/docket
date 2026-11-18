@@ -1,5 +1,6 @@
 "use client";
 
+import { friendlyCourseName } from "@/lib/course-name";
 import { IntentLink } from "@/components/ui/intent-link";
 import { AnimatedNumber } from "@/components/motion/animated-number";
 import useSWR from "swr";
@@ -153,7 +154,7 @@ export function Sidebar() {
                     <span className="flex size-4 shrink-0 items-center justify-center">
                       <span className="size-2 rounded-full" style={{ background: c.color }} />
                     </span>
-                    <span className="truncate">{c.courseCode ?? c.name}</span>
+                    <span className="truncate" title={c.name}>{friendlyCourseName(c.courseCode, c.name)}</span>
                   </IntentLink>
                 );
               })}

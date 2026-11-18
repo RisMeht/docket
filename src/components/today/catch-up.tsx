@@ -1,5 +1,6 @@
 "use client";
 
+import { friendlyCourseName } from "@/lib/course-name";
 import { useState } from "react";
 import { DateTime } from "luxon";
 import { AnimatePresence, motion } from "framer-motion";
@@ -24,13 +25,11 @@ export type CatchUpItem = {
   how: string | null;
 };
 
-/** "HIST101A - History 9 - World to 1500 A - 6" → "HIST101A";
- * "English 9 | Blocks 6, 7, 8" → "English 9". Long class names were
- * eating the row (and cutting off what's actually missing). */
+/** A class name short enough for one line (see friendlyCourseName). */
 export function shortCourse(name: string | null) {
   if (!name) return "Your task";
-  const first = name.split(/\s+[-|–]\s+/)[0].trim();
-  return first.length > 22 ? `${first.slice(0, 21)}…` : first;
+  const n = friendlyCourseName(null, name);
+  return n.length > 22 ? `${n.slice(0, 21)}…` : n;
 }
 
 export function lateLabel(due: DateTime, now: DateTime) {

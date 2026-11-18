@@ -1,4 +1,5 @@
 "use client";
+import { friendlyCourseName } from "@/lib/course-name";
 import { CALM_EASE, CALM_TRANSITION, MOTION } from "@/lib/motion";
 
 import { useLastDefined } from "@/lib/use-last-defined";
@@ -396,7 +397,7 @@ function NoteRow({ n, on, onOpen }: { n: NoteDTO; on: boolean; onOpen: (n: NoteD
         {n.course && (
           <span className="mt-0.5 flex items-center gap-1.5 text-[12px] text-foreground-subtle">
             <span className="size-1.5 rounded-full" style={{ background: n.course.color }} />
-            <span className="truncate">{n.course.courseCode ?? n.course.name}</span>
+            <span className="truncate">{friendlyCourseName(n.course.courseCode, n.course.name)}</span>
           </span>
         )}
       </button>
@@ -618,7 +619,7 @@ function EditorBody({
             className="min-w-0 max-w-[16rem] truncate bg-transparent py-1 text-[13px] font-semibold text-foreground outline-none"
           >
             <option value="">None</option>
-            {courses.map((c) => <option key={c.id} value={c.id}>{c.courseCode ?? c.name}</option>)}
+            {courses.map((c) => <option key={c.id} value={c.id}>{friendlyCourseName(c.courseCode, c.name)}</option>)}
           </select>
         </label>
       </footer>

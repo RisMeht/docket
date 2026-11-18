@@ -1,5 +1,6 @@
 "use client";
 
+import { friendlyCourseName } from "@/lib/course-name";
 import { preloadAssignmentDescription } from "@/lib/hooks";
 
 import { memo, useEffect, useRef, useState } from "react";
@@ -148,7 +149,7 @@ export const AssignmentRow = memo(function AssignmentRow({ assignment, timezone,
             {!hideCourse && (
               <>
                 <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full" style={{ background: isDone ? "var(--foreground-subtle)" : assignment.course.color }} />
-                <span className="truncate">{assignment.course.courseCode ?? assignment.course.name}</span>
+                <span className="truncate" title={assignment.course.name}>{friendlyCourseName(assignment.course.courseCode, assignment.course.name)}</span>
               </>
             )}
             {!compact && assignment.dueAt && (
