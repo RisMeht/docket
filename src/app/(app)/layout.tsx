@@ -37,6 +37,7 @@ import { PrivatePreview } from "@/components/private-preview";
 import { PRIVATE_PREVIEW, canSeePreview } from "@/lib/preview";
 import { isAdminEmail } from "@/lib/admin";
 import { headers } from "next/headers";
+import { needsSetup } from "@/lib/setup-state";
 
 export const dynamic = "force-dynamic";
 
@@ -61,6 +62,10 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     const host = (await headers()).get("host") ?? "";
     if (host === "test.docketplanner.me" || (host.endsWith(".vercel.app") && !host.startsWith("docket-self"))) return <PrivatePreview />;
   }
+
+  // A new account that left onboarding part way comes back to it, instead of
+  // landing on an empty planner. (Continuing without Canvas counts as done.)
+  if (needsSetup(user, !!(await prisma.canvasConnection.findUnique({ where: { userId: user.id }, select: { id: true } })))) redirect("/onboarding");
 
   const settings = await getSiteSettings();
   if (settings.maintenanceMode && !(await isCurrentUserAdmin())) {

@@ -117,6 +117,18 @@ export default function OnboardingPage() {
   function finish(tour: boolean) {
     // "Jump right in" skips the in-app tour; "Show me around" lets it start on Today.
     if (!tour) try { localStorage.setItem("docket-tour-seen", "1"); } catch {}
+    void markSetup("connected").finally(() => {
+      router.push("/today");
+      router.refresh();
+    });
+  }
+  // Setup counts as finished once it's saved; until then, coming back to
+  // Docket brings you here instead of to an empty planner.
+  const markSetup = (state: "connected" | "skipped") => fetch("/api/user/setup", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ state }) }).catch(() => {});
+  const [skipping, setSkipping] = useState(false);
+  async function continueWithoutCanvas() {
+    setSkipping(true);
+    await markSetup("skipped");
     router.push("/today");
     router.refresh();
   }
@@ -211,14 +223,14 @@ export default function OnboardingPage() {
 
           {!done && !connecting && !intro && <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
             <p className="flex items-center gap-2 text-[13px] text-foreground-subtle"><Lock className="size-3.5 shrink-0" />Your Canvas password never leaves your school. Disconnect any time.</p>
-            <button type="button" onClick={() => router.push("/today")} className="inline-flex min-h-10 items-center gap-1.5 rounded-full px-2 text-[13px] font-medium text-foreground-muted transition-colors hover:text-foreground">Skip for now <ArrowRight className="size-3.5" /></button>
+            <button type="button" disabled={skipping} onClick={() => void continueWithoutCanvas()} title="Use Docket for your own tasks and calendar. Connect Canvas any time in Settings." className="inline-flex min-h-10 items-center gap-1.5 rounded-full px-2 text-[13px] font-medium text-foreground-muted transition-colors hover:text-foreground disabled:opacity-50">Continue without Canvas <ArrowRight className="size-3.5" /></button>
           </div>}
         </section>
 
         {wide && <motion.aside key={showDemo ? "demo" : "preview"} initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.28, ease: EASE }} className="hidden min-w-0 lg:block" aria-hidden={showPreview || undefined}>
           {showDemo ? <ConnectDemo school={school} /> : (
             <figure className="ob-preview">
-              <Image src="/landing/today-glass.jpg" alt="" width={1520} height={1330} priority className="h-auto w-full" />
+              <Image src="/onboarding/today-preview.jpg" alt="" width={1792} height={1568} priority className="h-auto w-full" />
               <figcaption>Your week, every class, in one place.</figcaption>
             </figure>
           )}
