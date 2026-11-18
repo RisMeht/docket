@@ -424,7 +424,7 @@ function AccentAndMotion() {
   };
   return (
     <>
-      <Group title="Style" hint="Refined is calmer: matte glass, quieter color and less on screen at once.">
+      <Group title="Style" hint="Refined is calmer: the same glass, with less on screen at once.">
         <div className="grid grid-cols-2 gap-2.5">
           <PictureChoice on={uiStyle === "original"} label="Original" onPick={() => pickStyle("original")}>
             <span className="flex flex-col gap-1.5">
@@ -434,8 +434,7 @@ function AccentAndMotion() {
           </PictureChoice>
           <PictureChoice on={uiStyle === "refined"} label="Refined" onPick={() => pickStyle("refined")}>
             <span className="flex flex-col gap-1.5">
-              <span className="h-4 rounded-[5px] bg-white/85 ring-1 ring-foreground/10" />
-              <span className="flex h-4 items-center gap-1 rounded-[5px] bg-white/85 px-1.5 ring-1 ring-foreground/10"><span className="size-1.5 rounded-full bg-accent" /><span className="h-1 w-3/5 rounded-full bg-foreground/25" /></span>
+              <span className="flex h-9 flex-col justify-center gap-1.5 rounded-[7px] bg-white/80 px-1.5 shadow-[inset_0_1px_0_white,0_3px_8px_-3px_rgba(0,0,0,0.25)] ring-1 ring-white/70"><span className="flex items-center gap-1"><span className="size-1.5 rounded-full bg-accent" /><span className="h-1 w-3/5 rounded-full bg-foreground/25" /></span><span className="flex items-center gap-1"><span className="size-1.5 rounded-full bg-foreground/20" /><span className="h-1 w-2/5 rounded-full bg-foreground/20" /></span></span>
             </span>
           </PictureChoice>
         </div>

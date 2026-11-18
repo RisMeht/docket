@@ -186,7 +186,7 @@ export const AssignmentRow = memo(function AssignmentRow({ assignment, timezone,
         {/* Only statuses that need attention get a badge; "Upcoming" on
             every row was just noise. */}
         {!compact && (assignment.status === "due_today" || assignment.status === "missing" || assignment.status === "overdue") && (
-          <StatusBadge status={assignment.status} className="relative z-10 hidden shrink-0 sm:inline-flex" />
+          <StatusBadge status={assignment.status} className={cn("relative z-10 hidden shrink-0 sm:inline-flex", (assignment.status === "overdue" || assignment.status === "missing") && "refined:!hidden")} />
         )}
 
         {/* Priority is set in the assignment view; the row just shows it. */}

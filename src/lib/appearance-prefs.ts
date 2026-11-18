@@ -4,6 +4,7 @@
  * (paused) backgrounds. Stored per browser; applied before first paint by
  * THEME_INIT_SCRIPT, and live by these helpers. */
 
+import { useSyncExternalStore } from "react";
 import { saveLookSoon } from "@/lib/look-client";
 
 export const ACCENT_KEY = "docket-accent";
@@ -82,4 +83,17 @@ export function setUiStyle(style: UiStyle) {
   if (style === "refined") root.setAttribute("data-style", "refined");
   else root.removeAttribute("data-style");
   requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove("theme-switching")));
+  window.dispatchEvent(new CustomEvent("docket:ui-style", { detail: style }));
+}
+
+const styleSubscribe = (cb: () => void) => {
+  window.addEventListener("docket:ui-style", cb);
+  return () => window.removeEventListener("docket:ui-style", cb);
+};
+const styleSnapshot = (): UiStyle => (document.documentElement.getAttribute("data-style") === "refined" ? "refined" : "original");
+
+/** The current style, live (for layouts that change shape in Refined, like
+ * Today; pure styling uses the `refined:` CSS variant instead). */
+export function useUiStyle(): UiStyle {
+  return useSyncExternalStore(styleSubscribe, styleSnapshot, () => "original");
 }

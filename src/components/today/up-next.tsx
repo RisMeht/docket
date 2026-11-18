@@ -69,7 +69,7 @@ export function UpNext() {
 
   return (
     <section
-      className="glass @container/next group relative mt-4 cursor-pointer overflow-hidden rounded-[var(--radius-xl)] p-5 sm:px-6"
+      className="glass @container/next group relative mt-4 cursor-pointer overflow-hidden rounded-[var(--radius-xl)] p-5 sm:px-6 refined:max-sm:p-4"
       onClick={open}
     >
       <div className="flex items-center gap-2 text-[13px] font-medium text-foreground-muted">
@@ -96,7 +96,7 @@ export function UpNext() {
             e.stopPropagation();
             open();
           }}
-          className="glass-tint flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-[14px] font-semibold text-accent-foreground"
+          className="glass-tint flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-[14px] font-semibold text-accent-foreground refined:max-sm:hidden"
         >
           {next.turnIn ? "Turn it in" : "Open"}
           <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-0.5" />

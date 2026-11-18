@@ -35,6 +35,7 @@ import { useAssignmentActions, useTasks, useMe } from "@/lib/hooks";
 import { countDoneThisWeek, countMissing, isMissingLike } from "@/lib/counts";
 import { useDashboardWidgets } from "@/lib/dashboard-widgets";
 import type { AssignmentDTO, TaskDTO } from "@/lib/types";
+import { useUiStyle } from "@/lib/appearance-prefs";
 
 /** Rows gliding into the space a finished row left: a calm ease, no spring
  * overshoot (the old spring made the list bounce). */
@@ -46,6 +47,8 @@ type Row = { kind: "assignment"; item: AssignmentDTO } | { kind: "task"; item: T
 const TODAY_TABS = ["todo", "missing", "completed"];
 /** How many missing items To do previews before "See all". */
 const MISSING_PREVIEW = 3;
+/** Refined: how many days show before the rest folds under "Later". */
+const CALM_DAYS = 7;
 /** How many days To do lists one by one before grouping by week. */
 const DAY_HORIZON = 14;
 /** Old tab names (This week, Next week, Later, Everything) all live in To do now. */
@@ -62,6 +65,11 @@ export default function TodayPage() {
   const newFromTeachers = inboxFeed.filter((i) => i.unread);
   const { tasks, mutate: mutateTasks } = useTasks();
   const { data: me } = useMe();
+  // Refined style: one calm column (Missing inside the list, a week ahead,
+  // the rest folded away). Original keeps the full layout.
+  const refined = useUiStyle() === "refined";
+  const [allMissing, setAllMissing] = useState(false);
+  const [showLater, setShowLater] = useState(false);
   const [tab, setTab] = useState(() => {
     try {
       return toTab(localStorage.getItem("docket-today-tab"));
@@ -216,14 +224,15 @@ export default function TodayPage() {
     // name), so a student sees exactly what lands when. After that, one
     // group per week, then anything with no due date.
     const out: Group[] = [];
-    if (missingOpen.length) out.push({ key: "missing", title: "Missing", date: "Past due, not done yet", assignments: sortA(missingOpen), tasks: [] });
-    // Tasks that slipped past their date sit with Today so they aren't lost.
+    // Tasks that slipped past their date sit with Today so they aren't lost
+    // (in Refined they're missing, like any past-due work that isn't done).
     const overdueTasks = openTasks.filter((t) => { const d = taskDue(t); return !!d && d < now.startOf("day"); });
+    if (missingOpen.length || (refined && overdueTasks.length)) out.push({ key: "missing", title: "Missing", date: "Past due, not done yet", assignments: sortA(missingOpen), tasks: refined ? sortT(overdueTasks) : [] });
     const horizon = now.startOf("day").plus({ days: DAY_HORIZON });
     for (let i = 0; i < DAY_HORIZON; i++) {
       const d = now.startOf("day").plus({ days: i });
       const as = openAssignments.filter((a) => assignmentDue(a)?.hasSame(d, "day"));
-      const ts = [...openTasks.filter((t) => taskDue(t)?.hasSame(d, "day")), ...(i === 0 ? overdueTasks : [])];
+      const ts = [...openTasks.filter((t) => taskDue(t)?.hasSame(d, "day")), ...(i === 0 && !refined ? overdueTasks : [])];
       if (!as.length && !ts.length) continue;
       out.push({
         key: d.toISODate()!,
@@ -476,7 +485,19 @@ export default function TodayPage() {
     .filter((r) => r.item && !(r.kind === "assignment" ? (r.item as AssignmentDTO).status === "completed" : (r.item as TaskDTO).completed)) as ({ kind: "assignment"; item: AssignmentDTO } | { kind: "task"; item: TaskDTO })[];
   // Items without an estimate count as 30 minutes, like the timeline.
   const planMinutes = planRows.reduce((n, r) => n + ((r.item as { estimateMinutes?: number | null }).estimateMinutes ?? 30), 0);
-  const hasSide = planRows.length > 0 || (widgets.missingAlerts && missingAlerts.length > 0) || (widgets.starred && starredCount > 0) || newFromTeachers.length > 0;
+  const hasSide = planRows.length > 0 || (!refined && widgets.missingAlerts && missingAlerts.length > 0) || (widgets.starred && starredCount > 0) || newFromTeachers.length > 0;
+
+  // Refined: the next week day by day, everything after it folded under one
+  // "Later" row (opened on demand, or right away when the week is empty).
+  const calmSplit = refined && groupBy === "date";
+  const laterFrom = now.startOf("day").plus({ days: CALM_DAYS }).toISODate()!;
+  const isNear = (g: Group) => g.key === "missing" || (/^\d{4}-\d{2}-\d{2}$/.test(g.key) && g.key < laterFrom);
+  const nearGroups = calmSplit ? everything.filter(isNear) : everything;
+  const laterCount = calmSplit ? groupCount(everything.filter((g) => !isNear(g))) : 0;
+  const shownGroups = calmSplit && !showLater && nearGroups.length > 0 ? nearGroups : everything;
+  const activeTab = refined && tab === "missing" ? "todo" : tab;
+  const calmDueToday = openAssignments.filter((a) => assignmentDue(a)?.hasSame(now, "day")).length + openTasks.filter((t) => taskDue(t)?.hasSame(now, "day")).length;
+  const calmMissing = missingAlerts.filter(isActive).length + openTasks.filter((t) => { const d = taskDue(t); return !!d && d < now.startOf("day"); }).length;
 
   return (
     <div className="mx-auto w-full max-w-6xl @container/today px-4 pb-10 pt-6 md:px-8 md:pt-8">
@@ -523,7 +544,7 @@ export default function TodayPage() {
               </Collapse>
             )}
 
-            {widgets.missingAlerts && missingAlerts.length > 0 && (
+            {!refined && widgets.missingAlerts && missingAlerts.length > 0 && (
               <Collapse key="missing-alerts" group className="pb-5">
                 <SidePanel
                   tone="danger"
@@ -609,7 +630,13 @@ export default function TodayPage() {
         <PageHeading
           eyebrow={now.toFormat("cccc, LLLL d")}
           title={<>{greeting}{firstName ? `, ${firstName}` : ""}</>}
-          subtitle={showStats ? (
+          subtitle={showStats && refined ? (
+            <div className="-ml-2 mt-0.5 flex flex-wrap items-center gap-x-1">
+              <StatTile value={calmDueToday} label="due today" onClick={() => jumpToDay(stripDays[0].iso)} />
+              {calmMissing > 0 && <StatTile value={calmMissing} label="missing" alert onClick={() => { setAllMissing(true); jumpToDay("missing"); }} />}
+              <StatTile value={completedThisWeekCount} label={<><span className="sm:hidden">done</span><span className="max-sm:hidden">done this week</span></>} onClick={() => setTab("completed")} />
+            </div>
+          ) : showStats ? (
             <div className="-ml-2 mt-0.5 flex flex-wrap items-center gap-x-1">
               <StatTile value={groupCount(thisWeek)} label="due this week" onClick={() => setTab("todo")} />
               <StatTile value={missingCount} label="missing" alert={missingCount > 0} onClick={() => setTab("missing")} />
@@ -617,7 +644,7 @@ export default function TodayPage() {
             </div>
           ) : undefined}
           aside={<div className="refined:hidden"><GreetingProgress /></div>}
-          actions={<><PlanTomorrowTrigger /><ShareWeekButton /><button onClick={() => openUi("customize-today")} aria-label="Customize Today" title="Customize" className="glass-control flex size-9 items-center justify-center rounded-full text-foreground-muted transition-colors hover:text-foreground"><SlidersHorizontal className="size-4" /></button></>}
+          actions={<><PlanTomorrowTrigger /><span className="contents refined:max-sm:hidden"><ShareWeekButton /></span><button onClick={() => openUi("customize-today")} aria-label="Customize Today" title="Customize" className="glass-control flex size-9 items-center justify-center rounded-full text-foreground-muted transition-colors hover:text-foreground refined:max-sm:hidden"><SlidersHorizontal className="size-4" /></button></>}
         />
         <UpNext />
         <div className="mt-4 flex flex-col gap-3 empty:hidden refined:[&>*~*]:hidden">
@@ -742,7 +769,7 @@ export default function TodayPage() {
         </Tabs>
         ) : (
         <Tabs
-          value={tab}
+          value={activeTab}
           onValueChange={(v) => {
             releaseLinger();
             setTab(v);
@@ -760,7 +787,7 @@ export default function TodayPage() {
           <div className="flex flex-wrap items-center justify-between gap-2 px-1 pt-1">
           <TabsList className="today-tabs max-w-full [&_button]:whitespace-nowrap max-sm:[&_button]:px-2.5 max-sm:[&_button]:text-[13px]">
             <TabsTrigger value="todo">To do</TabsTrigger>
-            <TabsTrigger value="missing">
+            <TabsTrigger value="missing" className={refined ? "hidden" : undefined}>
               Missing
               {missingCount > 0 && <span className="ml-1.5 rounded-full bg-danger/12 px-1.5 text-[11px] font-semibold tabular-nums text-danger">{missingCount}</span>}
             </TabsTrigger>
@@ -768,7 +795,7 @@ export default function TodayPage() {
           </TabsList>
           <div className="flex items-center gap-2">
           <ViewSwitch view={view} onChange={chooseView} />
-          {tab === "todo" && everything.length > 0 && (
+          {activeTab === "todo" && everything.length > 0 && (
             <div className="max-sm:hidden">
             <SlidingSegment
               value={groupBy}
@@ -791,15 +818,15 @@ export default function TodayPage() {
           </div>
           </div>
 
-          {tab === "todo" && <WeekProgress done={weekDone} total={weekTotal} weekKey={weekStart.toISODate()!} />}
-          {tab === "todo" && groupBy === "date" && (
+          {!refined && tab === "todo" && <WeekProgress done={weekDone} total={weekTotal} weekKey={weekStart.toISODate()!} />}
+          {!refined && tab === "todo" && groupBy === "date" && (
             <div className="mt-2 border-b border-border/70 pb-1">
               <WeekStrip days={stripDays} onPick={jumpToDay} />
             </div>
           )}
           {(
             [
-              { value: "todo", groups: everything, empty: "You're all caught up. Nothing left to do.", then: { tab: "completed", label: "See what you finished" } },
+              { value: "todo", groups: shownGroups, empty: "You're all caught up. Nothing left to do.", then: { tab: "completed", label: "See what you finished" } },
             ] as const
           ).map(({ value, groups, empty, then }) => (
             <TabsContent key={value} value={value} className="mt-1">
@@ -816,17 +843,24 @@ export default function TodayPage() {
                   <div className="flex flex-col">
                     <AnimatePresence initial={false}>
                       {groups.map((g) => (
-                        <motion.section key={g.key} id={`todo-${g.key}`} className={cn("scroll-mt-24", g.key === "missing" && widgets.missingAlerts && missingAlerts.length > 0 && "@min-[68rem]/today:hidden")} layout="position" initial={{ transform: "translateY(4px)" }} animate={{ transform: "translateY(0)" }} exit={{ height: 0, overflow: "hidden", transition: { duration: MOTION.exit / 1000, ease: CALM_EASE } }} transition={{ ...ROW_GLIDE, transform: { duration: MOTION.content / 1000, ease: CALM_EASE } }}>
+                        <motion.section key={g.key} id={`todo-${g.key}`} className={cn("scroll-mt-24", !refined && g.key === "missing" && widgets.missingAlerts && missingAlerts.length > 0 && "@min-[68rem]/today:hidden")} layout="position" initial={{ transform: "translateY(4px)" }} animate={{ transform: "translateY(0)" }} exit={{ height: 0, overflow: "hidden", transition: { duration: MOTION.exit / 1000, ease: CALM_EASE } }} transition={{ ...ROW_GLIDE, transform: { duration: MOTION.content / 1000, ease: CALM_EASE } }}>
                           <div className="relative border-b border-border/70 pb-1 last:border-b-0">
+                            {refined ? (
+                              <CalmDayHeader title={g.title} date={g.highlight ? "" : g.key === "missing" ? "Past due, not done yet" : /^\d{4}-\d{2}-\d{2}$/.test(g.key) ? DateTime.fromISO(g.key).toFormat(g.title === DateTime.fromISO(g.key).toFormat("cccc") ? "LLL d" : "cccc, LLL d") : g.date} count={g.assignments.length + g.tasks.length} tone={g.key === "missing" ? "danger" : g.highlight ? "accent" : undefined} color={g.color} />
+                            ) : (
                             <DayHeader title={g.title} date={/^\d{4}-\d{2}-\d{2}$/.test(g.key) ? DateTime.fromISO(g.key).toFormat(g.title === DateTime.fromISO(g.key).toFormat("cccc") ? "LLLL d" : "cccc, LLLL d") : g.date} count={g.assignments.length + g.tasks.length} highlight={g.highlight} color={g.color} day={/^\d{4}-\d{2}-\d{2}$/.test(g.key) ? g.key : g.key.startsWith("w-") ? g.key.slice(2) : undefined} week={g.key.startsWith("w-")} icon={g.key === "missing" ? <AlertTriangle className="size-[18px] text-danger" /> : undefined} />
+                            )}
                             <DueStyleContext.Provider value={groupBy === "class" || g.key === "missing" ? "full" : dueStyleFor([...g.assignments.map((a) => a.dueAt), ...g.tasks.map((t) => t.dueAt)], tz)}>
                               <RowList className="relative flex flex-col px-1 pb-1">
-                                {(g.key === "missing" ? g.assignments.slice(0, MISSING_PREVIEW) : g.assignments).map((a) => renderRow({ kind: "assignment", item: a }))}
-                                {g.tasks.map((t) => renderRow({ kind: "task", item: t }))}
+                                {(() => {
+                                  const rows: Row[] = [...g.assignments.map((item): Row => ({ kind: "assignment", item })), ...g.tasks.map((item): Row => ({ kind: "task", item }))];
+                                  if (g.key !== "missing" || (refined && allMissing)) return rows.map(renderRow);
+                                  return (refined ? rows.slice(0, MISSING_PREVIEW) : [...rows.filter((x) => x.kind === "assignment").slice(0, MISSING_PREVIEW), ...rows.filter((x) => x.kind === "task")]).map(renderRow);
+                                })()}
                               </RowList>
-                              {g.key === "missing" && g.assignments.length > MISSING_PREVIEW && (
-                                <button type="button" onClick={() => setTab("missing")} className="mx-2 mb-2 flex h-9 w-[calc(100%-1rem)] items-center justify-center rounded-[12px] text-[13px] font-semibold text-danger transition-colors hover:bg-overlay-hover">
-                                  See all {g.assignments.length} missing
+                              {g.key === "missing" && (refined ? g.assignments.length + g.tasks.length : g.assignments.length) > MISSING_PREVIEW && (
+                                <button type="button" onClick={() => (refined ? setAllMissing((v) => !v) : setTab("missing"))} className="mx-2 mb-2 flex h-9 w-[calc(100%-1rem)] items-center justify-center rounded-[12px] text-[13px] font-semibold text-danger transition-colors hover:bg-overlay-hover">
+                                  {refined && allMissing ? "Show fewer" : `See all ${refined ? g.assignments.length + g.tasks.length : g.assignments.length} missing`}
                                 </button>
                               )}
                             </DueStyleContext.Provider>
@@ -834,6 +868,17 @@ export default function TodayPage() {
                         </motion.section>
                       ))}
                     </AnimatePresence>
+                    {calmSplit && laterCount > 0 && nearGroups.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => { releaseLinger(); setShowLater((v) => !v); }}
+                        aria-expanded={showLater}
+                        className="mx-1 mb-1 mt-2 flex h-11 items-center justify-between rounded-[12px] px-3 text-[14px] font-semibold text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground"
+                      >
+                        <span>{showLater ? "Show less" : "Later"}</span>
+                        {!showLater && <span className="text-[13px] font-medium tabular-nums text-foreground-subtle">{laterCount} more</span>}
+                      </button>
+                    )}
                   </div>
                 )}
               </FadeSwap>
@@ -875,7 +920,7 @@ export default function TodayPage() {
 
 /** One quiet figure in the greeting: number, then what it counts. Only
  * missing work earns a color. */
-function StatTile({ value, label, alert, onClick }: { value: number; label: string; alert?: boolean; onClick: () => void }) {
+function StatTile({ value, label, alert, onClick }: { value: number; label: React.ReactNode; alert?: boolean; onClick: () => void }) {
   return (
     <button
       type="button"
@@ -913,6 +958,21 @@ function DayHeader({ title, date, count, highlight, color, icon, day, week }: { 
         {date && <span className="block text-[13px] font-medium leading-tight text-foreground-muted">{date}</span>}
       </span>
       <span className={cn("flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full px-2 text-[12px] font-bold tabular-nums", highlight ? "bg-accent text-accent-foreground" : "bg-overlay-hover-strong text-foreground-muted")}>
+        <AnimatedNumber value={count} />
+      </span>
+    </div>
+  );
+}
+
+/** Refined's day heading: the day in words, its date, and a quiet count.
+ * No tile, no badge (the greeting already says what day it is). */
+function CalmDayHeader({ title, date, count, tone, color }: { title: string; date: string; count: number; tone?: "danger" | "accent"; color?: string }) {
+  return (
+    <div className="flex items-baseline gap-2 px-3 pb-1 pt-5">
+      {color && <span aria-hidden className="size-2.5 shrink-0 self-center rounded-full" style={{ background: color }} />}
+      <h3 className={cn("text-[17px] font-semibold leading-tight tracking-[-0.015em]", tone === "danger" ? "text-danger" : tone === "accent" ? "text-accent" : "text-foreground")}>{title}</h3>
+      {date && <span className="min-w-0 truncate text-[13px] text-foreground-muted">{date}</span>}
+      <span className="ml-auto text-[13px] font-medium tabular-nums text-foreground-subtle">
         <AnimatedNumber value={count} />
       </span>
     </div>
