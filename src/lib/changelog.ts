@@ -56,6 +56,7 @@ export const RELEASES: Release[] = [
       "Today's Later tab is now Everything: all your work in one list, this week through later, with nothing missing mixed in.",
       "The assistant suggests things from your own work (catch up on what's missing, start what's next, practice for a quiz) in one tidy list.",
       "Customize shows themes three across, so you see more at once.",
+      "Assistant: long assignment names no longer spill out of the suggestions, starting a new chat swaps cleanly instead of flashing the old one back, and New chat is a labeled button.",
       "Things appearing or leaving (a starred item, a finished row, a new section) open and close in one smooth motion, without stopping and jumping at the end.",
       "The New and Classic Today layouts are in Customize, under Today.",
     ],

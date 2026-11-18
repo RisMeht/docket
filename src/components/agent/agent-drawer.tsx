@@ -8,7 +8,7 @@ import { DateTime } from "luxon";
 import { mutate as globalMutate } from "swr";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowUp, CheckCircle2, Target, CheckCheck, ListPlus, SquarePen, CalendarDays, Sparkles, Zap } from "@/components/icons";
-import { useMe, useAssignments } from "@/lib/hooks";
+import { useAssignments } from "@/lib/hooks";
 import { useAskEvent, useUiEvent } from "@/lib/ui-bus";
 import { studyTier } from "@/lib/ai-tier";
 import { useApplyAgentActions, type ClientAction } from "@/lib/agent-actions";
@@ -32,7 +32,10 @@ interface AgentChatMessage {
   suggestions?: AgentSuggestion[];
 }
 
-type Starter = { text: string; hint: string; icon: typeof Target };
+type Starter = { text: string; hint: string; icon: typeof Target; /** What's sent (the full name), when the label is shortened. */ prompt?: string };
+
+/** An assignment name short enough to read in one line, in quotes. */
+const quoteName = (name: string) => `“${name.length > 38 ? `${name.slice(0, 36).trimEnd()}…` : name}”`;
 
 /** Starters built from the student's own work (what's missing, what's
  * next, a quiz coming up), so the first tap is useful, not generic. */
@@ -45,8 +48,8 @@ function startersFor(assignments: { name: string; status: string; dueAt: string 
   const quiz = ahead.find((a) => a.submissionTypes.includes("online_quiz") || /quiz|test|exam/i.test(a.name));
   const out: Starter[] = [{ text: "What should I focus on today?", hint: "A short plan from what's due and what's missing", icon: Target }];
   if (missing.length) out.push({ text: `Help me catch up on my ${missing.length} missing`, hint: "Which to do first, and how long each takes", icon: CheckCheck });
-  if (ahead[0]) out.push({ text: `Help me start ${ahead[0].name}`, hint: `${ahead[0].course.courseCode ?? ahead[0].course.name} · the first steps`, icon: ListPlus });
-  if (quiz) out.push({ text: `Quiz me for ${quiz.name}`, hint: "Practice questions from your class materials", icon: CalendarDays });
+  if (ahead[0]) out.push({ text: "Help me start what's next", hint: `${quoteName(ahead[0].name)} · ${ahead[0].course.courseCode ?? ahead[0].course.name}`, prompt: `Help me get started on "${ahead[0].name}" for ${ahead[0].course.name}. What are the first steps?`, icon: ListPlus });
+  if (quiz) out.push({ text: "Quiz me for my next test", hint: `${quoteName(quiz.name)} · practice questions`, prompt: `Quiz me with practice questions for "${quiz.name}" in ${quiz.course.name}.`, icon: CalendarDays });
   else out.push({ text: "Make me a study plan for this week", hint: "Spread across your evenings", icon: CalendarDays });
   return out.slice(0, 4);
 }
@@ -103,10 +106,8 @@ function ThinkingSteps({ steps, startedAt }: { steps: string[]; startedAt: numbe
 
 export function AgentLauncher() {
   const applyActions = useApplyAgentActions();
-  const { data: me } = useMe();
   const { assignments } = useAssignments();
   const starters = useMemo(() => startersFor(assignments), [assignments]);
-  const firstName = me?.user?.name?.split(" ")[0];
   const [open, setOpen] = useState(false);
   useUiEvent("assistant", () => setOpen(true));
   // Search hands questions over here, so there's one assistant in one place.
@@ -331,9 +332,6 @@ export function AgentLauncher() {
                 aria-label="Message Docket"
                 className="ask-bar-input field-sizing-content"
               />
-              {messages.length > 0 && !loading && (
-                <button type="button" onClick={() => { setMessages([]); setError(null); pendingDraft.current = null; }} title="New chat" aria-label="New chat" className="ask-bar-btn"><SquarePen className="size-4" /></button>
-              )}
               <motion.button
                 type="button"
                 onClick={() => send(input)}
@@ -347,14 +345,17 @@ export function AgentLauncher() {
               </motion.button>
             </div>
 
-            {/* Below the bar: starters, or the conversation. */}
+            {/* Below the bar: starters, or the conversation. Whichever leaves
+                fades out at once on its own glass (its own opacity keeps its
+                blur), instead of holding fully visible over the other through a
+                slow spring and then vanishing (the New chat flash). */}
             <AnimatePresence initial={false} mode="popLayout">
               {empty ? (
                 // One aligned list of starters (like Spotlight's suggestions),
                 // instead of chips wrapping into uneven centered rows.
-                <motion.div key="starters" initial={{ y: -6 }} animate={{ y: 0 }} exit={{ y: -6, transition: { duration: 0.12 } }} transition={{ duration: 0.22, ease: CALM_EASE }} className="ask-starters ask-starters-list">
+                <motion.div key="starters" initial={{ y: -6 }} animate={{ y: 0 }} exit={{ "--ask-o": 0, transition: { duration: 0.1, ease: "easeOut" } } as never} transition={{ duration: 0.22, ease: CALM_EASE }} className="ask-starters ask-starters-list">
                   {starters.map((sg) => (
-                    <button key={sg.text} type="button" onClick={() => send(sg.text)} className="ask-starter">
+                    <button key={sg.text} type="button" onClick={() => send(sg.prompt ?? sg.text)} className="ask-starter">
                       <sg.icon className="ask-starter-icon size-4" />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-[15px] font-semibold text-foreground">{sg.text}</span>
@@ -364,12 +365,15 @@ export function AgentLauncher() {
                   ))}
                 </motion.div>
               ) : (
-                <motion.div key="sheet" initial={{ y: -10, scale: 0.98 }} animate={{ y: 0, scale: 1 }} exit={{ y: -8 }} transition={{ type: "spring", stiffness: 380, damping: 34 }} style={{ transformOrigin: "50% 0%" }} className="ask-sheet">
+                <motion.div key="sheet" initial={{ y: -10, scale: 0.98 }} animate={{ y: 0, scale: 1 }} exit={{ "--ask-o": 0, transition: { duration: 0.1, ease: "easeOut" } } as never} transition={{ type: "spring", stiffness: 380, damping: 34 }} style={{ transformOrigin: "50% 0%" }} className="ask-sheet">
                   <div ref={listRef} className="ask-sheet-scroll" style={{ height: sheetHeight || undefined }}>
                     <div ref={contentRef} className="flex flex-col gap-5">
                       <div className="flex items-center justify-between gap-2 text-[12px] font-medium text-foreground-subtle">
-                        <span>{firstName ? `Docket, for ${firstName}` : "Docket"}</span>
-                        {lastAsk && <span className={cn("ai-tier", deep && "is-deep")} title={deep ? "Study help uses Docket's deeper model" : "Quick answers use Docket's fastest model"}>{deep ? <Sparkles className="size-3.5" /> : <Zap className="size-3.5" />}{deep ? "Deep" : "Fast"}</span>}
+                        {lastAsk ? <span className={cn("ai-tier", deep && "is-deep")} title={deep ? "Study help uses Docket's deeper model" : "Quick answers use Docket's fastest model"}>{deep ? <Sparkles className="size-3.5" /> : <Zap className="size-3.5" />}{deep ? "Deep" : "Fast"}</span> : <span />}
+                        {/* Starting over is a labeled action, not a bare icon in the bar. */}
+                        <button type="button" disabled={loading} onClick={() => { setMessages([]); setError(null); pendingDraft.current = null; requestAnimationFrame(() => inputRef.current?.focus()); }} className="flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground disabled:opacity-40">
+                          <SquarePen className="size-3.5" /> New chat
+                        </button>
                       </div>
                       {messages.map((m, i) => (
                         <motion.div
