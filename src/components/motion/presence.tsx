@@ -35,6 +35,12 @@ export function collapseElement(el: HTMLElement, { slide = false }: { slide?: bo
   if (el.dataset.collapsed) return Promise.resolve();
   const pending = collapsing.get(el);
   if (pending) return pending;
+  // Something around this is already closing: it takes this with it, in one
+  // motion (a second, nested collapse would fight it).
+  for (let p = el.parentElement; p; p = p.parentElement) {
+    const around = collapsing.get(p);
+    if (around) return around;
+  }
   const cs = getComputedStyle(el);
   const parent = el.parentElement;
   const pcs = parent ? getComputedStyle(parent) : null;
@@ -48,13 +54,19 @@ export function collapseElement(el: HTMLElement, { slide = false }: { slide?: bo
   const hasNext = !!shown(el.nextElementSibling);
   const mt = hasPrev ? -gap : 0;
   const mb = !hasPrev && hasNext ? -gap : 0;
+  // The height on screen, read before anything about its layout changes.
+  const startHeight = el.offsetHeight;
   el.style.overflow = "hidden";
   el.style.pointerEvents = "none";
+  // Same as expandElement: out of flex sharing while it closes, so it starts
+  // from exactly the height on screen.
+  const shrink = el.style.flexShrink;
+  el.style.flexShrink = "0";
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const anim = el.animate(
     [
       {
-        height: `${el.offsetHeight}px`,
+        height: `${startHeight}px`,
         paddingTop: cs.paddingTop,
         paddingBottom: cs.paddingBottom,
         borderTopWidth: cs.borderTopWidth,
@@ -83,10 +95,19 @@ export function collapseElement(el: HTMLElement, { slide = false }: { slide?: bo
   anim.id = "row-size";
   const finished = anim.finished.then(
     () => { el.dataset.collapsed = "1"; },
-    () => { el.style.overflow = ""; el.style.pointerEvents = ""; }
+    () => { el.style.overflow = ""; el.style.pointerEvents = ""; el.style.flexShrink = shrink; }
   ).finally(() => collapsing.delete(el));
   collapsing.set(el, finished);
   return finished;
+}
+
+/** An ancestor that's opening or closing right now (a size animation). */
+function sizeAnimatingAncestor(el: HTMLElement) {
+  for (let p = el.parentElement; p; p = p.parentElement) {
+    if (collapsing.has(p)) return p;
+    for (const a of p.getAnimations()) if (a.id === "row-size" && a.playState === "running") return p;
+  }
+  return null;
 }
 
 /**
@@ -98,6 +119,17 @@ export function collapseElement(el: HTMLElement, { slide = false }: { slide?: bo
  */
 export function expandElement(el: HTMLElement) {
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  // Never stack: if something around this is already opening, it reveals
+  // this too. Two size animations on top of each other is what made things
+  // glide, stall, and then jump.
+  if (sizeAnimatingAncestor(el)) return;
+  // Never nest: a row inside this one may have started opening first (child
+  // effects run before parents). Measured mid-way, this would aim for a
+  // height that's too short, hold there, then snap open when it finished.
+  // Stop theirs; this one opening reveals them in a single motion.
+  for (const a of el.getAnimations({ subtree: true })) {
+    if (a.id === "row-size" && a.effect && (a.effect as KeyframeEffect).target !== el) a.cancel();
+  }
   const h = el.offsetHeight;
   if (!h) return;
   const cs = getComputedStyle(el);
@@ -107,6 +139,12 @@ export function expandElement(el: HTMLElement) {
   const hasPrev = !!el.previousElementSibling;
   const hasNext = !!el.nextElementSibling;
   el.style.overflow = "hidden";
+  // In a container that shares its height (flex-shrink), the browser keeps
+  // shrinking the animated height too, so it never reaches its target and
+  // snaps the rest of the way when the animation ends. Hold it out of the
+  // sharing while it opens; its final size was measured with sharing on.
+  const shrink = el.style.flexShrink;
+  el.style.flexShrink = "0";
   const anim = el.animate(
     [
       {
@@ -134,6 +172,7 @@ export function expandElement(el: HTMLElement) {
   anim.id = "row-size";
   const done = () => {
     el.style.overflow = "";
+    el.style.flexShrink = shrink;
   };
   anim.finished.then(done, done);
 }
