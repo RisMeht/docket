@@ -107,9 +107,18 @@ export function useRewards() {
         return true;
       } catch (e) {
         toast.error(e instanceof Error ? e.message : "That didn't work");
+        // Undo anything shown ahead of the save.
+        void mutate();
         return false;
       }
     },
+    [mutate]
+  );
+  // Settings and what you wear show the moment you change them; the save
+  // follows (and is undone if it fails).
+  const ahead = useCallback(
+    (change: (s: NonNullable<typeof state>) => NonNullable<typeof state>) =>
+      mutate((cur) => (cur?.state ? { ...cur, state: change(cur.state) } : cur), { revalidate: false }),
     [mutate]
   );
 
@@ -125,7 +134,10 @@ export function useRewards() {
     prefs: state?.prefs ?? DEFAULT_PREFS,
     /** Rewards on (the default). Off hides every piece of the feature. */
     enabled: state?.prefs.enabled ?? true,
-    setPrefs: (prefs: Partial<Omit<RewardPrefs, "weeklyGrant">>) => run({ type: "prefs", prefs }),
+    setPrefs: (prefs: Partial<Omit<RewardPrefs, "weeklyGrant">>) => {
+      void ahead((s) => ({ ...s, prefs: { ...s.prefs, ...prefs } }));
+      return run({ type: "prefs", prefs });
+    },
     owns: (id: string) => !!state?.unlocked.includes(id),
     maxFreezes: maxFreezesFor(state?.unlocked ?? []),
     /** Normal purchases expose success so previews only equip after acceptance. */
@@ -136,7 +148,10 @@ export function useRewards() {
       if (prize) toast.success(`The box had: ${itemById(prize)?.name ?? "something new"}`);
       return prize;
     },
-    equip: (slot: Slot, id: string | null) => run({ type: "equip", slot, id }),
+    equip: (slot: Slot, id: string | null) => {
+      void ahead((s) => ({ ...s, equipped: { ...s.equipped, [slot]: id } }));
+      return run({ type: "equip", slot, id });
+    },
     celebrate: (body: { level?: number; badges?: string[] }) => post({ type: "celebrate", ...body }).then((s) => mutate({ state: s, shared: false }, { revalidate: false })).catch(() => {}),
   };
 }

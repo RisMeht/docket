@@ -15,8 +15,12 @@ export function PageHeading({
   titleKey,
   footer,
   aside,
+  glow = false,
   level = 1,
 }: {
+  /** Room for a Today card glow bought in the Rewards shop (shows only
+   * while one is equipped; see html[data-glow] in globals.css). */
+  glow?: boolean;
   level?: 1 | 2;
   eyebrow?: ReactNode;
   title: ReactNode;
@@ -32,7 +36,8 @@ export function PageHeading({
 }) {
   const Heading = level === 2 ? "h2" : "h1";
   return (
-    <header className={cn("page-heading glass @container/heading relative overflow-hidden rounded-[var(--radius-xl)] px-5 py-4 sm:px-6 sm:py-5", className)}>
+    <header className={cn("page-heading glass @container/heading relative overflow-hidden rounded-[var(--radius-xl)] px-5 py-4 sm:px-6 sm:py-5", glow && "isolate", className)}>
+      {glow && <span aria-hidden className="heading-glow pointer-events-none absolute -right-24 -top-28 -z-10 size-72 rounded-full" />}
       <div className={cn("flex flex-col gap-4 @min-[36rem]/heading:flex-row @min-[36rem]/heading:justify-between", aside ? "@min-[36rem]/heading:items-stretch" : "@min-[36rem]/heading:items-end")}>
         <div className="min-w-0 @min-[36rem]/heading:self-end">
           {eyebrow && <p className="text-[13px] font-medium text-foreground-muted">{eyebrow}</p>}

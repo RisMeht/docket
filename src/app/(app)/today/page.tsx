@@ -4,6 +4,7 @@ import { CALM_EASE, MOTION, CALM_TRANSITION } from "@/lib/motion";
 
 import { AnimatedNumber } from "@/components/motion/animated-number";
 import { PageHeading } from "@/components/page-heading";
+import { GreetingProgress } from "@/components/rewards/greeting-progress";
 import { UpNext } from "@/components/today/up-next";
 import { formatMinutes, usePlan } from "@/lib/plan";
 import { openUi } from "@/lib/ui-bus";
@@ -654,6 +655,8 @@ export default function TodayPage() {
         <PageHeading
           eyebrow={now.toFormat("cccc, LLLL d")}
           title={<>{greeting}{firstName ? `, ${firstName}` : ""}</>}
+          glow
+          aside={<GreetingProgress />}
           subtitle={showStats ? (
             <div className="-ml-2 mt-0.5 flex flex-wrap items-center gap-x-1">
               <StatTile value={calmDueToday} label="due today" onClick={() => jumpToDay(stripDays[0].iso)} />

@@ -46,6 +46,8 @@ export const RELEASES: Release[] = [
       "When Canvas is behind, Today shows one quiet line with Sync now instead of a big warning.",
       "Your tasks in the panel beside your week show their full name with the due time underneath, and tapping anywhere on the row opens them.",
       "The New and Classic Today layouts are in Customize, under Today.",
+      "Your streak, level and XP are back beside the greeting on Today, and a Today glow from the shop shows on that card again.",
+      "Changing what Today shows (in Customize, or Rewards in Settings) updates Today the moment you flip it, even in another open tab.",
       // Classes, Calendar, Grades, Rewards
       "Class pages: a This class panel with your grade, next class, latest post, syllabus, people and Canvas. Rows there don't repeat the class name.",
       "Done & past on class pages, and your full list of scores in Grades, open and close smoothly instead of snapping shut.",

@@ -85,7 +85,7 @@ export function CanvasHealthAlert() {
         // Out of date, but nothing is broken: one quiet line with the fix.
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <AlertTriangle className="size-4 shrink-0 text-warning" />
-          <p className="min-w-0 flex-1 text-[14px] text-foreground">
+          <p className="min-w-[min(100%,15rem)] flex-1 text-[14px] text-foreground">
             <span className="font-semibold">{c.lastSyncedAt ? `Canvas last synced ${DateTime.fromISO(c.lastSyncedAt).toRelative()}.` : "Canvas isn't syncing."}</span>
             <span className="text-foreground-muted"> What you see may be out of date.</span>
           </p>

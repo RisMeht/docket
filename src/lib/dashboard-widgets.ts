@@ -40,9 +40,20 @@ function write(next: DashboardWidgetSettings) {
   listeners.forEach((l) => l());
 }
 
+// Changed in another tab (Settings open beside Today): pick it up there too.
+function onStorage(e: StorageEvent) {
+  if (e.key !== STORAGE_KEY) return;
+  cached = null;
+  listeners.forEach((l) => l());
+}
+
 function subscribe(listener: () => void) {
   listeners.add(listener);
-  return () => listeners.delete(listener);
+  if (listeners.size === 1 && typeof window !== "undefined") window.addEventListener("storage", onStorage);
+  return () => {
+    listeners.delete(listener);
+    if (listeners.size === 0 && typeof window !== "undefined") window.removeEventListener("storage", onStorage);
+  };
 }
 
 export function useDashboardWidgets(): [DashboardWidgetSettings, (patch: Partial<DashboardWidgetSettings>) => void] {
