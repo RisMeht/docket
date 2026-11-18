@@ -42,6 +42,8 @@ export const RELEASES: Release[] = [
       "Class pages: a This class panel with your grade, when class meets next and where, your teacher's latest post, and the syllabus, people and Canvas. Rows there don't repeat the class name.",
       "The panel beside your week shares the screen: one section fills it, several split it, and nothing runs off the page.",
       "Fixed an error that could show on Inbox when it first loaded.",
+      "Inbox on a computer opens the newest message right away instead of an empty pane, and each message shows its class first.",
+      "Things appearing or leaving (a starred item, a finished row, a new section) open and close in one smooth motion, without stopping and jumping at the end.",
       "The New and Classic Today layouts are in Customize, under Today.",
     ],
   },

@@ -69,16 +69,17 @@ function FeedRow({ item, tz, active, onOpen }: { item: FeedItem; tz: string; act
         </span>
         <span className={cn("block truncate text-[13px]", item.unread ? "font-semibold text-foreground" : "text-foreground")}>{item.title}</span>
         {item.preview && <span className="block truncate text-[13px] text-foreground-muted">{item.preview}</span>}
-        <span className="mt-1 flex items-center gap-2 text-[12px] text-foreground-muted">
-          <span className="inline-flex items-center gap-1">
+        <span className="mt-1 flex min-w-0 items-center gap-1.5 text-[12px] text-foreground-muted">
+          {item.course && (
+            <>
+              <span className="size-1.5 shrink-0 rounded-full" style={{ background: item.course.color }} />
+              <span className="min-w-0 truncate">{(item.course.courseCode ?? item.course.name).split(/\s+[-|–]\s+/)[0]}</span>
+              <span aria-hidden className="text-foreground-subtle">·</span>
+            </>
+          )}
+          <span className="inline-flex shrink-0 items-center gap-1 text-foreground-subtle">
             <Icon className="size-3" /> {KIND_LABEL[item.kind]}
           </span>
-          {item.course && (
-            <span className="inline-flex min-w-0 items-center gap-1.5">
-              <span className="size-1.5 shrink-0 rounded-full" style={{ background: item.course.color }} />
-              <span className="truncate">{item.course.courseCode ?? item.course.name}</span>
-            </span>
-          )}
         </span>
       </span>
     </button>
@@ -365,13 +366,15 @@ export function InboxView({ courseId, className, initialId }: { courseId?: strin
   const [activeId, setActiveId] = useState<string | null>(initialId ?? null);
   const [query, setQuery] = useState("");
   const [liveConv, setLiveConv] = useState<Parameters<typeof LiveConversationView>[0]["conv"] | null>(null);
-  const active = items.find((i) => i.id === activeId) ?? null;
   const isFolder = filter === "starred" || filter === "sent" || filter === "archived";
   const needle = query.trim().toLowerCase();
   const matches = (i: FeedItem) =>
     !needle ||
     `${i.title} ${i.from ?? ""} ${i.preview} ${i.kind === "message" ? i.thread.participants.join(" ") + " " + i.thread.messages.map((m) => m.body).join(" ") : ""}`.toLowerCase().includes(needle);
   const shown = filter === "all" ? items.filter(matches) : filter === "feedback" || isFolder ? [] : items.filter((i) => i.kind === filter).filter(matches);
+  // Wide screens never show an empty reading pane: with nothing picked, the
+  // newest message is open (like Mail). It's marked read once you click it.
+  const active = items.find((i) => i.id === activeId) ?? (!isPhone && !isFolder && filter !== "feedback" ? (shown[0] ?? null) : null);
   const has = (k: Filter) => items.some((i) => i.kind === k);
   // All shows everything, newest first: posts and messages, plus grades.
   type Entry = { type: "item"; item: FeedItem; at: number } | { type: "grade"; row: GradedRow; at: number };
@@ -495,7 +498,7 @@ export function InboxView({ courseId, className, initialId }: { courseId?: strin
                 exit={{ opacity: 0, scale: 0.97, transition: { duration: MOTION.exit / 1000 } }}
                 transition={SPRING}
               >
-                {e.type === "item" ? <FeedRow item={e.item} tz={tz} active={e.item.id === activeId} onOpen={() => open(e.item)} /> : <GradeFeedRow row={e.row} tz={tz} />}
+                {e.type === "item" ? <FeedRow item={e.item} tz={tz} active={e.item.id === active?.id} onOpen={() => open(e.item)} /> : <GradeFeedRow row={e.row} tz={tz} />}
               </motion.div>
             ))}
           </AnimatePresence>
