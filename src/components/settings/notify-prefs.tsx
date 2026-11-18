@@ -29,28 +29,34 @@ export function NotifyPrefsPanel() {
   const select = "glass-field h-9 rounded-[10px] px-2.5 text-[14px] outline-none";
 
   return (
-    <div className="divide-y divide-border border-t border-border">
-      {NOTIFY_KINDS.map((k) => (
-        <div key={k.key} className="flex items-center gap-3.5 py-3">
-          <span className="min-w-0 flex-1">
-            <span className="block text-[14px] font-medium text-foreground">{k.title}</span>
-            <span className="block text-[12px] leading-relaxed text-foreground-subtle">{k.desc}</span>
-          </span>
-          <Switch checked={prefs[k.key]} onCheckedChange={(v) => void save({ [k.key]: v })} aria-label={k.title} />
-        </div>
-      ))}
-      <div className="py-3">
-        <div className="flex items-center gap-3.5">
+    <div className="flex flex-col gap-4 border-t border-[var(--hairline)] pt-4">
+      {/* Every switch at a glance: two across on wider screens, so the list
+          isn't a long scroll of near-identical rows. */}
+      <div className="grid gap-x-6 sm:grid-cols-2">
+        {NOTIFY_KINDS.map((k) => (
+          <label key={k.key} className="flex cursor-pointer items-center gap-3 rounded-[12px] py-2.5">
+            <span className="min-w-0 flex-1">
+              <span className="block text-[14px] font-medium text-foreground">{k.title}</span>
+              <span className="block text-[12px] leading-snug text-foreground-subtle">{k.desc}</span>
+            </span>
+            <Switch checked={prefs[k.key]} onCheckedChange={(v) => void save({ [k.key]: v })} aria-label={k.title} />
+          </label>
+        ))}
+      </div>
+      <div className="rounded-[14px] bg-overlay-hover/60 px-3.5 py-3">
+        <div className="flex items-center gap-3">
           <span className="min-w-0 flex-1">
             <span className="block text-[14px] font-medium text-foreground">Quiet hours</span>
-            <span className="block text-[12px] leading-relaxed text-foreground-subtle">No pushes during this window. Everything still waits in the bell.</span>
+            <span className="block text-[12px] leading-snug text-foreground-subtle">
+              {quiet ? `No pings from ${label(prefs.quietStart ?? 22)} to ${label(prefs.quietEnd ?? 7)}. They wait in the bell.` : "Pause pings overnight. They wait in the bell."}
+            </span>
           </span>
           <Switch checked={quiet} onCheckedChange={(v) => void save(v ? { quietStart: 22, quietEnd: 7 } : { quietStart: null, quietEnd: null })} aria-label="Quiet hours" />
         </div>
         {quiet && (
           <div className="mt-3 flex flex-wrap items-center gap-2 text-[13px] text-foreground-muted">
             From
-            <select className={select} value={prefs.quietStart ?? 22} onChange={(e) => void save({ quietStart: Number(e.target.value) })}>
+            <select className={select} value={prefs.quietStart ?? 22} onChange={(e) => void save({ quietStart: Number(e.target.value) })} aria-label="Quiet from">
               {HOURS.map((h) => (
                 <option key={h} value={h}>
                   {label(h)}
@@ -58,7 +64,7 @@ export function NotifyPrefsPanel() {
               ))}
             </select>
             until
-            <select className={select} value={prefs.quietEnd ?? 7} onChange={(e) => void save({ quietEnd: Number(e.target.value) })}>
+            <select className={select} value={prefs.quietEnd ?? 7} onChange={(e) => void save({ quietEnd: Number(e.target.value) })} aria-label="Quiet until">
               {HOURS.map((h) => (
                 <option key={h} value={h}>
                   {label(h)}

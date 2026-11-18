@@ -5825,3 +5825,4 @@ html[data-perf="lite"] .animate-pulse.bg-overlay-hover { -webkit-backdrop-filter
 .ask-starter { display: flex; width: 100%; min-width: 0; align-items: center; gap: 12px; min-height: 52px; padding: 8px 12px; border-radius: 18px; text-align: left; transition: background-color 120ms ease; }
 .ask-starter:hover, .ask-starter:focus-visible { background: var(--overlay-hover); outline: none; }
 .ask-starter-icon { flex-shrink: 0; color: var(--accent); }
+

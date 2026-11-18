@@ -4,16 +4,15 @@ import { useMemo, useRef, useState } from "react";
 import { IntentLink as Link } from "@/components/ui/intent-link";
 import { usePathname, useRouter } from "next/navigation";
 import { DateTime } from "luxon";
-import { AlertTriangle, Bell, CalendarClock, CheckCheck, CheckCircle2, GraduationCap, Inbox, Mail, Megaphone, MessageSquare, MessagesSquare, Plus, Settings, ShieldCheck, Sparkles } from "@/components/icons";
+import { AlertTriangle, ArrowRight, Bell, CalendarClock, CheckCheck, CheckCircle2, GraduationCap, Inbox, Mail, Megaphone, MessageSquare, MessagesSquare, Plus, Settings, ShieldCheck, Sparkles } from "@/components/icons";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { AnimatedNumber } from "@/components/motion/animated-number";
 import { openAssignment } from "@/lib/open-item";
 import { openUi } from "@/lib/ui-bus";
 import { isMissingLike } from "@/lib/counts";
-import { formatDueDate } from "@/lib/format";
 import { feedItemHref, markFeedItemOpened, markTopicRead, useInboxFeed } from "@/lib/inbox-feed";
-import { useAssignments, useMyNotifications } from "@/lib/hooks";
+import { useAssignments, useMyNotifications, useTasks } from "@/lib/hooks";
+import { friendlyCourseName } from "@/lib/course-name";
 import { cn } from "@/lib/utils";
 
 type Kind = "grade" | "comment" | "new" | "due" | "missing" | "excused" | "announcement" | "message" | "discussion" | "docket";
@@ -66,9 +65,9 @@ export function NotificationCenter({ timezone }: { timezone: string }) {
   const pathname = usePathname();
   const { notifications, mutate } = useMyNotifications();
   const { assignments } = useAssignments();
+  const { tasks } = useTasks();
   const { items: feed, refreshThreads } = useInboxFeed();
   const [open, setOpen] = useState(false);
-  const [tab, setTab] = useState<"updates" | "attention">("updates");
   const openedAt = useRef(0);
   // "Now" is taken when the menu opens, so times are stable while you read.
   const [now, setNow] = useState(() => Date.now());
@@ -76,7 +75,7 @@ export function NotificationCenter({ timezone }: { timezone: string }) {
   const byId = useMemo(() => new Map(assignments.map((a) => [a.id, a])), [assignments]);
   const courseOf = (id?: string) => {
     const c = id ? byId.get(id)?.course : null;
-    return c ? { name: c.courseCode ?? c.name, color: c.color } : null;
+    return c ? { name: friendlyCourseName(c.courseCode, c.name), color: c.color } : null;
   };
 
   function readStored(ids?: string[]) {
@@ -129,7 +128,7 @@ export function NotificationCenter({ timezone }: { timezone: string }) {
         body: i.kind === "comment" ? `${i.title}: ${i.preview}` : i.from ? `${i.from}${i.preview ? `: ${i.preview}` : ""}` : i.preview,
         at,
         unread: i.unread,
-        course: i.course ? { name: i.course.courseCode ?? i.course.name, color: i.course.color } : null,
+        course: i.course ? { name: friendlyCourseName(i.course.courseCode, i.course.name), color: i.course.color } : null,
         open: () => {
           markFeedItemOpened(i);
           router.push(feedItemHref(i, pathname), { scroll: false });
@@ -143,22 +142,17 @@ export function NotificationCenter({ timezone }: { timezone: string }) {
 
   const unread = rows.filter((r) => r.unread);
   const earlier = rows.filter((r) => !r.unread).slice(0, 10);
-  const missing = assignments.filter((a) => isMissingLike(a) && !a.hidden);
-  const dueToday = assignments.filter((a) => a.status === "due_today");
-  const soon = assignments.filter((a) => {
-    if (a.status !== "upcoming" || !a.dueAt) return false;
-    const h = (new Date(a.dueAt).getTime() - now) / 3_600_000;
-    return h > 0 && h <= 48;
-  });
-  const attention = missing.length + dueToday.length;
+  // Same count as Today: missing assignments plus your own tasks that
+  // slipped past their day. The bell only sums it up; Today has the list.
+  const startOfToday = DateTime.fromMillis(now).setZone(timezone).startOf("day");
+  const missing = assignments.filter((a) => isMissingLike(a) && !a.hidden).length + tasks.filter((t) => !t.completed && !!t.dueAt && DateTime.fromISO(t.dueAt).setZone(timezone) < startOfToday).length;
+  const dueToday = assignments.filter((a) => a.status === "due_today").length;
+  const attention = missing + dueToday;
 
   function onOpenChange(v: boolean) {
     if (v) {
       openedAt.current = Date.now();
       setNow(Date.now());
-      // Open where something is waiting: new updates first, otherwise what
-      // needs you (it used to always open on an empty Updates tab).
-      setTab(unread.length > 0 || attention === 0 ? "updates" : "attention");
     } else if (open && Date.now() - openedAt.current > 1200) {
       // Looked at them: clear the stored ones. Teacher posts clear when opened.
       const ids = notifications.filter((n) => !n.readAt).map((n) => n.id);
@@ -201,100 +195,58 @@ export function NotificationCenter({ timezone }: { timezone: string }) {
           ) : null}
         </button>
       </PopoverTrigger>
-      <PopoverContent align="end" sideOffset={10} className="notification-popover flex max-h-[min(72dvh,680px)] w-[min(26rem,calc(100vw-1rem))] flex-col overflow-hidden p-0">
-        <div className="shrink-0 px-4 pb-3 pt-4">
-          <div className="flex items-center gap-2">
-            <h2 className="text-[18px] font-semibold tracking-[-0.02em] text-foreground">Notifications</h2>
-            {unread.length > 0 && <span className="rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold tabular-nums text-accent-foreground">{unread.length} new</span>}
-            <span className="flex-1" />
-            {unread.length > 0 && (
-              <button onClick={markAllRead} className="flex h-8 items-center gap-1.5 rounded-full px-2.5 text-[13px] font-semibold text-accent transition-colors hover:bg-accent-soft">
-                <CheckCheck className="size-3.5" /> Mark all read
-              </button>
-            )}
-            <Link href="/settings?tab=notifications" onClick={() => setOpen(false)} aria-label="Notification settings" title="Notification settings" className="flex size-8 items-center justify-center rounded-full text-foreground-subtle transition-colors hover:bg-overlay-hover hover:text-foreground">
-              <Settings className="size-4" />
-            </Link>
-          </div>
-          <SlidingSegment
-            fill
-            size="sm"
-            className="mt-3"
-            value={tab}
-            onChange={setTab}
-            options={[
-              {
-                value: "updates",
-                label: (
-                  <span className="flex items-center gap-1.5">
-                    Updates
-                    {unread.length > 0 && <span className="rounded-full bg-accent px-1.5 text-[11px] font-semibold tabular-nums text-accent-foreground">{unread.length}</span>}
-                  </span>
-                ),
-              },
-              {
-                value: "attention",
-                label: (
-                  <span className="flex items-center gap-1.5">
-                    Needs you
-                    {attention > 0 && <span className="rounded-full bg-danger px-1.5 text-[11px] font-semibold tabular-nums text-white">{attention}</span>}
-                  </span>
-                ),
-              },
-            ]}
-          />
+      <PopoverContent align="end" sideOffset={10} className="notification-popover flex max-h-[min(72dvh,640px)] w-[min(24rem,calc(100vw-1rem))] flex-col overflow-hidden p-0">
+        <div className="flex shrink-0 items-center gap-2 px-4 pb-3 pt-4">
+          <h2 className="text-[17px] font-semibold tracking-[-0.02em] text-foreground">Notifications</h2>
+          <span className="flex-1" />
+          {unread.length > 0 && (
+            <button onClick={markAllRead} className="flex h-8 items-center gap-1.5 rounded-full px-2.5 text-[13px] font-semibold text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground">
+              <CheckCheck className="size-3.5" /> Mark all read
+            </button>
+          )}
+          <Link href="/settings?tab=notifications" onClick={() => setOpen(false)} aria-label="Notification settings" title="Notification settings" className="flex size-8 items-center justify-center rounded-full text-foreground-subtle transition-colors hover:bg-overlay-hover hover:text-foreground">
+            <Settings className="size-4" />
+          </Link>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain border-t border-border px-2 pb-2 pt-1">
-          {tab === "updates" ? (
-            rows.length === 0 ? (
-              <Empty title="You're all caught up" text="Grades, teacher comments and new work will show up here." />
-            ) : (
-              <>
-                {unread.length > 0 && (
-                  <Group label="New" count={unread.length} accent>
-                    {unread.map((r) => (
-                      <NotifRow key={r.key} row={r} now={now} onPick={pick} />
-                    ))}
-                  </Group>
-                )}
-                {unread.length === 0 && <p className="mx-2 mt-3 flex items-center gap-2 rounded-2xl bg-success-soft px-3 py-2.5 text-[13px] font-medium text-success"><CheckCircle2 className="size-4" /> Nothing new. You&apos;re all caught up.</p>}
-                {earlier.length > 0 && (
-                  <Group label="Earlier">
-                    {earlier.map((r) => (
-                      <NotifRow key={r.key} row={r} now={now} onPick={pick} />
-                    ))}
-                  </Group>
-                )}
-              </>
-            )
-          ) : attention === 0 && soon.length === 0 ? (
-            <Empty title="Nothing needs you" text="No missing work and nothing due today." />
+        {/* What needs you, in one line. The list itself lives on Today. */}
+        {attention > 0 && (
+          <Link
+            href={missing > 0 ? "/today?tab=missing" : "/today"}
+            onClick={() => setOpen(false)}
+            className={cn("mx-3 mb-2 flex shrink-0 items-center gap-3 rounded-[14px] px-3.5 py-2.5 transition-[filter] hover:brightness-[0.98]", missing > 0 ? "bg-danger/10" : "bg-accent-soft")}
+          >
+            <span className={cn("text-[22px] font-semibold leading-none tabular-nums", missing > 0 ? "text-danger" : "text-accent")}>{missing > 0 ? missing : dueToday}</span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[14px] font-semibold text-foreground">{missing > 0 ? "missing" : "due today"}</span>
+              {missing > 0 && dueToday > 0 && <span className="block text-[12px] text-foreground-muted">and {dueToday} due today</span>}
+            </span>
+            <span className={cn("flex items-center gap-1 text-[13px] font-semibold", missing > 0 ? "text-danger" : "text-accent")}>
+              {missing > 0 ? "Catch up" : "Open Today"} <ArrowRight className="size-3.5" />
+            </span>
+          </Link>
+        )}
+
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain border-t border-[var(--hairline)] px-2 pb-2">
+          {rows.length === 0 ? (
+            <Empty title="You're all caught up" text="Grades, teacher comments and new work show up here." />
           ) : (
             <>
-              {missing.length > 0 && (
-                <Group label="Missing" count={missing.length} tone="var(--danger)">
-                  {missing.slice(0, 6).map((a) => (
-                    <WorkRow key={a.id} name={a.name} course={a.course.courseCode ?? a.course.name} color={a.course.color} meta={a.dueAt ? `Was due ${formatDueDate(a.dueAt, timezone)}` : "Missing"} danger onClick={() => { setOpen(false); openAssignment(a.id); }} />
-                  ))}
-                  {missing.length > 6 && (
-                    <Link href="/missing" onClick={() => setOpen(false)} className="mx-2 block rounded-xl px-3 py-2 text-[13px] font-semibold text-accent hover:bg-accent-soft">
-                      See all {missing.length} missing
-                    </Link>
-                  )}
-                </Group>
-              )}
-              {dueToday.length > 0 && (
-                <Group label="Due today" count={dueToday.length} tone="var(--accent)">
-                  {dueToday.slice(0, 6).map((a) => (
-                    <WorkRow key={a.id} name={a.name} course={a.course.courseCode ?? a.course.name} color={a.course.color} meta={a.dueAt ? formatDueDate(a.dueAt, timezone) : "Today"} onClick={() => { setOpen(false); openAssignment(a.id); }} />
+              {unread.length > 0 ? (
+                <Group label="New" count={unread.length} accent>
+                  {unread.map((r) => (
+                    <NotifRow key={r.key} row={r} now={now} onPick={pick} />
                   ))}
                 </Group>
+              ) : (
+                <p className="mx-2 mt-3 flex items-center gap-2 px-1 text-[13px] font-medium text-foreground-muted">
+                  <CheckCircle2 className="size-4 text-success" /> Nothing new since you last looked.
+                </p>
               )}
-              {soon.length > 0 && (
-                <Group label="Next 48 hours" count={soon.length}>
-                  {soon.slice(0, 6).map((a) => (
-                    <WorkRow key={a.id} name={a.name} course={a.course.courseCode ?? a.course.name} color={a.course.color} meta={formatDueDate(a.dueAt, timezone)} onClick={() => { setOpen(false); openAssignment(a.id); }} />
+              {earlier.length > 0 && (
+                <Group label="Earlier">
+                  {earlier.map((r) => (
+                    <NotifRow key={r.key} row={r} now={now} onPick={pick} />
                   ))}
                 </Group>
               )}
@@ -302,12 +254,9 @@ export function NotificationCenter({ timezone }: { timezone: string }) {
           )}
         </div>
 
-        <div className="flex shrink-0 items-center justify-between gap-2 border-t border-border px-3 py-2.5">
-          <span className="text-[12px] text-foreground-subtle">{tab === "updates" ? "Messages and posts live in your Inbox" : "Open any row to see it"}</span>
-          <Link href="/inbox" onClick={() => setOpen(false)} className="flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-accent transition-colors hover:bg-accent-soft">
-            <Inbox className="size-3.5" /> Open Inbox
-          </Link>
-        </div>
+        <Link href="/inbox" onClick={() => setOpen(false)} className="flex h-11 shrink-0 items-center justify-center gap-1.5 border-t border-[var(--hairline)] text-[13px] font-semibold text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground">
+          <Inbox className="size-3.5" /> All messages and posts in Inbox
+        </Link>
       </PopoverContent>
     </Popover>
   );
@@ -353,22 +302,6 @@ function NotifRow({ row, now, onPick }: { row: Row; now: number; onPick: (r: Row
               <span className="truncate">{row.course.name}</span>
             </span>
           )}
-        </span>
-      </span>
-    </button>
-  );
-}
-
-function WorkRow({ name, course, color, meta, danger, onClick }: { name: string; course: string; color: string; meta: string; danger?: boolean; onClick: () => void }) {
-  return (
-    <button onClick={onClick} className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition-colors hover:bg-overlay-hover">
-      <span className="h-10 w-1 shrink-0 rounded-full" style={{ background: color }} />
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-[14px] font-medium text-foreground">{name}</span>
-        <span className="mt-0.5 flex items-center gap-1.5 text-[12px]">
-          <span className="shrink-0 text-foreground-subtle">{course}</span>
-          <span aria-hidden className="text-foreground-subtle">·</span>
-          <span className={cn("truncate font-semibold tabular-nums", danger ? "text-danger" : "text-foreground-muted")}>{meta}</span>
         </span>
       </span>
     </button>

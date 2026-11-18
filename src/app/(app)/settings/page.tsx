@@ -8,7 +8,7 @@ import { Collapse } from "@/components/motion/presence";
 import { Suspense, useDeferredValue, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { CheckCircle2, RefreshCw, Unplug, PlayCircle, CalendarDays, Mail, MailWarning, UserRound, BellRing, Layers, Link2, LifeBuoy, Sparkles, Sun, CalendarRange, Users, Star, Palette } from "@/components/icons";
+import { CheckCircle2, RefreshCw, Unplug, PlayCircle, CalendarDays, Mail, MailWarning, UserRound, BellRing, Layers, Link2, Sparkles, Sun, CalendarRange, Users, Star, Palette } from "@/components/icons";
 import { ExternalCalendarsCard } from "@/components/settings/external-calendars-card";
 import { WorkspacesCard } from "@/components/settings/workspaces-card";
 import { CanvasSyncProgress } from "@/components/canvas/canvas-sync-progress";
@@ -66,13 +66,13 @@ function SettingsForm() {
     const canvasError = searchParams.get("canvas_error");
     if (canvasError) {
       toast.error(canvasError);
-      router.replace("/settings?tab=connections");
+      router.replace("/settings?tab=canvas");
       return;
     }
     if (searchParams.get("canvas_connected")) {
       toast.success("Canvas connected");
       mutate();
-      router.replace("/settings?tab=connections");
+      router.replace("/settings?tab=canvas");
       return;
     }
     const connected = searchParams.get("gcal_connected");
@@ -80,10 +80,10 @@ function SettingsForm() {
     if (connected) {
       toast.success("Google Calendar connected");
       mutate();
-      router.replace("/settings?tab=connections");
+      router.replace("/settings?tab=calendars");
     } else if (error) {
       toast.error(error);
-      router.replace("/settings?tab=connections");
+      router.replace("/settings?tab=calendars");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
@@ -210,15 +210,6 @@ function SettingsForm() {
       <PageHeading
         title="Settings"
         subtitle={me?.user ? <p>Signed in as <span className="font-medium text-foreground">{displayEmail(me.user.email)}</span></p> : undefined}
-        actions={
-          <div className="flex gap-2"><button onClick={() => openUi("themes")} className="glass-control hover-surface inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full px-3.5 text-[14px] font-semibold sm:px-4"><Palette className="size-4" /><span className="sm:hidden">Customize</span><span className="hidden sm:inline">Customize Docket</span></button><button
-            onClick={() => selectTab("connections")}
-            className="glass-control hover-surface flex h-10 min-w-0 items-center gap-2 rounded-full px-3.5 text-[14px] font-semibold text-foreground transition-transform active:scale-[0.97] sm:px-4"
-          >
-            <StatusDot state={canvasState} />
-            <span className="truncate">{canvasState === "ok" ? <><span className="sm:hidden">Canvas</span><span className="hidden sm:inline">Canvas connected</span></> : canvasState === "error" ? "Canvas needs a fix" : canvasState === "off" ? "Connect Canvas" : "Canvas"}</span>
-          </button></div>
-        }
       />
 
       <div className="mt-5 grid gap-5 lg:grid-cols-[230px_minmax(0,1fr)]">
@@ -287,8 +278,12 @@ function SettingsForm() {
                   </SettingRow>
                 </div>
               </Panel>
+              <Panel icon={Users} tint="var(--success)" title="Family view" description="A read-only page and weekly email for a parent or guardian." index={1}>
+                <FamilyPanel />
+              </Panel>
+
               {me?.user && (
-                <Panel icon={UserRound} title="Leave Docket" description="Delete your account and everything in it." index={1}>
+                <Panel icon={UserRound} title="Leave Docket" description="Delete your account and everything in it." index={2}>
                   <DeleteAccount email={me.user.email} />
                 </Panel>
               )}
@@ -297,26 +292,26 @@ function SettingsForm() {
 
           {shownTab === "notifications" && (
             <>
-              <Panel icon={BellRing} tint="var(--warning)" title="Push notifications" description="Due-soon nudges, new announcements and teacher comments. Never blocked by school email." index={0}>
+              <Panel icon={BellRing} tint="var(--warning)" title="On this device" description="Pings on your phone or computer, even with Docket closed." index={0}>
                 <PushSettings />
               </Panel>
-              <Panel icon={BellRing} tint="var(--accent)" title="What to notify me about" description="Pick what's worth a ping, and when to stay quiet." index={1}>
+              <Panel icon={BellRing} tint="var(--accent)" title="What's worth a ping" description="Applies to pings and the bell." index={1}>
                 <NotifyPrefsPanel />
               </Panel>
-              <Panel icon={Mail} tint="var(--accent)" title="Email" description="A morning heads-up and a Sunday recap. Turn either off any time." index={2}>
+              <Panel icon={Mail} tint="var(--accent)" title="Email" description="A morning heads-up and a Sunday recap." index={2}>
                 <EmailSettings />
               </Panel>
             </>
           )}
 
-          {shownTab === "connections" && (
+          {shownTab === "canvas" && (
             <>
               <Panel
                 id="settings-canvas"
                 icon={Link2}
                 tint="var(--danger)"
                 title="Canvas"
-                description="Pulls in your classes, assignments, grades and announcements on its own."
+                description="Docket pulls in your classes, assignments, grades and announcements by itself."
                 index={0}
                 action={canvasState === "ok" || canvasState === "error" ? <StatusPill state={canvasState} /> : undefined}
               >
@@ -368,6 +363,11 @@ function SettingsForm() {
                 </AnimatePresence>
               </Panel>
 
+            </>
+          )}
+
+          {shownTab === "calendars" && (
+            <>
               <Panel
                 icon={CalendarDays}
                 tint="var(--success)"
@@ -394,48 +394,46 @@ function SettingsForm() {
                           <CalendarDays /> Connect Google Calendar
                         </a>
                       </Button>
-                      <p className="rounded-[12px] bg-overlay-hover px-3 py-2.5 text-[13px] leading-relaxed text-foreground-muted">
-                        <b className="text-foreground">School Google account?</b> Many schools block outside apps, so Google may say “Access blocked”. Use{" "}
-                        <b className="text-foreground">Other calendars</b> below with your calendar&apos;s secret iCal link instead (no sign-in needed), or connect a personal Google account.
+                      <p className="text-[13px] leading-relaxed text-foreground-muted">
+                        School account says “Access blocked”? Add it under <b className="font-semibold text-foreground">Other calendars</b> below with its iCal link instead.
                       </p>
                     </motion.div>
                   )}
                 </AnimatePresence>
               </Panel>
 
-              <Panel icon={Users} tint="var(--success)" title="Family view" description="A read-only page and weekly email for a parent or guardian." index={2}>
-                <FamilyPanel />
-              </Panel>
-
-              <Panel icon={CalendarDays} tint="var(--accent)" title="Docket calendar link" description="Subscribe in Apple, Google or Outlook Calendar to see your due dates there." index={2}>
+              <ExternalCalendarsCard index={1} />
+              <Panel icon={CalendarDays} tint="var(--accent)" title="Your due dates in other calendars" description="Subscribe in Apple, Google or Outlook Calendar to see what's due there." index={2}>
                 <CalendarFeedPanel />
               </Panel>
 
-              <ExternalCalendarsCard index={3} />
             </>
           )}
 
-          {shownTab === "workspaces" && <WorkspacesCard index={0} />}
-
           {shownTab === "whatsnew" && <WhatsNew />}
-          {shownTab === "help" && (
+
+          {shownTab === "app" && (
             <>
-              <InstallAppPanel index={0} />
-              <Panel icon={PlayCircle} tint="var(--accent)" title="Take the tour again" description="A hands-on walk-through: you tap the real buttons as you go." index={1}>
-                <Button variant="secondary" onClick={startTour}>
-                  <PlayCircle /> Replay tour
+              <Panel icon={Palette} title="Look" description="Background, colors, glass and what shows on Today." index={0}>
+                <Button variant="secondary" onClick={() => openUi("themes")}>
+                  <Palette /> Customize Docket
                 </Button>
               </Panel>
-              <Panel icon={Sparkles} tint="#6366f1" title="Rewards" description="XP, streaks and the shop are an add-on. Turn them off, or choose how much you see." index={2}>
+              <Panel icon={Sparkles} title="Rewards" description="XP, streaks and the shop. Turn them off, or choose how much you see." index={1}>
                 <RewardsSettings />
               </Panel>
-              <Panel icon={Sparkles} tint="#6366f1" title="Rewards tutorial" description="A one minute look at XP, streaks, quests, badges and the shop." index={2}>
-                <Button variant="secondary" onClick={() => openUi("rewards-tour")}>
-                  <PlayCircle /> Open the tutorial
-                </Button>
+              <WorkspacesCard index={2} />
+              <InstallAppPanel index={3} />
+              <Panel icon={PlayCircle} title="Help" description="Not sure where something is? Ask Docket in the corner, or take a quick tour." index={4}>
+                <div className="flex flex-wrap gap-2">
+                  <Button variant="secondary" onClick={startTour}>
+                    <PlayCircle /> Replay the tour
+                  </Button>
+                  <Button variant="ghost" onClick={() => openUi("rewards-tour")}>
+                    How rewards work
+                  </Button>
+                </div>
               </Panel>
-              <Panel icon={Sparkles} tint="#a855f7" title="Ask the assistant" description="Not sure where something is? Tap the assistant button in the corner and ask. It can open anything, change your theme, plan your night and answer questions about Docket." index={3} />
-              <Panel icon={RefreshCw} tint="var(--success)" title="Canvas looks out of date?" description="Docket syncs on its own. To pull the latest now, use the sync button at the top, pull down on any page on your phone, or Sync now under Connections." index={3} />
               {me?.user?.isGuide && <Panel icon={Star} tint="#f59e0b" title="Guide desk" description="Guide benefits and a direct line for your ideas." index={4}><GuideDesk /></Panel>}
             </>
           )}
@@ -445,17 +443,19 @@ function SettingsForm() {
   );
 }
 
-type TabId = "account" | "notifications" | "connections" | "workspaces" | "help" | "whatsnew";
+type TabId = "account" | "canvas" | "calendars" | "notifications" | "app" | "whatsnew";
 type Status = "ok" | "error" | "off" | "none";
 
-const TABS: { id: TabId; label: string; hint: string; icon: typeof UserRound; tint: string }[] = [
-  { id: "account", label: "Account", hint: "Name, email, timezone", icon: UserRound, tint: "var(--accent)" },
-  { id: "notifications", label: "Notifications", hint: "Push and email", icon: BellRing, tint: "var(--warning)" },
-  { id: "connections", label: "Connections", hint: "Canvas and calendars", icon: Link2, tint: "var(--danger)" },
-  { id: "workspaces", label: "Workspaces", hint: "Separate spaces", icon: Layers, tint: "var(--success)" },
-  { id: "help", label: "App & help", hint: "Get the app, tour, tips", icon: LifeBuoy, tint: "#a855f7" },
-  { id: "whatsnew", label: "What's new", hint: `Version ${VERSION} and past releases`, icon: Sparkles, tint: "#ec4899" },
+const TABS: { id: TabId; label: string; hint: string; icon: typeof UserRound }[] = [
+  { id: "account", label: "Account", hint: "Name, email, family view", icon: UserRound },
+  { id: "canvas", label: "Canvas", hint: "Your school's Canvas", icon: Link2 },
+  { id: "calendars", label: "Calendars", hint: "Google and other calendars", icon: CalendarDays },
+  { id: "notifications", label: "Notifications", hint: "Phone, email, quiet hours", icon: BellRing },
+  { id: "app", label: "Docket", hint: "Look, rewards, help", icon: Layers },
+  { id: "whatsnew", label: "What's new", hint: `Version ${VERSION}`, icon: Sparkles },
 ];
+/** Old links (?tab=connections, help, workspaces) still land somewhere sensible. */
+const TAB_ALIASES: Record<string, TabId> = { connections: "canvas", workspaces: "app", help: "app" };
 
 const EASE = CALM_EASE;
 const SWAP = {
@@ -467,8 +467,9 @@ const SWAP = {
 
 function currentTab(params: URLSearchParams | ReturnType<typeof useSearchParams>): TabId {
   const t = params.get("tab");
+  if (params.get("gcal_connected") || params.get("gcal_error")) return "calendars";
   if (TABS.some((x) => x.id === t)) return t as TabId;
-  if (params.get("gcal_connected") || params.get("gcal_error")) return "connections";
+  if (t && TAB_ALIASES[t]) return TAB_ALIASES[t];
   return "account";
 }
 
@@ -567,10 +568,10 @@ function SettingsNav({ tab, onSelect, canvasState }: { tab: TabId; onSelect: (id
               <span className="relative min-w-0">
                 <span className="flex items-center gap-2 text-[14px] font-semibold">
                   {t.label}
-                  {t.id === "connections" && canvasState !== "none" && canvasState !== "ok" && <StatusDot state={canvasState} />}
+                  {t.id === "canvas" && canvasState !== "none" && canvasState !== "ok" && <StatusDot state={canvasState} />}
                   {t.id === "whatsnew" && unseenUpdate && !on && <span className="size-2 rounded-full bg-accent" />}
                 </span>
-                <span className="hidden text-[12px] text-foreground-subtle lg:block">{t.hint}</span>
+                <span className="hidden text-[12px] text-foreground-subtle lg:block">{t.id === "canvas" ? (canvasState === "ok" ? "Connected" : canvasState === "error" ? "Needs a fix" : canvasState === "off" ? "Not connected" : t.hint) : t.hint}</span>
               </span>
             </button>
           );

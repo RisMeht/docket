@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { preloadCoursePeople } from "@/lib/hooks";
 import { useRouter } from "next/navigation";
 import type { ComponentProps } from "react";
 
@@ -14,7 +15,11 @@ import type { ComponentProps } from "react";
  */
 export function IntentLink({ href, onMouseEnter, onFocus, onTouchStart, ...props }: Omit<ComponentProps<typeof Link>, "prefetch" | "href"> & { href: string }) {
   const router = useRouter();
-  const warm = () => router.prefetch(href);
+  const warm = () => {
+    router.prefetch(href);
+    const course = /^\/courses\/([^/?#]+)/.exec(href)?.[1];
+    if (course) preloadCoursePeople(course);
+  };
   return (
     <Link
       {...props}

@@ -15,13 +15,13 @@ export type NotifyPrefs = Record<NotifyKind, boolean> & {
 };
 
 export const NOTIFY_KINDS: { key: NotifyKind; title: string; desc: string }[] = [
-  { key: "grades", title: "Grades and status", desc: "A grade posted or changed, excused, or marked missing." },
+  { key: "grades", title: "Grades and status", desc: "Posted, changed, or marked missing." },
   { key: "comments", title: "Teacher comments", desc: "Feedback on your work." },
   { key: "newWork", title: "New assignments", desc: "When a teacher adds something." },
   { key: "dueChanges", title: "Due date changes", desc: "When a deadline moves." },
   { key: "announcements", title: "Announcements", desc: "Posts from your teachers." },
   { key: "messages", title: "Messages", desc: "New messages in your Canvas Inbox." },
-  { key: "reminders", title: "Reminders and due soon", desc: "Your reminders, due-in-3-hours nudges and the morning summary." },
+  { key: "reminders", title: "Reminders and due soon", desc: "Your reminders and due-in-3-hours nudges." },
 ];
 
 export const DEFAULT_NOTIFY: NotifyPrefs = {

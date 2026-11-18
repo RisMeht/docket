@@ -249,12 +249,20 @@ export function useDiscussions() {
   return { topics: data?.topics ?? [], error, isLoading: data === undefined && !error, mutate };
 }
 
+/** Start loading a class's roster before its page opens (hover / press on
+ * a link to it), so People and the teacher line are there with the page. */
+export function preloadCoursePeople(courseId: string) {
+  void preload(`/api/courses/${courseId}/people`, fetcher);
+}
+
 export function useCoursePeople(courseId: string | undefined) {
-  const { data, error, isLoading } = useSWR<{ people: CoursePersonDTO[] }>(
+  // Rosters barely change: keep them, so coming back to a class is instant.
+  const { data, error } = useSWR<{ people: CoursePersonDTO[] }>(
     courseId ? `/api/courses/${courseId}/people` : null,
-    fetcher
+    fetcher,
+    { revalidateOnFocus: false, dedupingInterval: 10 * 60_000 }
   );
-  return { people: data?.people ?? [], error, isLoading };
+  return { people: data?.people ?? [], error, isLoading: !!courseId && data === undefined && !error };
 }
 
 export function useCourseFiles(courseId: string | undefined) {

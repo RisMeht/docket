@@ -564,7 +564,7 @@ export default function TodayPage() {
               </Collapse>
             )}
             {planRows.length > 0 && (
-              <Collapse key="plan" group className="flex min-h-0 flex-col overflow-hidden">
+              <Collapse key="plan" group className="flex min-h-0 shrink-[0.2] flex-col overflow-hidden">
                 <SidePanel
                   tone="accent"
                   icon={<Clock className="size-3.5" />}
@@ -572,13 +572,13 @@ export default function TodayPage() {
                   count={planRows.length}
                   action={{ label: `About ${formatMinutes(planMinutes)} · Edit`, onClick: () => openUi("plan-tonight") }}
                 >
-                  <RowList className="flex min-h-[3.75rem] flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain p-1">
+                  <RowList className="flex min-h-[4.25rem] flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain p-1">
                     {planRows.map((r) => (
                       <Collapse key={`${r.kind}:${r.item.id}`}>
                         {r.kind === "assignment" ? (
                           <AssignmentRow compact glideOnMove={false} assignment={r.item} timezone={tz} onToggleComplete={toggleComplete} onToggleStar={toggleStar} onUpdated={update} />
                         ) : (
-                          <TaskRow glideOnMove={false} task={r.item} timezone={tz} onToggleComplete={toggleTask} onToggleStar={toggleTaskStar} onDelete={deleteTask} onUpdated={updateTask} />
+                          <TaskRow compact glideOnMove={false} task={r.item} timezone={tz} onToggleComplete={toggleTask} onToggleStar={toggleTaskStar} onDelete={deleteTask} onUpdated={updateTask} />
                         )}
                       </Collapse>
                     ))}
@@ -588,9 +588,9 @@ export default function TodayPage() {
             )}
 
             {widgets.starred && starredCount > 0 && (
-              <Collapse key="starred" group className="flex min-h-0 flex-col overflow-hidden">
+              <Collapse key="starred" group className="flex min-h-0 shrink-[0.2] flex-col overflow-hidden">
                 <SidePanel tone="warning" icon={<Star className="size-3.5 fill-current" />} title="Starred" count={starredCount}>
-                  <RowList className="flex min-h-[3.75rem] flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain p-1">
+                  <RowList className="flex min-h-[4.25rem] flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain p-1">
                     {starredAssignments.slice(0, 5).map((a) => (
                       <Collapse key={a.id}>
                         <AssignmentRow compact glideOnMove={false} assignment={a} timezone={tz} onToggleComplete={toggleComplete} onToggleStar={toggleStar} onUpdated={update} />
@@ -598,7 +598,7 @@ export default function TodayPage() {
                     ))}
                     {starredTasks.slice(0, 5).map((t) => (
                       <Collapse key={`task:${t.id}`}>
-                        <TaskRow glideOnMove={false} task={t} timezone={tz} onToggleComplete={toggleTask} onToggleStar={toggleTaskStar} onDelete={deleteTask} onUpdated={updateTask} />
+                        <TaskRow compact glideOnMove={false} task={t} timezone={tz} onToggleComplete={toggleTask} onToggleStar={toggleTaskStar} onDelete={deleteTask} onUpdated={updateTask} />
                       </Collapse>
                     ))}
                   </RowList>
@@ -615,7 +615,7 @@ export default function TodayPage() {
                   count={newFromTeachers.length}
                   action={{ label: "Inbox", href: "/inbox" }}
                 >
-                  <RowList className="flex min-h-[3.75rem] flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain p-1">
+                  <RowList className="flex min-h-[4.25rem] flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain p-1">
                     {newFromTeachers.slice(0, 3).map((i) => (
                       <Collapse key={i.id}>
                         <Link

@@ -11,11 +11,12 @@ import type { TaskDTO } from "@/lib/types";
 import { openTask } from "@/lib/open-item";
 import { Bell, ListChecks, Repeat, Clock } from "@/components/icons";
 import { useCourses } from "@/lib/hooks";
+import { friendlyCourseName } from "@/lib/course-name";
 import { formatClock, formatMinutes, useFocusElapsed } from "@/components/task/focus-timer";
 
 /** The small line under a task: its class, steps, repeat, reminder, time,
  * or its notes when there's nothing else to show. */
-function TaskMeta({ task }: { task: TaskDTO }) {
+function TaskMeta({ task, due }: { task: TaskDTO; due?: string | null }) {
   const { courses } = useCourses();
   const elapsed = useFocusElapsed(task.id);
   const course = task.courseId ? courses.find((c) => c.id === task.courseId) : undefined;
@@ -23,13 +24,14 @@ function TaskMeta({ task }: { task: TaskDTO }) {
   const done = steps.filter((x) => x.done).length;
   const bits: React.ReactNode[] = [];
   if (elapsed !== null) bits.push(<span key="f" className="flex items-center gap-1 font-semibold tabular-nums text-accent"><span className="size-1.5 animate-pulse rounded-full bg-accent" />{formatClock(elapsed)}</span>);
-  if (course) bits.push(<span key="c" className="flex items-center gap-1"><span className="size-1.5 rounded-full" style={{ background: course.color }} />{course.courseCode ?? course.name}</span>);
+  if (course) bits.push(<span key="c" className="flex items-center gap-1"><span className="size-1.5 rounded-full" style={{ background: course.color }} />{friendlyCourseName(course.courseCode, course.name)}</span>);
   if (steps.length) bits.push(<span key="s" className="flex items-center gap-1"><ListChecks className="size-3" />{done}/{steps.length}</span>);
   if (task.repeat) bits.push(<Repeat key="r" className="size-3" aria-label="Repeats" />);
   if (task.reminderAt && !task.completed) bits.push(<Bell key="b" className="size-3" aria-label="Has a reminder" />);
   if (task.estimateMinutes) bits.push(<span key="e" className="flex items-center gap-1"><Clock className="size-3" />{task.focusMinutes ? `${formatMinutes(task.focusMinutes)}/` : ""}{formatMinutes(task.estimateMinutes)}</span>);
+  if (due) bits.push(<span key="d" className="shrink-0 tabular-nums">{due}</span>);
   if (!bits.length) return task.description ? <p className="truncate text-xs text-foreground-subtle">{task.description}</p> : null;
-  return <div className="mt-0.5 flex items-center gap-2.5 truncate text-xs text-foreground-subtle">{bits}</div>;
+  return <div className="mt-0.5 flex min-w-0 items-center gap-2.5 overflow-hidden whitespace-nowrap text-xs text-foreground-subtle">{bits}</div>;
 }
 
 interface Props {
@@ -47,9 +49,12 @@ interface Props {
   glideOnMove?: boolean;
   /** Parent owns transform/opacity layout motion (Today dashboard). */
   animateLayout?: boolean;
+  /** Narrow places (Today's side panel): the title gets two lines and the
+   * due time moves under it, so the name is never squeezed out. */
+  compact?: boolean;
 }
 
-export const TaskRow = memo(function TaskRow({ task, timezone, onToggleComplete, onToggleStar, onDelete, onUpdated, leavesOnToggle, glideOnMove = true, animateLayout = false }: Props) {
+export const TaskRow = memo(function TaskRow({ task, timezone, onToggleComplete, onToggleStar, onDelete, onUpdated, leavesOnToggle, glideOnMove = true, animateLayout = false, compact = false }: Props) {
   const dueLabel = useDueLabel();
   // Opens the full task window (TaskDeepLink in the app layout).
   const openDetail = () => openTask(task.id);
@@ -109,47 +114,61 @@ export const TaskRow = memo(function TaskRow({ task, timezone, onToggleComplete,
     );
   }
 
+  const due = task.dueAt ? dueLabel(task.dueAt, timezone) : null;
+
   return (
+    // The whole row opens the task (like assignment rows); the check, star,
+    // flag and delete keep their own clicks.
     <div
       ref={rowRef}
       data-row
       data-task-id={task.id}
-      className="group relative flex items-center gap-3 overflow-hidden rounded-[var(--radius-md)] border border-transparent py-3 pl-3.5 pr-3 transition-[background-color] duration-200 hover:bg-overlay-hover"
-    >
-      
-
-      <AnimatedCheckToggle done={done} onClick={handleToggle} className="relative z-10" />
-
-      <button type="button" onClick={openDetail} className="relative z-10 min-w-0 flex-1 text-left">
-        <p className={cn("truncate text-sm text-foreground transition-colors duration-300", done && "text-foreground-subtle")}>
-          <span className={cn("strike-draw", done && "is-struck")}>{task.title}</span>
-        </p>
-        <TaskMeta task={task} />
-      </button>
-
-      {task.dueAt && (
-        <div className="relative z-10 hidden shrink-0 text-xs text-foreground-muted sm:block">
-          {dueLabel(task.dueAt, timezone)}
-        </div>
+      role="button"
+      tabIndex={0}
+      onClick={openDetail}
+      onKeyDown={(e) => {
+        if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
+          e.preventDefault();
+          openDetail();
+        }
+      }}
+      className={cn(
+        "group relative flex cursor-pointer gap-3 overflow-hidden rounded-[var(--radius-md)] border border-transparent transition-[background-color] duration-200 hover:bg-overlay-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40",
+        compact ? "items-start py-2 pl-2.5 pr-2" : "items-center py-3 pl-3.5 pr-3"
       )}
+    >
+      <AnimatedCheckToggle done={done} onClick={(e) => { e.stopPropagation(); handleToggle(); }} className={cn("relative z-10", compact && "mt-px")} />
+
+      <span className="min-w-0 flex-1">
+        <span className={cn("block text-sm text-foreground transition-colors duration-300", compact ? "line-clamp-2 break-words font-medium leading-snug" : "truncate", done && "text-foreground-subtle")}>
+          <span className={cn("strike-draw", done && "is-struck")}>{task.title}</span>
+        </span>
+        <TaskMeta task={task} due={compact ? due : null} />
+      </span>
+
+      {!compact && due && <div className="relative z-10 hidden shrink-0 text-xs text-foreground-muted sm:block">{due}</div>}
 
       {onUpdated && task.priority && (
-        <PriorityFlag
-          priority={task.priority}
-          onChange={(next) => onUpdated(task.id, { priority: next })}
-          className="relative z-10"
-        />
+        <span onClick={(e) => e.stopPropagation()} className="relative z-10 flex shrink-0">
+          <PriorityFlag priority={task.priority} onChange={(next) => onUpdated(task.id, { priority: next })} />
+        </span>
       )}
 
-      <AnimatedStarToggle starred={task.starred} onClick={() => onToggleStar(task.id, !task.starred)} className={cn("relative z-10", !task.starred && "[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:focus-visible:opacity-100")} />
+      <AnimatedStarToggle
+        starred={task.starred}
+        onClick={(e) => { e.stopPropagation(); onToggleStar(task.id, !task.starred); }}
+        className={cn("relative z-10", compact && "-mt-0.5", !task.starred && "[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:focus-visible:opacity-100")}
+      />
 
-      <button
-        onClick={() => onDelete(task.id)}
-        aria-label="Delete task"
-        className="relative z-10 shrink-0 text-foreground-subtle opacity-0 transition-opacity hover:text-danger group-hover:opacity-100 [@media(hover:none)]:opacity-100"
-      >
-        <Trash2 className="size-4" />
-      </button>
+      {!compact && (
+        <button
+          onClick={(e) => { e.stopPropagation(); onDelete(task.id); }}
+          aria-label="Delete task"
+          className="relative z-10 shrink-0 text-foreground-subtle opacity-0 transition-opacity hover:text-danger group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+        >
+          <Trash2 className="size-4" />
+        </button>
+      )}
     </div>
   );
 });

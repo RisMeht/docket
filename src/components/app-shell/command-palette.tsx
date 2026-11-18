@@ -3,7 +3,7 @@
 import { openAssignment as openAssignmentWindow, openTask } from "@/lib/open-item";
 import { useTheme } from "@/components/theme-provider";
 
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import useSWR, { mutate as globalMutate } from "swr";
 import { Command } from "cmdk";
@@ -370,11 +370,55 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
     </Command.Item>
   );
 
+  // Before you type, the sheet is as tall as what it shows; with results
+  // it's taller. Both are real numbers, and the change between them is
+  // animated by hand (height can't glide to or from "auto").
+  const [restHeight, setRestHeight] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    if (!open || q) return;
+    // The sheet mounts a frame after `open` flips (it's portaled): measure
+    // once it's there, and again after it settles (fonts, recent searches).
+    let raf = 0;
+    let tries = 0;
+    const measure = () => {
+      const el = document.querySelector<HTMLElement>(".search-sheet");
+      if (!el) {
+        if (tries++ < 10) raf = requestAnimationFrame(measure);
+        return;
+      }
+      const prev = el.style.height;
+      el.style.height = "auto";
+      const h = Math.ceil(el.scrollHeight);
+      el.style.height = prev;
+      if (h) setRestHeight((cur) => (cur === h ? cur : h));
+    };
+    measure();
+    const t = setTimeout(measure, 180);
+    return () => {
+      cancelAnimationFrame(raf);
+      clearTimeout(t);
+    };
+  }, [open, q, recent.length]);
+  const sheetHeight = q ? Math.round(Math.min(620, (typeof window === "undefined" ? 900 : window.innerHeight) * 0.84)) : restHeight;
+  const shownHeight = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    const el = document.querySelector<HTMLElement>(".search-sheet");
+    const from = shownHeight.current;
+    shownHeight.current = sheetHeight;
+    if (!el || !from || !sheetHeight || from === sheetHeight || !open) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    el.animate([{ height: `${from}px` }, { height: `${sheetHeight}px` }], { duration: 220, easing: "cubic-bezier(0.32, 0.72, 0, 1)" });
+  }, [sheetHeight, open]);
+  useLayoutEffect(() => {
+    if (!open) shownHeight.current = null;
+  }, [open]);
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showClose={false}
-        className="search-sheet search-ask top-[7vh] flex h-[min(660px,84dvh)] max-h-[84dvh] w-[calc(100vw-1.5rem)] max-w-[720px] translate-y-0 flex-col gap-0 overflow-visible p-0"
+        className="search-sheet search-ask top-[7vh] flex max-h-[84dvh] w-[calc(100vw-1.5rem)] max-w-[720px] translate-y-0 flex-col gap-0 overflow-visible p-0"
+        style={{ height: sheetHeight ? `${sheetHeight}px` : "auto" }}
         onCloseAutoFocus={(e) => {
           if (!handingOff.current) return;
           handingOff.current = false;

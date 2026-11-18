@@ -1109,8 +1109,8 @@ async function runTool(user: User, name: string, args: Record<string, unknown>):
       const PAGES: Record<string, string> = {
         today: "/today", everything: "/upcoming", upcoming: "/upcoming", done: "/completed", calendar: "/calendar", missing: "/missing", inbox: "/inbox",
         announcements: "/inbox", grades: "/grades", starred: "/starred", notes: "/notes", new_note: "/notes?new=1", insights: "/analytics", settings: "/settings",
-        settings_notifications: "/settings?tab=notifications", settings_connections: "/settings?tab=connections",
-        settings_workspaces: "/settings?tab=workspaces", settings_help: "/settings?tab=help",
+        settings_notifications: "/settings?tab=notifications", settings_connections: "/settings?tab=canvas",
+        settings_workspaces: "/settings?tab=app", settings_help: "/settings?tab=app",
         classes: "/courses", files: "/files", activity: "/activity", office_hours: "/office-hours", groups: "/groups", more: "/more", updates: "/updates",
         shop: "/rewards", rewards: "/rewards", collection: "/rewards?tab=locker", progress: "/rewards?tab=overview", milestones: "/rewards?tab=badges",
         reward_history: "/rewards?tab=history", league: "/rewards?tab=league", invite: "/rewards?tab=invite", guides: "/rewards?tab=guide",

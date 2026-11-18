@@ -92,7 +92,7 @@ export function ClassPanel({
 
       <div className="flex flex-col p-2">
         {onSyllabus && <LinkRow icon={<ScrollText className="size-4" />} label="Syllabus" onClick={onSyllabus} color={color} />}
-        {onPeople && peopleCount > 0 && <LinkRow icon={<UsersRound className="size-4" />} label="People" meta={String(peopleCount)} onClick={onPeople} color={color} />}
+        {onPeople && <LinkRow icon={<UsersRound className="size-4" />} label="People" meta={peopleCount > 0 ? String(peopleCount) : undefined} onClick={onPeople} color={color} />}
         {canvasHref && <LinkRow icon={<ExternalLink className="size-4" />} label="Open in Canvas" href={canvasHref} color={color} />}
       </div>
     </aside>
@@ -116,7 +116,7 @@ function LinkRow({ icon, label, meta, onClick, href, color }: { icon: ReactNode;
     <>
       <span className="flex size-5 shrink-0 items-center justify-center" style={{ color }}>{icon}</span>
       <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-foreground">{label}</span>
-      {meta && <span className="text-[13px] tabular-nums text-foreground-subtle">{meta}</span>}
+      {meta && <span className="fade-in-soft text-[13px] tabular-nums text-foreground-subtle">{meta}</span>}
     </>
   );
   const cls = "flex h-10 items-center gap-3 rounded-[10px] px-3 transition-colors hover:bg-overlay-hover";

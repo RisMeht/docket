@@ -462,14 +462,14 @@ function CourseDetailContent() {
               </p>
             )}
             <h1 className="mt-1 text-balance text-[30px] font-semibold leading-[1.08] tracking-[-0.035em] text-foreground sm:text-[32px]">{course.name}</h1>
-            {/* The roster loads a beat after the page: its line holds a soft
-                placeholder, swaps to the teacher names in place, or closes
-                smoothly if the class has no roster. */}
+            {/* The roster usually arrives with the page (it starts loading
+                when you point at the class). If not, its line keeps its space
+                and the names fade in, or it closes if there's no roster. */}
       <AnimatePresence initial={false}>
               {(peopleLoading || people.length > 0) && (
                 <Collapse key="roster" className="mt-2.5">
                   {peopleLoading ? (
-                    <span aria-hidden className="block h-6 w-56 animate-pulse rounded-full bg-overlay-hover" />
+                    <span aria-hidden className="block h-6" />
                   ) : (
                     <button onClick={() => setPeopleOpen(true)} className="fade-in-soft group flex h-6 items-center gap-2 text-[14px] text-foreground-muted transition-colors hover:text-foreground">
                       <span className="flex -space-x-2">
@@ -755,7 +755,7 @@ function CourseDetailContent() {
         next={nextMeeting}
         post={latest[0] ? { title: latest[0].title, label: latest[0].kind === "comment" ? `${latest[0].from ?? "Teacher"} commented` : `Latest ${feedKindLabel(latest[0].kind).toLowerCase()}`, preview: latest[0].preview ?? null, unread: !!latest[0].unread, onOpen: openLatest } : null}
         onSyllabus={course.hasSyllabus ? () => setSyllabusOpen(true) : undefined}
-        onPeople={() => setPeopleOpen(true)}
+        onPeople={peopleLoading || people.length > 0 ? () => setPeopleOpen(true) : undefined}
         peopleCount={people.length}
         canvasHref={canvasHref}
       />

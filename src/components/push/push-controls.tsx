@@ -98,15 +98,15 @@ function PushSettingsInner({ state, setState }: { state: PushState; setState: (s
   const [busy, setBusy] = useState(false);
 
   return (
-    <div className="flex flex-col gap-3 border-t border-border pt-3.5">
+    <div className="flex flex-col gap-3 border-t border-[var(--hairline)] pt-3.5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <span className="flex min-w-0 flex-1 items-center gap-3.5">
           <div className={cn("flex size-9 shrink-0 items-center justify-center rounded-[11px] transition-colors duration-300", state === "on" ? "bg-accent-soft text-accent" : "bg-overlay-hover text-foreground-subtle")}>
             <BellRing className="size-4" />
           </div>
           <span className="min-w-0">
-            <span className="block text-[14px] font-medium text-foreground">On this device</span>
-            <span className="block text-[12px] leading-relaxed text-foreground-subtle">{state === "on" ? "On. You'll get a reminder before things are due." : "Get reminders on this device, even with Docket closed."}</span>
+            <span className="block text-[14px] font-medium text-foreground">{state === "on" ? "Notifications are on" : "Allow notifications"}</span>
+            <span className="block text-[12px] leading-relaxed text-foreground-subtle">{state === "on" ? "You'll get a ping before things are due." : "Get a ping before things are due."}</span>
           </span>
         </span>
         {(state === "on" || state === "off") && (
@@ -124,7 +124,7 @@ function PushSettingsInner({ state, setState }: { state: PushState; setState: (s
                   else toast.error((await res.json().catch(() => ({}))).error ?? "Couldn't send");
                 }}
               >
-                Test
+                Send a test
               </Button>
             )}
             <Switch
