@@ -34,10 +34,10 @@ const EASE = [0.22, 1, 0.36, 1] as const;
 
 /** The four things a new student should know Docket does, Apple "What's New" style. */
 const FEATURES = [
-  { icon: CheckCircle2, tint: "#16a34a", title: "Everything due, one list", text: "Every class from Canvas plus your own to-dos, sorted by when they're due." },
-  { icon: CalendarDays, tint: "#2563eb", title: "Your week at a glance", text: "Assignments, tests and your own events together on one calendar." },
-  { icon: Sparkles, tint: "#7c3aed", title: "Plan tonight in a tap", text: "Docket suggests what to do tonight and how long it'll take." },
-  { icon: Star, tint: "#ea580c", title: "Rewards for finishing", text: "XP, streaks, and a shop of scenes and icons you unlock." },
+  { icon: CheckCircle2, title: "Everything due, one list", text: "Every class from Canvas plus your own to-dos, sorted by when they're due." },
+  { icon: CalendarDays, title: "Your week at a glance", text: "Assignments, tests and your own events together on one calendar." },
+  { icon: Sparkles, title: "Plan tonight in a tap", text: "Docket suggests what to do tonight and how long it'll take." },
+  { icon: Star, title: "Rewards for finishing", text: "XP, streaks, and a shop of scenes and icons you unlock." },
 ] as const;
 
 /** Looks to pick from at the end (more in Customize later). */
@@ -137,7 +137,7 @@ export default function OnboardingPage() {
       <div className={cn("grid min-w-0 flex-1 items-start gap-10", wide ? "lg:grid-cols-[minmax(0,460px)_minmax(0,1fr)] lg:gap-16" : "mx-auto w-full max-w-[560px]")}>
         <section className="min-w-0" aria-labelledby="ob-title">
           <AnimatePresence mode="wait" initial={false}>
-            <motion.header key={key} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.28, ease: EASE }} className={cn("mb-7", done && "sr-only")}>
+            <motion.header key={key} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4, transition: { duration: 0.1, ease: EASE } }} transition={{ duration: 0.24, ease: EASE }} className={cn("mb-7", done && "sr-only")}>
               <h1 id="ob-title" className="text-balance text-[clamp(30px,4.2vw,44px)] font-semibold leading-[1.04] tracking-[-0.035em] text-foreground">{key === "intro" && first ? `Hi ${first}. ${copy.title}` : copy.title}</h1>
               {copy.text && <p className="mt-3 max-w-[420px] text-[16px] leading-relaxed text-foreground-muted">{copy.text}</p>}
             </motion.header>
@@ -183,10 +183,12 @@ export default function OnboardingPage() {
           ) : intro ? (
             <div className="flex flex-col gap-6">
               <ul className="glass flex flex-col gap-1 rounded-[26px] p-3 sm:p-4">
-                {FEATURES.map(({ icon: Icon, tint, title, text }, i) => (
-                  <motion.li key={title} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.4, delay: 0.12 + i * 0.07, ease: EASE }} className="flex items-start gap-4 rounded-[18px] p-2.5">
-                    <span className="grid size-11 shrink-0 place-items-center rounded-[13px] text-white shadow-[0_6px_16px_-8px_currentColor]" style={{ background: tint, color: tint }}>
-                      <Icon className="size-[22px] text-white" weight="bold" />
+                {/* One color (the accent), plain icons: four rainbow tiles read
+                    as a template. A short, quick cascade. */}
+                {FEATURES.map(({ icon: Icon, title, text }, i) => (
+                  <motion.li key={title} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.24, delay: 0.06 + i * 0.04, ease: EASE }} className="flex items-start gap-3.5 rounded-[18px] p-2.5">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-full bg-accent-soft text-accent">
+                      <Icon className="size-5" weight="duotone" />
                     </span>
                     <span className="min-w-0">
                       <span className="block text-[16px] font-semibold leading-tight text-foreground">{title}</span>
@@ -213,7 +215,7 @@ export default function OnboardingPage() {
           </div>}
         </section>
 
-        {wide && <motion.aside key={showDemo ? "demo" : "preview"} initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.45, ease: EASE }} className="hidden min-w-0 lg:block" aria-hidden={showPreview || undefined}>
+        {wide && <motion.aside key={showDemo ? "demo" : "preview"} initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.28, ease: EASE }} className="hidden min-w-0 lg:block" aria-hidden={showPreview || undefined}>
           {showDemo ? <ConnectDemo school={school} /> : (
             <figure className="ob-preview">
               <Image src="/landing/today-glass.jpg" alt="" width={1520} height={1330} priority className="h-auto w-full" />

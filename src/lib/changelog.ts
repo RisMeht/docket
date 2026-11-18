@@ -58,6 +58,7 @@ export const RELEASES: Release[] = [
       "Customize shows themes three across, so you see more at once.",
       "Long Canvas class names read as people say them (\"HIST101A - History 9 - World to 1500…\" shows as \"History 9\") in the sidebar, lists, Inbox, Notes and Grades. Hover for the full name.",
       "Adding a calendar link keeps the step-by-step guide folded until you ask for it.",
+      "Onboarding moves between steps without a blank pause, and its welcome list uses one calm color.",
       "Assistant: long assignment names no longer spill out of the suggestions, starting a new chat swaps cleanly instead of flashing the old one back, and New chat is a labeled button.",
       "Things appearing or leaving (a starred item, a finished row, a new section) open and close in one smooth motion, without stopping and jumping at the end.",
       "The New and Classic Today layouts are in Customize, under Today.",
