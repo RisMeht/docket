@@ -38,9 +38,11 @@ interface AssignmentRowProps {
   glideOnMove?: boolean;
   /** Parent owns transform/opacity layout motion (Today dashboard). */
   animateLayout?: boolean;
+  /** On a class page: the class name would repeat on every row, so leave it out. */
+  hideCourse?: boolean;
 }
 
-export const AssignmentRow = memo(function AssignmentRow({ assignment, timezone, onToggleComplete, onToggleStar, onUpdated, compact, leavesOnToggle, glideOnMove = true, animateLayout = false }: AssignmentRowProps) {
+export const AssignmentRow = memo(function AssignmentRow({ assignment, timezone, onToggleComplete, onToggleStar, onUpdated, compact, leavesOnToggle, glideOnMove = true, animateLayout = false, hideCourse = false }: AssignmentRowProps) {
   const [leaving, setLeaving] = useState<boolean | null>(null);
   const committed = useRef(false);
   const rowRef = useRef<HTMLDivElement>(null);
@@ -143,11 +145,15 @@ export const AssignmentRow = memo(function AssignmentRow({ assignment, timezone,
             <span className={cn("strike-draw", isDone && "is-struck")}>{assignment.name}</span>
           </p>
           <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[13px] text-foreground-muted">
-            <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full" style={{ background: isDone ? "var(--foreground-subtle)" : assignment.course.color }} />
-            <span className="truncate">{assignment.course.courseCode ?? assignment.course.name}</span>
+            {!hideCourse && (
+              <>
+                <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full" style={{ background: isDone ? "var(--foreground-subtle)" : assignment.course.color }} />
+                <span className="truncate">{assignment.course.courseCode ?? assignment.course.name}</span>
+              </>
+            )}
             {!compact && assignment.dueAt && (
               <>
-                <span aria-hidden="true" className="text-foreground-subtle">·</span>
+                {!hideCourse && <span aria-hidden="true" className="text-foreground-subtle">·</span>}
                 <span
                   className={cn(
                     "shrink-0",

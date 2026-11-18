@@ -58,7 +58,12 @@ import {
   useCourseFiles,
   useCourseModules,
   useCoursePages,
+  useCanvasEvents,
+  useMe,
+  type CanvasEventDTO,
 } from "@/lib/hooks";
+import { DateTime } from "luxon";
+import { ClassPanel, type NextMeeting } from "@/components/course/class-panel";
 import type { AssignmentDTO, CoursePageDTO, CoursePersonDTO } from "@/lib/types";
 
 const ROLE_LABELS: Record<string, string> = {
@@ -224,6 +229,21 @@ function Section({ title, count, tone, icon, action, children }: { title: string
   );
 }
 
+/** When a class meets next (or "in class now"), from the schedule. */
+function nextMeetingFor(events: CanvasEventDTO[], courseId: string, zone: string, t: number): NextMeeting | null {
+  let best: NextMeeting | null = null;
+  for (const e of events) {
+    if (e.course?.id !== courseId || !e.startAt || e.allDay) continue;
+    const start = DateTime.fromISO(e.startAt).setZone(zone);
+    const end = e.endAt ? DateTime.fromISO(e.endAt).setZone(zone) : null;
+    const inClass = start.toMillis() <= t && !!end && end.toMillis() > t;
+    if (inClass) return { start, end, location: e.location, title: e.title, now: true };
+    if (start.toMillis() < t) continue;
+    if (!best || start < best.start) best = { start, end, location: e.location, title: e.title, now: false };
+  }
+  return best;
+}
+
 function CourseDetailContent() {
   const params = useParams<{ courseId: string }>();
   const router = useRouter();
@@ -275,6 +295,11 @@ function CourseDetailContent() {
 
   const teachers = people.filter((p) => p.role === "teacher");
   const latest = feed.slice(0, 2);
+  const { events } = useCanvasEvents();
+  const { data: me } = useMe();
+  // When this class meets next (or "in class now"), from the schedule.
+  const nextMeeting = nextMeetingFor(events, courseId, timezone ?? "America/New_York", now);
+  const canvasHref = me?.canvasConnection?.baseUrl ? `${me.canvasConnection.baseUrl.replace(/\/$/, "")}/courses/${courses.find((c) => c.id === courseId)?.canvasId ?? ""}` : null;
 
   const q = query.trim().toLowerCase();
   const match = (s: string) => !q || s.toLowerCase().includes(q);
@@ -354,6 +379,7 @@ function CourseDetailContent() {
   const row = (a: AssignmentDTO, _fromList: boolean) => (
     <div key={a.id} className="linger-row" data-lingering={isHeld(`assignment:${a.id}`) || undefined}>
     <AssignmentRow
+      hideCourse
       assignment={liveAssignments.get(a.id) ?? a}
       timezone={tz}
       onToggleComplete={completeAssignment}
@@ -363,8 +389,15 @@ function CourseDetailContent() {
     </div>
   );
 
+  const openLatest = () => {
+    if (!latest[0]) return;
+    if (latest[0].kind !== "comment") return setTab("updates");
+    markFeedItemOpened(latest[0]);
+    router.push(feedItemHref(latest[0], pathname), { scroll: false });
+  };
+
   return (
-    <div className="mx-auto flex w-full max-w-[1080px] flex-col gap-5 px-4 pb-16 pt-5 md:px-8 md:pt-7">
+    <div className="@container/class mx-auto flex w-full max-w-[1240px] flex-col gap-5 px-4 pb-16 pt-5 md:px-8 md:pt-7">
       {/* The class at a glance: its name and teacher, your grade, and how
           much is left — in the class's own color. */}
       <header className="glass relative overflow-hidden rounded-[var(--radius-xl)]">
@@ -416,10 +449,12 @@ function CourseDetailContent() {
               <span className="pointer-events-none absolute inset-0 rounded-[20px] bg-black/0 transition-colors group-hover:bg-black/10 group-focus-visible:bg-black/10" />
               <Pencil className="pointer-events-none absolute bottom-1.5 right-1.5 size-3 opacity-0 transition-opacity group-hover:opacity-90 group-focus-visible:opacity-90" />
             </button>
-            <p className="mt-4 flex items-center gap-2 text-[13px] font-semibold text-foreground-subtle">
-              {course.courseCode ?? "Class"}
-              {course.term && <span className="font-medium normal-case tracking-normal">· {course.term}</span>}
-            </p>
+            {/* The code and term, without repeating the name. */}
+            {((course.courseCode && course.courseCode !== course.name) || course.term) && (
+              <p className="mt-4 flex items-center gap-2 text-[13px] font-semibold text-foreground-subtle">
+                {[course.courseCode !== course.name ? course.courseCode : null, course.term].filter(Boolean).join(" · ")}
+              </p>
+            )}
             <h1 className="mt-1 text-balance text-[30px] font-semibold leading-[1.08] tracking-[-0.035em] text-foreground sm:text-[32px]">{course.name}</h1>
             {/* The roster loads a beat after the page: its line holds a soft
                 placeholder, swaps to the teacher names in place, or closes
@@ -447,7 +482,7 @@ function CourseDetailContent() {
             </AnimatePresence>
           </div>
 
-          <div className="flex items-center gap-4 sm:justify-end">
+          <div className="flex items-center gap-4 sm:justify-end @min-[64rem]/class:hidden">
             <div className="glass-control min-w-[156px] rounded-[18px] px-4 py-3.5 max-sm:flex max-sm:w-full max-sm:items-baseline max-sm:justify-between max-sm:py-3">
               <p className="text-[12px] font-semibold text-foreground-subtle">{grade ? "Current grade" : "Work complete"}</p>
               <p className="mt-1 text-[24px] font-semibold leading-none tracking-[-0.025em] tabular-nums text-foreground">
@@ -467,8 +502,19 @@ function CourseDetailContent() {
 
         {/* The two things that open a window (the rest are the tabs below,
             so they aren't repeated here). */}
+        {nextMeeting && (
+          <p className="flex items-center gap-2 border-t border-border/70 px-5 py-3 text-[14px] text-foreground-muted sm:px-7 @min-[64rem]/class:hidden">
+            <CalendarClock className={cn("size-4 shrink-0", nextMeeting.now ? "text-success" : "text-foreground-subtle")} />
+            <span className="min-w-0 truncate">
+              <span className={cn("font-semibold", nextMeeting.now ? "text-success" : "text-foreground")}>
+                {nextMeeting.now ? `In class now, until ${nextMeeting.end?.toFormat("h:mm a") ?? "later"}` : `Next class ${nextMeeting.start.toRelativeCalendar({ unit: "days" }) === "today" ? "today" : nextMeeting.start.toFormat("cccc")} at ${nextMeeting.start.toFormat("h:mm a")}`}
+              </span>
+              {nextMeeting.location && <> · {nextMeeting.location}</>}
+            </span>
+          </p>
+        )}
         {(course.hasSyllabus || people.length > 0) && (
-        <div className="flex gap-2 overflow-x-auto border-t border-border/70 px-5 py-3 [scrollbar-width:none] sm:px-7">
+        <div className="flex gap-2 overflow-x-auto border-t border-border/70 px-5 py-3 [scrollbar-width:none] sm:px-7 @min-[64rem]/class:hidden">
           {[
             course.hasSyllabus && { label: "Syllabus", icon: ScrollText, onClick: () => setSyllabusOpen(true) },
             people.length > 0 && { label: "People", icon: UsersRound, onClick: () => setPeopleOpen(true) },
@@ -484,7 +530,9 @@ function CourseDetailContent() {
         )}
       </header>
 
-      <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)}>
+      {/* Work on the left; "This class" beside it on wide screens. */}
+      <div className="grid items-start gap-5 @min-[64rem]/class:grid-cols-[minmax(0,1fr)_300px]">
+      <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)} className="min-w-0">
         {/* Five or six tabs don't fit a phone: the lane scrolls sideways. */}
         <div className="scroll-fade-x -mx-1 overflow-x-auto px-1 py-1 [scrollbar-width:none]">
         <TabsList className="w-max min-w-full sm:min-w-0">
@@ -518,12 +566,8 @@ function CourseDetailContent() {
           {/* The newest teacher post, one tap from here. */}
           {latest.length > 0 && tab === "work" && (
             <button
-              onClick={() => {
-                if (latest[0].kind !== "comment") return setTab("updates");
-                markFeedItemOpened(latest[0]);
-                router.push(feedItemHref(latest[0], pathname), { scroll: false });
-              }}
-              className="glass-control flex items-center gap-3 rounded-[var(--radius-lg)] px-4 py-3 text-left transition-[filter] hover:brightness-[1.03]"
+              onClick={openLatest}
+              className="glass-control flex items-center gap-3 rounded-[var(--radius-lg)] px-4 py-3 text-left transition-[filter] hover:brightness-[1.03] @min-[64rem]/class:hidden"
             >
               <span className="flex size-9 shrink-0 items-center justify-center text-accent">
                 <MessageSquare className="size-4" />
@@ -551,13 +595,9 @@ function CourseDetailContent() {
 
           <Section title="Up next" count={upNext.length} icon={<CalendarClock className="size-4 text-accent" />}>
             {upNext.length === 0 ? (
-              <div className="flex flex-col items-center gap-2 px-4 pb-8 pt-4 text-center">
-                <span className="flex size-12 items-center justify-center text-success">
-                  <PartyPopper className="size-5" />
-                </span>
-                <p className="text-[15px] font-semibold text-foreground">All caught up</p>
-                <p className="text-[13px] text-foreground-muted">Nothing coming up in {course.courseCode ?? "this class"} right now.</p>
-              </div>
+              <p className="flex items-center gap-2 px-4 pb-4 pt-1 text-[14px] text-foreground-muted">
+                <PartyPopper className="size-4 text-success" /> Nothing coming up in this class right now.
+              </p>
             ) : (
               <RowList className="flex flex-col gap-0.5 p-1 pt-0">{upNext.map((a) => row(a, true))}</RowList>
             )}
@@ -697,6 +737,21 @@ function CourseDetailContent() {
           {tab === "grades" && <CourseGrades course={course} assignments={assignments} />}
         </TabsContent>
       </Tabs>
+      <ClassPanel
+        className="sticky top-6 hidden max-h-[calc(100dvh-8.5rem)] @min-[64rem]/class:flex"
+        color={course.color}
+        grade={grade}
+        score={course.currentScore}
+        doneLine={`${total ? Math.round((done / total) * 100) : 0}%`}
+        onOpenGrades={() => setTab("grades")}
+        next={nextMeeting}
+        post={latest[0] ? { title: latest[0].title, label: latest[0].kind === "comment" ? `${latest[0].from ?? "Teacher"} commented` : `Latest ${feedKindLabel(latest[0].kind).toLowerCase()}`, preview: latest[0].preview ?? null, unread: !!latest[0].unread, onOpen: openLatest } : null}
+        onSyllabus={course.hasSyllabus ? () => setSyllabusOpen(true) : undefined}
+        onPeople={() => setPeopleOpen(true)}
+        peopleCount={people.length}
+        canvasHref={canvasHref}
+      />
+      </div>
 
       <PageDetailDialog courseId={courseId} page={openPage} onOpenChange={(v) => !v && setOpenPage(null)} />
       <PeopleDialog open={peopleOpen} onOpenChange={setPeopleOpen} people={people} />
