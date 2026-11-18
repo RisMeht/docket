@@ -139,7 +139,6 @@ export const THEME_INIT_SCRIPT = `
         r.setProperty('--accent-ring', 'color-mix(in srgb, ' + accent + ' 35%, transparent)');
       }
       if (localStorage.getItem('docket-still') === '1') document.documentElement.setAttribute('data-still', '');
-      if (localStorage.getItem('docket-style') === 'refined') document.documentElement.setAttribute('data-style', 'refined');
       ${DISPLAY_INIT_SCRIPT}
       ${SIDEBAR_INIT_SCRIPT}
     }

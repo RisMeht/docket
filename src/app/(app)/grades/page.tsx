@@ -192,8 +192,7 @@ export default function GradesPage() {
                       <li key={c.id}>
                         {waiting ? (
                           <Link href={`/courses/${c.id}`} className="flex min-h-[68px] items-center gap-3.5 px-5 py-3 transition-colors hover:bg-overlay-hover">
-                            <span className="h-9 w-1 shrink-0 rounded-full opacity-60 refined:hidden" style={{ background: c.color }} />
-                            <span aria-hidden className="hidden size-2 shrink-0 rounded-full opacity-60 refined:block" style={{ background: c.color }} />
+                            <span aria-hidden className="size-2 shrink-0 rounded-full opacity-60" style={{ background: c.color }} />
                             <span className="min-w-0 flex-1">
                               <span className="block break-words text-[15px] font-semibold text-foreground">{c.courseCode ?? c.name}</span>
                               <span className="block text-[13px] text-foreground-subtle">No grades posted yet</span>
@@ -203,8 +202,7 @@ export default function GradesPage() {
                         ) : (
                           <>
                             <button type="button" onClick={toggle} aria-expanded={open} className="flex min-h-[68px] w-full items-center gap-3.5 px-5 py-3 text-left transition-colors hover:bg-overlay-hover">
-                              <span className="h-9 w-1 shrink-0 rounded-full refined:hidden" style={{ background: c.color }} />
-                              <span aria-hidden className="hidden size-2 shrink-0 rounded-full refined:block" style={{ background: c.color }} />
+                              <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: c.color }} />
                               <span className="min-w-0 flex-1">
                                 <span className="block break-words text-[15px] font-semibold text-foreground">{c.courseCode ?? c.name}</span>
                                 <span className="block break-words text-[13px] text-foreground-muted">
@@ -342,13 +340,13 @@ function ScoreRing({ score }: { score: number | null }) {
   );
 }
 
-/** Refined style: grades that are fine read in ink; color stays only on
- * the ones that need attention (under 80%). */
-const calmInk = (score: number | null | undefined) => (score != null && score >= 80 ? "refined:!text-foreground" : "");
+/** Grades that are fine read in ink; color stays only on the ones that
+ * need attention (under 80%). */
+const calmInk = (score: number | null | undefined) => (score != null && score >= 80 ? "!text-foreground" : "");
 
 function Stat({ label, value, hint }: { label: string; value: string; hint: string }) {
   return (
-    <div className="rounded-[16px] bg-overlay-hover/70 px-3 py-3 refined:rounded-none refined:bg-transparent refined:py-1 refined:pl-4 refined:shadow-[inset_1px_0_0_var(--refined-line)]">
+    <div className="py-1 pl-4 shadow-[inset_1px_0_0_var(--hairline)]">
       <dt className="text-[12px] font-semibold text-foreground-subtle">{label}</dt>
       <dd className="mt-1 text-[22px] font-bold leading-none tracking-[-0.02em] tabular-nums text-foreground">{value}</dd>
       <dd className="mt-1 text-[11px] text-foreground-subtle">{hint}</dd>

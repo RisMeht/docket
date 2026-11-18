@@ -4,7 +4,6 @@
  * (paused) backgrounds. Stored per browser; applied before first paint by
  * THEME_INIT_SCRIPT, and live by these helpers. */
 
-import { useSyncExternalStore } from "react";
 import { saveLookSoon } from "@/lib/look-client";
 
 export const ACCENT_KEY = "docket-accent";
@@ -60,40 +59,3 @@ export function setStill(still: boolean) {
   saveLookSoon();
 }
 
-/** The overall style: "original" (the full liquid glass) or "refined"
- * (matte glass, quieter color, less on screen). Kept in this browser. */
-export const STYLE_KEY = "docket-style";
-export type UiStyle = "original" | "refined";
-
-export function getUiStyle(): UiStyle {
-  try {
-    return localStorage.getItem(STYLE_KEY) === "refined" ? "refined" : "original";
-  } catch {
-    return "original";
-  }
-}
-
-export function setUiStyle(style: UiStyle) {
-  try {
-    if (style === "refined") localStorage.setItem(STYLE_KEY, "refined");
-    else localStorage.removeItem(STYLE_KEY);
-  } catch {}
-  const root = document.documentElement;
-  root.classList.add("theme-switching");
-  if (style === "refined") root.setAttribute("data-style", "refined");
-  else root.removeAttribute("data-style");
-  requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove("theme-switching")));
-  window.dispatchEvent(new CustomEvent("docket:ui-style", { detail: style }));
-}
-
-const styleSubscribe = (cb: () => void) => {
-  window.addEventListener("docket:ui-style", cb);
-  return () => window.removeEventListener("docket:ui-style", cb);
-};
-const styleSnapshot = (): UiStyle => (document.documentElement.getAttribute("data-style") === "refined" ? "refined" : "original");
-
-/** The current style, live (for layouts that change shape in Refined, like
- * Today; pure styling uses the `refined:` CSS variant instead). */
-export function useUiStyle(): UiStyle {
-  return useSyncExternalStore(styleSubscribe, styleSnapshot, () => "original");
-}

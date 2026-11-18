@@ -3,8 +3,6 @@
    computer's setting: a Mac in dark mode with Docket in light mode was
    getting pale "dark mode" text on light surfaces. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
-/* `refined:` applies only in the Refined style (Customize > Appearance). */
-@custom-variant refined (&:where([data-style="refined"] *));
 
 /* ============================================================
    Theme tokens. Light is the default (no attribute needed);
@@ -5801,23 +5799,13 @@ html[data-perf="lite"] .animate-pulse.bg-overlay-hover { -webkit-backdrop-filter
 
 
 /* ============================================================
-   Refined style (Customize > Appearance > Style). One calm planner:
-   the same scenes and the same liquid glass, with less on screen at once.
-   The layout changes live in the components (the `refined:` variant and
-   Today's calm layout); these rules only quiet the type and drop the
-   decorative light blobs. Scoped to html[data-style="refined"], so the
-   Original style is untouched.
+   Calm type (Nov 17 redesign): one hairline color for quiet dividers,
+   labels in sentence case, semibold instead of bold, and no decorative
+   light blobs behind cards. The glass itself is unchanged.
    ============================================================ */
-html[data-style="refined"] {
-  --refined-line: color-mix(in srgb, var(--foreground) 9%, transparent);
-}
-html[data-style="refined"][data-theme="dark"] {
-  --refined-line: rgb(255 255 255 / 0.1);
-}
-/* No decorative light blobs behind cards. */
-html[data-style="refined"] .app-frame :is(.blur-3xl, .blur-2xl)[aria-hidden] { display: none !important; }
-/* Labels read as words, not shouting. */
-html[data-style="refined"] .app-frame .uppercase { text-transform: none !important; letter-spacing: 0 !important; }
-/* Calmer weight: bold becomes semibold; headings tighten. */
-html[data-style="refined"] .app-frame :is(.font-bold, .font-extrabold) { font-weight: 600 !important; }
-html[data-style="refined"] .app-frame main h1 { letter-spacing: -0.022em; }
+:root { --hairline: color-mix(in srgb, var(--foreground) 9%, transparent); }
+:root[data-theme="dark"] { --hairline: rgb(255 255 255 / 0.1); }
+.app-frame :is(.blur-3xl, .blur-2xl)[aria-hidden] { display: none !important; }
+.app-frame .uppercase { text-transform: none !important; letter-spacing: 0 !important; }
+.app-frame :is(.font-bold, .font-extrabold) { font-weight: 600 !important; }
+.app-frame main h1 { letter-spacing: -0.022em; }

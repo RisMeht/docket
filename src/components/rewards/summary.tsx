@@ -150,15 +150,15 @@ export function RewardsSummary({ r, initials, go, openPrefs }: { r: R; initials:
               <p className="text-[28px] font-bold leading-tight tracking-[-0.035em] text-foreground">{p.levelTitle}</p>
               <p className="mt-0.5 text-[14px] text-foreground-muted">{p.levelTo - p.earned} XP to level {p.level + 1}{p.streakAtRisk ? " · finish one thing to keep your streak" : ""}</p>
             </div>
-            <dl className="grid grid-cols-3 gap-3 max-sm:text-center sm:max-w-[340px] sm:grid-cols-1 sm:gap-2.5 refined:sm:max-w-[520px] refined:sm:grid-cols-3 refined:sm:gap-0">
+            <dl className="grid grid-cols-3 gap-3 max-sm:text-center sm:max-w-[520px] sm:gap-0">
               {[
                 { key: "level" as const, value: <><AnimatedNumber value={p.earned - p.levelFrom} /><span className="text-[15px] font-semibold opacity-70">/{p.levelTo - p.levelFrom} XP</span></> },
                 { key: "quests" as const, value: <>{questsDone}<span className="text-[15px] font-semibold opacity-70">/3 done</span></> },
                 { key: "week" as const, value: <>{weekDays}<span className="text-[15px] font-semibold opacity-70">/5 days</span></> },
               ].map(({ key, value }) => (
-                <div key={key} className="min-w-0 sm:flex sm:items-baseline sm:justify-between sm:gap-4 refined:sm:block refined:sm:pl-4 refined:sm:shadow-[inset_1px_0_0_var(--refined-line)] refined:sm:first:pl-0 refined:sm:first:shadow-none">
-                  <dt className="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-[0.06em] text-foreground-muted max-sm:justify-center"><span aria-hidden className="hidden size-2 shrink-0 rounded-full refined:inline-block" style={{ background: RINGS[key].to }} />{RINGS[key].label}</dt>
-                  <dd className="text-[22px] font-bold tabular-nums leading-tight tracking-[-0.02em] refined:!text-foreground" style={{ color: RINGS[key].to }}>{value}</dd>
+                <div key={key} className="min-w-0 sm:pl-4 sm:shadow-[inset_1px_0_0_var(--hairline)] sm:first:pl-0 sm:first:shadow-none">
+                  <dt className="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-[0.06em] text-foreground-muted max-sm:justify-center"><span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: RINGS[key].to }} />{RINGS[key].label}</dt>
+                  <dd className="text-[22px] font-bold tabular-nums leading-tight tracking-[-0.02em] text-foreground">{value}</dd>
                 </div>
               ))}
             </dl>

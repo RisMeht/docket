@@ -134,10 +134,6 @@ export const AssignmentRow = memo(function AssignmentRow({ assignment, timezone,
         onPointerEnter={() => preloadAssignmentDescription(assignment.id)}
         onPointerDown={() => preloadAssignmentDescription(assignment.id)}
       >
-        <span
-          className="absolute inset-y-2 left-1 w-[3px] rounded-full opacity-70 transition-opacity group-hover:opacity-100 refined:hidden"
-          style={{ background: isDone ? "var(--foreground-subtle)" : assignment.course.color }}
-        />
         
 
         <AnimatedCheckToggle done={isDone} onClick={handleToggle} className="relative z-10" />
@@ -147,7 +143,7 @@ export const AssignmentRow = memo(function AssignmentRow({ assignment, timezone,
             <span className={cn("strike-draw", isDone && "is-struck")}>{assignment.name}</span>
           </p>
           <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[13px] text-foreground-muted">
-            <span aria-hidden="true" className="hidden size-1.5 shrink-0 rounded-full refined:inline-block" style={{ background: isDone ? "var(--foreground-subtle)" : assignment.course.color }} />
+            <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full" style={{ background: isDone ? "var(--foreground-subtle)" : assignment.course.color }} />
             <span className="truncate">{assignment.course.courseCode ?? assignment.course.name}</span>
             {!compact && assignment.dueAt && (
               <>
@@ -186,7 +182,7 @@ export const AssignmentRow = memo(function AssignmentRow({ assignment, timezone,
         {/* Only statuses that need attention get a badge; "Upcoming" on
             every row was just noise. */}
         {!compact && (assignment.status === "due_today" || assignment.status === "missing" || assignment.status === "overdue") && (
-          <StatusBadge status={assignment.status} className={cn("relative z-10 hidden shrink-0 sm:inline-flex", (assignment.status === "overdue" || assignment.status === "missing") && "refined:!hidden")} />
+          <StatusBadge status={assignment.status} className={cn("relative z-10 hidden shrink-0 sm:inline-flex", (assignment.status === "overdue" || assignment.status === "missing") && "!hidden")} />
         )}
 
         {/* Priority is set in the assignment view; the row just shows it. */}

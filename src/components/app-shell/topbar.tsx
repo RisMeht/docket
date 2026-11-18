@@ -334,13 +334,13 @@ export function TopBar() {
             disabled={syncing}
             aria-label="Sync with Canvas"
             title="Sync with Canvas (R)"
-            className="hidden sm:inline-flex refined:!hidden"
+            className="hidden sm:inline-flex"
           >
             <RefreshCw className={cn(syncing && "animate-spin")} />
           </Button>
 
           {/* Customize is one tap away on every page. */}
-          <Button size="icon" variant="ghost" onClick={() => customize()} aria-label="Customize Docket" title="Customize Docket" data-tour="customize" className="max-sm:hidden refined:!hidden">
+          <Button size="icon" variant="ghost" onClick={() => customize()} aria-label="Customize Docket" title="Customize Docket" data-tour="customize" className="max-sm:hidden">
             <Palette className="size-[18px]" weight="duotone" />
           </Button>
           <NotificationCenter timezone={tz} />

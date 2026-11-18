@@ -27,18 +27,18 @@ export const RELEASES: Release[] = [
   {
     version: "1.31.0",
     date: "2026-11-17",
-    title: "Try the Refined style",
-    summary: "A calmer Docket with the same scenes and glass: less on screen, and Today answers what to do now. Turn it on in Customize, under Appearance.",
+    title: "A calmer Today",
+    summary: "Same scenes and glass, with less on screen: Today answers what to do now, and missing work has one clear place to catch up.",
     highlights: [
-      { icon: "layers", title: "A simpler Today", text: "Three numbers (due today, missing, done), what's up next, then one list: Missing first, the next seven days, and everything later folded away until you want it." },
-      { icon: "target", title: "Missing means missing", text: "Anything past due that isn't done sits in Missing, your own tasks included, so Today only counts what's really due today." },
+      { icon: "layers", title: "A simpler Today", text: "Three numbers (due today, missing, done), what's up next, then your next seven days. Everything later folds away until you want it." },
+      { icon: "target", title: "Catch up", text: "Missing work lives in its own tab, grouped by class, and in one Catch up panel beside your week, with a button to make a plan for it." },
     ],
     items: [
-      "One reminder at a time on Today, and no repeated level or week bars.",
+      "Anything past due that isn't done counts as missing, your own tasks included, so due today means today.",
+      "The side panels are one panel now: Catch up, your plan, your teachers and what you starred.",
+      "One reminder at a time on Today.",
       "Class colors are small dots instead of bars, and grades that are fine read in plain ink.",
-      "Missing opens in place instead of sending you to another tab.",
-      "The New and Classic Today layouts are also in Customize, under Today.",
-      "Switch back to Original any time.",
+      "The New and Classic Today layouts are in Customize, under Today.",
     ],
   },
   {

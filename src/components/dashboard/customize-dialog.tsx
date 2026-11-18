@@ -22,7 +22,7 @@ import { DEFAULT_DISPLAY, useDisplayPreferences } from "@/lib/display-prefs";
 import { useDashboardWidgets } from "@/lib/dashboard-widgets";
 import { cn } from "@/lib/utils";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
-import { ACCENT_SWATCHES, getAccent, getStill, getUiStyle, setAccent, setStill, setUiStyle, type UiStyle } from "@/lib/appearance-prefs";
+import { ACCENT_SWATCHES, getAccent, getStill, setAccent, setStill } from "@/lib/appearance-prefs";
 
 const SCENE_GROUPS = [
   { name: "Minimal", note: "Quiet textures and open space." },
@@ -413,32 +413,12 @@ function Group({ title, hint, children }: { title: string; hint?: string; childr
 function AccentAndMotion() {
   const [accent, setAccentState] = useState<string | null>(() => (typeof window === "undefined" ? null : getAccent()));
   const [still, setStillState] = useState(() => (typeof window === "undefined" ? false : getStill()));
-  const [uiStyle, setUiStyleState] = useState<UiStyle>(() => (typeof window === "undefined" ? "original" : getUiStyle()));
   const pick = (hex: string | null) => {
     setAccent(hex);
     setAccentState(hex);
   };
-  const pickStyle = (v: UiStyle) => {
-    setUiStyle(v);
-    setUiStyleState(v);
-  };
   return (
     <>
-      <Group title="Style" hint="Refined is calmer: the same glass, with less on screen at once.">
-        <div className="grid grid-cols-2 gap-2.5">
-          <PictureChoice on={uiStyle === "original"} label="Original" onPick={() => pickStyle("original")}>
-            <span className="flex flex-col gap-1.5">
-              <span className="h-4 rounded-[7px] bg-white/80 shadow-[inset_0_1px_0_white,0_3px_8px_-3px_rgba(0,0,0,0.25)] ring-1 ring-white/70" />
-              <span className="flex h-4 items-center gap-1 rounded-[7px] bg-white/70 px-1.5 shadow-[inset_0_1px_0_white,0_3px_8px_-3px_rgba(0,0,0,0.25)]"><span className="h-2.5 w-[3px] rounded-full bg-accent" /><span className="h-1 w-3/5 rounded-full bg-foreground/25" /></span>
-            </span>
-          </PictureChoice>
-          <PictureChoice on={uiStyle === "refined"} label="Refined" onPick={() => pickStyle("refined")}>
-            <span className="flex flex-col gap-1.5">
-              <span className="flex h-9 flex-col justify-center gap-1.5 rounded-[7px] bg-white/80 px-1.5 shadow-[inset_0_1px_0_white,0_3px_8px_-3px_rgba(0,0,0,0.25)] ring-1 ring-white/70"><span className="flex items-center gap-1"><span className="size-1.5 rounded-full bg-accent" /><span className="h-1 w-3/5 rounded-full bg-foreground/25" /></span><span className="flex items-center gap-1"><span className="size-1.5 rounded-full bg-foreground/20" /><span className="h-1 w-2/5 rounded-full bg-foreground/20" /></span></span>
-            </span>
-          </PictureChoice>
-        </div>
-      </Group>
       <Group title="Accent color" hint="Buttons, highlights and the selection pill.">
         <div className="flex flex-wrap items-center gap-2.5">
           <button
