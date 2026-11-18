@@ -1,4 +1,6 @@
 "use client";
+
+import { cn } from "@/lib/utils";
 import { MOTION } from "@/lib/motion";
 
 import { Page } from "@/components/layout/page";
@@ -119,20 +121,23 @@ export function FilteredAssignmentView({ title, subtitle, filter, sort, group = 
   return (
     <Page>
     <PageHeading title={title} subtitle={`${filtered.length} ${filtered.length === 1 ? "assignment" : "assignments"}${subtitle ? `. ${subtitle}` : ""}`} />
-    <GroupList className="stagger flex flex-col gap-4">
-      {groups.map((g) => (
-        <ExitGroup key={g.key} gap={16}>
-          <div className="glass relative rounded-[var(--radius-lg)]">
+    {/* One sheet for the whole list: days are quiet headers inside it, not
+        a stack of separate cards. */}
+    <div className="glass relative overflow-hidden rounded-[var(--radius-xl)]">
+    <GroupList className="flex flex-col">
+      {groups.map((g, i) => (
+        <ExitGroup key={g.key} gap={0}>
+          <div className={cn(i > 0 && "border-t border-[var(--hairline)]")}>
           {g.label && (
-            <div className="flex items-baseline gap-2 px-4 pb-1 pt-3.5">
-              <h2 className="text-[15px] font-semibold tracking-tight text-foreground">{g.label}</h2>
-              <span className="ml-auto text-[13px] tabular-nums text-foreground-subtle">{g.items.length}</span>
+            <div className="flex items-baseline gap-2 px-5 pb-0.5 pt-4">
+              <h2 className="text-[13px] font-semibold text-foreground-muted">{g.label}</h2>
+              <span className="ml-auto text-[12px] tabular-nums text-foreground-subtle">{g.items.length}</span>
             </div>
           )}
-          <RowList className="relative flex flex-col gap-0.5 p-1">
+          <RowList className="relative flex flex-col gap-0.5 p-1.5">
             {g.items.map((a) => (
               <AssignmentRow
-            leavesOnToggle
+                leavesOnToggle
                 key={a.id}
                 assignment={a}
                 timezone={timezone ?? "America/New_York"}
@@ -146,6 +151,7 @@ export function FilteredAssignmentView({ title, subtitle, filter, sort, group = 
         </ExitGroup>
       ))}
     </GroupList>
+    </div>
     </Page>
   );
 }

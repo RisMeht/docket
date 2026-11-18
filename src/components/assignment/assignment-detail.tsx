@@ -532,7 +532,7 @@ export function AssignmentDetail({
             <section>
               {/* When it's due, as a calendar tile, plus the score once graded. */}
               <div className="flex items-stretch gap-3">
-                <DueTile due={due} color={color} overdue={overdueish} relative={dueRelative} />
+                <DueTile due={due} color={color} overdue={overdueish} />
                 {assignment.score != null && assignment.pointsPossible ? (
                   <ScoreRing value={assignment.score / assignment.pointsPossible} color={color} label={assignment.grade ?? `${Math.round((assignment.score / assignment.pointsPossible) * 100)}%`} />
                 ) : null}

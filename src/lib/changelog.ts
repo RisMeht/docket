@@ -35,6 +35,11 @@ export const RELEASES: Release[] = [
       { icon: "zap", title: "Smoother everywhere", text: "Checking things off no longer stalls and jumps, pages arrive with a quiet fade, and Docket opens in your theme from the first frame." },
     ],
     items: [
+      "Notes fills the screen, with the title beside your list and the class picker at the top of the note.",
+      "Insights: what's coming up, what's missing and your busiest week ahead, with this week standing out on the chart.",
+      "Hidden, Upcoming and other lists sit on one sheet with quiet day headings instead of a card per day.",
+      "Search opens with less to read: jump to a page, ask Docket, or start a task.",
+      "When Canvas is behind, Today shows one quiet line with Sync now instead of a big warning.",
       "Anything past due that isn't done counts as missing, your own tasks included, so due today means today.",
       "The panel beside your week fits the screen; long lists scroll inside it.",
       "Calendar shows your schedule in hours when you have classes or events, and opens at your day instead of an empty evening.",

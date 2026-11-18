@@ -152,7 +152,11 @@ function NotesView() {
 
   const list = (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex flex-col gap-2.5 border-b border-border p-3">
+      <div className="flex flex-col gap-2.5 border-b border-[var(--hairline)] p-3 pt-4">
+        <div className="flex items-baseline justify-between gap-2 px-1.5">
+          <h1 className="text-[22px] font-semibold leading-none tracking-[-0.03em] text-foreground">Notes</h1>
+          <span className="text-[12px] tabular-nums text-foreground-subtle">{notes.length === 1 ? "1 note" : `${notes.length} notes`} · saved as you type</span>
+        </div>
         <div className="flex items-center gap-2">
           <label className="glass-field flex h-9 min-w-0 flex-1 items-center gap-2 rounded-full px-3">
             <Search className="size-3.5 shrink-0 text-foreground-subtle" />
@@ -183,7 +187,7 @@ function NotesView() {
         </div>
         {noteClasses.length > 0 && (
           <div className="-mx-3 flex gap-1.5 overflow-x-auto px-3 [scrollbar-width:none]">
-            {[{ id: null as string | null, label: "All", color: undefined as string | undefined }, ...noteClasses.map((c) => ({ id: c.id as string | null, label: c.courseCode ?? c.name, color: c.color as string | undefined }))].map((c) => {
+            {[{ id: null as string | null, label: "All", color: undefined as string | undefined }, ...noteClasses.map((c) => ({ id: c.id as string | null, label: friendlyCourseName(c.courseCode ?? null, c.name), color: c.color as string | undefined }))].map((c) => {
               const on = classFilter === c.id;
               return (
                 <button
@@ -215,10 +219,7 @@ function NotesView() {
 
   return (
     <div className="mx-auto flex w-full max-w-[1240px] flex-col px-4 pb-6 pt-5 md:px-8 md:pt-7">
-      <PageHeading
-        title="Notes"
-        subtitle={notes.length ? `${notes.length} ${notes.length === 1 ? "note" : "notes"}, saved as you type` : "Your own notes, saved as you type"}
-      />
+      {(isLoading || (notes.length === 0 && !isNew)) && <PageHeading title="Notes" subtitle="Your own notes, saved as you type" />}
 
       {isLoading ? (
         <div className="mt-5 h-[60vh] animate-pulse rounded-[var(--radius-lg)] bg-overlay-hover" />
@@ -240,8 +241,8 @@ function NotesView() {
         </div>
       ) : wide ? (
         // Two panes: the list, and the open note right beside it.
-        <div className="glass relative mt-5 grid h-[max(520px,calc(100dvh-270px))] grid-cols-[300px_minmax(0,1fr)] overflow-hidden rounded-[var(--radius-xl)]">
-          <div className="flex min-h-0 flex-col border-r border-border">{list}</div>
+        <div className="glass relative grid h-[max(520px,calc(100dvh-8.5rem))] grid-cols-[300px_minmax(0,1fr)] overflow-hidden rounded-[var(--radius-xl)]">
+          <div className="flex min-h-0 flex-col border-r border-[var(--hairline)]">{list}</div>
           <div className="flex min-h-0 flex-col">
             {activeKey === "none" ? (
               <div className="flex flex-1 flex-col items-center justify-center gap-2 text-center text-[14px] text-foreground-subtle">
@@ -279,7 +280,7 @@ function NotesView() {
           </div>
         </div>
       ) : (
-        <div className="glass relative mt-5 flex min-h-[60vh] flex-col overflow-hidden rounded-[var(--radius-xl)]">{list}</div>
+        <div className="glass relative flex min-h-[calc(100dvh-13rem)] flex-col overflow-hidden rounded-[var(--radius-xl)]">{list}</div>
       )}
 
       <NoteEditor
@@ -519,8 +520,20 @@ function EditorBody({
 
   return (
     <>
-      <header className="flex shrink-0 items-center gap-2 border-b border-border px-5 py-3">
-        <span className="flex min-w-0 flex-1 items-center gap-1.5 text-[12px] text-foreground-subtle">
+      <header className="flex shrink-0 items-center gap-2 border-b border-[var(--hairline)] px-4 py-3 sm:px-5">
+        <label className="glass-field flex h-9 min-w-0 shrink items-center gap-2 rounded-full pl-3 pr-2 text-[13px] font-medium text-foreground-muted">
+          <span className="size-2 shrink-0 rounded-full" style={{ background: courses.find((c) => c.id === courseId)?.color ?? "var(--border-strong)" }} />
+          <select
+            aria-label="Class for this note"
+            value={courseId ?? ""}
+            onChange={(event) => { setCourseId(event.target.value || null); setStatus("idle"); }}
+            className="min-w-0 max-w-[14rem] truncate bg-transparent py-1 text-[13px] font-semibold text-foreground outline-none"
+          >
+            <option value="">No class</option>
+            {courses.map((c) => <option key={c.id} value={c.id}>{friendlyCourseName(c.courseCode, c.name)}</option>)}
+          </select>
+        </label>
+        <span className="flex min-w-0 flex-1 items-center justify-end gap-1.5 whitespace-nowrap px-1 text-[12px] text-foreground-subtle">
           {status === "saving" ? (
             <>
               <Loader2 className="size-3 animate-spin" /> Saving…
@@ -530,7 +543,7 @@ function EditorBody({
               <Check className="size-3.5 text-success" /> Saved
             </>
           ) : (
-            "Saves as you type"
+            note ? `Edited ${DateTime.fromISO(note.updatedAt).toRelative()}` : "Saves as you type"
           )}
         </span>
         <AnimatePresence initial={false}>
@@ -577,7 +590,7 @@ function EditorBody({
         )}
       </header>
 
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-6 pb-4 pt-5 sm:px-8">
+      <div className="mx-auto flex min-h-0 w-full max-w-[72ch] flex-1 flex-col overflow-y-auto px-6 pb-6 pt-6 sm:px-8">
         {(() => {
           const input = (
             <input
@@ -594,7 +607,6 @@ function EditorBody({
           // DialogTitle needs the sheet around it; beside the list it's a plain field.
           return inline ? input : <DialogTitle asChild>{input}</DialogTitle>;
         })()}
-        {note && <p className="animate-fade-in mt-1 text-[12px] text-foreground-subtle">Edited {DateTime.fromISO(note.updatedAt).toRelative()}</p>}
         <textarea
           value={body}
           onChange={(e) => {
@@ -606,23 +618,6 @@ function EditorBody({
         />
       </div>
 
-      {/* File it under a class: one compact menu instead of a long chip row
-          with its own sliding pill. */}
-      <footer className="flex shrink-0 items-center gap-2 border-t border-border px-5 py-3">
-        <label className="glass-field flex min-h-9 min-w-0 items-center gap-2 rounded-full pl-3 pr-2 text-[13px] font-medium text-foreground-muted">
-          <span className="size-2 shrink-0 rounded-full" style={{ background: courses.find((c) => c.id === courseId)?.color ?? "var(--border-strong)" }} />
-          Class
-          <select
-            aria-label="Class for this note"
-            value={courseId ?? ""}
-            onChange={(event) => { setCourseId(event.target.value || null); setStatus("idle"); }}
-            className="min-w-0 max-w-[16rem] truncate bg-transparent py-1 text-[13px] font-semibold text-foreground outline-none"
-          >
-            <option value="">None</option>
-            {courses.map((c) => <option key={c.id} value={c.id}>{friendlyCourseName(c.courseCode, c.name)}</option>)}
-          </select>
-        </label>
-      </footer>
     </>
   );
 }

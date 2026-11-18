@@ -1,7 +1,11 @@
 "use client";
 
 import { AnimatedNumber } from "@/components/motion/animated-number";
-import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis, CartesianGrid } from "recharts";
+import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis, CartesianGrid } from "recharts";
+import Link from "next/link";
+import { DateTime } from "luxon";
+import { friendlyCourseName } from "@/lib/course-name";
+import { ArrowRight } from "@/components/icons";
 import { useAnalytics } from "@/lib/hooks";
 import { STATUS_LABEL, type AssignmentStatus } from "@/lib/status";
 import type { ReactNode } from "react";
@@ -59,30 +63,48 @@ export default function AnalyticsPage() {
   const missing = data.missingCount ?? ((data.statusCounts.missing ?? 0) + (data.statusCounts.overdue ?? 0));
   const completed = data.statusCounts["completed"] ?? 0;
   const unfinished = data.unfinishedCount ?? Object.entries(data.statusCounts).filter(([status]) => status !== "completed" && status !== "excused").reduce((total, [, count]) => total + count, 0);
-  const avgPerWeek = data.workload.length ? Math.round(data.workload.reduce((s, w) => s + w.count, 0) / data.workload.length) : 0;
+  const ahead = Math.max(0, unfinished - missing);
   const pct = Math.round(data.completionRate * 100);
-  const statuses = Object.entries(data.statusCounts)
+  // Missing and overdue mean the same thing to a student: late and not in.
+  const merged: Record<string, number> = {};
+  for (const [status, n] of Object.entries(data.statusCounts)) {
+    const key = status === "overdue" ? "missing" : status;
+    merged[key] = (merged[key] ?? 0) + n;
+  }
+  const statuses = Object.entries(merged)
     .filter(([, n]) => n > 0)
     .sort((a, b) => b[1] - a[1]);
+  const thisWeek = DateTime.now().startOf("week").toISODate();
+  const busiest = data.workload.reduce<(typeof data.workload)[number] | null>((m, w) => (w.weekStart >= (thisWeek ?? "") && w.count > 0 && (!m || w.count > m.count) ? w : m), null);
   const courses = [...data.byCourse].sort((a, b) => (b.total ? b.completed / b.total : 0) - (a.total ? a.completed / a.total : 0));
 
   return (
     <Page>
-      <PageHeading title="Insights" subtitle={missing ? `${missing} missing. Start with those.` : "Nothing missing. Nice."} />
+      <PageHeading
+        title="Insights"
+        subtitle={missing ? `${missing} missing. Start with those.` : "Nothing missing. Nice."}
+        actions={
+          missing ? (
+            <Link href="/today?tab=missing" className="glass-tint flex h-9 items-center gap-1.5 rounded-full px-4 text-[14px] font-semibold text-accent-foreground">
+              Catch up <ArrowRight className="size-4" />
+            </Link>
+          ) : undefined
+        }
+      />
       {/* The summary: one card split into four, no icons. */}
       <section className="glass grid grid-cols-2 divide-border overflow-hidden rounded-[var(--radius-lg)] sm:grid-cols-4 sm:divide-x [&>*:nth-child(-n+2)]:max-sm:border-b [&>*:nth-child(-n+2)]:max-sm:border-border [&>*:nth-child(odd)]:max-sm:border-r [&>*:nth-child(odd)]:max-sm:border-border">
         <Stat label="Done" value={`${pct}%`} note={`${completed} of ${data.totalAssignments}`} />
-        <Stat label="Still to do" value={unfinished} note="Including missing work" />
-        <Stat label="Missing" value={missing} tone={missing ? "var(--danger)" : undefined} />
-        <Stat label="Due per week" value={avgPerWeek} note="on average" />
+        <Stat label="Coming up" value={ahead} note="Not due yet" />
+        <Stat label="Missing" value={missing} note={missing ? "Late and not turned in" : "All caught up"} tone={missing ? "var(--danger)" : undefined} />
+        <Stat label="Busiest week ahead" value={busiest?.count ?? 0} note={busiest ? (busiest.weekStart === thisWeek ? "This week" : `Week of ${busiest.label}`) : "Nothing due yet"} />
       </section>
 
-      <Card title="Assignments due each week">
+      <Card title="Due each week">
         <div className="h-64 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={data.workload} margin={{ left: -18, right: 4, top: 6 }}>
               <CartesianGrid stroke="var(--border)" vertical={false} />
-              <XAxis dataKey="label" stroke="var(--foreground-subtle)" fontSize={11} tickLine={false} axisLine={false} />
+              <XAxis dataKey="label" stroke="var(--foreground-subtle)" fontSize={11} tickLine={false} axisLine={false} tickFormatter={(v: string, i: number) => (data.workload[i]?.weekStart === thisWeek ? "This week" : v)} />
               <YAxis stroke="var(--foreground-subtle)" fontSize={11} tickLine={false} axisLine={false} allowDecimals={false} />
               <Tooltip
                 cursor={{ fill: "var(--overlay-hover)", radius: 8 }}
@@ -98,7 +120,12 @@ export default function AnalyticsPage() {
                 labelStyle={{ color: "var(--foreground)", fontWeight: 600 }}
                 itemStyle={{ color: "var(--accent)" }}
               />
-              <Bar dataKey="count" name="Assignments" fill="var(--accent)" radius={[6, 6, 0, 0]} maxBarSize={34} />
+              <Bar dataKey="count" name="Assignments" radius={[6, 6, 0, 0]} maxBarSize={34}>
+                {/* This week stands out; past weeks step back. */}
+                {data.workload.map((w) => (
+                  <Cell key={w.weekStart} fill={w.weekStart === thisWeek ? "var(--accent)" : w.weekStart < (thisWeek ?? "") ? "color-mix(in srgb, var(--accent) 55%, transparent)" : "color-mix(in srgb, var(--accent) 80%, transparent)"} />
+                ))}
+              </Bar>
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -121,7 +148,7 @@ export default function AnalyticsPage() {
             {statuses.map(([status, count]) => (
               <li key={status} className="flex items-center gap-2.5 text-[14px]">
                 <span className="size-2.5 shrink-0 rounded-full" style={{ background: STATUS_COLOR[status] ?? "var(--foreground-subtle)" }} />
-                <span className="flex-1 text-foreground-muted">{STATUS_LABEL[status as AssignmentStatus] ?? status}</span>
+                <span className="flex-1 text-foreground-muted">{status === "missing" ? "Missing" : (STATUS_LABEL[status as AssignmentStatus] ?? status)}</span>
                 <span className="font-semibold tabular-nums text-foreground"><AnimatedNumber value={count} /></span>
               </li>
             ))}
@@ -136,16 +163,16 @@ export default function AnalyticsPage() {
                 <li key={c.courseId}>
                   <div className="mb-1.5 flex items-center gap-2 text-[13px]">
                     <span className="size-2 shrink-0 rounded-full" style={{ background: c.color }} />
-                    <span className="min-w-0 flex-1 truncate font-medium text-foreground">{c.name}</span>
+                    <span className="min-w-0 flex-1 truncate font-medium text-foreground" title={c.name}>{friendlyCourseName(null, c.name)}</span>
                     <span className="shrink-0 tabular-nums text-foreground-subtle">
                       {c.completed}/{c.total}
                     </span>
-                    <span className="w-10 shrink-0 text-right font-semibold tabular-nums text-foreground"><AnimatedNumber value={`${p}%`} /></span>
+                    <span className="w-10 shrink-0 text-right font-semibold tabular-nums text-foreground">{p}%</span>
                   </div>
                   <div className="h-2 overflow-hidden rounded-full bg-overlay-hover">
                     <div
                       className="h-full rounded-full"
-                      style={{ width: `${p}%`, background: `linear-gradient(90deg, color-mix(in srgb, ${c.color} 70%, transparent), ${c.color})`, transition: "width 700ms cubic-bezier(0.32,0.72,0,1)" }}
+                      style={{ width: `${p}%`, background: c.color, transition: "width 700ms cubic-bezier(0.32,0.72,0,1)" }}
                     />
                   </div>
                 </li>

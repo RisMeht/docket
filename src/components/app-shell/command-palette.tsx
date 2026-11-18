@@ -126,7 +126,6 @@ const PAGES: PageEntry[] = [
   { group: "action", href: "ui:bug-report", label: "Report a bug", icon: Bug, keywords: "bug problem broken feedback help issue" },
 ];
 const JUMP = ["/today", "/calendar", "/inbox", "/grades", "/today?tab=missing", "/notes"];
-const TRY = ["missing", "chem lab", "dark mode", "notifications", "grades"];
 
 const SCOPES: { key: Scope; label: string }[] = [
   { key: "all", label: "All" },
@@ -140,7 +139,7 @@ const SCOPES: { key: Scope; label: string }[] = [
   { key: "people", label: "People" },
 ];
 
-const SUGGESTIONS = ["What's due this week?", "What should I work on first?", "Summarize my latest announcements", "Am I missing anything?"];
+const SUGGESTIONS = ["What's due this week?", "What should I work on first?", "Am I missing anything?"];
 const RECENT_KEY = "docket-recent-searches";
 const QUESTION = /\?\s*$|^(what|whats|what's|when|where|which|who|how|why|should|do|does|did|can|could|is|are|am|summari[sz]e|explain|help|plan|tell|give)\b/i;
 
@@ -486,17 +485,6 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
                               <ItemText title={r} />
                             </Command.Item>
                           ))}
-                        </Command.Group>
-                      )}
-                      {recent.length === 0 && (
-                        <Command.Group heading="Try searching for">
-                          <div className="flex flex-wrap gap-1.5 px-1.5 pb-1">
-                            {TRY.map((t) => (
-                              <Command.Item key={t} value={`try:${t}`} onSelect={() => setQuery(t)} className="search-chip">
-                                <Search className="size-3.5 text-foreground-subtle" /> {t}
-                              </Command.Item>
-                            ))}
-                          </div>
                         </Command.Group>
                       )}
                       <Command.Group heading="Ask Docket">

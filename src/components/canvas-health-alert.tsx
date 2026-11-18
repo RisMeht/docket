@@ -1,4 +1,6 @@
 "use client";
+
+import { cn } from "@/lib/utils";
 import { MOTION, CALM_EASE } from "@/lib/motion";
 
 import { IntentLink as Link } from "@/components/ui/intent-link";
@@ -65,32 +67,38 @@ export function CanvasHealthAlert() {
           initial={{ opacity: 0, y: -6 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: MOTION.content / 1000, ease: CALM_EASE }}
-          className="glass relative overflow-hidden rounded-[var(--radius-xl)] px-5 py-4">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-danger-soft text-danger max-sm:hidden">
-          {tokenProblem ? <KeyRound className="size-6" /> : <AlertTriangle className="size-6" />}
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="text-[16px] font-semibold tracking-tight text-foreground">
-            {tokenProblem ? "Your Canvas token expired, so assignments aren't syncing" : stale ? "Canvas hasn't synced in over a day" : "Canvas isn't syncing"}
-          </p>
-          <p className="mt-0.5 text-[14px] text-foreground-muted">
-            {tokenProblem
-              ? "Anything new from your teachers won't show up until you reconnect. It takes a minute in Settings."
-              : `What you see here may be out of date${c.lastSyncedAt ? ` (last synced ${DateTime.fromISO(c.lastSyncedAt).toRelative()})` : ""}.`}
-          </p>
-        </div>
-        <div className="flex shrink-0 gap-2">
-          {!tokenProblem && (
-            <button onClick={retry} disabled={retrying} className="glass-control flex h-10 items-center gap-1.5 rounded-full px-4 text-[14px] font-semibold text-foreground">
-              {retrying ? <Loader2 className="size-4 animate-spin" /> : <RefreshCw className="size-4" />} Try again
-            </button>
-          )}
-          <Link href="/settings?tab=connections" className="flex h-10 items-center rounded-full bg-foreground px-5 text-[14px] font-semibold text-background transition-[filter] hover:brightness-110">
-            {tokenProblem ? "Reconnect Canvas" : "Open Settings"}
+          className={cn("glass relative overflow-hidden rounded-[var(--radius-xl)]", tokenProblem ? "px-5 py-4" : "px-4 py-2.5")}>
+      {tokenProblem ? (
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-danger-soft text-danger max-sm:hidden">
+            <KeyRound className="size-5" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-[16px] font-semibold tracking-tight text-foreground">Your Canvas token expired, so assignments aren&apos;t syncing</p>
+            <p className="mt-0.5 text-[14px] text-foreground-muted">Anything new from your teachers won&apos;t show up until you reconnect. It takes a minute in Settings.</p>
+          </div>
+          <Link href="/settings?tab=connections" className="glass-tint flex h-10 shrink-0 items-center justify-center rounded-full px-5 text-[14px] font-semibold text-accent-foreground">
+            Reconnect Canvas
           </Link>
         </div>
-      </div>
+      ) : (
+        // Out of date, but nothing is broken: one quiet line with the fix.
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <AlertTriangle className="size-4 shrink-0 text-warning" />
+          <p className="min-w-0 flex-1 text-[14px] text-foreground">
+            <span className="font-semibold">{c.lastSyncedAt ? `Canvas last synced ${DateTime.fromISO(c.lastSyncedAt).toRelative()}.` : "Canvas isn't syncing."}</span>
+            <span className="text-foreground-muted"> What you see may be out of date.</span>
+          </p>
+          <div className="flex shrink-0 items-center gap-1">
+            <button onClick={retry} disabled={retrying} className="glass-control flex h-8 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold text-foreground">
+              {retrying ? <Loader2 className="size-3.5 animate-spin" /> : <RefreshCw className="size-3.5" />} Sync now
+            </button>
+            <Link href="/settings?tab=connections" className="flex h-8 items-center rounded-full px-3 text-[13px] font-semibold text-foreground-muted hover:bg-overlay-hover hover:text-foreground">
+              Settings
+            </Link>
+          </div>
+        </div>
+      )}
     </motion.div>
         </Collapse>
       )}

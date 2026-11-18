@@ -7,7 +7,7 @@ export default function HiddenPage() {
   return (
     <FilteredAssignmentView
       title="Hidden"
-      subtitle="Kept off your Today page. They still show in their class, the calendar and Missing"
+      subtitle="Kept off Today. They still show in their class and on the calendar"
       filter={(a) => a.hidden}
       sort={(a, b) => (a.dueAt ?? "").localeCompare(b.dueAt ?? "")}
       emptyTitle="Nothing hidden"
