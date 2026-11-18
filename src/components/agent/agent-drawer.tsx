@@ -3,7 +3,7 @@ import { MOTION, CALM_EASE, CALM_TRANSITION } from "@/lib/motion";
 
 import { openAssignment as openAssignmentWindow } from "@/lib/open-item";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { DateTime } from "luxon";
 import { mutate as globalMutate } from "swr";
 import { motion, AnimatePresence } from "framer-motion";
@@ -32,12 +32,24 @@ interface AgentChatMessage {
   suggestions?: AgentSuggestion[];
 }
 
-const SUGGESTIONS = [
-  { text: "What should I focus on today?", icon: Target },
-  { text: "Make me a study plan for this week", icon: CalendarDays },
-  { text: "Give me practice questions for my next quiz", icon: ListPlus },
-  { text: "Mark my oldest missing assignment done", icon: CheckCheck },
-];
+type Starter = { text: string; hint: string; icon: typeof Target };
+
+/** Starters built from the student's own work (what's missing, what's
+ * next, a quiz coming up), so the first tap is useful, not generic. */
+function startersFor(assignments: { name: string; status: string; dueAt: string | null; hidden?: boolean; submissionTypes: string[]; course: { courseCode: string | null; name: string } }[]): Starter[] {
+  const now = Date.now();
+  const missing = assignments.filter((a) => (a.status === "missing" || a.status === "overdue") && !a.hidden);
+  const ahead = assignments
+    .filter((a) => a.dueAt && Date.parse(a.dueAt) > now && a.status !== "completed" && a.status !== "excused")
+    .sort((x, y) => Date.parse(x.dueAt!) - Date.parse(y.dueAt!));
+  const quiz = ahead.find((a) => a.submissionTypes.includes("online_quiz") || /quiz|test|exam/i.test(a.name));
+  const out: Starter[] = [{ text: "What should I focus on today?", hint: "A short plan from what's due and what's missing", icon: Target }];
+  if (missing.length) out.push({ text: `Help me catch up on my ${missing.length} missing`, hint: "Which to do first, and how long each takes", icon: CheckCheck });
+  if (ahead[0]) out.push({ text: `Help me start ${ahead[0].name}`, hint: `${ahead[0].course.courseCode ?? ahead[0].course.name} · the first steps`, icon: ListPlus });
+  if (quiz) out.push({ text: `Quiz me for ${quiz.name}`, hint: "Practice questions from your class materials", icon: CalendarDays });
+  else out.push({ text: "Make me a study plan for this week", hint: "Spread across your evenings", icon: CalendarDays });
+  return out.slice(0, 4);
+}
 
 /** Streamed text, revealed at a steady pace instead of in network-sized
  * bursts: each frame shows a slice of the backlog (more when it's long),
@@ -93,6 +105,7 @@ export function AgentLauncher() {
   const applyActions = useApplyAgentActions();
   const { data: me } = useMe();
   const { assignments } = useAssignments();
+  const starters = useMemo(() => startersFor(assignments), [assignments]);
   const firstName = me?.user?.name?.split(" ")[0];
   const [open, setOpen] = useState(false);
   useUiEvent("assistant", () => setOpen(true));
@@ -337,11 +350,17 @@ export function AgentLauncher() {
             {/* Below the bar: starters, or the conversation. */}
             <AnimatePresence initial={false} mode="popLayout">
               {empty ? (
-                <motion.div key="starters" initial={{ y: -6 }} animate={{ y: 0 }} exit={{ y: -6, transition: { duration: 0.12 } }} transition={{ duration: 0.28, ease: CALM_EASE, delay: 0.06 }} className="ask-starters">
-                  {SUGGESTIONS.map((sg, i) => (
-                    <motion.button key={sg.text} type="button" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, delay: 0.1 + i * 0.05, ease: CALM_EASE }} onClick={() => send(sg.text)} className="ask-chip">
-                      <sg.icon className="size-4" />{sg.text}
-                    </motion.button>
+                // One aligned list of starters (like Spotlight's suggestions),
+                // instead of chips wrapping into uneven centered rows.
+                <motion.div key="starters" initial={{ y: -6 }} animate={{ y: 0 }} exit={{ y: -6, transition: { duration: 0.12 } }} transition={{ duration: 0.22, ease: CALM_EASE }} className="ask-starters ask-starters-list">
+                  {starters.map((sg) => (
+                    <button key={sg.text} type="button" onClick={() => send(sg.text)} className="ask-starter">
+                      <sg.icon className="ask-starter-icon size-4" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[15px] font-semibold text-foreground">{sg.text}</span>
+                        <span className="block truncate text-[12px] text-foreground-muted">{sg.hint}</span>
+                      </span>
+                    </button>
                   ))}
                 </motion.div>
               ) : (

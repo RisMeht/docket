@@ -54,7 +54,7 @@ const SceneTile = memo(function SceneTile({ id, label, active, mode, onPick, pri
       aria-label={`${label}${price !== undefined ? `, ${price} gems` : ""}`}
       data-scene={id}
       className={cn(
-        "scene-tile group relative isolate aspect-[16/10] overflow-hidden rounded-[18px] text-left transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2",
+        "scene-tile group relative isolate aspect-[4/3] overflow-hidden rounded-[14px] text-left transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2",
         active
           ? "ring-2 ring-accent ring-offset-2 ring-offset-background shadow-[0_8px_20px_-14px_rgba(15,23,42,0.5)]"
           : "shadow-[0_5px_16px_-12px_rgba(15,23,42,0.45)] hover:shadow-[0_12px_26px_-14px_rgba(15,23,42,0.5)]"
@@ -71,13 +71,13 @@ const SceneTile = memo(function SceneTile({ id, label, active, mode, onPick, pri
         </span>
       )}
       <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/65 via-black/15 to-transparent" />
-      <span className="absolute inset-x-2.5 bottom-2 flex items-center justify-between gap-2 text-left text-[13px] font-semibold tracking-[-0.01em] text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.6)]">
+      <span className="absolute inset-x-2 bottom-1.5 flex items-center justify-between gap-1.5 text-left text-[12px] font-semibold tracking-[-0.01em] text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.6)]">
         <span className="truncate">{label}</span>
         {active && <span className="flex size-[18px] shrink-0 items-center justify-center rounded-full border border-white/70 bg-white text-black shadow-sm">
           <Check className="size-2.5" strokeWidth={3.5} />
         </span>}
       </span>
-      {price !== undefined && <span className="absolute left-2 top-2 flex items-center gap-1 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-white"><Lock className="size-2.5" weight="bold" /> {price} gems</span>}
+      {price !== undefined && <span className="absolute left-2 top-2 flex items-center gap-1 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-white"><Lock className="size-2.5" weight="bold" /> {price}</span>}
     </button>
   );
 });
@@ -219,13 +219,6 @@ const PANEL_TABS = [
   { value: "today", label: "Today", icon: Sun },
   { value: "sidebar", label: "Sidebar", icon: LayoutDashboard },
 ] as const;
-const SECTION_META: Record<CustomizationSection, { label: string; scope: string }> = {
-  appearance: { label: "Background", scope: "Everywhere in Docket" },
-  material: { label: "Glass", scope: "Everywhere in Docket" },
-  display: { label: "Text & spacing", scope: "Everywhere in Docket" },
-  today: { label: "Today page", scope: "Only the Today page" },
-  sidebar: { label: "Sidebar", scope: "The sidebar on computers" },
-};
 
 export function CustomizeDashboardDialog({
   open,
@@ -310,7 +303,6 @@ export function CustomizeDashboardDialog({
 
         <div className="relative flex min-h-0 flex-1 flex-col">
           <ContentTransition key={section} id={section} className="min-h-0 flex-1 overflow-y-auto overscroll-contain border-t border-border px-5 pb-6 pt-4">
-            <p className="mb-5 text-[12px] font-medium text-foreground-subtle">{SECTION_META[section].scope}</p>
             {section === "sidebar" ? <SidebarSettings courses={courses.filter(course => course.isActive && !course.archived)} showRewards={rewards.enabled} /> : section === "appearance" ? (
               <div className="flex flex-col gap-7">
                 <Group title="Panel brightness">
@@ -332,7 +324,7 @@ export function CustomizeDashboardDialog({
                           <p className="text-[12px] font-semibold text-foreground-subtle">{g.name}</p>
                           <p className="text-[11px] text-foreground-subtle">{g.note}</p>
                         </div>
-                        <div className="grid grid-cols-2 gap-3">
+                        <div className="grid grid-cols-3 gap-2">
                           {g.scenes.filter((s) => s.label.toLowerCase().includes(query.toLowerCase())).map(({ id, label }) => (
                             <SceneTile key={id} id={id} label={label} active={scene === id} mode={theme} price={lockedPrice(id)} onPick={() => pickScene(id, label)} />
                           ))}

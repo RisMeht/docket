@@ -54,7 +54,8 @@ const toTab = (v: string | null | undefined) => (v && TODAY_TABS.includes(v) ? v
 const HORIZONS = [
   { value: "todo", label: "This week", short: "Week", empty: "" },
   { value: "next", label: "Next week", short: "Next", empty: "Nothing due next week yet." },
-  { value: "later", label: "Later", short: "Later", empty: "Nothing due after next week." },
+  // "later" stays the id (saved choices and links), but it's Everything now.
+  { value: "later", label: "Everything", short: "All", empty: "Nothing left to do. You're all caught up." },
 ] as const;
 
 const dueCache = new Map<string, DateTime>();
@@ -443,7 +444,10 @@ export default function TodayPage() {
   // The list's three horizons, the way students think about school: this
   // week (today through Sunday), next week, and later (by week, then no
   // date). Each is a tab with its real count; nothing is folded away.
-  const horizonByDate: Record<string, Group[]> = { todo: thisWeek, next: nextWeek, later };
+  // Everything: this week day by day, next week day by day, then later weeks
+  // and anything with no due date. (Missing has its own tab.)
+  const everythingByDate: Group[] = [...thisWeek, ...nextWeek, ...later];
+  const horizonByDate: Record<string, Group[]> = { todo: thisWeek, next: nextWeek, later: everythingByDate };
   const byClass = (gs: Group[]): Group[] => {
     const map = new Map<string, Group>();
     const own: TaskDTO[] = [];
@@ -463,7 +467,7 @@ export default function TodayPage() {
     return out;
   };
   const horizonGroups = (h: string) => (groupBy === "class" ? byClass(horizonByDate[h]) : horizonByDate[h]);
-  const horizonCount: Record<string, number> = { todo: groupCount(thisWeek), next: groupCount(nextWeek), later: groupCount(later) };
+  const horizonCount: Record<string, number> = { todo: groupCount(thisWeek), next: groupCount(nextWeek), later: groupCount(everythingByDate) };
   const calmDueToday = openAssignments.filter((a) => assignmentDue(a)?.hasSame(now, "day")).length + openTasks.filter((t) => taskDue(t)?.hasSame(now, "day")).length;
   // Past due and not done is missing, your own tasks included.
   const overdueTaskList = openTasks.filter((t) => { const d = taskDue(t); return !!d && d < now.startOf("day"); });
@@ -841,8 +845,8 @@ export default function TodayPage() {
                 }
               }}
               options={[
-                { value: "date" as const, label: <span className="px-1 text-[13px]">By date</span> },
-                { value: "class" as const, label: <span className="px-1 text-[13px]">By class</span> },
+                { value: "date" as const, label: <span className="px-0.5 text-[13px]" title="Group by date">Date</span> },
+                { value: "class" as const, label: <span className="px-0.5 text-[13px]" title="Group by class">Class</span> },
               ]}
             />
             </div>
@@ -876,7 +880,7 @@ export default function TodayPage() {
                         <motion.section key={g.key} id={`${h.value}-${g.key}`} className="scroll-mt-24" layout="position" initial={{ transform: "translateY(4px)" }} animate={{ transform: "translateY(0)" }} exit={{ height: 0, overflow: "hidden", transition: { duration: MOTION.exit / 1000, ease: CALM_EASE } }} transition={{ ...ROW_GLIDE, transform: { duration: MOTION.content / 1000, ease: CALM_EASE } }}>
                           <div className="relative border-b border-border/70 pb-1 last:border-b-0">
                             <CalmDayHeader title={g.title} date={g.highlight ? "" : /^\d{4}-\d{2}-\d{2}$/.test(g.key) && !g.title.startsWith("Week of") ? DateTime.fromISO(g.key).toFormat(g.title === DateTime.fromISO(g.key).toFormat("cccc") ? "LLL d" : "cccc, LLL d") : g.date} count={g.assignments.length + g.tasks.length} tone={g.highlight ? "accent" : undefined} color={g.color} />
-                            <DueStyleContext.Provider value={groupBy === "class" || h.value === "later" ? "full" : dueStyleFor([...g.assignments.map((a) => a.dueAt), ...g.tasks.map((t) => t.dueAt)], tz)}>
+                            <DueStyleContext.Provider value={groupBy === "class" || g.title.startsWith("Week of") || g.key === "undated" ? "full" : dueStyleFor([...g.assignments.map((a) => a.dueAt), ...g.tasks.map((t) => t.dueAt)], tz)}>
                               <RowList className="relative flex flex-col px-1 pb-1">
                                 {g.assignments.map((a) => renderRow({ kind: "assignment", item: a }))}
                                 {g.tasks.map((t) => renderRow({ kind: "task", item: t }))}
