@@ -12,6 +12,7 @@ import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { PageHeading } from "@/components/page-heading";
 import { type TimelineItem } from "@/components/calendar/day-view";
 import { TimeGrid } from "@/components/calendar/time-grid";
+import { WeekBoard } from "@/components/calendar/week-board";
 import { HiddenEventsButton } from "@/components/calendar/hidden-events";
 import { EventDetailDialog, ItemDetails } from "@/components/calendar/event-detail-dialog";
 import { DocketEventDialog } from "@/components/calendar/docket-event-dialog";
@@ -220,7 +221,12 @@ export default function CalendarPage() {
             // (fading the whole card in and out read as a flash).
             <div className="glass flex h-[calc(100dvh-17rem)] min-h-[520px] flex-col overflow-hidden rounded-[var(--radius-xl)]">
               <div key={`w-${weekStart.toISODate()}`} className={cn("flex min-h-0 flex-1 flex-col", dir === 1 ? "cal-slide-next" : "cal-slide-prev")}>
-                <TimeGrid days={weekDays} itemsOn={itemsOn} tz={tz} onPickDay={showDay} onOpenDay={openDay} onSlot={newEventAt} onOpenEvent={select} selectedId={selectedId} selectedDay={pickedDayKey} duesInGrid={!hasCalendars} />
+                {hasCalendars ? (
+                  <TimeGrid days={weekDays} itemsOn={itemsOn} tz={tz} onPickDay={showDay} onOpenDay={openDay} onSlot={newEventAt} onOpenEvent={select} selectedId={selectedId} selectedDay={pickedDayKey} />
+                ) : (
+                  // No calendar connected: deadlines as a week board, not an empty hour grid.
+                  <WeekBoard days={weekDays} today={today} itemsOn={itemsOn} onPickDay={showDay} onOpenEvent={select} onAdd={newEventAt} selectedId={selectedId} />
+                )}
               </div>
             </div>
           )}
@@ -228,7 +234,11 @@ export default function CalendarPage() {
           {view === "day" && (
             <div className="glass flex h-[calc(100dvh-17rem)] min-h-[520px] flex-col overflow-hidden rounded-[var(--radius-xl)]">
               <div key={`d-${anchor.toISODate()}`} className={cn("flex min-h-0 flex-1 flex-col", dir === 1 ? "cal-slide-next" : "cal-slide-prev")}>
-                <TimeGrid days={[anchor]} itemsOn={itemsOn} tz={tz} onSlot={newEventAt} onOpenEvent={select} selectedId={selectedId} duesInGrid={!hasCalendars} />
+                {hasCalendars ? (
+                  <TimeGrid days={[anchor]} itemsOn={itemsOn} tz={tz} onSlot={newEventAt} onOpenEvent={select} selectedId={selectedId} />
+                ) : (
+                  <WeekBoard days={[anchor]} today={today} itemsOn={itemsOn} onOpenEvent={select} onAdd={newEventAt} selectedId={selectedId} />
+                )}
               </div>
             </div>
           )}

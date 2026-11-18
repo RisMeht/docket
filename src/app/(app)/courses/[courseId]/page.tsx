@@ -25,7 +25,6 @@ import {
   ScrollText,
   X,
   Pencil,
-  GraduationCap,
   UsersRound,
 } from "@/components/icons";
 import useSWR from "swr";
@@ -466,13 +465,12 @@ function CourseDetailContent() {
           </div>
         </div>
 
-        {/* The things students come to a class page for, one tap each. */}
+        {/* The two things that open a window (the rest are the tabs below,
+            so they aren't repeated here). */}
+        {(course.hasSyllabus || people.length > 0) && (
         <div className="flex gap-2 overflow-x-auto border-t border-border/70 px-5 py-3 [scrollbar-width:none] sm:px-7">
           {[
             course.hasSyllabus && { label: "Syllabus", icon: ScrollText, onClick: () => setSyllabusOpen(true) },
-            hasMaterials && { label: "Materials", icon: BookOpen, onClick: () => setTab("materials") },
-            { label: "Updates", icon: MessageSquare, onClick: () => setTab("updates") },
-            { label: "Grades", icon: GraduationCap, onClick: () => setTab("grades") },
             people.length > 0 && { label: "People", icon: UsersRound, onClick: () => setPeopleOpen(true) },
           ]
             .filter((x): x is { label: string; icon: typeof BookOpen; onClick: () => void } => !!x)
@@ -483,6 +481,7 @@ function CourseDetailContent() {
               </button>
             ))}
         </div>
+        )}
       </header>
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)}>

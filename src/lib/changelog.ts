@@ -39,6 +39,8 @@ export const RELEASES: Release[] = [
       "One reminder at a time on Today.",
       "Class colors are small dots instead of bars, and grades that are fine read in plain ink.",
       "The New and Classic Today layouts are in Customize, under Today.",
+      "Calendar: with no calendar connected, your week is a board of what's due each day, with full names and a check, instead of an empty grid of hours.",
+      "Class pages don't repeat their tabs as buttons, and page headers take less room.",
     ],
   },
   {
