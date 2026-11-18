@@ -111,7 +111,8 @@ function Rewards() {
           <RewardAvatar initials={initials} icon={r.equipped.icon} frame={r.equipped.frame} className="size-10" />
           <div className="min-w-0 flex-1">
             <h1 className="text-[24px] font-bold leading-tight tracking-[-0.035em] text-foreground sm:text-[28px]">Rewards</h1>
-            <p className="truncate text-[13px] font-medium text-foreground-muted">Level {p.level} · {p.levelTitle} · {p.levelTo - p.earned} XP to level {p.level + 1}</p>
+            {/* Summary's card already says this, big; the other tabs keep it here. */}
+            {section !== "overview" && <p className="truncate text-[13px] font-medium text-foreground-muted">Level {p.level} · {p.levelTitle} · {p.levelTo - p.earned} XP to level {p.level + 1}</p>}
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
             <button type="button" onClick={() => setTab("shop")} aria-label={`${r.balance} gems. Open the Shop`} className="hover-surface flex min-h-10 items-center gap-1.5 rounded-full bg-accent-soft px-3">

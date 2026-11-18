@@ -97,6 +97,7 @@ export default function GradesPage() {
   const scored = active.filter((c) => c.currentScore != null);
   const gpa = scored.length ? scored.reduce((n, c) => n + gpaPoints(c.currentScore ?? 0), 0) / scored.length : null;
   const average = scored.length ? scored.reduce((s, c) => s + (c.currentScore ?? 0), 0) / scored.length : null;
+  const lowest = scored.length > 1 ? [...scored].sort((a, b) => (a.currentScore ?? 0) - (b.currentScore ?? 0))[0] : null;
 
   const gradedIn = (id: string) =>
     assignments
@@ -118,11 +119,13 @@ export default function GradesPage() {
 
   return (
     <div className="mx-auto w-full max-w-[1080px] px-4 pb-16 pt-5 md:px-8 md:pt-7">
-      <PageHeading title="Grades" actions={<ClassesSwitch />} />
-
-      <div className="mt-4">
-        <SlidingSegment size="sm" value={view} onChange={setView} options={[{ value: "now", label: "This term" }, { value: "past", label: "Past classes" }]} />
-      </div>
+      {/* One header: the term switch lives with the title (it used to float
+          on its own under it, a second switcher). */}
+      <PageHeading
+        title="Grades"
+        subtitle={<SlidingSegment size="sm" value={view} onChange={setView} options={[{ value: "now", label: "This term" }, { value: "past", label: "Past classes" }]} />}
+        actions={<ClassesSwitch />}
+      />
 
       {view === "past" && <PastClasses archived={courses.filter((c) => c.archived || !c.isActive)} />}
 
@@ -143,6 +146,16 @@ export default function GradesPage() {
                       <p className="mt-1.5 text-[14px] text-foreground-muted">
                         <span className="font-semibold tabular-nums text-foreground">{average.toFixed(1)}%</span> average
                       </p>
+                      {/* The one thing worth knowing: where you're lowest. */}
+                      {lowest && (
+                        <button type="button" onClick={() => router.push(`/courses/${lowest.id}?tab=grades`)} className="mt-2 flex items-center gap-1.5 text-left text-[13px] text-foreground-muted transition-colors hover:text-foreground">
+                          <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: lowest.color }} />
+                          <span>
+                            Lowest: <span className="font-semibold text-foreground">{lowest.courseCode ?? lowest.name}</span> at{" "}
+                            <span className={cn("font-semibold tabular-nums", (lowest.currentScore ?? 100) < 80 ? "text-danger" : "text-foreground")}>{(lowest.currentScore ?? 0).toFixed(1)}%</span>
+                          </span>
+                        </button>
+                      )}
                     </>
                   ) : (
                     <p className="mt-1 max-w-[16rem] text-[15px] leading-snug text-foreground-muted">Your average shows up once a class has a grade.</p>
@@ -284,7 +297,7 @@ export default function GradesPage() {
                               </span>
                             </span>
                             <span className="flex shrink-0 flex-col items-end">
-                              <span className="rounded-full px-2 py-0.5 text-[12px] font-bold tabular-nums" style={{ color: gradeColor(p), background: `color-mix(in srgb, ${gradeColor(p)} 14%, transparent)` }}>
+                              <span className={cn("rounded-full px-2 py-0.5 text-[13px] font-bold tabular-nums", p >= 80 && "!bg-transparent !px-0 !text-foreground")} style={{ color: gradeColor(p), background: `color-mix(in srgb, ${gradeColor(p)} 14%, transparent)` }}>
                                 {Math.round(p)}%
                               </span>
                               <span className="mt-0.5 text-[11px] tabular-nums text-foreground-subtle">{a.score}/{a.pointsPossible}</span>

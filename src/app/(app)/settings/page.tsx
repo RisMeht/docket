@@ -288,7 +288,7 @@ function SettingsForm() {
                 </div>
               </Panel>
               {me?.user && (
-                <Panel icon={UserRound} title="Delete account" description="Leave Docket and take your data with you." index={1}>
+                <Panel icon={UserRound} title="Leave Docket" description="Delete your account and everything in it." index={1}>
                   <DeleteAccount email={me.user.email} />
                 </Panel>
               )}

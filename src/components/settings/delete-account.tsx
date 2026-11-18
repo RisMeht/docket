@@ -33,9 +33,11 @@ export function DeleteAccount({ email }: { email: string }) {
     <>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-[13px] leading-relaxed text-foreground-muted">Removes your account, classes, tasks, notes, calendars, rewards and any extra workspaces from Docket. Your Canvas account isn&apos;t touched.</p>
-        <Button variant="danger" className="shrink-0" onClick={() => setOpen(true)}>
+        {/* Quiet on purpose: a big red button was the loudest thing on the
+            first Settings page anyone opens. The confirm step stays strict. */}
+        <button type="button" onClick={() => setOpen(true)} className="h-9 shrink-0 rounded-full border border-danger/35 px-4 text-[13px] font-semibold text-danger transition-colors hover:bg-danger/10">
           Delete account
-        </Button>
+        </button>
       </div>
       <Dialog open={open} onOpenChange={(v) => !busy && setOpen(v)}>
         <DialogContent className="max-w-[420px]">

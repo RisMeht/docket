@@ -299,7 +299,7 @@ export function RewardsSummary({ r, initials, go, openPrefs }: { r: R; initials:
               <li key={i} className={cn("flex items-center gap-3 py-2.5 text-[14px]", i > 0 && "border-t border-border")}>
                 <span className="min-w-0 flex-1 truncate text-foreground">{e.label}</span>
                 <span className="shrink-0 text-[12px] text-foreground-subtle">{e.day === p.today ? "Today" : DateTime.fromISO(e.day).toFormat("ccc")}</span>
-                <span className="w-12 shrink-0 text-right font-semibold tabular-nums" style={{ color: RINGS.level.to }}>+{e.xp}</span>
+                <span className="w-12 shrink-0 text-right font-semibold tabular-nums text-foreground">+{e.xp}</span>
               </li>
             ))}
           </ul>
