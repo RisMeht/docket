@@ -529,7 +529,7 @@ export default function TodayPage() {
           <div className="glass flex min-h-0 flex-col overflow-hidden rounded-[var(--radius-xl)] [&>*+*]:border-t [&>*+*]:border-[var(--hairline)]">
           <AnimatePresence initial={false}>
             {widgets.missingAlerts && calmMissing > 0 && (
-              <Collapse key="catch-up" group className="flex min-h-[220px] flex-col @max-[68rem]/today:hidden">
+              <Collapse key="catch-up" group className="flex min-h-0 flex-col overflow-hidden @max-[68rem]/today:hidden">
                 <section className="relative flex min-h-0 flex-1 flex-col">
                   {/* Missing work is meant to be seen: a tinted header with the
                       count and how late the oldest is, and one button to go
@@ -559,7 +559,7 @@ export default function TodayPage() {
               </Collapse>
             )}
             {planRows.length > 0 && (
-              <Collapse key="plan" group className="shrink-0">
+              <Collapse key="plan" group className="flex min-h-0 flex-col overflow-hidden">
                 <SidePanel
                   tone="accent"
                   icon={<Clock className="size-3.5" />}
@@ -567,7 +567,7 @@ export default function TodayPage() {
                   count={planRows.length}
                   action={{ label: `About ${formatMinutes(planMinutes)} · Edit`, onClick: () => openUi("plan-tonight") }}
                 >
-                  <RowList className="flex max-h-[24dvh] flex-col gap-0.5 overflow-y-auto overscroll-contain p-1">
+                  <RowList className="flex min-h-[3.75rem] flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain p-1">
                     {planRows.map((r) => (
                       <Collapse key={`${r.kind}:${r.item.id}`}>
                         {r.kind === "assignment" ? (
@@ -583,9 +583,9 @@ export default function TodayPage() {
             )}
 
             {widgets.starred && starredCount > 0 && (
-              <Collapse key="starred" group className="shrink-0">
+              <Collapse key="starred" group className="flex min-h-0 flex-col overflow-hidden">
                 <SidePanel tone="warning" icon={<Star className="size-3.5 fill-current" />} title="Starred" count={starredCount}>
-                  <RowList className="flex max-h-[24dvh] flex-col gap-0.5 overflow-y-auto overscroll-contain p-1">
+                  <RowList className="flex min-h-[3.75rem] flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain p-1">
                     {starredAssignments.slice(0, 5).map((a) => (
                       <Collapse key={a.id}>
                         <AssignmentRow compact glideOnMove={false} assignment={a} timezone={tz} onToggleComplete={toggleComplete} onToggleStar={toggleStar} onUpdated={update} />
@@ -602,7 +602,7 @@ export default function TodayPage() {
             )}
 
             {newFromTeachers.length > 0 && (
-              <Collapse key="teacher-updates" group className="shrink-0">
+              <Collapse key="teacher-updates" group className="flex min-h-0 shrink-[0.25] flex-col overflow-hidden">
                 <SidePanel
                   tone="accent"
                   icon={<Mail className="size-3.5" />}
@@ -610,7 +610,7 @@ export default function TodayPage() {
                   count={newFromTeachers.length}
                   action={{ label: "Inbox", href: "/inbox" }}
                 >
-                  <RowList className="flex max-h-[24dvh] flex-col gap-0.5 overflow-y-auto overscroll-contain p-1">
+                  <RowList className="flex min-h-[3.75rem] flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain p-1">
                     {newFromTeachers.slice(0, 3).map((i) => (
                       <Collapse key={i.id}>
                         <Link
@@ -1068,8 +1068,8 @@ function SidePanel({
 }) {
   const color = TONES[tone];
   return (
-    <section className="relative pb-1">
-      <div className="flex items-center gap-2 px-4 pb-1 pt-3.5">
+    <section className="relative flex min-h-0 flex-1 flex-col pb-1">
+      <div className="flex shrink-0 items-center gap-2 px-4 pb-1 pt-3.5">
         <span className="flex items-center" style={{ color }}>
           {icon}
         </span>

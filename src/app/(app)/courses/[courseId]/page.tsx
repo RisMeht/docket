@@ -229,6 +229,12 @@ function Section({ title, count, tone, icon, action, children }: { title: string
   );
 }
 
+/** "today", "tomorrow" or the weekday, in the meeting's own timezone. */
+function meetingDay(start: DateTime) {
+  const today = DateTime.now().setZone(start.zone);
+  return start.hasSame(today, "day") ? "today" : start.hasSame(today.plus({ days: 1 }), "day") ? "tomorrow" : start.toFormat("cccc");
+}
+
 /** When a class meets next (or "in class now"), from the schedule. */
 function nextMeetingFor(events: CanvasEventDTO[], courseId: string, zone: string, t: number): NextMeeting | null {
   let best: NextMeeting | null = null;
@@ -507,7 +513,7 @@ function CourseDetailContent() {
             <CalendarClock className={cn("size-4 shrink-0", nextMeeting.now ? "text-success" : "text-foreground-subtle")} />
             <span className="min-w-0 truncate">
               <span className={cn("font-semibold", nextMeeting.now ? "text-success" : "text-foreground")}>
-                {nextMeeting.now ? `In class now, until ${nextMeeting.end?.toFormat("h:mm a") ?? "later"}` : `Next class ${nextMeeting.start.toRelativeCalendar({ unit: "days" }) === "today" ? "today" : nextMeeting.start.toFormat("cccc")} at ${nextMeeting.start.toFormat("h:mm a")}`}
+                {nextMeeting.now ? `In class until ${nextMeeting.end?.toFormat("h:mm a") ?? "later"}` : `Next class ${meetingDay(nextMeeting.start)}, ${nextMeeting.start.toFormat("h:mm a")}`}
               </span>
               {nextMeeting.location && <> · {nextMeeting.location}</>}
             </span>
