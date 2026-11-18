@@ -348,7 +348,6 @@ export function CustomizeDashboardDialog({
               <DisplayControls value={display} update={updateDisplay} />
             ) : (
               <div className="flex flex-col gap-7">
-                <TodayLayoutChoice />
                 <Group title="Cards beside your week" hint={`${shownWidgets} of ${WIDGET_ROWS.length} showing`}>
                   <div className="divide-y divide-border/70 overflow-hidden rounded-[18px] border border-border">
                     {WIDGET_ROWS.map((row) => {
@@ -461,38 +460,6 @@ function AccentAndMotion() {
         />
       </label>
     </>
-  );
-}
-
-/** New (your week in one card) or Classic (the old tabs). Same setting as
- * the switch on Today itself. */
-function TodayLayoutChoice() {
-  const [view, setView] = useState<"card" | "classic">(() => {
-    try {
-      return localStorage.getItem("docket-today-view") === "classic" ? "classic" : "card";
-    } catch {
-      return "card";
-    }
-  });
-  const pick = (next: "card" | "classic") => {
-    setView(next);
-    try { localStorage.setItem("docket-today-view", next); } catch {}
-    window.dispatchEvent(new CustomEvent("docket:today-view", { detail: next }));
-  };
-  return (
-    <Group title="Layout" hint="How your week shows on Today.">
-      <div className="grid grid-cols-2 gap-2.5">
-        <PictureChoice on={view === "card"} label="New" onPick={() => pick("card")}>
-          <MiniRows gap={4} h={14} radius={6} />
-        </PictureChoice>
-        <PictureChoice on={view === "classic"} label="Classic tabs" onPick={() => pick("classic")}>
-          <span className="flex flex-col gap-1.5">
-            <span className="flex gap-1">{[0, 1, 2, 3].map((i) => <span key={i} className={cn("h-2.5 flex-1 rounded-full", i === 0 ? "bg-foreground/35" : "bg-foreground/12")} />)}</span>
-            <MiniRows gap={3} h={11} radius={5} />
-          </span>
-        </PictureChoice>
-      </div>
-    </Group>
   );
 }
 

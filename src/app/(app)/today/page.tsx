@@ -104,21 +104,6 @@ export default function TodayPage() {
       return "todo";
     }
   });
-  // New (one card) or Classic (the old tabs). Remembered on this device.
-  const [view, setView] = useState<"card" | "classic">(() => {
-    try {
-      return localStorage.getItem("docket-today-view") === "classic" ? "classic" : "card";
-    } catch {
-      return "card";
-    }
-  });
-  const [classicTab, setClassicTab] = useState(() => {
-    try {
-      return localStorage.getItem("docket-today-tab-classic") ?? "todo";
-    } catch {
-      return "todo";
-    }
-  });
   // Links like /today?tab=missing land on that tab.
   const urlTab = useSearchParams().get("tab");
   const [seenUrlTab, setSeenUrlTab] = useState<string | null>(null);
@@ -126,24 +111,8 @@ export default function TodayPage() {
     setSeenUrlTab(urlTab);
     if (urlTab && (TODAY_TABS.includes(urlTab) || ["next", "later", "everything", "done"].includes(urlTab))) {
       setTab(urlTab === "done" ? "completed" : toTab(urlTab));
-      setClassicTab(urlTab === "done" ? "completed" : urlTab);
     }
   }
-  function chooseView(next: "card" | "classic") {
-    releaseLinger();
-    setView(next);
-    try { localStorage.setItem("docket-today-view", next); } catch {}
-  }
-  // Customize > Today can switch the layout too (it's tucked away there in
-  // the Refined style).
-  useEffect(() => {
-    const onPick = (e: Event) => {
-      const next = (e as CustomEvent<"card" | "classic">).detail;
-      if (next === "card" || next === "classic") setView(next);
-    };
-    window.addEventListener("docket:today-view", onPick);
-    return () => window.removeEventListener("docket:today-view", onPick);
-  }, []);
   const [groupBy, setGroupBy] = useState<"date" | "class">(() => {
     try {
       return localStorage.getItem("docket-everything-by") === "class" ? "class" : "date";
@@ -253,50 +222,6 @@ export default function TodayPage() {
     const undatedT = byPriority(openTasks.filter((t) => !t.dueAt));
     if (undatedA.length + undatedT.length) later.push({ key: "undated", title: "No due date", date: "Anytime", assignments: undatedA, tasks: undatedT });
   }
-  // Everything still to do, in one organized list: by date (missing first,
-  // then today, tomorrow, the rest of this week, next week, later, no date)
-  // or by class (each class's work in due order, own tasks at the end).
-  const classicEverything: Group[] = (() => {
-    const dueKey = (d: DateTime | null) => (d ? d.toMillis() : Number.MAX_SAFE_INTEGER);
-    const sortA = (list: AssignmentDTO[]) => [...list].sort((x, y) => dueKey(assignmentDue(x)) - dueKey(assignmentDue(y)) || priorityRank(x.priority) - priorityRank(y.priority));
-    const sortT = (list: TaskDTO[]) => [...list].sort((x, y) => dueKey(taskDue(x)) - dueKey(taskDue(y)) || priorityRank(x.priority) - priorityRank(y.priority));
-    const missingOpen = missingAll.filter((a) => isActive(a));
-    if (groupBy === "class") {
-      const byCourse = new Map<string, Group & { color?: string }>();
-      for (const a of [...missingOpen, ...openAssignments]) {
-        const id = a.courseId;
-        if (!byCourse.has(id)) byCourse.set(id, { key: `c-${id}`, title: a.course.courseCode ?? a.course.name, date: a.course.courseCode && a.course.name !== a.course.courseCode ? a.course.name : "", assignments: [], tasks: [], color: a.course.color });
-        byCourse.get(id)!.assignments.push(a);
-      }
-      const ownTasks: TaskDTO[] = [];
-      for (const t of openTasks) {
-        const g = t.courseId ? byCourse.get(t.courseId) : undefined;
-        if (g) g.tasks.push(t);
-        else ownTasks.push(t);
-      }
-      const out = [...byCourse.values()].sort((x, y) => x.title.localeCompare(y.title)).map((g) => ({ ...g, assignments: sortA(g.assignments), tasks: sortT(g.tasks) }));
-      if (ownTasks.length) out.push({ key: "own", title: "Your tasks", date: "Not tied to a class", assignments: [], tasks: sortT(ownTasks) });
-      return out;
-    }
-    const buckets: { key: string; title: string; date: string; highlight?: boolean; test: (d: DateTime | null) => boolean }[] = [
-      { key: "today", title: "Today", date: now.toFormat("ccc, LLL d"), highlight: true, test: (d) => !!d && d.hasSame(now, "day") },
-      { key: "tomorrow", title: "Tomorrow", date: now.plus({ days: 1 }).toFormat("ccc, LLL d"), test: (d) => !!d && d.hasSame(now.plus({ days: 1 }), "day") },
-      { key: "week", title: "Later this week", date: `Through ${thisWeekEnd.toFormat("ccc")}`, test: (d) => !!d && d > now.plus({ days: 1 }).endOf("day") && d <= thisWeekEnd },
-      { key: "next", title: "Next week", date: `${thisWeekEnd.plus({ days: 1 }).toFormat("LLL d")} to ${nextWeekEnd.toFormat("LLL d")}`, test: (d) => !!d && d > thisWeekEnd && d <= nextWeekEnd },
-      { key: "later", title: "Later", date: `After ${nextWeekEnd.toFormat("LLL d")}`, test: (d) => !!d && d > nextWeekEnd },
-      { key: "none", title: "No due date", date: "Anytime", test: (d) => !d },
-    ];
-    const out: Group[] = [];
-    if (missingOpen.length) out.push({ key: "missing", title: "Missing", date: "Past due, not turned in", assignments: sortA(missingOpen), tasks: [] });
-    // Tasks that slipped past their date sit with "Today" so they aren't lost.
-    const overdueTasks = openTasks.filter((t) => { const d = taskDue(t); return !!d && d < now.startOf("day"); });
-    for (const b of buckets) {
-      const as = openAssignments.filter((a) => b.test(assignmentDue(a)));
-      const ts = [...openTasks.filter((t) => b.test(taskDue(t))), ...(b.key === "today" ? overdueTasks : [])];
-      if (as.length + ts.length) out.push({ key: b.key, title: b.title, date: b.date, highlight: b.highlight, assignments: sortA(as), tasks: sortT(ts) });
-    }
-    return out;
-  })();
   const groupCount = (gs: Group[]) => gs.reduce((n, g) => n + g.assignments.length + g.tasks.length, 0);
 
   // "Completed": most recently finished first.
@@ -685,124 +610,6 @@ export default function TodayPage() {
         <div className="mt-4 flex flex-col gap-3 empty:hidden [&>*~*]:hidden">
           <CanvasHealthAlert /><InstallPrompt /><PushPrompt /><InvitePrompt />
         </div>
-{view === "classic" ? (
-        <Tabs
-          value={classicTab}
-          onValueChange={(v) => {
-            releaseLinger();
-            setClassicTab(v);
-            try {
-              localStorage.setItem("docket-today-tab-classic", v);
-            } catch {
-              // fine: it just won't be remembered
-            }
-          }}
-          className="mt-6"
-          {...linger.pointerProps}
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-          <TabsList className="today-tabs max-w-full [&_button]:whitespace-nowrap max-sm:[&_button]:px-2.5 max-sm:[&_button]:text-[13px]">
-            <TabsTrigger value="todo"><span className="sm:hidden">Week</span><span className="max-sm:hidden">This week</span></TabsTrigger>
-            <TabsTrigger value="next"><span className="sm:hidden">Next</span><span className="max-sm:hidden">Next week</span></TabsTrigger>
-            <TabsTrigger value="later">Later</TabsTrigger>
-            <TabsTrigger value="everything"><span className="sm:hidden">All</span><span className="max-sm:hidden">Everything</span></TabsTrigger>
-            {/* Always there (it used to appear only while open, so it popped
-                in and out of the bar). */}
-            <TabsTrigger value="missing">
-              Missing
-              {missingCount > 0 && <span className="ml-1.5 rounded-full bg-danger/12 px-1.5 text-[11px] font-semibold tabular-nums text-danger">{missingCount}</span>}
-            </TabsTrigger>
-            <TabsTrigger value="completed">Done</TabsTrigger>
-          </TabsList>
-          <ViewSwitch view={view} onChange={chooseView} />
-          </div>
-
-          {(
-            [
-              { value: "todo", groups: thisWeek, empty: "Nothing else due this week." },
-              { value: "next", groups: nextWeek, empty: "Nothing due next week yet." },
-              { value: "later", groups: later, empty: "Nothing further out." },
-              { value: "everything", groups: classicEverything, empty: "You're all caught up. Nothing left to do." },
-            ] as const
-          ).map(({ value, groups, empty }) => (
-            <TabsContent key={value} value={value} className="mt-5">
-              {value === "everything" && (
-                <div className="glass-lite mb-4 flex w-fit max-w-full items-center gap-2 rounded-full py-1 pl-3.5 pr-1">
-                  <span className="text-[13px] font-medium text-foreground-muted">Organize by</span>
-                  <SlidingSegment
-                    value={groupBy}
-                    onChange={(v) => {
-                      releaseLinger();
-                      setGroupBy(v);
-                      try {
-                        localStorage.setItem("docket-everything-by", v);
-                      } catch {
-                        // fine
-                      }
-                    }}
-                    options={[
-                      { value: "date" as const, label: <span className="px-1 text-[13px]">Date</span> },
-                      { value: "class" as const, label: <span className="px-1 text-[13px]">Class</span> },
-                    ]}
-                  />
-                  <span className="px-2 text-[13px] font-semibold tabular-nums text-foreground-muted">{groupCount(classicEverything)} to do</span>
-                </div>
-              )}
-              <FadeSwap quiet id={groups.length === 0 ? "empty" : value === "everything" ? `list-${groupBy}` : "list"}>
-                {groups.length === 0 ? (
-                  <div className="glass rounded-[var(--radius-lg)] px-6 py-12 text-center">
-                    <p className="text-[14px] text-foreground-muted">{empty}</p>
-                  </div>
-                ) : (
-                  <div className="flex flex-col gap-4">
-                    <AnimatePresence initial={false}>
-                      {groups.map((g) => (
-                        <motion.section key={g.key} layout="position" initial={{ transform: "translateY(4px)" }} animate={{ transform: "translateY(0)" }} exit={{ height: 0, marginTop: -28, overflow: "hidden", transition: { duration: MOTION.exit / 1000, ease: CALM_EASE } }} transition={{ ...ROW_GLIDE, transform: { duration: MOTION.content / 1000, ease: CALM_EASE } }}>
-                          <div className="glass relative rounded-[var(--radius-lg)]">
-                            <ClassicDayHeader title={g.title} date={g.date} count={g.assignments.length + g.tasks.length} highlight={g.highlight} color={g.color} />
-                            <DueStyleContext.Provider value={value === "everything" && groupBy === "class" ? "full" : dueStyleFor([...g.assignments.map((a) => a.dueAt), ...g.tasks.map((t) => t.dueAt)], tz)}>
-                              <RowList className="relative flex flex-col px-1 pb-1">
-                                {g.assignments.map((a) => renderRow({ kind: "assignment", item: a }))}
-                                {g.tasks.map((t) => renderRow({ kind: "task", item: t }))}
-                              </RowList>
-                            </DueStyleContext.Provider>
-                          </div>
-                        </motion.section>
-                      ))}
-                    </AnimatePresence>
-                  </div>
-                )}
-              </FadeSwap>
-            </TabsContent>
-          ))}
-
-          <TabsContent value="completed" className="mt-5">
-            <FadeSwap quiet id={completedRows.length === 0 ? "empty" : "list"}>
-            {completedRows.length === 0 ? (
-              <div className="glass rounded-[var(--radius-lg)] px-6 py-12 text-center">
-                <p className="text-[14px] text-foreground-muted">Nothing completed yet.</p>
-              </div>
-            ) : (
-              <RowList className="glass relative flex flex-col rounded-[var(--radius-lg)] p-1">{completedRows.map(renderRow)}</RowList>
-            )}
-            </FadeSwap>
-          </TabsContent>
-
-          <TabsContent value="missing" className="mt-5">
-            <FadeSwap quiet id={missingAll.length === 0 ? "empty" : "list"}>
-            {missingAll.length === 0 ? (
-              <div className="glass rounded-[var(--radius-lg)] px-6 py-12 text-center">
-                <p className="text-[14px] text-foreground-muted">Nothing missing. Everything is turned in, excused or not due yet.</p>
-              </div>
-            ) : (
-              <RowList className="glass relative flex flex-col rounded-[var(--radius-lg)] p-1">
-                {missingAll.map((a) => renderRow({ kind: "assignment", item: a }))}
-              </RowList>
-            )}
-            </FadeSwap>
-          </TabsContent>
-        </Tabs>
-        ) : (
         <Tabs
           value={tab}
           onValueChange={(v) => {
@@ -940,7 +747,6 @@ export default function TodayPage() {
             </FadeSwap>
           </TabsContent>
         </Tabs>
-        )}
         </motion.div>
       </div>
     </div>
@@ -1014,41 +820,6 @@ function CalmDayHeader({ title, date, count, tone, color }: { title: string; dat
       <span className="ml-auto text-[13px] font-medium tabular-nums text-foreground-subtle">
         <AnimatedNumber value={count} />
       </span>
-    </div>
-  );
-}
-
-/** The classic view's day heading (production's). */
-function ClassicDayHeader({ title, date, count, highlight, color }: { title: string; date: string; count: number; highlight?: boolean; color?: string }) {
-  return (
-    <div className="flex items-baseline gap-2 px-4 pb-1.5 pt-3.5">
-      {(highlight || color) && <span aria-hidden className="size-2 shrink-0 -translate-y-px self-center rounded-full bg-accent" style={color ? { background: color } : undefined} />}
-      <h3 className="text-[15px] font-semibold tracking-tight text-foreground">{title}</h3>
-      {date && <span className="min-w-0 truncate text-[13px] text-foreground-muted">{date}</span>}
-      <span className="ml-auto text-[13px] font-medium tabular-nums text-foreground-subtle">
-        <AnimatedNumber value={count} /> {count === 1 ? "item" : "items"}
-      </span>
-    </div>
-  );
-}
-
-/** New (one card with your week) or Classic (the old tabs). */
-function ViewSwitch({ view, onChange }: { view: "card" | "classic"; onChange: (v: "card" | "classic") => void }) {
-  return (
-    <div role="radiogroup" aria-label="Today layout" className="glass-control flex shrink-0 items-center rounded-full p-1 text-[12px] font-semibold">
-      {(["card", "classic"] as const).map((v) => (
-        <button
-          key={v}
-          type="button"
-          role="radio"
-          aria-checked={view === v}
-          onClick={() => onChange(v)}
-          title={v === "card" ? "Your week in one card" : "The old tabs: This week, Next week, Later, Everything"}
-          className={cn("h-7 rounded-full px-3 transition-colors", view === v ? "bg-surface text-foreground shadow-sm" : "text-foreground-muted hover:text-foreground")}
-        >
-          {v === "card" ? "New" : "Classic"}
-        </button>
-      ))}
     </div>
   );
 }

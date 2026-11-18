@@ -45,7 +45,7 @@ export const RELEASES: Release[] = [
       "The panel beside your week fits the screen: one section fills it, several share it, and long lists scroll inside.",
       "When Canvas is behind, Today shows one quiet line with Sync now instead of a big warning.",
       "Your tasks in the panel beside your week show their full name with the due time underneath, and tapping anywhere on the row opens them.",
-      "The New and Classic Today layouts are in Customize, under Today.",
+      "Everyone gets the new Today: the old Classic tabs layout is gone.",
       "Your streak, level and XP are back beside the greeting on Today, and a Today glow from the shop shows on that card again.",
       "Changing what Today shows (in Customize, or Rewards in Settings) updates Today the moment you flip it, even in another open tab.",
       // Classes, Calendar, Grades, Rewards
