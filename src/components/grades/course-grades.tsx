@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { AnimatePresence } from "framer-motion";
+import { Collapse } from "@/components/motion/presence";
 import useSWR from "swr";
 import { AiGradeEstimate } from "@/components/grades/ai-grade-estimate";
 import { TrendingUp, Target, SlidersHorizontal } from "@/components/icons";
@@ -242,7 +244,27 @@ export function CourseGrades({ course, assignments }: { course: CourseDTO; assig
     return { tone: "", text: <>Lowest recent score: <b className="font-semibold text-foreground">{low.name}</b> at {lowPct.toFixed(0)}%.</> };
   }, [missing, graded, data, groups, computed, offset]);
 
-  const shown = showAll ? graded : graded.slice(0, 6);
+  const scoreRow = (a: AssignmentDTO) => {
+              const pc = a.score != null && a.pointsPossible ? (a.score / a.pointsPossible) * 100 : null;
+              return (
+                <li key={a.id}>
+                  <button onClick={() => openAssignment(a.id)} className="grade-row">
+                    <span className="grade-row-bar" style={{ background: band(pc) }} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[14px] font-medium text-foreground">{a.name}</span>
+                      <span className="block text-[12px] text-foreground-subtle">
+                        {a.dueAt ? new Date(a.dueAt).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }) : "No due date"}
+                        {a.late ? " · Late" : ""}
+                      </span>
+                    </span>
+                    <span className="shrink-0 text-right">
+                      <span className="block text-[14px] font-semibold tabular-nums text-foreground">{scoreText(a)}</span>
+                      {pc != null && <span className="block text-[12px] font-semibold tabular-nums" style={{ color: band(pc) }}>{pc.toFixed(0)}%</span>}
+                    </span>
+                  </button>
+                </li>
+              );
+            };
 
   return (
     <div className="flex flex-col gap-4">
@@ -280,29 +302,17 @@ export function CourseGrades({ course, assignments }: { course: CourseDTO; assig
         {graded.length === 0 ? (
           <p className="py-3 text-[13px] text-foreground-muted">Nothing graded yet. Scores show up here as teachers post them.</p>
         ) : (
-          <ul className="-mx-2 flex flex-col">
-            {shown.map((a) => {
-              const pc = a.score != null && a.pointsPossible ? (a.score / a.pointsPossible) * 100 : null;
-              return (
-                <li key={a.id}>
-                  <button onClick={() => openAssignment(a.id)} className="grade-row">
-                    <span className="grade-row-bar" style={{ background: band(pc) }} />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[14px] font-medium text-foreground">{a.name}</span>
-                      <span className="block text-[12px] text-foreground-subtle">
-                        {a.dueAt ? new Date(a.dueAt).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }) : "No due date"}
-                        {a.late ? " · Late" : ""}
-                      </span>
-                    </span>
-                    <span className="shrink-0 text-right">
-                      <span className="block text-[14px] font-semibold tabular-nums text-foreground">{scoreText(a)}</span>
-                      {pc != null && <span className="block text-[12px] font-semibold tabular-nums" style={{ color: band(pc) }}>{pc.toFixed(0)}%</span>}
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+          <>
+            <ul className="-mx-2 flex flex-col">{graded.slice(0, 6).map(scoreRow)}</ul>
+            {/* The rest slide open and closed instead of popping in. */}
+            <AnimatePresence initial={false}>
+              {showAll && graded.length > 6 && (
+                <Collapse key="more-scores">
+                  <ul className="-mx-2 flex flex-col">{graded.slice(6).map(scoreRow)}</ul>
+                </Collapse>
+              )}
+            </AnimatePresence>
+          </>
         )}
         {waiting.length > 0 && (
           <div className="mt-3 rounded-[14px] bg-overlay-hover px-3.5 py-2.5">

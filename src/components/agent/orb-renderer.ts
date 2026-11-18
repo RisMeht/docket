@@ -432,7 +432,12 @@ export function registerOrb(canvas: HTMLCanvasElement, box: HTMLElement, state: 
   entries.add(e);
   io.observe(box);
   ro.observe(box);
+  // Draw on the very next frame when it's already on screen, instead of
+  // waiting a frame or two for the observer's first report.
+  const r = box.getBoundingClientRect();
+  e.visible = r.width > 0 && r.bottom > 0 && r.right > 0 && r.top < window.innerHeight && r.left < window.innerWidth;
   measure();
+  kick();
   return {
     setState(s) {
       if (s === e.state) return;

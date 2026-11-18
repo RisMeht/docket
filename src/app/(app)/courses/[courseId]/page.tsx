@@ -624,11 +624,13 @@ function CourseDetailContent() {
                 </button>
               }
             >
-              <div className={cn("grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]", showEarlier ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0")}>
-                <div className="min-h-0 overflow-hidden">
-                  {showEarlier && <RowList className="flex flex-col gap-0.5 p-1 pt-0">{earlier.map((a) => row(a, false))}</RowList>}
-                </div>
-              </div>
+              <AnimatePresence initial={false}>
+                {showEarlier && (
+                  <Collapse key="earlier">
+                    <RowList className="flex flex-col gap-0.5 p-1 pt-0">{earlier.map((a) => row(a, false))}</RowList>
+                  </Collapse>
+                )}
+              </AnimatePresence>
             </Section>
           )}
         </TabsContent>

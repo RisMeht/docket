@@ -274,6 +274,7 @@ export function AgentLauncher() {
   const lastAsk = [...messages].reverse().find((m) => m.role === "user")?.content ?? "";
   const deep = !!lastAsk && studyTier(lastAsk) === "deep";
   // At rest the orb perks up while you're about to talk to it.
+  const launcherHidden = open || windowOpen;
   const liveOrb: OrbState = orbState !== "idle" ? orbState : launcherHover || (open && (inputFocused || !!input.trim())) ? "listening" : "idle";
 
   return (
@@ -503,28 +504,27 @@ export function AgentLauncher() {
         )}
       </AnimatePresence>
 
-      {/* The corner orb opens the bar. */}
-      <AnimatePresence initial={false}>
-        {!open && !windowOpen && (
-          <motion.button
-            key="launcher"
-            initial={{ opacity: 0, scale: 0.8 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.8, transition: { duration: 0.15 } }}
-            onClick={() => setOpen(true)}
-            data-tour="assistant"
-            onHoverStart={() => setLauncherHover(true)}
-            onHoverEnd={() => setLauncherHover(false)}
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.92 }}
-            transition={{ type: "spring", stiffness: 420, damping: 26 }}
-            className={cn("agent-launcher group fixed bottom-[calc(var(--tabbar-clear)+12px)] right-3 z-[90] block size-14 rounded-full lg:bottom-6 lg:right-6", loading && "is-thinking")}
-            aria-label="Ask Docket"
-          >
-            <LivingOrb state={liveOrb} className="size-14" />
-          </motion.button>
-        )}
-      </AnimatePresence>
+      {/* The corner orb opens the bar. It stays mounted and only fades:
+          rebuilding it each time the bar closed showed its blank glass (a
+          pale disc) for a few frames before the light was drawn again. */}
+      <motion.button
+        key="launcher"
+        initial={false}
+        animate={launcherHidden ? { opacity: 0, scale: 0.8, transitionEnd: { visibility: "hidden" } } : { opacity: 1, scale: 1, visibility: "visible" }}
+        onClick={() => setOpen(true)}
+        data-tour="assistant"
+        onHoverStart={() => setLauncherHover(true)}
+        onHoverEnd={() => setLauncherHover(false)}
+        whileHover={launcherHidden ? undefined : { scale: 1.05 }}
+        whileTap={launcherHidden ? undefined : { scale: 0.92 }}
+        transition={launcherHidden ? { duration: 0.15, ease: [0.4, 0, 1, 1] } : { type: "spring", stiffness: 420, damping: 30 }}
+        tabIndex={launcherHidden ? -1 : undefined}
+        aria-hidden={launcherHidden || undefined}
+        className={cn("agent-launcher group fixed bottom-[calc(var(--tabbar-clear)+12px)] right-3 z-[90] block size-14 rounded-full lg:bottom-6 lg:right-6", loading && "is-thinking", launcherHidden && "pointer-events-none")}
+        aria-label="Ask Docket"
+      >
+        <LivingOrb state={launcherHidden ? "idle" : liveOrb} className="size-14" />
+      </motion.button>
     </>
   );
 }

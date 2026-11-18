@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "1.31.0";
+export const VERSION = "2.0.0";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -25,50 +25,56 @@ export type Release = {
 
 export const RELEASES: Release[] = [
   {
-    version: "1.31.0",
-    date: "2026-11-17",
-    title: "A calmer, clearer Today",
-    summary: "Your week in clear tabs, missing work you can't miss, a real finish line when the week is done, and much smoother motion everywhere.",
+    version: "2.0.0",
+    date: "2026-11-18",
+    title: "The new Docket",
+    summary: "A calmer, clearer Docket from top to bottom: a simpler Today, missing work you can't miss, redesigned class pages, Grades and Rewards, and motion that finally feels smooth.",
     highlights: [
-      { icon: "target", title: "Catch up", text: "Missing work sits beside your week with how late each one is, and Catch up walks you through it one at a time: open it, mark it done, hide it, or skip." },
-      { icon: "layers", title: "This week, next week, later", text: "Clear tabs with real counts. When this week is clear, you get a proper finish line instead of next week sliding in." },
-      { icon: "zap", title: "Smoother everywhere", text: "Checking things off no longer stalls and jumps, pages arrive with a quiet fade, and Docket opens in your theme from the first frame." },
+      { icon: "layers", title: "A simpler Today", text: "This week, next week and everything in clear tabs with real counts. When the week is clear, you get a finish line instead of next week sliding in." },
+      { icon: "target", title: "Catch up on missing work", text: "Missing work sits right beside your week with how late each one is. Catch up walks you through it one at a time: open it, mark it done, hide it, or skip." },
+      { icon: "calendar", title: "Class pages that help", text: "Each class shows your grade, when it meets next and where, your teacher's latest post, and the syllabus, people and Canvas, one tap away." },
+      { icon: "sparkles", title: "Grades and Rewards, redone", text: "Grades is a report card with every class on one scale. Rewards shows your level, streak, today's quests and the award you're closest to." },
+      { icon: "zap", title: "Smooth, not glitchy", text: "Things open and close in one smooth motion, pages arrive with a quiet fade, the assistant orb no longer flashes, and Docket opens in your theme from the first frame." },
+      { icon: "palette", title: "Less to read everywhere", text: "Notes, Insights, Inbox, search, Settings and setup were all simplified, and long Canvas class names read the way people say them." },
     ],
     items: [
+      // Today
+      "Today: This week, Next week, Everything, Missing and Done, each with a real count.",
+      "When this week is done, Today shows a finish line instead of an empty list.",
+      "Anything past due that isn't done counts as missing, your own tasks included, so due today means today.",
+      "The panel beside your week fits the screen: one section fills it, several share it, and long lists scroll inside.",
+      "When Canvas is behind, Today shows one quiet line with Sync now instead of a big warning.",
+      "The New and Classic Today layouts are in Customize, under Today.",
+      // Classes, Calendar, Grades, Rewards
+      "Class pages: a This class panel with your grade, next class, latest post, syllabus, people and Canvas. Rows there don't repeat the class name.",
+      "Done & past on class pages, and your full list of scores in Grades, open and close smoothly instead of snapping shut.",
+      "Calendar shows your schedule in hours when you have classes or events, and opens at your day instead of an empty evening. With no calendar connected, the week is a board of what's due each day.",
+      "Calendar's month view shows what's due first and folds a day's class meetings into one line.",
+      "Grades is a report card: overall, GPA, lowest class and grades back this week in one band, with every class on one shared scale.",
+      "Rewards: level, streak and gems in one band, today's quests as a checklist, the award you're closest to, and the top of your league.",
+      // Everything else
       "Notes fills the screen, with the title beside your list and the class picker at the top of the note.",
       "Insights: what's coming up, what's missing and your busiest week ahead, with this week standing out on the chart.",
       "Hidden, Upcoming and other lists sit on one sheet with quiet day headings instead of a card per day.",
+      "Inbox on a computer opens the newest message right away, and each message shows its class first.",
       "Search opens with less to read: jump to a page, ask Docket, or start a task.",
-      "When Canvas is behind, Today shows one quiet line with Sync now instead of a big warning.",
-      "Anything past due that isn't done counts as missing, your own tasks included, so due today means today.",
-      "The panel beside your week fits the screen; long lists scroll inside it.",
-      "Calendar shows your schedule in hours when you have classes or events, and opens at your day instead of an empty evening.",
-      "With no calendar connected, the week is a board of what's due each day.",
-      "Class pages: a This class panel with your grade, when class meets next and where, your teacher's latest post, and the syllabus, people and Canvas. Rows there don't repeat the class name.",
-      "The panel beside your week shares the screen: one section fills it, several split it, and nothing runs off the page.",
-      "Fixed an error that could show on Inbox when it first loaded.",
-      "Inbox on a computer opens the newest message right away instead of an empty pane, and each message shows its class first.",
-      "Grades is a report card: your overall, GPA, lowest class and grades back this week in one band, and every class on one shared scale so you see where each one stands at a glance.",
-      "Rewards is simpler: level, streak and gems in one band, today's quests as a checklist, the award you're closest to, and your league with the people at the top.",
-      "Settings: deleting your account is a quiet option under Leave Docket instead of a big red button.",
-      "Faster everywhere: windows, menus and switches open and close in under a third of a second, and search appears almost instantly.",
       "Notifications open on whatever needs you, instead of an empty tab.",
       "Done is grouped by when you finished: this week, last week, then by month.",
       "More uses the whole screen on computers, with its sections side by side.",
-      "Fixed an error that could show when Notes first loaded.",
-      "Calendar's month view shows what's due first and folds a day's class meetings into one line.",
-      "Class cards don't repeat the class name above the title.",
-      "Today's Later tab is now Everything: all your work in one list, this week through later, with nothing missing mixed in.",
-      "The assistant suggests things from your own work (catch up on what's missing, start what's next, practice for a quiz) in one tidy list.",
       "Customize shows themes three across, so you see more at once.",
-      "Long Canvas class names read as people say them (\"HIST101A - History 9 - World to 1500…\" shows as \"History 9\") in the sidebar, lists, Inbox, Notes and Grades. Hover for the full name.",
-      "Adding a calendar link keeps the step-by-step guide folded until you ask for it.",
-      "Onboarding moves between steps without a blank pause, and its welcome list uses one calm color.",
-      "If you leave setup part way, Docket brings you back to it next time instead of an empty planner. You can also continue without Canvas and connect it later in Settings.",
-      "The setup preview shows the new Today.",
-      "Assistant: long assignment names no longer spill out of the suggestions, starting a new chat swaps cleanly instead of flashing the old one back, and New chat is a labeled button.",
-      "Things appearing or leaving (a starred item, a finished row, a new section) open and close in one smooth motion, without stopping and jumping at the end.",
-      "The New and Classic Today layouts are in Customize, under Today.",
+      "Settings: deleting your account is a quiet option under Leave Docket, and adding a calendar link keeps its guide folded until you ask.",
+      "Long Canvas class names read as people say them (\"HIST101A - History 9 - World to 1500\" shows as \"History 9\"). Hover for the full name.",
+      // Assistant
+      "The assistant suggests things from your own work (catch up, start what's next, practice for a quiz) in one tidy list, and long names never spill out.",
+      "Starting a new chat swaps cleanly, and New chat is a labeled button.",
+      "The assistant orb in the corner no longer flashes or shows a pale ghost when the Ask bar closes. It simply fades back in.",
+      // Setup
+      "If you leave setup part way, Docket brings you back to it next time instead of an empty planner. You can also continue without Canvas and connect it later.",
+      "Setup moves between steps without a blank pause, and its preview shows the new Today.",
+      // Motion and fixes
+      "Things appearing or leaving open and close in one smooth motion, without stopping and jumping at the end.",
+      "Windows, menus and switches open and close in under a third of a second, and search appears almost instantly.",
+      "Fixed errors that could show when Inbox or Notes first loaded.",
     ],
   },
   {
