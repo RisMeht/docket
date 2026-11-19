@@ -87,7 +87,7 @@ export function Collection({ r, initials, name, goShop }: { r: R; initials: stri
           <RewardAvatar initials={initials} icon={eq.icon} frame={eq.frame} className="size-24 text-[30px]" />
           <div className="min-w-0 flex-1">
             <p className="text-[12px] font-bold uppercase tracking-[0.1em] text-foreground-muted">Your look</p>
-            <p className="truncate text-[28px] font-black tracking-[-0.03em] text-foreground">{name.split(" ")[0] || "You"}</p>
+            <p className="truncate text-[28px] font-bold tracking-[-0.03em] text-foreground">{name.split(" ")[0] || "You"}</p>
             <p className="truncate text-[14px] font-semibold text-foreground-muted">{eq.title ? itemById(eq.title)?.name : "No title yet"}</p>
           </div>
           <span style={eq.flame ? flameVars(eq.flame) : undefined}><Flame className="h-16 w-12" /></span>
@@ -121,7 +121,7 @@ export function Collection({ r, initials, name, goShop }: { r: R; initials: stri
               <li key={s}>
                 <button type="button" onClick={() => setSlot(slot === s ? null : s)} aria-expanded={slot === s} className={cn("flex w-full flex-col items-center gap-2 rounded-[18px] p-3 text-center transition-colors", slot === s ? "bg-accent-soft ring-1 ring-accent/40" : "bg-overlay-hover hover-surface-strong")}>
                   <span className={cn("relative grid size-14 place-items-center overflow-hidden rounded-[16px] bg-surface", worn && rarityClass(worn))}>
-                    {worn ? (worn.kind === "title" ? <span className="px-1 text-[10px] font-bold leading-tight text-foreground">{worn.name}</span> : <span className="scale-[0.8]"><ItemArt still item={worn} size="md" initials={initials} icon={eq.icon} theme={theme} /></span>) : <span className="text-[11px] font-semibold text-foreground-subtle">Empty</span>}
+                    {worn ? (worn.kind === "title" ? <span className="px-1 text-[10px] font-bold leading-tight text-foreground">{worn.name}</span> : <span className="scale-[0.8]"><ItemArt still item={worn} size="md" initials={initials} icon={eq.icon} theme={theme} /></span>) : <span className="text-[11px] font-semibold text-foreground-muted">Empty</span>}
                   </span>
                   <span>
                     <span className="block text-[13px] font-semibold text-foreground">{title}</span>
@@ -172,7 +172,7 @@ export function Collection({ r, initials, name, goShop }: { r: R; initials: stri
             const done = r.owns(s.reward);
             return (
               <li key={s.id} className="flex items-center gap-3 rounded-[18px] bg-overlay-hover p-3">
-                <span className="grid size-11 shrink-0 place-items-center rounded-[14px] text-[13px] font-black text-white" style={{ background: s.color }}>{have}/{pieces.length}</span>
+                <span className="grid size-11 shrink-0 place-items-center rounded-[14px] text-[13px] font-bold text-white" style={{ background: s.color }}>{have}/{pieces.length}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[14px] font-semibold text-foreground">{s.name}</span>
                   <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-overlay-hover-strong"><span className="block h-full rounded-full" style={{ width: `${(have / pieces.length) * 100}%`, background: s.color }} /></span>
@@ -217,7 +217,7 @@ export function Collection({ r, initials, name, goShop }: { r: R; initials: stri
                     className={cn("shop-card flex w-full flex-col", rarityClass(i), !have && "book-missing")}
                   >
                     <span className={cn("shop-card-stage relative grid h-16 place-items-center overflow-hidden", fillsStage(i) && "p-0")}>
-                      {!have ? <Lock className="size-4 text-foreground-subtle" /> : i.kind === "title" ? <span className="px-1 text-center text-[10px] font-bold leading-tight text-foreground">{i.name}</span> : i.kind === "effect" || i.kind === "sound" ? <span className="grid size-8 place-items-center rounded-full bg-[var(--rar)] text-[10px] font-bold text-white">{i.kind === "effect" ? "FX" : "♪"}</span> : <span className="scale-[0.7]"><ItemArt still item={i} size="md" initials={initials} icon={eq.icon} theme={theme} /></span>}
+                      {!have ? <Lock className="size-4 text-foreground-muted" /> : i.kind === "title" ? <span className="px-1 text-center text-[10px] font-bold leading-tight text-foreground">{i.name}</span> : i.kind === "effect" || i.kind === "sound" ? <span className="grid size-8 place-items-center rounded-full bg-[var(--rar)] text-[10px] font-bold text-white">{i.kind === "effect" ? "FX" : "♪"}</span> : <span className="scale-[0.7]"><ItemArt still item={i} size="md" initials={initials} icon={eq.icon} theme={theme} /></span>}
                       {have && isWorn(i) && <span className="absolute right-1 top-1 grid size-4 place-items-center rounded-full bg-[var(--rar)] text-white"><Check className="size-2.5" weight="bold" /></span>}
                       {have && i.supply && <span className="absolute bottom-1 left-1 rounded-full bg-black/60 px-1.5 text-[10px] font-bold text-white">#{market?.editions[i.id] ?? "?"}</span>}
                     </span>
@@ -235,7 +235,7 @@ export function Collection({ r, initials, name, goShop }: { r: R; initials: stri
 function Stat({ n, label }: { n: number | string; label: string }) {
   return (
     <div className="rounded-[16px] bg-overlay-hover px-3 py-2.5">
-      <p className="text-[22px] font-black leading-none tabular-nums tracking-[-0.03em] text-foreground">{typeof n === "number" ? n.toLocaleString() : n}</p>
+      <p className="text-[22px] font-bold leading-none tabular-nums tracking-[-0.03em] text-foreground">{typeof n === "number" ? n.toLocaleString() : n}</p>
       <p className="mt-1 text-[11px] font-semibold leading-tight text-foreground-muted">{label}</p>
     </div>
   );

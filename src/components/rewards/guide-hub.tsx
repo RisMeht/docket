@@ -12,6 +12,7 @@ import { GuideCrest, GuidePass } from "@/components/rewards/guide-crest";
 import { TIER_LOOK } from "@/components/rewards/guide-mark";
 import { LoadError } from "@/components/load-error";
 import { PageHeading } from "@/components/page-heading";
+import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { Collapse } from "@/components/motion/presence";
 import { useMe } from "@/lib/hooks";
 import { useRewards } from "@/lib/use-rewards";
@@ -422,8 +423,7 @@ function DropAccess({ early, tier }: { early: number; tier: GuideTier }) {
   const piece = SHOP.find((i) => i.drop === d.drop.id && i.guideBuy);
   const initials = (me?.user?.name ?? "?").split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
   return (
-    <section className="drop-stage relative overflow-hidden rounded-[var(--radius-xl)] p-5 text-white lg:col-span-2">
-      <span aria-hidden className="drop-stage-glow pointer-events-none absolute inset-0" />
+    <section className="glass reward-hero relative overflow-hidden rounded-[var(--radius-xl)] p-5 lg:col-span-2" style={{ ["--hero" as string]: "#38bdf8" }}>
       <div className="relative flex flex-wrap items-center gap-5">
         {piece && (
           <span className={cn("shop-card-stage relative grid size-28 shrink-0 place-items-center overflow-hidden !m-0", rarityClass(piece), fillsStage(piece) && "p-0")}>
@@ -431,18 +431,18 @@ function DropAccess({ early, tier }: { early: number; tier: GuideTier }) {
           </span>
         )}
         <div className="min-w-0 flex-1">
-          <p className="text-[12px] font-bold uppercase tracking-[0.1em] text-white/70">{d.open ? (d.early ? "You're in early" : "Drop is live") : "Next drop"} · {TIERS[tier].name}</p>
-          <h2 className="text-[24px] font-black tracking-[-0.03em]">{d.drop.name}</h2>
-          <p className="text-[14px] leading-snug text-white/80">
+          <p className="text-[12px] font-bold uppercase tracking-[0.1em] text-foreground-muted">{d.open ? (d.early ? "You're in early" : "Drop is live") : "Next drop"} · {TIERS[tier].name}</p>
+          <h2 className="text-[24px] font-bold tracking-[-0.03em]">{d.drop.name}</h2>
+          <p className="text-[14px] leading-snug text-foreground-muted">
             {d.open
               ? d.early
                 ? `Everyone else gets in ${DateTime.fromMillis(dropStart(d.drop)).toRelative()}. Grab the numbered pieces first.`
                 : `Open to everyone now. It ends ${DateTime.fromMillis(dropEnd(d.drop)).toFormat("LLL d")}.`
               : `Opens for you ${DateTime.fromMillis(opensForYou).toFormat("ccc LLL d, h a")}, ${early} hours before everyone else.`}
           </p>
-          {piece && <p className="mt-2 text-[13px] font-semibold text-white">Guides only: {piece.name}, {piece.supply} ever made, {piece.price.toLocaleString()} gems.</p>}
+          {piece && <p className="mt-2 text-[13px] font-semibold text-foreground">Guides only: {piece.name}, {piece.supply} ever made, {piece.price.toLocaleString()} gems.</p>}
         </div>
-        <a href="/rewards?tab=shop" className="rounded-full bg-white px-5 py-2.5 text-[14px] font-bold text-black">Open the shop</a>
+        <a href="/rewards?tab=shop" className="rounded-full glass-tint px-5 py-2.5 text-[14px] font-semibold text-accent-foreground">Open the shop</a>
       </div>
     </section>
   );
@@ -640,21 +640,30 @@ export function GuideHub({ embedded = false }: { embedded?: boolean }) {
         subtitle={`${TIERS[t].name} since ${DateTime.fromISO(data.tierSince).toFormat("LLLL d, yyyy")}`}
       />
 
-      <nav aria-label="Guide sections" className="glass mt-5 flex gap-1 overflow-x-auto rounded-[18px] p-1 [scrollbar-width:none]">
-        {([
-          ["week", "This week", Flag],
-          ["give", "Give", Heart],
-          ["voice", "Your voice", Megaphone],
-          ["status", "Status", Crown],
-          ["perks", "Perks", Sparkles],
-        ] as const).map(([k, label, Icon]) => (
-          <button key={k} type="button" onClick={() => setSec(k)} aria-current={sec === k ? "page" : undefined} className={cn("flex min-h-10 flex-1 shrink-0 items-center justify-center gap-2 rounded-[14px] px-3 text-[14px] font-semibold transition-colors", sec === k ? cn("text-white", look.dot) : "text-foreground-muted hover:bg-overlay-hover hover:text-foreground")}>
-            <Icon className="size-4" weight={sec === k ? "bold" : "linear"} />
-            {label}
-            {k === "give" && data.kudos.left + data.gifts.left + data.nominate.left > 0 && sec !== "give" && <span className={cn("grid min-w-5 place-items-center rounded-full px-1 text-[11px] font-bold text-white", look.dot)}>{data.kudos.left + data.gifts.left + data.nominate.left}</span>}
-          </button>
-        ))}
-      </nav>
+      <div className="mt-5 overflow-x-auto [scrollbar-width:none]">
+        <SlidingSegment
+          fill
+          className="min-w-[520px]"
+          value={sec}
+          onChange={setSec}
+          options={([
+            ["week", "This week", Flag],
+            ["give", "Give", Heart],
+            ["voice", "Your voice", Megaphone],
+            ["status", "Status", Crown],
+            ["perks", "Perks", Sparkles],
+          ] as const).map(([k, label, Icon]) => ({
+            value: k,
+            label: (
+              <>
+                <Icon className="size-4" weight={sec === k ? "bold" : "linear"} />
+                {label}
+                {k === "give" && data.kudos.left + data.gifts.left + data.nominate.left > 0 && <span className="grid min-w-5 place-items-center rounded-full bg-accent px-1 text-[11px] font-semibold text-accent-foreground">{data.kudos.left + data.gifts.left + data.nominate.left}</span>}
+              </>
+            ),
+          }))}
+        />
+      </div>
 
       {sec === "week" && (<>
       {/* Pass and this week */}
@@ -744,7 +753,7 @@ export function GuideHub({ embedded = false }: { embedded?: boolean }) {
                 ["nominate", "Rising nomination", data.nominate.per ? `${data.nominate.left} of ${data.nominate.per} left this month` : "At Docket Guide", "Rishaan sees every one", Star, data.nominate.per],
               ] as const).map(([k, title, count, sub, Icon, per]) => (
                 <button key={k} type="button" disabled={!per} onClick={() => setGiveMode(k)} aria-pressed={giveMode === k} className={cn("flex items-center gap-3 rounded-[18px] p-3.5 text-left transition-colors disabled:opacity-50", giveMode === k ? "bg-accent-soft ring-1 ring-accent/40" : "bg-overlay-hover hover:bg-overlay-hover-strong")}>
-                  <span className={cn("grid size-10 shrink-0 place-items-center rounded-[14px] text-white", look.dot)}><Icon className="size-5" weight="bold" /></span>
+                  <span className={cn("grid size-10 shrink-0 place-items-center rounded-[14px] bg-overlay-hover-strong", look.text)}><Icon className="size-5" weight="bold" /></span>
                   <span className="min-w-0">
                     <span className="block text-[15px] font-semibold text-foreground">{title}</span>
                     <span className="block text-[12px] font-semibold text-foreground-muted">{count}</span>

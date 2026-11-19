@@ -137,7 +137,7 @@ export function RewardsSummary({ r, initials, go, openPrefs }: { r: R; initials:
                   <span className={cn("grid size-7 place-items-center rounded-full", d.on ? "bg-[#ea580c] text-white" : d.ice ? "bg-sky-400/25" : d.today ? "ring-2 ring-[#fb923c]/70" : "bg-overlay-hover")}>
                     {d.on ? <Check className="size-3.5" weight="bold" /> : d.ice ? <Crystal className="size-4" /> : null}
                   </span>
-                  <span className={cn("text-[11px] font-semibold", d.today ? "text-foreground" : "text-foreground-subtle")}>{d.label}</span>
+                  <span className={cn("text-[11px] font-semibold", d.today ? "text-foreground" : "text-foreground-muted")}>{d.label}</span>
                 </span>
               ))}
             </span>
@@ -170,7 +170,7 @@ export function RewardsSummary({ r, initials, go, openPrefs }: { r: R; initials:
                     )}
                   </span>
                   <span className={cn("min-w-0 flex-1 text-[15px] font-medium", q.done ? "text-foreground-muted line-through decoration-foreground-subtle" : "text-foreground")}>{q.title}</span>
-                  {!q.done && q.progress > 0 && <span className="text-[12px] tabular-nums text-foreground-subtle">{Math.round(q.progress * 100)}%</span>}
+                  {!q.done && q.progress > 0 && <span className="text-[12px] tabular-nums text-foreground-muted">{Math.round(q.progress * 100)}%</span>}
                   <span className="w-9 shrink-0 text-right text-[13px] font-semibold tabular-nums text-foreground-muted">+{RULES.questXp}</span>
                 </li>
               ))}
@@ -200,7 +200,7 @@ export function RewardsSummary({ r, initials, go, openPrefs }: { r: R; initials:
                       <button type="button" onClick={() => go("badges")} className="hover-surface flex w-full flex-col items-center gap-1.5 rounded-[16px] p-2 text-center">
                         <Medal id={b.id} tier={tierFor(b.bonus)} earned={false} progress={b.value / b.goal} size={48} />
                         <span className="line-clamp-1 text-[12px] font-semibold text-foreground">{b.name}</span>
-                        <span className="text-[11px] tabular-nums text-foreground-subtle">{b.value}/{b.goal}</span>
+                        <span className="text-[11px] tabular-nums text-foreground-muted">{b.value}/{b.goal}</span>
                       </button>
                     </li>
                   ))}
@@ -226,7 +226,7 @@ export function RewardsSummary({ r, initials, go, openPrefs }: { r: R; initials:
                   <ol className="mt-3 flex flex-col border-t border-[var(--hairline)] pt-2">
                     {board.map((x) => (
                       <li key={`${x.rank}-${x.name}`} className={cn("flex items-center gap-3 rounded-[10px] px-2 py-1.5 text-[14px]", x.you && "bg-accent-soft")}>
-                        <span className="w-5 text-right font-semibold tabular-nums text-foreground-subtle">{x.rank}</span>
+                        <span className="w-5 text-right font-semibold tabular-nums text-foreground-muted">{x.rank}</span>
                         <span className={cn("min-w-0 flex-1 truncate", x.you ? "font-semibold text-foreground" : "text-foreground")}>{x.you ? "You" : x.name}</span>
                         <span className="tabular-nums text-foreground-muted">{x.xp} XP</span>
                       </li>
@@ -250,7 +250,7 @@ export function RewardsSummary({ r, initials, go, openPrefs }: { r: R; initials:
                 {recent.map((e, i) => (
                   <li key={i} className={cn("flex items-center gap-3 py-2 text-[14px]", i > 0 && "border-t border-[var(--hairline)]")}>
                     <span className="min-w-0 flex-1 truncate text-foreground">{e.label}</span>
-                    <span className="shrink-0 text-[12px] text-foreground-subtle">{e.day === p.today ? "Today" : DateTime.fromISO(e.day).toFormat("ccc")}</span>
+                    <span className="shrink-0 text-[12px] text-foreground-muted">{e.day === p.today ? "Today" : DateTime.fromISO(e.day).toFormat("ccc")}</span>
                     <span className="w-10 shrink-0 text-right font-semibold tabular-nums text-foreground">+{e.xp}</span>
                   </li>
                 ))}
@@ -322,14 +322,14 @@ function GemWallet({ r, go, picks, initials }: { r: R; go: (tab: "shop") => void
     <Card title="Gem wallet" action="Shop" onAction={() => go("shop")}>
       <div className="flex items-end justify-between gap-3">
         <div>
-          <p className="flex items-center gap-2 text-[30px] font-black leading-none tabular-nums tracking-[-0.03em] text-foreground"><Gem className="size-7" /><AnimatedNumber value={r.balance} /></p>
+          <p className="flex items-center gap-2 text-[30px] font-bold leading-none tabular-nums tracking-[-0.03em] text-foreground"><Gem className="size-7" /><AnimatedNumber value={r.balance} /></p>
           <p className="mt-1 text-[13px] text-foreground-muted"><span className="font-semibold text-foreground">+{week.toLocaleString()}</span> in the last 7 days</p>
         </div>
         <ol className="flex h-14 items-end gap-1" aria-label="Gems earned each day this week">
           {perDay.map((n, i) => (
             <li key={days[i]} className="flex flex-col items-center gap-1">
               <motion.span className={cn("w-3.5 rounded-full", days[i] === p.today ? "bg-accent" : "bg-overlay-hover-strong")} initial={{ height: 3 }} animate={{ height: Math.max(3, (n / max) * 40) }} transition={{ duration: 0.5, ease: CALM_EASE, delay: i * 0.03 }} title={`${n} on ${DateTime.fromISO(days[i]).toFormat("ccc")}`} />
-              <span className="text-[10px] font-semibold text-foreground-subtle">{DateTime.fromISO(days[i]).toFormat("ccccc")}</span>
+              <span className="text-[10px] font-semibold text-foreground-muted">{DateTime.fromISO(days[i]).toFormat("ccccc")}</span>
             </li>
           ))}
         </ol>
@@ -360,10 +360,10 @@ function GemWallet({ r, go, picks, initials }: { r: R; go: (tab: "shop") => void
         </button>
       )}
       {drop?.open && (
-        <button type="button" onClick={() => go("shop")} className="mt-3 flex w-full items-center gap-3 rounded-[16px] bg-[#0f1b3a] px-3.5 py-3 text-left text-white">
-          <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-rose-300">Drop</span>
+        <button type="button" onClick={() => go("shop")} className="hover-surface mt-3 flex w-full items-center gap-3 rounded-[16px] bg-overlay-hover px-3.5 py-3 text-left text-foreground">
+          <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-rose-600 dark:text-rose-300">Drop</span>
           <span className="min-w-0 flex-1 truncate text-[14px] font-semibold">{drop.drop.name} is on</span>
-          <span className="text-[12px] tabular-nums text-white/70">ends {DateTime.fromMillis(dropEnd(drop.drop)).toFormat("LLL d")}</span>
+          <span className="text-[12px] tabular-nums text-foreground-muted">ends {DateTime.fromMillis(dropEnd(drop.drop)).toFormat("LLL d")}</span>
         </button>
       )}
     </Card>

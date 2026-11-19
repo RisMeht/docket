@@ -12,6 +12,7 @@ import { FLAME_SKINS, itemById } from "@/lib/rewards/catalog";
 import { useMe } from "@/lib/hooks";
 import { fetcher } from "@/lib/types";
 import { LoadError } from "@/components/load-error";
+import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { cn } from "@/lib/utils";
 import { AMBASSADOR_AT, nextStep, type InviteCampaign, type LadderStep } from "@/lib/referral-tiers";
 
@@ -296,33 +297,33 @@ export function InviteHub({ embedded = false }: { embedded?: boolean }) {
       )}
 
       {/* Hero: your invite as a ticket */}
-      <section className="invite-ticket relative overflow-hidden rounded-[30px] text-white">
+      <section className="reward-glass reward-hero relative overflow-hidden rounded-[30px]" style={{ ["--hero" as string]: "var(--accent)" }}>
         <div className="relative grid lg:grid-cols-[minmax(0,1.4fr)_auto]">
           <div className="p-6 sm:p-8">
-            <p className="text-[12px] font-bold uppercase tracking-[0.12em] text-white/70">Your invite</p>
-            <h1 className="mt-2 text-[34px] font-black leading-[1.02] tracking-[-0.04em] sm:text-[44px]">Bring a friend.<br />You both get {per} gems.</h1>
-            <p className="mt-3 max-w-[46ch] text-[15px] leading-snug text-white/80">Every friend who goes all in pays you both, moves you up the Ambassador ladder, and counts toward this month&apos;s prizes.</p>
+            <p className="text-[12px] font-bold uppercase tracking-[0.12em] text-foreground-muted">Your invite</p>
+            <h1 className="mt-2 text-[34px] font-bold leading-[1.02] tracking-[-0.04em] sm:text-[44px]">Bring a friend.<br />You both get {per} gems.</h1>
+            <p className="mt-3 max-w-[46ch] text-[15px] leading-snug text-foreground-muted">Every friend who goes all in pays you both, moves you up the Ambassador ladder, and counts toward this month&apos;s prizes.</p>
             <div className="mt-6 flex flex-wrap items-center gap-3">
-              <span className="rounded-[16px] bg-white/12 px-4 py-2 font-mono text-[28px] font-bold tracking-[0.18em] ring-1 ring-white/25">{data.code}</span>
-              <button onClick={() => copy("link")} className="flex h-12 items-center gap-2 rounded-full bg-white px-5 text-[15px] font-bold text-black transition-transform active:scale-[0.98]">
+              <span className="rounded-[16px] bg-overlay-hover px-4 py-2 font-mono text-[28px] font-bold tracking-[0.18em] ring-1 ring-border">{data.code}</span>
+              <button onClick={() => copy("link")} className="flex h-12 items-center gap-2 rounded-full glass-tint px-5 text-[15px] font-semibold text-accent-foreground transition-transform active:scale-[0.98]">
                 {copied === "link" ? <Check className="size-4" weight="bold" /> : <Copy className="size-4" />} {copied === "link" ? "Copied" : "Copy link"}
               </button>
-              <button onClick={share} className="flex h-12 items-center gap-2 rounded-full bg-white/15 px-5 text-[15px] font-bold text-white ring-1 ring-white/25 hover:bg-white/20">
+              <button onClick={share} className="flex h-12 items-center gap-2 rounded-full bg-overlay-hover px-5 text-[15px] font-bold text-foreground ring-1 ring-border hover:bg-overlay-hover-strong">
                 <Share className="size-4" /> Share
               </button>
             </div>
-            <p className="mt-3 truncate font-mono text-[13px] text-white/60">{data.link.replace(/^https?:\/\//, "")}</p>
+            <p className="mt-3 truncate font-mono text-[13px] text-foreground-muted">{data.link.replace(/^https?:\/\//, "")}</p>
             <div className="mt-4 flex flex-wrap gap-2 text-[13px] font-semibold">
-              <a href={`sms:&body=${encodeURIComponent(message)}`} className="flex items-center gap-1.5 rounded-full bg-black/25 px-3.5 py-2 hover:bg-black/35"><MessageSquare className="size-3.5" /> Text</a>
-              <a href={`mailto:?subject=${encodeURIComponent("Join me on Docket")}&body=${encodeURIComponent(message)}`} className="flex items-center gap-1.5 rounded-full bg-black/25 px-3.5 py-2 hover:bg-black/35"><Mail className="size-3.5" /> Email</a>
-              <button onClick={() => copy("msg")} className="flex items-center gap-1.5 rounded-full bg-black/25 px-3.5 py-2 hover:bg-black/35">{copied === "msg" ? <Check className="size-3.5" weight="bold" /> : <Copy className="size-3.5" />} Copy a message</button>
-              <button onClick={() => setQr((v) => !v)} className="flex items-center gap-1.5 rounded-full bg-black/25 px-3.5 py-2 hover:bg-black/35 lg:hidden">{qr ? "Hide QR code" : "QR code"}</button>
+              <a href={`sms:&body=${encodeURIComponent(message)}`} className="flex items-center gap-1.5 rounded-full bg-overlay-hover px-3.5 py-2 hover:bg-overlay-hover-strong"><MessageSquare className="size-3.5" /> Text</a>
+              <a href={`mailto:?subject=${encodeURIComponent("Join me on Docket")}&body=${encodeURIComponent(message)}`} className="flex items-center gap-1.5 rounded-full bg-overlay-hover px-3.5 py-2 hover:bg-overlay-hover-strong"><Mail className="size-3.5" /> Email</a>
+              <button onClick={() => copy("msg")} className="flex items-center gap-1.5 rounded-full bg-overlay-hover px-3.5 py-2 hover:bg-overlay-hover-strong">{copied === "msg" ? <Check className="size-3.5" weight="bold" /> : <Copy className="size-3.5" />} Copy a message</button>
+              <button onClick={() => setQr((v) => !v)} className="flex items-center gap-1.5 rounded-full bg-overlay-hover px-3.5 py-2 hover:bg-overlay-hover-strong lg:hidden">{qr ? "Hide QR code" : "QR code"}</button>
             </div>
             {qr && <div className="mt-4 lg:hidden"><InviteQr link={data.link} /></div>}
           </div>
-          <div className="invite-stub hidden flex-col items-center justify-center gap-3 border-l border-dashed border-white/30 p-6 lg:flex">
+          <div className="hidden flex-col items-center justify-center gap-3 border-l border-dashed border-border p-6 lg:flex">
             <InviteQr link={data.link} />
-            <p className="max-w-[180px] text-center text-[12px] text-white/70">Show this in class. They scan, sign up, and they&apos;re yours.</p>
+            <p className="max-w-[180px] text-center text-[12px] text-foreground-muted">Show this in class. They scan, sign up, and they&apos;re yours.</p>
           </div>
         </div>
       </section>
@@ -338,7 +339,7 @@ export function InviteHub({ embedded = false }: { embedded?: boolean }) {
               { n: 3, t: `They use it ${data.activeDays} days`, d: `Then you both get ${per} gems, and they get the Plus one icon.` },
             ].map((x) => (
               <li key={x.n} className="rounded-[18px] bg-overlay-hover p-4">
-                <span className="grid size-8 place-items-center rounded-full bg-accent text-[14px] font-black text-accent-foreground">{x.n}</span>
+                <span className="grid size-8 place-items-center rounded-full bg-accent text-[14px] font-bold text-accent-foreground">{x.n}</span>
                 <p className="mt-3 text-[14px] font-semibold text-foreground">{x.t}</p>
                 <p className="mt-1 text-[12px] leading-snug text-foreground-muted">{x.d}</p>
               </li>
@@ -347,7 +348,7 @@ export function InviteHub({ embedded = false }: { embedded?: boolean }) {
         </section>
         <section className="glass flex flex-col gap-3 rounded-[var(--radius-xl)] p-5">
           <div className="flex items-center gap-3">
-            {data.role ? <RoleBadge role={data.role.name} size={48} /> : <span className="grid size-12 place-items-center rounded-[30%] bg-overlay-hover text-foreground-subtle"><Users className="size-6" /></span>}
+            {data.role ? <RoleBadge role={data.role.name} size={48} /> : <span className="grid size-12 place-items-center rounded-[30%] bg-overlay-hover text-foreground-muted"><Users className="size-6" /></span>}
             <div className="min-w-0">
               <p className="text-[16px] font-semibold text-foreground">{data.role ? `Docket ${data.role.name}` : "Not an Ambassador yet"}</p>
               <p className="text-[13px] leading-snug text-foreground-muted">{data.role ? "Thank you for growing Docket." : `${plural(Math.max(0, AMBASSADOR_AT - data.paid), "more friend")} to become one. 5 puts you on the Guide shortlist.`}</p>
@@ -360,7 +361,7 @@ export function InviteHub({ embedded = false }: { embedded?: boolean }) {
               { n: data.month.rank ? `#${data.month.rank}` : "-", l: "This month" },
             ].map((x) => (
               <div key={x.l} className="rounded-[16px] bg-overlay-hover px-2 py-3">
-                <p className="flex items-center justify-center gap-1 text-[22px] font-black tabular-nums text-foreground">
+                <p className="flex items-center justify-center gap-1 text-[22px] font-bold tabular-nums text-foreground">
                   {x.gem && <Gem className="size-4" />}
                   {typeof x.n === "number" ? x.n.toLocaleString() : x.n}
                 </p>
@@ -396,7 +397,7 @@ export function InviteHub({ embedded = false }: { embedded?: boolean }) {
               ))}
             </ul>
           )}
-          <p className="mt-3 text-[12px] leading-snug text-foreground-subtle">
+          <p className="mt-3 text-[12px] leading-snug text-foreground-muted">
             A friend is all in once they connect Canvas and use Docket on {data.activeDays} different days. Brand new accounts only, never your own. Rewards stop after {data.maxPaid} friends.
           </p>
         </section>
@@ -407,13 +408,7 @@ export function InviteHub({ embedded = false }: { embedded?: boolean }) {
               <h2 className="text-[18px] font-bold tracking-[-0.02em] text-foreground">Top inviters</h2>
               <p className="text-[13px] text-foreground-muted">{board === "month" ? `${DateTime.fromISO(`${data.month.key}-01`).toFormat("LLLL")}: top 3 win gems` : "All time"}</p>
             </div>
-            <div className="flex rounded-full bg-overlay-hover p-1 text-[13px] font-semibold">
-              {(["month", "all"] as const).map((b) => (
-                <button key={b} onClick={() => setBoard(b)} className={cn("rounded-full px-3 py-1 transition-colors", board === b ? "bg-surface text-foreground shadow-sm" : "text-foreground-muted")}>
-                  {b === "month" ? "This month" : "All time"}
-                </button>
-              ))}
-            </div>
+            <SlidingSegment size="sm" value={board} onChange={setBoard} options={[{ value: "month", label: "This month" }, { value: "all", label: "All time" }]} />
           </div>
           <InviteBoard rows={board === "month" ? data.month.board : data.allTime} prizes={board === "month" ? data.month.prizes : undefined} empty={board === "month" ? "Nobody's on the board this month yet. One friend puts you at the top." : "No inviters yet."} />
           {data.lastMonth && data.lastMonth.winners.length > 0 && (

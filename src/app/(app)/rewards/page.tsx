@@ -17,6 +17,7 @@ import { RewardsSummary } from "@/components/rewards/summary";
 import { Shop } from "@/components/rewards/shop";
 import { Collection } from "@/components/rewards/collection";
 import { PageHeading } from "@/components/page-heading";
+import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { AnimatedNumber } from "@/components/motion/animated-number";
 import { Gem, GemAmount, Medal, tierFor } from "@/components/rewards/art";
@@ -202,30 +203,29 @@ function Badges({ r }: { r: R }) {
   return (
     <>
       {/* Trophy case */}
-      <section className="relative overflow-hidden rounded-[30px] p-5 text-white sm:p-7" style={{ background: "linear-gradient(140deg, #3b2a12, #1a1530 60%, #0b1020)" }}>
-        <span aria-hidden className="pointer-events-none absolute -left-16 -top-24 size-80 rounded-full opacity-40 blur-3xl" style={{ background: "radial-gradient(circle, #f59e0b, transparent 70%)" }} />
+      <section className="reward-glass reward-hero relative overflow-hidden rounded-[30px] p-5 sm:p-7" style={{ ["--hero" as string]: "#f59e0b" }}>
         <div className="relative flex flex-wrap items-center gap-6">
           <div className="relative grid size-28 shrink-0 place-items-center">
             <svg viewBox="0 0 100 100" className="absolute inset-0 -rotate-90">
-              <circle cx="50" cy="50" r="44" fill="none" stroke="rgba(255,255,255,0.15)" strokeWidth="8" />
-              <motion.circle cx="50" cy="50" r="44" fill="none" stroke="#fbbf24" strokeWidth="8" strokeLinecap="round" strokeDasharray={2 * Math.PI * 44} initial={{ strokeDashoffset: 2 * Math.PI * 44 }} animate={{ strokeDashoffset: 2 * Math.PI * 44 * (1 - pct) }} transition={{ duration: 0.9, ease: EASE }} />
+              <circle cx="50" cy="50" r="44" fill="none" stroke="var(--overlay-hover-strong)" strokeWidth="8" />
+              <motion.circle cx="50" cy="50" r="44" fill="none" stroke="#d97706" strokeWidth="8" strokeLinecap="round" strokeDasharray={2 * Math.PI * 44} initial={{ strokeDashoffset: 2 * Math.PI * 44 }} animate={{ strokeDashoffset: 2 * Math.PI * 44 * (1 - pct) }} transition={{ duration: 0.9, ease: EASE }} />
             </svg>
             <span className="text-center">
-              <span className="block text-[30px] font-black leading-none tabular-nums">{earnedN}</span>
-              <span className="text-[12px] font-semibold text-white/70">of {all.length}</span>
+              <span className="block text-[30px] font-bold leading-none tabular-nums">{earnedN}</span>
+              <span className="text-[12px] font-semibold text-foreground-muted">of {all.length}</span>
             </span>
           </div>
           <div className="min-w-[200px] flex-1">
-            <p className="text-[12px] font-bold uppercase tracking-[0.12em] text-amber-300">Trophy case</p>
-            <h2 className="mt-1 text-[32px] font-black leading-none tracking-[-0.04em]">Awards</h2>
-            <p className="mt-2 flex items-center gap-1.5 text-[15px] text-white/80">Earned you <Gem className="size-4" /> <b className="text-white tabular-nums">{gems.toLocaleString()}</b> so far, and some unlock titles nobody can buy.</p>
+            <p className="text-[12px] font-bold uppercase tracking-[0.12em] text-amber-700 dark:text-amber-300">Trophy case</p>
+            <h2 className="mt-1 text-[32px] font-bold leading-none tracking-[-0.04em]">Awards</h2>
+            <p className="mt-2 flex items-center gap-1.5 text-[15px] text-foreground-muted">Earned you <Gem className="size-4" /> <b className="text-foreground tabular-nums">{gems.toLocaleString()}</b> so far, and some unlock titles nobody can buy.</p>
           </div>
           <ul className="grid grid-cols-4 gap-2">
             {tiers.map(({ t, have, of }) => (
-              <li key={t} className="flex flex-col items-center gap-1 rounded-[16px] bg-black/25 px-3 py-2.5">
+              <li key={t} className="flex flex-col items-center gap-1 rounded-[16px] bg-overlay-hover px-3 py-2.5">
                 <Medal id={`tier-${t}`} tier={t} earned={have > 0} progress={of ? have / of : 0} size={34} />
                 <span className="text-[13px] font-bold tabular-nums">{have}/{of}</span>
-                <span className="text-[11px] font-semibold text-white/65">{TIER_NAME[t]}</span>
+                <span className="text-[11px] font-semibold text-foreground-muted">{TIER_NAME[t]}</span>
               </li>
             ))}
           </ul>
@@ -253,11 +253,7 @@ function Badges({ r }: { r: R }) {
         </section>
       )}
 
-      <div role="radiogroup" aria-label="Show" className="flex w-fit items-center rounded-full bg-overlay-hover p-1 text-[13px] font-semibold">
-        {([["all", "All"], ["earned", "Earned"], ["left", "Still to get"]] as const).map(([k, label]) => (
-          <button key={k} role="radio" aria-checked={filter === k} onClick={() => setFilter(k)} className={cn("min-h-9 rounded-full px-4", filter === k ? "glass-pill text-foreground" : "text-foreground-muted hover:text-foreground")}>{label}</button>
-        ))}
-      </div>
+      <SlidingSegment className="w-fit" value={filter} onChange={setFilter} options={[{ value: "all", label: "All" }, { value: "earned", label: "Earned" }, { value: "left", label: "Still to get" }]} />
 
       {groups.map(([group, badges]) => {
         const shown = badges.filter((b) => (filter === "earned" ? b.earned : filter === "left" ? !b.earned : true));
@@ -280,7 +276,7 @@ function Badges({ r }: { r: R }) {
                       {!b.earned && (
                         <span className="mt-auto block w-full">
                           <span className="block h-1.5 overflow-hidden rounded-full bg-overlay-hover-strong"><span className="block h-full rounded-full" style={{ width: `${Math.max(3, (b.value / b.goal) * 100)}%`, background: TIER_COLOR[tier] }} /></span>
-                          <span className="mt-1 block text-[11px] tabular-nums text-foreground-subtle">{b.value} / {b.goal}</span>
+                          <span className="mt-1 block text-[11px] tabular-nums text-foreground-muted">{b.value} / {b.goal}</span>
                         </span>
                       )}
                       <span className={cn("flex items-center gap-1 text-[12px] font-semibold", b.earned ? "text-foreground" : "text-foreground-muted", b.earned && "mt-auto")}>
