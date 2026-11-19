@@ -1,4 +1,4 @@
-import { OG_SEATS, type GuideTier } from "@/lib/guide-tiers";
+import { OG_SEATS, RULES, type GuideTier } from "@/lib/guide-tiers";
 
 /*
  * Who Docket recommends for each Guide tier. Pure, so it's tested.
@@ -35,20 +35,20 @@ export function guidePicks(users: PickInput[], ogTaken: number, now = new Date()
 
   const rising = top(
     users
-      .filter((u) => !u.tier && age(u) <= 30 && u.days >= 4 && u.days / age(u) >= 0.5 && u.recent >= 3)
+      .filter((u) => !u.tier && age(u) <= RULES.rising.maxAge && u.days >= RULES.rising.minDays && u.days / age(u) >= RULES.rising.minShare && u.recent >= RULES.rising.minRecent)
       .map((u) => ({ id: u.id, score: (u.days / age(u)) * 100 + u.days * 2 + u.minutes / 60, reason: `Used Docket ${u.days} of the ${plural(age(u), "day")} since joining` })),
   );
 
   const guide = top(
     users
-      .filter((u) => (!u.tier || u.tier === "rising") && age(u) >= 21 && u.days >= 12 && u.recent >= 4)
+      .filter((u) => (!u.tier || u.tier === "rising") && age(u) >= RULES.guide.minAge && u.days >= RULES.guide.minDays && u.recent >= RULES.guide.minRecent)
       .map((u) => ({ id: u.id, score: loyalty(u), reason: `${u.tier === "rising" ? "Rising Guide ready to move up. " : ""}${plural(u.days, "active day")}, ${u.recent} in the last 2 weeks` })),
   );
 
   const ogOpen = Math.max(0, OG_SEATS - ogTaken);
   const og = top(
     users
-      .filter((u) => u.tier === "guide" && age(u) >= 45 && u.days >= 30 && u.recent >= 7)
+      .filter((u) => u.tier === "guide" && age(u) >= RULES.og.minAge && u.days >= RULES.og.minDays && u.recent >= RULES.og.minRecent)
       .map((u) => ({ id: u.id, score: loyalty(u), reason: `${plural(u.days, "active day")} over ${plural(age(u), "day")}, ${u.recent} of the last 14` })),
   );
 

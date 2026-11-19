@@ -206,6 +206,7 @@ type Guides = {
   guides: GuideRow[];
   picks: Record<GuideTierId, PickRow[]>;
   ogOpen: number;
+  nominations: (GuideRow & { by: { by: string; reason: string; at: string }[] })[];
   shouts: { userId: string; name: string; text: string; at: string }[];
   poll: { question: string; options: string[]; open: boolean; tally: number[]; createdAt: string } | null;
 };
@@ -291,6 +292,26 @@ export function GuidesSection({ openUser }: { openUser: (id: string) => void }) 
           );
         })}
       </div>
+
+      {data.nominations.length > 0 && (
+        <Card title={`Nominated by your Guides · ${data.nominations.length}`}>
+          <p className="mb-1 text-[12px] text-foreground-muted">Guides and OGs can nominate a classmate from their league for Rising each month.</p>
+          <ul className="grid gap-x-6 divide-y divide-border lg:grid-cols-2 lg:divide-y-0">
+            {data.nominations.map((u) => (
+              <Person
+                key={u.id}
+                u={u}
+                sub={u.by.map((b) => `${b.by.split(" ")[0]}: "${b.reason}"`).join(" · ")}
+                action={
+                  <button onClick={() => void setTier(u, "rising")} disabled={busy === u.id} className={cn("flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-semibold hover:brightness-95 disabled:opacity-50", TIER_INFO.rising.tone)}>
+                    <Sparkles className="size-3" weight="bold" /> Make Rising
+                  </button>
+                }
+              />
+            ))}
+          </ul>
+        </Card>
+      )}
 
       <div className="grid gap-4 lg:grid-cols-3">
         {TIER_ORDER.map((t) => {

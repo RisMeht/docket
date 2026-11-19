@@ -126,8 +126,8 @@ function Rewards() {
         </div>
         <nav aria-label="Rewards sections" className="rewards-navigation pill-host flex gap-1 overflow-x-auto overscroll-x-contain px-2 pb-2 pt-1 [scrollbar-width:none] lg:grid lg:auto-cols-fr lg:grid-flow-col">
           <SlidingPill watch={section} className="rounded-[14px]" />
-          {/* Docket Guides only shows for Guides. */}
-          {MAIN_SECTIONS.filter((x) => x.value !== "guide" || me?.user?.isGuide).map(({ value, label, icon: Icon }) => {
+          {/* Everyone sees Docket Guides: non-Guides see their path to it. */}
+          {MAIN_SECTIONS.map(({ value, label, icon: Icon }) => {
             const on = section === value;
             return <button key={value} type="button" onClick={() => setTab(value)} aria-current={on ? "page" : undefined} className={cn("nav-row flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-[14px] px-3 text-[14px] font-semibold whitespace-nowrap lg:min-w-0 lg:px-2", on ? "text-foreground" : "text-foreground-muted hover:text-foreground")}>
               <Icon className={cn("size-[17px] shrink-0", on && "text-accent")} weight={on ? "bold" : "linear"} />

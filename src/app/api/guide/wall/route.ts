@@ -2,23 +2,33 @@ import { NextResponse } from "next/server";
 import { requireUser, handleApiError } from "@/lib/api-helpers";
 import { prisma } from "@/lib/prisma";
 import { ADMIN_EMAIL } from "@/lib/admin";
-import { guideTierFromJson } from "@/lib/guide";
+import { guideTierFromJson, pathFor } from "@/lib/guide";
 import { displayName } from "@/lib/rewards/league-rules";
 
-/** The OG wall: Rishaan and the (up to 3) OG Guides, first names only.
- * Any signed-in student can see it, so they know what to aim for. */
+const DAY = 86_400_000;
+
+/** The OG wall (Rishaan and the up to 3 OG Guides, first names only), how
+ * many Guides there are, and the signed-in student's own path to the next
+ * tier. Any signed-in student can see it, so they know what to aim for. */
 export async function GET() {
   try {
-    await requireUser();
-    const [founder, ogs] = await Promise.all([
+    const user = await requireUser();
+    const since14 = new Date(Date.now() - 14 * DAY).toISOString().slice(0, 10);
+    const [founder, guides, days, recent] = await Promise.all([
       prisma.user.findUnique({ where: { email: ADMIN_EMAIL }, select: { name: true } }),
-      prisma.user.findMany({ where: { isActive: true, workspaceEmoji: { contains: '"og"' } }, select: { name: true, workspaceEmoji: true, email: true } }),
+      prisma.user.findMany({ where: { isActive: true, workspaceEmoji: { contains: '"guide"' } }, select: { name: true, workspaceEmoji: true, email: true } }),
+      prisma.userActivityDay.count({ where: { userId: user.id } }),
+      prisma.userActivityDay.count({ where: { userId: user.id, day: { gte: since14 } } }),
     ]);
-    const og = ogs
-      .filter((u) => u.email.toLowerCase() !== ADMIN_EMAIL && guideTierFromJson(u.workspaceEmoji) === "og")
-      .map((u) => displayName(u.name))
-      .slice(0, 3);
-    return NextResponse.json({ founder: founder ? displayName(founder.name).split(" ")[0] : "Rishaan", og });
+    const tiers = guides.filter((u) => u.email.toLowerCase() !== ADMIN_EMAIL).map((u) => ({ name: u.name, tier: guideTierFromJson(u.workspaceEmoji) }));
+    const og = tiers.filter((u) => u.tier === "og").map((u) => displayName(u.name)).slice(0, 3);
+    const age = Math.max(1, Math.ceil((Date.now() - user.createdAt.getTime()) / DAY));
+    return NextResponse.json({
+      founder: founder ? displayName(founder.name).split(" ")[0] : "Rishaan",
+      og,
+      counts: { rising: tiers.filter((u) => u.tier === "rising").length, guide: tiers.filter((u) => u.tier === "guide").length, og: og.length },
+      path: pathFor(guideTierFromJson(user.workspaceEmoji), { age, days, recent }),
+    });
   } catch (err) {
     return handleApiError(err);
   }

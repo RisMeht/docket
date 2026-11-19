@@ -147,6 +147,10 @@ export const EFFECTS: Record<string, (x: number, y: number) => Shot> = {
   "fx-pastel": (x, y) => ({ particles: fountain(x, y, 24, { colors: ["#fbcfe8", "#bae6fd", "#bbf7d0", "#fde68a", "#ddd6fe"], shape: "bubble", size: [7, 15], speed: [120, 300], spread: 1.3, g: -90, life: [1.3, 1.9] }), rings: [] }),
   // Gold and white starburst with a halo.
   "fx-guide": (x, y) => ({ particles: [...radial(x, y, 30, { speed: [220, 480], colors: ["#fde68a", "#ffffff", "#fbbf24"], shape: "star", size: [6, 11], drag: 2.2 }), ...fountain(x, y, 16, { colors: GOLD, shape: "coin", size: [6, 9], speed: [300, 520] })], rings: [ring(x, y, "#fbbf24", 360, 4, 0.7)], flash: { color: "rgba(251,191,36,0.14)", max: 0.22 } }),
+  // Sky sparks that lift off and rise.
+  "fx-rising": (x, y) => ({ particles: [...fountain(x, y, 34, { colors: ["#e0f2fe", "#7dd3fc", "#38bdf8", "#ffffff"], shape: "star", size: [5, 9], speed: [260, 520], spread: 0.9, g: -120, life: [0.9, 1.4] })], rings: [ring(x, y, "#38bdf8", 300, 3, 0.6)], flash: { color: "rgba(56,189,248,0.12)", max: 0.18 } }),
+  // A crown of gold and violet stars, then a slow halo.
+  "fx-og": (x, y) => ({ particles: [...radial(x, y, 40, { speed: [240, 560], colors: ["#fde68a", "#fbbf24", "#c4b5fd", "#a855f7", "#ffffff"], shape: "star", size: [6, 12], drag: 2.2 }), ...radial(x, y, 4, { speed: [20, 50], colors: ["#a855f7"], shape: "glow", size: [36, 52], life: [0.6, 0.9] })], rings: [ring(x, y, "#fbbf24", 420, 4, 0.75), ring(x, y, "#a855f7", 260, 3, 0.6)], flash: { color: "rgba(168,85,247,0.16)", max: 0.24 } }),
   // A white flash, a huge ring and a storm of light.
   "fx-supernova": (x, y) => ({ particles: [...radial(x, y, 80, { speed: [260, 820], colors: ["#ffffff", "#f0abfc", "#c4b5fd", "#93c5fd"], shape: "streak", size: [2, 4], drag: 2 }), ...radial(x, y, 6, { speed: [30, 80], colors: ["#f0abfc"], shape: "glow", size: [40, 60], life: [0.6, 1] })], rings: [ring(x, y, "#ffffff", 700, 5, 0.8), ring(x, y, "#f0abfc", 420, 3, 0.7)], flash: { color: "rgba(255,255,255,0.35)", max: 0.3 } }),
   // Confetti plus party emoji.

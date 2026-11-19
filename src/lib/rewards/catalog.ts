@@ -63,6 +63,8 @@ export const ICON_STYLES: Record<string, { glyph: string; from: string; to: stri
   "icon-pen": { glyph: "PenLine", from: "#fcd34d", to: "#92400e" },
   "icon-clock": { glyph: "Clock", from: "#a5b4fc", to: "#1e3a8a" },
   "icon-guide": { glyph: "Star", from: "#fcd34d", to: "#b45309" },
+  "icon-rising": { glyph: "Sparkles", from: "#7dd3fc", to: "#0369a1" },
+  "icon-og": { glyph: "Crown", from: "#c4b5fd", to: "#2e1065" },
   "icon-founder": { glyph: "Sparkles", from: "#111827", to: "#000000", art: "gem" },
   "icon-squad": { glyph: "Users", from: "#34d399", to: "#7c3aed" },
   "icon-plusone": { glyph: "Heart", from: "#f9a8d4", to: "#8b5cf6" },
@@ -82,6 +84,8 @@ export const FLAME_SKINS: Record<string, { c: string; b: string; a: string; end:
   "flame-shadow": { c: "#e9d5ff", b: "#6d28d9", a: "#a78bfa", end: "#0f0a1f" },
   "flame-candy": { c: "#fff1f2", b: "#f472b6", a: "#a5f3fc", end: "#7c3aed" },
   "flame-guide": { c: "#ffffff", b: "#fbbf24", a: "#fef3c7", end: "#92400e" },
+  "flame-rising": { c: "#ffffff", b: "#38bdf8", a: "#e0f2fe", end: "#075985" },
+  "flame-og": { c: "#fef3c7", b: "#a855f7", a: "#fbbf24", end: "#2e1065" },
   "flame-cosmic": { c: "#ffffff", b: "#818cf8", a: "#f0abfc", end: "#1e1b4b" },
   "flame-wildfire": { c: "#ffffff", b: "#22d3ee", a: "#f472b6", end: "#7c3aed" },
 };
@@ -100,6 +104,8 @@ export const GLOWS: Record<string, string> = {
   "glow-candy": "radial-gradient(circle at 70% 30%, rgba(244,114,182,0.55), rgba(125,211,252,0.45) 50%, transparent 72%)",
   "glow-gold": "radial-gradient(circle at 70% 30%, rgba(250,204,21,0.6), rgba(217,119,6,0.4) 50%, transparent 72%)",
   "glow-guide": "radial-gradient(circle at 70% 30%, rgba(251,191,36,0.7), rgba(255,255,255,0.35) 40%, rgba(245,158,11,0.3) 60%, transparent 75%)",
+  "glow-rising": "radial-gradient(circle at 70% 30%, rgba(125,211,252,0.7), rgba(255,255,255,0.35) 40%, rgba(14,165,233,0.3) 60%, transparent 75%)",
+  "glow-og": "radial-gradient(circle at 70% 30%, rgba(167,139,250,0.75), rgba(251,191,36,0.35) 42%, rgba(46,16,101,0.35) 62%, transparent 76%)",
 };
 
 export const SCENE_PRICES: Record<string, number> = { cedar: 180, cove: 180, observatory: 220, terrace: 180, lagoon: 180, moonrise: 220, racing: 150, city: 200, synthwave: 200, dragon: 250, space: 250 };
@@ -242,7 +248,20 @@ export const SHOP: ShopItem[] = [
   { id: "fx-guide", kind: "effect", name: "Guide burst", desc: "Gold and white sparks", price: 0, guideOnly: true },
   { id: "sound-fanfare", kind: "sound", name: "Fanfare", desc: "A little trumpet", price: 0, guideOnly: true },
   { id: "title-guide", kind: "title", name: "Docket Guide", desc: "The real deal", price: 0, guideOnly: true },
+  // ---- Rising Guides (and up)
+  { id: "icon-rising", kind: "icon", name: "Rising spark", desc: "For Rising Guides", price: 0, guideOnly: true, guideTier: "rising" },
+  { id: "frame-rising", kind: "frame", name: "Rising ring", desc: "A sky blue ring that turns", price: 0, guideOnly: true, guideTier: "rising" },
+  { id: "flame-rising", kind: "flame", name: "Sky flame", desc: "White and sky blue", price: 0, guideOnly: true, guideTier: "rising" },
+  { id: "glow-rising", kind: "glow", name: "First light", desc: "A clear morning glow", price: 0, guideOnly: true, guideTier: "rising" },
+  { id: "fx-rising", kind: "effect", name: "Liftoff", desc: "Sparks that rise", price: 0, guideOnly: true, guideTier: "rising" },
   { id: "title-rising", kind: "title", name: "Rising Guide", desc: "Off to a strong start", price: 0, guideOnly: true, guideTier: "rising" },
+  // ---- OG Guides only
+  { id: "icon-og", kind: "icon", name: "OG crown", desc: "Only 3 people have this", price: 0, guideOnly: true, guideTier: "og" },
+  { id: "frame-og", kind: "frame", name: "OG halo", desc: "Violet and gold, always turning", price: 0, guideOnly: true, guideTier: "og" },
+  { id: "flame-og", kind: "flame", name: "Royal flame", desc: "Violet with a gold heart", price: 0, guideOnly: true, guideTier: "og" },
+  { id: "glow-og", kind: "glow", name: "Crown light", desc: "Violet and gold", price: 0, guideOnly: true, guideTier: "og" },
+  { id: "fx-og", kind: "effect", name: "Coronation", desc: "A crown of gold and violet stars", price: 0, guideOnly: true, guideTier: "og" },
+  { id: "title-og-guide", kind: "title", name: "OG Guide", desc: "One of three", price: 0, guideOnly: true, guideTier: "og" },
   // ---- Gifts (only the admin can give these)
   { id: "icon-founder", kind: "icon", name: "Founder", desc: "Given by Docket", price: 0, giftOnly: true },
   { id: "frame-crown", kind: "frame", name: "Royal", desc: "Given by Docket", price: 0, giftOnly: true },

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { isAdminEmail, requireAdmin } from "@/lib/admin";
 import { handleApiError } from "@/lib/api-helpers";
-import { guideFromJson, guideSinceFromJson, guideTierFromJson, readPoll, writePoll } from "@/lib/guide";
+import { NOMINATION_REASONS, guideFromJson, guideSinceFromJson, guideTierFromJson, monthKey, readPoll, writePoll } from "@/lib/guide";
 import { guidePicks } from "@/lib/guide-picks";
 import { z } from "zod";
 import { audit } from "@/lib/admin-tables";
@@ -51,6 +51,22 @@ export async function GET() {
       guides.filter((g) => g.tier === "og").length,
     );
     const withReason = (ps: { id: string; score: number; reason: string }[]) => ps.map((p) => ({ ...rows.get(p.id)!, score: Math.round(p.score), reason: p.reason }));
+    // Rising nominations from Guides, this month and last.
+    const months = new Set([monthKey(), monthKey(new Date(Date.now() - 31 * 86400_000))]);
+    const noms = new Map<string, { by: string; reason: string; at: string }[]>();
+    for (const u of users) {
+      const n = guideFromJson(u.workspaceEmoji)?.nominations;
+      if (!n || !months.has(n.month)) continue;
+      for (const x of n.to) {
+        const list = noms.get(x.id) ?? [];
+        list.push({ by: u.name, reason: NOMINATION_REASONS[x.reason] ?? "", at: x.at });
+        noms.set(x.id, list);
+      }
+    }
+    const nominations = [...noms.entries()]
+      .map(([id, by]) => (rows.get(id) ? { ...rows.get(id)!, by } : null))
+      .filter((x): x is NonNullable<typeof x> => !!x && !x.tier)
+      .sort((a, b) => b.by.length - a.by.length);
     const shouts = users
       .map((u) => ({ id: u.id, name: u.name, g: guideFromJson(u.workspaceEmoji) }))
       .filter((x) => x.g?.shout && Date.now() - new Date(x.g.shout.at).getTime() < 8 * 86400_000)
@@ -61,6 +77,7 @@ export async function GET() {
       guides,
       picks: { rising: withReason(picks.rising), guide: withReason(picks.guide), og: withReason(picks.og) },
       ogOpen: picks.ogOpen,
+      nominations,
       shouts,
       poll: poll ? { question: poll.question, options: poll.options, open: poll.open, tally, createdAt: poll.createdAt } : null,
     });

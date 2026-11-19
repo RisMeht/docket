@@ -1,4 +1,5 @@
 import { Suspense, type ReactNode } from "react";
+import { GuideCeremony } from "@/components/rewards/guide-ceremony";
 import { PullToRefresh } from "@/components/pull-to-refresh";
 import { AppRuntime } from "@/components/app-runtime";
 import { redirect } from "next/navigation";
@@ -93,6 +94,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       <MissingWorkTip />
       <AgentLauncher />
       <XpWatcher />
+      <GuideCeremony />
       <RewardsTour />
       <AnnouncementPopup />
       <Broadcasts />

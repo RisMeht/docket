@@ -1,7 +1,7 @@
-import { guideSinceFromJson, guideTierFromJson } from "@/lib/guide";
+import { guideFromJson, guideSinceFromJson, guideTierFromJson } from "@/lib/guide";
 import { lookFromJson } from "@/lib/saved-look";
 import { NextResponse } from "next/server";
-import { getCurrentUser } from "@/lib/auth";
+import { getCurrentUser, getSession } from "@/lib/auth";
 import { isAdminEmail } from "@/lib/admin";
 import { prisma } from "@/lib/prisma";
 import { getHomeContext } from "@/lib/workspace-access";
@@ -46,6 +46,10 @@ export async function GET() {
       isGuide: guideSinceFromJson(user.workspaceEmoji) !== null,
       guideSince: guideSinceFromJson(user.workspaceEmoji),
       guideTier: guideTierFromJson(user.workspaceEmoji),
+      guideCelebrate: await (async () => {
+        const g = guideFromJson(user.workspaceEmoji);
+        return !!g && g.celebrated !== guideTierFromJson(user.workspaceEmoji) && !(await getSession())?.via;
+      })(),
       emailVerified: user.emailVerified,
       emailNotificationsEnabled: user.emailNotificationsEnabled,
       weeklySummaryEnabled: user.weeklySummaryEnabled,

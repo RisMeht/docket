@@ -30,8 +30,8 @@ export function guideTierFromJson(raw: string | null | undefined): GuideTier | n
   return g && typeof g.since === "string" ? asTier(g.tier) : null;
 }
 
-/** Gift items OG Guides get on top of the whole Guide shelf. */
-export const OG_GIFTS = ["title-og", "frame-crown", "flame-cosmic"];
+/** The old OG gift, kept for OGs on top of the OG set. */
+export const OG_GIFTS = ["title-og"];
 
 /** Make someone a Guide at a tier, move them to another tier, or (null)
  * take Guide away. Items they were given stay theirs. */
@@ -85,6 +85,12 @@ export type GuideData = {
   since: string;
   tier?: GuideTier;
   tierSince?: string;
+  /** The last tier they saw the celebration for. */
+  celebrated?: GuideTier;
+  chest?: { week: string };
+  chests?: number;
+  nominations?: { month: string; to: { id: string; reason: number; at: string }[] };
+  nominatedTotal?: number;
   stipendWeek?: string;
   kudos?: { week: string; to: string[] };
   shout?: { week: string; text: string; at: string };
@@ -102,6 +108,8 @@ export const isoWeek = (d = new Date()) => {
   x.setUTCDate(x.getUTCDate() - day);
   return x.toISOString().slice(0, 10);
 };
+
+export const monthKey = (d = new Date()) => d.toISOString().slice(0, 7);
 
 export async function updateGuide(userId: string, fn: (g: GuideData) => GuideData): Promise<GuideData | null> {
   const u = await prisma.user.findUnique({ where: { id: userId }, select: { workspaceEmoji: true } });
