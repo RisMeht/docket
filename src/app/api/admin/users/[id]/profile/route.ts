@@ -1,4 +1,4 @@
-import { guideSinceFromJson } from "@/lib/guide";
+import { guideSinceFromJson, guideTierFromJson } from "@/lib/guide";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/admin";
@@ -88,6 +88,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
         scene: appearance.scene ?? null,
         canvasReadOnly: readOnlyFromJson(u.workspaceEmoji),
         guideSince: guideSinceFromJson(u.workspaceEmoji),
+        guideTier: guideTierFromJson(u.workspaceEmoji),
       },
       setup: {
         canvas: u.canvasConnection,

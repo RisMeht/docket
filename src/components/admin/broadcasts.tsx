@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import useSWR from "swr";
 import { toast } from "sonner";
 import { AnimatePresence, motion } from "framer-motion";
-import { Megaphone, AlertTriangle, LayoutDashboard, Trash2, Copy, Sparkles, Bug, Palmtree, UserPlus, Wrench, PartyPopper, Lightbulb, Send, Clock, Users, Star } from "@/components/icons";
+import { Megaphone, AlertTriangle, LayoutDashboard, Trash2, Copy, Sparkles, Bug, Palmtree, UserPlus, Wrench, PartyPopper, Lightbulb, Send, Clock, Users, Star, Gift } from "@/components/icons";
 import { ReviewCard } from "@/components/review-card";
 import { fetcher } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -15,7 +15,7 @@ import { CTA_ACTIONS, CTA_PAGES } from "@/lib/cta-actions";
 import { RELEASES } from "@/lib/changelog";
 import { useMe } from "@/lib/hooks";
 
-type Kind = "popup" | "banner" | "urgent" | "review";
+type Kind = "popup" | "banner" | "urgent" | "review" | "invite";
 type Row = BroadcastItem & { audience: string; startsAt: string; endsAt: string | null; createdAt: string; status: "live" | "scheduled" | "expired" | "ended"; reach: number; seen: number; dismissed: number; clicked: number };
 
 const AUDIENCES = [
@@ -33,6 +33,7 @@ const KINDS = [
   { id: "banner", label: "Banner", hint: "A strip under the top bar", icon: LayoutDashboard },
   { id: "urgent", label: "Urgent", hint: "Red, can't be closed", icon: AlertTriangle },
   { id: "review", label: "Review", hint: "Stars and a comment", icon: Star },
+  { id: "invite", label: "Invite push", hint: "Leaderboard and thanks", icon: Gift },
 ] as const;
 
 type Template = { id: string; label: string; hint: string; icon: typeof Megaphone; kind: Kind; title: string; body: string; ctaLabel: string; cta: string; audience: string; push?: boolean };
@@ -45,7 +46,7 @@ const TEMPLATES: Template[] = [
   { id: "fix", label: "Fix your sync", hint: "Canvas sync is broken", icon: Wrench, kind: "banner", title: "Your Canvas connection needs a refresh", body: "Your assignments may be out of date. It takes a minute to fix.", ctaLabel: "Fix it", cta: "/settings?tab=connections", audience: "canvas_stale" },
   { id: "back", label: "Welcome back", hint: "For quiet students", icon: PartyPopper, kind: "popup", title: "Good to see you again", body: "A lot has improved while you were away. Take a look.", ctaLabel: "See what's new", cta: "docket:updates", audience: "dormant14" },
   { id: "feedback", label: "Ask for feedback", hint: "Opens the bug form", icon: Bug, kind: "banner", title: "Something bugging you? Tell me", body: "Bugs, ideas, anything. It goes straight to me.", ctaLabel: "Send feedback", cta: "docket:bug", audience: "active7" },
-  { id: "invite", label: "Invite friends", hint: "Launch the referral program", icon: UserPlus, kind: "popup", title: "Bring a friend, get 300 gems each", body: "Share your invite link. When a friend joins, connects Canvas and uses Docket for 3 days, you both get 300 gems. Invite more to unlock Recruiter, Squad, the Ambassador frame, the Wildfire flame and Party mode, which nobody can buy.", ctaLabel: "Get my invite link", cta: "/invite", audience: "all", push: true },
+  { id: "invite", label: "Invite push", hint: "Double gems weekend", icon: Gift, kind: "invite", title: "Double gems on every invite this weekend", body: "Bring a friend to Docket and you both get 600 gems instead of 300. 3 friends makes you an Ambassador, and the top 3 inviters this month win prizes.", ctaLabel: "Invite friends", cta: "/invite", audience: "all", push: true },
   { id: "maintenance", label: "Maintenance", hint: "Urgent heads-up", icon: Palmtree, kind: "urgent", title: "Docket will be down briefly tonight", body: "A short update at 11 pm. Your work is safe.", ctaLabel: "", cta: "", audience: "all", push: true },
 ];
 
@@ -103,6 +104,7 @@ export function BroadcastsSection({ preset }: { preset: string[] | null }) {
   const [customStart, setCustomStart] = useState("");
   const [duration, setDuration] = useState<(typeof DURATIONS)[number]["id"]>("1d");
   const [push, setPush] = useState(false);
+  const [multiplier, setMultiplier] = useState(2);
   const [sending, setSending] = useState(false);
   const [device, setDevice] = useState<"desktop" | "phone">("desktop");
   const [activeTemplate, setActiveTemplate] = useState<string | null>(null);
@@ -164,10 +166,9 @@ export function BroadcastsSection({ preset }: { preset: string[] | null }) {
       const found = TEMPLATES.find((x) => x.id === t);
       if (found) setTimeout(() => applyTemplate(found), 0);
     } catch {}
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const preview: BroadcastItem = { id: "preview", kind, title: title || "Your headline", body: body || (kind === "popup" ? "What you want them to know, in a sentence or two." : ""), ctaLabel: hasCta ? ctaLabel : null, ctaUrl: hasCta ? ctaUrl : null, dismissible: kind !== "urgent" };
+  const preview: BroadcastItem = { id: "preview", kind, title: title || "Your headline", body: body || (kind === "popup" ? "What you want them to know, in a sentence or two." : ""), ctaLabel: kind === "invite" ? ctaLabel || "Invite friends" : hasCta ? ctaLabel : null, ctaUrl: kind === "invite" ? "/invite" : hasCta ? ctaUrl : null, dismissible: kind !== "urgent", endsAt };
 
   async function publish(onlyMe = false) {
     if (kind === "urgent" && !endsAt) return toast.error("Urgent notices need an end, since students can't close them");
@@ -180,12 +181,13 @@ export function BroadcastsSection({ preset }: { preset: string[] | null }) {
         kind,
         title,
         body,
-        ctaLabel: hasCta && kind !== "review" ? ctaLabel : null,
-        ctaUrl: hasCta && kind !== "review" ? ctaUrl : null,
+        ctaLabel: kind === "invite" ? ctaLabel || "Invite friends" : hasCta && kind !== "review" ? ctaLabel : null,
+        ctaUrl: kind === "invite" ? "/invite" : hasCta && kind !== "review" ? ctaUrl : null,
         audience: onlyMe ? `users:${me!.user!.id}` : aud === "picked" ? `users:${picked.join(",")}` : aud,
         startsAt: !onlyMe && startsAt ? startsAt : undefined,
         endsAt: onlyMe ? new Date(nowMs() + 10 * 60_000) : endFrom(startsAt?.getTime() ?? nowMs()),
         push: onlyMe ? false : push,
+        multiplier: kind === "invite" && !onlyMe ? multiplier : undefined,
       }),
     });
     setSending(false);
@@ -213,7 +215,7 @@ export function BroadcastsSection({ preset }: { preset: string[] | null }) {
   const canSend = !!title.trim() && !(aud === "picked" && !picked.length) && !sending;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex min-w-0 flex-col gap-6">
       {live.length > 0 && (
         <div className="flex flex-wrap items-center gap-3 rounded-[18px] border border-success/25 bg-success/8 px-4 py-3">
           <span className="relative flex size-2.5">
@@ -229,7 +231,7 @@ export function BroadcastsSection({ preset }: { preset: string[] | null }) {
         </div>
       )}
 
-      <section>
+      <section className="min-w-0">
         <p className="mb-2.5 text-[12px] font-semibold text-foreground-subtle">Start from a template</p>
         <div className="-mx-1 flex gap-2.5 overflow-x-auto px-1 pb-1.5 [scrollbar-width:none]">
           {TEMPLATES.map((t) => (
@@ -253,10 +255,10 @@ export function BroadcastsSection({ preset }: { preset: string[] | null }) {
         </div>
       </section>
 
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-        <div className="flex flex-col gap-4">
+      <div className="grid min-w-0 grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+        <div className="flex min-w-0 flex-col gap-4">
           <Card title="1 · Format">
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
               {KINDS.map((k) => (
                 <button
                   key={k.id}
@@ -284,18 +286,32 @@ export function BroadcastsSection({ preset }: { preset: string[] | null }) {
             </div>
           </Card>
 
-          {kind !== "review" && (
+          {kind === "invite" && (
+            <Card title="3 · Gems boost">
+              <p className="mb-3 text-[13px] text-foreground-muted">Every friend who goes all in while this is up pays both people this much. It ends when the pop-up ends.</p>
+              <div className="flex flex-wrap gap-2">
+                {[1, 2, 3].map((m) => (
+                  <button key={m} onClick={() => setMultiplier(m)} className={cn("rounded-full px-4 py-2 text-[13px] font-semibold transition-colors", multiplier === m ? "bg-foreground text-background" : "bg-overlay-hover text-foreground-muted hover:text-foreground")}>
+                    {m === 1 ? "No boost (300)" : `${m}x (${300 * m} gems each)`}
+                  </button>
+                ))}
+              </div>
+              <p className="mt-3 text-[12px] text-foreground-subtle">The pop-up shows this month&apos;s top inviters with a thank-you, live.</p>
+            </Card>
+          )}
+
+          {kind !== "review" && kind !== "invite" && (
           <Card title="3 · Button" action={<span className="text-[12px] text-foreground-subtle">optional</span>}>
             <div className="flex flex-col gap-2.5">
-              <input value={ctaLabel} onChange={(e) => setCtaLabel(e.target.value)} maxLength={40} placeholder="Button label, e.g. Ask the assistant" className="glass-field h-10 rounded-[12px] px-3 text-[13px] outline-none" />
-              <div className="grid grid-cols-[1fr_1.5fr] gap-2">
-                <select value={ctaKind} onChange={(e) => setCtaKind(e.target.value as "action" | "page" | "link")} className="glass-field h-10 rounded-[12px] px-3 text-[13px] outline-none">
+              <input value={ctaLabel} onChange={(e) => setCtaLabel(e.target.value)} maxLength={40} placeholder="Button label, e.g. Ask the assistant" className="glass-field h-10 w-full min-w-0 rounded-[12px] px-3 text-[13px] outline-none" />
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1.5fr]">
+                <select value={ctaKind} onChange={(e) => setCtaKind(e.target.value as "action" | "page" | "link")} className="glass-field h-10 w-full min-w-0 rounded-[12px] px-3 text-[13px] outline-none">
                   <option value="action">Does something in the app</option>
                   <option value="page">Opens a page</option>
                   <option value="link">Opens a link</option>
                 </select>
                 {ctaKind === "action" ? (
-                  <select value={ctaAction} onChange={(e) => setCtaAction(e.target.value)} className="glass-field h-10 rounded-[12px] px-3 text-[13px] outline-none">
+                  <select value={ctaAction} onChange={(e) => setCtaAction(e.target.value)} className="glass-field h-10 w-full min-w-0 rounded-[12px] px-3 text-[13px] outline-none">
                     {CTA_ACTIONS.map((x) => (
                       <option key={x.id} value={x.id}>
                         {x.label}
@@ -303,7 +319,7 @@ export function BroadcastsSection({ preset }: { preset: string[] | null }) {
                     ))}
                   </select>
                 ) : ctaKind === "page" ? (
-                  <select value={ctaPage} onChange={(e) => setCtaPage(e.target.value)} className="glass-field h-10 rounded-[12px] px-3 text-[13px] outline-none">
+                  <select value={ctaPage} onChange={(e) => setCtaPage(e.target.value)} className="glass-field h-10 w-full min-w-0 rounded-[12px] px-3 text-[13px] outline-none">
                     {[...CTA_PAGES, { id: "/settings?tab=connections", label: "Settings · Connections" }].map((p) => (
                       <option key={p.id} value={p.id}>
                         {p.label}
@@ -311,7 +327,7 @@ export function BroadcastsSection({ preset }: { preset: string[] | null }) {
                     ))}
                   </select>
                 ) : (
-                  <input value={ctaLink} onChange={(e) => setCtaLink(e.target.value)} placeholder="https://…" className="glass-field h-10 rounded-[12px] px-3 text-[13px] outline-none" />
+                  <input value={ctaLink} onChange={(e) => setCtaLink(e.target.value)} placeholder="https://…" className="glass-field h-10 w-full min-w-0 rounded-[12px] px-3 text-[13px] outline-none" />
                 )}
               </div>
             </div>
@@ -413,13 +429,13 @@ export function BroadcastsSection({ preset }: { preset: string[] | null }) {
             }
           >
             <div className="admin-preview relative flex min-h-[380px] items-center justify-center overflow-hidden rounded-[18px] p-4">
-              <motion.div layout transition={{ type: "spring", stiffness: 380, damping: 36 }} className={cn("relative flex flex-col gap-3 overflow-hidden rounded-[20px] bg-background/70 p-3 shadow-[var(--shadow-md)]", device === "phone" ? "h-[440px] w-[250px]" : "min-h-[340px] w-full")}>
-                {kind === "popup" || kind === "review" ? (
+              <motion.div layout transition={{ type: "spring", stiffness: 380, damping: 36 }} className={cn("relative flex flex-col gap-3 overflow-hidden rounded-[20px] bg-background/70 p-3 shadow-[var(--shadow-md)]", device === "phone" ? "h-[560px] w-[270px]" : kind === "popup" || kind === "review" || kind === "invite" ? "min-h-[600px] w-full" : "min-h-[340px] w-full")}>
+                {kind === "popup" || kind === "review" || kind === "invite" ? (
                   <>
                     <div className="h-8 rounded-[10px] bg-surface/80" />
                     <div className="h-14 rounded-[14px] bg-surface/60" />
                     <div className="absolute inset-0 flex items-center justify-center bg-black/25 p-4">
-                      <div className="w-full max-w-[290px] rounded-[24px] bg-surface p-5 shadow-2xl">
+                      <div className="max-h-full w-full max-w-[300px] overflow-y-auto rounded-[24px] bg-surface p-3.5 shadow-2xl">
                         {kind === "review" ? <ReviewCard title={preview.title} body={body} onClose={() => {}} /> : <PopupCard b={preview} onClose={() => {}} />}
                       </div>
                     </div>

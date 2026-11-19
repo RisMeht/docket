@@ -4,7 +4,8 @@ import { z } from "zod";
 import { requireUser, handleApiError } from "@/lib/api-helpers";
 import { ADMIN_EMAIL } from "@/lib/admin";
 import { prisma } from "@/lib/prisma";
-import { guideSinceFromJson } from "@/lib/guide";
+import { TIERS, guideTierFromJson } from "@/lib/guide";
+import { hasPush, sendPush } from "@/lib/push";
 
 const reportSchema = z.object({
   message: z.string().trim().min(1).max(2000),
@@ -19,7 +20,8 @@ export async function POST(request: NextRequest) {
     if (!limit.ok) return tooMany(limit.retryAfter, "Thanks for all the reports! Try again in a bit.");
     const body = reportSchema.parse(await request.json());
 
-    const guide = guideSinceFromJson(user.workspaceEmoji) !== null;
+    const tier = guideTierFromJson(user.workspaceEmoji);
+    const guide = tier !== null;
     const kind = body.kind === "idea" ? "Idea" : "Bug report";
     const message = guide ? `[Guide] ${body.kind === "idea" ? "[Idea] " : ""}${body.message}` : body.kind === "idea" ? `[Idea] ${body.message}` : body.message;
     const report = await prisma.bugReport.create({
@@ -31,10 +33,12 @@ export async function POST(request: NextRequest) {
       await prisma.adminNotification.create({
         data: {
           userId: admin.id,
-          title: `${guide ? "Guide " : ""}${kind.toLowerCase()} from ${user.name}`,
+          title: `${tier ? `${TIERS[tier].name} ` : ""}${kind.toLowerCase()} from ${user.name}`,
           body: body.pageUrl ? `${body.message}\n\n(from ${body.pageUrl})` : body.message,
         },
       });
+      // OG Guides have a direct line: their ideas also buzz the admin's phone.
+      if (tier === "og" && (await hasPush(admin.id))) await sendPush(admin.id, { title: `OG ${kind.toLowerCase()} from ${user.name}`, body: body.message.slice(0, 140), url: "/admin?s=feedback", tag: "og-idea" }).catch(() => {});
     }
 
     return NextResponse.json({ id: report.id, ok: true }, { status: 201 });

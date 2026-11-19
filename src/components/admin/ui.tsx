@@ -106,13 +106,19 @@ export function Chip({ children, tone = "neutral", className }: { children: Reac
   return <span className={cn("inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold", tones[tone], className)}>{children}</span>;
 }
 
-export function Card({ title, action, children, className }: { title?: ReactNode; action?: ReactNode; children: ReactNode; className?: string }) {
+/** A white card with a hairline border. Title, an optional one-line
+ * subtitle and icon, and anything on the right. */
+export function Card({ title, sub, icon, action, children, className }: { title?: ReactNode; sub?: ReactNode; icon?: ReactNode; action?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={cn("admin-card rounded-[20px] border border-border/70 bg-surface p-4 shadow-[var(--shadow-sm)] sm:p-5", className)}>
+    <section className={cn("admin-card min-w-0 rounded-[22px] p-4 sm:p-5", className)}>
       {(title || action) && (
-        <header className="mb-3 flex items-center gap-2">
-          {title && <h3 className="text-[13px] font-semibold text-foreground">{title}</h3>}
-          {action && <div className="ml-auto">{action}</div>}
+        <header className="mb-4 flex items-start gap-2.5">
+          {icon && <span className="grid size-8 shrink-0 place-items-center rounded-[10px] bg-accent-soft text-accent">{icon}</span>}
+          <div className="min-w-0 flex-1">
+            {title && <h3 className="text-[14px] font-semibold leading-tight tracking-tight text-foreground">{title}</h3>}
+            {sub && <p className="mt-0.5 text-[12px] leading-snug text-foreground-muted">{sub}</p>}
+          </div>
+          {action && <div className="shrink-0">{action}</div>}
         </header>
       )}
       {children}
@@ -142,18 +148,24 @@ export function Sparkline({ values, className, color = "var(--accent)" }: { valu
   );
 }
 
+/** One number with its label. The trend chip says "vs last week" in words
+ * and hides itself when there's too little to compare. */
 export function Kpi({ label, value, sub, trend, spark, tone }: { label: string; value: ReactNode; sub?: ReactNode; trend?: number | null; spark?: number[]; tone?: string }) {
+  const showTrend = trend != null && trend !== 0 && trend > -100 && Math.abs(trend) < 1000;
   return (
-    <div className="admin-card flex min-w-0 flex-col gap-1 rounded-[18px] border border-border/70 bg-surface p-4 shadow-[var(--shadow-sm)]">
-      <span className="text-[12px] font-semibold text-foreground-subtle">{label}</span>
-      <div className="flex items-baseline gap-2">
-        <span className="text-[30px] font-semibold leading-none tracking-tight tabular-nums text-foreground" style={tone ? { color: tone } : undefined}>
-          {value}
-        </span>
-        {trend != null && trend !== 0 && <span className={cn("text-[12px] font-semibold tabular-nums", trend > 0 ? "text-success" : "text-danger")}>{trend > 0 ? "▲" : "▼"} {Math.abs(trend)}%</span>}
+    <div className="admin-card flex min-w-0 flex-col gap-1.5 rounded-[20px] p-4">
+      <div className="flex items-center justify-between gap-2">
+        <span className="truncate text-[12px] font-semibold text-foreground-muted">{label}</span>
+        {showTrend && (
+          <span title="Compared with the week before" className={cn("shrink-0 rounded-full px-1.5 py-0.5 text-[11px] font-semibold tabular-nums", trend! > 0 ? "bg-success/12 text-success" : "bg-danger/10 text-danger")}>
+            {trend! > 0 ? "+" : "-"}
+            {Math.abs(trend!)}% wk
+          </span>
+        )}
       </div>
-      {sub && <span className="text-[12px] text-foreground-muted">{sub}</span>}
-      {spark && <Sparkline values={spark} className="mt-1" color={tone} />}
+      <span className="text-[30px] font-semibold leading-none tracking-tight tabular-nums text-foreground">{value}</span>
+      {sub && <span className="text-[12px] leading-snug text-foreground-muted">{sub}</span>}
+      {spark && <Sparkline values={spark} className="mt-1" color={tone ?? "var(--accent)"} />}
     </div>
   );
 }
@@ -200,7 +212,7 @@ export function Bars({ values, labels, color = "var(--accent)", height = 120 }: 
     <div className="flex items-end gap-[3px]" style={{ height }}>
       {values.map((v, i) => (
         <div key={i} className="group relative flex h-full flex-1 items-end">
-          <div className="w-full rounded-t-[4px] transition-[filter] group-hover:brightness-110" style={{ height: `${Math.max(2, (v / max) * 100)}%`, background: color, opacity: i === values.length - 1 ? 1 : 0.55 }} />
+          <div className="w-full rounded-[5px] transition-[filter,opacity] group-hover:opacity-100 group-hover:brightness-110" style={{ height: `${Math.max(3, (v / max) * 100)}%`, background: color, opacity: i === values.length - 1 ? 1 : 0.45 }} />
           <span className="pointer-events-none absolute -top-7 left-1/2 z-10 hidden -translate-x-1/2 whitespace-nowrap rounded-md bg-foreground px-1.5 py-0.5 text-[11px] font-semibold text-background group-hover:block">
             {labels?.[i] ? `${labels[i]}: ` : ""}
             {v}
@@ -212,7 +224,7 @@ export function Bars({ values, labels, color = "var(--accent)", height = 120 }: 
 }
 
 export function Empty({ children }: { children: ReactNode }) {
-  return <p className="rounded-[14px] border border-dashed border-border px-4 py-6 text-center text-[13px] text-foreground-muted">{children}</p>;
+  return <p className="rounded-[16px] bg-overlay-hover/70 px-4 py-6 text-center text-[13px] leading-snug text-foreground-muted">{children}</p>;
 }
 
 export function Segmented<T extends string>({ value, options, onChange }: { value: T; options: { id: T; label: string }[]; onChange: (v: T) => void }) {

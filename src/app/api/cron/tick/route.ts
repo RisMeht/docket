@@ -5,7 +5,7 @@ import { syncCanvasAssignmentsLight } from "@/lib/canvas/sync";
 import { classifyAssignment } from "@/lib/status";
 import { isPushConfigured, sendPush } from "@/lib/push";
 import { syncLeagueMembers } from "@/lib/rewards/league";
-import { settleReferrals } from "@/lib/referral";
+import { settleMonthly, settleReferrals } from "@/lib/referral";
 
 export const maxDuration = 300;
 
@@ -27,6 +27,7 @@ export async function GET(request: NextRequest) {
   // The league fills itself in (and rolls over on Mondays) whether or not anyone opens Docket or push is set up.
   await syncLeagueMembers({ force: true }).catch(() => 0);
   await settleReferrals().catch(() => 0);
+  await settleMonthly().catch(() => null);
   if (!isPushConfigured()) return NextResponse.json({ skipped: "push not configured" });
 
   const subs = await prisma.pushSubscription.findMany({ select: { userId: true }, distinct: ["userId"] });

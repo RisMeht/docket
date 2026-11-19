@@ -2,9 +2,8 @@
 
 import { useLastDefined } from "@/lib/use-last-defined";
 import useSWR from "swr";
-import { Megaphone } from "@/components/icons";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { PopupCard } from "@/components/broadcasts";
 import { fetcher } from "@/lib/types";
 
 interface Announcement {
@@ -13,6 +12,7 @@ interface Announcement {
   body: string;
 }
 
+/** The site announcement (Admin > Site), in the same window as pop-ups. */
 export function AnnouncementPopup() {
   const { data, mutate } = useSWR<{ announcement: Announcement | null }>("/api/announcement", fetcher);
   const announcement = data?.announcement ?? null;
@@ -20,31 +20,18 @@ export function AnnouncementPopup() {
 
   async function dismiss() {
     if (!announcement) return;
+    mutate({ announcement: null }, { revalidate: false });
     await fetch("/api/announcement", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ announcementId: announcement.id }),
-    });
-    mutate({ announcement: null }, { revalidate: false });
+    }).catch(() => {});
   }
 
   return (
-    <Dialog open={!!announcement} onOpenChange={(v) => !v && dismiss()}>
-      <DialogContent className="max-w-md">
-        {shown && (
-          <>
-            <DialogHeader>
-              <div className="flex size-9 items-center justify-center">
-                <Megaphone className="size-4 text-accent" />
-              </div>
-              <DialogTitle className="pt-2">{shown.title}</DialogTitle>
-            </DialogHeader>
-            <p className="whitespace-pre-wrap break-words text-[14px] leading-relaxed text-foreground-muted">{shown.body}</p>
-            <Button className="mt-5 w-full" onClick={dismiss}>
-              Got it
-            </Button>
-          </>
-        )}
+    <Dialog open={!!announcement} onOpenChange={(v) => !v && void dismiss()}>
+      <DialogContent className="max-w-[400px] p-4 sm:p-5">
+        {shown && <PopupCard b={{ id: `ann-${shown.id}`, kind: "popup", title: shown.title, body: shown.body, ctaLabel: null, ctaUrl: null, dismissible: true }} onClose={() => void dismiss()} Title={DialogTitle} />}
       </DialogContent>
     </Dialog>
   );

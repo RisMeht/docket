@@ -1,4 +1,7 @@
 import { prisma } from "@/lib/prisma";
+import { asTier, tierRank, TIERS, type GuideTier } from "@/lib/guide-tiers";
+
+export * from "@/lib/guide-tiers";
 
 /*
  * Docket Guides: loyal students the admin trusts. A Guide gets a mark on
@@ -21,33 +24,52 @@ export function guideSinceFromJson(raw: string | null | undefined): string | nul
   return g && typeof g.since === "string" ? g.since : null;
 }
 
-export async function setGuide(userId: string, on: boolean): Promise<void> {
+/** The account's Guide tier, or null when they aren't a Guide. */
+export function guideTierFromJson(raw: string | null | undefined): GuideTier | null {
+  const g = readJson(raw).guide as { since?: unknown; tier?: unknown } | undefined;
+  return g && typeof g.since === "string" ? asTier(g.tier) : null;
+}
+
+/** The old OG gift, kept for OGs on top of the OG set. */
+export const OG_GIFTS = ["title-og"];
+
+/** Make someone a Guide at a tier, move them to another tier, or (null)
+ * take Guide away. Items they were given stay theirs. */
+export async function setGuide(userId: string, tier: GuideTier | boolean | null): Promise<void> {
+  const t: GuideTier | null = tier === true ? "guide" : tier === false ? null : tier;
   const u = await prisma.user.findUnique({ where: { id: userId }, select: { workspaceEmoji: true } });
   const raw = readJson(u?.workspaceEmoji);
-  if (on) raw.guide = { since: guideSinceFromJson(u?.workspaceEmoji) ?? new Date().toISOString() };
-  else delete raw.guide;
+  const prev = guideFromJson(u?.workspaceEmoji);
+  if (t) {
+    const now = new Date().toISOString();
+    const prevTier = prev ? asTier(prev.tier) : null;
+    raw.guide = { ...(prev ?? {}), since: prev?.since ?? now, tier: t, tierSince: prevTier === t ? (prev?.tierSince ?? prev?.since ?? now) : now };
+  } else delete raw.guide;
   await prisma.user.update({ where: { id: userId }, data: { workspaceEmoji: Object.keys(raw).length ? JSON.stringify(raw) : null } });
-  if (on) {
-    // New Guides get the whole Guide set in their locker straight away.
+  if (t) {
+    // Their tier's whole set goes in the locker straight away.
     // Imported here because the rewards server imports this file.
     const [{ grantItem }, { SHOP }] = await Promise.all([import("@/lib/rewards/server"), import("@/lib/rewards/catalog")]);
-    for (const i of SHOP.filter((x) => x.guideOnly)) await grantItem(userId, i.id);
+    const ids = SHOP.filter((x) => x.guideOnly && tierRank(x.guideTier ?? "guide") <= tierRank(t)).map((x) => x.id);
+    if (t === "og") ids.push(...OG_GIFTS);
+    for (const id of ids) await grantItem(userId, id);
   }
 }
 
 /* ------------------------------------------------------------ Guide powers
    Everything a Guide can do is small, capped per week, and checked here on
    the server, so it can't be farmed:
+   How big each power is depends on the tier (see guide-tiers.ts).
    - a weekly gem stipend (once per week),
-   - kudos: up to 3 a week, each +15 gems to someone in your own league group
+   - kudos: a few a week, each +15 gems to someone in your own league group
      (never yourself, never the same person twice in a week, preset messages
      only),
    - a league shout: one short line a week on your group's board, filtered,
-     and the admin can remove it,
-   - a vote in the Guide Council poll. */
+     and the admin can remove it (not for Rising Guides),
+   - a vote in the Guide Council poll (not for Rising Guides). */
 
-export const GUIDE_STIPEND = 40;
-export const KUDOS_PER_WEEK = 3;
+export const GUIDE_STIPEND = TIERS.guide.stipend;
+export const KUDOS_PER_WEEK = TIERS.guide.kudos;
 export const KUDOS_GEMS = 15;
 export const SHOUT_MAX = 90;
 export const KUDOS_MESSAGES = [
@@ -61,6 +83,14 @@ export const KUDOS_MESSAGES = [
 
 export type GuideData = {
   since: string;
+  tier?: GuideTier;
+  tierSince?: string;
+  /** The last tier they saw the celebration for. */
+  celebrated?: GuideTier;
+  chest?: { week: string };
+  chests?: number;
+  nominations?: { month: string; to: { id: string; reason: number; at: string }[] };
+  nominatedTotal?: number;
   stipendWeek?: string;
   kudos?: { week: string; to: string[] };
   shout?: { week: string; text: string; at: string };
@@ -78,6 +108,8 @@ export const isoWeek = (d = new Date()) => {
   x.setUTCDate(x.getUTCDate() - day);
   return x.toISOString().slice(0, 10);
 };
+
+export const monthKey = (d = new Date()) => d.toISOString().slice(0, 7);
 
 export async function updateGuide(userId: string, fn: (g: GuideData) => GuideData): Promise<GuideData | null> {
   const u = await prisma.user.findUnique({ where: { id: userId }, select: { workspaceEmoji: true } });

@@ -8,7 +8,8 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { toast } from "sonner";
 import { DocketMark, DocketWordmark } from "@/components/logo";
-import { Star, UserPlus, Search, Plus, RefreshCw, LogOut, Settings, Bug, Palette, Sun, Moon, ShieldCheck, Keyboard } from "@/components/icons";
+import { UserPlus, Search, Plus, RefreshCw, LogOut, Settings, Bug, Palette, Sun, Moon, ShieldCheck, Keyboard } from "@/components/icons";
+import { GuideMark, GuideTag, TIER_LOOK } from "@/components/rewards/guide-mark";
 import { Button } from "@/components/ui/button";
 import { RewardAvatar } from "@/components/rewards/parts";
 import { Flame, Gem } from "@/components/rewards/art";
@@ -365,18 +366,15 @@ export function TopBar() {
             <DropdownMenuTrigger asChild>
               <button className="relative ml-1" data-tour="themes" aria-label="Your account">
                 <RewardAvatar initials={initials} icon={rewards.enabled ? rewards.equipped.icon : null} frame={rewards.enabled ? rewards.equipped.frame : null} />
-                {me?.user?.isGuide && (
-                  <span title="Docket Guide" className="absolute -bottom-0.5 -right-0.5 flex size-4 items-center justify-center rounded-full bg-amber-600 text-white shadow-[0_0_0_2px_var(--surface)]">
-                    <Star className="size-2.5" weight="bold" />
-                  </span>
-                )}
+                {me?.user?.isGuide && <GuideMark tier={me.user.guideTier ?? "guide"} />}
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-64">
               <DropdownMenuLabel className="flex flex-col gap-0.5 normal-case">
                 <span className="flex items-center gap-1.5 text-[13px] font-medium text-foreground">
                   {me?.user?.name}
-                  {me?.user?.isGuide && <span className="rounded-full bg-amber-100 px-1.5 py-px text-[12px] font-semibold text-amber-900 dark:bg-amber-400/20 dark:text-amber-200">Guide</span>}
+                  {me?.user?.isGuide && <GuideTag tier={me.user.guideTier ?? "guide"} />}
+                  {me?.user?.ambassador && <span className="rounded-full bg-rose-100 px-1.5 py-px text-[12px] font-semibold text-rose-900 dark:bg-rose-400/20 dark:text-rose-200">{me.user.ambassador}</span>}
                 </span>
                 <span className="text-[12px] font-normal text-foreground-subtle">{me?.user?.email}</span>
               </DropdownMenuLabel>
@@ -406,7 +404,11 @@ export function TopBar() {
               </DropdownMenuItem>
               {me?.user?.isGuide && (
                 <DropdownMenuItem onClick={() => router.push("/guide")}>
-                  <Star className="size-3.5 text-amber-600 dark:text-amber-300" weight="bold" /> Guide dashboard
+                  {(() => {
+                    const look = TIER_LOOK[me.user.guideTier ?? "guide"];
+                    return <look.Icon className={cn("size-3.5", look.text)} weight="bold" />;
+                  })()}{" "}
+                  Guide dashboard
                 </DropdownMenuItem>
               )}
               {me?.user?.isAdmin && (

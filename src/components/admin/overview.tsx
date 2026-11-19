@@ -1,14 +1,17 @@
 "use client";
 
-import { AlertTriangle, Bug, KeyRound, Mail, Megaphone, MessagesSquare, Sparkles, Zap } from "@/components/icons";
+import { AlertTriangle, Bug, Gift, KeyRound, MessagesSquare, Sparkles, Zap } from "@/components/icons";
 import { RELEASES, VERSION } from "@/lib/changelog";
 import { IntentLink as Link } from "@/components/ui/intent-link";
 import { Bars, Card, Chip, Dot, Empty, Initials, Kpi, pageName, timeAgo } from "@/components/admin/ui";
 import { useAnalytics, useOverview } from "@/components/admin/data";
+import { useMe } from "@/lib/hooks";
+import { DateTime } from "luxon";
 import useSWR from "swr";
 import { fetcher } from "@/lib/types";
 
 export function OverviewSection({ openUser, go }: { openUser: (id: string) => void; go: (section: string) => void }) {
+  const { data: me } = useMe();
   const { data } = useAnalytics();
   const { data: ov } = useOverview();
   if (!data) return <Skeleton />;
@@ -23,101 +26,61 @@ export function OverviewSection({ openUser, go }: { openUser: (id: string) => vo
   const attentionCount = (att?.syncErrors.length ?? 0) + (att?.expiring.length ?? 0) + (att?.openBugs ? 1 : 0) + (att?.unreadReplies ? 1 : 0);
   const recent = data.users.filter((u) => u.lastSeen).slice(0, 6);
 
+  const hour = new Date().getHours();
+  const hello = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  const first = me?.user?.name?.split(" ")[0] ?? "";
+  const people = data.live.list.filter((t, i, all) => all.findIndex((x) => x.email === t.email) === i);
+  const summary = [
+    `${k.dau} ${k.dau === 1 ? "student" : "students"} used Docket today and ${k.wau} this week`,
+    k.newUsers7 ? `${k.newUsers7} new ${k.newUsers7 === 1 ? "signup" : "signups"} this week` : "no new signups this week",
+  ].join(", ");
+  const hours = k.minutes7 >= 120 ? `${Math.round(k.minutes7 / 60)}h` : `${k.minutes7}m`;
+
   return (
-    <div className="flex flex-col gap-5">
-      {/* Hero strip: who's here right now, big and alive. */}
-      <div className="admin-hero relative overflow-hidden rounded-[24px] p-5 text-white sm:p-6">
-        <div className="relative flex flex-wrap items-end gap-x-10 gap-y-4">
-          <div>
-            <p className="text-[12px] font-semibold text-white/70">Online right now</p>
-            <p className="mt-1 flex items-center gap-3 text-[44px] font-semibold leading-none tracking-tight tabular-nums">
-              {data.live.people}
-              <span className="relative flex size-3">
-                <span className="absolute inset-0 animate-ping rounded-full bg-emerald-300 opacity-60" />
-                <span className="relative size-3 rounded-full bg-emerald-300" />
-              </span>
-            </p>
-            <p className="mt-1 text-[13px] text-white/75">
-              {data.live.idlePeople} idle · {data.live.tabs} tabs open
+    <div className="flex flex-col gap-4">
+      {/* The briefing: hello, the day in one sentence, and who's here. */}
+      <section className="admin-hero relative overflow-hidden rounded-[24px] p-5 text-white sm:p-7">
+        <div className="relative flex flex-wrap items-end gap-6">
+          <div className="min-w-0 flex-1">
+            <p className="text-[13px] font-semibold text-white/70">{new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}</p>
+            <h2 className="mt-1 text-[26px] font-semibold leading-tight tracking-tight sm:text-[30px]">
+              {hello}
+              {first ? `, ${first}` : ""}.
+            </h2>
+            <p className="mt-1.5 max-w-[60ch] text-[15px] leading-snug text-white/85">
+              {summary}.{attentionCount ? ` ${attentionCount} ${attentionCount === 1 ? "thing needs" : "things need"} you.` : " Nothing needs you right now."}
             </p>
           </div>
-          <div>
-            <p className="text-[12px] font-semibold text-white/70">Today</p>
-            <p className="mt-1 text-[32px] font-semibold leading-none tabular-nums">{k.dau}</p>
-            <p className="mt-1 text-[13px] text-white/75">students used Docket</p>
-          </div>
-          <div>
-            <p className="text-[12px] font-semibold text-white/70">This week</p>
-            <p className="mt-1 text-[32px] font-semibold leading-none tabular-nums">{k.wau}</p>
-            <p className="mt-1 text-[13px] text-white/75">of {k.totalUsers} total</p>
-          </div>
-          <div className="ml-auto flex -space-x-2">
-            {data.live.list
-              .filter((t, i, all) => all.findIndex((x) => x.email === t.email) === i)
-              .slice(0, 6)
-              .map((t) => (
-                <Initials key={t.tabId} name={t.name} className="size-9 ring-2 ring-white/30" />
-              ))}
-          </div>
-        </div>
-      </div>
-
-      {/* One-tap jumps for the things that get done most. */}
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
-        {[
-          { label: "New broadcast", icon: Megaphone, run: () => go("broadcasts") },
-          { label: "Announce release", icon: Sparkles, run: () => { try { sessionStorage.setItem("docket-admin-template", "release"); } catch {} go("broadcasts"); } },
-          { label: "Message", icon: MessagesSquare, run: () => go("messages") },
-          { label: "Send an email", icon: Mail, run: () => go("email") },
-          { label: "Watch live", icon: Zap, run: () => go("watch") },
-          { label: "Who's slipping", icon: AlertTriangle, run: () => go("retention") },
-        ].map((a) => (
-          <button key={a.label} onClick={a.run} className="admin-card flex items-center gap-2.5 rounded-[16px] border border-border/70 bg-surface px-3.5 py-3 text-left text-[13px] font-semibold text-foreground shadow-[var(--shadow-sm)] transition-[transform,border-color] duration-200 hover:border-border-strong active:scale-[0.97]">
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-[10px] bg-accent-soft text-accent">
-              <a.icon className="size-4" />
-            </span>
-            <span className="min-w-0 truncate">{a.label}</span>
-          </button>
-        ))}
-      </div>
-
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Kpi label="Daily active" value={k.dau} sub={`${k.stickiness}% of monthly come back daily`} spark={daily.map((d) => d.activeUsers)} trend={half("activeUsers")} />
-        <Kpi label="Opens, 7 days" value={k.opens7} sub={`${k.avgOpensPerActiveUser7} per active student`} spark={daily.map((d) => d.opens)} trend={half("opens")} tone="var(--success)" />
-        <Kpi label="Time in app, 7 days" value={`${Math.round(k.minutes7 / 60)}h`} sub={`${k.avgMinutesPerActiveUser7} min per active student`} spark={daily.map((d) => d.minutes)} trend={half("minutes")} tone="#8b5cf6" />
-        <Kpi label="New students" value={k.newUsers7} sub={`${k.newUsers30} in 30 days`} spark={daily.map((d) => d.signups)} trend={half("signups")} tone="#f59e0b" />
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
-        <Card title="Active students, last 30 days" action={<span className="text-[12px] text-foreground-subtle">hover a bar</span>}>
-          <Bars values={daily.map((d) => d.activeUsers)} labels={daily.map((d) => d.day.slice(5))} height={150} />
-          <div className="mt-4 grid grid-cols-3 gap-3 border-t border-border pt-4 text-center">
+          <div className="flex items-center gap-5">
             {[
-              ["Day 1", k.d1],
-              ["Day 7", k.d7],
-              ["Day 30", k.d30],
-            ].map(([label, v]) => (
-              <div key={label as string}>
-                <p className="text-[20px] font-semibold tabular-nums text-foreground">{v == null ? "—" : `${v}%`}</p>
-                <p className="text-[12px] text-foreground-muted">still using it after {label}</p>
+              { n: data.live.people, l: "online now" },
+              { n: k.dau, l: "today" },
+              { n: k.wau, l: "this week" },
+            ].map((x) => (
+              <div key={x.l}>
+                <p className="text-[30px] font-semibold leading-none tabular-nums">{x.n}</p>
+                <p className="mt-1 text-[12px] text-white/70">{x.l}</p>
               </div>
             ))}
+            {people.length > 0 && (
+              <div className="flex -space-x-2">
+                {people.slice(0, 5).map((t) => (
+                  <Initials key={t.tabId} name={t.name} className="size-9 ring-2 ring-white/40" />
+                ))}
+              </div>
+            )}
           </div>
-        </Card>
+        </div>
+      </section>
 
-        <Card
-          title={
-            <span className="flex items-center gap-2">
-              Needs attention {attentionCount > 0 && <Chip tone="bad">{attentionCount}</Chip>}
-            </span>
-          }
-        >
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+        <Card title="Needs you" sub={attentionCount ? "Tap one to deal with it" : undefined} icon={<AlertTriangle className="size-4" />} action={attentionCount > 0 ? <Chip tone="bad">{attentionCount}</Chip> : undefined}>
           {!att ? (
-            <p className="text-[13px] text-foreground-muted">Loading…</p>
+            <div className="h-24 animate-pulse rounded-[14px] bg-overlay-hover" />
           ) : attentionCount === 0 ? (
             <Empty>All clear. No sync errors, expiring tokens, open bugs or unanswered messages.</Empty>
           ) : (
-            <ul className="flex flex-col gap-1.5">
+            <ul className="flex flex-col gap-1">
               {att.unreadReplies > 0 && (
                 <AttentionRow icon={<MessagesSquare className="size-4" />} tone="accent" onClick={() => go("messages")}>
                   {att.unreadReplies} {att.unreadReplies === 1 ? "student replied" : "students replied"} to your messages
@@ -141,7 +104,31 @@ export function OverviewSection({ openUser, go }: { openUser: (id: string) => vo
             </ul>
           )}
         </Card>
+        <GrowthPeek go={go} />
       </div>
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Kpi label="Daily active" value={k.dau} sub={`${k.stickiness}% of this month's students come daily`} spark={daily.map((d) => d.activeUsers)} trend={half("activeUsers")} />
+        <Kpi label="Opens this week" value={k.opens7} sub={`${k.avgOpensPerActiveUser7} per active student`} spark={daily.map((d) => d.opens)} trend={half("opens")} tone="#16a34a" />
+        <Kpi label="Time in app this week" value={hours} sub={`${k.avgMinutesPerActiveUser7} min per active student`} spark={daily.map((d) => d.minutes)} trend={half("minutes")} tone="#8b5cf6" />
+        <Kpi label="New students" value={k.newUsers7} sub={`this week · ${k.newUsers30} in 30 days`} spark={daily.map((d) => d.signups)} trend={half("signups")} tone="#f59e0b" />
+      </div>
+
+      <Card title="Active students, last 30 days" sub="Hover a bar for the day" icon={<Zap className="size-4" />}>
+        <Bars values={daily.map((d) => d.activeUsers)} labels={daily.map((d) => d.day.slice(5))} height={150} />
+        <div className="mt-4 grid grid-cols-3 gap-3 border-t border-[var(--admin-line)] pt-4 text-center">
+          {[
+            ["a day", k.d1],
+            ["a week", k.d7],
+            ["a month", k.d30],
+          ].map(([label, v]) => (
+            <div key={label as string}>
+              <p className="text-[20px] font-semibold tabular-nums text-foreground">{v == null ? "-" : `${v}%`}</p>
+              <p className="text-[12px] text-foreground-muted">still here after {label}</p>
+            </div>
+          ))}
+        </div>
+      </Card>
 
       <OwnerPulse go={go} openUser={openUser} />
 
@@ -230,7 +217,7 @@ function OwnerPulse({ go, openUser }: { go: (section: string) => void; openUser:
   const { data: watch } = useSWR<PulseFeed>("/api/admin/watch?hours=24", fetcher, { refreshInterval: 30_000 });
   const { data: ret } = useSWR<PulseRetention>("/api/admin/retention", fetcher, { refreshInterval: 5 * 60_000 });
   const events = (watch?.feed ?? []).filter((f) => f.kind !== "page").slice(0, 8);
-  const slipping = (ret?.people ?? []).filter((p) => p.segment === "slipping").sort((a, b) => b.prev7 - a.prev7).slice(0, 5);
+  const slipping = (ret?.people ?? []).filter((p) => p.segment === "slipping" && p.prev7 > p.d7).sort((a, b) => b.prev7 - b.d7 - (a.prev7 - a.d7)).slice(0, 5);
   const n = (id: string) => ret?.segments.find((x) => x.id === id)?.n ?? 0;
   return (
     <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
@@ -275,7 +262,7 @@ function OwnerPulse({ go, openUser }: { go: (section: string) => void; openUser:
                     <button onClick={() => openUser(p.id)} className="flex w-full items-center gap-2.5 rounded-[10px] px-2 py-1.5 text-left text-[13px] hover:bg-overlay-hover">
                       <Initials name={p.name} className="size-7 text-[11px]" />
                       <span className="min-w-0 flex-1 truncate font-medium text-foreground">{p.name}</span>
-                      <span className="text-[12px] text-foreground-muted">{p.prev7}→{p.d7} days</span>
+                      <span className="text-[12px] text-foreground-muted">{p.prev7} days to {p.d7} this week</span>
                     </button>
                   </li>
                 ))}
@@ -288,13 +275,57 @@ function OwnerPulse({ go, openUser }: { go: (section: string) => void; openUser:
   );
 }
 
+type Peek = { funnel: { allIn: number; thisMonth: number; invited: number }; month: { name: string; n: number }[]; campaign: { multiplier: number; endsAt: string } | null; live: boolean };
+
+/** Invites at a glance, with the way into Growth. */
+function GrowthPeek({ go }: { go: (section: string) => void }) {
+  const { data } = useSWR<Peek>("/api/admin/referrals", fetcher, { revalidateOnFocus: false });
+  return (
+    <Card title="Growth" sub="Invites this month" icon={<Gift className="size-4" />} action={<button onClick={() => go("growth")} className="text-[12px] font-semibold text-accent">Open</button>}>
+      {!data ? (
+        <div className="h-24 animate-pulse rounded-[14px] bg-overlay-hover" />
+      ) : (
+        <div className="flex flex-col gap-3">
+          <div className="grid grid-cols-2 gap-2">
+            <div className="rounded-[14px] bg-overlay-hover px-3 py-2.5">
+              <p className="text-[22px] font-semibold tabular-nums text-foreground">{data.funnel.thisMonth}</p>
+              <p className="text-[12px] text-foreground-muted">friends all in</p>
+            </div>
+            <div className="rounded-[14px] bg-overlay-hover px-3 py-2.5">
+              <p className="truncate text-[15px] font-semibold text-foreground">{data.month[0]?.name ?? "Nobody yet"}</p>
+              <p className="text-[12px] text-foreground-muted">{data.month[0] ? `top inviter · ${data.month[0].n}` : "top inviter"}</p>
+            </div>
+          </div>
+          {data.live && data.campaign ? (
+            <p className="flex items-center gap-2 rounded-[14px] px-3 py-2.5 text-[13px] font-semibold text-white" style={{ background: "linear-gradient(120deg, #e11d48, #f59e0b)" }}>
+              <Zap className="size-4" weight="bold" /> {data.campaign.multiplier}x boost on · ends {DateTime.fromISO(data.campaign.endsAt).toRelative()}
+            </p>
+          ) : (
+            <button
+              onClick={() => {
+                try {
+                  sessionStorage.setItem("docket-admin-template", "invite");
+                } catch {}
+                go("broadcasts");
+              }}
+              className="flex h-10 items-center justify-center gap-2 rounded-full bg-accent text-[13px] font-semibold text-accent-foreground"
+            >
+              <Zap className="size-4" weight="bold" /> Start an invite push
+            </button>
+          )}
+        </div>
+      )}
+    </Card>
+  );
+}
+
 function AttentionRow({ icon, tone, children, onClick }: { icon: React.ReactNode; tone: "bad" | "warn" | "accent"; children: React.ReactNode; onClick: () => void }) {
   const color = tone === "bad" ? "text-danger bg-danger/10" : tone === "warn" ? "text-warning bg-warning/12" : "text-accent bg-accent-soft";
   return (
     <li>
-      <button onClick={onClick} className="flex w-full items-center gap-2.5 rounded-[12px] px-2 py-1.5 text-left text-[13px] text-foreground hover:bg-overlay-hover">
+      <button onClick={onClick} className="flex w-full items-center gap-3 rounded-[14px] px-2.5 py-2 text-left text-[13px] text-foreground hover:bg-overlay-hover">
         <span className={`flex size-7 shrink-0 items-center justify-center rounded-full ${color}`}>{icon}</span>
-        <span className="min-w-0 flex-1 truncate">{children}</span>
+        <span className="min-w-0 flex-1 leading-snug [overflow-wrap:anywhere]">{children}</span>
       </button>
     </li>
   );

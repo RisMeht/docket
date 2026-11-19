@@ -4010,14 +4010,42 @@ html:has(.app-frame) body {
 /* ============================================================
    Admin command center + broadcasts
    ============================================================ */
+/* The admin has its own calm look: a soft green-grey canvas, white cards
+   with hairline borders, and Docket green as the accent, whatever theme
+   the admin uses in the app. */
+.admin-root {
+  --accent: #2f7a55;
+  --accent-soft: color-mix(in srgb, #2f7a55 12%, transparent);
+  --accent-foreground: #ffffff;
+  --admin-canvas: #f3f5f2;
+  --admin-line: color-mix(in srgb, var(--foreground) 9%, transparent);
+  background: var(--admin-canvas);
+}
+:root[data-theme="dark"] .admin-root {
+  --accent: #5fc490;
+  --accent-soft: color-mix(in srgb, #5fc490 16%, transparent);
+  --accent-foreground: #08130d;
+  --admin-canvas: #121513;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .admin-root {
+    --accent: #5fc490;
+    --accent-soft: color-mix(in srgb, #5fc490 16%, transparent);
+    --accent-foreground: #08130d;
+    --admin-canvas: #121513;
+  }
+}
 .admin-rail {
-  background: color-mix(in srgb, var(--surface) 55%, var(--background));
+  background: color-mix(in srgb, var(--surface) 70%, var(--admin-canvas));
+}
+.admin-head {
+  background: color-mix(in srgb, var(--admin-canvas) 82%, transparent);
 }
 .admin-hero {
   background:
-    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--accent) 85%, white) 0%, transparent 55%),
-    radial-gradient(90% 120% at 100% 100%, #8b5cf6 0%, transparent 60%),
-    linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 45%, #1e1b4b));
+    radial-gradient(120% 140% at 0% 0%, #4fa577 0%, transparent 55%),
+    radial-gradient(90% 120% at 100% 100%, #14532d 0%, transparent 60%),
+    linear-gradient(135deg, #2f7a55, #173f2c);
 }
 .admin-hero::after {
   content: "";
@@ -4027,8 +4055,13 @@ html:has(.app-frame) body {
   pointer-events: none;
 }
 .admin-card {
-  transition: box-shadow 0.2s, transform 0.2s;
+  background: var(--surface);
+  border: 1px solid var(--admin-line, var(--border));
+  box-shadow: 0 1px 2px rgba(16, 24, 20, 0.04), 0 8px 24px -18px rgba(16, 24, 20, 0.18);
+  transition: box-shadow 0.2s, border-color 0.2s;
 }
+button.admin-card:hover,
+a.admin-card:hover { border-color: color-mix(in srgb, var(--foreground) 16%, transparent); }
 .admin-preview {
   background:
     radial-gradient(80% 60% at 20% 10%, color-mix(in srgb, var(--accent) 22%, transparent), transparent),
@@ -4888,6 +4921,12 @@ main {
 .frame-galaxy::before { opacity: 1; background: conic-gradient(from 0deg, #1e1b4b, #7c3aed, #ec4899, #1e3a8a, #06b6d4, #1e1b4b); animation: frame-turn 14s linear infinite; filter: drop-shadow(0 0 7px rgba(124, 58, 237, 0.75)) saturate(1.3); }
 .frame-guide::before { opacity: 1; background: conic-gradient(from 0deg, #fff7d6, #fbbf24, #ffffff, #d97706, #fde68a, #fff7d6); animation: frame-turn 10s linear infinite; filter: drop-shadow(0 0 7px rgba(251, 191, 36, 0.85)); }
 .frame-crown::before { opacity: 1; background: conic-gradient(from 0deg, #4c1d95, #fbbf24, #7c3aed, #fde68a, #4c1d95); animation: frame-turn 12s linear infinite; filter: drop-shadow(0 0 8px rgba(124, 58, 237, 0.8)); }
+.frame-rising::before { opacity: 1; background: conic-gradient(from 0deg, #e0f2fe, #38bdf8, #ffffff, #0284c7, #bae6fd, #e0f2fe); animation: frame-turn 14s linear infinite; filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.75)); }
+.frame-og::before { opacity: 1; background: conic-gradient(from 0deg, #2e1065, #a855f7, #fde68a, #7c3aed, #fbbf24, #2e1065); animation: frame-turn 8s linear infinite; filter: drop-shadow(0 0 9px rgba(168, 85, 247, 0.85)) saturate(1.2); }
+.frame-hof::before { opacity: 1; background: conic-gradient(from 0deg, #fde68a, #f472b6, #fbbf24, #be185d, #fef3c7, #fde68a); animation: frame-turn 9s linear infinite; filter: drop-shadow(0 0 8px rgba(244, 114, 182, 0.8)); }
+html[data-calm] .frame-hof::before,
+html[data-calm] .frame-rising::before,
+html[data-calm] .frame-og::before,
 html[data-calm] .frame-candy::before,
 html[data-calm] .frame-lava::before,
 html[data-calm] .frame-galaxy::before,
@@ -4909,6 +4948,11 @@ html[data-calm] .frame-crown::before { animation: none; }
 [data-fx="fx-guide"] .check-spark { animation-name: check-spark-far; background: #fde68a; box-shadow: 0 0 7px #fbbf24; }
 [data-fx="fx-guide"] .check-spark:nth-child(even) { background: #ffffff; }
 [data-fx="fx-guide"] .check-burst-ring { border-color: #fbbf24; border-width: 3px; box-shadow: 0 0 12px #fbbf24; }
+[data-fx="fx-rising"] .check-spark { background: #7dd3fc; box-shadow: 0 0 6px #38bdf8; }
+[data-fx="fx-rising"] .check-burst-ring { border-color: #38bdf8; }
+[data-fx="fx-og"] .check-spark { animation-name: check-spark-far; background: #fde68a; box-shadow: 0 0 8px #a855f7; }
+[data-fx="fx-og"] .check-spark:nth-child(odd) { background: #c4b5fd; }
+[data-fx="fx-og"] .check-burst-ring { border-color: #a855f7; border-width: 3px; box-shadow: 0 0 14px #fbbf24; }
 [data-fx="fx-supernova"] .check-spark { animation-name: check-spark-far; width: 6px; height: 6px; background: #ffffff; box-shadow: 0 0 10px #f0abfc, 0 0 4px #818cf8; }
 [data-fx="fx-supernova"] .check-spark:nth-child(3n) { background: #f0abfc; }
 [data-fx="fx-supernova"] .check-burst-ring { border-color: #f0abfc; border-width: 4px; animation-duration: 820ms; box-shadow: 0 0 18px #c026d3; }
@@ -5826,3 +5870,31 @@ html[data-perf="lite"] .animate-pulse.bg-overlay-hover { -webkit-backdrop-filter
 .ask-starter:hover, .ask-starter:focus-visible { background: var(--overlay-hover); outline: none; }
 .ask-starter-icon { flex-shrink: 0; color: var(--accent); }
 
+
+/* Docket Guides: the crest's light sweep and the Guide Pass foil. */
+.crest-sheen { transform-origin: 32px 32px; animation: crest-sheen 5.5s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+@keyframes crest-sheen {
+  0%, 62% { transform: rotate(20deg) translateX(0); }
+  100% { transform: rotate(20deg) translateX(150px); }
+}
+.guide-pass-holo {
+  background-image: linear-gradient(115deg, transparent 20%, rgba(255, 255, 255, 0.10) 32%, rgba(186, 230, 253, 0.16) 40%, rgba(244, 114, 182, 0.14) 48%, rgba(253, 230, 138, 0.16) 56%, transparent 70%);
+  background-size: 220% 100%;
+  mix-blend-mode: overlay;
+}
+html[data-calm] .crest-sheen { animation: none; opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .crest-sheen { animation: none; opacity: 0; }
+}
+
+/* Pop-ups: the coloured hero at the top. */
+.broadcast-hero-accent { background: radial-gradient(120% 140% at 20% 0%, color-mix(in srgb, var(--accent) 55%, white), var(--accent) 55%, color-mix(in srgb, var(--accent) 55%, #0b1020)); }
+.broadcast-hero-invite { background: radial-gradient(120% 140% at 20% 0%, #fda4af, #e11d48 52%, #9a3412); }
+.broadcast-hero-rays {
+  background: repeating-conic-gradient(from 0deg at 50% 60%, rgba(255, 255, 255, 0.12) 0deg 8deg, transparent 8deg 22deg);
+  mask-image: radial-gradient(circle at 50% 60%, #000 10%, transparent 70%);
+  -webkit-mask-image: radial-gradient(circle at 50% 60%, #000 10%, transparent 70%);
+  animation: frame-turn 40s linear infinite;
+}
+html[data-calm] .broadcast-hero-rays { animation: none; }
+@media (prefers-reduced-motion: reduce) { .broadcast-hero-rays { animation: none; } }

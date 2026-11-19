@@ -7,6 +7,7 @@ import { handleApiError, jsonError } from "@/lib/api-helpers";
 import { adminTablesReady, audit } from "@/lib/admin-tables";
 import { audienceIds } from "@/lib/admin-messaging";
 import { sendPush, hasPush } from "@/lib/push";
+import { writeCampaign } from "@/lib/referral";
 
 /** All broadcasts with reach and engagement. */
 export async function GET() {
@@ -38,7 +39,7 @@ export async function GET() {
 }
 
 const schema = z.object({
-  kind: z.enum(["popup", "banner", "urgent", "review"]),
+  kind: z.enum(["popup", "banner", "urgent", "review", "invite"]),
   title: z.string().trim().min(1).max(120),
   body: z.string().trim().max(2000).default(""),
   ctaLabel: z.string().trim().max(40).optional().nullable(),
@@ -48,6 +49,8 @@ const schema = z.object({
   endsAt: z.coerce.date().optional().nullable(),
   dismissible: z.boolean().default(true),
   push: z.boolean().default(false),
+  /** Invite pushes: gems multiplier while it's up (1 = no boost). */
+  multiplier: z.number().int().min(1).max(3).optional(),
 });
 
 export async function POST(request: NextRequest) {
@@ -70,6 +73,12 @@ export async function POST(request: NextRequest) {
         dismissible: b.kind === "urgent" ? false : b.dismissible,
       },
     });
+    // An invite push with a boost starts the campaign for as long as it's up.
+    if (b.kind === "invite" && (b.multiplier ?? 1) > 1) {
+      const start = b.startsAt ?? new Date();
+      const end = b.endsAt ?? new Date(start.getTime() + 3 * 86400_000);
+      await writeCampaign({ title: b.title, body: b.body, multiplier: b.multiplier!, startsAt: start.toISOString(), endsAt: end.toISOString() });
+    }
     let pushed = 0;
     if (b.push) {
       for (const id of await audienceIds(b.audience)) {

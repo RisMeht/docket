@@ -7,13 +7,8 @@ import { toast } from "sonner";
 import { Check, Send, Star } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { useMe } from "@/lib/hooks";
-
-const PERKS = [
-  "A gold star on your avatar and a Guide tag.",
-  "A weekly gem stipend, kudos to give, and a shout on your league board.",
-  "A vote on what Docket builds next, and free exclusive items on the Guide shelf.",
-  "Your ideas and bug reports go to the top of the list, tagged Guide.",
-];
+import { TIERS, perksFor } from "@/lib/guide-tiers";
+import { GuideCrest } from "@/components/rewards/guide-crest";
 
 /** Shown only to Docket Guides: what you get, and a direct line for ideas. */
 export function GuideDesk() {
@@ -22,6 +17,7 @@ export function GuideDesk() {
   const [busy, setBusy] = useState(false);
   if (!me?.user?.isGuide) return null;
   const since = me.user.guideSince ? DateTime.fromISO(me.user.guideSince).toFormat("LLLL yyyy") : null;
+  const tier = me.user.guideTier ?? "guide";
 
   async function send() {
     if (!idea.trim() || busy) return;
@@ -41,16 +37,14 @@ export function GuideDesk() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center gap-3">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-[14px] bg-amber-600 text-white">
-          <Star className="size-5" weight="bold" />
-        </span>
+        <GuideCrest tier={tier} size={48} />
         <div>
-          <p className="text-[15px] font-semibold text-foreground">Docket Guide</p>
-          <p className="text-[13px] text-foreground-muted">{since ? `Since ${since}. ` : ""}Thanks for being one of the people who makes Docket better.</p>
+          <p className="text-[15px] font-semibold text-foreground">{TIERS[tier].name}</p>
+          <p className="text-[13px] text-foreground-muted">{since ? `A Guide since ${since}. ` : ""}Thanks for being one of the people who makes Docket better.</p>
         </div>
       </div>
       <ul className="flex flex-col gap-1.5">
-        {PERKS.map((p) => (
+        {perksFor(tier).map((p) => (
           <li key={p} className="flex gap-2.5 text-[14px] text-foreground-muted">
             <Check className="mt-0.5 size-4 shrink-0 text-success" weight="bold" />
             {p}

@@ -4,7 +4,7 @@ import { serializeTask } from "@/lib/task-dto";
 import { computeProgress, levelFor, toRAssignment, toRTask, RULES, type Progress, type RState } from "@/lib/rewards/engine";
 import { DateTime } from "luxon";
 import { DEFAULT_EQUIPPED, DEFAULT_PREFS, itemById, maxFreezesFor, MYSTERY_POOL, priceFor, SLOT_KIND, type Equipped, type RewardPrefs, type Slot } from "@/lib/rewards/catalog";
-import { guideSinceFromJson } from "@/lib/guide";
+import { guideTierFromJson, tierRank } from "@/lib/guide";
 
 /* One small table, created on demand (additive, IF NOT EXISTS; approved by
    Rishaan on Oct 13 like the calendar events table). Dates and lists are
@@ -177,7 +177,9 @@ export async function applyAction(userId: string, timezone: string, action: Acti
     if (item.guideOnly) {
       // Guides claim these for free.
       const u = await prisma.user.findUnique({ where: { id: userId }, select: { workspaceEmoji: true } });
-      if (!guideSinceFromJson(u?.workspaceEmoji)) return { ok: false, error: "Only Docket Guides can claim this" };
+      const tier = guideTierFromJson(u?.workspaceEmoji);
+      if (!tier) return { ok: false, error: "Only Docket Guides can claim this" };
+      if (tierRank(tier) < tierRank(item.guideTier ?? "guide")) return { ok: false, error: "This one unlocks when you become a Docket Guide" };
       if (!stored.unlocked.includes(item.id)) await save(userId, { unlocked: [...stored.unlocked, item.id] });
       return { ok: true, state: (await readState(userId))! };
     }
