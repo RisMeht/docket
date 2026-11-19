@@ -7,6 +7,9 @@ import { emailProviderLabel, isEmailConfigured } from "@/lib/email";
 import { TEMPLATES, RECIPIENT_SELECT, sendTemplateToUsers } from "@/lib/email-campaigns";
 import { audience, campaignSchema } from "@/lib/email-audience";
 
+// Sending one at a time over SMTP takes a while for a big audience.
+export const maxDuration = 300;
+
 /** Addresses typed in by the admin that don't belong to an account. */
 function extraRecipients(emails: string[] = []) {
   return [...new Set(emails)].map((email) => ({ id: `extra:${email}`, name: "", email, notificationEmail: null, timezone: "America/Los_Angeles" }));
