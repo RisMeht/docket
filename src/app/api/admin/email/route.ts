@@ -3,7 +3,7 @@ import { siteUrl } from "@/lib/site-url";
 import { requireAdmin } from "@/lib/admin";
 import { handleApiError, jsonError } from "@/lib/api-helpers";
 import { prisma } from "@/lib/prisma";
-import { isEmailConfigured } from "@/lib/email";
+import { emailProviderLabel, isEmailConfigured } from "@/lib/email";
 import { TEMPLATES, RECIPIENT_SELECT, sendTemplateToUsers } from "@/lib/email-campaigns";
 import { audience, campaignSchema } from "@/lib/email-audience";
 
@@ -16,7 +16,7 @@ export async function GET() {
   try {
     await requireAdmin();
     const campaigns = await prisma.emailCampaign.findMany({ orderBy: { createdAt: "desc" }, take: 30 });
-    return NextResponse.json({ campaigns, configured: isEmailConfigured() });
+    return NextResponse.json({ campaigns, configured: isEmailConfigured(), provider: emailProviderLabel() });
   } catch (err) {
     return handleApiError(err);
   }
@@ -26,7 +26,7 @@ export async function POST(request: NextRequest) {
   try {
     const admin = await requireAdmin();
     const b = campaignSchema.parse(await request.json());
-    if (!isEmailConfigured()) return jsonError("RESEND_API_KEY isn't configured", 503);
+    if (!isEmailConfigured()) return jsonError("No email provider is set up on this server", 503);
     const appUrl = siteUrl(request.nextUrl.origin);
     const fields = { ...b.fields, ctaUrl: b.fields.ctaUrl || undefined };
 

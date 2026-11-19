@@ -1,9 +1,11 @@
 import { createHmac } from "node:crypto";
 import { siteUrl } from "@/lib/site-url";
-import { Resend } from "resend";
-import { shell, p, button, esc } from "@/lib/email-templates";
+import { shell, p, button, small, esc } from "@/lib/email-templates";
+import { activeProvider, deliver, pacing, PROVIDER_NAMES, type MailKind } from "@/lib/email-transport";
 
-const FROM = process.env.EMAIL_FROM ?? "Docket <onboarding@resend.dev>";
+/** A real, monitored address reads better to filters than "noreply" and
+ * lets students write back. With SMTP the login is the natural sender. */
+const FROM = process.env.EMAIL_FROM ?? (process.env.SMTP_USER ? `Docket <${process.env.SMTP_USER}>` : "Docket <onboarding@resend.dev>");
 const REPLY_TO = process.env.EMAIL_REPLY_TO || undefined;
 const APP_URL = siteUrl();
 
@@ -13,6 +15,7 @@ export function htmlToText(html: string): string {
   return html
     .replace(/<(style|script|title)[\s\S]*?<\/\1>/gi, "")
     .replace(/<div style="display:none[^>]*>[\s\S]*?<\/div>/i, "")
+    .replace(/<td data-mark[^>]*>[\s\S]*?<\/td>/i, "")
     .replace(/<a [^>]*href="([^"#]+)"[^>]*>([\s\S]*?)<\/a>/gi, "$2 ($1)")
     .replace(/<br\s*\/?>/gi, "\n")
     .replace(/<\/(p|h1|h2|tr|table|div)>/gi, "\n")
@@ -32,7 +35,6 @@ export function htmlToText(html: string): string {
     .trim();
 }
 
-/** Headers Gmail expects from senders of automated mail. */
 /** Signed, per-user unsubscribe token (no login needed to unsubscribe). */
 export function unsubscribeToken(userId: string): string {
   return createHmac("sha256", process.env.SESSION_SECRET ?? "dev").update(`unsub:${userId}`).digest("base64url").slice(0, 32);
@@ -43,71 +45,76 @@ export function unsubscribeUrl(userId: string): string {
 }
 
 /** Gmail and Yahoo expect automated mail to support RFC 8058 one-click
- * unsubscribe; senders without it are treated with more suspicion. */
-function message(to: string, subject: string, html: string, userId?: string) {
-  const headers: Record<string, string> = userId && !userId.startsWith("extra:")
-    ? { "List-Unsubscribe": `<${unsubscribeUrl(userId)}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" }
-    : { "List-Unsubscribe": `<${APP_URL}/settings>` };
-  return { from: FROM, to, subject, html, text: htmlToText(html), headers, ...(REPLY_TO ? { replyTo: REPLY_TO } : {}) };
-}
-
-let client: Resend | null = null;
-
-function getClient(): Resend | null {
-  const key = process.env.RESEND_API_KEY;
-  if (!key) return null;
-  if (!client) client = new Resend(key);
-  return client;
+ * unsubscribe. Account mail (verify, reset) is mail someone just asked
+ * for, so it carries none: an unsubscribe link on a password reset is odd
+ * and doesn't help it land. */
+function message(to: string, subject: string, html: string, kind: MailKind, userId?: string) {
+  const headers: Record<string, string> = {};
+  if (kind === "update") {
+    if (userId && !userId.startsWith("extra:")) {
+      headers["List-Unsubscribe"] = `<${unsubscribeUrl(userId)}>`;
+      headers["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click";
+    } else if (REPLY_TO) {
+      headers["List-Unsubscribe"] = `<mailto:${REPLY_TO}?subject=Unsubscribe>`;
+    }
+  }
+  return { from: FROM, to, subject, html, text: htmlToText(html), headers, replyTo: REPLY_TO, kind };
 }
 
 export function isEmailConfigured(): boolean {
-  return Boolean(process.env.RESEND_API_KEY);
+  return activeProvider() !== null;
+}
+
+/** "Postmark", "SMTP (smtp.gmail.com)" and so on, for the admin. */
+export function emailProviderLabel(): string | null {
+  const p = activeProvider();
+  if (!p) return null;
+  return p === "smtp" ? `SMTP (${process.env.SMTP_HOST})` : PROVIDER_NAMES[p];
 }
 
 /**
- * Best-effort send: with no RESEND_API_KEY set (local dev, or before it's
- * configured in Vercel), this logs and no-ops instead of throwing — nothing
- * that sends email should ever be allowed to block the request that
- * triggered it (a signup, a cron run) just because email isn't wired up yet.
+ * Best-effort send: with no provider configured (local dev), this logs and
+ * no-ops instead of throwing. Nothing that sends email should block the
+ * request that triggered it (a signup, a cron run).
  */
-export async function sendEmail({ to, subject, html, userId }: { to: string; subject: string; html: string; userId?: string }): Promise<void> {
-  const resend = getClient();
-  if (!resend) {
-    console.log(`[email] RESEND_API_KEY not set — skipping "${subject}" to ${to}`);
+export async function sendEmail({ to, subject, html, userId, kind = "update" }: { to: string; subject: string; html: string; userId?: string; kind?: MailKind }): Promise<void> {
+  if (!isEmailConfigured()) {
+    console.log(`[email] no provider configured, skipping "${subject}" to ${to}`);
     return;
   }
-  const { error } = await resend.emails.send(message(to, subject, html, userId));
-  if (error) console.error(`[email] Resend rejected "${subject}" to ${to}:`, error);
+  const r = await deliver(message(to, subject, html, kind, userId));
+  if (!r.ok) console.error(`[email] "${subject}" to ${to} failed:`, r.error);
 }
 
-/* Account emails use the same design as everything else Docket sends. */
+/* Account emails: short, plain, one button, and the link written out too
+ * so it still works if the button is stripped. */
 const firstOf = (name: string) => esc(name.split(" ")[0] || "there");
 
 export function verifyEmailHtml(name: string, verifyUrl: string): string {
   return shell({
     preheader: "Confirm your email to finish setting up Docket.",
-    eyebrow: "Welcome",
-    title: "One tap and you're in",
-    subtitle: `Hi ${firstOf(name)}, confirm this is your email to finish setting up Docket.`,
+    title: "Confirm your email",
     body:
-      p("Docket puts every class, due date and grade on one page. Confirm your email and you're ready to connect Canvas.") +
-      button("Verify my email", verifyUrl) +
-      `<p style="margin:18px 0 0;font-size:13px;line-height:1.6;color:#94a3b8;">This link expires in 24 hours. If you didn't sign up for Docket, you can ignore this email.</p>`,
+      p(`Hi ${firstOf(name)}, thanks for signing up. Confirm this is your email and you can connect Canvas and see every class on one page.`) +
+      button("Confirm my email", verifyUrl) +
+      small(`Or paste this link into your browser:<br><a href="${verifyUrl}" style="color:#55534e;word-break:break-all;">${esc(verifyUrl)}</a>`) +
+      small("The link works for 24 hours. If you didn't sign up for Docket, you can ignore this email."),
     appUrl: APP_URL,
+    why: "You're getting this because someone signed up for Docket with this address.",
   });
 }
 
 export function resetPasswordHtml(name: string, url: string): string {
   return shell({
     preheader: "Choose a new Docket password.",
-    eyebrow: "Account",
     title: "Reset your password",
-    subtitle: `Hi ${firstOf(name)}, someone asked to reset your Docket password.`,
     body:
-      p("If it was you, choose a new one below. Your other devices will be signed out.") +
+      p(`Hi ${firstOf(name)}, someone asked to reset the password on your Docket account. If it was you, choose a new one below. Your other devices will be signed out.`) +
       button("Choose a new password", url) +
-      `<p style="margin:18px 0 0;font-size:13px;line-height:1.6;color:#94a3b8;">This link works once and expires in an hour. If you didn't ask for it, ignore this email and nothing changes.</p>`,
+      small(`Or paste this link into your browser:<br><a href="${url}" style="color:#55534e;word-break:break-all;">${esc(url)}</a>`) +
+      small("The link works once and expires in an hour. If you didn't ask for this, ignore it and nothing changes."),
     appUrl: APP_URL,
+    why: "You're getting this because a password reset was requested for your Docket account.",
   });
 }
 
@@ -118,31 +125,26 @@ export interface SendResult {
   error?: string;
 }
 
-/** Sends each email individually (never all-or-nothing like the batch
- * API, where one bad address rejects the whole group), 4 at a time with a
- * short pause to stay under Resend's rate limit. */
+/** Sends each email individually (never all-or-nothing, where one bad
+ * address rejects the whole group), paced to suit the provider. */
 export async function sendEmailBatch(messages: { to: string; subject: string; html: string; userId: string }[]): Promise<SendResult[]> {
-  const resend = getClient();
-  if (!resend) {
-    console.log(`[email] RESEND_API_KEY not set — skipping ${messages.length} emails`);
+  const provider = activeProvider();
+  if (!provider) {
+    console.log(`[email] no provider configured, skipping ${messages.length} emails`);
     return messages.map((m) => ({ userId: m.userId, to: m.to, ok: false, error: "Email not configured" }));
   }
+  const { size, pauseMs } = pacing(provider);
   const results: SendResult[] = [];
-  for (let i = 0; i < messages.length; i += 4) {
-    const chunk = messages.slice(i, i + 4);
+  for (let i = 0; i < messages.length; i += size) {
+    const chunk = messages.slice(i, i + size);
     const settled = await Promise.all(
       chunk.map(async (m) => {
-        try {
-          const { error } = await resend.emails.send(message(m.to, m.subject, m.html, m.userId));
-          if (error) return { userId: m.userId, to: m.to, ok: false, error: error.message };
-          return { userId: m.userId, to: m.to, ok: true };
-        } catch (err) {
-          return { userId: m.userId, to: m.to, ok: false, error: err instanceof Error ? err.message : "Send failed" };
-        }
+        const r = await deliver(message(m.to, m.subject, m.html, "update", m.userId));
+        return r.ok ? { userId: m.userId, to: m.to, ok: true } : { userId: m.userId, to: m.to, ok: false, error: r.error };
       })
     );
     results.push(...settled);
-    if (i + 4 < messages.length) await new Promise((r) => setTimeout(r, 1100));
+    if (i + size < messages.length) await new Promise((r) => setTimeout(r, pauseMs));
   }
   return results;
 }

@@ -2,7 +2,7 @@ import { randomBytes, timingSafeEqual } from "crypto";
 import { DateTime } from "luxon";
 import { prisma } from "@/lib/prisma";
 import { classifyAssignment } from "@/lib/status";
-import { esc, shell } from "@/lib/email-templates";
+import { esc, shell, stats, button, INK, BODY, MUTED, LINE, RED } from "@/lib/email-templates";
 
 /*
  * Family view: a private, read-only page for a parent or guardian, and an
@@ -145,18 +145,31 @@ export async function familySnapshot(userId: string): Promise<FamilySnapshot | n
 export function familyDigest(snap: FamilySnapshot, pageUrl: string, appUrl: string): { subject: string; html: string } {
   const first = snap.name.split(" ")[0] || "your student";
   const fmt = (iso: string) => DateTime.fromISO(iso).setZone(snap.timezone).toFormat("ccc, LLL d");
-  const row = (l: string, r: string) => `<tr><td style="padding:6px 0;font-size:14px;color:#1f1e1b;">${esc(l)}</td><td style="padding:6px 0;font-size:13px;color:#6b6a67;text-align:right;white-space:nowrap;">${esc(r)}</td></tr>`;
+  const row = (l: string, sub: string | null, r: string, bad = false) =>
+    `<tr><td style="border-top:1px solid ${LINE};padding:11px 0;"><div style="font-size:15px;line-height:1.35;font-weight:600;color:${INK};">${esc(l)}</div>${sub ? `<div style="margin-top:2px;font-size:13px;color:${MUTED};">${esc(sub)}</div>` : ""}</td><td align="right" style="border-top:1px solid ${LINE};padding:11px 0 11px 12px;font-size:14px;white-space:nowrap;color:${bad ? RED : BODY};">${esc(r)}</td></tr>`;
   const section = (title: string, rows: string[], empty: string) =>
-    `<p style="margin:22px 0 4px;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#6b6a67;">${esc(title)}</p>${rows.length ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${rows.join("")}</table>` : `<p style="margin:0;font-size:14px;color:#9b9a97;">${esc(empty)}</p>`}`;
+    `<p style="margin:8px 0 8px;font-size:14px;font-weight:650;color:${INK};">${esc(title)}</p>${rows.length ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 20px;">${rows.join("")}</table>` : `<p style="margin:0 0 20px;font-size:14px;color:${MUTED};">${esc(empty)}</p>`}`;
   const body = [
-    section("Grades", snap.courses.map((c) => row(c.code ?? c.name, c.grade ? `${c.grade}${c.score != null ? ` · ${c.score.toFixed(1)}%` : ""}` : c.score != null ? `${c.score.toFixed(1)}%` : "No grade yet")), "No classes yet."),
-    section("Due this week", snap.upcoming.map((a) => row(`${a.name} (${a.course})`, fmt(a.dueAt))), "Nothing due this week."),
-    section("Missing", snap.missing.map((a) => row(`${a.name} (${a.course})`, a.dueAt ? fmt(a.dueAt) : "")), "Nothing missing."),
-    section("Recently graded", snap.graded.map((a) => row(`${a.name} (${a.course})`, `${a.score}${a.possible ? `/${a.possible}` : ""}`)), "Nothing graded lately."),
-    `<p style="margin:26px 0 0;"><a href="${pageUrl}" style="display:inline-block;background:#1b76d0;color:#fff;text-decoration:none;padding:11px 20px;border-radius:10px;font-weight:600;font-size:14px;">See the full picture</a></p>`,
+    stats([
+      { value: snap.upcoming.length, label: "Due this week" },
+      { value: snap.missing.length, label: "Missing", color: RED },
+      { value: snap.graded.length, label: "Graded lately" },
+    ]),
+    section("Grades", snap.courses.map((c) => row(c.code ?? c.name, c.code ? c.name : null, c.grade ? `${c.grade}${c.score != null ? ` · ${c.score.toFixed(1)}%` : ""}` : c.score != null ? `${c.score.toFixed(1)}%` : "No grade yet")), "No classes yet."),
+    section("Missing", snap.missing.map((a) => row(a.name, a.course, a.dueAt ? `Was due ${fmt(a.dueAt)}` : "Missing", true)), "Nothing missing."),
+    section("Due this week", snap.upcoming.map((a) => row(a.name, a.course, fmt(a.dueAt))), "Nothing due this week."),
+    section("Recently graded", snap.graded.map((a) => row(a.name, a.course, `${a.score}${a.possible ? ` / ${a.possible}` : ""}`)), "Nothing graded lately."),
+    button("See the full picture", pageUrl),
   ].join("");
   return {
-    subject: `${first}'s week in Docket`,
-    html: shell({ preheader: `${snap.missing.length} missing, ${snap.upcoming.length} due this week`, eyebrow: "Weekly summary", title: `${first}'s week`, body, appUrl }),
+    subject: `${first}'s week: ${snap.missing.length ? `${snap.missing.length} missing, ` : ""}${snap.upcoming.length} due`,
+    html: shell({
+      preheader: `${snap.missing.length} missing, ${snap.upcoming.length} due this week`,
+      title: `${first}'s week`,
+      subtitle: `Grades and due dates from Canvas, as of this morning.`,
+      body,
+      appUrl,
+      why: `You're getting this because ${first} shared their Docket with you. They can turn it off in Docket.`,
+    }),
   };
 }

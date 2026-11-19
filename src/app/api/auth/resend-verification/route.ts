@@ -19,7 +19,7 @@ export async function POST(request: NextRequest) {
     });
 
     const verifyUrl = new URL(`/api/auth/verify-email?token=${emailVerificationToken}`, request.nextUrl.origin).toString();
-    await sendEmail({ to: user.email, subject: "Verify your email", html: verifyEmailHtml(user.name, verifyUrl) });
+    await sendEmail({ to: user.email, subject: "Confirm your email for Docket", html: verifyEmailHtml(user.name, verifyUrl), kind: "account" });
 
     return NextResponse.json({ ok: true });
   } catch (err) {
