@@ -23,7 +23,7 @@ export async function GET(request: NextRequest) {
   }
   // Everyone eligible is on this week's league board, whether or not they opened Docket.
   await syncLeagueMembers({ force: true }).catch(() => 0);
-  if (!isEmailConfigured()) return NextResponse.json({ skipped: "RESEND_API_KEY not configured" });
+  if (!isEmailConfigured()) return NextResponse.json({ skipped: "email not configured" });
 
   const appUrl = siteUrl();
   const now = new Date();

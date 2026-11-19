@@ -23,7 +23,7 @@ export async function POST(request: NextRequest) {
     // Extra workspaces share their owner's sign-in and never get a link.
     if (user && user.isActive && !user.passwordHash.startsWith("workspace:")) {
       const url = new URL(`/reset-password?token=${makeResetToken(user.id, user.passwordHash)}`, request.nextUrl.origin).toString();
-      after(() => sendEmail({ to: user.email, subject: "Reset your Docket password", html: resetPasswordHtml(user.name, url), userId: user.id }));
+      after(() => sendEmail({ to: user.email, subject: "Reset your Docket password", html: resetPasswordHtml(user.name, url), userId: user.id, kind: "account" }));
     }
     return NextResponse.json({ ok: true });
   } catch (err) {

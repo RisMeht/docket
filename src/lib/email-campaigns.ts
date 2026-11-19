@@ -1,8 +1,8 @@
 import { DateTime } from "luxon";
 import { prisma } from "@/lib/prisma";
 import { classifyAssignment } from "@/lib/status";
-import { sendEmailBatch } from "@/lib/email";
-import { shell, p, button, stats, itemList, bullets, callout, textToHtml, esc, type EmailItem } from "@/lib/email-templates";
+import { sendEmailBatch, unsubscribeUrl } from "@/lib/email";
+import { shell, p, button, stats, itemList, bullets, callout, textToHtml, esc, INK, RED, type EmailItem } from "@/lib/email-templates";
 
 export const TEMPLATES = {
   day_ahead: { label: "Looking ahead (assignments)", personal: true },
@@ -72,13 +72,31 @@ function toItem(a: Loaded, tz: string, tag?: EmailItem["tag"]): EmailItem {
     name: a.name,
     course: a.course.courseCode ?? a.course.name,
     color: a.course.color,
-    when: due ? due.toFormat(due.hasSame(DateTime.now().setZone(tz), "day") ? "h:mm a" : "EEE, MMM d · h:mm a") : "No due date",
+    // Short enough to sit beside the name on a phone: a time today, a
+    // weekday this week, a date otherwise.
+    when: !due
+      ? "No due date"
+      : tag
+        ? `Was due ${due.toFormat("MMM d")}`
+        : due.hasSame(DateTime.now().setZone(tz), "day")
+          ? due.toFormat("h:mm a")
+          : due < DateTime.now().setZone(tz).plus({ days: 6 })
+            ? due.toFormat("EEE h:mm a")
+            : due.toFormat("MMM d"),
     url: null,
-    tag,
+    tag: null,
   };
 }
 
 const byDue = (a: Loaded, b: Loaded) => (a.dueAt?.getTime() ?? 0) - (b.dueAt?.getTime() ?? 0);
+
+/** Footer bits every update carries: why they got it and a one-click way
+ * out. People who can leave easily don't hit "Report spam". */
+function frame(user: Recipient, why: string) {
+  return { why, unsubscribe: user.id.startsWith("extra:") ? undefined : unsubscribeUrl(user.id) };
+}
+
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 async function dayAhead(user: Recipient, appUrl: string, requireContent: boolean) {
   const tz = user.timezone;
@@ -101,41 +119,48 @@ async function dayAhead(user: Recipient, appUrl: string, requireContent: boolean
   // ignored mail is what gets a sender filed as spam.
   if (requireContent && dueToday.length + tomorrow.length === 0) return null;
 
-  // The date keeps each day's email in its own Gmail conversation instead
-  // of piling onto an older one with the same subject.
-  const summary =
-    dueToday.length > 0
-      ? `${dueToday.length} due today${missing.length ? ` · ${missing.length} missing` : ""}`
-      : tomorrow.length > 0
-        ? `${tomorrow.length} due tomorrow`
-        : total > 0
-          ? `${week.length + missing.length} to keep an eye on this week`
-          : "You're all clear";
-  const subject = `${now.toFormat("EEE, MMM d")} · ${summary}`;
+  // Subjects read like a person wrote them: what's due, in words, with the
+  // day so each morning gets its own conversation in Gmail.
+  const lead = dueToday[0] ?? tomorrow[0];
+  const subject =
+    dueToday.length === 1
+      ? `${dueToday[0].name} is due today`
+      : dueToday.length > 1
+        ? `${dueToday.length} things due today, ${now.toFormat("EEE MMM d")}`
+        : tomorrow.length === 1
+          ? `${tomorrow[0].name} is due tomorrow`
+          : tomorrow.length > 1
+            ? `${tomorrow.length} things due tomorrow`
+            : total > 0
+              ? `Your week ahead, ${now.toFormat("EEE MMM d")}`
+              : `Nothing due this week`;
 
   const first = esc(firstName(user.name));
   const subtitle =
     total === 0
       ? `Nothing due this week and nothing missing, ${first}. Enjoy it.`
       : dueToday.length
-        ? `Morning, ${first}. ${dueToday.length} thing${dueToday.length === 1 ? "" : "s"} due today. Here's the plan.`
-        : `Morning, ${first}. Nothing due today, so here's what's coming.`;
+        ? `Morning, ${first}. ${plural(dueToday.length, "thing")} due today${tomorrow.length ? ` and ${tomorrow.length} tomorrow` : ""}.`
+        : `Morning, ${first}. Nothing due today. Here's what's next.`;
   const body =
-    stats([
-      { value: dueToday.length, label: "Due today", color: "#2563eb" },
-      { value: tomorrow.length + week.length, label: "Rest of week", color: "#7c3aed" },
-      { value: missing.length, label: "Missing", color: missing.length ? "#dc2626" : "#cbd5e1" },
-    ]) +
-    (missing.length ? callout(`<b>${missing.length} missing</b> ${missing.length === 1 ? "assignment is" : "assignments are"} still open. Turning in late usually beats a zero.`, "#dc2626") : "") +
-    itemList("Due today", dueToday.map((a) => toItem(a, tz)), "#2563eb") +
-    itemList("Tomorrow", tomorrow.map((a) => toItem(a, tz)), "#7c3aed") +
-    itemList("Later this week", week.slice(0, 8).map((a) => toItem(a, tz)), undefined, week.length) +
-    itemList("Missing", missing.slice(0, 5).map((a) => toItem(a, tz, { label: "Missing", color: "#dc2626" })), "#dc2626", missing.length) +
-    button("Open today in Docket", `${appUrl}/today`);
+    (missing.length ? callout(`<b>${plural(missing.length, "assignment")} still missing.</b> Turning something in late usually beats a zero.`, RED) : "") +
+    itemList("Due today", dueToday.map((a) => toItem(a, tz))) +
+    itemList("Tomorrow", tomorrow.map((a) => toItem(a, tz))) +
+    itemList("Later this week", week.slice(0, 6).map((a) => toItem(a, tz)), undefined, week.length) +
+    itemList("Missing", missing.slice(0, 5).map((a) => toItem(a, tz, { label: "Missing", color: RED })), undefined, missing.length) +
+    button("Open Docket", `${appUrl}/today`);
 
   return {
     subject,
-    html: shell({ preheader: subject, eyebrow: now.toFormat("EEEE, MMM d"), title: total ? "Your day ahead" : "You're all clear", subtitle, body, appUrl }),
+    html: shell({
+      preheader: lead ? `${lead.name} · ${lead.course.courseCode ?? lead.course.name}` : subtitle.replace(/<[^>]+>/g, ""),
+      eyebrow: now.toFormat("EEEE, MMM d"),
+      title: total ? (dueToday.length ? "Due today" : "Coming up") : "All clear",
+      subtitle,
+      body,
+      appUrl,
+      ...frame(user, "You're getting this because daily emails are on in Docket."),
+    }),
   };
 }
 
@@ -150,10 +175,6 @@ async function weekly(user: Recipient, appUrl: string) {
   const next = active
     .filter((a) => a.dueAt && DateTime.fromJSDate(a.dueAt).setZone(tz) >= now.startOf("day") && DateTime.fromJSDate(a.dueAt).setZone(tz) <= now.plus({ days: 7 }).endOf("day"))
     .sort(byDue);
-  const minutes = await prisma.userActivityDay.aggregate({
-    where: { userId: user.id, day: { gte: now.minus({ days: 7 }).toISODate() ?? "" } },
-    _sum: { activeMinutes: true },
-  });
   const busiest = Object.entries(
     next.reduce<Record<string, number>>((acc, a) => {
       const k = DateTime.fromJSDate(a.dueAt!).setZone(tz).toFormat("cccc");
@@ -162,91 +183,90 @@ async function weekly(user: Recipient, appUrl: string) {
     }, {})
   ).sort((a, b) => b[1] - a[1])[0];
 
-  const subject = `Week of ${now.startOf("week").toFormat("MMM d")} · ${done.length} done, ${next.length} coming up`;
+  const subject = next.length ? `Your week: ${plural(next.length, "thing")} due${busiest && busiest[1] > 1 ? `, most on ${busiest[0]}` : ""}` : "Your week: nothing due yet";
   const first = esc(firstName(user.name));
-  const subtitle = done.length ? `${done.length} done last week, ${first}. Nice work. Here's what's next.` : `Hi ${first}. Here's your week at a glance.`;
+  const subtitle = done.length ? `You finished ${plural(done.length, "thing")} last week, ${first}. Here's the week ahead.` : `Hi ${first}, here's the week ahead.`;
   const body =
     stats([
-      { value: done.length, label: "Done last week", color: "#16a34a" },
-      { value: next.length, label: "Due this week", color: "#2563eb" },
-      { value: missing.length, label: "Missing", color: missing.length ? "#dc2626" : "#cbd5e1" },
+      { value: next.length, label: "Due this week" },
+      { value: done.length, label: "Done last week" },
+      { value: missing.length, label: "Missing", color: RED },
     ]) +
-    (busiest && busiest[1] > 1 ? callout(`Heads up: <b>${busiest[0]}</b> is your busiest day, with ${busiest[1]} things due.`, "#7c3aed") : "") +
-    (minutes._sum.activeMinutes ? p(`You spent <b style="color:#0f172a;">${minutes._sum.activeMinutes} minutes</b> planning in Docket this week.`) : "") +
-    itemList("The week ahead", next.slice(0, 10).map((a) => toItem(a, tz)), "#2563eb", next.length) +
-    itemList("Missing", missing.slice(0, 5).map((a) => toItem(a, tz, { label: "Missing", color: "#dc2626" })), "#dc2626", missing.length) +
-    itemList("Finished last week", done.slice(0, 5).map((a) => toItem(a, tz, { label: "Done", color: "#16a34a" })), "#16a34a", done.length) +
-    button("Plan your week", `${appUrl}/upcoming`, "#7c3aed");
-  return { subject, html: shell({ preheader: subject, eyebrow: "Weekly summary", title: "Your week in Docket", subtitle, body, appUrl, accent: "#7c3aed" }) };
+    (busiest && busiest[1] > 1 ? callout(`<b>${busiest[0]}</b> is your busiest day, with ${busiest[1]} things due. Starting one early helps.`) : "") +
+    itemList("This week", next.slice(0, 10).map((a) => toItem(a, tz)), undefined, next.length) +
+    itemList("Missing", missing.slice(0, 5).map((a) => toItem(a, tz, { label: "Missing", color: RED })), undefined, missing.length) +
+    button("Plan your week", `${appUrl}/upcoming`);
+  return {
+    subject,
+    html: shell({ preheader: subtitle.replace(/<[^>]+>/g, ""), eyebrow: `Week of ${now.startOf("week").toFormat("MMM d")}`, title: "Your week", subtitle, body, appUrl, ...frame(user, "You're getting this because the Sunday summary is on in Docket.") }),
+  };
 }
 
 async function winback(user: Recipient, appUrl: string, f: TemplateFields) {
   const all = await loadAssignments(user);
   const upcoming = all.filter((a) => a.status === "upcoming" || a.status === "due_today").length;
   const missing = all.filter((a) => a.status === "missing").length;
-  const subject = f.subject || "Still using Docket? Your planner misses you";
+  const subject = f.subject || (upcoming ? `${plural(upcoming, "assignment")} coming up in Canvas` : "Your Canvas classes, all in one place");
   const body =
-    p(`Hi ${esc(firstName(user.name))}, it's been a little while. Your Canvas work kept moving while you were away:`) +
+    p(`Hi ${esc(firstName(user.name))}, Docket has kept syncing your classes while you were away. Here's where things stand:`) +
     stats([
-      { value: upcoming, label: "Coming up", color: "#1b76d0" },
-      { value: missing, label: "Missing", color: missing ? "#d93025" : "#9b9a97" },
+      { value: upcoming, label: "Coming up" },
+      { value: missing, label: "Missing", color: RED },
     ]) +
-    (f.message ? textToHtml(f.message) : p("Docket is still syncing everything for you. One look is all it takes to know exactly where you stand.")) +
-    button(f.ctaLabel || "Jump back in", f.ctaUrl || `${appUrl}/today`);
-  return { subject, html: shell({ preheader: "Here's what's waiting for you", eyebrow: "We saved your spot", title: "Welcome back?", body, appUrl }) };
+    (f.message ? textToHtml(f.message) : p("One look is usually enough to know what to do next.")) +
+    button(f.ctaLabel || "Open Docket", f.ctaUrl || `${appUrl}/today`);
+  return { subject, html: shell({ preheader: `${plural(upcoming, "thing")} coming up, ${missing} missing`, title: "Here's where you stand", body, appUrl, ...frame(user, "You're getting this because you have a Docket account.") }) };
 }
 
 function whatsNew(user: Recipient, appUrl: string, f: TemplateFields) {
-  const subject = f.subject || "What's new in Docket";
+  const subject = f.subject || "New in Docket";
+  const items = f.items?.length ? f.items : ["A fresh new look", "Faster syncing with Canvas"];
   const body =
-    p(`Hi ${esc(firstName(user.name))}, we've been busy. Here's what just landed:`) +
-    bullets(f.items?.length ? f.items : ["A fresh new look", "Faster syncing with Canvas"]) +
+    p(`Hi ${esc(firstName(user.name))}, here's what changed in Docket:`) +
+    bullets(items) +
     (f.message ? textToHtml(f.message) : "") +
-    button(f.ctaLabel || "See what's new", f.ctaUrl || `${appUrl}/inbox`);
-  return { subject, html: shell({ preheader: f.items?.[0] ?? "New in Docket", eyebrow: "Product update", title: "Fresh in Docket", body, appUrl, accent: "#16a34a" }) };
+    button(f.ctaLabel || "See it in Docket", f.ctaUrl || `${appUrl}/today`);
+  return { subject, html: shell({ preheader: items.slice(0, 2).join(", "), title: subject, body, appUrl, ...frame(user, "You're getting this because you have a Docket account.") }) };
 }
 
 function promo(user: Recipient, appUrl: string, f: TemplateFields) {
-  const subject = f.subject || "5 ways to get more out of Docket";
+  const subject = f.subject || "A few things you can do in Docket";
   const body =
-    p(`Hi ${esc(firstName(user.name))}, a few things students love about Docket that you might not have tried yet:`) +
+    p(`Hi ${esc(firstName(user.name))}, a few things in Docket you might not have found yet:`) +
     bullets(
       f.items?.length
         ? f.items
         : [
-            "Submit files straight to Canvas from any assignment",
-            "Star and prioritize what matters most this week",
-            "See Google, Outlook or Apple calendar events next to your due dates",
-            "Get an AI summary of long assignment instructions",
-            "Pick a living theme: Ocean, Forest, Aurora, or your own photo",
+            "Turn in files to Canvas right from an assignment",
+            "Star what matters most this week",
+            "See your Google, Outlook or Apple calendar next to due dates",
+            "Get a short summary of long assignment instructions",
           ]
     ) +
     (f.message ? textToHtml(f.message) : "") +
-    button(f.ctaLabel || "Try it now", f.ctaUrl || `${appUrl}/today`);
-  return { subject, html: shell({ preheader: "Little features, big difference", eyebrow: "Tips & tricks", title: "Get more out of Docket", body, appUrl, accent: "#e5484d" }) };
+    button(f.ctaLabel || "Open Docket", f.ctaUrl || `${appUrl}/today`);
+  return { subject, html: shell({ preheader: "Turn in files, star work, see your calendar", title: "Things worth trying", body, appUrl, ...frame(user, "You're getting this because you have a Docket account.") }) };
 }
 
 async function canvasReconnect(user: Recipient, appUrl: string, f: TemplateFields) {
   const conn = await prisma.canvasConnection.findUnique({ where: { userId: user.id }, select: { lastSyncedAt: true, lastSyncError: true } });
   const last = conn?.lastSyncedAt ? DateTime.fromJSDate(conn.lastSyncedAt).setZone(user.timezone).toFormat("MMM d 'at' h:mm a") : null;
-  const subject = f.subject || "Your Docket and Canvas sync has paused";
+  const subject = f.subject || "Docket stopped syncing with Canvas";
   const body =
     p(
-      `Hi ${esc(firstName(user.name))}, Docket ${last ? `last synced with Canvas on <b style="color:#1f1e1b;">${last}</b>` : "hasn't been able to sync with Canvas"}. Until it syncs again, new assignments and grades won't show up in Docket.`
+      `Hi ${esc(firstName(user.name))}, Docket ${last ? `last synced with Canvas on <b style="color:${INK};">${last}</b>` : "hasn't been able to sync with Canvas"}. Until it reconnects, new assignments and grades won't show up.`
     ) +
     (f.message ? textToHtml(f.message) : "") +
     p("To fix it, open Docket and go to Settings, then Canvas. It takes about a minute.") +
-    button(f.ctaLabel || "Open Docket settings", f.ctaUrl || `${appUrl}/settings`, "#d97706");
-  return { subject, html: shell({ preheader: "Keep your assignments in sync", eyebrow: "Canvas connection", title: "Let's get you synced again", body, appUrl, accent: "#d97706" }) };
+    button(f.ctaLabel || "Reconnect Canvas", f.ctaUrl || `${appUrl}/settings`);
+  return { subject, html: shell({ preheader: "Reconnect Canvas to keep your assignments up to date", title: "Reconnect Canvas", body, appUrl, ...frame(user, "You're getting this because your Docket account is linked to Canvas.") }) };
 }
 
 function custom(user: Recipient, appUrl: string, f: TemplateFields) {
   const subject = f.subject || "A note from Docket";
-  const body =
-    p(`Hi ${esc(firstName(user.name))},`) +
-    textToHtml(f.message || "") +
-    (f.ctaUrl ? button(f.ctaLabel || "Open Docket", f.ctaUrl) : "");
-  return { subject, html: shell({ preheader: (f.message || subject).slice(0, 90), eyebrow: "From the Docket team", title: subject, body, appUrl }) };
+  const name = firstName(user.name);
+  const body = (name !== "there" ? p(`Hi ${esc(name)},`) : "") + textToHtml(f.message || "") + (f.ctaUrl ? button(f.ctaLabel || "Open Docket", f.ctaUrl) : "");
+  return { subject, html: shell({ preheader: (f.message || subject).slice(0, 90), title: subject, body, appUrl, ...frame(user, "You're getting this because you have a Docket account.") }) };
 }
 
 /** Builds one email for one user. Returns null when there's nothing worth

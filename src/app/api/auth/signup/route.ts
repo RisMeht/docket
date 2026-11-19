@@ -39,9 +39,9 @@ export async function POST(request: NextRequest) {
     // after(), not a bare unawaited call — a serverless function can freeze
     // (or be torn down) the instant the response is returned, which can cut
     // an in-flight fire-and-forget promise off before it actually reaches
-    // Resend. after() keeps this running post-response without holding up
+    // email provider. after() keeps this running post-response without holding up
     // account creation the way an await here would.
-    after(() => sendEmail({ to: user.email, subject: "Verify your email", html: verifyEmailHtml(user.name, verifyUrl) }));
+    after(() => sendEmail({ to: user.email, subject: "Confirm your email for Docket", html: verifyEmailHtml(user.name, verifyUrl), kind: "account" }));
 
     await setSessionCookie(user.id, "password");
     return NextResponse.json({ id: user.id, name: user.name, email: user.email });

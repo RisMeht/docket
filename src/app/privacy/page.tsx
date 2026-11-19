@@ -49,7 +49,7 @@ export default function PrivacyPage() {
         <li>Vercel hosts the app and Neon hosts the database.</li>
         <li>Google processes requests when you use an AI feature (the assistant, Quick Add parsing, summaries or task steps). Paid OpenRouter fallback is disabled by default. If Docket explicitly enables it, OpenRouter may pass the request to a fallback AI model when Google cannot answer. These providers receive the information needed for the request, such as your question and relevant school data. Google&apos;s free API tier may use prompts and responses to improve its products; see <a href="https://ai.google.dev/gemini-api/terms">Google&apos;s API terms</a>. Avoid including sensitive personal information in AI requests.</li>
         <li>Google also handles sign-in or Google Calendar if you connect those services.</li>
-        <li>Resend sends Docket&apos;s emails (verification, password resets, and reminders you turn on).</li>
+        <li>An email provider (Google, Postmark or Resend) sends Docket&apos;s emails: verification, password resets, and reminders you turn on. Opens and clicks are not tracked.</li>
         <li>Your school&apos;s Canvas, which Docket reads from and writes to on your behalf.</li>
       </ul>
 

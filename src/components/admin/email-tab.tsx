@@ -42,7 +42,7 @@ interface Campaign {
 }
 
 export function EmailTab() {
-  const { data: history, mutate } = useSWR<{ campaigns: Campaign[]; configured: boolean }>("/api/admin/email", fetcher);
+  const { data: history, mutate } = useSWR<{ campaigns: Campaign[]; configured: boolean; provider: string | null }>("/api/admin/email", fetcher);
   const { data: usersData } = useSWR<{ users: { id: string; name: string; email: string }[] }>("/api/admin/users", fetcher);
   const [template, setTemplate] = useState<(typeof TEMPLATES)[number]["id"]>("day_ahead");
   const [segment, setSegment] = useState<string>("all");
@@ -116,9 +116,10 @@ export function EmailTab() {
     <div className="flex flex-col gap-5">
       {history && !history.configured && (
         <p className="rounded-[var(--radius-md)] border border-warning/30 bg-warning-soft px-3 py-2 text-[13px] text-foreground">
-          RESEND_API_KEY isn&apos;t set on this server — previews work, sending won&apos;t.
+          No email provider is set up on this server. Previews work, sending won&apos;t.
         </p>
       )}
+      {history?.provider && <p className="text-[12px] text-foreground-muted">Sending with {history.provider}, tracking off.</p>}
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
         <div className="flex flex-col gap-5">
           <section>
@@ -252,7 +253,7 @@ export function EmailTab() {
           {results && (
             <div className="rounded-[var(--radius-md)] border border-border bg-surface">
               <p className="border-b border-border px-3 py-2 text-[13px] font-semibold text-foreground">
-                Last send: {results.filter((r) => r.ok).length} delivered to Resend · {results.filter((r) => !r.ok).length} not sent
+                Last send: {results.filter((r) => r.ok).length} handed to {history?.provider ?? "the provider"} · {results.filter((r) => !r.ok).length} not sent
               </p>
               <div className="max-h-56 overflow-y-auto">
                 {results.map((r, i) => (
