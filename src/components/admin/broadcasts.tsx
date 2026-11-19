@@ -215,7 +215,7 @@ export function BroadcastsSection({ preset }: { preset: string[] | null }) {
   const canSend = !!title.trim() && !(aud === "picked" && !picked.length) && !sending;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex min-w-0 flex-col gap-6">
       {live.length > 0 && (
         <div className="flex flex-wrap items-center gap-3 rounded-[18px] border border-success/25 bg-success/8 px-4 py-3">
           <span className="relative flex size-2.5">
@@ -231,7 +231,7 @@ export function BroadcastsSection({ preset }: { preset: string[] | null }) {
         </div>
       )}
 
-      <section>
+      <section className="min-w-0">
         <p className="mb-2.5 text-[12px] font-semibold text-foreground-subtle">Start from a template</p>
         <div className="-mx-1 flex gap-2.5 overflow-x-auto px-1 pb-1.5 [scrollbar-width:none]">
           {TEMPLATES.map((t) => (
@@ -255,8 +255,8 @@ export function BroadcastsSection({ preset }: { preset: string[] | null }) {
         </div>
       </section>
 
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-        <div className="flex flex-col gap-4">
+      <div className="grid min-w-0 grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+        <div className="flex min-w-0 flex-col gap-4">
           <Card title="1 · Format">
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
               {KINDS.map((k) => (
@@ -303,15 +303,15 @@ export function BroadcastsSection({ preset }: { preset: string[] | null }) {
           {kind !== "review" && kind !== "invite" && (
           <Card title="3 · Button" action={<span className="text-[12px] text-foreground-subtle">optional</span>}>
             <div className="flex flex-col gap-2.5">
-              <input value={ctaLabel} onChange={(e) => setCtaLabel(e.target.value)} maxLength={40} placeholder="Button label, e.g. Ask the assistant" className="glass-field h-10 rounded-[12px] px-3 text-[13px] outline-none" />
-              <div className="grid grid-cols-[1fr_1.5fr] gap-2">
-                <select value={ctaKind} onChange={(e) => setCtaKind(e.target.value as "action" | "page" | "link")} className="glass-field h-10 rounded-[12px] px-3 text-[13px] outline-none">
+              <input value={ctaLabel} onChange={(e) => setCtaLabel(e.target.value)} maxLength={40} placeholder="Button label, e.g. Ask the assistant" className="glass-field h-10 w-full min-w-0 rounded-[12px] px-3 text-[13px] outline-none" />
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1.5fr]">
+                <select value={ctaKind} onChange={(e) => setCtaKind(e.target.value as "action" | "page" | "link")} className="glass-field h-10 w-full min-w-0 rounded-[12px] px-3 text-[13px] outline-none">
                   <option value="action">Does something in the app</option>
                   <option value="page">Opens a page</option>
                   <option value="link">Opens a link</option>
                 </select>
                 {ctaKind === "action" ? (
-                  <select value={ctaAction} onChange={(e) => setCtaAction(e.target.value)} className="glass-field h-10 rounded-[12px] px-3 text-[13px] outline-none">
+                  <select value={ctaAction} onChange={(e) => setCtaAction(e.target.value)} className="glass-field h-10 w-full min-w-0 rounded-[12px] px-3 text-[13px] outline-none">
                     {CTA_ACTIONS.map((x) => (
                       <option key={x.id} value={x.id}>
                         {x.label}
@@ -319,7 +319,7 @@ export function BroadcastsSection({ preset }: { preset: string[] | null }) {
                     ))}
                   </select>
                 ) : ctaKind === "page" ? (
-                  <select value={ctaPage} onChange={(e) => setCtaPage(e.target.value)} className="glass-field h-10 rounded-[12px] px-3 text-[13px] outline-none">
+                  <select value={ctaPage} onChange={(e) => setCtaPage(e.target.value)} className="glass-field h-10 w-full min-w-0 rounded-[12px] px-3 text-[13px] outline-none">
                     {[...CTA_PAGES, { id: "/settings?tab=connections", label: "Settings · Connections" }].map((p) => (
                       <option key={p.id} value={p.id}>
                         {p.label}
@@ -327,7 +327,7 @@ export function BroadcastsSection({ preset }: { preset: string[] | null }) {
                     ))}
                   </select>
                 ) : (
-                  <input value={ctaLink} onChange={(e) => setCtaLink(e.target.value)} placeholder="https://…" className="glass-field h-10 rounded-[12px] px-3 text-[13px] outline-none" />
+                  <input value={ctaLink} onChange={(e) => setCtaLink(e.target.value)} placeholder="https://…" className="glass-field h-10 w-full min-w-0 rounded-[12px] px-3 text-[13px] outline-none" />
                 )}
               </div>
             </div>
@@ -429,7 +429,7 @@ export function BroadcastsSection({ preset }: { preset: string[] | null }) {
             }
           >
             <div className="admin-preview relative flex min-h-[380px] items-center justify-center overflow-hidden rounded-[18px] p-4">
-              <motion.div layout transition={{ type: "spring", stiffness: 380, damping: 36 }} className={cn("relative flex flex-col gap-3 overflow-hidden rounded-[20px] bg-background/70 p-3 shadow-[var(--shadow-md)]", device === "phone" ? "h-[440px] w-[250px]" : "min-h-[340px] w-full")}>
+              <motion.div layout transition={{ type: "spring", stiffness: 380, damping: 36 }} className={cn("relative flex flex-col gap-3 overflow-hidden rounded-[20px] bg-background/70 p-3 shadow-[var(--shadow-md)]", device === "phone" ? "h-[560px] w-[270px]" : kind === "popup" || kind === "review" || kind === "invite" ? "min-h-[600px] w-full" : "min-h-[340px] w-full")}>
                 {kind === "popup" || kind === "review" || kind === "invite" ? (
                   <>
                     <div className="h-8 rounded-[10px] bg-surface/80" />
