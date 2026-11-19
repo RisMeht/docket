@@ -65,6 +65,7 @@ export const ICON_STYLES: Record<string, { glyph: string; from: string; to: stri
   "icon-guide": { glyph: "Star", from: "#fcd34d", to: "#b45309" },
   "icon-rising": { glyph: "Sparkles", from: "#7dd3fc", to: "#0369a1" },
   "icon-og": { glyph: "Crown", from: "#c4b5fd", to: "#2e1065" },
+  "icon-hof": { glyph: "Crown", from: "#fde68a", to: "#be185d" },
   "icon-founder": { glyph: "Sparkles", from: "#111827", to: "#000000", art: "gem" },
   "icon-squad": { glyph: "Users", from: "#34d399", to: "#7c3aed" },
   "icon-plusone": { glyph: "Heart", from: "#f9a8d4", to: "#8b5cf6" },
@@ -279,6 +280,10 @@ export const SHOP: ShopItem[] = [
   { id: "flame-wildfire", kind: "flame", name: "Wildfire", desc: "Invite 5 friends", price: 0, giftOnly: true, referral: 5 },
   { id: "fx-party", kind: "effect", name: "Party mode", desc: "Invite 10 friends", price: 0, giftOnly: true, referral: 10 },
   { id: "title-ambassador", kind: "title", name: "Docket Ambassador", desc: "Invite 10 friends", price: 0, giftOnly: true, referral: 10 },
+  { id: "icon-hof", kind: "icon", name: "Hall of Fame", desc: "Invite 25 friends", price: 0, giftOnly: true, referral: 25 },
+  { id: "frame-hof", kind: "frame", name: "Hall of Fame ring", desc: "Invite 25 friends", price: 0, giftOnly: true, referral: 25 },
+  { id: "title-hof", kind: "title", name: "Hall of Fame", desc: "Invite 25 friends", price: 0, giftOnly: true, referral: 25 },
+  { id: "title-top-inviter", kind: "title", name: "Inviter of the month", desc: "The month's top inviter", price: 0, giftOnly: true },
   // ---- Themes
   ...Object.entries(SCENE_PRICES).map(([scene, price]) => ({ id: `scene-${scene}`, kind: "theme" as const, name: ({ terrace: "Terraces", synthwave: "Night Drive", dragon: "Ember", racing: "Circuit", city: "Metropolis", space: "Deep Space" } as Record<string, string>)[scene] ?? scene[0].toUpperCase() + scene.slice(1), desc: ({ cedar: "Layered cedar forests and a quiet woodland path", cove: "Sheltered headlands, pale sand and reflected light", observatory: "A small hilltop observatory beneath a field of stars", terrace: "Sculpted green terraces following the hillside", lagoon: "Soft water bands in misty jade", moonrise: "A pale moon above layered blue mountains" } as Record<string, string>)[scene] ?? "A background for your workspace", price })),
   // ---- Upgrades (permanent perks) and consumables

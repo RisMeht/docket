@@ -1,7 +1,10 @@
 import { randomBytes } from "crypto";
 import { prisma } from "@/lib/prisma";
-import { grantGems, grantItem } from "@/lib/rewards/server";
-import { SHOP } from "@/lib/rewards/catalog";
+import { grantFreezes, grantGems, grantItem } from "@/lib/rewards/server";
+import { SHOP, itemById } from "@/lib/rewards/catalog";
+import { ACTIVE_DAYS, LADDER, MAX_PAID, MONTHLY_PRIZES, MONTHLY_TITLE, NUDGE_DAYS, REFERRAL_GEMS, campaignLive, roleFor, type InviteCampaign } from "@/lib/referral-tiers";
+
+export * from "@/lib/referral-tiers";
 import { displayName } from "@/lib/rewards/league-rules";
 import { hasPush, sendPush } from "@/lib/push";
 
@@ -9,21 +12,18 @@ import { hasPush, sendPush } from "@/lib/push";
  * Invite friends. Every student has a short code (docketplanner.me/r/CODE).
  * A friend who signs up through it is linked to the inviter, and once that
  * friend is real (Canvas connected and Docket used on 3 different days),
- * both get 300 gems, the friend gets the "Plus one" icon, and the inviter
- * climbs the milestones (Recruiter, Squad, Ambassador, Wildfire, Party mode).
+ * both get 300 gems (more during an invite campaign), the friend gets the
+ * "Plus one" icon, and the inviter climbs the Ambassador ladder (see
+ * referral-tiers.ts). The top 3 inviters each month win prizes.
  *
  * Abuse guards: only brand new accounts can be referred (made within 7 days
  * of claiming), never yourself, never an extra workspace or anyone in your
  * workspace group, never someone on the same Canvas account as you, one
- * inviter per student, and rewards stop after 25 friends.
+ * inviter per student, and rewards stop after 50 friends.
  * Stored as `referral` in the settings JSON (User.workspaceEmoji).
  */
 
-export const REFERRAL_GEMS = 300;
-export const ACTIVE_DAYS = 3;
-export const MAX_PAID = 25;
-
-export type ReferralData = { code?: string; by?: { userId: string; at: string }; paidAt?: string; paid?: number };
+export type ReferralData = { code?: string; by?: { userId: string; at: string }; paidAt?: string; paid?: number; nudged?: Record<string, string> };
 
 function readJson(raw: string | null | undefined): Record<string, unknown> {
   try {
@@ -96,10 +96,12 @@ export async function claimReferral(userId: string, code: string): Promise<strin
 const sameCanvas = (a?: { canvasUserId: string | null; baseUrl: string } | null, b?: { canvasUserId: string | null; baseUrl: string } | null) =>
   !!a?.canvasUserId && !!b?.canvasUserId && a.canvasUserId === b.canvasUserId && a.baseUrl === b.baseUrl;
 
-export type FriendStatus = { userId: string; name: string; joinedAt: string; canvas: boolean; days: number; active: boolean; paid: boolean };
+export type FriendStatus = { userId: string; name: string; joinedAt: string; canvas: boolean; days: number; active: boolean; paid: boolean; nudgedAt: string | null; canNudge: boolean };
 
 /** Everyone a student invited, and how far along each one is. */
 export async function friendsOf(userId: string): Promise<FriendStatus[]> {
+  const me = await prisma.user.findUnique({ where: { id: userId }, select: { workspaceEmoji: true } });
+  const nudged = referralFromJson(me?.workspaceEmoji).nudged ?? {};
   const rows = await prisma.user.findMany({
     where: { workspaceEmoji: { contains: `"by":{"userId":"${userId}"` } },
     select: { id: true, name: true, isActive: true, workspaceEmoji: true, canvasConnection: { select: { id: true } }, _count: { select: { activityDays: true } } },
@@ -110,13 +112,115 @@ export async function friendsOf(userId: string): Promise<FriendStatus[]> {
       const ref = referralFromJson(r.workspaceEmoji);
       const canvas = !!r.canvasConnection;
       const days = r._count.activityDays;
-      return { userId: r.id, name: displayName(r.name), joinedAt: ref.by?.at ?? "", canvas, days, active: canvas && days >= ACTIVE_DAYS, paid: !!ref.paidAt };
+      return { userId: r.id, name: displayName(r.name), joinedAt: ref.by?.at ?? "", canvas, days, active: canvas && days >= ACTIVE_DAYS, paid: !!ref.paidAt && ref.paidAt !== "blocked", nudgedAt: nudged[r.id] ?? null, canNudge: !ref.paidAt && (!nudged[r.id] || Date.now() - new Date(nudged[r.id]).getTime() > NUDGE_DAYS * 86400_000) };
     })
     .sort((a, b) => b.joinedAt.localeCompare(a.joinedAt));
 }
 
-/** The inviter's milestone rewards for a number of paid friends. */
+/** Items the ladder gives, for showing prizes. */
 export const MILESTONES = SHOP.filter((i) => i.referral).sort((a, b) => (a.referral ?? 0) - (b.referral ?? 0));
+
+/* ----------------------------------------------------------- Campaigns
+   One SiteFlag row: the admin starts one from Broadcasts or Growth. */
+
+export async function readCampaign(): Promise<InviteCampaign | null> {
+  const row = await prisma.siteFlag.findUnique({ where: { key: "invite-campaign" } }).catch(() => null);
+  if (!row) return null;
+  try {
+    return JSON.parse(row.value) as InviteCampaign;
+  } catch {
+    return null;
+  }
+}
+
+export async function writeCampaign(c: InviteCampaign | null): Promise<void> {
+  if (!c) {
+    await prisma.siteFlag.deleteMany({ where: { key: "invite-campaign" } });
+    return;
+  }
+  const value = JSON.stringify(c);
+  await prisma.siteFlag.upsert({ where: { key: "invite-campaign" }, create: { key: "invite-campaign", value }, update: { value } });
+}
+
+export async function liveMultiplier(): Promise<number> {
+  const c = await readCampaign();
+  return campaignLive(c) ? Math.max(1, Math.min(3, c.multiplier)) : 1;
+}
+
+/* --------------------------------------------------------- Leaderboard */
+
+export type Inviter = { userId: string; name: string; n: number };
+
+/** Inviters ranked by friends who went all in. With a month ("2026-11"),
+ * only friends who went all in that month count. */
+export async function leaderboard(month?: string, limit = 10): Promise<Inviter[]> {
+  const rows = await prisma.user.findMany({
+    where: { workspaceEmoji: { contains: '"paidAt":"' } },
+    select: { workspaceEmoji: true },
+  });
+  const counts = new Map<string, number>();
+  for (const r of rows) {
+    const ref = referralFromJson(r.workspaceEmoji);
+    if (!ref.by || !ref.paidAt || ref.paidAt === "blocked") continue;
+    if (month && !ref.paidAt.startsWith(month)) continue;
+    counts.set(ref.by.userId, (counts.get(ref.by.userId) ?? 0) + 1);
+  }
+  const ids = [...counts.keys()];
+  const users = await prisma.user.findMany({ where: { id: { in: ids }, isActive: true }, select: { id: true, name: true } });
+  return users
+    .map((u) => ({ userId: u.id, name: displayName(u.name), n: counts.get(u.id) ?? 0 }))
+    .sort((a, b) => b.n - a.n || a.name.localeCompare(b.name))
+    .slice(0, limit);
+}
+
+export const monthOf = (d = new Date()) => d.toISOString().slice(0, 7);
+const prevMonth = (d = new Date()) => monthOf(new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 1, 15)));
+
+/** Pays last month's top 3 inviters, once. Safe to call often. Returns the
+ * winners (from the record, if they were already paid). */
+export async function settleMonthly(): Promise<{ month: string; winners: { name: string; n: number; gems: number }[] }> {
+  const month = prevMonth();
+  const key = `invite-month:${month}`;
+  const done = await prisma.siteFlag.findUnique({ where: { key } }).catch(() => null);
+  if (done) {
+    try {
+      return { month, winners: JSON.parse(done.value) };
+    } catch {
+      return { month, winners: [] };
+    }
+  }
+  const top = (await leaderboard(month, 3)).filter((x) => x.n > 0);
+  const winners = top.map((w, i) => ({ name: w.name, n: w.n, gems: MONTHLY_PRIZES[i] ?? 0 }));
+  // Claim the month first so two runs can't both pay.
+  try {
+    await prisma.siteFlag.create({ data: { key, value: JSON.stringify(winners) } });
+  } catch {
+    return { month, winners };
+  }
+  for (const [i, w] of top.entries()) {
+    await grantGems(w.userId, MONTHLY_PRIZES[i] ?? 0);
+    if (i === 0) await grantItem(w.userId, MONTHLY_TITLE);
+    await notify(w.userId, `You were the #${i + 1} inviter last month`, `+${MONTHLY_PRIZES[i]} gems for bringing ${w.n} friend${w.n === 1 ? "" : "s"} to Docket.${i === 0 ? " You also got the Inviter of the month title." : ""} Thank you!`, `month:${month}:${w.userId}`);
+  }
+  return { month, winners };
+}
+
+/** Nudges a friend who hasn't gone all in yet. Returns why not, or null. */
+export async function nudgeFriend(inviterId: string, friendId: string): Promise<string | null> {
+  const [me, friend] = await Promise.all([
+    prisma.user.findUnique({ where: { id: inviterId }, select: { name: true, workspaceEmoji: true } }),
+    prisma.user.findUnique({ where: { id: friendId }, select: { isActive: true, workspaceEmoji: true, canvasConnection: { select: { id: true } } } }),
+  ]);
+  const ref = referralFromJson(friend?.workspaceEmoji);
+  if (!friend?.isActive || ref.by?.userId !== inviterId) return "That isn't one of your friends";
+  if (ref.paidAt) return "They're already all in";
+  const last = referralFromJson(me?.workspaceEmoji).nudged?.[friendId];
+  if (last && Date.now() - new Date(last).getTime() < NUDGE_DAYS * 86400_000) return `You can nudge them again in a few days`;
+  await patch(inviterId, (r) => ({ ...r, nudged: { ...(r.nudged ?? {}), [friendId]: new Date().toISOString() } }));
+  const step = friend.canvasConnection ? `Use Docket on ${ACTIVE_DAYS} different days` : "Connect Canvas and use Docket a few days";
+  await notify(friendId, `${displayName(me?.name ?? null)} is cheering you on`, `${step} and you both get ${REFERRAL_GEMS} gems.`, `nudge:${inviterId}:${friendId}:${Date.now()}`);
+  return null;
+}
 
 /** Pays out every friend who has become active (idempotent: a friend is paid
  * once, marked with paidAt). Pass a userId to settle just their invites. */
@@ -127,6 +231,7 @@ export async function settleReferrals(inviterId?: string): Promise<number> {
     take: 500,
   });
   let paid = 0;
+  const mult = await liveMultiplier();
   for (const f of pending) {
     const ref = referralFromJson(f.workspaceEmoji);
     if (!ref.by || ref.paidAt || !f.canvasConnection || f._count.activityDays < ACTIVE_DAYS) continue;
@@ -142,27 +247,33 @@ export async function settleReferrals(inviterId?: string): Promise<number> {
     await patch(f.id, (r) => ({ ...r, paidAt: new Date().toISOString() }));
     const count = (referralFromJson(inviter.workspaceEmoji).paid ?? 0) + 1;
     await patch(inviter.id, (r) => ({ ...r, paid: count }));
-    await grantGems(f.id, REFERRAL_GEMS);
+    const gems = REFERRAL_GEMS * mult;
+    const boost = mult > 1 ? ` (${mult}x during the invite push)` : "";
+    await grantGems(f.id, gems);
     await grantItem(f.id, "icon-plusone");
-    await notify(f.id, `+${REFERRAL_GEMS} gems for joining with a friend`, `${displayName(inviter.name)} invited you, so you both got gems. You also got the Plus one icon.`, `paid-friend:${f.id}`);
+    await notify(f.id, `+${gems} gems for joining with a friend`, `${displayName(inviter.name)} invited you, so you both got gems${boost}. You also got the Plus one icon.`, `paid-friend:${f.id}`);
     if (count <= MAX_PAID) {
-      await grantGems(inviter.id, REFERRAL_GEMS);
-      const unlocked = MILESTONES.filter((m) => m.referral === count);
-      for (const m of unlocked) await grantItem(inviter.id, m.id);
-      const extra = unlocked.length ? ` You unlocked ${unlocked.map((m) => m.name).join(" and ")}!` : "";
-      await notify(inviter.id, `+${REFERRAL_GEMS} gems: ${displayName(f.name)} is all in`, `Thanks for bringing a friend.${extra}`, `paid:${f.id}`);
+      await grantGems(inviter.id, gems);
+      const step = LADDER.find((x) => x.at === count);
+      let extra = "";
+      if (step) {
+        if (step.gems) await grantGems(inviter.id, step.gems);
+        if (step.freezes) await grantFreezes(inviter.id, step.freezes);
+        for (const id of step.items) await grantItem(inviter.id, id);
+        const role = step.role ? ` You're now a Docket ${step.role}!` : "";
+        extra = ` You reached ${step.name}: ${step.items.map((id) => itemById(id)?.name).filter(Boolean).join(", ")}${step.gems ? ` and ${step.gems} bonus gems` : ""}.${role}`;
+      }
+      await notify(inviter.id, `+${gems} gems: ${displayName(f.name)} is all in`, `Thanks for bringing a friend${boost}.${extra}`, `paid:${f.id}`);
     }
     paid++;
   }
   return paid;
 }
 
-/** Most successful inviters (first name and last initial). */
+/** Most successful inviters of all time (first name and last initial). */
 export async function topInviters(limit = 5): Promise<{ name: string; n: number }[]> {
-  const rows = await prisma.user.findMany({ where: { isActive: true, workspaceEmoji: { contains: '"paid":' } }, select: { name: true, workspaceEmoji: true } });
-  return rows
-    .map((r) => ({ name: displayName(r.name), n: referralFromJson(r.workspaceEmoji).paid ?? 0 }))
-    .filter((r) => r.n > 0)
-    .sort((a, b) => b.n - a.n)
-    .slice(0, limit);
+  return (await leaderboard(undefined, limit)).map(({ name, n }) => ({ name, n }));
 }
+
+/** Someone's Ambassador role from their settings JSON. */
+export const ambassadorFromJson = (raw: string | null | undefined) => roleFor(referralFromJson(raw).paid ?? 0);

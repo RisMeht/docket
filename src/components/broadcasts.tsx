@@ -5,7 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import useSWR from "swr";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { AlertTriangle, Megaphone, X } from "@/components/icons";
+import { AlertTriangle, ArrowRight, Crown, Gift, Heart, Megaphone, X, Zap } from "@/components/icons";
+import { DateTime } from "luxon";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { fetcher } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -13,38 +14,55 @@ import { runCta } from "@/lib/cta";
 import { toast } from "sonner";
 import { ReviewCard } from "@/components/review-card";
 
-export type BroadcastItem = { id: string; kind: "popup" | "banner" | "urgent" | "review"; title: string; body: string; ctaLabel: string | null; ctaUrl: string | null; dismissible: boolean };
+export type BroadcastItem = { id: string; kind: "popup" | "banner" | "urgent" | "review" | "invite"; title: string; body: string; ctaLabel: string | null; ctaUrl: string | null; dismissible: boolean; endsAt?: string | Date | null };
 
 function track(id: string, event: "seen" | "dismissed" | "clicked") {
   if (id.startsWith("preview")) return;
   void fetch("/api/broadcasts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, event }) }).catch(() => {});
 }
 
+const EASE = [0.32, 0.72, 0, 1] as const;
+
+/** "Ends in 3 hours" for things that end today, else the day. */
+function endsLabel(endsAt?: string | Date | null) {
+  if (!endsAt) return null;
+  const d = DateTime.fromJSDate(new Date(endsAt));
+  if (!d.isValid) return null;
+  return d.diffNow("hours").hours < 20 ? `Ends ${d.toRelative()}` : `Until ${d.toFormat("ccc, LLL d")}`;
+}
+
 /** The strip shown under the top bar: a calm glass banner, or a red urgent
  * one with a slow pulse. Exported so the admin composer can preview it. */
 export function BannerStrip({ b, onClose, onCta }: { b: BroadcastItem; onClose?: () => void; onCta?: () => void }) {
   const urgent = b.kind === "urgent";
+  const ends = urgent ? endsLabel(b.endsAt) : null;
   return (
     <div
       className={cn(
-        "relative flex items-center gap-3 overflow-hidden rounded-[18px] px-4 py-2.5 shadow-[var(--shadow-sm)]",
-        urgent ? "broadcast-urgent text-white" : "glass border border-accent/25"
+        "relative flex items-center gap-3 overflow-hidden rounded-[20px] py-2.5 pl-2.5 pr-3 shadow-[0_10px_30px_-14px_rgba(0,0,0,0.35)]",
+        urgent ? "broadcast-urgent text-white" : "glass"
       )}
     >
-      <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-full", urgent ? "bg-white/20" : "bg-accent-soft text-accent")}>
-        {urgent ? <AlertTriangle className="size-4" /> : <Megaphone className="size-4" />}
+      {!urgent && <span aria-hidden className="absolute inset-y-2 left-0 w-1 rounded-r-full bg-accent" />}
+      <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-[12px]", urgent ? "bg-white/20" : "broadcast-orb text-white")}>
+        {urgent ? <AlertTriangle className="size-[18px]" weight="bold" /> : <Megaphone className="size-[18px]" weight="bold" />}
       </span>
       <div className="min-w-0 flex-1">
-        <p className={cn("text-[14px] font-semibold", urgent ? "text-white" : "text-foreground")}>{b.title}</p>
-        {b.body && <p className={cn("text-[13px] leading-snug", urgent ? "text-white/85" : "text-foreground-muted")}>{b.body}</p>}
+        <p className={cn("text-[14px] font-semibold leading-snug", urgent ? "text-white" : "text-foreground")}>{b.title}</p>
+        {(b.body || ends) && (
+          <p className={cn("text-[13px] leading-snug", urgent ? "text-white/85" : "text-foreground-muted")}>
+            {b.body}
+            {ends && <span className="ml-1 font-semibold">{b.body ? "· " : ""}{ends}</span>}
+          </p>
+        )}
       </div>
       {b.ctaLabel && b.ctaUrl && (
-        <button onClick={onCta} className={cn("shrink-0 rounded-full px-3.5 py-1.5 text-[13px] font-semibold", urgent ? "bg-white text-danger" : "bg-accent text-accent-foreground")}>
+        <button onClick={onCta} className={cn("shrink-0 rounded-full px-4 py-2 text-[13px] font-semibold transition-[opacity,scale] active:scale-[0.97]", urgent ? "bg-white text-danger" : "glass-tint text-accent-foreground")}>
           {b.ctaLabel}
         </button>
       )}
       {b.dismissible && onClose && (
-        <button onClick={onClose} aria-label="Dismiss" className={cn("shrink-0 rounded-full p-1", urgent ? "text-white/80 hover:bg-white/15" : "text-foreground-subtle hover:bg-overlay-hover")}>
+        <button onClick={onClose} aria-label="Dismiss" className={cn("grid size-8 shrink-0 place-items-center rounded-full", urgent ? "text-white/80 hover:bg-white/15" : "text-foreground-subtle hover:bg-overlay-hover")}>
           <X className="size-4" />
         </button>
       )}
@@ -52,24 +70,98 @@ export function BannerStrip({ b, onClose, onCta }: { b: BroadcastItem; onClose?:
   );
 }
 
+/** The coloured top of a pop-up: a soft gradient with the big icon. */
+function Hero({ tone, icon, ribbon }: { tone: "accent" | "invite"; icon: React.ReactNode; ribbon?: React.ReactNode }) {
+  return (
+    <div className={cn("broadcast-hero relative grid h-32 place-items-center overflow-hidden rounded-[22px]", tone === "invite" ? "broadcast-hero-invite" : "broadcast-hero-accent")}>
+      <span aria-hidden className="broadcast-hero-rays absolute inset-0" />
+      <motion.span initial={{ scale: 0.6, opacity: 0, rotate: -8 }} animate={{ scale: 1, opacity: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 260, damping: 18, delay: 0.08 }} className="relative grid size-16 place-items-center rounded-[22px] bg-white/25 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.5)] backdrop-blur-sm">
+        {icon}
+      </motion.span>
+      {ribbon && <span className="absolute left-3 top-3">{ribbon}</span>}
+    </div>
+  );
+}
+
 /** The popup's content (also used by the admin preview). */
 export function PopupCard({ b, onClose, onCta, Title = "h2" }: { b: BroadcastItem; onClose?: () => void; onCta?: () => void; Title?: "h2" | typeof DialogTitle }) {
   const T = Title as React.ElementType;
+  if (b.kind === "invite") return <InviteCard b={b} onClose={onClose} onCta={onCta} Title={Title} />;
   return (
-    <div className="flex flex-col items-center gap-3 text-center">
-      <span className="broadcast-orb flex size-14 items-center justify-center rounded-full text-white">
-        <Megaphone className="size-6" />
-      </span>
-      <T className="text-[20px] font-semibold tracking-tight text-foreground">{b.title}</T>
-      {b.body && <p className="whitespace-pre-line break-words text-[14px] leading-relaxed text-foreground-muted">{b.body}</p>}
-      <div className="mt-2 flex w-full flex-col gap-2">
+    <div className="flex flex-col gap-4">
+      <Hero tone="accent" icon={<Megaphone className="size-8" weight="bold" />} />
+      <div className="px-1 text-center">
+        <T className="text-[22px] font-semibold leading-tight tracking-tight text-foreground">{b.title}</T>
+        {b.body && <p className="mt-2 whitespace-pre-line break-words text-[15px] leading-relaxed text-foreground-muted">{b.body}</p>}
+      </div>
+      <div className="flex w-full flex-col gap-2">
         {b.ctaLabel && b.ctaUrl && (
-          <button onClick={onCta} className="glass-tint h-11 rounded-full text-[14px] font-semibold text-accent-foreground">
-            {b.ctaLabel}
+          <button onClick={onCta} className="glass-tint flex h-12 items-center justify-center gap-2 rounded-full text-[15px] font-semibold text-accent-foreground">
+            {b.ctaLabel} <ArrowRight className="size-4" />
           </button>
         )}
         <button onClick={onClose} className="h-10 rounded-full text-[14px] font-semibold text-foreground-muted hover:bg-overlay-hover">
           {b.ctaLabel ? "Not now" : "Got it"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+type Board = { month: { name: string; n: number; you: boolean }[]; allTime: { name: string; n: number; you: boolean }[]; lastMonth: { month: string; winners: { name: string; n: number }[] } | null; campaign: { multiplier: number; endsAt: string } | null; gems: number; prizes: number[] };
+
+/** An invite push: what you get, the live leaderboard, and a thank-you to
+ * the people at the top of it. */
+function InviteCard({ b, onClose, onCta, Title }: { b: BroadcastItem; onClose?: () => void; onCta?: () => void; Title: "h2" | typeof DialogTitle }) {
+  const T = Title as React.ElementType;
+  const { data } = useSWR<Board>("/api/referrals/board", fetcher, { revalidateOnFocus: false });
+  const mult = data?.campaign?.multiplier ?? 1;
+  const rows = data ? (data.month.length ? data.month : data.allTime) : [];
+  const winners = data?.lastMonth?.winners ?? [];
+  return (
+    <div className="flex flex-col gap-4">
+      <Hero
+        tone="invite"
+        icon={<Gift className="size-8" weight="bold" />}
+        ribbon={mult > 1 ? <span className="flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[12px] font-semibold text-rose-600 shadow-sm"><Zap className="size-3.5" weight="bold" /> {mult}x gems</span> : undefined}
+      />
+      <div className="px-1 text-center">
+        <T className="text-[22px] font-semibold leading-tight tracking-tight text-foreground">{b.title}</T>
+        {b.body && <p className="mt-2 whitespace-pre-line break-words text-[15px] leading-relaxed text-foreground-muted">{b.body}</p>}
+        {data?.campaign && <p className="mt-2 text-[13px] font-semibold text-rose-600 dark:text-rose-300">{mult}x gems on every invite · {endsLabel(data.campaign.endsAt)}</p>}
+      </div>
+      <div className="rounded-[20px] bg-overlay-hover p-3">
+        <p className="mb-2 flex items-center gap-1.5 px-1 text-[13px] font-semibold text-foreground">
+          <Heart className="size-4 text-rose-500" weight="bold" />
+          {data?.month.length ? "Thank you to this month's top inviters" : data?.allTime.length ? "Thank you to our top inviters" : "Be the first on the board"}
+        </p>
+        {!data ? (
+          <div className="h-24 animate-pulse rounded-[14px] bg-overlay-hover" />
+        ) : rows.length === 0 ? (
+          <p className="px-1 pb-1 text-[13px] text-foreground-muted">Nobody&apos;s on the board yet. One friend puts you at the top, and the top 3 each month win {data.prizes.join(", ")} gems.</p>
+        ) : (
+          <ol className="flex flex-col gap-1">
+            {rows.slice(0, 5).map((r, i) => (
+              <motion.li key={`${r.name}-${i}`} initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.3, ease: EASE, delay: 0.15 + i * 0.05 }} className={cn("flex items-center gap-2.5 rounded-[12px] px-2.5 py-1.5", r.you ? "bg-accent-soft" : "bg-surface/70")}>
+                <span className="grid size-6 shrink-0 place-items-center rounded-full text-[11px] font-semibold text-white" style={{ background: ["#f59e0b", "#94a3b8", "#c2763b"][i] ?? "var(--foreground-subtle)" }}>{i + 1}</span>
+                <span className={cn("min-w-0 flex-1 truncate text-left text-[14px] font-semibold", r.you ? "text-accent" : "text-foreground")}>{r.name}{r.you ? " (you)" : ""}</span>
+                <span className="text-[12px] font-semibold tabular-nums text-foreground-muted">{r.n} {r.n === 1 ? "friend" : "friends"}</span>
+              </motion.li>
+            ))}
+          </ol>
+        )}
+        {winners.length > 0 && (
+          <p className="mt-2 flex items-center gap-1.5 px-1 text-[12px] text-foreground-muted">
+            <Crown className="size-3.5 text-amber-500" weight="bold" /> Last month: {winners.map((w) => w.name).join(", ")}
+          </p>
+        )}
+      </div>
+      <div className="flex w-full flex-col gap-2">
+        <button onClick={onCta} className="flex h-12 items-center justify-center gap-2 rounded-full text-[15px] font-semibold text-white shadow-[0_10px_24px_-10px_rgba(225,29,72,0.7)] transition-[opacity,scale] hover:opacity-95 active:scale-[0.98]" style={{ background: "linear-gradient(120deg, #e11d48, #f59e0b)" }}>
+          {b.ctaLabel || "Invite friends"} <ArrowRight className="size-4" />
+        </button>
+        <button onClick={onClose} className="h-10 rounded-full text-[14px] font-semibold text-foreground-muted hover:bg-overlay-hover">
+          Not now
         </button>
       </div>
     </div>
@@ -84,7 +176,7 @@ export function Broadcasts() {
   const [closed, setClosed] = useState<Set<string>>(new Set());
   const seen = useRef(new Set<string>());
   const list = (data?.broadcasts ?? []).filter((b) => !closed.has(b.id));
-  const popup = list.find((b) => b.kind === "popup" || b.kind === "review");
+  const popup = list.find((b) => b.kind === "popup" || b.kind === "review" || b.kind === "invite");
   const strips = list.filter((b) => b.kind === "banner" || b.kind === "urgent").sort((a, b) => (a.kind === "urgent" ? -1 : 0) - (b.kind === "urgent" ? -1 : 0));
 
   useEffect(() => {
@@ -117,9 +209,10 @@ export function Broadcasts() {
   }
   function cta(b: BroadcastItem) {
     track(b.id, "clicked");
-    if (b.kind === "popup") setClosed((c) => new Set(c).add(b.id));
-    if (!b.ctaUrl) return;
-    runCta(b.ctaUrl, (path) => router.push(path));
+    if (b.kind === "popup" || b.kind === "invite") setClosed((c) => new Set(c).add(b.id));
+    const url = b.ctaUrl || (b.kind === "invite" ? "/invite" : null);
+    if (!url) return;
+    runCta(url, (path) => router.push(path));
   }
 
   return (
@@ -141,7 +234,7 @@ export function Broadcasts() {
         </AnimatePresence>
       </div>
       <Dialog open={!!popup} onOpenChange={(v) => !v && popup && (popup.kind === "review" ? closeReview(popup) : close(popup))}>
-        <DialogContent className="max-w-sm">
+        <DialogContent className="max-w-[400px] p-4 sm:p-5">
           {popup?.kind === "review" ? (
             <ReviewCard key={popup.id} title={popup.title} body={popup.body} Title={DialogTitle} onSubmit={(s, c) => review(popup, s, c)} onClose={() => closeReview(popup)} />
           ) : (

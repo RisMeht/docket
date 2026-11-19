@@ -4890,6 +4890,8 @@ main {
 .frame-crown::before { opacity: 1; background: conic-gradient(from 0deg, #4c1d95, #fbbf24, #7c3aed, #fde68a, #4c1d95); animation: frame-turn 12s linear infinite; filter: drop-shadow(0 0 8px rgba(124, 58, 237, 0.8)); }
 .frame-rising::before { opacity: 1; background: conic-gradient(from 0deg, #e0f2fe, #38bdf8, #ffffff, #0284c7, #bae6fd, #e0f2fe); animation: frame-turn 14s linear infinite; filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.75)); }
 .frame-og::before { opacity: 1; background: conic-gradient(from 0deg, #2e1065, #a855f7, #fde68a, #7c3aed, #fbbf24, #2e1065); animation: frame-turn 8s linear infinite; filter: drop-shadow(0 0 9px rgba(168, 85, 247, 0.85)) saturate(1.2); }
+.frame-hof::before { opacity: 1; background: conic-gradient(from 0deg, #fde68a, #f472b6, #fbbf24, #be185d, #fef3c7, #fde68a); animation: frame-turn 9s linear infinite; filter: drop-shadow(0 0 8px rgba(244, 114, 182, 0.8)); }
+html[data-calm] .frame-hof::before,
 html[data-calm] .frame-rising::before,
 html[data-calm] .frame-og::before,
 html[data-calm] .frame-candy::before,
@@ -5851,3 +5853,15 @@ html[data-calm] .crest-sheen { animation: none; opacity: 0; }
 @media (prefers-reduced-motion: reduce) {
   .crest-sheen { animation: none; opacity: 0; }
 }
+
+/* Pop-ups: the coloured hero at the top. */
+.broadcast-hero-accent { background: radial-gradient(120% 140% at 20% 0%, color-mix(in srgb, var(--accent) 55%, white), var(--accent) 55%, color-mix(in srgb, var(--accent) 55%, #0b1020)); }
+.broadcast-hero-invite { background: radial-gradient(120% 140% at 20% 0%, #fda4af, #e11d48 52%, #9a3412); }
+.broadcast-hero-rays {
+  background: repeating-conic-gradient(from 0deg at 50% 60%, rgba(255, 255, 255, 0.12) 0deg 8deg, transparent 8deg 22deg);
+  mask-image: radial-gradient(circle at 50% 60%, #000 10%, transparent 70%);
+  -webkit-mask-image: radial-gradient(circle at 50% 60%, #000 10%, transparent 70%);
+  animation: frame-turn 40s linear infinite;
+}
+html[data-calm] .broadcast-hero-rays { animation: none; }
+@media (prefers-reduced-motion: reduce) { .broadcast-hero-rays { animation: none; } }

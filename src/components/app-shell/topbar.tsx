@@ -374,6 +374,7 @@ export function TopBar() {
                 <span className="flex items-center gap-1.5 text-[13px] font-medium text-foreground">
                   {me?.user?.name}
                   {me?.user?.isGuide && <GuideTag tier={me.user.guideTier ?? "guide"} />}
+                  {me?.user?.ambassador && <span className="rounded-full bg-rose-100 px-1.5 py-px text-[12px] font-semibold text-rose-900 dark:bg-rose-400/20 dark:text-rose-200">{me.user.ambassador}</span>}
                 </span>
                 <span className="text-[12px] font-normal text-foreground-subtle">{me?.user?.email}</span>
               </DropdownMenuLabel>

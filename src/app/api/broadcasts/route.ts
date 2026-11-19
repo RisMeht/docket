@@ -22,7 +22,7 @@ export async function GET() {
       const v = views.find((x) => x.broadcastId === b.id);
       if (v?.dismissedAt && b.dismissible) continue;
       // A popup shows once: after it's been seen, it's done.
-      if ((b.kind === "popup" || b.kind === "review") && v) continue;
+      if ((b.kind === "popup" || b.kind === "review" || b.kind === "invite") && v) continue;
       if (!(await inAudience(b.audience, user.id))) continue;
       out.push({ id: b.id, kind: b.kind, title: b.title, body: b.body, ctaLabel: b.ctaLabel, ctaUrl: b.ctaUrl, dismissible: b.dismissible, endsAt: b.endsAt });
     }

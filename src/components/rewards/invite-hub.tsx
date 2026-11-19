@@ -1,34 +1,60 @@
 "use client";
-import { CALM_EASE } from "@/lib/motion";
 
 import { useEffect, useState } from "react";
 import useSWR from "swr";
+import { DateTime } from "luxon";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
-import { Check, Copy, Lock, Mail, MessageSquare, Share, Sparkles, Users } from "@/components/icons";
+import { Check, Clock, Copy, Crown, Gift, Lock, Mail, Megaphone, MessageSquare, Share, Sparkles, Users, Zap } from "@/components/icons";
 import { Flame, Gem } from "@/components/rewards/art";
 import { IconTile, RewardAvatar } from "@/components/rewards/parts";
-import { FLAME_SKINS } from "@/lib/rewards/catalog";
+import { FLAME_SKINS, itemById } from "@/lib/rewards/catalog";
 import { useMe } from "@/lib/hooks";
 import { fetcher } from "@/lib/types";
 import { LoadError } from "@/components/load-error";
 import { cn } from "@/lib/utils";
+import { AMBASSADOR_AT, nextStep, type InviteCampaign, type LadderStep } from "@/lib/referral-tiers";
 
+type Row = { name: string; n: number; you: boolean };
 type Data = {
   code: string;
   link: string;
   gems: number;
+  multiplier: number;
+  campaign: InviteCampaign | null;
   activeDays: number;
   maxPaid: number;
+  nudgeDays: number;
   paid: number;
-  friends: { userId: string; name: string; joinedAt: string; canvas: boolean; days: number; active: boolean; paid: boolean }[];
-  milestones: { id: string; name: string; kind: string; at: number }[];
-  top: { name: string; n: number }[];
+  role: { name: string; at: number } | null;
+  ladder: LadderStep[];
+  friends: { userId: string; name: string; joinedAt: string; canvas: boolean; days: number; active: boolean; paid: boolean; nudgedAt: string | null; canNudge: boolean }[];
+  month: { key: string; board: Row[]; rank: number | null; mine: number; prizes: number[] };
+  allTime: Row[];
+  lastMonth: { month: string; winners: { name: string; n: number; gems: number }[] } | null;
+  earned: number;
   invitedBy: { name: string; paid: boolean } | null;
 };
 
-/** A QR code friends can scan off your phone in class. The encoder loads only
- * when it's opened. */
+const EASE = [0.32, 0.72, 0, 1] as const;
+const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
+
+/** The look of each Ambassador role: rose for Ambassador, gold for Legend,
+ * a rose-gold shimmer for the Hall of Fame. */
+const ROLE_LOOK: Record<string, string> = {
+  Ambassador: "linear-gradient(135deg, #fda4af, #e11d48)",
+  Legend: "linear-gradient(135deg, #fde68a, #d97706)",
+  "Hall of Fame": "linear-gradient(135deg, #fde68a, #f472b6 55%, #be185d)",
+};
+
+export function RoleBadge({ role, size = 40 }: { role: string; size?: number }) {
+  return (
+    <span className="relative inline-grid shrink-0 place-items-center rounded-[30%] text-white shadow-[0_6px_16px_-6px_rgba(225,29,72,0.6)]" style={{ width: size, height: size, background: ROLE_LOOK[role] ?? ROLE_LOOK.Ambassador }} aria-label={role} role="img">
+      {role === "Ambassador" ? <Megaphone style={{ width: size * 0.45, height: size * 0.45 }} weight="bold" /> : <Crown style={{ width: size * 0.45, height: size * 0.45 }} weight="bold" />}
+    </span>
+  );
+}
+
 function InviteQr({ link }: { link: string }) {
   const [src, setSrc] = useState<string | null>(null);
   useEffect(() => {
@@ -39,217 +65,356 @@ function InviteQr({ link }: { link: string }) {
     };
   }, [link]);
   return (
-    <motion.div initial={{ opacity: 0, scale: 0.92 }} animate={{ opacity: 1, scale: 1 }} className="mt-4 inline-flex flex-col items-center gap-2 rounded-[22px] bg-white p-3 text-neutral-900 shadow-[0_14px_40px_rgba(0,0,0,0.25)]">
+    <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.3, ease: EASE }} className="inline-flex flex-col items-center gap-2 rounded-[22px] bg-white p-3 text-neutral-900 shadow-[0_14px_40px_rgba(0,0,0,0.25)]">
       {/* eslint-disable-next-line @next/next/no-img-element -- a local data URL */}
-      {src ? <img src={src} alt="QR code for your invite link" className="size-44 rounded-[12px]" /> : <span className="size-44 animate-pulse rounded-[12px] bg-overlay-hover" />}
+      {src ? <img src={src} alt="QR code for your invite link" className="size-44 rounded-[12px]" /> : <span className="size-44 animate-pulse rounded-[12px] bg-neutral-100" />}
       <span className="text-[12px] font-semibold">Scan to join Docket</span>
     </motion.div>
   );
 }
 
-function Prize({ id, kind, initials, name }: { id: string; kind: string; initials: string; name: string }) {
-  if (kind === "icon") return <span className="block size-12"><IconTile id={id} /></span>;
-  if (kind === "frame") return <RewardAvatar initials={initials} icon={null} frame={id} className="size-11" />;
-  if (kind === "flame") {
+function Prize({ id, initials }: { id: string; initials: string }) {
+  const item = itemById(id);
+  if (!item) return null;
+  if (item.kind === "icon") return <span className="block size-10"><IconTile id={id} /></span>;
+  if (item.kind === "frame") return <RewardAvatar initials={initials} icon={null} frame={id} className="size-10" />;
+  if (item.kind === "flame") {
     const k = FLAME_SKINS[id];
-    return <span style={{ ["--fl-c" as string]: k.c, ["--fl-b" as string]: k.b, ["--fl-a" as string]: k.a, ["--fl-end" as string]: k.end }}><Flame className="h-12 w-9" /></span>;
+    return <span style={{ ["--fl-c" as string]: k.c, ["--fl-b" as string]: k.b, ["--fl-a" as string]: k.a, ["--fl-end" as string]: k.end }}><Flame className="h-10 w-8" /></span>;
   }
-  if (kind === "effect") return <Sparkles className="size-9 text-accent" />;
-  return <span className="rounded-full bg-overlay-hover-strong px-2.5 py-1 text-[12px] font-semibold text-foreground">{name}</span>;
+  if (item.kind === "effect") return <span className="grid size-10 place-items-center rounded-full bg-overlay-hover-strong"><Zap className="size-5 text-accent" weight="bold" /></span>;
+  return <span className="max-w-full rounded-full bg-overlay-hover-strong px-2.5 py-1 text-center text-[12px] font-semibold leading-tight text-foreground">{item.name}</span>;
 }
 
-const STEPS = (d: Data) => [
-  { n: 1, t: "Share your link", s: "With anyone at your school, or anywhere." },
-  { n: 2, t: "They join and connect Canvas", s: `Then use Docket on ${d.activeDays} different days.` },
-  { n: 3, t: `You both get ${d.gems} gems`, s: "Plus they get the Plus one icon, and you climb the milestones." },
-];
+/* ---------------------------------------------------------------- Board */
 
-/** Invite friends: your link, rewards for both of you, milestones, and how
- * each friend is getting on. */
+export function InviteBoard({ rows, prizes, empty }: { rows: Row[]; prizes?: number[]; empty: string }) {
+  if (!rows.length) return <p className="rounded-[16px] bg-overlay-hover px-4 py-6 text-center text-[14px] text-foreground-muted">{empty}</p>;
+  const medal = ["#f59e0b", "#94a3b8", "#c2763b"];
+  return (
+    <ol className="flex flex-col gap-1.5">
+      {rows.map((r, i) => (
+        <motion.li
+          key={`${r.name}-${i}`}
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3, ease: EASE, delay: Math.min(i, 8) * 0.03 }}
+          className={cn("flex items-center gap-3 rounded-[14px] px-3 py-2.5", r.you ? "bg-accent-soft ring-1 ring-accent/30" : "bg-overlay-hover")}
+        >
+          <span className="grid size-7 shrink-0 place-items-center rounded-full text-[12px] font-semibold tabular-nums" style={i < 3 ? { background: medal[i], color: "white" } : undefined}>
+            {i + 1}
+          </span>
+          <span className={cn("min-w-0 flex-1 truncate text-[14px] font-semibold", r.you ? "text-accent" : "text-foreground")}>
+            {r.name}
+            {r.you && <span className="ml-1.5 text-[12px] font-medium text-foreground-muted">(you)</span>}
+          </span>
+          {prizes?.[i] ? (
+            <span className="flex items-center gap-1 text-[12px] font-semibold tabular-nums text-foreground-muted">
+              <Gem className="size-3.5" /> {prizes[i]}
+            </span>
+          ) : null}
+          <span className="w-16 text-right text-[13px] font-semibold tabular-nums text-foreground">{plural(r.n, "friend")}</span>
+        </motion.li>
+      ))}
+    </ol>
+  );
+}
+
+/* -------------------------------------------------------------- Ladder */
+
+function Ladder({ data, initials }: { data: Data; initials: string }) {
+  const top = data.ladder[data.ladder.length - 1].at;
+  const pct = Math.min(1, data.paid / top);
+  const next = nextStep(data.paid);
+  return (
+    <section className="glass relative overflow-hidden rounded-[var(--radius-xl)] p-5 sm:p-6">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="text-[18px] font-semibold tracking-tight text-foreground">The Ambassador ladder</h2>
+          <p className="text-[14px] text-foreground-muted">
+            {!next ? "You've climbed the whole ladder. Hall of Fame, for good." : data.paid === 0 ? "Your first friend gets you the Recruiter title. Every step pays more." : `${plural(next.at - data.paid, "more friend")} to ${next.name}${next.role ? `, and the ${next.role} role` : ""}.`}
+          </p>
+        </div>
+        <span className="text-[13px] font-semibold tabular-nums text-foreground-muted">{data.paid} all in</span>
+      </div>
+
+      <ol className="relative mt-6 grid gap-3 md:grid-cols-6">
+        {/* The track: a line behind the steps that fills up to where you are. */}
+        <span aria-hidden className="absolute left-[8.33%] right-[8.33%] top-[20px] hidden h-1 rounded-full bg-overlay-hover-strong md:block" />
+        <motion.span aria-hidden className="absolute left-[8.33%] top-[20px] hidden h-1 rounded-full bg-accent md:block" initial={{ width: 0 }} animate={{ width: `calc(${Math.min(1, positionOf(data.paid, data.ladder))} * 83.34%)` }} transition={{ duration: 0.9, ease: EASE }} />
+        {data.ladder.map((s) => {
+          const got = data.paid >= s.at;
+          const isNext = next?.at === s.at;
+          return (
+            <li key={s.at} className="flex items-center gap-3 md:flex-col md:items-stretch md:gap-2">
+              <span className={cn("relative z-[1] grid size-11 shrink-0 place-items-center self-center rounded-full text-[15px] font-semibold tabular-nums ring-4 ring-[var(--surface)] transition-colors", got ? "bg-accent text-accent-foreground" : isNext ? "bg-surface text-foreground ring-accent/40" : "bg-overlay-hover-strong text-foreground-muted")}>
+                {got ? <Check className="size-5" weight="bold" /> : s.at}
+              </span>
+              <div className={cn("min-w-0 flex-1 rounded-[16px] p-3 md:text-center", got ? "bg-accent-soft" : isNext ? "bg-overlay-hover ring-1 ring-accent/30" : "bg-overlay-hover")}>
+                <p className="flex items-center gap-1.5 text-[14px] font-semibold text-foreground md:justify-center">
+                  {s.role && <RoleBadge role={s.role} size={18} />}
+                  {s.name}
+                </p>
+                <p className="text-[12px] text-foreground-muted">{plural(s.at, "friend")}</p>
+                <div className="mt-2 flex min-h-10 flex-wrap items-center gap-1.5 md:justify-center">
+                  {s.items.slice(0, 2).map((id) => (
+                    <Prize key={id} id={id} initials={initials} />
+                  ))}
+                </div>
+                {(s.gems > 0 || s.freezes > 0) && (
+                  <p className="mt-2 flex items-center gap-1 text-[12px] font-semibold text-foreground md:justify-center">
+                    {s.gems > 0 && (
+                      <>
+                        <Gem className="size-3.5" /> +{s.gems.toLocaleString()}
+                      </>
+                    )}
+                    {s.freezes > 0 && <span className="text-foreground-muted">· {plural(s.freezes, "freeze")}</span>}
+                  </p>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+      {pct > 0 && <span className="sr-only">{Math.round(pct * 100)}% of the way up the ladder</span>}
+    </section>
+  );
+}
+
+/** Where on the evenly spaced track a count sits (0 to 1). */
+function positionOf(paid: number, ladder: LadderStep[]) {
+  if (paid <= ladder[0].at) return 0;
+  for (let i = 1; i < ladder.length; i++) {
+    const a = ladder[i - 1].at;
+    const b = ladder[i].at;
+    if (paid <= b) return (i - 1 + (paid - a) / (b - a)) / (ladder.length - 1);
+  }
+  return 1;
+}
+
+/* ------------------------------------------------------------- Friends */
+
+function FriendRow({ f, activeDays, onNudge, busy }: { f: Data["friends"][number]; activeDays: number; onNudge: () => void; busy: boolean }) {
+  const steps = [
+    { label: "Joined", done: true },
+    { label: "Canvas", done: f.canvas },
+    { label: `${Math.min(f.days, activeDays)}/${activeDays} days`, done: f.days >= activeDays },
+  ];
+  const canNudge = f.canNudge;
+  return (
+    <li className="flex flex-wrap items-center gap-3 rounded-[16px] bg-overlay-hover px-3.5 py-3">
+      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-surface text-[13px] font-semibold text-foreground-muted">{f.name.slice(0, 1)}</span>
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-[14px] font-semibold text-foreground">{f.name}</p>
+        <div className="mt-1 flex items-center gap-1">
+          {steps.map((s, i) => (
+            <span key={i} className={cn("flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold", s.done ? "bg-success-soft text-success" : "bg-surface text-foreground-muted")}>
+              {s.done && <Check className="size-3" weight="bold" />}
+              {s.label}
+            </span>
+          ))}
+        </div>
+      </div>
+      {f.paid ? (
+        <span className="flex items-center gap-1 rounded-full bg-success-soft px-3 py-1.5 text-[12px] font-semibold text-success">
+          <Gem className="size-3.5" /> All in
+        </span>
+      ) : (
+        <button disabled={!canNudge || busy} onClick={onNudge} className="h-8 rounded-full bg-foreground px-3 text-[12px] font-semibold text-background transition-[opacity,scale] hover:opacity-90 active:scale-[0.97] disabled:bg-surface disabled:text-foreground-muted">
+          {canNudge ? "Nudge" : "Nudged"}
+        </button>
+      )}
+    </li>
+  );
+}
+
+/* ---------------------------------------------------------------- Page */
+
 export function InviteHub({ embedded = false }: { embedded?: boolean }) {
-  const Title = embedded ? "h2" : "h1";
   const { data: me } = useMe();
   const { data, error, mutate } = useSWR<Data>("/api/referrals", fetcher, { revalidateOnFocus: false });
-  const [copied, setCopied] = useState(false);
-  const [qrOpen, setQrOpen] = useState(false);
-  const initials = (me?.user?.name ?? "?").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("");
+  const [copied, setCopied] = useState<"link" | "msg" | null>(null);
+  const [qr, setQr] = useState(false);
+  const [board, setBoard] = useState<"month" | "all">("month");
+  const [busy, setBusy] = useState<string | null>(null);
 
-  if (error && !data) return <div className={embedded ? "" : "px-4 py-6"}><LoadError title="Invite friends" retry={mutate} embedded={embedded} /></div>;
-  if (!data) return <div className="mx-auto mt-8 h-80 w-full max-w-5xl animate-pulse rounded-[var(--radius-xl)] bg-overlay-hover" />;
+  const wrap = embedded ? "w-full" : "mx-auto w-full max-w-5xl px-4 pb-14 pt-6 md:px-8 md:pt-8";
+  if (error && !data) return <div className={wrap}><LoadError title="Invite friends" retry={mutate} embedded={embedded} /></div>;
+  if (!data) return <div className={wrap}><div className="h-80 animate-pulse rounded-[var(--radius-xl)] bg-overlay-hover" /></div>;
 
-  const message = `I use Docket to keep track of everything on Canvas. Join with my link and we both get ${data.gems} gems: ${data.link}`;
-  const copy = () =>
-    void navigator.clipboard.writeText(data.link).then(() => {
-      setCopied(true);
-      toast.success("Link copied");
-      setTimeout(() => setCopied(false), 1600);
+  const initials = (me?.user?.name ?? "?").split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
+  const per = data.gems * data.multiplier;
+  const message = `I use Docket to keep track of everything on Canvas. Join with my link and we both get ${per} gems: ${data.link}`;
+  const pending = data.friends.filter((f) => !f.paid).length;
+
+  function copy(what: "link" | "msg") {
+    void navigator.clipboard.writeText(what === "link" ? data!.link : message).then(() => {
+      setCopied(what);
+      toast.success(what === "link" ? "Link copied" : "Message copied");
+      setTimeout(() => setCopied(null), 1800);
     });
-  const share = () => {
-    if (typeof navigator.share === "function") void navigator.share({ title: "Join me on Docket", text: message, url: data.link }).catch(() => {});
-    else copy();
-  };
-  const active = data.friends.filter((f) => f.active || f.paid).length;
-  const next = data.milestones.find((m) => m.at > data.paid);
-  const prev = [...data.milestones].reverse().find((m) => m.at <= data.paid)?.at ?? 0;
-  const pct = next ? ((data.paid - prev) / (next.at - prev)) * 100 : 100;
+  }
+  function share() {
+    if (typeof navigator.share === "function") void navigator.share({ title: "Join me on Docket", text: message, url: data!.link }).catch(() => {});
+    else copy("msg");
+  }
+  async function nudge(id: string, name: string) {
+    setBusy(id);
+    try {
+      const res = await fetch("/api/referrals", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "nudge", friendId: id }) });
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(out.error);
+      toast.success(`Nudged ${name}`);
+      await mutate();
+    } catch (e) {
+      toast.error(e instanceof Error && e.message ? e.message : "That didn't work");
+    } finally {
+      setBusy(null);
+    }
+  }
 
   return (
-    <div className={embedded ? "w-full" : "mx-auto w-full max-w-5xl px-4 pb-14 pt-6 md:px-8 md:pt-8"}>
-      {/* Hero */}
-      {/* Glass with an accent wash, like the rest of Rewards; it used to be the
-          one solid saturated surface left in the app. */}
-      <header className="reward-glass relative overflow-hidden rounded-[var(--radius-xl)] p-6 text-foreground sm:p-9" style={{ backgroundImage: "radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 60%)" }}>
-        {/* The prize itself, set large on the right. */}
-        <Gem aria-hidden className="pointer-events-none absolute -right-6 top-1/2 hidden size-48 -translate-y-1/2 rotate-12 opacity-90 sm:block" />
-        <div className="relative max-w-xl">
-          <p className="text-[12px] font-semibold text-accent">Invite friends</p>
-          <Title className="mt-1 text-[26px] font-semibold leading-[1.1] tracking-[-0.025em] sm:text-[32px]">Bring a friend. You both get {data.gems} gems.</Title>
-          <p className="mt-3 text-[15px] leading-relaxed text-foreground-muted">Every friend who sticks around gets you closer to rewards nobody can buy: Recruiter, Squad, the Ambassador frame, the Wildfire flame and Party mode.</p>
-          <div className="mt-5 flex flex-wrap items-center gap-2">
-            <div className="glass-field flex min-w-0 flex-1 items-center gap-2 rounded-full py-1.5 pl-4 pr-1.5">
-              <span className="min-w-0 flex-1 truncate text-[14px] font-semibold">{data.link.replace(/^https?:\/\//, "")}</span>
-              <button onClick={copy} className="glass-tint flex h-9 shrink-0 items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold text-accent-foreground transition-transform active:scale-95">
-                {copied ? <Check className="size-4" weight="bold" /> : <Copy className="size-4" />} {copied ? "Copied" : "Copy"}
-              </button>
-            </div>
-            <button onClick={share} className="glass-control flex h-12 items-center gap-2 rounded-full px-5 text-[14px] font-semibold transition-transform active:scale-95">
-              <Share className="size-4" /> Share
-            </button>
-          </div>
-          <div className="mt-3 flex flex-wrap gap-2 text-[13px] font-semibold">
-            <a href={`sms:&body=${encodeURIComponent(message)}`} className="flex items-center gap-1.5 hover-surface rounded-full bg-overlay-hover px-3 py-1.5 text-foreground"><MessageSquare className="size-3.5" /> Text it</a>
-            <a href={`mailto:?subject=${encodeURIComponent("Join me on Docket")}&body=${encodeURIComponent(message)}`} className="flex items-center gap-1.5 hover-surface rounded-full bg-overlay-hover px-3 py-1.5 text-foreground"><Mail className="size-3.5" /> Email it</a>
-            <button onClick={() => setQrOpen((v) => !v)} className="flex items-center gap-1.5 hover-surface rounded-full bg-overlay-hover px-3 py-1.5 text-foreground">{qrOpen ? "Hide QR code" : "Show QR code"}</button>
-            <span className="rounded-full bg-overlay-hover px-3 py-1.5 text-foreground-muted">Code {data.code}</span>
-          </div>
-          {qrOpen && <InviteQr link={data.link} />}
-        </div>
-      </header>
-
+    <div className={wrap}>
       {data.invitedBy && (
-        <p className="glass mt-4 rounded-[18px] px-4 py-3 text-[14px] text-foreground">
-          You joined with <b>{data.invitedBy.name}</b>&apos;s invite.{" "}
-          {data.invitedBy.paid ? "You both got your gems." : `Connect Canvas and use Docket on ${data.activeDays} days, and you both get ${data.gems} gems.`}
+        <p className="mb-4 flex items-center gap-2 rounded-[16px] bg-accent-soft px-4 py-3 text-[14px] text-foreground">
+          <Gift className="size-4 shrink-0 text-accent" />
+          {data.invitedBy.paid ? `${data.invitedBy.name} invited you, and you both got your gems.` : `${data.invitedBy.name} invited you. Connect Canvas and use Docket on ${data.activeDays} days and you both get ${per} gems.`}
         </p>
       )}
 
-      {/* Stats */}
-      <div className="mt-4 grid grid-cols-3 gap-3">
-        {[
-          [data.friends.length, "invited"],
-          [active, "all in"],
-          [Math.min(data.paid, data.maxPaid) * data.gems, "gems earned"],
-        ].map(([n, l]) => (
-          <div key={l as string} className="glass rounded-[20px] px-4 py-4 text-center">
-            <p className="text-[30px] font-semibold leading-none tabular-nums text-foreground">{n}</p>
-            <p className="mt-1.5 text-[12px] font-semibold text-foreground-muted">{l}</p>
+      {/* Hero */}
+      <section className="glass relative overflow-hidden rounded-[var(--radius-xl)] p-6 sm:p-8">
+        <span aria-hidden className="pointer-events-none absolute -right-24 -top-28 size-80 rounded-full opacity-50 blur-3xl" style={{ background: "radial-gradient(circle, var(--accent), transparent 65%)" }} />
+        {data.campaign && (
+          <div className="relative mb-5 flex flex-wrap items-center gap-2 rounded-[16px] px-4 py-3 text-white" style={{ background: "linear-gradient(120deg, #e11d48, #f59e0b)" }}>
+            <Zap className="size-4 shrink-0" weight="bold" />
+            <span className="text-[14px] font-semibold">{data.multiplier}x gems on every invite</span>
+            <span className="flex items-center gap-1 text-[13px] text-white/85">
+              <Clock className="size-3.5" /> until {DateTime.fromISO(data.campaign.endsAt).toFormat("ccc h:mm a")}
+            </span>
           </div>
-        ))}
-      </div>
+        )}
+        <div className="relative grid gap-8 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+          <div>
+            <h1 className="text-[30px] font-semibold leading-[1.08] tracking-tight text-foreground sm:text-[40px]">Bring your friends. You both win.</h1>
+            <p className="mt-3 max-w-[48ch] text-[15px] leading-snug text-foreground-muted">
+              Every friend who goes all in gets you <b className="text-foreground">{per} gems each</b>. Climb the ladder for bonuses, roles and prizes, and land on the Guide shortlist.
+            </p>
+            <div className="glass-field mt-6 flex items-center gap-2 rounded-[18px] p-2 pl-4">
+              <span className="min-w-0 flex-1 truncate font-mono text-[14px] text-foreground">{data.link.replace(/^https?:\/\//, "")}</span>
+              <button onClick={() => copy("link")} className="glass-tint flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-[14px] font-semibold text-accent-foreground">
+                {copied === "link" ? <Check className="size-4" weight="bold" /> : <Copy className="size-4" />} {copied === "link" ? "Copied" : "Copy link"}
+              </button>
+            </div>
+            <div className="mt-3 flex flex-wrap gap-2 text-[13px] font-semibold">
+              <button onClick={share} className="flex items-center gap-1.5 rounded-full bg-foreground px-4 py-2 text-background transition-opacity hover:opacity-90">
+                <Share className="size-3.5" /> Share
+              </button>
+              <a href={`sms:&body=${encodeURIComponent(message)}`} className="flex items-center gap-1.5 rounded-full bg-overlay-hover px-4 py-2 text-foreground hover:bg-overlay-hover-strong">
+                <MessageSquare className="size-3.5" /> Text
+              </a>
+              <a href={`mailto:?subject=${encodeURIComponent("Join me on Docket")}&body=${encodeURIComponent(message)}`} className="flex items-center gap-1.5 rounded-full bg-overlay-hover px-4 py-2 text-foreground hover:bg-overlay-hover-strong">
+                <Mail className="size-3.5" /> Email
+              </a>
+              <button onClick={() => copy("msg")} className="flex items-center gap-1.5 rounded-full bg-overlay-hover px-4 py-2 text-foreground hover:bg-overlay-hover-strong">
+                {copied === "msg" ? <Check className="size-3.5" weight="bold" /> : <Copy className="size-3.5" />} Copy a message
+              </button>
+              <button onClick={() => setQr((v) => !v)} className={cn("flex items-center gap-1.5 rounded-full px-4 py-2", qr ? "bg-accent-soft text-accent" : "bg-overlay-hover text-foreground hover:bg-overlay-hover-strong")}>
+                QR code
+              </button>
+            </div>
+            {qr && <div className="mt-4"><InviteQr link={data.link} /></div>}
+          </div>
 
-      {/* Milestones */}
-      <section className="glass mt-4 rounded-[var(--radius-xl)] p-5 sm:p-6">
-        <div className="flex items-baseline justify-between gap-3">
-          <h2 className="text-[18px] font-semibold tracking-tight text-foreground">Milestones</h2>
-          <p className="text-[13px] text-foreground-muted">{next ? `${next.at - data.paid} more to ${next.name}` : "You unlocked them all"}</p>
+          <div className="flex flex-col gap-3">
+            <div className="flex items-center gap-3 rounded-[20px] bg-overlay-hover p-4">
+              {data.role ? <RoleBadge role={data.role.name} size={48} /> : <span className="grid size-12 place-items-center rounded-[30%] bg-surface text-foreground-subtle"><Users className="size-6" /></span>}
+              <div className="min-w-0">
+                <p className="text-[16px] font-semibold text-foreground">{data.role ? `Docket ${data.role.name}` : "Not an Ambassador yet"}</p>
+                <p className="text-[13px] leading-snug text-foreground-muted">{data.role ? "Thank you for growing Docket." : `Bring ${plural(Math.max(0, AMBASSADOR_AT - data.paid), "more friend")} to become one.`}</p>
+              </div>
+            </div>
+            <div className="grid grid-cols-3 gap-2 text-center">
+              {[
+                { n: data.paid, l: "All in" },
+                { n: data.earned, l: "Gems earned", gem: true },
+                { n: data.month.rank ? `#${data.month.rank}` : "-", l: "This month" },
+              ].map((s) => (
+                <div key={s.l} className="rounded-[18px] bg-overlay-hover px-2 py-3">
+                  <p className="flex items-center justify-center gap-1 text-[20px] font-semibold tabular-nums text-foreground">
+                    {s.gem && <Gem className="size-4" />}
+                    {typeof s.n === "number" ? s.n.toLocaleString() : s.n}
+                  </p>
+                  <p className="text-[12px] text-foreground-muted">{s.l}</p>
+                </div>
+              ))}
+            </div>
+            <ul className="flex flex-col gap-1.5 rounded-[20px] bg-overlay-hover p-4 text-[13px] text-foreground">
+              <li className="flex gap-2"><Check className="mt-0.5 size-3.5 shrink-0 text-success" weight="bold" /> Your friend gets {per} gems and the Plus one icon too</li>
+              <li className="flex gap-2"><Check className="mt-0.5 size-3.5 shrink-0 text-success" weight="bold" /> Top 3 inviters each month win {data.month.prizes.join(", ")} gems</li>
+              <li className="flex gap-2"><Check className="mt-0.5 size-3.5 shrink-0 text-success" weight="bold" /> 3 friends makes you an Ambassador, 5 puts you on the Guide shortlist</li>
+            </ul>
+          </div>
         </div>
-        <div className="mt-3 h-2 overflow-hidden rounded-full bg-overlay-hover-strong">
-          <motion.div className="h-full rounded-full" style={{ background: "linear-gradient(90deg, #7c3aed, #db2777, #f59e0b)" }} initial={{ width: 0 }} animate={{ width: `${Math.max(4, pct)}%` }} transition={{ duration: 0.9, ease: CALM_EASE }} />
-        </div>
-        <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-          {data.milestones.map((m, i) => {
-            const got = data.paid >= m.at;
-            return (
-              <motion.li key={m.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }} className={cn("relative flex flex-col items-center gap-2 rounded-[18px] p-3 text-center", got ? "bg-gradient-to-b from-violet-500/15 to-transparent ring-1 ring-violet-500/40" : "bg-overlay-hover")}>
-                <span className="absolute left-2 top-2 rounded-full bg-surface px-1.5 text-[11px] font-semibold tabular-nums text-foreground-muted">{m.at}</span>
-                <span className={cn("grid h-14 place-items-center", !got && "opacity-60 grayscale")}>
-                  <Prize id={m.id} kind={m.kind} initials={initials} name={m.name} />
-                </span>
-                <span className="text-[13px] font-semibold leading-tight text-foreground">{m.name}</span>
-                <span className={cn("flex items-center gap-1 text-[11px] font-semibold", got ? "text-accent" : "text-foreground-subtle")}>
-                  {got ? <Check className="size-3" weight="bold" /> : <Lock className="size-3" />} {got ? "Yours" : `${m.at} friend${m.at === 1 ? "" : "s"}`}
-                </span>
-              </motion.li>
-            );
-          })}
-        </ul>
       </section>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-[1.4fr_1fr]">
-        {/* Friends */}
-        <section className="glass rounded-[var(--radius-xl)] p-5">
-          <h2 className="flex items-center gap-2 text-[16px] font-semibold tracking-tight text-foreground">
-            <Users className="size-4 text-foreground-subtle" /> Your friends
-          </h2>
-          {data.friends.length === 0 ? (
-            <p className="mt-3 text-[14px] text-foreground-muted">Nobody yet. Share your link and they&apos;ll show up here.</p>
-          ) : (
-            <ul className="mt-3 flex flex-col gap-2">
-              {data.friends.map((f) => {
-                const steps = [
-                  { label: "Joined", done: true },
-                  { label: "Canvas", done: f.canvas },
-                  { label: `${Math.min(f.days, data.activeDays)}/${data.activeDays} days`, done: f.days >= data.activeDays },
-                  { label: `+${data.gems}`, done: f.paid },
-                ];
-                return (
-                  <li key={f.userId} className="flex flex-wrap items-center gap-3 rounded-[16px] bg-overlay-hover px-3 py-2.5">
-                    <span className="flex size-9 items-center justify-center rounded-full bg-accent-soft text-accent text-[13px] font-semibold">{f.name.slice(0, 1)}</span>
-                    <span className="min-w-0 flex-1 truncate text-[14px] font-semibold text-foreground">{f.name}</span>
-                    <span className="flex gap-1">
-                      {steps.map((s) => (
-                        <span key={s.label} className={cn("rounded-full px-2 py-0.5 text-[11px] font-semibold", s.done ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" : "bg-surface text-foreground-subtle")}>
-                          {s.label}
-                        </span>
-                      ))}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
-
-        <div className="flex flex-col gap-4">
-          {/* How it works */}
-          <section className="glass rounded-[var(--radius-xl)] p-5">
-            <h2 className="text-[16px] font-semibold tracking-tight text-foreground">How it works</h2>
-            <ol className="mt-3 flex flex-col gap-3">
-              {STEPS(data).map((s) => (
-                <li key={s.n} className="flex gap-3">
-                  <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent-soft text-[13px] font-semibold text-accent">{s.n}</span>
-                  <span>
-                    <span className="block text-[14px] font-semibold text-foreground">{s.t}</span>
-                    <span className="block text-[13px] text-foreground-muted">{s.s}</span>
-                  </span>
-                </li>
-              ))}
-            </ol>
-          </section>
-
-          {/* Top inviters */}
-          <section className="glass rounded-[var(--radius-xl)] p-5">
-            <h2 className="text-[16px] font-semibold tracking-tight text-foreground">Top inviters</h2>
-            {data.top.length === 0 ? (
-              <p className="mt-2 text-[14px] text-foreground-muted">The board is empty. Be first.</p>
-            ) : (
-              <ol className="mt-2 flex flex-col">
-                {data.top.map((t, i) => (
-                  <li key={t.name + i} className="flex items-center gap-3 py-1.5 text-[14px]">
-                    <span className={cn("w-5 text-center font-semibold tabular-nums", i < 3 ? "text-amber-700 dark:text-amber-300" : "text-foreground-subtle")}>{i + 1}</span>
-                    <span className="min-w-0 flex-1 truncate font-medium text-foreground">{t.name}</span>
-                    <span className="font-semibold tabular-nums text-foreground">{t.n}</span>
-                  </li>
-                ))}
-              </ol>
-            )}
-          </section>
-        </div>
+      <div className="mt-4">
+        <Ladder data={data} initials={initials} />
       </div>
 
-      <p className="glass-note mt-4 rounded-[14px] px-4 py-3 text-[12px] leading-relaxed text-foreground-muted">
-        A friend counts once they&apos;re new to Docket, connect their own Canvas, and use Docket on {data.activeDays} different days. Your own accounts and workspaces don&apos;t count. Gems are paid for up to {data.maxPaid} friends. Gems only change what you can buy, never your level or league rank.
-      </p>
+      <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <section className="glass rounded-[var(--radius-xl)] p-5">
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <div>
+              <h2 className="text-[16px] font-semibold tracking-tight text-foreground">Your friends</h2>
+              <p className="text-[13px] text-foreground-muted">{data.friends.length ? `${data.friends.length - pending} all in, ${pending} on the way` : "Nobody yet. Your first friend is the hardest one."}</p>
+            </div>
+          </div>
+          {data.friends.length === 0 ? (
+            <div className="flex flex-col items-center gap-2 rounded-[16px] bg-overlay-hover px-4 py-8 text-center">
+              <Sparkles className="size-6 text-accent" />
+              <p className="max-w-[34ch] text-[14px] text-foreground-muted">Send your link to the group chat for one class. That&apos;s usually all it takes.</p>
+            </div>
+          ) : (
+            <ul className="flex flex-col gap-1.5">
+              {data.friends.map((f) => (
+                <FriendRow key={f.userId} f={f} activeDays={data.activeDays} busy={busy === f.userId} onNudge={() => void nudge(f.userId, f.name)} />
+              ))}
+            </ul>
+          )}
+          <p className="mt-3 text-[12px] leading-snug text-foreground-subtle">
+            A friend is all in once they connect Canvas and use Docket on {data.activeDays} different days. Brand new accounts only, never your own. Rewards stop after {data.maxPaid} friends.
+          </p>
+        </section>
+
+        <section className="glass rounded-[var(--radius-xl)] p-5">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-[16px] font-semibold tracking-tight text-foreground">Top inviters</h2>
+              <p className="text-[13px] text-foreground-muted">{board === "month" ? `${DateTime.fromISO(`${data.month.key}-01`).toFormat("LLLL")}: top 3 win gems` : "All time"}</p>
+            </div>
+            <div className="flex rounded-full bg-overlay-hover p-1 text-[13px] font-semibold">
+              {(["month", "all"] as const).map((b) => (
+                <button key={b} onClick={() => setBoard(b)} className={cn("rounded-full px-3 py-1 transition-colors", board === b ? "bg-surface text-foreground shadow-sm" : "text-foreground-muted")}>
+                  {b === "month" ? "This month" : "All time"}
+                </button>
+              ))}
+            </div>
+          </div>
+          <InviteBoard rows={board === "month" ? data.month.board : data.allTime} prizes={board === "month" ? data.month.prizes : undefined} empty={board === "month" ? "Nobody's on the board this month yet. One friend puts you at the top." : "No inviters yet."} />
+          {data.lastMonth && data.lastMonth.winners.length > 0 && (
+            <p className="mt-3 flex flex-wrap items-center gap-1.5 text-[13px] text-foreground-muted">
+              <Crown className="size-4 text-amber-500" weight="bold" />
+              {DateTime.fromISO(`${data.lastMonth.month}-01`).toFormat("LLLL")} winners: {data.lastMonth.winners.map((w) => w.name).join(", ")}. Thank you!
+            </p>
+          )}
+          {data.month.rank === null && data.month.board.length > 0 && (
+            <p className="mt-3 flex items-center gap-2 text-[13px] text-foreground-muted">
+              <Lock className="size-3.5" /> One friend this month gets you on the board.
+            </p>
+          )}
+        </section>
+      </div>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { guideFromJson, guideSinceFromJson, guideTierFromJson } from "@/lib/guide";
 import { lookFromJson } from "@/lib/saved-look";
+import { ambassadorFromJson } from "@/lib/referral";
 import { NextResponse } from "next/server";
 import { getCurrentUser, getSession } from "@/lib/auth";
 import { isAdminEmail } from "@/lib/admin";
@@ -46,6 +47,7 @@ export async function GET() {
       isGuide: guideSinceFromJson(user.workspaceEmoji) !== null,
       guideSince: guideSinceFromJson(user.workspaceEmoji),
       guideTier: guideTierFromJson(user.workspaceEmoji),
+      ambassador: ambassadorFromJson(user.workspaceEmoji)?.name ?? null,
       guideCelebrate: await (async () => {
         const g = guideFromJson(user.workspaceEmoji);
         return !!g && g.celebrated !== guideTierFromJson(user.workspaceEmoji) && !(await getSession())?.via;

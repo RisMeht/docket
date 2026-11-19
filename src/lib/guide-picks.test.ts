@@ -19,6 +19,11 @@ describe("guidePicks", () => {
     expect(r.guide.map((p) => p.id).sort()).toEqual(["reg", "ris"]);
     expect(r.guide.find((p) => p.id === "ris")!.reason).toMatch(/ready to move up/);
   });
+  it("counts Ambassadors as Rising and Guide picks", () => {
+    const r = guidePicks([u({ id: "amb", joined: ago(12), days: 2, recent: 1, invites: 3 }), u({ id: "big", joined: ago(60), days: 4, recent: 0, invites: 5 })], 0, now);
+    expect(r.rising.map((p) => p.id)).toEqual(["amb"]);
+    expect(r.guide.map((p) => p.id)).toEqual(["big"]);
+  });
   it("only recommends current Guides for OG, and counts open seats", () => {
     const r = guidePicks([u({ id: "g", joined: ago(90), days: 70, recent: 12, tier: "guide" }), u({ id: "n", joined: ago(90), days: 70, recent: 12 })], 2, now);
     expect(r.og.map((p) => p.id)).toEqual(["g"]);

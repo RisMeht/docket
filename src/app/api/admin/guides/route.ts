@@ -4,6 +4,7 @@ import { isAdminEmail, requireAdmin } from "@/lib/admin";
 import { handleApiError } from "@/lib/api-helpers";
 import { NOMINATION_REASONS, guideFromJson, guideSinceFromJson, guideTierFromJson, monthKey, readPoll, writePoll } from "@/lib/guide";
 import { guidePicks } from "@/lib/guide-picks";
+import { referralFromJson } from "@/lib/referral";
 import { z } from "zod";
 import { audit } from "@/lib/admin-tables";
 
@@ -42,12 +43,13 @@ export async function GET() {
       hours: Math.round(u.totalActiveMinutes / 60),
       opens: u.totalOpens,
       ideas: ideas.get(u.id) ?? { n: 0, open: 0 },
+      invites: referralFromJson(u.workspaceEmoji).paid ?? 0,
     });
     const rows = new Map(people.map((u) => [u.id, row(u)]));
     const all = [...rows.values()];
     const guides = all.filter((r) => r.tier).sort((a, b) => b.days - a.days);
     const picks = guidePicks(
-      all.map((r) => ({ id: r.id, joined: new Date(r.joined), days: r.days, recent: r.recent, minutes: (r.hours ?? 0) * 60, opens: r.opens, tier: r.tier })),
+      all.map((r) => ({ id: r.id, joined: new Date(r.joined), days: r.days, recent: r.recent, minutes: (r.hours ?? 0) * 60, opens: r.opens, tier: r.tier, invites: r.invites })),
       guides.filter((g) => g.tier === "og").length,
     );
     const withReason = (ps: { id: string; score: number; reason: string }[]) => ps.map((p) => ({ ...rows.get(p.id)!, score: Math.round(p.score), reason: p.reason }));

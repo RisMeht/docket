@@ -21,6 +21,7 @@ export function useMe() {
       guideSince?: string | null;
       guideTier?: "rising" | "guide" | "og" | null;
       guideCelebrate?: boolean;
+      ambassador?: string | null;
       emailVerified: boolean;
       emailNotificationsEnabled: boolean;
       weeklySummaryEnabled: boolean;
