@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { DROPS, FLAME_SKINS, GLOWS, ICON_STYLES, MYSTERY_POOL, SHOP, availability, collectionScore, currentDrop, dealOfDay, dropStart, inRotation, itemById, pickWeighted, priceFor, rarityOf, rotates } from "./catalog";
+import { SETS, bundlePrice, featuredSet, offersFor, setPieces, DROPS, FLAME_SKINS, GLOWS, ICON_STYLES, MYSTERY_POOL, SHOP, availability, collectionScore, currentDrop, dealOfDay, dropStart, inRotation, itemById, pickWeighted, priceFor, rarityOf, rotates } from "./catalog";
 
 const css = readFileSync("src/app/globals.css", "utf8");
 const sounds = readFileSync("src/lib/rewards/sounds.ts", "utf8");
@@ -81,5 +81,39 @@ describe("the economy", () => {
     expect(collectionScore(["flame-frostbite"])).toBe(100);
     expect(collectionScore(["icon-spark", "icon-spark"])).toBe(1);
     expect(collectionScore(["title-goat"])).toBeGreaterThan(collectionScore(["icon-spark", "icon-heart", "frame-sky"]));
+  });
+});
+
+describe("sets, bundles and offers", () => {
+  it("gives every set five or more pieces and a free Legendary title", () => {
+    for (const set of SETS) {
+      expect(setPieces(set.id).length, set.id).toBeGreaterThanOrEqual(5);
+      const reward = itemById(set.reward)!;
+      expect(reward.setReward).toBe(set.id);
+      expect(reward.rarity).toBe("legendary");
+      expect(reward.price).toBe(0);
+    }
+  });
+  it("prices a bundle at 20% off only what you don't own", () => {
+    const set = SETS[0];
+    const all = bundlePrice(set.id, []);
+    expect(all.price).toBeLessThan(all.full);
+    expect(all.price).toBe(Math.round((all.full * 0.8) / 10) * 10);
+    const one = setPieces(set.id)[0].id;
+    expect(bundlePrice(set.id, [one]).pieces.length).toBe(all.pieces.length - 1);
+    expect(featuredSet("2026-11-16").id).toBe(featuredSet("2026-11-22").id);
+  });
+  it("deals four steady offers per student per week, at least one Epic or better", () => {
+    const a = offersFor("user-a", "2026-11-17");
+    expect(a).toHaveLength(4);
+    expect(offersFor("user-a", "2026-11-20")).toEqual(a);
+    expect(offersFor("user-b", "2026-11-17")).not.toEqual(a);
+    expect(a.some((o) => ["epic", "legendary"].includes(itemById(o.id)!.rarity!))).toBe(true);
+    for (const o of a) {
+      expect(o.price).toBeLessThan(itemById(o.id)!.price);
+      expect(priceFor(itemById(o.id)!, "2026-11-17", "user-a")).toBeLessThanOrEqual(o.price);
+      // Out of rotation or not, an offer can be bought.
+      expect(availability(itemById(o.id)!, "2026-11-17", { userId: "user-a" }).ok).toBe(true);
+    }
   });
 });

@@ -18,7 +18,8 @@ import { useRewards } from "@/lib/use-rewards";
 import { cn } from "@/lib/utils";
 import { fetcher } from "@/lib/types";
 import { GUIDE_TIERS, OG_SEATS, TIERS, lootLabel, perksFor, tierRank, yearlyGems, type GuideTier, type Milestone, type Mission, type Path, type Standing } from "@/lib/guide-tiers";
-import { FLAME_SKINS, GLOWS, SHOP, SLOT_KIND, type ShopItem, type Slot } from "@/lib/rewards/catalog";
+import { FLAME_SKINS, GLOWS, SHOP, SLOT_KIND, currentDrop, dropEnd, dropStart, type ShopItem, type Slot } from "@/lib/rewards/catalog";
+import { ItemArt, fillsStage, rarityClass } from "@/components/rewards/item-art";
 import { playFx } from "@/lib/rewards/fx";
 import { playRewardSound } from "@/lib/rewards/sounds";
 
@@ -408,6 +409,45 @@ function NotAGuide({ embedded }: { embedded: boolean }) {
   );
 }
 
+/* --------------------------------------------------------- Drop access
+   The perk Guides feel most: in early, and one piece nobody else can buy. */
+
+function DropAccess({ early, tier }: { early: number; tier: GuideTier }) {
+  const r = useRewards();
+  const { data: me } = useMe();
+  const [now] = useState(() => Date.now());
+  const d = currentDrop(now, early);
+  if (!d) return null;
+  const opensForYou = dropStart(d.drop) - early * 3_600_000;
+  const piece = SHOP.find((i) => i.drop === d.drop.id && i.guideBuy);
+  const initials = (me?.user?.name ?? "?").split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
+  return (
+    <section className="drop-stage relative overflow-hidden rounded-[var(--radius-xl)] p-5 text-white lg:col-span-2">
+      <span aria-hidden className="drop-stage-glow pointer-events-none absolute inset-0" />
+      <div className="relative flex flex-wrap items-center gap-5">
+        {piece && (
+          <span className={cn("shop-card-stage relative grid size-28 shrink-0 place-items-center overflow-hidden !m-0", rarityClass(piece), fillsStage(piece) && "p-0")}>
+            <ItemArt item={piece} size="md" initials={initials} icon={r.equipped.icon} />
+          </span>
+        )}
+        <div className="min-w-0 flex-1">
+          <p className="text-[12px] font-bold uppercase tracking-[0.1em] text-white/70">{d.open ? (d.early ? "You're in early" : "Drop is live") : "Next drop"} · {TIERS[tier].name}</p>
+          <h2 className="text-[24px] font-black tracking-[-0.03em]">{d.drop.name}</h2>
+          <p className="text-[14px] leading-snug text-white/80">
+            {d.open
+              ? d.early
+                ? `Everyone else gets in ${DateTime.fromMillis(dropStart(d.drop)).toRelative()}. Grab the numbered pieces first.`
+                : `Open to everyone now. It ends ${DateTime.fromMillis(dropEnd(d.drop)).toFormat("LLL d")}.`
+              : `Opens for you ${DateTime.fromMillis(opensForYou).toFormat("ccc LLL d, h a")}, ${early} hours before everyone else.`}
+          </p>
+          {piece && <p className="mt-2 text-[13px] font-semibold text-white">Guides only: {piece.name}, {piece.supply} ever made, {piece.price.toLocaleString()} gems.</p>}
+        </div>
+        <a href="/rewards?tab=shop" className="rounded-full bg-white px-5 py-2.5 text-[14px] font-bold text-black">Open the shop</a>
+      </div>
+    </section>
+  );
+}
+
 /* --------------------------------------------------------------- Shelf */
 
 function ShelfItem({ item, owned, equipped, onClaim, onEquip, busy }: { item: ShopItem; owned: boolean; equipped: boolean; onClaim: () => void; onEquip: () => void; busy: boolean }) {
@@ -532,6 +572,8 @@ export function GuideHub({ embedded = false }: { embedded?: boolean }) {
   const [shout, setShout] = useState<string | null>(null);
   const [idea, setIdea] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
+  const [sec, setSec] = useState<"week" | "give" | "voice" | "status" | "perks">("week");
+  const [giveMode, setGiveMode] = useState<"kudos" | "gift" | "nominate">("kudos");
 
   if (me && !isGuide) return <NotAGuide embedded={embedded} />;
   if (error && !data) return <div className={embedded ? "" : "px-4 py-6"}><LoadError title="Docket Guides" retry={mutate} embedded={embedded} /></div>;
@@ -598,6 +640,23 @@ export function GuideHub({ embedded = false }: { embedded?: boolean }) {
         subtitle={`${TIERS[t].name} since ${DateTime.fromISO(data.tierSince).toFormat("LLLL d, yyyy")}`}
       />
 
+      <nav aria-label="Guide sections" className="glass mt-5 flex gap-1 overflow-x-auto rounded-[18px] p-1 [scrollbar-width:none]">
+        {([
+          ["week", "This week", Flag],
+          ["give", "Give", Heart],
+          ["voice", "Your voice", Megaphone],
+          ["status", "Status", Crown],
+          ["perks", "Perks", Sparkles],
+        ] as const).map(([k, label, Icon]) => (
+          <button key={k} type="button" onClick={() => setSec(k)} aria-current={sec === k ? "page" : undefined} className={cn("flex min-h-10 flex-1 shrink-0 items-center justify-center gap-2 rounded-[14px] px-3 text-[14px] font-semibold transition-colors", sec === k ? cn("text-white", look.dot) : "text-foreground-muted hover:bg-overlay-hover hover:text-foreground")}>
+            <Icon className="size-4" weight={sec === k ? "bold" : "linear"} />
+            {label}
+            {k === "give" && data.kudos.left + data.gifts.left + data.nominate.left > 0 && sec !== "give" && <span className={cn("grid min-w-5 place-items-center rounded-full px-1 text-[11px] font-bold text-white", look.dot)}>{data.kudos.left + data.gifts.left + data.nominate.left}</span>}
+          </button>
+        ))}
+      </nav>
+
+      {sec === "week" && (<>
       {/* Pass and this week */}
       <div className="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="flex flex-col gap-4">
@@ -673,117 +732,83 @@ export function GuideHub({ embedded = false }: { embedded?: boolean }) {
       <div className="mt-4">
         <PathCard path={data.path} tier={t} ogOpen={data.ogOpen} />
       </div>
+      </>)}
 
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
-        <Card title="Kudos" icon={<Heart className="size-4" weight="bold" />} hint={`${data.kudos.per} kudos a week, +${data.kudos.gems} gems each, for anyone on Docket`} tier={t} className="lg:col-span-2">
-          <div className="mb-3 flex items-center gap-1.5">
-            {Array.from({ length: data.kudos.per }, (_, i) => (
-              <span key={i} className={cn("size-3 rounded-full transition-colors", i < data.kudos.left ? cn(look.dot, "shadow-[0_0_8px_currentColor]") : "bg-overlay-hover-strong")} />
-            ))}
-            <span className="ml-1 text-[13px] font-semibold text-foreground-muted">{data.kudos.left} left this week</span>
-          </div>
-          <div className="mb-3 flex flex-wrap gap-1.5">
-            {data.kudos.messages.map((m, i) => (
-              <button key={i} onClick={() => setMsg(i)} className={cn("rounded-full px-3 py-1.5 text-[13px] font-semibold transition-colors", msg === i ? "bg-foreground text-background" : "bg-overlay-hover text-foreground-muted hover:text-foreground")}>
-                {m}
-              </button>
-            ))}
-          </div>
-          <PeoplePicker
-            suggestions={data.kudos.group}
-            empty="Search for anyone on Docket by name."
-            action={(m) => {
-              const sent = data.kudos.given.includes(m.userId);
-              return (
-                <button
-                  disabled={sent || data.kudos.left === 0 || busy === m.userId}
-                  onClick={(e) => void run(m.userId, { action: "kudos", to: m.userId, message: msg }, `Kudos sent to ${m.name}`, { el: e.currentTarget, id: "fx-petals" })}
-                  className={cn("h-8 shrink-0 rounded-full px-3 text-[13px] font-semibold", sent ? "bg-success-soft text-success" : "bg-foreground text-background transition-[opacity,scale] hover:opacity-90 active:scale-[0.97] disabled:bg-overlay-hover-strong disabled:text-foreground-muted")}
-                >
-                  {sent ? "Sent" : "Give"}
+        {sec === "give" && (
+          <section className="glass relative overflow-hidden rounded-[var(--radius-xl)] p-5 lg:col-span-2">
+            <div className="grid gap-2 sm:grid-cols-3">
+              {([
+                ["kudos", "Kudos", `${data.kudos.left} of ${data.kudos.per} left this week`, `+${data.kudos.gems} gems for them`, Heart, data.kudos.per],
+                ["gift", "Streak freeze", data.gifts.per ? `${data.gifts.left} of ${data.gifts.per} left this month` : "At Docket Guide", "Saves one missed day", Gift, data.gifts.per],
+                ["nominate", "Rising nomination", data.nominate.per ? `${data.nominate.left} of ${data.nominate.per} left this month` : "At Docket Guide", "Rishaan sees every one", Star, data.nominate.per],
+              ] as const).map(([k, title, count, sub, Icon, per]) => (
+                <button key={k} type="button" disabled={!per} onClick={() => setGiveMode(k)} aria-pressed={giveMode === k} className={cn("flex items-center gap-3 rounded-[18px] p-3.5 text-left transition-colors disabled:opacity-50", giveMode === k ? "bg-accent-soft ring-1 ring-accent/40" : "bg-overlay-hover hover:bg-overlay-hover-strong")}>
+                  <span className={cn("grid size-10 shrink-0 place-items-center rounded-[14px] text-white", look.dot)}><Icon className="size-5" weight="bold" /></span>
+                  <span className="min-w-0">
+                    <span className="block text-[15px] font-semibold text-foreground">{title}</span>
+                    <span className="block text-[12px] font-semibold text-foreground-muted">{count}</span>
+                    <span className="block text-[12px] text-foreground-subtle">{sub}</span>
+                  </span>
                 </button>
-              );
-            }}
-          />
-        </Card>
+              ))}
+            </div>
 
-        <Card title="Nominate for Rising" icon={<Star className="size-4" weight="bold" />} hint={data.nominate.per ? `${plural(data.nominate.per, "nomination")} a month. Rishaan sees every one.` : "Spot someone off to a strong start"} tier={t}>
-          {!data.nominate.per ? (
-            <Locked>Nominations unlock when you become a Docket Guide.</Locked>
-          ) : (
-            <>
-              {data.nominate.given.length > 0 && (
-                <ul className="mb-3 flex flex-col gap-1.5">
-                  {data.nominate.given.map((n) => (
-                    <li key={n.id} className="flex items-center gap-2 rounded-[14px] bg-success-soft px-3 py-2 text-[13px] text-success">
-                      <Check className="size-4 shrink-0" weight="bold" />
-                      <span className="min-w-0 truncate"><b>{n.name}</b>: {n.reason}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {data.nominate.left === 0 ? (
-                <p className="text-[14px] text-foreground-muted">You&apos;ve used this month&apos;s {data.nominate.per === 1 ? "nomination" : "nominations"}. More next month.</p>
-              ) : (
-                <>
-                  <div className="mb-3 flex flex-wrap gap-1.5">
-                    {data.nominate.reasons.map((m, i) => (
-                      <button key={i} onClick={() => setReason(i)} className={cn("rounded-full px-3 py-1.5 text-[13px] font-semibold transition-colors", reason === i ? "bg-foreground text-background" : "bg-overlay-hover text-foreground-muted hover:text-foreground")}>
-                        {m}
-                      </button>
-                    ))}
-                  </div>
-                  <PeoplePicker
-                    suggestions={data.nominate.group}
-                    filter={(p) => !p.guide && !data.nominate.given.some((n) => n.id === p.userId)}
-                    empty="Search for a classmate who deserves it."
-                    action={(m) => (
-                      <button
-                        disabled={busy === `n-${m.userId}`}
-                        onClick={() => void run(`n-${m.userId}`, { action: "nominate", to: m.userId, reason }, `${m.name} is nominated`)}
-                        className="h-8 shrink-0 rounded-full bg-foreground px-3 text-[13px] font-semibold text-background transition-[opacity,scale] hover:opacity-90 active:scale-[0.97] disabled:opacity-50"
-                      >
-                        Nominate
-                      </button>
-                    )}
-                  />
-                </>
-              )}
-            </>
-          )}
-        </Card>
+            {giveMode === "kudos" && (
+              <div className="mt-4 flex flex-wrap gap-1.5">
+                {data.kudos.messages.map((m, i) => (
+                  <button key={i} onClick={() => setMsg(i)} className={cn("rounded-full px-3 py-1.5 text-[13px] font-semibold transition-colors", msg === i ? "bg-foreground text-background" : "bg-overlay-hover text-foreground-muted hover:text-foreground")}>{m}</button>
+                ))}
+              </div>
+            )}
+            {giveMode === "nominate" && (
+              <div className="mt-4 flex flex-wrap gap-1.5">
+                {data.nominate.reasons.map((m, i) => (
+                  <button key={i} onClick={() => setReason(i)} className={cn("rounded-full px-3 py-1.5 text-[13px] font-semibold transition-colors", reason === i ? "bg-foreground text-background" : "bg-overlay-hover text-foreground-muted hover:text-foreground")}>{m}</button>
+                ))}
+              </div>
+            )}
+            {giveMode === "gift" && data.gifts.given.length > 0 && <p className="mt-4 flex items-center gap-2 text-[13px] text-foreground-muted"><Crystal className="size-4 shrink-0" /> This month you saved {data.gifts.given.join(", ")}</p>}
+            {giveMode === "nominate" && data.nominate.given.length > 0 && (
+              <ul className="mt-3 flex flex-wrap gap-1.5">
+                {data.nominate.given.map((n) => <li key={n.id} className="flex items-center gap-1.5 rounded-full bg-success-soft px-3 py-1 text-[12px] font-semibold text-success"><Check className="size-3.5" weight="bold" />{n.name}</li>)}
+              </ul>
+            )}
 
-        <Card title="Gift a streak freeze" icon={<Gift className="size-4" weight="bold" />} hint={data.gifts.per ? `${data.gifts.left} of ${data.gifts.per} left this month. Save someone's streak.` : "Save someone's streak"} tier={t} className="lg:col-span-2">
-          {!data.gifts.per ? (
-            <Locked>Gifting streak freezes unlocks when you become a Docket Guide.</Locked>
-          ) : (
-            <>
-              {data.gifts.given.length > 0 && (
-                <p className="mb-3 flex items-center gap-2 text-[13px] text-foreground-muted">
-                  <Crystal className="size-4 shrink-0" /> This month you saved {data.gifts.given.join(", ")}
-                </p>
-              )}
-              {data.gifts.left === 0 ? (
-                <p className="text-[14px] text-foreground-muted">You&apos;ve given every gift this month. More on the 1st.</p>
+            <div className="mt-4">
+              {(giveMode === "kudos" ? data.kudos.left : giveMode === "gift" ? data.gifts.left : data.nominate.left) === 0 ? (
+                <p className="rounded-[14px] bg-overlay-hover px-4 py-3 text-[14px] text-foreground-muted">{giveMode === "kudos" ? "You've given every kudos this week. More on Monday." : giveMode === "gift" ? "You've given every gift this month. More on the 1st." : "You've used this month's nominations. More next month."}</p>
               ) : (
                 <PeoplePicker
-                  suggestions={data.kudos.group}
+                  suggestions={giveMode === "nominate" ? data.nominate.group : data.kudos.group}
+                  filter={giveMode === "nominate" ? (p) => !p.guide && !data.nominate.given.some((n) => n.id === p.userId) : undefined}
                   empty="Search for anyone on Docket by name."
-                  action={(m) => (
-                    <button
-                      disabled={busy === `g-${m.userId}`}
-                      onClick={(e) => void run(`g-${m.userId}`, { action: "gift", to: m.userId }, `${m.name} got a streak freeze from you`, { el: e.currentTarget, id: "fx-petals" })}
-                      className="h-8 shrink-0 rounded-full bg-foreground px-3 text-[13px] font-semibold text-background transition-[opacity,scale] hover:opacity-90 active:scale-[0.97] disabled:opacity-50"
-                    >
-                      Gift
-                    </button>
-                  )}
+                  action={(m) => {
+                    const sent = giveMode === "kudos" && data.kudos.given.includes(m.userId);
+                    return (
+                      <button
+                        disabled={sent || busy === `${giveMode}-${m.userId}`}
+                        onClick={(e) =>
+                          void run(
+                            `${giveMode}-${m.userId}`,
+                            giveMode === "kudos" ? { action: "kudos", to: m.userId, message: msg } : giveMode === "gift" ? { action: "gift", to: m.userId } : { action: "nominate", to: m.userId, reason },
+                            giveMode === "kudos" ? `Kudos sent to ${m.name}` : giveMode === "gift" ? `${m.name} got a streak freeze from you` : `${m.name} is nominated`,
+                            { el: e.currentTarget, id: "fx-petals" },
+                          )
+                        }
+                        className={cn("h-8 shrink-0 rounded-full px-3 text-[13px] font-semibold", sent ? "bg-success-soft text-success" : "bg-foreground text-background transition-[opacity,scale] hover:opacity-90 active:scale-[0.97] disabled:opacity-50")}
+                      >
+                        {sent ? "Sent" : giveMode === "kudos" ? "Give" : giveMode === "gift" ? "Gift" : "Nominate"}
+                      </button>
+                    );
+                  }}
                 />
               )}
-            </>
-          )}
-        </Card>
+            </div>
+          </section>
+        )}
 
+        {sec === "voice" && (<>
         <Card title="Guide Council" icon={<Users className="size-4" weight="bold" />} hint={data.canVote && data.poll ? `${plural(data.poll.voters, "Guide")} voted` : "Vote on what Docket builds next"} tier={t}>
           {!data.canVote ? (
             <Locked>Council votes unlock when you become a Docket Guide.</Locked>
@@ -875,6 +900,9 @@ export function GuideHub({ embedded = false }: { embedded?: boolean }) {
           )}
         </Card>
 
+        </>)}
+
+        {sec === "status" && (
         <Card title="Milestones" icon={<Crown className="size-4" weight="bold" />} hint={`${data.milestones.filter((m) => m.have >= m.need).length} of ${data.milestones.length} earned`} tier={t} className="lg:col-span-2">
           <ul className="grid grid-cols-3 gap-x-2 gap-y-4 sm:grid-cols-5 lg:grid-cols-9">
             {data.milestones.map((m) => {
@@ -892,14 +920,21 @@ export function GuideHub({ embedded = false }: { embedded?: boolean }) {
           </ul>
         </Card>
 
-        <Shelf tier={t} />
+        )}
+
+        {sec === "perks" && <DropAccess early={data.early} tier={t} />}
+        {sec === "perks" && <Shelf tier={t} />}
       </div>
 
-      <h2 className="mb-3 mt-10 text-[18px] font-semibold tracking-tight text-foreground">Guide tiers</h2>
-      <div className="flex flex-col gap-4">
-        <TierLadder current={t} />
-        <OgWall wall={wall} />
-      </div>
+      {sec === "status" && (
+        <>
+          <h2 className="mb-3 mt-8 text-[18px] font-semibold tracking-tight text-foreground">Guide tiers</h2>
+          <div className="flex flex-col gap-4">
+            <TierLadder current={t} />
+            <OgWall wall={wall} />
+          </div>
+        </>
+      )}
     </div>
   );
 }

@@ -38,6 +38,11 @@ export const RELEASES: Release[] = [
       { icon: "mail", title: "Invites that stick", text: "A friend's invite now counts even if they open your link in one app and sign up in another. New accounts can also paste a friend's code." },
     ],
     items: [
+      "A new Shop: Featured, Browse all and Sets, with a page for every piece showing how it looks on you.",
+      "Six sets with about 40 new pieces. Finish a set and its Legendary title is yours, free. One set a week sells as a bundle at 20% off.",
+      "Your offers: four pieces at up to 40% off, picked just for you each week. Flip them to see what you got.",
+      "Tap the heart on anything to save for it. Summary shows how close you are and how long it'll take at your pace.",
+      "Collection is now an album: your look, a loadout, set progress, and every piece there is with the empty spots still showing.",
       "Shop prices now follow rarity. Things you already own stay yours.",
       "The Mystery box shows its odds: 50% Common, 32% Rare, 14% Epic, 4% Legendary.",
       "Guides can give kudos, nominations and streak freezes to anyone on Docket, not just their league.",

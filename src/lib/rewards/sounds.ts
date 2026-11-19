@@ -62,6 +62,14 @@ export function playRewardSound(id: string | null | undefined) {
       [523.25, 659.25, 783.99].forEach((f, i) => tone(c, f, t + i * 0.08, 0.12, "square", 0.022));
       tone(c, 1046.5, t + 0.26, 0.35, "square", 0.025);
       break;
+    case "sound-boarding":
+      tone(c, 698.46, t, 0.55, "sine", 0.05);
+      tone(c, 554.37, t + 0.32, 0.8, "sine", 0.05);
+      break;
+    case "sound-encore":
+      [392, 493.88, 587.33, 783.99].forEach((f, i) => tone(c, f, t + i * 0.05, 0.7, "triangle", 0.035));
+      tone(c, 1174.66, t + 0.24, 0.6, "sine", 0.025);
+      break;
     case "sound-fanfare":
       [392, 523.25, 659.25].forEach((f, i) => tone(c, f, t + i * 0.1, 0.16, "sawtooth", 0.02));
       tone(c, 783.99, t + 0.32, 0.6, "sawtooth", 0.022);
