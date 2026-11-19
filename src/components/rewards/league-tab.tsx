@@ -4,6 +4,7 @@ import { CALM_TRANSITION } from "@/lib/motion";
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { ArrowUp, Check, Lock, Megaphone, Star, Users } from "@/components/icons";
+import { GuideMark } from "@/components/rewards/guide-mark";
 import useSWR from "swr";
 import { fetcher } from "@/lib/types";
 import { LoadError } from "@/components/load-error";
@@ -141,11 +142,7 @@ export function LeagueTab() {
               <span className={cn("w-6 text-center text-[13px] font-semibold tabular-nums", s.rank <= 3 ? "text-amber-700 dark:text-amber-300" : "text-foreground-subtle")}>{s.rank}</span>
               <span className="relative shrink-0">
                 <RewardAvatar initials={s.name.slice(0, 1)} icon={s.look?.icon ?? null} frame={s.look?.frame ?? null} className="size-9 text-[13px]" />
-                {s.look?.guide && (
-                  <span title="Docket Guide" className="absolute -bottom-0.5 -right-0.5 flex size-4 items-center justify-center rounded-full bg-amber-600 text-white shadow-[0_0_0_2px_var(--surface)]">
-                    <Star className="size-2.5" weight="bold" />
-                  </span>
-                )}
+                {s.look?.guide && <GuideMark tier={s.look.tier ?? "guide"} />}
               </span>
               <span className="min-w-0 flex-1">
                 <span className={cn("flex items-center gap-2 truncate font-semibold", s.you ? "text-accent" : "text-foreground")}>

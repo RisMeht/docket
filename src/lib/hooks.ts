@@ -19,6 +19,7 @@ export function useMe() {
       isAdmin: boolean;
       isGuide?: boolean;
       guideSince?: string | null;
+      guideTier?: "rising" | "guide" | "og" | null;
       emailVerified: boolean;
       emailNotificationsEnabled: boolean;
       weeklySummaryEnabled: boolean;

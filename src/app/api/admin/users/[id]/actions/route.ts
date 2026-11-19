@@ -6,7 +6,7 @@ import { handleApiError, jsonError } from "@/lib/api-helpers";
 import { syncCanvasForUser } from "@/lib/canvas/sync";
 import { sendPush, hasPush } from "@/lib/push";
 import { audit } from "@/lib/admin-tables";
-import { setGuide, updateGuide } from "@/lib/guide";
+import { OG_SEATS, TIERS, guideTierFromJson, setGuide, tierRank, updateGuide, type GuideTier } from "@/lib/guide";
 import { grantFreezes, grantGems, grantItem } from "@/lib/rewards/server";
 import { moveTier } from "@/lib/rewards/league";
 import { itemById } from "@/lib/rewards/catalog";
@@ -18,7 +18,7 @@ const schema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("deactivate") }),
   z.object({ action: z.literal("reactivate") }),
   z.object({ action: z.literal("signout") }),
-  z.object({ action: z.literal("guide"), on: z.boolean() }),
+  z.object({ action: z.literal("guide"), on: z.boolean().optional(), tier: z.enum(["rising", "guide", "og"]).nullable().optional() }),
   z.object({ action: z.literal("gems"), amount: z.number().int().min(-5000).max(5000), note: z.string().trim().max(140).optional() }),
   z.object({ action: z.literal("item"), itemId: z.string().max(60) }),
   z.object({ action: z.literal("freezes"), n: z.number().int().min(1).max(5) }),
@@ -57,15 +57,30 @@ export async function POST(request: NextRequest, ctx: { params: Promise<{ id: st
         return NextResponse.json({ ok: true });
       }
       case "guide": {
-        await setGuide(id, body.on);
-        await audit(body.on ? "guide_on" : "guide_off", id);
-        if (body.on) {
-          const title = "You're now a Docket Guide";
-          const text = "Thanks for sticking with Docket. The whole Guide set is in your locker, and your Guide desk is in Rewards. Your ideas and bug reports go straight to the top.";
-          await prisma.adminNotification.create({ data: { userId: id, batchId: `guide:${Date.now()}`, title, body: text } });
-          if (await hasPush(id)) await sendPush(id, { title, body: text, url: "/rewards?tab=guide", tag: "guide" });
+        const tier: GuideTier | null = body.tier !== undefined ? body.tier : body.on ? "guide" : null;
+        const before = await prisma.user.findUnique({ where: { id }, select: { workspaceEmoji: true } });
+        const prev = guideTierFromJson(before?.workspaceEmoji);
+        if (tier === "og" && prev !== "og") {
+          const ogs = (await prisma.user.findMany({ where: { isActive: true, workspaceEmoji: { contains: '"og"' } }, select: { workspaceEmoji: true } })).filter((u) => guideTierFromJson(u.workspaceEmoji) === "og").length;
+          if (ogs >= OG_SEATS) return jsonError(`All ${OG_SEATS} OG seats are taken. Move someone down first.`, 409);
         }
-        return NextResponse.json({ ok: true });
+        await setGuide(id, tier);
+        await audit(tier ? `guide_${tier}` : "guide_off", id);
+        if (tier && tier !== prev) {
+          const up = tierRank(tier) > tierRank(prev);
+          const msg: Record<GuideTier, { title: string; text: string }> = {
+            rising: { title: "You're a Rising Guide", text: `You're off to a really strong start on Docket, so here's a thank-you: the Rising Guide title, ${TIERS.rising.stipend} gems every week and a kudos to give. Your Guide desk is in Rewards.` },
+            guide: { title: up ? "You're now a Docket Guide" : "You're a Docket Guide", text: "Thanks for sticking with Docket. The whole Guide set is in your locker, and your Guide desk is in Rewards. Your ideas and bug reports go straight to the top." },
+            og: { title: "You're an OG Guide", text: `You're one of the ${OG_SEATS} most dedicated people on Docket. The OG title, Royal frame and Cosmic flame are in your locker, with ${TIERS.og.stipend} gems every week. Thank you, truly.` },
+          };
+          // Only celebrate moving up. Moving down happens quietly.
+          if (up) {
+            const { title, text } = msg[tier];
+            await prisma.adminNotification.create({ data: { userId: id, batchId: `guide:${Date.now()}`, title, body: text } });
+            if (await hasPush(id)) await sendPush(id, { title, body: text, url: "/rewards?tab=guide", tag: "guide" });
+          }
+        }
+        return NextResponse.json({ ok: true, tier });
       }
       case "gems": {
         if (body.amount === 0) return jsonError("Pick an amount", 422);

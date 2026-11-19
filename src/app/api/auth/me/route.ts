@@ -1,4 +1,4 @@
-import { guideSinceFromJson } from "@/lib/guide";
+import { guideSinceFromJson, guideTierFromJson } from "@/lib/guide";
 import { lookFromJson } from "@/lib/saved-look";
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
@@ -45,6 +45,7 @@ export async function GET() {
       isAdmin: isAdminEmail(user.email),
       isGuide: guideSinceFromJson(user.workspaceEmoji) !== null,
       guideSince: guideSinceFromJson(user.workspaceEmoji),
+      guideTier: guideTierFromJson(user.workspaceEmoji),
       emailVerified: user.emailVerified,
       emailNotificationsEnabled: user.emailNotificationsEnabled,
       weeklySummaryEnabled: user.weeklySummaryEnabled,

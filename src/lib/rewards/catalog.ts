@@ -17,6 +17,8 @@ export interface ShopItem {
   qty?: number;
   /** Only Docket Guides can claim it (free). */
   guideOnly?: boolean;
+  /** Lowest Guide tier that can claim it (default "guide"). */
+  guideTier?: "rising" | "guide" | "og";
   /** Can't be bought: only the admin can give it. */
   giftOnly?: boolean;
   /** Earned by inviting this many friends who stick around (also gift-only). */
@@ -240,6 +242,7 @@ export const SHOP: ShopItem[] = [
   { id: "fx-guide", kind: "effect", name: "Guide burst", desc: "Gold and white sparks", price: 0, guideOnly: true },
   { id: "sound-fanfare", kind: "sound", name: "Fanfare", desc: "A little trumpet", price: 0, guideOnly: true },
   { id: "title-guide", kind: "title", name: "Docket Guide", desc: "The real deal", price: 0, guideOnly: true },
+  { id: "title-rising", kind: "title", name: "Rising Guide", desc: "Off to a strong start", price: 0, guideOnly: true, guideTier: "rising" },
   // ---- Gifts (only the admin can give these)
   { id: "icon-founder", kind: "icon", name: "Founder", desc: "Given by Docket", price: 0, giftOnly: true },
   { id: "frame-crown", kind: "frame", name: "Royal", desc: "Given by Docket", price: 0, giftOnly: true },

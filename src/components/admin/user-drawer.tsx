@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { TIERS, type GuideTier } from "@/lib/guide-tiers";
 import useSWR, { useSWRConfig } from "swr";
 import { toast } from "sonner";
 import { AnimatePresence, motion } from "framer-motion";
@@ -18,6 +19,7 @@ interface Profile {
     timezone: string;
     isActive: boolean;
     guideSince?: string | null;
+    guideTier?: GuideTier | null;
     createdAt: string;
     lastLoginAt: string | null;
     lastLoginMethod: string | null;
@@ -152,7 +154,7 @@ function DrawerBody({ userId, onClose, onPopup }: { userId: string; onClose: () 
           <HeroChip on={p.setup.push.length > 0}>Push {p.setup.push.length ? `· ${p.setup.push.length}` : "off"}</HeroChip>
           {p.setup.ics.length > 0 && <HeroChip on>{p.setup.ics.length} iCal</HeroChip>}
           {u.canvasReadOnly && <HeroChip on>Read-only Canvas</HeroChip>}
-          {u.guideSince && <HeroChip on>Docket Guide</HeroChip>}
+          {u.guideTier && <HeroChip on>{TIERS[u.guideTier].name}</HeroChip>}
           {!u.isActive && <HeroChip on={false}>Deactivated</HeroChip>}
         </div>
       </header>
@@ -173,13 +175,26 @@ function DrawerBody({ userId, onClose, onPopup }: { userId: string; onClose: () 
             Force sync
           </ActionBtn>
         )}
-        <ActionBtn
-          icon={<CheckCircle2 className="size-3.5" />}
-          busy={busy === "guide"}
-          onClick={() => action("guide", { action: "guide", on: !u.guideSince }, u.guideSince ? "Guide removed" : `${u.name} is a Guide now`)}
-        >
-          {u.guideSince ? "Remove Guide" : "Make Guide"}
-        </ActionBtn>
+        <label className={cn("flex shrink-0 items-center gap-1.5 rounded-full bg-overlay-hover py-1.5 pl-3 pr-1.5 text-[13px] font-semibold text-foreground", busy === "guide" && "opacity-60")}>
+          <CheckCircle2 className="size-3.5" />
+          Guide
+          <select
+            aria-label="Guide tier"
+            disabled={busy === "guide"}
+            value={u.guideTier ?? ""}
+            onChange={(e) => {
+              const tier = (e.target.value || null) as GuideTier | null;
+              if (!tier && !window.confirm(`Take Guide away from ${u.name}? They keep their items.`)) return;
+              void action("guide", { action: "guide", tier }, tier ? `${u.name} is ${tier === "og" ? "an" : "a"} ${TIERS[tier].name} now` : "Guide removed");
+            }}
+            className="rounded-full bg-transparent pr-1 text-[13px] font-semibold outline-none"
+          >
+            <option value="">None</option>
+            <option value="rising">Rising</option>
+            <option value="guide">Guide</option>
+            <option value="og">OG</option>
+          </select>
+        </label>
         {u.isActive ? (
           <ActionBtn
             icon={<Ban className="size-3.5" />}

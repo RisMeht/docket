@@ -5,7 +5,9 @@ import { IntentLink as Link } from "@/components/ui/intent-link";
 import useSWR from "swr";
 import { DateTime } from "luxon";
 import { toast } from "sonner";
-import { Check, Heart, Lock, Megaphone, Send, Sparkles, Star, Users } from "@/components/icons";
+import { Check, Crown, Heart, Lock, Megaphone, Send, Sparkles, Star, Users } from "@/components/icons";
+import { GUIDE_TIERS, OG_SEATS, TIERS, perksFor, type GuideTier } from "@/lib/guide-tiers";
+import { TIER_LOOK } from "@/components/rewards/guide-mark";
 import { Gem } from "@/components/rewards/art";
 import { LoadError } from "@/components/load-error";
 import { PageHeading } from "@/components/page-heading";
@@ -15,6 +17,10 @@ import { fetcher } from "@/lib/types";
 
 type Data = {
   since: string;
+  tier: GuideTier;
+  tierSince: string;
+  canShout: boolean;
+  canVote: boolean;
   week: string;
   stipend: { claimed: boolean; amount: number };
   kudos: { left: number; per: number; gems: number; given: string[]; total: number; messages: string[]; group: { userId: string; name: string }[] };
@@ -45,36 +51,90 @@ function Card({ title, icon, hint, children, className }: { title: string; icon:
   );
 }
 
-const PERKS = [
-  "A gold star on your avatar and a Guide tag",
-  "A gem stipend every week",
-  "Kudos: give 3 classmates a boost each week",
-  "A shout on your league's board",
-  "A vote on what Docket builds next",
-  "The Guide shelf: exclusive items, free",
-  "A direct line for ideas and bugs, read first",
-];
+/** The three tiers side by side, with what each one gets. */
+function TierLadder({ current }: { current: GuideTier | null }) {
+  return (
+    <ol className="grid gap-3 md:grid-cols-3">
+      {GUIDE_TIERS.map((t) => {
+        const look = TIER_LOOK[t];
+        const mine = current === t;
+        return (
+          <li key={t} className={cn("glass relative flex flex-col rounded-[var(--radius-xl)] p-5", mine && "ring-2 ring-accent/50")}>
+            <div className="flex items-center gap-3">
+              <span className={cn("flex size-10 shrink-0 items-center justify-center rounded-[13px] text-white", look.dot)}>
+                <look.Icon className="size-5" weight="bold" />
+              </span>
+              <div className="min-w-0">
+                <p className="flex items-center gap-2 text-[15px] font-semibold text-foreground">
+                  {TIERS[t].name}
+                  {mine && <span className="rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold text-accent-foreground">You</span>}
+                </p>
+                <p className="text-[13px] leading-snug text-foreground-muted">{TIERS[t].who}</p>
+              </div>
+            </div>
+            <ul className="mt-4 flex flex-col gap-1.5">
+              {perksFor(t).map((p) => (
+                <li key={p} className="flex gap-2 text-[13px] leading-snug text-foreground">
+                  {current && GUIDE_TIERS.indexOf(current) >= GUIDE_TIERS.indexOf(t) ? <Check className="mt-0.5 size-3.5 shrink-0 text-success" weight="bold" /> : <Lock className="mt-0.5 size-3.5 shrink-0 text-foreground-subtle" />}
+                  {p}
+                </li>
+              ))}
+            </ul>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/** Rishaan and the OG Guides. Everyone can see who holds the 3 seats. */
+function OgWall() {
+  const { data } = useSWR<{ founder: string; og: string[] }>("/api/guide/wall", fetcher, { revalidateOnFocus: false });
+  const look = TIER_LOOK.og;
+  const seats = Array.from({ length: OG_SEATS }, (_, i) => data?.og[i] ?? null);
+  return (
+    <section className="glass relative rounded-[var(--radius-xl)] p-5">
+      <div className="mb-3 flex items-center gap-2.5">
+        <span className={cn("flex size-9 items-center justify-center rounded-[12px]", look.text)}>
+          <Crown className="size-4" weight="bold" />
+        </span>
+        <div className="min-w-0">
+          <h2 className="text-[16px] font-semibold tracking-tight text-foreground">The OGs</h2>
+          <p className="text-[13px] text-foreground-muted">{OG_SEATS} seats, next to the person who made Docket</p>
+        </div>
+      </div>
+      <ul className="grid gap-2 sm:grid-cols-4">
+        <li className="flex items-center gap-2.5 rounded-[14px] bg-overlay-hover px-3 py-2.5">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-foreground text-[13px] font-semibold text-background">{(data?.founder ?? "R").slice(0, 1)}</span>
+          <span className="min-w-0">
+            <span className="block truncate text-[14px] font-semibold text-foreground">{data?.founder ?? "Rishaan"}</span>
+            <span className="block text-[12px] text-foreground-muted">Made Docket</span>
+          </span>
+        </li>
+        {seats.map((name, i) => (
+          <li key={i} className={cn("flex items-center gap-2.5 rounded-[14px] px-3 py-2.5", name ? "bg-overlay-hover" : "border border-dashed border-border")}>
+            <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold", name ? cn(look.dot, "text-white") : "text-foreground-subtle")}>
+              {name ? name.slice(0, 1) : <Crown className="size-4" />}
+            </span>
+            <span className="min-w-0">
+              <span className={cn("block truncate text-[14px] font-semibold", name ? "text-foreground" : "text-foreground-subtle")}>{name ?? "Open seat"}</span>
+              <span className="block text-[12px] text-foreground-muted">{name ? "OG Guide" : "Picked by Docket"}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
 
 function NotAGuide({ embedded }: { embedded: boolean }) {
   return (
     <div className={embedded ? "w-full" : "mx-auto w-full max-w-[1080px] px-4 pb-12 pt-6 md:px-8 md:pt-8"}>
-      <PageHeading level={embedded ? 2 : 1} eyebrow="Docket Guides" title="The regulars" subtitle="Guides are students picked by Docket for being here day after day." />
-      <section className="glass mt-4 rounded-[var(--radius-xl)] p-6">
-        <div className="flex items-center gap-3">
-          <span className="flex size-12 items-center justify-center rounded-[15px] bg-amber-600 text-white">
-            <Star className="size-6" weight="bold" />
-          </span>
-          <p className="text-[14px] leading-snug text-foreground-muted">There&apos;s no application. Use Docket, keep your streak, and send ideas. Guides are picked from the most loyal students.</p>
-        </div>
-        <ul className="mt-5 grid gap-2 sm:grid-cols-2">
-          {PERKS.map((p) => (
-            <li key={p} className="flex items-start gap-2 rounded-[14px] bg-overlay-hover px-3 py-2.5 text-[14px] text-foreground">
-              <Lock className="mt-0.5 size-3.5 shrink-0 text-foreground-subtle" />
-              {p}
-            </li>
-          ))}
-        </ul>
-      </section>
+      <PageHeading level={embedded ? 2 : 1} eyebrow="Docket Guides" title="The regulars" subtitle="There's no application. Use Docket, keep your streak and send ideas. Guides are picked by Docket." />
+      <div className="mt-4 flex flex-col gap-4">
+        <TierLadder current={null} />
+        <OgWall />
+      </div>
     </div>
   );
 }
@@ -127,9 +187,9 @@ export function GuideHub({ embedded = false }: { embedded?: boolean }) {
     <div className={embedded ? "w-full" : "mx-auto w-full max-w-5xl px-4 pb-12 pt-6 md:px-8 md:pt-8"}>
       <PageHeading
         level={embedded ? 2 : 1}
-        eyebrow="Guide dashboard"
+        eyebrow={TIERS[data.tier].name}
         title={`Thanks for being here, ${me?.user?.name?.split(" ")[0] ?? "friend"}.`}
-        subtitle={`Guide since ${DateTime.fromISO(data.since).toFormat("LLLL d, yyyy")}`}
+        subtitle={`${TIERS[data.tier].name} since ${DateTime.fromISO(data.tierSince).toFormat("LLLL d, yyyy")}`}
         actions={<div className="flex flex-wrap gap-5 text-[13px] text-foreground-muted"><span><b className="text-foreground">{data.kudos.total}</b> kudos given</span><span><b className="text-foreground">{data.ideas}</b> ideas sent</span></div>}
       />
 
@@ -155,8 +215,10 @@ export function GuideHub({ embedded = false }: { embedded?: boolean }) {
           </div>
         </Card>
 
-        <Card title="Guide Council" icon={<Users className="size-4" />} hint={data.poll ? `${data.poll.voters} Guides voted` : "Vote on what Docket builds next"}>
-          {!data.poll ? (
+        <Card title="Guide Council" icon={<Users className="size-4" />} hint={data.canVote && data.poll ? `${data.poll.voters} Guides voted` : "Vote on what Docket builds next"}>
+          {!data.canVote ? (
+            <Locked>Council votes unlock when you become a Docket Guide.</Locked>
+          ) : !data.poll ? (
             <p className="text-[14px] text-foreground-muted">No vote right now. You&apos;ll get one when there&apos;s a decision to make.</p>
           ) : (
             <div>
@@ -189,7 +251,7 @@ export function GuideHub({ embedded = false }: { embedded?: boolean }) {
           )}
         </Card>
 
-        <Card title="Kudos" icon={<Heart className="size-4" />} hint={`Give ${data.kudos.per} a week, +${data.kudos.gems} gems each, to people in your league`} className="lg:col-span-2">
+        <Card title="Kudos" icon={<Heart className="size-4" />} hint={`Give ${data.kudos.per} a week, +${data.kudos.gems} gems ${data.kudos.per === 1 ? "" : "each "}to people in your league`} className="lg:col-span-2">
           <div className="mb-3 flex items-center gap-1.5">
             {Array.from({ length: data.kudos.per }, (_, i) => (
               <span key={i} className={cn("size-3 rounded-full", i < data.kudos.left ? "bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.8)]" : "bg-overlay-hover-strong")} />
@@ -228,6 +290,10 @@ export function GuideHub({ embedded = false }: { embedded?: boolean }) {
         </Card>
 
         <Card title="League shout" icon={<Megaphone className="size-4" />} hint="One line on your league's board this week">
+          {!data.canShout ? (
+            <Locked>League shouts unlock when you become a Docket Guide.</Locked>
+          ) : (
+          <>
           <textarea
             value={shoutText}
             onChange={(e) => setShout(e.target.value.slice(0, 90))}
@@ -251,6 +317,8 @@ export function GuideHub({ embedded = false }: { embedded?: boolean }) {
             </button>
           </div>
           <p className="mt-2 text-[12px] text-foreground-subtle">Friendly only. No links, handles or numbers. Docket can take a shout down.</p>
+          </>
+          )}
         </Card>
 
         <Card title="Direct line" icon={<Send className="size-4" />} hint="Ideas and bugs from Guides are read first">
@@ -262,15 +330,36 @@ export function GuideHub({ embedded = false }: { embedded?: boolean }) {
           </div>
         </Card>
 
-        <Card title="Guide shelf" icon={<Sparkles className="size-4" />} hint="Exclusive items, free for you" className="lg:col-span-2">
+        <Card title="Guide shelf" icon={<Sparkles className="size-4" />} hint={data.tier === "rising" ? "Your title is free. The rest unlocks at Docket Guide." : "Exclusive items, free for you"} className="lg:col-span-2">
           <div className="flex flex-wrap items-center gap-3">
-            <p className="min-w-0 flex-1 text-[14px] text-foreground-muted">A gold halo frame, the Guide flame, a Guide star icon, a Guide burst, a fanfare sound, the Guide light glow and the Docket Guide title. Nobody else can get them.</p>
+            <p className="min-w-0 flex-1 text-[14px] text-foreground-muted">{SHELF[data.tier]}</p>
             <Link href="/rewards?tab=shop" className="glass-tint flex h-10 items-center gap-2 rounded-full px-5 text-[14px] font-semibold text-accent-foreground">
               <Star className="size-4" weight="bold" /> Open the shelf
             </Link>
           </div>
         </Card>
       </div>
+
+      <h2 className="mb-3 mt-8 text-[18px] font-semibold tracking-tight text-foreground">Guide tiers</h2>
+      <div className="flex flex-col gap-4">
+        <TierLadder current={data.tier} />
+        <OgWall />
+      </div>
     </div>
+  );
+}
+
+const SHELF: Record<GuideTier, string> = {
+  rising: "The Rising Guide title is yours. The gold halo, Guide flame, Guide star and the rest of the shelf unlock when you become a Docket Guide.",
+  guide: "A gold halo frame, the Guide flame, a Guide star icon, a Guide burst, a fanfare sound, the Guide light glow and the Docket Guide title. Nobody else can get them.",
+  og: "The whole Guide shelf, plus the OG title, the Royal frame and the Cosmic flame. Only 3 people have these.",
+};
+
+function Locked({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="flex items-start gap-2 rounded-[14px] bg-overlay-hover px-3.5 py-3 text-[14px] text-foreground-muted">
+      <Lock className="mt-0.5 size-4 shrink-0 text-foreground-subtle" />
+      {children}
+    </p>
   );
 }

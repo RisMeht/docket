@@ -3,8 +3,9 @@
 import { useState } from "react";
 import useSWR from "swr";
 import { toast } from "sonner";
-import { Star } from "@/components/icons";
+import { Crown, Sparkles, Star } from "@/components/icons";
 import { fetcher } from "@/lib/types";
+import { cn } from "@/lib/utils";
 import { Bars, Card, Chip, Empty, Initials, Kpi, timeAgo } from "@/components/admin/ui";
 
 const pct = (n: number, d: number) => (d ? `${Math.round((n / d) * 100)}%` : "0%");
@@ -198,35 +199,54 @@ export function FeaturesSection() {
   );
 }
 
-type GuideRow = { id: string; name: string; email: string; since: string | null; joined: string; lastActiveAt: string | null; days: number; hours: number; opens: number; ideas: { n: number; open: number } };
-type Guides = { guides: GuideRow[]; candidates: (GuideRow & { score: number })[]; shouts: { userId: string; name: string; text: string; at: string }[]; poll: { question: string; options: string[]; open: boolean; tally: number[]; createdAt: string } | null };
+type GuideTierId = "rising" | "guide" | "og";
+type GuideRow = { id: string; name: string; email: string; tier: GuideTierId | null; since: string | null; tierSince: string | null; joined: string; lastActiveAt: string | null; days: number; recent: number; hours: number; opens: number; ideas: { n: number; open: number } };
+type PickRow = GuideRow & { score: number; reason: string };
+type Guides = {
+  guides: GuideRow[];
+  picks: Record<GuideTierId, PickRow[]>;
+  ogOpen: number;
+  shouts: { userId: string; name: string; text: string; at: string }[];
+  poll: { question: string; options: string[]; open: boolean; tally: number[]; createdAt: string } | null;
+};
+
+const TIER_ORDER: GuideTierId[] = ["og", "guide", "rising"];
+const TIER_INFO: Record<GuideTierId, { name: string; short: string; plural: string; pickHint: string; empty: string; button: string; tone: string }> = {
+  rising: { name: "Rising Guide", short: "Rising", plural: "Rising Guides", pickHint: "Joined in the last 30 days and used Docket on at least half of them", empty: "No new students with a strong start right now.", button: "Make Rising", tone: "bg-sky-400/20 text-sky-700 dark:text-sky-300" },
+  guide: { name: "Docket Guide", short: "Guide", plural: "Docket Guides", pickHint: "Here 3+ weeks, 12+ active days, and still active lately", empty: "Nobody new has reached Guide level yet.", button: "Make Guide", tone: "bg-amber-400/20 text-amber-700 dark:text-amber-300" },
+  og: { name: "OG Guide", short: "OG", plural: "OG Guides", pickHint: "Guides with 30+ active days who use Docket most days", empty: "No Guide is at OG level yet.", button: "Make OG", tone: "bg-violet-400/20 text-violet-700 dark:text-violet-300" },
+};
 
 export function GuidesSection({ openUser }: { openUser: (id: string) => void }) {
   const { data, mutate } = useSWR<Guides>("/api/admin/guides", fetcher, { revalidateOnFocus: false });
   const [busy, setBusy] = useState<string | null>(null);
-  async function set(u: GuideRow, on: boolean) {
-    if (!on && !window.confirm(`Remove ${u.name} as a Guide?`)) return;
+  async function setTier(u: GuideRow, tier: GuideTierId | null) {
+    if (!tier && !window.confirm(`Take Guide away from ${u.name}? They keep their items.`)) return;
     setBusy(u.id);
     try {
-      const res = await fetch(`/api/admin/users/${u.id}/actions`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "guide", on }) });
-      if (!res.ok) throw new Error();
-      toast.success(on ? `${u.name} is a Guide now` : "Guide removed");
+      const res = await fetch(`/api/admin/users/${u.id}/actions`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "guide", tier }) });
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(out.error);
+      toast.success(tier ? `${u.name} is ${tier === "og" ? "an" : "a"} ${TIER_INFO[tier].name} now` : "Guide removed");
       await mutate();
-    } catch {
-      toast.error("That didn't work");
+    } catch (e) {
+      toast.error(e instanceof Error && e.message ? e.message : "That didn't work");
     } finally {
       setBusy(null);
     }
   }
   if (!data) return <div className="h-64 animate-pulse rounded-[20px] bg-overlay-hover" />;
-  const Person = ({ u, action }: { u: GuideRow; action: React.ReactNode }) => (
+  const ogCount = data.guides.filter((g) => g.tier === "og").length;
+
+  const Person = ({ u, sub, action }: { u: GuideRow; sub?: string; action: React.ReactNode }) => (
     <li className="flex items-center gap-3 py-2.5">
       <button onClick={() => openUser(u.id)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
         <Initials name={u.name} />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[13px] font-semibold text-foreground">{u.name}</span>
+          {sub && <span className="block text-[12px] leading-snug text-foreground">{sub}</span>}
           <span className="block truncate text-[12px] text-foreground-muted">
-            {u.days} active days · {u.hours}h · {u.opens} opens{u.lastActiveAt ? ` · seen ${timeAgo(u.lastActiveAt)}` : ""}
+            {u.days} active days · {u.recent} in 2 wks · {u.hours}h{u.lastActiveAt ? ` · seen ${timeAgo(u.lastActiveAt)}` : ""}
           </span>
         </span>
       </button>
@@ -234,80 +254,114 @@ export function GuidesSection({ openUser }: { openUser: (id: string) => void }) 
       {action}
     </li>
   );
+
+  const TierSelect = ({ u }: { u: GuideRow }) => (
+    <select
+      aria-label={`Tier for ${u.name}`}
+      value={u.tier ?? ""}
+      disabled={busy === u.id}
+      onChange={(e) => void setTier(u, (e.target.value || null) as GuideTierId | null)}
+      className="h-8 shrink-0 rounded-full border border-border bg-surface px-2.5 text-[12px] font-semibold text-foreground outline-none disabled:opacity-50"
+    >
+      <option value="og" disabled={u.tier !== "og" && ogCount >= 3}>OG</option>
+      <option value="guide">Guide</option>
+      <option value="rising">Rising</option>
+      <option value="">Remove</option>
+    </select>
+  );
+
   return (
     <div className="flex flex-col gap-4">
-    <div className="grid gap-4 lg:grid-cols-2">
-      <PollCard poll={data.poll} onDone={() => void mutate()} />
-      <Card title="Guide shouts this week">
-        {data.shouts.length === 0 ? (
-          <Empty>No shouts posted.</Empty>
-        ) : (
-          <ul className="flex flex-col divide-y divide-border">
-            {data.shouts.map((s) => (
-              <li key={s.userId} className="flex items-start gap-3 py-2.5">
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[12px] font-semibold text-foreground-muted">{s.name} · {timeAgo(s.at)}</span>
-                  <span className="block break-words text-[14px] text-foreground">{s.text}</span>
-                </span>
-                <button
-                  onClick={async () => {
-                    if (!window.confirm("Take this shout down?")) return;
-                    const res = await fetch(`/api/admin/users/${s.userId}/actions`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "shout-clear" }) });
-                    if (res.ok) {
-                      toast.success("Shout removed");
-                      void mutate();
-                    } else toast.error("That didn't work");
-                  }}
-                  className="rounded-full px-2.5 py-1 text-[12px] font-semibold text-danger hover:bg-danger-soft"
-                >
-                  Remove
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
-    </div>
-    <div className="grid gap-4 lg:grid-cols-2">
-      <Card title={`Docket Guides · ${data.guides.length}`}>
-        {data.guides.length === 0 ? (
-          <Empty>No Guides yet. Pick from the most loyal students on the right.</Empty>
-        ) : (
-          <ul className="flex flex-col divide-y divide-border">
-            {data.guides.map((u) => (
-              <Person
-                key={u.id}
-                u={u}
-                action={
-                  <button onClick={() => void set(u, false)} disabled={busy === u.id} className="rounded-full px-2.5 py-1 text-[12px] font-semibold text-danger hover:bg-danger-soft">
+      <div className="grid gap-4 lg:grid-cols-3">
+        {TIER_ORDER.map((t) => {
+          const list = data.guides.filter((g) => g.tier === t);
+          return (
+            <Card key={t} title={t === "og" ? `OG Guides · ${list.length} of 3` : `${TIER_INFO[t].plural} · ${list.length}`}>
+              {t === "og" && <p className="mb-1 text-[12px] text-foreground-muted">Shown to everyone next to you, as the person who made Docket.</p>}
+              {list.length === 0 ? (
+                <Empty>{t === "og" ? "No OGs yet. Pick from the recommendations below." : `No ${TIER_INFO[t].plural} yet.`}</Empty>
+              ) : (
+                <ul className="flex flex-col divide-y divide-border">
+                  {list.map((u) => (
+                    <Person key={u.id} u={u} action={<TierSelect u={u} />} />
+                  ))}
+                </ul>
+              )}
+            </Card>
+          );
+        })}
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-3">
+        {TIER_ORDER.map((t) => {
+          const list = data.picks[t];
+          const full = t === "og" && data.ogOpen === 0;
+          return (
+            <Card key={t} title={`Recommended for ${TIER_INFO[t].short}`}>
+              <p className="mb-1 text-[12px] text-foreground-muted">
+                {TIER_INFO[t].pickHint}
+                {t === "og" ? (full ? ". All 3 seats are taken." : `. ${data.ogOpen} seat${data.ogOpen === 1 ? "" : "s"} open.`) : "."}
+              </p>
+              {list.length === 0 ? (
+                <Empty>{TIER_INFO[t].empty}</Empty>
+              ) : (
+                <ul className="flex flex-col divide-y divide-border">
+                  {list.map((u) => (
+                    <Person
+                      key={u.id}
+                      u={u}
+                      sub={u.reason}
+                      action={
+                        <button
+                          onClick={() => void setTier(u, t)}
+                          disabled={busy === u.id || full}
+                          title={full ? "All 3 OG seats are taken" : undefined}
+                          className={cn("flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-semibold hover:brightness-95 disabled:opacity-50", TIER_INFO[t].tone)}
+                        >
+                          {t === "og" ? <Crown className="size-3" weight="bold" /> : t === "rising" ? <Sparkles className="size-3" weight="bold" /> : <Star className="size-3" weight="bold" />} {TIER_INFO[t].button}
+                        </button>
+                      }
+                    />
+                  ))}
+                </ul>
+              )}
+            </Card>
+          );
+        })}
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <PollCard poll={data.poll} onDone={() => void mutate()} />
+        <Card title="Guide shouts this week">
+          {data.shouts.length === 0 ? (
+            <Empty>No shouts posted.</Empty>
+          ) : (
+            <ul className="flex flex-col divide-y divide-border">
+              {data.shouts.map((s) => (
+                <li key={s.userId} className="flex items-start gap-3 py-2.5">
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[12px] font-semibold text-foreground-muted">{s.name} · {timeAgo(s.at)}</span>
+                    <span className="block break-words text-[14px] text-foreground">{s.text}</span>
+                  </span>
+                  <button
+                    onClick={async () => {
+                      if (!window.confirm("Take this shout down?")) return;
+                      const res = await fetch(`/api/admin/users/${s.userId}/actions`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "shout-clear" }) });
+                      if (res.ok) {
+                        toast.success("Shout removed");
+                        void mutate();
+                      } else toast.error("That didn't work");
+                    }}
+                    className="rounded-full px-2.5 py-1 text-[12px] font-semibold text-danger hover:bg-danger-soft"
+                  >
                     Remove
                   </button>
-                }
-              />
-            ))}
-          </ul>
-        )}
-      </Card>
-      <Card title="Most loyal students (not Guides yet)">
-        {data.candidates.length === 0 ? (
-          <Empty>Nobody has used Docket on 3+ days yet.</Empty>
-        ) : (
-          <ul className="flex flex-col divide-y divide-border">
-            {data.candidates.map((u) => (
-              <Person
-                key={u.id}
-                u={u}
-                action={
-                  <button onClick={() => void set(u, true)} disabled={busy === u.id} className="flex items-center gap-1 rounded-full bg-amber-400/20 px-2.5 py-1 text-[12px] font-semibold text-amber-700 hover:brightness-95 dark:text-amber-300">
-                    <Star className="size-3" weight="bold" /> Make Guide
-                  </button>
-                }
-              />
-            ))}
-          </ul>
-        )}
-      </Card>
-    </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      </div>
     </div>
   );
 }

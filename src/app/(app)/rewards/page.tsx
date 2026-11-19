@@ -1,5 +1,6 @@
 "use client";
 import { CALM_EASE, CALM_TRANSITION } from "@/lib/motion";
+import { tierRank } from "@/lib/guide-tiers";
 
 import { useLastDefined } from "@/lib/use-last-defined";
 
@@ -300,6 +301,8 @@ function Shop({ r, initials }: { r: R; initials: string }) {
 
   const { data: me } = useMe();
   const isGuide = !!me?.user?.isGuide;
+  const myTier = isGuide ? (me?.user?.guideTier ?? "guide") : null;
+  const canClaim = (item: ShopItem) => tierRank(myTier) >= tierRank(item.guideTier ?? "guide");
   const today = DateTime.now().toISODate()!;
   const ownsGift = SHOP.some((i) => i.giftOnly && !i.referral && r.owns(i.id));
   const sections: { id: string; title: string; hint: string; kinds: ShopItem["kind"][]; only?: "guide" | "gift" | "invite" }[] = [
@@ -407,7 +410,7 @@ function Shop({ r, initials }: { r: R; initials: string }) {
                   </div>
                   <div className="mt-auto">
                     {buying === item.id ? <TileButton disabled label="Unlocking…" /> : item.guideOnly && !owned ? (
-                      isGuide ? <TileButton label="Claim free" onClick={() => { void purchaseItem(item); }} /> : <TileButton disabled label="Guides only" />
+                      canClaim(item) ? <TileButton label="Claim free" onClick={() => { void purchaseItem(item); }} /> : <TileButton disabled label={isGuide ? "At Docket Guide" : "Guides only"} />
                     ) : item.referral && !owned ? (
                       <TileButton label={`Invite ${item.referral} friend${item.referral === 1 ? "" : "s"}`} onClick={() => router.push("/rewards?tab=invite")} />
                     ) : item.giftOnly && !owned ? (

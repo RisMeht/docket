@@ -1,5 +1,5 @@
 import { DateTime } from "luxon";
-import { guideSinceFromJson } from "@/lib/guide";
+import { guideTierFromJson, type GuideTier } from "@/lib/guide";
 import { itemById } from "@/lib/rewards/catalog";
 import { prisma } from "@/lib/prisma";
 import { LEAGUES, leagueMoves, leagueXpForWeek } from "@/lib/rewards/engine";
@@ -152,7 +152,7 @@ export interface Standing {
   rank: number;
   you: boolean;
   /** What they wear: shown on the board so the shop is worth something. */
-  look?: { icon: string | null; frame: string | null; title: string | null; guide: boolean };
+  look?: { icon: string | null; frame: string | null; title: string | null; guide: boolean; tier?: GuideTier | null };
 }
 
 /** Equipped icon, frame and title (plus Guide status) for a group. One query
@@ -165,16 +165,17 @@ async function looksFor(ids: string[]): Promise<Map<string, NonNullable<Standing
     prisma.$queryRawUnsafe<{ userId: string; equipped: string }[]>(`SELECT "userId", "equipped" FROM "RewardState" WHERE "userId" IN (${marks})`, ...ids).catch(() => []),
     prisma.user.findMany({ where: { id: { in: ids } }, select: { id: true, workspaceEmoji: true } }),
   ]);
-  const guide = new Set(users.filter((u) => guideSinceFromJson(u.workspaceEmoji)).map((u) => u.id));
+  const tiers = new Map(users.map((u) => [u.id, guideTierFromJson(u.workspaceEmoji)] as const).filter((x): x is readonly [string, GuideTier] => !!x[1]));
+  const guide = new Set(tiers.keys());
   for (const s of states) {
     let eq: { icon?: string | null; frame?: string | null; title?: string | null; prefs?: { enabled?: boolean } } = {};
     try {
       eq = JSON.parse(s.equipped);
     } catch {}
     if (eq.prefs?.enabled === false) continue;
-    out.set(s.userId, { icon: eq.icon ?? null, frame: eq.frame ?? null, title: eq.title ? (itemById(eq.title)?.name ?? null) : null, guide: guide.has(s.userId) });
+    out.set(s.userId, { icon: eq.icon ?? null, frame: eq.frame ?? null, title: eq.title ? (itemById(eq.title)?.name ?? null) : null, guide: guide.has(s.userId), tier: tiers.get(s.userId) ?? null });
   }
-  for (const id of guide) if (!out.has(id)) out.set(id, { icon: null, frame: null, title: null, guide: true });
+  for (const id of guide) if (!out.has(id)) out.set(id, { icon: null, frame: null, title: null, guide: true, tier: tiers.get(id) ?? null });
   return out;
 }
 export interface LeagueView {

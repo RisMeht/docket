@@ -32,7 +32,7 @@ const SECTIONS = [
   { id: "health", group: "Command", label: "Health", icon: Heart, desc: "Signups, Canvas connections, coursework and reach at a glance." },
   { id: "users", group: "Students", label: "Students", icon: Users, desc: "Everyone, searchable. Click anyone for the full picture." },
   { id: "retention", group: "Students", label: "Retention", icon: TrendingUp, desc: "Who's sticking, who's slipping and who's gone quiet, with a health score for everyone." },
-  { id: "guides", group: "Students", label: "Guides", icon: Star, desc: "Your loyal students: promote them and hear their ideas." },
+  { id: "guides", group: "Students", label: "Guides", icon: Star, desc: "Reward your best students at three levels: Rising, Guide and OG. Docket suggests who's ready." },
   { id: "messages", group: "Talk", label: "Messages", icon: MessagesSquare, desc: "Private conversations. Students can reply from Docket." },
   { id: "feedback", group: "Talk", label: "Feedback", icon: Bug, desc: "Bug reports sent from inside the app." },
   { id: "broadcasts", group: "Talk", label: "Broadcasts", icon: Megaphone, desc: "Pop-ups, banners and urgent notices, targeted and scheduled." },
