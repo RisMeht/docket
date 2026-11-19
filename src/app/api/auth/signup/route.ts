@@ -7,6 +7,8 @@ import { handleApiError, jsonError } from "@/lib/api-helpers";
 import { sendEmail, verifyEmailHtml } from "@/lib/email";
 import { siteFlags } from "@/lib/admin-tables";
 import { clientIp, hitAll, tooMany } from "@/lib/rate-limit";
+import { claimReferral } from "@/lib/referral";
+import { parseInviteCode } from "@/lib/invite-code";
 
 export async function POST(request: NextRequest) {
   try {
@@ -43,8 +45,20 @@ export async function POST(request: NextRequest) {
     // account creation the way an await here would.
     after(() => sendEmail({ to: user.email, subject: "Confirm your email for Docket", html: verifyEmailHtml(user.name, verifyUrl), kind: "account" }));
 
+    // Link the friend who invited them right away. The code comes with the
+    // form (from ?ref= or a code saved on this device) or from the cookie the
+    // invite link set, so it still works when the link was opened in one
+    // browser and the account made in another.
+    const code = parseInviteCode(body.ref ?? "") ?? parseInviteCode(request.cookies.get("docket_ref")?.value ?? "");
+    const invited = code ? !(await claimReferral(user.id, code).catch(() => "failed")) : false;
+
     await setSessionCookie(user.id, "password");
-    return NextResponse.json({ id: user.id, name: user.name, email: user.email });
+    const res = NextResponse.json({ id: user.id, name: user.name, email: user.email, invited });
+    if (code) {
+      res.cookies.delete("docket_ref");
+      res.cookies.delete("docket_ref_hint");
+    }
+    return res;
   } catch (err) {
     return handleApiError(err);
   }

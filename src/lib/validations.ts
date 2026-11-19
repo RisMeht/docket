@@ -5,6 +5,7 @@ export const signupSchema = z.object({
   email: z.string().trim().toLowerCase().email("Enter a valid email"),
   password: z.string().min(8, "Password must be at least 8 characters").max(200),
   timezone: z.string().min(1).max(100).default("America/New_York"),
+  ref: z.string().trim().max(200).optional(),
 });
 
 export const loginSchema = z.object({

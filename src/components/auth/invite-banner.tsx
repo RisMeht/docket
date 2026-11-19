@@ -4,14 +4,17 @@ import { Gift } from "@/components/icons";
 
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
+import { parseInviteCode, saveInviteCode } from "@/lib/invite-code";
 
 /** On sign-up: "Maya invited you. You both get 300 gems." Reads the code
  * from ?ref= (set by docketplanner.me/r/CODE). */
 export function InviteBanner() {
   const [name, setName] = useState<string | null>(null);
   useEffect(() => {
-    const code = new URLSearchParams(window.location.search).get("ref");
+    const code = parseInviteCode(new URLSearchParams(window.location.search).get("ref") ?? "");
     if (!code) return;
+    // Kept on this device so the invite still counts after Google sign-in.
+    saveInviteCode(code);
     let dead = false;
     fetch(`/api/referrals/lookup?code=${encodeURIComponent(code)}`)
       .then((r) => (r.ok ? r.json() : null))

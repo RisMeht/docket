@@ -4,6 +4,7 @@ import type { User } from "@prisma/client";
 import { requireUser, handleApiError, jsonError } from "@/lib/api-helpers";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { isAdminEmail } from "@/lib/admin";
 import {
   KUDOS_MESSAGES,
   NOMINATION_REASONS,
@@ -72,7 +73,7 @@ export async function GET() {
     const [group, ideaRows, guides] = await Promise.all([
       groupFor(user.id).catch(() => null),
       prisma.bugReport.findMany({ where: { userId: user.id, message: { startsWith: "[Guide]" } }, orderBy: { createdAt: "desc" }, select: { id: true, message: true, createdAt: true, resolvedAt: true } }),
-      prisma.user.findMany({ where: { workspaceEmoji: { contains: '"guide"' } }, select: { id: true, workspaceEmoji: true } }),
+      prisma.user.findMany({ where: { workspaceEmoji: { contains: '"guide"' } }, select: { id: true, email: true, workspaceEmoji: true } }),
     ]);
     const others = (group?.members ?? []).filter((m) => m.userId !== user.id);
     const guideIds = new Set(guides.filter((u) => guideTierFromJson(u.workspaceEmoji)).map((u) => u.id));
@@ -82,7 +83,8 @@ export async function GET() {
       .filter((x) => x.since)
       .sort((x, y) => x.since.localeCompare(y.since) || x.id.localeCompare(y.id));
     const memberNo = order.findIndex((x) => x.id === user.id) + 1;
-    const ogTaken = guides.filter((u) => guideTierFromJson(u.workspaceEmoji) === "og").length;
+    // Rishaan sits next to the OGs, not in one of the seats.
+    const ogTaken = guides.filter((u) => !isAdminEmail(u.email) && guideTierFromJson(u.workspaceEmoji) === "og").length;
     const fixed = ideaRows.filter((r) => r.resolvedAt).length;
     const weeksAsGuide = Math.floor((Date.now() - new Date(g.since).getTime()) / (7 * DAY));
     const myVote = poll ? (poll.votes[user.id] ?? null) : null;

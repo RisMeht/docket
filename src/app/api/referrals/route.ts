@@ -66,6 +66,8 @@ export async function GET(request: Request) {
       lastMonth: last,
       earned: friends.filter((f) => f.paid).length * REFERRAL_GEMS + LADDER.filter((s) => s.at <= paid).reduce((a, s) => a + s.gems, 0),
       invitedBy: invitedBy ? { name: displayName(invitedBy.name), paid: !!me.paidAt } : null,
+      // New accounts that came in without the link can still type a code.
+      canClaim: !me.by && Date.now() - user.createdAt.getTime() < 7 * 86400_000,
     });
   } catch (err) {
     return handleApiError(err);
