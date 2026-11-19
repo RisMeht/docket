@@ -80,6 +80,12 @@ export function LeagueTab() {
   const t = LEAGUES[league.tier];
   const promoteLine = league.up;
   const demoteFrom = league.size - league.down;
+  const me = league.standings.find((x) => x.you);
+  const above = me ? league.standings.find((x) => x.rank === me.rank - 1) : null;
+  const zoneGap = me && league.up > 0 && me.rank > promoteLine ? Math.max(1, (league.standings.find((x) => x.rank === promoteLine)?.xp ?? 0) - me.xp + 1) : null;
+  const podium = league.standings.slice(0, 3);
+  const inPromo = league.up > 0 && league.rank <= promoteLine && league.xp > 0;
+  const inDemo = league.down > 0 && league.rank > demoteFrom;
   return (
     <>
       {league.last && (
@@ -88,43 +94,76 @@ export function LeagueTab() {
         </motion.div>
       )}
 
-      <div className="reward-glass relative overflow-hidden rounded-[28px] p-5 sm:p-7">
-        <div aria-hidden className="pointer-events-none absolute -right-10 -top-16 size-64 rounded-full opacity-40 blur-3xl" style={{ background: `radial-gradient(circle, ${t.to}, transparent 70%)` }} />
+      {/* Hero: your league, your place, and what it takes to move */}
+      <section className="reward-glass reward-hero relative overflow-hidden rounded-[30px] p-5 sm:p-7" style={{ ["--hero" as string]: t.to }}>
         <div className="relative flex flex-wrap items-center gap-5">
-          <LeagueBadge from={t.from} to={t.to} size={78} />
-          <div className="min-w-[170px] flex-1">
-            <p className="text-[12px] font-semibold text-foreground-muted">{left}</p>
-            <h2 className="text-[30px] font-semibold leading-tight tracking-[-0.025em] text-foreground">{t.name} league</h2>
-            <p className="mt-1 text-[14px] text-foreground-muted">
-              You&apos;re <b className="text-foreground">#{league.rank}</b> of {league.size}
-              {league.up > 0 && league.rank <= promoteLine && league.xp > 0 ? " and in the promotion zone" : ""}
+          <LeagueBadge from={t.from} to={t.to} size={96} />
+          <div className="min-w-[180px] flex-1">
+            <p className="inline-flex items-center gap-1.5 rounded-full bg-overlay-hover px-2.5 py-1 text-[12px] font-semibold">{left} · resets Monday</p>
+            <h2 className="mt-2 text-[36px] font-bold leading-none tracking-[-0.04em]">{t.name} league</h2>
+            <p className="mt-2 text-[15px] text-foreground-muted">
+              {inPromo ? "You're in the promotion zone. Hold it until Monday." : inDemo ? "You're in the drop zone. A couple of turn-ins gets you out." : zoneGap ? `${zoneGap} XP more and you're in the promotion zone.` : above ? `${Math.max(1, above.xp - league.xp + 1)} XP to pass ${above.name}.` : league.rank === 1 ? "You're first. Stay ahead." : "Finish confirmed work to climb."}
             </p>
           </div>
-          <div className="reward-chip px-4 py-3 text-center">
-            <p className="text-[24px] font-semibold leading-none tabular-nums text-foreground">{league.xp}</p>
-            <p className="mt-1 text-[12px] font-semibold text-foreground-subtle">League XP</p>
+          <div className="grid grid-cols-2 gap-2">
+            <div className="rounded-[18px] bg-overlay-hover px-4 py-3 text-center">
+              <p className="text-[30px] font-bold leading-none tabular-nums">#{league.rank}</p>
+              <p className="mt-1 text-[12px] font-semibold text-foreground-muted">of {league.size}</p>
+            </div>
+            <div className="rounded-[18px] bg-overlay-hover px-4 py-3 text-center">
+              <p className="text-[30px] font-bold leading-none tabular-nums">{league.xp}</p>
+              <p className="mt-1 text-[12px] font-semibold text-foreground-muted">League XP</p>
+            </div>
           </div>
         </div>
-      </div>
+        {league.ladder.length > 1 && (
+          <ol className="relative mt-6 flex items-center gap-1 overflow-x-auto pb-1 [scrollbar-width:none]">
+            {league.ladder.map((l, i) => {
+              const here = l.id === league.tier;
+              const past = league.ladder.findIndex((x) => x.id === league.tier) > i;
+              return (
+                <li key={l.id} className="flex shrink-0 items-center gap-1">
+                  {i > 0 && <span className={cn("h-0.5 w-5 rounded-full", past || here ? "bg-foreground/50" : "bg-border-strong")} />}
+                  <span className={cn("flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-semibold", here ? "bg-foreground text-background" : past ? "bg-overlay-hover-strong text-foreground" : "bg-overlay-hover text-foreground-muted")}>
+                    <span className="size-2.5 rounded-full" style={{ background: `linear-gradient(135deg, ${LEAGUES[l.id].from}, ${LEAGUES[l.id].to})` }} />
+                    {l.name}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+        )}
+      </section>
 
       {league.prizes.length > 0 && <Prizes prizes={league.prizes} diamond={league.tier === DIAMOND} rank={league.rank} />}
 
-      {league.ladder.length > 1 && (
-        <div className="reward-glass flex flex-wrap items-center gap-1.5 rounded-[20px] px-4 py-3 text-[12px] font-semibold">
-          <span className="mr-1 text-foreground-muted">Leagues</span>
-          {league.ladder.map((l, i) => (
-            <span key={l.id} className="flex items-center gap-1.5">
-              {i > 0 && <span className="text-foreground-subtle">→</span>}
-              <span className={cn("flex items-center gap-1.5 rounded-full px-2.5 py-1", l.id === league.tier ? "bg-foreground text-background" : "bg-overlay-hover text-foreground-muted")}>
-                <span className="size-2 rounded-full" style={{ background: `linear-gradient(135deg, ${LEAGUES[l.id].from}, ${LEAGUES[l.id].to})` }} />
-                {l.name}
-              </span>
-            </span>
-          ))}
-        </div>
-      )}
-
       <GuideShouts />
+
+      {/* Podium */}
+      {podium.length >= 3 && podium[0].xp > 0 && (
+        <section className="reward-glass rounded-[26px] px-4 pb-4 pt-5">
+          <ol className="grid grid-cols-3 items-end gap-2">
+            {[podium[1], podium[0], podium[2]].map((s) => {
+              const place = s.rank;
+              const h = place === 1 ? "h-24" : place === 2 ? "h-16" : "h-12";
+              const c = place === 1 ? "#F5B700" : place === 2 ? "#A8B3C2" : "#C9793C";
+              return (
+                <li key={s.rank + s.name} className="flex flex-col items-center gap-2 text-center">
+                  <span className="relative">
+                    <RewardAvatar initials={s.name.slice(0, 1)} icon={s.look?.icon ?? null} frame={s.look?.frame ?? null} className={place === 1 ? "size-16 text-[20px]" : "size-12 text-[15px]"} />
+                    {s.look?.guide && <GuideMark tier={s.look.tier ?? "guide"} />}
+                  </span>
+                  <span className="min-w-0 max-w-full">
+                    <span className={cn("block truncate text-[14px] font-semibold", s.you ? "text-accent" : "text-foreground")}>{s.you ? "You" : s.name}</span>
+                    <span className="block text-[12px] tabular-nums text-foreground-muted">{s.xp} XP</span>
+                  </span>
+                  <span className={cn("grid w-full place-items-center rounded-t-[14px] text-[22px] font-bold text-white", h)} style={{ background: `linear-gradient(180deg, ${c}, color-mix(in srgb, ${c} 60%, #000))` }}>{place}</span>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+      )}
 
       <ol className="reward-glass overflow-hidden rounded-[26px]">
         {league.standings.map((s, i) => {
@@ -136,23 +175,27 @@ export function LeagueTab() {
               initial={{ opacity: 0, x: -8 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ ...SPRING, delay: Math.min(i, 12) * 0.025 }}
-              className={cn("relative flex items-center gap-3.5 px-4 py-3 text-[14px]", i > 0 && "border-t border-border", s.you && "bg-accent-soft")}
+              className={cn("relative", s.you && "bg-accent-soft")}
             >
-              <span className={cn("absolute inset-y-0 left-0 w-1", promo ? "bg-emerald-500" : demo ? "bg-danger/70" : "bg-transparent")} />
-              <span className={cn("w-6 text-center text-[13px] font-semibold tabular-nums", s.rank <= 3 ? "text-amber-700 dark:text-amber-300" : "text-foreground-subtle")}>{s.rank}</span>
-              <span className="relative shrink-0">
-                <RewardAvatar initials={s.name.slice(0, 1)} icon={s.look?.icon ?? null} frame={s.look?.frame ?? null} className="size-9 text-[13px]" />
-                {s.look?.guide && <GuideMark tier={s.look.tier ?? "guide"} />}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className={cn("flex items-center gap-2 truncate font-semibold", s.you ? "text-accent" : "text-foreground")}>
-                  <span className="truncate">{s.name}</span>
-                  {s.you && <span className="shrink-0 rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold text-accent-foreground">You</span>}
+              {i === 0 && league.up > 0 && <p className="flex items-center gap-1.5 bg-emerald-500/10 px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-emerald-700 dark:text-emerald-300"><ArrowUp className="size-3" weight="bold" /> Promotion zone · top {league.up}</p>}
+              {league.down > 0 && s.rank === demoteFrom + 1 && <p className="bg-danger/10 px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-danger">Drop zone · bottom {league.down}</p>}
+              <div className={cn("relative flex items-center gap-3.5 px-4 py-3 text-[14px]", i > 0 && !(league.down > 0 && s.rank === demoteFrom + 1) && "border-t border-border")}>
+                <span className={cn("absolute inset-y-0 left-0 w-1", promo ? "bg-emerald-500" : demo ? "bg-danger/70" : "bg-transparent")} />
+                <span className={cn("w-6 text-center text-[13px] font-bold tabular-nums", s.rank <= 3 ? "text-amber-700 dark:text-amber-300" : "text-foreground-muted")}>{s.rank}</span>
+                <span className="relative shrink-0">
+                  <RewardAvatar initials={s.name.slice(0, 1)} icon={s.look?.icon ?? null} frame={s.look?.frame ?? null} className="size-9 text-[13px]" />
+                  {s.look?.guide && <GuideMark tier={s.look.tier ?? "guide"} />}
                 </span>
-                {s.look?.title && <span className="block truncate text-[12px] font-semibold text-foreground-muted">{s.look.title}</span>}
-              </span>
-              {promo && <ArrowUp className="size-4 text-success" weight="bold" />}
-              <span className="w-16 text-right font-semibold tabular-nums text-foreground">{s.xp}</span>
+                <span className="min-w-0 flex-1">
+                  <span className={cn("flex items-center gap-2 truncate font-semibold", s.you ? "text-accent" : "text-foreground")}>
+                    <span className="truncate">{s.name}</span>
+                    {s.you && <span className="shrink-0 rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold text-accent-foreground">You</span>}
+                  </span>
+                  {s.look?.title && <span className="block truncate text-[12px] font-semibold text-foreground-muted">{s.look.title}</span>}
+                </span>
+                <span className="w-16 text-right font-bold tabular-nums text-foreground">{s.xp}</span>
+              </div>
+              {league.up > 0 && s.rank === promoteLine && i < league.standings.length - 1 && <span aria-hidden className="block h-0.5 bg-emerald-500/50" />}
             </motion.li>
           );
         })}

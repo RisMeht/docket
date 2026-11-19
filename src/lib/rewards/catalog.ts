@@ -23,7 +23,35 @@ export interface ShopItem {
   giftOnly?: boolean;
   /** Earned by inviting this many friends who stick around (also gift-only). */
   referral?: number;
+  /** Set for everything sold in the shop (see RARITY). */
+  rarity?: Rarity;
+  /** Part of a limited-time drop (see DROPS). */
+  drop?: string;
+  /** Only this many will ever exist. Each one is numbered. */
+  supply?: number;
+  /** A drop item only Docket Guides can buy (with gems). */
+  guideBuy?: boolean;
+  /** Part of a set (see SETS). */
+  set?: string;
+  /** Free, claimed by owning every piece of this set. */
+  setReward?: string;
 }
+
+/* ------------------------------------------------------------- Rarity
+   Prices follow rarity, and rarity follows how long it takes to earn.
+   A typical student earns about 150 gems a week, a very active one 600+.
+   Common is a few days, Rare a couple of weeks, Epic a month or more,
+   Legendary a whole season. Mythic only comes in limited, numbered drops. */
+
+export type Rarity = "common" | "rare" | "epic" | "legendary" | "mythic";
+export const RARITIES: Rarity[] = ["common", "rare", "epic", "legendary", "mythic"];
+export const RARITY: Record<Rarity, { label: string; color: string; points: number }> = {
+  common: { label: "Common", color: "#94a3b8", points: 1 },
+  rare: { label: "Rare", color: "#3b82f6", points: 3 },
+  epic: { label: "Epic", color: "#8b5cf6", points: 10 },
+  legendary: { label: "Legendary", color: "#f59e0b", points: 30 },
+  mythic: { label: "Mythic", color: "#e11d48", points: 100 },
+};
 
 /** Previous unlocks remain usable in the locker, but leave the new catalogue. */
 export const RETIRED_SHOP_ITEMS = new Set(["icon-runner", "icon-pin", "icon-flag", "icon-clock"]);
@@ -69,6 +97,17 @@ export const ICON_STYLES: Record<string, { glyph: string; from: string; to: stri
   "icon-founder": { glyph: "Sparkles", from: "#111827", to: "#000000", art: "gem" },
   "icon-squad": { glyph: "Users", from: "#34d399", to: "#7c3aed" },
   "icon-plusone": { glyph: "Heart", from: "#f9a8d4", to: "#8b5cf6" },
+  "icon-frostmoon": { glyph: "Moon", from: "#e0f2fe", to: "#1e3a8a" },
+  "icon-allnighter": { glyph: "Lightbulb", from: "#fde68a", to: "#1e1b4b" },
+  "icon-midnightspark": { glyph: "Sparkles", from: "#fde68a", to: "#6d28d9" },
+  "icon-snowline": { glyph: "Trees", from: "#f1f5f9", to: "#334155" },
+  "icon-study": { glyph: "BookOpen", from: "#f5e6c8", to: "#7c4a1e" },
+  "icon-flask": { glyph: "FlaskConical", from: "#bef264", to: "#0f766e" },
+  "icon-plane": { glyph: "Plane", from: "#bae6fd", to: "#1d4ed8" },
+  "icon-mic": { glyph: "Mic", from: "#f0abfc", to: "#86198f" },
+  "icon-lotus": { glyph: "Flower2", from: "#fbcfe8", to: "#0f766e" },
+  "icon-arcade": { glyph: "Sparkle", from: "#22d3ee", to: "#db2777" },
+  "icon-comet": { glyph: "Sparkles", from: "#1e3a8a", to: "#020617", art: "gem" },
 };
 
 /** Flame skins recolor the streak flame everywhere it's drawn. */
@@ -89,6 +128,17 @@ export const FLAME_SKINS: Record<string, { c: string; b: string; a: string; end:
   "flame-og": { c: "#fef3c7", b: "#a855f7", a: "#fbbf24", end: "#2e1065" },
   "flame-cosmic": { c: "#ffffff", b: "#818cf8", a: "#f0abfc", end: "#1e1b4b" },
   "flame-wildfire": { c: "#ffffff", b: "#22d3ee", a: "#f472b6", end: "#7c3aed" },
+  "flame-frostbite": { c: "#ffffff", b: "#7dd3fc", a: "#f0f9ff", end: "#0e7490" },
+  "flame-midnightoil": { c: "#fff7ed", b: "#f59e0b", a: "#fde68a", end: "#1e1b4b" },
+  "flame-champagne": { c: "#fffbeb", b: "#fcd34d", a: "#fef9c3", end: "#a16207" },
+  "flame-balldrop": { c: "#ffffff", b: "#cbd5e1", a: "#fde68a", end: "#475569" },
+  "flame-polaraurora": { c: "#ecfeff", b: "#34d399", a: "#a5f3fc", end: "#4c1d95" },
+  "flame-candle": { c: "#fffbeb", b: "#fbbf24", a: "#fef3c7", end: "#92400e" },
+  "flame-plasma": { c: "#f5f3ff", b: "#22d3ee", a: "#e879f9", end: "#4c1d95" },
+  "flame-goldenhour": { c: "#fff7ed", b: "#fb923c", a: "#fde68a", end: "#7e22ce" },
+  "flame-neonpink": { c: "#fdf4ff", b: "#ec4899", a: "#f0abfc", end: "#581c87" },
+  "flame-koi": { c: "#ffffff", b: "#fb923c", a: "#fed7aa", end: "#b91c1c" },
+  "flame-8bit": { c: "#f0fdf4", b: "#22c55e", a: "#bbf7d0", end: "#14532d" },
 };
 
 /** Today card glows (the soft color in the greeting card's corner). */
@@ -107,11 +157,23 @@ export const GLOWS: Record<string, string> = {
   "glow-guide": "radial-gradient(circle at 70% 30%, rgba(251,191,36,0.7), rgba(255,255,255,0.35) 40%, rgba(245,158,11,0.3) 60%, transparent 75%)",
   "glow-rising": "radial-gradient(circle at 70% 30%, rgba(125,211,252,0.7), rgba(255,255,255,0.35) 40%, rgba(14,165,233,0.3) 60%, transparent 75%)",
   "glow-og": "radial-gradient(circle at 70% 30%, rgba(167,139,250,0.75), rgba(251,191,36,0.35) 42%, rgba(46,16,101,0.35) 62%, transparent 76%)",
+  "glow-snowfall": "radial-gradient(circle at 70% 25%, rgba(255,255,255,0.85), rgba(186,230,253,0.5) 40%, rgba(125,211,252,0.25) 62%, transparent 76%)",
+  "glow-hoarfrost": "radial-gradient(circle at 70% 30%, rgba(226,232,240,0.85), rgba(148,163,184,0.5) 40%, rgba(186,230,253,0.35) 62%, transparent 76%)",
+  "glow-library": "radial-gradient(circle at 72% 28%, rgba(253,186,116,0.75), rgba(180,83,9,0.4) 45%, rgba(30,27,75,0.3) 66%, transparent 78%)",
+  "glow-countdown": "radial-gradient(circle at 70% 30%, rgba(252,211,77,0.75), rgba(139,92,246,0.45) 45%, transparent 74%)",
+  "glow-polar": "radial-gradient(circle at 70% 30%, rgba(52,211,153,0.55), rgba(30,58,138,0.55) 45%, rgba(15,23,42,0.35) 66%, transparent 78%)",
+  "glow-lamplight": "radial-gradient(circle at 72% 30%, rgba(253,230,138,0.7), rgba(21,128,61,0.35) 45%, rgba(120,53,15,0.25) 66%, transparent 78%)",
+  "glow-reactor": "radial-gradient(circle at 70% 30%, rgba(190,242,100,0.75), rgba(13,148,136,0.4) 45%, transparent 74%)",
+  "glow-goldenhour": "radial-gradient(circle at 72% 28%, rgba(253,186,116,0.75), rgba(244,114,182,0.4) 45%, rgba(126,34,206,0.25) 66%, transparent 78%)",
+  "glow-stage": "radial-gradient(circle at 70% 30%, rgba(240,171,252,0.75), rgba(192,38,211,0.45) 45%, rgba(46,16,101,0.3) 66%, transparent 78%)",
+  "glow-pond": "radial-gradient(circle at 70% 30%, rgba(153,246,228,0.7), rgba(15,118,110,0.45) 45%, rgba(251,207,232,0.2) 66%, transparent 78%)",
+  "glow-crt": "radial-gradient(circle at 70% 30%, rgba(103,232,249,0.7), rgba(52,211,153,0.35) 40%, rgba(15,23,42,0.35) 62%, transparent 78%)",
+  "glow-northstar": "radial-gradient(circle at 74% 24%, rgba(255,255,255,0.95), rgba(191,219,254,0.45) 18%, rgba(30,41,59,0.4) 52%, transparent 76%)",
 };
 
 export const SCENE_PRICES: Record<string, number> = { cedar: 180, cove: 180, observatory: 220, terrace: 180, lagoon: 180, moonrise: 220, racing: 150, city: 200, synthwave: 200, dragon: 250, space: 250 };
 
-export const SHOP: ShopItem[] = [
+const BASE_SHOP: ShopItem[] = [
   { id: "icon-folio", kind: "icon", name: "Folio", desc: "An open ivory book with a brass bookmark", price: 70 },
   { id: "icon-botanical", kind: "icon", name: "Botanical", desc: "A pale sculpted branch on deep sage", price: 90, minLevel: 2 },
   { id: "icon-aperture", kind: "icon", name: "Aperture", desc: "A six-blade lens in cool brushed silver", price: 120, minLevel: 2 },
@@ -263,6 +325,10 @@ export const SHOP: ShopItem[] = [
   { id: "glow-og", kind: "glow", name: "Crown light", desc: "Violet and gold", price: 0, guideOnly: true, guideTier: "og" },
   { id: "fx-og", kind: "effect", name: "Coronation", desc: "A crown of gold and violet stars", price: 0, guideOnly: true, guideTier: "og" },
   { id: "title-og-guide", kind: "title", name: "OG Guide", desc: "One of three", price: 0, guideOnly: true, guideTier: "og" },
+  // Season titles: earned by Guides who open 4 chests that season, never sold, never back.
+  { id: "title-guide-fall26", kind: "title", name: "Fall '26 Guide", desc: "Earned by Guides in Fall 2026. Gone for good after", price: 0, giftOnly: true },
+  { id: "title-guide-spring27", kind: "title", name: "Spring '27 Guide", desc: "Earned by Guides in Spring 2027. Gone for good after", price: 0, giftOnly: true },
+  { id: "title-guide-fall27", kind: "title", name: "Fall '27 Guide", desc: "Earned by Guides in Fall 2027. Gone for good after", price: 0, giftOnly: true },
   // ---- Gifts (only the admin can give these)
   { id: "icon-founder", kind: "icon", name: "Founder", desc: "Given by Docket", price: 0, giftOnly: true },
   { id: "frame-crown", kind: "frame", name: "Royal", desc: "Given by Docket", price: 0, giftOnly: true },
@@ -292,27 +358,287 @@ export const SHOP: ShopItem[] = [
   { id: "perk-vault", kind: "perk", name: "Freeze vault", desc: "Hold one more streak freeze (stacks with Bigger stash)", price: 380, minLevel: 7 },
   { id: "freeze", kind: "freeze", name: "Streak freeze", desc: "Covers one missed weekday, automatically", price: 60 },
   { id: "freeze-3", kind: "freeze", name: "Freeze pack", desc: "Three streak freezes, a little cheaper", price: 160, qty: 3, minLevel: 3 },
-  { id: "mystery", kind: "mystery", name: "Mystery box", desc: "A random item you don't own yet. Could be legendary.", price: 150, minLevel: 2 },
+  { id: "mystery", kind: "mystery", name: "Mystery box", desc: "A random item you don't own yet. Odds are shown before you open it.", price: 300, minLevel: 3 },
 ];
 
-/** What a student sees as an item's rarity. */
-export function rarityOf(item: ShopItem): "common" | "rare" | "epic" | "legendary" | "guide" | "gift" {
-  if (item.guideOnly) return "guide";
-  if (item.giftOnly) return "gift";
-  if (item.price >= 500) return "legendary";
-  if (item.price >= 250) return "epic";
-  if (item.price >= 120) return "rare";
-  return "common";
+/* Old prices were set when the shop was small. Each band is scaled so the
+   rarity means something: Rare x1.75, Epic x2.5, Legendary x4, with a level
+   floor so new accounts can't skip straight to the top. */
+const BANDS: { min: number; rarity: Rarity; x: number; level: number }[] = [
+  { min: 500, rarity: "legendary", x: 4, level: 10 },
+  { min: 250, rarity: "epic", x: 2.5, level: 6 },
+  { min: 120, rarity: "rare", x: 1.75, level: 3 },
+  { min: 0, rarity: "common", x: 1, level: 0 },
+];
+const FIXED: Record<string, Partial<ShopItem>> = {
+  freeze: { price: 80, rarity: "common" },
+  "freeze-3": { price: 210, rarity: "common" },
+  "perk-stash": { price: 450, rarity: "rare", minLevel: 4 },
+  "perk-vault": { price: 900, rarity: "epic", minLevel: 7 },
+  "perk-weekly": { price: 1500, rarity: "legendary", minLevel: 8 },
+  mystery: { rarity: "rare" },
+};
+const round10 = (n: number) => Math.round(n / 10) * 10;
+function rebalance(i: ShopItem): ShopItem {
+  if (i.price <= 0) return i;
+  if (FIXED[i.id]) return { ...i, ...FIXED[i.id] };
+  const b = BANDS.find((x) => i.price >= x.min)!;
+  const level = Math.max(i.minLevel ?? 0, b.level);
+  return { ...i, rarity: b.rarity, price: round10(i.price * b.x), ...(level ? { minLevel: level } : {}) };
 }
 
-/** Cosmetics a mystery box can give. */
+/* -------------------------------------------------------------- Drops
+   A drop is a short window with its own items. Mythic pieces are numbered
+   (#4 of 20) and once they're gone, they're gone. Everything in a drop
+   leaves for good when the drop ends. Guides get in early (see guide-tiers),
+   and every drop has one piece only Guides can buy. Times are midnight
+   Pacific. */
+
+export type Drop = { id: string; name: string; tagline: string; starts: string; ends: string };
+export const DROPS: Drop[] = [
+  { id: "first-frost", name: "First Frost", tagline: "The first cold weeks of the year", starts: "2026-11-16", ends: "2026-12-01" },
+  { id: "finals", name: "Finals Season", tagline: "For the long nights before break", starts: "2026-12-01", ends: "2026-12-22" },
+  { id: "new-year", name: "New Year", tagline: "Start 2027 loud", starts: "2026-12-22", ends: "2027-01-12" },
+  { id: "deep-winter", name: "Deep Winter", tagline: "Cold outside, locked in inside", starts: "2027-01-12", ends: "2027-02-02" },
+];
+export const dropStart = (d: Drop) => new Date(`${d.starts}T08:00:00Z`).getTime();
+export const dropEnd = (d: Drop) => new Date(`${d.ends}T08:00:00Z`).getTime();
+export const dropById = (id: string | undefined) => DROPS.find((d) => d.id === id);
+
+/** The drop that's on now, or the next one (with how early this student can
+ * get in, in hours). */
+export function currentDrop(now = Date.now(), earlyHours = 0): { drop: Drop; open: boolean; early: boolean } | null {
+  const live = DROPS.find((d) => now >= dropStart(d) - earlyHours * 3_600_000 && now < dropEnd(d));
+  if (live) return { drop: live, open: true, early: now < dropStart(live) };
+  const next = DROPS.find((d) => now < dropStart(d));
+  return next ? { drop: next, open: false, early: false } : null;
+}
+
+const DROP_ITEMS: ShopItem[] = [
+  // First Frost
+  { id: "flame-frostbite", kind: "flame", name: "Frostbite", desc: "Ice white with a deep glacier core", price: 2400, minLevel: 8, rarity: "mythic", drop: "first-frost", supply: 20 },
+  { id: "glow-snowfall", kind: "glow", name: "Snowfall", desc: "Cold white light drifting down", price: 900, minLevel: 5, rarity: "epic", drop: "first-frost", supply: 40 },
+  { id: "icon-frostmoon", kind: "icon", name: "Frost moon", desc: "A pale moon on a freezing night", price: 350, minLevel: 3, rarity: "rare", drop: "first-frost" },
+  { id: "title-firstfrost", kind: "title", name: "First frost", desc: "Here when the cold came in", price: 300, rarity: "rare", drop: "first-frost" },
+  { id: "glow-hoarfrost", kind: "glow", name: "Hoarfrost", desc: "Silver frost. Only Guides could buy it", price: 1200, rarity: "mythic", drop: "first-frost", supply: 10, guideBuy: true },
+  // Finals Season
+  { id: "flame-midnightoil", kind: "flame", name: "Midnight oil", desc: "Amber burning into deep night", price: 2800, minLevel: 8, rarity: "mythic", drop: "finals", supply: 15 },
+  { id: "glow-library", kind: "glow", name: "Library lamp", desc: "A warm desk light at 1 a.m.", price: 900, minLevel: 5, rarity: "epic", drop: "finals", supply: 40 },
+  { id: "icon-allnighter", kind: "icon", name: "All-nighter", desc: "One bright idea in the dark", price: 350, minLevel: 3, rarity: "rare", drop: "finals" },
+  { id: "title-finals", kind: "title", name: "Survived finals", desc: "Made it through finals season", price: 800, minLevel: 4, rarity: "epic", drop: "finals" },
+  { id: "title-finalsmentor", kind: "title", name: "Finals mentor", desc: "Only Guides could buy it", price: 1000, rarity: "mythic", drop: "finals", supply: 10, guideBuy: true },
+  // New Year
+  { id: "flame-champagne", kind: "flame", name: "Champagne", desc: "Pale gold and fizzing", price: 2600, minLevel: 8, rarity: "mythic", drop: "new-year", supply: 20 },
+  { id: "glow-countdown", kind: "glow", name: "Countdown", desc: "Gold and violet at midnight", price: 900, minLevel: 5, rarity: "epic", drop: "new-year", supply: 40 },
+  { id: "icon-midnightspark", kind: "icon", name: "Midnight spark", desc: "The first spark of 2027", price: 350, minLevel: 3, rarity: "rare", drop: "new-year" },
+  { id: "title-2027", kind: "title", name: "Twenty twenty-seven", desc: "Started the year on Docket", price: 300, rarity: "rare", drop: "new-year" },
+  { id: "flame-balldrop", kind: "flame", name: "Ball drop", desc: "Silver and gold. Only Guides could buy it", price: 1400, rarity: "mythic", drop: "new-year", supply: 10, guideBuy: true },
+  // Deep Winter
+  { id: "flame-polaraurora", kind: "flame", name: "Polar aurora", desc: "Green fire under violet skies", price: 2600, minLevel: 8, rarity: "mythic", drop: "deep-winter", supply: 20 },
+  { id: "glow-polar", kind: "glow", name: "Polar night", desc: "Blue dark with a green edge", price: 900, minLevel: 5, rarity: "epic", drop: "deep-winter", supply: 40 },
+  { id: "icon-snowline", kind: "icon", name: "Snowline", desc: "Pines under fresh snow", price: 350, minLevel: 3, rarity: "rare", drop: "deep-winter" },
+  { id: "title-coldblooded", kind: "title", name: "Cold-blooded", desc: "Nothing slows you down", price: 300, rarity: "rare", drop: "deep-winter" },
+  { id: "glow-northstar", kind: "glow", name: "North star", desc: "One cold bright point. Only Guides could buy it", price: 1200, rarity: "mythic", drop: "deep-winter", supply: 10, guideBuy: true },
+];
+
+/* --------------------------------------------------------------- Sets
+   Themed sets of five to seven pieces across every slot. Buy the pieces one
+   by one, or the whole set at 20% off in the week it's featured. Own every
+   piece and the set's own title is yours, free, and worth Legendary points. */
+
+export type ItemSet = { id: string; name: string; tagline: string; color: string; reward: string };
+export const SETS: ItemSet[] = [
+  { id: "study", name: "Study Hall", tagline: "Oak desks, lamplight and a candle burning low", color: "#b45309", reward: "title-headlibrarian" },
+  { id: "lab", name: "Lab Coat", tagline: "Glassware, circuits and a little plasma", color: "#0d9488", reward: "title-nobel" },
+  { id: "travel", name: "Jet Lag", tagline: "Boarding passes and golden hour at 30,000 feet", color: "#2563eb", reward: "title-worldtraveler" },
+  { id: "stage", name: "Encore", tagline: "Spotlights, neon and one more song", color: "#c026d3", reward: "title-platinum" },
+  { id: "koi", name: "Koi Pond", tagline: "Jade, lotus and very still water", color: "#0f766e", reward: "title-zenmaster" },
+  { id: "arcade", name: "Arcade", tagline: "Pixels, CRT glow and a new high score", color: "#db2777", reward: "title-finalboss" },
+];
+export const setById = (id: string | undefined) => SETS.find((x) => x.id === id);
+
+const SET_ITEMS: ShopItem[] = [
+  // Study Hall
+  { id: "icon-study", kind: "icon", name: "Open book", desc: "Ivory pages on warm walnut", price: 320, minLevel: 3, rarity: "rare", set: "study" },
+  { id: "frame-oak", kind: "frame", name: "Oak", desc: "Polished grain that slowly turns", price: 850, minLevel: 6, rarity: "epic", set: "study" },
+  { id: "flame-candle", kind: "flame", name: "Candlelight", desc: "Soft wax and a steady amber flame", price: 950, minLevel: 6, rarity: "epic", set: "study" },
+  { id: "glow-lamplight", kind: "glow", name: "Lamplight", desc: "A green banker's lamp at midnight", price: 300, minLevel: 3, rarity: "rare", set: "study" },
+  { id: "fx-pages", kind: "effect", name: "Turning pages", desc: "Paper scraps flutter out", price: 900, minLevel: 6, rarity: "epic", set: "study" },
+  { id: "title-studyhall", kind: "title", name: "Study hall regular", desc: "Same seat every day", price: 120, rarity: "common", set: "study" },
+  // Lab Coat
+  { id: "icon-flask", kind: "icon", name: "Flask", desc: "Something green and bubbling", price: 320, minLevel: 3, rarity: "rare", set: "lab" },
+  { id: "frame-circuit", kind: "frame", name: "Circuit", desc: "Traces of green and cyan current", price: 900, minLevel: 6, rarity: "epic", set: "lab" },
+  { id: "flame-plasma", kind: "flame", name: "Plasma", desc: "Cyan and magenta at a million degrees", price: 2200, minLevel: 10, rarity: "legendary", set: "lab" },
+  { id: "glow-reactor", kind: "glow", name: "Reactor", desc: "A safe, mostly, green core", price: 320, minLevel: 3, rarity: "rare", set: "lab" },
+  { id: "fx-atoms", kind: "effect", name: "Atoms", desc: "Electrons spin out of every check", price: 950, minLevel: 6, rarity: "epic", set: "lab" },
+  { id: "title-madscientist", kind: "title", name: "Mad scientist", desc: "It worked in the lab", price: 300, minLevel: 3, rarity: "rare", set: "lab" },
+  // Jet Lag
+  { id: "icon-plane", kind: "icon", name: "Window seat", desc: "Wheels up, sky blue", price: 320, minLevel: 3, rarity: "rare", set: "travel" },
+  { id: "frame-passport", kind: "frame", name: "Passport", desc: "Navy, red and a gold stamp", price: 850, minLevel: 6, rarity: "epic", set: "travel" },
+  { id: "flame-goldenhour", kind: "flame", name: "Golden hour", desc: "Orange into violet over the wing", price: 1000, minLevel: 6, rarity: "epic", set: "travel" },
+  { id: "glow-goldenhour", kind: "glow", name: "Sunset gate", desc: "Warm light through the terminal glass", price: 300, minLevel: 3, rarity: "rare", set: "travel" },
+  { id: "sound-boarding", kind: "sound", name: "Now boarding", desc: "The two note cabin chime", price: 350, minLevel: 3, rarity: "rare", set: "travel" },
+  { id: "title-frequentflyer", kind: "title", name: "Frequent flyer", desc: "Always going somewhere", price: 140, rarity: "common", set: "travel" },
+  // Encore
+  { id: "icon-mic", kind: "icon", name: "Mic drop", desc: "Magenta, center stage", price: 340, minLevel: 3, rarity: "rare", set: "stage" },
+  { id: "frame-spotlight", kind: "frame", name: "Spotlight", desc: "White light sweeping the ring", price: 900, minLevel: 6, rarity: "epic", set: "stage" },
+  { id: "flame-neonpink", kind: "flame", name: "Neon sign", desc: "Hot pink tubes buzzing in the dark", price: 2400, minLevel: 10, rarity: "legendary", set: "stage" },
+  { id: "glow-stage", kind: "glow", name: "Stage lights", desc: "Magenta and violet wash", price: 320, minLevel: 3, rarity: "rare", set: "stage" },
+  { id: "sound-encore", kind: "sound", name: "Encore", desc: "A bright rising chord", price: 800, minLevel: 6, rarity: "epic", set: "stage" },
+  { id: "fx-spotlight", kind: "effect", name: "Curtain call", desc: "Stars and a magenta spotlight ring", price: 950, minLevel: 6, rarity: "epic", set: "stage" },
+  { id: "title-headliner", kind: "title", name: "Headliner", desc: "Top of the poster", price: 380, minLevel: 3, rarity: "rare", set: "stage" },
+  // Koi Pond
+  { id: "icon-lotus", kind: "icon", name: "Lotus", desc: "Pink petals on jade water", price: 320, minLevel: 3, rarity: "rare", set: "koi" },
+  { id: "frame-jade", kind: "frame", name: "Jade", desc: "Carved green stone, slowly turning", price: 850, minLevel: 6, rarity: "epic", set: "koi" },
+  { id: "flame-koi", kind: "flame", name: "Koi", desc: "White and orange, like the fish", price: 1000, minLevel: 6, rarity: "epic", set: "koi" },
+  { id: "glow-pond", kind: "glow", name: "Still pond", desc: "Teal water and soft light", price: 300, minLevel: 3, rarity: "rare", set: "koi" },
+  { id: "title-stillwaters", kind: "title", name: "Still waters", desc: "Calm, and deep", price: 120, rarity: "common", set: "koi" },
+  // Arcade
+  { id: "icon-arcade", kind: "icon", name: "Insert coin", desc: "Cyan and magenta pixels", price: 340, minLevel: 3, rarity: "rare", set: "arcade" },
+  { id: "frame-pixel", kind: "frame", name: "8-bit", desc: "Hard pixel edges in four colors", price: 900, minLevel: 6, rarity: "epic", set: "arcade" },
+  { id: "flame-8bit", kind: "flame", name: "Extra life", desc: "A green power-up flame", price: 950, minLevel: 6, rarity: "epic", set: "arcade" },
+  { id: "glow-crt", kind: "glow", name: "CRT", desc: "Blue-green screen glow", price: 300, minLevel: 3, rarity: "rare", set: "arcade" },
+  { id: "fx-pixel", kind: "effect", name: "Pixel burst", desc: "Square pixels pop out", price: 900, minLevel: 6, rarity: "epic", set: "arcade" },
+  { id: "title-highscore", kind: "title", name: "High score", desc: "Top of the board", price: 300, minLevel: 3, rarity: "rare", set: "arcade" },
+  // Set rewards: free when the set is complete
+  { id: "title-headlibrarian", kind: "title", name: "Head librarian", desc: "Complete the Study Hall set", price: 0, rarity: "legendary", setReward: "study" },
+  { id: "title-nobel", kind: "title", name: "Nobel material", desc: "Complete the Lab Coat set", price: 0, rarity: "legendary", setReward: "lab" },
+  { id: "title-worldtraveler", kind: "title", name: "World traveler", desc: "Complete the Jet Lag set", price: 0, rarity: "legendary", setReward: "travel" },
+  { id: "title-platinum", kind: "title", name: "Platinum record", desc: "Complete the Encore set", price: 0, rarity: "legendary", setReward: "stage" },
+  { id: "title-zenmaster", kind: "title", name: "Zen master", desc: "Complete the Koi Pond set", price: 0, rarity: "legendary", setReward: "koi" },
+  { id: "title-finalboss", kind: "title", name: "Final boss", desc: "Complete the Arcade set", price: 0, rarity: "legendary", setReward: "arcade" },
+  // Standalone showpieces
+  { id: "frame-eclipse", kind: "frame", name: "Eclipse", desc: "A black sun with a gold corona", price: 2600, minLevel: 12, rarity: "legendary" },
+  { id: "icon-comet", kind: "icon", name: "Comet", desc: "A streak of white across deep blue", price: 2000, minLevel: 10, rarity: "legendary" },
+  { id: "title-untouchable", kind: "title", name: "Untouchable", desc: "Nobody's catching you", price: 2200, minLevel: 12, rarity: "legendary" },
+];
+
+// Existing pieces that belong to a set.
+const JOINS: Record<string, string> = { "sound-zen": "koi", "sound-arcade": "arcade" };
+
+export const SHOP: ShopItem[] = [...BASE_SHOP.map(rebalance).map((i) => (JOINS[i.id] ? { ...i, set: JOINS[i.id] } : i)), ...SET_ITEMS, ...DROP_ITEMS];
+
+/** The pieces of a set (not its reward). */
+export const setPieces = (setId: string) => SHOP.filter((i) => i.set === setId);
+
+/** The set featured this week, sold as a bundle at 20% off. */
+export function featuredSet(day: string): ItemSet {
+  const w = Math.round(new Date(`${weekOf(day)}T12:00:00Z`).getTime() / (7 * 86_400_000));
+  return SETS[((w % SETS.length) + SETS.length) % SETS.length];
+}
+export const BUNDLE_OFF = 0.2;
+export const BUNDLE_LEVEL = 6;
+/** What the featured bundle costs you: the pieces you don't own yet, 20% off. */
+export function bundlePrice(setId: string, unlocked: string[]): { price: number; full: number; pieces: ShopItem[] } {
+  const pieces = setPieces(setId).filter((i) => !unlocked.includes(i.id));
+  const full = pieces.reduce((n, i) => n + i.price, 0);
+  return { price: round10(full * (1 - BUNDLE_OFF)), full, pieces };
+}
+
+/* ------------------------------------------------------- Your offers
+   Four pieces picked for each student each week at 20 to 40% off, the same
+   all week and different for everyone. At least one is Epic or better.
+   An offer can be bought even when the piece is out of rotation. */
+
+export const OFFER_COUNT = 4;
+const OFFER_CUTS = [0.2, 0.25, 0.3, 0.35, 0.4];
+export function offersFor(userId: string, day: string): { id: string; off: number; price: number }[] {
+  const week = weekOf(day);
+  const pool = SHOP.filter((i) => ["icon", "frame", "effect", "flame", "glow", "sound", "title"].includes(i.kind) && i.price >= 120 && !i.drop && !i.guideOnly && !i.giftOnly && !i.referral && !i.badge)
+    .map((i) => ({ i, h: hash(`${userId}:${week}:${i.id}`) }))
+    .sort((a, b) => a.h - b.h);
+  const big = pool.find((x) => x.i.rarity === "epic" || x.i.rarity === "legendary");
+  const picked = [...(big ? [big] : []), ...pool.filter((x) => x !== big)].slice(0, OFFER_COUNT);
+  return picked.map(({ i, h }) => {
+    const off = OFFER_CUTS[h % OFFER_CUTS.length];
+    return { id: i.id, off, price: round10(i.price * (1 - off)) };
+  });
+}
+
+/* ---------------------------------------------------------- Rotation
+   Common and Rare are always in the shop. Each Epic and Legendary piece is
+   only in stock some weeks (about 1 in 3), decided by the week so the server
+   and every student agree. Monday to Monday. */
+
+export function weekOf(day: string): string {
+  const d = new Date(`${day}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+  return d.toISOString().slice(0, 10);
+}
+const hash = (s: string) => {
+  let h = 2166136261;
+  for (const ch of s) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+  return h;
+};
+export const rotates = (i: ShopItem) => !i.drop && !i.setReward && (i.rarity === "epic" || i.rarity === "legendary") && i.kind !== "perk" && i.kind !== "theme";
+export function inRotation(i: ShopItem, day: string): boolean {
+  if (!rotates(i)) return true;
+  return hash(`${i.id}:${weekOf(day)}`) % 3 === 0;
+}
+
+/** Can this be bought right now, and if not, why. Shared by the shop and
+ * the server. Level and gems are checked separately. */
+export function availability(i: ShopItem, day: string, opts: { now?: number; earlyHours?: number; guide?: boolean; userId?: string | null } = {}): { ok: true } | { ok: false; reason: string } {
+  const now = opts.now ?? Date.now();
+  if (i.drop) {
+    const d = dropById(i.drop);
+    if (!d || now >= dropEnd(d)) return { ok: false, reason: "Gone for good" };
+    if (now < dropStart(d) - (opts.earlyHours ?? 0) * 3_600_000) return { ok: false, reason: "Not out yet" };
+    if (i.guideBuy && !opts.guide) return { ok: false, reason: "Guides only" };
+    return { ok: true };
+  }
+  if (!inRotation(i, day) && !(opts.userId && offersFor(opts.userId, day).some((o) => o.id === i.id))) return { ok: false, reason: "Back in rotation soon" };
+  return { ok: true };
+}
+
+/** A student's collection score: rarer pieces count for much more. */
+export function collectionScore(unlocked: string[]): number {
+  let n = 0;
+  for (const id of new Set(unlocked)) {
+    const i = itemById(id);
+    if (!i) continue;
+    // Free Guide pieces count a little; you can't buy your way to them, but
+    // you didn't spend for them either.
+    n += i.rarity ? RARITY[i.rarity].points : i.guideOnly ? 3 : i.giftOnly ? 10 : 0;
+  }
+  return n;
+}
+
+/** What a student sees as an item's rarity. */
+export function rarityOf(item: ShopItem): Rarity | "guide" | "gift" {
+  if (item.guideOnly) return "guide";
+  if (item.giftOnly) return "gift";
+  if (item.badge) return "epic";
+  return item.rarity ?? "common";
+}
+
+/** Cosmetics a mystery box can give (never drop pieces). */
 export const MYSTERY_POOL = (): ShopItem[] =>
-  SHOP.filter((i) => ["icon", "frame", "effect", "flame", "glow", "sound", "title"].includes(i.kind) && i.price > 0 && i.price <= 650 && !i.guideOnly && !i.giftOnly && !i.referral && !i.badge);
+  SHOP.filter((i) => ["icon", "frame", "effect", "flame", "glow", "sound", "title"].includes(i.kind) && i.price > 0 && !i.drop && !i.guideOnly && !i.giftOnly && !i.referral && !i.badge);
+
+/** The mystery box's published odds, by rarity. */
+export const MYSTERY_ODDS: Partial<Record<Rarity, number>> = { common: 50, rare: 32, epic: 14, legendary: 4 };
+
+/** Picks one item from a pool, weighted by rarity. `roll` is 0..1. If a
+ * rarity has nothing left, its share goes to the others. */
+export function pickWeighted(pool: ShopItem[], odds: Partial<Record<Rarity, number>>, roll: number, roll2: number): ShopItem | null {
+  const groups = RARITIES.map((r) => ({ r, items: pool.filter((i) => i.rarity === r), w: odds[r] ?? 0 })).filter((g) => g.items.length && g.w > 0);
+  const total = groups.reduce((n, g) => n + g.w, 0);
+  if (!total) return null;
+  let x = roll * total;
+  for (const g of groups) {
+    if (x < g.w) return g.items[Math.floor(roll2 * g.items.length)] ?? g.items[0];
+    x -= g.w;
+  }
+  const last = groups[groups.length - 1];
+  return last.items[Math.floor(roll2 * last.items.length)] ?? null;
+}
 
 /** Today's deal: one cosmetic, 40% off, the same for everyone that day
  * (decided by the date, so the server and the shop always agree). */
 export function dealOfDay(day: string): { id: string; price: number } | null {
-  const pool = MYSTERY_POOL().filter((i) => i.price >= 120);
+  // Today's deal is always something in the shop today.
+  const pool = MYSTERY_POOL().filter((i) => i.price >= 200 && inRotation(i, day));
   if (!pool.length) return null;
   let h = 0;
   for (const ch of day) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
@@ -320,10 +646,15 @@ export function dealOfDay(day: string): { id: string; price: number } | null {
   return { id: item.id, price: Math.round((item.price * 0.6) / 5) * 5 };
 }
 
-/** The price right now (deal-aware). */
-export function priceFor(item: ShopItem, day: string): number {
+/** The price right now: the best of today's deal and your own offers. */
+export function priceFor(item: ShopItem, day: string, userId?: string | null): number {
   const deal = dealOfDay(day);
-  return deal && deal.id === item.id ? deal.price : item.price;
+  let p = deal && deal.id === item.id ? deal.price : item.price;
+  if (userId) {
+    const o = offersFor(userId, day).find((x) => x.id === item.id);
+    if (o) p = Math.min(p, o.price);
+  }
+  return p;
 }
 
 export const itemById = (id: string) => SHOP.find((i) => i.id === id);
@@ -344,6 +675,10 @@ export interface RewardPrefs {
   leagueOut: boolean;
   /** ISO week of the last free weekly freeze. */
   weeklyGrant: string | null;
+  /** Edition numbers of limited pieces this student owns (#4 of 20). */
+  editions?: Record<string, number>;
+  /** Pieces they're saving for, in order. */
+  wishlist?: string[];
 }
 export const DEFAULT_PREFS: RewardPrefs = { enabled: true, widget: "full", calm: false, leagueOut: false, weeklyGrant: null };
 

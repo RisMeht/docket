@@ -3,7 +3,8 @@ import { classifyAssignment } from "@/lib/status";
 import { serializeTask } from "@/lib/task-dto";
 import { computeProgress, levelFor, toRAssignment, toRTask, RULES, type Progress, type RState } from "@/lib/rewards/engine";
 import { DateTime } from "luxon";
-import { DEFAULT_EQUIPPED, DEFAULT_PREFS, itemById, maxFreezesFor, MYSTERY_POOL, priceFor, SLOT_KIND, type Equipped, type RewardPrefs, type Slot } from "@/lib/rewards/catalog";
+import { BUNDLE_LEVEL, DEFAULT_EQUIPPED, DEFAULT_PREFS, MYSTERY_ODDS, availability, bundlePrice, featuredSet, setPieces, itemById, maxFreezesFor, MYSTERY_POOL, pickWeighted, priceFor, SLOT_KIND, type Equipped, type RewardPrefs, type ShopItem, type Slot } from "@/lib/rewards/catalog";
+import { TIERS } from "@/lib/guide-tiers";
 import { guideTierFromJson, tierRank } from "@/lib/guide";
 
 /* One small table, created on demand (additive, IF NOT EXISTS; approved by
@@ -157,9 +158,25 @@ export async function serverProgress(userId: string, timezone: string, stored: S
   return computeProgress({ assignments: ra, tasks: rt, state, timezone, now: new Date(), seed: stored.startedAt });
 }
 
+/** How many students own an item. For limited pieces. */
+export async function ownersOf(itemId: string): Promise<number> {
+  await ensure();
+  const rows = await prisma.$queryRawUnsafe<{ n: number | bigint }[]>(`SELECT COUNT(*) AS "n" FROM "RewardState" WHERE "unlocked" LIKE ${ph(1)}`, `%"${itemId}"%`);
+  return Number(rows[0]?.n ?? 0);
+}
+
+/** Owners of every limited piece, for the shop's "12 of 20 left". */
+export async function supplyLeft(items: ShopItem[]): Promise<Record<string, number>> {
+  const out: Record<string, number> = {};
+  for (const i of items) if (i.supply) out[i.id] = Math.max(0, i.supply - (await ownersOf(i.id)));
+  return out;
+}
+
 export type Action =
   | { type: "start"; scene?: string | null }
   | { type: "buy"; id: string }
+  | { type: "bundle"; id: string }
+  | { type: "wishlist"; ids: string[] }
   | { type: "equip"; slot: Slot; id: string | null }
   | { type: "prefs"; prefs: Partial<Omit<RewardPrefs, "weeklyGrant">> }
   | { type: "use-freeze"; days: string[] }
@@ -173,6 +190,13 @@ export async function applyAction(userId: string, timezone: string, action: Acti
   if (action.type === "buy") {
     const item = itemById(action.id);
     if (!item) return { ok: false, error: "That isn't for sale" };
+    if (item.setReward) {
+      // A set's own title: free once every piece is yours.
+      const missing = setPieces(item.setReward).filter((i) => !stored.unlocked.includes(i.id));
+      if (missing.length) return { ok: false, error: `Own every piece of the set first. ${missing.length} to go` };
+      if (!stored.unlocked.includes(item.id)) await save(userId, { unlocked: [...stored.unlocked, item.id] });
+      return { ok: true, state: (await readState(userId))! };
+    }
     if (item.giftOnly) return { ok: false, error: "This one can only be given by Docket" };
     if (item.guideOnly) {
       // Guides claim these for free.
@@ -184,6 +208,13 @@ export async function applyAction(userId: string, timezone: string, action: Acti
       return { ok: true, state: (await readState(userId))! };
     }
     if (item.price <= 0) return { ok: false, error: "That isn't for sale" };
+    const day = DateTime.now().setZone(timezone).toISODate()!;
+    const u = await prisma.user.findUnique({ where: { id: userId }, select: { workspaceEmoji: true } });
+    const tier = guideTierFromJson(u?.workspaceEmoji);
+    const open = availability(item, day, { earlyHours: tier ? TIERS[tier].early : 0, guide: !!tier, userId });
+    if (!open.ok) return { ok: false, error: open.reason === "Back in rotation soon" ? "That one isn't in the shop this week" : open.reason === "Guides only" ? "Only Docket Guides can buy this one" : open.reason === "Not out yet" ? "That drop isn't open yet" : "That drop is over. It's gone for good" };
+    if (item.supply && stored.unlocked.includes(item.id)) return { ok: false, error: "You already own that" };
+    if (item.supply && (await ownersOf(item.id)) >= item.supply) return { ok: false, error: "Sold out. Every one has been claimed" };
     if (stored.unlocked.includes(item.id) && item.kind !== "freeze") return { ok: false, error: "You already own that" };
     const p = await serverProgress(userId, timezone, stored);
     if (item.minLevel && p.level < item.minLevel) return { ok: false, error: `Reach level ${item.minLevel} first` };
@@ -192,11 +223,12 @@ export async function applyAction(userId: string, timezone: string, action: Acti
     // Mystery box: pick what it gives before paying, so it can't come up empty.
     let prize: string | null = null;
     if (item.kind === "mystery") {
-      const pool = MYSTERY_POOL().filter((i) => !stored.unlocked.includes(i.id) && (!i.minLevel || i.minLevel <= p.level + 3));
-      if (!pool.length) return { ok: false, error: "You already own everything a box can give" };
-      prize = pool[Math.floor(Math.random() * pool.length)].id;
+      const pool = MYSTERY_POOL().filter((i) => !stored.unlocked.includes(i.id));
+      const pick = pickWeighted(pool, MYSTERY_ODDS, Math.random(), Math.random());
+      if (!pick) return { ok: false, error: "You already own everything a box can give" };
+      prize = pick.id;
     }
-    const price = priceFor(item, DateTime.now().setZone(timezone).toISODate()!);
+    const price = priceFor(item, day, userId);
     // Atomic: only spends if the balance covers it, so two quick taps can't both pass.
     const spentAfter = stored.spent + price;
     if (spentAfter > p.earned) return { ok: false, error: "Not enough XP yet" };
@@ -204,8 +236,38 @@ export async function applyAction(userId: string, timezone: string, action: Acti
     if (!changed) return { ok: false, error: "Try again" };
     if (item.kind === "freeze") await save(userId, { freezeDelta: Math.min(item.qty ?? 1, cap - stored.freezes) });
     else if (prize) await save(userId, { unlocked: [...stored.unlocked, prize] });
-    else await save(userId, { unlocked: [...stored.unlocked, item.id] });
+    else if (item.supply) {
+      // Numbered: you're the next one to own it. Over the supply (two buys
+      // at the same moment), the gems go back.
+      const n = await ownersOf(item.id);
+      if (n >= item.supply) {
+        await save(userId, { spentDelta: -price });
+        return { ok: false, error: "Sold out. Every one has been claimed" };
+      }
+      await save(userId, { unlocked: [...stored.unlocked, item.id], prefs: { ...stored.prefs, editions: { ...(stored.prefs.editions ?? {}), [item.id]: n + 1 } } });
+    } else await save(userId, { unlocked: [...stored.unlocked, item.id] });
     return { ok: true, state: (await readState(userId))!, ...(prize ? { prize } : {}) };
+  }
+
+  if (action.type === "bundle") {
+    const day = DateTime.now().setZone(timezone).toISODate()!;
+    const set = featuredSet(day);
+    if (action.id !== set.id) return { ok: false, error: "That set isn't the bundle this week" };
+    const p = await serverProgress(userId, timezone, stored);
+    if (p.level < BUNDLE_LEVEL) return { ok: false, error: `Bundles open at level ${BUNDLE_LEVEL}` };
+    const { price, pieces } = bundlePrice(set.id, stored.unlocked);
+    if (!pieces.length) return { ok: false, error: "You already own the whole set" };
+    if (stored.spent + price > p.earned) return { ok: false, error: "Not enough gems yet" };
+    const changed = await prisma.$executeRawUnsafe(`UPDATE "RewardState" SET "spent" = "spent" + ${ph(1)}, "updatedAt" = ${ph(2)} WHERE "userId" = ${ph(3)} AND "spent" = ${ph(4)}`, price, new Date().toISOString(), userId, stored.spent);
+    if (!changed) return { ok: false, error: "Try again" };
+    await save(userId, { unlocked: [...new Set([...stored.unlocked, ...pieces.map((i) => i.id)])] });
+    return { ok: true, state: (await readState(userId))! };
+  }
+
+  if (action.type === "wishlist") {
+    const ids = [...new Set(action.ids)].filter((id) => itemById(id)).slice(0, 12);
+    await save(userId, { prefs: { ...stored.prefs, wishlist: ids } });
+    return { ok: true, state: (await readState(userId))! };
   }
 
   if (action.type === "equip") {
@@ -281,9 +343,12 @@ export async function grantItem(userId: string, itemId: string): Promise<boolean
   return true;
 }
 
-export async function grantFreezes(userId: string, n: number): Promise<void> {
+/** Returns how many actually fit. */
+export async function grantFreezes(userId: string, n: number): Promise<number> {
   const s = await ensureState(userId);
   // Up to their freeze limit, like buying them.
   const room = Math.max(0, maxFreezesFor(s.unlocked) - s.freezes);
-  await save(userId, { freezeDelta: Math.min(Math.max(0, Math.round(n)), room) });
+  const add = Math.min(Math.max(0, Math.round(n)), room);
+  await save(userId, { freezeDelta: add });
+  return add;
 }

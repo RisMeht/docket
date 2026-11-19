@@ -44,12 +44,14 @@ export async function GET() {
       opens: u.totalOpens,
       ideas: ideas.get(u.id) ?? { n: 0, open: 0 },
       invites: referralFromJson(u.workspaceEmoji).paid ?? 0,
+      chests: guideFromJson(u.workspaceEmoji)?.chests ?? 0,
+      lastChest: guideFromJson(u.workspaceEmoji)?.chest?.week ?? null,
     });
     const rows = new Map(people.map((u) => [u.id, row(u)]));
     const all = [...rows.values()];
     const guides = all.filter((r) => r.tier).sort((a, b) => b.days - a.days);
     const picks = guidePicks(
-      all.map((r) => ({ id: r.id, joined: new Date(r.joined), days: r.days, recent: r.recent, minutes: (r.hours ?? 0) * 60, opens: r.opens, tier: r.tier, invites: r.invites })),
+      all.map((r) => ({ id: r.id, joined: new Date(r.joined), days: r.days, recent: r.recent, minutes: (r.hours ?? 0) * 60, opens: r.opens, tier: r.tier, invites: r.invites, chests: r.chests })),
       guides.filter((g) => g.tier === "og").length,
     );
     const withReason = (ps: { id: string; score: number; reason: string }[]) => ps.map((p) => ({ ...rows.get(p.id)!, score: Math.round(p.score), reason: p.reason }));

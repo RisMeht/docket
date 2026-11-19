@@ -153,6 +153,14 @@ export const EFFECTS: Record<string, (x: number, y: number) => Shot> = {
   "fx-og": (x, y) => ({ particles: [...radial(x, y, 40, { speed: [240, 560], colors: ["#fde68a", "#fbbf24", "#c4b5fd", "#a855f7", "#ffffff"], shape: "star", size: [6, 12], drag: 2.2 }), ...radial(x, y, 4, { speed: [20, 50], colors: ["#a855f7"], shape: "glow", size: [36, 52], life: [0.6, 0.9] })], rings: [ring(x, y, "#fbbf24", 420, 4, 0.75), ring(x, y, "#a855f7", 260, 3, 0.6)], flash: { color: "rgba(168,85,247,0.16)", max: 0.24 } }),
   // A white flash, a huge ring and a storm of light.
   "fx-supernova": (x, y) => ({ particles: [...radial(x, y, 80, { speed: [260, 820], colors: ["#ffffff", "#f0abfc", "#c4b5fd", "#93c5fd"], shape: "streak", size: [2, 4], drag: 2 }), ...radial(x, y, 6, { speed: [30, 80], colors: ["#f0abfc"], shape: "glow", size: [40, 60], life: [0.6, 1] })], rings: [ring(x, y, "#ffffff", 700, 5, 0.8), ring(x, y, "#f0abfc", 420, 3, 0.7)], flash: { color: "rgba(255,255,255,0.35)", max: 0.3 } }),
+  // Paper scraps fluttering out and drifting down.
+  "fx-pages": (x, y) => ({ particles: radial(x, y, 26, { speed: [140, 320], colors: ["#fffbeb", "#fef3c7", "#f5e6c8", "#e7d3b0"], shape: "rect", size: [7, 11], g: 160, drag: 1.8, life: [1.3, 1.9], sway: 2.5 }), rings: [ring(x, y, "#d6a26b", 240, 2, 0.5)] }),
+  // Electrons on three orbits, then a green pulse.
+  "fx-atoms": (x, y) => ({ particles: [...radial(x, y, 36, { speed: [200, 420], colors: ["#22d3ee", "#a3e635", "#ffffff"], shape: "dot", size: [2.5, 4], drag: 2.4 }), ...radial(x, y, 3, { speed: [10, 30], colors: ["#a3e635"], shape: "glow", size: [30, 44], life: [0.5, 0.8] })], rings: [ring(x, y, "#22d3ee", 220, 2, 0.6), ring(x, y, "#a3e635", 340, 2, 0.7), ring(x, y, "#ffffff", 460, 1.5, 0.8)] }),
+  // Stars thrown from a magenta spotlight.
+  "fx-spotlight": (x, y) => ({ particles: [...fountain(x, y, 30, { colors: ["#f0abfc", "#ffffff", "#fde68a"], shape: "star", size: [6, 11], speed: [320, 620], spread: 0.8 }), ...radial(x, y, 4, { speed: [10, 40], colors: ["#c026d3"], shape: "glow", size: [40, 56], life: [0.5, 0.8] })], rings: [ring(x, y, "#c026d3", 380, 4, 0.7)], flash: { color: "rgba(192,38,211,0.12)", max: 0.2 } }),
+  // Square pixels in four arcade colors.
+  "fx-pixel": (x, y) => ({ particles: radial(x, y, 40, { speed: [220, 480], colors: ["#22d3ee", "#db2777", "#facc15", "#22c55e"], shape: "rect", size: [6, 9], drag: 2.6, g: 300 }), rings: [ring(x, y, "#facc15", 260, 3)] }),
   // Confetti plus party emoji.
   "fx-party": (x, y) => ({ particles: [...fountain(x, y, 60, { colors: CONFETTI, shape: "rect", size: [6, 10], speed: [450, 850], spread: 1.2 }), ...fountain(x, y, 10, { colors: ["#000"], shape: "text", size: [22, 30], texts: ["🎉", "🥳", "✨", "🎊"], speed: [380, 620], spread: 0.8 })], rings: [] }),
 };

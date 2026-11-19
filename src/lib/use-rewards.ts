@@ -148,6 +148,12 @@ export function useRewards() {
       if (prize) toast.success(`The box had: ${itemById(prize)?.name ?? "something new"}`);
       return prize;
     },
+    buyBundle: (id: string, name: string) => run({ type: "bundle", id }, `The ${name} set is yours`),
+    wishlist: state?.prefs.wishlist ?? [],
+    setWishlist: (ids: string[]) => {
+      void ahead((s) => ({ ...s, prefs: { ...s.prefs, wishlist: ids } }));
+      return run({ type: "wishlist", ids });
+    },
     equip: (slot: Slot, id: string | null) => {
       void ahead((s) => ({ ...s, equipped: { ...s.equipped, [slot]: id } }));
       return run({ type: "equip", slot, id });

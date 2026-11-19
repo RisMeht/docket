@@ -1,35 +1,31 @@
 "use client";
 import { CALM_EASE, CALM_TRANSITION } from "@/lib/motion";
-import { tierRank } from "@/lib/guide-tiers";
-
 import { useLastDefined } from "@/lib/use-last-defined";
-
-import { Suspense, useMemo, useRef, useState } from "react";
+import { Suspense, useMemo, useState } from "react";
 import { DateTime } from "luxon";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import { ContentTransition } from "@/components/motion/content-transition";
 import { SlidingPill } from "@/components/motion/sliding-pill";
-import { Check, Lock, Play, Search, ArrowRight, HelpCircle, Settings, ShoppingBag, TrendingUp, ShieldCheck, Star, Gift, Users } from "@/components/icons";
+import { Check, ArrowRight, HelpCircle, Settings, ShoppingBag, TrendingUp, ShieldCheck, Star, Gift, Users } from "@/components/icons";
 import { LoadError } from "@/components/load-error";
 import { LeagueTab } from "@/components/rewards/league-tab";
 import { InviteHub } from "@/components/rewards/invite-hub";
 import { GuideHub } from "@/components/rewards/guide-hub";
 import { RewardsSettings } from "@/components/rewards/settings-panel";
 import { RewardsSummary } from "@/components/rewards/summary";
-import { playRewardSound } from "@/lib/rewards/sounds";
-import { playFx } from "@/lib/rewards/fx";
+import { Shop } from "@/components/rewards/shop";
+import { Collection } from "@/components/rewards/collection";
 import { PageHeading } from "@/components/page-heading";
+import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { AnimatedNumber } from "@/components/motion/animated-number";
-import { Crystal, Flame, Gem, GemAmount, Medal, tierFor } from "@/components/rewards/art";
-import { IconTile, RewardAvatar } from "@/components/rewards/parts";
+import { Gem, GemAmount, Medal, tierFor } from "@/components/rewards/art";
+import { RewardAvatar } from "@/components/rewards/parts";
 import { useRewards } from "@/lib/use-rewards";
+import { SHOP } from "@/lib/rewards/catalog";
 import { useMe } from "@/lib/hooks";
-import { sceneAsset, RETIRED_SCENES } from "@/lib/theme-scenes";
-import { useTheme, SCENES } from "@/components/theme-provider";
 import { openUi } from "@/lib/ui-bus";
-import { FLAME_SKINS, GLOWS, SHOP, SLOT_KIND, RETIRED_SHOP_ITEMS, itemById, priceFor, type ShopItem, type Slot } from "@/lib/rewards/catalog";
 import { type BadgeStatus } from "@/lib/rewards/engine";
 import { cn } from "@/lib/utils";
 
@@ -47,9 +43,6 @@ const TABS: Tab[] = ["overview", "shop", "locker", "league", "badges", "invite",
 type R = ReturnType<typeof useRewards>;
 const EASE = CALM_EASE;
 const SPRING = { ...CALM_TRANSITION } as const;
-
-const rarityOf = (price: number) => (price <= 70 ? "common" : price <= 150 ? "rare" : price <= 260 ? "epic" : "legendary");
-const tileRarity = (item: ShopItem) => (item.guideOnly ? "guide" : item.giftOnly ? "gift" : item.kind === "title" && item.badge ? "epic" : rarityOf(item.price));
 
 function Rewards() {
   const r = useRewards();
@@ -162,7 +155,7 @@ function Rewards() {
           {tab === "league" && <LeagueTab />}
           {tab === "badges" && <Badges r={r} />}
           {tab === "shop" && <Shop r={r} initials={initials} />}
-          {tab === "locker" && <Locker r={r} initials={initials} name={me?.user?.name ?? ""} goShop={() => setTab("shop")} />}
+          {tab === "locker" && <Collection r={r} initials={initials} name={me?.user?.name ?? ""} goShop={() => setTab("shop")} />}
           {tab === "invite" && <InviteHub embedded />}
           {tab === "guide" && <GuideHub embedded />}
           {tab === "history" && <History r={r} />}
@@ -186,62 +179,125 @@ function Section({ title, hint, children }: { title: string; hint?: React.ReactN
 }
 
 // ------------------------------------------------------------- badges
+const TIER_NAME = { bronze: "Bronze", silver: "Silver", gold: "Gold", diamond: "Diamond" } as const;
+const TIER_COLOR = { bronze: "#c2410c", silver: "#64748b", gold: "#d97706", diamond: "#6366f1" } as const;
+/** The title an award unlocks in the shop, if any. */
+const titleFor = (badgeId: string) => SHOP.find((i) => i.badge === badgeId) ?? null;
+
 function Badges({ r }: { r: R }) {
   const [open, setOpen] = useState<BadgeStatus | null>(null);
+  const [filter, setFilter] = useState<"all" | "earned" | "left">("all");
   // Keep the badge on screen while its window animates closed.
   const shownBadge = useLastDefined(open);
+  const all = r.progress!.badges;
   const groups = useMemo(() => {
     const out = new Map<string, BadgeStatus[]>();
-    for (const b of r.progress!.badges) out.set(b.group, [...(out.get(b.group) ?? []), b]);
+    for (const b of all) out.set(b.group, [...(out.get(b.group) ?? []), b]);
     return [...out];
-  }, [r.progress]);
-  const all = r.progress!.badges;
+  }, [all]);
   const earnedN = all.filter((b) => b.earned).length;
-  const next = all.filter((b) => !b.earned).sort((a, b) => b.value / b.goal - a.value / a.goal)[0];
+  const gems = all.filter((b) => b.earned).reduce((n, b) => n + b.bonus, 0);
+  const close = all.filter((b) => !b.earned).sort((a, b) => b.value / b.goal - a.value / a.goal).slice(0, 3);
+  const tiers = (["bronze", "silver", "gold", "diamond"] as const).map((t) => ({ t, have: all.filter((b) => b.earned && tierFor(b.bonus) === t).length, of: all.filter((b) => tierFor(b.bonus) === t).length }));
+  const pct = earnedN / Math.max(1, all.length);
   return (
     <>
-      <section className="reward-glass flex flex-wrap items-center gap-5 rounded-[26px] p-5 sm:p-6" style={{ position: "relative" }}>
-        <div className="min-w-0 flex-1">
-          <p className="text-[13px] font-semibold text-foreground-muted">Awards earned</p>
-          <p className="text-[34px] font-bold leading-none tabular-nums tracking-[-0.035em] text-foreground">{earnedN}<span className="text-[18px] text-foreground-muted"> of {all.length}</span></p>
-          <div className="reward-track mt-3 h-2 max-w-[360px] overflow-hidden rounded-full">
-            <motion.span className="block h-full origin-left rounded-full bg-gradient-to-r from-amber-300 to-amber-500" initial={{ scaleX: 0 }} animate={{ scaleX: earnedN / Math.max(1, all.length) }} transition={{ type: "spring", stiffness: 70, damping: 18 }} />
-          </div>
-        </div>
-        {next && (
-          <button type="button" onClick={() => setOpen(next)} className="hover-surface flex items-center gap-3 rounded-[20px] p-2 pr-4 text-left">
-            <Medal id={next.id} tier={tierFor(next.bonus)} earned={false} progress={next.value / next.goal} size={56} />
-            <span>
-              <span className="block text-[12px] font-semibold text-foreground-muted">Up next</span>
-              <span className="block text-[15px] font-semibold text-foreground">{next.name}</span>
-              <span className="block text-[12px] tabular-nums text-foreground-muted">{next.value} / {next.goal}</span>
+      {/* Trophy case */}
+      <section className="reward-glass reward-hero relative overflow-hidden rounded-[30px] p-5 sm:p-7" style={{ ["--hero" as string]: "#f59e0b" }}>
+        <div className="relative flex flex-wrap items-center gap-6">
+          <div className="relative grid size-28 shrink-0 place-items-center">
+            <svg viewBox="0 0 100 100" className="absolute inset-0 -rotate-90">
+              <circle cx="50" cy="50" r="44" fill="none" stroke="var(--overlay-hover-strong)" strokeWidth="8" />
+              <motion.circle cx="50" cy="50" r="44" fill="none" stroke="#d97706" strokeWidth="8" strokeLinecap="round" strokeDasharray={2 * Math.PI * 44} initial={{ strokeDashoffset: 2 * Math.PI * 44 }} animate={{ strokeDashoffset: 2 * Math.PI * 44 * (1 - pct) }} transition={{ duration: 0.9, ease: EASE }} />
+            </svg>
+            <span className="text-center">
+              <span className="block text-[30px] font-bold leading-none tabular-nums">{earnedN}</span>
+              <span className="text-[12px] font-semibold text-foreground-muted">of {all.length}</span>
             </span>
-          </button>
-        )}
-      </section>
-      {groups.map(([group, badges]) => (
-        <Section key={group} title={group} hint={`${badges.filter((b) => b.earned).length} of ${badges.length}`}>
-          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
-            {badges.map((b, i) => (
-              <motion.li key={b.id} initial={false} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ ...SPRING, delay: i * 0.035 }}>
-                <button onClick={() => setOpen(b)} className={cn("group flex w-full flex-col items-center gap-2.5 rounded-[22px] border px-3 pb-4 pt-5 text-center transition-[transform,border-color,background-color] duration-200 active:scale-[0.97]", b.earned ? "border-amber-500/50 bg-[color-mix(in_srgb,var(--surface)_90%,#f59e0b_10%)]" : "border-border bg-surface/90")}>
-                  <Medal id={b.id} tier={tierFor(b.bonus)} earned={b.earned} progress={b.value / b.goal} size={72} />
-                  <span className="block">
-                    <span className="block text-[14px] font-semibold leading-tight tracking-[-0.01em] text-foreground">{b.name}</span>
-                    <span className={cn("mt-0.5 block text-[12px] font-semibold tabular-nums", b.earned ? "text-amber-700 dark:text-amber-300" : "text-foreground-muted")}>{b.earned ? `+${b.bonus} XP` : `${b.value} / ${b.goal}`}</span>
-                  </span>
-                </button>
-              </motion.li>
+          </div>
+          <div className="min-w-[200px] flex-1">
+            <p className="text-[12px] font-bold uppercase tracking-[0.12em] text-amber-700 dark:text-amber-300">Trophy case</p>
+            <h2 className="mt-1 text-[32px] font-bold leading-none tracking-[-0.04em]">Awards</h2>
+            <p className="mt-2 flex items-center gap-1.5 text-[15px] text-foreground-muted">Earned you <Gem className="size-4" /> <b className="text-foreground tabular-nums">{gems.toLocaleString()}</b> so far, and some unlock titles nobody can buy.</p>
+          </div>
+          <ul className="grid grid-cols-4 gap-2">
+            {tiers.map(({ t, have, of }) => (
+              <li key={t} className="flex flex-col items-center gap-1 rounded-[16px] bg-overlay-hover px-3 py-2.5">
+                <Medal id={`tier-${t}`} tier={t} earned={have > 0} progress={of ? have / of : 0} size={34} />
+                <span className="text-[13px] font-bold tabular-nums">{have}/{of}</span>
+                <span className="text-[11px] font-semibold text-foreground-muted">{TIER_NAME[t]}</span>
+              </li>
             ))}
           </ul>
-        </Section>
-      ))}
+        </div>
+      </section>
+
+      {close.length > 0 && (
+        <section className="reward-glass rounded-[26px] p-4 sm:p-5">
+          <h2 className="mb-3 px-1 text-[18px] font-bold tracking-[-0.02em] text-foreground">Almost there</h2>
+          <ul className="grid gap-2 sm:grid-cols-3">
+            {close.map((b) => (
+              <li key={b.id}>
+                <button type="button" onClick={() => setOpen(b)} className="hover-surface flex w-full items-center gap-3 rounded-[20px] bg-overlay-hover p-3 text-left">
+                  <Medal id={b.id} tier={tierFor(b.bonus)} earned={false} progress={b.value / b.goal} size={56} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[15px] font-semibold text-foreground">{b.name}</span>
+                    <span className="block text-[12px] tabular-nums text-foreground-muted">{b.goal - b.value} to go</span>
+                    <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-overlay-hover-strong"><span className="block h-full rounded-full" style={{ width: `${Math.max(4, (b.value / b.goal) * 100)}%`, background: TIER_COLOR[tierFor(b.bonus)] }} /></span>
+                    <span className="mt-1 flex items-center gap-1 text-[12px] font-semibold text-foreground"><Gem className="size-3" />+{b.bonus}{titleFor(b.id) ? <span className="text-foreground-muted"> · unlocks a title</span> : null}</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <SlidingSegment className="w-fit" value={filter} onChange={setFilter} options={[{ value: "all", label: "All" }, { value: "earned", label: "Earned" }, { value: "left", label: "Still to get" }]} />
+
+      {groups.map(([group, badges]) => {
+        const shown = badges.filter((b) => (filter === "earned" ? b.earned : filter === "left" ? !b.earned : true));
+        if (!shown.length) return null;
+        return (
+          <Section key={group} title={group} hint={`${badges.filter((b) => b.earned).length} of ${badges.length}`}>
+            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+              {shown.map((b, i) => {
+                const tier = tierFor(b.bonus);
+                const title = titleFor(b.id);
+                return (
+                  <motion.li key={b.id} initial={false} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ ...SPRING, delay: i * 0.03 }}>
+                    <button onClick={() => setOpen(b)} className={cn("award-card group flex h-full w-full flex-col items-center gap-2 rounded-[22px] border px-3 pb-4 pt-5 text-center transition-[transform,border-color] duration-200 active:scale-[0.97]", b.earned ? "award-earned" : "border-border bg-surface/90")} style={{ ["--tier" as string]: TIER_COLOR[tier] }}>
+                      <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em]", b.earned ? "text-white" : "bg-overlay-hover text-foreground-muted")} style={b.earned ? { background: TIER_COLOR[tier] } : undefined}>{TIER_NAME[tier]}</span>
+                      <Medal id={b.id} tier={tier} earned={b.earned} progress={b.value / b.goal} size={72} />
+                      <span className="block">
+                        <span className="block text-[14px] font-semibold leading-tight tracking-[-0.01em] text-foreground">{b.name}</span>
+                        <span className="mt-0.5 block text-[12px] leading-snug text-foreground-muted">{b.desc}</span>
+                      </span>
+                      {!b.earned && (
+                        <span className="mt-auto block w-full">
+                          <span className="block h-1.5 overflow-hidden rounded-full bg-overlay-hover-strong"><span className="block h-full rounded-full" style={{ width: `${Math.max(3, (b.value / b.goal) * 100)}%`, background: TIER_COLOR[tier] }} /></span>
+                          <span className="mt-1 block text-[11px] tabular-nums text-foreground-muted">{b.value} / {b.goal}</span>
+                        </span>
+                      )}
+                      <span className={cn("flex items-center gap-1 text-[12px] font-semibold", b.earned ? "text-foreground" : "text-foreground-muted", b.earned && "mt-auto")}>
+                        <Gem className="size-3.5" />+{b.bonus}
+                        {title && <span className="ml-1 rounded-full bg-overlay-hover px-1.5 py-0.5 text-[10px] font-bold">+ title</span>}
+                      </span>
+                    </button>
+                  </motion.li>
+                );
+              })}
+            </ul>
+          </Section>
+        );
+      })}
       <Dialog open={!!open} onOpenChange={(v) => !v && setOpen(null)}>
         <DialogContent className="max-w-xs text-center">
           {shownBadge && (
             <div className="flex flex-col items-center gap-2 pt-2">
               <Medal id={shownBadge.id} tier={tierFor(shownBadge.bonus)} earned={shownBadge.earned} progress={shownBadge.value / shownBadge.goal} size={120} />
-              <DialogTitle className="mt-2 text-[24px]">{shownBadge.name}</DialogTitle>
+              <span className="mt-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-[0.08em] text-white" style={{ background: TIER_COLOR[tierFor(shownBadge.bonus)] }}>{TIER_NAME[tierFor(shownBadge.bonus)]}</span>
+              <DialogTitle className="mt-1 text-[24px]">{shownBadge.name}</DialogTitle>
               <DialogDescription>{shownBadge.desc}</DialogDescription>
               {shownBadge.earned ? (
                 <span className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-emerald-500/12 px-3 py-1 text-[13px] font-semibold text-emerald-600 dark:text-emerald-400">
@@ -255,319 +311,15 @@ function Badges({ r }: { r: R }) {
                   <p className="mt-1.5 text-[13px] tabular-nums text-foreground-muted">{shownBadge.value} of {shownBadge.goal}</p>
                 </div>
               )}
-              <GemAmount n={`+${shownBadge.bonus} XP`} className="mt-1 text-foreground-muted" />
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
-    </>
-  );
-}
-
-// ------------------------------------------------------------- shop
-function EffectPreview({ id }: { id: string }) {
-  const ref = useRef<HTMLButtonElement>(null);
-  const play = () => {
-    const r = ref.current?.getBoundingClientRect();
-    if (r) playFx(id, r.left + r.width / 2, r.top + r.height / 2);
-  };
-  return (
-    <button ref={ref} type="button" onClick={play} aria-label="Preview this effect" className="group relative grid size-12 place-items-center rounded-full bg-emerald-500 text-white transition-transform active:scale-90">
-      <Check className="size-6" weight="bold" />
-      <span className="absolute -bottom-6 whitespace-nowrap text-[11px] font-semibold text-foreground-muted opacity-80">Tap to try</span>
-    </button>
-  );
-}
-
-function Shop({ r, initials }: { r: R; initials: string }) {
-  const { scene, setScene, theme } = useTheme();
-  const level = r.progress!.level;
-  const earned = new Set(r.progress!.badges.filter((b) => b.earned).map((b) => b.id));
-  const [flash, setFlash] = useState<string | null>(null);
-  const [query, setQuery] = useState("");
-  const [inspect, setInspect] = useState<ShopItem | null>(null);
-  const [buying, setBuying] = useState<string | null>(null);
-  const [applying, setApplying] = useState<string | null>(null);
-  const purchasePending = useRef(false);
-  async function purchaseItem(item: ShopItem) {
-    if (purchasePending.current) return;
-    purchasePending.current = true; setBuying(item.id);
-    try { if (await r.purchase(item.id, item.name)) { setFlash(item.id); setTimeout(() => setFlash(null), 900); } }
-    finally { purchasePending.current = false; setBuying(null); }
-  }
-  const router = useRouter();
-  const [category, setCategory] = useState("all");
-  const [filter, setFilter] = useState<"all" | "afford" | "owned">("all");
-
-  const { data: me } = useMe();
-  const isGuide = !!me?.user?.isGuide;
-  const myTier = isGuide ? (me?.user?.guideTier ?? "guide") : null;
-  const canClaim = (item: ShopItem) => tierRank(myTier) >= tierRank(item.guideTier ?? "guide");
-  const today = DateTime.now().toISODate()!;
-  const ownsGift = SHOP.some((i) => i.giftOnly && !i.referral && r.owns(i.id));
-  const sections: { id: string; title: string; hint: string; kinds: ShopItem["kind"][]; only?: "guide" | "gift" | "invite" }[] = [
-    { id: "guide", title: "Guide shelf", hint: isGuide ? "Free for Docket Guides" : "Only Docket Guides can claim these", kinds: ["icon", "frame", "effect", "flame", "glow", "sound", "title"], only: "guide" },
-    { id: "invite", title: "Invite rewards", hint: "Bring friends to unlock these", kinds: ["icon", "frame", "effect", "flame", "title"], only: "invite" },
-    ...(ownsGift ? [{ id: "gift", title: "Gifts from Docket", hint: "Can't be bought, only given", kinds: ["icon", "frame", "effect", "flame", "title"] as ShopItem["kind"][], only: "gift" as const }] : []),
-    { id: "perk", title: "Upgrades", hint: "Permanent perks", kinds: ["perk"] },
-    { id: "flame", title: "Flame skins", hint: "Recolor your streak flame", kinds: ["flame"] },
-    { id: "icon", title: "Profile icons", hint: "Replace your initials", kinds: ["icon"] },
-    { id: "frame", title: "Frames", hint: "A ring around your icon", kinds: ["frame"] },
-    { id: "effect", title: "Check-off effects", hint: "Tap one to preview", kinds: ["effect"] },
-    { id: "glow", title: "Today glows", hint: "Color in the greeting card", kinds: ["glow"] },
-    { id: "sound", title: "Sounds", hint: "Tap to hear", kinds: ["sound"] },
-    { id: "theme", title: "Themes", hint: "A place to make your own", kinds: ["theme"] },
-    { id: "title", title: "Titles", hint: "Shown under your name", kinds: ["title"] },
-    { id: "freeze", title: "Extras", hint: "Streak freezes", kinds: ["freeze"] },
-  ];
-  sections.sort((a,b) => ["icon","frame","theme","effect","flame","glow","sound","title","freeze","perk","invite","gift","guide"].indexOf(a.id) - ["icon","frame","theme","effect","flame","glow","sound","title","freeze","perk","invite","gift","guide"].indexOf(b.id));
-  const inSection = (i: ShopItem, sec: (typeof sections)[number]) =>
-    sec.kinds.includes(i.kind) && (sec.only === "guide" ? !!i.guideOnly : sec.only === "invite" ? !!i.referral : sec.only === "gift" ? !!i.giftOnly && !i.referral : !i.guideOnly && !i.giftOnly);
-  const passes = (i: ShopItem) =>
-    (!RETIRED_SHOP_ITEMS.has(i.id) || r.owns(i.id)) &&
-    (!RETIRED_SCENES.has(i.id.replace("scene-", "")) || r.owns(i.id)) &&
-    `${i.name} ${i.desc} ${i.kind}`.toLowerCase().includes(query.toLowerCase()) &&
-    (filter === "all" || (filter === "owned" ? (i.badge ? earned.has(i.badge) : r.owns(i.id)) : !r.owns(i.id) && priceFor(i, today) <= r.balance && i.price > 0 && !i.guideOnly && !i.giftOnly && (!i.minLevel || i.minLevel <= level)));
-
-  const shownSections = sections.filter(section => section.id !== "guide" || isGuide);
-  // One item up top: the best thing you can afford right now, or the next
-  // thing to save for. Same pick all day so it doesn't jump around.
-  const buyable = SHOP.filter((i) => i.price > 0 && !i.guideOnly && !i.giftOnly && !i.referral && !i.badge && i.kind !== "freeze" && i.kind !== "perk" && !r.owns(i.id) && !RETIRED_SHOP_ITEMS.has(i.id) && !RETIRED_SCENES.has(i.id.replace("scene-", "")) && (!i.minLevel || i.minLevel <= level));
-  const affordable = buyable.filter((i) => priceFor(i, today) <= r.balance).sort((a, b) => priceFor(b, today) - priceFor(a, today));
-  const dayIndex = Number(today.replace(/-/g, "")) % Math.max(1, Math.min(3, affordable.length));
-  const featured: ShopItem | null = affordable[dayIndex] ?? [...buyable].sort((a, b) => priceFor(a, today) - priceFor(b, today))[0] ?? null;
-  const featuredAffordable = !!featured && priceFor(featured, today) <= r.balance;
-  const slotOf = (k: ShopItem["kind"]) => (Object.keys(SLOT_KIND) as Slot[]).find((s) => SLOT_KIND[s] === k) ?? null;
-  async function applyItem(item: ShopItem) {
-    if (purchasePending.current) return;
-    if (item.kind === "theme") {
-      setScene(item.id.replace("scene-", "") as Parameters<typeof setScene>[0]);
-      setInspect(null);
-      return;
-    }
-    const slot = slotOf(item.kind);
-    if (!slot) return;
-    purchasePending.current = true;
-    setApplying(item.id);
-    try {
-      if (await r.equip(slot, item.id)) setInspect((current) => current?.id === item.id ? null : current);
-    } finally {
-      purchasePending.current = false;
-      setApplying(null);
-    }
-  }
-
-  function preview(item: ShopItem) {
-    if (item.kind === "icon") return <span className="block size-20"><IconTile id={item.id} /></span>;
-    if (item.kind === "frame") return <RewardAvatar initials={initials} icon={r.equipped.icon} frame={item.id} className="size-16" />;
-    if (item.kind === "effect") return <EffectPreview id={item.id} />;
-    if (item.kind === "freeze") return <Crystal className="size-12" />;
-    if (item.kind === "perk") return <span className="flex items-center gap-3"><Crystal className="size-12" /><span className="text-[13px] font-semibold text-foreground-muted">{item.id === "perk-weekly" ? "+1 every Monday" : item.id === "perk-vault" ? "+1 freeze slot" : "Hold 3 freezes"}</span></span>;
-    if (item.kind === "flame") {
-      const k = FLAME_SKINS[item.id];
-      return <span style={{ ["--fl-c" as string]: k.c, ["--fl-b" as string]: k.b, ["--fl-a" as string]: k.a, ["--fl-end" as string]: k.end }}><Flame className="h-20 w-16" /></span>;
-    }
-    if (item.kind === "glow") return <span className="block h-full w-full rounded-[14px]" style={{ background: GLOWS[item.id], backgroundColor: "var(--surface)" }} />;
-    if (item.kind === "sound") return <button onClick={() => playRewardSound(item.id)} aria-label="Play" className="grid size-12 place-items-center rounded-full bg-[var(--rar)] text-white shadow-md transition-transform active:scale-90"><Play className="size-5" weight="bold" /></button>;
-    if (item.kind === "title") return <span className="rounded-full bg-overlay-hover-strong px-3 py-1 text-[13px] font-semibold text-foreground">{item.name}</span>;
-    const id = item.id.replace("scene-", "");
-    return <span className="block h-full w-full rounded-[14px] bg-cover bg-center" style={{ backgroundImage: `url(${sceneAsset(id, theme)})` }} />;
-  }
-
-  // One shop tile. On a shelf it has a fixed width and snaps as you swipe.
-  const tile = (item: ShopItem, shelfClass?: string) => {
-              const sceneId = item.kind === "theme" ? item.id.replace("scene-", "") : null;
-              const label = sceneId ? (SCENES.find((s) => s.id === sceneId)?.label ?? item.name) : item.name;
-              const owned = item.kind === "title" && item.badge ? earned.has(item.badge) : r.owns(item.id);
-              const slot = item.kind === "freeze" || item.kind === "theme" || item.kind === "perk" ? null : slotOf(item.kind);
-              const equipped = slot ? r.equipped[slot] === item.id : sceneId ? scene === sceneId : false;
-              const levelLocked = !!item.minLevel && level < item.minLevel && !owned;
-              const price = priceFor(item, today);
-              const need = price - r.balance;
-              const rarity = tileRarity(item);
-              const freezeFull = item.kind === "freeze" && r.state!.freezes >= r.maxFreezes;
-              return (
-                <li
-                  key={item.id}
-                  className={cn("shop-tile flex flex-col gap-3 p-3", `rarity-${rarity}`, flash === item.id && "buy-flash", item.kind === "perk" && "col-span-2", shelfClass && (item.kind === "perk" ? "w-[320px] shrink-0 snap-start" : shelfClass))}
-                  data-equipped={equipped || owned && item.kind === "perk" ? true : undefined}
-                >
-                  <div className={cn("shop-stage relative", (item.kind === "theme" || item.kind === "glow") && "!p-0 overflow-hidden", item.kind === "perk" && "perk-stage")}>
-                    {item.kind !== "sound" && item.kind !== "effect" && <button type="button" onClick={() => setInspect(item)} aria-label={`Preview ${label}`} className="absolute inset-0 z-[1] rounded-[inherit]" style={{ position: "absolute" }} />}
-                    {preview(item)}
-                    {levelLocked && (
-                      <span className="absolute bottom-1.5 left-1/2 -translate-x-1/2" style={{ position: "absolute" }}>
-                        <span className="flex items-center gap-1 whitespace-nowrap rounded-full bg-surface/95 px-2.5 py-1 text-[11px] font-semibold text-foreground-muted shadow-sm"><Lock className="size-3" weight="bold" /> Level {item.minLevel}</span>
-                      </span>
-                    )}
-                    {equipped && <span className="absolute right-1.5 top-1.5 grid size-5 place-items-center rounded-full bg-[var(--rar)] text-white" style={{ position: "absolute" }}><Check className="size-3" weight="bold" /></span>}
-                  </div>
-                  <div className="px-1">
-                    <div className="flex items-start justify-between gap-2">
-                      <button type="button" onClick={() => setInspect(item)} className="min-w-0 break-words text-left text-[14px] font-semibold leading-snug tracking-[-0.01em] text-foreground hover:underline">{label}</button>
-                      {owned ? <span className="shrink-0 text-[12px] font-semibold text-accent">Owned</span> : price > 0 && !item.guideOnly && !item.giftOnly && !item.referral ? <span className="flex shrink-0 items-center gap-1 text-[12px] font-semibold tabular-nums text-foreground"><Gem className="size-3.5" />{price}</span> : null}
-                    </div>
-                  </div>
-                  <div className="mt-auto">
-                    {buying === item.id ? <TileButton disabled label="Unlocking…" /> : item.guideOnly && !owned ? (
-                      canClaim(item) ? <TileButton label="Claim free" onClick={() => { void purchaseItem(item); }} /> : <TileButton disabled label={isGuide ? "At Docket Guide" : "Guides only"} />
-                    ) : item.referral && !owned ? (
-                      <TileButton label={`Invite ${item.referral} friend${item.referral === 1 ? "" : "s"}`} onClick={() => router.push("/rewards?tab=invite")} />
-                    ) : item.giftOnly && !owned ? (
-                      <TileButton disabled label="Given by Docket" />
-                    ) : item.kind === "perk" ? (
-                      owned ? <TileButton on label="Active" disabled /> : levelLocked ? <TileButton disabled label={`Level ${item.minLevel}`} /> : <TileButton disabled={need > 0} label={need > 0 ? `Need ${need} more gems` : "Unlock"} onClick={() => { void purchaseItem(item); }} />
-                    ) : item.kind === "title" && item.badge && !owned ? (
-                      <TileButton disabled label="Earn the badge" />
-                    ) : item.kind === "freeze" ? (
-                      <TileButton disabled={freezeFull || r.balance < price} price={freezeFull ? undefined : price} label={freezeFull ? `${r.state!.freezes}/${r.maxFreezes} held` : "Buy"} onClick={() => { void purchaseItem(item); }} />
-                    ) : owned ? (
-                      <TileButton
-                        on={equipped}
-                        label={equipped ? (sceneId ? "In use" : "Equipped") : sceneId ? "Use" : "Equip"}
-                        onClick={() => {
-                          if (sceneId) setScene(sceneId as Parameters<typeof setScene>[0]);
-                          else if (slot) void r.equip(slot, equipped ? null : item.id);
-                        }}
-                      />
-                    ) : levelLocked ? (
-                      <TileButton disabled label={`Level ${item.minLevel}`} />
-                    ) : (
-                      <TileButton disabled={need > 0} label={need > 0 ? `Need ${need} more gems` : "Unlock"} onClick={() => { void purchaseItem(item); }} />
-                    )}
-                  </div>
-                </li>
-              );
-  };
-  // Browsing (no search, filter or collection picked): App Store-style
-  // shelves, ten items each with "See all". Otherwise a grid of just what
-  // you asked for. Shelves also keep the first render light.
-  const browsing = !query && filter === "all" && category === "all";
-  const shelfOrder = (list: ShopItem[]) => {
-    const rank = (i: ShopItem) => (i.badge ? earned.has(i.badge) : r.owns(i.id)) ? 2 : priceFor(i, today) <= r.balance ? 0 : 1;
-    return [...list].sort((a, b) => rank(a) - rank(b));
-  };
-
-  return (
-    <>
-      {/* Browse: search, a plain status switch, and every collection as a
-          visible chip (a dropdown hid what the Shop even contains). */}
-      <div className="reward-glass flex flex-col gap-2.5 rounded-[22px] p-2.5">
-        <p className="px-2 pt-1 text-[13px] leading-relaxed text-foreground-muted"><span className="font-semibold text-foreground">Spend the gems you earn.</span> Tap anything to preview it, then unlock it. Everything you own is in My collection.</p>
-        <div className="flex flex-wrap items-center gap-2">
-          <label className="glass-field flex min-h-11 min-w-0 flex-1 basis-56 items-center gap-2 rounded-full px-3.5"><Search className="size-4 shrink-0 text-foreground-subtle" /><input value={query} onChange={event => setQuery(event.target.value)} type="search" placeholder="Search the shop" aria-label="Search the shop" className="min-w-0 flex-1 bg-transparent text-[16px] outline-none" /></label>
-          <div role="radiogroup" aria-label="Show" className="flex items-center rounded-full bg-overlay-hover p-1 text-[13px] font-semibold">
-            {(["all", "afford", "owned"] as const).map((f) => (
-              <button key={f} role="radio" aria-checked={filter === f} onClick={() => setFilter(f)} className={cn("min-h-9 whitespace-nowrap rounded-full px-3.5", filter === f ? "glass-pill text-foreground" : "text-foreground-muted hover:text-foreground")}>
-                {f === "all" ? "All" : f === "afford" ? "Can unlock now" : "Owned"}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div role="radiogroup" aria-label="Jump to a collection" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none]">
-          {[{ id: "all", title: "Everything" }, ...shownSections].map(section => {
-            const count = section.id === "all" ? null : SHOP.filter(i => inSection(i, section as (typeof sections)[number]) && passes(i)).length;
-            if (count === 0 && category !== section.id) return null;
-            const on = category === section.id;
-            return <button key={section.id} role="radio" aria-checked={on} onClick={() => setCategory(section.id)} className={cn("flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[13px] font-semibold", on ? "bg-accent-soft text-accent" : "hover-surface text-foreground-muted hover:text-foreground")}>
-              {section.title}{count !== null && <span className={cn("tabular-nums text-[12px] font-medium", on ? "text-accent/80" : "text-foreground-subtle")}>{count}</span>}
-            </button>;
-          })}
-        </div>
-      </div>
-
-      {/* One way to move around: the collection chips above. The items get
-          the full width. */}
-      <div>
-        <div className="flex min-w-0 flex-col gap-5">
-      {!SHOP.some(i=>passes(i) && sections.some(sec=>(sec.id!=="guide" || isGuide) && inSection(i,sec))) && <div className="glass relative rounded-[22px] p-6 text-center"><p className="text-[15px] font-semibold">No items match yet</p><p className="mt-1 text-[13px] text-foreground-muted">Try another search or browse the full collection.</p><button onClick={()=>{setQuery("");setFilter("all");setCategory("all")}} className="mt-3 rounded-full bg-overlay-hover px-4 py-2 text-[13px] font-medium">Show all items</button></div>}
-
-      {featured && !query && filter === "all" && (
-        <section className={cn("reward-glass flex flex-col gap-4 overflow-hidden rounded-[26px] p-3 sm:flex-row sm:items-stretch sm:p-4")}>
-          <button type="button" onClick={() => setInspect(featured)} aria-label={`Preview ${featured.name}`} className={cn("shop-stage shop-detail-stage relative min-h-[180px] shrink-0 overflow-hidden rounded-[20px] sm:w-[46%]", `rarity-${tileRarity(featured)}`, (featured.kind === "theme" || featured.kind === "glow") && "!p-0")}>
-            {featured.kind === "theme" || featured.kind === "glow" ? preview(featured) : <span className="inline-block scale-[1.7]">{preview(featured)}</span>}
-          </button>
-          <div className="flex min-w-0 flex-1 flex-col justify-center gap-2 px-1 pb-1 sm:py-2">
-            <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-accent">{featuredAffordable ? "Picked for you" : "Something to save for"}</p>
-            <h2 className="break-words text-[26px] font-bold leading-tight tracking-[-0.02em] text-foreground">{SCENES.find((x) => `scene-${x.id}` === featured.id)?.label ?? featured.name}</h2>
-            <p className="text-[14px] leading-relaxed text-foreground-muted">{featured.desc}</p>
-            <div className="mt-2 flex flex-wrap items-center gap-2">
-              <div className="min-w-[160px]">
-                {buying === featured.id ? <TileButton disabled label="Unlocking…" /> : <TileButton price={priceFor(featured, today)} disabled={r.balance < priceFor(featured, today)} label={r.balance < priceFor(featured, today) ? `${priceFor(featured, today) - r.balance} more gems` : "Unlock"} onClick={() => { void purchaseItem(featured); }} />}
+              <div className="mt-2 w-full rounded-[16px] bg-overlay-hover p-3 text-left text-[13px]">
+                <p className="flex items-center gap-1.5 font-semibold text-foreground"><Gem className="size-4" /> +{shownBadge.bonus} gems{shownBadge.earned ? " paid" : " when you earn it"}</p>
+                {titleFor(shownBadge.id) && <p className="mt-1 text-foreground-muted">Also unlocks the <b className="text-foreground">{titleFor(shownBadge.id)!.name}</b> title. It can&apos;t be bought.</p>}
               </div>
-              <button type="button" onClick={() => setInspect(featured)} className="inline-flex min-h-9 items-center rounded-full px-4 text-[13px] font-semibold text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground">Preview</button>
             </div>
-          </div>
-        </section>
-      )}
-
-      {shownSections.filter((sec) => category === "all" || sec.id === category).map((sec) => {
-        const matching = SHOP.filter((i) => inSection(i, sec) && passes(i));
-        if (!matching.length) return null;
-        const list = browsing ? shelfOrder(matching).slice(0, 10) : matching;
-        return (
-        <section key={sec.id} id={`shop-${sec.id}`} className="reward-section reward-glass scroll-mt-24 overflow-hidden rounded-[26px] p-3 sm:p-4">
-          <div className="mb-3 flex items-end justify-between gap-3 px-1">
-            <div className="min-w-0">
-              <h2 className="text-[17px] font-semibold tracking-[-0.02em] text-foreground">{sec.title}</h2>
-              <p className="mt-0.5 text-[13px] text-foreground-muted">{sec.hint}</p>
-            </div>
-            {browsing && matching.length > list.length ? (
-              <button type="button" onClick={() => { setCategory(sec.id); document.querySelector("main")?.scrollTo({ top: 0 }); }} className="hover-surface -mr-1 flex h-8 shrink-0 items-center gap-0.5 rounded-full px-2.5 text-[13px] font-semibold text-accent">See all {matching.length}<ArrowRight className="size-3.5" /></button>
-            ) : (
-              <span className="shrink-0 text-[12px] font-medium tabular-nums text-foreground-subtle">{matching.length} item{matching.length === 1 ? "" : "s"}</span>
-            )}
-          </div>
-          {browsing ? (
-            <ul className="-mx-3 flex snap-x snap-mandatory scroll-px-3 gap-2.5 overflow-x-auto overscroll-x-contain px-3 pb-1 [scrollbar-width:none] sm:-mx-4 sm:scroll-px-4 sm:px-4">
-              {list.map((item) => tile(item, "w-[168px] shrink-0 snap-start"))}
-            </ul>
-          ) : (
-            <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-              {list.map((item) => tile(item))}
-            </ul>
           )}
-        </section>
-        );
-      })}
-
-        </div>
-      </div>
-
-      <Dialog open={!!inspect} onOpenChange={(open)=>!open && setInspect(null)}>
-        <DialogContent className="max-w-md">
-          {inspect && <>
-            <div className={cn("shop-detail-stage shop-stage mb-5 overflow-hidden rounded-[22px]", `rarity-${tileRarity(inspect)}`)}>{preview(inspect)}</div>
-            <DialogTitle>{SCENES.find(s=>`scene-${s.id}`===inspect.id)?.label ?? inspect.name}</DialogTitle>
-            <DialogDescription className="mt-2">{inspect.desc}</DialogDescription>
-            <p className="mt-3 text-[13px] text-foreground-muted">{inspect.kind==='icon' || inspect.kind==='frame' ? 'Appears on your profile across Docket.' : inspect.kind==='theme' ? 'Changes your workspace background. Includes light and dark versions.' : inspect.kind==='flame' ? 'Changes the streak flame everywhere you see it.' : inspect.kind==='effect' ? 'Plays when you finish an assignment or task. Tap the check above to try it.' : inspect.kind==='sound' ? 'Plays when you finish work. Tap play above to listen.' : inspect.kind==='glow' ? 'Adds a wash of colour to your Today greeting.' : 'Part of your personal Rewards collection.'}</p>
-            <div className="mt-5 border-t border-border pt-4">
-              {applying===inspect.id ? <TileButton disabled label="Applying…" /> : buying===inspect.id ? <TileButton disabled label="Unlocking…" /> : (inspect.badge ? earned.has(inspect.badge) : r.owns(inspect.id)) ? <TileButton label={inspect.kind==='theme' ? 'Use theme' : slotOf(inspect.kind) ? 'Equip' : 'Owned'} disabled={!slotOf(inspect.kind) && inspect.kind!=='theme'} onClick={()=>void applyItem(inspect)} /> : inspect.giftOnly || inspect.guideOnly || inspect.badge ? <TileButton disabled label={inspect.guideOnly?'For Docket Guides':inspect.badge?'Earn its badge to unlock':'Earn or receive this item'} /> : inspect.minLevel && level<inspect.minLevel ? <TileButton disabled label={`Unlocks at level ${inspect.minLevel}`} /> : <TileButton price={priceFor(inspect,today)} disabled={r.balance<priceFor(inspect,today)} label={r.balance<priceFor(inspect,today)?`${priceFor(inspect,today)-r.balance} more gems needed`:'Unlock'} onClick={()=>void purchaseItem(inspect)} />}
-              <p className="mt-2 text-center text-[12px] text-foreground-subtle">Your balance: {r.balance.toLocaleString()} gems</p>
-            </div>
-          </>}
         </DialogContent>
       </Dialog>
-
-
     </>
-  );
-}
-
-function TileButton({ label, onClick, disabled, on, price }: { label: string; onClick?: () => void; disabled?: boolean; on?: boolean; price?: number }) {
-  return (
-    <button
-      onClick={onClick}
-      disabled={disabled}
-      className={cn(
-        "flex min-h-9 w-full flex-wrap items-center justify-center gap-1.5 rounded-full px-2 py-2 text-[12px] font-semibold leading-snug transition-[scale,filter,background-color] active:scale-[0.98] disabled:cursor-default",
-        on ? "bg-[var(--rar)] text-white" : disabled ? "bg-overlay-hover text-foreground-muted" : "glass-tint text-accent-foreground hover:brightness-105"
-      )}
-    >
-      <span>{label === "Buy" ? "Unlock" : label}</span>
-      {price !== undefined && <Gem className="size-3.5 shrink-0" />}
-      {price !== undefined ? <span className="tabular-nums">{price}</span> : null}
-    </button>
   );
 }
 
@@ -616,111 +368,5 @@ export default function RewardsPage() {
     <Suspense>
       <Rewards />
     </Suspense>
-  );
-}
-
-// ------------------------------------------------------------- locker
-/** Everything you own, by slot, one tap to wear it, with a live preview of
- * how you look on the league board. */
-function Locker({ r, initials, name, goShop }: { r: R; initials: string; name: string; goShop: () => void }) {
-  const earned = new Set(r.progress!.badges.filter((b) => b.earned).map((b) => b.id));
-  const owns = (i: ShopItem) => (i.kind === "title" && i.badge ? earned.has(i.badge) : r.owns(i.id));
-  const slots: { slot: Slot; title: string; hint: string }[] = [
-    { slot: "icon", title: "Profile icon", hint: "Shown on your avatar and the league board" },
-    { slot: "frame", title: "Frame", hint: "A ring around your avatar" },
-    { slot: "title", title: "Title", hint: "Under your name on the league board" },
-    { slot: "effect", title: "Check-off effect", hint: "Plays every time you finish something" },
-    { slot: "flame", title: "Flame", hint: "Your streak flame, everywhere" },
-    { slot: "glow", title: "Today glow", hint: "Color on your greeting card" },
-    { slot: "sound", title: "Sound", hint: "Plays when you finish something" },
-  ];
-  const eq = r.equipped;
-  const titleName = eq.title ? itemById(eq.title)?.name : null;
-  const flame = eq.flame ? FLAME_SKINS[eq.flame] : null;
-
-  function chip(item: ShopItem, slot: Slot) {
-    const on = eq[slot] === item.id;
-    const preview =
-      slot === "icon" ? <span className="block size-9"><IconTile id={item.id} /></span>
-      : slot === "frame" ? <RewardAvatar initials={initials} icon={eq.icon} frame={item.id} className="size-9 text-[12px]" />
-      : slot === "flame" ? <span style={{ ["--fl-c" as string]: FLAME_SKINS[item.id].c, ["--fl-b" as string]: FLAME_SKINS[item.id].b, ["--fl-a" as string]: FLAME_SKINS[item.id].a, ["--fl-end" as string]: FLAME_SKINS[item.id].end }}><Flame className="h-9 w-7" /></span>
-      : slot === "glow" ? <span className="block size-9 rounded-full" style={{ background: GLOWS[item.id], backgroundColor: "var(--surface)" }} />
-      : slot === "effect" ? <span className="grid size-9 place-items-center rounded-full bg-emerald-500 text-white"><Check className="size-4" weight="bold" /></span>
-      : slot === "sound" ? <span className="grid size-9 place-items-center rounded-full bg-indigo-500 text-white"><Play className="size-4" weight="bold" /></span>
-      : null;
-    return (
-      <button
-        key={item.id}
-        onClick={(e) => {
-          if (slot === "effect") {
-            const b = e.currentTarget.getBoundingClientRect();
-            playFx(item.id, b.left + b.width / 2, b.top + b.height / 2);
-          }
-          if (slot === "sound") playRewardSound(item.id);
-          void r.equip(slot, on ? null : item.id);
-        }}
-        className={cn("flex shrink-0 items-center gap-2.5 rounded-[16px] py-2 pl-2 pr-3.5 text-left transition-[background-color,box-shadow] duration-200", on ? "bg-accent-soft" : "bg-overlay-hover hover-surface-strong")}
-      >
-        {preview ?? <span className="rounded-full bg-surface px-2 py-1 text-[11px] font-semibold text-foreground">Aa</span>}
-        <span className="max-w-[140px]">
-          <span className="block truncate text-[13px] font-semibold text-foreground">{item.name}</span>
-          <span className={cn("block text-[11px] font-semibold", on ? "text-accent" : "text-foreground-subtle")}>{on ? "Wearing" : "Tap to wear"}</span>
-        </span>
-      </button>
-    );
-  }
-
-  return (
-    <div className="flex flex-col gap-4">
-      <section className="reward-glass relative overflow-hidden rounded-[26px] p-5 sm:p-6">
-        <p className="text-[12px] font-semibold text-foreground-subtle">How you look on the league board</p>
-        <div className="mt-3 flex items-center gap-4">
-          <RewardAvatar initials={initials} icon={eq.icon} frame={eq.frame} className="size-16 text-[20px]" />
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-[20px] font-semibold tracking-tight text-foreground">{name.split(" ")[0] || "You"}</p>
-            <p className="truncate text-[13px] font-semibold text-foreground-muted">{titleName ?? "No title yet"}</p>
-          </div>
-          <span style={flame ? { ["--fl-c" as string]: flame.c, ["--fl-b" as string]: flame.b, ["--fl-a" as string]: flame.a, ["--fl-end" as string]: flame.end } : undefined}>
-            <Flame className="h-12 w-9" />
-          </span>
-        </div>
-      </section>
-
-      {slots.map(({ slot, title, hint }) => {
-        const items = SHOP.filter((i) => i.kind === SLOT_KIND[slot] && owns(i));
-        if (items.length === 0) return null;
-        return (
-          <section key={slot} className="reward-glass rounded-[24px] p-4">
-            <div className="mb-2.5 flex items-baseline justify-between gap-3">
-              <div>
-                <h3 className="text-[15px] font-semibold tracking-tight text-foreground">{title}</h3>
-                <p className="text-[12px] text-foreground-muted">{hint}</p>
-              </div>
-              {eq[slot] && (
-                <button onClick={() => void r.equip(slot, null)} className="rounded-full px-2.5 py-1 text-[12px] font-semibold text-foreground-muted hover-surface">
-                  Take off
-                </button>
-              )}
-            </div>
-            <div className="scroll-fade-x -mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">{items.map((i) => chip(i, slot))}</div>
-          </section>
-        );
-      })}
-      {(() => {
-        const empty = slots.filter(({ slot }) => !SHOP.some((i) => i.kind === SLOT_KIND[slot] && owns(i)));
-        if (empty.length === 0) return null;
-        return (
-          <section className="reward-glass flex flex-wrap items-center justify-between gap-3 rounded-[24px] p-4">
-            <div className="min-w-0">
-              <h3 className="text-[15px] font-semibold tracking-tight text-foreground">{empty.length === slots.length ? "Your locker is empty" : "Still empty"}</h3>
-              <p className="text-[13px] text-foreground-muted">{empty.map((e) => e.title).join(", ")}</p>
-            </div>
-            <button onClick={goShop} className="h-9 shrink-0 rounded-full bg-accent px-4 text-[13px] font-semibold text-accent-foreground transition-transform active:scale-95">
-              Go to the shop
-            </button>
-          </section>
-        );
-      })()}
-    </div>
   );
 }
