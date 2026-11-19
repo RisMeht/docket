@@ -61,7 +61,7 @@ export async function POST(request: NextRequest, ctx: { params: Promise<{ id: st
         const before = await prisma.user.findUnique({ where: { id }, select: { workspaceEmoji: true } });
         const prev = guideTierFromJson(before?.workspaceEmoji);
         if (tier === "og" && prev !== "og") {
-          const ogs = (await prisma.user.findMany({ where: { isActive: true, workspaceEmoji: { contains: '"og"' } }, select: { workspaceEmoji: true } })).filter((u) => guideTierFromJson(u.workspaceEmoji) === "og").length;
+          const ogs = (await prisma.user.findMany({ where: { isActive: true, workspaceEmoji: { contains: '"og"' } }, select: { email: true, workspaceEmoji: true } })).filter((u) => u.email.toLowerCase() !== ADMIN_EMAIL && guideTierFromJson(u.workspaceEmoji) === "og").length;
           if (ogs >= OG_SEATS) return jsonError(`All ${OG_SEATS} OG seats are taken. Move someone down first.`, 409);
         }
         await setGuide(id, tier);

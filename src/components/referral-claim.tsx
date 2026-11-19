@@ -2,15 +2,21 @@
 
 import { useEffect } from "react";
 import { toast } from "sonner";
+import { forgetInviteCode, savedInviteCode } from "@/lib/invite-code";
 
 /** After signing up through an invite link, link the new account to the
- * friend who invited it (once; the server clears the cookie either way). */
+ * friend who invited it, once. Covers Google sign-in and anyone whose
+ * account was made before the claim could happen at sign-up. */
 export function ReferralClaim() {
   useEffect(() => {
-    if (!document.cookie.split("; ").some((c) => c === "docket_ref_hint=1")) return;
-    fetch("/api/referrals/claim", { method: "POST" })
-      .then((r) => r.json())
-      .then((d: { ok?: boolean }) => {
+    const code = savedInviteCode();
+    const hint = document.cookie.split("; ").some((c) => c === "docket_ref_hint=1");
+    if (!code && !hint) return;
+    fetch("/api/referrals/claim", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(code ? { code } : {}) })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { ok?: boolean } | null) => {
+        if (!d) return;
+        forgetInviteCode();
         if (d.ok) toast.success("You joined with a friend's invite. Connect Canvas and use Docket for 3 days, and you both get 300 gems.", { duration: 8000 });
       })
       .catch(() => {});

@@ -34,6 +34,7 @@ type Data = {
   lastMonth: { month: string; winners: { name: string; n: number; gems: number }[] } | null;
   earned: number;
   invitedBy: { name: string; paid: boolean } | null;
+  canClaim?: boolean;
 };
 
 const EASE = [0.32, 0.72, 0, 1] as const;
@@ -282,6 +283,8 @@ export function InviteHub({ embedded = false }: { embedded?: boolean }) {
         </p>
       )}
 
+      {data.canClaim && <ClaimCode onDone={() => mutate()} />}
+
       {/* Hero */}
       <section className="glass relative overflow-hidden rounded-[var(--radius-xl)] p-6 sm:p-8">
         <span aria-hidden className="pointer-events-none absolute -right-24 -top-28 size-80 rounded-full opacity-50 blur-3xl" style={{ background: "radial-gradient(circle, var(--accent), transparent 65%)" }} />
@@ -416,5 +419,51 @@ export function InviteHub({ embedded = false }: { embedded?: boolean }) {
         </section>
       </div>
     </div>
+  );
+}
+
+/** For a new account that came in without the invite link (opened it in
+ * another app, signed up on a laptop): type or paste the friend's code. */
+function ClaimCode({ onDone }: { onDone: () => void }) {
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function claim(e: React.FormEvent) {
+    e.preventDefault();
+    if (!code.trim() || busy) return;
+    setBusy(true);
+    try {
+      const res = await fetch("/api/referrals/claim", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code }) });
+      const out = (await res.json().catch(() => ({}))) as { ok?: boolean; problem?: string; error?: string };
+      if (!res.ok || !out.ok) throw new Error(out.problem ?? out.error ?? "That didn't work");
+      toast.success("You're linked to your friend. Connect Canvas and use Docket for 3 days, and you both get your gems.", { duration: 8000 });
+      setCode("");
+      onDone();
+    } catch (err) {
+      toast.error(err instanceof Error && err.message ? err.message : "That didn't work");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <form onSubmit={claim} className="glass mb-4 flex flex-wrap items-center gap-3 rounded-[var(--radius-lg)] px-4 py-3">
+      <Gift className="size-5 shrink-0 text-accent" />
+      <span className="min-w-0 flex-1 text-[14px] text-foreground">
+        <span className="block font-semibold">Did a friend invite you?</span>
+        <span className="block text-[13px] text-foreground-muted">Paste their link or code so you both get the gems.</span>
+      </span>
+      <input
+        value={code}
+        onChange={(e) => setCode(e.target.value)}
+        placeholder="K7QM2P"
+        aria-label="Friend's invite code or link"
+        autoCapitalize="characters"
+        autoComplete="off"
+        spellCheck={false}
+        className="glass-control h-10 w-full min-w-0 rounded-full px-4 text-[16px] text-foreground placeholder:text-foreground-muted sm:w-44 sm:text-[14px]"
+      />
+      <button type="submit" disabled={busy || !code.trim()} className="glass-tint h-10 rounded-full px-5 text-[14px] font-semibold text-accent-foreground disabled:opacity-50">
+        {busy ? "Linking" : "Link"}
+      </button>
+    </form>
   );
 }
