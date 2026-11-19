@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "2.0.0";
+export const VERSION = "2.1.0";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,26 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "2.1.0",
+    date: "2026-11-19",
+    title: "A real economy, limited drops and a new Guides",
+    summary: "Gems mean something now: rarer pieces cost more, the best ones rotate in and out, limited drops come with numbered pieces, and Docket Guides get early access and loot.",
+    highlights: [
+      { icon: "sparkles", title: "Limited drops", text: "Every few weeks a new drop with its own pieces. Mythic ones are numbered, like #4 of 20, and everything in a drop is gone for good when it ends." },
+      { icon: "layers", title: "Five rarities", text: "Common, Rare, Epic, Legendary and Mythic. Prices follow rarity, so a Legendary is something you really save for." },
+      { icon: "zap", title: "A shop that rotates", text: "Epic and Legendary pieces are only in the shop some weeks. If you see the one you want, it leaves on Monday." },
+      { icon: "target", title: "Collection score", text: "Rarer pieces score more. See where you rank among every collector on Docket." },
+      { icon: "shield", title: "Docket Guides, rebuilt", text: "Early access to every drop, a piece in each drop only Guides can buy, and a weekly chest that can drop Epic and Legendary items." },
+      { icon: "mail", title: "Invites that stick", text: "A friend's invite now counts even if they open your link in one app and sign up in another. New accounts can also paste a friend's code." },
+    ],
+    items: [
+      "Shop prices now follow rarity. Things you already own stay yours.",
+      "The Mystery box shows its odds: 50% Common, 32% Rare, 14% Epic, 4% Legendary.",
+      "Guides can give kudos, nominations and streak freezes to anyone on Docket, not just their league.",
+      "Guide chests grow with a weekly streak, and each season has a title only active Guides can earn.",
+    ],
+  },
   {
     version: "2.0.0",
     date: "2026-11-18",

@@ -29,7 +29,8 @@ import {
   writePoll,
   type GuideData,
 } from "@/lib/guide";
-import { grantFreezes, grantGems, grantItem } from "@/lib/rewards/server";
+import { grantFreezes, grantGems, grantItem, readState } from "@/lib/rewards/server";
+import { MYSTERY_POOL, pickWeighted, itemById, RARITY } from "@/lib/rewards/catalog";
 import { referralFromJson } from "@/lib/referral";
 import { groupFor } from "@/lib/rewards/league";
 import { displayName } from "@/lib/rewards/league-rules";
@@ -131,6 +132,8 @@ export async function GET() {
       week,
       stipend: { claimed: g.stipendWeek === week, amount: powers.stipend },
       chest: { claimed: st.claimed, amount: Math.round(powers.chest * boost), base: powers.chest, ready: a.done },
+      loot: { chance: powers.loot.chance, odds: powers.loot.odds },
+      early: powers.early,
       streak: { current: st.current, next: st.next, boost, best: g.bestStreak ?? 0, steps: STREAK_STEPS },
       standing: { level: standingFor(st.gap), weeks: st.gap },
       season: season ? { name: season.name, item: season.item, ends: season.ends, chests: Math.min(seasonChests, SEASON_CHESTS), need: SEASON_CHESTS } : null,
@@ -223,7 +226,14 @@ export async function POST(request: Request) {
       if (!ok) return jsonError("Already opened this week", 409);
       await grantGems(user.id, gems);
       if (seasonItem) await grantItem(user.id, seasonItem);
-      return NextResponse.json({ ok: true, gems, seasonItem });
+      // The loot roll: a chance at an item they don't own yet.
+      let loot: { id: string; name: string; rarity: string } | null = null;
+      if (Math.random() < powers.loot.chance) {
+        const owned = new Set((await readState(user.id))?.unlocked ?? []);
+        const pick = pickWeighted(MYSTERY_POOL().filter((i) => !owned.has(i.id)), powers.loot.odds, Math.random(), Math.random());
+        if (pick && (await grantItem(user.id, pick.id))) loot = { id: pick.id, name: pick.name, rarity: RARITY[pick.rarity ?? "common"].label };
+      }
+      return NextResponse.json({ ok: true, gems, seasonItem: seasonItem ? itemById(seasonItem)?.name ?? null : null, loot });
     }
 
     if (body.action === "kudos") {

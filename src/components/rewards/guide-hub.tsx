@@ -17,7 +17,7 @@ import { useMe } from "@/lib/hooks";
 import { useRewards } from "@/lib/use-rewards";
 import { cn } from "@/lib/utils";
 import { fetcher } from "@/lib/types";
-import { GUIDE_TIERS, OG_SEATS, TIERS, perksFor, tierRank, yearlyGems, type GuideTier, type Milestone, type Mission, type Path, type Standing } from "@/lib/guide-tiers";
+import { GUIDE_TIERS, OG_SEATS, TIERS, lootLabel, perksFor, tierRank, yearlyGems, type GuideTier, type Milestone, type Mission, type Path, type Standing } from "@/lib/guide-tiers";
 import { FLAME_SKINS, GLOWS, SHOP, SLOT_KIND, type ShopItem, type Slot } from "@/lib/rewards/catalog";
 import { playFx } from "@/lib/rewards/fx";
 import { playRewardSound } from "@/lib/rewards/sounds";
@@ -32,6 +32,8 @@ type Data = {
   week: string;
   stipend: { claimed: boolean; amount: number };
   chest: { claimed: boolean; amount: number; base: number; ready: boolean };
+  loot: { chance: number; odds: Record<string, number> };
+  early: number;
   streak: { current: number; next: number; boost: number; best: number; steps: { weeks: number; boost: number }[] };
   standing: { level: Standing; weeks: number };
   season: { name: string; item: string; ends: string; chests: number; need: number } | null;
@@ -386,10 +388,12 @@ function NotAGuide({ embedded }: { embedded: boolean }) {
               <GuideCrest tier={t} size={32} still />
               <p className="text-[14px] font-semibold text-foreground">{TIERS[t].name}</p>
             </div>
-            <p className="mt-3 flex items-center gap-2 text-[28px] font-semibold tabular-nums tracking-tight text-foreground">
-              <Gem className="size-6" /> {fmt(yearlyGems(t))}
-            </p>
-            <p className="text-[13px] leading-snug text-foreground-muted">gems a year, and up to double with chest streaks</p>
+            <p className="mt-3 text-[28px] font-semibold tabular-nums tracking-tight text-foreground">{TIERS[t].early}h early</p>
+            <p className="text-[13px] leading-snug text-foreground-muted">to every limited drop, before it sells out</p>
+            <ul className="mt-3 flex flex-col gap-1 border-t border-border pt-3 text-[13px] text-foreground">
+              <li>{Math.round(TIERS[t].loot.chance * 100)}% weekly chance of {lootLabel(t)}</li>
+              <li className="flex items-center gap-1.5"><Gem className="size-3.5" /> {fmt(yearlyGems(t))} gems a year in stipends and chests</li>
+            </ul>
           </div>
         ))}
       </div>
@@ -570,6 +574,20 @@ export function GuideHub({ embedded = false }: { embedded?: boolean }) {
     }
   }
   const tierFx = t === "og" ? "fx-og" : t === "rising" ? "fx-rising" : "fx-guide";
+  async function openChest(el: Element) {
+    setBusy("chest");
+    try {
+      const out = (await act({ action: "chest" })) as { gems: number; seasonItem: string | null; loot: { name: string; rarity: string } | null };
+      const r = el.getBoundingClientRect();
+      playFx(tierFx, r.left + r.width / 2, r.top + r.height / 2);
+      toast.success(`Chest opened: +${out.gems} gems`, { description: [out.loot ? `It dropped ${out.loot.name}, ${out.loot.rarity === "Epic" || out.loot.rarity === "Legendary" ? "an" : "a"} ${out.loot.rarity} item. It's in your collection.` : "No item this week.", out.seasonItem ? `The ${out.seasonItem} title is yours.` : ""].filter(Boolean).join(" "), duration: 8000 });
+      await mutate();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "That didn't work");
+    } finally {
+      setBusy(null);
+    }
+  }
 
   return (
     <div className={embedded ? "w-full" : "mx-auto w-full max-w-5xl px-4 pb-12 pt-6 md:px-8 md:pt-8"}>
@@ -628,7 +646,7 @@ export function GuideHub({ embedded = false }: { embedded?: boolean }) {
             </button>
             <button
               disabled={!data.chest.ready || data.chest.claimed || busy === "chest"}
-              onClick={(e) => void run("chest", { action: "chest" }, data.season && data.season.chests + 1 === data.season.need ? `Chest opened: +${data.chest.amount} gems, and the ${data.season.name} Guide title is yours` : `Chest opened: +${data.chest.amount} gems`, { el: e.currentTarget, id: tierFx })}
+              onClick={(e) => void openChest(e.currentTarget)}
               className={cn(
                 "relative flex h-14 flex-col items-center justify-center overflow-hidden rounded-[16px] text-[13px] font-semibold",
                 data.chest.claimed ? "bg-overlay-hover text-foreground-muted" : data.chest.ready ? cn("text-white", look.dot) : "bg-overlay-hover text-foreground-muted",
@@ -639,6 +657,9 @@ export function GuideHub({ embedded = false }: { embedded?: boolean }) {
               <span className="relative">{data.chest.claimed ? "Chest opened" : data.chest.ready ? "Open your chest" : "Weekly chest"}</span>
             </button>
           </div>
+          <p className="mt-2 px-1 text-[12px] leading-snug text-foreground-muted">
+            The chest also has a {Math.round(data.loot.chance * 100)}% chance of {lootLabel(t)}: {Object.entries(data.loot.odds).map(([k, v]) => `${k[0].toUpperCase()}${k.slice(1)} ${v}%`).join(", ")}. And every shop drop opens for you {data.early} hours early.
+          </p>
           <StreakRow data={data} tier={t} />
         </Card>
       </div>

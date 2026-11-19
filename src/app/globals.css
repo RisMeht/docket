@@ -4961,6 +4961,16 @@ html[data-calm] .frame-crown::before { animation: none; }
    the featured strip (daily deal, mystery box). */
 .rarity-guide { --rar: #f59e0b; }
 .rarity-gift { --rar: #7c3aed; }
+.rarity-mythic { --rar: #e11d48; }
+.shop-tile.rarity-mythic::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(115deg, transparent 30%, color-mix(in srgb, #e11d48 20%, transparent) 45%, color-mix(in srgb, #f59e0b 18%, transparent) 55%, transparent 70%);
+  background-size: 250% 100%; animation: shop-shimmer 4s ease-in-out infinite;
+}
+.drop-hero-glow {
+  background: radial-gradient(60% 90% at 0% 0%, color-mix(in srgb, #e11d48 16%, transparent), transparent 70%), radial-gradient(50% 80% at 100% 100%, color-mix(in srgb, #38bdf8 14%, transparent), transparent 70%);
+}
+@media (prefers-reduced-motion: reduce) { .shop-tile.rarity-mythic::after { animation: none; } }
 .shop-tile.rarity-legendary::after,
 .shop-tile.rarity-guide::after,
 .shop-tile.rarity-gift::after {

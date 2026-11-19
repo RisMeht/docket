@@ -31,12 +31,18 @@ export type TierInfo = {
   vote: boolean;
   /** Streak freezes a month to give anyone on Docket. */
   gifts: number;
+  /** Hours before everyone else that drops open for you. */
+  early: number;
+  /** The weekly chest's chance of an item, and the odds of each rarity. */
+  loot: { chance: number; odds: Partial<Record<"common" | "rare" | "epic" | "legendary", number>> };
 };
 
 export const TIERS: Record<GuideTier, TierInfo> = {
-  rising: { name: "Rising Guide", short: "Rising", who: "New to Docket and off to a really strong start", stipend: 60, kudos: 2, kudosGems: 25, nominations: 0, chest: 120, shout: false, vote: false, gifts: 0 },
-  guide: { name: "Docket Guide", short: "Guide", who: "A regular, here week after week", stipend: 150, kudos: 4, kudosGems: 40, nominations: 2, chest: 250, shout: true, vote: true, gifts: 2 },
-  og: { name: "OG Guide", short: "OG", who: "One of the 3 most dedicated people on Docket", stipend: 350, kudos: 8, kudosGems: 75, nominations: 4, chest: 500, shout: true, vote: true, gifts: 5 },
+  // Gems stay modest on purpose: a Guide should never out-earn the students
+  // who do the most work. What Guides get instead is access and luck.
+  rising: { name: "Rising Guide", short: "Rising", who: "New to Docket and off to a really strong start", stipend: 25, kudos: 2, kudosGems: 15, nominations: 0, chest: 40, shout: false, vote: false, gifts: 0, early: 24, loot: { chance: 0.2, odds: { common: 60, rare: 40 } } },
+  guide: { name: "Docket Guide", short: "Guide", who: "A regular, here week after week", stipend: 50, kudos: 4, kudosGems: 25, nominations: 2, chest: 80, shout: true, vote: true, gifts: 2, early: 48, loot: { chance: 0.3, odds: { rare: 60, epic: 35, legendary: 5 } } },
+  og: { name: "OG Guide", short: "OG", who: "One of the 3 most dedicated people on Docket", stipend: 100, kudos: 8, kudosGems: 40, nominations: 4, chest: 150, shout: true, vote: true, gifts: 5, early: 72, loot: { chance: 0.45, odds: { epic: 70, legendary: 30 } } },
 };
 
 export const tierRank = (t: GuideTier | null | undefined): number => (t ? GUIDE_TIERS.indexOf(t) + 1 : 0);
@@ -46,6 +52,12 @@ export function asTier(v: unknown): GuideTier {
 }
 
 
+/** What the chest can drop, in words. */
+export const lootLabel = (t: GuideTier) => {
+  const o = TIERS[t].loot.odds;
+  return o.common ? "a free item" : o.rare ? "a Rare, Epic or Legendary item" : "an Epic or Legendary item";
+};
+
 /** Gems a tier is worth in a year if you claim everything, before streaks. */
 export const yearlyGems = (t: GuideTier) => (TIERS[t].stipend + TIERS[t].chest) * 52;
 
@@ -54,8 +66,9 @@ export function perksFor(t: GuideTier): string[] {
   const i = TIERS[t];
   return [
     t === "og" ? "The OG crest on your avatar and a seat on the OG wall" : t === "rising" ? "The Rising crest on your avatar" : "The Guide crest on your avatar",
-    `${i.stipend} gems every week, plus a ${i.chest} gem chest for your weekly missions`,
-    `Chest streaks: open it every week and it grows, up to double`,
+    `Every drop ${i.early} hours before everyone else, plus the one piece in each drop only Guides can buy`,
+    `A weekly chest: ${i.chest} gems (up to double on a streak) and a ${Math.round(i.loot.chance * 100)}% shot at ${lootLabel(t)}`,
+    `${i.stipend} gems every week`,
     `${i.kudos} kudos a week for anyone on Docket, worth ${i.kudosGems} gems each`,
     ...(i.gifts ? [`Gift ${i.gifts} streak freezes a month to anyone on Docket`] : []),
     ...(i.nominations ? [`Nominate ${i.nominations} classmates for Rising each month`] : []),

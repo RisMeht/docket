@@ -4,7 +4,7 @@ import { tierRank } from "@/lib/guide-tiers";
 
 import { useLastDefined } from "@/lib/use-last-defined";
 
-import { Suspense, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { DateTime } from "luxon";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
@@ -29,7 +29,10 @@ import { useMe } from "@/lib/hooks";
 import { sceneAsset, RETIRED_SCENES } from "@/lib/theme-scenes";
 import { useTheme, SCENES } from "@/components/theme-provider";
 import { openUi } from "@/lib/ui-bus";
-import { FLAME_SKINS, GLOWS, SHOP, SLOT_KIND, RETIRED_SHOP_ITEMS, itemById, priceFor, type ShopItem, type Slot } from "@/lib/rewards/catalog";
+import { FLAME_SKINS, GLOWS, MYSTERY_ODDS, RARITY, SHOP, SLOT_KIND, RETIRED_SHOP_ITEMS, availability, dropEnd, dropStart, itemById, priceFor, rarityOf, rotates, weekOf, type ShopItem, type Slot } from "@/lib/rewards/catalog";
+import { TIERS } from "@/lib/guide-tiers";
+import useSWR from "swr";
+import { fetcher } from "@/lib/types";
 import { type BadgeStatus } from "@/lib/rewards/engine";
 import { cn } from "@/lib/utils";
 
@@ -48,8 +51,27 @@ type R = ReturnType<typeof useRewards>;
 const EASE = CALM_EASE;
 const SPRING = { ...CALM_TRANSITION } as const;
 
-const rarityOf = (price: number) => (price <= 70 ? "common" : price <= 150 ? "rare" : price <= 260 ? "epic" : "legendary");
-const tileRarity = (item: ShopItem) => (item.guideOnly ? "guide" : item.giftOnly ? "gift" : item.kind === "title" && item.badge ? "epic" : rarityOf(item.price));
+const tileRarity = (item: ShopItem) => rarityOf(item);
+const rarityLabel = (item: ShopItem) => {
+  const r = rarityOf(item);
+  return r === "guide" ? "Guide" : r === "gift" ? "Gift" : RARITY[r].label;
+};
+
+type Market = {
+  drop: { id: string; name: string; tagline: string; starts: string; ends: string; open: boolean; early: boolean } | null;
+  earlyHours: number;
+  supply: Record<string, number>;
+  editions: Record<string, number>;
+  collectors: { name: string; score: number; items: number; you: boolean }[];
+  me: { score: number; rank: number | null; of: number };
+};
+
+/** "3d 4h", "5h 12m", "8m". */
+function timeLeft(ms: number): string {
+  const m = Math.max(0, Math.floor(ms / 60_000));
+  const d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60), mm = m % 60;
+  return d ? `${d}d ${h}h` : h ? `${h}h ${mm}m` : `${mm}m`;
+}
 
 function Rewards() {
   const r = useRewards();
@@ -292,18 +314,31 @@ function Shop({ r, initials }: { r: R; initials: string }) {
   async function purchaseItem(item: ShopItem) {
     if (purchasePending.current) return;
     purchasePending.current = true; setBuying(item.id);
-    try { if (await r.purchase(item.id, item.name)) { setFlash(item.id); setTimeout(() => setFlash(null), 900); } }
+    try { if (await r.purchase(item.id, item.name)) { setFlash(item.id); setTimeout(() => setFlash(null), 900); if (item.supply) void refreshMarket(); } }
     finally { purchasePending.current = false; setBuying(null); }
   }
   const router = useRouter();
   const [category, setCategory] = useState("all");
   const [filter, setFilter] = useState<"all" | "afford" | "owned">("all");
 
+  const today = DateTime.now().toISODate()!;
   const { data: me } = useMe();
   const isGuide = !!me?.user?.isGuide;
   const myTier = isGuide ? (me?.user?.guideTier ?? "guide") : null;
+  const { data: market, mutate: refreshMarket } = useSWR<Market>("/api/rewards/market", fetcher, { revalidateOnFocus: true, refreshInterval: 60_000 });
+  const earlyHours = myTier ? TIERS[myTier as keyof typeof TIERS].early : 0;
+  // A clock for drop countdowns, ticking every 30 seconds.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 30_000);
+    return () => clearInterval(t);
+  }, []);
+  const open = (i: ShopItem) => availability(i, today, { earlyHours, guide: isGuide, now });
+  const left = (i: ShopItem) => (i.supply ? (market?.supply[i.id] ?? i.supply) : null);
+  const soldOut = (i: ShopItem) => !!i.supply && left(i) === 0 && !r.owns(i.id);
+  const buyableNow = (i: ShopItem) => open(i).ok && !soldOut(i);
+  const nextMonday = DateTime.fromISO(weekOf(today)).plus({ weeks: 1 });
   const canClaim = (item: ShopItem) => tierRank(myTier) >= tierRank(item.guideTier ?? "guide");
-  const today = DateTime.now().toISODate()!;
   const ownsGift = SHOP.some((i) => i.giftOnly && !i.referral && r.owns(i.id));
   const sections: { id: string; title: string; hint: string; kinds: ShopItem["kind"][]; only?: "guide" | "gift" | "invite" }[] = [
     { id: "guide", title: "Guide shelf", hint: isGuide ? "Free for Docket Guides" : "Only Docket Guides can claim these", kinds: ["icon", "frame", "effect", "flame", "glow", "sound", "title"], only: "guide" },
@@ -322,17 +357,17 @@ function Shop({ r, initials }: { r: R; initials: string }) {
   ];
   sections.sort((a,b) => ["icon","frame","theme","effect","flame","glow","sound","title","freeze","perk","invite","gift","guide"].indexOf(a.id) - ["icon","frame","theme","effect","flame","glow","sound","title","freeze","perk","invite","gift","guide"].indexOf(b.id));
   const inSection = (i: ShopItem, sec: (typeof sections)[number]) =>
-    sec.kinds.includes(i.kind) && (sec.only === "guide" ? !!i.guideOnly : sec.only === "invite" ? !!i.referral : sec.only === "gift" ? !!i.giftOnly && !i.referral : !i.guideOnly && !i.giftOnly);
+    sec.kinds.includes(i.kind) && (sec.only === "guide" ? !!i.guideOnly : sec.only === "invite" ? !!i.referral : sec.only === "gift" ? !!i.giftOnly && !i.referral : !i.guideOnly && !i.giftOnly && !i.drop);
   const passes = (i: ShopItem) =>
     (!RETIRED_SHOP_ITEMS.has(i.id) || r.owns(i.id)) &&
     (!RETIRED_SCENES.has(i.id.replace("scene-", "")) || r.owns(i.id)) &&
     `${i.name} ${i.desc} ${i.kind}`.toLowerCase().includes(query.toLowerCase()) &&
-    (filter === "all" || (filter === "owned" ? (i.badge ? earned.has(i.badge) : r.owns(i.id)) : !r.owns(i.id) && priceFor(i, today) <= r.balance && i.price > 0 && !i.guideOnly && !i.giftOnly && (!i.minLevel || i.minLevel <= level)));
+    (filter === "all" || (filter === "owned" ? (i.badge ? earned.has(i.badge) : r.owns(i.id)) : !r.owns(i.id) && buyableNow(i) && priceFor(i, today) <= r.balance && i.price > 0 && !i.guideOnly && !i.giftOnly && (!i.minLevel || i.minLevel <= level)));
 
   const shownSections = sections.filter(section => section.id !== "guide" || isGuide);
   // One item up top: the best thing you can afford right now, or the next
   // thing to save for. Same pick all day so it doesn't jump around.
-  const buyable = SHOP.filter((i) => i.price > 0 && !i.guideOnly && !i.giftOnly && !i.referral && !i.badge && i.kind !== "freeze" && i.kind !== "perk" && !r.owns(i.id) && !RETIRED_SHOP_ITEMS.has(i.id) && !RETIRED_SCENES.has(i.id.replace("scene-", "")) && (!i.minLevel || i.minLevel <= level));
+  const buyable = SHOP.filter((i) => i.price > 0 && !i.drop && buyableNow(i) && !i.guideOnly && !i.giftOnly && !i.referral && !i.badge && i.kind !== "freeze" && i.kind !== "perk" && !r.owns(i.id) && !RETIRED_SHOP_ITEMS.has(i.id) && !RETIRED_SCENES.has(i.id.replace("scene-", "")) && (!i.minLevel || i.minLevel <= level));
   const affordable = buyable.filter((i) => priceFor(i, today) <= r.balance).sort((a, b) => priceFor(b, today) - priceFor(a, today));
   const dayIndex = Number(today.replace(/-/g, "")) % Math.max(1, Math.min(3, affordable.length));
   const featured: ShopItem | null = affordable[dayIndex] ?? [...buyable].sort((a, b) => priceFor(a, today) - priceFor(b, today))[0] ?? null;
@@ -405,11 +440,18 @@ function Shop({ r, initials }: { r: R; initials: string }) {
                   <div className="px-1">
                     <div className="flex items-start justify-between gap-2">
                       <button type="button" onClick={() => setInspect(item)} className="min-w-0 break-words text-left text-[14px] font-semibold leading-snug tracking-[-0.01em] text-foreground hover:underline">{label}</button>
-                      {owned ? <span className="shrink-0 text-[12px] font-semibold text-accent">Owned</span> : price > 0 && !item.guideOnly && !item.giftOnly && !item.referral ? <span className="flex shrink-0 items-center gap-1 text-[12px] font-semibold tabular-nums text-foreground"><Gem className="size-3.5" />{price}</span> : null}
+                      {owned ? <span className="shrink-0 text-[12px] font-semibold text-accent">{item.supply && market?.editions[item.id] ? `#${market.editions[item.id]}` : "Owned"}</span> : price > 0 && !item.guideOnly && !item.giftOnly && !item.referral ? <span className="flex shrink-0 items-center gap-1 text-[12px] font-semibold tabular-nums text-foreground"><Gem className="size-3.5" />{price.toLocaleString()}</span> : null}
                     </div>
+                    <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[11px] font-semibold">
+                      <span style={{ color: "var(--rar)" }}>{rarityLabel(item)}</span>
+                      {item.supply ? <span className="text-foreground-muted">· {owned ? `#${market?.editions[item.id] ?? "?"} of ${item.supply}` : soldOut(item) ? "Sold out" : `${left(item)} of ${item.supply} left`}</span>
+                        : rotates(item) && !owned ? <span className="text-foreground-muted">· {open(item).ok ? `Leaves ${nextMonday.toFormat("ccc")}` : "Not this week"}</span> : null}
+                    </p>
                   </div>
                   <div className="mt-auto">
-                    {buying === item.id ? <TileButton disabled label="Unlocking…" /> : item.guideOnly && !owned ? (
+                    {buying === item.id ? <TileButton disabled label="Unlocking…" /> : !owned && item.price > 0 && !item.guideOnly && !item.giftOnly && (!open(item).ok || soldOut(item)) ? (
+                      <TileButton disabled label={soldOut(item) ? "Sold out" : (open(item) as { reason: string }).reason} />
+                    ) : item.guideOnly && !owned ? (
                       canClaim(item) ? <TileButton label="Claim free" onClick={() => { void purchaseItem(item); }} /> : <TileButton disabled label={isGuide ? "At Docket Guide" : "Guides only"} />
                     ) : item.referral && !owned ? (
                       <TileButton label={`Invite ${item.referral} friend${item.referral === 1 ? "" : "s"}`} onClick={() => router.push("/rewards?tab=invite")} />
@@ -444,7 +486,7 @@ function Shop({ r, initials }: { r: R; initials: string }) {
   // you asked for. Shelves also keep the first render light.
   const browsing = !query && filter === "all" && category === "all";
   const shelfOrder = (list: ShopItem[]) => {
-    const rank = (i: ShopItem) => (i.badge ? earned.has(i.badge) : r.owns(i.id)) ? 2 : priceFor(i, today) <= r.balance ? 0 : 1;
+    const rank = (i: ShopItem) => (i.badge ? earned.has(i.badge) : r.owns(i.id)) ? 3 : !buyableNow(i) ? 2 : priceFor(i, today) <= r.balance ? 0 : 1;
     return [...list].sort((a, b) => rank(a) - rank(b));
   };
 
@@ -481,6 +523,56 @@ function Shop({ r, initials }: { r: R; initials: string }) {
       <div>
         <div className="flex min-w-0 flex-col gap-5">
       {!SHOP.some(i=>passes(i) && sections.some(sec=>(sec.id!=="guide" || isGuide) && inSection(i,sec))) && <div className="glass relative rounded-[22px] p-6 text-center"><p className="text-[15px] font-semibold">No items match yet</p><p className="mt-1 text-[13px] text-foreground-muted">Try another search or browse the full collection.</p><button onClick={()=>{setQuery("");setFilter("all");setCategory("all")}} className="mt-3 rounded-full bg-overlay-hover px-4 py-2 text-[13px] font-medium">Show all items</button></div>}
+
+      {market?.drop && !query && filter === "all" && category === "all" && (() => {
+        const d = market.drop;
+        const items = SHOP.filter((i) => i.drop === d.id);
+        const opensIn = dropStart(d) - earlyHours * 3_600_000 - now;
+        return (
+          <section className="drop-hero reward-glass relative overflow-hidden rounded-[26px] p-4 sm:p-5">
+            <span aria-hidden className="drop-hero-glow pointer-events-none absolute inset-0" />
+            <div className="relative mb-4 flex flex-wrap items-end justify-between gap-3 px-1">
+              <div className="min-w-0">
+                <p className="text-[12px] font-semibold uppercase tracking-[0.1em] text-[#e11d48]">{d.open ? (d.early ? "Guide early access" : "Limited drop") : "Next drop"}</p>
+                <h2 className="text-[26px] font-bold leading-tight tracking-[-0.02em] text-foreground">{d.name}</h2>
+                <p className="text-[14px] text-foreground-muted">{d.tagline}. Numbered pieces, and everything leaves for good when it ends.</p>
+              </div>
+              <div className="rounded-[16px] bg-overlay-hover px-4 py-2 text-right">
+                <p className="text-[12px] font-semibold text-foreground-muted">{d.open ? "Ends in" : "Opens in"}</p>
+                <p className="text-[20px] font-bold tabular-nums tracking-tight text-foreground">{timeLeft(d.open ? dropEnd(d) - now : opensIn)}</p>
+              </div>
+            </div>
+            {!d.open && earlyHours > 0 && <p className="relative mb-3 px-1 text-[13px] font-semibold text-foreground">As a Guide, it opens for you {earlyHours} hours before everyone else.</p>}
+            {d.open && d.early && <p className="relative mb-3 px-1 text-[13px] font-semibold text-foreground">You&apos;re in early. Everyone else gets in in {timeLeft(dropStart(d) - now)}.</p>}
+            <ul className="relative -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-2.5 overflow-x-auto overscroll-x-contain px-4 pb-1 [scrollbar-width:none] sm:-mx-5 sm:px-5">
+              {items.map((item) => tile(item, "w-[176px] shrink-0 snap-start"))}
+            </ul>
+          </section>
+        );
+      })()}
+
+      {market && !query && filter === "all" && category === "all" && (
+        <section className="reward-glass grid gap-4 rounded-[26px] p-4 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] sm:p-5">
+          <div className="flex flex-col justify-center gap-1 px-1">
+            <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-foreground-muted">Your collection score</p>
+            <p className="text-[38px] font-bold leading-none tabular-nums tracking-[-0.035em] text-foreground">{market.me.score.toLocaleString()}</p>
+            <p className="text-[13px] text-foreground-muted">{market.me.rank ? `#${market.me.rank} of ${market.me.of} collectors on Docket` : "Unlock something to get on the board"}</p>
+            <p className="mt-2 flex flex-wrap gap-x-2 text-[12px] text-foreground-subtle">
+              {(["rare", "epic", "legendary", "mythic"] as const).map((k) => <span key={k}><span style={{ color: RARITY[k].color }} className="font-semibold">{RARITY[k].label}</span> {RARITY[k].points}</span>)}
+            </p>
+          </div>
+          <ol className="flex flex-col gap-1">
+            {market.collectors.slice(0, 5).map((c, i) => (
+              <li key={i} className={cn("flex items-center gap-3 rounded-[14px] px-3 py-2", c.you ? "bg-accent-soft" : "bg-overlay-hover")}>
+                <span className="w-5 text-center text-[13px] font-bold tabular-nums text-foreground-muted">{i + 1}</span>
+                <span className="min-w-0 flex-1 truncate text-[14px] font-semibold text-foreground">{c.you ? "You" : c.name}</span>
+                <span className="text-[12px] tabular-nums text-foreground-muted">{c.items} items</span>
+                <span className="w-14 text-right text-[14px] font-bold tabular-nums text-foreground">{c.score.toLocaleString()}</span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
 
       {featured && !query && filter === "all" && (
         <section className={cn("reward-glass flex flex-col gap-4 overflow-hidden rounded-[26px] p-3 sm:flex-row sm:items-stretch sm:p-4")}>
@@ -540,9 +632,20 @@ function Shop({ r, initials }: { r: R; initials: string }) {
             <div className={cn("shop-detail-stage shop-stage mb-5 overflow-hidden rounded-[22px]", `rarity-${tileRarity(inspect)}`)}>{preview(inspect)}</div>
             <DialogTitle>{SCENES.find(s=>`scene-${s.id}`===inspect.id)?.label ?? inspect.name}</DialogTitle>
             <DialogDescription className="mt-2">{inspect.desc}</DialogDescription>
+            <p className="mt-2 text-[12px] font-semibold" style={{ color: RARITY[inspect.rarity ?? "common"].color }}>{rarityLabel(inspect)}{inspect.supply ? ` · ${r.owns(inspect.id) ? `Yours is #${market?.editions[inspect.id] ?? "?"}` : `${left(inspect)} of ${inspect.supply} left`}, numbered` : ""}{inspect.drop ? " · Limited drop, gone for good when it ends" : rotates(inspect) ? " · Only in the shop some weeks" : ""}</p>
+            {inspect.kind === "mystery" && (
+              <ul className="mt-3 grid grid-cols-4 gap-1.5 text-center">
+                {Object.entries(MYSTERY_ODDS).map(([k, v]) => (
+                  <li key={k} className="rounded-[12px] bg-overlay-hover px-1 py-2">
+                    <span className="block text-[15px] font-semibold tabular-nums" style={{ color: RARITY[k as keyof typeof RARITY].color }}>{v}%</span>
+                    <span className="block text-[11px] text-foreground-muted">{RARITY[k as keyof typeof RARITY].label}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
             <p className="mt-3 text-[13px] text-foreground-muted">{inspect.kind==='icon' || inspect.kind==='frame' ? 'Appears on your profile across Docket.' : inspect.kind==='theme' ? 'Changes your workspace background. Includes light and dark versions.' : inspect.kind==='flame' ? 'Changes the streak flame everywhere you see it.' : inspect.kind==='effect' ? 'Plays when you finish an assignment or task. Tap the check above to try it.' : inspect.kind==='sound' ? 'Plays when you finish work. Tap play above to listen.' : inspect.kind==='glow' ? 'Adds a wash of colour to your Today greeting.' : 'Part of your personal Rewards collection.'}</p>
             <div className="mt-5 border-t border-border pt-4">
-              {applying===inspect.id ? <TileButton disabled label="Applying…" /> : buying===inspect.id ? <TileButton disabled label="Unlocking…" /> : (inspect.badge ? earned.has(inspect.badge) : r.owns(inspect.id)) ? <TileButton label={inspect.kind==='theme' ? 'Use theme' : slotOf(inspect.kind) ? 'Equip' : 'Owned'} disabled={!slotOf(inspect.kind) && inspect.kind!=='theme'} onClick={()=>void applyItem(inspect)} /> : inspect.giftOnly || inspect.guideOnly || inspect.badge ? <TileButton disabled label={inspect.guideOnly?'For Docket Guides':inspect.badge?'Earn its badge to unlock':'Earn or receive this item'} /> : inspect.minLevel && level<inspect.minLevel ? <TileButton disabled label={`Unlocks at level ${inspect.minLevel}`} /> : <TileButton price={priceFor(inspect,today)} disabled={r.balance<priceFor(inspect,today)} label={r.balance<priceFor(inspect,today)?`${priceFor(inspect,today)-r.balance} more gems needed`:'Unlock'} onClick={()=>void purchaseItem(inspect)} />}
+              {applying===inspect.id ? <TileButton disabled label="Applying…" /> : buying===inspect.id ? <TileButton disabled label="Unlocking…" /> : (inspect.badge ? earned.has(inspect.badge) : r.owns(inspect.id)) ? <TileButton label={inspect.kind==='theme' ? 'Use theme' : slotOf(inspect.kind) ? 'Equip' : 'Owned'} disabled={!slotOf(inspect.kind) && inspect.kind!=='theme'} onClick={()=>void applyItem(inspect)} /> : inspect.giftOnly || inspect.guideOnly || inspect.badge ? <TileButton disabled label={inspect.guideOnly?'For Docket Guides':inspect.badge?'Earn its badge to unlock':'Earn or receive this item'} /> : !open(inspect).ok || soldOut(inspect) ? <TileButton disabled label={soldOut(inspect) ? "Sold out" : (open(inspect) as { reason: string }).reason} /> : inspect.minLevel && level<inspect.minLevel ? <TileButton disabled label={`Unlocks at level ${inspect.minLevel}`} /> : <TileButton price={priceFor(inspect,today)} disabled={r.balance<priceFor(inspect,today)} label={r.balance<priceFor(inspect,today)?`${priceFor(inspect,today)-r.balance} more gems needed`:'Unlock'} onClick={()=>void purchaseItem(inspect)} />}
               <p className="mt-2 text-center text-[12px] text-foreground-subtle">Your balance: {r.balance.toLocaleString()} gems</p>
             </div>
           </>}
