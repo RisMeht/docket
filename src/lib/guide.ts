@@ -61,9 +61,9 @@ export async function setGuide(userId: string, tier: GuideTier | boolean | null)
    the server, so it can't be farmed:
    How big each power is depends on the tier (see guide-tiers.ts).
    - a weekly gem stipend (once per week),
-   - kudos: a few a week, each +15 gems to someone in your own league group
-     (never yourself, never the same person twice in a week, preset messages
-     only),
+   - kudos: a few a week, gems to anyone on Docket (never yourself, never
+     the same person twice in a week, preset messages only),
+   - gifts: a few streak freezes a month for anyone on Docket (not Rising),
    - a league shout: one short line a week on your group's board, filtered,
      and the admin can remove it (not for Rising Guides),
    - a vote in the Guide Council poll (not for Rising Guides). */
@@ -95,6 +95,14 @@ export type GuideData = {
   kudos?: { week: string; to: string[] };
   shout?: { week: string; text: string; at: string };
   kudosGiven?: number;
+  /** Weeks in a row the chest was opened, and the best run ever. */
+  chestStreak?: number;
+  bestStreak?: number;
+  /** Streak freezes given this month, and ever. */
+  gifts?: { month: string; to: string[] };
+  gifted?: number;
+  /** Chests opened in the current season, for its title. */
+  season?: { key: string; chests: number };
 };
 
 export function guideFromJson(raw: string | null | undefined): GuideData | null {

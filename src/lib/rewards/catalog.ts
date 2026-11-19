@@ -263,6 +263,10 @@ export const SHOP: ShopItem[] = [
   { id: "glow-og", kind: "glow", name: "Crown light", desc: "Violet and gold", price: 0, guideOnly: true, guideTier: "og" },
   { id: "fx-og", kind: "effect", name: "Coronation", desc: "A crown of gold and violet stars", price: 0, guideOnly: true, guideTier: "og" },
   { id: "title-og-guide", kind: "title", name: "OG Guide", desc: "One of three", price: 0, guideOnly: true, guideTier: "og" },
+  // Season titles: earned by Guides who open 4 chests that season, never sold, never back.
+  { id: "title-guide-fall26", kind: "title", name: "Fall '26 Guide", desc: "Earned by Guides in Fall 2026. Gone for good after", price: 0, giftOnly: true },
+  { id: "title-guide-spring27", kind: "title", name: "Spring '27 Guide", desc: "Earned by Guides in Spring 2027. Gone for good after", price: 0, giftOnly: true },
+  { id: "title-guide-fall27", kind: "title", name: "Fall '27 Guide", desc: "Earned by Guides in Fall 2027. Gone for good after", price: 0, giftOnly: true },
   // ---- Gifts (only the admin can give these)
   { id: "icon-founder", kind: "icon", name: "Founder", desc: "Given by Docket", price: 0, giftOnly: true },
   { id: "frame-crown", kind: "frame", name: "Royal", desc: "Given by Docket", price: 0, giftOnly: true },

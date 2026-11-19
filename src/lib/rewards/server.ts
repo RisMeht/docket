@@ -281,9 +281,12 @@ export async function grantItem(userId: string, itemId: string): Promise<boolean
   return true;
 }
 
-export async function grantFreezes(userId: string, n: number): Promise<void> {
+/** Returns how many actually fit. */
+export async function grantFreezes(userId: string, n: number): Promise<number> {
   const s = await ensureState(userId);
   // Up to their freeze limit, like buying them.
   const room = Math.max(0, maxFreezesFor(s.unlocked) - s.freezes);
-  await save(userId, { freezeDelta: Math.min(Math.max(0, Math.round(n)), room) });
+  const add = Math.min(Math.max(0, Math.round(n)), room);
+  await save(userId, { freezeDelta: add });
+  return add;
 }

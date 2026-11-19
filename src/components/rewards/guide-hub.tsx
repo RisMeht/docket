@@ -1,12 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import useSWR from "swr";
 import { DateTime } from "luxon";
 import { toast } from "sonner";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, Crown, Flag, Heart, Lightbulb, Lock, Megaphone, Play, Send, Sparkles, Star, Users, Zap } from "@/components/icons";
-import { Flame, Gem, Medal } from "@/components/rewards/art";
+import { AlertTriangle, Check, Crown, Flag, Gift, Heart, Lightbulb, Lock, Megaphone, Play, Search, Send, Sparkles, Star, Users, Zap } from "@/components/icons";
+import { Crystal, Flame, Gem, Medal } from "@/components/rewards/art";
 import { IconTile, RewardAvatar } from "@/components/rewards/parts";
 import { GuideCrest, GuidePass } from "@/components/rewards/guide-crest";
 import { TIER_LOOK } from "@/components/rewards/guide-mark";
@@ -17,7 +17,7 @@ import { useMe } from "@/lib/hooks";
 import { useRewards } from "@/lib/use-rewards";
 import { cn } from "@/lib/utils";
 import { fetcher } from "@/lib/types";
-import { GUIDE_TIERS, OG_SEATS, TIERS, perksFor, tierRank, type GuideTier, type Milestone, type Mission, type Path } from "@/lib/guide-tiers";
+import { GUIDE_TIERS, OG_SEATS, TIERS, perksFor, tierRank, yearlyGems, type GuideTier, type Milestone, type Mission, type Path, type Standing } from "@/lib/guide-tiers";
 import { FLAME_SKINS, GLOWS, SHOP, SLOT_KIND, type ShopItem, type Slot } from "@/lib/rewards/catalog";
 import { playFx } from "@/lib/rewards/fx";
 import { playRewardSound } from "@/lib/rewards/sounds";
@@ -31,7 +31,11 @@ type Data = {
   canVote: boolean;
   week: string;
   stipend: { claimed: boolean; amount: number };
-  chest: { claimed: boolean; amount: number; ready: boolean };
+  chest: { claimed: boolean; amount: number; base: number; ready: boolean };
+  streak: { current: number; next: number; boost: number; best: number; steps: { weeks: number; boost: number }[] };
+  standing: { level: Standing; weeks: number };
+  season: { name: string; item: string; ends: string; chests: number; need: number } | null;
+  gifts: { per: number; left: number; given: string[]; total: number };
   missions: Mission[];
   path: Path;
   ogOpen: number;
@@ -45,7 +49,8 @@ type Data = {
   poll: { id: string; question: string; options: string[]; open: boolean; myVote: number | null; tally: number[] | null; voters: number } | null;
 };
 
-type Wall = { founder: string; og: string[]; counts: Record<GuideTier, number>; path: Path };
+type Wall = { founder: string; og: string[]; counts: Record<GuideTier, number>; students?: number; path: Path };
+type Person = { userId: string; name: string; guide?: boolean };
 
 async function act(body: unknown) {
   const res = await fetch("/api/guide", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -86,6 +91,103 @@ function Bar({ have, need, tier, className }: { have: number; need: number; tier
     <span className={cn("block h-1.5 overflow-hidden rounded-full bg-overlay-hover-strong", className)}>
       <motion.span className={cn("block h-full rounded-full", p >= 1 ? "bg-success" : TIER_LOOK[tier].dot)} initial={{ width: 0 }} animate={{ width: `${p * 100}%` }} transition={{ duration: 0.7, ease: [0.32, 0.72, 0, 1] }} />
     </span>
+  );
+}
+
+/* -------------------------------------------------------- People picker
+   Anyone on Docket, by name. Your league shows first so there's always
+   someone to pick without typing. */
+
+function PeoplePicker({ suggestions, action, filter, empty }: { suggestions: Person[]; action: (p: Person) => React.ReactNode; filter?: (p: Person) => boolean; empty: string }) {
+  const [q, setQ] = useState("");
+  const [term, setTerm] = useState("");
+  useEffect(() => {
+    const t = setTimeout(() => setTerm(q.trim()), 220);
+    return () => clearTimeout(t);
+  }, [q]);
+  const searching = term.length >= 2;
+  const { data, isLoading } = useSWR<{ people: Person[] }>(searching ? `/api/guide/people?q=${encodeURIComponent(term)}` : null, fetcher, { keepPreviousData: true, revalidateOnFocus: false });
+  const list = (searching ? (data?.people ?? []) : suggestions).filter((p) => !filter || filter(p));
+  return (
+    <div>
+      <label className="glass-field mb-2 flex h-10 items-center gap-2 rounded-full px-3.5">
+        <Search className="size-4 shrink-0 text-foreground-subtle" />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search anyone on Docket" aria-label="Search anyone on Docket" autoComplete="off" spellCheck={false} className="min-w-0 flex-1 bg-transparent text-[16px] text-foreground outline-none placeholder:text-foreground-subtle sm:text-[14px]" />
+      </label>
+      <p className="mb-2 px-1 text-[12px] font-semibold text-foreground-subtle">{searching ? (isLoading && !data ? "Searching" : `${list.length ? "Results" : "Nobody by that name"}`) : "From your league"}</p>
+      {list.length === 0 && !searching ? (
+        <p className="px-1 text-[14px] text-foreground-muted">{empty}</p>
+      ) : (
+        <ul className="grid max-h-64 gap-1.5 overflow-y-auto sm:grid-cols-2">
+          {list.slice(0, 30).map((m) => (
+            <li key={m.userId} className="flex items-center gap-3 rounded-[14px] bg-overlay-hover px-3 py-2">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-surface text-[12px] font-semibold text-foreground-muted">{m.name.slice(0, 1)}</span>
+              <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-foreground">{m.name}</span>
+              {action(m)}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/* ------------------------------------------------- Streak and standing */
+
+function StreakRow({ data, tier }: { data: Data; tier: GuideTier }) {
+  const { streak, standing } = data;
+  const nextStep = streak.steps.find((x) => x.weeks > streak.next);
+  return (
+    <div className="mt-3 flex flex-col gap-2">
+      <div className="flex items-center gap-3 rounded-[16px] bg-overlay-hover px-3.5 py-3">
+        <span className="shrink-0" style={{ ["--fl-c" as string]: "#fbbf24", ["--fl-b" as string]: "#f97316", ["--fl-a" as string]: "#fde68a", ["--fl-end" as string]: "#ef4444" }}>
+          <Flame state={streak.current > 0 ? "lit" : "out"} className="h-8 w-6" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[14px] font-semibold text-foreground">
+            {streak.current > 0 ? `${plural(streak.current, "week")} in a row` : "Start a chest streak"}
+            {streak.boost > 1 && <span className={cn("ml-2 rounded-full px-2 py-0.5 text-[12px] text-white", TIER_LOOK[tier].dot)}>×{streak.boost} chest</span>}
+          </span>
+          <span className="block text-[12px] leading-snug text-foreground-muted">
+            {nextStep ? `Reach ${nextStep.weeks} weeks in a row and every chest is worth ×${nextStep.boost}.` : "Your chest is at double. Keep the streak to keep it there."} Miss a week and it starts over.
+          </span>
+        </span>
+      </div>
+      {standing.level !== "good" && (
+        <p className={cn("flex items-start gap-2 rounded-[14px] px-3.5 py-2.5 text-[13px] leading-snug", standing.level === "at-risk" ? "bg-danger-soft text-danger" : "bg-warning-soft text-warning")}>
+          <AlertTriangle className="mt-0.5 size-4 shrink-0" weight="bold" />
+          {standing.level === "at-risk"
+            ? `No chest in ${plural(standing.weeks, "week")}. Guides who slip are reviewed by Rishaan and can lose their crest. Finish this week's missions to stay.`
+            : "You missed last week's chest. Open this one to stay in good standing."}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function SeasonCard({ season, tier }: { season: NonNullable<Data["season"]>; tier: GuideTier }) {
+  const done = season.chests >= season.need;
+  const ends = DateTime.fromISO(season.ends).minus({ days: 1 }).toFormat("LLL d");
+  return (
+    <section className="glass relative overflow-hidden rounded-[var(--radius-xl)] p-5">
+      <span aria-hidden className="guide-pass-holo pointer-events-none absolute inset-0 opacity-30" />
+      <div className="relative flex flex-wrap items-center gap-4">
+        <span className={cn("grid size-12 shrink-0 place-items-center rounded-[16px] text-white", TIER_LOOK[tier].dot)}>
+          <Sparkles className="size-6" weight="bold" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-foreground-muted">Limited, this season only</p>
+          <h2 className="text-[17px] font-semibold tracking-tight text-foreground">The {season.name} Guide title</h2>
+          <p className="text-[13px] leading-snug text-foreground-muted">
+            {done ? `It's yours. Nobody can earn it after ${ends}.` : `Open ${plural(season.need, "weekly chest")} before ${ends}. After that it's gone for good, for everyone.`}
+          </p>
+        </div>
+        <span className={cn("rounded-full px-3 py-1.5 text-[13px] font-semibold tabular-nums", done ? "bg-success-soft text-success" : "bg-overlay-hover text-foreground")}>
+          {done ? "Earned" : `${season.chests}/${season.need} chests`}
+        </span>
+      </div>
+      {!done && <Bar have={season.chests} need={season.need} tier={tier} className="relative mt-4" />}
+    </section>
   );
 }
 
@@ -207,28 +309,94 @@ function OgWall({ wall }: { wall: Wall | undefined }) {
   );
 }
 
+function LockedShelf() {
+  const items = SHOP.filter((i) => i.guideOnly && (i.kind === "icon" || i.kind === "frame" || i.kind === "flame"));
+  return (
+    <section className="glass relative overflow-hidden rounded-[var(--radius-xl)] p-5">
+      <div className="mb-4 flex items-center gap-2.5">
+        <span className="flex size-9 items-center justify-center rounded-[12px] bg-overlay-hover text-foreground-muted"><Lock className="size-4" weight="bold" /></span>
+        <div className="min-w-0">
+          <h2 className="text-[16px] font-semibold tracking-tight text-foreground">Not for sale</h2>
+          <p className="text-[13px] text-foreground-muted">{plural(SHOP.filter((i) => i.guideOnly).length, "item")} no amount of gems can buy. Only Guides wear them.</p>
+        </div>
+      </div>
+      <ul className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-9">
+        {items.map((item) => {
+          let art: React.ReactNode;
+          if (item.kind === "icon") art = <span className="block size-12"><IconTile id={item.id} /></span>;
+          else if (item.kind === "frame") art = <RewardAvatar initials="?" icon={null} frame={item.id} className="size-12" />;
+          else {
+            const k = FLAME_SKINS[item.id];
+            art = <span style={{ ["--fl-c" as string]: k.c, ["--fl-b" as string]: k.b, ["--fl-a" as string]: k.a, ["--fl-end" as string]: k.end }}><Flame className="h-12 w-9" /></span>;
+          }
+          return (
+            <li key={item.id} className="relative grid h-20 place-items-center rounded-[14px] bg-overlay-hover" title={`${item.name}: ${TIERS[item.guideTier ?? "guide"].name}s only`}>
+              <span className="opacity-90">{art}</span>
+              <span className="absolute bottom-1.5 right-1.5 grid size-5 place-items-center rounded-full bg-surface text-foreground-subtle shadow-sm"><Lock className="size-3" weight="bold" /></span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 function NotAGuide({ embedded }: { embedded: boolean }) {
   const { data: wall } = useSWR<Wall>("/api/guide/wall", fetcher, { revalidateOnFocus: false });
+  const guides = wall ? wall.counts.rising + wall.counts.guide + wall.counts.og : 0;
+  const oneIn = wall?.students && guides ? Math.max(2, Math.round(wall.students / guides)) : null;
+  const fmt = (n: number) => n.toLocaleString("en-US");
   return (
     <div className={embedded ? "w-full" : "mx-auto w-full max-w-[1080px] px-4 pb-12 pt-6 md:px-8 md:pt-8"}>
-      <section className="glass relative overflow-hidden rounded-[var(--radius-xl)] px-6 py-8 text-center sm:py-10">
-        <div className="mx-auto flex w-fit items-end gap-3">
+      <section className="glass relative overflow-hidden rounded-[var(--radius-xl)] px-6 py-8 text-center sm:py-12">
+        <span aria-hidden className="pointer-events-none absolute -left-24 -top-24 size-80 rounded-full opacity-40 blur-3xl" style={{ background: "radial-gradient(circle, #f5c451, transparent 65%)" }} />
+        <span aria-hidden className="pointer-events-none absolute -bottom-28 -right-20 size-80 rounded-full opacity-40 blur-3xl" style={{ background: "radial-gradient(circle, #a855f7, transparent 65%)" }} />
+        <div className="relative mx-auto flex w-fit items-end gap-3">
           <GuideCrest tier="rising" size={56} />
-          <GuideCrest tier="og" size={80} />
+          <GuideCrest tier="og" size={84} />
           <GuideCrest tier="guide" size={56} />
         </div>
-        <h1 className="mt-5 text-[28px] font-semibold tracking-tight text-foreground sm:text-[34px]">Docket Guides</h1>
-        <p className="mx-auto mt-2 max-w-[46ch] text-[15px] leading-snug text-foreground-muted">
-          The people who make Docket what it is. There&apos;s no application: use Docket, keep showing up, and Docket notices.
+        <p className="relative mt-5 text-[12px] font-semibold uppercase tracking-[0.12em] text-foreground-muted">Invite only</p>
+        <h1 className="relative mt-1 text-[30px] font-semibold tracking-tight text-foreground sm:text-[40px]">Docket Guides</h1>
+        <p className="relative mx-auto mt-2 max-w-[48ch] text-[15px] leading-snug text-foreground-muted">
+          Hand-picked by Rishaan. You can&apos;t apply and you can&apos;t buy it. You earn it by showing up, and you keep it by showing up.
         </p>
         {wall && (
-          <p className="mt-3 text-[13px] text-foreground-subtle">
-            {plural(wall.counts.rising, "Rising Guide")} · {plural(wall.counts.guide, "Docket Guide")} · {wall.counts.og} of {OG_SEATS} OGs
-          </p>
+          <div className="relative mx-auto mt-6 grid max-w-[520px] grid-cols-3 divide-x divide-border rounded-[18px] bg-overlay-hover py-3">
+            <div className="px-2">
+              <p className="text-[22px] font-semibold tabular-nums text-foreground">{guides}</p>
+              <p className="text-[12px] text-foreground-muted">{guides === 1 ? "Guide" : "Guides"} ever picked</p>
+            </div>
+            <div className="px-2">
+              <p className="text-[22px] font-semibold tabular-nums text-foreground">{oneIn ? `1 in ${oneIn}` : "Rare"}</p>
+              <p className="text-[12px] text-foreground-muted">students</p>
+            </div>
+            <div className="px-2">
+              <p className="text-[22px] font-semibold tabular-nums text-foreground">{wall.counts.og}/{OG_SEATS}</p>
+              <p className="text-[12px] text-foreground-muted">OG seats taken</p>
+            </div>
+          </div>
         )}
       </section>
+
+      <div className="mt-4 grid gap-4 md:grid-cols-3">
+        {GUIDE_TIERS.map((t) => (
+          <div key={t} className="glass rounded-[var(--radius-xl)] p-5">
+            <div className="flex items-center gap-2.5">
+              <GuideCrest tier={t} size={32} still />
+              <p className="text-[14px] font-semibold text-foreground">{TIERS[t].name}</p>
+            </div>
+            <p className="mt-3 flex items-center gap-2 text-[28px] font-semibold tabular-nums tracking-tight text-foreground">
+              <Gem className="size-6" /> {fmt(yearlyGems(t))}
+            </p>
+            <p className="text-[13px] leading-snug text-foreground-muted">gems a year, and up to double with chest streaks</p>
+          </div>
+        ))}
+      </div>
+
       <div className="mt-4 flex flex-col gap-4">
         {wall?.path && <PathCard path={wall.path} tier={null} />}
+        <LockedShelf />
         <TierLadder current={null} />
         <OgWall wall={wall} />
       </div>
@@ -460,7 +628,7 @@ export function GuideHub({ embedded = false }: { embedded?: boolean }) {
             </button>
             <button
               disabled={!data.chest.ready || data.chest.claimed || busy === "chest"}
-              onClick={(e) => void run("chest", { action: "chest" }, `Chest opened: +${data.chest.amount} gems`, { el: e.currentTarget, id: tierFx })}
+              onClick={(e) => void run("chest", { action: "chest" }, data.season && data.season.chests + 1 === data.season.need ? `Chest opened: +${data.chest.amount} gems, and the ${data.season.name} Guide title is yours` : `Chest opened: +${data.chest.amount} gems`, { el: e.currentTarget, id: tierFx })}
               className={cn(
                 "relative flex h-14 flex-col items-center justify-center overflow-hidden rounded-[16px] text-[13px] font-semibold",
                 data.chest.claimed ? "bg-overlay-hover text-foreground-muted" : data.chest.ready ? cn("text-white", look.dot) : "bg-overlay-hover text-foreground-muted",
@@ -471,15 +639,22 @@ export function GuideHub({ embedded = false }: { embedded?: boolean }) {
               <span className="relative">{data.chest.claimed ? "Chest opened" : data.chest.ready ? "Open your chest" : "Weekly chest"}</span>
             </button>
           </div>
+          <StreakRow data={data} tier={t} />
         </Card>
       </div>
+
+      {data.season && (
+        <div className="mt-4">
+          <SeasonCard season={data.season} tier={t} />
+        </div>
+      )}
 
       <div className="mt-4">
         <PathCard path={data.path} tier={t} ogOpen={data.ogOpen} />
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
-        <Card title="Kudos" icon={<Heart className="size-4" weight="bold" />} hint={`${data.kudos.per} kudos a week, +${data.kudos.gems} gems each, for people in your league`} tier={t} className="lg:col-span-2">
+        <Card title="Kudos" icon={<Heart className="size-4" weight="bold" />} hint={`${data.kudos.per} kudos a week, +${data.kudos.gems} gems each, for anyone on Docket`} tier={t} className="lg:col-span-2">
           <div className="mb-3 flex items-center gap-1.5">
             {Array.from({ length: data.kudos.per }, (_, i) => (
               <span key={i} className={cn("size-3 rounded-full transition-colors", i < data.kudos.left ? cn(look.dot, "shadow-[0_0_8px_currentColor]") : "bg-overlay-hover-strong")} />
@@ -493,28 +668,22 @@ export function GuideHub({ embedded = false }: { embedded?: boolean }) {
               </button>
             ))}
           </div>
-          {data.kudos.group.length === 0 ? (
-            <p className="text-[14px] text-foreground-muted">You&apos;re not in a league group yet. Open Rewards, then League.</p>
-          ) : (
-            <ul className="grid gap-1.5 sm:grid-cols-2">
-              {data.kudos.group.slice(0, 40).map((m) => {
-                const sent = data.kudos.given.includes(m.userId);
-                return (
-                  <li key={m.userId} className="flex items-center gap-3 rounded-[14px] bg-overlay-hover px-3 py-2">
-                    <span className="flex size-8 items-center justify-center rounded-full bg-surface text-[12px] font-semibold text-foreground-muted">{m.name.slice(0, 1)}</span>
-                    <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-foreground">{m.name}</span>
-                    <button
-                      disabled={sent || data.kudos.left === 0 || busy === m.userId}
-                      onClick={(e) => void run(m.userId, { action: "kudos", to: m.userId, message: msg }, `Kudos sent to ${m.name}`, { el: e.currentTarget, id: "fx-petals" })}
-                      className={cn("h-8 rounded-full px-3 text-[13px] font-semibold", sent ? "bg-success-soft text-success" : "bg-foreground text-background transition-[opacity,scale] hover:opacity-90 active:scale-[0.97] disabled:bg-overlay-hover-strong disabled:text-foreground-muted")}
-                    >
-                      {sent ? "Sent" : "Give"}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
+          <PeoplePicker
+            suggestions={data.kudos.group}
+            empty="Search for anyone on Docket by name."
+            action={(m) => {
+              const sent = data.kudos.given.includes(m.userId);
+              return (
+                <button
+                  disabled={sent || data.kudos.left === 0 || busy === m.userId}
+                  onClick={(e) => void run(m.userId, { action: "kudos", to: m.userId, message: msg }, `Kudos sent to ${m.name}`, { el: e.currentTarget, id: "fx-petals" })}
+                  className={cn("h-8 shrink-0 rounded-full px-3 text-[13px] font-semibold", sent ? "bg-success-soft text-success" : "bg-foreground text-background transition-[opacity,scale] hover:opacity-90 active:scale-[0.97] disabled:bg-overlay-hover-strong disabled:text-foreground-muted")}
+                >
+                  {sent ? "Sent" : "Give"}
+                </button>
+              );
+            }}
+          />
         </Card>
 
         <Card title="Nominate for Rising" icon={<Star className="size-4" weight="bold" />} hint={data.nominate.per ? `${plural(data.nominate.per, "nomination")} a month. Rishaan sees every one.` : "Spot someone off to a strong start"} tier={t}>
@@ -534,8 +703,6 @@ export function GuideHub({ embedded = false }: { embedded?: boolean }) {
               )}
               {data.nominate.left === 0 ? (
                 <p className="text-[14px] text-foreground-muted">You&apos;ve used this month&apos;s {data.nominate.per === 1 ? "nomination" : "nominations"}. More next month.</p>
-              ) : data.nominate.group.length === 0 ? (
-                <p className="text-[14px] text-foreground-muted">Nobody in your league to nominate yet.</p>
               ) : (
                 <>
                   <div className="mb-3 flex flex-wrap gap-1.5">
@@ -545,21 +712,52 @@ export function GuideHub({ embedded = false }: { embedded?: boolean }) {
                       </button>
                     ))}
                   </div>
-                  <ul className="flex max-h-56 flex-col gap-1.5 overflow-y-auto">
-                    {data.nominate.group.slice(0, 30).map((m) => (
-                      <li key={m.userId} className="flex items-center gap-3 rounded-[14px] bg-overlay-hover px-3 py-2">
-                        <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-foreground">{m.name}</span>
-                        <button
-                          disabled={busy === `n-${m.userId}`}
-                          onClick={() => void run(`n-${m.userId}`, { action: "nominate", to: m.userId, reason }, `${m.name} is nominated`)}
-                          className="h-8 rounded-full bg-foreground px-3 text-[13px] font-semibold text-background transition-[opacity,scale] hover:opacity-90 active:scale-[0.97] disabled:opacity-50"
-                        >
-                          Nominate
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
+                  <PeoplePicker
+                    suggestions={data.nominate.group}
+                    filter={(p) => !p.guide && !data.nominate.given.some((n) => n.id === p.userId)}
+                    empty="Search for a classmate who deserves it."
+                    action={(m) => (
+                      <button
+                        disabled={busy === `n-${m.userId}`}
+                        onClick={() => void run(`n-${m.userId}`, { action: "nominate", to: m.userId, reason }, `${m.name} is nominated`)}
+                        className="h-8 shrink-0 rounded-full bg-foreground px-3 text-[13px] font-semibold text-background transition-[opacity,scale] hover:opacity-90 active:scale-[0.97] disabled:opacity-50"
+                      >
+                        Nominate
+                      </button>
+                    )}
+                  />
                 </>
+              )}
+            </>
+          )}
+        </Card>
+
+        <Card title="Gift a streak freeze" icon={<Gift className="size-4" weight="bold" />} hint={data.gifts.per ? `${data.gifts.left} of ${data.gifts.per} left this month. Save someone's streak.` : "Save someone's streak"} tier={t} className="lg:col-span-2">
+          {!data.gifts.per ? (
+            <Locked>Gifting streak freezes unlocks when you become a Docket Guide.</Locked>
+          ) : (
+            <>
+              {data.gifts.given.length > 0 && (
+                <p className="mb-3 flex items-center gap-2 text-[13px] text-foreground-muted">
+                  <Crystal className="size-4 shrink-0" /> This month you saved {data.gifts.given.join(", ")}
+                </p>
+              )}
+              {data.gifts.left === 0 ? (
+                <p className="text-[14px] text-foreground-muted">You&apos;ve given every gift this month. More on the 1st.</p>
+              ) : (
+                <PeoplePicker
+                  suggestions={data.kudos.group}
+                  empty="Search for anyone on Docket by name."
+                  action={(m) => (
+                    <button
+                      disabled={busy === `g-${m.userId}`}
+                      onClick={(e) => void run(`g-${m.userId}`, { action: "gift", to: m.userId }, `${m.name} got a streak freeze from you`, { el: e.currentTarget, id: "fx-petals" })}
+                      className="h-8 shrink-0 rounded-full bg-foreground px-3 text-[13px] font-semibold text-background transition-[opacity,scale] hover:opacity-90 active:scale-[0.97] disabled:opacity-50"
+                    >
+                      Gift
+                    </button>
+                  )}
+                />
               )}
             </>
           )}
@@ -657,13 +855,13 @@ export function GuideHub({ embedded = false }: { embedded?: boolean }) {
         </Card>
 
         <Card title="Milestones" icon={<Crown className="size-4" weight="bold" />} hint={`${data.milestones.filter((m) => m.have >= m.need).length} of ${data.milestones.length} earned`} tier={t} className="lg:col-span-2">
-          <ul className="grid grid-cols-3 gap-x-2 gap-y-4 sm:grid-cols-4 lg:grid-cols-7">
+          <ul className="grid grid-cols-3 gap-x-2 gap-y-4 sm:grid-cols-5 lg:grid-cols-9">
             {data.milestones.map((m) => {
               const earned = m.have >= m.need;
               return (
                 <li key={m.id} className="flex flex-col items-center gap-1.5 text-center" title={m.desc}>
                   <Medal id={m.id} tier={m.tier} earned={earned} progress={m.have / m.need} size={52}>
-                    {m.id.startsWith("kudos") ? <Heart className="size-5" weight="bold" /> : m.id.startsWith("idea") ? <Lightbulb className="size-5" weight="bold" /> : m.id.startsWith("fixed") ? <Check className="size-5" weight="bold" /> : m.id.startsWith("chest") ? <Gem className="size-5" /> : m.id.startsWith("nominate") ? <Star className="size-5" weight="bold" /> : <Crown className="size-5" weight="bold" />}
+                    {m.id.startsWith("kudos") ? <Heart className="size-5" weight="bold" /> : m.id.startsWith("idea") ? <Lightbulb className="size-5" weight="bold" /> : m.id.startsWith("fixed") ? <Check className="size-5" weight="bold" /> : m.id.startsWith("chest") ? <Gem className="size-5" /> : m.id.startsWith("nominate") ? <Star className="size-5" weight="bold" /> : m.id.startsWith("gift") ? <Gift className="size-5" weight="bold" /> : m.id.startsWith("streak") ? <Zap className="size-5" weight="bold" /> : <Crown className="size-5" weight="bold" />}
                   </Medal>
                   <span className={cn("text-[12px] font-semibold leading-tight", earned ? "text-foreground" : "text-foreground-muted")}>{m.name}</span>
                   {!earned && <span className="text-[11px] tabular-nums text-foreground-subtle">{Math.min(m.have, m.need)}/{m.need}</span>}

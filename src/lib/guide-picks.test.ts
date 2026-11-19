@@ -15,7 +15,7 @@ describe("guidePicks", () => {
     expect(guidePicks([u({ joined: ago(60), days: 50, recent: 10 })], 0, now).rising).toEqual([]);
   });
   it("recommends regulars and ready Rising Guides for Guide", () => {
-    const r = guidePicks([u({ id: "reg", joined: ago(40), days: 20, recent: 6 }), u({ id: "ris", joined: ago(25), days: 15, recent: 9, tier: "rising" }), u({ id: "g", joined: ago(40), days: 30, recent: 9, tier: "guide" })], 0, now);
+    const r = guidePicks([u({ id: "reg", joined: ago(40), days: 25, recent: 9, invites: 1 }), u({ id: "ris", joined: ago(30), days: 22, recent: 10, tier: "rising", invites: 1 }), u({ id: "nofriend", joined: ago(40), days: 25, recent: 9 }), u({ id: "g", joined: ago(40), days: 30, recent: 9, tier: "guide" })], 0, now);
     expect(r.guide.map((p) => p.id).sort()).toEqual(["reg", "ris"]);
     expect(r.guide.find((p) => p.id === "ris")!.reason).toMatch(/ready to move up/);
   });
@@ -25,7 +25,7 @@ describe("guidePicks", () => {
     expect(r.guide.map((p) => p.id)).toEqual(["big"]);
   });
   it("only recommends current Guides for OG, and counts open seats", () => {
-    const r = guidePicks([u({ id: "g", joined: ago(90), days: 70, recent: 12, tier: "guide" }), u({ id: "n", joined: ago(90), days: 70, recent: 12 })], 2, now);
+    const r = guidePicks([u({ id: "g", joined: ago(90), days: 70, recent: 12, tier: "guide", invites: 3, chests: 9 }), u({ id: "g2", joined: ago(90), days: 70, recent: 12, tier: "guide", invites: 3, chests: 2 }), u({ id: "n", joined: ago(90), days: 70, recent: 12 })], 2, now);
     expect(r.og.map((p) => p.id)).toEqual(["g"]);
     expect(r.ogOpen).toBe(1);
     expect(guidePicks([], 5, now).ogOpen).toBe(0);

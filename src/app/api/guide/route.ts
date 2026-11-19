@@ -9,7 +9,12 @@ import {
   KUDOS_MESSAGES,
   NOMINATION_REASONS,
   OG_SEATS,
+  SEASON_CHESTS,
+  STREAK_STEPS,
   TIERS,
+  seasonAt,
+  standingFor,
+  streakBoost,
   asTier,
   guideFromJson,
   guideTierFromJson,
@@ -24,12 +29,29 @@ import {
   writePoll,
   type GuideData,
 } from "@/lib/guide";
-import { grantGems } from "@/lib/rewards/server";
+import { grantFreezes, grantGems, grantItem } from "@/lib/rewards/server";
+import { referralFromJson } from "@/lib/referral";
 import { groupFor } from "@/lib/rewards/league";
 import { displayName } from "@/lib/rewards/league-rules";
 import { hasPush, sendPush } from "@/lib/push";
 
 const DAY = 86_400_000;
+const WEEK = 7 * DAY;
+
+/** Whole weeks between two ISO week keys (Mondays). */
+const weeksBetween = (from: string, to: string) => Math.round((new Date(to).getTime() - new Date(from).getTime()) / WEEK);
+
+/** The chest streak as it stands: the run they'd extend by opening this
+ * week's chest, and how many weeks since the last one. */
+function streakNow(g: GuideData, week: string) {
+  const last = g.chest?.week;
+  const gap = last ? weeksBetween(last, week) : weeksBetween(isoWeekOf(g.tierSince ?? g.since), week) + 1;
+  const current = last && gap <= 1 ? (g.chestStreak ?? 1) : 0;
+  const claimed = last === week;
+  const next = claimed ? current : current + 1;
+  return { current, next, claimed, gap: claimed ? 0 : Math.max(0, gap) };
+}
+const isoWeekOf = (iso: string) => isoWeek(new Date(iso));
 
 async function guideUser() {
   const user = await requireUser();
@@ -75,7 +97,7 @@ export async function GET() {
       prisma.bugReport.findMany({ where: { userId: user.id, message: { startsWith: "[Guide]" } }, orderBy: { createdAt: "desc" }, select: { id: true, message: true, createdAt: true, resolvedAt: true } }),
       prisma.user.findMany({ where: { workspaceEmoji: { contains: '"guide"' } }, select: { id: true, email: true, workspaceEmoji: true } }),
     ]);
-    const others = (group?.members ?? []).filter((m) => m.userId !== user.id);
+    const others = (group?.members ?? []).filter((m) => m.userId !== user.id).map((m) => ({ userId: m.userId, name: m.name }));
     const guideIds = new Set(guides.filter((u) => guideTierFromJson(u.workspaceEmoji)).map((u) => u.id));
     // Member number: the order people became Guides.
     const order = guides
@@ -89,7 +111,14 @@ export async function GET() {
     const weeksAsGuide = Math.floor((Date.now() - new Date(g.since).getTime()) / (7 * DAY));
     const myVote = poll ? (poll.votes[user.id] ?? null) : null;
     const tally = poll ? poll.options.map((_, i) => Object.values(poll.votes).filter((v) => v === i).length) : [];
-    const names = new Map(others.map((m) => [m.userId, m.name]));
+    const named = nominated.filter((n) => !others.some((m) => m.userId === n.id)).map((n) => n.id);
+    const giftedTo = g.gifts?.month === month ? g.gifts.to : [];
+    const extra = await prisma.user.findMany({ where: { id: { in: [...new Set([...named, ...giftedTo])] } }, select: { id: true, name: true } });
+    const names = new Map([...others.map((m) => [m.userId, m.name] as const), ...extra.map((u) => [u.id, displayName(u.name)] as const)]);
+    const st = streakNow(g, week);
+    const boost = streakBoost(st.next);
+    const season = seasonAt();
+    const seasonChests = season && g.season?.key === season.key ? g.season.chests : 0;
 
     return NextResponse.json({
       tier,
@@ -101,9 +130,13 @@ export async function GET() {
       canVote: powers.vote,
       week,
       stipend: { claimed: g.stipendWeek === week, amount: powers.stipend },
-      chest: { claimed: g.chest?.week === week, amount: powers.chest, ready: a.done },
+      chest: { claimed: st.claimed, amount: Math.round(powers.chest * boost), base: powers.chest, ready: a.done },
+      streak: { current: st.current, next: st.next, boost, best: g.bestStreak ?? 0, steps: STREAK_STEPS },
+      standing: { level: standingFor(st.gap), weeks: st.gap },
+      season: season ? { name: season.name, item: season.item, ends: season.ends, chests: Math.min(seasonChests, SEASON_CHESTS), need: SEASON_CHESTS } : null,
+      gifts: { per: powers.gifts, left: Math.max(0, powers.gifts - giftedTo.length), given: giftedTo.map((id) => names.get(id) ?? "A classmate"), total: g.gifted ?? 0 },
       missions: a.missions,
-      path: pathFor(tier, { age: a.age, days: a.days, recent: a.recent }),
+      path: pathFor(tier, { age: a.age, days: a.days, recent: a.recent, invites: referralFromJson(user.workspaceEmoji).paid ?? 0, chests: g.chests ?? 0 }),
       ogOpen: Math.max(0, OG_SEATS - ogTaken),
       kudos: { left: Math.max(0, powers.kudos - given.length), per: powers.kudos, gems: powers.kudosGems, given, total: g.kudosGiven ?? 0, messages: KUDOS_MESSAGES, group: others },
       nominate: {
@@ -117,7 +150,7 @@ export async function GET() {
       ideas: ideaRows.length,
       ideaList: ideaRows.slice(0, 5).map((r) => ({ id: r.id, text: r.message.replace(/^\[Guide\]\s*(\[Idea\]\s*)?/, ""), at: r.createdAt, fixed: !!r.resolvedAt })),
       stats: { days: a.days, kudosGiven: g.kudosGiven ?? 0, ideas: ideaRows.length, fixed, weeksAsGuide, chests: g.chests ?? 0, nominated: g.nominatedTotal ?? 0 },
-      milestones: milestonesFor({ kudosGiven: g.kudosGiven ?? 0, ideas: ideaRows.length, fixed, chests: g.chests ?? 0, weeksAsGuide, nominated: g.nominatedTotal ?? 0 }),
+      milestones: milestonesFor({ kudosGiven: g.kudosGiven ?? 0, ideas: ideaRows.length, fixed, chests: g.chests ?? 0, weeksAsGuide, nominated: g.nominatedTotal ?? 0, bestStreak: g.bestStreak ?? 0, gifted: g.gifted ?? 0 }),
       poll: poll ? { id: poll.id, question: poll.question, options: poll.options, open: poll.open, myVote, tally: myVote !== null || !poll.open ? tally : null, voters: Object.keys(poll.votes).length } : null,
     });
   } catch (err) {
@@ -133,15 +166,16 @@ const schema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("nominate"), to: z.string().min(1).max(40), reason: z.number().int().min(0).max(NOMINATION_REASONS.length - 1) }),
   z.object({ action: z.literal("shout"), text: z.string().max(200) }),
   z.object({ action: z.literal("vote"), option: z.number().int().min(0).max(9) }),
+  z.object({ action: z.literal("gift"), to: z.string().min(1).max(40) }),
 ]);
 
-/** Someone in your league you can act on (not you, a real active account). */
-async function leagueTarget(userId: string, to: string): Promise<string | null> {
+/** Anyone on Docket you can act on: not you, a real active student. */
+async function canPick(userId: string, to: string): Promise<string | null> {
   if (to === userId) return "That's you";
-  const group = await groupFor(userId);
-  if (!group?.members.some((m) => m.userId === to)) return "They need to be in your league";
-  const target = await prisma.user.findUnique({ where: { id: to }, select: { isActive: true, passwordHash: true } });
-  if (!target?.isActive || target.passwordHash.startsWith("workspace:")) return "Can't pick that account";
+  const t = await prisma.user.findUnique({ where: { id: to }, select: { isActive: true, passwordHash: true, workspaceGroupId: true } });
+  if (!t?.isActive || t.passwordHash.startsWith("workspace:")) return "Can't pick that account";
+  const me = await prisma.user.findUnique({ where: { id: userId }, select: { workspaceGroupId: true } });
+  if (me?.workspaceGroupId && me.workspaceGroupId === t.workspaceGroupId) return "That's your own account";
   return null;
 }
 
@@ -174,18 +208,26 @@ export async function POST(request: Request) {
       const a = await activity(user, g);
       if (!a.done) return jsonError("Finish all 3 missions first", 409);
       let ok = false;
+      let gems = powers.chest;
+      let seasonItem: string | null = null;
+      const season = seasonAt();
       await updateGuide(user.id, (x) => {
         if (x.chest?.week === week) return x;
         ok = true;
-        return { ...x, chest: { week }, chests: (x.chests ?? 0) + 1 };
+        const streak = streakNow(x, week).next;
+        gems = Math.round(powers.chest * streakBoost(streak));
+        const sc = season ? (x.season?.key === season.key ? x.season.chests : 0) + 1 : 0;
+        if (season && sc === SEASON_CHESTS) seasonItem = season.item;
+        return { ...x, chest: { week }, chests: (x.chests ?? 0) + 1, chestStreak: streak, bestStreak: Math.max(x.bestStreak ?? 0, streak), ...(season ? { season: { key: season.key, chests: sc } } : {}) };
       });
       if (!ok) return jsonError("Already opened this week", 409);
-      await grantGems(user.id, powers.chest);
-      return NextResponse.json({ ok: true, gems: powers.chest });
+      await grantGems(user.id, gems);
+      if (seasonItem) await grantItem(user.id, seasonItem);
+      return NextResponse.json({ ok: true, gems, seasonItem });
     }
 
     if (body.action === "kudos") {
-      const problem = await leagueTarget(user.id, body.to);
+      const problem = await canPick(user.id, body.to);
       if (problem) return jsonError(problem, 422);
       let err: string | null = null;
       await updateGuide(user.id, (x) => {
@@ -206,7 +248,7 @@ export async function POST(request: Request) {
 
     if (body.action === "nominate") {
       if (!powers.nominations) return jsonError("Nominations unlock when you become a Docket Guide", 403);
-      const problem = await leagueTarget(user.id, body.to);
+      const problem = await canPick(user.id, body.to);
       if (problem) return jsonError(problem, 422);
       const target = await prisma.user.findUnique({ where: { id: body.to }, select: { workspaceEmoji: true } });
       if (guideTierFromJson(target?.workspaceEmoji)) return jsonError("They're already a Guide", 409);
@@ -220,6 +262,26 @@ export async function POST(request: Request) {
         return { ...x, nominations: { month, to: [...list, { id: body.to, reason: body.reason, at: new Date().toISOString() }] }, nominatedTotal: (x.nominatedTotal ?? 0) + 1 };
       });
       if (err) return jsonError(err, 409);
+      return NextResponse.json({ ok: true });
+    }
+
+    if (body.action === "gift") {
+      if (!powers.gifts) return jsonError("Gifting freezes unlocks when you become a Docket Guide", 403);
+      const problem = await canPick(user.id, body.to);
+      if (problem) return jsonError(problem, 422);
+      const month = monthKey();
+      const left = (x: GuideData) => powers.gifts - (x.gifts?.month === month ? x.gifts.to.length : 0);
+      if (left(g) <= 0) return jsonError("No gifts left this month", 409);
+      const n = await grantFreezes(body.to, 1);
+      if (!n) return jsonError("Their streak freezes are already full", 409);
+      await updateGuide(user.id, (x) => {
+        const to = x.gifts?.month === month ? x.gifts.to : [];
+        return { ...x, gifts: { month, to: [...to, body.to] }, gifted: (x.gifted ?? 0) + 1 };
+      });
+      const from = displayName(user.name);
+      const text = "A streak freeze, so one missed day won't break your streak.";
+      await prisma.adminNotification.create({ data: { userId: body.to, batchId: `gift:${user.id}:${month}:${body.to}:${Date.now()}`, title: `${from}, ${tier === "og" ? "an" : "a"} ${powers.name}, sent you a gift`, body: text } });
+      if (await hasPush(body.to)) await sendPush(body.to, { title: `A gift from ${from}`, body: text, url: "/rewards", tag: `gift-${user.id}` });
       return NextResponse.json({ ok: true });
     }
 
