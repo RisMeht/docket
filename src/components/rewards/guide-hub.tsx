@@ -365,7 +365,7 @@ function NotAGuide({ embedded }: { embedded: boolean }) {
           <div className="relative mx-auto mt-6 grid max-w-[520px] grid-cols-3 divide-x divide-border rounded-[18px] bg-overlay-hover py-3">
             <div className="px-2">
               <p className="text-[22px] font-semibold tabular-nums text-foreground">{guides}</p>
-              <p className="text-[12px] text-foreground-muted">{guides === 1 ? "Guide" : "Guides"} ever picked</p>
+              <p className="text-[12px] text-foreground-muted">{guides === 1 ? "Guide" : "Guides"} right now</p>
             </div>
             <div className="px-2">
               <p className="text-[22px] font-semibold tabular-nums text-foreground">{oneIn ? `1 in ${oneIn}` : "Rare"}</p>
