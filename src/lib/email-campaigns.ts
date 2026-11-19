@@ -157,6 +157,13 @@ async function dayAhead(user: Recipient, appUrl: string, requireContent: boolean
       eyebrow: now.toFormat("EEEE, MMM d"),
       title: total ? (dueToday.length ? "Due today" : "Coming up") : "All clear",
       subtitle,
+      hero: total
+        ? stats([
+            { value: dueToday.length, label: "Due today" },
+            { value: tomorrow.length + week.length, label: "Rest of week" },
+            { value: missing.length, label: "Missing", color: RED },
+          ])
+        : undefined,
       body,
       appUrl,
       ...frame(user, "You're getting this because daily emails are on in Docket."),
@@ -186,19 +193,19 @@ async function weekly(user: Recipient, appUrl: string) {
   const subject = next.length ? `Your week: ${plural(next.length, "thing")} due${busiest && busiest[1] > 1 ? `, most on ${busiest[0]}` : ""}` : "Your week: nothing due yet";
   const first = esc(firstName(user.name));
   const subtitle = done.length ? `You finished ${plural(done.length, "thing")} last week, ${first}. Here's the week ahead.` : `Hi ${first}, here's the week ahead.`;
+  const hero = stats([
+    { value: next.length, label: "Due this week" },
+    { value: done.length, label: "Done last week" },
+    { value: missing.length, label: "Missing", color: RED },
+  ]);
   const body =
-    stats([
-      { value: next.length, label: "Due this week" },
-      { value: done.length, label: "Done last week" },
-      { value: missing.length, label: "Missing", color: RED },
-    ]) +
     (busiest && busiest[1] > 1 ? callout(`<b>${busiest[0]}</b> is your busiest day, with ${busiest[1]} things due. Starting one early helps.`) : "") +
     itemList("This week", next.slice(0, 10).map((a) => toItem(a, tz)), undefined, next.length) +
     itemList("Missing", missing.slice(0, 5).map((a) => toItem(a, tz, { label: "Missing", color: RED })), undefined, missing.length) +
     button("Plan your week", `${appUrl}/upcoming`);
   return {
     subject,
-    html: shell({ preheader: subtitle.replace(/<[^>]+>/g, ""), eyebrow: `Week of ${now.startOf("week").toFormat("MMM d")}`, title: "Your week", subtitle, body, appUrl, ...frame(user, "You're getting this because the Sunday summary is on in Docket.") }),
+    html: shell({ preheader: subtitle.replace(/<[^>]+>/g, ""), eyebrow: `Week of ${now.startOf("week").toFormat("MMM d")}`, title: "Your week", subtitle, hero, body, appUrl, ...frame(user, "You're getting this because the Sunday summary is on in Docket.") }),
   };
 }
 
@@ -208,14 +215,10 @@ async function winback(user: Recipient, appUrl: string, f: TemplateFields) {
   const missing = all.filter((a) => a.status === "missing").length;
   const subject = f.subject || (upcoming ? `${plural(upcoming, "assignment")} coming up in Canvas` : "Your Canvas classes, all in one place");
   const body =
-    p(`Hi ${esc(firstName(user.name))}, Docket has kept syncing your classes while you were away. Here's where things stand:`) +
-    stats([
-      { value: upcoming, label: "Coming up" },
-      { value: missing, label: "Missing", color: RED },
-    ]) +
+    p(`Hi ${esc(firstName(user.name))}, Docket has kept syncing your classes while you were away, so everything is ready when you are.`) +
     (f.message ? textToHtml(f.message) : p("One look is usually enough to know what to do next.")) +
     button(f.ctaLabel || "Open Docket", f.ctaUrl || `${appUrl}/today`);
-  return { subject, html: shell({ preheader: `${plural(upcoming, "thing")} coming up, ${missing} missing`, title: "Here's where you stand", body, appUrl, ...frame(user, "You're getting this because you have a Docket account.") }) };
+  return { subject, html: shell({ preheader: `${plural(upcoming, "thing")} coming up, ${missing} missing`, title: "Here's where you stand", hero: stats([{ value: upcoming, label: "Coming up" }, { value: missing, label: "Missing", color: RED }]), body, appUrl, ...frame(user, "You're getting this because you have a Docket account.") }) };
 }
 
 function whatsNew(user: Recipient, appUrl: string, f: TemplateFields) {

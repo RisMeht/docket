@@ -44,6 +44,20 @@ export function unsubscribeUrl(userId: string): string {
   return `${APP_URL}/api/email/unsubscribe?u=${encodeURIComponent(userId)}&t=${unsubscribeToken(userId)}`;
 }
 
+/**
+ * School filters (Nueva's Gmail among them) learned to flag any email that
+ * links to docketplanner.me. Tested Nov 2026: the same plain note landed in
+ * the inbox with no link or a rishaan.app link, and in spam with a
+ * docketplanner.me link, whichever service sent it. So links and mentions
+ * in the body can go through EMAIL_LINK_HOST instead (a clean domain that
+ * redirects to Docket, see src/proxy.ts). Headers keep the real address.
+ */
+export function viaLinkHost(html: string): string {
+  const host = process.env.EMAIL_LINK_HOST?.trim();
+  if (!host) return html;
+  return html.replace(/(https?:\/\/)?(test\.)?docketplanner\.me/g, (_m, scheme: string | undefined) => `${scheme ? "https://" : ""}${host}`);
+}
+
 /** Gmail and Yahoo expect automated mail to support RFC 8058 one-click
  * unsubscribe. Account mail (verify, reset) is mail someone just asked
  * for, so it carries none: an unsubscribe link on a password reset is odd
@@ -58,7 +72,8 @@ function message(to: string, subject: string, html: string, kind: MailKind, user
       headers["List-Unsubscribe"] = `<mailto:${REPLY_TO}?subject=Unsubscribe>`;
     }
   }
-  return { from: FROM, to, subject, html, text: htmlToText(html), headers, replyTo: REPLY_TO, kind };
+  const body = viaLinkHost(html);
+  return { from: FROM, to, subject, html: body, text: htmlToText(body), headers, replyTo: REPLY_TO, kind };
 }
 
 export function isEmailConfigured(): boolean {

@@ -149,12 +149,12 @@ export function familyDigest(snap: FamilySnapshot, pageUrl: string, appUrl: stri
     `<tr><td style="border-top:1px solid ${LINE};padding:11px 0;"><div style="font-size:15px;line-height:1.35;font-weight:600;color:${INK};">${esc(l)}</div>${sub ? `<div style="margin-top:2px;font-size:13px;color:${MUTED};">${esc(sub)}</div>` : ""}</td><td align="right" style="border-top:1px solid ${LINE};padding:11px 0 11px 12px;font-size:14px;white-space:nowrap;color:${bad ? RED : BODY};">${esc(r)}</td></tr>`;
   const section = (title: string, rows: string[], empty: string) =>
     `<p style="margin:8px 0 8px;font-size:14px;font-weight:650;color:${INK};">${esc(title)}</p>${rows.length ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 20px;">${rows.join("")}</table>` : `<p style="margin:0 0 20px;font-size:14px;color:${MUTED};">${esc(empty)}</p>`}`;
+  const hero = stats([
+    { value: snap.upcoming.length, label: "Due this week" },
+    { value: snap.missing.length, label: "Missing", color: RED },
+    { value: snap.graded.length, label: "Graded lately" },
+  ]);
   const body = [
-    stats([
-      { value: snap.upcoming.length, label: "Due this week" },
-      { value: snap.missing.length, label: "Missing", color: RED },
-      { value: snap.graded.length, label: "Graded lately" },
-    ]),
     section("Grades", snap.courses.map((c) => row(c.code ?? c.name, c.code ? c.name : null, c.grade ? `${c.grade}${c.score != null ? ` · ${c.score.toFixed(1)}%` : ""}` : c.score != null ? `${c.score.toFixed(1)}%` : "No grade yet")), "No classes yet."),
     section("Missing", snap.missing.map((a) => row(a.name, a.course, a.dueAt ? `Was due ${fmt(a.dueAt)}` : "Missing", true)), "Nothing missing."),
     section("Due this week", snap.upcoming.map((a) => row(a.name, a.course, fmt(a.dueAt))), "Nothing due this week."),
@@ -167,6 +167,7 @@ export function familyDigest(snap: FamilySnapshot, pageUrl: string, appUrl: stri
       preheader: `${snap.missing.length} missing, ${snap.upcoming.length} due this week`,
       title: `${first}'s week`,
       subtitle: `Grades and due dates from Canvas, as of this morning.`,
+      hero,
       body,
       appUrl,
       why: `You're getting this because ${first} shared their Docket with you. They can turn it off in Docket.`,

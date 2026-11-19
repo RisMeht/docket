@@ -93,6 +93,14 @@ async function sharedViewerBlocked(request: NextRequest): Promise<boolean> {
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
 
+  // The clean domain email links go through (EMAIL_LINK_HOST): send people
+  // on to the real Docket, keeping the path. 308 keeps POSTs as POSTs.
+  const linkHost = process.env.EMAIL_LINK_HOST?.trim();
+  if (linkHost && request.headers.get("host") === linkHost) {
+    const target = process.env.VERCEL_ENV === "production" ? CANONICAL_HOST : TEST_HOST;
+    return NextResponse.redirect(`https://${target}${pathname}${search}`, 308);
+  }
+
   // API routes do their own auth; the proxy only enforces that shared
   // workspaces stay read-only.
   if (pathname.startsWith("/api/")) {
