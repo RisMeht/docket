@@ -3,9 +3,13 @@ import { siteUrl } from "@/lib/site-url";
 import { shell, p, button, small, esc } from "@/lib/email-templates";
 import { activeProvider, deliver, pacing, PROVIDER_NAMES, type MailKind } from "@/lib/email-transport";
 
-/** A real, monitored address reads better to filters than "noreply" and
- * lets students write back. With SMTP the login is the natural sender. */
-const FROM = process.env.EMAIL_FROM ?? (process.env.SMTP_USER ? `Docket <${process.env.SMTP_USER}>` : "Docket <onboarding@resend.dev>");
+/** A real, monitored address reads better to filters than "noreply".
+ * Gmail SMTP only sends as its own login, so that always wins there;
+ * otherwise EMAIL_FROM. */
+function fromAddress(): string {
+  if (activeProvider() === "smtp" && process.env.SMTP_USER && !process.env.EMAIL_FROM?.includes(process.env.SMTP_USER)) return `Docket <${process.env.SMTP_USER}>`;
+  return process.env.EMAIL_FROM ?? "Docket <onboarding@resend.dev>";
+}
 const REPLY_TO = process.env.EMAIL_REPLY_TO || undefined;
 const APP_URL = siteUrl();
 
@@ -73,7 +77,7 @@ function message(to: string, subject: string, html: string, kind: MailKind, user
     }
   }
   const body = viaLinkHost(html);
-  return { from: FROM, to, subject, html: body, text: htmlToText(body), headers, replyTo: REPLY_TO, kind };
+  return { from: fromAddress(), to, subject, html: body, text: htmlToText(body), headers, replyTo: REPLY_TO, kind };
 }
 
 export function isEmailConfigured(): boolean {
