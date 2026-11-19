@@ -131,7 +131,7 @@ function Ladder({ data, initials }: { data: Data; initials: string }) {
     <section className="glass relative overflow-hidden rounded-[var(--radius-xl)] p-5 sm:p-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-[18px] font-semibold tracking-tight text-foreground">The Ambassador ladder</h2>
+          <h2 className="text-[18px] font-bold tracking-[-0.02em] text-foreground">The Ambassador ladder</h2>
           <p className="text-[14px] text-foreground-muted">
             {!next ? "You've climbed the whole ladder. Hall of Fame, for good." : data.paid === 0 ? "Your first friend gets you the Recruiter title. Every step pays more." : `${plural(next.at - data.paid, "more friend")} to ${next.name}${next.role ? `, and the ${next.role} role` : ""}.`}
           </p>
@@ -285,81 +285,92 @@ export function InviteHub({ embedded = false }: { embedded?: boolean }) {
 
       {data.canClaim && <ClaimCode onDone={() => mutate()} />}
 
-      {/* Hero */}
-      <section className="glass relative overflow-hidden rounded-[var(--radius-xl)] p-6 sm:p-8">
-        <span aria-hidden className="pointer-events-none absolute -right-24 -top-28 size-80 rounded-full opacity-50 blur-3xl" style={{ background: "radial-gradient(circle, var(--accent), transparent 65%)" }} />
-        {data.campaign && (
-          <div className="relative mb-5 flex flex-wrap items-center gap-2 rounded-[16px] px-4 py-3 text-white" style={{ background: "linear-gradient(120deg, #e11d48, #f59e0b)" }}>
-            <Zap className="size-4 shrink-0" weight="bold" />
-            <span className="text-[14px] font-semibold">{data.multiplier}x gems on every invite</span>
-            <span className="flex items-center gap-1 text-[13px] text-white/85">
-              <Clock className="size-3.5" /> until {DateTime.fromISO(data.campaign.endsAt).toFormat("ccc h:mm a")}
-            </span>
-          </div>
-        )}
-        <div className="relative grid gap-8 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
-          <div>
-            <h1 className="text-[30px] font-semibold leading-[1.08] tracking-tight text-foreground sm:text-[40px]">Bring your friends. You both win.</h1>
-            <p className="mt-3 max-w-[48ch] text-[15px] leading-snug text-foreground-muted">
-              Every friend who goes all in gets you <b className="text-foreground">{per} gems each</b>. Climb the ladder for bonuses, roles and prizes, and land on the Guide shortlist.
-            </p>
-            <div className="glass-field mt-6 flex items-center gap-2 rounded-[18px] p-2 pl-4">
-              <span className="min-w-0 flex-1 truncate font-mono text-[14px] text-foreground">{data.link.replace(/^https?:\/\//, "")}</span>
-              <button onClick={() => copy("link")} className="glass-tint flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-[14px] font-semibold text-accent-foreground">
+      {data.campaign && (
+        <div className="mb-4 flex flex-wrap items-center gap-2 rounded-[18px] px-4 py-3 text-white" style={{ background: "linear-gradient(120deg, #e11d48, #f59e0b)" }}>
+          <Zap className="size-4 shrink-0" weight="bold" />
+          <span className="text-[15px] font-bold">{data.multiplier}x gems on every invite</span>
+          <span className="flex items-center gap-1 text-[13px] text-white/85">
+            <Clock className="size-3.5" /> until {DateTime.fromISO(data.campaign.endsAt).toFormat("ccc h:mm a")}
+          </span>
+        </div>
+      )}
+
+      {/* Hero: your invite as a ticket */}
+      <section className="invite-ticket relative overflow-hidden rounded-[30px] text-white">
+        <div className="relative grid lg:grid-cols-[minmax(0,1.4fr)_auto]">
+          <div className="p-6 sm:p-8">
+            <p className="text-[12px] font-bold uppercase tracking-[0.12em] text-white/70">Your invite</p>
+            <h1 className="mt-2 text-[34px] font-black leading-[1.02] tracking-[-0.04em] sm:text-[44px]">Bring a friend.<br />You both get {per} gems.</h1>
+            <p className="mt-3 max-w-[46ch] text-[15px] leading-snug text-white/80">Every friend who goes all in pays you both, moves you up the Ambassador ladder, and counts toward this month&apos;s prizes.</p>
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+              <span className="rounded-[16px] bg-white/12 px-4 py-2 font-mono text-[28px] font-bold tracking-[0.18em] ring-1 ring-white/25">{data.code}</span>
+              <button onClick={() => copy("link")} className="flex h-12 items-center gap-2 rounded-full bg-white px-5 text-[15px] font-bold text-black transition-transform active:scale-[0.98]">
                 {copied === "link" ? <Check className="size-4" weight="bold" /> : <Copy className="size-4" />} {copied === "link" ? "Copied" : "Copy link"}
               </button>
-            </div>
-            <div className="mt-3 flex flex-wrap gap-2 text-[13px] font-semibold">
-              <button onClick={share} className="flex items-center gap-1.5 rounded-full bg-foreground px-4 py-2 text-background transition-opacity hover:opacity-90">
-                <Share className="size-3.5" /> Share
-              </button>
-              <a href={`sms:&body=${encodeURIComponent(message)}`} className="flex items-center gap-1.5 rounded-full bg-overlay-hover px-4 py-2 text-foreground hover:bg-overlay-hover-strong">
-                <MessageSquare className="size-3.5" /> Text
-              </a>
-              <a href={`mailto:?subject=${encodeURIComponent("Join me on Docket")}&body=${encodeURIComponent(message)}`} className="flex items-center gap-1.5 rounded-full bg-overlay-hover px-4 py-2 text-foreground hover:bg-overlay-hover-strong">
-                <Mail className="size-3.5" /> Email
-              </a>
-              <button onClick={() => copy("msg")} className="flex items-center gap-1.5 rounded-full bg-overlay-hover px-4 py-2 text-foreground hover:bg-overlay-hover-strong">
-                {copied === "msg" ? <Check className="size-3.5" weight="bold" /> : <Copy className="size-3.5" />} Copy a message
-              </button>
-              <button onClick={() => setQr((v) => !v)} className={cn("flex items-center gap-1.5 rounded-full px-4 py-2", qr ? "bg-accent-soft text-accent" : "bg-overlay-hover text-foreground hover:bg-overlay-hover-strong")}>
-                QR code
+              <button onClick={share} className="flex h-12 items-center gap-2 rounded-full bg-white/15 px-5 text-[15px] font-bold text-white ring-1 ring-white/25 hover:bg-white/20">
+                <Share className="size-4" /> Share
               </button>
             </div>
-            {qr && <div className="mt-4"><InviteQr link={data.link} /></div>}
+            <p className="mt-3 truncate font-mono text-[13px] text-white/60">{data.link.replace(/^https?:\/\//, "")}</p>
+            <div className="mt-4 flex flex-wrap gap-2 text-[13px] font-semibold">
+              <a href={`sms:&body=${encodeURIComponent(message)}`} className="flex items-center gap-1.5 rounded-full bg-black/25 px-3.5 py-2 hover:bg-black/35"><MessageSquare className="size-3.5" /> Text</a>
+              <a href={`mailto:?subject=${encodeURIComponent("Join me on Docket")}&body=${encodeURIComponent(message)}`} className="flex items-center gap-1.5 rounded-full bg-black/25 px-3.5 py-2 hover:bg-black/35"><Mail className="size-3.5" /> Email</a>
+              <button onClick={() => copy("msg")} className="flex items-center gap-1.5 rounded-full bg-black/25 px-3.5 py-2 hover:bg-black/35">{copied === "msg" ? <Check className="size-3.5" weight="bold" /> : <Copy className="size-3.5" />} Copy a message</button>
+              <button onClick={() => setQr((v) => !v)} className="flex items-center gap-1.5 rounded-full bg-black/25 px-3.5 py-2 hover:bg-black/35 lg:hidden">{qr ? "Hide QR code" : "QR code"}</button>
+            </div>
+            {qr && <div className="mt-4 lg:hidden"><InviteQr link={data.link} /></div>}
           </div>
-
-          <div className="flex flex-col gap-3">
-            <div className="flex items-center gap-3 rounded-[20px] bg-overlay-hover p-4">
-              {data.role ? <RoleBadge role={data.role.name} size={48} /> : <span className="grid size-12 place-items-center rounded-[30%] bg-surface text-foreground-subtle"><Users className="size-6" /></span>}
-              <div className="min-w-0">
-                <p className="text-[16px] font-semibold text-foreground">{data.role ? `Docket ${data.role.name}` : "Not an Ambassador yet"}</p>
-                <p className="text-[13px] leading-snug text-foreground-muted">{data.role ? "Thank you for growing Docket." : `Bring ${plural(Math.max(0, AMBASSADOR_AT - data.paid), "more friend")} to become one.`}</p>
-              </div>
-            </div>
-            <div className="grid grid-cols-3 gap-2 text-center">
-              {[
-                { n: data.paid, l: "All in" },
-                { n: data.earned, l: "Gems earned", gem: true },
-                { n: data.month.rank ? `#${data.month.rank}` : "-", l: "This month" },
-              ].map((s) => (
-                <div key={s.l} className="rounded-[18px] bg-overlay-hover px-2 py-3">
-                  <p className="flex items-center justify-center gap-1 text-[20px] font-semibold tabular-nums text-foreground">
-                    {s.gem && <Gem className="size-4" />}
-                    {typeof s.n === "number" ? s.n.toLocaleString() : s.n}
-                  </p>
-                  <p className="text-[12px] text-foreground-muted">{s.l}</p>
-                </div>
-              ))}
-            </div>
-            <ul className="flex flex-col gap-1.5 rounded-[20px] bg-overlay-hover p-4 text-[13px] text-foreground">
-              <li className="flex gap-2"><Check className="mt-0.5 size-3.5 shrink-0 text-success" weight="bold" /> Your friend gets {per} gems and the Plus one icon too</li>
-              <li className="flex gap-2"><Check className="mt-0.5 size-3.5 shrink-0 text-success" weight="bold" /> Top 3 inviters each month win {data.month.prizes.join(", ")} gems</li>
-              <li className="flex gap-2"><Check className="mt-0.5 size-3.5 shrink-0 text-success" weight="bold" /> 3 friends makes you an Ambassador, 5 puts you on the Guide shortlist</li>
-            </ul>
+          <div className="invite-stub hidden flex-col items-center justify-center gap-3 border-l border-dashed border-white/30 p-6 lg:flex">
+            <InviteQr link={data.link} />
+            <p className="max-w-[180px] text-center text-[12px] text-white/70">Show this in class. They scan, sign up, and they&apos;re yours.</p>
           </div>
         </div>
       </section>
+
+      {/* How it works, and where you stand */}
+      <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+        <section className="glass rounded-[var(--radius-xl)] p-5">
+          <h2 className="text-[18px] font-bold tracking-[-0.02em] text-foreground">How it works</h2>
+          <ol className="mt-4 grid gap-3 sm:grid-cols-3">
+            {[
+              { n: 1, t: "They join with your link", d: "Brand new accounts only. Your code works too if they sign up somewhere else." },
+              { n: 2, t: "They connect Canvas", d: "So Docket can actually help them." },
+              { n: 3, t: `They use it ${data.activeDays} days`, d: `Then you both get ${per} gems, and they get the Plus one icon.` },
+            ].map((x) => (
+              <li key={x.n} className="rounded-[18px] bg-overlay-hover p-4">
+                <span className="grid size-8 place-items-center rounded-full bg-accent text-[14px] font-black text-accent-foreground">{x.n}</span>
+                <p className="mt-3 text-[14px] font-semibold text-foreground">{x.t}</p>
+                <p className="mt-1 text-[12px] leading-snug text-foreground-muted">{x.d}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+        <section className="glass flex flex-col gap-3 rounded-[var(--radius-xl)] p-5">
+          <div className="flex items-center gap-3">
+            {data.role ? <RoleBadge role={data.role.name} size={48} /> : <span className="grid size-12 place-items-center rounded-[30%] bg-overlay-hover text-foreground-subtle"><Users className="size-6" /></span>}
+            <div className="min-w-0">
+              <p className="text-[16px] font-semibold text-foreground">{data.role ? `Docket ${data.role.name}` : "Not an Ambassador yet"}</p>
+              <p className="text-[13px] leading-snug text-foreground-muted">{data.role ? "Thank you for growing Docket." : `${plural(Math.max(0, AMBASSADOR_AT - data.paid), "more friend")} to become one. 5 puts you on the Guide shortlist.`}</p>
+            </div>
+          </div>
+          <div className="grid grid-cols-3 gap-2 text-center">
+            {[
+              { n: data.paid, l: "All in" },
+              { n: data.earned, l: "Gems earned", gem: true },
+              { n: data.month.rank ? `#${data.month.rank}` : "-", l: "This month" },
+            ].map((x) => (
+              <div key={x.l} className="rounded-[16px] bg-overlay-hover px-2 py-3">
+                <p className="flex items-center justify-center gap-1 text-[22px] font-black tabular-nums text-foreground">
+                  {x.gem && <Gem className="size-4" />}
+                  {typeof x.n === "number" ? x.n.toLocaleString() : x.n}
+                </p>
+                <p className="text-[12px] text-foreground-muted">{x.l}</p>
+              </div>
+            ))}
+          </div>
+          <p className="flex items-center gap-1.5 text-[13px] text-foreground-muted"><Crown className="size-4 text-amber-500" weight="bold" /> Top 3 inviters this month win {data.month.prizes.join(", ")} gems.</p>
+        </section>
+      </div>
 
       <div className="mt-4">
         <Ladder data={data} initials={initials} />
@@ -369,7 +380,7 @@ export function InviteHub({ embedded = false }: { embedded?: boolean }) {
         <section className="glass rounded-[var(--radius-xl)] p-5">
           <div className="mb-4 flex items-center justify-between gap-3">
             <div>
-              <h2 className="text-[16px] font-semibold tracking-tight text-foreground">Your friends</h2>
+              <h2 className="text-[18px] font-bold tracking-[-0.02em] text-foreground">Your friends</h2>
               <p className="text-[13px] text-foreground-muted">{data.friends.length ? `${data.friends.length - pending} all in, ${pending} on the way` : "Nobody yet. Your first friend is the hardest one."}</p>
             </div>
           </div>
@@ -393,7 +404,7 @@ export function InviteHub({ embedded = false }: { embedded?: boolean }) {
         <section className="glass rounded-[var(--radius-xl)] p-5">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-[16px] font-semibold tracking-tight text-foreground">Top inviters</h2>
+              <h2 className="text-[18px] font-bold tracking-[-0.02em] text-foreground">Top inviters</h2>
               <p className="text-[13px] text-foreground-muted">{board === "month" ? `${DateTime.fromISO(`${data.month.key}-01`).toFormat("LLLL")}: top 3 win gems` : "All time"}</p>
             </div>
             <div className="flex rounded-full bg-overlay-hover p-1 text-[13px] font-semibold">

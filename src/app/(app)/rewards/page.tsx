@@ -22,6 +22,7 @@ import { AnimatedNumber } from "@/components/motion/animated-number";
 import { Gem, GemAmount, Medal, tierFor } from "@/components/rewards/art";
 import { RewardAvatar } from "@/components/rewards/parts";
 import { useRewards } from "@/lib/use-rewards";
+import { SHOP } from "@/lib/rewards/catalog";
 import { useMe } from "@/lib/hooks";
 import { openUi } from "@/lib/ui-bus";
 import { type BadgeStatus } from "@/lib/rewards/engine";
@@ -177,62 +178,130 @@ function Section({ title, hint, children }: { title: string; hint?: React.ReactN
 }
 
 // ------------------------------------------------------------- badges
+const TIER_NAME = { bronze: "Bronze", silver: "Silver", gold: "Gold", diamond: "Diamond" } as const;
+const TIER_COLOR = { bronze: "#c2410c", silver: "#64748b", gold: "#d97706", diamond: "#6366f1" } as const;
+/** The title an award unlocks in the shop, if any. */
+const titleFor = (badgeId: string) => SHOP.find((i) => i.badge === badgeId) ?? null;
+
 function Badges({ r }: { r: R }) {
   const [open, setOpen] = useState<BadgeStatus | null>(null);
+  const [filter, setFilter] = useState<"all" | "earned" | "left">("all");
   // Keep the badge on screen while its window animates closed.
   const shownBadge = useLastDefined(open);
+  const all = r.progress!.badges;
   const groups = useMemo(() => {
     const out = new Map<string, BadgeStatus[]>();
-    for (const b of r.progress!.badges) out.set(b.group, [...(out.get(b.group) ?? []), b]);
+    for (const b of all) out.set(b.group, [...(out.get(b.group) ?? []), b]);
     return [...out];
-  }, [r.progress]);
-  const all = r.progress!.badges;
+  }, [all]);
   const earnedN = all.filter((b) => b.earned).length;
-  const next = all.filter((b) => !b.earned).sort((a, b) => b.value / b.goal - a.value / a.goal)[0];
+  const gems = all.filter((b) => b.earned).reduce((n, b) => n + b.bonus, 0);
+  const close = all.filter((b) => !b.earned).sort((a, b) => b.value / b.goal - a.value / a.goal).slice(0, 3);
+  const tiers = (["bronze", "silver", "gold", "diamond"] as const).map((t) => ({ t, have: all.filter((b) => b.earned && tierFor(b.bonus) === t).length, of: all.filter((b) => tierFor(b.bonus) === t).length }));
+  const pct = earnedN / Math.max(1, all.length);
   return (
     <>
-      <section className="reward-glass flex flex-wrap items-center gap-5 rounded-[26px] p-5 sm:p-6" style={{ position: "relative" }}>
-        <div className="min-w-0 flex-1">
-          <p className="text-[13px] font-semibold text-foreground-muted">Awards earned</p>
-          <p className="text-[34px] font-bold leading-none tabular-nums tracking-[-0.035em] text-foreground">{earnedN}<span className="text-[18px] text-foreground-muted"> of {all.length}</span></p>
-          <div className="reward-track mt-3 h-2 max-w-[360px] overflow-hidden rounded-full">
-            <motion.span className="block h-full origin-left rounded-full bg-gradient-to-r from-amber-300 to-amber-500" initial={{ scaleX: 0 }} animate={{ scaleX: earnedN / Math.max(1, all.length) }} transition={{ type: "spring", stiffness: 70, damping: 18 }} />
-          </div>
-        </div>
-        {next && (
-          <button type="button" onClick={() => setOpen(next)} className="hover-surface flex items-center gap-3 rounded-[20px] p-2 pr-4 text-left">
-            <Medal id={next.id} tier={tierFor(next.bonus)} earned={false} progress={next.value / next.goal} size={56} />
-            <span>
-              <span className="block text-[12px] font-semibold text-foreground-muted">Up next</span>
-              <span className="block text-[15px] font-semibold text-foreground">{next.name}</span>
-              <span className="block text-[12px] tabular-nums text-foreground-muted">{next.value} / {next.goal}</span>
+      {/* Trophy case */}
+      <section className="relative overflow-hidden rounded-[30px] p-5 text-white sm:p-7" style={{ background: "linear-gradient(140deg, #3b2a12, #1a1530 60%, #0b1020)" }}>
+        <span aria-hidden className="pointer-events-none absolute -left-16 -top-24 size-80 rounded-full opacity-40 blur-3xl" style={{ background: "radial-gradient(circle, #f59e0b, transparent 70%)" }} />
+        <div className="relative flex flex-wrap items-center gap-6">
+          <div className="relative grid size-28 shrink-0 place-items-center">
+            <svg viewBox="0 0 100 100" className="absolute inset-0 -rotate-90">
+              <circle cx="50" cy="50" r="44" fill="none" stroke="rgba(255,255,255,0.15)" strokeWidth="8" />
+              <motion.circle cx="50" cy="50" r="44" fill="none" stroke="#fbbf24" strokeWidth="8" strokeLinecap="round" strokeDasharray={2 * Math.PI * 44} initial={{ strokeDashoffset: 2 * Math.PI * 44 }} animate={{ strokeDashoffset: 2 * Math.PI * 44 * (1 - pct) }} transition={{ duration: 0.9, ease: EASE }} />
+            </svg>
+            <span className="text-center">
+              <span className="block text-[30px] font-black leading-none tabular-nums">{earnedN}</span>
+              <span className="text-[12px] font-semibold text-white/70">of {all.length}</span>
             </span>
-          </button>
-        )}
-      </section>
-      {groups.map(([group, badges]) => (
-        <Section key={group} title={group} hint={`${badges.filter((b) => b.earned).length} of ${badges.length}`}>
-          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
-            {badges.map((b, i) => (
-              <motion.li key={b.id} initial={false} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ ...SPRING, delay: i * 0.035 }}>
-                <button onClick={() => setOpen(b)} className={cn("group flex w-full flex-col items-center gap-2.5 rounded-[22px] border px-3 pb-4 pt-5 text-center transition-[transform,border-color,background-color] duration-200 active:scale-[0.97]", b.earned ? "border-amber-500/50 bg-[color-mix(in_srgb,var(--surface)_90%,#f59e0b_10%)]" : "border-border bg-surface/90")}>
-                  <Medal id={b.id} tier={tierFor(b.bonus)} earned={b.earned} progress={b.value / b.goal} size={72} />
-                  <span className="block">
-                    <span className="block text-[14px] font-semibold leading-tight tracking-[-0.01em] text-foreground">{b.name}</span>
-                    <span className={cn("mt-0.5 block text-[12px] font-semibold tabular-nums", b.earned ? "text-amber-700 dark:text-amber-300" : "text-foreground-muted")}>{b.earned ? `+${b.bonus} XP` : `${b.value} / ${b.goal}`}</span>
-                  </span>
-                </button>
-              </motion.li>
+          </div>
+          <div className="min-w-[200px] flex-1">
+            <p className="text-[12px] font-bold uppercase tracking-[0.12em] text-amber-300">Trophy case</p>
+            <h2 className="mt-1 text-[32px] font-black leading-none tracking-[-0.04em]">Awards</h2>
+            <p className="mt-2 flex items-center gap-1.5 text-[15px] text-white/80">Earned you <Gem className="size-4" /> <b className="text-white tabular-nums">{gems.toLocaleString()}</b> so far, and some unlock titles nobody can buy.</p>
+          </div>
+          <ul className="grid grid-cols-4 gap-2">
+            {tiers.map(({ t, have, of }) => (
+              <li key={t} className="flex flex-col items-center gap-1 rounded-[16px] bg-black/25 px-3 py-2.5">
+                <Medal id={`tier-${t}`} tier={t} earned={have > 0} progress={of ? have / of : 0} size={34} />
+                <span className="text-[13px] font-bold tabular-nums">{have}/{of}</span>
+                <span className="text-[11px] font-semibold text-white/65">{TIER_NAME[t]}</span>
+              </li>
             ))}
           </ul>
-        </Section>
-      ))}
+        </div>
+      </section>
+
+      {close.length > 0 && (
+        <section className="reward-glass rounded-[26px] p-4 sm:p-5">
+          <h2 className="mb-3 px-1 text-[18px] font-bold tracking-[-0.02em] text-foreground">Almost there</h2>
+          <ul className="grid gap-2 sm:grid-cols-3">
+            {close.map((b) => (
+              <li key={b.id}>
+                <button type="button" onClick={() => setOpen(b)} className="hover-surface flex w-full items-center gap-3 rounded-[20px] bg-overlay-hover p-3 text-left">
+                  <Medal id={b.id} tier={tierFor(b.bonus)} earned={false} progress={b.value / b.goal} size={56} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[15px] font-semibold text-foreground">{b.name}</span>
+                    <span className="block text-[12px] tabular-nums text-foreground-muted">{b.goal - b.value} to go</span>
+                    <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-overlay-hover-strong"><span className="block h-full rounded-full" style={{ width: `${Math.max(4, (b.value / b.goal) * 100)}%`, background: TIER_COLOR[tierFor(b.bonus)] }} /></span>
+                    <span className="mt-1 flex items-center gap-1 text-[12px] font-semibold text-foreground"><Gem className="size-3" />+{b.bonus}{titleFor(b.id) ? <span className="text-foreground-muted"> · unlocks a title</span> : null}</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <div role="radiogroup" aria-label="Show" className="flex w-fit items-center rounded-full bg-overlay-hover p-1 text-[13px] font-semibold">
+        {([["all", "All"], ["earned", "Earned"], ["left", "Still to get"]] as const).map(([k, label]) => (
+          <button key={k} role="radio" aria-checked={filter === k} onClick={() => setFilter(k)} className={cn("min-h-9 rounded-full px-4", filter === k ? "glass-pill text-foreground" : "text-foreground-muted hover:text-foreground")}>{label}</button>
+        ))}
+      </div>
+
+      {groups.map(([group, badges]) => {
+        const shown = badges.filter((b) => (filter === "earned" ? b.earned : filter === "left" ? !b.earned : true));
+        if (!shown.length) return null;
+        return (
+          <Section key={group} title={group} hint={`${badges.filter((b) => b.earned).length} of ${badges.length}`}>
+            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+              {shown.map((b, i) => {
+                const tier = tierFor(b.bonus);
+                const title = titleFor(b.id);
+                return (
+                  <motion.li key={b.id} initial={false} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ ...SPRING, delay: i * 0.03 }}>
+                    <button onClick={() => setOpen(b)} className={cn("award-card group flex h-full w-full flex-col items-center gap-2 rounded-[22px] border px-3 pb-4 pt-5 text-center transition-[transform,border-color] duration-200 active:scale-[0.97]", b.earned ? "award-earned" : "border-border bg-surface/90")} style={{ ["--tier" as string]: TIER_COLOR[tier] }}>
+                      <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em]", b.earned ? "text-white" : "bg-overlay-hover text-foreground-muted")} style={b.earned ? { background: TIER_COLOR[tier] } : undefined}>{TIER_NAME[tier]}</span>
+                      <Medal id={b.id} tier={tier} earned={b.earned} progress={b.value / b.goal} size={72} />
+                      <span className="block">
+                        <span className="block text-[14px] font-semibold leading-tight tracking-[-0.01em] text-foreground">{b.name}</span>
+                        <span className="mt-0.5 block text-[12px] leading-snug text-foreground-muted">{b.desc}</span>
+                      </span>
+                      {!b.earned && (
+                        <span className="mt-auto block w-full">
+                          <span className="block h-1.5 overflow-hidden rounded-full bg-overlay-hover-strong"><span className="block h-full rounded-full" style={{ width: `${Math.max(3, (b.value / b.goal) * 100)}%`, background: TIER_COLOR[tier] }} /></span>
+                          <span className="mt-1 block text-[11px] tabular-nums text-foreground-subtle">{b.value} / {b.goal}</span>
+                        </span>
+                      )}
+                      <span className={cn("flex items-center gap-1 text-[12px] font-semibold", b.earned ? "text-foreground" : "text-foreground-muted", b.earned && "mt-auto")}>
+                        <Gem className="size-3.5" />+{b.bonus}
+                        {title && <span className="ml-1 rounded-full bg-overlay-hover px-1.5 py-0.5 text-[10px] font-bold">+ title</span>}
+                      </span>
+                    </button>
+                  </motion.li>
+                );
+              })}
+            </ul>
+          </Section>
+        );
+      })}
       <Dialog open={!!open} onOpenChange={(v) => !v && setOpen(null)}>
         <DialogContent className="max-w-xs text-center">
           {shownBadge && (
             <div className="flex flex-col items-center gap-2 pt-2">
               <Medal id={shownBadge.id} tier={tierFor(shownBadge.bonus)} earned={shownBadge.earned} progress={shownBadge.value / shownBadge.goal} size={120} />
-              <DialogTitle className="mt-2 text-[24px]">{shownBadge.name}</DialogTitle>
+              <span className="mt-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-[0.08em] text-white" style={{ background: TIER_COLOR[tierFor(shownBadge.bonus)] }}>{TIER_NAME[tierFor(shownBadge.bonus)]}</span>
+              <DialogTitle className="mt-1 text-[24px]">{shownBadge.name}</DialogTitle>
               <DialogDescription>{shownBadge.desc}</DialogDescription>
               {shownBadge.earned ? (
                 <span className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-emerald-500/12 px-3 py-1 text-[13px] font-semibold text-emerald-600 dark:text-emerald-400">
@@ -246,7 +315,10 @@ function Badges({ r }: { r: R }) {
                   <p className="mt-1.5 text-[13px] tabular-nums text-foreground-muted">{shownBadge.value} of {shownBadge.goal}</p>
                 </div>
               )}
-              <GemAmount n={`+${shownBadge.bonus} XP`} className="mt-1 text-foreground-muted" />
+              <div className="mt-2 w-full rounded-[16px] bg-overlay-hover p-3 text-left text-[13px]">
+                <p className="flex items-center gap-1.5 font-semibold text-foreground"><Gem className="size-4" /> +{shownBadge.bonus} gems{shownBadge.earned ? " paid" : " when you earn it"}</p>
+                {titleFor(shownBadge.id) && <p className="mt-1 text-foreground-muted">Also unlocks the <b className="text-foreground">{titleFor(shownBadge.id)!.name}</b> title. It can&apos;t be bought.</p>}
+              </div>
             </div>
           )}
         </DialogContent>
