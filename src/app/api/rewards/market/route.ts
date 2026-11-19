@@ -5,6 +5,7 @@ import { SHOP, collectionScore, currentDrop } from "@/lib/rewards/catalog";
 import { readState, supplyLeft } from "@/lib/rewards/server";
 import { guideTierFromJson, TIERS } from "@/lib/guide";
 import { displayName } from "@/lib/rewards/league-rules";
+import { isAdminEmail } from "@/lib/admin";
 
 /*
  * The live side of the shop: the drop that's on (or next), how many of each
@@ -18,8 +19,8 @@ async function shared() {
   if (cache && Date.now() - cache.at < 60_000) return cache;
   const limited = SHOP.filter((i) => i.supply);
   const rows = await prisma.$queryRawUnsafe<{ userId: string; unlocked: string }[]>(`SELECT "userId", "unlocked" FROM "RewardState"`).catch(() => []);
-  const users = await prisma.user.findMany({ where: { id: { in: rows.map((r) => r.userId) }, isActive: true }, select: { id: true, name: true, passwordHash: true } });
-  const named = new Map(users.filter((u) => !u.passwordHash.startsWith("workspace:")).map((u) => [u.id, u.name]));
+  const users = await prisma.user.findMany({ where: { id: { in: rows.map((r) => r.userId) }, isActive: true }, select: { id: true, name: true, email: true, passwordHash: true } });
+  const named = new Map(users.filter((u) => !u.passwordHash.startsWith("workspace:") && !isAdminEmail(u.email)).map((u) => [u.id, u.name]));
   const board = rows
     .filter((r) => named.has(r.userId))
     .map((r) => {

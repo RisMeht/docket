@@ -462,7 +462,9 @@ export function collectionScore(unlocked: string[]): number {
   for (const id of new Set(unlocked)) {
     const i = itemById(id);
     if (!i) continue;
-    n += i.rarity ? RARITY[i.rarity].points : i.guideOnly ? 10 : i.giftOnly ? 25 : 0;
+    // Free Guide pieces count a little; you can't buy your way to them, but
+    // you didn't spend for them either.
+    n += i.rarity ? RARITY[i.rarity].points : i.guideOnly ? 3 : i.giftOnly ? 10 : 0;
   }
   return n;
 }
