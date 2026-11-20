@@ -154,7 +154,7 @@ export function RewardsSummary({ r, initials, go, openPrefs }: { r: R; initials:
               <Gem className="size-6" />
               <AnimatedNumber value={r.balance} />
             </span>
-            <span className="mt-1 text-[13px] text-foreground-muted">{affordable ? `${affordable} things you can unlock` : "Finish work to earn more"}</span>
+            <span className="mt-1 text-[13px] text-foreground-muted">{affordable ? `${affordable} ${affordable === 1 ? "thing" : "things"} you can unlock` : "Finish work to earn more"}</span>
           </button>
         </div>
       </Card>
@@ -424,13 +424,13 @@ function CompanionCard({ r, go }: { r: R; go: (tab: "shop" | "locker") => void }
         <div className="min-w-0 flex-1">
           <p className="text-[18px] font-bold tracking-[-0.02em] text-foreground">{name}</p>
           <p className="text-[13px] font-semibold text-foreground-muted">{st.name}</p>
-          <p className="mt-1 text-[13px] leading-snug text-foreground-muted">{MOOD_LINE[mood]}</p>
+          <p className="mt-1 text-[13px] leading-snug text-foreground-muted">{st.stage === "egg" ? "Still in its egg. Everything you finish helps it hatch." : MOOD_LINE[mood]}</p>
           {st.next && (
             <>
               <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-overlay-hover-strong">
-                <motion.span className="block h-full rounded-full bg-accent" initial={{ width: 0 }} animate={{ width: `${st.into * 100}%` }} transition={{ duration: 0.6, ease: CALM_EASE }} />
+                <motion.span className="origin-left block h-full rounded-full bg-accent" initial={{ scaleX: 0 }} animate={{ scaleX: Math.min(1, st.into) }} transition={{ duration: 0.6, ease: CALM_EASE }} />
               </div>
-              <p className="mt-1 text-[12px] text-foreground-muted">{(st.next.at - since).toLocaleString()} XP until {st.next.name.toLowerCase()}</p>
+              <p className="mt-1 text-[12px] text-foreground-muted">{(st.next.at - since).toLocaleString()} XP until {st.stage === "egg" ? "it hatches" : st.next.name.toLowerCase()}</p>
             </>
           )}
         </div>
@@ -454,7 +454,7 @@ function PassCard({ r, go }: { r: R; go: (tab: "pass") => void }) {
           <p className="pb-1 text-[13px] text-foreground-muted">{mine?.premium ? "Premium" : "Free lane"}</p>
         </div>
         <div className="mt-3 h-2 overflow-hidden rounded-full bg-overlay-hover-strong">
-          <motion.span className="block h-full rounded-full bg-accent" initial={{ width: 0 }} animate={{ width: `${st.into * 100}%` }} transition={{ duration: 0.6, ease: CALM_EASE }} />
+          <motion.span className="origin-left block h-full rounded-full bg-accent" initial={{ scaleX: 0 }} animate={{ scaleX: Math.min(1, st.into) }} transition={{ duration: 0.6, ease: CALM_EASE }} />
         </div>
         <p className="mt-1.5 text-[13px] text-foreground-muted">{st.tier >= SEASON.tiers.length ? "You finished the pass." : `${st.toNext} XP to tier ${st.tier + 1}`}</p>
         <div className="mt-3 flex gap-1">

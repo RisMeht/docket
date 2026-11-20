@@ -48,6 +48,7 @@ import {
   type Rarity,
   type ShopItem,
   type Slot,
+  currentDrop,
 } from "@/lib/rewards/catalog";
 import type { useRewards } from "@/lib/use-rewards";
 
@@ -163,7 +164,7 @@ export function Shop({ r, initials }: { r: R; initials: string }) {
     <div className="flex flex-col gap-4">
       {/* Wallet and views */}
       <div className="reward-glass flex flex-wrap items-center gap-3 rounded-[22px] p-2.5 pl-4">
-        <div className="flex min-w-0 flex-1 items-center gap-3">
+        <div className="flex min-w-[200px] flex-1 items-center gap-3">
           <Gem className="size-7 shrink-0" />
           <div className="min-w-0">
             <p className="text-[20px] font-bold leading-none tabular-nums tracking-[-0.02em] text-foreground">{r.balance.toLocaleString()}</p>
@@ -334,7 +335,10 @@ function Featured({ r, market, now, today, earlyHours, offers, tile, level, busy
   onBundle: (id: string, name: string) => Promise<void>;
   goSets: () => void;
 }) {
-  const d = market?.drop ?? null;
+  // Work out the drop on this device too, so the hero is there on the first
+  // frame. Waiting for the market call made the whole page jump down.
+  const local = currentDrop(now, earlyHours);
+  const d = market?.drop ?? (local ? { ...local.drop, open: local.open, early: local.early } : null);
   const set = featuredSet(today);
   const bundle = bundlePrice(set.id, r.state!.unlocked);
   const rotation = SHOP.filter((i) => rotates(i) && tile.open(i).ok && !tile.owns(i)).sort((a, b) => RARITIES.indexOf(b.rarity!) - RARITIES.indexOf(a.rarity!) || b.price - a.price);
@@ -386,10 +390,10 @@ function Featured({ r, market, now, today, earlyHours, offers, tile, level, busy
           <p className="text-[12px] font-semibold uppercase tracking-[0.08em]" style={{ color: `color-mix(in srgb, ${set.color} 65%, var(--foreground))` }}>Set of the week · {Math.round(BUNDLE_OFF * 100)}% off</p>
           <h2 className="mt-1 text-[28px] font-bold leading-tight tracking-[-0.03em]">{set.name}</h2>
           <p className="text-[14px] text-foreground-muted">{set.tagline}</p>
-          <ul className="mt-4 flex flex-wrap gap-2">
+          <ul className="mt-4 grid max-w-[440px] gap-2" style={{ gridTemplateColumns: `repeat(${setPieces(set.id).length}, minmax(0, 1fr))` }}>
             {setPieces(set.id).map((i) => (
               <li key={i.id}>
-                <button type="button" onClick={() => tile.onOpen(i)} className={cn("relative grid size-14 place-items-center overflow-hidden rounded-[16px] bg-overlay-hover ring-1 ring-border", tile.owns(i) && "opacity-50")} aria-label={i.name}>
+                <button type="button" onClick={() => tile.onOpen(i)} className={cn("relative grid aspect-square w-full place-items-center overflow-hidden rounded-[16px] bg-overlay-hover ring-1 ring-border", tile.owns(i) && "opacity-50")} aria-label={i.name}>
                   {i.kind === "glow" ? <span className="absolute inset-0" style={{ background: GLOWS[i.id] }} /> : i.kind === "title" ? <span className="px-1 text-center text-[9px] font-bold leading-tight">{i.name}</span> : <ArtFit still scale="0.7" item={i} size="md" initials={tile.initials} icon={tile.icon} />}
                   {tile.owns(i) && <Check className="absolute right-1 top-1 size-3.5" weight="bold" />}
                 </button>
@@ -492,7 +496,7 @@ function Featured({ r, market, now, today, earlyHours, offers, tile, level, busy
                         <span className="tabular-nums text-foreground-muted">{pct >= 1 ? "Ready" : `${Math.round(pct * 100)}%`}</span>
                       </span>
                       <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-overlay-hover-strong">
-                        <motion.span className={cn("block h-full rounded-full", pct >= 1 ? "bg-success" : "bg-accent")} initial={{ width: 0 }} animate={{ width: `${pct * 100}%` }} transition={{ duration: 0.6, ease: CALM_EASE }} />
+                        <motion.span className={cn("origin-left block h-full rounded-full", pct >= 1 ? "bg-success" : "bg-accent")} initial={{ scaleX: 0 }} animate={{ scaleX: Math.min(1, pct) }} transition={{ duration: 0.6, ease: CALM_EASE }} />
                       </span>
                     </button>
                   </li>
@@ -564,17 +568,17 @@ function Offers({ offers, tile, today, until, now }: { offers: { id: string; off
           const item = itemById(o.id)!;
           const shown = seen.includes(o.id);
           return (
-            <li key={o.id} className="[perspective:900px]">
-              <AnimatePresence mode="wait" initial={false}>
+            <li key={o.id} className="grid [perspective:900px] [&>*]:[grid-area:1/1]">
+              <AnimatePresence initial={false}>
                 {shown ? (
                   <motion.button
                     key="front"
                     type="button"
                     onClick={() => tile.onOpen(item)}
-                    initial={{ rotateY: -90, opacity: 0 }}
-                    animate={{ rotateY: 0, opacity: 1 }}
-                    transition={{ duration: 0.28, ease: CALM_EASE }}
-                    className={cn("shop-card flex h-full w-full flex-col text-left", rarityClass(item))}
+                    initial={{ rotateY: -70, scale: 0.96 }}
+                    animate={{ rotateY: 0, scale: 1 }}
+                    transition={{ duration: 0.32, ease: [0.23, 1, 0.32, 1] }}
+                    className={cn("shop-card flex h-full min-h-[150px] w-full flex-col text-left", rarityClass(item))}
                   >
                     <span className={cn("shop-card-stage relative grid h-24 place-items-center overflow-hidden", fillsStage(item) && "p-0")}>
                       <ItemArt still item={item} size="md" initials={tile.initials} icon={tile.icon} theme={tile.theme} />
@@ -592,9 +596,9 @@ function Offers({ offers, tile, today, until, now }: { offers: { id: string; off
                     key="back"
                     type="button"
                     onClick={() => flip(o.id)}
-                    exit={{ rotateY: 90, opacity: 0 }}
-                    transition={{ duration: 0.2, ease: CALM_EASE }}
-                    className={cn("offer-back flex h-full min-h-[150px] w-full flex-col items-center justify-center gap-2 rounded-[20px] text-foreground", rarityClass(item))}
+                    exit={{ rotateY: 70, scale: 0.96, opacity: 0 }}
+                    transition={{ duration: 0.16, ease: [0.4, 0, 1, 1] }}
+                    className={cn("offer-back relative z-[1] flex h-full min-h-[150px] w-full flex-col items-center justify-center gap-2 rounded-[20px] text-foreground", rarityClass(item))}
                   >
                     <Sparkles className="size-6" weight="bold" style={{ color: "var(--rar)" }} />
                     <span className="text-[13px] font-semibold">Tap to reveal</span>
@@ -628,7 +632,7 @@ export function Collectors({ market, limit = 5 }: { market: Market; limit?: numb
           <li key={i} className={cn("flex items-center gap-3 rounded-[14px] px-3 py-2", c.you ? "bg-accent-soft" : "bg-overlay-hover")}>
             <span className={cn("grid size-6 place-items-center rounded-full text-[12px] font-bold tabular-nums", i === 0 ? "bg-amber-400 text-black" : i === 1 ? "bg-slate-300 text-black" : i === 2 ? "bg-amber-700 text-white" : "text-foreground-muted")}>{i + 1}</span>
             <span className="min-w-0 flex-1 truncate text-[14px] font-semibold text-foreground">{c.you ? "You" : c.name}</span>
-            <span className="text-[12px] tabular-nums text-foreground-muted">{c.items} pieces</span>
+            <span className="text-[12px] tabular-nums text-foreground-muted">{c.items} {c.items === 1 ? "piece" : "pieces"}</span>
             <span className="w-14 text-right text-[14px] font-bold tabular-nums text-foreground">{c.score.toLocaleString()}</span>
           </li>
         ))}

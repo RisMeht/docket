@@ -65,7 +65,7 @@ export function PassTab({ r, initials }: { r: R; initials: string }) {
         <div className="relative grid gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] lg:items-center">
           <div>
             <p className="inline-flex items-center gap-1.5 rounded-full bg-overlay-hover px-3 py-1 text-[12px] font-semibold text-foreground-muted">
-              <Sparkles className="size-3.5" weight="bold" /> Docket Pass · {live ? `${daysLeft} days left` : "Season over"}
+              <Sparkles className="size-3.5" weight="bold" /> Docket Pass · {live ? `${daysLeft} ${daysLeft === 1 ? "day" : "days"} left` : "Season over"}
             </p>
             <h2 className="mt-3 text-[34px] font-bold leading-none tracking-[-0.035em] text-foreground sm:text-[44px]">{SEASON.name}</h2>
             <p className="mt-2 max-w-[44ch] text-[15px] leading-snug text-foreground-muted">Every XP you earn this season moves you up. Thirty tiers, a free lane for everyone, and a premium lane with pieces you can&apos;t get anywhere else.</p>
@@ -76,7 +76,7 @@ export function PassTab({ r, initials }: { r: R; initials: string }) {
               </div>
               <div className="min-w-0 flex-1 pb-1.5">
                 <div className="h-2.5 overflow-hidden rounded-full bg-overlay-hover-strong">
-                  <motion.span className="block h-full rounded-full bg-accent" initial={{ width: 0 }} animate={{ width: `${st.into * 100}%` }} transition={{ duration: 0.7, ease: CALM_EASE }} />
+                  <motion.span className="origin-left block h-full rounded-full bg-accent" initial={{ scaleX: 0 }} animate={{ scaleX: Math.min(1, st.into) }} transition={{ duration: 0.7, ease: CALM_EASE }} />
                 </div>
                 <p className="mt-1.5 text-[13px] text-foreground-muted">{st.tier >= SEASON.tiers.length ? "You've finished the pass." : <><b className="tabular-nums text-foreground">{st.toNext}</b> XP to tier {st.tier + 1} · {st.xp.toLocaleString()} XP this season</>}</p>
               </div>

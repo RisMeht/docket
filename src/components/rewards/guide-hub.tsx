@@ -93,7 +93,7 @@ function Bar({ have, need, tier, className }: { have: number; need: number; tier
   const p = Math.min(1, need ? have / need : 0);
   return (
     <span className={cn("block h-1.5 overflow-hidden rounded-full bg-overlay-hover-strong", className)}>
-      <motion.span className={cn("block h-full rounded-full", p >= 1 ? "bg-success" : TIER_LOOK[tier].dot)} initial={{ width: 0 }} animate={{ width: `${p * 100}%` }} transition={{ duration: 0.7, ease: [0.32, 0.72, 0, 1] }} />
+      <motion.span className={cn("origin-left block h-full rounded-full", p >= 1 ? "bg-success" : TIER_LOOK[tier].dot)} initial={{ scaleX: 0 }} animate={{ scaleX: Math.min(1, p) }} transition={{ duration: 0.7, ease: [0.32, 0.72, 0, 1] }} />
     </span>
   );
 }
@@ -643,7 +643,7 @@ export function GuideHub({ embedded = false }: { embedded?: boolean }) {
       <div className="mt-5 overflow-x-auto [scrollbar-width:none]">
         <SlidingSegment
           fill
-          className="min-w-[520px]"
+          className="w-max min-w-full [&_button]:whitespace-nowrap"
           value={sec}
           onChange={setSec}
           options={([
@@ -838,7 +838,7 @@ export function GuideHub({ embedded = false }: { embedded?: boolean }) {
                         onClick={() => void run("vote", { action: "vote", option: i }, "Vote saved")}
                         className={cn("relative w-full overflow-hidden rounded-[14px] px-3.5 py-2.5 text-left text-[14px] font-medium transition-colors", mine ? "bg-accent-soft text-accent ring-1 ring-accent/40" : "bg-overlay-hover text-foreground hover:bg-overlay-hover-strong")}
                       >
-                        {data.poll!.tally && <motion.span className="absolute inset-y-0 left-0 bg-accent/10" initial={{ width: 0 }} animate={{ width: `${total ? (n / total) * 100 : 0}%` }} transition={{ duration: 0.6, ease: [0.32, 0.72, 0, 1] }} />}
+                        {data.poll!.tally && <motion.span className="absolute inset-0 origin-left bg-accent/10" initial={{ scaleX: 0 }} animate={{ scaleX: total ? n / total : 0 }} transition={{ duration: 0.6, ease: [0.32, 0.72, 0, 1] }} />}
                         <span className="relative flex items-center gap-2">
                           {mine && <Check className="size-4" weight="bold" />}
                           <span className="flex-1">{o}</span>

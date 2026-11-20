@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Check, Play, Zap } from "@/components/icons";
 import { Crystal, Flame } from "@/components/rewards/art";
 import { IconTile, RewardAvatar } from "@/components/rewards/parts";
@@ -121,12 +121,37 @@ export const nameStyle = (id: string | null | undefined): React.CSSProperties | 
   id && NAME_STYLES[id] ? { backgroundImage: NAME_STYLES[id], WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent" } : undefined;
 
 /** Art shrunk to fit a small tile. Full-bleed pieces (banners, glows,
- * themes) fill the tile instead: a transform would trap them in a dot. */
+ * themes) fill the tile instead: a transform would trap them in a dot.
+ * The art is taken out of the flow and centered, then scaled to fit the
+ * tile it's in (never past `scale`). A plain scale() kept the art's full
+ * size in the layout, so big pieces like companions sat off-center and
+ * got cropped. */
 export function ArtFit({ item, scale, ...rest }: { item: ShopItem; scale: string } & Omit<Parameters<typeof ItemArt>[0], "item">) {
+  const box = useRef<HTMLSpanElement>(null);
+  const art = useRef<HTMLSpanElement>(null);
+  const max = Number(scale) || 1;
+  const [fit, setFit] = useState(max);
+  useLayoutEffect(() => {
+    const b = box.current;
+    const a = art.current;
+    if (!b || !a) return;
+    const measure = () => {
+      const w = a.offsetWidth;
+      const h = a.offsetHeight;
+      if (!w || !h || !b.clientWidth || !b.clientHeight) return;
+      setFit(Math.min(max, (b.clientWidth * 0.86) / w, (b.clientHeight * 0.86) / h));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(b);
+    return () => ro.disconnect();
+  }, [max, item.id]);
   if (fillsStage(item)) return <ItemArt item={item} {...rest} />;
   return (
-    <span className="inline-block" style={{ transform: `scale(${scale})` }}>
-      <ItemArt item={item} {...rest} />
+    <span ref={box} className="pointer-events-none absolute inset-0 flex items-center justify-center">
+      <span ref={art} className="inline-flex shrink-0" style={{ transform: `scale(${fit})` }}>
+        <ItemArt item={item} {...rest} />
+      </span>
     </span>
   );
 }

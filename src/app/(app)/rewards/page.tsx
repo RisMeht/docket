@@ -1,7 +1,7 @@
 "use client";
 import { CALM_EASE, CALM_TRANSITION } from "@/lib/motion";
 import { useLastDefined } from "@/lib/use-last-defined";
-import { Suspense, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { DateTime } from "luxon";
 import { useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
@@ -62,6 +62,16 @@ function Rewards() {
   const [prefsOpen, setPrefsOpen] = useState(false);
   // History, Invite and Guides open from Summary, so Summary stays lit.
   const section: Tab = tab === "history" ? "overview" : tab;
+  // Keep the open tab in view when the bar scrolls (phones, narrow windows).
+  const navRef = useRef<HTMLElement>(null);
+  const ready = Boolean(r.progress && r.state);
+  useEffect(() => {
+    const nav = navRef.current;
+    const el = nav?.querySelector<HTMLElement>("[aria-current='page']");
+    if (!nav || !el || nav.scrollWidth <= nav.clientWidth) return;
+    const left = el.offsetLeft - nav.clientWidth / 2 + el.offsetWidth / 2;
+    nav.scrollTo({ left, behavior: "smooth" });
+  }, [section, ready]);
   const initials = (me?.user?.name ?? "?").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("");
 
   if (r.error && !r.state) return <div className="px-4 py-6"><LoadError title="Rewards" retry={r.retry} /></div>;
@@ -108,10 +118,12 @@ function Rewards() {
           <div className="min-w-0 flex-1">
             <h1 className="text-[24px] font-bold leading-tight tracking-[-0.035em] text-foreground sm:text-[28px]">Rewards</h1>
             {/* Summary's card already says this, big; the other tabs keep it here. */}
-            {section !== "overview" && <p className="truncate text-[13px] font-medium text-foreground-muted">Level {p.level} · {p.levelTitle} · {p.levelTo - p.earned} XP to level {p.level + 1}</p>}
+            {/* Always takes its line, so the header (and the page under it) doesn't
+                jump when you move between Summary and the other tabs. */}
+            <p aria-hidden={section === "overview" || undefined} className={cn("truncate text-[13px] font-medium text-foreground-muted", section === "overview" && "invisible")}>Level {p.level} · {p.levelTitle} · {p.levelTo - p.earned} XP to level {p.level + 1}</p>
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
-            <button type="button" onClick={() => setTab("shop")} aria-label={`${r.balance} gems. Open the Shop`} className={cn("hover-surface flex min-h-10 items-center gap-1.5 rounded-full bg-accent-soft px-3", section === "overview" && "md:hidden")}>
+            <button type="button" onClick={() => setTab("shop")} aria-label={`${r.balance} gems. Open the Shop`} className={cn("hover-surface flex min-h-10 items-center gap-1.5 rounded-full bg-accent-soft px-3", section === "overview" && "md:invisible")}>
               <Gem className="size-[18px]" />
               <span className="text-[16px] font-semibold tabular-nums text-foreground"><AnimatedNumber value={r.balance} /></span>
             </button>
@@ -119,12 +131,12 @@ function Rewards() {
             <button type="button" onClick={() => setPrefsOpen(true)} aria-label="Rewards settings" title="Rewards settings" className="hover-surface flex size-10 items-center justify-center rounded-full text-foreground-muted hover:text-foreground"><Settings className="size-[18px]" /></button>
           </div>
         </div>
-        <nav aria-label="Rewards sections" className="rewards-navigation pill-host flex gap-1 overflow-x-auto overscroll-x-contain px-2 pb-2 pt-1 [scrollbar-width:none] lg:grid lg:auto-cols-fr lg:grid-flow-col">
+        <nav ref={navRef} aria-label="Rewards sections" className="rewards-navigation pill-host flex gap-1 overflow-x-auto overscroll-x-contain px-2 pb-2 pt-1 [scrollbar-width:none]">
           <SlidingPill watch={section} className="rounded-[14px]" />
           {/* Everyone sees Docket Guides: non-Guides see their path to it. */}
           {MAIN_SECTIONS.map(({ value, label, icon: Icon }) => {
             const on = section === value;
-            return <button key={value} type="button" onClick={() => setTab(value)} aria-current={on ? "page" : undefined} className={cn("nav-row flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-[14px] px-3 text-[14px] font-semibold whitespace-nowrap lg:min-w-0 lg:px-2", on ? "text-foreground" : "text-foreground-muted hover:text-foreground")}>
+            return <button key={value} type="button" onClick={() => setTab(value)} aria-current={on ? "page" : undefined} className={cn("nav-row flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-[14px] px-3 text-[14px] font-semibold whitespace-nowrap lg:flex-1 lg:px-2.5", on ? "text-foreground" : "text-foreground-muted hover:text-foreground")}>
               <Icon className={cn("size-[17px] shrink-0", on && "text-accent")} weight={on ? "bold" : "linear"} />
               <span>{label}</span>
             </button>;
@@ -221,7 +233,7 @@ function Badges({ r }: { r: R }) {
           <div className="min-w-[200px] flex-1">
             <p className="text-[12px] font-bold uppercase tracking-[0.12em] text-amber-700 dark:text-amber-300">Trophy case</p>
             <h2 className="mt-1 text-[32px] font-bold leading-none tracking-[-0.04em]">Awards</h2>
-            <p className="mt-2 flex items-center gap-1.5 text-[15px] text-foreground-muted">Earned you <Gem className="size-4" /> <b className="text-foreground tabular-nums">{gems.toLocaleString()}</b> so far, and some unlock titles nobody can buy. Pin your best three to your profile.</p>
+            <p className="mt-2 max-w-[52ch] text-[15px] leading-snug text-foreground-muted">Earned you <span className="inline-flex items-center gap-1 whitespace-nowrap align-[-2px]"><Gem className="size-4" /><b className="text-foreground tabular-nums">{gems.toLocaleString()}</b></span> so far, and some unlock titles nobody can buy. Pin your best three to your profile.</p>
           </div>
           <ul className="grid grid-cols-4 gap-2">
             {tiers.map(({ t, have, of }) => (
@@ -328,7 +340,7 @@ function Badges({ r }: { r: R }) {
               ) : (
                 <div className="mt-1 w-full">
                   <div className="h-2 overflow-hidden rounded-full bg-overlay-hover-strong">
-                    <motion.span className="block h-full rounded-full bg-accent" initial={false} animate={{ width: `${(shownBadge.value / shownBadge.goal) * 100}%` }} transition={{ duration: 0.7, ease: EASE }} />
+                    <motion.span className="origin-left block h-full rounded-full bg-accent" initial={false} animate={{ scaleX: Math.min(1, (shownBadge.value / shownBadge.goal)) }} transition={{ duration: 0.7, ease: EASE }} />
                   </div>
                   <p className="mt-1.5 text-[13px] tabular-nums text-foreground-muted">{shownBadge.value} of {shownBadge.goal}</p>
                 </div>
