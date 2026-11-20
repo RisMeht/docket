@@ -285,21 +285,22 @@ export function RewardsSummary({ r, initials, go, openPrefs }: { r: R; initials:
           <DialogDescription>XP counts what you actually finish. Undoing something takes its XP back.</DialogDescription>
           <ul className="mt-3 flex flex-col">
             {[
-              ["Finish an assignment", `${RULES.assignmentBase} XP, more for big ones`],
-              ["Turn it in early", `Up to +${RULES.earlyThreeDays}, and +${RULES.turnedIn} for handing in`],
+              ["Finish an assignment", "Each class is worth about the same each week, shared out by size"],
+              ["On time or early", `+${Math.round(RULES.fair.onTime * 100)}% on time, up to +${Math.round(RULES.fair.earlyThreeDays * 100)}% three days early`],
+              ["Late work", `Still pays ${Math.round(RULES.fair.late * 100)}%`],
               ["Finish a task", `${RULES.taskBase} XP, more for steps and focus`],
-              ["Keep a streak", "Bonus XP each day, up to +20"],
-              ["Clear a day", `+${RULES.clearTheDay} when everything due is done`],
-              ["Clean week", `+${RULES.cleanWeek} for a week with nothing missed`],
+              ["Keep a streak", `Up to +${RULES.fair.streakPer * RULES.fair.streakMaxDays} a day. A day you're caught up on never breaks it`],
+              ["Clear a day", `+${RULES.fair.clearTheDay} when everything due is done`],
+              ["Clean week", `+${RULES.fair.cleanWeek} for a week with nothing missed`],
               ["Quests", `+${RULES.questXp} each, +${RULES.allQuestsXp} for all three`],
             ].map(([a, b], i) => (
               <li key={a} className={cn("flex items-baseline justify-between gap-4 py-2.5 text-[14px]", i > 0 && "border-t border-border")}>
-                <span className="font-semibold text-foreground">{a}</span>
+                <span className="shrink-0 font-semibold text-foreground">{a}</span>
                 <span className="text-right text-foreground-muted">{b}</span>
               </li>
             ))}
           </ul>
-          <p className="mt-2 text-[13px] text-foreground-muted">Daily limits stop a quick burst running away with it. Gems are earned alongside XP and spent in the Shop.</p>
+          <p className="mt-2 text-[13px] text-foreground-muted">A class that gives lots of small assignments isn&apos;t worth more than one that gives a few big ones, and doing the whole week in one sitting pays the same as spreading it out. Paper and Canvas work count the same. Gems are earned alongside XP and spent in the Shop.</p>
         </DialogContent>
       </Dialog>
     </div>

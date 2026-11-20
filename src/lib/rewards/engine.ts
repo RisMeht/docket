@@ -17,6 +17,20 @@
  *  - a self-reported check-off of something due 7+ days away earns nothing;
  *  - "clear the day" and "clean week" need real assignments due;
  *  - nothing before the student's `startedAt` counts.
+ *
+ * Fair XP (work finished from RULES.fair.from on; older work keeps the old
+ * rules, so nobody's gems, level or streak ever go down):
+ *  - each class is worth about the same each week, however many pieces it
+ *    splits the work into: a class-week has a pool of XP shared by its
+ *    assignments by size (points, softened), on top of a small floor each;
+ *  - so there's no daily cap on assignments: doing the whole week in one
+ *    sitting pays the same as spreading it out;
+ *  - on time and early pay a percentage on top, the same for paper and
+ *    Canvas classes; late work still pays most of its XP;
+ *  - a weekday you were caught up on (nothing due left undone) holds your
+ *    streak instead of breaking it, and the streak bonus is smaller;
+ *  - "clear the day" and "clean week" count with just one thing due;
+ *  - quests only ask for things your schedule makes possible that day.
  */
 import { DateTime } from "luxon";
 
@@ -35,6 +49,8 @@ export interface RAssignment {
   /** Handed in through Canvas (upload, text, quiz...), so a real turn-in
    * can be confirmed. On paper / nothing to hand in is not digital. */
   digital?: boolean;
+  /** The class it belongs to (each class-week shares one pool of XP). */
+  courseId?: string | null;
 }
 
 export interface RTask {
@@ -94,7 +110,29 @@ export const RULES = {
   maxFreezes: 2,
   /** Most bonus gems one Gem Rush can pay. */
   boostCap: 300,
+  /** Fair XP: applies to work finished from `from` on. */
+  fair: {
+    from: "2026-11-23T08:00:00Z",
+    /** Every assignment pays at least this... */
+    floor: 4,
+    /** ...plus its share of its class-week's pool, split by sqrt(points). */
+    pool: 45,
+    /** Timing, as a share on top (late is a multiplier below 1). */
+    earlyThreeDays: 0.4,
+    earlyOneDay: 0.25,
+    onTime: 0.1,
+    late: 0.75,
+    /** Streak bonus per day, up to this many days. */
+    streakPer: 2,
+    streakMaxDays: 6,
+    clearTheDay: 10,
+    cleanWeek: 40,
+    /** Only a guard against broken data: pools already bound assignment XP. */
+    dailyCeiling: 800,
+  },
 } as const;
+
+const FAIR_MS = Date.parse(RULES.fair.from);
 
 // ---------------------------------------------------------------- levels
 
@@ -243,10 +281,18 @@ const QUEST_POOL: { id: string; title: string; hint: string; goal: number; measu
   { id: "morning", title: "Start the day early", hint: "Finish something before noon", goal: 1, measure: (c) => c.filter((x) => x.hour < 12).length },
 ];
 
-/** Three quests for a day, the same for a given date and student. */
-export function questsFor(day: string, seedKey: string) {
+/** Fair quests swap "before noon" (you're in class) for "before 6pm". */
+const FAIR_QUEST_POOL = [
+  ...QUEST_POOL.filter((q) => q.id !== "morning"),
+  { id: "evening", title: "Beat the evening", hint: "Finish something before 6pm", goal: 1, measure: (c: Counted[]) => c.filter((x) => x.hour < 18).length },
+];
+
+/** Three quests for a day, the same for a given date and student. With
+ * `fair`, quests the day's schedule can't allow are left out: nothing due
+ * today means no "due today" quest, nothing coming up means no "get ahead". */
+export function questsFor(day: string, seedKey: string, fair?: { dueToday: boolean; dueSoon: boolean }) {
   const rnd = mulberry32(hash(`${seedKey}:${day}`));
-  const pool = [...QUEST_POOL];
+  const pool = fair ? FAIR_QUEST_POOL.filter((q) => (q.id !== "today" || fair.dueToday) && (q.id !== "ahead" || fair.dueSoon)) : [...QUEST_POOL];
   const picked: typeof QUEST_POOL = [];
   // Always one easy one, so a quiet day still has something reachable.
   const easy = pool.filter((q) => q.id === "two" || q.id === "task");
@@ -309,7 +355,27 @@ export function computeProgress({ assignments, tasks, state, timezone: tz, now, 
   const frozen = new Set(state.frozenDays);
 
   // ---- 1. what counts
-  type Item = Counted & { id: string; label: string; xpBase: number; verified: boolean; digital: boolean; late: boolean; focus: number; instantMs: number };
+  type Item = Counted & { id: string; label: string; xpBase: number; verified: boolean; digital: boolean; late: boolean; focus: number; instantMs: number; fair: boolean };
+  const fairDay = dayOf(RULES.fair.from, tz);
+
+  // Fair XP pools: one per class per week (the week it's due, or the week
+  // it was finished if it has no due date), shared by size.
+  const weight = (a: RAssignment) => Math.sqrt(Math.max(1, a.points ?? 1));
+  const poolKey = (a: RAssignment) => {
+    const d = a.dueAt ? dayOf(a.dueAt, tz) : a.completedAt || a.submittedAt ? dayOf((a.submittedAt ?? a.completedAt)!, tz) : null;
+    return d ? `${a.courseId ?? "-"}:${DateTime.fromISO(d).startOf("week").toISODate()}` : null;
+  };
+  const pools = new Map<string, number>();
+  for (const a of assignments) {
+    if (a.excused) continue;
+    const k = poolKey(a);
+    if (k) pools.set(k, (pools.get(k) ?? 0) + weight(a));
+  }
+  const fairBase = (a: RAssignment) => {
+    const k = poolKey(a);
+    const total = (k && pools.get(k)) || weight(a);
+    return RULES.fair.floor + (RULES.fair.pool * weight(a)) / total;
+  };
   const byDay = new Map<string, Item[]>();
   const push = (it: Item) => {
     const list = byDay.get(it.day) ?? [];
@@ -328,19 +394,39 @@ export function computeProgress({ assignments, tasks, state, timezone: tz, now, 
     // A self-reported check-off of something far in the future earns nothing.
     if (!verified && dueMs !== null && dueMs - instantMs > RULES.selfReportHorizonDays * 86_400_000) continue;
     const day = dayOf(instantIso, tz);
-    let xp = RULES.assignmentBase + Math.min(RULES.pointsBonusMax, Math.floor((a.points ?? 0) / RULES.pointsPerBonus));
-    // Ticking something off that Canvas hasn't seen a turn-in for pays half;
-    // the rest arrives when the submission is confirmed.
-    if (!verified && a.digital) xp = Math.max(1, Math.floor(xp * RULES.unverifiedShare));
+    const fair = instantMs >= FAIR_MS;
+    let xp: number;
     let early = false;
-    if (verified && dueMs !== null) {
-      const lead = dueMs - instantMs;
-      if (lead >= 3 * 86_400_000) xp += RULES.earlyThreeDays;
-      else if (lead >= 86_400_000) xp += RULES.earlyOneDay;
-      else if (lead >= 0) xp += RULES.earlyOnTime;
-      early = lead >= 86_400_000;
+    if (fair) {
+      // Timing counts for a confirmed turn-in, or for paper work ticked off
+      // (which can't be confirmed, and is already limited to 7 days out).
+      // Canvas work ticked off but not yet seen pays half, no timing yet.
+      const timed = verified || !a.digital;
+      let x = fairBase(a);
+      if (!timed) x *= RULES.unverifiedShare;
+      else if (dueMs !== null) {
+        const lead = dueMs - instantMs;
+        if (lead >= 3 * 86_400_000) x *= 1 + RULES.fair.earlyThreeDays;
+        else if (lead >= 86_400_000) x *= 1 + RULES.fair.earlyOneDay;
+        else if (lead >= 0) x *= 1 + RULES.fair.onTime;
+        else x *= RULES.fair.late;
+        early = lead >= 86_400_000;
+      }
+      xp = Math.max(1, Math.round(x));
+    } else {
+      xp = RULES.assignmentBase + Math.min(RULES.pointsBonusMax, Math.floor((a.points ?? 0) / RULES.pointsPerBonus));
+      // Ticking something off that Canvas hasn't seen a turn-in for pays half;
+      // the rest arrives when the submission is confirmed.
+      if (!verified && a.digital) xp = Math.max(1, Math.floor(xp * RULES.unverifiedShare));
+      if (verified && dueMs !== null) {
+        const lead = dueMs - instantMs;
+        if (lead >= 3 * 86_400_000) xp += RULES.earlyThreeDays;
+        else if (lead >= 86_400_000) xp += RULES.earlyOneDay;
+        else if (lead >= 0) xp += RULES.earlyOnTime;
+        early = lead >= 86_400_000;
+      }
+      if (verified) xp += RULES.turnedIn;
     }
-    if (verified) xp += RULES.turnedIn;
     push({
       id: `a:${a.id}`,
       kind: "assignment",
@@ -356,6 +442,7 @@ export function computeProgress({ assignments, tasks, state, timezone: tz, now, 
       early,
       late: dueMs !== null && instantMs > dueMs,
       focus: 0,
+      fair,
     });
   }
 
@@ -382,6 +469,7 @@ export function computeProgress({ assignments, tasks, state, timezone: tz, now, 
       early: false,
       late: false,
       focus,
+      fair: instantMs >= FAIR_MS,
     });
   }
 
@@ -399,7 +487,8 @@ export function computeProgress({ assignments, tasks, state, timezone: tz, now, 
     const keep: Item[] = [];
     for (const it of list) {
       if (it.kind === "assignment") {
-        if (assigns >= RULES.assignmentsPerDay) continue;
+        // Fair XP has no daily count cap: the class-week pools bound it.
+        if (!it.fair && assigns >= RULES.assignmentsPerDay) continue;
         assigns++;
       } else {
         const title = normTitle(it.label);
@@ -412,7 +501,7 @@ export function computeProgress({ assignments, tasks, state, timezone: tz, now, 
         xp = Math.max(0, Math.min(xp, RULES.taskXpPerDay - taskXp));
         taskXp += xp;
       }
-      xp = Math.max(0, Math.min(xp, RULES.dailyCeiling - activity));
+      xp = Math.max(0, Math.min(xp, (it.fair ? RULES.fair.dailyCeiling : RULES.dailyCeiling) - activity));
       activity += xp;
       keep.push(it);
       events.push({ at: it.at, day, label: it.label, xp, kind: it.kind, lg: it.kind === "task" ? true : it.verified || !it.digital });
@@ -430,18 +519,39 @@ export function computeProgress({ assignments, tasks, state, timezone: tz, now, 
   }
   stats.totalDone = stats.assignmentsDone + stats.tasksDone;
 
+  const dueByDay = new Map<string, RAssignment[]>();
+  for (const a of assignments) {
+    if (!a.dueAt || a.excused) continue;
+    const d = dayOf(a.dueAt, tz);
+    const list = dueByDay.get(d) ?? [];
+    list.push(a);
+    dueByDay.set(d, list);
+  }
+  const doneBefore = (a: RAssignment, endIso: string) => {
+    if (!a.completed) return false;
+    const at = a.submittedAt ?? a.completedAt;
+    return !!at && new Date(at).getTime() <= new Date(endIso).getTime();
+  };
+  const endOfDay = (d: string) => DateTime.fromISO(d, { zone: tz }).endOf("day").toUTC().toISO()!;
+  /** Fair days only: you were caught up, so the day holds the streak. */
+  const caughtUp = (d: string) => d >= fairDay && (dueByDay.get(d) ?? []).every((a) => doneBefore(a, endOfDay(d)));
+
   // ---- 3. streak, walking forward so each day's bonus knows its streak
   const active = new Set([...counted.keys()].filter((d) => (counted.get(d)?.length ?? 0) > 0));
+  const held = new Set<string>();
   let streak = 0;
   let longest = 0;
   for (const d of eachDay(startDay, today)) {
     if (active.has(d)) {
       streak++;
       longest = Math.max(longest, streak);
-      const bonus = RULES.streakBonusPer * Math.min(streak, RULES.streakBonusMaxDays);
+      const bonus = d >= fairDay ? RULES.fair.streakPer * Math.min(streak, RULES.fair.streakMaxDays) : RULES.streakBonusPer * Math.min(streak, RULES.streakBonusMaxDays);
       if (streak >= 2) events.push({ at: counted.get(d)![0].at, day: d, label: `${streak} day streak`, xp: bonus, kind: "streak" });
     } else if (isWeekend(d) || frozen.has(d)) {
       // doesn't break it
+    } else if (d < today && caughtUp(d)) {
+      // Nothing was left undone that day: it holds the streak.
+      held.add(d);
     } else if (d < today) {
       streak = 0;
     }
@@ -454,7 +564,7 @@ export function computeProgress({ assignments, tasks, state, timezone: tz, now, 
     const days = [...active].sort();
     const gap = (from: string, to: string) => {
       const out: string[] = [];
-      for (const d of eachDay(addDays(from, 1), addDays(to, -1))) if (!isWeekend(d) && !frozen.has(d) && !active.has(d)) out.push(d);
+      for (const d of eachDay(addDays(from, 1), addDays(to, -1))) if (!isWeekend(d) && !frozen.has(d) && !active.has(d) && !held.has(d)) out.push(d);
       return out;
     };
     // Walk back from today through the gaps; the newest one that has a
@@ -472,28 +582,16 @@ export function computeProgress({ assignments, tasks, state, timezone: tz, now, 
     if (uncovered.length > 3) uncovered.length = 0;
   }
   const streakAlive = streak > 0;
-  const streakAtRisk = streakAlive && !active.has(today) && !isWeekend(today);
+  // On a fair day with everything due today already done, it's not at risk.
+  const streakAtRisk = streakAlive && !active.has(today) && !isWeekend(today) && !(today >= fairDay && (dueByDay.get(today) ?? []).every((a) => a.completed));
 
   // ---- 4. clear the day / clean week (assignments only)
-  const dueByDay = new Map<string, RAssignment[]>();
-  for (const a of assignments) {
-    if (!a.dueAt || a.excused) continue;
-    const d = dayOf(a.dueAt, tz);
-    const list = dueByDay.get(d) ?? [];
-    list.push(a);
-    dueByDay.set(d, list);
-  }
-  const doneBefore = (a: RAssignment, endIso: string) => {
-    if (!a.completed) return false;
-    const at = a.submittedAt ?? a.completedAt;
-    return !!at && new Date(at).getTime() <= new Date(endIso).getTime();
-  };
-  const endOfDay = (d: string) => DateTime.fromISO(d, { zone: tz }).endOf("day").toUTC().toISO()!;
   for (const [d, list] of dueByDay) {
-    if (d < startDay || d > today || list.length < RULES.clearTheDayMinDue) continue;
+    const fair = d >= fairDay;
+    if (d < startDay || d > today || list.length < (fair ? 1 : RULES.clearTheDayMinDue)) continue;
     if (list.every((a) => doneBefore(a, endOfDay(d)))) {
       stats.perfectDays++;
-      events.push({ at: endOfDay(d), day: d, label: "Cleared the day", xp: RULES.clearTheDay, kind: "day" });
+      events.push({ at: endOfDay(d), day: d, label: "Cleared the day", xp: fair ? RULES.fair.clearTheDay : RULES.clearTheDay, kind: "day" });
     }
   }
   const weeks = new Map<string, RAssignment[]>();
@@ -503,17 +601,25 @@ export function computeProgress({ assignments, tasks, state, timezone: tz, now, 
   }
   for (const [monday, list] of weeks) {
     const sunday = addDays(monday, 6);
-    if (monday < startDay || sunday >= today || list.length < RULES.cleanWeekMinDue) continue;
+    const fair = monday >= fairDay;
+    if (monday < startDay || sunday >= today || list.length < (fair ? 1 : RULES.cleanWeekMinDue)) continue;
     if (list.every((a) => doneBefore(a, endOfDay(sunday)))) {
       stats.cleanWeeks++;
-      events.push({ at: endOfDay(sunday), day: sunday, label: "Clean week", xp: RULES.cleanWeek, kind: "week" });
+      events.push({ at: endOfDay(sunday), day: sunday, label: "Clean week", xp: fair ? RULES.fair.cleanWeek : RULES.cleanWeek, kind: "week" });
     }
   }
 
   // ---- 5. quests
   const questDayResult = (d: string) => {
     const c = (counted.get(d) ?? []) as Counted[];
-    return questsFor(d, seed).map((q) => {
+    const fair =
+      d >= fairDay
+        ? {
+            dueToday: (dueByDay.get(d) ?? []).length > 0,
+            dueSoon: [...dueByDay.keys()].some((k) => k > d && k <= addDays(d, 14)),
+          }
+        : undefined;
+    return questsFor(d, seed, fair).map((q) => {
       const value = q.measure(c);
       return { q, value, done: value >= q.goal };
     });
@@ -588,9 +694,9 @@ export function computeProgress({ assignments, tasks, state, timezone: tz, now, 
 
 // ---------------------------------------------------------------- adapters
 
-type AssignmentLike = { id: string; name: string; dueAt: string | null; status: string; completedAt: string | null; submittedAt: string | null; pointsPossible: number | null; excused: boolean; submissionTypes?: string[] };
+type AssignmentLike = { id: string; name: string; dueAt: string | null; status: string; completedAt: string | null; submittedAt: string | null; pointsPossible: number | null; excused: boolean; submissionTypes?: string[]; courseId?: string | null };
 export function toRAssignment(a: AssignmentLike): RAssignment {
-  return { id: a.id, name: a.name, dueAt: a.dueAt, completed: a.status === "completed", completedAt: a.completedAt, submittedAt: a.submittedAt, points: a.pointsPossible, excused: a.excused, digital: isDigital(a.submissionTypes) };
+  return { id: a.id, name: a.name, dueAt: a.dueAt, completed: a.status === "completed", completedAt: a.completedAt, submittedAt: a.submittedAt, points: a.pointsPossible, excused: a.excused, digital: isDigital(a.submissionTypes), courseId: a.courseId ?? null };
 }
 type TaskLike = { id: string; title: string; createdAt: string; completed: boolean; completedAt: string | null; subtasks: { done: boolean }[]; focusMinutes: number | null };
 export function toRTask(t: TaskLike): RTask {

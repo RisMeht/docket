@@ -21,7 +21,7 @@ function XpVisual() {
         <Gem className="size-24 drop-" />
       </motion.div>
       <div className="flex flex-wrap justify-center gap-2">
-        {[["Assignment", "+10"], ["Turned in early", "+10"], ["Task", "+6"], ["Clear the day", "+15"]].map(([l, x], i) => (
+        {[["A class, each week", "+49"], ["Three days early", "+40%"], ["Task", "+6"], ["Clear the day", "+10"]].map(([l, x], i) => (
           <motion.span key={l} {...stagger(i)} className="inline-flex items-center gap-2 rounded-full bg-surface px-3 py-1.5 text-[13px] font-semibold shadow-[inset_0_0_0_1px_var(--border)]">
             <span className="text-foreground-muted">{l}</span>
             <span className="inline-flex items-center gap-0.5 font-semibold text-accent"><Gem className="size-3.5" />{x}</span>
@@ -101,7 +101,7 @@ function FairVisual() {
     <div className="flex flex-col items-center gap-4">
       <LevelShield level={1} size={92} />
       <ul className="flex max-w-xs flex-col gap-1.5 text-left text-[13px] text-foreground-muted">
-        {["Undo a check-off and its XP goes back", "Daily limits keep it fair", "Early bonuses need a real turn-in"].map((t, i) => (
+        {["Every class is worth about the same each week", "One big day pays the same as five small ones", "Undo a check-off and its XP goes back"].map((t, i) => (
           <motion.li key={t} {...stagger(i)} className="flex items-start gap-2">
             <Check className="mt-0.5 size-4 shrink-0 text-success" weight="bold" />
             {t}
@@ -114,11 +114,11 @@ function FairVisual() {
 
 const STEPS: { title: string; body: string; visual: ReactNode }[] = [
   { title: "Finish things, earn XP", body: "Every assignment and task you complete pays XP. Turn things in early and it pays more.", visual: <XpVisual /> },
-  { title: "Build a streak", body: "Do at least one thing a day to keep your flame alive. Weekends never break it.", visual: <StreakVisual /> },
+  { title: "Build a streak", body: "Finish something each school day to keep your flame alive. Weekends, and days you're all caught up, never break it.", visual: <StreakVisual /> },
   { title: "Three quests a day", body: "Small daily goals with a bonus for finishing all three. They change every day.", visual: <QuestVisual /> },
   { title: "Collect badges", body: "24 badges to earn, from your first check-off to a 60 day streak. Each pays a little XP.", visual: <BadgeVisual /> },
   { title: "Spend XP on style", body: "Profile icons, avatar frames, check-off effects and cinematic themes. Spending never lowers your level.", visual: <ShopVisual /> },
-  { title: "Fair for everyone", body: "XP counts what you really finish. There's no way to farm it, and that's what makes it worth having.", visual: <FairVisual /> },
+  { title: "Fair for everyone", body: "XP counts what you really finish, not how many pieces your teachers split it into. There's no way to farm it, and that's what makes it worth having.", visual: <FairVisual /> },
 ];
 
 // ---------------------------------------------------------------- the tour
