@@ -76,7 +76,7 @@ export function useRewards() {
     return computeProgress({
       assignments: assignments.map(toRAssignment),
       tasks: tasks.map(toRTask),
-      state: { startedAt: state.startedAt, awarded: state.awarded, frozenDays: state.frozenDays },
+      state: { startedAt: state.startedAt, awarded: state.awarded, frozenDays: state.frozenDays, boosts: state.prefs.boosts ?? [] },
       timezone,
       now: new Date(minute),
       seed: state.startedAt,
@@ -129,7 +129,7 @@ export function useRewards() {
     shared,
     state,
     progress,
-    balance: state && progress ? Math.max(0, progress.earned - state.spent) : 0,
+    balance: state && progress ? Math.max(0, progress.earned + progress.bonus - state.spent) : 0,
     equipped: state?.equipped ?? DEFAULT_EQUIPPED,
     prefs: state?.prefs ?? DEFAULT_PREFS,
     /** Rewards on (the default). Off hides every piece of the feature. */
@@ -149,6 +149,13 @@ export function useRewards() {
       return prize;
     },
     buyBundle: (id: string, name: string) => run({ type: "bundle", id }, `The ${name} set is yours`),
+    gift: (id: string, to: string, name: string, who: string) => run({ type: "gift", id, to }, `${name} is on its way to ${who}`),
+    buyPass: () => run({ type: "pass-buy" }, "Premium pass unlocked"),
+    claimPass: (tier: number, lane: "free" | "paid") => run({ type: "pass-claim", tier, lane }, "Claimed"),
+    setShowcase: (ids: string[]) => {
+      void ahead((s) => ({ ...s, prefs: { ...s.prefs, showcase: ids } }));
+      return run({ type: "showcase", ids });
+    },
     wishlist: state?.prefs.wishlist ?? [],
     setWishlist: (ids: string[]) => {
       void ahead((s) => ({ ...s, prefs: { ...s.prefs, wishlist: ids } }));

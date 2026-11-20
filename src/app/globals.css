@@ -5983,3 +5983,10 @@ html[data-calm] .broadcast-hero-rays { animation: none; }
     radial-gradient(60% 90% at 100% 100%, color-mix(in srgb, var(--hero, var(--accent)) 9%, transparent), transparent 70%),
     linear-gradient(160deg, color-mix(in srgb, var(--surface) 95%, transparent), color-mix(in srgb, var(--surface) 88%, transparent));
 }
+/* Companions */
+@keyframes pet-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4%); } }
+@keyframes pet-wobble { 0%, 86%, 100% { transform: rotate(0); } 90% { transform: rotate(-6deg); } 95% { transform: rotate(6deg); } }
+.pet-bob { animation: pet-bob 2.4s cubic-bezier(0.45, 0, 0.55, 1) infinite; transform-origin: 50% 100%; }
+.pet-wobble { animation: pet-wobble 3.2s ease-in-out infinite; transform-origin: 50% 90%; }
+html[data-calm] .pet-bob, html[data-calm] .pet-wobble { animation: none; }
+@media (prefers-reduced-motion: reduce) { .pet-bob, .pet-wobble { animation: none; } }

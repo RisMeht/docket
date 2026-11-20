@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "2.1.0";
+export const VERSION = "2.2.0";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,24 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "2.2.0",
+    date: "2026-11-20",
+    title: "Docket Pass, companions and Gem Rush",
+    summary: "A season pass to climb, a little creature that grows as you work, double-gem nights, gifts for friends, and new ways to stand out on the league board.",
+    highlights: [
+      { icon: "sparkles", title: "Docket Pass", text: "Thirty tiers this winter. Every XP moves you up. The free lane pays every few tiers; the premium lane pays every tier, pays back more gems than it costs, and has pieces you can't get anywhere else." },
+      { icon: "target", title: "Companions", text: "Adopt an egg. It hatches and grows with the work you finish, and gets sleepy when your streak is at risk." },
+      { icon: "zap", title: "Gem Rush", text: "Double gems on everything you finish for two hours. Save it for a big homework night." },
+      { icon: "mail", title: "Send a gift", text: "Buy any shop piece for someone else from its page. It lands in their collection right away." },
+      { icon: "palette", title: "Banners and name styles", text: "A banner behind your row and a color for your name on the league board." },
+      { icon: "shield", title: "Award showcase", text: "Pin your three best awards to your profile." },
+    ],
+    items: [
+      "Guides start every Docket Pass a few tiers ahead, Guides get a Guide banner, and OG Guides get the Gold owl companion.",
+      "Gem Rush gems are a bonus: they never change your level or your league XP.",
+    ],
+  },
   {
     version: "2.1.0",
     date: "2026-11-19",

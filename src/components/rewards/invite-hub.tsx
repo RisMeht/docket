@@ -397,6 +397,10 @@ export function InviteHub({ embedded = false }: { embedded?: boolean }) {
               ))}
             </ul>
           )}
+          <p className="mt-3 flex items-start gap-2 rounded-[14px] bg-overlay-hover px-3 py-2.5 text-[13px] leading-snug text-foreground">
+            <Gift className="mt-0.5 size-4 shrink-0 text-accent" />
+            <span>Want to welcome someone? Open any piece in the Shop and tap <b>Send as a gift</b>. It lands in their collection right away.</span>
+          </p>
           <p className="mt-3 text-[12px] leading-snug text-foreground-muted">
             A friend is all in once they connect Canvas and use Docket on {data.activeDays} different days. Brand new accounts only, never your own. Rewards stop after {data.maxPaid} friends.
           </p>

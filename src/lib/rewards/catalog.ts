@@ -2,7 +2,7 @@
  * What XP buys. Prices live here, the server checks them, and the shop UI
  * only draws what this file lists.
  */
-export type ShopKind = "icon" | "frame" | "effect" | "flame" | "glow" | "sound" | "title" | "theme" | "freeze" | "perk" | "mystery";
+export type ShopKind = "icon" | "frame" | "effect" | "flame" | "glow" | "sound" | "title" | "theme" | "freeze" | "perk" | "mystery" | "banner" | "namestyle" | "pet" | "boost";
 
 export interface ShopItem {
   id: string;
@@ -35,6 +35,8 @@ export interface ShopItem {
   set?: string;
   /** Free, claimed by owning every piece of this set. */
   setReward?: string;
+  /** Only from this season's Docket Pass (see pass.ts). */
+  pass?: string;
 }
 
 /* ------------------------------------------------------------- Rarity
@@ -516,7 +518,97 @@ const SET_ITEMS: ShopItem[] = [
 // Existing pieces that belong to a set.
 const JOINS: Record<string, string> = { "sound-zen": "koi", "sound-arcade": "arcade" };
 
-export const SHOP: ShopItem[] = [...BASE_SHOP.map(rebalance).map((i) => (JOINS[i.id] ? { ...i, set: JOINS[i.id] } : i)), ...SET_ITEMS, ...DROP_ITEMS];
+/* ------------------------------------------------- Banners and names
+   Two slots that show on the league board: a banner behind your row and a
+   style for your name. */
+
+export const BANNERS: Record<string, string> = {
+  "banner-dawn": "linear-gradient(110deg, #fde68a 0%, #fbcfe8 55%, #c4b5fd 100%)",
+  "banner-meadow": "linear-gradient(110deg, #bbf7d0 0%, #a7f3d0 40%, #bae6fd 100%)",
+  "banner-dusk": "linear-gradient(110deg, #fdba74 0%, #f472b6 50%, #6366f1 100%)",
+  "banner-ocean": "linear-gradient(110deg, #67e8f9 0%, #3b82f6 60%, #1e3a8a 100%)",
+  "banner-grid": "linear-gradient(rgba(99,102,241,0.18) 1px, transparent 1px) 0 0 / 14px 14px, linear-gradient(90deg, rgba(99,102,241,0.18) 1px, transparent 1px) 0 0 / 14px 14px, linear-gradient(110deg, #e0e7ff, #f5f3ff)",
+  "banner-stripes": "repeating-linear-gradient(135deg, #fef3c7 0 12px, #fde68a 12px 24px)",
+  "banner-confetti": "radial-gradient(circle at 12% 30%, #f472b6 0 3px, transparent 4px), radial-gradient(circle at 38% 70%, #60a5fa 0 3px, transparent 4px), radial-gradient(circle at 64% 25%, #facc15 0 3px, transparent 4px), radial-gradient(circle at 86% 65%, #34d399 0 3px, transparent 4px), linear-gradient(110deg, #fff7ed, #fdf2f8)",
+  "banner-aurora": "radial-gradient(120% 140% at 0% 100%, rgba(52,211,153,0.75), transparent 55%), radial-gradient(120% 140% at 100% 0%, rgba(168,85,247,0.7), transparent 55%), linear-gradient(110deg, #0f172a, #1e1b4b)",
+  "banner-holo": "linear-gradient(110deg, #fda4af, #fde68a, #86efac, #7dd3fc, #c4b5fd, #f0abfc)",
+  "banner-midnight": "radial-gradient(circle at 20% 40%, #fff 0 1px, transparent 2px), radial-gradient(circle at 60% 20%, #fff 0 1px, transparent 2px), radial-gradient(circle at 80% 70%, #fff 0 1.5px, transparent 2.5px), radial-gradient(circle at 40% 80%, #fff 0 1px, transparent 2px), linear-gradient(110deg, #0b1020, #1e1b4b)",
+  "banner-gold": "linear-gradient(110deg, #78350f, #f59e0b 30%, #fde68a 50%, #f59e0b 70%, #78350f)",
+  "banner-guide": "linear-gradient(110deg, #fff7d6, #fbbf24 45%, #fffbeb 60%, #d97706)",
+  "banner-frostline": "linear-gradient(110deg, #e0f2fe, #bae6fd 40%, #f0f9ff 60%, #7dd3fc)",
+  "banner-solstice": "radial-gradient(120% 160% at 50% 120%, rgba(253,224,71,0.8), transparent 55%), linear-gradient(110deg, #082f49, #312e81 60%, #4c1d95)",
+};
+/** Banners that are dark enough to need light text over them. */
+export const DARK_BANNERS = new Set(["banner-aurora", "banner-midnight", "banner-ocean", "banner-dusk", "banner-solstice", "banner-gold"]);
+
+export const NAME_STYLES: Record<string, string> = {
+  "name-sunset": "linear-gradient(90deg, #f97316, #db2777)",
+  "name-ocean": "linear-gradient(90deg, #0ea5e9, #4f46e5)",
+  "name-forest": "linear-gradient(90deg, #16a34a, #0d9488)",
+  "name-candy": "linear-gradient(90deg, #ec4899, #8b5cf6, #06b6d4)",
+  "name-gold": "linear-gradient(90deg, #b45309, #f59e0b, #b45309)",
+  "name-rainbow": "linear-gradient(90deg, #ef4444, #f59e0b, #22c55e, #3b82f6, #a855f7)",
+  "name-aurora": "linear-gradient(90deg, #10b981, #06b6d4, #8b5cf6)",
+  "name-frost": "linear-gradient(90deg, #0284c7, #67e8f9, #0284c7)",
+};
+
+/* ---------------------------------------------------------- Companions
+   A small creature that lives on your Summary and grows as you finish
+   work. Buy an egg; it hatches and grows with the XP you earn after.
+   Drawn in components/rewards/pet.tsx. */
+
+export type Species = "sprout" | "mochi" | "owl" | "fox" | "dragon";
+export const PETS: Record<string, { species: Species; body: string; belly: string; accent: string }> = {
+  "pet-sprout": { species: "sprout", body: "#86efac", belly: "#dcfce7", accent: "#16a34a" },
+  "pet-mochi": { species: "mochi", body: "#fbcfe8", belly: "#fff1f2", accent: "#db2777" },
+  "pet-owl": { species: "owl", body: "#c4a484", belly: "#f5e6c8", accent: "#7c4a1e" },
+  "pet-fox": { species: "fox", body: "#fb923c", belly: "#fff7ed", accent: "#9a3412" },
+  "pet-dragon": { species: "dragon", body: "#818cf8", belly: "#e0e7ff", accent: "#4338ca" },
+  "pet-frostfox": { species: "fox", body: "#bae6fd", belly: "#f0f9ff", accent: "#0284c7" },
+  "pet-goldowl": { species: "owl", body: "#fcd34d", belly: "#fffbeb", accent: "#b45309" },
+};
+
+const NEW_KINDS: ShopItem[] = [
+  // Banners
+  { id: "banner-dawn", kind: "banner", name: "Dawn", desc: "Gold into pink into lilac", price: 120, rarity: "common" },
+  { id: "banner-meadow", kind: "banner", name: "Meadow", desc: "Soft greens and sky", price: 120, rarity: "common" },
+  { id: "banner-stripes", kind: "banner", name: "Lemonade", desc: "Warm yellow stripes", price: 150, rarity: "common" },
+  { id: "banner-grid", kind: "banner", name: "Graph paper", desc: "For the math people", price: 320, minLevel: 3, rarity: "rare" },
+  { id: "banner-confetti", kind: "banner", name: "Confetti", desc: "Every day is a party", price: 340, minLevel: 3, rarity: "rare" },
+  { id: "banner-dusk", kind: "banner", name: "Dusk", desc: "Orange to violet", price: 380, minLevel: 3, rarity: "rare" },
+  { id: "banner-ocean", kind: "banner", name: "Deep water", desc: "Cyan into navy", price: 850, minLevel: 6, rarity: "epic" },
+  { id: "banner-midnight", kind: "banner", name: "Night sky", desc: "Stars on deep indigo", price: 950, minLevel: 6, rarity: "epic" },
+  { id: "banner-holo", kind: "banner", name: "Holo", desc: "Every color, polished", price: 2200, minLevel: 10, rarity: "legendary" },
+  { id: "banner-aurora", kind: "banner", name: "Aurora", desc: "Northern lights behind your name", price: 2600, minLevel: 10, rarity: "legendary" },
+  { id: "banner-gold", kind: "banner", name: "Gold bar", desc: "Pure, loud gold", price: 3000, minLevel: 12, rarity: "legendary" },
+  { id: "banner-guide", kind: "banner", name: "Guide banner", desc: "Only Docket Guides have this", price: 0, guideOnly: true, guideTier: "guide" },
+  // Name styles
+  { id: "name-sunset", kind: "namestyle", name: "Sunset name", desc: "Your name in orange and pink", price: 300, minLevel: 3, rarity: "rare" },
+  { id: "name-ocean", kind: "namestyle", name: "Ocean name", desc: "Your name in blue and indigo", price: 300, minLevel: 3, rarity: "rare" },
+  { id: "name-forest", kind: "namestyle", name: "Forest name", desc: "Your name in green and teal", price: 300, minLevel: 3, rarity: "rare" },
+  { id: "name-candy", kind: "namestyle", name: "Candy name", desc: "Pink, violet and cyan", price: 900, minLevel: 6, rarity: "epic" },
+  { id: "name-gold", kind: "namestyle", name: "Gold name", desc: "Your name in gold leaf", price: 2400, minLevel: 10, rarity: "legendary" },
+  { id: "name-rainbow", kind: "namestyle", name: "Rainbow name", desc: "Every color, end to end", price: 2800, minLevel: 12, rarity: "legendary" },
+  // Companions (eggs that hatch)
+  { id: "pet-sprout", kind: "pet", name: "Sprout", desc: "A little plant that grows leaves as you work", price: 400, minLevel: 2, rarity: "rare" },
+  { id: "pet-mochi", kind: "pet", name: "Mochi", desc: "A soft pink blob that bounces when you finish things", price: 450, minLevel: 3, rarity: "rare" },
+  { id: "pet-owl", kind: "pet", name: "Hoot", desc: "A study owl that stays up with you", price: 1000, minLevel: 6, rarity: "epic" },
+  { id: "pet-fox", kind: "pet", name: "Ember fox", desc: "A quick orange fox with a big tail", price: 1100, minLevel: 6, rarity: "epic" },
+  { id: "pet-dragon", kind: "pet", name: "Drake", desc: "A tiny dragon that grows wings", price: 3200, minLevel: 12, rarity: "legendary" },
+  // Boosts
+  { id: "boost-rush", kind: "boost", name: "Gem Rush", desc: "Double gems on everything you finish for 2 hours. Up to 300 extra", price: 250, minLevel: 4, rarity: "rare" },
+  // Docket Pass pieces (Winter '26)
+  { id: "banner-frostline", kind: "banner", name: "Frostline", desc: "Docket Pass, Winter '26", price: 0, rarity: "epic", pass: "winter-26" },
+  { id: "name-frost", kind: "namestyle", name: "Frost name", desc: "Docket Pass, Winter '26", price: 0, rarity: "epic", pass: "winter-26" },
+  { id: "pet-frostfox", kind: "pet", name: "Frost fox", desc: "Docket Pass, Winter '26", price: 0, rarity: "legendary", pass: "winter-26" },
+  { id: "title-winterpass", kind: "title", name: "Winter '26", desc: "Docket Pass, Winter '26", price: 0, rarity: "rare", pass: "winter-26" },
+  { id: "name-aurora", kind: "namestyle", name: "Aurora name", desc: "Docket Pass, Winter '26", price: 0, rarity: "legendary", pass: "winter-26" },
+  { id: "banner-solstice", kind: "banner", name: "Solstice", desc: "Docket Pass, Winter '26, the last tier", price: 0, rarity: "legendary", pass: "winter-26" },
+  { id: "title-seasonlegend", kind: "title", name: "Season legend", desc: "Reached the top of the Winter '26 pass", price: 0, rarity: "legendary", pass: "winter-26" },
+  { id: "pet-goldowl", kind: "pet", name: "Gold owl", desc: "Only for OG Guides", price: 0, guideOnly: true, guideTier: "og" },
+];
+
+export const SHOP: ShopItem[] = [...BASE_SHOP.map(rebalance).map((i) => (JOINS[i.id] ? { ...i, set: JOINS[i.id] } : i)), ...SET_ITEMS, ...NEW_KINDS, ...DROP_ITEMS];
 
 /** The pieces of a set (not its reward). */
 export const setPieces = (setId: string) => SHOP.filter((i) => i.set === setId);
@@ -544,7 +636,7 @@ export const OFFER_COUNT = 4;
 const OFFER_CUTS = [0.2, 0.25, 0.3, 0.35, 0.4];
 export function offersFor(userId: string, day: string): { id: string; off: number; price: number }[] {
   const week = weekOf(day);
-  const pool = SHOP.filter((i) => ["icon", "frame", "effect", "flame", "glow", "sound", "title"].includes(i.kind) && i.price >= 120 && !i.drop && !i.guideOnly && !i.giftOnly && !i.referral && !i.badge)
+  const pool = SHOP.filter((i) => ["icon", "frame", "effect", "flame", "glow", "sound", "title", "banner", "namestyle", "pet"].includes(i.kind) && i.price >= 120 && !i.pass && !i.drop && !i.guideOnly && !i.giftOnly && !i.referral && !i.badge)
     .map((i) => ({ i, h: hash(`${userId}:${week}:${i.id}`) }))
     .sort((a, b) => a.h - b.h);
   const big = pool.find((x) => x.i.rarity === "epic" || x.i.rarity === "legendary");
@@ -570,7 +662,7 @@ const hash = (s: string) => {
   for (const ch of s) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
   return h;
 };
-export const rotates = (i: ShopItem) => !i.drop && !i.setReward && (i.rarity === "epic" || i.rarity === "legendary") && i.kind !== "perk" && i.kind !== "theme";
+export const rotates = (i: ShopItem) => !i.drop && !i.setReward && !i.pass && (i.rarity === "epic" || i.rarity === "legendary") && i.kind !== "perk" && i.kind !== "theme" && i.kind !== "boost";
 export function inRotation(i: ShopItem, day: string): boolean {
   if (!rotates(i)) return true;
   return hash(`${i.id}:${weekOf(day)}`) % 3 === 0;
@@ -614,7 +706,7 @@ export function rarityOf(item: ShopItem): Rarity | "guide" | "gift" {
 
 /** Cosmetics a mystery box can give (never drop pieces). */
 export const MYSTERY_POOL = (): ShopItem[] =>
-  SHOP.filter((i) => ["icon", "frame", "effect", "flame", "glow", "sound", "title"].includes(i.kind) && i.price > 0 && !i.drop && !i.guideOnly && !i.giftOnly && !i.referral && !i.badge);
+  SHOP.filter((i) => ["icon", "frame", "effect", "flame", "glow", "sound", "title", "banner", "namestyle"].includes(i.kind) && i.price > 0 && !i.drop && !i.pass && !i.guideOnly && !i.giftOnly && !i.referral && !i.badge);
 
 /** The mystery box's published odds, by rarity. */
 export const MYSTERY_ODDS: Partial<Record<Rarity, number>> = { common: 50, rare: 32, epic: 14, legendary: 4 };
@@ -660,10 +752,10 @@ export function priceFor(item: ShopItem, day: string, userId?: string | null): n
 export const itemById = (id: string) => SHOP.find((i) => i.id === id);
 
 /** Equippable slots, and which shop kind goes in each. */
-export const SLOT_KIND = { icon: "icon", frame: "frame", effect: "effect", title: "title", flame: "flame", glow: "glow", sound: "sound" } as const;
+export const SLOT_KIND = { icon: "icon", frame: "frame", effect: "effect", title: "title", flame: "flame", glow: "glow", sound: "sound", banner: "banner", namestyle: "namestyle", pet: "pet" } as const;
 export type Slot = keyof typeof SLOT_KIND;
 export type Equipped = Record<Slot, string | null>;
-export const DEFAULT_EQUIPPED: Equipped = { icon: null, frame: null, effect: null, title: null, flame: null, glow: null, sound: null };
+export const DEFAULT_EQUIPPED: Equipped = { icon: null, frame: null, effect: null, title: null, flame: null, glow: null, sound: null, banner: null, namestyle: null, pet: null };
 
 /** The student's rewards preferences (kept with their rewards, so they
  * follow them between devices). */
@@ -679,6 +771,14 @@ export interface RewardPrefs {
   editions?: Record<string, number>;
   /** Pieces they're saving for, in order. */
   wishlist?: string[];
+  /** For each companion: the XP they had when it was adopted. */
+  pets?: Record<string, number>;
+  /** Gem Rush windows. */
+  boosts?: { start: string; end: string }[];
+  /** Docket Pass progress for the current season. */
+  pass?: { season: string; premium: boolean; free: number[]; paid: number[] };
+  /** Up to 3 award ids pinned to their profile. */
+  showcase?: string[];
 }
 export const DEFAULT_PREFS: RewardPrefs = { enabled: true, widget: "full", calm: false, leagueOut: false, weeklyGrant: null };
 

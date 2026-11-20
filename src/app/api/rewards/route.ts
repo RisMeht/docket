@@ -4,12 +4,16 @@ import { requireUser, handleApiError, jsonError } from "@/lib/api-helpers";
 import { getSession } from "@/lib/auth";
 import { applyAction, grantWeekly, readState } from "@/lib/rewards/server";
 
-const slot = z.enum(["icon", "frame", "effect", "title", "flame", "glow", "sound"]);
+const slot = z.enum(["icon", "frame", "effect", "title", "flame", "glow", "sound", "banner", "namestyle", "pet"]);
 const action = z.discriminatedUnion("type", [
   z.object({ type: z.literal("start"), scene: z.string().max(40).nullish() }),
   z.object({ type: z.literal("buy"), id: z.string().max(60) }),
   z.object({ type: z.literal("bundle"), id: z.string().max(40) }),
   z.object({ type: z.literal("wishlist"), ids: z.array(z.string().max(60)).max(12) }),
+  z.object({ type: z.literal("gift"), id: z.string().max(60), to: z.string().min(1).max(40) }),
+  z.object({ type: z.literal("pass-buy") }),
+  z.object({ type: z.literal("pass-claim"), tier: z.number().int().min(1).max(100), lane: z.enum(["free", "paid"]) }),
+  z.object({ type: z.literal("showcase"), ids: z.array(z.string().max(40)).max(3) }),
   z.object({ type: z.literal("equip"), slot, id: z.string().max(60).nullable() }),
   z.object({ type: z.literal("prefs"), prefs: z.object({ enabled: z.boolean().optional(), widget: z.enum(["full", "compact"]).optional(), calm: z.boolean().optional(), leagueOut: z.boolean().optional() }) }),
   z.object({ type: z.literal("use-freeze"), days: z.array(z.string().regex(/^\d{4}-\d{2}-\d{2}$/)).max(3) }),
