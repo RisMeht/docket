@@ -54,6 +54,9 @@ export interface RState {
   awarded: string[];
   /** Weekdays covered by a streak freeze (yyyy-mm-dd). */
   frozenDays: string[];
+  /** Gem Rush windows (ISO start and end). Work finished inside one pays
+   * double gems, as a bonus that never changes level or league XP. */
+  boosts?: { start: string; end: string }[];
 }
 
 // ---------------------------------------------------------------- tuning
@@ -89,6 +92,8 @@ export const RULES = {
   questXp: 10,
   allQuestsXp: 20,
   maxFreezes: 2,
+  /** Most bonus gems one Gem Rush can pay. */
+  boostCap: 300,
 } as const;
 
 // ---------------------------------------------------------------- levels
@@ -158,6 +163,8 @@ export interface BadgeStatus {
 
 export interface Progress {
   earned: number;
+  /** Bonus gems from Gem Rush: spendable, but never counted for level. */
+  bonus: number;
   level: number;
   levelTitle: string;
   levelFrom: number;
@@ -537,6 +544,19 @@ export function computeProgress({ assignments, tasks, state, timezone: tz, now, 
   for (const b of badges) if (b.earned) events.push({ at: now.toISOString(), day: today, label: `Badge: ${b.name}`, xp: b.bonus, kind: "badge" });
   const earned = events.reduce((n, e) => n + e.xp, 0);
 
+  // Gem Rush: work done inside a boost window pays double, up to the cap.
+  let bonus = 0;
+  for (const b of state.boosts ?? []) {
+    let got = 0;
+    const from = Date.parse(b.start), to = Date.parse(b.end);
+    for (const e of events) {
+      const t = Date.parse(e.at);
+      if (e.kind === "badge" || e.kind === "gift" || !(t >= from && t < to)) continue;
+      got += e.xp;
+    }
+    bonus += Math.min(RULES.boostCap, got);
+  }
+
   const level = levelFor(earned);
   const levelFrom = levelStart(level);
   const levelTo = levelStart(level + 1);
@@ -545,6 +565,7 @@ export function computeProgress({ assignments, tasks, state, timezone: tz, now, 
 
   return {
     earned,
+    bonus,
     level,
     levelTitle: levelTitle(level),
     levelFrom,

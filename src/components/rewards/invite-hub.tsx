@@ -143,7 +143,7 @@ function Ladder({ data, initials }: { data: Data; initials: string }) {
       <ol className="relative mt-6 grid gap-3 md:grid-cols-6">
         {/* The track: a line behind the steps that fills up to where you are. */}
         <span aria-hidden className="absolute left-[8.33%] right-[8.33%] top-[20px] hidden h-1 rounded-full bg-overlay-hover-strong md:block" />
-        <motion.span aria-hidden className="absolute left-[8.33%] top-[20px] hidden h-1 rounded-full bg-accent md:block" initial={{ width: 0 }} animate={{ width: `calc(${Math.min(1, positionOf(data.paid, data.ladder))} * 83.34%)` }} transition={{ duration: 0.9, ease: EASE }} />
+        <motion.span aria-hidden className="absolute left-[8.33%] right-[8.33%] top-[20px] hidden h-1 origin-left rounded-full bg-accent md:block" initial={{ scaleX: 0 }} animate={{ scaleX: Math.min(1, positionOf(data.paid, data.ladder)) }} transition={{ duration: 0.9, ease: EASE }} />
         {data.ladder.map((s) => {
           const got = data.paid >= s.at;
           const isNext = next?.at === s.at;
@@ -397,6 +397,10 @@ export function InviteHub({ embedded = false }: { embedded?: boolean }) {
               ))}
             </ul>
           )}
+          <p className="mt-3 flex items-start gap-2 rounded-[14px] bg-overlay-hover px-3 py-2.5 text-[13px] leading-snug text-foreground">
+            <Gift className="mt-0.5 size-4 shrink-0 text-accent" />
+            <span>Want to welcome someone? Open any piece in the Shop and tap <b>Send as a gift</b>. It lands in their collection right away.</span>
+          </p>
           <p className="mt-3 text-[12px] leading-snug text-foreground-muted">
             A friend is all in once they connect Canvas and use Docket on {data.activeDays} different days. Brand new accounts only, never your own. Rewards stop after {data.maxPaid} friends.
           </p>

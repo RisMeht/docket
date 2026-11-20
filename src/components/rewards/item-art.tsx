@@ -1,10 +1,11 @@
 "use client";
 
-import { useRef } from "react";
-import { Check, Play } from "@/components/icons";
+import { useLayoutEffect, useRef, useState } from "react";
+import { Check, Play, Zap } from "@/components/icons";
 import { Crystal, Flame } from "@/components/rewards/art";
 import { IconTile, RewardAvatar } from "@/components/rewards/parts";
-import { FLAME_SKINS, GLOWS, RARITY, rarityOf, type ShopItem } from "@/lib/rewards/catalog";
+import { BANNERS, DARK_BANNERS, FLAME_SKINS, GLOWS, NAME_STYLES, RARITY, rarityOf, type ShopItem } from "@/lib/rewards/catalog";
+import { Pet } from "@/components/rewards/pet";
 import { playFx } from "@/lib/rewards/fx";
 import { playRewardSound } from "@/lib/rewards/sounds";
 import { sceneAsset } from "@/lib/theme-scenes";
@@ -85,6 +86,22 @@ export function ItemArt({ item, size = "md", initials = "?", icon = null, theme 
       return <span className={cn("max-w-[90%] truncate rounded-full bg-surface/90 px-3 py-1 font-semibold text-foreground shadow-sm", z.text)}>{item.name}</span>;
     case "theme":
       return <span className="absolute inset-0 block rounded-[inherit] bg-cover bg-center" style={{ backgroundImage: `url(${sceneAsset(item.id.replace("scene-", ""), theme)})` }} />;
+    case "banner":
+      return (
+        <span className="absolute inset-0 block rounded-[inherit]" style={{ background: BANNERS[item.id] }}>
+          <span className={cn("absolute bottom-2 left-3 font-semibold", z.text, DARK_BANNERS.has(item.id) ? "text-white" : "text-black/75")}>{initials}</span>
+        </span>
+      );
+    case "namestyle":
+      return <span className={cn("font-bold tracking-tight", size === "lg" ? "text-[34px]" : size === "md" ? "text-[20px]" : "text-[13px]")} style={nameStyle(item.id)}>{size === "sm" ? "Aa" : "Your name"}</span>;
+    case "pet":
+      return <Pet id={item.id} stage="grown" mood="happy" className={size === "lg" ? "size-40" : size === "md" ? "size-24" : "size-10"} />;
+    case "boost":
+      return (
+        <span className={cn("grid place-items-center rounded-[28%] bg-gradient-to-br from-amber-300 via-orange-500 to-rose-500 text-white shadow-lg", z.icon)}>
+          <Zap className="size-1/2" weight="bold" />
+        </span>
+      );
     case "mystery":
       return (
         <span className={cn("grid place-items-center rounded-[22%] bg-gradient-to-br from-violet-500 via-fuchsia-500 to-amber-400 font-black text-white shadow-lg", z.icon)} style={{ fontSize: size === "lg" ? 56 : size === "md" ? 30 : 18 }}>
@@ -96,5 +113,45 @@ export function ItemArt({ item, size = "md", initials = "?", icon = null, theme 
   }
 }
 
-/** Fills the stage edge to edge (themes and glows) or centers the art. */
-export const fillsStage = (item: ShopItem) => item.kind === "theme" || item.kind === "glow";
+/** Fills the stage edge to edge (themes, glows, banners) or centers the art. */
+export const fillsStage = (item: ShopItem) => item.kind === "theme" || item.kind === "glow" || item.kind === "banner";
+
+/** Inline style for a name in a name style (gradient text). */
+export const nameStyle = (id: string | null | undefined): React.CSSProperties | undefined =>
+  id && NAME_STYLES[id] ? { backgroundImage: NAME_STYLES[id], WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent" } : undefined;
+
+/** Art shrunk to fit a small tile. Full-bleed pieces (banners, glows,
+ * themes) fill the tile instead: a transform would trap them in a dot.
+ * The art is taken out of the flow and centered, then scaled to fit the
+ * tile it's in (never past `scale`). A plain scale() kept the art's full
+ * size in the layout, so big pieces like companions sat off-center and
+ * got cropped. */
+export function ArtFit({ item, scale, ...rest }: { item: ShopItem; scale: string } & Omit<Parameters<typeof ItemArt>[0], "item">) {
+  const box = useRef<HTMLSpanElement>(null);
+  const art = useRef<HTMLSpanElement>(null);
+  const max = Number(scale) || 1;
+  const [fit, setFit] = useState(max);
+  useLayoutEffect(() => {
+    const b = box.current;
+    const a = art.current;
+    if (!b || !a) return;
+    const measure = () => {
+      const w = a.offsetWidth;
+      const h = a.offsetHeight;
+      if (!w || !h || !b.clientWidth || !b.clientHeight) return;
+      setFit(Math.min(max, (b.clientWidth * 0.86) / w, (b.clientHeight * 0.86) / h));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(b);
+    return () => ro.disconnect();
+  }, [max, item.id]);
+  if (fillsStage(item)) return <ItemArt item={item} {...rest} />;
+  return (
+    <span ref={box} className="pointer-events-none absolute inset-0 flex items-center justify-center">
+      <span ref={art} className="inline-flex shrink-0" style={{ transform: `scale(${fit})` }}>
+        <ItemArt item={item} {...rest} />
+      </span>
+    </span>
+  );
+}

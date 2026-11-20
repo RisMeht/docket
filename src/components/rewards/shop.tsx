@@ -8,7 +8,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, Check, Clock, Crown, Gift, Heart, Layers, Lock, Search, Sparkles, Star, Zap } from "@/components/icons";
 import { Flame, Gem } from "@/components/rewards/art";
 import { RewardAvatar } from "@/components/rewards/parts";
-import { ItemArt, fillsStage, flameVars, rarityClass, rarityName } from "@/components/rewards/item-art";
+import { ArtFit, ItemArt, fillsStage, flameVars, nameStyle, rarityClass, rarityName } from "@/components/rewards/item-art";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { useTheme, SCENES } from "@/components/theme-provider";
@@ -20,6 +20,7 @@ import { CALM_EASE } from "@/lib/motion";
 import { TIERS, tierRank } from "@/lib/guide-tiers";
 import { RETIRED_SCENES } from "@/lib/theme-scenes";
 import {
+  BANNERS,
   BUNDLE_LEVEL,
   BUNDLE_OFF,
   GLOWS,
@@ -47,6 +48,7 @@ import {
   type Rarity,
   type ShopItem,
   type Slot,
+  currentDrop,
 } from "@/lib/rewards/catalog";
 import type { useRewards } from "@/lib/use-rewards";
 
@@ -78,7 +80,10 @@ const KINDS: { id: string; label: string; kinds: ShopItem["kind"][] }[] = [
   { id: "sound", label: "Sounds", kinds: ["sound"] },
   { id: "title", label: "Titles", kinds: ["title"] },
   { id: "theme", label: "Themes", kinds: ["theme"] },
-  { id: "extra", label: "Freezes and perks", kinds: ["freeze", "perk", "mystery"] },
+  { id: "pet", label: "Companions", kinds: ["pet"] },
+  { id: "banner", label: "Banners", kinds: ["banner"] },
+  { id: "namestyle", label: "Name styles", kinds: ["namestyle"] },
+  { id: "extra", label: "Boosts, freezes and perks", kinds: ["boost", "freeze", "perk", "mystery"] },
 ];
 const SORTS = { featured: "Featured", rarity: "Rarest first", low: "Price: low to high", high: "Price: high to low" } as const;
 
@@ -150,7 +155,8 @@ export function Shop({ r, initials }: { r: R; initials: string }) {
     (!RETIRED_SHOP_ITEMS.has(i.id) || owns(i)) &&
     (!RETIRED_SCENES.has(i.id.replace("scene-", "")) || owns(i)) &&
     (!i.giftOnly || owns(i) || !!i.referral) &&
-    (!i.guideOnly || isGuide || owns(i));
+    (!i.guideOnly || isGuide || owns(i)) &&
+    (!i.pass || owns(i));
 
   const tileProps = { owns, open, left, soldOut, price, wearing, wish, editions: market?.editions ?? {}, nextMonday, initials, icon: r.equipped.icon, theme, onOpen: setInspect };
 
@@ -158,7 +164,7 @@ export function Shop({ r, initials }: { r: R; initials: string }) {
     <div className="flex flex-col gap-4">
       {/* Wallet and views */}
       <div className="reward-glass flex flex-wrap items-center gap-3 rounded-[22px] p-2.5 pl-4">
-        <div className="flex min-w-0 flex-1 items-center gap-3">
+        <div className="flex min-w-[200px] flex-1 items-center gap-3">
           <Gem className="size-7 shrink-0" />
           <div className="min-w-0">
             <p className="text-[20px] font-bold leading-none tabular-nums tracking-[-0.02em] text-foreground">{r.balance.toLocaleString()}</p>
@@ -217,6 +223,14 @@ export function Shop({ r, initials }: { r: R; initials: string }) {
         onWear={wear}
         onWish={toggleWish}
         onInvite={() => router.push("/rewards?tab=invite")}
+        onGift={async (i, to, who) => {
+          setBusy(i.id);
+          try {
+            return await r.gift(i.id, to, i.name, who);
+          } finally {
+            setBusy(null);
+          }
+        }}
       />
     </div>
   );
@@ -321,7 +335,10 @@ function Featured({ r, market, now, today, earlyHours, offers, tile, level, busy
   onBundle: (id: string, name: string) => Promise<void>;
   goSets: () => void;
 }) {
-  const d = market?.drop ?? null;
+  // Work out the drop on this device too, so the hero is there on the first
+  // frame. Waiting for the market call made the whole page jump down.
+  const local = currentDrop(now, earlyHours);
+  const d = market?.drop ?? (local ? { ...local.drop, open: local.open, early: local.early } : null);
   const set = featuredSet(today);
   const bundle = bundlePrice(set.id, r.state!.unlocked);
   const rotation = SHOP.filter((i) => rotates(i) && tile.open(i).ok && !tile.owns(i)).sort((a, b) => RARITIES.indexOf(b.rarity!) - RARITIES.indexOf(a.rarity!) || b.price - a.price);
@@ -373,11 +390,11 @@ function Featured({ r, market, now, today, earlyHours, offers, tile, level, busy
           <p className="text-[12px] font-semibold uppercase tracking-[0.08em]" style={{ color: `color-mix(in srgb, ${set.color} 65%, var(--foreground))` }}>Set of the week · {Math.round(BUNDLE_OFF * 100)}% off</p>
           <h2 className="mt-1 text-[28px] font-bold leading-tight tracking-[-0.03em]">{set.name}</h2>
           <p className="text-[14px] text-foreground-muted">{set.tagline}</p>
-          <ul className="mt-4 flex flex-wrap gap-2">
+          <ul className="mt-4 grid max-w-[440px] gap-2" style={{ gridTemplateColumns: `repeat(${setPieces(set.id).length}, minmax(0, 1fr))` }}>
             {setPieces(set.id).map((i) => (
               <li key={i.id}>
-                <button type="button" onClick={() => tile.onOpen(i)} className={cn("relative grid size-14 place-items-center overflow-hidden rounded-[16px] bg-overlay-hover ring-1 ring-border", tile.owns(i) && "opacity-50")} aria-label={i.name}>
-                  {i.kind === "glow" ? <span className="absolute inset-0" style={{ background: GLOWS[i.id] }} /> : i.kind === "title" ? <span className="px-1 text-center text-[9px] font-bold leading-tight">{i.name}</span> : <span className="scale-[0.7]"><ItemArt still item={i} size="md" initials={tile.initials} icon={tile.icon} /></span>}
+                <button type="button" onClick={() => tile.onOpen(i)} className={cn("relative grid aspect-square w-full place-items-center overflow-hidden rounded-[16px] bg-overlay-hover ring-1 ring-border", tile.owns(i) && "opacity-50")} aria-label={i.name}>
+                  {i.kind === "glow" ? <span className="absolute inset-0" style={{ background: GLOWS[i.id] }} /> : i.kind === "title" ? <span className="px-1 text-center text-[9px] font-bold leading-tight">{i.name}</span> : <ArtFit still scale="0.7" item={i} size="md" initials={tile.initials} icon={tile.icon} />}
                   {tile.owns(i) && <Check className="absolute right-1 top-1 size-3.5" weight="bold" />}
                 </button>
               </li>
@@ -404,6 +421,27 @@ function Featured({ r, market, now, today, earlyHours, offers, tile, level, busy
             <button type="button" onClick={goSets} className="ml-auto text-[13px] font-semibold text-foreground-muted underline-offset-2 hover:underline">All sets</button>
           </div>
         </section>
+      </div>
+
+      {/* Companions and Gem Rush */}
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,0.7fr)]">
+        <section className="reward-glass rounded-[26px] p-4 sm:p-5">
+          <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-accent">New</p>
+          <h2 className="text-[22px] font-bold tracking-[-0.03em] text-foreground">Companions</h2>
+          <p className="text-[13px] text-foreground-muted">Adopt an egg. It hatches and grows as you finish work, and gets sleepy when your streak is at risk.</p>
+          <ul className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5">
+            {SHOP.filter((i) => i.kind === "pet" && !i.pass && !i.guideOnly).map((i) => (
+              <li key={i.id}>
+                <button type="button" onClick={() => tile.onOpen(i)} className={cn("shop-card flex w-full flex-col items-center pb-2", rarityClass(i))}>
+                  <span className="shop-card-stage grid h-24 w-[calc(100%-12px)] place-items-center"><ItemArt still item={i} size="md" /></span>
+                  <span className="mt-1 text-[13px] font-semibold text-foreground">{i.name}</span>
+                  <span className="flex items-center gap-1 text-[12px] font-semibold tabular-nums text-foreground-muted">{tile.owns(i) ? "Adopted" : <><Gem className="size-3" />{i.price.toLocaleString()}</>}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <GemRush r={r} tile={tile} now={now} />
       </div>
 
       {/* This week's rotation */}
@@ -458,7 +496,7 @@ function Featured({ r, market, now, today, earlyHours, offers, tile, level, busy
                         <span className="tabular-nums text-foreground-muted">{pct >= 1 ? "Ready" : `${Math.round(pct * 100)}%`}</span>
                       </span>
                       <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-overlay-hover-strong">
-                        <motion.span className={cn("block h-full rounded-full", pct >= 1 ? "bg-success" : "bg-accent")} initial={{ width: 0 }} animate={{ width: `${pct * 100}%` }} transition={{ duration: 0.6, ease: CALM_EASE }} />
+                        <motion.span className={cn("origin-left block h-full rounded-full", pct >= 1 ? "bg-success" : "bg-accent")} initial={{ scaleX: 0 }} animate={{ scaleX: Math.min(1, pct) }} transition={{ duration: 0.6, ease: CALM_EASE }} />
                       </span>
                     </button>
                   </li>
@@ -471,6 +509,31 @@ function Featured({ r, market, now, today, earlyHours, offers, tile, level, busy
 
       {market && <Collectors market={market} />}
     </>
+  );
+}
+
+/** Gem Rush: double gems for two hours, with a live countdown when it's on. */
+function GemRush({ r, tile, now }: { r: R; tile: TileCtx; now: number }) {
+  const rush = itemById("boost-rush")!;
+  const active = (r.prefs.boosts ?? []).find((b) => Date.parse(b.end) > now);
+  return (
+    <section className="reward-glass reward-hero flex flex-col rounded-[26px] p-4 sm:p-5" style={{ ["--hero" as string]: "#f97316" }}>
+      <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-orange-700 dark:text-orange-300">Boost</p>
+      <div className="mt-1 flex items-center gap-3">
+        <ItemArt item={rush} size="sm" />
+        <h2 className="text-[22px] font-bold tracking-[-0.03em] text-foreground">Gem Rush</h2>
+      </div>
+      <p className="mt-2 text-[13px] leading-snug text-foreground-muted">Double gems on everything you finish for 2 hours, up to 300 extra. Save it for a big homework night. League XP stays fair.</p>
+      <div className="mt-auto pt-4">
+        {active ? (
+          <p className="flex items-center justify-center gap-2 rounded-full bg-orange-500/15 py-3 text-[14px] font-semibold text-orange-700 dark:text-orange-300">On now · {timeLeft(Date.parse(active.end) - now)} left</p>
+        ) : (
+          <button type="button" onClick={() => tile.onOpen(rush)} className="glass-tint flex min-h-11 w-full items-center justify-center gap-2 rounded-full text-[14px] font-semibold text-accent-foreground">
+            Start a Gem Rush <span className="flex items-center gap-1 tabular-nums"><Gem className="size-4" />{rush.price}</span>
+          </button>
+        )}
+      </div>
+    </section>
   );
 }
 
@@ -505,17 +568,17 @@ function Offers({ offers, tile, today, until, now }: { offers: { id: string; off
           const item = itemById(o.id)!;
           const shown = seen.includes(o.id);
           return (
-            <li key={o.id} className="[perspective:900px]">
-              <AnimatePresence mode="wait" initial={false}>
+            <li key={o.id} className="grid [perspective:900px] [&>*]:[grid-area:1/1]">
+              <AnimatePresence initial={false}>
                 {shown ? (
                   <motion.button
                     key="front"
                     type="button"
                     onClick={() => tile.onOpen(item)}
-                    initial={{ rotateY: -90, opacity: 0 }}
-                    animate={{ rotateY: 0, opacity: 1 }}
-                    transition={{ duration: 0.28, ease: CALM_EASE }}
-                    className={cn("shop-card flex h-full w-full flex-col text-left", rarityClass(item))}
+                    initial={{ rotateY: -70, scale: 0.96 }}
+                    animate={{ rotateY: 0, scale: 1 }}
+                    transition={{ duration: 0.32, ease: [0.23, 1, 0.32, 1] }}
+                    className={cn("shop-card flex h-full min-h-[150px] w-full flex-col text-left", rarityClass(item))}
                   >
                     <span className={cn("shop-card-stage relative grid h-24 place-items-center overflow-hidden", fillsStage(item) && "p-0")}>
                       <ItemArt still item={item} size="md" initials={tile.initials} icon={tile.icon} theme={tile.theme} />
@@ -533,9 +596,9 @@ function Offers({ offers, tile, today, until, now }: { offers: { id: string; off
                     key="back"
                     type="button"
                     onClick={() => flip(o.id)}
-                    exit={{ rotateY: 90, opacity: 0 }}
-                    transition={{ duration: 0.2, ease: CALM_EASE }}
-                    className={cn("offer-back flex h-full min-h-[150px] w-full flex-col items-center justify-center gap-2 rounded-[20px] text-foreground", rarityClass(item))}
+                    exit={{ rotateY: 70, scale: 0.96, opacity: 0 }}
+                    transition={{ duration: 0.16, ease: [0.4, 0, 1, 1] }}
+                    className={cn("offer-back relative z-[1] flex h-full min-h-[150px] w-full flex-col items-center justify-center gap-2 rounded-[20px] text-foreground", rarityClass(item))}
                   >
                     <Sparkles className="size-6" weight="bold" style={{ color: "var(--rar)" }} />
                     <span className="text-[13px] font-semibold">Tap to reveal</span>
@@ -569,7 +632,7 @@ export function Collectors({ market, limit = 5 }: { market: Market; limit?: numb
           <li key={i} className={cn("flex items-center gap-3 rounded-[14px] px-3 py-2", c.you ? "bg-accent-soft" : "bg-overlay-hover")}>
             <span className={cn("grid size-6 place-items-center rounded-full text-[12px] font-bold tabular-nums", i === 0 ? "bg-amber-400 text-black" : i === 1 ? "bg-slate-300 text-black" : i === 2 ? "bg-amber-700 text-white" : "text-foreground-muted")}>{i + 1}</span>
             <span className="min-w-0 flex-1 truncate text-[14px] font-semibold text-foreground">{c.you ? "You" : c.name}</span>
-            <span className="text-[12px] tabular-nums text-foreground-muted">{c.items} pieces</span>
+            <span className="text-[12px] tabular-nums text-foreground-muted">{c.items} {c.items === 1 ? "piece" : "pieces"}</span>
             <span className="w-14 text-right text-[14px] font-bold tabular-nums text-foreground">{c.score.toLocaleString()}</span>
           </li>
         ))}
@@ -680,7 +743,7 @@ function SetsView({ owns, tile, today, level, onClaim, busy }: { owns: TileCtx["
                   <li key={i.id}>
                     <button type="button" onClick={() => tile.onOpen(i)} className={cn("shop-card flex w-full flex-col", rarityClass(i), !owns(i) && "opacity-70 saturate-[0.7]")}>
                       <span className={cn("shop-card-stage relative grid h-16 place-items-center overflow-hidden", fillsStage(i) && "p-0")}>
-                        {i.kind === "title" ? <span className="px-1 text-center text-[10px] font-bold leading-tight text-foreground">{i.name}</span> : <span className="scale-[0.75]"><ItemArt still item={i} size="md" initials={tile.initials} icon={tile.icon} /></span>}
+                        {i.kind === "title" ? <span className="px-1 text-center text-[10px] font-bold leading-tight text-foreground">{i.name}</span> : <ArtFit still scale="0.75" item={i} size="md" initials={tile.initials} icon={tile.icon} />}
                         {owns(i) && <Check className="absolute right-1 top-1 size-3.5 text-[var(--rar)]" weight="bold" />}
                       </span>
                       <span className="truncate px-1.5 py-1 text-[11px] font-semibold text-foreground">{i.name}</span>
@@ -735,6 +798,7 @@ function ItemSheet(props: {
   onWear: (i: ShopItem) => void;
   onWish: (i: ShopItem) => void;
   onInvite: () => void;
+  onGift: (i: ShopItem, to: string, who: string) => Promise<boolean>;
 }) {
   const { item, r, initials, theme, level } = props;
   const i = useLastDefined(item);
@@ -769,12 +833,13 @@ function ItemSheet(props: {
   else if (freezeFull) action = <button className={cn(btn, "bg-overlay-hover text-foreground-muted")} disabled>{r.state!.freezes}/{r.maxFreezes} freezes held</button>;
   else action = (
     <button className={cn(btn, r.balance >= p ? "glass-tint text-accent-foreground" : "bg-overlay-hover text-foreground-muted")} disabled={r.balance < p || props.busy !== null} onClick={() => props.onBuy(i)}>
-      {r.balance >= p ? (i.kind === "mystery" ? "Open a box" : "Unlock") : `${(p - r.balance).toLocaleString()} more gems`}
+      {r.balance >= p ? (i.kind === "mystery" ? "Open a box" : i.kind === "pet" ? "Adopt" : i.kind === "boost" ? "Start it now" : "Unlock") : `${(p - r.balance).toLocaleString()} more gems`}
       <span className="flex items-center gap-1 tabular-nums"><Gem className="size-4" />{p.toLocaleString()}</span>
     </button>
   );
 
-  const showsOnYou = i.kind === "icon" || i.kind === "frame" || i.kind === "title" || i.kind === "flame";
+  const showsOnYou = ["icon", "frame", "title", "flame", "banner", "namestyle"].includes(i.kind);
+  const giftable = i.price > 0 && !i.drop && !i.supply && !i.pass && !i.guideOnly && !i.giftOnly && !i.referral && !i.badge && !["freeze", "perk", "mystery", "boost"].includes(i.kind) && av.ok;
   return (
     <Dialog open={!!item} onOpenChange={(v) => !v && props.onClose()}>
       <DialogContent className="max-w-lg overflow-hidden p-0">
@@ -817,11 +882,11 @@ function ItemSheet(props: {
           </ul>
 
           {showsOnYou && (
-            <div className="mt-4 flex items-center gap-3 rounded-[18px] bg-overlay-hover p-3">
+            <div className="relative mt-4 flex items-center gap-3 overflow-hidden rounded-[18px] bg-overlay-hover p-3" style={i.kind === "banner" || eq.banner ? { background: BANNERS[i.kind === "banner" ? i.id : eq.banner!] } : undefined}>
               <RewardAvatar initials={initials} icon={i.kind === "icon" ? i.id : eq.icon} frame={i.kind === "frame" ? i.id : eq.frame} className="size-12" />
-              <div className="min-w-0 flex-1">
-                <p className="text-[12px] font-semibold text-foreground-muted">On you</p>
-                <p className="truncate text-[15px] font-semibold text-foreground">{initials}</p>
+              <div className="min-w-0 flex-1 rounded-[12px] bg-surface/85 px-2.5 py-1">
+                <p className="text-[12px] font-semibold text-foreground-muted">On the league board</p>
+                <p className="truncate text-[15px] font-bold text-foreground" style={nameStyle(i.kind === "namestyle" ? i.id : eq.namestyle)}>{initials}</p>
                 <p className="truncate text-[12px] font-semibold text-foreground-muted">{i.kind === "title" ? i.name : eq.title ? itemById(eq.title)?.name : "No title"}</p>
               </div>
               <span style={flameVars(i.kind === "flame" ? i.id : (eq.flame ?? ""))}><Flame className="h-10 w-8" /></span>
@@ -829,6 +894,7 @@ function ItemSheet(props: {
           )}
 
           <div className="mt-5">{action}</div>
+          {giftable && <GiftBox item={i} canAfford={r.balance >= i.price} busy={props.busy !== null} onGift={props.onGift} />}
           <p className="mt-2 text-center text-[12px] tabular-nums text-foreground-muted">
             {p < i.price && !owned ? <><span className="line-through">{i.price.toLocaleString()}</span> · </> : null}
             Your balance: {r.balance.toLocaleString()} gems
@@ -839,3 +905,42 @@ function ItemSheet(props: {
   );
 }
 
+
+/** Send this piece to someone: search, pick, pay full price. */
+function GiftBox({ item, canAfford, busy, onGift }: { item: ShopItem; canAfford: boolean; busy: boolean; onGift: (i: ShopItem, to: string, who: string) => Promise<boolean> }) {
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState("");
+  const [term, setTerm] = useState("");
+  useEffect(() => {
+    const t = setTimeout(() => setTerm(q.trim()), 220);
+    return () => clearTimeout(t);
+  }, [q]);
+  const { data } = useSWR<{ people: { userId: string; name: string }[] }>(open && term.length >= 2 ? `/api/rewards/people?q=${encodeURIComponent(term)}` : null, fetcher, { keepPreviousData: true });
+  if (!open) {
+    return (
+      <button type="button" onClick={() => setOpen(true)} className="mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-overlay-hover text-[14px] font-semibold text-foreground hover:bg-overlay-hover-strong">
+        <Gift className="size-4" /> Send as a gift
+      </button>
+    );
+  }
+  return (
+    <div className="mt-3 rounded-[18px] bg-overlay-hover p-3">
+      <p className="mb-2 text-[13px] font-semibold text-foreground">Who&apos;s it for? <span className="font-normal text-foreground-muted">You pay {item.price.toLocaleString()} gems, they get it right away.</span></p>
+      <label className="glass-field flex h-10 items-center gap-2 rounded-full px-3.5">
+        <Search className="size-4 text-foreground-muted" />
+        <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search anyone on Docket" aria-label="Search for who to send a gift to" className="min-w-0 flex-1 bg-transparent text-[16px] outline-none sm:text-[14px]" />
+      </label>
+      <ul className="mt-2 flex max-h-44 flex-col gap-1 overflow-y-auto">
+        {(data?.people ?? []).map((p) => (
+          <li key={p.userId} className="flex items-center gap-3 rounded-[12px] bg-surface/70 px-3 py-2">
+            <span className="min-w-0 flex-1 truncate text-[14px] font-semibold text-foreground">{p.name}</span>
+            <button type="button" disabled={busy || !canAfford} onClick={async () => { if (await onGift(item, p.userId, p.name)) setOpen(false); }} className="h-8 rounded-full bg-foreground px-3 text-[13px] font-semibold text-background disabled:opacity-50">
+              {canAfford ? "Send" : "Not enough gems"}
+            </button>
+          </li>
+        ))}
+        {term.length >= 2 && data && data.people.length === 0 && <li className="px-1 py-2 text-[13px] text-foreground-muted">Nobody by that name.</li>}
+      </ul>
+    </div>
+  );
+}

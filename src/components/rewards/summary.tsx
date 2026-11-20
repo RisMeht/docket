@@ -11,7 +11,11 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { useLeague } from "@/lib/use-league";
 import { LEAGUES, RULES } from "@/lib/rewards/engine";
 import { SHOP, currentDrop, dropEnd, itemById, priceFor } from "@/lib/rewards/catalog";
-import { ItemArt, rarityClass, rarityName } from "@/components/rewards/item-art";
+import { ArtFit, rarityClass, rarityName } from "@/components/rewards/item-art";
+import { Pet } from "@/components/rewards/pet";
+import { MOOD_LINE, moodFor, stageFor } from "@/lib/rewards/pets";
+import { SEASON, passState } from "@/lib/rewards/pass";
+import { useMe } from "@/lib/hooks";
 import type { useRewards } from "@/lib/use-rewards";
 import { CALM_EASE } from "@/lib/motion";
 import { cn } from "@/lib/utils";
@@ -60,7 +64,7 @@ function Card({ title, action, onAction, children, className }: { title?: string
   );
 }
 
-export function RewardsSummary({ r, initials, go, openPrefs }: { r: R; initials: string; go: (tab: "badges" | "shop" | "league" | "history" | "invite" | "guide" | "locker") => void; openPrefs: () => void }) {
+export function RewardsSummary({ r, initials, go, openPrefs }: { r: R; initials: string; go: (tab: "badges" | "shop" | "league" | "history" | "invite" | "guide" | "locker" | "pass") => void; openPrefs: () => void }) {
   const p = r.progress!;
   const [howOpen, setHowOpen] = useState(false);
   const { league } = useLeague(true);
@@ -150,10 +154,16 @@ export function RewardsSummary({ r, initials, go, openPrefs }: { r: R; initials:
               <Gem className="size-6" />
               <AnimatedNumber value={r.balance} />
             </span>
-            <span className="mt-1 text-[13px] text-foreground-muted">{affordable ? `${affordable} things you can unlock` : "Finish work to earn more"}</span>
+            <span className="mt-1 text-[13px] text-foreground-muted">{affordable ? `${affordable} ${affordable === 1 ? "thing" : "things"} you can unlock` : "Finish work to earn more"}</span>
           </button>
         </div>
       </Card>
+
+      <RushBanner r={r} />
+      <div className="grid gap-4 md:grid-cols-2">
+        <CompanionCard r={r} go={go} />
+        <PassCard r={r} go={go} />
+      </div>
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
         <div className="flex flex-col gap-4">
@@ -349,7 +359,7 @@ function GemWallet({ r, go, picks, initials }: { r: R; go: (tab: "shop") => void
       {target && (
         <button type="button" onClick={() => go("shop")} className="hover-surface -mx-1 mt-4 flex w-[calc(100%+8px)] items-center gap-3 rounded-[18px] border-t border-[var(--hairline)] p-1 pt-4 text-left">
           <span className={cn("shop-card-stage relative grid size-14 shrink-0 place-items-center overflow-hidden !m-0", rarityClass(target))}>
-            {target.kind === "title" ? <span className="px-1 text-center text-[9px] font-bold leading-tight text-foreground">{target.name}</span> : <span className="scale-[0.7]"><ItemArt still item={target} size="md" initials={initials} icon={r.equipped.icon} /></span>}
+            {target.kind === "title" ? <span className="px-1 text-center text-[9px] font-bold leading-tight text-foreground">{target.name}</span> : <ArtFit still scale="0.7" item={target} size="md" initials={initials} icon={r.equipped.icon} />}
           </span>
           <span className="min-w-0 flex-1">
             <span className="block text-[12px] font-semibold text-foreground-muted">{saving.length ? "Saving for" : "Something to save for"} · {rarityName(target)}</span>
@@ -366,6 +376,91 @@ function GemWallet({ r, go, picks, initials }: { r: R; go: (tab: "shop") => void
           <span className="text-[12px] tabular-nums text-foreground-muted">ends {DateTime.fromMillis(dropEnd(drop.drop)).toFormat("LLL d")}</span>
         </button>
       )}
+    </Card>
+  );
+}
+
+/** A live Gem Rush, front and center while it runs. */
+function RushBanner({ r }: { r: R }) {
+  const [now] = useState(() => Date.now());
+  const active = (r.prefs.boosts ?? []).find((b) => Date.parse(b.end) > now);
+  if (!active) return null;
+  const mins = Math.max(1, Math.round((Date.parse(active.end) - now) / 60_000));
+  return (
+    <div className="reward-glass reward-hero flex items-center gap-3 rounded-[20px] px-4 py-3" style={{ ["--hero" as string]: "#f97316" }}>
+      <span className="grid size-9 shrink-0 place-items-center rounded-[12px] bg-gradient-to-br from-amber-300 via-orange-500 to-rose-500 text-white"><Gem className="size-4" /></span>
+      <p className="min-w-0 flex-1 text-[14px] text-foreground"><b>Gem Rush is on.</b> Everything you finish pays double gems for about {mins >= 60 ? `${Math.round(mins / 60)} more hour${mins >= 90 ? "s" : ""}` : `${mins} more minutes`}.</p>
+    </div>
+  );
+}
+
+/** Your companion: how grown it is and how it feels today. */
+function CompanionCard({ r, go }: { r: R; go: (tab: "shop" | "locker") => void }) {
+  const p = r.progress!;
+  const { data: me } = useMe();
+  const id = r.equipped.pet;
+  if (!id) {
+    return (
+      <Card title="Companion" action="Adopt one" onAction={() => go("shop")}>
+        <div className="flex items-center gap-4">
+          <div className="flex -space-x-6">
+            <Pet id="pet-sprout" stage="baby" className="size-16" />
+            <Pet id="pet-mochi" stage="grown" className="size-20" />
+            <Pet id="pet-fox" stage="kid" className="size-16" />
+          </div>
+          <p className="min-w-0 flex-1 text-[14px] leading-snug text-foreground-muted">Adopt an egg in the shop. It hatches and grows with every assignment you finish.</p>
+        </div>
+      </Card>
+    );
+  }
+  const since = Math.max(0, p.earned - (r.prefs.pets?.[id] ?? p.earned));
+  const st = stageFor(since);
+  const mood = moodFor(p.streak, p.streakAtRisk);
+  const name = itemById(id)?.name ?? "Your companion";
+  return (
+    <Card title="Companion" action="Change" onAction={() => go("locker")}>
+      <div className="flex items-center gap-4">
+        <Pet id={id} stage={st.stage} mood={mood} crown={me?.user?.guideTier === "og"} className="size-28 shrink-0" />
+        <div className="min-w-0 flex-1">
+          <p className="text-[18px] font-bold tracking-[-0.02em] text-foreground">{name}</p>
+          <p className="text-[13px] font-semibold text-foreground-muted">{st.name}</p>
+          <p className="mt-1 text-[13px] leading-snug text-foreground-muted">{st.stage === "egg" ? "Still in its egg. Everything you finish helps it hatch." : MOOD_LINE[mood]}</p>
+          {st.next && (
+            <>
+              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-overlay-hover-strong">
+                <motion.span className="origin-left block h-full rounded-full bg-accent" initial={{ scaleX: 0 }} animate={{ scaleX: Math.min(1, st.into) }} transition={{ duration: 0.6, ease: CALM_EASE }} />
+              </div>
+              <p className="mt-1 text-[12px] text-foreground-muted">{(st.next.at - since).toLocaleString()} XP until {st.stage === "egg" ? "it hatches" : st.next.name.toLowerCase()}</p>
+            </>
+          )}
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+/** Where you are on this season's Docket Pass. */
+function PassCard({ r, go }: { r: R; go: (tab: "pass") => void }) {
+  const p = r.progress!;
+  const { data: me } = useMe();
+  const st = passState(p.events, me?.user?.isGuide ? (me.user.guideTier ?? "guide") : null);
+  const mine = r.prefs.pass?.season === SEASON.id ? r.prefs.pass : null;
+  const ready = SEASON.tiers.filter((t) => t.n <= st.tier && ((t.free && !mine?.free.includes(t.n)) || (mine?.premium && !mine.paid.includes(t.n)))).length;
+  return (
+    <Card title={`Docket Pass · ${SEASON.name}`} action={ready ? `${ready} to claim` : "Open"} onAction={() => go("pass")}>
+      <button type="button" onClick={() => go("pass")} className="w-full text-left">
+        <div className="flex items-end gap-3">
+          <p className="text-[40px] font-bold leading-none tabular-nums tracking-[-0.04em] text-foreground">{st.tier}<span className="text-[16px] text-foreground-muted">/{SEASON.tiers.length}</span></p>
+          <p className="pb-1 text-[13px] text-foreground-muted">{mine?.premium ? "Premium" : "Free lane"}</p>
+        </div>
+        <div className="mt-3 h-2 overflow-hidden rounded-full bg-overlay-hover-strong">
+          <motion.span className="origin-left block h-full rounded-full bg-accent" initial={{ scaleX: 0 }} animate={{ scaleX: Math.min(1, st.into) }} transition={{ duration: 0.6, ease: CALM_EASE }} />
+        </div>
+        <p className="mt-1.5 text-[13px] text-foreground-muted">{st.tier >= SEASON.tiers.length ? "You finished the pass." : `${st.toNext} XP to tier ${st.tier + 1}`}</p>
+        <div className="mt-3 flex gap-1">
+          {SEASON.tiers.map((t) => <span key={t.n} className={cn("h-1.5 flex-1 rounded-full", t.n <= st.tier ? "bg-accent" : "bg-overlay-hover-strong")} />)}
+        </div>
+      </button>
     </Card>
   );
 }

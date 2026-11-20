@@ -5940,15 +5940,22 @@ html[data-calm] .broadcast-hero-rays { animation: none; }
   .shop-card:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--rar) 60%, var(--border)); box-shadow: 0 18px 34px -22px color-mix(in srgb, var(--rar) 75%, transparent); }
 }
 .shop-card:active { transform: scale(0.98); }
+/* Pressing a lifted card keeps the lift; it used to drop 3px first. */
+@media (hover: hover) and (pointer: fine) { .shop-card:hover:active { transform: translateY(-3px) scale(0.98); } }
 .shop-card-stage {
   margin: 6px; border-radius: 17px;
   background: radial-gradient(80% 90% at 50% 100%, color-mix(in srgb, var(--rar) 24%, transparent), transparent 72%), color-mix(in srgb, var(--rar) 7%, var(--overlay-hover));
 }
+/* The shine on rare pieces moves with a transform (no repaint per frame),
+   rests most of the cycle, and stays off for pieces you don't have yet. */
 .shop-card.rarity-legendary::after, .shop-card.rarity-mythic::after, .shop-card.rarity-guide::after {
-  content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
-  background: linear-gradient(115deg, transparent 32%, color-mix(in srgb, var(--rar) 22%, transparent) 48%, color-mix(in srgb, #ffffff 18%, transparent) 52%, transparent 66%);
-  background-size: 250% 100%; animation: shop-shimmer 5s ease-in-out infinite;
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(115deg, transparent 30%, color-mix(in srgb, var(--rar) 22%, transparent) 47%, color-mix(in srgb, #ffffff 18%, transparent) 53%, transparent 70%);
+  transform: translateX(-110%); animation: shop-sweep 5s cubic-bezier(0.45, 0, 0.55, 1) infinite;
 }
+.shop-card.book-missing::after { display: none; }
+html[data-calm] .shop-card::after { animation: none; transform: translateX(-110%); }
+@keyframes shop-sweep { 0% { transform: translateX(-110%); } 55%, 100% { transform: translateX(110%); } }
 .shop-card.rarity-mythic { border-color: color-mix(in srgb, var(--rar) 55%, var(--border)); }
 .shop-sheet-stage {
   background: radial-gradient(70% 90% at 50% 100%, color-mix(in srgb, var(--rar) 34%, transparent), transparent 75%), color-mix(in srgb, var(--rar) 10%, var(--surface));
@@ -5964,7 +5971,7 @@ html[data-calm] .broadcast-hero-rays { animation: none; }
   border: 1.5px dashed color-mix(in srgb, var(--rar) 50%, var(--border));
 }
 @media (prefers-reduced-motion: reduce) {
-  .shop-card, .shop-card:hover { transition: none; transform: none; }
+  .shop-card, .shop-card:hover, .shop-card:hover:active { transition: none; transform: none; }
   .shop-card.rarity-legendary::after, .shop-card.rarity-mythic::after, .shop-card.rarity-guide::after { animation: none; }
 }
 .shop-card.book-missing { border-style: dashed; background: transparent; }
@@ -5983,3 +5990,10 @@ html[data-calm] .broadcast-hero-rays { animation: none; }
     radial-gradient(60% 90% at 100% 100%, color-mix(in srgb, var(--hero, var(--accent)) 9%, transparent), transparent 70%),
     linear-gradient(160deg, color-mix(in srgb, var(--surface) 95%, transparent), color-mix(in srgb, var(--surface) 88%, transparent));
 }
+/* Companions */
+@keyframes pet-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4%); } }
+@keyframes pet-wobble { 0%, 86%, 100% { transform: rotate(0); } 90% { transform: rotate(-6deg); } 95% { transform: rotate(6deg); } }
+.pet-bob { animation: pet-bob 2.4s cubic-bezier(0.45, 0, 0.55, 1) infinite; transform-origin: 50% 100%; }
+.pet-wobble { animation: pet-wobble 3.2s ease-in-out infinite; transform-origin: 50% 90%; }
+html[data-calm] .pet-bob, html[data-calm] .pet-wobble { animation: none; }
+@media (prefers-reduced-motion: reduce) { .pet-bob, .pet-wobble { animation: none; } }

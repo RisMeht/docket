@@ -13,7 +13,8 @@ import { RewardAvatar } from "@/components/rewards/parts";
 import { useLeague } from "@/lib/use-league";
 import { LEAGUES } from "@/lib/rewards/engine";
 import { DIAMOND, type Prize } from "@/lib/rewards/league-rules";
-import { itemById } from "@/lib/rewards/catalog";
+import { BANNERS, itemById } from "@/lib/rewards/catalog";
+import { nameStyle } from "@/components/rewards/item-art";
 import { Gem } from "@/components/rewards/art";
 import { cn } from "@/lib/utils";
 
@@ -179,7 +180,7 @@ export function LeagueTab() {
             >
               {i === 0 && league.up > 0 && <p className="flex items-center gap-1.5 bg-emerald-500/10 px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-emerald-700 dark:text-emerald-300"><ArrowUp className="size-3" weight="bold" /> Promotion zone · top {league.up}</p>}
               {league.down > 0 && s.rank === demoteFrom + 1 && <p className="bg-danger/10 px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-danger">Drop zone · bottom {league.down}</p>}
-              <div className={cn("relative flex items-center gap-3.5 px-4 py-3 text-[14px]", i > 0 && !(league.down > 0 && s.rank === demoteFrom + 1) && "border-t border-border")}>
+              <div className={cn("relative flex items-center gap-3.5 px-4 py-3 text-[14px]", i > 0 && !(league.down > 0 && s.rank === demoteFrom + 1) && "border-t border-border")} style={s.look?.banner && BANNERS[s.look.banner] ? { background: `linear-gradient(90deg, var(--surface) 0%, color-mix(in srgb, var(--surface) 70%, transparent) 38%, transparent 70%), ${BANNERS[s.look.banner]}` } : undefined}>
                 <span className={cn("absolute inset-y-0 left-0 w-1", promo ? "bg-emerald-500" : demo ? "bg-danger/70" : "bg-transparent")} />
                 <span className={cn("w-6 text-center text-[13px] font-bold tabular-nums", s.rank <= 3 ? "text-amber-700 dark:text-amber-300" : "text-foreground-muted")}>{s.rank}</span>
                 <span className="relative shrink-0">
@@ -188,12 +189,12 @@ export function LeagueTab() {
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className={cn("flex items-center gap-2 truncate font-semibold", s.you ? "text-accent" : "text-foreground")}>
-                    <span className="truncate">{s.name}</span>
+                    <span className="truncate" style={nameStyle(s.look?.namestyle)}>{s.name}</span>
                     {s.you && <span className="shrink-0 rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold text-accent-foreground">You</span>}
                   </span>
                   {s.look?.title && <span className="block truncate text-[12px] font-semibold text-foreground-muted">{s.look.title}</span>}
                 </span>
-                <span className="w-16 text-right font-bold tabular-nums text-foreground">{s.xp}</span>
+                <span className={cn("w-16 rounded-full text-right font-bold tabular-nums text-foreground", s.look?.banner && "bg-surface/85 px-2 py-0.5")}>{s.xp}</span>
               </div>
               {league.up > 0 && s.rank === promoteLine && i < league.standings.length - 1 && <span aria-hidden className="block h-0.5 bg-emerald-500/50" />}
             </motion.li>

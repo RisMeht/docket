@@ -5,6 +5,8 @@ import { computeProgress, levelFor, toRAssignment, toRTask, RULES, type Progress
 import { DateTime } from "luxon";
 import { BUNDLE_LEVEL, DEFAULT_EQUIPPED, DEFAULT_PREFS, MYSTERY_ODDS, availability, bundlePrice, featuredSet, setPieces, itemById, maxFreezesFor, MYSTERY_POOL, pickWeighted, priceFor, SLOT_KIND, type Equipped, type RewardPrefs, type ShopItem, type Slot } from "@/lib/rewards/catalog";
 import { TIERS } from "@/lib/guide-tiers";
+import { SEASON, passState, seasonLive } from "@/lib/rewards/pass";
+import { displayName } from "@/lib/rewards/league-rules";
 import { guideTierFromJson, tierRank } from "@/lib/guide";
 
 /* One small table, created on demand (additive, IF NOT EXISTS; approved by
@@ -154,7 +156,7 @@ export async function serverProgress(userId: string, timezone: string, stored: S
     const full = serializeTask(t);
     return toRTask({ id: t.id, title: t.title, createdAt: t.createdAt.toISOString(), completed: t.completed, completedAt: t.completedAt?.toISOString() ?? null, subtasks: full.subtasks, focusMinutes: t.focusMinutes });
   });
-  const state: RState = { startedAt: stored.startedAt, awarded: stored.awarded, frozenDays: stored.frozenDays };
+  const state: RState = { startedAt: stored.startedAt, awarded: stored.awarded, frozenDays: stored.frozenDays, boosts: stored.prefs.boosts ?? [] };
   return computeProgress({ assignments: ra, tasks: rt, state, timezone, now: new Date(), seed: stored.startedAt });
 }
 
@@ -177,6 +179,10 @@ export type Action =
   | { type: "buy"; id: string }
   | { type: "bundle"; id: string }
   | { type: "wishlist"; ids: string[] }
+  | { type: "gift"; id: string; to: string }
+  | { type: "pass-buy" }
+  | { type: "pass-claim"; tier: number; lane: "free" | "paid" }
+  | { type: "showcase"; ids: string[] }
   | { type: "equip"; slot: Slot; id: string | null }
   | { type: "prefs"; prefs: Partial<Omit<RewardPrefs, "weeklyGrant">> }
   | { type: "use-freeze"; days: string[] }
@@ -231,10 +237,16 @@ export async function applyAction(userId: string, timezone: string, action: Acti
     const price = priceFor(item, day, userId);
     // Atomic: only spends if the balance covers it, so two quick taps can't both pass.
     const spentAfter = stored.spent + price;
-    if (spentAfter > p.earned) return { ok: false, error: "Not enough XP yet" };
+    if (spentAfter > p.earned + p.bonus) return { ok: false, error: "Not enough gems yet" };
+    if (item.kind === "boost" && (stored.prefs.boosts ?? []).some((b) => Date.parse(b.end) > Date.now())) return { ok: false, error: "A Gem Rush is already running" };
     const changed = await prisma.$executeRawUnsafe(`UPDATE "RewardState" SET "spent" = "spent" + ${ph(1)}, "updatedAt" = ${ph(2)} WHERE "userId" = ${ph(3)} AND "spent" = ${ph(4)}`, price, new Date().toISOString(), userId, stored.spent);
     if (!changed) return { ok: false, error: "Try again" };
     if (item.kind === "freeze") await save(userId, { freezeDelta: Math.min(item.qty ?? 1, cap - stored.freezes) });
+    else if (item.kind === "boost") {
+      const start = new Date();
+      const boosts = [...(stored.prefs.boosts ?? []), { start: start.toISOString(), end: new Date(start.getTime() + 2 * 3_600_000).toISOString() }].slice(-30);
+      await save(userId, { prefs: { ...stored.prefs, boosts } });
+    } else if (item.kind === "pet") await save(userId, { unlocked: [...stored.unlocked, item.id], prefs: { ...stored.prefs, pets: { ...(stored.prefs.pets ?? {}), [item.id]: p.earned } } });
     else if (prize) await save(userId, { unlocked: [...stored.unlocked, prize] });
     else if (item.supply) {
       // Numbered: you're the next one to own it. Over the supply (two buys
@@ -257,10 +269,74 @@ export async function applyAction(userId: string, timezone: string, action: Acti
     if (p.level < BUNDLE_LEVEL) return { ok: false, error: `Bundles open at level ${BUNDLE_LEVEL}` };
     const { price, pieces } = bundlePrice(set.id, stored.unlocked);
     if (!pieces.length) return { ok: false, error: "You already own the whole set" };
-    if (stored.spent + price > p.earned) return { ok: false, error: "Not enough gems yet" };
+    if (stored.spent + price > p.earned + p.bonus) return { ok: false, error: "Not enough gems yet" };
     const changed = await prisma.$executeRawUnsafe(`UPDATE "RewardState" SET "spent" = "spent" + ${ph(1)}, "updatedAt" = ${ph(2)} WHERE "userId" = ${ph(3)} AND "spent" = ${ph(4)}`, price, new Date().toISOString(), userId, stored.spent);
     if (!changed) return { ok: false, error: "Try again" };
     await save(userId, { unlocked: [...new Set([...stored.unlocked, ...pieces.map((i) => i.id)])] });
+    return { ok: true, state: (await readState(userId))! };
+  }
+
+  if (action.type === "gift") {
+    // Buy a piece for someone else. Full price, regular shop pieces only.
+    const item = itemById(action.id);
+    if (!item || item.price <= 0 || item.drop || item.supply || item.pass || item.guideOnly || item.giftOnly || item.referral || item.badge || ["freeze", "perk", "mystery", "boost"].includes(item.kind)) return { ok: false, error: "That one can't be gifted" };
+    if (action.to === userId) return { ok: false, error: "That's you" };
+    const to = await prisma.user.findUnique({ where: { id: action.to }, select: { isActive: true, passwordHash: true } });
+    if (!to?.isActive || to.passwordHash.startsWith("workspace:")) return { ok: false, error: "Can't send to that account" };
+    const theirs = await ensureState(action.to);
+    if (theirs.unlocked.includes(item.id)) return { ok: false, error: "They already have it" };
+    const day = DateTime.now().setZone(timezone).toISODate()!;
+    if (!availability(item, day).ok) return { ok: false, error: "That one isn't in the shop this week" };
+    const p = await serverProgress(userId, timezone, stored);
+    if (stored.spent + item.price > p.earned + p.bonus) return { ok: false, error: "Not enough gems yet" };
+    const changed = await prisma.$executeRawUnsafe(`UPDATE "RewardState" SET "spent" = "spent" + ${ph(1)}, "updatedAt" = ${ph(2)} WHERE "userId" = ${ph(3)} AND "spent" = ${ph(4)}`, item.price, new Date().toISOString(), userId, stored.spent);
+    if (!changed) return { ok: false, error: "Try again" };
+    await grantItem(action.to, item.id);
+    const me = await prisma.user.findUnique({ where: { id: userId }, select: { name: true } });
+    const from = displayName(me?.name ?? null);
+    await prisma.adminNotification.create({ data: { userId: action.to, batchId: `gift-item:${userId}:${item.id}:${action.to}`, title: `${from} sent you a gift`, body: `${item.name} is in your collection now.` } });
+    const { hasPush, sendPush } = await import("@/lib/push");
+    if (await hasPush(action.to)) await sendPush(action.to, { title: `A gift from ${from}`, body: `${item.name} is in your collection`, url: "/rewards?tab=locker", tag: `gift-item-${userId}` });
+    return { ok: true, state: (await readState(userId))! };
+  }
+
+  if (action.type === "pass-buy") {
+    const day = DateTime.now().setZone(timezone).toISODate()!;
+    if (!seasonLive(day)) return { ok: false, error: "There's no pass running right now" };
+    const cur = stored.prefs.pass?.season === SEASON.id ? stored.prefs.pass : { season: SEASON.id, premium: false, free: [], paid: [] };
+    if (cur.premium) return { ok: false, error: "You already have the premium pass" };
+    const p = await serverProgress(userId, timezone, stored);
+    if (stored.spent + SEASON.price > p.earned + p.bonus) return { ok: false, error: "Not enough gems yet" };
+    const changed = await prisma.$executeRawUnsafe(`UPDATE "RewardState" SET "spent" = "spent" + ${ph(1)}, "updatedAt" = ${ph(2)} WHERE "userId" = ${ph(3)} AND "spent" = ${ph(4)}`, SEASON.price, new Date().toISOString(), userId, stored.spent);
+    if (!changed) return { ok: false, error: "Try again" };
+    const fresh = (await readState(userId))!;
+    await save(userId, { prefs: { ...fresh.prefs, pass: { ...cur, premium: true } } });
+    return { ok: true, state: (await readState(userId))! };
+  }
+
+  if (action.type === "pass-claim") {
+    const t = SEASON.tiers.find((x) => x.n === action.tier);
+    if (!t) return { ok: false, error: "No such tier" };
+    const reward = action.lane === "paid" ? t.paid : t.free;
+    if (!reward) return { ok: false, error: "Nothing on that tier" };
+    const cur = stored.prefs.pass?.season === SEASON.id ? stored.prefs.pass : { season: SEASON.id, premium: false, free: [], paid: [] };
+    if (action.lane === "paid" && !cur.premium) return { ok: false, error: "That's on the premium lane" };
+    if ((action.lane === "paid" ? cur.paid : cur.free).includes(t.n)) return { ok: false, error: "Already claimed" };
+    const u = await prisma.user.findUnique({ where: { id: userId }, select: { workspaceEmoji: true } });
+    const p = await serverProgress(userId, timezone, stored);
+    const st = passState(p.events, guideTierFromJson(u?.workspaceEmoji));
+    if (st.tier < t.n) return { ok: false, error: "You haven't reached that tier yet" };
+    const next = { ...cur, [action.lane]: [...(action.lane === "paid" ? cur.paid : cur.free), t.n] };
+    const unlocked = reward.item && !stored.unlocked.includes(reward.item) ? [...stored.unlocked, reward.item] : stored.unlocked;
+    const pets = reward.item && itemById(reward.item)?.kind === "pet" ? { ...(stored.prefs.pets ?? {}), [reward.item]: p.earned } : stored.prefs.pets;
+    await save(userId, { unlocked, prefs: { ...stored.prefs, pass: next, pets }, spentDelta: -(reward.gems ?? 0), freezeDelta: reward.freezes ?? 0 });
+    return { ok: true, state: (await readState(userId))! };
+  }
+
+  if (action.type === "showcase") {
+    const p = await serverProgress(userId, timezone, stored);
+    const earned = new Set(p.badges.filter((b) => b.earned).map((b) => b.id));
+    await save(userId, { prefs: { ...stored.prefs, showcase: [...new Set(action.ids)].filter((id) => earned.has(id)).slice(0, 3) } });
     return { ok: true, state: (await readState(userId))! };
   }
 
@@ -280,6 +356,11 @@ export async function applyAction(userId: string, timezone: string, action: Acti
         const p = await serverProgress(userId, timezone, stored);
         if (!p.badges.find((b) => b.id === item.badge)?.earned) return { ok: false, error: "Earn the badge first" };
       } else if (!stored.unlocked.includes(id)) return { ok: false, error: "Unlock it first" };
+    }
+    if (id && action.slot === "pet" && stored.prefs.pets?.[id] === undefined) {
+      const p = await serverProgress(userId, timezone, stored);
+      await save(userId, { equipped: { ...stored.equipped, [action.slot]: id }, prefs: { ...stored.prefs, pets: { ...(stored.prefs.pets ?? {}), [id]: p.earned } } });
+      return { ok: true, state: (await readState(userId))! };
     }
     await save(userId, { equipped: { ...stored.equipped, [action.slot]: id } });
     return { ok: true, state: (await readState(userId))! };
