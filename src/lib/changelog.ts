@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "2.2.0";
+export const VERSION = "2.3.0";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,25 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "2.3.0",
+    date: "2026-11-23",
+    title: "Fair XP",
+    summary: "XP now rewards finishing your work, not how many pieces it comes in.",
+    highlights: [
+      { icon: "target", title: "Every class counts the same", text: "A class that gives lots of small assignments isn't worth more than one that gives a few big ones." },
+      { icon: "zap", title: "Do it your way", text: "Finishing the whole week in one sitting pays the same as spreading it out. No more daily limit on assignments." },
+      { icon: "shield", title: "Paper counts too", text: "On time and early bonuses work the same for paper and Canvas classes." },
+    ],
+    items: [
+      "Each class-week shares one pool of XP, split by how big each assignment is.",
+      "On time pays +10%, a day early +25%, three days early +40%. Late work still pays 75%.",
+      "A school day you're all caught up on keeps your streak going.",
+      "Clear the day and Clean week count with just one thing due.",
+      "Quests only ask for things your schedule allows that day, and \"before noon\" is now \"before 6pm\".",
+      "Work from before today keeps the XP it already earned.",
+    ],
+  },
   {
     version: "2.2.0",
     date: "2026-11-20",

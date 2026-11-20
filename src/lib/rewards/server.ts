@@ -143,14 +143,14 @@ export async function serverProgress(userId: string, timezone: string, stored: S
   const [assignments, tasks] = await Promise.all([
     prisma.assignment.findMany({
       where: { userId, deletedAt: null, course: { isActive: true, archived: false } },
-      select: { id: true, name: true, dueAt: true, completedAt: true, submittedAt: true, pointsPossible: true, excused: true, missingFlag: true, completedOverride: true, submissionStatus: true, submissionTypes: true },
+      select: { id: true, courseId: true, name: true, dueAt: true, completedAt: true, submittedAt: true, pointsPossible: true, excused: true, missingFlag: true, completedOverride: true, submissionStatus: true, submissionTypes: true },
     }),
     prisma.task.findMany({ where: { userId } }),
   ]);
   const ra = assignments.map((a) => {
     const types = JSON.parse(a.submissionTypes) as string[];
     const status = classifyAssignment({ dueAt: a.dueAt, submissionTypes: types, submissionStatus: a.submissionStatus, excused: a.excused, missingFlag: a.missingFlag, completedOverride: a.completedOverride }, timezone);
-    return toRAssignment({ id: a.id, name: a.name, dueAt: a.dueAt?.toISOString() ?? null, status, completedAt: a.completedAt?.toISOString() ?? null, submittedAt: a.submittedAt?.toISOString() ?? null, pointsPossible: a.pointsPossible, excused: a.excused, submissionTypes: types });
+    return toRAssignment({ id: a.id, name: a.name, dueAt: a.dueAt?.toISOString() ?? null, status, completedAt: a.completedAt?.toISOString() ?? null, submittedAt: a.submittedAt?.toISOString() ?? null, pointsPossible: a.pointsPossible, excused: a.excused, submissionTypes: types, courseId: a.courseId });
   });
   const rt = tasks.map((t) => {
     const full = serializeTask(t);
