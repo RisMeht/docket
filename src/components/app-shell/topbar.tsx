@@ -38,6 +38,9 @@ import { NotificationCenter } from "@/components/app-shell/notification-center";
 import { relativeSyncLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { RotatingHint, SHORT_HINTS } from "@/components/app-shell/rotating-hint";
+import { useInviteGems } from "@/lib/use-invite-gems";
+import useSWR from "swr";
+import { fetcher } from "@/lib/types";
 
 const PAGES: Record<string, { title: string; subtitle: string }> = {
   "/today": { title: "Today", subtitle: "What's due this week, sorted by day" },
@@ -264,6 +267,8 @@ export function TopBar() {
   }
 
   const rewards = useRewards();
+  const inviteGems = useInviteGems().gems;
+  const { data: friendCount } = useSWR<{ friends: number; requests: number }>("/api/friends?count=1", fetcher, { revalidateOnFocus: true, dedupingInterval: 60_000 });
   // Blank (not "?") while the account loads.
   const initials = (me?.user?.name ?? "")
     .split(" ")
@@ -399,8 +404,13 @@ export function TopBar() {
               <DropdownMenuItem onClick={() => router.push("/settings")}>
                 <Settings className="size-3.5" /> Settings
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => router.push("/invite")}>
-                <UserPlus className="size-3.5 text-accent" /> Invite friends <span className="ml-auto pl-3 text-[12px] font-semibold text-accent">+300 gems</span>
+              <DropdownMenuItem onClick={() => router.push("/friends")}>
+                <UserPlus className="size-3.5 text-accent" /> Friends
+                {friendCount?.requests ? (
+                  <span className="ml-auto grid min-w-5 place-items-center rounded-full bg-accent px-1.5 text-[11px] font-semibold text-accent-foreground">{friendCount.requests}</span>
+                ) : (
+                  <span className="ml-auto pl-3 text-[12px] font-semibold text-accent">+{inviteGems} gems an invite</span>
+                )}
               </DropdownMenuItem>
               {me?.user?.isGuide && (
                 <DropdownMenuItem onClick={() => router.push("/guide")}>

@@ -5,10 +5,12 @@ import { Gift } from "@/components/icons";
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { parseInviteCode, saveInviteCode } from "@/lib/invite-code";
+import { useInviteGems } from "@/lib/use-invite-gems";
 
-/** On sign-up: "Maya invited you. You both get 300 gems." Reads the code
+/** On sign-up: "Maya invited you. You both get 300 gems" (or more in a campaign). Reads the code
  * from ?ref= (set by docketplanner.me/r/CODE). */
 export function InviteBanner() {
+  const inviteGems = useInviteGems().gems;
   const [name, setName] = useState<string | null>(null);
   useEffect(() => {
     const code = parseInviteCode(new URLSearchParams(window.location.search).get("ref") ?? "");
@@ -34,7 +36,7 @@ export function InviteBanner() {
       <Gift className="size-7 shrink-0" />
       <span className="min-w-0">
         <span className="block text-[15px] font-semibold">{name} invited you to Docket</span>
-        <span className="block text-[13px] text-white/90">Join, connect Canvas and use it for 3 days. You both get 300 gems.</span>
+        <span className="block text-[13px] text-white/90">Join, connect Canvas and use it for 3 days. You both get {inviteGems} gems.</span>
       </span>
     </motion.div>
   );

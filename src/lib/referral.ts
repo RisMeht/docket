@@ -2,7 +2,7 @@ import { randomBytes } from "crypto";
 import { prisma } from "@/lib/prisma";
 import { grantFreezes, grantGems, grantItem } from "@/lib/rewards/server";
 import { SHOP, itemById } from "@/lib/rewards/catalog";
-import { ACTIVE_DAYS, LADDER, MAX_PAID, MONTHLY_PRIZES, MONTHLY_TITLE, NUDGE_DAYS, REFERRAL_GEMS, campaignLive, roleFor, type InviteCampaign } from "@/lib/referral-tiers";
+import { ACTIVE_DAYS, LADDER, MAX_PAID, MONTHLY_PRIZES, MONTHLY_TITLE, NUDGE_DAYS, REFERRAL_GEMS, campaignLive, gemsFor, roleFor, type InviteCampaign } from "@/lib/referral-tiers";
 
 export * from "@/lib/referral-tiers";
 import { displayName } from "@/lib/rewards/league-rules";
@@ -23,7 +23,8 @@ import { hasPush, sendPush } from "@/lib/push";
  * Stored as `referral` in the settings JSON (User.workspaceEmoji).
  */
 
-export type ReferralData = { code?: string; by?: { userId: string; at: string }; paidAt?: string; paid?: number; nudged?: Record<string, string> };
+export type { ReferralData } from "@/lib/referral-tiers";
+import type { ReferralData } from "@/lib/referral-tiers";
 
 function readJson(raw: string | null | undefined): Record<string, unknown> {
   try {
@@ -87,21 +88,25 @@ export async function claimReferral(userId: string, code: string): Promise<strin
   if (me.passwordHash.startsWith("workspace:")) return "Not for workspaces";
   if (me.workspaceGroupId && me.workspaceGroupId === them.workspaceGroupId) return "That's your own account";
   if (sameCanvas(me.canvasConnection, them.canvasConnection)) return "That's your own Canvas account";
-  await patch(userId, (r) => ({ ...r, by: { userId: inviter.id, at: new Date().toISOString() } }));
+  const mult = await liveMultiplier();
+  await patch(userId, (r) => ({ ...r, by: { userId: inviter.id, at: new Date().toISOString(), mult } }));
   const u = await prisma.user.findUnique({ where: { id: userId }, select: { name: true } });
-  await notify(inviter.id, `${displayName(u?.name ?? null)} joined with your invite`, `Once they connect Canvas and use Docket on ${ACTIVE_DAYS} days, you both get ${REFERRAL_GEMS} gems.`, `join:${userId}`);
+  await notify(inviter.id, `${displayName(u?.name ?? null)} joined with your invite`, `Once they connect Canvas and use Docket on ${ACTIVE_DAYS} days, you both get ${REFERRAL_GEMS * mult} gems.`, `join:${userId}`);
+  // Whoever you invite (or who invited you) is your friend on Docket too.
+  await import("@/lib/friends").then((f) => f.befriend(inviter.id, userId)).catch(() => {});
   return null;
 }
 
 const sameCanvas = (a?: { canvasUserId: string | null; baseUrl: string } | null, b?: { canvasUserId: string | null; baseUrl: string } | null) =>
   !!a?.canvasUserId && !!b?.canvasUserId && a.canvasUserId === b.canvasUserId && a.baseUrl === b.baseUrl;
 
-export type FriendStatus = { userId: string; name: string; joinedAt: string; canvas: boolean; days: number; active: boolean; paid: boolean; nudgedAt: string | null; canNudge: boolean };
+export type FriendStatus = { userId: string; name: string; joinedAt: string; canvas: boolean; days: number; active: boolean; paid: boolean; nudgedAt: string | null; canNudge: boolean; gems: number };
 
 /** Everyone a student invited, and how far along each one is. */
 export async function friendsOf(userId: string): Promise<FriendStatus[]> {
   const me = await prisma.user.findUnique({ where: { id: userId }, select: { workspaceEmoji: true } });
   const nudged = referralFromJson(me?.workspaceEmoji).nudged ?? {};
+  const mult = await liveMultiplier();
   const rows = await prisma.user.findMany({
     where: { workspaceEmoji: { contains: `"by":{"userId":"${userId}"` } },
     select: { id: true, name: true, isActive: true, workspaceEmoji: true, canvasConnection: { select: { id: true } }, _count: { select: { activityDays: true } } },
@@ -112,7 +117,7 @@ export async function friendsOf(userId: string): Promise<FriendStatus[]> {
       const ref = referralFromJson(r.workspaceEmoji);
       const canvas = !!r.canvasConnection;
       const days = r._count.activityDays;
-      return { userId: r.id, name: displayName(r.name), joinedAt: ref.by?.at ?? "", canvas, days, active: canvas && days >= ACTIVE_DAYS, paid: !!ref.paidAt && ref.paidAt !== "blocked", nudgedAt: nudged[r.id] ?? null, canNudge: !ref.paidAt && (!nudged[r.id] || Date.now() - new Date(nudged[r.id]).getTime() > NUDGE_DAYS * 86400_000) };
+      return { userId: r.id, name: displayName(r.name), joinedAt: ref.by?.at ?? "", canvas, days, active: canvas && days >= ACTIVE_DAYS, paid: !!ref.paidAt && ref.paidAt !== "blocked", nudgedAt: nudged[r.id] ?? null, canNudge: !ref.paidAt && (!nudged[r.id] || Date.now() - new Date(nudged[r.id]).getTime() > NUDGE_DAYS * 86400_000), gems: ref.gems ?? (ref.paidAt ? REFERRAL_GEMS : gemsFor(ref, mult)) };
     })
     .sort((a, b) => b.joinedAt.localeCompare(a.joinedAt));
 }
@@ -218,7 +223,7 @@ export async function nudgeFriend(inviterId: string, friendId: string): Promise<
   if (last && Date.now() - new Date(last).getTime() < NUDGE_DAYS * 86400_000) return `You can nudge them again in a few days`;
   await patch(inviterId, (r) => ({ ...r, nudged: { ...(r.nudged ?? {}), [friendId]: new Date().toISOString() } }));
   const step = friend.canvasConnection ? `Use Docket on ${ACTIVE_DAYS} different days` : "Connect Canvas and use Docket a few days";
-  await notify(friendId, `${displayName(me?.name ?? null)} is cheering you on`, `${step} and you both get ${REFERRAL_GEMS} gems.`, `nudge:${inviterId}:${friendId}:${Date.now()}`);
+  await notify(friendId, `${displayName(me?.name ?? null)} is cheering you on`, `${step} and you both get ${gemsFor(ref, await liveMultiplier())} gems.`, `nudge:${inviterId}:${friendId}:${Date.now()}`);
   return null;
 }
 
@@ -244,11 +249,11 @@ export async function settleReferrals(inviterId?: string): Promise<number> {
     // Mark first, so two runs at once can't both pay.
     const before = referralFromJson(f.workspaceEmoji);
     if (before.paidAt) continue;
-    await patch(f.id, (r) => ({ ...r, paidAt: new Date().toISOString() }));
+    const gems = gemsFor(before, mult);
+    await patch(f.id, (r) => ({ ...r, paidAt: new Date().toISOString(), gems }));
     const count = (referralFromJson(inviter.workspaceEmoji).paid ?? 0) + 1;
     await patch(inviter.id, (r) => ({ ...r, paid: count }));
-    const gems = REFERRAL_GEMS * mult;
-    const boost = mult > 1 ? ` (${mult}x during the invite push)` : "";
+    const boost = gems > REFERRAL_GEMS ? ` (${gems / REFERRAL_GEMS}x from the invite push)` : "";
     await grantGems(f.id, gems);
     await grantItem(f.id, "icon-plusone");
     await notify(f.id, `+${gems} gems for joining with a friend`, `${displayName(inviter.name)} invited you, so you both got gems${boost}. You also got the Plus one icon.`, `paid-friend:${f.id}`);

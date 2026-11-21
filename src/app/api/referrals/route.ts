@@ -10,6 +10,7 @@ import {
   MONTHLY_PRIZES,
   NUDGE_DAYS,
   REFERRAL_GEMS,
+  gemsFor,
   campaignLive,
   codeFor,
   friendsOf,
@@ -64,8 +65,8 @@ export async function GET(request: Request) {
       month: { key: month, board: strip(monthBoard.slice(0, 10)), rank: myMonth ? monthBoard.indexOf(myMonth) + 1 : null, mine: myMonth?.n ?? 0, prizes: MONTHLY_PRIZES },
       allTime: strip(allTime),
       lastMonth: last,
-      earned: friends.filter((f) => f.paid).length * REFERRAL_GEMS + LADDER.filter((s) => s.at <= paid).reduce((a, s) => a + s.gems, 0),
-      invitedBy: invitedBy ? { name: displayName(invitedBy.name), paid: !!me.paidAt } : null,
+      earned: friends.filter((f) => f.paid).reduce((a, f) => a + f.gems, 0) + LADDER.filter((s) => s.at <= paid).reduce((a, s) => a + s.gems, 0),
+      invitedBy: invitedBy ? { name: displayName(invitedBy.name), paid: !!me.paidAt, gems: me.gems ?? gemsFor(me, live ? Math.max(1, Math.min(3, live.multiplier)) : 1) } : null,
       // New accounts that came in without the link can still type a code.
       canClaim: !me.by && Date.now() - user.createdAt.getTime() < 7 * 86400_000,
     });

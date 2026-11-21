@@ -10,7 +10,7 @@ import { SlidingPill } from "@/components/motion/sliding-pill";
 import { Check, ArrowRight, HelpCircle, Settings, ShoppingBag, TrendingUp, ShieldCheck, Star, Gift, Users, Sparkles } from "@/components/icons";
 import { LoadError } from "@/components/load-error";
 import { LeagueTab } from "@/components/rewards/league-tab";
-import { InviteHub } from "@/components/rewards/invite-hub";
+import { FriendsTab } from "@/components/rewards/friends-tab";
 import { GuideHub } from "@/components/rewards/guide-hub";
 import { RewardsSettings } from "@/components/rewards/settings-panel";
 import { RewardsSummary } from "@/components/rewards/summary";
@@ -38,7 +38,7 @@ const MAIN_SECTIONS = [
   { value: "shop", label: "Shop", icon: ShoppingBag },
   { value: "locker", label: "Collection", icon: Gift },
   { value: "league", label: "League", icon: ShieldCheck },
-  { value: "invite", label: "Invite friends", icon: Users },
+  { value: "invite", label: "Friends", icon: Users },
   { value: "guide", label: "Docket Guides", icon: Star },
 ] as const;
 const TABS: Tab[] = ["overview", "pass", "shop", "locker", "league", "badges", "invite", "guide", "history"];
@@ -171,7 +171,7 @@ function Rewards() {
           {tab === "pass" && <PassTab r={r} initials={initials} />}
           {tab === "shop" && <Shop r={r} initials={initials} />}
           {tab === "locker" && <Collection r={r} initials={initials} name={me?.user?.name ?? ""} goShop={() => setTab("shop")} />}
-          {tab === "invite" && <InviteHub embedded />}
+          {tab === "invite" && <FriendsTab />}
           {tab === "guide" && <GuideHub embedded />}
           {tab === "history" && <History r={r} />}
       </ContentTransition>

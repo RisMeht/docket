@@ -12,6 +12,7 @@ import { useRewards } from "@/lib/use-rewards";
 import { fetcher } from "@/lib/types";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { cn } from "@/lib/utils";
+import { useInviteGems } from "@/lib/use-invite-gems";
 
 /*
  * "Share my week": a picture of your week sized for TikTok and Instagram,
@@ -335,6 +336,7 @@ export function ShareWeekButton() {
 }
 
 export function ShareWeekDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
+  const inviteGems = useInviteGems().gems;
   const { assignments, timezone } = useAssignments();
   const { courses } = useCourses();
   const rewards = useRewards();
@@ -435,7 +437,7 @@ export function ShareWeekDialog({ open, onOpenChange }: { open: boolean; onOpenC
         <DialogHeader>
           <DialogTitle>Share my week</DialogTitle>
         </DialogHeader>
-        <p className="-mt-1 text-[13px] text-foreground-muted">Post it anywhere. Friends who join with your link get you both 300 gems.</p>
+        <p className="-mt-1 text-[13px] text-foreground-muted">Post it anywhere. Friends who join with your link get you both {inviteGems} gems.</p>
         <div className="mt-1 grid grid-cols-2 gap-2">
           <SlidingSegment size="sm" fill value={style} onChange={setStyle} options={[{ value: "week", label: "Week" }, { value: "stats", label: "Stats" }]} />
           <SlidingSegment size="sm" fill value={size} onChange={setSize} options={[{ value: "post", label: "Post" }, { value: "story", label: "Story" }]} />

@@ -8,6 +8,7 @@ import { Collapse } from "@/components/motion/presence";
 import { ShareWeekDialog } from "@/components/share/share-week";
 import { useMe } from "@/lib/hooks";
 import { useRewards } from "@/lib/use-rewards";
+import { useInviteGems } from "@/lib/use-invite-gems";
 import { MOTION, CALM_EASE } from "@/lib/motion";
 
 /*
@@ -18,6 +19,7 @@ import { MOTION, CALM_EASE } from "@/lib/motion";
 const KEY = "docket-invite-prompt-until";
 
 export function InvitePrompt() {
+  const inviteGems = useInviteGems().gems;
   const { data: me } = useMe();
   const rewards = useRewards();
   const [open, setOpen] = useState(false);
@@ -54,7 +56,7 @@ export function InvitePrompt() {
               <Gift className="size-4 shrink-0 text-accent" />
               <p className="min-w-0 flex-1 text-[14px] text-foreground">
                 <span className="font-semibold">Know someone on Canvas?</span>{" "}
-                <span className="text-foreground-muted max-sm:hidden">Invite a friend and you both get 300 gems.</span>
+                <span className="text-foreground-muted max-sm:hidden">Invite a friend and you both get {inviteGems} gems.</span>
               </p>
               <Button size="sm" className="shrink-0" onClick={() => setOpen(true)}>
                 Invite

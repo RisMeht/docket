@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import useSWR from "swr";
 import { DateTime } from "luxon";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, Check, Clock, Crown, Gift, Heart, Layers, Lock, Search, Sparkles, Star, Zap } from "@/components/icons";
+import { ArrowRight, Check, Clock, Crown, Gift, Heart, Layers, Lock, Play, Search, Sparkles, Star, Zap } from "@/components/icons";
+import { playFx } from "@/lib/rewards/fx";
+import { playRewardSound } from "@/lib/rewards/sounds";
 import { Flame, Gem } from "@/components/rewards/art";
 import { RewardAvatar } from "@/components/rewards/parts";
 import { ArtFit, ItemArt, fillsStage, flameVars, nameStyle, rarityClass, rarityName } from "@/components/rewards/item-art";
@@ -802,6 +804,22 @@ function ItemSheet(props: {
 }) {
   const { item, r, initials, theme, level } = props;
   const i = useLastDefined(item);
+  // Effects play on their own when you open one, once the sheet has
+  // settled, so you see what you'd get without hunting for a button.
+  const stage = useRef<HTMLDivElement>(null);
+  const preview = (it: ShopItem) => {
+    if (it.kind === "sound") return playRewardSound(it.id);
+    const box = stage.current?.getBoundingClientRect();
+    if (box) playFx(it.id, box.left + box.width / 2, box.top + box.height / 2);
+  };
+  useEffect(() => {
+    if (item?.kind !== "effect") return;
+    const t = setTimeout(() => {
+      const box = stage.current?.getBoundingClientRect();
+      if (box) playFx(item.id, box.left + box.width / 2, box.top + box.height / 2);
+    }, 380);
+    return () => clearTimeout(t);
+  }, [item]);
   if (!i) return <Dialog open={false} onOpenChange={() => props.onClose()}><DialogContent className="hidden" /></Dialog>;
 
   const owned = props.owns(i);
@@ -843,8 +861,13 @@ function ItemSheet(props: {
   return (
     <Dialog open={!!item} onOpenChange={(v) => !v && props.onClose()}>
       <DialogContent className="max-w-lg overflow-hidden p-0">
-        <div className={cn("shop-sheet-stage relative grid h-64 place-items-center overflow-hidden", rarityClass(i), fillsStage(i) && "p-0")}>
-          <ItemArt item={i} size="lg" initials={initials} icon={eq.icon} theme={theme} />
+        <div ref={stage} className={cn("shop-sheet-stage relative grid h-64 place-items-center overflow-hidden", rarityClass(i), fillsStage(i) && "p-0")}>
+          <ItemArt still={i.kind === "effect" || i.kind === "sound"} item={i} size="lg" initials={initials} icon={eq.icon} theme={theme} />
+          {(i.kind === "effect" || i.kind === "sound") && (
+            <button type="button" onClick={() => preview(i)} className="absolute bottom-4 left-1/2 flex h-10 -translate-x-1/2 items-center gap-2 rounded-full bg-surface/90 px-4 text-[14px] font-semibold text-foreground shadow-md">
+              <Play className="size-4" weight="bold" /> {i.kind === "effect" ? "Play it again" : "Play the sound"}
+            </button>
+          )}
           {i.supply && owned && <span className="absolute left-4 top-4 rounded-full bg-foreground px-3 py-1 text-[13px] font-semibold text-background">#{props.editions[i.id] ?? "?"} of {i.supply}</span>}
           {!owned && i.price > 0 && !i.giftOnly && !i.guideOnly && (
             <button type="button" onClick={() => props.onWish(i)} aria-pressed={props.wish.includes(i.id)} aria-label={props.wish.includes(i.id) ? "Remove from saving for" : "Save for this"} className={cn("absolute right-4 top-4 grid size-10 place-items-center rounded-full bg-surface/90 shadow-md transition-transform active:scale-90", props.wish.includes(i.id) ? "text-rose-500" : "text-foreground-muted")}>

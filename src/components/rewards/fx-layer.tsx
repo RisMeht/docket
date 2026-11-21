@@ -1,12 +1,19 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { EFFECTS, FX_EVENT, type Particle, type Ring } from "@/lib/rewards/fx";
 
 /** One full-screen canvas for check-off effects. Draws only while something
- * is on screen, then stops. */
+ * is on screen, then stops. It's rendered straight into <body>: inside the
+ * app frame it sat under every dialog (the frame is veiled behind them), so
+ * "Try this effect" in the Shop played where nobody could see it. */
+const noop = () => () => {};
+
 export function FxLayer() {
   const canvas = useRef<HTMLCanvasElement>(null);
+  // true in the browser, false while server rendering
+  const mounted = useSyncExternalStore(noop, () => true, () => false);
 
   useEffect(() => {
     const c = canvas.current;
@@ -207,7 +214,8 @@ export function FxLayer() {
       window.removeEventListener("resize", size);
       cancelAnimationFrame(raf);
     };
-  }, []);
+  }, [mounted]);
 
-  return <canvas ref={canvas} aria-hidden className="pointer-events-none fixed inset-0 z-[300] h-screen w-screen" />;
+  if (!mounted) return null;
+  return createPortal(<canvas ref={canvas} aria-hidden className="pointer-events-none fixed inset-0 z-[300] h-screen w-screen" />, document.body);
 }
