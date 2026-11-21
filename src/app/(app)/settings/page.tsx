@@ -8,7 +8,8 @@ import { Collapse } from "@/components/motion/presence";
 import { Suspense, useDeferredValue, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { CheckCircle2, RefreshCw, Unplug, PlayCircle, CalendarDays, Mail, MailWarning, UserRound, BellRing, Layers, Link2, Sparkles, Sun, CalendarRange, Users, Star, Palette } from "@/components/icons";
+import { DateTime } from "luxon";
+import { CheckCircle2, KeyRound, RefreshCw, Unplug, PlayCircle, CalendarDays, Mail, MailWarning, UserRound, BellRing, Layers, Link2, Sparkles, Sun, CalendarRange, Users, Star, Palette } from "@/components/icons";
 import { ExternalCalendarsCard } from "@/components/settings/external-calendars-card";
 import { WorkspacesCard } from "@/components/settings/workspaces-card";
 import { CanvasSyncProgress } from "@/components/canvas/canvas-sync-progress";
@@ -32,6 +33,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { useMe } from "@/lib/hooks";
+import { CANVAS_AUTH_ERROR } from "@/lib/canvas-auth-error";
 import { relativeSyncLabel } from "@/lib/format";
 import { COMMON_TIMEZONES } from "@/lib/timezones";
 import { useTour } from "@/components/onboarding/tour-context";
@@ -140,6 +142,13 @@ function SettingsForm() {
   }
 
   const [tokenExpiresOn, setTokenExpiresOn] = useState<string | null>(null);
+  // Replacing the token while still connected. Opens by itself when the
+  // token stopped working or ends within 5 days, or from ?renew=1.
+  const [renewOpen, setRenewOpen] = useState(() => searchParams.get("renew") === "1");
+  const c0 = me?.canvasConnection;
+  const tokenBroken = !!c0 && c0.lastSyncStatus === "error" && CANVAS_AUTH_ERROR.test(c0.lastSyncError ?? "");
+  const tokenEnding = !!c0 && c0.connectionSource === "token" && !!c0.tokenExpiresAt && DateTime.fromISO(c0.tokenExpiresAt).diffNow("days").days <= 5;
+  const renewing = !connecting && (renewOpen || tokenBroken || tokenEnding);
   async function connectCanvas() {
     if (connecting) return;
     setConnecting(true);
@@ -147,7 +156,7 @@ function SettingsForm() {
       const res = await fetch("/api/canvas/connect", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ baseUrl, token, ...(tokenExpiresOn ? { expiresOn: tokenExpiresOn } : {}) }),
+        body: JSON.stringify({ baseUrl: baseUrl || me?.canvasConnection?.baseUrl || "", token, ...(tokenExpiresOn ? { expiresOn: tokenExpiresOn } : {}) }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Couldn't connect");
@@ -155,6 +164,7 @@ function SettingsForm() {
       setBaseUrl("");
       setToken("");
       setJustConnected(true);
+      setRenewOpen(false);
       await mutate();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Couldn't connect to Canvas");
@@ -341,7 +351,26 @@ function SettingsForm() {
                       {conn.lastSyncStatus === "error" && conn.lastSyncError && (
                         <p className="rounded-[12px] bg-danger/10 px-3 py-2.5 text-[13px] leading-relaxed text-danger">{conn.lastSyncError}</p>
                       )}
+                      {/* An expired or ending token is replaced right here: no
+                          need to disconnect first (the old key is retired). */}
+                      {renewing ? (
+                        <div className="flex flex-col gap-3 rounded-[16px] border border-border bg-overlay-hover/40 p-3.5">
+                          <div className="flex items-start gap-2.5">
+                            <KeyRound className="mt-0.5 size-4 shrink-0 text-foreground-muted" />
+                            <p className="min-w-0 flex-1 text-[13px] leading-relaxed text-foreground-muted">
+                              <b className="font-semibold text-foreground">{tokenBroken ? "Your token expired." : "Get a new token."}</b> Make a new one in Canvas and paste it below. Your classes, notes and progress stay exactly as they are.
+                            </p>
+                          </div>
+                          <CanvasConnectFields baseUrl={baseUrl || conn.baseUrl} onBaseUrlChange={setBaseUrl} token={token} onTokenChange={setToken} onConnect={connectCanvas} onExpiresOnChange={setTokenExpiresOn} submitLabel="Save new token" />
+                          {!tokenBroken && <button type="button" onClick={() => setRenewOpen(false)} className="self-start text-[13px] font-semibold text-foreground-muted hover:text-foreground">Cancel</button>}
+                        </div>
+                      ) : null}
                       <div className="flex flex-wrap gap-2">
+                        {!renewing && (
+                          <Button size="sm" variant="secondary" onClick={() => setRenewOpen(true)}>
+                            <KeyRound /> New token
+                          </Button>
+                        )}
                         <Button size="sm" variant="secondary" onClick={sync} disabled={syncing}>
                           <RefreshCw className={syncing ? "animate-spin" : ""} /> {syncing ? "Syncing…" : "Sync now"}
                         </Button>
