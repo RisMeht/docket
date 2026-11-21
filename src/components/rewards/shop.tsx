@@ -93,7 +93,7 @@ function useNow(every = 30_000) {
   return now;
 }
 
-export function Shop({ r, initials }: { r: R; initials: string }) {
+export function Shop({ r, initials, start = "featured", mine }: { r: R; initials: string; start?: "featured" | "mine"; mine?: React.ReactNode }) {
   const router = useRouter();
   const { scene, setScene, theme } = useTheme();
   const { data: me } = useMe();
@@ -107,7 +107,7 @@ export function Shop({ r, initials }: { r: R; initials: string }) {
   const level = r.progress!.level;
   const earned = useMemo(() => new Set(r.progress!.badges.filter((b) => b.earned).map((b) => b.id)), [r.progress]);
 
-  const [view, setView] = useState<"featured" | "browse" | "sets">("featured");
+  const [view, setView] = useState<"featured" | "browse" | "sets" | "mine">(start);
   const [inspect, setInspect] = useState<ShopItem | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   // The gems explainer is open until you close it once.
@@ -181,12 +181,13 @@ export function Shop({ r, initials }: { r: R; initials: string }) {
             <button type="button" onClick={() => setGuide(!guide)} aria-expanded={guide} className="text-[12px] font-medium text-foreground-muted underline-offset-2 hover:text-foreground hover:underline">gems · how do these work?</button>
           </div>
         </div>
-        <SlidingSegment value={view} onChange={setView} options={[{ value: "featured", label: "Featured" }, { value: "browse", label: "Browse all" }, { value: "sets", label: "Sets" }]} />
+        <SlidingSegment value={view} onChange={setView} options={[{ value: "featured", label: "Featured" }, { value: "browse", label: "Browse" }, { value: "sets", label: "Sets" }, ...(mine ? [{ value: "mine" as const, label: "Yours" }] : [])]} />
       </div>
 
       <AnimatePresence initial={false}>{guide && <GemsGuide key="guide" onClose={() => setGuide(false)} />}</AnimatePresence>
 
       {view === "featured" && <Featured r={r} market={market} now={now} today={today} earlyHours={earlyHours} offers={offers} tile={tileProps} />}
+      {view === "mine" && mine}
       {view === "browse" && <Browse listed={listed} tile={tileProps} price={price} open={open} soldOut={soldOut} owns={owns} balance={r.balance} level={level} />}
       {view === "sets" && (
         <SetsView

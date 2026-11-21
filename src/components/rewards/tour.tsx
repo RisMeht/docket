@@ -116,8 +116,8 @@ const STEPS: { title: string; body: string; visual: ReactNode }[] = [
   { title: "Finish things, earn XP", body: "Every assignment and task you complete pays XP. Turn things in early and it pays more.", visual: <XpVisual /> },
   { title: "Build a streak", body: "Finish something each school day to keep your flame alive. Weekends, and days you're all caught up, never break it.", visual: <StreakVisual /> },
   { title: "Three quests a day", body: "Small daily goals with a bonus for finishing all three. They change every day.", visual: <QuestVisual /> },
-  { title: "Collect badges", body: "24 badges to earn, from your first check-off to a 60 day streak. Each pays a little XP.", visual: <BadgeVisual /> },
-  { title: "Spend XP on style", body: "Profile icons, avatar frames, check-off effects and cinematic themes. Spending never lowers your level.", visual: <ShopVisual /> },
+  { title: "Collect awards", body: "Awards for things like your first check-off or a long streak. Each one pays gems. Find them under Progress.", visual: <BadgeVisual /> },
+  { title: "Spend gems on your look", body: "Finishing work also earns gems. Spend them in the Shop on your icon, banner, background and more. Spending never lowers your level.", visual: <ShopVisual /> },
   { title: "Fair for everyone", body: "XP counts what you really finish, not how many pieces your teachers split it into. There's no way to farm it, and that's what makes it worth having.", visual: <FairVisual /> },
 ];
 

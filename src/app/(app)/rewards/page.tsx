@@ -7,7 +7,7 @@ import { useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import { ContentTransition } from "@/components/motion/content-transition";
 import { SlidingPill } from "@/components/motion/sliding-pill";
-import { Check, ArrowRight, HelpCircle, Settings, ShoppingBag, TrendingUp, ShieldCheck, Star, Gift, Users, Sparkles } from "@/components/icons";
+import { Check, ArrowRight, HelpCircle, Settings, ShoppingBag, TrendingUp, Star, Users } from "@/components/icons";
 import { LoadError } from "@/components/load-error";
 import { LeagueTab } from "@/components/rewards/league-tab";
 import { FriendsTab } from "@/components/rewards/friends-tab";
@@ -31,15 +31,22 @@ import { type BadgeStatus } from "@/lib/rewards/engine";
 import { cn } from "@/lib/utils";
 
 type Tab = "overview" | "pass" | "shop" | "locker" | "league" | "badges" | "invite" | "guide" | "history";
+/** Four places, each with its own few views underneath. Old links
+ * (?tab=badges, locker, league, ...) still land on the right view. */
+type Group = "overview" | "progress" | "shop" | "friends";
 const MAIN_SECTIONS = [
-  { value: "overview", label: "Summary", icon: TrendingUp },
-  { value: "pass", label: "Pass", icon: Sparkles },
-  { value: "badges", label: "Awards", icon: Star },
+  { value: "overview", label: "Home", icon: TrendingUp },
+  { value: "progress", label: "Progress", icon: Star },
   { value: "shop", label: "Shop", icon: ShoppingBag },
-  { value: "locker", label: "Collection", icon: Gift },
-  { value: "league", label: "League", icon: ShieldCheck },
-  { value: "invite", label: "Friends", icon: Users },
-  { value: "guide", label: "Docket Guides", icon: Star },
+  { value: "friends", label: "Friends", icon: Users },
+] as const;
+const GROUP_OF: Record<Tab, Group> = { overview: "overview", guide: "overview", badges: "progress", pass: "progress", history: "progress", shop: "shop", locker: "shop", invite: "friends", league: "friends" };
+/** Where each of the four opens. */
+const GROUP_HOME: Record<Group, Tab> = { overview: "overview", progress: "badges", shop: "shop", friends: "invite" };
+const PROGRESS_VIEWS = [
+  { value: "badges", label: "Awards" },
+  { value: "pass", label: "Pass" },
+  { value: "history", label: "History" },
 ] as const;
 const TABS: Tab[] = ["overview", "pass", "shop", "locker", "league", "badges", "invite", "guide", "history"];
 type R = ReturnType<typeof useRewards>;
@@ -60,8 +67,7 @@ function Rewards() {
     if (main && main.scrollTop > 160) main.scrollTo({ top: 0 });
   };
   const [prefsOpen, setPrefsOpen] = useState(false);
-  // History, Invite and Guides open from Summary, so Summary stays lit.
-  const section: Tab = tab === "history" ? "overview" : tab;
+  const section: Group = GROUP_OF[tab];
   // Keep the open tab in view when the bar scrolls (phones, narrow windows).
   const navRef = useRef<HTMLElement>(null);
   const ready = Boolean(r.progress && r.state);
@@ -133,20 +139,22 @@ function Rewards() {
         </div>
         <nav ref={navRef} aria-label="Rewards sections" className="rewards-navigation pill-host flex gap-1 overflow-x-auto overscroll-x-contain px-2 pb-2 pt-1 [scrollbar-width:none]">
           <SlidingPill watch={section} className="rounded-[14px]" />
-          {/* Everyone sees Docket Guides: non-Guides see their path to it. */}
           {MAIN_SECTIONS.map(({ value, label, icon: Icon }) => {
             const on = section === value;
-            return <button key={value} type="button" onClick={() => setTab(value)} aria-current={on ? "page" : undefined} className={cn("nav-row flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-[14px] px-3 text-[14px] font-semibold whitespace-nowrap lg:flex-1 lg:px-2.5", on ? "text-foreground" : "text-foreground-muted hover:text-foreground")}>
+            return <button key={value} type="button" onClick={() => setTab(GROUP_HOME[value])} aria-current={on ? "page" : undefined} className={cn("nav-row flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-[14px] px-3 text-[14px] font-semibold whitespace-nowrap lg:flex-1 lg:px-2.5", on ? "text-foreground" : "text-foreground-muted hover:text-foreground")}>
               <Icon className={cn("size-[17px] shrink-0", on && "text-accent")} weight={on ? "bold" : "linear"} />
               <span>{label}</span>
             </button>;
           })}
         </nav>
       </header>
-      {tab === "history" && (
+      {tab === "guide" && (
         <button type="button" onClick={() => setTab("overview")} className="glass-lite -mb-1 flex h-9 w-fit items-center gap-1 rounded-full pl-2.5 pr-3.5 text-[14px] font-semibold text-accent">
-          <ArrowRight className="size-4 rotate-180" /> Summary
+          <ArrowRight className="size-4 rotate-180" /> Home
         </button>
+      )}
+      {section === "progress" && (
+        <SlidingSegment value={tab as (typeof PROGRESS_VIEWS)[number]["value"]} onChange={setTab} options={[...PROGRESS_VIEWS]} className="self-start" />
       )}
       <Dialog open={prefsOpen} onOpenChange={setPrefsOpen}>
         <DialogContent className="max-w-md">
@@ -164,16 +172,14 @@ function Rewards() {
       {/* Each card rises in on its own (ContentTransition). A fading wrapper
           switched off every card's blur until the fade ended, which showed
           as glass "loading in" on each tab switch. */}
-      <ContentTransition key={tab} id={tab} className="flex flex-col gap-5">
+      <ContentTransition key={section === "shop" || section === "friends" ? section : tab} id={tab} className="flex flex-col gap-5">
           {tab === "overview" && <RewardsSummary r={r} initials={initials} go={setTab} openPrefs={() => setPrefsOpen(true)} />}
-          {tab === "league" && <LeagueTab />}
           {tab === "badges" && <Badges r={r} />}
           {tab === "pass" && <PassTab r={r} initials={initials} />}
-          {tab === "shop" && <Shop r={r} initials={initials} />}
-          {tab === "locker" && <Collection r={r} initials={initials} name={me?.user?.name ?? ""} goShop={() => setTab("shop")} />}
-          {tab === "invite" && <FriendsTab />}
-          {tab === "guide" && <GuideHub embedded />}
           {tab === "history" && <History r={r} />}
+          {section === "shop" && <Shop r={r} initials={initials} start={tab === "locker" ? "mine" : "featured"} mine={<Collection r={r} initials={initials} name={me?.user?.name ?? ""} goShop={() => setTab("shop")} />} />}
+          {section === "friends" && <FriendsTab start={tab === "league" ? "league" : "friends"} league={<LeagueTab />} />}
+          {tab === "guide" && <GuideHub embedded />}
       </ContentTransition>
     </div>
   );

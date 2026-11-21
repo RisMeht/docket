@@ -24,9 +24,9 @@ import { useInviteGems } from "@/lib/use-invite-gems";
  * Friends: people you know on Docket, the streaks you keep together, and
  * the invite hub. Always opens on your friends, with search right there.
  */
-export function FriendsTab() {
+export function FriendsTab({ start = "friends", league }: { start?: "friends" | "league" | "invite"; league?: React.ReactNode } = {}) {
   const { data, error, mutate } = useSWR<FriendsOverview>("/api/friends", fetcher, { revalidateOnFocus: true });
-  const [shown, setView] = useState<"friends" | "invite">("friends");
+  const [shown, setView] = useState<"friends" | "league" | "invite">(start);
   const inviteGems = useInviteGems().gems;
 
   // Celebrate buddy milestones paid on this visit.
@@ -45,11 +45,14 @@ export function FriendsTab() {
           onChange={setView}
           options={[
             { value: "friends", label: <span className="flex items-center gap-1.5 whitespace-nowrap">Friends{data && data.incoming.length > 0 && <span className="grid min-w-5 place-items-center rounded-full bg-accent px-1 text-[11px] font-semibold text-accent-foreground">{data.incoming.length}</span>}</span> },
+            ...(league ? [{ value: "league" as const, label: "League" }] : []),
             { value: "invite", label: <span className="flex items-center gap-1.5 whitespace-nowrap">Invite <span className="flex items-center gap-0.5 rounded-full bg-accent-soft px-1.5 text-[11px] font-semibold text-accent"><Gem className="size-3" />{inviteGems}</span></span> },
           ]}
         />
       </div>
-      {shown === "invite" ? (
+      {shown === "league" ? (
+        league
+      ) : shown === "invite" ? (
         <InviteHub embedded />
       ) : error && !data ? (
         <LoadError title="Friends" retry={mutate} embedded />
