@@ -110,9 +110,11 @@ export function Sidebar() {
   const unseenUpdate = useUnseenUpdate();
   const { data: rewards } = useSWR<{ state: { prefs?: { enabled?: boolean } } | null; shared: boolean }>("/api/rewards", fetcher, { revalidateOnFocus: false, dedupingInterval: 30_000 });
   const showRewards = !!rewards && !rewards.shared && rewards.state?.prefs?.enabled !== false;
+  const { data: friendCount } = useSWR<{ friends: number; requests: number }>(showRewards ? "/api/friends?count=1" : null, fetcher, { revalidateOnFocus: true, dedupingInterval: 60_000 });
   const counts: Record<string, number> = {
     "/today": countDueToday(assignments.filter((assignment) => !assignment.hidden), tasks, tz),
     "/inbox": unreadCount,
+    "/friends": friendCount?.requests ?? 0,
   };
   const NAV = prefs.shortcuts.map(id => SIDEBAR_PAGES.find(page => page.id === id)!).map(page => ({ href: page.href, label: page.label, icon: SIDEBAR_ICONS[page.icon], tourId: "tourId" in page ? page.tourId : undefined }));
   const path = current.split("?")[0];
@@ -172,7 +174,7 @@ export function Sidebar() {
       <div data-sidebar-scroll className="min-h-0 flex-1 scroll-py-3 overflow-y-auto overscroll-contain px-3 pb-2 pt-2">
         <NavGroup watch={`${selected}|${coursesOpen}|${activeCourses.map(course => course.id).join()}|${prefs.shortcuts.join()}|${prefs.classesFirst}`}>
           {prefs.classesFirst && classList}
-          <nav aria-label="Main" className={cn("flex flex-col gap-0.5", prefs.classesFirst && "mt-3")}>{NAV.filter(item => item.href !== "/rewards" || showRewards).map(link)}</nav>
+          <nav aria-label="Main" className={cn("flex flex-col gap-0.5", prefs.classesFirst && "mt-3")}>{NAV.filter(item => (item.href !== "/rewards" && item.href !== "/friends") || showRewards).map(link)}</nav>
           {!prefs.classesFirst && classList}
 
         </NavGroup>

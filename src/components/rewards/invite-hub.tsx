@@ -34,7 +34,7 @@ type Data = {
   allTime: Row[];
   lastMonth: { month: string; winners: { name: string; n: number; gems: number }[] } | null;
   earned: number;
-  invitedBy: { name: string; paid: boolean } | null;
+  invitedBy: { name: string; paid: boolean; gems: number } | null;
   canClaim?: boolean;
 };
 
@@ -280,7 +280,7 @@ export function InviteHub({ embedded = false }: { embedded?: boolean }) {
       {data.invitedBy && (
         <p className="mb-4 flex items-center gap-2 rounded-[16px] bg-accent-soft px-4 py-3 text-[14px] text-foreground">
           <Gift className="size-4 shrink-0 text-accent" />
-          {data.invitedBy.paid ? `${data.invitedBy.name} invited you, and you both got your gems.` : `${data.invitedBy.name} invited you. Connect Canvas and use Docket on ${data.activeDays} days and you both get ${per} gems.`}
+          {data.invitedBy.paid ? `${data.invitedBy.name} invited you, and you both got your gems.` : `${data.invitedBy.name} invited you. Connect Canvas and use Docket on ${data.activeDays} days and you both get ${data.invitedBy.gems} gems.`}
         </p>
       )}
 

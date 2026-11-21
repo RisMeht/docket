@@ -217,6 +217,9 @@ export interface Progress {
   todayDone: number;
   todayXp: number;
   activeDays: string[];
+  /** Weekdays you were caught up on (nothing due left undone): they hold a
+   * streak without adding to it. Fair-XP days only. */
+  heldDays: string[];
   quests: Quest[];
   badges: BadgeStatus[];
   events: XpEvent[];
@@ -684,6 +687,7 @@ export function computeProgress({ assignments, tasks, state, timezone: tz, now, 
     todayDone: todayList.length,
     todayXp: events.filter((e) => e.day === today && e.kind !== "badge" && e.kind !== "gift").reduce((n, e) => n + e.xp, 0),
     activeDays: [...active].sort(),
+    heldDays: [...held].sort(),
     quests: todayQuests,
     badges,
     events,

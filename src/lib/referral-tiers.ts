@@ -58,3 +58,12 @@ export type InviteCampaign = { title: string; body: string; multiplier: number; 
 
 export const campaignLive = (c: InviteCampaign | null | undefined, now = Date.now()): c is InviteCampaign =>
   !!c && new Date(c.startsAt).getTime() <= now && new Date(c.endsAt).getTime() > now;
+
+/** `by.mult` locks in the invite campaign that was on when the friend
+ * joined, so what we promised then is what gets paid. `gems` is what was
+ * actually paid out. */
+export type ReferralData = { code?: string; by?: { userId: string; at: string; mult?: number }; paidAt?: string; gems?: number; paid?: number; nudged?: Record<string, string> };
+
+/** Gems this friendship pays each side: the better of the campaign they
+ * joined under and the one on now. */
+export const gemsFor = (ref: ReferralData, liveMult: number) => REFERRAL_GEMS * Math.max(1, ref.by?.mult ?? 1, liveMult);

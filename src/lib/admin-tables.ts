@@ -123,7 +123,8 @@ export async function siteFlags(): Promise<Record<FlagKey, boolean>> {
   if (flagCache && Date.now() - flagCache.at < 30_000) return flagCache.flags;
   const flags: Record<FlagKey, boolean> = { ...FLAG_DEFAULTS };
   if (await adminTablesReady()) {
-    const rows = await prisma.siteFlag.findMany().catch(() => []);
+    // Only the flag rows: SiteFlag also holds friendships and other records.
+    const rows = await prisma.siteFlag.findMany({ where: { key: { in: Object.keys(flags) } } }).catch(() => []);
     for (const r of rows) if (r.key in flags) flags[r.key as FlagKey] = r.value === "true";
   }
   flagCache = { at: Date.now(), flags };

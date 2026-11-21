@@ -4,6 +4,7 @@ export const SIDEBAR_PAGES = [
   { id: "calendar", href: "/calendar", label: "Calendar", hint: "Your day, week and month", icon: "calendar", tourId: "calendar-nav" },
   { id: "inbox", href: "/inbox", label: "Inbox", hint: "Teacher messages and updates", icon: "mail", tourId: "updates-nav" },
   { id: "rewards", href: "/rewards", label: "Rewards", hint: "Progress, shop and your collection", icon: "flame", tourId: "rewards-nav" },
+  { id: "friends", href: "/friends", label: "Friends", hint: "Buddy streaks and friend requests", icon: "groups" },
   { id: "grades", href: "/grades", label: "Grades", hint: "Scores and what-if grades", icon: "grades" },
   { id: "notes", href: "/notes", label: "Notes", hint: "Your own notes and ideas", icon: "notes" },
   { id: "starred", href: "/starred", label: "Starred", hint: "Work you want to keep close", icon: "star" },
