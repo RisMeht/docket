@@ -24,9 +24,12 @@ import { useInviteGems } from "@/lib/use-invite-gems";
  * Friends: people you know on Docket, the streaks you keep together, and
  * the invite hub. Always opens on your friends, with search right there.
  */
-export function FriendsTab() {
+/** Friends, the League and your invite link. Rewards drives the view from its
+ * header (`view`); the standalone /friends page uses the switcher here. */
+export function FriendsTab({ view, league, onInvite }: { view?: "friends" | "league" | "invite"; league?: React.ReactNode; onInvite?: () => void } = {}) {
   const { data, error, mutate } = useSWR<FriendsOverview>("/api/friends", fetcher, { revalidateOnFocus: true });
-  const [shown, setView] = useState<"friends" | "invite">("friends");
+  const [picked, setView] = useState<"friends" | "league" | "invite">("friends");
+  const shown = view ?? picked;
   const inviteGems = useInviteGems().gems;
 
   // Celebrate buddy milestones paid on this visit.
@@ -39,24 +42,29 @@ export function FriendsTab() {
 
   return (
     <div className="flex flex-col gap-4">
+      {!view && (
       <div className="flex flex-wrap items-center justify-between gap-3">
         <SlidingSegment
           value={shown}
           onChange={setView}
           options={[
             { value: "friends", label: <span className="flex items-center gap-1.5 whitespace-nowrap">Friends{data && data.incoming.length > 0 && <span className="grid min-w-5 place-items-center rounded-full bg-accent px-1 text-[11px] font-semibold text-accent-foreground">{data.incoming.length}</span>}</span> },
+            ...(league ? [{ value: "league" as const, label: "League" }] : []),
             { value: "invite", label: <span className="flex items-center gap-1.5 whitespace-nowrap">Invite <span className="flex items-center gap-0.5 rounded-full bg-accent-soft px-1.5 text-[11px] font-semibold text-accent"><Gem className="size-3" />{inviteGems}</span></span> },
           ]}
         />
       </div>
-      {shown === "invite" ? (
+      )}
+      {shown === "league" ? (
+        league
+      ) : shown === "invite" ? (
         <InviteHub embedded />
       ) : error && !data ? (
         <LoadError title="Friends" retry={mutate} embedded />
       ) : !data ? (
         <div className="h-72 animate-pulse rounded-[26px] bg-overlay-hover" />
       ) : (
-        <FriendsView data={data} refresh={() => void mutate()} goInvite={() => setView("invite")} />
+        <FriendsView data={data} refresh={() => void mutate()} goInvite={() => (onInvite ? onInvite() : setView("invite"))} />
       )}
     </div>
   );
@@ -168,7 +176,8 @@ function FriendsView({ data, refresh, goInvite }: { data: FriendsOverview; refre
       ) : (
         <>
           <section>
-            <h2 className="mb-3 px-1 text-[18px] font-bold tracking-[-0.02em] text-foreground">Buddy streaks</h2>
+            {/* Tiles are glass already; the heading gets its own backing. */}
+            <h2 className="glass-text mb-3 text-[16px] font-bold tracking-[-0.02em] text-foreground">Buddy streaks</h2>
             <ul className="grid gap-3 sm:grid-cols-2">
               {data.friends.map((f, i) => (
                 <motion.li key={f.userId} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, ease: CALM_EASE, delay: Math.min(i, 8) * 0.03 }}>
@@ -181,7 +190,7 @@ function FriendsView({ data, refresh, goInvite }: { data: FriendsOverview; refre
         </>
       )}
 
-      <p className="glass-note text-[13px] text-foreground-muted">
+      <p className="glass-note text-[13px] leading-snug text-foreground-muted">
         Friends see your first name and last initial, level, streak, this week&apos;s XP and your look. A buddy streak counts days you both finished something. Weekends, and school days either of you was all caught up on, never break it.
       </p>
     </>

@@ -33,7 +33,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { useMe } from "@/lib/hooks";
-import { CANVAS_AUTH_ERROR } from "@/lib/canvas-auth-error";
+import { canvasTokenDead } from "@/lib/canvas-auth-error";
 import { relativeSyncLabel } from "@/lib/format";
 import { COMMON_TIMEZONES } from "@/lib/timezones";
 import { useTour } from "@/components/onboarding/tour-context";
@@ -146,8 +146,8 @@ function SettingsForm() {
   // token stopped working or ends within 5 days, or from ?renew=1.
   const [renewOpen, setRenewOpen] = useState(() => searchParams.get("renew") === "1");
   const c0 = me?.canvasConnection;
-  const tokenBroken = !!c0 && c0.lastSyncStatus === "error" && CANVAS_AUTH_ERROR.test(c0.lastSyncError ?? "");
-  const tokenEnding = !!c0 && c0.connectionSource === "token" && !!c0.tokenExpiresAt && DateTime.fromISO(c0.tokenExpiresAt).diffNow("days").days <= 5;
+  const tokenBroken = canvasTokenDead(c0);
+  const tokenEnding = !tokenBroken && !!c0 && c0.connectionSource === "token" && !!c0.tokenExpiresAt && DateTime.fromISO(c0.tokenExpiresAt).diffNow("days").days <= 5;
   const renewing = !connecting && (renewOpen || tokenBroken || tokenEnding);
   async function connectCanvas() {
     if (connecting) return;
@@ -348,18 +348,19 @@ function SettingsForm() {
                         </div>
                         <span className="hidden shrink-0 text-[12px] text-foreground-subtle sm:block">{relativeSyncLabel(conn.lastSyncedAt)}</span>
                       </motion.div>
-                      {conn.lastSyncStatus === "error" && conn.lastSyncError && (
+                      {conn.lastSyncStatus === "error" && conn.lastSyncError && !tokenBroken && (
                         <p className="rounded-[12px] bg-danger/10 px-3 py-2.5 text-[13px] leading-relaxed text-danger">{conn.lastSyncError}</p>
                       )}
                       {/* An expired or ending token is replaced right here: no
                           need to disconnect first (the old key is retired). */}
                       {renewing ? (
                         <div className="flex flex-col gap-3 rounded-[16px] border border-border bg-overlay-hover/40 p-3.5">
-                          <div className="flex items-start gap-2.5">
-                            <KeyRound className="mt-0.5 size-4 shrink-0 text-foreground-muted" />
-                            <p className="min-w-0 flex-1 text-[13px] leading-relaxed text-foreground-muted">
-                              <b className="font-semibold text-foreground">{tokenBroken ? "Your token expired." : "Get a new token."}</b> Make a new one in Canvas and paste it below. Your classes, notes and progress stay exactly as they are.
-                            </p>
+                          <div className="flex items-start gap-3">
+                            <span className={cn("grid size-9 shrink-0 place-items-center rounded-full", tokenBroken ? "bg-danger-soft text-danger" : "bg-warning-soft text-warning")}><KeyRound className="size-4" /></span>
+                            <div className="min-w-0 flex-1">
+                              <p className="text-[16px] font-semibold text-foreground">{tokenBroken ? "Your Canvas token expired" : "Get a new Canvas token"}</p>
+                              <p className="text-[13px] leading-relaxed text-foreground-muted">Follow the steps below to make a new one. It takes about a minute, and your classes, notes and progress stay exactly as they are.</p>
+                            </div>
                           </div>
                           <CanvasConnectFields baseUrl={baseUrl || conn.baseUrl} onBaseUrlChange={setBaseUrl} token={token} onTokenChange={setToken} onConnect={connectCanvas} onExpiresOnChange={setTokenExpiresOn} submitLabel="Save new token" />
                           {!tokenBroken && <button type="button" onClick={() => setRenewOpen(false)} className="self-start text-[13px] font-semibold text-foreground-muted hover:text-foreground">Cancel</button>}
@@ -448,7 +449,7 @@ function SettingsForm() {
                   <Palette /> Customize Docket
                 </Button>
               </Panel>
-              <Panel icon={Sparkles} title="Rewards" description="XP, streaks and the shop. Turn them off, or choose how much you see." index={1}>
+              <Panel id="settings-rewards" icon={Sparkles} title="Rewards" description="XP, streaks, gems and the shop. All optional: turn them off and Docket is just your planner." index={1}>
                 <RewardsSettings />
               </Panel>
               <WorkspacesCard index={2} />
@@ -484,7 +485,7 @@ const TABS: { id: TabId; label: string; hint: string; icon: typeof UserRound }[]
   { id: "whatsnew", label: "What's new", hint: `Version ${VERSION}`, icon: Sparkles },
 ];
 /** Old links (?tab=connections, help, workspaces) still land somewhere sensible. */
-const TAB_ALIASES: Record<string, TabId> = { connections: "canvas", workspaces: "app", help: "app" };
+const TAB_ALIASES: Record<string, TabId> = { connections: "canvas", workspaces: "app", help: "app", rewards: "app" };
 
 const EASE = CALM_EASE;
 const SWAP = {

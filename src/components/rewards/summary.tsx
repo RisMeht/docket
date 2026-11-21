@@ -10,10 +10,9 @@ import { RewardAvatar } from "@/components/rewards/parts";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useLeague } from "@/lib/use-league";
 import { LEAGUES, RULES } from "@/lib/rewards/engine";
-import { SHOP, currentDrop, dropEnd, itemById, priceFor } from "@/lib/rewards/catalog";
-import { ArtFit, rarityClass, rarityName } from "@/components/rewards/item-art";
+import { SHOP, itemById } from "@/lib/rewards/catalog";
 import { Pet } from "@/components/rewards/pet";
-import { MOOD_LINE, moodFor, stageFor } from "@/lib/rewards/pets";
+import { stageFor } from "@/lib/rewards/pets";
 import { SEASON, passState } from "@/lib/rewards/pass";
 import { useMe } from "@/lib/hooks";
 import type { useRewards } from "@/lib/use-rewards";
@@ -64,10 +63,11 @@ function Card({ title, action, onAction, children, className }: { title?: string
   );
 }
 
-export function RewardsSummary({ r, initials, go, openPrefs }: { r: R; initials: string; go: (tab: "badges" | "shop" | "league" | "history" | "invite" | "guide" | "locker" | "pass") => void; openPrefs: () => void }) {
+export function RewardsSummary({ r, initials, go, openPrefs, turnOff }: { r: R; initials: string; go: (tab: "badges" | "shop" | "league" | "history" | "invite" | "guide" | "locker" | "pass") => void; openPrefs: () => void; turnOff: () => void }) {
   const p = r.progress!;
   const [howOpen, setHowOpen] = useState(false);
   const { league } = useLeague(true);
+  const { data: me } = useMe();
 
   const today = DateTime.fromISO(p.today);
   const weekStart = today.startOf("week");
@@ -82,26 +82,30 @@ export function RewardsSummary({ r, initials, go, openPrefs }: { r: R; initials:
 
   // Awards: the ones you're closest to, then the ones you just got.
   const nextUp = useMemo(() => p.badges.filter((b) => !b.earned).sort((a, b) => b.value / b.goal - a.value / a.goal).slice(0, 6), [p.badges]);
-  const earnedCount = p.badges.filter((b) => b.earned).length;
 
-  // Shop picks: profile icons you can afford right now (or nearly).
-  const picks = useMemo(() => {
-    const day = DateTime.now().toISODate()!;
-    return SHOP.filter((i) => i.kind === "icon" && !i.guideOnly && !i.giftOnly && !i.referral && !i.badge && !r.owns(i.id) && (i.minLevel ?? 0) <= p.level)
-      .map((i) => ({ item: i, price: priceFor(i, day) }))
-      .sort((a, b) => Math.abs(a.price - r.balance * 0.6) - Math.abs(b.price - r.balance * 0.6))
-      .slice(0, 4);
-  }, [r, p.level]);
   const affordable = SHOP.filter((i) => !i.guideOnly && !i.giftOnly && !i.referral && !i.badge && i.price > 0 && !r.owns(i.id) && i.price <= r.balance && (i.minLevel ?? 0) <= p.level).length;
 
   const tier = league?.joined ? LEAGUES[league.tier] : null;
-  const recent = p.events.filter((e) => e.xp > 0).slice(0, 4);
-
   const toNext = p.levelTo - p.earned;
   const next = nextUp[0];
-  const others = nextUp.slice(1, 4);
-  // League: the top three and you (if you're not in them).
-  const board = league?.joined ? league.standings.filter((x) => x.rank <= 3 || x.you).slice(0, 4) : [];
+
+  const pass = passState(p.events, me?.user?.isGuide ? (me.user.guideTier ?? "guide") : null);
+  const mine = r.prefs.pass?.season === SEASON.id ? r.prefs.pass : null;
+  const passReady = SEASON.tiers.filter((t) => t.n <= pass.tier && ((t.free && !mine?.free.includes(t.n)) || (mine?.premium && !mine.paid.includes(t.n)))).length;
+
+  const petId = r.equipped.pet;
+  const pet = (() => {
+    if (!petId) return null;
+    const since = Math.max(0, p.earned - (r.prefs.pets?.[petId] ?? p.earned));
+    const st = stageFor(since);
+    return {
+      id: petId,
+      stage: st.stage,
+      name: itemById(petId)?.name ?? "Your companion",
+      into: st.next ? Math.min(1, st.into) : undefined,
+      detail: st.next ? `${(st.next.at - since).toLocaleString()} XP until ${st.stage === "egg" ? "it hatches" : st.next.name.toLowerCase()}` : st.name,
+    };
+  })();
 
   return (
     <div className="flex flex-col gap-4">
@@ -160,124 +164,67 @@ export function RewardsSummary({ r, initials, go, openPrefs }: { r: R; initials:
       </Card>
 
       <RushBanner r={r} />
-      <div className="grid gap-4 md:grid-cols-2">
-        <CompanionCard r={r} go={go} />
-        <PassCard r={r} go={go} />
-      </div>
 
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
-        <div className="flex flex-col gap-4">
-          {/* Today's quests: a checklist with one bar for all three. */}
-          <Card title="Today's quests" action={`${questsDone} of 3`}>
-            <ul className="flex flex-col">
-              {p.quests.map((q, i) => (
-                <li key={q.id} className={cn("flex items-center gap-3 py-2.5", i > 0 && "border-t border-[var(--hairline)]")}>
-                  <span className={cn("grid size-6 shrink-0 place-items-center rounded-full border-[1.5px] transition-[background-color,border-color] duration-300", q.done ? "border-transparent bg-[#16a34a] text-white" : "border-border-strong")}>
-                    {q.done && (
-                      <motion.svg viewBox="0 0 16 16" className="size-3.5" initial={false}>
-                        <motion.path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.35, ease: CALM_EASE }} />
-                      </motion.svg>
-                    )}
-                  </span>
-                  <span className={cn("min-w-0 flex-1 text-[15px] font-medium", q.done ? "text-foreground-muted line-through decoration-foreground-subtle" : "text-foreground")}>{q.title}</span>
-                  {!q.done && q.progress > 0 && <span className="text-[12px] tabular-nums text-foreground-muted">{Math.round(q.progress * 100)}%</span>}
-                  <span className="w-9 shrink-0 text-right text-[13px] font-semibold tabular-nums text-foreground-muted">+{RULES.questXp}</span>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-2 text-[13px] text-foreground-muted">
-              {questsDone === 3 ? <span className="font-semibold text-[#15803d] dark:text-[#4ade80]">All three done. +{RULES.allQuestsXp} XP bonus earned.</span> : <>Finish all three for <span className="font-semibold text-foreground">+{RULES.allQuestsXp} XP</span>.</>}
-            </p>
-          </Card>
-
-          {/* The award you're closest to, big; three more after it. */}
-          {next && (
-            <Card title="Next award" action={`${earnedCount} of ${p.badges.length} earned`} onAction={() => go("badges")}>
-              <button type="button" onClick={() => go("badges")} className="hover-surface -m-1 flex w-[calc(100%+8px)] items-center gap-4 rounded-[20px] p-1 text-left">
-                <Medal id={next.id} tier={tierFor(next.bonus)} earned={false} progress={next.value / next.goal} size={84} />
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[18px] font-semibold tracking-[-0.02em] text-foreground">{next.name}</span>
-                  <span className="mt-0.5 block text-[13px] text-foreground-muted">{next.goal - next.value} more to go · {next.value} of {next.goal}</span>
-                  <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-overlay-hover-strong">
-                    <span className="block h-full rounded-full bg-accent" style={{ width: `${Math.max(3, (next.value / next.goal) * 100)}%` }} />
-                  </span>
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        {/* Today's quests: a checklist with one bar for all three. */}
+        <Card title="Today's quests" action={`${questsDone} of 3`}>
+          <ul className="flex flex-col">
+            {p.quests.map((q, i) => (
+              <li key={q.id} className={cn("flex items-center gap-3 py-2.5", i > 0 && "border-t border-[var(--hairline)]")}>
+                <span className={cn("grid size-6 shrink-0 place-items-center rounded-full border-[1.5px] transition-[background-color,border-color] duration-300", q.done ? "border-transparent bg-[#16a34a] text-white" : "border-border-strong")}>
+                  {q.done && (
+                    <motion.svg viewBox="0 0 16 16" className="size-3.5" initial={false}>
+                      <motion.path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.35, ease: CALM_EASE }} />
+                    </motion.svg>
+                  )}
                 </span>
-              </button>
-              {others.length > 0 && (
-                <ul className="mt-3 grid grid-cols-3 gap-2 border-t border-[var(--hairline)] pt-3">
-                  {others.map((b) => (
-                    <li key={b.id}>
-                      <button type="button" onClick={() => go("badges")} className="hover-surface flex w-full flex-col items-center gap-1.5 rounded-[16px] p-2 text-center">
-                        <Medal id={b.id} tier={tierFor(b.bonus)} earned={false} progress={b.value / b.goal} size={48} />
-                        <span className="line-clamp-1 text-[12px] font-semibold text-foreground">{b.name}</span>
-                        <span className="text-[11px] tabular-nums text-foreground-muted">{b.value}/{b.goal}</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Card>
-          )}
-        </div>
+                <span className={cn("min-w-0 flex-1 text-[15px] font-medium", q.done ? "text-foreground-muted line-through decoration-foreground-subtle" : "text-foreground")}>{q.title}</span>
+                {!q.done && q.progress > 0 && <span className="text-[12px] tabular-nums text-foreground-muted">{Math.round(q.progress * 100)}%</span>}
+                <span className="w-9 shrink-0 text-right text-[13px] font-semibold tabular-nums text-foreground-muted">+{RULES.questXp}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-[13px] text-foreground-muted">
+            {questsDone === 3 ? <span className="font-semibold text-[#15803d] dark:text-[#4ade80]">All three done. +{RULES.allQuestsXp} XP bonus earned.</span> : <>Finish all three for <span className="font-semibold text-foreground">+{RULES.allQuestsXp} XP</span>.</>}
+          </p>
+        </Card>
 
-        <div className="flex flex-col gap-4">
-          {/* League: where you stand, with the people around the top. */}
-          <Card title="League" action="Standings" onAction={() => go("league")}>
-            {tier && league ? (
-              <>
-                <div className="flex items-center gap-3">
-                  <LeagueBadge from={tier.from} to={tier.to} size={44} />
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[16px] font-semibold text-foreground">{league.tierName}</span>
-                    <span className="block text-[13px] text-foreground-muted">#{league.rank} of {league.size} · {league.xp} XP this week</span>
-                  </span>
-                </div>
-                {board.length > 1 && (
-                  <ol className="mt-3 flex flex-col border-t border-[var(--hairline)] pt-2">
-                    {board.map((x) => (
-                      <li key={`${x.rank}-${x.name}`} className={cn("flex items-center gap-3 rounded-[10px] px-2 py-1.5 text-[14px]", x.you && "bg-accent-soft")}>
-                        <span className="w-5 text-right font-semibold tabular-nums text-foreground-muted">{x.rank}</span>
-                        <span className={cn("min-w-0 flex-1 truncate", x.you ? "font-semibold text-foreground" : "text-foreground")}>{x.you ? "You" : x.name}</span>
-                        <span className="tabular-nums text-foreground-muted">{x.xp} XP</span>
-                      </li>
-                    ))}
-                  </ol>
-                )}
-              </>
-            ) : (
-              <div className="flex items-center gap-3">
-                <LeagueBadge from={LEAGUES[2].from} to={LEAGUES[2].to} size={44} />
-                <p className="min-w-0 flex-1 text-[14px] text-foreground-muted">Compete with other students each week. Only confirmed work counts.</p>
-              </div>
+        {/* Up next: one line for each thing you're working toward. Each
+            opens its own place; the details live there, not here. */}
+        <Card title="Up next">
+          <ul className="flex flex-col">
+            {next && (
+              <UpNext onClick={() => go("badges")} icon={<Medal id={next.id} tier={tierFor(next.bonus)} earned={false} progress={next.value / next.goal} size={36} />} title={next.name} detail={`Award · ${next.goal - next.value} more to go`} progress={next.value / next.goal} />
             )}
-          </Card>
-
-          <GemWallet r={r} go={go} picks={picks} initials={initials} />
-
-          {recent.length > 0 && (
-            <Card title="Recent XP" action="History" onAction={() => go("history")}>
-              <ul className="flex flex-col">
-                {recent.map((e, i) => (
-                  <li key={i} className={cn("flex items-center gap-3 py-2 text-[14px]", i > 0 && "border-t border-[var(--hairline)]")}>
-                    <span className="min-w-0 flex-1 truncate text-foreground">{e.label}</span>
-                    <span className="shrink-0 text-[12px] text-foreground-muted">{e.day === p.today ? "Today" : DateTime.fromISO(e.day).toFormat("ccc")}</span>
-                    <span className="w-10 shrink-0 text-right font-semibold tabular-nums text-foreground">+{e.xp}</span>
-                  </li>
-                ))}
-              </ul>
-            </Card>
-          )}
-
-          <div className="flex items-center justify-center gap-1 text-[13px]">
-            <button type="button" onClick={() => setHowOpen(true)} className="flex h-9 items-center gap-1.5 rounded-full px-3 font-medium text-foreground-muted hover:bg-overlay-hover hover:text-foreground">
-              <HelpCircle className="size-4" /> How XP works
-            </button>
-            <button type="button" onClick={openPrefs} className="flex h-9 items-center gap-1.5 rounded-full px-3 font-medium text-foreground-muted hover:bg-overlay-hover hover:text-foreground">
-              <Settings className="size-4" /> Rewards settings
-            </button>
-          </div>
-        </div>
+            <UpNext onClick={() => go("pass")} icon={<span className="grid size-9 place-items-center rounded-full bg-accent-soft text-[14px] font-bold tabular-nums text-accent">{pass.tier}</span>} title={`Docket Pass · ${SEASON.name}`} detail={passReady ? `${passReady} reward${passReady === 1 ? "" : "s"} ready to claim` : pass.tier >= SEASON.tiers.length ? "You finished the pass" : `${pass.toNext} XP to tier ${pass.tier + 1}`} progress={pass.into} />
+            <UpNext onClick={() => go("league")} icon={<LeagueBadge from={(tier ?? LEAGUES[2]).from} to={(tier ?? LEAGUES[2]).to} size={36} />} title={tier && league ? league.tierName : "Weekly League"} detail={tier && league ? `#${league.rank} of ${league.size} · ${league.xp} XP this week` : "Compete with other students each week"} />
+            {pet && (
+              <UpNext onClick={() => go("locker")} icon={<Pet id={pet.id} stage={pet.stage} className="size-9" />} title={pet.name} detail={pet.detail} progress={pet.into} />
+            )}
+          </ul>
+        </Card>
       </div>
+
+      {/* The small print, on glass: how it works, and the way out. */}
+      <section className="reward-glass flex flex-col gap-3 rounded-[22px] p-3 sm:flex-row sm:items-center sm:p-2 sm:pl-4">
+        <p className="min-w-0 flex-1 text-[14px] text-foreground-muted">
+          <b className="font-semibold text-foreground">Rewards are optional.</b> Just want a planner? Turn them off and they&apos;re hidden everywhere.
+        </p>
+        <div className="flex flex-wrap items-center gap-1 text-[13px]">
+          <button type="button" onClick={() => setHowOpen(true)} className="flex h-9 items-center gap-1.5 rounded-full px-3 font-semibold text-foreground-muted hover:bg-overlay-hover hover:text-foreground">
+            <HelpCircle className="size-4" /> How XP works
+          </button>
+          <button type="button" onClick={openPrefs} className="flex h-9 items-center gap-1.5 rounded-full px-3 font-semibold text-foreground-muted hover:bg-overlay-hover hover:text-foreground">
+            <Settings className="size-4" /> Settings
+          </button>
+          <button type="button" onClick={() => go("guide")} className="flex h-9 items-center rounded-full px-3 font-semibold text-foreground-muted hover:bg-overlay-hover hover:text-foreground">
+            Docket Guides
+          </button>
+          <button type="button" onClick={turnOff} className="flex h-9 items-center rounded-full bg-overlay-hover px-3.5 font-semibold text-foreground hover:bg-overlay-hover-strong">
+            Turn off Rewards
+          </button>
+        </div>
+      </section>
 
       <Dialog open={howOpen} onOpenChange={setHowOpen}>
         <DialogContent className="max-w-md">
@@ -307,81 +254,28 @@ export function RewardsSummary({ r, initials, go, openPrefs }: { r: R; initials:
   );
 }
 
-const SOURCE: Record<string, string> = { assignment: "Assignments", task: "Tasks", streak: "Streak", day: "Cleared days", week: "Clean weeks", quest: "Quests", badge: "Awards", gift: "Welcome gift" };
-const SOURCE_COLOR: Record<string, string> = { assignment: "#2563eb", task: "#0d9488", streak: "#ea580c", day: "#16a34a", week: "#15803d", quest: "#7c3aed", badge: "#d97706", gift: "#94a3b8" };
-
-/** Where your gems come from and where they're going: this week's earnings
- * by day and by source, what you're saving for, and the drop that's on. */
-function GemWallet({ r, go, picks, initials }: { r: R; go: (tab: "shop") => void; picks: { item: (typeof SHOP)[number]; price: number }[]; initials: string }) {
-  const p = r.progress!;
-  const today = DateTime.fromISO(p.today);
-  const days = Array.from({ length: 7 }, (_, i) => today.minus({ days: 6 - i }).toISODate()!);
-  const recent = p.events.filter((e) => e.xp > 0 && e.day >= days[0]);
-  const perDay = days.map((d) => recent.filter((e) => e.day === d).reduce((n, e) => n + e.xp, 0));
-  const week = perDay.reduce((a, b) => a + b, 0);
-  const max = Math.max(1, ...perDay);
-  const bySource = Object.entries(recent.reduce<Record<string, number>>((m, e) => ({ ...m, [e.kind]: (m[e.kind] ?? 0) + e.xp }), {})).sort((a, b) => b[1] - a[1]);
-  const saving = r.wishlist.map(itemById).filter((i): i is NonNullable<typeof i> => !!i && !r.owns(i.id));
-  const target = saving[0] ?? picks[0]?.item ?? null;
-  const targetPrice = target ? priceFor(target, p.today) : 0;
-  const drop = currentDrop();
-  // At this week's pace, how many days until the target.
-  const pace = week / 7;
-  const daysTo = target && pace > 0 ? Math.ceil(Math.max(0, targetPrice - r.balance) / pace) : null;
-
+/** One line on Home: what it is, how close you are, tap to open it. */
+function UpNext({ onClick, icon, title, detail, progress }: { onClick: () => void; icon: React.ReactNode; title: string; detail: string; progress?: number }) {
   return (
-    <Card title="Gem wallet" action="Shop" onAction={() => go("shop")}>
-      <div className="flex items-end justify-between gap-3">
-        <div>
-          <p className="flex items-center gap-2 text-[30px] font-bold leading-none tabular-nums tracking-[-0.03em] text-foreground"><Gem className="size-7" /><AnimatedNumber value={r.balance} /></p>
-          <p className="mt-1 text-[13px] text-foreground-muted"><span className="font-semibold text-foreground">+{week.toLocaleString()}</span> in the last 7 days</p>
-        </div>
-        <ol className="flex h-14 items-end gap-1" aria-label="Gems earned each day this week">
-          {perDay.map((n, i) => (
-            <li key={days[i]} className="flex flex-col items-center gap-1">
-              <motion.span className={cn("w-3.5 rounded-full", days[i] === p.today ? "bg-accent" : "bg-overlay-hover-strong")} initial={{ height: 3 }} animate={{ height: Math.max(3, (n / max) * 40) }} transition={{ duration: 0.5, ease: CALM_EASE, delay: i * 0.03 }} title={`${n} on ${DateTime.fromISO(days[i]).toFormat("ccc")}`} />
-              <span className="text-[10px] font-semibold text-foreground-muted">{DateTime.fromISO(days[i]).toFormat("ccccc")}</span>
-            </li>
-          ))}
-        </ol>
-      </div>
-      {bySource.length > 0 && (
-        <>
-          <div className="mt-4 flex h-2 overflow-hidden rounded-full">
-            {bySource.map(([k, n]) => <span key={k} style={{ width: `${(n / week) * 100}%`, background: SOURCE_COLOR[k] ?? "#94a3b8" }} />)}
-          </div>
-          <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[12px] text-foreground-muted">
-            {bySource.slice(0, 5).map(([k, n]) => (
-              <li key={k} className="flex items-center gap-1.5"><span className="size-2 rounded-full" style={{ background: SOURCE_COLOR[k] ?? "#94a3b8" }} />{SOURCE[k] ?? k} <span className="font-semibold tabular-nums text-foreground">{n}</span></li>
-            ))}
-          </ul>
-        </>
-      )}
-      {target && (
-        <button type="button" onClick={() => go("shop")} className="hover-surface -mx-1 mt-4 flex w-[calc(100%+8px)] items-center gap-3 rounded-[18px] border-t border-[var(--hairline)] p-1 pt-4 text-left">
-          <span className={cn("shop-card-stage relative grid size-14 shrink-0 place-items-center overflow-hidden !m-0", rarityClass(target))}>
-            {target.kind === "title" ? <span className="px-1 text-center text-[9px] font-bold leading-tight text-foreground">{target.name}</span> : <ArtFit still scale="0.7" item={target} size="md" initials={initials} icon={r.equipped.icon} />}
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-[12px] font-semibold text-foreground-muted">{saving.length ? "Saving for" : "Something to save for"} · {rarityName(target)}</span>
-            <span className="block truncate text-[15px] font-semibold text-foreground">{target.name}</span>
-            <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-overlay-hover-strong"><span className="block h-full rounded-full bg-accent" style={{ width: `${Math.min(100, (r.balance / Math.max(1, targetPrice)) * 100)}%` }} /></span>
-            <span className="mt-1 block text-[12px] text-foreground-muted">{r.balance >= targetPrice ? "You can get it now" : `${(targetPrice - r.balance).toLocaleString()} to go${daysTo ? `, about ${daysTo} day${daysTo === 1 ? "" : "s"} at your pace` : ""}`}</span>
-          </span>
-        </button>
-      )}
-      {drop?.open && (
-        <button type="button" onClick={() => go("shop")} className="hover-surface mt-3 flex w-full items-center gap-3 rounded-[16px] bg-overlay-hover px-3.5 py-3 text-left text-foreground">
-          <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-rose-600 dark:text-rose-300">Drop</span>
-          <span className="min-w-0 flex-1 truncate text-[14px] font-semibold">{drop.drop.name} is on</span>
-          <span className="text-[12px] tabular-nums text-foreground-muted">ends {DateTime.fromMillis(dropEnd(drop.drop)).toFormat("LLL d")}</span>
-        </button>
-      )}
-    </Card>
+    <li className="border-t border-[var(--hairline)] first:border-t-0">
+      <button type="button" onClick={onClick} className="hover-surface -mx-2 flex w-[calc(100%+16px)] items-center gap-3 rounded-[16px] px-2 py-2.5 text-left">
+        <span className="grid size-10 shrink-0 place-items-center">{icon}</span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[15px] font-semibold text-foreground">{title}</span>
+          <span className="block truncate text-[13px] text-foreground-muted">{detail}</span>
+          {progress !== undefined && (
+            <span className="mt-1.5 block h-1 overflow-hidden rounded-full bg-overlay-hover-strong">
+              <span className="block h-full rounded-full bg-accent" style={{ width: `${Math.max(3, Math.min(1, progress) * 100)}%` }} />
+            </span>
+          )}
+        </span>
+        <ChevronRight className="size-4 shrink-0 text-foreground-muted" />
+      </button>
+    </li>
   );
 }
 
-/** A live Gem Rush, front and center while it runs. */
+
 function RushBanner({ r }: { r: R }) {
   const [now] = useState(() => Date.now());
   const active = (r.prefs.boosts ?? []).find((b) => Date.parse(b.end) > now);
@@ -392,76 +286,5 @@ function RushBanner({ r }: { r: R }) {
       <span className="grid size-9 shrink-0 place-items-center rounded-[12px] bg-gradient-to-br from-amber-300 via-orange-500 to-rose-500 text-white"><Gem className="size-4" /></span>
       <p className="min-w-0 flex-1 text-[14px] text-foreground"><b>Gem Rush is on.</b> Everything you finish pays double gems for about {mins >= 60 ? `${Math.round(mins / 60)} more hour${mins >= 90 ? "s" : ""}` : `${mins} more minutes`}.</p>
     </div>
-  );
-}
-
-/** Your companion: how grown it is and how it feels today. */
-function CompanionCard({ r, go }: { r: R; go: (tab: "shop" | "locker") => void }) {
-  const p = r.progress!;
-  const { data: me } = useMe();
-  const id = r.equipped.pet;
-  if (!id) {
-    return (
-      <Card title="Companion" action="Adopt one" onAction={() => go("shop")}>
-        <div className="flex items-center gap-4">
-          <div className="flex -space-x-6">
-            <Pet id="pet-sprout" stage="baby" className="size-16" />
-            <Pet id="pet-mochi" stage="grown" className="size-20" />
-            <Pet id="pet-fox" stage="kid" className="size-16" />
-          </div>
-          <p className="min-w-0 flex-1 text-[14px] leading-snug text-foreground-muted">Adopt an egg in the shop. It hatches and grows with every assignment you finish.</p>
-        </div>
-      </Card>
-    );
-  }
-  const since = Math.max(0, p.earned - (r.prefs.pets?.[id] ?? p.earned));
-  const st = stageFor(since);
-  const mood = moodFor(p.streak, p.streakAtRisk);
-  const name = itemById(id)?.name ?? "Your companion";
-  return (
-    <Card title="Companion" action="Change" onAction={() => go("locker")}>
-      <div className="flex items-center gap-4">
-        <Pet id={id} stage={st.stage} mood={mood} crown={me?.user?.guideTier === "og"} className="size-28 shrink-0" />
-        <div className="min-w-0 flex-1">
-          <p className="text-[18px] font-bold tracking-[-0.02em] text-foreground">{name}</p>
-          <p className="text-[13px] font-semibold text-foreground-muted">{st.name}</p>
-          <p className="mt-1 text-[13px] leading-snug text-foreground-muted">{st.stage === "egg" ? "Still in its egg. Everything you finish helps it hatch." : MOOD_LINE[mood]}</p>
-          {st.next && (
-            <>
-              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-overlay-hover-strong">
-                <motion.span className="origin-left block h-full rounded-full bg-accent" initial={{ scaleX: 0 }} animate={{ scaleX: Math.min(1, st.into) }} transition={{ duration: 0.6, ease: CALM_EASE }} />
-              </div>
-              <p className="mt-1 text-[12px] text-foreground-muted">{(st.next.at - since).toLocaleString()} XP until {st.stage === "egg" ? "it hatches" : st.next.name.toLowerCase()}</p>
-            </>
-          )}
-        </div>
-      </div>
-    </Card>
-  );
-}
-
-/** Where you are on this season's Docket Pass. */
-function PassCard({ r, go }: { r: R; go: (tab: "pass") => void }) {
-  const p = r.progress!;
-  const { data: me } = useMe();
-  const st = passState(p.events, me?.user?.isGuide ? (me.user.guideTier ?? "guide") : null);
-  const mine = r.prefs.pass?.season === SEASON.id ? r.prefs.pass : null;
-  const ready = SEASON.tiers.filter((t) => t.n <= st.tier && ((t.free && !mine?.free.includes(t.n)) || (mine?.premium && !mine.paid.includes(t.n)))).length;
-  return (
-    <Card title={`Docket Pass · ${SEASON.name}`} action={ready ? `${ready} to claim` : "Open"} onAction={() => go("pass")}>
-      <button type="button" onClick={() => go("pass")} className="w-full text-left">
-        <div className="flex items-end gap-3">
-          <p className="text-[40px] font-bold leading-none tabular-nums tracking-[-0.04em] text-foreground">{st.tier}<span className="text-[16px] text-foreground-muted">/{SEASON.tiers.length}</span></p>
-          <p className="pb-1 text-[13px] text-foreground-muted">{mine?.premium ? "Premium" : "Free lane"}</p>
-        </div>
-        <div className="mt-3 h-2 overflow-hidden rounded-full bg-overlay-hover-strong">
-          <motion.span className="origin-left block h-full rounded-full bg-accent" initial={{ scaleX: 0 }} animate={{ scaleX: Math.min(1, st.into) }} transition={{ duration: 0.6, ease: CALM_EASE }} />
-        </div>
-        <p className="mt-1.5 text-[13px] text-foreground-muted">{st.tier >= SEASON.tiers.length ? "You finished the pass." : `${st.toNext} XP to tier ${st.tier + 1}`}</p>
-        <div className="mt-3 flex gap-1">
-          {SEASON.tiers.map((t) => <span key={t.n} className={cn("h-1.5 flex-1 rounded-full", t.n <= st.tier ? "bg-accent" : "bg-overlay-hover-strong")} />)}
-        </div>
-      </button>
-    </Card>
   );
 }

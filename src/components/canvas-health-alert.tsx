@@ -11,7 +11,7 @@ import { DateTime } from "luxon";
 import { AlertTriangle, KeyRound, RefreshCw, Loader2 } from "@/components/icons";
 import { mutate as globalMutate } from "swr";
 import { useMe } from "@/lib/hooks";
-import { CANVAS_AUTH_ERROR } from "@/lib/canvas-auth-error";
+import { CANVAS_AUTH_ERROR, canvasTokenDead } from "@/lib/canvas-auth-error";
 
 
 /**
@@ -24,13 +24,13 @@ export function CanvasHealthAlert() {
   const c = me?.canvasConnection;
   if (!c) return <AnimatePresence initial={false} />;
   const error = c.lastSyncStatus === "error" ? (c.lastSyncError ?? "Sync failed") : null;
-  const tokenProblem = !!error && CANVAS_AUTH_ERROR.test(error);
+  const tokenProblem = canvasTokenDead(c) || (!!error && CANVAS_AUTH_ERROR.test(error));
   const stale = !error && c.lastSyncedAt && DateTime.fromISO(c.lastSyncedAt) < DateTime.now().minus({ hours: 24 });
   // Personal tokens end on the date the student picked in Canvas (some
   // schools cap it at 30 days). Warn calmly a few days ahead.
   const ends = c.connectionSource === "token" && c.tokenExpiresAt ? DateTime.fromISO(c.tokenExpiresAt) : null;
-  const endingSoon = !error && !stale && !!ends && ends.diffNow("days").days <= 5;
-  const show = Boolean(error || stale || endingSoon);
+  const endingSoon = !error && !stale && !!ends && ends > DateTime.now() && ends.diffNow("days").days <= 5;
+  const show = Boolean(error || stale || endingSoon || tokenProblem);
 
   async function retry() {
     setRetrying(true);
@@ -74,11 +74,11 @@ export function CanvasHealthAlert() {
             <KeyRound className="size-5" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-[16px] font-semibold tracking-tight text-foreground">Your Canvas token expired, so assignments aren&apos;t syncing</p>
+            <p className="text-[16px] font-semibold tracking-tight text-foreground">Your Canvas token expired, so new assignments aren&apos;t coming in</p>
             <p className="mt-0.5 text-[14px] text-foreground-muted">Anything new from your teachers won&apos;t show up until you reconnect. Paste a new token in Settings and you&apos;re back. It takes about a minute.</p>
           </div>
           <Link href="/settings?tab=canvas&renew=1" className="glass-tint flex h-10 shrink-0 items-center justify-center rounded-full px-5 text-[14px] font-semibold text-accent-foreground">
-            Reconnect Canvas
+            Get a new token
           </Link>
         </div>
       ) : (
