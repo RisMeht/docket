@@ -1,3 +1,4 @@
+import { CanvasTokenBar } from "@/components/canvas-token-bar";
 import { Suspense, type ReactNode } from "react";
 import { GuideCeremony } from "@/components/rewards/guide-ceremony";
 import { PullToRefresh } from "@/components/pull-to-refresh";
@@ -84,6 +85,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         <div className="flex min-w-0 flex-1 flex-col">
           <TopBar />
           <main className="flex-1 overflow-x-hidden overflow-y-auto pb-[calc(var(--tabbar-clear)+5rem)] lg:pb-0">
+            <CanvasTokenBar />
             <SharedWorkspaceBar />
             <PageTransition>{children}</PageTransition>
           </main>

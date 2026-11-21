@@ -24,9 +24,12 @@ import { useInviteGems } from "@/lib/use-invite-gems";
  * Friends: people you know on Docket, the streaks you keep together, and
  * the invite hub. Always opens on your friends, with search right there.
  */
-export function FriendsTab({ start = "friends", league }: { start?: "friends" | "league" | "invite"; league?: React.ReactNode } = {}) {
+/** Friends, the League and your invite link. Rewards drives the view from its
+ * header (`view`); the standalone /friends page uses the switcher here. */
+export function FriendsTab({ view, league, onInvite }: { view?: "friends" | "league" | "invite"; league?: React.ReactNode; onInvite?: () => void } = {}) {
   const { data, error, mutate } = useSWR<FriendsOverview>("/api/friends", fetcher, { revalidateOnFocus: true });
-  const [shown, setView] = useState<"friends" | "league" | "invite">(start);
+  const [picked, setView] = useState<"friends" | "league" | "invite">("friends");
+  const shown = view ?? picked;
   const inviteGems = useInviteGems().gems;
 
   // Celebrate buddy milestones paid on this visit.
@@ -39,6 +42,7 @@ export function FriendsTab({ start = "friends", league }: { start?: "friends" | 
 
   return (
     <div className="flex flex-col gap-4">
+      {!view && (
       <div className="flex flex-wrap items-center justify-between gap-3">
         <SlidingSegment
           value={shown}
@@ -50,6 +54,7 @@ export function FriendsTab({ start = "friends", league }: { start?: "friends" | 
           ]}
         />
       </div>
+      )}
       {shown === "league" ? (
         league
       ) : shown === "invite" ? (
@@ -59,7 +64,7 @@ export function FriendsTab({ start = "friends", league }: { start?: "friends" | 
       ) : !data ? (
         <div className="h-72 animate-pulse rounded-[26px] bg-overlay-hover" />
       ) : (
-        <FriendsView data={data} refresh={() => void mutate()} goInvite={() => setView("invite")} />
+        <FriendsView data={data} refresh={() => void mutate()} goInvite={() => (onInvite ? onInvite() : setView("invite"))} />
       )}
     </div>
   );
@@ -171,7 +176,8 @@ function FriendsView({ data, refresh, goInvite }: { data: FriendsOverview; refre
       ) : (
         <>
           <section>
-            <h2 className="mb-3 px-1 text-[18px] font-bold tracking-[-0.02em] text-foreground">Buddy streaks</h2>
+            {/* Tiles are glass already; the heading gets its own backing. */}
+            <h2 className="glass-text mb-3 text-[16px] font-bold tracking-[-0.02em] text-foreground">Buddy streaks</h2>
             <ul className="grid gap-3 sm:grid-cols-2">
               {data.friends.map((f, i) => (
                 <motion.li key={f.userId} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, ease: CALM_EASE, delay: Math.min(i, 8) * 0.03 }}>
@@ -184,7 +190,7 @@ function FriendsView({ data, refresh, goInvite }: { data: FriendsOverview; refre
         </>
       )}
 
-      <p className="glass-note text-[13px] text-foreground-muted">
+      <p className="glass-note text-[13px] leading-snug text-foreground-muted">
         Friends see your first name and last initial, level, streak, this week&apos;s XP and your look. A buddy streak counts days you both finished something. Weekends, and school days either of you was all caught up on, never break it.
       </p>
     </>

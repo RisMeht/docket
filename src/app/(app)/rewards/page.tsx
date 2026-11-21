@@ -22,33 +22,26 @@ import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { AnimatedNumber } from "@/components/motion/animated-number";
 import { Gem, GemAmount, Medal, tierFor } from "@/components/rewards/art";
-import { RewardAvatar } from "@/components/rewards/parts";
 import { useRewards } from "@/lib/use-rewards";
 import { SHOP } from "@/lib/rewards/catalog";
 import { useMe } from "@/lib/hooks";
 import { openUi } from "@/lib/ui-bus";
+import { useTurnOffRewards } from "@/lib/use-turn-off-rewards";
 import { type BadgeStatus } from "@/lib/rewards/engine";
 import { cn } from "@/lib/utils";
 
-type Tab = "overview" | "pass" | "shop" | "locker" | "league" | "badges" | "invite" | "guide" | "history";
-/** Four places, each with its own few views underneath. Old links
- * (?tab=badges, locker, league, ...) still land on the right view. */
+type Tab = "overview" | "guide" | "badges" | "pass" | "history" | "shop" | "browse" | "sets" | "locker" | "invite" | "league" | "refer";
+/** Four places, each with a few views underneath. Old links (?tab=badges,
+ * locker, league, invite, ...) still land on the right view. */
 type Group = "overview" | "progress" | "shop" | "friends";
-const MAIN_SECTIONS = [
-  { value: "overview", label: "Home", icon: TrendingUp },
-  { value: "progress", label: "Progress", icon: Star },
-  { value: "shop", label: "Shop", icon: ShoppingBag },
-  { value: "friends", label: "Friends", icon: Users },
-] as const;
-const GROUP_OF: Record<Tab, Group> = { overview: "overview", guide: "overview", badges: "progress", pass: "progress", history: "progress", shop: "shop", locker: "shop", invite: "friends", league: "friends" };
-/** Where each of the four opens. */
-const GROUP_HOME: Record<Group, Tab> = { overview: "overview", progress: "badges", shop: "shop", friends: "invite" };
-const PROGRESS_VIEWS = [
-  { value: "badges", label: "Awards" },
-  { value: "pass", label: "Pass" },
-  { value: "history", label: "History" },
-] as const;
-const TABS: Tab[] = ["overview", "pass", "shop", "locker", "league", "badges", "invite", "guide", "history"];
+const GROUPS: { value: Group; label: string; icon: typeof Star; blurb: string; views?: { value: Tab; label: string }[] }[] = [
+  { value: "overview", label: "Home", icon: TrendingUp, blurb: "How today is going and what's next." },
+  { value: "progress", label: "Progress", icon: Star, blurb: "Awards you earn and this season's pass.", views: [{ value: "badges", label: "Awards" }, { value: "pass", label: "Pass" }, { value: "history", label: "History" }] },
+  { value: "shop", label: "Shop", icon: ShoppingBag, blurb: "Spend gems on how Docket looks.", views: [{ value: "shop", label: "Featured" }, { value: "browse", label: "Browse" }, { value: "sets", label: "Sets" }, { value: "locker", label: "Yours" }] },
+  { value: "friends", label: "Friends", icon: Users, blurb: "Buddy streaks and the weekly League.", views: [{ value: "invite", label: "Friends" }, { value: "league", label: "League" }, { value: "refer", label: "Invite" }] },
+];
+const GROUP_OF: Record<Tab, Group> = { overview: "overview", guide: "overview", badges: "progress", pass: "progress", history: "progress", shop: "shop", browse: "shop", sets: "shop", locker: "shop", invite: "friends", league: "friends", refer: "friends" };
+const TABS = Object.keys(GROUP_OF) as Tab[];
 type R = ReturnType<typeof useRewards>;
 const EASE = CALM_EASE;
 const SPRING = { ...CALM_TRANSITION } as const;
@@ -58,7 +51,7 @@ function Rewards() {
   const { data: me } = useMe();
   const params = useSearchParams();
   const asked = params.get("tab");
-  const tab: Tab = TABS.includes(asked as Tab) ? asked as Tab : "overview";
+  const tab: Tab = TABS.includes(asked as Tab) ? asked as Tab : asked === "overview" ? "overview" : "overview";
   const setTab = (value: Tab) => {
     window.history.pushState(null, "", value === "overview" ? "/rewards" : `/rewards?tab=${value}`);
     // Jump (not glide) back up only if you'd scrolled away: a smooth scroll
@@ -67,7 +60,9 @@ function Rewards() {
     if (main && main.scrollTop > 160) main.scrollTo({ top: 0 });
   };
   const [prefsOpen, setPrefsOpen] = useState(false);
-  const section: Group = GROUP_OF[tab];
+  const turnOff = useTurnOffRewards();
+  const section = GROUP_OF[tab];
+  const group = GROUPS.find((g) => g.value === section)!;
   // Keep the open tab in view when the bar scrolls (phones, narrow windows).
   const navRef = useRef<HTMLElement>(null);
   const ready = Boolean(r.progress && r.state);
@@ -94,7 +89,7 @@ function Rewards() {
       <div className="glass mx-4 mt-10 flex max-w-xl flex-col items-center gap-4 rounded-[var(--radius-xl)] p-8 text-center sm:mx-auto">
         <Gem className="size-14 opacity-60" />
         <h1 className="text-[24px] font-semibold tracking-[-0.03em] text-foreground">Rewards are off</h1>
-        <p className="text-[15px] leading-relaxed text-foreground-muted">XP, streaks and the shop are hidden everywhere. Your progress is saved, so nothing is lost if you turn them back on.</p>
+        <p className="text-[15px] leading-relaxed text-foreground-muted">XP, streaks and the shop are hidden everywhere, so Docket is just your planner. Your progress is saved if you ever want it back.</p>
         <button onClick={() => void r.setPrefs({ enabled: true })} className="glass-tint h-11 rounded-full px-6 text-[15px] font-semibold text-accent-foreground">
           Turn Rewards on
         </button>
@@ -104,67 +99,70 @@ function Rewards() {
   if (!r.progress || !r.state) {
     return (
       <div className="mx-auto flex w-full max-w-[1080px] flex-col gap-4 px-4 pt-5 md:px-8 md:pt-7">
-        <div className="h-52 animate-pulse rounded-[28px] bg-overlay-hover" />
-        <div className="h-72 animate-pulse rounded-[28px] bg-overlay-hover" />
+        <div className="h-40 animate-pulse rounded-[26px] bg-overlay-hover" />
+        <div className="h-72 animate-pulse rounded-[26px] bg-overlay-hover" />
       </div>
     );
   }
-  const p = r.progress;
 
   return (
-    <div className="mx-auto flex w-full max-w-[1080px] flex-col gap-5 px-4 pb-16 pt-5 md:px-8 md:pt-7">
-      {/* One card answers the four questions a student has here: what this
-          is, what I have, how close I am, where to go next. Six destinations
-          sit inside it; Milestones and History live under Progress. */}
-      {/* A slim bar: who you are, your gems, and five places to go. How
-          today is going lives in Summary's rings, not up here. */}
+    <div className="mx-auto flex w-full max-w-[1080px] flex-col gap-4 px-4 pb-16 pt-5 md:px-8 md:pt-7">
+      {/* One glass header holds everything you move with: where you are,
+          the four places, and the views inside the one you're in. Nothing
+          to find floating on the background. */}
       <header className="reward-glass overflow-hidden rounded-[26px]">
         <div className="flex items-center gap-3 px-4 pb-2 pt-4 sm:px-5">
-          <RewardAvatar initials={initials} icon={r.equipped.icon} frame={r.equipped.frame} className="size-10" />
           <div className="min-w-0 flex-1">
             <h1 className="text-[24px] font-bold leading-tight tracking-[-0.035em] text-foreground sm:text-[28px]">Rewards</h1>
-            {/* Summary's card already says this, big; the other tabs keep it here. */}
-            {/* Always takes its line, so the header (and the page under it) doesn't
-                jump when you move between Summary and the other tabs. */}
-            <p aria-hidden={section === "overview" || undefined} className={cn("truncate text-[13px] font-medium text-foreground-muted", section === "overview" && "invisible")}>Level {p.level} · {p.levelTitle} · {p.levelTo - p.earned} XP to level {p.level + 1}</p>
+            <p className="text-[14px] leading-snug text-foreground-muted">{tab === "guide" ? "Docket Guides help other students and get perks." : group.blurb}</p>
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
-            <button type="button" onClick={() => setTab("shop")} aria-label={`${r.balance} gems. Open the Shop`} className={cn("hover-surface flex min-h-10 items-center gap-1.5 rounded-full bg-accent-soft px-3", section === "overview" && "md:invisible")}>
+            <button type="button" onClick={() => setTab("shop")} aria-label={`${r.balance} gems. Open the Shop`} className="hover-surface flex min-h-10 items-center gap-1.5 rounded-full bg-accent-soft px-3">
               <Gem className="size-[18px]" />
               <span className="text-[16px] font-semibold tabular-nums text-foreground"><AnimatedNumber value={r.balance} /></span>
             </button>
-            <button type="button" onClick={() => openUi("rewards-tour")} aria-label="How Rewards works" title="How Rewards works" className="hover-surface hidden size-10 items-center justify-center rounded-full text-foreground-muted hover:text-foreground sm:flex"><HelpCircle className="size-[18px]" /></button>
             <button type="button" onClick={() => setPrefsOpen(true)} aria-label="Rewards settings" title="Rewards settings" className="hover-surface flex size-10 items-center justify-center rounded-full text-foreground-muted hover:text-foreground"><Settings className="size-[18px]" /></button>
           </div>
         </div>
         <nav ref={navRef} aria-label="Rewards sections" className="rewards-navigation pill-host flex gap-1 overflow-x-auto overscroll-x-contain px-2 pb-2 pt-1 [scrollbar-width:none]">
           <SlidingPill watch={section} className="rounded-[14px]" />
-          {MAIN_SECTIONS.map(({ value, label, icon: Icon }) => {
+          {GROUPS.map(({ value, label, icon: Icon, views }) => {
             const on = section === value;
-            return <button key={value} type="button" onClick={() => setTab(GROUP_HOME[value])} aria-current={on ? "page" : undefined} className={cn("nav-row flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-[14px] px-3 text-[14px] font-semibold whitespace-nowrap lg:flex-1 lg:px-2.5", on ? "text-foreground" : "text-foreground-muted hover:text-foreground")}>
-              <Icon className={cn("size-[17px] shrink-0", on && "text-accent")} weight={on ? "bold" : "linear"} />
+            return <button key={value} type="button" onClick={() => setTab(views?.[0].value ?? "overview")} aria-current={on ? "page" : undefined} className={cn("nav-row flex min-h-11 flex-1 shrink-0 items-center justify-center gap-2 rounded-[14px] px-2 text-[14px] font-semibold whitespace-nowrap sm:px-3", on ? "text-foreground" : "text-foreground-muted hover:text-foreground")}>
+              <Icon className={cn("size-[17px] shrink-0 max-sm:hidden", on && "text-accent")} weight={on ? "bold" : "linear"} />
               <span>{label}</span>
             </button>;
           })}
         </nav>
+        {group.views && (
+          <div className="border-t border-[var(--hairline)] px-3 py-2.5">
+            <SlidingSegment value={tab} onChange={setTab} options={group.views} />
+          </div>
+        )}
+        {tab === "guide" && (
+          <div className="border-t border-[var(--hairline)] px-3 py-2.5">
+            <button type="button" onClick={() => setTab("overview")} className="flex h-8 items-center gap-1 rounded-full pl-2 pr-3 text-[14px] font-semibold text-accent hover:bg-overlay-hover">
+              <ArrowRight className="size-4 rotate-180" /> Home
+            </button>
+          </div>
+        )}
       </header>
-      {tab === "guide" && (
-        <button type="button" onClick={() => setTab("overview")} className="glass-lite -mb-1 flex h-9 w-fit items-center gap-1 rounded-full pl-2.5 pr-3.5 text-[14px] font-semibold text-accent">
-          <ArrowRight className="size-4 rotate-180" /> Home
-        </button>
-      )}
-      {section === "progress" && (
-        <SlidingSegment value={tab as (typeof PROGRESS_VIEWS)[number]["value"]} onChange={setTab} options={[...PROGRESS_VIEWS]} className="self-start" />
-      )}
       <Dialog open={prefsOpen} onOpenChange={setPrefsOpen}>
         <DialogContent className="max-w-md">
           <DialogTitle>Rewards settings</DialogTitle>
-          <DialogDescription>Choose how much of Rewards you see.</DialogDescription>
-          <div className="mt-2">
-            <RewardsSettings />
+          <DialogDescription>Rewards are optional. Turn them off and Docket is just your planner.</DialogDescription>
+          <button onClick={() => { setPrefsOpen(false); turnOff(); }} className="mt-3 flex w-full items-center justify-between gap-3 rounded-[16px] bg-overlay-hover p-3.5 text-left hover:bg-overlay-hover-strong">
+            <span>
+              <span className="block text-[15px] font-semibold text-foreground">Turn off Rewards</span>
+              <span className="block text-[13px] text-foreground-muted">Hides XP, streaks, gems and the shop everywhere. Your progress is kept.</span>
+            </span>
+            <ArrowRight className="size-4 shrink-0 text-foreground-muted" />
+          </button>
+          <div className="mt-1">
+            <RewardsSettings hideMain />
           </div>
-          <button onClick={() => { setPrefsOpen(false); void r.setPrefs({ enabled: false }); }} className="mt-3 h-10 w-full rounded-full text-[14px] font-semibold text-danger transition-colors hover:bg-danger-soft">
-            Turn off Rewards
+          <button type="button" onClick={() => { setPrefsOpen(false); openUi("rewards-tour"); }} className="mt-1 flex h-10 items-center gap-1.5 self-start rounded-full px-2 text-[14px] font-semibold text-foreground-muted hover:text-foreground">
+            <HelpCircle className="size-4" /> How Rewards works
           </button>
         </DialogContent>
       </Dialog>
@@ -172,13 +170,13 @@ function Rewards() {
       {/* Each card rises in on its own (ContentTransition). A fading wrapper
           switched off every card's blur until the fade ended, which showed
           as glass "loading in" on each tab switch. */}
-      <ContentTransition key={section === "shop" || section === "friends" ? section : tab} id={tab} className="flex flex-col gap-5">
-          {tab === "overview" && <RewardsSummary r={r} initials={initials} go={setTab} openPrefs={() => setPrefsOpen(true)} />}
+      <ContentTransition key={tab} id={tab} className="flex flex-col gap-4">
+          {tab === "overview" && <RewardsSummary r={r} initials={initials} go={setTab} openPrefs={() => setPrefsOpen(true)} turnOff={turnOff} />}
           {tab === "badges" && <Badges r={r} />}
           {tab === "pass" && <PassTab r={r} initials={initials} />}
           {tab === "history" && <History r={r} />}
-          {section === "shop" && <Shop r={r} initials={initials} start={tab === "locker" ? "mine" : "featured"} mine={<Collection r={r} initials={initials} name={me?.user?.name ?? ""} goShop={() => setTab("shop")} />} />}
-          {section === "friends" && <FriendsTab start={tab === "league" ? "league" : "friends"} league={<LeagueTab />} />}
+          {section === "shop" && <Shop r={r} initials={initials} view={tab === "browse" ? "browse" : tab === "sets" ? "sets" : tab === "locker" ? "mine" : "featured"} mine={<Collection r={r} initials={initials} name={me?.user?.name ?? ""} goShop={() => setTab("browse")} />} />}
+          {section === "friends" && <FriendsTab view={tab === "league" ? "league" : tab === "refer" ? "invite" : "friends"} league={<LeagueTab />} onInvite={() => setTab("refer")} />}
           {tab === "guide" && <GuideHub embedded />}
       </ContentTransition>
     </div>
@@ -219,94 +217,65 @@ function Badges({ r }: { r: R }) {
   const earnedN = all.filter((b) => b.earned).length;
   const gems = all.filter((b) => b.earned).reduce((n, b) => n + b.bonus, 0);
   const close = all.filter((b) => !b.earned).sort((a, b) => b.value / b.goal - a.value / a.goal).slice(0, 3);
-  const tiers = (["bronze", "silver", "gold", "diamond"] as const).map((t) => ({ t, have: all.filter((b) => b.earned && tierFor(b.bonus) === t).length, of: all.filter((b) => tierFor(b.bonus) === t).length }));
   const pct = earnedN / Math.max(1, all.length);
   return (
     <>
-      {/* Trophy case */}
-      <section className="reward-glass reward-hero relative overflow-hidden rounded-[30px] p-5 sm:p-7" style={{ ["--hero" as string]: "#f59e0b" }}>
-        <div className="relative flex flex-wrap items-center gap-6">
-          <div className="relative grid size-28 shrink-0 place-items-center">
-            <svg viewBox="0 0 100 100" className="absolute inset-0 -rotate-90">
-              <circle cx="50" cy="50" r="44" fill="none" stroke="var(--overlay-hover-strong)" strokeWidth="8" />
-              <motion.circle cx="50" cy="50" r="44" fill="none" stroke="#d97706" strokeWidth="8" strokeLinecap="round" strokeDasharray={2 * Math.PI * 44} initial={{ strokeDashoffset: 2 * Math.PI * 44 }} animate={{ strokeDashoffset: 2 * Math.PI * 44 * (1 - pct) }} transition={{ duration: 0.9, ease: EASE }} />
-            </svg>
-            <span className="text-center">
-              <span className="block text-[30px] font-bold leading-none tabular-nums">{earnedN}</span>
-              <span className="text-[12px] font-semibold text-foreground-muted">of {all.length}</span>
-            </span>
+      {/* One card: how many you have, the few you're closest to, and a
+          filter for the list below. */}
+      <section className="reward-glass rounded-[26px] p-4 sm:p-5">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="text-[32px] font-bold leading-none tabular-nums tracking-[-0.04em] text-foreground">{earnedN}<span className="text-[18px] text-foreground-muted"> of {all.length}</span></p>
+            <p className="mt-1 text-[14px] text-foreground-muted">awards earned, worth <span className="inline-flex items-center gap-1 align-[-2px] font-semibold text-foreground"><Gem className="size-3.5" />{gems.toLocaleString()}</span> so far</p>
           </div>
-          <div className="min-w-[200px] flex-1">
-            <p className="text-[12px] font-bold uppercase tracking-[0.12em] text-amber-700 dark:text-amber-300">Trophy case</p>
-            <h2 className="mt-1 text-[32px] font-bold leading-none tracking-[-0.04em]">Awards</h2>
-            <p className="mt-2 max-w-[52ch] text-[15px] leading-snug text-foreground-muted">Earned you <span className="inline-flex items-center gap-1 whitespace-nowrap align-[-2px]"><Gem className="size-4" /><b className="text-foreground tabular-nums">{gems.toLocaleString()}</b></span> so far, and some unlock titles nobody can buy. Pin your best three to your profile.</p>
-          </div>
-          <ul className="grid grid-cols-4 gap-2">
-            {tiers.map(({ t, have, of }) => (
-              <li key={t} className="flex flex-col items-center gap-1 rounded-[16px] bg-overlay-hover px-3 py-2.5">
-                <Medal id={`tier-${t}`} tier={t} earned={have > 0} progress={of ? have / of : 0} size={34} />
-                <span className="text-[13px] font-bold tabular-nums">{have}/{of}</span>
-                <span className="text-[11px] font-semibold text-foreground-muted">{TIER_NAME[t]}</span>
-              </li>
-            ))}
-          </ul>
+          <SlidingSegment size="sm" value={filter} onChange={setFilter} options={[{ value: "all", label: "All" }, { value: "earned", label: "Earned" }, { value: "left", label: "To get" }]} />
         </div>
+        <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-overlay-hover-strong">
+          <motion.span className="block h-full origin-left rounded-full bg-amber-500" initial={false} animate={{ scaleX: Math.max(0.02, pct) }} transition={{ duration: 0.7, ease: EASE }} />
+        </div>
+        {close.length > 0 && (
+          <>
+            <h2 className="mt-5 text-[15px] font-semibold text-foreground">Closest</h2>
+            <ul className="mt-2 grid gap-2 sm:grid-cols-3">
+              {close.map((b) => (
+                <li key={b.id}>
+                  <button type="button" onClick={() => setOpen(b)} className="hover-surface flex w-full items-center gap-3 rounded-[18px] bg-overlay-hover p-3 text-left">
+                    <Medal id={b.id} tier={tierFor(b.bonus)} earned={false} progress={b.value / b.goal} size={44} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[14px] font-semibold text-foreground">{b.name}</span>
+                      <span className="block text-[12px] tabular-nums text-foreground-muted">{b.goal - b.value} to go</span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
       </section>
-
-      {close.length > 0 && (
-        <section className="reward-glass rounded-[26px] p-4 sm:p-5">
-          <h2 className="mb-3 px-1 text-[18px] font-bold tracking-[-0.02em] text-foreground">Almost there</h2>
-          <ul className="grid gap-2 sm:grid-cols-3">
-            {close.map((b) => (
-              <li key={b.id}>
-                <button type="button" onClick={() => setOpen(b)} className="hover-surface flex w-full items-center gap-3 rounded-[20px] bg-overlay-hover p-3 text-left">
-                  <Medal id={b.id} tier={tierFor(b.bonus)} earned={false} progress={b.value / b.goal} size={56} />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[15px] font-semibold text-foreground">{b.name}</span>
-                    <span className="block text-[12px] tabular-nums text-foreground-muted">{b.goal - b.value} to go</span>
-                    <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-overlay-hover-strong"><span className="block h-full rounded-full" style={{ width: `${Math.max(4, (b.value / b.goal) * 100)}%`, background: TIER_COLOR[tierFor(b.bonus)] }} /></span>
-                    <span className="mt-1 flex items-center gap-1 text-[12px] font-semibold text-foreground"><Gem className="size-3" />+{b.bonus}{titleFor(b.id) ? <span className="text-foreground-muted"> · unlocks a title</span> : null}</span>
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      <SlidingSegment className="w-fit" value={filter} onChange={setFilter} options={[{ value: "all", label: "All" }, { value: "earned", label: "Earned" }, { value: "left", label: "Still to get" }]} />
 
       {groups.map(([group, badges]) => {
         const shown = badges.filter((b) => (filter === "earned" ? b.earned : filter === "left" ? !b.earned : true));
         if (!shown.length) return null;
         return (
           <Section key={group} title={group} hint={`${badges.filter((b) => b.earned).length} of ${badges.length}`}>
-            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+            <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-5">
               {shown.map((b, i) => {
                 const tier = tierFor(b.bonus);
-                const title = titleFor(b.id);
                 return (
                   <motion.li key={b.id} initial={false} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ ...SPRING, delay: i * 0.03 }}>
-                    <button onClick={() => setOpen(b)} className={cn("award-card group flex h-full w-full flex-col items-center gap-2 rounded-[22px] border px-3 pb-4 pt-5 text-center transition-[transform,border-color] duration-200 active:scale-[0.97]", b.earned ? "award-earned" : "border-border bg-surface/90")} style={{ ["--tier" as string]: TIER_COLOR[tier] }}>
-                      <span className="flex items-center gap-1">
-                        <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em]", b.earned ? "text-white" : "bg-overlay-hover text-foreground-muted")} style={b.earned ? { background: TIER_COLOR[tier] } : undefined}>{TIER_NAME[tier]}</span>
-                        {r.prefs.showcase?.includes(b.id) && <span className="rounded-full bg-accent px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] text-accent-foreground">Pinned</span>}
-                      </span>
-                      <Medal id={b.id} tier={tier} earned={b.earned} progress={b.value / b.goal} size={72} />
-                      <span className="block">
-                        <span className="block text-[14px] font-semibold leading-tight tracking-[-0.01em] text-foreground">{b.name}</span>
-                        <span className="mt-0.5 block text-[12px] leading-snug text-foreground-muted">{b.desc}</span>
-                      </span>
-                      {!b.earned && (
+                    <button onClick={() => setOpen(b)} className={cn("award-card group flex h-full w-full flex-col items-center gap-2 rounded-[20px] border px-3 pb-3.5 pt-4 text-center transition-[transform,border-color] duration-200 active:scale-[0.97]", b.earned ? "award-earned" : "border-border bg-surface/90")} style={{ ["--tier" as string]: TIER_COLOR[tier] }}>
+                      <Medal id={b.id} tier={tier} earned={b.earned} progress={b.value / b.goal} size={60} />
+                      <span className="block text-[14px] font-semibold leading-tight tracking-[-0.01em] text-foreground">{b.name}</span>
+                      {b.earned ? (
+                        <span className="mt-auto flex items-center gap-1 text-[12px] font-semibold text-foreground">
+                          <Check className="size-3.5 text-success" weight="bold" /> Earned{r.prefs.showcase?.includes(b.id) ? " · pinned" : ""}
+                        </span>
+                      ) : (
                         <span className="mt-auto block w-full">
                           <span className="block h-1.5 overflow-hidden rounded-full bg-overlay-hover-strong"><span className="block h-full rounded-full" style={{ width: `${Math.max(3, (b.value / b.goal) * 100)}%`, background: TIER_COLOR[tier] }} /></span>
-                          <span className="mt-1 block text-[11px] tabular-nums text-foreground-muted">{b.value} / {b.goal}</span>
+                          <span className="mt-1 flex items-center justify-center gap-1 text-[11px] tabular-nums text-foreground-muted">{b.value} / {b.goal} · <Gem className="size-3" />{b.bonus}</span>
                         </span>
                       )}
-                      <span className={cn("flex items-center gap-1 text-[12px] font-semibold", b.earned ? "text-foreground" : "text-foreground-muted", b.earned && "mt-auto")}>
-                        <Gem className="size-3.5" />+{b.bonus}
-                        {title && <span className="ml-1 rounded-full bg-overlay-hover px-1.5 py-0.5 text-[10px] font-bold">+ title</span>}
-                      </span>
                     </button>
                   </motion.li>
                 );

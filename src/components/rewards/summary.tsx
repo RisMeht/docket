@@ -63,7 +63,7 @@ function Card({ title, action, onAction, children, className }: { title?: string
   );
 }
 
-export function RewardsSummary({ r, initials, go, openPrefs }: { r: R; initials: string; go: (tab: "badges" | "shop" | "league" | "history" | "invite" | "guide" | "locker" | "pass") => void; openPrefs: () => void }) {
+export function RewardsSummary({ r, initials, go, openPrefs, turnOff }: { r: R; initials: string; go: (tab: "badges" | "shop" | "league" | "history" | "invite" | "guide" | "locker" | "pass") => void; openPrefs: () => void; turnOff: () => void }) {
   const p = r.progress!;
   const [howOpen, setHowOpen] = useState(false);
   const { league } = useLeague(true);
@@ -205,20 +205,26 @@ export function RewardsSummary({ r, initials, go, openPrefs }: { r: R; initials:
         </Card>
       </div>
 
-      <div className="flex flex-wrap items-center justify-center gap-1 text-[13px]">
-        <button type="button" onClick={() => setHowOpen(true)} className="flex h-9 items-center gap-1.5 rounded-full px-3 font-medium text-foreground-muted hover:bg-overlay-hover hover:text-foreground">
-          <HelpCircle className="size-4" /> How XP works
-        </button>
-        <button type="button" onClick={() => go("history")} className="flex h-9 items-center gap-1.5 rounded-full px-3 font-medium text-foreground-muted hover:bg-overlay-hover hover:text-foreground">
-          XP history
-        </button>
-        <button type="button" onClick={() => go("guide")} className="flex h-9 items-center gap-1.5 rounded-full px-3 font-medium text-foreground-muted hover:bg-overlay-hover hover:text-foreground">
-          Docket Guides
-        </button>
-        <button type="button" onClick={openPrefs} className="flex h-9 items-center gap-1.5 rounded-full px-3 font-medium text-foreground-muted hover:bg-overlay-hover hover:text-foreground">
-          <Settings className="size-4" /> Settings
-        </button>
-      </div>
+      {/* The small print, on glass: how it works, and the way out. */}
+      <section className="reward-glass flex flex-col gap-3 rounded-[22px] p-3 sm:flex-row sm:items-center sm:p-2 sm:pl-4">
+        <p className="min-w-0 flex-1 text-[14px] text-foreground-muted">
+          <b className="font-semibold text-foreground">Rewards are optional.</b> Just want a planner? Turn them off and they&apos;re hidden everywhere.
+        </p>
+        <div className="flex flex-wrap items-center gap-1 text-[13px]">
+          <button type="button" onClick={() => setHowOpen(true)} className="flex h-9 items-center gap-1.5 rounded-full px-3 font-semibold text-foreground-muted hover:bg-overlay-hover hover:text-foreground">
+            <HelpCircle className="size-4" /> How XP works
+          </button>
+          <button type="button" onClick={openPrefs} className="flex h-9 items-center gap-1.5 rounded-full px-3 font-semibold text-foreground-muted hover:bg-overlay-hover hover:text-foreground">
+            <Settings className="size-4" /> Settings
+          </button>
+          <button type="button" onClick={() => go("guide")} className="flex h-9 items-center rounded-full px-3 font-semibold text-foreground-muted hover:bg-overlay-hover hover:text-foreground">
+            Docket Guides
+          </button>
+          <button type="button" onClick={turnOff} className="flex h-9 items-center rounded-full bg-overlay-hover px-3.5 font-semibold text-foreground hover:bg-overlay-hover-strong">
+            Turn off Rewards
+          </button>
+        </div>
+      </section>
 
       <Dialog open={howOpen} onOpenChange={setHowOpen}>
         <DialogContent className="max-w-md">

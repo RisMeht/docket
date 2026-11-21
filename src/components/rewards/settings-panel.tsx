@@ -19,15 +19,15 @@ import { useDashboardWidgets } from "@/lib/dashboard-widgets";
 
 /** Rewards preferences: on or off, how the Today card looks, calm mode.
  * Used on the Rewards page and in Settings. */
-export function RewardsSettings() {
+export function RewardsSettings({ hideMain = false }: { hideMain?: boolean } = {}) {
   const r = useRewards();
   const [widgets, setWidgets] = useDashboardWidgets();
   if (r.shared) return <p className="text-[13px] text-foreground-muted">Rewards are for your own workspace.</p>;
   return (
     <div className="divide-y divide-border">
-      <Row title="Rewards" hint="XP, streaks, badges and the shop. Turn off to hide all of it. Your progress is kept.">
+      {!hideMain && <Row title="Rewards" hint="XP, streaks, gems and the shop. Turn off to hide all of it and just use Docket as a planner. Your progress is kept.">
         <Switch checked={r.enabled} onCheckedChange={(v) => void r.setPrefs({ enabled: v })} aria-label="Rewards" />
-      </Row>
+      </Row>}
       {r.enabled && (
         <>
           <Row title="Progress card on Today" hint="Show your level and streak under the greeting.">
