@@ -1,0 +1,27 @@
+"use client";
+
+import { DateTime } from "luxon";
+import { useMe } from "@/lib/hooks";
+import { useRewards } from "@/lib/use-rewards";
+import { holidayOn } from "@/lib/rewards/holiday";
+import { holidayPreviewHost } from "@/lib/holiday-preview-client";
+
+/**
+ * Christmas mode: on by default while the holidays are on (Dec 1 to Jan 4,
+ * earlier for previews), for everyone, Rewards or not. One switch turns it
+ * off (rewards prefs `xmas: false`).
+ */
+export function useChristmas() {
+  const r = useRewards();
+  const { data: me } = useMe();
+  const today = DateTime.now().toISODate()!;
+  const preview = !!me?.user?.isAdmin || holidayPreviewHost();
+  const season = holidayOn(today, preview);
+  const on = season && r.prefs.xmas !== false;
+  return { season, on, set: (v: boolean) => r.setPrefs({ xmas: v }) };
+}
+
+/** Days until a yyyy-mm-dd, counting from today (0 = today). */
+export function daysUntil(day: string): number {
+  return Math.round(DateTime.fromISO(day).diff(DateTime.now().startOf("day"), "days").days);
+}

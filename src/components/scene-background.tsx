@@ -1,4 +1,5 @@
 "use client";
+import villagePoints from "@/components/scenes/village-points.json";
 
 import { memo, useEffect, useEffectEvent, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
@@ -1090,15 +1091,32 @@ export function SceneBackground() {
   );
 }
 
-/** Winter village: slow snow over the painted picture. */
+/** Winter village, alive: twinkling string and tree lights, a glowing
+ * star, chimney smoke and slow snow, drawn over the painted picture in its
+ * own coordinates (cover-fit, like the picture). */
 function VillageSnow() {
+  const COLORS = ["#f87171", "#fde047", "#4ade80", "#60a5fa", "#f472b6"];
   const flakes = Array.from({ length: 36 }, (_, i) => {
     const r = (n: number) => (((i + 1) * 9301 * (n + 3)) % 997) / 997;
     return { left: `${r(1) * 100}%`, size: 2 + r(2) * 4, dur: 10 + r(3) * 12, delay: -r(4) * 20, drift: `${(r(5) - 0.5) * 100}px` };
   });
+  const lights = [...villagePoints.bulbs, ...villagePoints.tree];
   return (
-    <div className="snow-layer" style={{ position: "absolute" }}>
-      {flakes.map((f, i) => <i key={i} style={{ left: f.left, width: f.size, height: f.size, animationDuration: `${f.dur}s`, animationDelay: `${f.delay}s`, ["--drift" as string]: f.drift }} />)}
-    </div>
+    <>
+      <svg className="absolute inset-0 size-full" viewBox="0 0 2560 1600" preserveAspectRatio="xMidYMid slice" aria-hidden>
+        {villagePoints.chimneys.map(([x, y], i) => (
+          <g key={`c${i}`} className="vl-smoke" style={{ animationDelay: `${-i * 1.3}s` }}>
+            {[0, 1, 2].map((k) => <circle key={k} className="vl-puff" cx={x} cy={y - 10} r={9 + k * 4} style={{ animationDelay: `${-k * 1.6 - i * 0.9}s` }} />)}
+          </g>
+        ))}
+        {lights.map(([x, y, c], i) => (
+          <circle key={`b${i}`} className="vl-bulb" cx={x} cy={y} r={11} fill={COLORS[c]} style={{ animationDelay: `${(i * 0.29) % 2.2}s` }} />
+        ))}
+        {villagePoints.star && <circle className="vl-star" cx={villagePoints.star[0]} cy={villagePoints.star[1]} r={46} fill="#fde68a" />}
+      </svg>
+      <div className="snow-layer" style={{ position: "absolute" }}>
+        {flakes.map((f, i) => <i key={i} style={{ left: f.left, width: f.size, height: f.size, animationDuration: `${f.dur}s`, animationDelay: `${f.delay}s`, ["--drift" as string]: f.drift }} />)}
+      </div>
+    </>
   );
 }

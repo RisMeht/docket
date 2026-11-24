@@ -3,6 +3,10 @@
 // Run: node scripts/draw-village-scene.mjs
 import { writeFileSync } from "node:fs";
 
+// Where the live layer (components/scene-background.tsx) twinkles lights
+// and puffs smoke, in the picture's 2560x1600 coordinates.
+const points = { bulbs: [], chimneys: [], tree: [] };
+
 const W = 2560, H = 1600;
 let seed = 7;
 const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -19,12 +23,16 @@ function pine(x, base, h, fill, snow) {
   s += `<path d="M${x - w * 0.7} ${base - h * 0.3} Q${x} ${base - h * 0.2} ${x + w * 0.7} ${base - h * 0.3}" stroke="${snow}" stroke-width="${h * 0.035}" fill="none" stroke-linecap="round" opacity=".85"/>`;
   return s;
 }
+let rec = false;
 function house(x, base, w, h, wall, roof, snow, win, glow) {
   const rh = h * 0.6;
   let s = `<rect x="${x}" y="${base - h}" width="${w}" height="${h}" fill="${wall}"/>`;
   s += `<path d="M${x - w * 0.12} ${base - h} L${x + w / 2} ${base - h - rh} L${x + w * 1.12} ${base - h}Z" fill="${roof}"/>`;
   s += `<path d="M${x - w * 0.14} ${base - h + 2} L${x + w / 2} ${base - h - rh - 6} L${x + w * 1.14} ${base - h + 2} L${x + w * 1.02} ${base - h + 14} Q${x + w / 2} ${base - h - rh + 22} ${x - w * 0.02} ${base - h + 14}Z" fill="${snow}"/>`;
   s += `<rect x="${x + w * 0.66}" y="${base - h - rh * 0.75}" width="${w * 0.12}" height="${rh * 0.5}" fill="${roof}"/>`;
+  if (glow !== undefined && rec) points.chimneys.push([Math.round(x + w * 0.72), Math.round(base - h - rh * 0.75)]);
+  // A wreath on the door.
+  s += `<circle cx="${x + w * 0.5}" cy="${base - h * 0.3}" r="${w * 0.06}" fill="none" stroke="#166534" stroke-width="${w * 0.035}"/><circle cx="${x + w * 0.5}" cy="${base - h * 0.3 + w * 0.06}" r="${w * 0.018}" fill="#dc2626"/>`;
   const ww = w * 0.2;
   for (const fx of [0.18, 0.62]) {
     if (glow) s += `<rect x="${x + w * fx - 10}" y="${base - h * 0.68 - 10}" width="${ww + 20}" height="${ww * 1.1 + 20}" fill="url(#winglow)"/>`;
@@ -52,16 +60,38 @@ function scene(mode) {
   s += `<path d="${ridge(1010, 120, 420, 30)}" fill="${c.mid}"/>`;
   // The village on the middle slope.
   const homes = [[620, 1090, 150, 110], [830, 1110, 120, 95], [1040, 1085, 170, 120], [1290, 1105, 130, 100], [1500, 1092, 160, 115], [1740, 1110, 120, 92]];
+  rec = mode === "light";
   for (const [x, b, w, h] of homes) s += house(x, b, w, h, c.wall, c.roof, c.snow, c.win, dark);
+  rec = false;
   // String lights between the roofs.
   const bulbs = ["#f87171", "#fde047", "#4ade80", "#60a5fa", "#f472b6"];
   s += `<path d="M700 975 Q900 1010 1110 960 Q1320 1000 1560 965 Q1700 990 1800 1000" stroke="${dark ? "#1f2937" : "#475569"}" stroke-width="2" fill="none"/>`;
   for (let i = 0; i < 34; i++) {
     const t = i / 33, x = 700 + t * 1100, y = 975 + Math.sin(t * Math.PI * 3) * 22 + 10;
+    if (mode === "light") points.bulbs.push([Math.round(x), Math.round(y + 6), i % 5]);
     if (dark) s += `<circle cx="${x}" cy="${y + 6}" r="14" fill="${bulbs[i % 5]}" opacity=".28"/>`;
     s += `<circle cx="${x}" cy="${y + 6}" r="5" fill="${bulbs[i % 5]}"/>`;
   }
   for (let i = 0; i < 22; i++) { const x = rnd() * W; if (x > 560 && x < 1900) continue; s += pine(x, 1140 + rnd() * 40, 130 + rnd() * 90, c.pine, c.snow); }
+  // The village Christmas tree, lit, with a star.
+  {
+    const tx = 2050, tb = 1215, th = 360;
+    s += `<rect x="${tx - 14}" y="${tb - 10}" width="28" height="40" fill="#5b3a2e"/>`;
+    for (const [k, w] of [[0, 1], [0.32, 0.8], [0.6, 0.58]]) {
+      const top = tb - th * (0.45 + k * 0.95 * 0.6), bot = tb - th * k * 0.55;
+      s += `<path d="M${tx} ${top} L${tx + 150 * w} ${bot} L${tx - 150 * w} ${bot}Z" fill="${dark ? "#14532d" : "#1f6b45"}"/>`;
+      s += `<path d="M${tx - 150 * w} ${bot} Q${tx} ${bot - 22} ${tx + 150 * w} ${bot}" stroke="${c.snow}" stroke-width="7" fill="none" stroke-linecap="round" opacity=".9"/>`;
+    }
+    for (let i = 0; i < 26; i++) {
+      const t = rnd(), yy = tb - 20 - t * (th - 60), half = 140 * (1 - t * 0.85) * 0.85;
+      const xx = tx + (rnd() * 2 - 1) * half;
+      if (mode === "light") points.tree.push([Math.round(xx), Math.round(yy), i % 5]);
+      s += `<circle cx="${xx}" cy="${yy}" r="6" fill="${bulbs[i % 5]}"/>`;
+    }
+    const sy = tb - th - 20;
+    s += `<path d="M${tx} ${sy - 30} l9 20 22 3 -16 15 4 22 -19 -11 -19 11 4 -22 -16 -15 22 -3z" fill="#fde047" stroke="#fff7d6" stroke-width="2"/>`;
+    if (mode === "light") points.star = [tx, sy - 6];
+  }
   s += `<path d="${ridge(1250, 70, 520, 20)}" fill="${c.near}"/>`;
   for (const x of [120, 300, 2240, 2440]) s += pine(x, 1330, 300, c.pine, c.snow);
   s += `<path d="M0 1460 C640 1400 1280 1470 1920 1420 C2240 1400 2440 1430 2560 1420 V1600 H0Z" fill="${c.snow}"/>`;
@@ -70,4 +100,5 @@ function scene(mode) {
 }
 
 for (const mode of ["light", "dark"]) writeFileSync(`public/scenes/village-${mode}.svg`, scene(mode));
-console.log("wrote public/scenes/village-light.svg and village-dark.svg");
+writeFileSync("src/components/scenes/village-points.json", JSON.stringify(points));
+console.log("wrote public/scenes/village-light.svg, village-dark.svg and village-points.json");

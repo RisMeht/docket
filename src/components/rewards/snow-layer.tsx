@@ -2,12 +2,14 @@
 
 import { useMemo } from "react";
 import { useRewards } from "@/lib/use-rewards";
+import { useChristmas } from "@/lib/use-christmas";
 
 /** Let it snow: soft flakes over the background while the holidays are on
  * and the student switched it on. CSS only (see .snow-layer); hidden for
  * reduced motion and calm mode. */
 export function SnowLayer() {
   const r = useRewards();
+  const xmas = useChristmas();
   const flakes = useMemo(
     () => Array.from({ length: 42 }, (_, i) => {
       const k = (i * 9301 + 49297) % 233280;
@@ -16,7 +18,9 @@ export function SnowLayer() {
     }),
     [],
   );
-  if (!r.enabled || !r.holiday || !r.prefs.snow) return null;
+  // On by default in Christmas mode; the Let it snow switch overrides.
+  const snow = r.prefs.snow ?? xmas.on;
+  if (!xmas.season || !snow) return null;
   return (
     <div className="snow-layer" aria-hidden>
       {flakes.map((s, i) => (

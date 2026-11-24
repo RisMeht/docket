@@ -1,3 +1,4 @@
+import { ChristmasMode } from "@/components/christmas-mode";
 import { HolidayWelcome } from "@/components/rewards/holiday-welcome";
 import { SnowLayer } from "@/components/rewards/snow-layer";
 import { CanvasTokenBar } from "@/components/canvas-token-bar";
@@ -84,6 +85,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       <ReferralClaim />
       <FxLayer />
       <SnowLayer />
+      <ChristmasMode />
         <Sidebar />
         <div className="flex min-w-0 flex-1 flex-col">
           <TopBar />

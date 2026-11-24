@@ -53,7 +53,14 @@ export function HolidayHero({ r, initials }: { r: R; initials: string }) {
           <span className="block text-[14px] font-semibold text-foreground">Let it snow</span>
           <span className="block text-[12px] text-foreground-muted">Gentle snow over your background. Off in calm mode.</span>
         </span>
-        <Switch checked={!!r.prefs.snow} onCheckedChange={(v) => void r.setSnow(v)} aria-label="Let it snow" />
+        <Switch checked={r.prefs.snow ?? r.prefs.xmas !== false} onCheckedChange={(v) => void r.setSnow(v)} aria-label="Let it snow" />
+      </label>
+      <label className="relative mt-2 flex items-center justify-between gap-3 rounded-[16px] bg-overlay-hover px-3.5 py-2.5">
+        <span>
+          <span className="block text-[14px] font-semibold text-foreground">Christmas mode</span>
+          <span className="block text-[12px] text-foreground-muted">String lights, festive colors and holiday touches across Docket.</span>
+        </span>
+        <Switch checked={r.prefs.xmas !== false} onCheckedChange={(v) => void r.setPrefs({ xmas: v })} aria-label="Christmas mode" />
       </label>
     </section>
   );

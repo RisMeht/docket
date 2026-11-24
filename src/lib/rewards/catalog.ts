@@ -851,6 +851,8 @@ export interface RewardPrefs {
   holiday?: { spent: number; advent: number[]; extra: number };
   /** Gentle snow over any theme (holiday season). */
   snow?: boolean;
+  /** Christmas mode during the holidays (on unless false). */
+  xmas?: boolean;
   /** School breaks: streaks hold, quests and pings pause. */
   breaks?: { start: string; end: string }[];
 }

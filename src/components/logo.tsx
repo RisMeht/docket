@@ -11,7 +11,7 @@ export function DocketMark({ className, size = 28 }: { className?: string; size?
       viewBox="0 0 32 32"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      className={cn("shrink-0", className)}
+      className={cn("shrink-0 overflow-visible", className)}
     >
       <defs>
         <linearGradient id={bgId} x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
@@ -28,6 +28,12 @@ export function DocketMark({ className, size = 28 }: { className?: string; size?
         strokeLinecap="round"
         strokeLinejoin="round"
       />
+      {/* Christmas mode only (CSS shows it): a small Santa hat. */}
+      <g className="xmas-hat" transform="translate(2 -9) rotate(14 24 8)">
+        <path d="M17 9 C 18 1, 27 -2, 32 4 L 34 1 L 31 9 Z" fill="#ef4444" stroke="#7f1d1d" strokeWidth=".6" />
+        <rect x="17" y="7.6" width="15" height="3.6" rx="1.8" fill="#fff" />
+        <circle cx="34" cy="1.5" r="2.4" fill="#fff" />
+      </g>
     </svg>
   );
 }
