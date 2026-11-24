@@ -21,6 +21,7 @@ import { useMe } from "@/lib/hooks";
 import type { useRewards } from "@/lib/use-rewards";
 import { CALM_EASE } from "@/lib/motion";
 import { cn } from "@/lib/utils";
+import { FriendQuests } from "@/components/rewards/friend-quests";
 
 /*
  * Rewards, laid out like Duolingo: a main column (Quests, League, Shop,
@@ -292,6 +293,8 @@ export function QuestsPage({ r, go, name }: { r: R; go: Go; name: string }) {
           ))}
         </ul>
       </Card>
+
+      <FriendQuests onInvite={() => go("invite")} />
 
       <LeagueCard go={go} className="@min-[60rem]/rw:hidden" />
 

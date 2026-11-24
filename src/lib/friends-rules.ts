@@ -57,3 +57,20 @@ export const nextMilestone = (streak: number) => BUDDY_MILESTONES.find((m) => m.
 
 /** One key per friendship, the same from either side. */
 export const pairKey = (a: string, b: string) => `friend:${[a, b].sort().join(":")}`;
+
+/*
+ * Friend quests (like Duolingo's): each week, you and every friend share one
+ * goal, finishing a number of things together (your work plus theirs,
+ * Monday to Sunday). Hitting it pays you both, once per friendship a week.
+ */
+export const FRIEND_QUEST = { target: 12, gems: 60 } as const;
+
+type WorkEvent = { day: string; kind: string; xp: number };
+/** Things finished (assignments and tasks) from Monday on. */
+export function workDoneSince(events: WorkEvent[], monday: string): number {
+  return events.filter((e) => e.day >= monday && e.xp > 0 && (e.kind === "assignment" || e.kind === "task")).length;
+}
+export function friendQuest(mine: number, theirs: number, paidWeeks: string[], week: string) {
+  const done = mine + theirs;
+  return { mine, theirs, done, target: FRIEND_QUEST.target, gems: FRIEND_QUEST.gems, complete: done >= FRIEND_QUEST.target, paid: paidWeeks.includes(week) };
+}

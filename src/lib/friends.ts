@@ -17,7 +17,7 @@ import { hasPush, sendPush } from "@/lib/push";
 import { displayName } from "@/lib/rewards/league-rules";
 import { grantGems, readState, serverProgress } from "@/lib/rewards/server";
 import { leagueXpForWeek, type Progress } from "@/lib/rewards/engine";
-import { BUDDY_MILESTONES, FRIEND_LIMIT, PENDING_LIMIT, buddyStreak, nextMilestone, pairKey, unpaidMilestones } from "@/lib/friends-rules";
+import { BUDDY_MILESTONES, FRIEND_LIMIT, PENDING_LIMIT, buddyStreak, friendQuest, nextMilestone, pairKey, unpaidMilestones, workDoneSince } from "@/lib/friends-rules";
 
 export type Pair = {
   a: string;
@@ -32,6 +32,8 @@ export type Pair = {
   paid?: number[];
   /** Last day each side cheered the other. */
   cheers?: Record<string, string>;
+  /** Mondays (yyyy-mm-dd) whose friend quest was paid. */
+  quests?: string[];
 };
 
 const read = (value: string): Pair | null => {
@@ -154,6 +156,8 @@ export type FriendCard = {
   buddy: { streak: number; best: number; you: boolean; them: boolean; next: { days: number; gems: number } | null };
   cheered: boolean;
   cheeredYou: boolean;
+  /** This week's shared goal with this friend. */
+  quest: ReturnType<typeof friendQuest>;
 };
 export type FriendsOverview = {
   friends: FriendCard[];
@@ -164,7 +168,7 @@ export type FriendsOverview = {
   limit: number;
   milestones: typeof BUDDY_MILESTONES;
   /** Buddy milestones paid on this visit, for a celebration. */
-  paidNow: { name: string; days: number; gems: number }[];
+  paidNow: { name: string; days: number; gems: number; quest?: boolean }[];
 };
 
 export async function overview(userId: string): Promise<FriendsOverview> {
@@ -181,6 +185,7 @@ export async function overview(userId: string): Promise<FriendsOverview> {
   cache.delete(userId);
   const mine = await progressOf(userId, tz);
   const myDays = { active: new Set(mine?.activeDays ?? []), held: new Set(mine?.heldDays ?? []) };
+  const myWork = mine ? workDoneSince(mine.events, monday) : 0;
 
   const incoming = pairs.filter((p) => p.status === "pending" && p.from !== userId && byId.has(p.from)).map((p) => ({ userId: p.from, name: displayName(byId.get(p.from)!.name), at: p.at }));
   const outgoing = pairs.filter((p) => p.status === "pending" && p.from === userId && byId.has(other(p, userId))).map((p) => ({ userId: other(p, userId), name: displayName(byId.get(other(p, userId))!.name), at: p.at }));
@@ -213,7 +218,22 @@ export async function overview(userId: string): Promise<FriendsOverview> {
       }
     }
 
+    // This week's friend quest: pay you both once when it's done.
+    let quest = friendQuest(myWork, theirs ? workDoneSince(theirs.events, monday) : 0, p.quests ?? [], monday);
+    if (quest.complete && !quest.paid) {
+      const fresh = await pairOf(p.a, p.b);
+      if (fresh && !(fresh.quests ?? []).includes(monday)) {
+        await save({ ...fresh, quests: [...(fresh.quests ?? []), monday].slice(-12) });
+        await grantGems(userId, quest.gems);
+        await grantGems(id, quest.gems);
+        paidNow.push({ name: displayName(u.name), days: 0, gems: quest.gems, quest: true });
+        await notify(id, `Friend quest done with ${await nameOf(userId)}`, `You finished ${quest.target} things together this week. You both got ${quest.gems} gems.`, `quest:${p.a}:${p.b}:${monday}`);
+      }
+      quest = { ...quest, paid: true };
+    }
+
     friends.push({
+      quest,
       userId: id,
       name: displayName(u.name),
       level: theirs?.level ?? 1,

@@ -9,6 +9,7 @@ import { Flame, Gem } from "@/components/rewards/art";
 import { RewardAvatar } from "@/components/rewards/parts";
 import { nameStyle } from "@/components/rewards/item-art";
 import { Pet } from "@/components/rewards/pet";
+import { FriendQuests } from "@/components/rewards/friend-quests";
 import { InviteHub } from "@/components/rewards/invite-hub";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { LoadError } from "@/components/load-error";
@@ -37,7 +38,10 @@ export function FriendsTab({ view, league, onInvite }: { view?: "friends" | "lea
   useEffect(() => {
     if (!data?.paidNow.length || celebrated.current) return;
     celebrated.current = true;
-    for (const m of data.paidNow) toast.success(`${m.days} day buddy streak with ${m.name}`, { description: `You both got ${m.gems} gems.` });
+    for (const m of data.paidNow) {
+      if (m.quest) toast.success(`Friend quest done with ${m.name}`, { description: `You both got ${m.gems} gems.` });
+      else toast.success(`${m.days} day buddy streak with ${m.name}`, { description: `You both got ${m.gems} gems.` });
+    }
   }, [data]);
 
   return (
@@ -120,6 +124,8 @@ function FriendsView({ data, refresh, goInvite }: { data: FriendsOverview; refre
           <AddFriend onAdded={refresh} goInvite={goInvite} known={[...data.friends.map((f) => f.userId), ...data.outgoing.map((r) => r.userId), ...data.incoming.map((r) => r.userId)]} />
         </div>
       </section>
+
+      <FriendQuests data={data} limit={5} />
 
       {/* Requests */}
       {(data.incoming.length > 0 || data.outgoing.length > 0) && (
