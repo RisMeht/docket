@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "2.8.0";
+export const VERSION = "2.9.0";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,21 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "2.9.0",
+    date: "2026-11-24",
+    title: "An assistant that can do it all",
+    summary: "Ask the assistant to do almost anything in Docket. It shows you exactly what it'll do, and nothing changes until you tap OK.",
+    highlights: [
+      { icon: "shield", title: "OK first", text: "Every change the assistant wants to make shows up as a card with OK and Not now. Several at once? OK to all." },
+      { icon: "zap", title: "Runs all of Docket", text: "Christmas mode, snow, Rewards, break mode, grade goals, planning a day, Focus mode, flashcards from your notes, and every planner tool." },
+    ],
+    items: [
+      "Opening pages and looking things up still happens right away; only changes ask first.",
+      "Holidays preview fix: before December 1 the advent doors stay shut and the Winter Market stays closed. You can tap a door to peek.",
+      "Focus mode and flashcard study open in the same smooth window as assignments.",
+    ],
+  },
   {
     version: "2.8.0",
     date: "2026-11-24",
