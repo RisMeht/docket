@@ -853,6 +853,10 @@ export interface RewardPrefs {
   snow?: boolean;
   /** Christmas mode during the holidays (on unless false). */
   xmas?: boolean;
+  /** Christmas mode swaps in the Christmas Eve background (on unless false). */
+  xmasScene?: boolean;
+  /** Christmas mode plays jingle bells on check-off (on unless false). */
+  xmasSound?: boolean;
   /** School breaks: streaks hold, quests and pings pause. */
   breaks?: { start: string; end: string }[];
 }

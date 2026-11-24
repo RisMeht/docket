@@ -11,13 +11,20 @@ const BULBS = ["#ef4444", "#fbbf24", "#22c55e", "#3b82f6", "#ec4899"];
  * twinkle in CSS; reduced motion keeps them lit and still.
  */
 export function ChristmasMode() {
-  const { on } = useChristmas();
+  const { on, scene } = useChristmas();
   useEffect(() => {
     const root = document.documentElement;
     if (on) root.setAttribute("data-xmas", "");
     else root.removeAttribute("data-xmas");
+    // The background reads this (SceneBackground): Christmas Eve shows
+    // without touching the student's own saved background.
+    if (scene) root.setAttribute("data-xmas-scene", "");
+    else root.removeAttribute("data-xmas-scene");
+    try {
+      localStorage.setItem("docket-xmas-scene", scene ? "1" : "0");
+    } catch {}
     return () => root.removeAttribute("data-xmas");
-  }, [on]);
+  }, [on, scene]);
   if (!on) return null;
   return (
     <div className="xmas-garland" aria-hidden>

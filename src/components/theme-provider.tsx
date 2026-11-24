@@ -103,6 +103,12 @@ export const THEME_INIT_SCRIPT = `
     if (!apple && (cores <= 4 || mem <= 4)) document.documentElement.setAttribute('data-perf', 'lite');
   } catch (e) {}
   try {
+    // Christmas mode's background, remembered so it's there from the first
+    // frame (see ChristmasMode). Only in December and early January.
+    var d = new Date(), md = (d.getMonth() + 1) * 100 + d.getDate();
+    if (localStorage.getItem('docket-xmas-scene') === '1' && (md >= 1101 || md <= 104)) document.documentElement.setAttribute('data-xmas-scene', '');
+  } catch (e) {}
+  try {
     var t = localStorage.getItem('${STORAGE_KEY}');
     if (t !== 'light' && t !== 'dark') t = 'light';
     var s = localStorage.getItem('${SCENE_STORAGE_KEY}');

@@ -22,7 +22,19 @@ export function useChristmas() {
   const preview = !!me?.user?.isAdmin || host;
   const season = holidayOn(today, preview);
   const on = season && r.prefs.xmas !== false;
-  return { season, on, set: (v: boolean) => r.setPrefs({ xmas: v }) };
+  return {
+    season,
+    on,
+    /** The Christmas Eve background is showing (instead of their own). */
+    scene: on && r.prefs.xmasScene !== false,
+    /** Jingle bells on check-off (when no sound of their own is equipped). */
+    sound: on && r.prefs.xmasSound !== false,
+    snow: r.prefs.snow ?? on,
+    set: (v: boolean) => r.setPrefs({ xmas: v }),
+    setScene: (v: boolean) => r.setPrefs({ xmasScene: v }),
+    setSound: (v: boolean) => r.setPrefs({ xmasSound: v }),
+    setSnow: (v: boolean) => r.setSnow(v),
+  };
 }
 
 const noop = () => () => {};

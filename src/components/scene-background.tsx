@@ -1,7 +1,7 @@
 "use client";
 import villagePoints from "@/components/scenes/village-points.json";
 
-import { memo, useEffect, useEffectEvent, useRef, useState } from "react";
+import { memo, useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { sceneAsset } from "@/lib/theme-scenes";
 import { useTheme, type Scene } from "@/components/theme-provider";
@@ -1022,8 +1022,21 @@ type Layer = { key: number; scene: Scene; custom: ExtractedTheme | null; mode: "
  * over the old one ("in"), then the old one is removed ("shown"). Fast
  * clicking keeps only the layer on screen plus the newest pick.
  */
+const watchXmas = (cb: () => void) => {
+  const mo = new MutationObserver(cb);
+  mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-xmas-scene"] });
+  return () => mo.disconnect();
+};
+/** Christmas mode shows the Christmas Eve village over any background. */
+function useXmasScene() {
+  return useSyncExternalStore(watchXmas, () => document.documentElement.hasAttribute("data-xmas-scene"), () => false);
+}
+
 export function SceneBackground() {
-  const { scene, customTheme, theme: mode } = useTheme();
+  const { scene: chosen, customTheme: chosenCustom, theme: mode } = useTheme();
+  const xmas = useXmasScene();
+  const scene: Scene = xmas ? "village" : chosen;
+  const customTheme = xmas ? null : chosenCustom;
   const pathname = usePathname();
   const [layers, setLayers] = useState<Layer[]>(() => [{ key: 0, scene, custom: customTheme, mode, stage: "shown" }]);
   const top = layers[layers.length - 1];
@@ -1091,32 +1104,89 @@ export function SceneBackground() {
   );
 }
 
-/** Winter village, alive: twinkling string and tree lights, a glowing
- * star, chimney smoke and slow snow, drawn over the painted picture in its
- * own coordinates (cover-fit, like the picture). */
+/** Winter village (Christmas Eve), alive: twinkling string and tree lights,
+ * a glowing star, warm windows and lamps that flicker, chimney smoke,
+ * sparkling snow, three depths of snowfall, and at night a shimmering
+ * aurora, shooting stars and Santa's sleigh across the moon. Drawn over the
+ * painted picture in its own coordinates (cover-fit, like the picture).
+ * Everything moves with transform/opacity only; reduced motion and calm
+ * mode keep it still (see .vl-* in globals.css). */
 function VillageSnow() {
-  const COLORS = ["#f87171", "#fde047", "#4ade80", "#60a5fa", "#f472b6"];
-  const flakes = Array.from({ length: 36 }, (_, i) => {
-    const r = (n: number) => (((i + 1) * 9301 * (n + 3)) % 997) / 997;
-    return { left: `${r(1) * 100}%`, size: 2 + r(2) * 4, dur: 10 + r(3) * 12, delay: -r(4) * 20, drift: `${(r(5) - 0.5) * 100}px` };
-  });
-  const lights = [...villagePoints.bulbs, ...villagePoints.tree];
+  const COLORS = ["#ff5a5a", "#ffd34d", "#4ade80", "#5aa8ff", "#ff6fb5"];
+  const flakes = (n: number, seedK: number, min: number, max: number) =>
+    Array.from({ length: n }, (_, i) => {
+      const r = (k: number) => (((i + 1) * 9301 * (k + seedK)) % 997) / 997;
+      return { left: `${r(1) * 100}%`, size: min + r(2) * (max - min), dur: 9 + r(3) * 12, delay: -r(4) * 20, drift: `${(r(5) - 0.5) * 120}px` };
+    });
+  const far = flakes(40, 3, 1.5, 3), mid = flakes(26, 7, 3, 5), near = flakes(10, 13, 6, 10);
+  const p = villagePoints as { bulbs: number[][]; tree: number[][]; chimneys: number[][]; windows: number[][]; lamps: number[][]; sparkles: number[][]; star: number[] | null; moon: number[] };
+  const lights = [...p.bulbs, ...p.tree];
   return (
     <>
       <svg className="absolute inset-0 size-full" viewBox="0 0 2560 1600" preserveAspectRatio="xMidYMid slice" aria-hidden>
-        {villagePoints.chimneys.map(([x, y], i) => (
+        <defs>
+          <linearGradient id="vl-aur" x1="0" x2="1">
+            <stop stopColor="#34d399" stopOpacity="0" />
+            <stop offset=".35" stopColor="#34d399" stopOpacity=".5" />
+            <stop offset=".7" stopColor="#22d3ee" stopOpacity=".35" />
+            <stop offset="1" stopColor="#a78bfa" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        {/* Night sky: aurora curtains, a shooting star, the sleigh. */}
+        <g className="vl-night">
+          <path className="vl-aurora" d="M-200 330 C300 170 800 420 1300 250 S2200 150 2760 320 L2760 380 C2200 250 1800 360 1300 340 S300 290 -200 430Z" fill="url(#vl-aur)" />
+          <path className="vl-aurora vl-aurora-2" d="M100 210 C600 110 1100 290 1600 160 S2300 110 2760 190 L2760 230 C2200 170 1900 240 1500 235 S700 200 100 270Z" fill="url(#vl-aur)" />
+          <g className="vl-shoot"><path d="M0 0 L-180 70" stroke="url(#vl-aur)" strokeWidth="3" strokeLinecap="round" /><circle r="3.5" fill="#fff" /></g>
+          <g className="vl-shoot vl-shoot-2"><path d="M0 0 L-140 54" stroke="#fff" strokeOpacity=".7" strokeWidth="2.4" strokeLinecap="round" /><circle r="3" fill="#fff" /></g>
+        </g>
+        <g className="vl-sleigh" style={{ ["--my" as string]: `${p.moon[1]}px` }}>
+          <Sleigh />
+        </g>
+        {p.chimneys.map(([x, y], i) => (
           <g key={`c${i}`} className="vl-smoke" style={{ animationDelay: `${-i * 1.3}s` }}>
             {[0, 1, 2].map((k) => <circle key={k} className="vl-puff" cx={x} cy={y - 10} r={9 + k * 4} style={{ animationDelay: `${-k * 1.6 - i * 0.9}s` }} />)}
           </g>
         ))}
-        {lights.map(([x, y, c], i) => (
-          <circle key={`b${i}`} className="vl-bulb" cx={x} cy={y} r={11} fill={COLORS[c]} style={{ animationDelay: `${(i * 0.29) % 2.2}s` }} />
+        {p.windows.map(([x, y, w, h], i) => (
+          <rect key={`w${i}`} className="vl-window" x={x - w / 2 - 6} y={y - h / 2 - 6} width={w + 12} height={h + 12} rx={8} style={{ animationDelay: `${-(i * 1.7) % 7}s`, animationDuration: `${5 + (i % 4)}s` }} />
         ))}
-        {villagePoints.star && <circle className="vl-star" cx={villagePoints.star[0]} cy={villagePoints.star[1]} r={46} fill="#fde68a" />}
+        {p.lamps.map(([x, y], i) => <circle key={`l${i}`} className="vl-lamp" cx={x} cy={y} r={60} style={{ animationDelay: `${-i * 0.8}s` }} />)}
+        {lights.map(([x, y, c], i) => (
+          <circle key={`b${i}`} className="vl-bulb" cx={x} cy={y} r={12} fill={COLORS[c]} style={{ animationDelay: `${(i * 0.29) % 2.2}s` }} />
+        ))}
+        {p.star && <circle className="vl-star" cx={p.star[0]} cy={p.star[1]} r={54} fill="#ffe28a" />}
+        {p.sparkles.map(([x, y], i) => (
+          <path key={`s${i}`} className="vl-sparkle" d={`M${x - 7} ${y} H${x + 7} M${x} ${y - 7} V${y + 7}`} style={{ animationDelay: `${-(i * 0.73) % 6}s` }} />
+        ))}
       </svg>
+      <div className="snow-layer vl-snow-far" style={{ position: "absolute" }}>
+        {far.map((f, i) => <i key={i} style={{ left: f.left, width: f.size, height: f.size, animationDuration: `${f.dur * 1.4}s`, animationDelay: `${f.delay}s`, ["--drift" as string]: f.drift }} />)}
+      </div>
       <div className="snow-layer" style={{ position: "absolute" }}>
-        {flakes.map((f, i) => <i key={i} style={{ left: f.left, width: f.size, height: f.size, animationDuration: `${f.dur}s`, animationDelay: `${f.delay}s`, ["--drift" as string]: f.drift }} />)}
+        {mid.map((f, i) => <i key={i} style={{ left: f.left, width: f.size, height: f.size, animationDuration: `${f.dur}s`, animationDelay: `${f.delay}s`, ["--drift" as string]: f.drift }} />)}
+      </div>
+      <div className="snow-layer vl-snow-near" style={{ position: "absolute" }}>
+        {near.map((f, i) => <i key={i} style={{ left: f.left, width: f.size, height: f.size, animationDuration: `${f.dur * 0.7}s`, animationDelay: `${f.delay}s`, ["--drift" as string]: f.drift }} />)}
       </div>
     </>
+  );
+}
+
+/** Santa's sleigh and three reindeer, as one silhouette (our own drawing). */
+function Sleigh() {
+  const deer = (x: number) => (
+    <g key={x} transform={`translate(${x} 0)`}>
+      <path d="M0 0 q14 -10 34 -4 q8 -10 14 -8 l-2 6 q6 2 4 8 q-10 0 -14 6 q-6 10 -22 8 l-4 14 -4 0 2 -14 q-6 0 -10 -2 l-6 14 -4 0 4 -16 q-4 -4 -2 -12z" />
+      <path d="M44 -12 l-6 -12 m4 8 l6 -8 m-10 4 l-8 -6" stroke="currentColor" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+    </g>
+  );
+  return (
+    <g className="vl-sleigh-shape" transform="scale(1.4)">
+      <path d="M-6 6 q8 0 10 -12 l40 0 q10 0 12 -10 l6 0 q-2 18 -18 22 l-40 0 q-6 12 -14 8 q12 6 50 0" stroke="currentColor" strokeWidth="3" fill="none" strokeLinecap="round" />
+      <path d="M8 -6 l38 0 q4 -16 -10 -18 l-14 0 q-2 -10 -10 -10 q-6 2 -4 10z" />
+      <circle cx="18" cy="-32" r="6" />
+      <path d="M58 -14 L95 -10 M95 -10 L150 -12 M150 -12 L205 -14" stroke="currentColor" strokeWidth="1.4" opacity=".8" />
+      {[95, 150, 205].map(deer)}
+    </g>
   );
 }

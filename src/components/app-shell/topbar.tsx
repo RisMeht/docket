@@ -33,6 +33,7 @@ import { ReportBugDialog } from "@/components/app-shell/report-bug-dialog";
 import { syncViaExtension } from "@/lib/extension-bridge";
 import { CustomizeDashboardDialog, type CustomizationSection } from "@/components/dashboard/customize-dialog";
 import { PlannerHub } from "@/components/today/planner-tools";
+import { ChristmasButton } from "@/components/christmas-button";
 import { useTheme } from "@/components/theme-provider";
 import { useMe, useAssignments } from "@/lib/hooks";
 import { NotificationCenter } from "@/components/app-shell/notification-center";
@@ -350,6 +351,7 @@ export function TopBar() {
           <Button size="icon" variant="ghost" onClick={() => customize()} aria-label="Customize Docket" title="Customize Docket" data-tour="customize" className="max-sm:hidden">
             <Palette className="size-[18px]" weight="duotone" />
           </Button>
+          <ChristmasButton />
           <NotificationCenter timezone={tz} />
 
 

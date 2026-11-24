@@ -18,8 +18,9 @@ export function SnowLayer() {
     }),
     [],
   );
-  // On by default in Christmas mode; the Let it snow switch overrides.
-  const snow = r.prefs.snow ?? xmas.on;
+  // On by default in Christmas mode; the Let it snow switch overrides. The
+  // Christmas Eve background has its own snow, so this one steps aside.
+  const snow = (r.prefs.snow ?? xmas.on) && !xmas.scene;
   if (!xmas.season || !snow) return null;
   return (
     <div className="snow-layer" aria-hidden>

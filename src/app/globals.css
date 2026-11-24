@@ -6133,3 +6133,63 @@ html[data-perf="lite"] .glass.canvas-alert { background: color-mix(in srgb, var(
   backdrop-filter: blur(var(--material-blur, 20px)) saturate(1.35);
 }
 html[data-perf="lite"] .rw-root :is(.glass-note, .glass-text) { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--surface); }
+
+/* Winter village, alive (VillageSnow). Night-only parts key off the
+   scene's own light/dark. Everything is transform/opacity. */
+.vl-night { display: none; }
+[data-scene-theme="dark"] .vl-night { display: inline; }
+.vl-aurora { filter: blur(22px); opacity: .55; transform-box: fill-box; transform-origin: center; animation: vl-aurora 14s ease-in-out infinite alternate; will-change: transform, opacity; mix-blend-mode: screen; }
+.vl-aurora-2 { animation-duration: 19s; animation-delay: -6s; opacity: .4; }
+@keyframes vl-aurora { 0% { transform: translateX(-40px) scaleY(.85); opacity: .35; } 50% { opacity: .65; } 100% { transform: translateX(60px) scaleY(1.15); opacity: .45; } }
+.vl-shoot { opacity: 0; animation: vl-shoot 13s linear infinite; }
+.vl-shoot-2 { animation-duration: 21s; animation-delay: -9s; }
+@keyframes vl-shoot { 0%, 88% { opacity: 0; transform: translate(1500px, 80px); } 89% { opacity: 1; } 96% { opacity: 1; transform: translate(900px, 320px); } 97%, 100% { opacity: 0; transform: translate(860px, 336px); } }
+.vl-shoot-2 { animation-name: vl-shoot-b; }
+@keyframes vl-shoot-b { 0%, 90% { opacity: 0; transform: translate(700px, 40px); } 91% { opacity: .9; } 97% { opacity: .9; transform: translate(260px, 210px); } 98%, 100% { opacity: 0; } }
+.vl-sleigh { color: #0b1026; fill: #0b1026; opacity: 0; animation: vl-sleigh 46s linear infinite; animation-delay: -30s; }
+[data-scene-theme="light"] .vl-sleigh { color: #5b6b8c; fill: #5b6b8c; }
+@keyframes vl-sleigh { 0%, 70% { opacity: 0; transform: translate(-300px, 420px) rotate(-6deg); } 71% { opacity: .9; } 99% { opacity: .9; transform: translate(2800px, 160px) rotate(-4deg); } 100% { opacity: 0; transform: translate(2800px, 160px); } }
+.vl-window { fill: #ffd36b; opacity: 0; mix-blend-mode: screen; filter: blur(6px); animation: vl-window 6s ease-in-out infinite; }
+[data-scene-theme="dark"] .vl-window { animation-name: vl-window-night; }
+@keyframes vl-window { 0%, 100% { opacity: 0; } 50% { opacity: .18; } }
+@keyframes vl-window-night { 0%, 100% { opacity: .2; } 40% { opacity: .42; } 46% { opacity: .3; } 52% { opacity: .45; } }
+.vl-lamp { fill: #ffd98a; opacity: .0; filter: blur(14px); mix-blend-mode: screen; }
+[data-scene-theme="dark"] .vl-lamp { animation: vl-lamp 4s ease-in-out infinite; }
+@keyframes vl-lamp { 0%, 100% { opacity: .35; } 50% { opacity: .55; } }
+.vl-sparkle { stroke: #fff; stroke-width: 2.2; stroke-linecap: round; opacity: 0; transform-box: fill-box; transform-origin: center; animation: vl-sparkle 6s ease-in-out infinite; }
+@keyframes vl-sparkle { 0%, 80%, 100% { opacity: 0; transform: scale(.3) rotate(0); } 88% { opacity: .95; transform: scale(1) rotate(45deg); } }
+.vl-snow-far i { filter: blur(.6px); opacity: .55; }
+.vl-snow-near i { filter: blur(1.6px); opacity: .8; }
+@media (prefers-reduced-motion: reduce) {
+  .vl-aurora, .vl-shoot, .vl-sleigh, .vl-window, .vl-lamp, .vl-sparkle { animation: none; }
+  .vl-shoot, .vl-sleigh, .vl-sparkle { opacity: 0; }
+}
+html[data-calm] :is(.vl-aurora, .vl-shoot, .vl-sleigh, .vl-window, .vl-lamp, .vl-sparkle) { animation: none; }
+html[data-calm] :is(.vl-shoot, .vl-sleigh, .vl-sparkle) { opacity: 0; }
+
+/* Christmas mode, the rest of the look. */
+.xmas-icon-bulb { animation: xmas-twinkle 1.6s ease-in-out infinite; }
+.xmas-card {
+  background: radial-gradient(120% 140% at 0% 0%, rgba(22, 163, 74, .16), transparent 60%), radial-gradient(100% 140% at 100% 100%, rgba(220, 38, 38, .14), transparent 60%), var(--overlay-hover);
+  box-shadow: inset 0 0 0 1px rgba(22, 163, 74, .25);
+}
+/* Frost on the top edge of glass panels, like a cold window. */
+html[data-xmas] .app-frame .glass { background-image: linear-gradient(180deg, rgba(255, 255, 255, .22), transparent 14px); }
+html[data-xmas][data-theme="dark"] .app-frame .glass { background-image: linear-gradient(180deg, rgba(200, 225, 255, .1), transparent 14px); }
+/* Candy-cane stripe on the primary button. */
+html[data-xmas] .new-task-btn { background-image: repeating-linear-gradient(-45deg, rgba(255, 255, 255, .16) 0 8px, transparent 8px 16px); }
+/* The string of lights: a warmer wire and a soft glow down onto the page. */
+html[data-xmas] .xmas-garland::after { content: ""; position: absolute; inset: 0 0 -14px; background: linear-gradient(180deg, rgba(255, 214, 120, .14), transparent); pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .xmas-icon-bulb { animation: none; } }
+/* The Christmas Eve village is a busy picture: glass over it frosts a bit
+   more, so text on every panel keeps its contrast. */
+html:has([data-scene="village"]) .app-frame :is(.glass, .reward-glass) {
+  background-color: color-mix(in srgb, var(--surface) 80%, transparent);
+  -webkit-backdrop-filter: blur(30px) saturate(1.4);
+  backdrop-filter: blur(30px) saturate(1.4);
+}
+html:has([data-scene="village"]) .app-frame :is(.glass, .reward-glass) :is(.glass, .reward-glass) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+html[data-perf="lite"]:has([data-scene="village"]) .app-frame :is(.glass, .reward-glass) { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: var(--surface); }
+/* Until the background catches up on first load, Christmas mode hides the
+   student's own scene instead of flashing it before the village. */
+html[data-xmas-scene] .scene-backdrop[data-scene]:not([data-scene="village"]) { visibility: hidden; }
