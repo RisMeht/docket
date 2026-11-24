@@ -1,3 +1,4 @@
+import { SnowLayer } from "@/components/rewards/snow-layer";
 import { CanvasTokenBar } from "@/components/canvas-token-bar";
 import { Suspense, type ReactNode } from "react";
 import { GuideCeremony } from "@/components/rewards/guide-ceremony";
@@ -81,6 +82,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       <ActivityPing />
       <ReferralClaim />
       <FxLayer />
+      <SnowLayer />
         <Sidebar />
         <div className="flex min-w-0 flex-1 flex-col">
           <TopBar />

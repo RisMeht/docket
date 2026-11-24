@@ -7,6 +7,7 @@ import { Check, ChevronRight, HelpCircle, Settings } from "@/components/icons";
 import { AnimatedNumber } from "@/components/motion/animated-number";
 import { Crystal, Flame, Gem, LeagueBadge, Medal, tierFor } from "@/components/rewards/art";
 import { RewardAvatar } from "@/components/rewards/parts";
+import { Cane } from "@/components/rewards/holiday-tab";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useLeague } from "@/lib/use-league";
 import { LEAGUES, RULES } from "@/lib/rewards/engine";
@@ -63,7 +64,7 @@ function Card({ title, action, onAction, children, className }: { title?: string
   );
 }
 
-export function RewardsSummary({ r, initials, go, openPrefs, turnOff }: { r: R; initials: string; go: (tab: "badges" | "shop" | "league" | "history" | "invite" | "guide" | "locker" | "pass") => void; openPrefs: () => void; turnOff: () => void }) {
+export function RewardsSummary({ r, initials, go, openPrefs, turnOff }: { r: R; initials: string; go: (tab: "badges" | "shop" | "league" | "history" | "invite" | "guide" | "locker" | "pass" | "advent" | "market") => void; openPrefs: () => void; turnOff: () => void }) {
   const p = r.progress!;
   const [howOpen, setHowOpen] = useState(false);
   const { league } = useLeague(true);
@@ -163,6 +164,18 @@ export function RewardsSummary({ r, initials, go, openPrefs, turnOff }: { r: R; 
         </div>
       </Card>
 
+      {r.holiday && (
+        <button type="button" onClick={() => go("advent")} className="reward-glass reward-hero relative flex items-center gap-4 overflow-hidden rounded-[24px] p-4 text-left sm:p-5" style={{ ["--hero" as string]: "#dc2626" }}>
+          <Cane className="relative size-11" />
+          <span className="relative min-w-0 flex-1">
+            <span className="block text-[18px] font-bold tracking-[-0.02em] text-foreground">Holidays on Docket</span>
+            <span className="block text-[14px] text-foreground-muted">
+              {r.holiday.balance.toLocaleString()} candy canes{r.holiday.doors.some((d) => d.state === "ready") ? ` · ${r.holiday.doors.filter((d) => d.state === "ready").length} advent ${r.holiday.doors.filter((d) => d.state === "ready").length === 1 ? "door" : "doors"} to open` : ""}
+            </span>
+          </span>
+          <ChevronRight className="relative size-5 shrink-0 text-foreground-muted" />
+        </button>
+      )}
       <RushBanner r={r} />
 
       <div className="grid items-start gap-4 lg:grid-cols-2">

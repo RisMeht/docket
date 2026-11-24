@@ -165,7 +165,8 @@ export function Shop({ r, initials, view, mine }: { r: R; initials: string; view
     (!RETIRED_SCENES.has(i.id.replace("scene-", "")) || owns(i)) &&
     (!i.giftOnly || owns(i) || !!i.referral) &&
     (!i.guideOnly || isGuide || owns(i)) &&
-    (!i.pass || owns(i));
+    (!i.pass || owns(i)) &&
+    (!i.holiday || owns(i));
 
   const tileProps = { owns, open, left, soldOut, price, wearing, wish, editions: market?.editions ?? {}, nextMonday, initials, icon: r.equipped.icon, theme, onOpen: setInspect };
 

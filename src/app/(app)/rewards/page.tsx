@@ -7,10 +7,11 @@ import { useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import { ContentTransition } from "@/components/motion/content-transition";
 import { SlidingPill } from "@/components/motion/sliding-pill";
-import { Check, ArrowRight, HelpCircle, Settings, ShoppingBag, TrendingUp, Star, Users } from "@/components/icons";
+import { Check, ArrowRight, Gift, HelpCircle, Settings, ShoppingBag, TrendingUp, Star, Users } from "@/components/icons";
 import { LoadError } from "@/components/load-error";
 import { LeagueTab } from "@/components/rewards/league-tab";
 import { FriendsTab } from "@/components/rewards/friends-tab";
+import { Advent, HolidayHero, WinterMarket } from "@/components/rewards/holiday-tab";
 import { GuideHub } from "@/components/rewards/guide-hub";
 import { RewardsSettings } from "@/components/rewards/settings-panel";
 import { RewardsSummary } from "@/components/rewards/summary";
@@ -30,17 +31,18 @@ import { useTurnOffRewards } from "@/lib/use-turn-off-rewards";
 import { type BadgeStatus } from "@/lib/rewards/engine";
 import { cn } from "@/lib/utils";
 
-type Tab = "overview" | "guide" | "badges" | "pass" | "history" | "shop" | "browse" | "sets" | "locker" | "invite" | "league" | "refer";
+type Tab = "overview" | "advent" | "market" | "guide" | "badges" | "pass" | "history" | "shop" | "browse" | "sets" | "locker" | "invite" | "league" | "refer";
 /** Four places, each with a few views underneath. Old links (?tab=badges,
  * locker, league, invite, ...) still land on the right view. */
-type Group = "overview" | "progress" | "shop" | "friends";
+type Group = "overview" | "holiday" | "progress" | "shop" | "friends";
 const GROUPS: { value: Group; label: string; icon: typeof Star; blurb: string; views?: { value: Tab; label: string }[] }[] = [
   { value: "overview", label: "Home", icon: TrendingUp, blurb: "How today is going and what's next." },
+  { value: "holiday", label: "Holidays", icon: Gift, blurb: "Candy canes, the advent calendar and the Winter Market.", views: [{ value: "advent", label: "Advent" }, { value: "market", label: "Winter Market" }] },
   { value: "progress", label: "Progress", icon: Star, blurb: "Awards you earn and this season's pass.", views: [{ value: "badges", label: "Awards" }, { value: "pass", label: "Pass" }, { value: "history", label: "History" }] },
   { value: "shop", label: "Shop", icon: ShoppingBag, blurb: "Spend gems on how Docket looks.", views: [{ value: "shop", label: "Featured" }, { value: "browse", label: "Browse" }, { value: "sets", label: "Sets" }, { value: "locker", label: "Yours" }] },
   { value: "friends", label: "Friends", icon: Users, blurb: "Buddy streaks and the weekly League.", views: [{ value: "invite", label: "Friends" }, { value: "league", label: "League" }, { value: "refer", label: "Invite" }] },
 ];
-const GROUP_OF: Record<Tab, Group> = { overview: "overview", guide: "overview", badges: "progress", pass: "progress", history: "progress", shop: "shop", browse: "shop", sets: "shop", locker: "shop", invite: "friends", league: "friends", refer: "friends" };
+const GROUP_OF: Record<Tab, Group> = { overview: "overview", advent: "holiday", market: "holiday", guide: "overview", badges: "progress", pass: "progress", history: "progress", shop: "shop", browse: "shop", sets: "shop", locker: "shop", invite: "friends", league: "friends", refer: "friends" };
 const TABS = Object.keys(GROUP_OF) as Tab[];
 type R = ReturnType<typeof useRewards>;
 const EASE = CALM_EASE;
@@ -61,8 +63,10 @@ function Rewards() {
   };
   const [prefsOpen, setPrefsOpen] = useState(false);
   const turnOff = useTurnOffRewards();
-  const section = GROUP_OF[tab];
-  const group = GROUPS.find((g) => g.value === section)!;
+  // The Holidays tab only exists while the season is on.
+  const groups = GROUPS.filter((g) => g.value !== "holiday" || !!r.holiday);
+  const section = !r.holiday && GROUP_OF[tab] === "holiday" ? "overview" : GROUP_OF[tab];
+  const group = groups.find((g) => g.value === section) ?? groups[0];
   // Keep the open tab in view when the bar scrolls (phones, narrow windows).
   const navRef = useRef<HTMLElement>(null);
   const ready = Boolean(r.progress && r.state);
@@ -126,7 +130,7 @@ function Rewards() {
         </div>
         <nav ref={navRef} aria-label="Rewards sections" className="rewards-navigation pill-host flex gap-1 overflow-x-auto overscroll-x-contain px-2 pb-2 pt-1 [scrollbar-width:none]">
           <SlidingPill watch={section} className="rounded-[14px]" />
-          {GROUPS.map(({ value, label, icon: Icon, views }) => {
+          {groups.map(({ value, label, icon: Icon, views }) => {
             const on = section === value;
             return <button key={value} type="button" onClick={() => setTab(views?.[0].value ?? "overview")} aria-current={on ? "page" : undefined} className={cn("nav-row flex min-h-11 flex-1 shrink-0 items-center justify-center gap-2 rounded-[14px] px-2 text-[14px] font-semibold whitespace-nowrap sm:px-3", on ? "text-foreground" : "text-foreground-muted hover:text-foreground")}>
               <Icon className={cn("size-[17px] shrink-0 max-sm:hidden", on && "text-accent")} weight={on ? "bold" : "linear"} />
@@ -171,7 +175,10 @@ function Rewards() {
           switched off every card's blur until the fade ended, which showed
           as glass "loading in" on each tab switch. */}
       <ContentTransition key={tab} id={tab} className="flex flex-col gap-4">
-          {tab === "overview" && <RewardsSummary r={r} initials={initials} go={setTab} openPrefs={() => setPrefsOpen(true)} turnOff={turnOff} />}
+          {section === "holiday" && r.holiday && <HolidayHero r={r} initials={initials} />}
+          {section === "holiday" && r.holiday && tab === "advent" && <Advent r={r} />}
+          {section === "holiday" && r.holiday && tab === "market" && <WinterMarket r={r} initials={initials} />}
+          {section === "overview" && tab !== "guide" && <RewardsSummary r={r} initials={initials} go={setTab} openPrefs={() => setPrefsOpen(true)} turnOff={turnOff} />}
           {tab === "badges" && <Badges r={r} />}
           {tab === "pass" && <PassTab r={r} initials={initials} />}
           {tab === "history" && <History r={r} />}

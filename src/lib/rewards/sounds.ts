@@ -33,6 +33,12 @@ export function playRewardSound(id: string | null | undefined) {
   if (!c) return;
   const t = c.currentTime + 0.01;
   switch (id) {
+    case "sound-sleighbells":
+      [0, 0.05, 0.11, 0.16, 0.24].forEach((d, i) => { tone(c, 2637 + (i % 2) * 300, t + d, 0.18, "triangle", 0.022); tone(c, 3520, t + d + 0.01, 0.12, "sine", 0.012); });
+      break;
+    case "sound-musicbox":
+      [1046.5, 1318.5, 1568, 2093].forEach((f, i) => tone(c, f, t + i * 0.12, 0.7, "sine", 0.04));
+      break;
     case "sound-pop":
       tone(c, 520, t, 0.12, "sine", 0.07, 180);
       break;

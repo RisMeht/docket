@@ -1,4 +1,6 @@
 "use client";
+import { HolidayGlyph, HOLIDAY_ARTS } from "@/components/rewards/holiday-art";
+import type { HolidayArt } from "@/lib/rewards/catalog";
 import { CALM_EASE } from "@/lib/motion";
 
 import { motion } from "framer-motion";
@@ -17,7 +19,9 @@ export function IconTile({ id, className }: { id: string; className?: string }) 
   return (
     <span className={cn("relative flex size-full items-center justify-center overflow-hidden rounded-full text-white", className)} style={{ background: `linear-gradient(145deg, ${style.from}, ${style.to})` }}>
       <span aria-hidden className="absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/35 to-transparent" />
-      {style.art && ["book", "botanical", "aperture", "lantern"].includes(style.art) ? (
+      {style.art && HOLIDAY_ARTS.has(style.art) ? (
+        <HolidayGlyph art={style.art as HolidayArt} className="relative size-[78%]" />
+      ) : style.art && ["book", "botanical", "aperture", "lantern"].includes(style.art) ? (
         <svg viewBox="0 0 64 64" fill="none" className="relative size-[72%]" aria-hidden="true">
           {style.art === "book" ? <><path d="M8 15Q20 11 32 19Q44 11 56 15V49Q44 45 32 53Q20 45 8 49Z" fill="#ece4d3"/><path d="M32 19V53M13 22Q22 20 28 24M13 29Q22 27 28 31M13 36Q22 34 28 38M37 24Q44 20 51 22M37 31Q44 27 51 29" stroke="#9f937d" strokeWidth="1.5"/><path d="M43 15V34L47 31 51 34V15" fill="#bda16f"/></> : style.art === "botanical" ? <><path d="M31 54Q27 31 37 10" stroke="#e7e9d9" strokeWidth="2"/><path d="M32 44Q11 45 12 29Q29 27 32 44M32 34Q50 36 53 20Q37 17 32 34M34 24Q18 25 22 10Q35 9 34 24" fill="#e2e7d4"/><path d="M16 32 30 42M37 31 48 23M26 14 33 23" stroke="#92ad98"/></> : style.art === "aperture" ? <><circle cx="32" cy="32" r="24" fill="#dbe0e7"/><circle cx="32" cy="32" r="21" stroke="#6e7c92"/><g stroke="#52647c" strokeWidth="5">{[0,60,120,180,240,300].map(a=><path key={a} d="M30 12 22 31 35 31" transform={`rotate(${a} 32 32)`}/>)}</g><circle cx="32" cy="32" r="7" fill="#26384b"/></> : <><path d="M23 15V12A9 9 0 0 1 41 12V15" stroke="#e6cda2" strokeWidth="2"/><path d="M18 20H46L43 49H21Z" fill="#efddbb" fillOpacity=".55"/><path d="M16 19H48M19 50H45M23 20 25 48M41 20 39 48" stroke="#ead4af" strokeWidth="3" strokeLinecap="round"/><path d="M32 28Q23 39 32 43Q41 39 32 28" fill="#fff0c8"/></>}
         </svg>

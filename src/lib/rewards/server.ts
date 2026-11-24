@@ -6,6 +6,7 @@ import { DateTime } from "luxon";
 import { BUNDLE_LEVEL, DEFAULT_EQUIPPED, DEFAULT_PREFS, MYSTERY_ODDS, availability, bundlePrice, featuredSet, setPieces, itemById, maxFreezesFor, MYSTERY_POOL, pickWeighted, priceFor, SLOT_KIND, type Equipped, type RewardPrefs, type ShopItem, type Slot } from "@/lib/rewards/catalog";
 import { TIERS } from "@/lib/guide-tiers";
 import { SEASON, passState, seasonLive } from "@/lib/rewards/pass";
+import { ADVENT, EMPTY_HOLIDAY, adventDoors, canes, holidayGems, holidayOn } from "@/lib/rewards/holiday";
 import { displayName } from "@/lib/rewards/league-rules";
 import { guideTierFromJson, tierRank } from "@/lib/guide";
 
@@ -157,7 +158,10 @@ export async function serverProgress(userId: string, timezone: string, stored: S
     return toRTask({ id: t.id, title: t.title, createdAt: t.createdAt.toISOString(), completed: t.completed, completedAt: t.completedAt?.toISOString() ?? null, subtasks: full.subtasks, focusMinutes: t.focusMinutes });
   });
   const state: RState = { startedAt: stored.startedAt, awarded: stored.awarded, frozenDays: stored.frozenDays, boosts: stored.prefs.boosts ?? [] };
-  return computeProgress({ assignments: ra, tasks: rt, state, timezone, now: new Date(), seed: stored.startedAt });
+  const p = computeProgress({ assignments: ra, tasks: rt, state, timezone, now: new Date(), seed: stored.startedAt });
+  // Advent gem doors, and leftover canes once the season is over.
+  p.bonus += holidayGems(p.events, p.today, stored.prefs.holiday);
+  return p;
 }
 
 /** How many students own an item. For limited pieces. */
@@ -186,9 +190,12 @@ export type Action =
   | { type: "equip"; slot: Slot; id: string | null }
   | { type: "prefs"; prefs: Partial<Omit<RewardPrefs, "weeklyGrant">> }
   | { type: "use-freeze"; days: string[] }
-  | { type: "celebrate"; level?: number; badges?: string[] };
+  | { type: "celebrate"; level?: number; badges?: string[] }
+  | { type: "holiday-buy"; id: string }
+  | { type: "advent"; door: number }
+  | { type: "snow"; on: boolean };
 
-export async function applyAction(userId: string, timezone: string, action: Action): Promise<{ ok: true; state: StoredState; prize?: string } | { ok: false; error: string }> {
+export async function applyAction(userId: string, timezone: string, action: Action, opts: { preview?: boolean } = {}): Promise<{ ok: true; state: StoredState; prize?: string } | { ok: false; error: string }> {
   if (action.type === "start") return { ok: true, state: (await readState(userId)) ?? (await startState(userId, action.scene ?? null)) };
   const stored = await readState(userId);
   if (!stored) return { ok: false, error: "Open Rewards first" };
@@ -363,6 +370,35 @@ export async function applyAction(userId: string, timezone: string, action: Acti
       return { ok: true, state: (await readState(userId))! };
     }
     await save(userId, { equipped: { ...stored.equipped, [action.slot]: id } });
+    return { ok: true, state: (await readState(userId))! };
+  }
+
+  if (action.type === "snow") {
+    await save(userId, { prefs: { ...stored.prefs, snow: action.on } });
+    return { ok: true, state: (await readState(userId))! };
+  }
+
+  if (action.type === "holiday-buy" || action.type === "advent") {
+    const p = await serverProgress(userId, timezone, stored);
+    if (!holidayOn(p.today, opts.preview)) return { ok: false, error: "The holidays aren't on right now" };
+    const h = stored.prefs.holiday ?? EMPTY_HOLIDAY;
+    if (action.type === "advent") {
+      const door = adventDoors(p.today, new Set(p.activeDays), h.advent, opts.preview).find((d) => d.n === action.door);
+      if (!door || door.state === "claimed") return { ok: false, error: "Already opened" };
+      if (door.state === "locked") return { ok: false, error: "That door isn't ready yet" };
+      if (door.state !== "ready") return { ok: false, error: door.state === "today" ? "Finish something today to open it" : "That door stayed shut" };
+      const reward = ADVENT[action.door];
+      const unlocked = reward.item && !stored.unlocked.includes(reward.item) ? [...stored.unlocked, reward.item] : stored.unlocked;
+      await save(userId, { unlocked, prefs: { ...stored.prefs, holiday: { ...h, advent: [...h.advent, action.door] } } });
+      return { ok: true, state: (await readState(userId))! };
+    }
+    const item = itemById(action.id);
+    if (!item?.holiday || !item.canes) return { ok: false, error: "That isn't in the Winter Market" };
+    if (stored.unlocked.includes(item.id)) return { ok: false, error: "You already own that" };
+    const wallet = canes(p.events, p.today, h, opts.preview);
+    if (wallet.balance < item.canes) return { ok: false, error: "Not enough candy canes yet" };
+    const prefs = { ...stored.prefs, holiday: { ...h, spent: h.spent + item.canes }, ...(item.kind === "pet" ? { pets: { ...(stored.prefs.pets ?? {}), [item.id]: p.earned } } : {}) };
+    await save(userId, { unlocked: [...stored.unlocked, item.id], prefs });
     return { ok: true, state: (await readState(userId))! };
   }
 
