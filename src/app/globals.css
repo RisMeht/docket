@@ -6022,3 +6022,5 @@ html[data-calm] .snow-layer { display:none; }
 [data-fx="fx-snowfall"] .check-burst-ring { border-color: #e0f2fe; }
 [data-fx="fx-giftburst"] .check-spark { background: #ef4444; box-shadow: 0 0 6px #fde68a; border-radius: 1px; }
 [data-fx="fx-giftburst"] .check-burst-ring { border-color: #22c55e; }
+html[data-scene="village"] { --accent:#b4423a; --accent-hover:#952f28; --accent-soft:#b4423a17; --accent-ring:#b4423a55; }
+html[data-theme="dark"][data-scene="village"] { --accent:#f0b26b; --accent-hover:#f5c78f; --accent-soft:#f0b26b20; --accent-ring:#f0b26b55; }

@@ -29,6 +29,7 @@ export const SCENES: { id: Exclude<Scene, "custom">; label: string; group: Scene
   { id: "cove", label: "Cove", group: "Detailed" },
   { id: "observatory", label: "Observatory", group: "Detailed" },
   { id: "terrace", label: "Terraces", group: "Detailed" },
+  { id: "village", label: "Winter village", group: "Detailed" },
   { id: "classic", label: "Studio", group: "Quiet" },
   { id: "ocean", label: "Coast", group: "Quiet" },
   { id: "alpine", label: "Alpine", group: "Quiet" },

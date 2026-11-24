@@ -997,6 +997,7 @@ function SceneLayer({ scene, customTheme, mode, phase, onReady, onDone }: { scen
 const SceneArt = memo(function SceneArt({ scene }: { scene: Exclude<Scene, "classic" | "custom"> }) {
   return (
     <div className="scene-stage">
+      {scene === "village" && <VillageSnow />}
       {scene === "ocean" && <OceanScene />}
       {scene === "forest" && <ForestScene />}
       {scene === "beach" && <BeachScene />}
@@ -1086,5 +1087,18 @@ export function SceneBackground() {
         );
       })}
     </>
+  );
+}
+
+/** Winter village: slow snow over the painted picture. */
+function VillageSnow() {
+  const flakes = Array.from({ length: 36 }, (_, i) => {
+    const r = (n: number) => (((i + 1) * 9301 * (n + 3)) % 997) / 997;
+    return { left: `${r(1) * 100}%`, size: 2 + r(2) * 4, dur: 10 + r(3) * 12, delay: -r(4) * 20, drift: `${(r(5) - 0.5) * 100}px` };
+  });
+  return (
+    <div className="snow-layer" style={{ position: "absolute" }}>
+      {flakes.map((f, i) => <i key={i} style={{ left: f.left, width: f.size, height: f.size, animationDuration: `${f.dur}s`, animationDelay: `${f.delay}s`, ["--drift" as string]: f.drift }} />)}
+    </div>
   );
 }
