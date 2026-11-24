@@ -6030,3 +6030,9 @@ html[data-calm] .snow-layer { display:none; }
 [data-fx="fx-giftburst"] .check-burst-ring { border-color: #22c55e; }
 html[data-scene="village"] { --accent:#b4423a; --accent-hover:#952f28; --accent-soft:#b4423a17; --accent-ring:#b4423a55; }
 html[data-theme="dark"][data-scene="village"] { --accent:#f0b26b; --accent-hover:#f5c78f; --accent-soft:#f0b26b20; --accent-ring:#f0b26b55; }
+
+/* Canvas stopped syncing: the one alert that's meant to be loud. */
+.canvas-alert-urgent { background: linear-gradient(135deg, #dc2626, #b91c1c 60%, #991b1b); color: #fff; box-shadow: 0 14px 34px -14px rgba(220, 38, 38, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.25); }
+.canvas-alert-ping { animation: canvas-ping 1.6s cubic-bezier(0, 0, 0.2, 1) infinite; }
+@keyframes canvas-ping { 0% { box-shadow: 0 0 0 0 rgba(255,255,255,.8); } 80%, 100% { box-shadow: 0 0 0 8px rgba(255,255,255,0); } }
+@media (prefers-reduced-motion: reduce) { .canvas-alert-ping { animation: none; } }
