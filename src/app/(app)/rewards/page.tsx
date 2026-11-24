@@ -159,47 +159,48 @@ function Rewards() {
           {/* The top: your numbers (until the rail has room), then the five
               places as one sliding glass control, then the pages inside the
               one you're in. Every label sits on glass. */}
-          <div className="flex items-center justify-between gap-2 @min-[60rem]/rw:hidden">
-            <StatsBar r={r} go={setTab} />
-            <button type="button" onClick={() => setPrefsOpen(true)} aria-label="Rewards settings" className="glass-control grid size-11 shrink-0 place-items-center rounded-full text-foreground-muted hover:text-foreground"><Settings className="size-5" /></button>
-          </div>
-          <div className="@container/rwtabs">
-            <SlidingSegment
-              fill
-              label="Rewards"
-              value={section.id}
-              onChange={(id) => openSection(nav.find((s) => s.id === id)!)}
-              className="w-full p-1.5"
-              itemClassName="px-1 py-1.5 @min-[54rem]/rwtabs:px-3 @min-[54rem]/rwtabs:py-2"
-              options={nav.map((sec) => {
-                const Icon = sec.icon;
-                const n = badgeFor(sec.id);
-                const on = sec.id === section.id;
-                return {
-                  value: sec.id,
-                  label: (
-                    <span className="relative flex min-w-0 flex-col items-center gap-1 @min-[54rem]/rwtabs:flex-row @min-[54rem]/rwtabs:gap-2">
-                      <Icon className="size-5 shrink-0" weight={on ? "bold" : "linear"} style={on ? { color: sec.color } : undefined} />
-                      <span className="max-w-full truncate text-[11px] font-semibold @min-[54rem]/rwtabs:text-[14px]">{sec.label}</span>
-                      {n > 0 && <span className="absolute -right-2 -top-1.5 grid min-w-[18px] place-items-center rounded-full bg-rose-500 px-1 text-[10px] font-bold leading-[18px] text-white @min-[54rem]/rwtabs:static">{n}</span>}
-                    </span>
-                  ),
-                };
-              })}
-            />
-          </div>
-
-          {section.pages.length > 1 && (
-            <div ref={chipsRef} className="-mx-4 overflow-x-auto px-4 py-1 [scrollbar-width:none]">
+          <header className="glass rw-card flex flex-col gap-2 p-2">
+            <div className="flex items-center justify-between gap-2 @min-[60rem]/rw:hidden">
+              <StatsBar r={r} go={setTab} />
+              <button type="button" onClick={() => setPrefsOpen(true)} aria-label="Rewards settings" className="hover-surface grid size-10 shrink-0 place-items-center rounded-full text-foreground-muted hover:text-foreground"><Settings className="size-5" /></button>
+            </div>
+            <div className="@container/rwtabs">
               <SlidingSegment
-                label={section.label}
-                value={tab}
-                onChange={(t) => setTab(t)}
-                itemClassName="whitespace-nowrap px-3.5 py-1.5 text-[14px]"
-                options={section.pages.map((p) => ({ value: p.tab, label: p.label }))}
+                fill
+                label="Rewards"
+                value={section.id}
+                onChange={(id) => openSection(nav.find((s) => s.id === id)!)}
+                className="w-full p-1"
+                itemClassName="px-1 py-1.5 @min-[54rem]/rwtabs:px-3 @min-[54rem]/rwtabs:py-2"
+                options={nav.map((sec) => {
+                  const Icon = sec.icon;
+                  const n = badgeFor(sec.id);
+                  const on = sec.id === section.id;
+                  return {
+                    value: sec.id,
+                    label: (
+                      <span className="relative flex min-w-0 flex-col items-center gap-1 @min-[54rem]/rwtabs:flex-row @min-[54rem]/rwtabs:gap-2">
+                        <Icon className="size-5 shrink-0" weight={on ? "bold" : "linear"} style={on ? { color: sec.color } : undefined} />
+                        <span className="max-w-full truncate text-[11px] font-semibold @min-[54rem]/rwtabs:text-[14px]">{sec.label}</span>
+                        {n > 0 && <span className="absolute -right-2 -top-1.5 grid min-w-[18px] place-items-center rounded-full bg-rose-500 px-1 text-[10px] font-bold leading-[18px] text-white @min-[54rem]/rwtabs:static">{n}</span>}
+                      </span>
+                    ),
+                  };
+                })}
               />
             </div>
-          )}
+            {section.pages.length > 1 && (
+              <div ref={chipsRef} className="-mx-2 overflow-x-auto px-2 [scrollbar-width:none]">
+                <SlidingSegment
+                  label={section.label}
+                  value={tab}
+                  onChange={(t) => setTab(t)}
+                  itemClassName="whitespace-nowrap px-3.5 py-1.5 text-[14px]"
+                  options={section.pages.map((p) => ({ value: p.tab, label: p.label }))}
+                />
+              </div>
+            )}
+          </header>
 
           <ContentTransition key={tab} id={tab} className="flex flex-col gap-4">
             {tab === "overview" && <QuestsPage r={r} go={setTab} name={name} />}
@@ -224,9 +225,9 @@ function Rewards() {
 
         {/* The rail: always there on wide screens. */}
         <aside aria-label="Your progress" className="sticky top-4 hidden w-[340px] shrink-0 flex-col gap-4 @min-[60rem]/rw:flex">
-          <div className="flex items-center justify-between gap-1">
+          <div className="glass rw-card flex items-center justify-between gap-1 p-2">
             <StatsBar r={r} go={setTab} />
-            <button type="button" onClick={() => setPrefsOpen(true)} aria-label="Rewards settings" title="Rewards settings" className="glass-control grid size-11 shrink-0 place-items-center rounded-full text-foreground-muted hover:text-foreground"><Settings className="size-5" /></button>
+            <button type="button" onClick={() => setPrefsOpen(true)} aria-label="Rewards settings" title="Rewards settings" className="hover-surface grid size-10 shrink-0 place-items-center rounded-full text-foreground-muted hover:text-foreground"><Settings className="size-5" /></button>
           </div>
           {tab !== "league" && <LeagueCard go={setTab} />}
           {tab !== "overview" && <QuestsCard r={r} go={setTab} />}

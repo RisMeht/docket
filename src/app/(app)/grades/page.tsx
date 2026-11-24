@@ -24,6 +24,7 @@ import { PageHeading } from "@/components/page-heading";
 import { useLastDefined } from "@/lib/use-last-defined";
 import type { AssignmentDTO } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { GoalNote } from "@/components/grades/grade-goal";
 
 const EASE = CALM_EASE;
 
@@ -211,6 +212,7 @@ export default function GradesPage() {
                                 <span className="block break-words text-[15px] font-semibold text-foreground">{friendlyCourseName(c.courseCode, c.name)}</span>
                                 <span className="block break-words text-[13px] text-foreground-muted">
                                   {latest ? <>Latest: {latest.name} <span className={cn("font-semibold tabular-nums", calmInk(pct(latest)))} style={{ color: gradeColor(pct(latest)) }}>{Math.round(pct(latest)!)}%</span></> : `${graded.length} graded`}
+                                  <GoalNote courseId={c.id} current={score ?? null} />
                                 </span>
                               </span>
                               {score != null && <GradeScale score={score} color={c.color} />}

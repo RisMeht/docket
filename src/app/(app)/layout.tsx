@@ -89,8 +89,9 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         <Sidebar />
         <div className="flex min-w-0 flex-1 flex-col">
           <TopBar />
+          {/* Above the scrolling page, so it never scrolls away. */}
+          <CanvasTokenBar />
           <main className="flex-1 overflow-x-hidden overflow-y-auto pb-[calc(var(--tabbar-clear)+5rem)] lg:pb-0">
-            <CanvasTokenBar />
             <SharedWorkspaceBar />
             <PageTransition>{children}</PageTransition>
           </main>

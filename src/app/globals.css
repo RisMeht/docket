@@ -6034,7 +6034,7 @@ html[data-theme="dark"][data-scene="village"] { --accent:#f0b26b; --accent-hover
 /* Canvas stopped syncing: the one alert that's meant to be loud. */
 .canvas-alert-urgent { background: linear-gradient(135deg, #dc2626, #b91c1c 60%, #991b1b); color: #fff; box-shadow: 0 14px 34px -14px rgba(220, 38, 38, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.25); }
 .canvas-alert-ping { animation: canvas-ping 1.6s cubic-bezier(0, 0, 0.2, 1) infinite; }
-@keyframes canvas-ping { 0% { box-shadow: 0 0 0 0 rgba(255,255,255,.8); } 80%, 100% { box-shadow: 0 0 0 8px rgba(255,255,255,0); } }
+@keyframes canvas-ping { 0% { box-shadow: 0 0 0 0 rgba(220,38,38,.7); } 80%, 100% { box-shadow: 0 0 0 9px rgba(220,38,38,0); } }
 @media (prefers-reduced-motion: reduce) { .canvas-alert-ping { animation: none; } }
 
 /* ------------------------------------------------------ Christmas mode */
@@ -6112,3 +6112,24 @@ html[data-theme="light"] .vl-bulb { opacity: .35; }
 }
 .rw-root .reward-section .reward-glass { background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 html[data-perf="lite"] .rw-root .reward-glass { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--surface); }
+
+/* The Canvas sync warning: liquid glass like everything else, washed red,
+   with a red edge and glow so it can't be missed (see canvas-token-bar). */
+.glass.canvas-alert {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--danger) 34%, var(--surface-glass)), color-mix(in srgb, var(--danger) 20%, var(--surface-glass)));
+  box-shadow:
+    inset 0 0 0 2px color-mix(in srgb, var(--danger) 75%, transparent),
+    inset 0 1px 0 0 var(--glass-rim-strong),
+    inset 0 14px 22px -18px var(--glass-highlight),
+    0 14px 34px -14px color-mix(in srgb, var(--danger) 55%, transparent);
+}
+html[data-perf="lite"] .glass.canvas-alert { background: color-mix(in srgb, var(--danger) 14%, var(--surface)); }
+
+/* Rewards: small notes and labels that sit on the scene get real liquid
+   glass (blur), like the panels, so their text always reads. */
+.rw-root :is(.glass-note, .glass-text) {
+  background: var(--material-surface, var(--surface-glass));
+  -webkit-backdrop-filter: blur(var(--material-blur, 20px)) saturate(1.35);
+  backdrop-filter: blur(var(--material-blur, 20px)) saturate(1.35);
+}
+html[data-perf="lite"] .rw-root :is(.glass-note, .glass-text) { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--surface); }

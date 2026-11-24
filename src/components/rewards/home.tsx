@@ -99,7 +99,7 @@ export function StatsBar({ r, go, className }: { r: R; go: Go; className?: strin
   const p = r.progress!;
   const stat = "hover-surface flex h-9 items-center gap-1.5 rounded-full px-2.5 text-[16px] font-semibold tabular-nums";
   return (
-    <div className={cn("glass-control flex items-center gap-0.5 rounded-full p-1", className)}>
+    <div className={cn("flex min-w-0 items-center gap-0.5", className)}>
       <button type="button" onClick={() => go("overview")} className={cn(stat, p.streak ? "text-foreground" : "text-foreground-muted")} title={`${p.streak} day streak`} aria-label={`${p.streak} day streak`}>
         <Flame state={p.streak === 0 ? "out" : p.streakAtRisk ? "risk" : "lit"} className="h-6 w-[18px]" />
         <AnimatedNumber value={p.streak} />
@@ -200,7 +200,7 @@ export function InviteCard({ go, className }: { go: Go; className?: string }) {
 export function RailFooter({ openHow, openPrefs, turnOff, go }: { openHow: () => void; openPrefs: () => void; turnOff: () => void; go: Go }) {
   const link = "hover-surface rounded-full px-2.5 py-1.5 text-[13px] font-semibold text-foreground-muted hover:text-foreground";
   return (
-    <nav aria-label="Rewards help" className="glass-control flex flex-wrap justify-center gap-0.5 rounded-[22px] p-1.5">
+    <nav aria-label="Rewards help" className="glass rw-card flex flex-wrap justify-center gap-0.5 p-1.5">
       <button type="button" onClick={openHow} className={link}>How XP works</button>
       <button type="button" onClick={openPrefs} className={link}>Settings</button>
       <button type="button" onClick={() => go("guide")} className={link}>Docket Guides</button>

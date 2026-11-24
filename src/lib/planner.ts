@@ -12,6 +12,8 @@ export type WorkItem = {
   id: string;
   title: string;
   course: string | null;
+  /** Docket's id for the class, when there is one. */
+  courseId?: string | null;
   color: string | null;
   /** yyyy-mm-dd it's due (student's day), or null. */
   due: string | null;
