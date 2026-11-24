@@ -6198,10 +6198,6 @@ html[data-xmas-scene] .scene-backdrop[data-scene]:not([data-scene="village"]) { 
 .plan-chip { transition: background-color 120ms ease, scale 120ms ease; }
 .plan-chip:hover { background: var(--overlay-hover-strong); }
 .plan-chip:active { scale: .98; }
-/* Focus mode: the page steps back behind a soft dark blur. */
-.focus-veil { background: rgba(8, 12, 28, .42); -webkit-backdrop-filter: blur(18px) saturate(1.2); backdrop-filter: blur(18px) saturate(1.2); }
-.focus-card { background: color-mix(in srgb, var(--surface) 88%, transparent) !important; }
-html[data-perf="lite"] .focus-veil { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(8, 12, 28, .7); }
 /* Flashcards: a real flip. */
 .flash-inner { transform-style: preserve-3d; transition: transform 520ms var(--motion-ease); }
 .flash-inner.is-flipped { transform: rotateY(180deg); }

@@ -1,9 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { createPortal } from "react-dom";
 import useSWR from "swr";
-import { AnimatePresence, motion } from "framer-motion";
 import { DateTime } from "luxon";
 import { toast } from "sonner";
 import { Check, Layers, Pencil, Plus, RotateCcw, Sparkles, Trash2, X } from "@/components/icons";
@@ -13,8 +11,8 @@ import { fetcher } from "@/lib/types";
 import { useCourses, useNotes } from "@/lib/hooks";
 import { dueCards, makeCards, makeDeckId, mastery, parseCards, type Card, type Deck } from "@/lib/flashcards";
 import { playRewardSound } from "@/lib/rewards/sounds";
-import { CALM_EASE } from "@/lib/motion";
 import { cn } from "@/lib/utils";
+import { useLastDefined } from "@/lib/use-last-defined";
 
 const today = () => DateTime.now().toISODate()!;
 
@@ -52,6 +50,7 @@ export function FlashcardsHome({ fromNote }: { fromNote?: string | null }) {
   const { courses } = useCourses();
   const [editing, setEditing] = useState<Deck | "new" | null>(fromNote ? "new" : null);
   const [studying, setStudying] = useState<{ deck: Deck; cards: Card[] } | null>(null);
+  const shownStudy = useLastDefined(studying);
   const day = today();
   const color = (id: string | null) => courses.find((c) => c.id === id)?.color ?? "var(--accent)";
   const due = decks.reduce((n, d) => n + dueCards(d, day).length, 0);
@@ -111,22 +110,21 @@ export function FlashcardsHome({ fromNote }: { fromNote?: string | null }) {
           toast.success("Deck deleted");
         }}
       />
-      {typeof document !== "undefined" &&
-        createPortal(
-          <AnimatePresence>
-            {studying && (
-              <Study
-                key={studying.deck.id}
-                deck={studying.deck}
-                cards={studying.cards}
-                color={color(studying.deck.courseId)}
-                onClose={() => setStudying(null)}
-                onFinish={(results) => void review(studying.deck.id, results).catch(() => toast.error("Couldn't save your progress"))}
-              />
-            )}
-          </AnimatePresence>,
-          document.body,
-        )}
+      {/* The same window as an assignment's, so the blur eases in smoothly. */}
+      <Dialog open={!!studying} onOpenChange={(v) => !v && setStudying(null)}>
+        <DialogContent className="max-w-[600px] p-4 sm:p-5" showClose={false}>
+          {shownStudy && (
+            <Study
+              key={shownStudy.deck.id + shownStudy.cards.length}
+              deck={shownStudy.deck}
+              cards={shownStudy.cards}
+              color={color(shownStudy.deck.courseId)}
+              onClose={() => setStudying(null)}
+              onFinish={(results) => void review(shownStudy.deck.id, results).catch(() => toast.error("Couldn't save your progress"))}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
     </>
   );
 }
@@ -253,8 +251,7 @@ function Study({ deck, cards: start, color, onClose, onFinish }: { deck: Deck; c
 
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-      else if (e.key === " ") {
+      if (e.key === " " && !(e.target instanceof HTMLButtonElement)) {
         e.preventDefault();
         setFlipped((f) => !f);
       } else if (flipped && (e.key === "1" || e.key === "ArrowLeft")) answer(false);
@@ -267,9 +264,9 @@ function Study({ deck, cards: start, color, onClose, onFinish }: { deck: Deck; c
   const total = start.length;
   const doneCount = total - new Set(queue.map((c) => c.id)).size;
   return (
-    <motion.div className="fixed inset-0 z-[90] grid place-items-center p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25, ease: CALM_EASE }} role="dialog" aria-modal aria-label={`Studying ${deck.title}`}>
-      <div className="focus-veil absolute inset-0" onClick={onClose} />
-      <div className="relative w-full max-w-[560px]">
+    <div className="relative w-full">
+      <DialogTitle className="sr-only">Studying {deck.title}</DialogTitle>
+      <DialogDescription className="sr-only">Flip each card, then say if you knew it.</DialogDescription>
         <div className="mb-3 flex items-center gap-3">
           <div className="glass-control flex h-10 min-w-0 flex-1 items-center gap-3 rounded-full px-4">
             <span className="truncate text-[14px] font-semibold text-foreground">{deck.title}</span>
@@ -317,7 +314,6 @@ function Study({ deck, cards: start, color, onClose, onFinish }: { deck: Deck; c
             <button type="button" onClick={onClose} className="glass-tint mt-5 h-11 rounded-full px-6 text-[15px] font-semibold text-accent-foreground">Done</button>
           </div>
         )}
-      </div>
-    </motion.div>
+    </div>
   );
 }

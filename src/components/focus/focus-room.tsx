@@ -1,16 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
-import { AnimatePresence, motion } from "framer-motion";
+import { useEffect, useRef, useState } from "react";
 import { DateTime } from "luxon";
 import { toast } from "sonner";
 import { mutate as globalMutate } from "swr";
-import { Check, FileText, Pause, Play, RotateCcw, X } from "@/components/icons";
+import { Check, FileText, Pause, Play, RotateCcw } from "@/components/icons";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { useLastDefined } from "@/lib/use-last-defined";
 import { useAssignmentActions, useAssignments, useTasks } from "@/lib/hooks";
 import { openAssignment, openTask } from "@/lib/open-item";
 import { playRewardSound } from "@/lib/rewards/sounds";
-import { CALM_EASE } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { useUiEvent } from "@/lib/ui-bus";
 
@@ -84,11 +83,32 @@ export function FocusRoom() {
     window.addEventListener(EVENT, on);
     return () => window.removeEventListener(EVENT, on);
   }, []);
-  if (typeof document === "undefined") return null;
-  return createPortal(<AnimatePresence>{target && <Room key={`${target.kind}:${target.id}`} target={target} onClose={() => setTarget(null)} />}</AnimatePresence>, document.body);
+  // The window keeps showing the last item while it closes.
+  const shown = useLastDefined(target);
+  const worked = useRef(0);
+  async function close() {
+    const t = target;
+    setTarget(null);
+    // Tasks keep a tally of focused minutes.
+    const m = Math.floor(worked.current / 60);
+    worked.current = 0;
+    if (t?.kind === "task" && m > 0) {
+      await fetch(`/api/tasks/${t.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ addFocusMinutes: m }) }).catch(() => {});
+      void globalMutate("/api/tasks");
+    }
+  }
+  // The same window as an assignment's, so the blur behind it eases in the
+  // same smooth way.
+  return (
+    <Dialog open={!!target} onOpenChange={(v) => !v && void close()}>
+      <DialogContent className="max-w-[460px] rounded-[32px] p-6 text-center sm:p-8">
+        {shown && <Room key={`${shown.kind}:${shown.id}`} target={shown} worked={worked} onClose={() => void close()} />}
+      </DialogContent>
+    </Dialog>
+  );
 }
 
-function Room({ target, onClose }: { target: Target; onClose: () => void }) {
+function Room({ target, worked, onClose }: { target: Target; worked: React.MutableRefObject<number>; onClose: () => void }) {
   const { assignments } = useAssignments();
   const { tasks } = useTasks();
   const { toggleComplete } = useAssignmentActions();
@@ -110,7 +130,6 @@ function Room({ target, onClose }: { target: Target; onClose: () => void }) {
       return "off";
     }
   });
-  const worked = useRef(0);
 
   // The clock.
   useEffect(() => {
@@ -120,7 +139,7 @@ function Room({ target, onClose }: { target: Target; onClose: () => void }) {
       setLeft((s) => Math.max(0, s - 1));
     }, 1000);
     return () => clearInterval(id);
-  }, [running, onBreak]);
+  }, [running, onBreak, worked]);
   // Time's up: a chime, then a break (or back to work after one).
   useEffect(() => {
     if (left > 0) return;
@@ -142,27 +161,18 @@ function Room({ target, onClose }: { target: Target; onClose: () => void }) {
     return startAmbience(sound);
   }, [sound, running]);
 
-  const leave = useCallback(async () => {
-    // Tasks keep a tally of focused minutes.
-    const m = Math.floor(worked.current / 60);
-    if (target.kind === "task" && m > 0) {
-      await fetch(`/api/tasks/${target.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ addFocusMinutes: m }) }).catch(() => {});
-      void globalMutate("/api/tasks");
-    }
-    onClose();
-  }, [onClose, target]);
-
+  const leave = onClose;
+  // Space pauses (Esc closes the window on its own).
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
-      if (e.key === "Escape") void leave();
-      if (e.key === " " && !(e.target instanceof HTMLInputElement)) {
+      if (e.key === " " && !(e.target instanceof HTMLInputElement) && !(e.target instanceof HTMLButtonElement)) {
         e.preventDefault();
         setRunning((r) => !r);
       }
     };
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
-  }, [leave]);
+  }, []);
 
   async function done() {
     if (target.kind === "assignment") await toggleComplete(target.id, true);
@@ -185,16 +195,14 @@ function Room({ target, onClose }: { target: Target; onClose: () => void }) {
   const mm = String(Math.floor(left / 60)).padStart(2, "0"), ss = String(left % 60).padStart(2, "0");
 
   return (
-    <motion.div className="fixed inset-0 z-[90] grid place-items-center p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25, ease: CALM_EASE }} role="dialog" aria-modal aria-label={`Focus: ${title}`}>
-      <div className="focus-veil absolute inset-0" onClick={() => void leave()} />
-      <motion.div className="glass focus-card relative w-full max-w-[460px] rounded-[32px] p-6 text-center sm:p-8" initial={{ y: 16, scale: 0.98 }} animate={{ y: 0, scale: 1 }} exit={{ y: 8, opacity: 0 }} transition={{ duration: 0.35, ease: CALM_EASE }}>
-        <button type="button" onClick={() => void leave()} aria-label="Leave focus mode" className="hover-surface absolute right-4 top-4 grid size-9 place-items-center rounded-full text-foreground-muted hover:text-foreground"><X className="size-5" /></button>
+    <>
         <p className="flex items-center justify-center gap-2 text-[13px] font-medium text-foreground-muted">
           {course && <><span className="size-2 rounded-full" style={{ background: color }} />{course} · </>}
           {onBreak ? "Break time" : "Focus"}
           {dueAt && <> · due {DateTime.fromISO(dueAt).toRelative()}</>}
         </p>
-        <h2 className="mx-auto mt-1.5 max-w-[24ch] text-balance text-[22px] font-semibold leading-snug tracking-[-0.02em] text-foreground [overflow-wrap:anywhere]">{onBreak ? "Stretch, drink some water" : title}</h2>
+        <DialogTitle className="mx-auto mt-1.5 max-w-[24ch] text-balance text-[22px] leading-snug text-foreground">{onBreak ? "Stretch, drink some water" : title}</DialogTitle>
+        <DialogDescription className="sr-only">A focus timer for {title}</DialogDescription>
 
         <div className="relative mx-auto mt-5 size-[260px]">
           <svg viewBox="0 0 260 260" className="absolute inset-0 -rotate-90" aria-hidden>
@@ -230,7 +238,6 @@ function Room({ target, onClose }: { target: Target; onClose: () => void }) {
           <FileText className="size-4" /> {target.kind === "assignment" ? "Open the instructions" : "Open the task"}
         </button>
         <p className="mt-1 text-[12px] text-foreground-subtle">Space pauses · Esc leaves</p>
-      </motion.div>
-    </motion.div>
+    </>
   );
 }
