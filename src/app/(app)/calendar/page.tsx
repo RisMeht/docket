@@ -11,6 +11,7 @@ import { ChevronLeft, ChevronRight, Plus } from "@/components/icons";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { PageHeading } from "@/components/page-heading";
 import { PlanMenu } from "@/components/today/planner-tools";
+import { PlanTray, usePlannedEntries } from "@/components/calendar/plan-tray";
 import { type TimelineItem } from "@/components/calendar/day-view";
 import { TimeGrid } from "@/components/calendar/time-grid";
 import { WeekBoard } from "@/components/calendar/week-board";
@@ -77,7 +78,27 @@ export default function CalendarPage() {
   const editEvent = useCallback((id: string) => setEventDialog({ open: true, id, at: null }), []);
   const newEventAt = useCallback((at: DateTime | null) => setEventDialog({ open: true, id: null, at }), []);
   const byDay = useCalendarItems({ tz, assignments, onOpenAssignment: openAssignment, onToggleAssignment: toggleComplete, onEditEvent: editEvent });
-  const itemsOn = useCallback((d: DateTime): TimelineItem[] => byDay.get(d.toISODate()!) ?? [], [byDay]);
+  // Planned work ("Work on: …") sits on the day you planned it.
+  const planned = usePlannedEntries();
+  const itemsOn = useCallback((d: DateTime): TimelineItem[] => {
+    const key = d.toISODate()!;
+    const base = byDay.get(key) ?? [];
+    const mine = planned.get(key);
+    if (!mine?.length) return base;
+    return [
+      ...base,
+      ...mine.map((i) => ({
+        id: `plan:${i.kind}:${i.id}`,
+        title: `Work on: ${i.title}`,
+        start: d.startOf("day"),
+        end: d.endOf("day"),
+        allDay: true,
+        color: i.color ?? "var(--accent)",
+        source: "Planned in Docket",
+        description: i.due ? `Due ${DateTime.fromISO(i.due).toFormat("cccc, LLL d")}` : null,
+      })),
+    ];
+  }, [byDay, planned]);
   // The hour grid when there's a schedule to put on it: a connected
   // calendar, or any timed events at all (Canvas class meetings, events made
   // in Docket). Only a student with deadlines and nothing timed gets the
@@ -160,7 +181,7 @@ export default function CalendarPage() {
         : anchor.toFormat("cccc, LLLL d");
   const rangeDays = view === "week" ? weekDays : view === "day" ? [anchor] : [];
   const rangeDue = rangeDays.reduce((n, d) => n + itemsOn(d).filter((i) => i.due && !i.due.done).length, 0);
-  const rangeEvents = rangeDays.reduce((n, d) => n + itemsOn(d).filter((i) => !i.due).length, 0);
+  const rangeEvents = rangeDays.reduce((n, d) => n + itemsOn(d).filter((i) => !i.due && !i.id.startsWith("plan:")).length, 0);
   const subtitle =
     view === "month"
       ? "Pick a day to see everything on it"
@@ -221,6 +242,8 @@ export default function CalendarPage() {
           </>
         }
       />
+
+      <PlanTray />
 
       <div className="mt-5 flex items-start gap-5">
         <ContentTransition key={view} id={view} className="min-w-0 flex-1">
@@ -386,6 +409,7 @@ function MiniMonth({ month, today, selected, hasItems, onPick, onOpenDay }: { mo
             return (
               <button
                 key={d.toISODate()}
+                data-plan-day={d.toISODate()}
                 onClick={() => onPick(d)}
                 onDoubleClick={() => onOpenDay(d)}
                 className={cn(
@@ -511,6 +535,7 @@ function MonthView({
           return (
             <div
               key={d.toISODate()}
+              data-plan-day={d.toISODate()}
               role="button"
               tabIndex={0}
               onClick={() => onPick(d)}

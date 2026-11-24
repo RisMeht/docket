@@ -6193,3 +6193,8 @@ html[data-perf="lite"]:has([data-scene="village"]) .app-frame :is(.glass, .rewar
 /* Until the background catches up on first load, Christmas mode hides the
    student's own scene instead of flashing it before the village. */
 html[data-xmas-scene] .scene-backdrop[data-scene]:not([data-scene="village"]) { visibility: hidden; }
+/* Calendar drag-to-plan: the day under a dragged item lights up. */
+[data-plan-over] { background: color-mix(in srgb, var(--accent) 14%, transparent) !important; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent); border-radius: 12px; }
+.plan-chip { transition: background-color 120ms ease, scale 120ms ease; }
+.plan-chip:hover { background: var(--overlay-hover-strong); }
+.plan-chip:active { scale: .98; }

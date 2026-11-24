@@ -135,6 +135,7 @@ export function TimeGrid({
             return (
               <button
                 key={d.toISODate()}
+                data-plan-day={d.toISODate()}
                 onClick={() => onPickDay?.(d)}
                 onDoubleClick={() => onOpenDay?.(d)}
                 disabled={!onPickDay}
