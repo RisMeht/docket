@@ -71,8 +71,11 @@ export function HolidayHero({ r, initials }: { r: R; initials: string }) {
 export function Advent({ r }: { r: R }) {
   const doors = r.holiday!.doors;
   const [opened, setOpened] = useState<number | null>(null);
+  const [peeking, setPeeking] = useState(false);
   const [busy, setBusy] = useState(false);
   const ready = doors.filter((d) => d.state === "ready").length;
+  // Before Dec 1 (admins and the test site): look, don't claim.
+  const peek = !!r.holiday!.preview;
   async function open(n: number, el: HTMLElement) {
     if (busy) return;
     setBusy(true);
@@ -90,19 +93,25 @@ export function Advent({ r }: { r: R }) {
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
           <h2 className="text-[20px] font-bold tracking-[-0.03em] text-foreground">Advent calendar</h2>
-          <p className="text-[13px] text-foreground-muted">One door a day until the 24th. Get something done that day to open it. Weekends are free.</p>
+          <p className="text-[13px] text-foreground-muted">{peek ? "A preview: doors open on December 1. Tap any door to peek at what's behind it." : "One door a day until the 24th. Get something done that day to open it. Weekends are free."}</p>
         </div>
         {ready > 0 && <span className="rounded-full bg-accent-soft px-3 py-1 text-[13px] font-semibold text-accent">{ready} ready to open</span>}
       </div>
       <ol className="mt-4 grid grid-cols-4 gap-2 sm:grid-cols-6">
         {doors.map((d) => {
           const can = d.state === "ready";
+          const look = peek && d.state === "locked";
           return (
             <li key={d.n}>
               <button
                 type="button"
-                disabled={!can || busy}
-                onClick={(e) => void open(d.n, e.currentTarget)}
+                disabled={!(can || look) || busy}
+                onClick={(e) => {
+                  if (look) {
+                    setPeeking(true);
+                    setOpened(d.n);
+                  } else void open(d.n, e.currentTarget);
+                }}
                 title={d.state === "claimed" ? rewardText(d.reward) : d.state === "missed" ? "This door stayed shut" : d.state === "today" ? "Finish something today to open it" : undefined}
                 className={cn(
                   "advent-door relative flex aspect-square w-full flex-col items-center justify-center rounded-[16px] text-center transition-transform",
@@ -120,7 +129,7 @@ export function Advent({ r }: { r: R }) {
           );
         })}
       </ol>
-      <Dialog open={opened !== null} onOpenChange={(v) => !v && setOpened(null)}>
+      <Dialog open={opened !== null} onOpenChange={(v) => { if (!v) { setOpened(null); setPeeking(false); } }}>
         <DialogContent className="max-w-xs text-center">
           {shown != null && (
             <div className="flex flex-col items-center gap-2 pt-2">
@@ -129,6 +138,7 @@ export function Advent({ r }: { r: R }) {
               </motion.div>
               <DialogTitle className="mt-2 text-[22px]">Door {shown}</DialogTitle>
               <DialogDescription>{rewardText(ADVENT[shown])}</DialogDescription>
+              {peeking && <p className="rounded-full bg-overlay-hover px-3 py-1.5 text-[12px] font-semibold text-foreground-muted">Preview. Opens December {shown}, nothing is claimed.</p>}
             </div>
           )}
         </DialogContent>
@@ -197,8 +207,8 @@ export function WinterMarket({ r, initials }: { r: R; initials: string }) {
               {r.owns(shown.id) ? (
                 <p className="rounded-full bg-success-soft px-4 py-2 text-[14px] font-semibold text-success">It&apos;s yours. Wear it from Shop, Yours.</p>
               ) : (
-                <button type="button" disabled={busy || balance < shown.canes!} onClick={() => void buy(shown)} className="glass-tint flex min-h-11 w-full items-center justify-center gap-2 rounded-full text-[15px] font-semibold text-accent-foreground disabled:opacity-60">
-                  {balance < shown.canes! ? `${shown.canes! - balance} more canes` : <>Get it for <Cane /> {shown.canes}</>}
+                <button type="button" disabled={busy || balance < shown.canes! || !!r.holiday?.preview} onClick={() => void buy(shown)} className="glass-tint flex min-h-11 w-full items-center justify-center gap-2 rounded-full text-[15px] font-semibold text-accent-foreground disabled:opacity-60">
+                  {r.holiday?.preview ? "Opens December 1" : balance < shown.canes! ? `${shown.canes! - balance} more canes` : <>Get it for <Cane /> {shown.canes}</>}
                 </button>
               )}
             </div>

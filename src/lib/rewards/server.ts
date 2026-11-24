@@ -6,7 +6,7 @@ import { DateTime } from "luxon";
 import { BUNDLE_LEVEL, DEFAULT_EQUIPPED, DEFAULT_PREFS, MYSTERY_ODDS, availability, bundlePrice, featuredSet, setPieces, itemById, maxFreezesFor, MYSTERY_POOL, pickWeighted, priceFor, SLOT_KIND, type Equipped, type RewardPrefs, type ShopItem, type Slot } from "@/lib/rewards/catalog";
 import { TIERS } from "@/lib/guide-tiers";
 import { SEASON, passState, seasonLive } from "@/lib/rewards/pass";
-import { ADVENT, EMPTY_HOLIDAY, adventDoors, canes, holidayGems, holidayOn } from "@/lib/rewards/holiday";
+import { ADVENT, EMPTY_HOLIDAY, HOLIDAY, adventDoors, canes, holidayGems, holidayOn, seasonFresh } from "@/lib/rewards/holiday";
 import { displayName } from "@/lib/rewards/league-rules";
 import { guideTierFromJson, tierRank } from "@/lib/guide";
 
@@ -395,7 +395,11 @@ export async function applyAction(userId: string, timezone: string, action: Acti
   if (action.type === "holiday-buy" || action.type === "advent") {
     const p = await serverProgress(userId, timezone, stored);
     if (!holidayOn(p.today, opts.preview)) return { ok: false, error: "The holidays aren't on right now" };
-    const h = stored.prefs.holiday ?? EMPTY_HOLIDAY;
+    // A preview can look around before Dec 1 but not claim or buy.
+    if (p.today < HOLIDAY.starts) return { ok: false, error: action.type === "advent" ? "Doors open on December 1" : "The Winter Market opens on December 1" };
+    // Start from a fresh season if this account hasn't yet; every write
+    // from here on marks it live so it's never cleared again.
+    const h = { ...(seasonFresh(stored.prefs.holiday, p.today) ?? stored.prefs.holiday ?? EMPTY_HOLIDAY), live: true };
     if (action.type === "advent") {
       const door = adventDoors(p.today, new Set(p.activeDays), h.advent, opts.preview).find((d) => d.n === action.door);
       if (!door || door.state === "claimed") return { ok: false, error: "Already opened" };
@@ -439,6 +443,13 @@ export async function applyAction(userId: string, timezone: string, action: Acti
 
 /** The "Weekly freeze" upgrade: one free streak freeze each Monday. */
 export async function grantWeekly(userId: string, stored: StoredState): Promise<StoredState> {
+  // The holiday season starts fresh for everyone (see seasonFresh).
+  const today = DateTime.utc().toISODate()!;
+  const fresh = seasonFresh(stored.prefs.holiday, today);
+  if (fresh && stored.prefs.holiday) {
+    await save(userId, { prefs: { ...stored.prefs, holiday: fresh } });
+    stored = (await readState(userId))!;
+  }
   if (!stored.unlocked.includes("perk-weekly")) return stored;
   const week = DateTime.utc().startOf("week").toISODate()!;
   if (stored.prefs.weeklyGrant === week) return stored;

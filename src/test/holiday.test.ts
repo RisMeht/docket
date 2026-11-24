@@ -43,3 +43,17 @@ describe("holiday season", () => {
     expect(holidayGems(events, "2027-01-05", h)).toBe(ADVENT[3].gems! + w.balance * HOLIDAY.rate);
   });
 });
+
+describe("holiday preview is look-only", () => {
+  it("keeps every door shut before Dec 1, even in a preview with old claims", async () => {
+    const { adventDoors } = await import("@/lib/rewards/holiday");
+    const doors = adventDoors("2026-11-24", new Set(["2026-11-24"]), [1, 2, 3, 4], true);
+    expect(doors.every((d) => d.state === "locked")).toBe(true);
+  });
+  it("clears preview progress once when the real season starts", async () => {
+    const { seasonFresh } = await import("@/lib/rewards/holiday");
+    expect(seasonFresh({ spent: 30, advent: [1, 2, 3, 4], extra: 50 }, "2026-11-30")).toBeNull();
+    expect(seasonFresh({ spent: 30, advent: [1, 2, 3, 4], extra: 50 }, "2026-12-01")).toEqual({ spent: 0, advent: [], extra: 50, live: true });
+    expect(seasonFresh({ spent: 0, advent: [1], extra: 0, live: true }, "2026-12-02")).toBeNull();
+  });
+});

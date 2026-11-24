@@ -38,8 +38,21 @@ export type HolidayPrefs = {
   advent: number[];
   /** Canes Docket gave you (invites, gifts). */
   extra: number;
+  /** Set once the real season has started for this account: anything done
+   * in a preview before Dec 1 was cleared at that moment (see seasonFresh). */
+  live?: boolean;
 };
 export const EMPTY_HOLIDAY: HolidayPrefs = { spent: 0, advent: [], extra: 0 };
+
+/**
+ * The season's first day for an account: anything from a preview (doors
+ * opened, canes spent before Dec 1) is cleared once, so everyone starts the
+ * real season fresh. Returns the prefs to save, or null when nothing changes.
+ */
+export function seasonFresh(h: HolidayPrefs | undefined, today: string): HolidayPrefs | null {
+  if (today < HOLIDAY.starts || h?.live) return null;
+  return { ...EMPTY_HOLIDAY, extra: h?.extra ?? 0, live: true };
+}
 
 /** Is the season on for this day? Before Dec 1 only previews see it. */
 export function holidayOn(today: string, preview = false): boolean {
@@ -91,15 +104,20 @@ export type DoorState = "claimed" | "ready" | "missed" | "today" | "locked";
 
 /** Where each door stands. `active` is the set of days you finished something. */
 export function adventDoors(today: string, active: Set<string>, claimed: number[], preview = false): { n: number; date: string; state: DoorState; reward: AdventReward }[] {
-  // A preview before December can open every door, to try them all.
-  const base = preview && today < HOLIDAY.starts ? "2026-12-24" : today;
+  // Before Dec 1 every door is shut, preview or not: a preview can peek at
+  // what's behind them (the client shows it) but can't claim anything, and
+  // claims from an older preview don't count.
+  const early = today < HOLIDAY.starts;
+  void preview;
   return Array.from({ length: HOLIDAY.adventDays }, (_, i) => {
     const n = i + 1;
     const date = DateTime.fromISO(HOLIDAY.starts).plus({ days: i }).toISODate()!;
     const weekend = DateTime.fromISO(date).weekday >= 6;
-    const was = preview && today < HOLIDAY.starts ? true : active.has(date);
+    const was = active.has(date);
+    const base = today;
     let state: DoorState;
-    if (claimed.includes(n)) state = "claimed";
+    if (early) state = "locked";
+    else if (claimed.includes(n)) state = "claimed";
     else if (date > base) state = "locked";
     else if (weekend || was) state = "ready";
     else if (date === base) state = "today";
