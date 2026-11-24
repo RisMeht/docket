@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "2.5.0";
+export const VERSION = "2.6.0";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -25,13 +25,32 @@ export type Release = {
 
 export const RELEASES: Release[] = [
   {
+    version: "2.6.0",
+    date: "2026-11-24",
+    title: "Rewards, rebuilt",
+    summary: "Rewards is now five clear tabs with your numbers always in view, so everything is one tap away.",
+    highlights: [
+      { icon: "target", title: "Quests first", text: "Today's three quests open Rewards, each with a progress bar and a chest that opens when you finish it." },
+      { icon: "layers", title: "Five tabs", text: "Quests, League, Shop, Profile and Friends across the top. No more digging through a long side menu." },
+      { icon: "zap", title: "Power-ups", text: "Streak freezes, perks and Gem Rush in one list with the price right on the button." },
+      { icon: "sparkles", title: "Your profile", text: "Your banner, picture and title, plus your streak, total XP, league and awards at a glance." },
+    ],
+    items: [
+      "On wide screens a panel on the right always shows your streak, gems, level, league and quests.",
+      "Each tab remembers the page you were last on inside it.",
+      "The Shop's Featured page is shorter: the drop, deals for you and this week's rotation.",
+      "Plan on Calendar holds the planning tools: your next two weeks, Got 20 minutes?, Study for a test and Break mode. They're in search too.",
+      "Fixed a glitch where the page could redraw itself right after loading during the holidays.",
+    ],
+  },
+  {
     version: "2.5.0",
     date: "2026-11-24",
     title: "Happy holidays",
     summary: "Candy canes, an advent calendar, a winter theme, and new ways to plan the busy weeks before break.",
     highlights: [
       { icon: "sparkles", title: "Holidays on Docket", text: "From Dec 1 to Jan 4, finishing work earns candy canes. Spend them in the Winter Market on holiday-only pieces. Any left over turn into gems." },
-      { icon: "calendar", title: "Your next two weeks", text: "See how heavy each day is on Today. Tap a heavy day and Docket moves work to lighter days before it's due." },
+      { icon: "calendar", title: "Your next two weeks", text: "Open Plan on Calendar (or search for it) to see how heavy each day is. Tap a heavy day and Docket moves work to lighter days before it's due." },
       { icon: "target", title: "Study for a test", text: "Pick a test and Docket spreads short study sessions over the days before it, and reshuffles any you miss." },
       { icon: "zap", title: "Got 20 minutes?", text: "Tell Docket how much time you have and it picks the most pressing things that fit." },
     ],
