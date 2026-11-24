@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "2.7.0";
+export const VERSION = "2.8.0";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,21 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "2.8.0",
+    date: "2026-11-24",
+    title: "Flashcards and friend quests",
+    summary: "Study with flashcards made from your notes, and team up with friends on a goal each week.",
+    highlights: [
+      { icon: "layers", title: "Flashcards", text: "Paste term: definition lines, turn any note into a deck, or let AI write the cards. Flip, then Again or Got it. Cards come back right before you'd forget them." },
+      { icon: "target", title: "Friend quests", text: "Each week you and every friend share a goal: finish 12 things together. Hit it and you both get 60 gems." },
+    ],
+    items: [
+      "Flashcards are in More and in search, and every note has a Make flashcards button.",
+      "Keyboard friendly: Space flips, 1 is Again, 2 is Got it.",
+      "Friend quests show on Rewards Quests and on Friends, with your part and theirs in one bar.",
+    ],
+  },
   {
     version: "2.7.0",
     date: "2026-11-24",

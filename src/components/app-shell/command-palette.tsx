@@ -84,6 +84,7 @@ const PAGES: PageEntry[] = [
   { href: "/grades", label: "Grades", icon: GraduationCap, keywords: "scores marks gpa what if report card percent" },
   { href: "/today?tab=missing", label: "Missing", icon: ListChecks, keywords: "late work overdue behind missed past due missing assignments" },
   { href: "/notes", label: "Notes", icon: StickyNote, keywords: "notebook write ideas" },
+  { href: "/flashcards", label: "Flashcards", icon: StickyNote, keywords: "flashcards study cards quiz memorize review deck vocab terms quizlet test prep" },
   { href: "/settings", label: "Settings", icon: Settings, keywords: "account profile preferences options" },
   { href: "/courses", label: "Classes", icon: BookOpen, keywords: "courses subjects modules syllabus" },
   { href: "/today?tab=completed", label: "Done", icon: Check, keywords: "finished submitted completed turned in" },

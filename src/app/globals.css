@@ -6202,3 +6202,9 @@ html[data-xmas-scene] .scene-backdrop[data-scene]:not([data-scene="village"]) { 
 .focus-veil { background: rgba(8, 12, 28, .42); -webkit-backdrop-filter: blur(18px) saturate(1.2); backdrop-filter: blur(18px) saturate(1.2); }
 .focus-card { background: color-mix(in srgb, var(--surface) 88%, transparent) !important; }
 html[data-perf="lite"] .focus-veil { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(8, 12, 28, .7); }
+/* Flashcards: a real flip. */
+.flash-inner { transform-style: preserve-3d; transition: transform 520ms var(--motion-ease); }
+.flash-inner.is-flipped { transform: rotateY(180deg); }
+.flash-face { backface-visibility: hidden; -webkit-backface-visibility: hidden; background: color-mix(in srgb, var(--surface) 92%, transparent) !important; }
+.flash-back { transform: rotateY(180deg); }
+@media (prefers-reduced-motion: reduce) { .flash-inner { transition: none; } }
