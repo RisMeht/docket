@@ -1,5 +1,43 @@
 # Docket: handoff for any new AI session (Claude, Codex, anything)
 
+## START HERE (updated Nov 24, 2026)
+**Read this section first. It is current; older sections below are history.**
+
+### Where the code is and how to ship
+- Work in the worktree **/Users/rismeht30/Developer/docket-usability** (branch `redesign-work`). `/Users/rismeht30/Developer/docket` is the old checkout; its `dev.db` is what `docket-usability/dev.db` symlinks to.
+- **Test site** = branch **`redesign`** (test.docketplanner.me). **Production** = branch **`main`** (docketplanner.me). (`staging` in older notes is no longer used.)
+- Push to test: commit on `redesign-work`, then `git fetch origin && git merge origin/redesign && git push origin HEAD:redesign`.
+- Ship to production **only when Rishaan says "ship" in that chat**: `git checkout -B ship origin/main && git merge origin/redesign && git push origin HEAD:main && git checkout redesign-work`.
+- Deploy status: `gh api repos/RisMeht/docket/commits/<sha>/status --jq .state` (wait for `success`). Check prod after: `/` 200, `/rewards` and `/today` 307 when signed out.
+- Before every push: `npx tsc --noEmit -p .`, `npx eslint <changed files>`, `npx vitest run` (all must pass; check the summary line, don't grep it inside an `&&` chain). Commit messages end with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. Update this file in the same commit when features or rules change.
+- The test site shares the **production database**. No schema changes without asking Rishaan first (AskUserQuestion). New data goes in JSON that already exists (rewards prefs, SiteFlag rows).
+
+### Testing locally
+- Dev server: `preview_start {name: "docket-usability"}` (port 3007, `.claude/launch.json`). Call `show_pane preview` first or animations and rAF won't run.
+- Local test user: `smoketest@example.com` (id `cmt69ll2e000014d6o2wea6zh`). If you don't know its password, set a fresh one in `dev.db` with bcryptjs (`sqlite3 dev.db "update User set passwordHash=... where email='smoketest@example.com'"`), keep it in your scratchpad, and log in with `fetch('/api/auth/login', ...)` in the browser pane. Never use real passwords.
+- To see the expired-token UI: set `lastSyncStatus='error', lastSyncError='Canvas said 401: Invalid access token.'` on that user's CanvasConnection, then put it back to `success` / NULL.
+- Seed temporary tasks with a `SEEDTEST` title prefix and delete them afterwards.
+
+### What shipped recently (newest first)
+- **On the test site, NOT yet in production (as of Nov 24):** everything from `0bb5c58` to `c60e639` on `redesign`, plus the earlier holiday/planner work from `8dac6fa`. Ask Rishaan before shipping. **Urgent:** the Neon fix (`c871d77`) is only on test; prod Neon compute was at 83/100 free CU-hours on Nov 23 and runs out around Nov 28. Also tell him to set Neon max compute to 0.25 CU (Neon console, Compute).
+- **Christmas mode** (`components/christmas-mode.tsx`, `lib/use-christmas.ts`): on by default during the holidays for everyone, `prefs.xmas === false` turns it off (switch on the Holidays pages and in Settings, App). Sets `html[data-xmas]`; CSS at the end of globals.css (garland bulbs, festive accent, snow cap on `.page-heading`, `.xmas-hat` in `components/logo.tsx`). Default check-off effect `fx-snowfall` (xp-watcher), snow on by default (snow-layer). Today greeting/countdown in `today/page.tsx`.
+- **Winter village theme** (`village`): SVGs + `components/scenes/village-points.json` from `node scripts/draw-village-scene.mjs`; live lights/star/smoke in `VillageSnow` (scene-background.tsx), `.vl-*` CSS.
+- **Rewards redesign** (`app/(app)/rewards/page.tsx`): one `NAV` list of every page. Desktop = sidebar; phones = tiles on Home (`RewardsMap`) + back arrow + sibling chips. Shop categories are pages (`?tab=profile|celebrate|background|pet|useful|sets|browse|locker`), handled by `Shop` with `ShopView`; Browse locks to a group and shows kind chips (`KIND_NAMES`). Friends/League/Invite = `?tab=invite|league|refer`.
+- **Canvas alerts** (`components/canvas-token-bar.tsx`, in the app layout): dead token = red bar on every page + once-per-visit popup; other failures/stale = amber bar. `lib/canvas-auth-error.ts` (`canvasTokenDead`). Settings, Canvas has a "New token" panel that opens itself (`?renew=1`).
+- **Close animations**: `collapseElement` (motion/presence.tsx) fades first then closes the space; `EXPAND.exit` fades on ease-out; dialogs/menus fade ~120ms from frame one. Rule: on exit, opacity leads and starts immediately; never an ease-in fade.
+- **Holidays on Docket, planner tools, break mode, Neon fix, simpler shop**: see the Nov 24 bullet under "Current continuation" below.
+
+### Open requests / next ideas (Rishaan asked for these)
+- Feature ideas offered, not built yet: end-of-day wrap-up on Today, drag assignments onto Calendar days to plan them, grade goal per class, "what changed on Canvas" feed in Inbox, per-class workload on class pages, quick actions in search.
+- Next Docket Pass season + drops before Feb 2, 2027.
+- "Happy holidays" and "Friends are here" broadcast templates exist in admin Broadcasts, unsent. Never send broadcasts yourself.
+
+### How Rishaan works
+- Writes fast with typos; wants big, thorough changes, done fully, and hates the work stopping. Keep going; give short progress notes.
+- UI copy: plain and human, no em dashes, everything on glass, keep the liquid-glass look and the old top bar. Don't flatten the design.
+- Test branch first, always. Production only on an explicit "ship".
+
+
 ## Current continuation, October 27, 2026
 - **Holidays on Docket + planner tools (Nov 24, Claude, v2.5.0).** `lib/rewards/holiday.ts` (tested): season Dec 1 to Jan 4; candy canes derived from work (5 per active day + 1 per 10 XP, max 30/day), spent and advent doors stored in `prefs.holiday` (no DB change); leftover canes become gems at 4 each after Jan 4 (added to `progress.bonus` on client and in `serverProgress`). Advent: 24 doors, weekday door needs work that day, weekends free (`ADVENT` rewards). Winter Market = `HOLIDAY_ITEMS` in catalog (`canes` price, `holiday: true`, price 0 keeps them out of the gem shop, rotation and mystery box); art in `components/rewards/holiday-art.tsx`, frames/snow CSS at the end of globals.css. Server actions `holiday-buy`, `advent`, `snow`, `break`. Preview before Dec 1: admins, test.docketplanner.me, localhost (`lib/holiday-preview.ts` + `-client.ts`). Rewards has a Holidays tab (Advent / Winter Market) only while the season is on; `HolidayWelcome` popup once; `SnowLayer` (Let it snow). Winter village theme: SVGs from `scripts/draw-village-scene.mjs`, id `village` in ATELIER_SCENES. Holiday invites: `liveMultiplier()` doubles during the season; paid invites give both the Gift box icon + 50 canes, inviter also Snow mochi. Broadcast template "Happy holidays" (not sent). Planner: `lib/planner.ts` (workload, spread, fitIn, studyDays, reshuffle; tested), `lib/use-work-items.ts`, Today card `components/today/planner-tools.tsx` (two-week strip, Got 20 minutes?, Study for a test = tasks tagged `docket-study:` in the description, Break mode). Break mode = `prefs.breaks`; engine treats break days like weekends; `/api/cron/tick` skips due-soon and morning pings. Neon: admin pages now under SwrProvider (pause when idle), admin polls 2 min, shop market 5 min.
 - **Rewards v4 (Nov 20, Claude, v2.2.0).** New slots `banner`, `namestyle`, `pet` (SLOT_KIND, DEFAULT_EQUIPPED, rewards route zod, league looks show banner + name style). `BANNERS`, `NAME_STYLES`, `PETS` in catalog; companions drawn in `components/rewards/pet.tsx`, growth in `lib/rewards/pets.ts` from XP since adoption (prefs.pets baseline set on buy, pass claim or first equip). Gem Rush (`boost-rush`): buying writes a 2h window to prefs.boosts; engine adds `progress.bonus` (capped 300 per rush) that counts toward balance only (balance = earned + bonus - spent), never level or league. Gifting: `gift` action (full price, regular pieces only) + `/api/rewards/people`. Docket Pass in `lib/rewards/pass.ts` (`SEASON` winter-26, 30 tiers x 150 XP, premium 1,000 gems, Guide head start 1/2/3), `pass-buy` / `pass-claim` actions, prefs.pass; Pass tab in `components/rewards/pass-tab.tsx`. Award showcase: `showcase` action, prefs.showcase (3 max). Add the next SEASON and its pass items before Feb 2, 2027.
@@ -136,9 +174,9 @@ You know nothing about this project yet. Read this section and follow it; the re
 ## Every change: the ship routine
 1. `npx tsc --noEmit -p .` and `npx eslint <changed paths>`. Fix new errors; a few lint errors/warnings are pre-existing.
 2. `npm run build`, then **always** `npx prisma generate` afterwards. The build regenerates the Postgres client and breaks local dev otherwise.
-3. Commit, ending the message with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`, then push to the **`staging`** branch (`git push origin HEAD:staging`). **Every change goes to the test site first: test.docketplanner.me** (Vercel preview of `staging`; also `docket-git-staging-rishaandesigns-7518s-projects.vercel.app`). **Only push to `main` (production, docketplanner.me) when Rishaan explicitly says to deploy/ship to main**, then fast-forward `main` to `staging`.
+3. Commit, ending the message with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`, then push to the **`redesign`** branch (see START HERE). **Every change goes to the test site first: test.docketplanner.me**. **Only push to `main` (production, docketplanner.me) when Rishaan explicitly says to ship.**
 4. **Update this HANDOFF.md in the same commit** whenever features, files, rules or open ideas change. Rishaan relies on it to start new chats (an old chat got deleted once).
-5. The build kills the dev server. Restart it with `preview_start {name: "docket-dev"}` (from `.claude/launch.json`, port 3000).
+5. The build kills the dev server. Restart it with `preview_start {name: "docket-usability"}` (port 3007).
 6. Tell the user to hard-refresh (⌘⇧R); open tabs keep running old code.
 
 ## Hard rules
