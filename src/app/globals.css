@@ -6065,110 +6065,50 @@ html[data-theme="light"] .vl-bulb { opacity: .35; }
 @media (prefers-reduced-motion: reduce) { .vl-bulb, .vl-star, .vl-puff { animation: none; } .vl-puff { opacity: 0; } }
 
 /* ---------------------------------------------------------------------------
-   Rewards, Duolingo-style (Nov 24): bordered cards, a tab row of bold pills,
-   thick bars with a light band, and chunky buttons that press down. Still on
-   glass, so the scene shows through. */
+   Rewards (Nov 24): Duolingo's layout in Docket's own design. Cards are
+   real liquid glass (add .glass next to .rw-card), text never sits on the
+   bare scene, buttons are Docket pills, bars are calm. */
 @layer components {
-.rw-card {
-  position: relative;
-  border-radius: 22px;
-  background: color-mix(in srgb, var(--surface) 92%, transparent);
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--border-strong) 75%, transparent), 0 14px 34px -26px rgba(15, 23, 42, 0.45);
-}
-:root[data-theme="dark"] .rw-card { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.09), 0 20px 40px -26px rgba(0, 0, 0, 0.7); }
-.rw-tile {
-  border-radius: 16px;
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--border-strong) 75%, transparent);
-  transition: background-color 120ms ease;
-}
-.rw-tile:hover { background: var(--overlay-hover); }
-:root[data-theme="dark"] .rw-tile { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.09); }
-
-.rw-tab {
-  display: flex; align-items: center; justify-content: center; gap: 10px;
-  min-width: 0; height: 52px; padding: 0 12px; border-radius: 14px;
-  font-size: 14px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase;
-  color: var(--foreground-muted);
-  box-shadow: inset 0 0 0 2px transparent;
-  transition: background-color 120ms ease, color 120ms ease, box-shadow 120ms ease;
-}
-.rw-tab:hover { background: var(--overlay-hover); color: var(--foreground); }
-.rw-tab-on, .rw-tab-on:hover {
-  color: var(--foreground);
-  background: color-mix(in srgb, var(--tab) 12%, transparent);
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--tab) 55%, transparent);
-}
-@container rwtabs (max-width: 52rem) {
-  .rw-tab { flex-direction: column; gap: 4px; height: 64px; padding: 0 2px; font-size: 11.5px; letter-spacing: 0.04em; }
-}
-@container rwtabs (max-width: 26rem) {
-  .rw-tab { font-size: 10px; letter-spacing: 0.02em; }
-}
-
-.rw-chip {
-  flex-shrink: 0; height: 38px; padding: 0 16px; border-radius: 9999px;
-  font-size: 14px; font-weight: 700; color: var(--foreground-muted);
-  background: color-mix(in srgb, var(--surface) 82%, transparent);
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--border-strong) 70%, transparent);
-  transition: background-color 120ms ease, color 120ms ease, box-shadow 120ms ease;
-}
-.rw-chip:hover { color: var(--foreground); }
-.rw-chip-on, .rw-chip-on:hover {
-  color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 50%, transparent);
-}
-
+.rw-card { position: relative; border-radius: var(--radius-xl); }
+.rw-tile { border-radius: 18px; background: var(--overlay-hover); transition: background-color 120ms ease; }
+.rw-tile:hover { background: var(--overlay-hover-strong); }
 .rw-btn {
-  --rw-c: var(--accent);
-  --rw-d: color-mix(in srgb, var(--accent) 68%, #000);
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  height: 46px; padding: 0 20px; border-radius: 14px;
-  background: var(--rw-c); color: var(--accent-foreground);
-  font-size: 14px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;
-  box-shadow: 0 4px 0 var(--rw-d);
-  transition: transform 70ms ease, box-shadow 70ms ease, background-color 120ms ease;
+  height: 44px; padding: 0 20px; border-radius: 9999px;
+  background: var(--accent); color: var(--accent-foreground);
+  font-size: 15px; font-weight: 600;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 8px 18px -10px color-mix(in srgb, var(--accent) 70%, transparent);
+  transition: background-color var(--motion-feedback) ease-out, scale var(--motion-feedback) var(--motion-ease), opacity 120ms ease;
 }
-.rw-btn:hover { background: color-mix(in srgb, var(--rw-c) 90%, #fff); }
-.rw-btn:active { transform: translateY(4px); box-shadow: 0 0 0 var(--rw-d); }
-.rw-btn:disabled { --rw-c: var(--overlay-hover-strong); --rw-d: var(--border-strong); color: var(--foreground-subtle); transform: none; }
-.rw-btn-ghost { --rw-c: var(--surface); color: var(--accent); box-shadow: inset 0 0 0 2px var(--border-strong), 0 4px 0 var(--border-strong); }
-.rw-btn-ghost:hover { background: var(--overlay-hover); }
-.rw-btn-ghost:active { box-shadow: inset 0 0 0 2px var(--border-strong), 0 0 0 var(--border-strong); }
-.rw-btn-red { --rw-c: #dc2626; --rw-d: #991b1b; color: #fff; }
-
-.rw-bar {
-  position: relative; overflow: hidden; border-radius: 9999px;
-  background: var(--overlay-hover-strong);
+.rw-btn:hover { background: var(--accent-hover); }
+.rw-btn:active { scale: 0.97; }
+.rw-btn:disabled { opacity: 0.5; }
+.rw-btn-ghost {
+  background: color-mix(in srgb, var(--surface-glass) 72%, transparent); color: var(--foreground);
+  -webkit-backdrop-filter: blur(12px) saturate(1.8); backdrop-filter: blur(12px) saturate(1.8);
+  box-shadow: inset 0 1px 0 0 var(--glass-rim-strong), inset 0 -1px 0 0 var(--glass-rim-weak), inset 0 0 0 0.5px var(--border-strong), 0 4px 12px -4px rgba(15, 23, 42, 0.1);
 }
-.rw-bar-fill {
-  position: absolute; inset: 0 auto 0 0; border-radius: inherit;
-  background: #f5b301;
+.rw-btn-ghost:hover { background: var(--overlay-hover-strong); }
+.rw-btn-muted { background: var(--overlay-hover); color: var(--foreground-muted); box-shadow: none; }
+.rw-btn-muted:hover { background: var(--overlay-hover); }
+.rw-btn-red { background: #dc2626; color: #fff; }
+.rw-btn-red:hover { background: #b91c1c; }
+.rw-bar { position: relative; overflow: hidden; border-radius: 9999px; background: var(--overlay-hover-strong); }
+.rw-bar-fill { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--accent); }
+.rw-banner::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; z-index: -1;
+  background: radial-gradient(80% 140% at 0% 0%, color-mix(in srgb, var(--accent) 20%, transparent), transparent 65%), radial-gradient(60% 120% at 100% 100%, color-mix(in srgb, #f59e0b 14%, transparent), transparent 70%);
 }
-.rw-bar-fill::after {
-  content: ""; position: absolute; left: 6px; right: 6px; top: 3px; height: 3px;
-  border-radius: 9999px; background: rgba(255, 255, 255, 0.4);
+.rw-banner-bar { height: 10px; border-radius: 9999px; background: var(--overlay-hover-strong); overflow: hidden; }
+.rw-banner-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
 }
-.rw-bar.h-2\.5 .rw-bar-fill::after { display: none; }
-.rw-bar-label {
-  position: absolute; inset: 0; display: grid; place-items: center;
-  font-size: 11px; font-weight: 800; letter-spacing: 0.02em; color: var(--foreground);
-  font-variant-numeric: tabular-nums; text-shadow: 0 1px 0 color-mix(in srgb, var(--surface) 60%, transparent);
-}
-
-.rw-banner {
-  color: #fff;
-  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 88%, #7c3aed), color-mix(in srgb, var(--accent) 55%, #4c1d95));
-  box-shadow: 0 5px 0 color-mix(in srgb, var(--accent) 45%, #1e1b4b), 0 18px 40px -24px rgba(15, 23, 42, 0.6);
-  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.15);
-}
-.rw-banner-bar { height: 14px; border-radius: 9999px; background: rgba(255, 255, 255, 0.25); overflow: hidden; }
-.rw-banner-bar > span { display: block; height: 100%; border-radius: inherit; background: #fff; }
-}
-/* Every older Rewards card picks up the bordered Duolingo look on the page. */
+/* Older Rewards cards on the page become the same liquid glass. */
 .rw-root .reward-glass {
-  background: color-mix(in srgb, var(--surface) 92%, transparent);
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--border-strong) 75%, transparent), 0 14px 34px -26px rgba(15, 23, 42, 0.45);
+  isolation: isolate;
+  background: var(--surface-glass);
+  -webkit-backdrop-filter: blur(28px) saturate(1.45) brightness(1.02);
+  backdrop-filter: blur(28px) saturate(1.45) brightness(1.02);
+  box-shadow: inset 0 1px 0 0 var(--glass-rim-strong), inset 0 14px 22px -18px var(--glass-highlight), inset 0 -1px 0 0 var(--glass-rim-weak), inset 0 -12px 18px -16px var(--glass-depth), var(--glass-shadow);
 }
-:root[data-theme="dark"] .rw-root .reward-glass { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.09), 0 20px 40px -26px rgba(0, 0, 0, 0.7); }
-.rw-root .reward-section .reward-glass { background: none; box-shadow: none; }
+.rw-root .reward-section .reward-glass { background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html[data-perf="lite"] .rw-root .reward-glass { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--surface); }

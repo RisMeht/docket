@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { DateTime } from "luxon";
 import { motion, useReducedMotion } from "framer-motion";
-import { Check, Clock, Zap } from "@/components/icons";
+import { Check, ChevronRight, Clock, UserPlus, Zap } from "@/components/icons";
 import { AnimatedNumber } from "@/components/motion/animated-number";
 import { Crystal, Flame, Gem, LeagueBadge, LevelShield, Medal, tierFor } from "@/components/rewards/art";
 import { RewardAvatar } from "@/components/rewards/parts";
@@ -57,14 +57,16 @@ export function Chest({ open = false, className }: { open?: boolean; className?:
   );
 }
 
-/** A thick rounded progress bar with a light band on top. */
+/** A rounded progress bar in the accent, with an optional label beside it. */
 export function Bar({ value, label, color, className, tall = true }: { value: number; label?: string; color?: string; className?: string; tall?: boolean }) {
   const reduce = useReducedMotion();
   const pct = Math.max(0, Math.min(1, value));
   return (
-    <div className={cn("rw-bar", tall ? "h-4" : "h-2.5", className)} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct * 100)}>
-      <motion.span className="rw-bar-fill" style={color ? { background: color } : undefined} initial={reduce ? false : { width: 0 }} animate={{ width: `${pct > 0 ? Math.max(7, pct * 100) : 0}%` }} transition={{ duration: 0.7, ease: CALM_EASE }} />
-      {label && <span className="rw-bar-label">{label}</span>}
+    <div className={cn("flex items-center gap-2.5", className)}>
+      <div className={cn("rw-bar min-w-0 flex-1", tall ? "h-2.5" : "h-1.5")} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct * 100)}>
+        <motion.span className="rw-bar-fill" style={color ? { background: color } : undefined} initial={reduce ? false : { width: 0 }} animate={{ width: `${pct > 0 ? Math.max(4, pct * 100) : 0}%` }} transition={{ duration: 0.7, ease: CALM_EASE }} />
+      </div>
+      {label && <span className="shrink-0 text-[12px] font-semibold tabular-nums text-foreground-muted">{label}</span>}
     </div>
   );
 }
@@ -72,14 +74,15 @@ export function Bar({ value, label, color, className, tall = true }: { value: nu
 /** A bordered card with a bold title and an uppercase link on the right. */
 export function Card({ title, action, onAction, children, className, extra }: { title?: React.ReactNode; action?: string; onAction?: () => void; children: React.ReactNode; className?: string; extra?: React.ReactNode }) {
   return (
-    <section className={cn("rw-card p-4 sm:p-5", className)}>
+    <section className={cn("glass rw-card p-4 sm:p-5", className)}>
       {(title || action) && (
         <div className="mb-3 flex items-center justify-between gap-3">
-          <h2 className="min-w-0 truncate text-[19px] font-extrabold tracking-[-0.02em] text-foreground">{title}</h2>
+          <h2 className="min-w-0 truncate text-[17px] font-semibold tracking-[-0.02em] text-foreground">{title}</h2>
           {extra}
           {action && onAction && (
-            <button type="button" onClick={onAction} className="shrink-0 rounded-[10px] px-2 py-1 text-[13px] font-extrabold uppercase tracking-[0.06em] text-accent hover:bg-accent-soft">
+            <button type="button" onClick={onAction} className="hover-surface -mr-2 flex h-8 shrink-0 items-center gap-0.5 rounded-full px-2.5 text-[13px] font-semibold text-accent">
               {action}
+              <ChevronRight className="size-3.5" />
             </button>
           )}
         </div>
@@ -94,24 +97,24 @@ export function Card({ title, action, onAction, children, className, extra }: { 
 /** Streak, gems, candy canes and level: always one glance away. */
 export function StatsBar({ r, go, className }: { r: R; go: Go; className?: string }) {
   const p = r.progress!;
-  const stat = "hover-surface flex h-10 items-center gap-1.5 rounded-[12px] px-2.5 text-[17px] font-extrabold tabular-nums";
+  const stat = "hover-surface flex h-9 items-center gap-1.5 rounded-full px-2.5 text-[16px] font-semibold tabular-nums";
   return (
-    <div className={cn("flex items-center gap-0.5", className)}>
-      <button type="button" onClick={() => go("overview")} className={cn(stat, p.streak ? "text-orange-500" : "text-foreground-subtle")} title={`${p.streak} day streak`} aria-label={`${p.streak} day streak`}>
+    <div className={cn("glass-control flex items-center gap-0.5 rounded-full p-1", className)}>
+      <button type="button" onClick={() => go("overview")} className={cn(stat, p.streak ? "text-foreground" : "text-foreground-muted")} title={`${p.streak} day streak`} aria-label={`${p.streak} day streak`}>
         <Flame state={p.streak === 0 ? "out" : p.streakAtRisk ? "risk" : "lit"} className="h-6 w-[18px]" />
         <AnimatedNumber value={p.streak} />
       </button>
-      <button type="button" onClick={() => go("shop")} className={cn(stat, "text-sky-600 dark:text-sky-400")} title="Gems" aria-label={`${r.balance} gems. Open the Shop`}>
+      <button type="button" onClick={() => go("shop")} className={cn(stat, "text-foreground")} title="Gems" aria-label={`${r.balance} gems. Open the Shop`}>
         <Gem className="size-5" />
         <AnimatedNumber value={r.balance} />
       </button>
       {r.holiday && (
-        <button type="button" onClick={() => go("market")} className={cn(stat, "text-rose-600 dark:text-rose-400")} title="Candy canes" aria-label={`${r.holiday.balance} candy canes. Open the Winter Market`}>
+        <button type="button" onClick={() => go("market")} className={cn(stat, "text-foreground")} title="Candy canes" aria-label={`${r.holiday.balance} candy canes. Open the Winter Market`}>
           <Cane className="size-5" />
           {r.holiday.balance}
         </button>
       )}
-      <button type="button" onClick={() => go("me")} className={cn(stat, "text-amber-600 dark:text-amber-400")} title={`Level ${p.level}, ${p.levelTitle}`} aria-label={`Level ${p.level}. Open your profile`}>
+      <button type="button" onClick={() => go("me")} className={cn(stat, "text-foreground")} title={`Level ${p.level}, ${p.levelTitle}`} aria-label={`Level ${p.level}. Open your profile`}>
         <LevelShield level={p.level} size={24} />
         {p.level}
       </button>
@@ -162,7 +165,7 @@ export function QuestsCard({ r, go, className }: { r: R; go: Go; className?: str
       <ul className="flex flex-col gap-4">
         {p.quests.map((q) => (
           <li key={q.id} className="flex items-center gap-3">
-            <Zap className="size-7 shrink-0 text-amber-500" weight="bold" />
+            <span className={cn("grid size-9 shrink-0 place-items-center rounded-[12px]", q.done ? "bg-success-soft text-success" : "bg-accent-soft text-accent")}>{q.done ? <Check className="size-4" weight="bold" /> : <Zap className="size-4" weight="bold" />}</span>
             <div className="min-w-0 flex-1">
               <p className="truncate text-[15px] font-bold text-foreground">{q.title}</p>
               <div className="mt-1.5 flex items-center gap-2">
@@ -182,22 +185,22 @@ export function InviteCard({ go, className }: { go: Go; className?: string }) {
   return (
     <Card className={className}>
       <div className="flex items-start gap-3">
-        <span className="grid size-12 shrink-0 place-items-center rounded-[14px] bg-violet-500/12 text-[24px]" aria-hidden>👋</span>
+        <span className="grid size-11 shrink-0 place-items-center rounded-[14px] bg-accent-soft text-accent" aria-hidden><UserPlus className="size-5" weight="bold" /></span>
         <div className="min-w-0">
-          <h2 className="text-[17px] font-extrabold tracking-[-0.02em] text-foreground">Invite your friends</h2>
+          <h2 className="text-[17px] font-semibold tracking-[-0.02em] text-foreground">Invite your friends</h2>
           <p className="mt-0.5 text-[14px] leading-snug text-foreground-muted">Planning is easier together. You both get {gems} gems when they join.</p>
         </div>
       </div>
-      <button type="button" onClick={() => go("refer")} className="rw-btn rw-btn-ghost mt-4 w-full">Invite friends</button>
+      <button type="button" onClick={() => go("refer")} className="rw-btn mt-4 w-full">Invite friends</button>
     </Card>
   );
 }
 
 /** The small print at the bottom of the rail. */
 export function RailFooter({ openHow, openPrefs, turnOff, go }: { openHow: () => void; openPrefs: () => void; turnOff: () => void; go: Go }) {
-  const link = "rounded-[8px] px-1.5 py-1 text-[12px] font-bold uppercase tracking-[0.05em] text-foreground-subtle hover:text-foreground";
+  const link = "hover-surface rounded-full px-2.5 py-1.5 text-[13px] font-semibold text-foreground-muted hover:text-foreground";
   return (
-    <nav aria-label="Rewards help" className="flex flex-wrap justify-center gap-x-2 gap-y-1 px-2">
+    <nav aria-label="Rewards help" className="glass-control flex flex-wrap justify-center gap-0.5 rounded-[22px] p-1.5">
       <button type="button" onClick={openHow} className={link}>How XP works</button>
       <button type="button" onClick={openPrefs} className={link}>Settings</button>
       <button type="button" onClick={() => go("guide")} className={link}>Docket Guides</button>
@@ -236,30 +239,30 @@ export function QuestsPage({ r, go, name }: { r: R; go: Go; name: string }) {
   return (
     <div className="flex flex-col gap-4">
       {/* The banner: where you are and what today asks of you. */}
-      <section className="rw-banner relative overflow-hidden rounded-[22px] p-5 sm:p-6">
+      <section className="glass rw-card rw-banner relative overflow-hidden p-5 sm:p-6">
         <div className="relative flex items-center gap-4">
           <div className="min-w-0 flex-1">
-            <p className="text-[12px] font-extrabold uppercase tracking-[0.1em] opacity-85">Level {p.level} · {p.levelTitle}</p>
-            <h2 className="mt-1 text-[24px] font-extrabold leading-tight tracking-[-0.03em] sm:text-[28px]">
+            <p className="text-[13px] font-medium text-foreground-muted">Level {p.level} · {p.levelTitle}</p>
+            <h2 className="mt-1 text-[23px] font-semibold leading-tight tracking-[-0.03em] text-foreground sm:text-[27px]">
               {done === 3 ? `All done today${first ? `, ${first}` : ""}!` : `${first ? `${first}, ` : ""}${3 - done} ${3 - done === 1 ? "quest" : "quests"} to go`}
             </h2>
-            <p className="mt-1 max-w-[42ch] text-[14px] leading-snug opacity-90">
+            <p className="mt-1 max-w-[46ch] text-[14px] leading-relaxed text-foreground-muted">
               {done === 3 ? `You earned the +${RULES.allQuestsXp} XP bonus. New quests at midnight.` : `Finish all three for a +${RULES.allQuestsXp} XP bonus. New quests every midnight.`}
             </p>
             <div className="rw-banner-bar mt-4">
               <motion.span initial={false} animate={{ width: `${Math.max(4, p.levelProgress * 100)}%` }} transition={{ duration: 0.8, ease: CALM_EASE }} />
             </div>
-            <p className="mt-1.5 text-[13px] font-bold opacity-90"><AnimatedNumber value={p.levelTo - p.earned} /> XP to level {p.level + 1}</p>
+            <p className="mt-1.5 text-[13px] text-foreground-muted"><span className="font-semibold tabular-nums text-foreground"><AnimatedNumber value={p.levelTo - p.earned} /> XP</span> to level {p.level + 1}</p>
           </div>
-          <Chest open={done === 3} className="size-24 drop-shadow-lg max-[380px]:size-16 sm:size-28" />
+          <Chest open={done === 3} className="size-20 max-[380px]:size-14 sm:size-24" />
         </div>
       </section>
 
       {r.holiday && (
-        <button type="button" onClick={() => go("advent")} className="rw-card flex items-center gap-4 p-4 text-left">
+        <button type="button" onClick={() => go("advent")} className="glass rw-card flex items-center gap-4 p-4 text-left">
           <Cane className="size-10" />
           <span className="min-w-0 flex-1">
-            <span className="block text-[16px] font-extrabold text-foreground">Holidays on Docket</span>
+            <span className="block text-[16px] font-semibold text-foreground">Holidays on Docket</span>
             <span className="block text-[14px] text-foreground-muted">{r.holiday.balance.toLocaleString()} candy canes{doors ? ` · ${doors} advent ${doors === 1 ? "door" : "doors"} to open` : ""}</span>
           </span>
           <span className="rw-btn rw-btn-red shrink-0 max-sm:hidden">{doors ? "Open" : "Visit"}</span>
@@ -267,17 +270,17 @@ export function QuestsPage({ r, go, name }: { r: R; go: Go; name: string }) {
       )}
       <RushBanner r={r} />
 
-      <Card title="Daily quests" extra={<span className="ml-auto flex items-center gap-1.5 text-[13px] font-extrabold uppercase tracking-[0.05em] text-amber-600 dark:text-amber-400"><Clock className="size-4" weight="bold" />{hoursLeft()}</span>}>
+      <Card title="Daily quests" extra={<span className="ml-auto flex items-center gap-1.5 rounded-full bg-overlay-hover px-2.5 py-1 text-[13px] font-semibold text-foreground-muted"><Clock className="size-3.5" />{hoursLeft()} left</span>}>
         <ul className="flex flex-col">
           {p.quests.map((q, i) => (
-            <li key={q.id} className={cn("flex items-center gap-4 py-4", i > 0 && "border-t-2 border-[var(--hairline)]")}>
-              <span className={cn("grid size-12 shrink-0 place-items-center rounded-[14px]", q.done ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400" : "bg-amber-400/15 text-amber-500")}>
+            <li key={q.id} className={cn("flex items-center gap-4 py-4", i > 0 && "border-t border-[var(--hairline)]")}>
+              <span className={cn("grid size-12 shrink-0 place-items-center rounded-[14px]", q.done ? "bg-success-soft text-success" : "bg-accent-soft text-accent")}>
                 {q.done ? <Check className="size-6" weight="bold" /> : <Zap className="size-6" weight="bold" />}
               </span>
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline justify-between gap-2">
                   <p className="min-w-0 truncate text-[16px] font-bold text-foreground">{q.title}</p>
-                  <span className="shrink-0 text-[13px] font-extrabold tabular-nums text-amber-600 dark:text-amber-400">+{q.xp || RULES.questXp} XP</span>
+                  <span className="shrink-0 text-[13px] font-semibold tabular-nums text-foreground-muted">+{q.xp || RULES.questXp} XP</span>
                 </div>
                 <p className="truncate text-[13px] text-foreground-muted">{q.hint}</p>
                 <div className="mt-2 flex items-center gap-2.5">
@@ -297,18 +300,18 @@ export function QuestsPage({ r, go, name }: { r: R; go: Go; name: string }) {
         <div className="flex items-center gap-4">
           <Flame state={p.streak === 0 ? "out" : p.streakAtRisk ? "risk" : "lit"} className="h-14 w-11 shrink-0" />
           <div className="min-w-0 flex-1">
-            <p className="text-[26px] font-extrabold leading-none tabular-nums tracking-[-0.03em] text-foreground"><AnimatedNumber value={p.streak} /> <span className="text-[16px] font-bold text-foreground-muted">day streak</span></p>
+            <p className="text-[26px] font-semibold leading-none tabular-nums tracking-[-0.03em] text-foreground"><AnimatedNumber value={p.streak} /> <span className="text-[16px] font-bold text-foreground-muted">day streak</span></p>
             <p className="mt-1 text-[14px] text-foreground-muted">{p.streak === 0 ? "Finish anything today to start one." : p.streakAtRisk ? "Finish one thing today to keep it going." : `Best ${p.longestStreak}. Weekends never break it.`}</p>
           </div>
-          <span className="flex shrink-0 items-center gap-1 rounded-[12px] bg-sky-400/12 px-2.5 py-1.5 text-[13px] font-extrabold tabular-nums text-sky-600 dark:text-sky-400" title="Streak freezes cover a missed school day">
+          <span className="flex shrink-0 items-center gap-1 rounded-full bg-overlay-hover px-2.5 py-1 text-[13px] font-semibold tabular-nums text-foreground-muted" title="Streak freezes cover a missed school day">
             <Crystal className="size-4" />{r.state!.freezes}/{r.maxFreezes}
           </span>
         </div>
         <ol className="mt-4 grid grid-cols-7 gap-1.5 rounded-[16px] bg-overlay-hover p-2.5">
           {week.map((d) => (
             <li key={d.key} className="flex flex-col items-center gap-1.5">
-              <span className={cn("text-[12px] font-extrabold uppercase", d.today ? "text-orange-500" : "text-foreground-subtle")}>{d.label.slice(0, 2)}</span>
-              <span className={cn("grid size-8 place-items-center rounded-full", d.on ? "bg-orange-500 text-white shadow-[0_3px_0_#c2410c]" : d.ice ? "bg-sky-400/30" : d.today ? "border-2 border-dashed border-orange-400" : "bg-overlay-hover-strong")}>
+              <span className={cn("text-[12px] font-semibold uppercase", d.today ? "text-orange-500" : "text-foreground-subtle")}>{d.label.slice(0, 2)}</span>
+              <span className={cn("grid size-8 place-items-center rounded-full", d.on ? "bg-[#ea580c] text-white" : d.ice ? "bg-sky-400/30" : d.today ? "border-2 border-dashed border-orange-400" : "bg-overlay-hover-strong")}>
                 {d.on ? <Check className="size-4" weight="bold" /> : d.ice ? <Crystal className="size-4" /> : null}
               </span>
             </li>
@@ -319,10 +322,10 @@ export function QuestsPage({ r, go, name }: { r: R; go: Go; name: string }) {
       {/* Docket Pass, like a monthly challenge. */}
       <Card title={`Docket Pass · ${SEASON.name}`} action="Open" onAction={() => go("pass")}>
         <div className="flex items-center gap-4">
-          <span className="grid size-14 shrink-0 place-items-center rounded-[16px] bg-gradient-to-br from-violet-500 to-fuchsia-500 text-[22px] font-extrabold tabular-nums text-white shadow-[0_4px_0_#6d28d9]">{pass.tier}</span>
+          <span className="grid size-14 shrink-0 place-items-center rounded-[16px] bg-accent-soft text-[22px] font-semibold tabular-nums text-accent">{pass.tier}</span>
           <div className="min-w-0 flex-1">
             <p className="text-[15px] font-bold text-foreground">{pass.tier >= SEASON.tiers.length ? "You finished the pass" : `Tier ${pass.tier} of ${SEASON.tiers.length}`}</p>
-            <Bar value={pass.into} label={pass.tier >= SEASON.tiers.length ? "Done" : `${pass.toNext} XP to go`} color="linear-gradient(90deg,#8b5cf6,#d946ef)" className="mt-2" />
+            <Bar value={pass.into} label={pass.tier >= SEASON.tiers.length ? "Done" : `${pass.toNext} XP to go`} className="mt-2" />
           </div>
         </div>
         {passReady > 0 && (
@@ -344,7 +347,7 @@ export function QuestsPage({ r, go, name }: { r: R; go: Go; name: string }) {
               <p className="text-[15px] font-bold text-foreground">{petStage.name}</p>
               {petStage.next ? (
                 <>
-                  <Bar value={petStage.into} label={`${(petStage.next.at - petSince).toLocaleString()} XP to grow`} color="#22c55e" className="mt-2" />
+                  <Bar value={petStage.into} label={`${(petStage.next.at - petSince).toLocaleString()} XP to grow`} className="mt-2" />
                 </>
               ) : (
                 <p className="text-[14px] text-foreground-muted">Fully grown. It stays by your name.</p>
@@ -363,7 +366,7 @@ function RushBanner({ r }: { r: R }) {
   if (!active) return null;
   const mins = Math.max(1, Math.round((Date.parse(active.end) - now) / 60_000));
   return (
-    <div className="rw-card flex items-center gap-3 px-4 py-3">
+    <div className="glass rw-card flex items-center gap-3 px-4 py-3">
       <span className="grid size-10 shrink-0 place-items-center rounded-[12px] bg-gradient-to-br from-amber-300 via-orange-500 to-rose-500 text-white"><Gem className="size-5" /></span>
       <p className="min-w-0 flex-1 text-[14px] text-foreground"><b>Gem Rush is on.</b> Everything you finish pays double gems for {mins >= 60 ? `about ${Math.round(mins / 60)} more hour${mins >= 90 ? "s" : ""}` : `${mins} more minutes`}.</p>
     </div>
@@ -375,7 +378,7 @@ export function Achievements({ list, onOpen }: { list: BadgeStatus[]; onOpen?: (
   return (
     <ul className="flex flex-col">
       {list.map((b, i) => (
-        <li key={b.id} className={cn(i > 0 && "border-t-2 border-[var(--hairline)]")}>
+        <li key={b.id} className={cn(i > 0 && "border-t border-[var(--hairline)]")}>
           <button type="button" onClick={() => onOpen?.(b.id)} disabled={!onOpen} className="flex w-full items-center gap-4 py-3.5 text-left">
             <Medal id={b.id} tier={tierFor(b.bonus)} earned={b.earned} progress={b.value / b.goal} size={56} />
             <span className="min-w-0 flex-1">
@@ -407,7 +410,7 @@ export function ProfilePage({ r, go, name, initials }: { r: R; go: Go; name: str
 
   const stats: { icon: React.ReactNode; value: React.ReactNode; label: string; onClick: () => void }[] = [
     { icon: <Flame state={p.streak ? "lit" : "out"} className="h-7 w-5" />, value: p.streak, label: "Day streak", onClick: () => go("overview") },
-    { icon: <Zap className="size-7 text-amber-500" weight="bold" />, value: p.earned.toLocaleString(), label: "Total XP", onClick: () => go("history") },
+    { icon: <Zap className="size-6 text-accent" weight="bold" />, value: p.earned.toLocaleString(), label: "Total XP", onClick: () => go("history") },
     { icon: <LeagueBadge from={(tier ?? LEAGUES[0]).from} to={(tier ?? LEAGUES[0]).to} size={30} />, value: tier ? tier.name : "None", label: "Current league", onClick: () => go("league") },
     { icon: <Medal id="profile-stat" tier="gold" earned size={30} />, value: earned, label: "Awards", onClick: () => go("badges") },
   ];
@@ -415,18 +418,18 @@ export function ProfilePage({ r, go, name, initials }: { r: R; go: Go; name: str
   return (
     <div className="flex flex-col gap-4">
       {/* Who you are: banner, picture, name style, title. */}
-      <section className="rw-card overflow-hidden">
+      <section className="glass rw-card overflow-hidden">
         <div className="relative h-28 sm:h-32" style={{ background: eq.banner ? BANNERS[eq.banner] : "linear-gradient(135deg, color-mix(in srgb, var(--accent) 55%, transparent), color-mix(in srgb, var(--accent) 18%, transparent))" }}>
           {eq.glow && <span aria-hidden className="absolute inset-0 opacity-70" style={{ background: GLOWS[eq.glow] }} />}
         </div>
         <div className="relative px-5 pb-5">
           <div className="-mt-12 flex items-end justify-between gap-3">
             <RewardAvatar initials={initials} icon={eq.icon} frame={eq.frame} className="size-24 text-[30px] ring-4 ring-[var(--surface)]" />
-            <button type="button" onClick={() => go("locker")} className="rw-btn rw-btn-ghost h-10 px-4">Edit look</button>
+            <button type="button" onClick={() => go("locker")} className="rw-btn rw-btn-ghost h-10 px-4 text-[14px]">Edit look</button>
           </div>
           <div className="mt-3 flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <h2 className="truncate text-[26px] font-extrabold tracking-[-0.03em] text-foreground" style={nameStyle(eq.namestyle)}>{name || "You"}</h2>
+              <h2 className="truncate text-[26px] font-semibold tracking-[-0.03em] text-foreground" style={nameStyle(eq.namestyle)}>{name || "You"}</h2>
               <p className="text-[14px] font-semibold text-foreground-muted">{eq.title ? itemById(eq.title)?.name : `Level ${p.level} · ${p.levelTitle}`}</p>
               <p className="mt-1 text-[13px] text-foreground-subtle">Earning since {DateTime.fromISO(r.state!.startedAt).toFormat("LLLL yyyy")} · {owned} {owned === 1 ? "piece" : "pieces"} collected</p>
             </div>
@@ -442,7 +445,7 @@ export function ProfilePage({ r, go, name, initials }: { r: R; go: Go; name: str
               <button type="button" onClick={s.onClick} className="rw-tile flex w-full items-center gap-3 p-3 text-left">
                 <span className="grid size-9 shrink-0 place-items-center">{s.icon}</span>
                 <span className="min-w-0">
-                  <span className="block truncate text-[19px] font-extrabold leading-tight tabular-nums text-foreground">{s.value}</span>
+                  <span className="block truncate text-[19px] font-semibold leading-tight tabular-nums text-foreground">{s.value}</span>
                   <span className="block truncate text-[13px] text-foreground-muted">{s.label}</span>
                 </span>
               </button>
@@ -457,7 +460,7 @@ export function ProfilePage({ r, go, name, initials }: { r: R; go: Go; name: str
             pins[n] ? (
               <span key={n} title={pins[n].name} className="rw-tile grid flex-1 place-items-center py-3"><Medal id={pins[n].id} tier={tierFor(pins[n].bonus)} earned size={56} /></span>
             ) : (
-              <button key={n} type="button" onClick={() => go("badges")} className="grid h-[82px] flex-1 place-items-center rounded-[16px] border-2 border-dashed border-[var(--border-strong)] text-[13px] font-bold text-foreground-subtle hover:text-foreground">Pin an award</button>
+              <button key={n} type="button" onClick={() => go("badges")} className="grid h-[82px] flex-1 place-items-center rounded-[18px] border border-dashed border-[var(--border-strong)] text-[13px] font-semibold text-foreground-subtle hover:text-foreground">Pin an award</button>
             ),
           )}
         </div>

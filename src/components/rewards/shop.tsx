@@ -256,10 +256,10 @@ function GemsGuide({ onClose }: { onClose: () => void }) {
   ];
   return (
     <Collapse>
-      <section className="rw-card @container relative p-4 sm:p-5">
+      <section className="glass rw-card @container relative p-4 sm:p-5">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-[20px] font-extrabold tracking-[-0.03em] text-foreground">How gems work</h2>
+            <h2 className="text-[20px] font-semibold tracking-[-0.03em] text-foreground">How gems work</h2>
             <p className="text-[13px] text-foreground-muted">All of this is optional. Nothing in the shop changes your grades or League XP.</p>
           </div>
           <button type="button" onClick={onClose} className="shrink-0 rounded-full bg-overlay-hover px-3.5 py-1.5 text-[13px] font-semibold text-foreground hover:bg-overlay-hover-strong">Got it</button>
@@ -390,10 +390,10 @@ function Featured({ r, market, now, today, earlyHours, offers, tile }: {
     <>
       {/* The drop */}
       {d && (
-        <section className="rw-card reward-hero @container relative overflow-hidden p-5 sm:p-6" style={{ ["--hero" as string]: "#38bdf8" }}>
+        <section className="glass rw-card reward-hero @container relative overflow-hidden p-5 sm:p-6" style={{ ["--hero" as string]: "#38bdf8" }}>
           <div className="relative grid gap-5 @min-[52rem]:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] @min-[52rem]:items-center">
             <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-overlay-hover px-3 py-1 text-[12px] font-bold uppercase tracking-[0.12em] text-foreground">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-overlay-hover px-3 py-1 text-[12px] font-bold text-foreground">
                 <Sparkles className="size-3.5" weight="bold" />
                 {d.open ? (d.early ? "Guide early access" : "Limited drop") : "Next drop"}
               </span>
@@ -401,12 +401,12 @@ function Featured({ r, market, now, today, earlyHours, offers, tile }: {
               <p className="mt-2 max-w-[38ch] text-[15px] leading-snug text-foreground-muted">{d.tagline}. Only here for a short time, then it&apos;s gone for good.</p>
               <div className="mt-5 flex flex-wrap gap-2">
                 <span className="rounded-[14px] bg-overlay-hover px-3.5 py-2 text-foreground">
-                  <span className="block text-[11px] font-semibold uppercase tracking-[0.08em] text-foreground-muted">{d.open ? "Ends in" : "Opens in"}</span>
+                  <span className="block text-[11px] font-semibold text-foreground-muted">{d.open ? "Ends in" : "Opens in"}</span>
                   <span className="block text-[20px] font-bold tabular-nums">{timeLeft(d.open ? dropEnd(d) - now : dropStart(d) - earlyHours * 3_600_000 - now)}</span>
                 </span>
                 {earlyHours > 0 && (
                   <span className="rounded-[14px] bg-overlay-hover px-3.5 py-2 text-foreground">
-                    <span className="block text-[11px] font-semibold uppercase tracking-[0.08em] text-foreground-muted">Guide access</span>
+                    <span className="block text-[11px] font-semibold text-foreground-muted">Guide access</span>
                     <span className="block text-[20px] font-bold tabular-nums">{earlyHours}h early</span>
                   </span>
                 )}
@@ -499,8 +499,8 @@ function PowerUps({ r, tile, now, busy, level, onBuy }: { r: R; tile: TileCtx; n
   return (
     <>
       {POWER_UPS.map((group) => (
-        <section key={group.title} className="rw-card p-4 sm:p-5">
-          <h2 className="mb-1 text-[19px] font-extrabold tracking-[-0.02em] text-foreground">{group.title}</h2>
+        <section key={group.title} className="glass rw-card p-4 sm:p-5">
+          <h2 className="mb-1 text-[17px] font-semibold tracking-[-0.02em] text-foreground">{group.title}</h2>
           <ul className="flex flex-col">
             {group.ids.map((id, n) => {
               const i = itemById(id);
@@ -512,22 +512,22 @@ function PowerUps({ r, tile, now, busy, level, onBuy }: { r: R; tile: TileCtx; n
               const on = i.id === "boost-rush" && !!active;
               const why = owned ? "Owned" : on ? `On, ${timeLeft(Date.parse(active!.end) - now)} left` : locked ? `Level ${i.minLevel}` : full ? `${freezes}/${r.maxFreezes} held` : null;
               return (
-                <li key={id} className={cn("flex items-center gap-4 py-4", n > 0 && "border-t-2 border-[var(--hairline)]")}>
+                <li key={id} className={cn("flex items-center gap-4 py-4", n > 0 && "border-t border-[var(--hairline)]")}>
                   <button type="button" onClick={() => tile.onOpen(i)} className="grid size-12 shrink-0 place-items-center rounded-[14px] bg-overlay-hover sm:size-16 sm:rounded-[16px]" aria-label={`About ${i.name}`}>
                     <ItemArt item={i} size="sm" />
                   </button>
                   <button type="button" onClick={() => tile.onOpen(i)} className="min-w-0 flex-1 text-left">
-                    <span className="block text-[16px] font-bold text-foreground">{i.name}</span>
+                    <span className="block text-[15px] font-semibold text-foreground">{i.name}</span>
                     <span className="block text-[14px] leading-snug text-foreground-muted">{i.kind === "freeze" ? `${i.desc}. You have ${freezes} of ${r.maxFreezes}.` : i.desc}</span>
                   </button>
                   {why ? (
-                    <span className="rw-btn shrink-0 px-3 max-sm:h-11 sm:min-w-[150px]" aria-disabled style={{ ["--rw-c" as string]: "var(--overlay-hover-strong)", ["--rw-d" as string]: "var(--border-strong)", color: "var(--foreground-muted)" }}>{locked && !owned && <Lock className="size-4" />}{why}</span>
+                    <span className="rw-btn rw-btn-muted shrink-0 px-3.5 text-[14px] sm:min-w-[132px]" aria-disabled>{locked && !owned && <Lock className="size-4" />}{why}</span>
                   ) : (
                     <button
                       type="button"
                       disabled={busy === i.id || p > r.balance}
                       onClick={() => (i.kind === "mystery" ? tile.onOpen(i) : onBuy(i))}
-                      className="rw-btn rw-btn-ghost shrink-0 px-3 max-sm:h-11 sm:min-w-[150px]"
+                      className="rw-btn shrink-0 px-3.5 text-[14px] sm:min-w-[132px]"
                     >
                       <span className="max-sm:hidden">Get for</span> <Gem className="size-4" /> <span className="tabular-nums">{p.toLocaleString()}</span>
                     </button>
@@ -546,7 +546,7 @@ export function Collectors({ market, limit = 5 }: { market: Market; limit?: numb
   return (
     <section className="reward-glass grid gap-4 rounded-[26px] p-4 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] sm:p-5">
       <div className="flex flex-col justify-center gap-1 px-1">
-        <p className="flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-[0.1em] text-foreground-muted"><Crown className="size-3.5" /> Collection score</p>
+        <p className="flex items-center gap-1.5 text-[12px] font-bold text-foreground-muted"><Crown className="size-3.5" /> Collection score</p>
         <p className="text-[42px] font-bold leading-none tabular-nums tracking-[-0.04em] text-foreground">{market.me.score.toLocaleString()}</p>
         <p className="text-[13px] text-foreground-muted">{market.me.rank ? `#${market.me.rank} of ${market.me.of} collectors on Docket` : "Unlock something to get on the board"}</p>
         <p className="mt-2 flex flex-wrap gap-x-2.5 text-[12px] text-foreground-muted">
@@ -644,7 +644,7 @@ function SetsView({ r, market, owns, tile, today, level, onClaim, busy, onBundle
     <>
       {/* This week's bundle */}
       <section className="reward-glass reward-hero relative overflow-hidden rounded-[26px] p-4 sm:p-5" style={{ ["--hero" as string]: set.color }}>
-        <p className="text-[12px] font-semibold uppercase tracking-[0.08em]" style={{ color: `color-mix(in srgb, ${set.color} 65%, var(--foreground))` }}>This week&apos;s bundle · {Math.round(BUNDLE_OFF * 100)}% off</p>
+        <p className="text-[12px] font-semibold" style={{ color: `color-mix(in srgb, ${set.color} 65%, var(--foreground))` }}>This week&apos;s bundle · {Math.round(BUNDLE_OFF * 100)}% off</p>
         <h2 className="mt-1 text-[28px] font-bold leading-tight tracking-[-0.03em]">{set.name}</h2>
         <p className="text-[14px] text-foreground-muted">{set.tagline}. Own every piece and the <b>{itemById(set.reward)?.name}</b> title is free.</p>
         <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -679,7 +679,7 @@ function SetsView({ r, market, owns, tile, today, level, onClaim, busy, onBundle
           return (
             <section key={s.id} className="reward-glass overflow-hidden rounded-[26px]">
               <div className="reward-hero relative px-5 pb-4 pt-5" style={{ ["--hero" as string]: s.color }}>
-                {featured.id === s.id && <span className="absolute right-4 top-4 rounded-full bg-overlay-hover-strong px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.08em]">This week&apos;s bundle</span>}
+                {featured.id === s.id && <span className="absolute right-4 top-4 rounded-full bg-overlay-hover-strong px-2.5 py-1 text-[11px] font-bold">This week&apos;s bundle</span>}
                 <h3 className="text-[22px] font-bold tracking-[-0.03em]">{s.name}</h3>
                 <p className="text-[13px] text-foreground-muted">{s.tagline}</p>
                 <div className="mt-3 flex items-center gap-3">
@@ -826,7 +826,7 @@ function ItemSheet(props: {
           )}
         </div>
         <div className="px-6 pb-6 pt-5">
-          <p className="flex flex-wrap items-center gap-2 text-[12px] font-bold uppercase tracking-[0.08em]">
+          <p className="flex flex-wrap items-center gap-2 text-[12px] font-bold">
             <span className={cn("rounded-full px-2.5 py-0.5 text-white", rarityClass(i))} style={{ background: "var(--rar)" }}>{rarityName(i)}</span>
             <span className="text-foreground-muted">{KINDS.find((k) => k.kinds.includes(i.kind))?.label.replace(/s$/, "") ?? i.kind}</span>
             {i.drop && <span className="text-rose-500">Limited drop</span>}
