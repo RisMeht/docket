@@ -81,6 +81,7 @@ const KINDS: { id: string; label: string; hint: string; kinds: ShopItem["kind"][
   { id: "pet", label: "Companions", hint: "A pet that grows as you finish work and sits next to your name.", kinds: ["pet"] },
   { id: "useful", label: "Useful", hint: "Streak freezes, perks and boosts. The only things here that do more than look nice.", kinds: ["freeze", "perk", "boost", "mystery"] },
 ];
+const KIND_NAMES: Record<ShopItem["kind"], string> = { icon: "Icons", frame: "Frames", banner: "Banners", namestyle: "Name styles", title: "Titles", flame: "Streak flames", effect: "Effects", sound: "Sounds", theme: "Themes", glow: "Glows", pet: "Companions", freeze: "Freezes", perk: "Perks", boost: "Boosts", mystery: "Mystery box" };
 const SORTS = { featured: "Featured", rarity: "Rarest first", low: "Price: low to high", high: "Price: high to low" } as const;
 
 /** One clock for every countdown on the page. */
@@ -93,7 +94,8 @@ function useNow(every = 30_000) {
   return now;
 }
 
-export function Shop({ r, initials, view, mine }: { r: R; initials: string; view: "featured" | "browse" | "sets" | "mine"; mine?: React.ReactNode }) {
+export type ShopView = "featured" | "browse" | "sets" | "mine" | "profile" | "celebrate" | "background" | "pet" | "useful";
+export function Shop({ r, initials, view, mine }: { r: R; initials: string; view: ShopView; mine?: React.ReactNode }) {
   const router = useRouter();
   const { scene, setScene, theme } = useTheme();
   const { data: me } = useMe();
@@ -183,7 +185,7 @@ export function Shop({ r, initials, view, mine }: { r: R; initials: string; view
         </button>
       )}
       {view === "mine" && mine}
-      {view === "browse" && <Browse listed={listed} tile={tileProps} price={price} open={open} soldOut={soldOut} owns={owns} balance={r.balance} level={level} />}
+      {(view === "browse" || KINDS.some((k) => k.id === view)) && <Browse key={view} group={view === "browse" ? undefined : view} listed={listed} tile={tileProps} price={price} open={open} soldOut={soldOut} owns={owns} balance={r.balance} level={level} />}
       {view === "sets" && (
         <SetsView
           r={r}
@@ -566,12 +568,15 @@ export function Collectors({ market, limit = 5 }: { market: Market; limit?: numb
 
 /* ------------------------------------------------------------ Browse */
 
-function Browse({ listed, tile, price, open, soldOut, owns, balance, level }: { listed: (i: ShopItem) => boolean; tile: TileCtx; price: (i: ShopItem) => number; open: TileCtx["open"]; soldOut: TileCtx["soldOut"]; owns: TileCtx["owns"]; balance: number; level: number }) {
-  const [kind, setKind] = useState("all");
+/** A shop category page (`group`), or everything with category chips. */
+function Browse({ group, listed, tile, price, open, soldOut, owns, balance, level }: { group?: string; listed: (i: ShopItem) => boolean; tile: TileCtx; price: (i: ShopItem) => number; open: TileCtx["open"]; soldOut: TileCtx["soldOut"]; owns: TileCtx["owns"]; balance: number; level: number }) {
+  const [picked, setKind] = useState("all");
+  const kind = group ?? picked;
   const [sort, setSort] = useState<keyof typeof SORTS>("featured");
   const [show, setShow] = useState<"all" | "afford" | "owned" | "missing">("all");
   const [q, setQ] = useState("");
-  const kinds = KINDS.find((k) => k.id === kind)!.kinds;
+  const [one, setOne] = useState<ShopItem["kind"] | null>(null);
+  const kinds = one ? [one] : KINDS.find((k) => k.id === kind)!.kinds;
   const rank = (i: ShopItem) => (i.rarity ? RARITIES.indexOf(i.rarity) : rarityOf(i) === "guide" ? 2 : rarityOf(i) === "gift" ? 3 : 0);
   const items = SHOP.filter(listed)
     .filter((i) => !kinds.length || kinds.includes(i.kind))
@@ -596,12 +601,16 @@ function Browse({ listed, tile, price, open, soldOut, owns, balance, level }: { 
           <select value={sort} onChange={(e) => setSort(e.target.value as keyof typeof SORTS)} aria-label="Sort" className="glass-field min-h-11 rounded-full px-3.5 text-[14px] font-semibold text-foreground">
             {Object.entries(SORTS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
-          <SlidingSegment value={show} onChange={setShow} options={[{ value: "all", label: "All" }, { value: "afford", label: "Can buy now" }, { value: "missing", label: "Don't own" }, { value: "owned", label: "Owned" }]} />
+          <SlidingSegment value={show} onChange={setShow} className="max-sm:w-full" fill={false} options={[{ value: "all", label: "All" }, { value: "afford", label: "Can buy" }, { value: "missing", label: "New to me" }, { value: "owned", label: "Owned" }]} />
         </div>
         <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none]">
-          {KINDS.map((k) => (
-            <button key={k.id} onClick={() => setKind(k.id)} aria-pressed={kind === k.id} className={cn("flex min-h-9 shrink-0 items-center rounded-full px-3.5 text-[13px] font-semibold", kind === k.id ? "bg-accent-soft text-accent" : "hover-surface text-foreground-muted hover:text-foreground")}>{k.label}</button>
-          ))}
+          {group
+            ? [null, ...KINDS.find((k) => k.id === group)!.kinds].map((k) => (
+                <button key={k ?? "all"} onClick={() => setOne(k)} aria-pressed={one === k} className={cn("flex min-h-9 shrink-0 items-center rounded-full px-3.5 text-[13px] font-semibold", one === k ? "bg-accent-soft text-accent" : "hover-surface text-foreground-muted hover:text-foreground")}>{k ? KIND_NAMES[k] : "All"}</button>
+              ))
+            : KINDS.map((k) => (
+                <button key={k.id} onClick={() => setKind(k.id)} aria-pressed={kind === k.id} className={cn("flex min-h-9 shrink-0 items-center rounded-full px-3.5 text-[13px] font-semibold", kind === k.id ? "bg-accent-soft text-accent" : "hover-surface text-foreground-muted hover:text-foreground")}>{k.label}</button>
+              ))}
         </div>
         {KINDS.find((k) => k.id === kind)!.hint && <p className="px-2 pb-0.5 text-[13px] leading-snug text-foreground-muted">{KINDS.find((k) => k.id === kind)!.hint}</p>}
         <p className="px-2 pb-0.5 text-[13px] text-foreground-muted">

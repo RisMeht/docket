@@ -6,16 +6,15 @@ import { DateTime } from "luxon";
 import { useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import { ContentTransition } from "@/components/motion/content-transition";
-import { SlidingPill } from "@/components/motion/sliding-pill";
-import { Check, ArrowRight, Gift, HelpCircle, Settings, ShoppingBag, TrendingUp, Star, Users } from "@/components/icons";
+import { Check, ArrowLeft, ArrowRight, Crown, Gift, Heart, HelpCircle, History as HistoryIcon, Layers, Palette, Settings, ShieldCheck, ShoppingBag, Sparkles, TrendingUp, Star, UserPlus, Users, Zap } from "@/components/icons";
 import { LoadError } from "@/components/load-error";
 import { LeagueTab } from "@/components/rewards/league-tab";
 import { FriendsTab } from "@/components/rewards/friends-tab";
-import { Advent, HolidayHero, WinterMarket } from "@/components/rewards/holiday-tab";
+import { Advent, Cane, HolidayHero, WinterMarket } from "@/components/rewards/holiday-tab";
 import { GuideHub } from "@/components/rewards/guide-hub";
 import { RewardsSettings } from "@/components/rewards/settings-panel";
 import { RewardsSummary } from "@/components/rewards/summary";
-import { Shop } from "@/components/rewards/shop";
+import { Shop, type ShopView } from "@/components/rewards/shop";
 import { PassTab } from "@/components/rewards/pass-tab";
 import { Collection } from "@/components/rewards/collection";
 import { PageHeading } from "@/components/page-heading";
@@ -31,19 +30,60 @@ import { useTurnOffRewards } from "@/lib/use-turn-off-rewards";
 import { type BadgeStatus } from "@/lib/rewards/engine";
 import { cn } from "@/lib/utils";
 
-type Tab = "overview" | "advent" | "market" | "guide" | "badges" | "pass" | "history" | "shop" | "browse" | "sets" | "locker" | "invite" | "league" | "refer";
-/** Four places, each with a few views underneath. Old links (?tab=badges,
- * locker, league, invite, ...) still land on the right view. */
-type Group = "overview" | "holiday" | "progress" | "shop" | "friends";
-const GROUPS: { value: Group; label: string; icon: typeof Star; blurb: string; views?: { value: Tab; label: string }[] }[] = [
-  { value: "overview", label: "Home", icon: TrendingUp, blurb: "How today is going and what's next." },
-  { value: "holiday", label: "Holidays", icon: Gift, blurb: "Candy canes, the advent calendar and the Winter Market.", views: [{ value: "advent", label: "Advent" }, { value: "market", label: "Winter Market" }] },
-  { value: "progress", label: "Progress", icon: Star, blurb: "Awards you earn and this season's pass.", views: [{ value: "badges", label: "Awards" }, { value: "pass", label: "Pass" }, { value: "history", label: "History" }] },
-  { value: "shop", label: "Shop", icon: ShoppingBag, blurb: "Spend gems on how Docket looks.", views: [{ value: "shop", label: "Featured" }, { value: "browse", label: "Browse" }, { value: "sets", label: "Sets" }, { value: "locker", label: "Yours" }] },
-  { value: "friends", label: "Friends", icon: Users, blurb: "Buddy streaks and the weekly League.", views: [{ value: "invite", label: "Friends" }, { value: "league", label: "League" }, { value: "refer", label: "Invite" }] },
+type Tab = "overview" | "advent" | "market" | "guide" | "badges" | "pass" | "history" | "shop" | "browse" | "sets" | "locker" | "invite" | "league" | "refer" | "profile" | "celebrate" | "background" | "pet" | "useful";
+
+/**
+ * Every place in Rewards, in one list: a sidebar on wide screens, tiles on
+ * Home on phones. Nothing hides two levels deep (the old tab + sub-tab).
+ * Shop categories are pages of their own, like the App Store's sidebar.
+ */
+type Page = { tab: Tab; label: string; icon: typeof Star; blurb: string };
+type NavSection = { title: string | null; pages: Page[]; seasonal?: boolean };
+const NAV: NavSection[] = [
+  { title: null, pages: [{ tab: "overview", label: "Home", icon: TrendingUp, blurb: "How today is going and what's next." }] },
+  {
+    title: "Holidays",
+    seasonal: true,
+    pages: [
+      { tab: "advent", label: "Advent calendar", icon: Gift, blurb: "A door a day until the 24th." },
+      { tab: "market", label: "Winter Market", icon: Sparkles, blurb: "Holiday pieces for candy canes." },
+    ],
+  },
+  {
+    title: "Shop",
+    pages: [
+      { tab: "shop", label: "Featured", icon: ShoppingBag, blurb: "The drop, deals and what's new this week." },
+      { tab: "profile", label: "Your profile", icon: Crown, blurb: "Icons, frames, banners, name styles, titles and flames." },
+      { tab: "celebrate", label: "Celebrations", icon: Zap, blurb: "Effects and sounds for when you check something off." },
+      { tab: "background", label: "Backgrounds", icon: Palette, blurb: "Theme scenes and glows behind everything." },
+      { tab: "pet", label: "Companions", icon: Heart, blurb: "A pet that grows as you finish work." },
+      { tab: "useful", label: "Useful", icon: ShieldCheck, blurb: "Streak freezes, perks and boosts." },
+      { tab: "sets", label: "Sets", icon: Layers, blurb: "Matching looks. Finish one for a free title." },
+    ],
+  },
+  {
+    title: "You",
+    pages: [
+      { tab: "locker", label: "Your collection", icon: Gift, blurb: "Everything you own. Tap to wear it." },
+      { tab: "badges", label: "Awards", icon: Star, blurb: "Earn them by getting work done." },
+      { tab: "pass", label: "Docket Pass", icon: Sparkles, blurb: "This season's track of rewards." },
+      { tab: "history", label: "XP history", icon: HistoryIcon, blurb: "Every bit of XP and where it came from." },
+    ],
+  },
+  {
+    title: "Together",
+    pages: [
+      { tab: "invite", label: "Friends", icon: Users, blurb: "Buddy streaks and cheering each other on." },
+      { tab: "league", label: "League", icon: ShieldCheck, blurb: "A friendly weekly ranking. Only real work counts." },
+      { tab: "refer", label: "Invite friends", icon: UserPlus, blurb: "You both get gems when they join." },
+      { tab: "guide", label: "Docket Guides", icon: Star, blurb: "Help other students and get perks." },
+    ],
+  },
 ];
-const GROUP_OF: Record<Tab, Group> = { overview: "overview", advent: "holiday", market: "holiday", guide: "overview", badges: "progress", pass: "progress", history: "progress", shop: "shop", browse: "shop", sets: "shop", locker: "shop", invite: "friends", league: "friends", refer: "friends" };
-const TABS = Object.keys(GROUP_OF) as Tab[];
+const ALL_PAGES = NAV.flatMap((s) => s.pages);
+const TABS = [...ALL_PAGES.map((p) => p.tab), "browse"] as Tab[];
+const SHOP_TABS = new Set<Tab>(["shop", "browse", "sets", "locker", "profile", "celebrate", "background", "pet", "useful"]);
+const shopView = (t: Tab): ShopView => (t === "shop" ? "featured" : t === "locker" ? "mine" : (t as ShopView));
 type R = ReturnType<typeof useRewards>;
 const EASE = CALM_EASE;
 const SPRING = { ...CALM_TRANSITION } as const;
@@ -53,7 +93,7 @@ function Rewards() {
   const { data: me } = useMe();
   const params = useSearchParams();
   const asked = params.get("tab");
-  const tab: Tab = TABS.includes(asked as Tab) ? asked as Tab : asked === "overview" ? "overview" : "overview";
+  const wanted: Tab = TABS.includes(asked as Tab) ? (asked as Tab) : "overview";
   const setTab = (value: Tab) => {
     window.history.pushState(null, "", value === "overview" ? "/rewards" : `/rewards?tab=${value}`);
     // Jump (not glide) back up only if you'd scrolled away: a smooth scroll
@@ -63,21 +103,18 @@ function Rewards() {
   };
   const [prefsOpen, setPrefsOpen] = useState(false);
   const turnOff = useTurnOffRewards();
-  // The Holidays tab only exists while the season is on.
-  const groups = GROUPS.filter((g) => g.value !== "holiday" || !!r.holiday);
-  const section = !r.holiday && GROUP_OF[tab] === "holiday" ? "overview" : GROUP_OF[tab];
-  const group = groups.find((g) => g.value === section) ?? groups[0];
-  // Keep the open tab in view when the bar scrolls (phones, narrow windows).
-  const navRef = useRef<HTMLElement>(null);
+  // Holiday pages only exist while the season is on.
+  const nav = NAV.filter((sec) => !sec.seasonal || !!r.holiday);
+  const tab: Tab = !r.holiday && (wanted === "advent" || wanted === "market") ? "overview" : wanted;
+  const page = ALL_PAGES.find((p) => p.tab === tab) ?? (tab === "browse" ? { tab, label: "Browse all", icon: ShoppingBag, blurb: "Every piece in the shop." } : ALL_PAGES[0]);
+  const section = nav.find((sec) => sec.pages.some((p) => p.tab === tab)) ?? null;
+  const initials = (me?.user?.name ?? "?").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("");
+  const chipsRef = useRef<HTMLDivElement>(null);
   const ready = Boolean(r.progress && r.state);
   useEffect(() => {
-    const nav = navRef.current;
-    const el = nav?.querySelector<HTMLElement>("[aria-current='page']");
-    if (!nav || !el || nav.scrollWidth <= nav.clientWidth) return;
-    const left = el.offsetLeft - nav.clientWidth / 2 + el.offsetWidth / 2;
-    nav.scrollTo({ left, behavior: "smooth" });
-  }, [section, ready]);
-  const initials = (me?.user?.name ?? "?").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("");
+    const el = chipsRef.current?.querySelector<HTMLElement>("[aria-current='page']");
+    el?.scrollIntoView({ block: "nearest", inline: "center" });
+  }, [tab, ready]);
 
   if (r.error && !r.state) return <div className="px-4 py-6"><LoadError title="Rewards" retry={r.retry} /></div>;
 
@@ -102,90 +139,154 @@ function Rewards() {
   }
   if (!r.progress || !r.state) {
     return (
-      <div className="mx-auto flex w-full max-w-[1080px] flex-col gap-4 px-4 pt-5 md:px-8 md:pt-7">
-        <div className="h-40 animate-pulse rounded-[26px] bg-overlay-hover" />
-        <div className="h-72 animate-pulse rounded-[26px] bg-overlay-hover" />
+      <div className="mx-auto flex w-full max-w-[1240px] gap-5 px-4 pt-5 md:px-8 md:pt-7">
+        <div className="hidden h-[560px] w-[232px] shrink-0 animate-pulse rounded-[26px] bg-overlay-hover lg:block" />
+        <div className="flex min-w-0 flex-1 flex-col gap-4">
+          <div className="h-40 animate-pulse rounded-[26px] bg-overlay-hover" />
+          <div className="h-72 animate-pulse rounded-[26px] bg-overlay-hover" />
+        </div>
       </div>
     );
   }
 
-  return (
-    <div className="mx-auto flex w-full max-w-[1080px] flex-col gap-4 px-4 pb-16 pt-5 md:px-8 md:pt-7">
-      {/* One glass header holds everything you move with: where you are,
-          the four places, and the views inside the one you're in. Nothing
-          to find floating on the background. */}
-      <header className="reward-glass overflow-hidden rounded-[26px]">
-        <div className="flex items-center gap-3 px-4 pb-2 pt-4 sm:px-5">
-          <div className="min-w-0 flex-1">
-            <h1 className="text-[24px] font-bold leading-tight tracking-[-0.035em] text-foreground sm:text-[28px]">Rewards</h1>
-            <p className="text-[14px] leading-snug text-foreground-muted">{tab === "guide" ? "Docket Guides help other students and get perks." : group.blurb}</p>
-          </div>
-          <div className="flex shrink-0 items-center gap-1.5">
-            <button type="button" onClick={() => setTab("shop")} aria-label={`${r.balance} gems. Open the Shop`} className="hover-surface flex min-h-10 items-center gap-1.5 rounded-full bg-accent-soft px-3">
-              <Gem className="size-[18px]" />
-              <span className="text-[16px] font-semibold tabular-nums text-foreground"><AnimatedNumber value={r.balance} /></span>
-            </button>
-            <button type="button" onClick={() => setPrefsOpen(true)} aria-label="Rewards settings" title="Rewards settings" className="hover-surface flex size-10 items-center justify-center rounded-full text-foreground-muted hover:text-foreground"><Settings className="size-[18px]" /></button>
-          </div>
-        </div>
-        <nav ref={navRef} aria-label="Rewards sections" className="rewards-navigation pill-host flex gap-1 overflow-x-auto overscroll-x-contain px-2 pb-2 pt-1 [scrollbar-width:none]">
-          <SlidingPill watch={section} className="rounded-[14px]" />
-          {groups.map(({ value, label, icon: Icon, views }) => {
-            const on = section === value;
-            return <button key={value} type="button" onClick={() => setTab(views?.[0].value ?? "overview")} aria-current={on ? "page" : undefined} className={cn("nav-row flex min-h-11 flex-1 shrink-0 items-center justify-center gap-2 rounded-[14px] px-2 text-[14px] font-semibold whitespace-nowrap sm:px-3", on ? "text-foreground" : "text-foreground-muted hover:text-foreground")}>
-              <Icon className={cn("size-[17px] shrink-0 max-sm:hidden", on && "text-accent")} weight={on ? "bold" : "linear"} />
-              <span>{label}</span>
-            </button>;
-          })}
-        </nav>
-        {group.views && (
-          <div className="border-t border-[var(--hairline)] px-3 py-2.5">
-            <SlidingSegment value={tab} onChange={setTab} options={group.views} />
-          </div>
-        )}
-        {tab === "guide" && (
-          <div className="border-t border-[var(--hairline)] px-3 py-2.5">
-            <button type="button" onClick={() => setTab("overview")} className="flex h-8 items-center gap-1 rounded-full pl-2 pr-3 text-[14px] font-semibold text-accent hover:bg-overlay-hover">
-              <ArrowRight className="size-4 rotate-180" /> Home
-            </button>
-          </div>
-        )}
-      </header>
-      <Dialog open={prefsOpen} onOpenChange={setPrefsOpen}>
-        <DialogContent className="max-w-md">
-          <DialogTitle>Rewards settings</DialogTitle>
-          <DialogDescription>Rewards are optional. Turn them off and Docket is just your planner.</DialogDescription>
-          <button onClick={() => { setPrefsOpen(false); turnOff(); }} className="mt-3 flex w-full items-center justify-between gap-3 rounded-[16px] bg-overlay-hover p-3.5 text-left hover:bg-overlay-hover-strong">
-            <span>
-              <span className="block text-[15px] font-semibold text-foreground">Turn off Rewards</span>
-              <span className="block text-[13px] text-foreground-muted">Hides XP, streaks, gems and the shop everywhere. Your progress is kept.</span>
-            </span>
-            <ArrowRight className="size-4 shrink-0 text-foreground-muted" />
-          </button>
-          <div className="mt-1">
-            <RewardsSettings hideMain />
-          </div>
-          <button type="button" onClick={() => { setPrefsOpen(false); openUi("rewards-tour"); }} className="mt-1 flex h-10 items-center gap-1.5 self-start rounded-full px-2 text-[14px] font-semibold text-foreground-muted hover:text-foreground">
-            <HelpCircle className="size-4" /> How Rewards works
-          </button>
-        </DialogContent>
-      </Dialog>
+  const wallet = (compact = false) => (
+    <div className={cn("flex items-center gap-1.5", compact ? "" : "flex-wrap")}>
+      <button type="button" onClick={() => setTab("shop")} aria-label={`${r.balance} gems. Open the Shop`} className="hover-surface flex h-9 items-center gap-1.5 rounded-full bg-accent-soft px-3">
+        <Gem className="size-4" />
+        <span className="text-[15px] font-semibold tabular-nums text-foreground"><AnimatedNumber value={r.balance} /></span>
+      </button>
+      {r.holiday && (
+        <button type="button" onClick={() => setTab("market")} aria-label={`${r.holiday.balance} candy canes. Open the Winter Market`} className="hover-surface flex h-9 items-center gap-1.5 rounded-full bg-rose-500/12 px-3">
+          <Cane className="size-4" />
+          <span className="text-[15px] font-semibold tabular-nums text-foreground">{r.holiday.balance}</span>
+        </button>
+      )}
+    </div>
+  );
 
-      {/* Each card rises in on its own (ContentTransition). A fading wrapper
-          switched off every card's blur until the fade ended, which showed
-          as glass "loading in" on each tab switch. */}
-      <ContentTransition key={tab} id={tab} className="flex flex-col gap-4">
-          {section === "holiday" && r.holiday && <HolidayHero r={r} initials={initials} />}
-          {section === "holiday" && r.holiday && tab === "advent" && <Advent r={r} />}
-          {section === "holiday" && r.holiday && tab === "market" && <WinterMarket r={r} initials={initials} />}
-          {section === "overview" && tab !== "guide" && <RewardsSummary r={r} initials={initials} go={setTab} openPrefs={() => setPrefsOpen(true)} turnOff={turnOff} />}
+  return (
+    <div className="mx-auto w-full max-w-[1240px] px-4 pb-16 pt-5 md:px-8 md:pt-7 lg:grid lg:grid-cols-[232px_minmax(0,1fr)] lg:items-start lg:gap-5">
+      {/* The sidebar: every page, one click away. */}
+      <aside className="reward-glass sticky top-4 hidden max-h-[calc(100dvh-7rem)] flex-col overflow-hidden rounded-[26px] lg:flex">
+        <div className="flex items-center justify-between gap-2 px-4 pb-2 pt-4">
+          <h1 className="text-[22px] font-bold tracking-[-0.035em] text-foreground">Rewards</h1>
+          <button type="button" onClick={() => setPrefsOpen(true)} aria-label="Rewards settings" title="Rewards settings" className="hover-surface flex size-9 items-center justify-center rounded-full text-foreground-muted hover:text-foreground"><Settings className="size-[18px]" /></button>
+        </div>
+        <div className="px-3 pb-2">{wallet()}</div>
+        <nav aria-label="Rewards" className="flex-1 overflow-y-auto px-2 pb-3 [scrollbar-width:thin]">
+          {nav.map((sec) => (
+            <div key={sec.title ?? "home"} className="mt-2 first:mt-0">
+              {sec.title && <p className={cn("px-2.5 pb-1 pt-2 text-[12px] font-semibold", sec.seasonal ? "text-rose-600 dark:text-rose-300" : "text-foreground-subtle")}>{sec.title}</p>}
+              <ul className="flex flex-col gap-0.5">
+                {sec.pages.map(({ tab: t, label, icon: Icon }) => {
+                  const on = tab === t || (t === "shop" && tab === "browse");
+                  const badge = t === "advent" ? r.holiday?.doors.filter((d) => d.state === "ready").length : 0;
+                  return (
+                    <li key={t}>
+                      <button type="button" onClick={() => setTab(t)} aria-current={on ? "page" : undefined} className={cn("flex h-9 w-full items-center gap-2.5 rounded-[12px] px-2.5 text-left text-[14px] font-medium transition-colors", on ? "bg-accent-soft font-semibold text-foreground" : "text-foreground-muted hover:bg-overlay-hover hover:text-foreground")}>
+                        <Icon className={cn("size-[17px] shrink-0", on && "text-accent")} weight={on ? "bold" : "linear"} />
+                        <span className="min-w-0 flex-1 truncate">{label}</span>
+                        {!!badge && <span className="grid min-w-5 place-items-center rounded-full bg-rose-500 px-1 text-[11px] font-bold text-white">{badge}</span>}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+        </nav>
+      </aside>
+
+      <div className="flex min-w-0 flex-col gap-4">
+        {/* Page header. Phones get a back arrow and the pages next to this
+            one; wide screens have the sidebar. */}
+        <header className="reward-glass overflow-hidden rounded-[24px]">
+          <div className="flex items-center gap-3 px-4 py-3.5 sm:px-5">
+            {tab !== "overview" && (
+              <button type="button" onClick={() => setTab("overview")} aria-label="Back to Rewards home" className="hover-surface -ml-1 flex size-9 shrink-0 items-center justify-center rounded-full text-foreground lg:hidden"><ArrowLeft className="size-5" /></button>
+            )}
+            <div className="min-w-0 flex-1">
+              <h2 className="truncate text-[22px] font-bold leading-tight tracking-[-0.03em] text-foreground sm:text-[26px]">{tab === "overview" ? <><span className="lg:hidden">Rewards</span><span className="max-lg:hidden">Home</span></> : page.label}</h2>
+              <p className="truncate text-[14px] text-foreground-muted">{page.blurb}</p>
+            </div>
+            <div className="shrink-0 max-sm:hidden lg:hidden">{wallet(true)}</div>
+            <button type="button" onClick={() => setPrefsOpen(true)} aria-label="Rewards settings" className="hover-surface flex size-9 shrink-0 items-center justify-center rounded-full text-foreground-muted hover:text-foreground lg:hidden"><Settings className="size-[18px]" /></button>
+          </div>
+          <div className="border-t border-[var(--hairline)] px-4 py-2 sm:hidden">{wallet(true)}</div>
+          {section && section.title && section.pages.length > 1 && (
+            <div ref={chipsRef} className="flex gap-1.5 overflow-x-auto border-t border-[var(--hairline)] px-3 py-2 [scrollbar-width:none] lg:hidden">
+              {section.pages.map((p) => (
+                <button key={p.tab} type="button" onClick={() => setTab(p.tab)} aria-current={tab === p.tab ? "page" : undefined} className={cn("flex h-8 shrink-0 items-center rounded-full px-3 text-[13px] font-semibold", tab === p.tab ? "bg-accent-soft text-accent" : "text-foreground-muted hover:bg-overlay-hover hover:text-foreground")}>{p.label}</button>
+              ))}
+            </div>
+          )}
+        </header>
+
+        <Dialog open={prefsOpen} onOpenChange={setPrefsOpen}>
+          <DialogContent className="max-w-md">
+            <DialogTitle>Rewards settings</DialogTitle>
+            <DialogDescription>Rewards are optional. Turn them off and Docket is just your planner.</DialogDescription>
+            <button onClick={() => { setPrefsOpen(false); turnOff(); }} className="mt-3 flex w-full items-center justify-between gap-3 rounded-[16px] bg-overlay-hover p-3.5 text-left hover:bg-overlay-hover-strong">
+              <span>
+                <span className="block text-[15px] font-semibold text-foreground">Turn off Rewards</span>
+                <span className="block text-[13px] text-foreground-muted">Hides XP, streaks, gems and the shop everywhere. Your progress is kept.</span>
+              </span>
+              <ArrowRight className="size-4 shrink-0 text-foreground-muted" />
+            </button>
+            <div className="mt-1">
+              <RewardsSettings hideMain />
+            </div>
+            <button type="button" onClick={() => { setPrefsOpen(false); openUi("rewards-tour"); }} className="mt-1 flex h-10 items-center gap-1.5 self-start rounded-full px-2 text-[14px] font-semibold text-foreground-muted hover:text-foreground">
+              <HelpCircle className="size-4" /> How Rewards works
+            </button>
+          </DialogContent>
+        </Dialog>
+
+        {/* Each card rises in on its own (ContentTransition). A fading wrapper
+            switched off every card's blur until the fade ended, which showed
+            as glass "loading in" on each tab switch. */}
+        <ContentTransition key={tab} id={tab} className="flex flex-col gap-4">
+          {tab === "overview" && <RewardsSummary r={r} initials={initials} go={setTab} openPrefs={() => setPrefsOpen(true)} turnOff={turnOff} />}
+          {tab === "overview" && <RewardsMap nav={nav} go={setTab} r={r} />}
+          {(tab === "advent" || tab === "market") && r.holiday && <HolidayHero r={r} initials={initials} />}
+          {tab === "advent" && r.holiday && <Advent r={r} />}
+          {tab === "market" && r.holiday && <WinterMarket r={r} initials={initials} />}
           {tab === "badges" && <Badges r={r} />}
           {tab === "pass" && <PassTab r={r} initials={initials} />}
           {tab === "history" && <History r={r} />}
-          {section === "shop" && <Shop r={r} initials={initials} view={tab === "browse" ? "browse" : tab === "sets" ? "sets" : tab === "locker" ? "mine" : "featured"} mine={<Collection r={r} initials={initials} name={me?.user?.name ?? ""} goShop={() => setTab("browse")} />} />}
-          {section === "friends" && <FriendsTab view={tab === "league" ? "league" : tab === "refer" ? "invite" : "friends"} league={<LeagueTab />} onInvite={() => setTab("refer")} />}
+          {SHOP_TABS.has(tab) && <Shop r={r} initials={initials} view={shopView(tab)} mine={<Collection r={r} initials={initials} name={me?.user?.name ?? ""} goShop={() => setTab("shop")} />} />}
+          {(tab === "invite" || tab === "league" || tab === "refer") && <FriendsTab view={tab === "league" ? "league" : tab === "refer" ? "invite" : "friends"} league={<LeagueTab />} onInvite={() => setTab("refer")} />}
           {tab === "guide" && <GuideHub embedded />}
-      </ContentTransition>
+        </ContentTransition>
+      </div>
+    </div>
+  );
+}
+
+/** Phones: every Rewards page as a tile, grouped, right on Home. */
+function RewardsMap({ nav, go, r }: { nav: NavSection[]; go: (t: Tab) => void; r: R }) {
+  return (
+    <div className="flex flex-col gap-4 lg:hidden">
+      {nav.filter((s) => s.title).map((sec) => (
+        <section key={sec.title} className="reward-glass rounded-[24px] p-3">
+          <h2 className={cn("px-1.5 pb-2 pt-1 text-[15px] font-semibold", sec.seasonal ? "text-rose-600 dark:text-rose-300" : "text-foreground")}>{sec.title}</h2>
+          <ul className="grid grid-cols-2 gap-2">
+            {sec.pages.map(({ tab, label, icon: Icon, blurb }) => {
+              const badge = tab === "advent" ? r.holiday?.doors.filter((d) => d.state === "ready").length : 0;
+              return (
+                <li key={tab}>
+                  <button type="button" onClick={() => go(tab)} className="hover-surface relative flex h-full w-full flex-col gap-1.5 rounded-[18px] bg-overlay-hover p-3 text-left">
+                    <Icon className={cn("size-5", sec.seasonal ? "text-rose-500" : "text-accent")} weight="bold" />
+                    <span className="text-[14px] font-semibold leading-tight text-foreground">{label}</span>
+                    <span className="line-clamp-2 text-[12px] leading-snug text-foreground-muted">{blurb}</span>
+                    {!!badge && <span className="absolute right-2.5 top-2.5 grid min-w-5 place-items-center rounded-full bg-rose-500 px-1 text-[11px] font-bold text-white">{badge}</span>}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
     </div>
   );
 }
