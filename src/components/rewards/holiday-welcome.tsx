@@ -1,5 +1,6 @@
 "use client";
 
+import { usePromptTurn } from "@/lib/prompt-queue";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -14,6 +15,7 @@ export function HolidayWelcome() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const on = r.enabled && !!r.holiday && !r.holiday.over;
+  const turn = usePromptTurn("holiday-welcome", on && open, "nice");
   useEffect(() => {
     if (!on) return;
     let seen = true;
@@ -32,7 +34,7 @@ export function HolidayWelcome() {
   };
   if (!on) return null;
   return (
-    <Dialog open={open} onOpenChange={(v) => !v && close()}>
+    <Dialog open={turn} onOpenChange={(v) => !v && close()}>
       <DialogContent className="max-w-md text-center">
         <div className="mx-auto flex -space-x-3 pt-2">
           {(["candycane", "gift", "snowman"] as const).map((a, i) => (

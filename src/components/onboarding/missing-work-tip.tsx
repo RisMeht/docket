@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { useAssignments } from "@/lib/hooks";
 import { needsCanvasSubmission } from "@/lib/status";
 import { useTour } from "@/components/onboarding/tour-context";
+import { usePromptTurn } from "@/lib/prompt-queue";
 
 const STORAGE_KEY = "docket-missing-tip-seen";
 const EASE = CALM_EASE;
@@ -35,6 +36,7 @@ export function MissingWorkTip() {
   const pathname = usePathname();
   const { assignments, mutate } = useAssignments();
   const [open, setOpen] = useState(false);
+  const turn = usePromptTurn("missing-tip", open, "nice");
   const [busy, setBusy] = useState(false);
   const [doneCount, setDoneCount] = useState<number | null>(null);
 
@@ -90,7 +92,7 @@ export function MissingWorkTip() {
   }
 
   return (
-    <Dialog open={open} onOpenChange={(v) => !v && !busy && close()}>
+    <Dialog open={turn} onOpenChange={(v) => !v && !busy && close()}>
       <DialogContent className="max-w-md">
         <AnimatePresence mode="popLayout" initial={false}>
           {doneCount === null ? (

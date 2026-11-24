@@ -11,6 +11,7 @@ import { CanvasConnectFields } from "@/components/canvas/canvas-connect-fields";
 import { useMe } from "@/lib/hooks";
 import { canvasTokenDead } from "@/lib/canvas-auth-error";
 import { cn } from "@/lib/utils";
+import { usePromptTurn } from "@/lib/prompt-queue";
 
 const SEEN = "docket-canvas-alert-seen";
 
@@ -30,6 +31,9 @@ export function CanvasTokenBar() {
   const stale = !dead && !failing && !!c?.lastSyncedAt && DateTime.fromISO(c.lastSyncedAt) < DateTime.now().minus({ hours: 24 });
   const [retrying, setRetrying] = useState(false);
   const [fixOpen, setFixOpen] = useState(false);
+  // Opened by itself (once a visit) it waits its turn behind other windows;
+  // Fix now opens it straight away.
+  const [auto, setAuto] = useState(false);
   const inSettings = path.startsWith("/settings");
   const show = !!c && !inSettings && (dead || failing || stale);
 
@@ -41,12 +45,13 @@ export function CanvasTokenBar() {
       seen = sessionStorage.getItem(SEEN) === "1";
     } catch {}
     if (seen) return;
-    const t = setTimeout(() => setFixOpen(true), 600);
+    const t = setTimeout(() => setAuto(true), 600);
     return () => clearTimeout(t);
   }, [dead, failing, inSettings]);
   const closeFix = (v: boolean) => {
     setFixOpen(v);
     if (!v) {
+      setAuto(false);
       try {
         sessionStorage.setItem(SEEN, "1");
       } catch {}
@@ -65,6 +70,7 @@ export function CanvasTokenBar() {
     }
   }
 
+  const autoTurn = usePromptTurn("canvas-fix", auto && show, "urgent");
   if (!show || !c) return null;
   const since = c.lastSyncedAt ? DateTime.fromISO(c.lastSyncedAt).toRelative() : null;
   const title = dead ? "Canvas stopped syncing" : failing ? "Canvas sync is failing" : `Canvas hasn't synced since ${since}`;
@@ -99,7 +105,7 @@ export function CanvasTokenBar() {
           </div>
         </div>
       </div>
-      <CanvasFixDialog open={fixOpen} onOpenChange={closeFix} baseUrl={c.baseUrl} dead={dead} />
+      <CanvasFixDialog open={fixOpen || autoTurn} onOpenChange={closeFix} baseUrl={c.baseUrl} dead={dead} />
     </>
   );
 }
