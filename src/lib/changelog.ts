@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "2.3.0";
+export const VERSION = "2.5.0";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,41 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "2.5.0",
+    date: "2026-11-24",
+    title: "Happy holidays",
+    summary: "Candy canes, an advent calendar, a winter theme, and new ways to plan the busy weeks before break.",
+    highlights: [
+      { icon: "sparkles", title: "Holidays on Docket", text: "From Dec 1 to Jan 4, finishing work earns candy canes. Spend them in the Winter Market on holiday-only pieces. Any left over turn into gems." },
+      { icon: "calendar", title: "Your next two weeks", text: "See how heavy each day is on Today. Tap a heavy day and Docket moves work to lighter days before it's due." },
+      { icon: "target", title: "Study for a test", text: "Pick a test and Docket spreads short study sessions over the days before it, and reshuffles any you miss." },
+      { icon: "zap", title: "Got 20 minutes?", text: "Tell Docket how much time you have and it picks the most pressing things that fit." },
+    ],
+    items: [
+      "An advent calendar with a door a day until the 24th. Finish something that day to open it; weekend doors are free.",
+      "25 holiday pieces: candy cane, gingerbread and snow globe icons, tinsel and candy stripe frames, a peppermint flame, snowfall and gift effects, sleigh bells, string light banners, a penguin and a reindeer.",
+      "A new Winter village theme, in light and dark.",
+      "Let it snow: gentle snow over any theme, from the Holidays tab.",
+      "Invite a friend over the holidays: double gems, and a Gift box icon and 50 candy canes for you both.",
+      "Break mode: set your break and your streak holds, and due-soon and morning pings pause until you're back.",
+    ],
+  },
+  {
+    version: "2.4.0",
+    date: "2026-11-21",
+    title: "Friends and buddy streaks",
+    summary: "Add anyone already on Docket as a friend and keep a streak going together.",
+    highlights: [
+      { icon: "target", title: "Buddy streaks", text: "Finish something on the same days as a friend. You both earn gems at 3, 7, 14 and 30 days." },
+      { icon: "sparkles", title: "Find friends", text: "Search by name in Rewards, Friends, or send your invite link." },
+    ],
+    items: [
+      "Cheer a friend on once a day, and see who's having the best week.",
+      "Invite gems are the same everywhere you see them.",
+      "Effect previews in the Shop play when you open them.",
+    ],
+  },
   {
     version: "2.3.0",
     date: "2026-11-23",
