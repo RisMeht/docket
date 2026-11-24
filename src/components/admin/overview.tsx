@@ -214,7 +214,7 @@ type PulseRetention = { segments: { id: string; n: number }[]; people: { id: str
 
 /** The live feed (work and joins, not page opens) beside who's slipping. */
 function OwnerPulse({ go, openUser }: { go: (section: string) => void; openUser: (id: string) => void }) {
-  const { data: watch } = useSWR<PulseFeed>("/api/admin/watch?hours=24", fetcher, { refreshInterval: 30_000 });
+  const { data: watch } = useSWR<PulseFeed>("/api/admin/watch?hours=24", fetcher, { refreshInterval: 120_000 });
   const { data: ret } = useSWR<PulseRetention>("/api/admin/retention", fetcher, { refreshInterval: 5 * 60_000 });
   const events = (watch?.feed ?? []).filter((f) => f.kind !== "page").slice(0, 8);
   const slipping = (ret?.people ?? []).filter((p) => p.segment === "slipping" && p.prev7 > p.d7).sort((a, b) => b.prev7 - b.d7 - (a.prev7 - a.d7)).slice(0, 5);

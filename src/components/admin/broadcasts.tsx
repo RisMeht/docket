@@ -85,7 +85,7 @@ function startFor(preset: (typeof START_PRESETS)[number]["id"], custom: string):
 }
 
 export function BroadcastsSection({ preset }: { preset: string[] | null }) {
-  const { data, mutate } = useSWR<{ broadcasts: Row[] }>("/api/admin/broadcasts", fetcher, { refreshInterval: 60_000 });
+  const { data, mutate } = useSWR<{ broadcasts: Row[] }>("/api/admin/broadcasts", fetcher, { refreshInterval: 120_000 });
   const { data: counts } = useSWR<{ counts: Record<string, number> }>("/api/admin/broadcasts/audiences", fetcher, { revalidateOnFocus: false });
   const { data: a } = useAnalytics();
   const { data: me } = useMe();
@@ -546,7 +546,7 @@ type ReviewsData = { count: number; average: number | null; spread: number[]; re
 
 /** What students said when asked to rate Docket. */
 function ReviewsCard() {
-  const { data } = useSWR<ReviewsData>("/api/admin/reviews", fetcher, { refreshInterval: 60_000 });
+  const { data } = useSWR<ReviewsData>("/api/admin/reviews", fetcher, { refreshInterval: 120_000 });
   const [filter, setFilter] = useState<number | null>(null);
   if (!data || data.count === 0) return null;
   const list = data.reviews.filter((r) => filter == null || r.stars === filter);

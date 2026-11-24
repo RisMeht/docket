@@ -1,11 +1,14 @@
 import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { isCurrentUserAdmin } from "@/lib/admin";
+import { SwrProvider } from "@/components/swr-provider";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminLayout({ children }: { children: ReactNode }) {
   const isAdmin = await isCurrentUserAdmin();
   if (!isAdmin) redirect("/today");
-  return <div className="admin-root min-h-dvh bg-background">{children}</div>;
+  // SwrProvider: admin pages stop refreshing once nobody is using the tab,
+  // so a dashboard left open doesn't keep the database awake all day.
+  return <SwrProvider><div className="admin-root min-h-dvh bg-background">{children}</div></SwrProvider>;
 }

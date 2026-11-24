@@ -101,7 +101,7 @@ export function Shop({ r, initials, view, mine }: { r: R; initials: string; view
   const isGuide = !!me?.user?.isGuide;
   const tier = isGuide ? (me?.user?.guideTier ?? "guide") : null;
   const earlyHours = tier ? TIERS[tier].early : 0;
-  const { data: market, mutate: refreshMarket } = useSWR<Market>("/api/rewards/market", fetcher, { revalidateOnFocus: true, refreshInterval: 60_000 });
+  const { data: market, mutate: refreshMarket } = useSWR<Market>("/api/rewards/market", fetcher, { revalidateOnFocus: true, refreshInterval: 5 * 60_000 });
   const now = useNow();
   const today = DateTime.now().toISODate()!;
   const level = r.progress!.level;

@@ -21,7 +21,7 @@ type Config = { tiers: number[]; prizes: boolean };
 type Data = { config: Config; week: string | null; boards: Board[] };
 
 export function LeaguesSection({ openUser }: { openUser: (id: string) => void }) {
-  const { data, mutate } = useSWR<Data>("/api/admin/leagues", fetcher, { refreshInterval: 60_000 });
+  const { data, mutate } = useSWR<Data>("/api/admin/leagues", fetcher, { refreshInterval: 120_000 });
   const [tier, setTier] = useState<number | "all">("all");
   const [busy, setBusy] = useState<string | null>(null);
   if (!data) return <div className="h-96 animate-pulse rounded-[20px] bg-overlay-hover" />;

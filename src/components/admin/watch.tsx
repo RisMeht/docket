@@ -62,7 +62,7 @@ export function WatchSection({ openUser }: { openUser: (id: string) => void }) {
   const [who, setWho] = useState<string | null>(null);
   const [spying, setSpying] = useState<string | null>(null);
   // 15 seconds while you're watching; the global idle pause stops it when you walk away.
-  const { data } = useSWR<WatchData>(`/api/admin/watch?hours=${hours}`, fetcher, { refreshInterval: 15_000 });
+  const { data } = useSWR<WatchData>(`/api/admin/watch?hours=${hours}`, fetcher, { refreshInterval: 120_000 });
   const feed = (data?.feed ?? []).filter((f) => (IN_FILTER[filter] ? IN_FILTER[filter]!.includes(f.kind) : true) && (!who || f.userId === who));
   const people = data?.people ?? [];
 
@@ -165,7 +165,7 @@ export function WatchSection({ openUser }: { openUser: (id: string) => void }) {
 
 /** One student's day in numbers. No pages, assignments or grades. */
 function TodayPanel({ userId, onClose, openUser }: { userId: string; onClose: () => void; openUser: (id: string) => void }) {
-  const { data } = useSWR<Today>(`/api/admin/watch?u=${userId}`, fetcher, { refreshInterval: 30_000 });
+  const { data } = useSWR<Today>(`/api/admin/watch?u=${userId}`, fetcher, { refreshInterval: 120_000 });
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-black/30 backdrop-blur-[2px]" onClick={onClose}>
       <aside onClick={(e) => e.stopPropagation()} className="admin-rail flex h-full w-full max-w-[480px] flex-col overflow-y-auto border-l border-border bg-background p-5 shadow-2xl">

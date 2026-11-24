@@ -11,7 +11,7 @@ import { SiteSettingsTab } from "@/components/admin/legacy";
 type Ai = { days: { day: string; requests: number; tokens: number }[]; top: { id: string; name: string; email: string; requests: number; tokens: number; cost: number }[]; totals: { requests: number; tokensIn: number; tokensOut: number; cost: number } | null };
 
 export function AiSection({ openUser }: { openUser: (id: string) => void }) {
-  const { data } = useSWR<Ai>("/api/admin/ai-usage", fetcher, { refreshInterval: 60_000 });
+  const { data } = useSWR<Ai>("/api/admin/ai-usage", fetcher, { refreshInterval: 120_000 });
   if (!data) return <div className="h-64 animate-pulse rounded-[20px] bg-overlay-hover" />;
   const t = data.totals;
   return (
@@ -67,7 +67,7 @@ const ACTION_LABEL: Record<string, string> = {
 };
 
 export function AuditSection({ openUser }: { openUser: (id: string) => void }) {
-  const { data } = useSWR<Audit>("/api/admin/audit", fetcher, { refreshInterval: 60_000 });
+  const { data } = useSWR<Audit>("/api/admin/audit", fetcher, { refreshInterval: 120_000 });
   const entries = data?.entries ?? [];
   return (
     <Card title={<span className="flex items-center gap-2"><ScrollText className="size-4" /> Everything you&apos;ve done in admin</span>}>
