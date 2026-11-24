@@ -124,6 +124,7 @@ const PAGES: PageEntry[] = [
   { group: "action", href: "do:sync", label: "Sync with Canvas", icon: RefreshCw, keywords: "refresh update reload pull latest" },
   { group: "action", href: "do:theme", label: "Switch light or dark mode", icon: Moon, keywords: "dark mode light mode night theme" },
   { group: "action", href: "do:plan", label: "Plan tonight", icon: Clock, keywords: "plan schedule tonight homework time estimate" },
+  { group: "action", href: "ui:focus", label: "Focus mode", icon: Clock, keywords: "focus timer pomodoro concentrate study session deep work quiet" },
   { group: "action", href: "ui:planner-time", label: "Got 20 minutes?", icon: Clock, keywords: "free time quick short fill gap what can i do now 10 20 30 minutes" },
   { group: "action", href: "ui:planner-study", label: "Study for a test", icon: BookOpen, keywords: "study plan test exam quiz review sessions prepare" },
   { group: "action", href: "ui:planner-workload", label: "Next two weeks", icon: CalendarRange, keywords: "workload busy heavy crunch spread forecast week ahead balance" },

@@ -2,11 +2,12 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { DateTime } from "luxon";
-import { ArrowRight } from "@/components/icons";
+import { ArrowRight, Clock } from "@/components/icons";
 import { useAssignments, useTasks } from "@/lib/hooks";
 import { openAssignment, openTask } from "@/lib/open-item";
 import { primarySubmissionType } from "@/lib/submission-types";
 import { cn } from "@/lib/utils";
+import { openFocusRoom } from "@/components/focus/focus-room";
 
 type Next = { kind: "assignment" | "task"; id: string; title: string; course: string | null; color: string | null; due: number; how: string | null; turnIn: boolean };
 
@@ -91,16 +92,27 @@ export function UpNext() {
             {next.how && <> · {next.how}</>}
           </p>
         </div>
+        <div className="flex shrink-0 items-center gap-2 max-sm:hidden">
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            openFocusRoom(next.kind, next.id);
+          }}
+          className="glass-control flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-[14px] font-semibold text-foreground"
+        >
+          <Clock className="size-4" /> Focus
+        </button>
         <button
           onClick={(e) => {
             e.stopPropagation();
             open();
           }}
-          className="glass-tint flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-[14px] font-semibold text-accent-foreground max-sm:hidden"
+          className="glass-tint flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-[14px] font-semibold text-accent-foreground"
         >
           {next.turnIn ? "Turn it in" : "Open"}
           <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-0.5" />
         </button>
+        </div>
       </div>
     </section>
   );

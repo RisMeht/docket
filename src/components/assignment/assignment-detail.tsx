@@ -4,7 +4,7 @@ import { afterDialogExitMs, CALM_EASE, MOTION } from "@/lib/motion";
 import { setAssignmentHidden } from "@/lib/hide-assignment";
 import { useEffect, useRef, useState } from "react";
 import { mutate as globalMutate } from "swr";
-import { X, ExternalLink, Eye, EyeOff, Star, Sparkles, CloudCheck, Flag, NotebookPen } from "@/components/icons";
+import { X, ExternalLink, Eye, EyeOff, Star, Sparkles, CloudCheck, Flag, NotebookPen, Clock } from "@/components/icons";
 import { CompleteButton, DialogClose, DueTile, IconButton, SectionLabel, SmoothHeight } from "@/components/detail/parts";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
@@ -29,6 +29,7 @@ import { AssignmentFacts, useLiveAssignment } from "@/components/assignment/assi
 import { PeerReviews } from "@/components/assignment/peer-reviews";
 import { QuizCard } from "@/components/quiz/quiz-card";
 import { PlanControls } from "@/components/assignment/plan-controls";
+import { openFocusRoom } from "@/components/focus/focus-room";
 
 interface Props {
   assignment: AssignmentDTO;
@@ -557,6 +558,11 @@ export function AssignmentDetail({
                 />
               </div>
               <PlanControls assignment={assignment} timezone={timezone} onUpdated={onUpdated} />
+              {assignment.status !== "completed" && (
+                <button type="button" onClick={() => openFocusRoom("assignment", assignment.id)} className="glass-control flex h-9 items-center gap-1.5 self-start rounded-full px-3.5 text-[13px] font-semibold text-foreground">
+                  <Clock className="size-4" /> Focus on this
+                </button>
+              )}
             </section>
 
             <AssignmentFacts live={live} latePolicy={latePolicy} timezone={timezone} description={description} />
