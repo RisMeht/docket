@@ -7,6 +7,8 @@ import { mutate as globalMutate } from "swr";
 import { ArrowRight, BookOpen, CalendarDays, Clock, Palmtree, Sparkles } from "@/components/icons";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { openUi, useUiEvent } from "@/lib/ui-bus";
 import { useAssignmentActions, useTasks } from "@/lib/hooks";
 import { useWorkItems } from "@/lib/use-work-items";
 import { useRewards } from "@/lib/use-rewards";
@@ -19,73 +21,103 @@ const open = (i: WorkItem) => (i.kind === "assignment" ? openAssignment(i.id) : 
 /** Study sessions carry this tag in their description, to find them again. */
 const STUDY_TAG = "docket-study:";
 
+type Tool = "workload" | "time" | "study" | "break";
+
 /**
- * Planning tools on Today: how heavy the next two weeks are (and a tap to
- * even out a crunch day), "Got 20 minutes?", a study planner for tests and
- * break mode.
+ * Planning tools, opened from anywhere (Calendar's Plan menu, search, the
+ * assistant): how heavy the next two weeks are (and a tap to even out a
+ * crunch day), "Got 20 minutes?", a study planner for tests and break mode.
+ * They used to be a card on Today; Today stays as calm as production.
  */
-export function PlannerTools() {
+export function PlannerHub() {
+  const [tool, setToolState] = useState<Tool | null>(null);
+  const [live, setLive] = useState(false);
+  const setTool = (t: Tool | null) => {
+    if (t) setLive(true);
+    setToolState(t);
+  };
+  useUiEvent("planner-workload", () => setTool("workload"));
+  useUiEvent("planner-time", () => setTool("time"));
+  useUiEvent("planner-study", () => setTool("study"));
+  useUiEvent("planner-break", () => setTool("break"));
+  // The data hooks only start once a tool has been asked for; staying
+  // mounted after that lets each window fade out properly.
+  return live ? <PlannerDialogs tool={tool} setTool={setTool} /> : null;
+}
+
+function PlannerDialogs({ tool, setTool }: { tool: Tool | null; setTool: (t: Tool | null) => void }) {
   const { items, today, timezone } = useWorkItems();
-  const r = useRewards();
   const load = useMemo(() => workload(items, today, 14), [items, today]);
-  const max = Math.max(CRUNCH_MINUTES, ...load.map((d) => d.minutes));
   const [day, setDay] = useState<string | null>(null);
-  const [tool, setTool] = useState<"time" | "study" | "break" | null>(null);
+  const shown = tool;
+  const setShown = setTool;
+  const close = () => setTool(null);
+  return (
+    <>
+      <WorkloadDialog open={shown === "workload"} onClose={close} load={load} today={today} onPick={setDay} onTool={(t) => setShown(t)} />
+      <DayDialog day={day} onClose={() => setDay(null)} load={load} today={today} timezone={timezone} />
+      <TimeDialog open={shown === "time"} onClose={close} items={items} today={today} />
+      <StudyDialog open={shown === "study"} onClose={close} items={items} today={today} timezone={timezone} />
+      <BreakDialog open={shown === "break"} onClose={close} today={today} />
+    </>
+  );
+}
+
+function WorkloadDialog({ open: isOpen, onClose, load, today, onPick, onTool }: { open: boolean; onClose: () => void; load: ReturnType<typeof workload>; today: string; onPick: (d: string) => void; onTool: (t: Tool) => void }) {
+  const r = useRewards();
+  const max = Math.max(CRUNCH_MINUTES, ...load.map((d) => d.minutes));
   const crunch = load.filter((d) => d.minutes > CRUNCH_MINUTES);
   const brk = r.breakNow;
-  const onBreak = !!brk && today >= brk.start && today <= brk.end;
-  const backTomorrow = !!brk && DateTime.fromISO(brk.end).plus({ days: 1 }).toISODate() === DateTime.fromISO(today).plus({ days: 1 }).toISODate() && onBreak;
-
   return (
-    <section className="glass relative mt-4 rounded-[var(--radius-xl)] p-3 sm:p-4">
-      {onBreak && (
-        <div className="mb-3 flex items-center gap-3 rounded-[16px] bg-success-soft/60 px-3.5 py-2.5">
-          <Palmtree className="size-5 shrink-0 text-success" />
-          <p className="min-w-0 flex-1 text-[14px] text-foreground">
-            <b className="font-semibold">{backTomorrow ? "School starts tomorrow." : "You're on break."}</b>{" "}
-            <span className="text-foreground-muted">{backTomorrow ? "Here's what's due first." : `Until ${DateTime.fromISO(brk!.end).toFormat("cccc, LLL d")}. Streaks hold and due-soon pings are paused.`}</span>
-          </p>
+    <Dialog open={isOpen} onOpenChange={(v) => !v && onClose()}>
+      <DialogContent className="max-w-xl">
+        <DialogTitle>Your next two weeks</DialogTitle>
+        <DialogDescription>{crunch.length ? `${crunch.length} heavy ${crunch.length === 1 ? "day" : "days"} coming up. Tap one to spread it out.` : "Nothing heavy coming up. Tap a day to see what's on it."}</DialogDescription>
+        <ol className="mt-4 grid grid-cols-7 gap-1">
+          {load.map((d, k) => {
+            const dt = DateTime.fromISO(d.day);
+            const heavy = d.minutes > CRUNCH_MINUTES;
+            const rest = (brk && d.day >= brk.start && d.day <= brk.end) || false;
+            return (
+              <li key={d.day}>
+                <button type="button" onClick={() => onPick(d.day)} className="hover-surface flex w-full flex-col items-center gap-1 rounded-[12px] px-0.5 py-1.5" aria-label={`${dt.toFormat("cccc LLL d")}: ${d.minutes ? formatMinutes(d.minutes) : "nothing"}`}>
+                  <span className="relative flex h-14 w-full max-w-[26px] items-end overflow-hidden rounded-[8px] bg-overlay-hover">
+                    <span className={cn("block w-full rounded-[8px] transition-[height] duration-500", heavy ? "bg-danger" : rest ? "bg-success/60" : "bg-accent")} style={{ height: `${d.minutes ? Math.max(8, (d.minutes / max) * 100) : 0}%` }} />
+                  </span>
+                  <span className={cn("text-[11px] font-semibold", d.day === today ? "text-foreground" : "text-foreground-muted")}>{k === 0 ? "Today" : dt.toFormat("ccc d")}</span>
+                  <span className={cn("text-[10px] tabular-nums", heavy ? "font-semibold text-danger" : "text-foreground-subtle")}>{d.minutes ? formatMinutes(d.minutes) : "free"}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+        <div className="mt-4 flex flex-wrap gap-1.5">
+          <ToolButton icon={<Clock className="size-4" />} label="Got 20 minutes?" onClick={() => onTool("time")} />
+          <ToolButton icon={<BookOpen className="size-4" />} label="Study for a test" onClick={() => onTool("study")} />
+          <ToolButton icon={<Palmtree className="size-4" />} label={brk ? "Break mode on" : "Break mode"} onClick={() => onTool("break")} active={!!brk} />
         </div>
-      )}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-        <div className="min-w-0">
-          <h2 className="text-[16px] font-semibold tracking-[-0.01em] text-foreground">Your next two weeks</h2>
-          <p className="text-[13px] text-foreground-muted">
-            {crunch.length ? `${crunch.length} heavy ${crunch.length === 1 ? "day" : "days"} coming up. Tap one to spread it out.` : "Tap a day to see what's on it."}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-1.5">
-          <ToolButton icon={<Clock className="size-4" />} label="Got 20 minutes?" onClick={() => setTool("time")} />
-          <ToolButton icon={<BookOpen className="size-4" />} label="Study for a test" onClick={() => setTool("study")} />
-          <ToolButton icon={<Palmtree className="size-4" />} label={brk ? "Break mode on" : "Break mode"} onClick={() => setTool("break")} active={!!brk} />
-        </div>
-      </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
 
-      {/* The strip: one bar per day, height by minutes of work. */}
-      <ol className="mt-3 grid grid-cols-7 gap-1 sm:grid-cols-14">
-        {load.map((d, k) => {
-          const dt = DateTime.fromISO(d.day);
-          const heavy = d.minutes > CRUNCH_MINUTES;
-          const rest = (brk && d.day >= brk.start && d.day <= brk.end) || false;
-          return (
-            <li key={d.day} className={cn(k >= 7 && "max-sm:hidden")}>
-              <button type="button" onClick={() => setDay(d.day)} className="hover-surface flex w-full flex-col items-center gap-1 rounded-[12px] px-0.5 py-1.5" aria-label={`${dt.toFormat("cccc LLL d")}: ${d.minutes ? formatMinutes(d.minutes) : "nothing"}`}>
-                <span className="relative flex h-14 w-full max-w-[26px] items-end overflow-hidden rounded-[8px] bg-overlay-hover">
-                  <span className={cn("block w-full rounded-[8px] transition-[height] duration-500", heavy ? "bg-danger" : rest ? "bg-success/60" : "bg-accent")} style={{ height: `${d.minutes ? Math.max(8, (d.minutes / max) * 100) : 0}%` }} />
-                </span>
-                <span className={cn("text-[11px] font-semibold", d.day === today ? "text-foreground" : "text-foreground-muted")}>{k === 0 ? "Today" : dt.toFormat("ccc")}</span>
-                <span className={cn("text-[10px] tabular-nums", heavy ? "font-semibold text-danger" : "text-foreground-subtle")}>{d.minutes ? formatMinutes(d.minutes) : "free"}</span>
-              </button>
-            </li>
-          );
-        })}
-      </ol>
-
-      <DayDialog day={day} onClose={() => setDay(null)} load={load} today={today} timezone={timezone} />
-      <TimeDialog open={tool === "time"} onClose={() => setTool(null)} items={items} today={today} />
-      <StudyDialog open={tool === "study"} onClose={() => setTool(null)} items={items} today={today} timezone={timezone} />
-      <BreakDialog open={tool === "break"} onClose={() => setTool(null)} today={today} />
-    </section>
+/** Calendar's Plan menu. */
+export function PlanMenu() {
+  const item = "flex items-center gap-2.5";
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button type="button" className="glass-control flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold text-foreground hover:bg-overlay-hover">
+          <Sparkles className="size-4" /> Plan
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="min-w-[220px]">
+        <DropdownMenuItem className={item} onSelect={() => openUi("planner-workload")}><CalendarDays className="size-4" /> Next two weeks</DropdownMenuItem>
+        <DropdownMenuItem className={item} onSelect={() => openUi("planner-time")}><Clock className="size-4" /> Got 20 minutes?</DropdownMenuItem>
+        <DropdownMenuItem className={item} onSelect={() => openUi("planner-study")}><BookOpen className="size-4" /> Study for a test</DropdownMenuItem>
+        <DropdownMenuItem className={item} onSelect={() => openUi("planner-break")}><Palmtree className="size-4" /> Break mode</DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 

@@ -32,6 +32,7 @@ import { openUi } from "@/lib/ui-bus";
 import { ReportBugDialog } from "@/components/app-shell/report-bug-dialog";
 import { syncViaExtension } from "@/lib/extension-bridge";
 import { CustomizeDashboardDialog, type CustomizationSection } from "@/components/dashboard/customize-dialog";
+import { PlannerHub } from "@/components/today/planner-tools";
 import { useTheme } from "@/components/theme-provider";
 import { useMe, useAssignments } from "@/lib/hooks";
 import { NotificationCenter } from "@/components/app-shell/notification-center";
@@ -444,6 +445,7 @@ export function TopBar() {
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} onQuickAdd={() => setQuickAddOpen(true)} />
       <QuickAddDialog open={quickAddOpen} onOpenChange={setQuickAddOpen} />
       <KeyboardShortcutsDialog />
+      <PlannerHub />
       <ReportBugDialog open={bugReportOpen} onOpenChange={setBugReportOpen} />
     </>
   );

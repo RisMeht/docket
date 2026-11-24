@@ -10,6 +10,7 @@ import { DateTime } from "luxon";
 import { ChevronLeft, ChevronRight, Plus } from "@/components/icons";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { PageHeading } from "@/components/page-heading";
+import { PlanMenu } from "@/components/today/planner-tools";
 import { type TimelineItem } from "@/components/calendar/day-view";
 import { TimeGrid } from "@/components/calendar/time-grid";
 import { WeekBoard } from "@/components/calendar/week-board";
@@ -210,6 +211,7 @@ export default function CalendarPage() {
                 { value: "month" as const, label: "Month" },
               ]}
             />
+            <PlanMenu />
             <button
               onClick={() => newEventAt(null)}
               className="glass-tint flex h-9 items-center gap-1.5 rounded-full pl-3 pr-3.5 text-[13px] font-semibold text-accent-foreground"

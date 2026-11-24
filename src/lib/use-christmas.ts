@@ -1,5 +1,6 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
 import { DateTime } from "luxon";
 import { useMe } from "@/lib/hooks";
 import { useRewards } from "@/lib/use-rewards";
@@ -15,11 +16,16 @@ export function useChristmas() {
   const r = useRewards();
   const { data: me } = useMe();
   const today = DateTime.now().toISODate()!;
-  const preview = !!me?.user?.isAdmin || holidayPreviewHost();
+  // The server can't see the host, so the first (hydrating) render says
+  // "no preview" on both sides; the real answer follows right after.
+  const host = useSyncExternalStore(noop, holidayPreviewHost, () => false);
+  const preview = !!me?.user?.isAdmin || host;
   const season = holidayOn(today, preview);
   const on = season && r.prefs.xmas !== false;
   return { season, on, set: (v: boolean) => r.setPrefs({ xmas: v }) };
 }
+
+const noop = () => () => {};
 
 /** Days until a yyyy-mm-dd, counting from today (0 = today). */
 export function daysUntil(day: string): number {
