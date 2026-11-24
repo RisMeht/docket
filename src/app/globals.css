@@ -5224,10 +5224,16 @@ html[data-corners="soft"] :is(.glass, .reward-glass, .shop-tile) { border-radius
   opacity:0; transition-duration:var(--motion-exit);
   animation:dialog-retain var(--motion-exit) linear both!important;
 }
+/* Closing: the window fades fast from its first frame and barely shrinks.
+   A long fade on a strong ease-out curve looked like it shrank first and
+   then faded. */
+.dialog-surface:not([data-instant])[data-state="closed"] {
+  transition: opacity 140ms cubic-bezier(0.2, 0.8, 0.2, 1), scale var(--motion-exit) var(--motion-ease);
+}
 /* Windows grow in from slightly smaller, then leave a little faster than
    they came. Scale only: Tailwind centers dialogs with \`translate\`, so
    animating it would knock them off center. */
-.dialog-surface:not([data-instant])[data-state="closed"] { scale:.97; }
+.dialog-surface:not([data-instant])[data-state="closed"] { scale:.985; }
 @starting-style {
   /* From half-visible: a window's inner glass can't blur while it fades,
      so a fade from zero showed the page through it for several frames. */
@@ -5246,7 +5252,7 @@ html[data-corners="soft"] :is(.glass, .reward-glass, .shop-tile) { border-radius
 
 .menu-surface[data-state] { transition:opacity var(--motion-menu) var(--motion-ease), scale var(--motion-menu) var(--motion-ease); }
 .menu-surface[data-state="open"] { opacity:1; scale:1; animation:none; }
-.menu-surface[data-state="closed"] { opacity:0; scale:.995; transition-duration:var(--motion-menuExit); animation:menu-retain var(--motion-menuExit) linear both; }
+.menu-surface[data-state="closed"] { opacity:0; scale:.995; transition:opacity 110ms cubic-bezier(0.2, 0.8, 0.2, 1), scale var(--motion-menuExit) var(--motion-ease); animation:menu-retain var(--motion-menuExit) linear both; }
 @keyframes menu-retain { from { --docket-presence:0; } to { --docket-presence:1; } }
 /* Popovers turn solid fast (from half) and only their growth takes time,
    so the page doesn't show through their glass while they open. */

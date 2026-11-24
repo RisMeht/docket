@@ -46,7 +46,7 @@ export const RELEASES: Release[] = [
   },
   {
     version: "2.4.0",
-    date: "2026-11-21",
+    date: "2026-11-23",
     title: "Friends and buddy streaks",
     summary: "Add anyone already on Docket as a friend and keep a streak going together.",
     highlights: [

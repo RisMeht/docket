@@ -48,6 +48,8 @@ export function afterDialogExitMs() {
 export const EXPAND = {
   initial: { height: 0, opacity: 0 },
   animate: { height: "auto", opacity: 1, transition: { height: { duration: 0.34, ease: [0.32, 0.72, 0, 1] }, opacity: { duration: 0.22, delay: 0.08, ease: "easeOut" } } },
-  exit: { height: 0, opacity: 0, transition: { height: { duration: 0.28, ease: [0.32, 0.72, 0, 1], delay: 0.04 }, opacity: { duration: 0.14, ease: "easeIn" } } },
+  // Fade leads on an ease-out (it starts at once), then the space closes.
+  // An ease-in fade held the content solid while it was being clipped.
+  exit: { height: 0, opacity: 0, transition: { height: { duration: 0.28, ease: [0.32, 0.72, 0, 1], delay: 0.06 }, opacity: { duration: 0.12, ease: [0.2, 0.8, 0.2, 1] } } },
   style: { overflow: "hidden" },
 } as const;
