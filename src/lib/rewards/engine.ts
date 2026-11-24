@@ -73,6 +73,9 @@ export interface RState {
   /** Gem Rush windows (ISO start and end). Work finished inside one pays
    * double gems, as a bonus that never changes level or league XP. */
   boosts?: { start: string; end: string }[];
+  /** School breaks (yyyy-mm-dd, inclusive): like weekends, they never
+   * break a streak. */
+  breaks?: { start: string; end: string }[];
 }
 
 // ---------------------------------------------------------------- tuning
@@ -356,6 +359,9 @@ export function computeProgress({ assignments, tasks, state, timezone: tz, now, 
   const today = DateTime.fromJSDate(now).setZone(tz).toISODate()!;
   const startDay = dayOf(state.startedAt, tz);
   const frozen = new Set(state.frozenDays);
+  const onBreak = (d: string) => (state.breaks ?? []).some((b) => d >= b.start && d <= b.end);
+  /** Days that never break a streak: weekends and school breaks. */
+  const restDay = (d: string) => isWeekend(d) || onBreak(d);
 
   // ---- 1. what counts
   type Item = Counted & { id: string; label: string; xpBase: number; verified: boolean; digital: boolean; late: boolean; focus: number; instantMs: number; fair: boolean };
@@ -550,7 +556,7 @@ export function computeProgress({ assignments, tasks, state, timezone: tz, now, 
       longest = Math.max(longest, streak);
       const bonus = d >= fairDay ? RULES.fair.streakPer * Math.min(streak, RULES.fair.streakMaxDays) : RULES.streakBonusPer * Math.min(streak, RULES.streakBonusMaxDays);
       if (streak >= 2) events.push({ at: counted.get(d)![0].at, day: d, label: `${streak} day streak`, xp: bonus, kind: "streak" });
-    } else if (isWeekend(d) || frozen.has(d)) {
+    } else if (restDay(d) || frozen.has(d)) {
       // doesn't break it
     } else if (d < today && caughtUp(d)) {
       // Nothing was left undone that day: it holds the streak.
@@ -567,7 +573,7 @@ export function computeProgress({ assignments, tasks, state, timezone: tz, now, 
     const days = [...active].sort();
     const gap = (from: string, to: string) => {
       const out: string[] = [];
-      for (const d of eachDay(addDays(from, 1), addDays(to, -1))) if (!isWeekend(d) && !frozen.has(d) && !active.has(d) && !held.has(d)) out.push(d);
+      for (const d of eachDay(addDays(from, 1), addDays(to, -1))) if (!restDay(d) && !frozen.has(d) && !active.has(d) && !held.has(d)) out.push(d);
       return out;
     };
     // Walk back from today through the gaps; the newest one that has a
@@ -586,7 +592,7 @@ export function computeProgress({ assignments, tasks, state, timezone: tz, now, 
   }
   const streakAlive = streak > 0;
   // On a fair day with everything due today already done, it's not at risk.
-  const streakAtRisk = streakAlive && !active.has(today) && !isWeekend(today) && !(today >= fairDay && (dueByDay.get(today) ?? []).every((a) => a.completed));
+  const streakAtRisk = streakAlive && !active.has(today) && !restDay(today) && !(today >= fairDay && (dueByDay.get(today) ?? []).every((a) => a.completed));
 
   // ---- 4. clear the day / clean week (assignments only)
   for (const [d, list] of dueByDay) {

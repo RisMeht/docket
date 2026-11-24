@@ -21,6 +21,7 @@ const action = z.discriminatedUnion("type", [
   z.object({ type: z.literal("holiday-buy"), id: z.string().max(60) }),
   z.object({ type: z.literal("advent"), door: z.number().int().min(1).max(24) }),
   z.object({ type: z.literal("snow"), on: z.boolean() }),
+  z.object({ type: z.literal("break"), start: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(), end: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable() }),
   z.object({ type: z.literal("celebrate"), level: z.number().int().min(1).max(500).optional(), badges: z.array(z.string().max(40)).max(40).optional() }),
 ]);
 

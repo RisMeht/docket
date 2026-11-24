@@ -851,6 +851,8 @@ export interface RewardPrefs {
   holiday?: { spent: number; advent: number[]; extra: number };
   /** Gentle snow over any theme (holiday season). */
   snow?: boolean;
+  /** School breaks: streaks hold, quests and pings pause. */
+  breaks?: { start: string; end: string }[];
 }
 export const DEFAULT_PREFS: RewardPrefs = { enabled: true, widget: "full", calm: false, leagueOut: false, weeklyGrant: null };
 

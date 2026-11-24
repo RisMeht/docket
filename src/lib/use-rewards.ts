@@ -78,7 +78,7 @@ export function useRewards() {
     const p = computeProgress({
       assignments: assignments.map(toRAssignment),
       tasks: tasks.map(toRTask),
-      state: { startedAt: state.startedAt, awarded: state.awarded, frozenDays: state.frozenDays, boosts: state.prefs.boosts ?? [] },
+      state: { startedAt: state.startedAt, awarded: state.awarded, frozenDays: state.frozenDays, boosts: state.prefs.boosts ?? [], breaks: state.prefs.breaks ?? [] },
       timezone,
       now: new Date(minute),
       seed: state.startedAt,
@@ -190,6 +190,9 @@ export function useRewards() {
     holiday,
     holidayBuy: (id: string, name: string) => run({ type: "holiday-buy", id }, `${name} is yours`),
     openDoor: (door: number) => run({ type: "advent", door }),
+    /** The break you're on or have coming up, if any. */
+    breakNow: (state?.prefs.breaks ?? []).filter((b) => !progress || b.end >= progress.today).at(-1) ?? null,
+    setBreak: (start: string | null, end: string | null) => run({ type: "break", start, end }, start ? "Break mode is set" : "Break mode is off"),
     setSnow: (on: boolean) => {
       void ahead((s) => ({ ...s, prefs: { ...s.prefs, snow: on } }));
       return run({ type: "snow", on });

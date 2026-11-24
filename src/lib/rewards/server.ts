@@ -157,7 +157,7 @@ export async function serverProgress(userId: string, timezone: string, stored: S
     const full = serializeTask(t);
     return toRTask({ id: t.id, title: t.title, createdAt: t.createdAt.toISOString(), completed: t.completed, completedAt: t.completedAt?.toISOString() ?? null, subtasks: full.subtasks, focusMinutes: t.focusMinutes });
   });
-  const state: RState = { startedAt: stored.startedAt, awarded: stored.awarded, frozenDays: stored.frozenDays, boosts: stored.prefs.boosts ?? [] };
+  const state: RState = { startedAt: stored.startedAt, awarded: stored.awarded, frozenDays: stored.frozenDays, boosts: stored.prefs.boosts ?? [], breaks: stored.prefs.breaks ?? [] };
   const p = computeProgress({ assignments: ra, tasks: rt, state, timezone, now: new Date(), seed: stored.startedAt });
   // Advent gem doors, and leftover canes once the season is over.
   p.bonus += holidayGems(p.events, p.today, stored.prefs.holiday);
@@ -193,7 +193,8 @@ export type Action =
   | { type: "celebrate"; level?: number; badges?: string[] }
   | { type: "holiday-buy"; id: string }
   | { type: "advent"; door: number }
-  | { type: "snow"; on: boolean };
+  | { type: "snow"; on: boolean }
+  | { type: "break"; start: string | null; end: string | null };
 
 export async function applyAction(userId: string, timezone: string, action: Action, opts: { preview?: boolean } = {}): Promise<{ ok: true; state: StoredState; prize?: string } | { ok: false; error: string }> {
   if (action.type === "start") return { ok: true, state: (await readState(userId)) ?? (await startState(userId, action.scene ?? null)) };
@@ -370,6 +371,19 @@ export async function applyAction(userId: string, timezone: string, action: Acti
       return { ok: true, state: (await readState(userId))! };
     }
     await save(userId, { equipped: { ...stored.equipped, [action.slot]: id } });
+    return { ok: true, state: (await readState(userId))! };
+  }
+
+  if (action.type === "break") {
+    // One break at a time (past ones are kept so old streaks stay right).
+    const past = (stored.prefs.breaks ?? []).filter((b) => b.end < DateTime.now().setZone(timezone).toISODate()!);
+    if (!action.start || !action.end) {
+      await save(userId, { prefs: { ...stored.prefs, breaks: past } });
+      return { ok: true, state: (await readState(userId))! };
+    }
+    const days = DateTime.fromISO(action.end).diff(DateTime.fromISO(action.start), "days").days;
+    if (!(days >= 0) || days > 31) return { ok: false, error: "A break can be up to a month" };
+    await save(userId, { prefs: { ...stored.prefs, breaks: [...past, { start: action.start, end: action.end }].slice(-12) } });
     return { ok: true, state: (await readState(userId))! };
   }
 
