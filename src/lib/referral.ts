@@ -72,7 +72,7 @@ export async function ownerOf(code: string): Promise<{ id: string; name: string 
 
 async function notify(userId: string, title: string, body: string, tag: string) {
   await prisma.adminNotification.create({ data: { userId, batchId: `ref:${tag}`, title, body } });
-  if (await hasPush(userId)) await sendPush(userId, { title, body, url: "/invite", tag: `ref-${tag}` });
+  if (await hasPush(userId)) await sendPush(userId, { title, body, url: "/rewards?tab=refer", tag: `ref-${tag}` });
 }
 
 /** Links a new account to whoever invited it. Returns why not, or null. */

@@ -212,7 +212,7 @@ export function Broadcasts() {
   function cta(b: BroadcastItem) {
     track(b.id, "clicked");
     if (b.kind === "popup" || b.kind === "invite") setClosed((c) => new Set(c).add(b.id));
-    const url = b.ctaUrl || (b.kind === "invite" ? "/invite" : null);
+    const url = b.ctaUrl || (b.kind === "invite" ? "/rewards?tab=refer" : null);
     if (!url) return;
     runCta(url, (path) => router.push(path));
   }

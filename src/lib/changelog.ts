@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "2.6.0";
+export const VERSION = "2.7.0";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,26 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "2.7.0",
+    date: "2026-11-24",
+    title: "The winter update",
+    summary: "Christmas mode in one tap, a brand new Christmas Eve village, Focus mode, drag-to-plan on Calendar and what raises your grade most.",
+    highlights: [
+      { icon: "sparkles", title: "Christmas mode", text: "Tap the little tree at the top: string lights, a Christmas Eve background, jingle bells when you check things off, snow and festive colors. Your own background comes back when you turn it off." },
+      { icon: "palette", title: "A new winter village", text: "Redrawn from scratch: an aurora, a full moon, snowy mountains, a lit town tree, a frozen pond, and if you watch long enough, a sleigh across the moon." },
+      { icon: "target", title: "Focus mode", text: "One thing on screen, a timer, rain or fireplace sounds, and a done button. Start it from Up next or any assignment." },
+      { icon: "calendar", title: "Drag to plan", text: "Calendar has a To plan tray. Drag work onto the day you'll do it, or tap and pick one." },
+    ],
+    items: [
+      "Grades shows what raises your grade most: missing and upcoming work ranked by how much of the class grade each is worth, using your teacher's real categories.",
+      "Announcements that mention a quiz, a reading or something to bring offer it as a task in one tap.",
+      "Your week recap: a few big cards on Sunday evening or Monday (and from search any time), with Share my week.",
+      "Only one pop-up at a time now, and at most one tip or welcome a day.",
+      "Friends and Invite friends are in Rewards; old links still work.",
+      "Glass over the new village frosts a little more, so text always reads.",
+    ],
+  },
   {
     version: "2.6.0",
     date: "2026-11-24",

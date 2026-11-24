@@ -407,7 +407,7 @@ export function TopBar() {
               <DropdownMenuItem onClick={() => router.push("/settings")}>
                 <Settings className="size-3.5" /> Settings
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => router.push("/friends")}>
+              <DropdownMenuItem onClick={() => router.push("/rewards?tab=invite")}>
                 <UserPlus className="size-3.5 text-accent" /> Friends
                 {friendCount?.requests ? (
                   <span className="ml-auto grid min-w-5 place-items-center rounded-full bg-accent px-1.5 text-[11px] font-semibold text-accent-foreground">{friendCount.requests}</span>
