@@ -3,6 +3,7 @@ import { HolidayWelcome } from "@/components/rewards/holiday-welcome";
 import { SnowLayer } from "@/components/rewards/snow-layer";
 import { CanvasTokenBar } from "@/components/canvas-token-bar";
 import { FocusRoom } from "@/components/focus/focus-room";
+import { WeekRecap } from "@/components/share/week-recap";
 import { Suspense, type ReactNode } from "react";
 import { GuideCeremony } from "@/components/rewards/guide-ceremony";
 import { PullToRefresh } from "@/components/pull-to-refresh";
@@ -103,6 +104,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       <MissingWorkTip />
       <AgentLauncher />
       <FocusRoom />
+      <WeekRecap />
       <XpWatcher />
       <GuideCeremony />
       <RewardsTour />
