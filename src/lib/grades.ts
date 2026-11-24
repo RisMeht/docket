@@ -82,3 +82,15 @@ export function runningPercents(items: { at: string; score: number; possible: nu
       return { at: i.at, pct: (earned / possible) * 100 };
     });
 }
+
+/** How much one item controls the class grade: the class percent with full
+ * marks on it minus the class percent with a zero (percentage points).
+ * Null when the item isn't counted or nothing is graded yet. */
+export function itemSwing(groups: GradeGroup[], weighted: boolean, id: string): number | null {
+  const item = groups.flatMap((g) => g.items).find((i) => i.id === id);
+  if (!item || !item.points || item.excused || item.omit) return null;
+  const hi = classPercent(groups, weighted, { [id]: item.points });
+  const lo = classPercent(groups, weighted, { [id]: 0 });
+  if (hi == null || lo == null) return null;
+  return hi - lo;
+}

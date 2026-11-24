@@ -8,6 +8,7 @@ import { AiGradeEstimate } from "@/components/grades/ai-grade-estimate";
 import { TrendingUp, Target, SlidersHorizontal } from "@/components/icons";
 import { WhatIfDialog } from "@/components/grades/what-if-dialog";
 import { GradeGoal } from "@/components/grades/grade-goal";
+import { BiggestWins } from "@/components/grades/biggest-wins";
 import { useGradeGoals } from "@/lib/use-grade-goals";
 import { classPercent, neededOnFinal, runningPercents, type GradeGroup } from "@/lib/grades";
 import { fetcher, type AssignmentDTO, type CourseDTO } from "@/lib/types";
@@ -331,6 +332,8 @@ export function CourseGrades({ course, assignments }: { course: CourseDTO; assig
           </div>
         )}
       </Card>
+
+      {data && <BiggestWins courses={[course]} assignments={mine} model={data} single />}
 
       <Card title="What do I need?" icon={<Target className="size-4 text-accent" />}>
         {data ? <NeedCalculator key={goals[course.id] ?? "none"} groups={groups} weighted={data.weighted} upcoming={upcoming} current={pct} offset={offset} goal={goals[course.id] ?? null} /> : <p className="py-3 text-[13px] text-foreground-muted">Loading…</p>}

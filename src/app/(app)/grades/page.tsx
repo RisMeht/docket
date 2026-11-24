@@ -25,6 +25,7 @@ import { useLastDefined } from "@/lib/use-last-defined";
 import type { AssignmentDTO } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { GoalNote } from "@/components/grades/grade-goal";
+import { BiggestWins } from "@/components/grades/biggest-wins";
 
 const EASE = CALM_EASE;
 
@@ -168,6 +169,10 @@ export default function GradesPage() {
             </section>
           </StaggerItem>
 
+
+          <StaggerItem>
+            <BiggestWins courses={active} assignments={assignments} />
+          </StaggerItem>
 
           <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
             {/* Every class in one list, always in the same place. Tap to see its grades. */}
