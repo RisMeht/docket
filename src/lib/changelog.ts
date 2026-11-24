@@ -27,8 +27,8 @@ export const RELEASES: Release[] = [
   {
     version: "2.6.0",
     date: "2026-11-24",
-    title: "Rewards, rebuilt",
-    summary: "Rewards is now five clear tabs with your numbers always in view, so everything is one tap away.",
+    title: "Rewards, rebuilt, and more",
+    summary: "Rewards is now five clear tabs with your numbers always in view, plus grade goals, class workloads and a feed of what changed on Canvas.",
     highlights: [
       { icon: "target", title: "Quests first", text: "Today's three quests open Rewards, each with a progress bar and a chest that opens when you finish it." },
       { icon: "layers", title: "Five tabs", text: "Quests, League, Shop, Profile and Friends across the top. No more digging through a long side menu." },
@@ -40,6 +40,10 @@ export const RELEASES: Release[] = [
       "Each tab remembers the page you were last on inside it.",
       "The Shop's Featured page is shorter: the drop, deals for you and this week's rotation.",
       "Plan on Calendar holds the planning tools: your next two weeks, Got 20 minutes?, Study for a test and Break mode. They're in search too.",
+      "Grade goals: set what you're aiming for in a class (A, B+, or any percent). Grades shows if you're on track, and What do I need? starts from your goal.",
+      "Each class page shows about how much work it has in the next two weeks and its busiest day.",
+      "Inbox has What changed on Canvas: grades posted, due dates moved, new and missing work from the last two weeks, in one list.",
+      "If Canvas stops syncing, a red bar stays at the top of every page with Fix now, which replaces your token right there.",
       "Fixed a glitch where the page could redraw itself right after loading during the holidays.",
     ],
   },
