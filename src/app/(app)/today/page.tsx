@@ -20,7 +20,6 @@ import { cn } from "@/lib/utils";
 import { PushPrompt } from "@/components/push/push-controls";
 import { InstallPrompt } from "@/components/install-prompt";
 import { CanvasHealthAlert } from "@/components/canvas-health-alert";
-import { PlannerTools } from "@/components/today/planner-tools";
 import { daysUntil, useChristmas } from "@/lib/use-christmas";
 import { IntentLink as Link } from "@/components/ui/intent-link";
 import { useInboxFeed, feedItemHref, feedKindLabel, markFeedItemOpened } from "@/lib/inbox-feed";
@@ -613,7 +612,6 @@ export default function TodayPage() {
         )}
         <CatchUpFocus open={!!focusItems} onOpenChange={(v) => !v && setFocusItems(null)} items={focusItems ?? []} now={now} onOpenItem={(item) => { setFocusItems(null); openCatchUpItem(item); }} onDone={finishCatchUpItem} onHide={hideCatchUpItem} />
         <UpNext />
-        <PlannerTools />
         <div className="mt-4 flex flex-col gap-3 empty:hidden [&>*~*]:hidden">
           <CanvasHealthAlert /><InstallPrompt /><PushPrompt /><InvitePrompt />
         </div>

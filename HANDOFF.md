@@ -28,6 +28,7 @@
 - **Holidays on Docket, planner tools, break mode, Neon fix, simpler shop**: see the Nov 24 bullet under "Current continuation" below.
 
 ### Open requests / next ideas (Rishaan asked for these)
+- **Nov 24, NOT done yet (usage limit hit):** (1) completely redesign Rewards (layout, nav, UI/UX; he finds it confusing, cluttered, glitchy: today it's a second sidebar of ~19 pages next to the app sidebar, plus a crowded Home). Look at great inspo and make it far simpler. (2) Go through every page of Docket and add/remove/tweak features people will love, following Docket's values. Done so far: the "Your next two weeks" card (`PlannerTools`) is off Today, so Today matches production; `components/today/planner-tools.tsx` still exists, unused, so Got 20 minutes / Study for a test / Break mode could move to Calendar or search.
 - Feature ideas offered, not built yet: end-of-day wrap-up on Today, drag assignments onto Calendar days to plan them, grade goal per class, "what changed on Canvas" feed in Inbox, per-class workload on class pages, quick actions in search.
 - Next Docket Pass season + drops before Feb 2, 2027.
 - "Happy holidays" and "Friends are here" broadcast templates exist in admin Broadcasts, unsent. Never send broadcasts yourself.
