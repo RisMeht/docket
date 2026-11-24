@@ -184,7 +184,7 @@ const TOOLS: ToolDef[] = [
   fn("open_page", "Open a page or window in Docket. Rewards area: shop, collection, progress, milestones, reward_history, league, invite, guides. Windows: plan_tomorrow, new_task, search, customize (Customize Docket: background, glass, text), customize_sidebar, customize_today, new_note, tour.", {
     page: {
       type: "string",
-      enum: ["today", "everything", "done", "calendar", "missing", "inbox", "grades", "starred", "notes", "new_note", "insights", "classes", "files", "activity", "office_hours", "groups", "more", "updates", "shop", "collection", "progress", "milestones", "reward_history", "league", "invite", "guides", "settings", "settings_notifications", "settings_connections", "settings_workspaces", "settings_help", "course", "plan_tomorrow", "new_task", "search", "themes", "customize", "customize_sidebar", "customize_today", "tour"],
+      enum: ["today", "everything", "done", "calendar", "missing", "inbox", "grades", "starred", "notes", "new_note", "insights", "classes", "files", "activity", "office_hours", "groups", "more", "updates", "shop", "rewards_profile", "pass", "power_ups", "collection", "progress", "milestones", "reward_history", "league", "invite", "guides", "settings", "settings_notifications", "settings_connections", "settings_workspaces", "settings_help", "course", "plan_tomorrow", "new_task", "search", "themes", "customize", "customize_sidebar", "customize_today", "tour"],
     },
     courseId: ID,
     section: { type: "string", enum: ["assignments", "inbox", "modules", "pages", "syllabus", "people", "files"] },
@@ -1112,7 +1112,7 @@ async function runTool(user: User, name: string, args: Record<string, unknown>):
         settings_notifications: "/settings?tab=notifications", settings_connections: "/settings?tab=canvas",
         settings_workspaces: "/settings?tab=app", settings_help: "/settings?tab=app",
         classes: "/courses", files: "/files", activity: "/activity", office_hours: "/office-hours", groups: "/groups", more: "/more", updates: "/updates",
-        shop: "/rewards", rewards: "/rewards", collection: "/rewards?tab=locker", progress: "/rewards?tab=overview", milestones: "/rewards?tab=badges",
+        shop: "/rewards?tab=shop", rewards: "/rewards", rewards_profile: "/rewards?tab=me", pass: "/rewards?tab=pass", power_ups: "/rewards?tab=useful", collection: "/rewards?tab=locker", progress: "/rewards?tab=overview", milestones: "/rewards?tab=badges",
         reward_history: "/rewards?tab=history", league: "/rewards?tab=league", invite: "/rewards?tab=invite", guides: "/rewards?tab=guide",
       };
       const WINDOWS: Record<string, { target: "new-task" | "search" | "themes" | "plan-tomorrow" | "tour" | "sidebar" | "customize-today"; path?: string; label: string }> = {

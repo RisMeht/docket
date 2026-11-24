@@ -6063,3 +6063,112 @@ html[data-theme="light"] .vl-bulb { opacity: .35; }
 .vl-puff { fill: rgba(241, 245, 249, .55); animation: vl-puff 5s ease-out infinite; transform-box: fill-box; transform-origin: center; }
 @keyframes vl-puff { 0% { opacity: 0; transform: translate(0, 0) scale(.6); } 20% { opacity: .7; } 100% { opacity: 0; transform: translate(40px, -140px) scale(2.2); } }
 @media (prefers-reduced-motion: reduce) { .vl-bulb, .vl-star, .vl-puff { animation: none; } .vl-puff { opacity: 0; } }
+
+/* ---------------------------------------------------------------------------
+   Rewards, Duolingo-style (Nov 24): bordered cards, a tab row of bold pills,
+   thick bars with a light band, and chunky buttons that press down. Still on
+   glass, so the scene shows through. */
+@layer components {
+.rw-card {
+  position: relative;
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--border-strong) 75%, transparent), 0 14px 34px -26px rgba(15, 23, 42, 0.45);
+}
+:root[data-theme="dark"] .rw-card { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.09), 0 20px 40px -26px rgba(0, 0, 0, 0.7); }
+.rw-tile {
+  border-radius: 16px;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--border-strong) 75%, transparent);
+  transition: background-color 120ms ease;
+}
+.rw-tile:hover { background: var(--overlay-hover); }
+:root[data-theme="dark"] .rw-tile { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.09); }
+
+.rw-tab {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  min-width: 0; height: 52px; padding: 0 12px; border-radius: 14px;
+  font-size: 14px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase;
+  color: var(--foreground-muted);
+  box-shadow: inset 0 0 0 2px transparent;
+  transition: background-color 120ms ease, color 120ms ease, box-shadow 120ms ease;
+}
+.rw-tab:hover { background: var(--overlay-hover); color: var(--foreground); }
+.rw-tab-on, .rw-tab-on:hover {
+  color: var(--foreground);
+  background: color-mix(in srgb, var(--tab) 12%, transparent);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--tab) 55%, transparent);
+}
+@container rwtabs (max-width: 52rem) {
+  .rw-tab { flex-direction: column; gap: 4px; height: 64px; padding: 0 2px; font-size: 11.5px; letter-spacing: 0.04em; }
+}
+@container rwtabs (max-width: 26rem) {
+  .rw-tab { font-size: 10px; letter-spacing: 0.02em; }
+}
+
+.rw-chip {
+  flex-shrink: 0; height: 38px; padding: 0 16px; border-radius: 9999px;
+  font-size: 14px; font-weight: 700; color: var(--foreground-muted);
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--border-strong) 70%, transparent);
+  transition: background-color 120ms ease, color 120ms ease, box-shadow 120ms ease;
+}
+.rw-chip:hover { color: var(--foreground); }
+.rw-chip-on, .rw-chip-on:hover {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 50%, transparent);
+}
+
+.rw-btn {
+  --rw-c: var(--accent);
+  --rw-d: color-mix(in srgb, var(--accent) 68%, #000);
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: 46px; padding: 0 20px; border-radius: 14px;
+  background: var(--rw-c); color: var(--accent-foreground);
+  font-size: 14px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;
+  box-shadow: 0 4px 0 var(--rw-d);
+  transition: transform 70ms ease, box-shadow 70ms ease, background-color 120ms ease;
+}
+.rw-btn:hover { background: color-mix(in srgb, var(--rw-c) 90%, #fff); }
+.rw-btn:active { transform: translateY(4px); box-shadow: 0 0 0 var(--rw-d); }
+.rw-btn:disabled { --rw-c: var(--overlay-hover-strong); --rw-d: var(--border-strong); color: var(--foreground-subtle); transform: none; }
+.rw-btn-ghost { --rw-c: var(--surface); color: var(--accent); box-shadow: inset 0 0 0 2px var(--border-strong), 0 4px 0 var(--border-strong); }
+.rw-btn-ghost:hover { background: var(--overlay-hover); }
+.rw-btn-ghost:active { box-shadow: inset 0 0 0 2px var(--border-strong), 0 0 0 var(--border-strong); }
+.rw-btn-red { --rw-c: #dc2626; --rw-d: #991b1b; color: #fff; }
+
+.rw-bar {
+  position: relative; overflow: hidden; border-radius: 9999px;
+  background: var(--overlay-hover-strong);
+}
+.rw-bar-fill {
+  position: absolute; inset: 0 auto 0 0; border-radius: inherit;
+  background: #f5b301;
+}
+.rw-bar-fill::after {
+  content: ""; position: absolute; left: 6px; right: 6px; top: 3px; height: 3px;
+  border-radius: 9999px; background: rgba(255, 255, 255, 0.4);
+}
+.rw-bar.h-2\.5 .rw-bar-fill::after { display: none; }
+.rw-bar-label {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  font-size: 11px; font-weight: 800; letter-spacing: 0.02em; color: var(--foreground);
+  font-variant-numeric: tabular-nums; text-shadow: 0 1px 0 color-mix(in srgb, var(--surface) 60%, transparent);
+}
+
+.rw-banner {
+  color: #fff;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 88%, #7c3aed), color-mix(in srgb, var(--accent) 55%, #4c1d95));
+  box-shadow: 0 5px 0 color-mix(in srgb, var(--accent) 45%, #1e1b4b), 0 18px 40px -24px rgba(15, 23, 42, 0.6);
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.15);
+}
+.rw-banner-bar { height: 14px; border-radius: 9999px; background: rgba(255, 255, 255, 0.25); overflow: hidden; }
+.rw-banner-bar > span { display: block; height: 100%; border-radius: inherit; background: #fff; }
+}
+/* Every older Rewards card picks up the bordered Duolingo look on the page. */
+.rw-root .reward-glass {
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--border-strong) 75%, transparent), 0 14px 34px -26px rgba(15, 23, 42, 0.45);
+}
+:root[data-theme="dark"] .rw-root .reward-glass { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.09), 0 20px 40px -26px rgba(0, 0, 0, 0.7); }
+.rw-root .reward-section .reward-glass { background: none; box-shadow: none; }
