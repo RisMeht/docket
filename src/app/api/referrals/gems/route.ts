@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { REFERRAL_GEMS, campaignLive, readCampaign } from "@/lib/referral";
+import { REFERRAL_GEMS, campaignLive, liveMultiplier, readCampaign } from "@/lib/referral";
 
 /*
  * What an invite is worth right now, for every place that mentions it
@@ -10,7 +10,8 @@ import { REFERRAL_GEMS, campaignLive, readCampaign } from "@/lib/referral";
 export async function GET() {
   const c = await readCampaign().catch(() => null);
   const live = c && campaignLive(c) ? c : null;
-  const multiplier = live ? Math.max(1, Math.min(3, live.multiplier)) : 1;
+  // Includes the holiday double, so every popup matches what's paid.
+  const multiplier = await liveMultiplier().catch(() => (live ? Math.max(1, Math.min(3, live.multiplier)) : 1));
   return NextResponse.json(
     { base: REFERRAL_GEMS, multiplier, gems: REFERRAL_GEMS * multiplier, endsAt: live?.endsAt ?? null },
     { headers: { "Cache-Control": "public, max-age=60, stale-while-revalidate=300" } }

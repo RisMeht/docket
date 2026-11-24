@@ -1,3 +1,4 @@
+import { HolidayWelcome } from "@/components/rewards/holiday-welcome";
 import { SnowLayer } from "@/components/rewards/snow-layer";
 import { CanvasTokenBar } from "@/components/canvas-token-bar";
 import { Suspense, type ReactNode } from "react";
@@ -100,6 +101,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       <XpWatcher />
       <GuideCeremony />
       <RewardsTour />
+      <HolidayWelcome />
       <AnnouncementPopup />
       <Broadcasts />
       <Suspense>

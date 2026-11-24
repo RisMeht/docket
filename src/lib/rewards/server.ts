@@ -460,6 +460,13 @@ export async function grantItem(userId: string, itemId: string): Promise<boolean
   return true;
 }
 
+/** Holiday candy canes from Docket (holiday invites). */
+export async function grantCanes(userId: string, n: number): Promise<void> {
+  const s = await ensureState(userId);
+  const h = s.prefs.holiday ?? EMPTY_HOLIDAY;
+  await save(userId, { prefs: { ...s.prefs, holiday: { ...h, extra: h.extra + Math.round(n) } } });
+}
+
 /** Returns how many actually fit. */
 export async function grantFreezes(userId: string, n: number): Promise<number> {
   const s = await ensureState(userId);
