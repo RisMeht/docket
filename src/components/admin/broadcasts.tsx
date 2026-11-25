@@ -47,6 +47,7 @@ const TEMPLATES: Template[] = [
   { id: "back", label: "Welcome back", hint: "For quiet students", icon: PartyPopper, kind: "popup", title: "Good to see you again", body: "A lot has improved while you were away. Take a look.", ctaLabel: "See what's new", cta: "docket:updates", audience: "dormant14" },
   { id: "feedback", label: "Ask for feedback", hint: "Opens the bug form", icon: Bug, kind: "banner", title: "Something bugging you? Tell me", body: "Bugs, ideas, anything. It goes straight to me.", ctaLabel: "Send feedback", cta: "docket:bug", audience: "active7" },
   { id: "friends", label: "Friends are here", hint: "Announce friends and buddy streaks", icon: UserPlus, kind: "popup", title: "Add your friends on Docket", body: "You can now add anyone already on Docket as a friend. Finish something on the same days to build a buddy streak, and you both earn gems at 3, 7, 14 and 30 days. Cheer each other on and see who's having the best week.", ctaLabel: "Find friends", cta: "/friends", audience: "all", push: true },
+  { id: "holidays", label: "Happy holidays", hint: "Holidays on Docket, from Dec 1", icon: Gift, kind: "popup", title: "Happy holidays from Docket", body: "Finish work to earn candy canes and spend them in the Winter Market on holiday-only pieces. Open an advent door every day until the 24th, try the new Winter village theme, and invite a friend for double gems and a holiday gift for you both.", ctaLabel: "Open Holidays", cta: "/rewards?tab=advent", audience: "all", push: true },
   { id: "invite", label: "Invite push", hint: "Double gems weekend", icon: Gift, kind: "invite", title: "Double gems on every invite this weekend", body: "Bring a friend to Docket and you both get 600 gems instead of 300. 3 friends makes you an Ambassador, and the top 3 inviters this month win prizes.", ctaLabel: "Invite friends", cta: "/invite", audience: "all", push: true },
   { id: "maintenance", label: "Maintenance", hint: "Urgent heads-up", icon: Palmtree, kind: "urgent", title: "Docket will be down briefly tonight", body: "A short update at 11 pm. Your work is safe.", ctaLabel: "", cta: "", audience: "all", push: true },
 ];
@@ -85,7 +86,7 @@ function startFor(preset: (typeof START_PRESETS)[number]["id"], custom: string):
 }
 
 export function BroadcastsSection({ preset }: { preset: string[] | null }) {
-  const { data, mutate } = useSWR<{ broadcasts: Row[] }>("/api/admin/broadcasts", fetcher, { refreshInterval: 60_000 });
+  const { data, mutate } = useSWR<{ broadcasts: Row[] }>("/api/admin/broadcasts", fetcher, { refreshInterval: 120_000 });
   const { data: counts } = useSWR<{ counts: Record<string, number> }>("/api/admin/broadcasts/audiences", fetcher, { revalidateOnFocus: false });
   const { data: a } = useAnalytics();
   const { data: me } = useMe();
@@ -546,7 +547,7 @@ type ReviewsData = { count: number; average: number | null; spread: number[]; re
 
 /** What students said when asked to rate Docket. */
 function ReviewsCard() {
-  const { data } = useSWR<ReviewsData>("/api/admin/reviews", fetcher, { refreshInterval: 60_000 });
+  const { data } = useSWR<ReviewsData>("/api/admin/reviews", fetcher, { refreshInterval: 120_000 });
   const [filter, setFilter] = useState<number | null>(null);
   if (!data || data.count === 0) return null;
   const list = data.reviews.filter((r) => filter == null || r.stars === filter);

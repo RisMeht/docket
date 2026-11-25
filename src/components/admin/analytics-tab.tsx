@@ -225,7 +225,7 @@ const COLUMNS: { key: SortKey; label: string }[] = [
 ];
 
 export function AnalyticsTab() {
-  const { data } = useSWR<Data>("/api/admin/analytics", fetcher, { refreshInterval: 60_000 });
+  const { data } = useSWR<Data>("/api/admin/analytics", fetcher, { refreshInterval: 120_000 });
   const [q, setQ] = useState("");
   const [seg, setSeg] = useState("All");
   const [sort, setSort] = useState<SortKey>("lastSeen");

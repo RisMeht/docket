@@ -14,6 +14,7 @@ import { studyTier } from "@/lib/ai-tier";
 import { useApplyAgentActions, type ClientAction } from "@/lib/agent-actions";
 import { ChatMessageText } from "@/components/agent/chat-text";
 import { AgentSuggestions, type AgentSuggestion } from "@/components/agent/agent-suggestions";
+import { ApprovalCards, type PendingAction } from "@/components/agent/approval-cards";
 import { askAgent, type PendingDraft } from "@/lib/agent-stream";
 import { settleStreaming } from "@/components/agent/chat-parse";
 import { LivingOrb, type OrbState } from "@/components/agent/living-orb";
@@ -30,6 +31,8 @@ interface AgentChatMessage {
   links?: { url: string; title?: string }[];
   /** Buttons the assistant offered for a next step. */
   suggestions?: AgentSuggestion[];
+  /** Changes waiting for the student's OK. */
+  pending?: PendingAction[];
 }
 
 type Starter = { text: string; hint: string; icon: typeof Target; /** What's sent (the full name), when the label is shortened. */ prompt?: string };
@@ -213,7 +216,7 @@ export function AgentLauncher() {
       const data = await askAgent(
         { messages: nextHistory.map((m) => ({ role: m.role, content: m.content })), page: window.location.pathname + window.location.search, pendingDraft: pendingDraft.current },
         { onStatus: (t) => { setSteps((cur) => cur.at(-1) === t ? cur : [...cur, t]); }, onText: setLiveText },
-      ) as { reply: string; actions?: string[]; clientActions?: ClientAction[]; suggestions?: AgentSuggestion[]; pendingDraft?: PendingDraft | null };
+      ) as { reply: string; actions?: string[]; clientActions?: ClientAction[]; suggestions?: AgentSuggestion[]; pendingActions?: PendingAction[]; pendingDraft?: PendingDraft | null };
       pendingDraft.current = data.pendingDraft ?? null;
       // Let the typing finish on the final text before it becomes the
       // message, so the answer never jumps when streaming ends.
@@ -237,7 +240,7 @@ export function AgentLauncher() {
       const links = clientActions
         .filter((a): a is { type: "open_url"; url: string; title?: string } => a.type === "open_url")
         .map((a) => ({ url: a.url, title: a.title }));
-      setMessages((cur) => [...cur, { role: "assistant", content: data.reply, streamed, actions: otherActions, opens, links, suggestions: data.suggestions ?? [] }]);
+      setMessages((cur) => [...cur, { role: "assistant", content: data.reply, streamed, actions: otherActions, opens, links, suggestions: data.suggestions ?? [], pending: data.pendingActions ?? [] }]);
       // Did something (checked off, added, opened…): the orb celebrates.
       setOrbState(data.actions?.length ? "done" : "responding");
       responseTimer.current = setTimeout(() => setOrbState("idle"), 1600);
@@ -394,6 +397,7 @@ export function AgentLauncher() {
                             // Assistant replies read like a document, not a bubble.
                             <div className={cn("min-w-0 flex-1 pt-0.5 text-[15px] leading-relaxed text-foreground")}>
                               <ChatMessageText text={m.content} />
+                              {m.pending && m.pending.length > 0 && <ApprovalCards items={m.pending} />}
                               {m.suggestions && m.suggestions.length > 0 && <AgentSuggestions items={m.suggestions} />}
                               {m.opens && m.opens.length > 0 && (
                                 <div className="mt-3 flex flex-col gap-1.5">

@@ -7,6 +7,9 @@ import useSWR from "swr";
 import { AiGradeEstimate } from "@/components/grades/ai-grade-estimate";
 import { TrendingUp, Target, SlidersHorizontal } from "@/components/icons";
 import { WhatIfDialog } from "@/components/grades/what-if-dialog";
+import { GradeGoal } from "@/components/grades/grade-goal";
+import { BiggestWins } from "@/components/grades/biggest-wins";
+import { useGradeGoals } from "@/lib/use-grade-goals";
 import { classPercent, neededOnFinal, runningPercents, type GradeGroup } from "@/lib/grades";
 import { fetcher, type AssignmentDTO, type CourseDTO } from "@/lib/types";
 import { useCanvas } from "@/lib/use-canvas";
@@ -84,9 +87,9 @@ const CUTOFFS = [93, 90, 87, 83, 80, 77, 73, 70, 67, 60];
 
 /** "What do I need on X?": pick a real upcoming assignment, so its points
  * and category are already known. Custom points only for something else. */
-function NeedCalculator({ groups, weighted, upcoming, current, offset }: { groups: GradeGroup[]; weighted: boolean; upcoming: AssignmentDTO[]; current: number | null; offset: number }) {
-  // Default goal: hold on to the letter you have now.
-  const keep = current != null ? CUTOFFS.find((c) => current >= c) ?? 60 : 90;
+function NeedCalculator({ groups, weighted, upcoming, current, offset, goal }: { groups: GradeGroup[]; weighted: boolean; upcoming: AssignmentDTO[]; current: number | null; offset: number; goal: number | null }) {
+  // Default: your goal for the class, else hold on to the letter you have.
+  const keep = goal ?? (current != null ? CUTOFFS.find((c) => current >= c) ?? 60 : 90);
   const [target, setTarget] = useState(String(keep));
   const [pick, setPick] = useState(upcoming[0]?.id ?? "custom");
   const [points, setPoints] = useState("100");
@@ -190,6 +193,7 @@ function Outcomes({ courseCanvasId, color }: { courseCanvasId: string; color: st
 export function CourseGrades({ course, assignments }: { course: CourseDTO; assignments: AssignmentDTO[] }) {
   const { data: live, error } = useSWR<{ weighted: boolean; groups: GradeGroup[] }>(`/api/courses/${course.id}/grade-model`, fetcher, { revalidateOnFocus: false });
   const [whatIf, setWhatIf] = useState(false);
+  const { goals } = useGradeGoals();
   const [showAll, setShowAll] = useState(false);
   const mine = useMemo(() => assignments.filter((a) => a.courseId === course.id && !a.hidden), [assignments, course.id]);
   // Without Canvas's category model (an extension connection, or Canvas
@@ -279,7 +283,10 @@ export function CourseGrades({ course, assignments }: { course: CourseDTO; assig
             </p>
             <p className="mt-2 text-[13px] text-foreground-subtle">{course.currentScore != null ? "As Canvas shows it" : computed != null ? "Worked out from your scores" : "No graded work yet"}</p>
           </div>
-          <button onClick={() => setWhatIf(true)} className="grade-whatif"><SlidersHorizontal className="size-4" /> Try what-if scores</button>
+          <div className="flex flex-wrap items-center gap-2">
+            <GradeGoal courseId={course.id} current={pct} />
+            <button onClick={() => setWhatIf(true)} className="grade-whatif"><SlidersHorizontal className="size-4" /> Try what-if scores</button>
+          </div>
         </div>
         <div className="mt-5 grid grid-cols-3 gap-2">
           <div className="grade-stat"><b>{graded.length}</b><span>Graded</span></div>
@@ -326,8 +333,10 @@ export function CourseGrades({ course, assignments }: { course: CourseDTO; assig
         )}
       </Card>
 
+      {data && <BiggestWins courses={[course]} assignments={mine} model={data} single />}
+
       <Card title="What do I need?" icon={<Target className="size-4 text-accent" />}>
-        {data ? <NeedCalculator groups={groups} weighted={data.weighted} upcoming={upcoming} current={pct} offset={offset} /> : <p className="py-3 text-[13px] text-foreground-muted">Loading…</p>}
+        {data ? <NeedCalculator key={goals[course.id] ?? "none"} groups={groups} weighted={data.weighted} upcoming={upcoming} current={pct} offset={offset} goal={goals[course.id] ?? null} /> : <p className="py-3 text-[13px] text-foreground-muted">Loading…</p>}
       </Card>
 
       {/* Categories, only when there's more than one to compare */}

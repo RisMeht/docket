@@ -1,4 +1,5 @@
 "use client";
+import { useChristmas } from "@/lib/use-christmas";
 import { CALM_TRANSITION } from "@/lib/motion";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -43,7 +44,10 @@ export function XpWatcher() {
 
   // What's equipped is applied once, on <html>, for the CSS and the art.
   const on = rewards.enabled;
-  const effect = on ? (state?.equipped.effect ?? null) : null;
+  // Christmas mode: snowfall on check-off unless they wear their own effect.
+  const christmas = useChristmas();
+  const xmas = christmas.on;
+  const effect = on ? (state?.equipped.effect ?? (xmas ? "fx-snowfall" : null)) : null;
   const flame = on ? (state?.equipped.flame ?? null) : null;
   const glow = on ? (state?.equipped.glow ?? null) : null;
   const calm = on && !!state?.prefs.calm;
@@ -83,7 +87,7 @@ export function XpWatcher() {
     const activity = gained - badgeXp;
     if (activity > 0) {
       announce(activity);
-      if (!state.prefs.calm) playRewardSound(state.equipped.sound);
+      if (!state.prefs.calm) playRewardSound(state.equipped.sound ?? (christmas.sound ? "sound-jingle" : null));
     }
     if (newBadges.length) {
       for (const b of newBadges.slice(0, 2)) setTimeout(() => addMoment({ id: `badge:${b.id}`, kind: "badge", title: b.name, sub: b.desc, xp: b.bonus, badgeId: b.id, bonus: b.bonus }), 0);

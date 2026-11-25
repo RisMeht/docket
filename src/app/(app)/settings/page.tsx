@@ -21,6 +21,7 @@ import { GuideDesk } from "@/components/settings/guide-desk";
 import { DeleteAccount } from "@/components/settings/delete-account";
 import { openUi } from "@/lib/ui-bus";
 import { RewardsSettings } from "@/components/rewards/settings-panel";
+import { ChristmasSwitch } from "@/components/settings/christmas-switch";
 import { WhatsNew } from "@/components/settings/whats-new";
 import { VERSION } from "@/lib/changelog";
 import { useUnseenUpdate } from "@/lib/use-unseen-update";
@@ -448,6 +449,7 @@ function SettingsForm() {
                 <Button variant="secondary" onClick={() => openUi("themes")}>
                   <Palette /> Customize Docket
                 </Button>
+                <ChristmasSwitch />
               </Panel>
               <Panel id="settings-rewards" icon={Sparkles} title="Rewards" description="XP, streaks, gems and the shop. All optional: turn them off and Docket is just your planner." index={1}>
                 <RewardsSettings />

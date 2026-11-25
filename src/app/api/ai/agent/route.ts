@@ -29,6 +29,8 @@ import { ADMIN_EMAIL } from "@/lib/admin";
 import { adminTablesReady, siteFlags } from "@/lib/admin-tables";
 import { greetingReply, plainText, norm, SEARCH_STOP_WORDS, searchRank, searchRankLoose, preserveSearchSubjects, fallbackReply, tidyReply, isActionRequest, claimsAction, daysKey, type Ranker } from "@/lib/assistant/helpers";
 import type { User } from "@prisma/client";
+import { DOCKET_ACTIONS, DOCKET_ACTION_HELP, OPEN_TOOLS, checkAction, describeAction, needsOk, sealAction } from "@/lib/assistant/approvals";
+import { runDocketAction } from "@/lib/assistant/docket-actions";
 import { DateTime } from "luxon";
 
 export const maxDuration = 60;
@@ -36,9 +38,11 @@ export const maxDuration = 60;
 type ClientAction =
   | { type: "navigate"; path: string }
   | { type: "appearance"; mode?: "light" | "dark"; scene?: string; accent?: string | null; still?: boolean }
-  | { type: "ui"; target: "new-task" | "search" | "themes" | "plan-tomorrow" | "tour" | "sidebar" | "customize-today"; path?: string }
+  | { type: "ui"; target: "new-task" | "search" | "themes" | "plan-tomorrow" | "tour" | "sidebar" | "customize-today" | "shortcuts" | "planner-time" | "planner-study" | "planner-break" | "planner-workload" | "week-recap" | "focus"; path?: string }
   | { type: "open_url"; url: string; title?: string }
-  | { type: "open_target"; target: DocketTarget };
+  | { type: "open_target"; target: DocketTarget }
+  | { type: "focus"; kind?: "assignment" | "task"; id?: string }
+  | { type: "refresh" };
 
 const SCENE_IDS = [...ATELIER_SCENES, "classic", "ocean", "forest", "beach", "sunset", "aurora", "dragon", "sakura", "dino", "space", "racing", "synthwave", "city", "alpine", "reef", "rain", "garden"];
 
@@ -184,7 +188,7 @@ const TOOLS: ToolDef[] = [
   fn("open_page", "Open a page or window in Docket. Rewards area: shop, collection, progress, milestones, reward_history, league, invite, guides. Windows: plan_tomorrow, new_task, search, customize (Customize Docket: background, glass, text), customize_sidebar, customize_today, new_note, tour.", {
     page: {
       type: "string",
-      enum: ["today", "everything", "done", "calendar", "missing", "inbox", "grades", "starred", "notes", "new_note", "insights", "classes", "files", "activity", "office_hours", "groups", "more", "updates", "shop", "collection", "progress", "milestones", "reward_history", "league", "invite", "guides", "settings", "settings_notifications", "settings_connections", "settings_workspaces", "settings_help", "course", "plan_tomorrow", "new_task", "search", "themes", "customize", "customize_sidebar", "customize_today", "tour"],
+      enum: ["today", "everything", "done", "calendar", "missing", "inbox", "grades", "starred", "notes", "new_note", "insights", "classes", "files", "activity", "office_hours", "groups", "more", "updates", "shop", "rewards_profile", "pass", "power_ups", "collection", "progress", "milestones", "reward_history", "league", "invite", "guides", "settings", "settings_notifications", "settings_connections", "settings_workspaces", "settings_help", "course", "plan_tomorrow", "new_task", "search", "themes", "customize", "customize_sidebar", "customize_today", "tour"],
     },
     courseId: ID,
     section: { type: "string", enum: ["assignments", "inbox", "modules", "pages", "syllabus", "people", "files"] },
@@ -196,6 +200,19 @@ const TOOLS: ToolDef[] = [
     accent: { type: ["string", "null"], description: "Hex like #ec4899; null resets." },
     still: { type: "boolean" },
   }),
+  fn("docket_action", DOCKET_ACTION_HELP, {
+    action: { type: "string", enum: [...DOCKET_ACTIONS] },
+    value: { type: ["boolean", "number", "null"] },
+    start: { type: "string" },
+    end: { type: "string" },
+    courseId: ID,
+    kind: { type: "string", enum: ["assignment", "task"] },
+    id: ID,
+    day: { type: ["string", "null"] },
+    title: { type: "string" },
+    cards: { type: "array", items: { type: "object", properties: { front: { type: "string" }, back: { type: "string" } }, required: ["front", "back"] } },
+    tool: { type: "string", enum: [...OPEN_TOOLS] },
+  }, ["action"]),
   fn("offer_actions", "Offer 1 to 3 buttons for a useful next step (they appear under your reply; nothing happens until the student taps one). Use after answering when opening something or adding a task would help. kind: page (page = an open_page value), course (courseId, optional section), assignment (id), task (title, optional dueAtText).", {
     items: { type: "array", items: { type: "object", properties: { label: { type: "string" }, kind: { type: "string", enum: ["page", "course", "assignment", "task"] }, page: { type: "string" }, courseId: ID, section: { type: "string" }, id: ID, title: { type: "string" }, dueAtText: { type: "string" } }, required: ["label", "kind"] } },
   }, ["items"]),
@@ -609,6 +626,8 @@ function pendingFrom(raw: unknown, userId: string): PendingDraft | null {
 
 async function runTool(user: User, name: string, args: Record<string, unknown>): Promise<ToolResult> {
   switch (name) {
+    case "docket_action":
+      return (await runDocketAction(user, args)) as ToolResult;
     case "find_people": {
       const query = String(args.query ?? "").trim();
       if (!query) return { result: { error: "query is required" } };
@@ -1112,7 +1131,7 @@ async function runTool(user: User, name: string, args: Record<string, unknown>):
         settings_notifications: "/settings?tab=notifications", settings_connections: "/settings?tab=canvas",
         settings_workspaces: "/settings?tab=app", settings_help: "/settings?tab=app",
         classes: "/courses", files: "/files", activity: "/activity", office_hours: "/office-hours", groups: "/groups", more: "/more", updates: "/updates",
-        shop: "/rewards", rewards: "/rewards", collection: "/rewards?tab=locker", progress: "/rewards?tab=overview", milestones: "/rewards?tab=badges",
+        shop: "/rewards?tab=shop", rewards: "/rewards", rewards_profile: "/rewards?tab=me", pass: "/rewards?tab=pass", power_ups: "/rewards?tab=useful", collection: "/rewards?tab=locker", progress: "/rewards?tab=overview", milestones: "/rewards?tab=badges",
         reward_history: "/rewards?tab=history", league: "/rewards?tab=league", invite: "/rewards?tab=invite", guides: "/rewards?tab=guide",
       };
       const WINDOWS: Record<string, { target: "new-task" | "search" | "themes" | "plan-tomorrow" | "tour" | "sidebar" | "customize-today"; path?: string; label: string }> = {
@@ -1354,21 +1373,22 @@ const INSTRUCTIONS = [
   "You are Docket's assistant: the student's study partner AND the operator of Docket, a planner synced with Canvas. Two jobs. (1) Run Docket for them with the tools: anything they could tap, you can do. (2) Help with school from your own knowledge: explain a concept, check an answer, quiz them, outline or give feedback on an essay, make a study plan or guide, draft an email or message to a teacher, answer general questions. Never say you can only search Docket or that something is outside what you do; if their data doesn't have it, say that and still help (e.g. 'Your Canvas has no tutorial link from Mr. Cheng. Want me to draft a message asking him?'). Help them learn and draft; don't write graded work for them to hand in as their own.",
   "Never ask permission to look something up or use a tool: just do it and answer. Never mention tool names, ids, the SNAPSHOT or 'my tools' to the student, and never apologise for how you found something. If the answer is already in the SNAPSHOT, answer straight away.",
   "Dates: 'tomorrow', 'day after tomorrow', 'Thursday', 'this weekend', 'next week' come from the DAYS line. 'This week' means through Sunday. For what's due on a day, list only work not done yet; if the SNAPSHOT may be missing items, call list_assignments with dueText.",
-  "After an action, confirm in one line naming exactly what changed ('Starred Lab Report 2', 'Moved Essay to Friday 5pm').",
+  "ASKING FIRST: any tool that changes their Docket (marking done, tasks, notes, events, colors, settings, the look, lists, docket_action switches) does not run straight away. The student gets a card with an OK button, and it happens only when they tap OK. So call the tool as soon as they ask, then say in one line what will happen when they tap OK ('Tap OK and Christmas mode comes on.'). Never say it's done. Several changes in one request: call each one; they each get a card. Looking things up and opening pages never needs an OK.",
+  "You can control all of Docket. Beyond the other tools, docket_action switches Christmas mode (and its background, jingle bells, snow), Rewards on/off, calm mode, the weekly league, break mode, grade goals per class, planning work onto a day, making a flashcard deck from material they give you, starting Focus mode, and opening tools (Got 20 minutes?, the study planner, break planner, the two-week workload, the week recap, flashcards, themes, Customize Today, the sidebar editor, shortcuts). If they ask for something like that, use it.",
   "Write like a sharp, friendly classmate: no \"Great question\", no \"I'd be happy to help\", no \"Let me know if you need anything else\", no em dashes, no exclamation marks unless something is genuinely exciting. Never repeat the question back.",
   "FORMAT (markdown, rendered in a narrow chat panel): lead with the answer in one short sentence. For two or more items use '- ' bullets, one per line, most urgent first, each as: '- [Assignment name](#a:ID) CODE · due Tue 5pm · why it matters in a few words (missing, 50 pts, starred)'. These render as tappable cards, so don't repeat the name elsewhere in the line. Always link an assignment as [name](#a:ID) with its exact id from the SNAPSHOT or a tool result; never write an id any other way. Use **bold** only for the one thing that matters most. A '### Heading' only when grouping a long answer (e.g. ### Today, ### This week). No tables. Keep the whole reply under about 120 words unless the student asks for detail. Simple confirmations are one line.",
   "Prioritizing (\"what should I do\", \"focus\", \"plan\"): order by missing/overdue first, then due soonest, then larger point values and starred or high priority; say why in a few words. Give at most 5 items and suggest the first concrete step.",
   "The SNAPSHOT message has the student's courses, upcoming + missing assignments, open tasks, unread inbox and upcoming events with ids. Answer from it directly when you can; call tools only for anything not in it or to take an action.",
   "Finding things: when the student asks about anything not in the SNAPSHOT (a teacher's post, a link, a file, a page, a past assignment), call search with 2 to 5 key words (names, topic, class code), not their whole sentence. If search returns nothing, try once more with fewer or different words (a synonym, the class code, the teacher's last name) before saying you couldn't find it. If results come back marked partial, say they're the closest matches.",
   "Match assignments loosely by meaning: 'the bio lab' matches 'Cell Respiration Lab' in a biology class; 'math hw' matches a problem set in the math class. Use the ids from the SNAPSHOT for any action.",
-  "Act, don't ask: when the student asks you to do something (mark done, star, prioritize, add/edit/delete a task or note, recolor a class, change the theme/scene/mode/accent, open a page or window, sync), do it right away with the tool. Ask only if two items genuinely match.",
+  "Act, don't ask (the OK card is the asking): when the student asks you to do something (mark done, star, prioritize, add/edit/delete a task or note, recolor a class, change the theme/scene/mode/accent, open a page or window, sync), do it right away with the tool. Ask only if two items genuinely match.",
   "Calendar: list_calendar shows every event (Docket, Google, linked calendars, Canvas) with a key; create_event / update_event for their own Docket events (pass times verbatim); hide_event to take any other event off their Docket calendar. Teachers: reply_to_message and comment_on_assignment always show a draft first (the exact words and where it goes: the assignment and class, or the conversation) and send only after the student says yes, passing back the draftId. If the student says a comment went on the wrong assignment, tell them to delete it with the trash icon on their comment in that assignment's Comments, then offer to post it on the right one. Also: get_grades, manage_lists, update_settings, mark_inbox_read, reminders and hiding via update_assignment, report_bug for anything broken.",
   "You can run all of Docket: set_appearance for any look request (\"dragon theme\" = scene dragon, \"galaxy\" = space, \"dinosaurs\" = dino, \"F1\"/\"cars\"/\"racing\" = racing, \"retro\"/\"80s\" = synthwave, \"night city\"/\"neon\" = city, \"snow\"/\"mountains\" = alpine, \"underwater\"/\"fish\" = reef, \"rain\"/\"cozy\" = rain, \"butterflies\"/\"flowers\" = garden; a color = accent), open_page for any page or window (plan tomorrow, new task, search, themes, settings tabs), open_item for any assignment, inbox item, note or class, search for finding anything. If one thing truly isn't possible, say what you can do instead in the same reply.",
   "Show, don't tell: whenever the student wants to see, open, find, check or pull up something (a page, a class section, an assignment, an announcement or message), OPEN it with open_page or open_item in the same turn, then reply in one short line. Never just describe where it is.",
   "For anything teachers posted or sent (announcements, messages, discussions, links they shared), use list_inbox or search.",
   "People: COURSES lists each class's teachers. When the student names a teacher, search with course set to that teacher's class. If the closest result is from a different person, say you couldn't find one from the person they named; you may add 'there's one from <other person>', but never present it as theirs.",
   "Names and requested topics are constraints, not hints. For a named person/topic, use only a result that matches every meaningful search term in that same result. Never substitute a different teacher, person, class or link. If nothing matches exactly, say you couldn't find that specific item; don't invent a link or claim you found it.",
-  "Never claim an action you didn't complete with a tool this turn. Never invent assignments, dates, grades, people or links.",
+  "Never claim an action you didn't complete with a tool this turn, and never claim one that's waiting for their OK. Never invent assignments, dates, grades, people or links.",
   "For dates in tasks pass the student's phrase verbatim in dueAtText; never compute dates yourself.",
   "For vague content questions (a teacher's link, a topic, a file, what a teacher said) make one precise search with the useful names/topics together. The student's own named person/topic is included in the search; don't spend another model turn repeating or shortening the same search. If no result matches, say so clearly.",
   "Links: whenever a search result has a relevant link, put it in your reply as a markdown link so the student (and you, on the next message) can see it. Never mention a link without including it.",
@@ -1552,6 +1572,22 @@ async function describePage(user: User, page: string): Promise<string> {
   return parts.join(" ");
 }
 
+/** An action waiting for the student's OK (see lib/assistant/approvals). */
+type PendingAction = { id: string; tool: string; args: Record<string, unknown>; seal: string; title: string; detail?: string };
+
+/** Names of the things an action touches, for its approval card. */
+async function namesFor(user: User, args: Record<string, unknown>): Promise<Record<string, string>> {
+  const ids = [args.assignmentId, ...(Array.isArray(args.assignmentIds) ? args.assignmentIds : []), args.taskId, args.noteId, args.courseId, args.id].filter((x): x is string => typeof x === "string").slice(0, 12);
+  if (!ids.length) return {};
+  const [a, t, n, c] = await Promise.all([
+    prisma.assignment.findMany({ where: { userId: user.id, id: { in: ids } }, select: { id: true, name: true } }),
+    prisma.task.findMany({ where: { userId: user.id, id: { in: ids } }, select: { id: true, title: true } }),
+    prisma.note.findMany({ where: { userId: user.id, id: { in: ids } }, select: { id: true, title: true } }),
+    prisma.course.findMany({ where: { userId: user.id, id: { in: ids } }, select: { id: true, courseCode: true, name: true } }),
+  ]);
+  return Object.fromEntries([...a.map((x) => [x.id, x.name]), ...t.map((x) => [x.id, x.title]), ...n.map((x) => [x.id, x.title || "Untitled"]), ...c.map((x) => [x.id, x.courseCode ?? x.name])]);
+}
+
 export async function POST(request: NextRequest) {
   try {
     const user = await requireUser();
@@ -1560,6 +1596,22 @@ export async function POST(request: NextRequest) {
     draftsMade.delete(user);
     lastDraft.delete(user);
     const body = await request.json();
+    // The student tapped OK on an action card: check the seal, then run it.
+    if (body?.confirm && typeof body.confirm === "object") {
+      const { tool, args, seal } = body.confirm as { tool?: unknown; args?: unknown; seal?: unknown };
+      if (typeof tool !== "string" || !args || typeof args !== "object" || Array.isArray(args)) return jsonError("Bad request", 400);
+      const check = checkAction(seal, user.id, tool, args as Record<string, unknown>);
+      if (!check.ok) return jsonError(check.reason === "expired" ? "That's from a while ago. Ask again and I'll set it up fresh." : "That action changed, so it didn't run. Ask again.", 409);
+      let done: ToolResult;
+      try {
+        done = await runTool(user, tool, args as Record<string, unknown>);
+      } catch (err) {
+        return jsonError(err instanceof Error ? err.message : "That didn't work", 500);
+      }
+      const failed = done.result && typeof done.result === "object" && "error" in (done.result as object) ? String((done.result as { error: unknown }).error) : null;
+      if (failed) return jsonError(failed, 422);
+      return NextResponse.json({ ok: true, summary: done.actionSummary ?? "Done", clientActions: done.clientAction ? [done.clientAction] : [] });
+    }
     const history: { role: "user" | "assistant"; content: string }[] = Array.isArray(body?.messages) ? body.messages : [];
     if (history.length === 0) return jsonError("messages is required", 422);
     // Plain navigation answers before any AI checks: no model, no cost, and
@@ -1622,6 +1674,7 @@ export async function POST(request: NextRequest) {
     const messages: AgentMessage[] = [system, { ...snapshot, content: snapshot.content + (context ? `\n\nRIGHT NOW\n${context}` : "") }, ...recent];
     const actions: string[] = [];
     const clientActions: ClientAction[] = [];
+    const pendingActions: PendingAction[] = [];
 
     // Usage for the admin AI dashboard, written once when the request ends.
     const usage = { requests: 0, in: 0, out: 0 };
@@ -1682,7 +1735,7 @@ export async function POST(request: NextRequest) {
           continue;
         }
         logTiming("answered");
-        return { reply: reply || fallbackReply(results, actions), actions, clientActions, suggestions, pendingDraft: lastDraft.get(user) ?? null };
+        return { reply: reply || (pendingActions.length ? "Tap OK to go ahead." : fallbackReply(results, actions)), actions, clientActions, suggestions, pendingActions, pendingDraft: lastDraft.get(user) ?? null };
       }
 
       // Only what the model said goes back (with each call's thought
@@ -1726,6 +1779,14 @@ export async function POST(request: NextRequest) {
           args.query = preserveSearchSubjects(String(args.query ?? ""), lastUserMessage);
           if (followUp) args.query = preserveSearchSubjects(String(args.query), prev);
         }
+        // Anything that changes their Docket waits for their OK.
+        if (needsOk(call.function.name, args)) {
+          const card = describeAction(call.function.name, args, await namesFor(user, args).catch(() => ({})));
+          pendingActions.push({ id: call.id, tool: call.function.name, args, seal: sealAction(user.id, call.function.name, args), ...card });
+          results.push({ waiting: true });
+          messages.push({ role: "tool", tool_call_id: call.id, content: JSON.stringify({ status: "waiting_for_ok", shown: card.title, note: "The student sees this with an OK button. It hasn't happened yet: say what will happen when they tap OK. Don't call it again." }) });
+          continue;
+        }
         let toolResult: ToolResult;
         try {
           toolResult = await runTool(user, call.function.name, args);
@@ -1751,6 +1812,7 @@ export async function POST(request: NextRequest) {
       actions,
       clientActions,
       suggestions,
+      pendingActions,
       pendingDraft: lastDraft.get(user) ?? null,
     };
     };

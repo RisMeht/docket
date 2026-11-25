@@ -33,6 +33,37 @@ export function playRewardSound(id: string | null | undefined) {
   if (!c) return;
   const t = c.currentTime + 0.01;
   switch (id) {
+    case "sound-jingle": {
+      // "Jingle bells": three bright bell notes with a shake of sleigh bells.
+      const bell = (f: number, at: number, g = 0.05) => {
+        tone(c, f, at, 0.9, "sine", g);
+        tone(c, f * 2.76, at, 0.35, "sine", g * 0.35);
+        tone(c, f * 5.4, at, 0.18, "sine", g * 0.15);
+      };
+      bell(1318.5, t);
+      bell(1318.5, t + 0.16);
+      bell(1318.5, t + 0.32, 0.06);
+      const n = Math.floor(c.sampleRate * 0.5);
+      const buf = c.createBuffer(1, n, c.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2) * (0.6 + 0.4 * Math.sin(i / 380));
+      const src = c.createBufferSource();
+      src.buffer = buf;
+      const hp = c.createBiquadFilter();
+      hp.type = "highpass";
+      hp.frequency.value = 6000;
+      const g = c.createGain();
+      g.gain.value = 0.035;
+      src.connect(hp).connect(g).connect(c.destination);
+      src.start(t);
+      break;
+    }
+    case "sound-sleighbells":
+      [0, 0.05, 0.11, 0.16, 0.24].forEach((d, i) => { tone(c, 2637 + (i % 2) * 300, t + d, 0.18, "triangle", 0.022); tone(c, 3520, t + d + 0.01, 0.12, "sine", 0.012); });
+      break;
+    case "sound-musicbox":
+      [1046.5, 1318.5, 1568, 2093].forEach((f, i) => tone(c, f, t + i * 0.12, 0.7, "sine", 0.04));
+      break;
     case "sound-pop":
       tone(c, 520, t, 0.12, "sine", 0.07, 180);
       break;

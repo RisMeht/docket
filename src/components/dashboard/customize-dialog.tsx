@@ -54,7 +54,7 @@ const SceneTile = memo(function SceneTile({ id, label, active, mode, onPick, pri
       aria-label={`${label}${price !== undefined ? `, ${price} gems` : ""}`}
       data-scene={id}
       className={cn(
-        "scene-tile group relative isolate aspect-[4/3] overflow-hidden rounded-[14px] text-left transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2",
+        "pick-toggle scene-tile group relative isolate aspect-[4/3] overflow-hidden rounded-[14px] text-left transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2",
         active
           ? "ring-2 ring-accent ring-offset-2 ring-offset-background shadow-[0_8px_20px_-14px_rgba(15,23,42,0.5)]"
           : "shadow-[0_5px_16px_-12px_rgba(15,23,42,0.45)] hover:shadow-[0_12px_26px_-14px_rgba(15,23,42,0.5)]"
@@ -140,7 +140,7 @@ function CustomMaker() {
                 aria-pressed={on}
                 onClick={() => setCustomTheme({ image: "", css: b.css, accent: b.accent, accentHover: b.accentHover, isDark: b.isDark })}
                 className={cn(
-                  "relative rounded-[12px] transition-[transform,box-shadow] duration-300 active:scale-[0.98]",
+                  "pick-toggle relative rounded-[12px]",
                   on ? "ring-2 ring-foreground ring-offset-2 ring-offset-background" : "shadow-[inset_0_0_0_1px_rgba(0,0,0,0.08)]"
                 )}
                 style={{ background: b.css }}
@@ -466,7 +466,7 @@ function AccentAndMotion() {
 /** A choice drawn as a little picture of what it does, not a word. */
 function PictureChoice({ on, label, onPick, children }: { on: boolean; label: string; onPick: () => void; children: React.ReactNode }) {
   return (
-    <button type="button" onClick={onPick} aria-pressed={on} className={cn("flex flex-col items-stretch gap-2 rounded-[16px] p-2 text-center transition-[box-shadow,background-color] duration-200", on ? "bg-accent-soft ring-2 ring-accent" : "bg-overlay-hover hover:bg-overlay-hover-strong")}>
+    <button type="button" onClick={onPick} aria-pressed={on} className={cn("pick-toggle flex flex-col items-stretch gap-2 rounded-[16px] p-2 text-center", on ? "bg-accent-soft ring-2 ring-accent" : "bg-overlay-hover hover:bg-overlay-hover-strong")}>
       <span className="flex h-[72px] flex-col justify-center gap-[var(--g)] overflow-hidden rounded-[11px] bg-surface/80 px-2.5">{children}</span>
       <span className={cn("text-[12px] font-semibold", on ? "text-accent" : "text-foreground-muted")}>{label}</span>
     </button>

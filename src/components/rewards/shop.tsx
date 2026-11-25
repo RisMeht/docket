@@ -10,6 +10,12 @@ import { playFx } from "@/lib/rewards/fx";
 import { playRewardSound } from "@/lib/rewards/sounds";
 import { Flame, Gem } from "@/components/rewards/art";
 import { RewardAvatar } from "@/components/rewards/parts";
+import { AvatarArt } from "@/components/rewards/avatar-art";
+import { AvatarStudio } from "@/components/rewards/avatar-studio";
+import { ShopHome } from "@/components/rewards/shop-home";
+import { ClassCollections } from "@/components/rewards/class-collections";
+import { Compete } from "@/components/rewards/compete";
+import { DEFAULT_AVATAR } from "@/lib/rewards/avatar";
 import { Collapse } from "@/components/motion/presence";
 import { ArtFit, ItemArt, fillsStage, flameVars, nameStyle, rarityClass, rarityName } from "@/components/rewards/item-art";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -75,12 +81,16 @@ export function timeLeft(ms: number): string {
 /** 15 kinds of things, shown as 6 groups that say where each one shows up. */
 const KINDS: { id: string; label: string; hint: string; kinds: ShopItem["kind"][] }[] = [
   { id: "all", label: "Everything", hint: "", kinds: [] },
+  { id: "avatar", label: "Avatar", hint: "Hair, outfits, hats, extras and backgrounds for your avatar. Some can only be earned.", kinds: ["avatar"] },
   { id: "profile", label: "Your profile", hint: "How you look to friends and in your League: icon, frame, banner, name style, title and streak flame.", kinds: ["icon", "frame", "banner", "namestyle", "title", "flame"] },
   { id: "celebrate", label: "Celebrations", hint: "What plays when you check something off: an effect on screen and a sound.", kinds: ["effect", "sound"] },
   { id: "background", label: "Backgrounds", hint: "Your workspace behind everything: a theme scene and a soft glow.", kinds: ["theme", "glow"] },
   { id: "pet", label: "Companions", hint: "A pet that grows as you finish work and sits next to your name.", kinds: ["pet"] },
   { id: "useful", label: "Useful", hint: "Streak freezes, perks and boosts. The only things here that do more than look nice.", kinds: ["freeze", "perk", "boost", "mystery"] },
 ];
+/** The four look groups, one page with a chip each. */
+const LOOKS: ShopView[] = ["profile", "celebrate", "background", "pet"];
+const KIND_NAMES: Record<ShopItem["kind"], string> = { avatar: "Avatar", icon: "Icons", frame: "Frames", banner: "Banners", namestyle: "Name styles", title: "Titles", flame: "Streak flames", effect: "Effects", sound: "Sounds", theme: "Themes", glow: "Glows", pet: "Companions", freeze: "Freezes", perk: "Perks", boost: "Boosts", mystery: "Mystery box" };
 const SORTS = { featured: "Featured", rarity: "Rarest first", low: "Price: low to high", high: "Price: high to low" } as const;
 
 /** One clock for every countdown on the page. */
@@ -93,7 +103,8 @@ function useNow(every = 30_000) {
   return now;
 }
 
-export function Shop({ r, initials, view, mine }: { r: R; initials: string; view: "featured" | "browse" | "sets" | "mine"; mine?: React.ReactNode }) {
+export type ShopView = "featured" | "avatar" | "compete" | "browse" | "sets" | "mine" | "profile" | "celebrate" | "background" | "pet" | "useful";
+export function Shop({ r, initials, name = "", go, view, mine }: { r: R; initials: string; name?: string; go?: (tab: string) => void; view: ShopView; mine?: React.ReactNode }) {
   const router = useRouter();
   const { scene, setScene, theme } = useTheme();
   const { data: me } = useMe();
@@ -101,7 +112,7 @@ export function Shop({ r, initials, view, mine }: { r: R; initials: string; view
   const isGuide = !!me?.user?.isGuide;
   const tier = isGuide ? (me?.user?.guideTier ?? "guide") : null;
   const earlyHours = tier ? TIERS[tier].early : 0;
-  const { data: market, mutate: refreshMarket } = useSWR<Market>("/api/rewards/market", fetcher, { revalidateOnFocus: true, refreshInterval: 60_000 });
+  const { data: market, mutate: refreshMarket } = useSWR<Market>("/api/rewards/market", fetcher, { revalidateOnFocus: true, refreshInterval: 5 * 60_000 });
   const now = useNow();
   const today = DateTime.now().toISODate()!;
   const level = r.progress!.level;
@@ -153,11 +164,17 @@ export function Shop({ r, initials, view, mine }: { r: R; initials: string; view
   }
   const slotOf = (k: ShopItem["kind"]) => (Object.keys(SLOT_KIND) as Slot[]).find((s) => SLOT_KIND[s] === k) ?? null;
   function wear(item: ShopItem) {
+    if (item.kind === "avatar" && item.part) {
+      const cur = { ...DEFAULT_AVATAR, ...(r.avatar ?? {}) };
+      const on = cur[item.part] === item.id;
+      const fallback = item.part === "hat" || item.part === "acc" ? null : DEFAULT_AVATAR[item.part];
+      return void r.saveAvatar({ ...cur, [item.part]: on ? fallback : item.id }, r.avatar ? undefined : true);
+    }
     if (item.kind === "theme") return setScene(item.id.replace("scene-", "") as Parameters<typeof setScene>[0]);
     const slot = slotOf(item.kind);
     if (slot) void r.equip(slot, r.equipped[slot] === item.id ? null : item.id);
   }
-  const wearing = (i: ShopItem) => (i.kind === "theme" ? scene === i.id.replace("scene-", "") : (() => { const s = slotOf(i.kind); return !!s && r.equipped[s] === i.id; })());
+  const wearing = (i: ShopItem) => (i.kind === "avatar" ? !!i.part && r.avatar?.[i.part] === i.id : i.kind === "theme" ? scene === i.id.replace("scene-", "") : (() => { const s = slotOf(i.kind); return !!s && r.equipped[s] === i.id; })());
 
   // What the student can see in the shop at all.
   const listed = (i: ShopItem) =>
@@ -165,24 +182,48 @@ export function Shop({ r, initials, view, mine }: { r: R; initials: string; view
     (!RETIRED_SCENES.has(i.id.replace("scene-", "")) || owns(i)) &&
     (!i.giftOnly || owns(i) || !!i.referral) &&
     (!i.guideOnly || isGuide || owns(i)) &&
-    (!i.pass || owns(i));
+    (!i.pass || owns(i)) &&
+    (!i.holiday || owns(i));
 
   const tileProps = { owns, open, left, soldOut, price, wearing, wish, editions: market?.editions ?? {}, nextMonday, initials, icon: r.equipped.icon, theme, onOpen: setInspect };
 
   return (
     <div className="flex flex-col gap-4">
       {view === "featured" && (
-        <AnimatePresence initial={false}>{guide && <GemsGuide key="guide" onClose={() => setGuide(false)} />}</AnimatePresence>
+        <ShopHome
+          r={r}
+          name={name}
+          initials={initials}
+          userId={userId}
+          go={(t) => go?.(t)}
+          onOpen={setInspect}
+          rest={
+            <>
+              <Featured r={r} market={market} now={now} today={today} earlyHours={earlyHours} tile={tileProps} />
+              <AnimatePresence initial={false}>{guide && <GemsGuide key="guide" onClose={() => setGuide(false)} />}</AnimatePresence>
+              {!guide && (
+                <button type="button" onClick={() => setGuide(true)} className="reward-glass flex min-h-11 items-center justify-center gap-2 self-center rounded-full px-5 text-[14px] font-semibold text-foreground-muted hover:text-foreground">
+                  <Gem className="size-4" /> How gems work
+                </button>
+              )}
+            </>
+          }
+        />
       )}
-
-      {view === "featured" && <Featured r={r} market={market} now={now} today={today} earlyHours={earlyHours} offers={offers} tile={tileProps} />}
-      {view === "featured" && !guide && (
-        <button type="button" onClick={() => setGuide(true)} className="reward-glass flex min-h-11 items-center justify-center gap-2 self-center rounded-full px-5 text-[14px] font-semibold text-foreground-muted hover:text-foreground">
-          <Gem className="size-4" /> How gems work
-        </button>
-      )}
+      {view === "avatar" && <AvatarStudio r={r} name={name} />}
+      {view === "compete" && <Compete r={r} go={(t) => go?.(t)} initials={initials} />}
       {view === "mine" && mine}
-      {view === "browse" && <Browse listed={listed} tile={tileProps} price={price} open={open} soldOut={soldOut} owns={owns} balance={r.balance} level={level} />}
+      {view === "useful" && <PowerUps r={r} tile={tileProps} now={now} busy={busy} level={level} onBuy={(i) => void buy(i)} />}
+      {LOOKS.includes(view) && (
+        <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 [scrollbar-width:none]">
+          {LOOKS.map((g) => {
+            const k = KINDS.find((x) => x.id === g)!;
+            return <button key={g} type="button" onClick={() => go?.(g)} aria-pressed={view === g} className={cn("reward-glass flex min-h-10 shrink-0 items-center rounded-full px-4 text-[14px] font-semibold", view === g ? "text-accent ring-2 ring-accent" : "text-foreground-muted hover:text-foreground")}>{k.label}</button>;
+          })}
+        </div>
+      )}
+      {(view === "browse" || (view !== "useful" && KINDS.some((k) => k.id === view))) && <Browse key={view} group={view === "browse" ? undefined : view} listed={listed} tile={tileProps} price={price} open={open} soldOut={soldOut} owns={owns} balance={r.balance} level={level} />}
+      {view === "sets" && <ClassCollections r={r} onOpen={setInspect} />}
       {view === "sets" && (
         <SetsView
           r={r}
@@ -252,15 +293,15 @@ function GemsGuide({ onClose }: { onClose: () => void }) {
   ];
   return (
     <Collapse>
-      <section className="reward-glass relative rounded-[26px] p-4 sm:p-5">
+      <section className="glass rw-card @container relative p-4 sm:p-5">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-[20px] font-bold tracking-[-0.03em] text-foreground">How gems work</h2>
+            <h2 className="text-[20px] font-semibold tracking-[-0.03em] text-foreground">How gems work</h2>
             <p className="text-[13px] text-foreground-muted">All of this is optional. Nothing in the shop changes your grades or League XP.</p>
           </div>
           <button type="button" onClick={onClose} className="shrink-0 rounded-full bg-overlay-hover px-3.5 py-1.5 text-[13px] font-semibold text-foreground hover:bg-overlay-hover-strong">Got it</button>
         </div>
-        <ol className="mt-4 grid gap-2.5 sm:grid-cols-3">
+        <ol className="mt-4 grid gap-2.5 @min-[46rem]:grid-cols-3">
           {steps.map((x, i) => (
             <li key={x.title} className="flex gap-3 rounded-[18px] bg-overlay-hover p-3.5">
               <span className="grid size-8 shrink-0 place-items-center rounded-full bg-accent-soft text-[13px] font-bold text-accent">{i + 1}</span>
@@ -362,13 +403,12 @@ const railList = "-mx-3 flex snap-x snap-mandatory scroll-px-3 gap-2.5 overflow-
 
 /* ---------------------------------------------------------- Featured */
 
-function Featured({ r, market, now, today, earlyHours, offers, tile }: {
+function Featured({ r, market, now, today, earlyHours, tile }: {
   r: R;
   market: Market | undefined;
   now: number;
   today: string;
   earlyHours: number;
-  offers: { id: string; off: number; price: number }[];
   tile: TileCtx;
 }) {
   // Work out the drop on this device too, so the hero is there on the first
@@ -376,20 +416,17 @@ function Featured({ r, market, now, today, earlyHours, offers, tile }: {
   const local = currentDrop(now, earlyHours);
   const d = market?.drop ?? (local ? { ...local.drop, open: local.open, early: local.early } : null);
   const rotation = SHOP.filter((i) => rotates(i) && tile.open(i).ok && !tile.owns(i)).sort((a, b) => RARITIES.indexOf(b.rarity!) - RARITIES.indexOf(a.rarity!) || b.price - a.price);
-  const deal = dealOfDay(today);
   const wishItems = tile.wish.map(itemById).filter((i): i is ShopItem => !!i && !tile.owns(i));
   const weekEnds = DateTime.fromISO(weekOf(today)).plus({ weeks: 1 }).toMillis();
-  // Today's deal and your four weekly offers, as one row of plain tiles.
-  const deals = [...(deal ? [{ id: deal.id, price: deal.price, off: 0.4, today: true }] : []), ...offers.map((o) => ({ ...o, today: false }))].filter((x, i, xs) => xs.findIndex((y) => y.id === x.id) === i);
 
   return (
     <>
       {/* The drop */}
       {d && (
-        <section className="reward-glass reward-hero relative overflow-hidden rounded-[30px] p-5 sm:p-7" style={{ ["--hero" as string]: "#38bdf8" }}>
-          <div className="relative grid gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-center">
+        <section className="glass rw-card reward-hero @container relative overflow-hidden p-5 sm:p-6" style={{ ["--hero" as string]: "#38bdf8" }}>
+          <div className="relative grid gap-5 @min-[52rem]:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] @min-[52rem]:items-center">
             <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-overlay-hover px-3 py-1 text-[12px] font-bold uppercase tracking-[0.12em] text-foreground">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-overlay-hover px-3 py-1 text-[12px] font-bold text-foreground">
                 <Sparkles className="size-3.5" weight="bold" />
                 {d.open ? (d.early ? "Guide early access" : "Limited drop") : "Next drop"}
               </span>
@@ -397,12 +434,12 @@ function Featured({ r, market, now, today, earlyHours, offers, tile }: {
               <p className="mt-2 max-w-[38ch] text-[15px] leading-snug text-foreground-muted">{d.tagline}. Only here for a short time, then it&apos;s gone for good.</p>
               <div className="mt-5 flex flex-wrap gap-2">
                 <span className="rounded-[14px] bg-overlay-hover px-3.5 py-2 text-foreground">
-                  <span className="block text-[11px] font-semibold uppercase tracking-[0.08em] text-foreground-muted">{d.open ? "Ends in" : "Opens in"}</span>
+                  <span className="block text-[11px] font-semibold text-foreground-muted">{d.open ? "Ends in" : "Opens in"}</span>
                   <span className="block text-[20px] font-bold tabular-nums">{timeLeft(d.open ? dropEnd(d) - now : dropStart(d) - earlyHours * 3_600_000 - now)}</span>
                 </span>
                 {earlyHours > 0 && (
                   <span className="rounded-[14px] bg-overlay-hover px-3.5 py-2 text-foreground">
-                    <span className="block text-[11px] font-semibold uppercase tracking-[0.08em] text-foreground-muted">Guide access</span>
+                    <span className="block text-[11px] font-semibold text-foreground-muted">Guide access</span>
                     <span className="block text-[20px] font-bold tabular-nums">{earlyHours}h early</span>
                   </span>
                 )}
@@ -416,55 +453,6 @@ function Featured({ r, market, now, today, earlyHours, offers, tile }: {
           </div>
         </section>
       )}
-
-      {/* Deals */}
-      {deals.length > 0 && (
-        <Rail title="Deals for you" hint={`Today's deal changes daily. Your offers change in ${timeLeft(weekEnds - now)}.`}>
-          <ul className={railList}>
-            {deals.map((o) => {
-              const item = itemById(o.id);
-              if (!item) return null;
-              return (
-                <li key={o.id} className="w-[176px] shrink-0 snap-start">
-                  <button type="button" onClick={() => tile.onOpen(item)} className={cn("shop-card flex h-full w-full flex-col text-left", rarityClass(item))}>
-                    <span className={cn("shop-card-stage relative grid h-28 place-items-center overflow-hidden", fillsStage(item) && "p-0")}>
-                      <ItemArt still item={item} size="md" initials={tile.initials} icon={tile.icon} theme={tile.theme} />
-                      <span className="absolute right-1.5 top-1.5 rounded-full bg-rose-500 px-1.5 py-0.5 text-[11px] font-bold text-white">-{Math.round(o.off * 100)}%</span>
-                      {o.today && <span className="absolute left-1.5 top-1.5 rounded-full bg-overlay-hover-strong px-1.5 py-0.5 text-[11px] font-bold text-foreground">Today</span>}
-                    </span>
-                    <span className="px-2.5 pb-2.5 pt-2">
-                      <span className="block truncate text-[13px] font-semibold text-foreground">{item.name}</span>
-                      <span className="flex items-center gap-1.5 text-[12px] font-semibold">
-                        {tile.owns(item) ? <span className="text-accent">Owned</span> : <><Gem className="size-3" /><span className="tabular-nums text-foreground">{o.price.toLocaleString()}</span><span className="tabular-nums text-foreground-muted line-through">{item.price.toLocaleString()}</span></>}
-                      </span>
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </Rail>
-      )}
-
-      {/* Companions and the useful things */}
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,0.7fr)]">
-        <section className="reward-glass rounded-[26px] p-4 sm:p-5">
-          <h2 className="text-[22px] font-bold tracking-[-0.03em] text-foreground">Companions</h2>
-          <p className="text-[13px] text-foreground-muted">Adopt an egg. It hatches and grows as you finish work, and shows next to your name.</p>
-          <ul className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5">
-            {SHOP.filter((i) => i.kind === "pet" && !i.pass && !i.guideOnly).map((i) => (
-              <li key={i.id}>
-                <button type="button" onClick={() => tile.onOpen(i)} className={cn("shop-card flex w-full flex-col items-center pb-2", rarityClass(i))}>
-                  <span className="shop-card-stage grid h-24 w-[calc(100%-12px)] place-items-center"><ItemArt still item={i} size="md" /></span>
-                  <span className="mt-1 text-[13px] font-semibold text-foreground">{i.name}</span>
-                  <span className="flex items-center gap-1 text-[12px] font-semibold tabular-nums text-foreground-muted">{tile.owns(i) ? "Adopted" : <><Gem className="size-3" />{i.price.toLocaleString()}</>}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-        <Useful r={r} tile={tile} now={now} />
-      </div>
 
       {/* This week's rotation */}
       {rotation.length > 0 && (
@@ -504,35 +492,57 @@ function Featured({ r, market, now, today, earlyHours, offers, tile }: {
   );
 }
 
-/** The two things that do something beyond looks: streak freezes and Gem Rush. */
-function Useful({ r, tile, now }: { r: R; tile: TileCtx; now: number }) {
-  const freeze = itemById("freeze")!;
-  const rush = itemById("boost-rush")!;
+/** Power-ups as Duolingo shop rows: art, what it does, a chunky price button. */
+const POWER_UPS: { title: string; ids: string[] }[] = [
+  { title: "Streak savers", ids: ["freeze", "freeze-3", "perk-stash", "perk-vault", "perk-weekly"] },
+  { title: "Boosts", ids: ["boost-rush", "mystery"] },
+];
+function PowerUps({ r, tile, now, busy, level, onBuy }: { r: R; tile: TileCtx; now: number; busy: string | null; level: number; onBuy: (i: ShopItem) => void }) {
   const active = (r.prefs.boosts ?? []).find((b) => Date.parse(b.end) > now);
-  const row = "flex w-full items-center gap-3 rounded-[18px] bg-overlay-hover p-3 text-left hover:bg-overlay-hover-strong";
+  const freezes = r.state!.freezes;
   return (
-    <section className="reward-glass flex flex-col rounded-[26px] p-4 sm:p-5">
-      <h2 className="text-[22px] font-bold tracking-[-0.03em] text-foreground">Useful</h2>
-      <p className="text-[13px] text-foreground-muted">These do more than look nice.</p>
-      <div className="mt-3 flex flex-col gap-2">
-        <button type="button" onClick={() => tile.onOpen(freeze)} className={row}>
-          <ItemArt item={freeze} size="sm" />
-          <span className="min-w-0 flex-1">
-            <span className="block text-[14px] font-semibold text-foreground">Streak freeze</span>
-            <span className="block text-[12px] leading-snug text-foreground-muted">Covers a missed school day. You have {r.state!.freezes} of {r.maxFreezes}.</span>
-          </span>
-          <span className="flex items-center gap-1 text-[13px] font-semibold tabular-nums text-foreground"><Gem className="size-3.5" />{freeze.price}</span>
-        </button>
-        <button type="button" onClick={() => tile.onOpen(rush)} className={row}>
-          <ItemArt item={rush} size="sm" />
-          <span className="min-w-0 flex-1">
-            <span className="block text-[14px] font-semibold text-foreground">Gem Rush</span>
-            <span className="block text-[12px] leading-snug text-foreground-muted">{active ? `On now, ${timeLeft(Date.parse(active.end) - now)} left` : "Double gems for 2 hours. Save it for a big homework night."}</span>
-          </span>
-          {!active && <span className="flex items-center gap-1 text-[13px] font-semibold tabular-nums text-foreground"><Gem className="size-3.5" />{rush.price}</span>}
-        </button>
-      </div>
-    </section>
+    <>
+      {POWER_UPS.map((group) => (
+        <section key={group.title} className="glass rw-card p-4 sm:p-5">
+          <h2 className="mb-1 text-[17px] font-semibold tracking-[-0.02em] text-foreground">{group.title}</h2>
+          <ul className="flex flex-col">
+            {group.ids.map((id, n) => {
+              const i = itemById(id);
+              if (!i) return null;
+              const p = tile.price(i);
+              const owned = i.kind === "perk" && tile.owns(i);
+              const full = i.kind === "freeze" && freezes + (i.qty ?? 1) > r.maxFreezes;
+              const locked = (i.minLevel ?? 0) > level;
+              const on = i.id === "boost-rush" && !!active;
+              const why = owned ? "Owned" : on ? `On, ${timeLeft(Date.parse(active!.end) - now)} left` : locked ? `Level ${i.minLevel}` : full ? `${freezes}/${r.maxFreezes} held` : null;
+              return (
+                <li key={id} className={cn("flex items-center gap-4 py-4", n > 0 && "border-t border-[var(--hairline)]")}>
+                  <button type="button" onClick={() => tile.onOpen(i)} className="grid size-12 shrink-0 place-items-center rounded-[14px] bg-overlay-hover sm:size-16 sm:rounded-[16px]" aria-label={`About ${i.name}`}>
+                    <ItemArt item={i} size="sm" />
+                  </button>
+                  <button type="button" onClick={() => tile.onOpen(i)} className="min-w-0 flex-1 text-left">
+                    <span className="block text-[15px] font-semibold text-foreground">{i.name}</span>
+                    <span className="block text-[14px] leading-snug text-foreground-muted">{i.kind === "freeze" ? `${i.desc}. You have ${freezes} of ${r.maxFreezes}.` : i.desc}</span>
+                  </button>
+                  {why ? (
+                    <span className="rw-btn rw-btn-muted shrink-0 px-3.5 text-[14px] sm:min-w-[132px]" aria-disabled>{locked && !owned && <Lock className="size-4" />}{why}</span>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={busy === i.id || p > r.balance}
+                      onClick={() => (i.kind === "mystery" ? tile.onOpen(i) : onBuy(i))}
+                      className="rw-btn shrink-0 px-3.5 text-[14px] sm:min-w-[132px]"
+                    >
+                      <span className="max-sm:hidden">Get for</span> <Gem className="size-4" /> <span className="tabular-nums">{p.toLocaleString()}</span>
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
+    </>
   );
 }
 
@@ -540,7 +550,7 @@ export function Collectors({ market, limit = 5 }: { market: Market; limit?: numb
   return (
     <section className="reward-glass grid gap-4 rounded-[26px] p-4 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] sm:p-5">
       <div className="flex flex-col justify-center gap-1 px-1">
-        <p className="flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-[0.1em] text-foreground-muted"><Crown className="size-3.5" /> Collection score</p>
+        <p className="flex items-center gap-1.5 text-[12px] font-bold text-foreground-muted"><Crown className="size-3.5" /> Collection score</p>
         <p className="text-[42px] font-bold leading-none tabular-nums tracking-[-0.04em] text-foreground">{market.me.score.toLocaleString()}</p>
         <p className="text-[13px] text-foreground-muted">{market.me.rank ? `#${market.me.rank} of ${market.me.of} collectors on Docket` : "Unlock something to get on the board"}</p>
         <p className="mt-2 flex flex-wrap gap-x-2.5 text-[12px] text-foreground-muted">
@@ -565,12 +575,15 @@ export function Collectors({ market, limit = 5 }: { market: Market; limit?: numb
 
 /* ------------------------------------------------------------ Browse */
 
-function Browse({ listed, tile, price, open, soldOut, owns, balance, level }: { listed: (i: ShopItem) => boolean; tile: TileCtx; price: (i: ShopItem) => number; open: TileCtx["open"]; soldOut: TileCtx["soldOut"]; owns: TileCtx["owns"]; balance: number; level: number }) {
-  const [kind, setKind] = useState("all");
+/** A shop category page (`group`), or everything with category chips. */
+function Browse({ group, listed, tile, price, open, soldOut, owns, balance, level }: { group?: string; listed: (i: ShopItem) => boolean; tile: TileCtx; price: (i: ShopItem) => number; open: TileCtx["open"]; soldOut: TileCtx["soldOut"]; owns: TileCtx["owns"]; balance: number; level: number }) {
+  const [picked, setKind] = useState("all");
+  const kind = group ?? picked;
   const [sort, setSort] = useState<keyof typeof SORTS>("featured");
   const [show, setShow] = useState<"all" | "afford" | "owned" | "missing">("all");
   const [q, setQ] = useState("");
-  const kinds = KINDS.find((k) => k.id === kind)!.kinds;
+  const [one, setOne] = useState<ShopItem["kind"] | null>(null);
+  const kinds = one ? [one] : KINDS.find((k) => k.id === kind)!.kinds;
   const rank = (i: ShopItem) => (i.rarity ? RARITIES.indexOf(i.rarity) : rarityOf(i) === "guide" ? 2 : rarityOf(i) === "gift" ? 3 : 0);
   const items = SHOP.filter(listed)
     .filter((i) => !kinds.length || kinds.includes(i.kind))
@@ -595,12 +608,16 @@ function Browse({ listed, tile, price, open, soldOut, owns, balance, level }: { 
           <select value={sort} onChange={(e) => setSort(e.target.value as keyof typeof SORTS)} aria-label="Sort" className="glass-field min-h-11 rounded-full px-3.5 text-[14px] font-semibold text-foreground">
             {Object.entries(SORTS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
-          <SlidingSegment value={show} onChange={setShow} options={[{ value: "all", label: "All" }, { value: "afford", label: "Can buy now" }, { value: "missing", label: "Don't own" }, { value: "owned", label: "Owned" }]} />
+          <SlidingSegment value={show} onChange={setShow} className="max-sm:w-full" fill={false} options={[{ value: "all", label: "All" }, { value: "afford", label: "Can buy" }, { value: "missing", label: "New to me" }, { value: "owned", label: "Owned" }]} />
         </div>
         <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none]">
-          {KINDS.map((k) => (
-            <button key={k.id} onClick={() => setKind(k.id)} aria-pressed={kind === k.id} className={cn("flex min-h-9 shrink-0 items-center rounded-full px-3.5 text-[13px] font-semibold", kind === k.id ? "bg-accent-soft text-accent" : "hover-surface text-foreground-muted hover:text-foreground")}>{k.label}</button>
-          ))}
+          {group
+            ? [null, ...KINDS.find((k) => k.id === group)!.kinds].map((k) => (
+                <button key={k ?? "all"} onClick={() => setOne(k)} aria-pressed={one === k} className={cn("flex min-h-9 shrink-0 items-center rounded-full px-3.5 text-[13px] font-semibold", one === k ? "bg-accent-soft text-accent" : "hover-surface text-foreground-muted hover:text-foreground")}>{k ? KIND_NAMES[k] : "All"}</button>
+              ))
+            : KINDS.map((k) => (
+                <button key={k.id} onClick={() => setKind(k.id)} aria-pressed={kind === k.id} className={cn("flex min-h-9 shrink-0 items-center rounded-full px-3.5 text-[13px] font-semibold", kind === k.id ? "bg-accent-soft text-accent" : "hover-surface text-foreground-muted hover:text-foreground")}>{k.label}</button>
+              ))}
         </div>
         {KINDS.find((k) => k.id === kind)!.hint && <p className="px-2 pb-0.5 text-[13px] leading-snug text-foreground-muted">{KINDS.find((k) => k.id === kind)!.hint}</p>}
         <p className="px-2 pb-0.5 text-[13px] text-foreground-muted">
@@ -613,7 +630,7 @@ function Browse({ listed, tile, price, open, soldOut, owns, balance, level }: { 
           <button onClick={() => { setQ(""); setKind("all"); setShow("all"); }} className="mt-3 rounded-full bg-overlay-hover px-4 py-2 text-[13px] font-semibold">Clear filters</button>
         </div>
       ) : (
-        <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+        <ul className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-2.5">
           {items.map((i) => <Tile key={i.id} item={i} ctx={tile} />)}
         </ul>
       )}
@@ -631,7 +648,7 @@ function SetsView({ r, market, owns, tile, today, level, onClaim, busy, onBundle
     <>
       {/* This week's bundle */}
       <section className="reward-glass reward-hero relative overflow-hidden rounded-[26px] p-4 sm:p-5" style={{ ["--hero" as string]: set.color }}>
-        <p className="text-[12px] font-semibold uppercase tracking-[0.08em]" style={{ color: `color-mix(in srgb, ${set.color} 65%, var(--foreground))` }}>This week&apos;s bundle · {Math.round(BUNDLE_OFF * 100)}% off</p>
+        <p className="text-[12px] font-semibold" style={{ color: `color-mix(in srgb, ${set.color} 65%, var(--foreground))` }}>This week&apos;s bundle · {Math.round(BUNDLE_OFF * 100)}% off</p>
         <h2 className="mt-1 text-[28px] font-bold leading-tight tracking-[-0.03em]">{set.name}</h2>
         <p className="text-[14px] text-foreground-muted">{set.tagline}. Own every piece and the <b>{itemById(set.reward)?.name}</b> title is free.</p>
         <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -666,7 +683,7 @@ function SetsView({ r, market, owns, tile, today, level, onClaim, busy, onBundle
           return (
             <section key={s.id} className="reward-glass overflow-hidden rounded-[26px]">
               <div className="reward-hero relative px-5 pb-4 pt-5" style={{ ["--hero" as string]: s.color }}>
-                {featured.id === s.id && <span className="absolute right-4 top-4 rounded-full bg-overlay-hover-strong px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.08em]">This week&apos;s bundle</span>}
+                {featured.id === s.id && <span className="absolute right-4 top-4 rounded-full bg-overlay-hover-strong px-2.5 py-1 text-[11px] font-bold">This week&apos;s bundle</span>}
                 <h3 className="text-[22px] font-bold tracking-[-0.03em]">{s.name}</h3>
                 <p className="text-[13px] text-foreground-muted">{s.tagline}</p>
                 <div className="mt-3 flex items-center gap-3">
@@ -774,8 +791,11 @@ function ItemSheet(props: {
   const btn = "flex min-h-12 w-full items-center justify-center gap-2 rounded-full text-[15px] font-bold transition-transform active:scale-[0.99] disabled:opacity-60";
   if (props.busy === i.id) action = <button className={cn(btn, "bg-overlay-hover text-foreground-muted")} disabled>Unlocking</button>;
   else if (owned && i.kind !== "freeze") {
-    const canWear = i.kind === "theme" || (Object.values(SLOT_KIND) as string[]).includes(i.kind);
+    const canWear = i.kind === "theme" || i.kind === "avatar" || (Object.values(SLOT_KIND) as string[]).includes(i.kind);
     action = canWear ? <button className={cn(btn, props.wearing(i) ? "bg-[var(--rar)] text-white" : "glass-tint text-accent-foreground")} onClick={() => props.onWear(i)}>{props.wearing(i) ? (i.kind === "theme" ? "In use" : "Wearing. Tap to take off") : i.kind === "theme" ? "Use this theme" : "Wear it"}</button> : <button className={cn(btn, "bg-success-soft text-success")} disabled><Check className="size-4" weight="bold" /> Active</button>;
+  } else if (i.kind === "avatar" && i.price <= 0) {
+    const have = i.subject ? r.earn.subjects[i.subject] : null;
+    action = <button className={cn(btn, "bg-overlay-hover text-foreground-muted")} disabled><Lock className="size-4" /> {have !== null ? `${have} of ${i.count} finished` : i.giftOnly ? i.desc : "Earn its award to unlock"}</button>;
   } else if (i.setReward) {
     const missing = setPieces(i.setReward).filter((x) => !props.owns(x)).length;
     action = <button className={cn(btn, missing ? "bg-overlay-hover text-foreground-muted" : "glass-tint text-accent-foreground")} disabled={!!missing} onClick={() => props.onBuy(i)}>{missing ? `Own the whole set first. ${missing} to go` : "Claim it free"}</button>;
@@ -799,7 +819,11 @@ function ItemSheet(props: {
     <Dialog open={!!item} onOpenChange={(v) => !v && props.onClose()}>
       <DialogContent className="max-w-lg overflow-hidden p-0">
         <div ref={stage} className={cn("shop-sheet-stage relative grid h-64 place-items-center overflow-hidden", rarityClass(i), fillsStage(i) && "p-0")}>
-          <ItemArt still={i.kind === "effect" || i.kind === "sound"} item={i} size="lg" initials={initials} icon={eq.icon} theme={theme} />
+          {i.kind === "avatar" ? (
+            <span className="block size-52 overflow-hidden rounded-[32px] shadow-[0_18px_40px_-24px_rgba(0,0,0,0.55)]"><AvatarArt config={{ ...(r.avatar ?? {}), [i.part ?? "hat"]: i.id }} className="size-full" /></span>
+          ) : (
+            <ItemArt still={i.kind === "effect" || i.kind === "sound"} item={i} size="lg" initials={initials} icon={eq.icon} theme={theme} />
+          )}
           {(i.kind === "effect" || i.kind === "sound") && (
             <button type="button" onClick={() => preview(i)} className="absolute bottom-4 left-1/2 flex h-10 -translate-x-1/2 items-center gap-2 rounded-full bg-surface/90 px-4 text-[14px] font-semibold text-foreground shadow-md">
               <Play className="size-4" weight="bold" /> {i.kind === "effect" ? "Play it again" : "Play the sound"}
@@ -813,7 +837,7 @@ function ItemSheet(props: {
           )}
         </div>
         <div className="px-6 pb-6 pt-5">
-          <p className="flex flex-wrap items-center gap-2 text-[12px] font-bold uppercase tracking-[0.08em]">
+          <p className="flex flex-wrap items-center gap-2 text-[12px] font-bold">
             <span className={cn("rounded-full px-2.5 py-0.5 text-white", rarityClass(i))} style={{ background: "var(--rar)" }}>{rarityName(i)}</span>
             <span className="text-foreground-muted">{KINDS.find((k) => k.kinds.includes(i.kind))?.label.replace(/s$/, "") ?? i.kind}</span>
             {i.drop && <span className="text-rose-500">Limited drop</span>}
@@ -825,7 +849,7 @@ function ItemSheet(props: {
             {i.supply && !owned && <li className="flex items-center gap-2"><Zap className="size-4 text-rose-500" /> Only {i.supply} will ever exist. {props.left(i)} left. Each one is numbered.</li>}
             {i.drop && <li className="flex items-center gap-2"><Clock className="size-4" /> Leaves for good when the drop ends.</li>}
             {!i.drop && rotates(i) && !owned && <li className="flex items-center gap-2"><Clock className="size-4" /> {av.ok ? "In the shop this week. Gone Monday, back some other week." : "Not in the shop this week. Check back next Monday."}</li>}
-            {offer && !owned && <li className="flex items-center gap-2"><Sparkles className="size-4 text-rose-500" /> One of your offers this week: {Math.round(offer.off * 100)}% off.</li>}
+            {offer && !owned && <li className="flex items-center gap-2"><Sparkles className="size-4 text-rose-500" /> In your daily shop: {Math.round(offer.off * 100)}% off until midnight.</li>}
             {deal?.id === i.id && !owned && <li className="flex items-center gap-2"><Sparkles className="size-4 text-rose-500" /> Today&apos;s deal: 40% off until midnight.</li>}
             {set && <li className="flex items-center gap-2"><Layers className="size-4" /> {i.setReward ? "The reward for" : "Part of"} the {set.name} set: {setPieces(set.id).filter(props.owns).length} of {setPieces(set.id).length} owned.</li>}
             {i.kind === "mystery" && (

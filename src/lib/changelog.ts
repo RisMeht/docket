@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "2.3.0";
+export const VERSION = "2.10.0";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,137 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "2.10.0",
+    date: "2026-11-24",
+    title: "A whole new Shop",
+    summary: "Build your own avatar, open a chest every day you get something done, and earn pieces you can't buy by finishing work in your classes.",
+    highlights: [
+      { icon: "palette", title: "Your avatar", text: "Pick hair, face, outfit, hat, extras and a background, with any colors. Try anything on before you buy. Friends and your League see it as your picture." },
+      { icon: "sparkles", title: "Daily chest", text: "Finish one thing and a chest opens: gems or an avatar piece. Keep your streak for silver (3 days) and gold (7 days)." },
+      { icon: "target", title: "Class collections", text: "Math, science, English, art and PE each have avatar pieces you can only earn by finishing assignments in those classes." },
+      { icon: "layers", title: "Assignment windows", text: "Assignments and tasks open with a progress track, Instructions, Notes and Comments tabs, rich notes with checklists, and a properties panel." },
+    ],
+    items: [
+      "Compete: a weekly style contest in your League group. Enter your avatar, give 3 votes, and the top 3 win gems. The winner gets the Champion rosette.",
+      "Friend races: challenge a friend to finish 3, 5 or 8 things in 3 days. Docket pays the winner 80 gems, and trying still earns 20.",
+      "See who has the best collection among your friends.",
+      "Daily shop: six picks just for you, on sale until midnight, including two avatar pieces.",
+      "New study power-ups: Power hour (1 hour of double gems) and Study marathon (5 hours).",
+      "The Shop is easier to find your way around: Home, Avatar, Looks, Power-ups, Collections and Everything.",
+      "Award pieces: a halo, a crown, a grad cap and more, unlocked by your awards.",
+      "Tab bars on class pages (and the like) sit on real liquid glass now.",
+    ],
+  },
+  {
+    version: "2.9.0",
+    date: "2026-11-24",
+    title: "An assistant that can do it all",
+    summary: "Ask the assistant to do almost anything in Docket. It shows you exactly what it'll do, and nothing changes until you tap OK.",
+    highlights: [
+      { icon: "shield", title: "OK first", text: "Every change the assistant wants to make shows up as a card with OK and Not now. Several at once? OK to all." },
+      { icon: "zap", title: "Runs all of Docket", text: "Christmas mode, snow, Rewards, break mode, grade goals, planning a day, Focus mode, flashcards from your notes, and every planner tool." },
+    ],
+    items: [
+      "Opening pages and looking things up still happens right away; only changes ask first.",
+      "Holidays preview fix: before December 1 the advent doors stay shut and the Winter Market stays closed. You can tap a door to peek.",
+      "Focus mode and flashcard study open in the same smooth window as assignments.",
+      "Every switch is rebuilt: it moves the instant you tap, the color and knob glide together, and it never fades out while it saves.",
+    ],
+  },
+  {
+    version: "2.8.0",
+    date: "2026-11-24",
+    title: "Flashcards and friend quests",
+    summary: "Study with flashcards made from your notes, and team up with friends on a goal each week.",
+    highlights: [
+      { icon: "layers", title: "Flashcards", text: "Paste term: definition lines, turn any note into a deck, or let AI write the cards. Flip, then Again or Got it. Cards come back right before you'd forget them." },
+      { icon: "target", title: "Friend quests", text: "Each week you and every friend share a goal: finish 12 things together. Hit it and you both get 60 gems." },
+    ],
+    items: [
+      "Flashcards are in More and in search, and every note has a Make flashcards button.",
+      "Keyboard friendly: Space flips, 1 is Again, 2 is Got it.",
+      "Friend quests show on Rewards Quests and on Friends, with your part and theirs in one bar.",
+    ],
+  },
+  {
+    version: "2.7.0",
+    date: "2026-11-24",
+    title: "The winter update",
+    summary: "Christmas mode in one tap, a brand new Christmas Eve village, Focus mode, drag-to-plan on Calendar and what raises your grade most.",
+    highlights: [
+      { icon: "sparkles", title: "Christmas mode", text: "Tap the little tree at the top: string lights, a Christmas Eve background, jingle bells when you check things off, snow and festive colors. Your own background comes back when you turn it off." },
+      { icon: "palette", title: "A new winter village", text: "Redrawn from scratch: an aurora, a full moon, snowy mountains, a lit town tree, a frozen pond, and if you watch long enough, a sleigh across the moon." },
+      { icon: "target", title: "Focus mode", text: "One thing on screen, a timer, rain or fireplace sounds, and a done button. Start it from Up next or any assignment." },
+      { icon: "calendar", title: "Drag to plan", text: "Calendar has a To plan tray. Drag work onto the day you'll do it, or tap and pick one." },
+    ],
+    items: [
+      "Grades shows what raises your grade most: missing and upcoming work ranked by how much of the class grade each is worth, using your teacher's real categories.",
+      "Announcements that mention a quiz, a reading or something to bring offer it as a task in one tap.",
+      "Your week recap: a few big cards on Sunday evening or Monday (and from search any time), with Share my week.",
+      "Only one pop-up at a time now, and at most one tip or welcome a day.",
+      "Friends and Invite friends are in Rewards; old links still work.",
+      "Glass over the new village frosts a little more, so text always reads.",
+    ],
+  },
+  {
+    version: "2.6.0",
+    date: "2026-11-24",
+    title: "Rewards, rebuilt, and more",
+    summary: "Rewards is now five clear tabs with your numbers always in view, plus grade goals, class workloads and a feed of what changed on Canvas.",
+    highlights: [
+      { icon: "target", title: "Quests first", text: "Today's three quests open Rewards, each with a progress bar and a chest that opens when you finish it." },
+      { icon: "layers", title: "Five tabs", text: "Quests, League, Shop, Profile and Friends across the top. No more digging through a long side menu." },
+      { icon: "zap", title: "Power-ups", text: "Streak freezes, perks and Gem Rush in one list with the price right on the button." },
+      { icon: "sparkles", title: "Your profile", text: "Your banner, picture and title, plus your streak, total XP, league and awards at a glance." },
+    ],
+    items: [
+      "On wide screens a panel on the right always shows your streak, gems, level, league and quests.",
+      "Each tab remembers the page you were last on inside it.",
+      "The Shop's Featured page is shorter: the drop, deals for you and this week's rotation.",
+      "Plan on Calendar holds the planning tools: your next two weeks, Got 20 minutes?, Study for a test and Break mode. They're in search too.",
+      "Grade goals: set what you're aiming for in a class (A, B+, or any percent). Grades shows if you're on track, and What do I need? starts from your goal.",
+      "Each class page shows about how much work it has in the next two weeks and its busiest day.",
+      "Inbox has What changed on Canvas: grades posted, due dates moved, new and missing work from the last two weeks, in one list.",
+      "If Canvas stops syncing, a red bar stays at the top of every page with Fix now, which replaces your token right there.",
+      "Fixed a glitch where the page could redraw itself right after loading during the holidays.",
+    ],
+  },
+  {
+    version: "2.5.0",
+    date: "2026-11-24",
+    title: "Happy holidays",
+    summary: "Candy canes, an advent calendar, a winter theme, and new ways to plan the busy weeks before break.",
+    highlights: [
+      { icon: "sparkles", title: "Holidays on Docket", text: "From Dec 1 to Jan 4, finishing work earns candy canes. Spend them in the Winter Market on holiday-only pieces. Any left over turn into gems." },
+      { icon: "calendar", title: "Your next two weeks", text: "Open Plan on Calendar (or search for it) to see how heavy each day is. Tap a heavy day and Docket moves work to lighter days before it's due." },
+      { icon: "target", title: "Study for a test", text: "Pick a test and Docket spreads short study sessions over the days before it, and reshuffles any you miss." },
+      { icon: "zap", title: "Got 20 minutes?", text: "Tell Docket how much time you have and it picks the most pressing things that fit." },
+    ],
+    items: [
+      "An advent calendar with a door a day until the 24th. Finish something that day to open it; weekend doors are free.",
+      "25 holiday pieces: candy cane, gingerbread and snow globe icons, tinsel and candy stripe frames, a peppermint flame, snowfall and gift effects, sleigh bells, string light banners, a penguin and a reindeer.",
+      "A new Winter village theme, in light and dark.",
+      "Let it snow: gentle snow over any theme, from the Holidays tab.",
+      "Invite a friend over the holidays: double gems, and a Gift box icon and 50 candy canes for you both.",
+      "Break mode: set your break and your streak holds, and due-soon and morning pings pause until you're back.",
+    ],
+  },
+  {
+    version: "2.4.0",
+    date: "2026-11-23",
+    title: "Friends and buddy streaks",
+    summary: "Add anyone already on Docket as a friend and keep a streak going together.",
+    highlights: [
+      { icon: "target", title: "Buddy streaks", text: "Finish something on the same days as a friend. You both earn gems at 3, 7, 14 and 30 days." },
+      { icon: "sparkles", title: "Find friends", text: "Search by name in Rewards, Friends, or send your invite link." },
+    ],
+    items: [
+      "Cheer a friend on once a day, and see who's having the best week.",
+      "Invite gems are the same everywhere you see them.",
+      "Effect previews in the Shop play when you open them.",
+    ],
+  },
   {
     version: "2.3.0",
     date: "2026-11-23",

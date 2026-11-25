@@ -193,6 +193,24 @@ export async function suggestTaskSteps(input: { title: string; notes?: string | 
     .slice(0, 8);
 }
 
+/** Flashcards from a student's notes or a class page: "front | back" lines. */
+export async function makeFlashcards(text: string, title: string): Promise<{ front: string; back: string }[]> {
+  const system = [
+    "You turn a student's study material into flashcards.",
+    "Reply with 8 to 25 lines, one card per line, formatted exactly: <front> | <back>",
+    "Front: a term or a short question. Back: the answer in under 25 words. Use only facts in the material; never invent.",
+    "No numbering, no bullets, no intro or outro, no markdown.",
+  ].join("\n");
+  const raw = await chat(system, `Topic: ${title}\n\nMaterial:\n${text.slice(0, 7000)}`, 1200);
+  return raw
+    .split("\n")
+    .map((l) => l.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, "").trim())
+    .map((l) => l.split("|").map((x) => x.trim()))
+    .filter((p) => p.length >= 2 && p[0] && p[1])
+    .map(([front, ...back]) => ({ front: front!.slice(0, 500), back: back.join(" | ").slice(0, 500) }))
+    .slice(0, 40);
+}
+
 /** A plain-language TL;DR of a (possibly long, HTML-formatted) assignment description. */
 export async function summarizeDescription(html: string, assignmentName: string): Promise<string> {
   const system = [

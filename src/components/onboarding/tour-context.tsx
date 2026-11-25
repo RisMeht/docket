@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { usePathname } from "next/navigation";
 import { useUiEvent } from "@/lib/ui-bus";
 import { useMe } from "@/lib/hooks";
+import { holdPrompt, releasePrompt } from "@/lib/prompt-queue";
 
 /** What the tour knows while it runs (e.g. the practice task you added). */
 export interface TourVars {
@@ -207,6 +208,11 @@ const TourContext = createContext<TourContextValue | null>(null);
 
 export function TourProvider({ children }: { children: ReactNode }) {
   const [active, setActive] = useState(false);
+  // While the tour runs, no other window opens on its own.
+  useEffect(() => {
+    if (active) holdPrompt("tour");
+    else releasePrompt("tour");
+  }, [active]);
   const [stepIndex, setStepIndex] = useState(0);
   const [vars, setVarsState] = useState<TourVars>({});
   const [done, setDone] = useState<string[]>([]);

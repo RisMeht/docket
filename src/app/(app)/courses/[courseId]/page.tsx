@@ -46,6 +46,7 @@ import { DiscussHub } from "@/components/discuss/discuss-hub";
 import { CourseGroups, useMyGroups } from "@/components/groups/groups";
 import { ClassTools, useClassTools } from "@/components/course/class-tools";
 import { TakeAlong } from "@/components/course/take-along";
+import { ClassWorkload } from "@/components/course/class-workload";
 import { fetcher } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
@@ -598,6 +599,8 @@ function CourseDetailContent() {
               </Collapse>
             )}
           </AnimatePresence>
+
+          <ClassWorkload courseId={course.id} color={course.color} />
 
           <Section title="Up next" count={upNext.length} icon={<CalendarClock className="size-4 text-accent" />}>
             {upNext.length === 0 ? (

@@ -22,6 +22,8 @@ export function SlidingSegment<T extends string>({
   className,
   size = "md",
   fill = false,
+  itemClassName,
+  label,
 }: {
   options: SegmentOption<T>[];
   value: T | null;
@@ -30,6 +32,10 @@ export function SlidingSegment<T extends string>({
   size?: "sm" | "md";
   /** Stretch to the container, options sharing the width equally. */
   fill?: boolean;
+  /** Extra classes for each option (e.g. tighter padding). */
+  itemClassName?: string;
+  /** Accessible name for the group. */
+  label?: string;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const pill = useRef<HTMLSpanElement>(null);
@@ -72,7 +78,7 @@ export function SlidingSegment<T extends string>({
   const drag = useDragSelect({ box, pill, itemSelector: "[data-seg]", onSelect: (el) => onChange(el.dataset.seg as T) });
   const tint = selected?.color;
   return (
-    <div ref={box} role="radiogroup" onKeyDown={onKeyDown} {...drag} className={cn("glass-control relative touch-pan-y select-none items-center rounded-full p-1", fill ? "flex w-full" : "inline-flex", className)}>
+    <div ref={box} role="radiogroup" aria-label={label} onKeyDown={onKeyDown} {...drag} className={cn("glass-control relative touch-pan-y select-none items-center rounded-full p-1", fill ? "flex w-full" : "inline-flex", className)}>
       <span
         ref={pill}
         aria-hidden
@@ -98,7 +104,8 @@ export function SlidingSegment<T extends string>({
               "relative z-[1] flex items-center justify-center gap-1.5 rounded-full font-medium transition-colors duration-300",
               fill && "min-w-0 flex-1",
               size === "sm" ? "px-2.5 py-1 text-[13px]" : "px-3.5 py-1.5 text-[13px]",
-              active ? "text-foreground" : "text-foreground-muted hover:text-foreground"
+              active ? "text-foreground" : "text-foreground-muted hover:text-foreground",
+              itemClassName
             )}
             style={active && o.color ? { color: o.color } : undefined}
           >

@@ -9,6 +9,7 @@ import { Flame, Gem } from "@/components/rewards/art";
 import { RewardAvatar } from "@/components/rewards/parts";
 import { nameStyle } from "@/components/rewards/item-art";
 import { Pet } from "@/components/rewards/pet";
+import { FriendQuests } from "@/components/rewards/friend-quests";
 import { InviteHub } from "@/components/rewards/invite-hub";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { LoadError } from "@/components/load-error";
@@ -37,7 +38,11 @@ export function FriendsTab({ view, league, onInvite }: { view?: "friends" | "lea
   useEffect(() => {
     if (!data?.paidNow.length || celebrated.current) return;
     celebrated.current = true;
-    for (const m of data.paidNow) toast.success(`${m.days} day buddy streak with ${m.name}`, { description: `You both got ${m.gems} gems.` });
+    for (const m of data.paidNow) {
+      if (m.race) toast.success(`Race with ${m.name} is over`, { description: `You got ${m.gems} gems.` });
+      else if (m.quest) toast.success(`Friend quest done with ${m.name}`, { description: `You both got ${m.gems} gems.` });
+      else toast.success(`${m.days} day buddy streak with ${m.name}`, { description: `You both got ${m.gems} gems.` });
+    }
   }, [data]);
 
   return (
@@ -120,6 +125,8 @@ function FriendsView({ data, refresh, goInvite }: { data: FriendsOverview; refre
           <AddFriend onAdded={refresh} goInvite={goInvite} known={[...data.friends.map((f) => f.userId), ...data.outgoing.map((r) => r.userId), ...data.incoming.map((r) => r.userId)]} />
         </div>
       </section>
+
+      <FriendQuests data={data} limit={5} />
 
       {/* Requests */}
       {(data.incoming.length > 0 || data.outgoing.length > 0) && (
@@ -205,7 +212,7 @@ function FriendTile({ f, busy, onCheer, onRemove }: { f: FriendCard; busy: strin
   return (
     <div className="reward-glass relative h-full overflow-hidden rounded-[24px]">
       <div className="relative flex items-center gap-3 px-4 pb-3 pt-4" style={banner ? { background: `linear-gradient(90deg, var(--surface) 0%, color-mix(in srgb, var(--surface) 72%, transparent) 45%, transparent 85%), ${banner}` } : undefined}>
-        <RewardAvatar initials={f.name.slice(0, 1)} icon={f.look.icon} frame={f.look.frame} className="size-11 text-[15px]" />
+        <RewardAvatar initials={f.name.slice(0, 1)} icon={f.look.icon} frame={f.look.frame} avatar={f.look.avatar} className="size-11 text-[15px]" />
         <div className="min-w-0 flex-1">
           <p className="truncate text-[16px] font-bold text-foreground"><span style={nameStyle(f.look.namestyle)}>{f.name}</span></p>
           <p className="flex items-center gap-2 text-[12px] font-semibold text-foreground-muted">
@@ -276,7 +283,7 @@ function WeekBoard({ data }: { data: FriendsOverview }) {
         {rows.map((r, i) => (
           <li key={r.id} className={cn("relative flex items-center gap-3 overflow-hidden rounded-[16px] px-3 py-2", r.you && "bg-accent-soft")}>
             <span className={cn("w-5 text-center text-[13px] font-bold tabular-nums", i < 3 ? "text-amber-700 dark:text-amber-300" : "text-foreground-muted")}>{i + 1}</span>
-            <RewardAvatar initials={r.you ? initials : r.name.slice(0, 1)} icon={r.look?.icon ?? null} frame={r.look?.frame ?? null} className="size-8 text-[12px]" />
+            <RewardAvatar initials={r.you ? initials : r.name.slice(0, 1)} icon={r.look?.icon ?? null} frame={r.look?.frame ?? null} avatar={r.look?.avatar} className="size-8 text-[12px]" />
             <span className="min-w-0 flex-1">
               <span className={cn("block truncate text-[14px] font-semibold", r.you ? "text-accent" : "text-foreground")} style={r.look ? nameStyle(r.look.namestyle) : undefined}>{r.name}</span>
               <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-overlay-hover-strong">

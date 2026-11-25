@@ -20,6 +20,7 @@ import { cn } from "@/lib/utils";
 import { PushPrompt } from "@/components/push/push-controls";
 import { InstallPrompt } from "@/components/install-prompt";
 import { CanvasHealthAlert } from "@/components/canvas-health-alert";
+import { daysUntil, useChristmas } from "@/lib/use-christmas";
 import { IntentLink as Link } from "@/components/ui/intent-link";
 import { useInboxFeed, feedItemHref, feedKindLabel, markFeedItemOpened } from "@/lib/inbox-feed";
 import { useCallback, useMemo, useState, useEffect } from "react";
@@ -126,7 +127,11 @@ export default function TodayPage() {
 
   const tz = timezone ?? "America/New_York";
   const now = DateTime.now().setZone(tz);
-  const greeting = now.hour < 12 ? "Good morning" : now.hour < 18 ? "Good afternoon" : "Good evening";
+  const xmas = useChristmas();
+  const md = now.toFormat("MM-dd");
+  const greeting = xmas.on && md === "12-25" ? "Merry Christmas" : xmas.on && md === "12-24" ? "Merry Christmas Eve" : xmas.on && (md === "12-31" || md === "01-01") ? "Happy New Year" : now.hour < 12 ? "Good morning" : now.hour < 18 ? "Good afternoon" : "Good evening";
+  // Christmas mode: a countdown in the date line until the 25th.
+  const toXmas = xmas.on && now.month === 12 && now.day < 25 ? 25 - now.day : xmas.on && now.month === 11 ? daysUntil(`${now.year}-12-25`) : 0;
   const firstName = me?.user?.name?.split(" ")[0];
 
   // Checked-off rows hold their place until you're done with the list.
@@ -578,7 +583,7 @@ export default function TodayPage() {
           className={cn("order-1 w-full min-w-0 @min-[68rem]/today:max-w-[720px]", !hasSide && "@min-[68rem]/today:mx-auto")}
         >
         <PageHeading
-          eyebrow={now.toFormat("cccc, LLLL d")}
+          eyebrow={toXmas > 0 ? `${now.toFormat("cccc, LLLL d")} · ${toXmas} ${toXmas === 1 ? "day" : "days"} to Christmas` : now.toFormat("cccc, LLLL d")}
           title={<>{greeting}{firstName ? `, ${firstName}` : ""}</>}
           glow
           aside={<GreetingProgress />}

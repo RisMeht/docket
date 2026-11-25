@@ -3,7 +3,7 @@
 import { IntentLink as Link } from "@/components/ui/intent-link";
 import { openUi, type UiTarget } from "@/lib/ui-bus";
 import { cn } from "@/lib/utils";
-import { Sun, Search, ShoppingBag, Palette, EyeOff, AlertTriangle, CheckCircle2, GraduationCap, BarChart3, CalendarClock, ChevronRight, Folder, History, Settings, Sparkles, Star, StickyNote, UserPlus, UsersRound, Keyboard, PlayCircle, Bug, BookOpen } from "@/components/icons";
+import { Sun, Search, ShoppingBag, Palette, EyeOff, AlertTriangle, CheckCircle2, GraduationCap, BarChart3, CalendarClock, ChevronRight, Folder, History, Settings, Sparkles, Star, StickyNote, UserPlus, UsersRound, Keyboard, PlayCircle, Bug, BookOpen, Layers } from "@/components/icons";
 import { useAssignments, useMe } from "@/lib/hooks";
 import { countMissing } from "@/lib/counts";
 import { useRewards } from "@/lib/use-rewards";
@@ -43,6 +43,7 @@ export default function MorePage() {
     ] },
     { label: "School", rows: [
       { href: "/courses", label: "All classes", icon: BookOpen },
+      { href: "/flashcards", label: "Flashcards", icon: Layers },
       { href: "/activity", label: "Recent activity", icon: History },
       { href: "/files", label: "My files", icon: Folder },
       { href: "/office-hours", label: "Office hours", icon: CalendarClock },
@@ -51,7 +52,7 @@ export default function MorePage() {
     { label: "Extras", rows: [
       { href: "/rewards", label: "Rewards and shop", icon: ShoppingBag, detail: rewards.enabled ? undefined : "Off" },
       { href: "/analytics", label: "Insights", icon: BarChart3 },
-      { href: "/rewards?tab=invite", label: "Invite friends", icon: UserPlus },
+      { href: "/rewards?tab=refer", label: "Invite friends", icon: UserPlus },
       { href: "/rewards?tab=guide", label: me?.user?.isGuide ? "Guide desk" : "Docket Guides", icon: Star },
     ] },
     { label: "Help", rows: [

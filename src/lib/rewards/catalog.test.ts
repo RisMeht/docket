@@ -103,10 +103,12 @@ describe("sets, bundles and offers", () => {
     expect(bundlePrice(set.id, [one]).pieces.length).toBe(all.pieces.length - 1);
     expect(featuredSet("2026-11-16").id).toBe(featuredSet("2026-11-22").id);
   });
-  it("deals four steady offers per student per week, at least one Epic or better", () => {
+  it("picks a daily shop of six per student per day: two avatar pieces, at least one Epic or better", () => {
     const a = offersFor("user-a", "2026-11-17");
-    expect(a).toHaveLength(4);
-    expect(offersFor("user-a", "2026-11-20")).toEqual(a);
+    expect(a).toHaveLength(6);
+    expect(offersFor("user-a", "2026-11-17")).toEqual(a);
+    expect(offersFor("user-a", "2026-11-18")).not.toEqual(a);
+    expect(a.filter((o) => itemById(o.id)!.kind === "avatar")).toHaveLength(2);
     expect(offersFor("user-b", "2026-11-17")).not.toEqual(a);
     expect(a.some((o) => ["epic", "legendary"].includes(itemById(o.id)!.rarity!))).toBe(true);
     for (const o of a) {

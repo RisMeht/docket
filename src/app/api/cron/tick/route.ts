@@ -5,6 +5,7 @@ import { syncCanvasAssignmentsLight } from "@/lib/canvas/sync";
 import { classifyAssignment } from "@/lib/status";
 import { isPushConfigured, sendPush } from "@/lib/push";
 import { syncLeagueMembers } from "@/lib/rewards/league";
+import { readState } from "@/lib/rewards/server";
 import { settleMonthly, settleReferrals } from "@/lib/referral";
 
 export const maxDuration = 300;
@@ -60,6 +61,9 @@ export async function GET(request: NextRequest) {
   let pushed = 0;
 
   for (const u of users) {
+    // Break mode: no "due soon" or morning pings (reminders they set still go).
+    const localDay = DateTime.fromJSDate(now).setZone(u.timezone).toISODate()!;
+    const onBreak = ((await readState(u.id).catch(() => null))?.prefs.breaks ?? []).some((b) => localDay >= b.start && localDay <= b.end);
     const assignments = await prisma.assignment.findMany({
       where: { userId: u.id, deletedAt: null, hidden: false, course: { isActive: true, archived: false }, dueAt: { gte: new Date(now.getTime() - 86400_000), lte: new Date(now.getTime() + 2 * 86400_000) } },
       include: { course: { select: { name: true, courseCode: true } } },
@@ -69,7 +73,7 @@ export async function GET(request: NextRequest) {
     const course = (a: (typeof assignments)[number]) => a.course.courseCode ?? a.course.name;
 
     // 2. Due within 3 hours.
-    const soon = withStatus.filter(({ a, status }) => ACTIVE.has(status) && !a.dueSoonPushedAt && a.dueAt && a.dueAt > now && a.dueAt.getTime() - now.getTime() <= 3 * 3600_000);
+    const soon = onBreak ? [] : withStatus.filter(({ a, status }) => ACTIVE.has(status) && !a.dueSoonPushedAt && a.dueAt && a.dueAt > now && a.dueAt.getTime() - now.getTime() <= 3 * 3600_000);
     if (soon.length) {
       const first = soon[0].a;
       const at = DateTime.fromJSDate(first.dueAt!).setZone(u.timezone).toFormat("h:mm a");
@@ -103,7 +107,7 @@ export async function GET(request: NextRequest) {
     // 4. Morning summary, once a day between 7:00 and 8:00 local.
     const local = DateTime.fromJSDate(now).setZone(u.timezone);
     const sentToday = u.lastMorningPushAt && DateTime.fromJSDate(u.lastMorningPushAt).setZone(u.timezone).hasSame(local, "day");
-    if (local.hour === 7 && !sentToday) {
+    if (local.hour === 7 && !sentToday && !onBreak) {
       const endOfDay = local.endOf("day").toJSDate();
       const today = withStatus.filter(({ a, status }) => ACTIVE.has(status) && a.dueAt && a.dueAt <= endOfDay);
       // Same "missing" as the app's Missing page: Canvas-missing or past due and not turned in.

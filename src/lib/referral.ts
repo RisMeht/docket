@@ -1,6 +1,8 @@
+import { DateTime } from "luxon";
 import { randomBytes } from "crypto";
 import { prisma } from "@/lib/prisma";
-import { grantFreezes, grantGems, grantItem } from "@/lib/rewards/server";
+import { grantCanes, grantFreezes, grantGems, grantItem } from "@/lib/rewards/server";
+import { holidayOn } from "@/lib/rewards/holiday";
 import { SHOP, itemById } from "@/lib/rewards/catalog";
 import { ACTIVE_DAYS, LADDER, MAX_PAID, MONTHLY_PRIZES, MONTHLY_TITLE, NUDGE_DAYS, REFERRAL_GEMS, campaignLive, gemsFor, roleFor, type InviteCampaign } from "@/lib/referral-tiers";
 
@@ -70,7 +72,7 @@ export async function ownerOf(code: string): Promise<{ id: string; name: string 
 
 async function notify(userId: string, title: string, body: string, tag: string) {
   await prisma.adminNotification.create({ data: { userId, batchId: `ref:${tag}`, title, body } });
-  if (await hasPush(userId)) await sendPush(userId, { title, body, url: "/invite", tag: `ref-${tag}` });
+  if (await hasPush(userId)) await sendPush(userId, { title, body, url: "/rewards?tab=refer", tag: `ref-${tag}` });
 }
 
 /** Links a new account to whoever invited it. Returns why not, or null. */
@@ -147,9 +149,15 @@ export async function writeCampaign(c: InviteCampaign | null): Promise<void> {
   await prisma.siteFlag.upsert({ where: { key: "invite-campaign" }, create: { key: "invite-campaign", value }, update: { value } });
 }
 
+/** Invites pay double over the holidays (or more, if an invite push is on). */
+export const HOLIDAY_INVITE_MULT = 2;
+export const HOLIDAY_INVITE_CANES = 50;
+const holidayNow = () => holidayOn(DateTime.now().setZone("America/Los_Angeles").toISODate()!);
+
 export async function liveMultiplier(): Promise<number> {
   const c = await readCampaign();
-  return campaignLive(c) ? Math.max(1, Math.min(3, c.multiplier)) : 1;
+  const push = campaignLive(c) ? Math.max(1, Math.min(3, c.multiplier)) : 1;
+  return Math.max(push, holidayNow() ? HOLIDAY_INVITE_MULT : 1);
 }
 
 /* --------------------------------------------------------- Leaderboard */
@@ -256,6 +264,16 @@ export async function settleReferrals(inviterId?: string): Promise<number> {
     const boost = gems > REFERRAL_GEMS ? ` (${gems / REFERRAL_GEMS}x from the invite push)` : "";
     await grantGems(f.id, gems);
     await grantItem(f.id, "icon-plusone");
+    // Over the holidays both friends also get the Gift box and some canes,
+    // and the inviter gets the Snow mochi.
+    const festive = holidayNow();
+    if (festive) {
+      await grantItem(f.id, "icon-giftbox");
+      await grantCanes(f.id, HOLIDAY_INVITE_CANES);
+      await grantItem(inviter.id, "icon-giftbox");
+      await grantItem(inviter.id, "pet-snowmochi");
+      await grantCanes(inviter.id, HOLIDAY_INVITE_CANES);
+    }
     await notify(f.id, `+${gems} gems for joining with a friend`, `${displayName(inviter.name)} invited you, so you both got gems${boost}. You also got the Plus one icon.`, `paid-friend:${f.id}`);
     if (count <= MAX_PAID) {
       await grantGems(inviter.id, gems);

@@ -4,8 +4,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import useSWR from "swr";
 import { toast } from "sonner";
 import { fetcher } from "@/lib/types";
-import { useAssignments, useTasks } from "@/lib/hooks";
+import { useAssignments, useMe, useTasks } from "@/lib/hooks";
+import { adventDoors, canes as canesFor, holidayDaysLeft, holidayGems, holidayOn, holidayOver } from "@/lib/rewards/holiday";
+import { holidayPreviewHost } from "@/lib/holiday-preview-client";
 import { computeProgress, toRAssignment, toRTask, type Progress } from "@/lib/rewards/engine";
+import { earnedPiece, subjectCountsSince, NO_EARN, type AvatarConfig, type EarnCtx } from "@/lib/rewards/avatar";
 import { DEFAULT_EQUIPPED, DEFAULT_PREFS, itemById, maxFreezesFor, type Equipped, type RewardPrefs, type Slot } from "@/lib/rewards/catalog";
 
 export interface RewardsState {
@@ -73,15 +76,41 @@ export function useRewards() {
 
   const progress: Progress | null = useMemo(() => {
     if (!state || !timezone || loadingA || loadingT) return null;
-    return computeProgress({
+    const p = computeProgress({
       assignments: assignments.map(toRAssignment),
       tasks: tasks.map(toRTask),
-      state: { startedAt: state.startedAt, awarded: state.awarded, frozenDays: state.frozenDays, boosts: state.prefs.boosts ?? [] },
+      state: { startedAt: state.startedAt, awarded: state.awarded, frozenDays: state.frozenDays, boosts: state.prefs.boosts ?? [], breaks: state.prefs.breaks ?? [] },
       timezone,
       now: new Date(minute),
       seed: state.startedAt,
     });
+    // Advent gem doors, and leftover canes once the season is over (the
+    // server adds the same, see serverProgress).
+    p.bonus += holidayGems(p.events, p.today, state.prefs.holiday);
+    return p;
   }, [assignments, tasks, state, timezone, minute, loadingA, loadingT]);
+
+  // Holidays on Docket: on from Dec 1, earlier for admins and the test site.
+  // Awards and class collections, for avatar pieces you earn by doing work.
+  const earn: EarnCtx = useMemo(() => {
+    if (!progress || !state) return NO_EARN;
+    const items = assignments.map((a) => ({ course: `${a.course?.name ?? ""} ${a.course?.courseCode ?? ""}`, done: a.status === "completed", at: a.completedAt ?? a.submittedAt ?? null }));
+    return { badges: new Set(progress.badges.filter((b) => b.earned).map((b) => b.id)), subjects: subjectCountsSince(items, state.startedAt) };
+  }, [assignments, progress, state]);
+
+  const { data: meData } = useMe();
+  const preview = !!meData?.user?.isAdmin || holidayPreviewHost();
+  const holiday = useMemo(() => {
+    if (!state || !progress || !holidayOn(progress.today, preview)) return null;
+    const wallet = canesFor(progress.events, progress.today, state.prefs.holiday, preview);
+    return {
+      ...wallet,
+      daysLeft: holidayDaysLeft(progress.today),
+      over: holidayOver(progress.today),
+      preview: preview && progress.today < "2026-12-01",
+      doors: adventDoors(progress.today, new Set(progress.activeDays), state.prefs.holiday?.advent ?? [], preview),
+    };
+  }, [state, progress, preview]);
 
   // Streak freezes cover a missed weekday on their own.
   const freezing = useRef("");
@@ -138,7 +167,35 @@ export function useRewards() {
       void ahead((s) => ({ ...s, prefs: { ...s.prefs, ...prefs } }));
       return run({ type: "prefs", prefs });
     },
-    owns: (id: string) => !!state?.unlocked.includes(id),
+    owns: (id: string) => {
+      if (state?.unlocked.includes(id)) return true;
+      const i = id.startsWith("av-") ? itemById(id) : null;
+      return !!i && earnedPiece(i, earn);
+    },
+    earn,
+    /** Your avatar (null until you make one) and whether it's your picture. */
+    avatar: state?.prefs.avatar ?? null,
+    avatarPic: state?.prefs.avatarPic !== false && !!state?.prefs.avatar,
+    saveAvatar: (avatar: AvatarConfig, pic?: boolean) => {
+      void ahead((s) => ({ ...s, prefs: { ...s.prefs, avatar, ...(pic === undefined ? {} : { avatarPic: pic }) } }));
+      return run({ type: "avatar", avatar, ...(pic === undefined ? {} : { pic }) }, "Avatar saved");
+    },
+    setAvatarPic: (pic: boolean) => {
+      void ahead((s) => ({ ...s, prefs: { ...s.prefs, avatarPic: pic } }));
+      return run({ type: "prefs", prefs: { avatarPic: pic } });
+    },
+    /** Opens today's chest. Resolves to what it gave, or null. */
+    openChest: async () => {
+      try {
+        const s = await post({ type: "chest" });
+        await mutate({ state: s, shared: false }, { revalidate: false });
+        return s.prefs.chest ?? null;
+      } catch (e) {
+        toast.error(e instanceof Error ? e.message : "That didn't work");
+        void mutate();
+        return null;
+      }
+    },
     maxFreezes: maxFreezesFor(state?.unlocked ?? []),
     /** Normal purchases expose success so previews only equip after acceptance. */
     purchase: (id: string, name: string) => run({ type: "buy", id }, `${name} is yours`),
@@ -164,6 +221,17 @@ export function useRewards() {
     equip: (slot: Slot, id: string | null) => {
       void ahead((s) => ({ ...s, equipped: { ...s.equipped, [slot]: id } }));
       return run({ type: "equip", slot, id });
+    },
+    /** The holiday season's wallet and advent doors, or null when it's off. */
+    holiday,
+    holidayBuy: (id: string, name: string) => run({ type: "holiday-buy", id }, `${name} is yours`),
+    openDoor: (door: number) => run({ type: "advent", door }),
+    /** The break you're on or have coming up, if any. */
+    breakNow: (state?.prefs.breaks ?? []).filter((b) => !progress || b.end >= progress.today).at(-1) ?? null,
+    setBreak: (start: string | null, end: string | null) => run({ type: "break", start, end }, start ? "Break mode is set" : "Break mode is off"),
+    setSnow: (on: boolean) => {
+      void ahead((s) => ({ ...s, prefs: { ...s.prefs, snow: on } }));
+      return run({ type: "snow", on });
     },
     celebrate: (body: { level?: number; badges?: string[] }) => post({ type: "celebrate", ...body }).then((s) => mutate({ state: s, shared: false }, { revalidate: false })).catch(() => {}),
   };

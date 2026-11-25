@@ -30,7 +30,8 @@ export function CanvasHealthAlert() {
   // schools cap it at 30 days). Warn calmly a few days ahead.
   const ends = c.connectionSource === "token" && c.tokenExpiresAt ? DateTime.fromISO(c.tokenExpiresAt) : null;
   const endingSoon = !error && !stale && !!ends && ends > DateTime.now() && ends.diffNow("days").days <= 5;
-  const show = Boolean(error || stale || endingSoon || tokenProblem);
+  // Failures and stale syncs show in the bar on every page (CanvasTokenBar).
+  const show = false && Boolean(error || stale || endingSoon || tokenProblem);
 
   async function retry() {
     setRetrying(true);

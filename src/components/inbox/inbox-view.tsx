@@ -22,6 +22,7 @@ import { FolderList, LiveConversationView, type Folder } from "@/components/inbo
 import { useMe, type InboxThread } from "@/lib/hooks";
 import { useInboxFeed, markTopicRead, type FeedItem } from "@/lib/inbox-feed";
 import { sanitizeCanvasHtml } from "@/lib/sanitize";
+import { AnnouncementTodos } from "@/components/inbox/announcement-todos";
 import type { DiscussionTopicDTO } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -180,6 +181,7 @@ function TopicView({ topic, tz, onBack }: { topic: DiscussionTopicDTO; tz: strin
         )}
       </div>
       <div className="flex-1 overflow-y-auto p-4">
+        {topic.isAnnouncement && <AnnouncementTodos html={topic.message} postedAt={topic.postedAt} courseId={topic.course.id ?? null} />}
         {topic.message ? (
           <div className="canvas-content text-[14px] leading-relaxed text-foreground" dangerouslySetInnerHTML={{ __html: sanitizeCanvasHtml(topic.message) }} />
         ) : (

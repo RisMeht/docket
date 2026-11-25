@@ -4,7 +4,8 @@ import { CALM_EASE, CALM_TRANSITION, MOTION } from "@/lib/motion";
 
 import { useLastDefined } from "@/lib/use-last-defined";
 import { Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { Plus, Pin, StickyNote, Trash2, Search, X, Check, Loader2, PenLine } from "@/components/icons";
+import { IntentLink as Link } from "@/components/ui/intent-link";
+import { Plus, Pin, StickyNote, Trash2, Search, X, Check, Loader2, PenLine, Layers } from "@/components/icons";
 import { DateTime } from "luxon";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -556,6 +557,14 @@ function EditorBody({
               transition={{ duration: MOTION.content / 1000, ease: EASE }}
               className="flex items-center gap-2"
             >
+              <Link
+                href={`/flashcards?note=${note.id}`}
+                aria-label="Make flashcards from this note"
+                title="Make flashcards"
+                className="glass-control flex size-9 items-center justify-center rounded-full text-foreground-muted transition-colors hover:text-foreground active:scale-[0.98]"
+              >
+                <Layers className="size-4" />
+              </Link>
               <button
                 onClick={() => onTogglePin(note)}
                 aria-label={note.pinned ? "Unpin" : "Pin"}

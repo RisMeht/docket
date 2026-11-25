@@ -2,7 +2,10 @@
  * What XP buys. Prices live here, the server checks them, and the shop UI
  * only draws what this file lists.
  */
-export type ShopKind = "icon" | "frame" | "effect" | "flame" | "glow" | "sound" | "title" | "theme" | "freeze" | "perk" | "mystery" | "banner" | "namestyle" | "pet" | "boost";
+export type HolidayArt = "candycane" | "gingerbread" | "ornament" | "snowglobe" | "cocoa" | "snowman" | "wreath" | "star" | "gift";
+export type ShopKind = "icon" | "frame" | "effect" | "flame" | "glow" | "sound" | "title" | "theme" | "freeze" | "perk" | "mystery" | "banner" | "namestyle" | "pet" | "boost" | "avatar";
+
+import type { AvatarPart, Subject } from "@/lib/rewards/avatar";
 
 export interface ShopItem {
   id: string;
@@ -37,6 +40,17 @@ export interface ShopItem {
   setReward?: string;
   /** Only from this season's Docket Pass (see pass.ts). */
   pass?: string;
+  /** Holidays on Docket: sold for candy canes in the Winter Market. */
+  canes?: number;
+  /** Boosts: how long double gems lasts (2 if unset). */
+  hours?: number;
+  /** Holiday piece (Winter Market, advent door or holiday invite). */
+  holiday?: boolean;
+  /** Avatar pieces: which part of the avatar it is (see lib/rewards/avatar). */
+  part?: AvatarPart;
+  /** Class collections: free once you finish `count` assignments in classes of this subject. */
+  subject?: Subject;
+  count?: number;
 }
 
 /* ------------------------------------------------------------- Rarity
@@ -59,8 +73,17 @@ export const RARITY: Record<Rarity, { label: string; color: string; points: numb
 export const RETIRED_SHOP_ITEMS = new Set(["icon-runner", "icon-pin", "icon-flag", "icon-clock"]);
 
 /** Profile icon tiles: a gradient disc with a glyph, or custom art. */
-export const ICON_STYLES: Record<string, { glyph: string; from: string; to: string; art?: "gem" | "flame" | "crystal" | "compass" | "peak" | "satellite" | "book" | "botanical" | "aperture" | "lantern" }> = {
+export const ICON_STYLES: Record<string, { glyph: string; from: string; to: string; art?: "gem" | "flame" | "crystal" | "compass" | "peak" | "satellite" | "book" | "botanical" | "aperture" | "lantern" | HolidayArt }> = {
   "icon-folio": { glyph: "PenLine", from: "#9e8a6d", to: "#574c43", art: "book" },
+  "icon-candycane": { glyph: "Sparkles", from: "#fecdd3", to: "#be123c", art: "candycane" },
+  "icon-gingerbread": { glyph: "Heart", from: "#fcd9b6", to: "#9a5b2e", art: "gingerbread" },
+  "icon-ornament": { glyph: "Sparkle", from: "#bfdbfe", to: "#1e3a8a", art: "ornament" },
+  "icon-snowglobe": { glyph: "Moon", from: "#e0f2fe", to: "#0c4a6e", art: "snowglobe" },
+  "icon-cocoa": { glyph: "Heart", from: "#f5d0b0", to: "#6b3f24", art: "cocoa" },
+  "icon-snowman": { glyph: "Star", from: "#dbeafe", to: "#475569", art: "snowman" },
+  "icon-wreath": { glyph: "Trees", from: "#bbf7d0", to: "#14532d", art: "wreath" },
+  "icon-advent-star": { glyph: "Star", from: "#fde68a", to: "#92400e", art: "star" },
+  "icon-giftbox": { glyph: "Star", from: "#fecaca", to: "#991b1b", art: "gift" },
   "icon-botanical": { glyph: "Trees", from: "#8faaa0", to: "#365e55", art: "botanical" },
   "icon-aperture": { glyph: "Camera", from: "#a3aab8", to: "#434f64", art: "aperture" },
   "icon-lantern": { glyph: "Lightbulb", from: "#b89772", to: "#655363", art: "lantern" },
@@ -115,6 +138,8 @@ export const ICON_STYLES: Record<string, { glyph: string; from: string; to: stri
 /** Flame skins recolor the streak flame everywhere it's drawn. */
 export const FLAME_SKINS: Record<string, { c: string; b: string; a: string; end: string }> = {
   "flame-blue": { c: "#e0f2fe", b: "#38bdf8", a: "#7dd3fc", end: "#1d4ed8" },
+  "flame-peppermint": { c: "#ffffff", b: "#f43f5e", a: "#fecdd3", end: "#9f1239" },
+  "flame-evergreen": { c: "#fefce8", b: "#22c55e", a: "#fde68a", end: "#14532d" },
   "flame-violet": { c: "#f5d0fe", b: "#c084fc", a: "#e9d5ff", end: "#6d28d9" },
   "flame-emerald": { c: "#d1fae5", b: "#34d399", a: "#a7f3d0", end: "#047857" },
   "flame-gold": { c: "#fef9c3", b: "#facc15", a: "#fef08a", end: "#b45309" },
@@ -524,6 +549,11 @@ const JOINS: Record<string, string> = { "sound-zen": "koi", "sound-arcade": "arc
 
 export const BANNERS: Record<string, string> = {
   "banner-dawn": "linear-gradient(110deg, #fde68a 0%, #fbcfe8 55%, #c4b5fd 100%)",
+  "banner-stringlights": "radial-gradient(circle at 8% 38%, #fde047 0 3px, transparent 5px), radial-gradient(circle at 24% 52%, #f87171 0 3px, transparent 5px), radial-gradient(circle at 40% 40%, #4ade80 0 3px, transparent 5px), radial-gradient(circle at 56% 54%, #60a5fa 0 3px, transparent 5px), radial-gradient(circle at 72% 40%, #f472b6 0 3px, transparent 5px), radial-gradient(circle at 88% 52%, #fde047 0 3px, transparent 5px), linear-gradient(170deg, transparent 44%, rgba(255,255,255,0.25) 45%, transparent 47%), linear-gradient(110deg, #0f172a, #1e293b 60%, #312e81)",
+  "banner-snowypines": "radial-gradient(circle at 15% 20%, #fff 0 1.5px, transparent 2.5px), radial-gradient(circle at 45% 35%, #fff 0 1px, transparent 2px), radial-gradient(circle at 75% 15%, #fff 0 1.5px, transparent 2.5px), radial-gradient(circle at 90% 40%, #fff 0 1px, transparent 2px), linear-gradient(180deg, transparent 62%, #f8fafc 62%), conic-gradient(from 150deg at 20% 30%, transparent 0 60deg, #166534 60deg 120deg, transparent 120deg), conic-gradient(from 150deg at 60% 25%, transparent 0 60deg, #15803d 60deg 120deg, transparent 120deg), linear-gradient(180deg, #1e3a8a, #60a5fa)",
+  "banner-candystripe": "repeating-linear-gradient(135deg, #fff 0 10px, #e11d48 10px 20px, #fff 20px 26px, #16a34a 26px 30px)",
+  "banner-cabin": "radial-gradient(60% 120% at 50% 110%, rgba(251,146,60,0.75), transparent 60%), radial-gradient(circle at 30% 30%, #fde68a 0 2px, transparent 4px), radial-gradient(circle at 70% 25%, #fde68a 0 2px, transparent 4px), linear-gradient(110deg, #431407, #7c2d12 55%, #1c1917)",
+  "banner-advent": "radial-gradient(circle at 85% 30%, #fde68a 0 6px, rgba(253,230,138,0.35) 7px, transparent 18px), linear-gradient(110deg, #7f1d1d, #b91c1c 45%, #14532d)",
   "banner-meadow": "linear-gradient(110deg, #bbf7d0 0%, #a7f3d0 40%, #bae6fd 100%)",
   "banner-dusk": "linear-gradient(110deg, #fdba74 0%, #f472b6 50%, #6366f1 100%)",
   "banner-ocean": "linear-gradient(110deg, #67e8f9 0%, #3b82f6 60%, #1e3a8a 100%)",
@@ -539,7 +569,7 @@ export const BANNERS: Record<string, string> = {
   "banner-solstice": "radial-gradient(120% 160% at 50% 120%, rgba(253,224,71,0.8), transparent 55%), linear-gradient(110deg, #082f49, #312e81 60%, #4c1d95)",
 };
 /** Banners that are dark enough to need light text over them. */
-export const DARK_BANNERS = new Set(["banner-aurora", "banner-midnight", "banner-ocean", "banner-dusk", "banner-solstice", "banner-gold"]);
+export const DARK_BANNERS = new Set(["banner-stringlights", "banner-snowypines", "banner-cabin", "banner-advent", "banner-aurora", "banner-midnight", "banner-ocean", "banner-dusk", "banner-solstice", "banner-gold"]);
 
 export const NAME_STYLES: Record<string, string> = {
   "name-sunset": "linear-gradient(90deg, #f97316, #db2777)",
@@ -550,6 +580,8 @@ export const NAME_STYLES: Record<string, string> = {
   "name-rainbow": "linear-gradient(90deg, #ef4444, #f59e0b, #22c55e, #3b82f6, #a855f7)",
   "name-aurora": "linear-gradient(90deg, #10b981, #06b6d4, #8b5cf6)",
   "name-frost": "linear-gradient(90deg, #0284c7, #67e8f9, #0284c7)",
+  "name-candycane": "repeating-linear-gradient(90deg, #e11d48 0 8px, #fb7185 8px 16px)",
+  "name-tinsel": "linear-gradient(90deg, #b45309, #fde68a, #16a34a, #fde68a, #b91c1c)",
 };
 
 /* ---------------------------------------------------------- Companions
@@ -566,6 +598,9 @@ export const PETS: Record<string, { species: Species; body: string; belly: strin
   "pet-dragon": { species: "dragon", body: "#818cf8", belly: "#e0e7ff", accent: "#4338ca" },
   "pet-frostfox": { species: "fox", body: "#bae6fd", belly: "#f0f9ff", accent: "#0284c7" },
   "pet-goldowl": { species: "owl", body: "#fcd34d", belly: "#fffbeb", accent: "#b45309" },
+  "pet-penguin": { species: "owl", body: "#334155", belly: "#f8fafc", accent: "#f59e0b" },
+  "pet-reindeer": { species: "fox", body: "#a16207", belly: "#fef3c7", accent: "#dc2626" },
+  "pet-snowmochi": { species: "mochi", body: "#f8fafc", belly: "#e0f2fe", accent: "#ef4444" },
 };
 
 const NEW_KINDS: ShopItem[] = [
@@ -597,6 +632,8 @@ const NEW_KINDS: ShopItem[] = [
   { id: "pet-dragon", kind: "pet", name: "Drake", desc: "A tiny dragon that grows wings", price: 3200, minLevel: 12, rarity: "legendary" },
   // Boosts
   { id: "boost-rush", kind: "boost", name: "Gem Rush", desc: "Double gems on everything you finish for 2 hours. Up to 300 extra", price: 250, minLevel: 4, rarity: "rare" },
+  { id: "boost-hour", kind: "boost", name: "Power hour", desc: "Double gems on everything you finish for 1 hour. Up to 300 extra", price: 120, minLevel: 2, rarity: "common", hours: 1 },
+  { id: "boost-marathon", kind: "boost", name: "Study marathon", desc: "Double gems on everything you finish for 5 hours. Up to 300 extra", price: 480, minLevel: 8, rarity: "epic", hours: 5 },
   // Docket Pass pieces (Winter '26)
   { id: "banner-frostline", kind: "banner", name: "Frostline", desc: "Docket Pass, Winter '26", price: 0, rarity: "epic", pass: "winter-26" },
   { id: "name-frost", kind: "namestyle", name: "Frost name", desc: "Docket Pass, Winter '26", price: 0, rarity: "epic", pass: "winter-26" },
@@ -608,7 +645,120 @@ const NEW_KINDS: ShopItem[] = [
   { id: "pet-goldowl", kind: "pet", name: "Gold owl", desc: "Only for OG Guides", price: 0, guideOnly: true, guideTier: "og" },
 ];
 
-export const SHOP: ShopItem[] = [...BASE_SHOP.map(rebalance).map((i) => (JOINS[i.id] ? { ...i, set: JOINS[i.id] } : i)), ...SET_ITEMS, ...NEW_KINDS, ...DROP_ITEMS];
+/* ---------------------------------------------------- Holidays on Docket
+   Sold for candy canes in the Winter Market (see lib/rewards/holiday.ts).
+   price 0 keeps them out of the gem shop; `canes` is the price. Advent and
+   invite pieces have no cane price: they only come from doors and friends. */
+const HOLIDAY_ITEMS: ShopItem[] = [
+  { id: "icon-candycane", kind: "icon", name: "Candy cane", desc: "Red and white, slightly bent", price: 0, canes: 60, rarity: "common", holiday: true },
+  { id: "icon-gingerbread", kind: "icon", name: "Gingerbread", desc: "Iced buttons and a crooked smile", price: 0, canes: 80, rarity: "common", holiday: true },
+  { id: "icon-cocoa", kind: "icon", name: "Cocoa", desc: "A warm mug with marshmallows", price: 0, canes: 80, rarity: "common", holiday: true },
+  { id: "icon-ornament", kind: "icon", name: "Ornament", desc: "Deep blue glass with a gold cap", price: 0, canes: 120, rarity: "rare", holiday: true },
+  { id: "icon-snowman", kind: "icon", name: "Snowman", desc: "Carrot nose, scarf, slightly lopsided", price: 0, canes: 120, rarity: "rare", holiday: true },
+  { id: "icon-wreath", kind: "icon", name: "Wreath", desc: "Evergreen with a red bow", price: 0, canes: 140, rarity: "rare", holiday: true },
+  { id: "icon-snowglobe", kind: "icon", name: "Snow globe", desc: "A tiny village in a storm", price: 0, canes: 220, rarity: "epic", holiday: true },
+  { id: "frame-tinsel", kind: "frame", name: "Tinsel", desc: "Gold and silver, a little sparkly", price: 0, canes: 140, rarity: "rare", holiday: true },
+  { id: "frame-candystripe", kind: "frame", name: "Candy stripe", desc: "A peppermint twist all the way round", price: 0, canes: 160, rarity: "rare", holiday: true },
+  { id: "frame-frosted", kind: "frame", name: "Frosted glass", desc: "Ice crystals creeping in from the edge", price: 0, canes: 240, rarity: "epic", holiday: true },
+  { id: "flame-peppermint", kind: "flame", name: "Peppermint", desc: "A red and white streak flame", price: 0, canes: 260, rarity: "epic", holiday: true },
+  { id: "flame-evergreen", kind: "flame", name: "Evergreen", desc: "Pine green with a gold tip", price: 0, canes: 260, rarity: "epic", holiday: true },
+  { id: "fx-snowfall", kind: "effect", name: "Snowfall", desc: "A flurry of snowflakes", price: 0, canes: 180, rarity: "rare", holiday: true },
+  { id: "fx-giftburst", kind: "effect", name: "Gift burst", desc: "Ribbons and tiny presents", price: 0, canes: 280, rarity: "epic", holiday: true },
+  { id: "sound-sleighbells", kind: "sound", name: "Sleigh bells", desc: "A quick jingle", price: 0, canes: 120, rarity: "rare", holiday: true },
+  { id: "banner-stringlights", kind: "banner", name: "String lights", desc: "Colored bulbs on a dark night", price: 0, canes: 160, rarity: "rare", holiday: true },
+  { id: "banner-snowypines", kind: "banner", name: "Snowy pines", desc: "Pines, blue sky and fresh snow", price: 0, canes: 160, rarity: "rare", holiday: true },
+  { id: "banner-candystripe", kind: "banner", name: "Peppermint", desc: "Candy stripes, red, white and green", price: 0, canes: 120, rarity: "common", holiday: true },
+  { id: "banner-cabin", kind: "banner", name: "Cabin", desc: "A fire glowing inside on a cold night", price: 0, canes: 220, rarity: "epic", holiday: true },
+  { id: "name-candycane", kind: "namestyle", name: "Candy cane", desc: "Your name in peppermint stripes", price: 0, canes: 180, rarity: "rare", holiday: true },
+  { id: "name-tinsel", kind: "namestyle", name: "Tinsel", desc: "Gold, green and red", price: 0, canes: 220, rarity: "epic", holiday: true },
+  { id: "pet-penguin", kind: "pet", name: "Penguin", desc: "Waddles a little faster when you finish things", price: 0, canes: 400, rarity: "legendary", holiday: true },
+  { id: "pet-reindeer", kind: "pet", name: "Reindeer", desc: "Red nose, very proud of it", price: 0, canes: 400, rarity: "legendary", holiday: true },
+  { id: "title-holiday26", kind: "title", name: "Holiday 2026", desc: "Here for the first Docket holidays", price: 0, canes: 100, rarity: "rare", holiday: true },
+  { id: "title-elf", kind: "title", name: "Chief elf", desc: "Gets everything done before the 25th", price: 0, canes: 300, rarity: "epic", holiday: true },
+  // Advent doors only
+  { id: "icon-advent-star", kind: "icon", name: "Advent star", desc: "From door 5 of the advent calendar", price: 0, rarity: "rare", holiday: true, giftOnly: true },
+  { id: "sound-musicbox", kind: "sound", name: "Music box", desc: "From door 11 of the advent calendar", price: 0, rarity: "rare", holiday: true, giftOnly: true },
+  { id: "banner-advent", kind: "banner", name: "Advent", desc: "From door 17 of the advent calendar", price: 0, rarity: "epic", holiday: true, giftOnly: true },
+  { id: "frame-advent", kind: "frame", name: "Christmas Eve", desc: "Behind the last advent door", price: 0, rarity: "legendary", holiday: true, giftOnly: true },
+  // Holiday invites only
+  { id: "icon-giftbox", kind: "icon", name: "Gift box", desc: "For inviting a friend over the holidays", price: 0, rarity: "epic", holiday: true, giftOnly: true },
+  { id: "pet-snowmochi", kind: "pet", name: "Snow mochi", desc: "For inviting a friend over the holidays", price: 0, rarity: "legendary", holiday: true, giftOnly: true },
+];
+/** What's sold for canes. */
+export const WINTER_MARKET = HOLIDAY_ITEMS.filter((i) => i.canes);
+
+/* -------------------------------------------------------------- Avatar
+   Pieces for your avatar (see lib/rewards/avatar.ts and avatar-art.tsx).
+   Bought ones, ones you earn with an award (price 0 + badge), and class
+   collections you earn by finishing work in that kind of class (price 0 +
+   subject + count). */
+const av = (id: string, part: AvatarPart, name: string, desc: string, price: number, rarity: Rarity, extra: Partial<ShopItem> = {}): ShopItem => ({ id: `av-${id}`, kind: "avatar", part, name, desc, price, rarity, ...extra });
+export const AVATAR_ITEMS: ShopItem[] = [
+  // Hair
+  av("hair-curly", "hair", "Curls", "Big, bouncy curls", 150, "common"),
+  av("hair-wavy", "hair", "Waves", "Long and wavy", 150, "common"),
+  av("hair-pixie", "hair", "Pixie", "Short with a side sweep", 120, "common"),
+  av("hair-sidepart", "hair", "Side part", "Neat and swept over", 120, "common"),
+  av("hair-braids", "hair", "Braids", "Two braids with bobbles", 300, "rare"),
+  av("hair-afro", "hair", "Afro", "Full and round", 300, "rare"),
+  av("hair-spacebuns", "hair", "Space buns", "Two buns up top", 300, "rare"),
+  av("hair-mohawk", "hair", "Mohawk", "Loud, proud, upward", 600, "epic"),
+  // Faces
+  av("face-blush", "face", "Shy blush", "Rosy cheeks", 100, "common"),
+  av("face-starry", "face", "Starry eyes", "Finish 10 things early", 0, "rare", { badge: "early-10" }),
+  // Outfits
+  av("outfit-sweater", "outfit", "Knit sweater", "Cozy stripes", 180, "common"),
+  av("outfit-overalls", "outfit", "Overalls", "Classic denim straps", 180, "common"),
+  av("outfit-denim", "outfit", "Denim jacket", "Collar up", 200, "common"),
+  av("outfit-varsity", "outfit", "Varsity jacket", "With a big D", 350, "rare"),
+  av("outfit-xmas", "outfit", "Holiday sweater", "Zigzags and cheer", 300, "rare"),
+  av("outfit-suit", "outfit", "Sharp suit", "Tie in your color", 650, "epic"),
+  av("outfit-astronaut", "outfit", "Space suit", "Ready for launch", 1200, "legendary"),
+  // Hats
+  av("hat-beanie", "hat", "Beanie", "With a pom-pom", 150, "common"),
+  av("hat-cap", "hat", "Ball cap", "Brim forward", 150, "common"),
+  av("hat-bucket", "hat", "Bucket hat", "Bright green", 160, "common"),
+  av("hat-flowers", "hat", "Flower crown", "Spring, any time", 320, "rare"),
+  av("hat-headphones", "hat", "Headphones", "Focus music on", 350, "rare"),
+  av("hat-santa", "hat", "Santa hat", "Ho ho homework", 300, "rare"),
+  av("hat-wizard", "hat", "Wizard hat", "Pointy, with stars", 700, "epic"),
+  av("hat-gradcap", "hat", "Grad cap", "Finish 25 of your own tasks", 0, "epic", { badge: "tasks-25" }),
+  av("hat-crown", "hat", "Crown", "Reach level 20", 0, "legendary", { badge: "level-20" }),
+  av("hat-halo", "hat", "Halo", "Clear 20 days", 0, "legendary", { badge: "perfect-20" }),
+  // Extras
+  av("acc-bandaid", "acc", "Bandage", "Tough day, still here", 60, "common"),
+  av("acc-star", "acc", "Star clip", "A little sparkle", 100, "common"),
+  av("acc-roundglasses", "acc", "Round glasses", "Very scholarly", 120, "common"),
+  av("acc-earrings", "acc", "Gold studs", "Small and shiny", 120, "common"),
+  av("acc-scarf", "acc", "Scarf", "Warm and orange", 140, "common"),
+  av("acc-sunglasses", "acc", "Shades", "Too cool", 260, "rare"),
+  // Backgrounds
+  av("bg-notebook", "bg", "Notebook", "Lined paper", 120, "common"),
+  av("bg-snow", "bg", "Snow day", "Flakes and drifts", 140, "common"),
+  av("bg-confetti", "bg", "Confetti", "Celebrate everything", 150, "common"),
+  av("bg-sunset", "bg", "Sunset", "Warm gradient sky", 250, "rare"),
+  av("bg-galaxy", "bg", "Galaxy", "Stars and a moon", 500, "epic"),
+  av("bg-aurora", "bg", "Aurora", "Northern lights", 550, "epic"),
+  av("bg-stage", "bg", "Spotlight", "Reach level 10", 0, "epic", { badge: "level-10" }),
+  av("acc-rosette", "acc", "Champion rosette", "Win a weekly style contest", 0, "legendary", { giftOnly: true }),
+  // Class collections: earned by finishing work in that kind of class.
+  av("acc-goggles", "acc", "Safety goggles", "Finish 3 science assignments", 0, "common", { subject: "science", count: 3 }),
+  av("outfit-labcoat", "outfit", "Lab coat", "Finish 8 science assignments", 0, "rare", { subject: "science", count: 8 }),
+  av("acc-paint", "acc", "Paint smudge", "Finish 3 art or music assignments", 0, "common", { subject: "art", count: 3 }),
+  av("outfit-smock", "outfit", "Art smock", "Finish 8 art or music assignments", 0, "rare", { subject: "art", count: 8 }),
+  av("hat-beret", "hat", "Beret", "Finish 15 art or music assignments", 0, "epic", { subject: "art", count: 15 }),
+  av("acc-pipin", "acc", "Pi pin", "Finish 3 math assignments", 0, "common", { subject: "math", count: 3 }),
+  av("outfit-mathtee", "outfit", "Pi tee", "Finish 8 math assignments", 0, "rare", { subject: "math", count: 8 }),
+  av("bg-graph", "bg", "Graph paper", "Finish 15 math assignments", 0, "epic", { subject: "math", count: 15 }),
+  av("acc-pencil", "acc", "Pencil behind the ear", "Finish 3 English, history or language assignments", 0, "common", { subject: "english", count: 3 }),
+  av("outfit-cardigan", "outfit", "Cardigan", "Finish 8 English, history or language assignments", 0, "rare", { subject: "english", count: 8 }),
+  av("acc-whistle", "acc", "Whistle", "Finish 3 PE or health assignments", 0, "common", { subject: "sports", count: 3 }),
+  av("outfit-jersey", "outfit", "Team jersey", "Finish 8 PE or health assignments", 0, "rare", { subject: "sports", count: 8 }),
+];
+/** Earned, not bought: by an award or a class collection. */
+export const isEarnable = (i: ShopItem) => i.price === 0 && (!!i.badge || !!i.subject) && i.kind !== "title";
+
+export const SHOP: ShopItem[] = [...BASE_SHOP.map(rebalance).map((i) => (JOINS[i.id] ? { ...i, set: JOINS[i.id] } : i)), ...SET_ITEMS, ...NEW_KINDS, ...DROP_ITEMS, ...HOLIDAY_ITEMS, ...AVATAR_ITEMS];
 
 /** The pieces of a set (not its reward). */
 export const setPieces = (setId: string) => SHOP.filter((i) => i.set === setId);
@@ -627,22 +777,25 @@ export function bundlePrice(setId: string, unlocked: string[]): { price: number;
   return { price: round10(full * (1 - BUNDLE_OFF)), full, pieces };
 }
 
-/* ------------------------------------------------------- Your offers
-   Four pieces picked for each student each week at 20 to 40% off, the same
-   all week and different for everyone. At least one is Epic or better.
-   An offer can be bought even when the piece is out of rotation. */
+/* -------------------------------------------------------- Daily shop
+   Six pieces picked for each student each day at 10 to 40% off, the same
+   all day and different for everyone: two avatar pieces, one Epic or
+   better, and three more. A daily pick can be bought even when the piece
+   is out of rotation. (Function keeps its old name: the server's price and
+   availability checks already read it.) */
 
-export const OFFER_COUNT = 4;
-const OFFER_CUTS = [0.2, 0.25, 0.3, 0.35, 0.4];
+export const OFFER_COUNT = 6;
+const OFFER_CUTS = [0.1, 0.15, 0.2, 0.25, 0.3, 0.4];
+const LOOK_KINDS = ["icon", "frame", "effect", "flame", "glow", "sound", "title", "banner", "namestyle", "pet"];
 export function offersFor(userId: string, day: string): { id: string; off: number; price: number }[] {
-  const week = weekOf(day);
-  const pool = SHOP.filter((i) => ["icon", "frame", "effect", "flame", "glow", "sound", "title", "banner", "namestyle", "pet"].includes(i.kind) && i.price >= 120 && !i.pass && !i.drop && !i.guideOnly && !i.giftOnly && !i.referral && !i.badge)
-    .map((i) => ({ i, h: hash(`${userId}:${week}:${i.id}`) }))
-    .sort((a, b) => a.h - b.h);
-  const big = pool.find((x) => x.i.rarity === "epic" || x.i.rarity === "legendary");
-  const picked = [...(big ? [big] : []), ...pool.filter((x) => x !== big)].slice(0, OFFER_COUNT);
-  return picked.map(({ i, h }) => {
-    const off = OFFER_CUTS[h % OFFER_CUTS.length];
+  const ok = (i: ShopItem) => i.price >= 100 && !i.pass && !i.drop && !i.guideOnly && !i.giftOnly && !i.referral && !i.badge && !i.holiday && !i.subject;
+  const ranked = (kinds: string[]) => SHOP.filter((i) => kinds.includes(i.kind) && ok(i)).map((i) => ({ i, h: hash(`${userId}:${day}:${i.id}`) })).sort((a, b) => a.h - b.h);
+  const avatar = ranked(["avatar"]).slice(0, 2);
+  const looks = ranked(LOOK_KINDS);
+  const big = looks.find((x) => x.i.rarity === "epic" || x.i.rarity === "legendary");
+  const rest = looks.filter((x) => x !== big).slice(0, OFFER_COUNT - avatar.length - (big ? 1 : 0));
+  return [...(big ? [big] : []), ...avatar, ...rest].map(({ i, h }) => {
+    const off = OFFER_CUTS[(h >>> 3) % OFFER_CUTS.length];
     return { id: i.id, off, price: round10(i.price * (1 - off)) };
   });
 }
@@ -662,7 +815,7 @@ const hash = (s: string) => {
   for (const ch of s) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
   return h;
 };
-export const rotates = (i: ShopItem) => !i.drop && !i.setReward && !i.pass && (i.rarity === "epic" || i.rarity === "legendary") && i.kind !== "perk" && i.kind !== "theme" && i.kind !== "boost";
+export const rotates = (i: ShopItem) => !i.holiday && !i.drop && !i.setReward && !i.pass && (i.rarity === "epic" || i.rarity === "legendary") && i.kind !== "perk" && i.kind !== "theme" && i.kind !== "boost";
 export function inRotation(i: ShopItem, day: string): boolean {
   if (!rotates(i)) return true;
   return hash(`${i.id}:${weekOf(day)}`) % 3 === 0;
@@ -779,6 +932,24 @@ export interface RewardPrefs {
   pass?: { season: string; premium: boolean; free: number[]; paid: number[] };
   /** Up to 3 award ids pinned to their profile. */
   showcase?: string[];
+  /** Holidays on Docket: canes spent, advent doors opened, canes given. */
+  holiday?: { spent: number; advent: number[]; extra: number };
+  /** Gentle snow over any theme (holiday season). */
+  snow?: boolean;
+  /** Christmas mode during the holidays (on unless false). */
+  xmas?: boolean;
+  /** Christmas mode swaps in the Christmas Eve background (on unless false). */
+  xmasScene?: boolean;
+  /** Christmas mode plays jingle bells on check-off (on unless false). */
+  xmasSound?: boolean;
+  /** School breaks: streaks hold, quests and pings pause. */
+  breaks?: { start: string; end: string }[];
+  /** Your avatar (see lib/rewards/avatar.ts). */
+  avatar?: import("@/lib/rewards/avatar").AvatarConfig;
+  /** Show the avatar as your picture to friends and in your League (on unless false). */
+  avatarPic?: boolean;
+  /** The daily chest: the last day it was opened and what it gave. */
+  chest?: { day: string; gems: number; item: string | null; tier: "wood" | "silver" | "gold" };
 }
 export const DEFAULT_PREFS: RewardPrefs = { enabled: true, widget: "full", calm: false, leagueOut: false, weeklyGrant: null };
 

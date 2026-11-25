@@ -1,3 +1,4 @@
+import { shownAvatar, type AvatarConfig } from "@/lib/rewards/avatar";
 import { DateTime } from "luxon";
 import { guideTierFromJson, type GuideTier } from "@/lib/guide";
 import { itemById } from "@/lib/rewards/catalog";
@@ -152,7 +153,7 @@ export interface Standing {
   rank: number;
   you: boolean;
   /** What they wear: shown on the board so the shop is worth something. */
-  look?: { icon: string | null; frame: string | null; title: string | null; guide: boolean; tier?: GuideTier | null; banner?: string | null; namestyle?: string | null };
+  look?: { icon: string | null; frame: string | null; title: string | null; guide: boolean; tier?: GuideTier | null; banner?: string | null; namestyle?: string | null; avatar?: AvatarConfig | null };
 }
 
 /** Equipped icon, frame and title (plus Guide status) for a group. One query
@@ -168,12 +169,12 @@ async function looksFor(ids: string[]): Promise<Map<string, NonNullable<Standing
   const tiers = new Map(users.map((u) => [u.id, guideTierFromJson(u.workspaceEmoji)] as const).filter((x): x is readonly [string, GuideTier] => !!x[1]));
   const guide = new Set(tiers.keys());
   for (const s of states) {
-    let eq: { icon?: string | null; frame?: string | null; title?: string | null; banner?: string | null; namestyle?: string | null; prefs?: { enabled?: boolean } } = {};
+    let eq: { icon?: string | null; frame?: string | null; title?: string | null; banner?: string | null; namestyle?: string | null; prefs?: { enabled?: boolean; avatar?: Partial<AvatarConfig>; avatarPic?: boolean } } = {};
     try {
       eq = JSON.parse(s.equipped);
     } catch {}
     if (eq.prefs?.enabled === false) continue;
-    out.set(s.userId, { icon: eq.icon ?? null, frame: eq.frame ?? null, title: eq.title ? (itemById(eq.title)?.name ?? null) : null, guide: guide.has(s.userId), tier: tiers.get(s.userId) ?? null, banner: eq.banner ?? null, namestyle: eq.namestyle ?? null });
+    out.set(s.userId, { icon: eq.icon ?? null, frame: eq.frame ?? null, title: eq.title ? (itemById(eq.title)?.name ?? null) : null, guide: guide.has(s.userId), tier: tiers.get(s.userId) ?? null, banner: eq.banner ?? null, namestyle: eq.namestyle ?? null, avatar: shownAvatar(eq.prefs) });
   }
   for (const id of guide) if (!out.has(id)) out.set(id, { icon: null, frame: null, title: null, guide: true, tier: tiers.get(id) ?? null });
   return out;

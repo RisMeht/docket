@@ -24,6 +24,8 @@ import { PageHeading } from "@/components/page-heading";
 import { useLastDefined } from "@/lib/use-last-defined";
 import type { AssignmentDTO } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { GoalNote } from "@/components/grades/grade-goal";
+import { BiggestWins } from "@/components/grades/biggest-wins";
 
 const EASE = CALM_EASE;
 
@@ -168,6 +170,10 @@ export default function GradesPage() {
           </StaggerItem>
 
 
+          <StaggerItem>
+            <BiggestWins courses={active} assignments={assignments} />
+          </StaggerItem>
+
           <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
             {/* Every class in one list, always in the same place. Tap to see its grades. */}
             <StaggerItem>
@@ -211,6 +217,7 @@ export default function GradesPage() {
                                 <span className="block break-words text-[15px] font-semibold text-foreground">{friendlyCourseName(c.courseCode, c.name)}</span>
                                 <span className="block break-words text-[13px] text-foreground-muted">
                                   {latest ? <>Latest: {latest.name} <span className={cn("font-semibold tabular-nums", calmInk(pct(latest)))} style={{ color: gradeColor(pct(latest)) }}>{Math.round(pct(latest)!)}%</span></> : `${graded.length} graded`}
+                                  <GoalNote courseId={c.id} current={score ?? null} />
                                 </span>
                               </span>
                               {score != null && <GradeScale score={score} color={c.color} />}

@@ -1,4 +1,9 @@
+import { ChristmasMode } from "@/components/christmas-mode";
+import { HolidayWelcome } from "@/components/rewards/holiday-welcome";
+import { SnowLayer } from "@/components/rewards/snow-layer";
 import { CanvasTokenBar } from "@/components/canvas-token-bar";
+import { FocusRoom } from "@/components/focus/focus-room";
+import { WeekRecap } from "@/components/share/week-recap";
 import { Suspense, type ReactNode } from "react";
 import { GuideCeremony } from "@/components/rewards/guide-ceremony";
 import { PullToRefresh } from "@/components/pull-to-refresh";
@@ -81,11 +86,14 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       <ActivityPing />
       <ReferralClaim />
       <FxLayer />
+      <SnowLayer />
+      <ChristmasMode />
         <Sidebar />
         <div className="flex min-w-0 flex-1 flex-col">
           <TopBar />
+          {/* Above the scrolling page, so it never scrolls away. */}
+          <CanvasTokenBar />
           <main className="flex-1 overflow-x-hidden overflow-y-auto pb-[calc(var(--tabbar-clear)+5rem)] lg:pb-0">
-            <CanvasTokenBar />
             <SharedWorkspaceBar />
             <PageTransition>{children}</PageTransition>
           </main>
@@ -95,9 +103,12 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       <SpotlightTour />
       <MissingWorkTip />
       <AgentLauncher />
+      <FocusRoom />
+      <WeekRecap />
       <XpWatcher />
       <GuideCeremony />
       <RewardsTour />
+      <HolidayWelcome />
       <AnnouncementPopup />
       <Broadcasts />
       <Suspense>

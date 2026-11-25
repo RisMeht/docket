@@ -32,6 +32,8 @@ import { openUi } from "@/lib/ui-bus";
 import { ReportBugDialog } from "@/components/app-shell/report-bug-dialog";
 import { syncViaExtension } from "@/lib/extension-bridge";
 import { CustomizeDashboardDialog, type CustomizationSection } from "@/components/dashboard/customize-dialog";
+import { PlannerHub } from "@/components/today/planner-tools";
+import { ChristmasButton } from "@/components/christmas-button";
 import { useTheme } from "@/components/theme-provider";
 import { useMe, useAssignments } from "@/lib/hooks";
 import { NotificationCenter } from "@/components/app-shell/notification-center";
@@ -56,6 +58,7 @@ const PAGES: Record<string, { title: string; subtitle: string }> = {
   "/rewards": { title: "Rewards", subtitle: "Your progress, shop and collection" },
   "/guide": { title: "Guide dashboard", subtitle: "Your powers as a Docket Guide" },
   "/invite": { title: "Invite friends", subtitle: "You both get gems" },
+  "/flashcards": { title: "Flashcards", subtitle: "Study a few minutes a day" },
   "/activity": { title: "Recent activity", subtitle: "Grades, feedback and updates from your classes" },
   "/files": { title: "My files", subtitle: "Your Canvas files" },
   "/groups": { title: "Groups", subtitle: "Your Canvas groups" },
@@ -349,6 +352,7 @@ export function TopBar() {
           <Button size="icon" variant="ghost" onClick={() => customize()} aria-label="Customize Docket" title="Customize Docket" data-tour="customize" className="max-sm:hidden">
             <Palette className="size-[18px]" weight="duotone" />
           </Button>
+          <ChristmasButton />
           <NotificationCenter timezone={tz} />
 
 
@@ -370,7 +374,7 @@ export function TopBar() {
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button className="relative ml-1" data-tour="themes" aria-label="Your account">
-                <RewardAvatar initials={initials} icon={rewards.enabled ? rewards.equipped.icon : null} frame={rewards.enabled ? rewards.equipped.frame : null} />
+                <RewardAvatar initials={initials} icon={rewards.enabled ? rewards.equipped.icon : null} frame={rewards.enabled ? rewards.equipped.frame : null} avatar={rewards.enabled && rewards.avatarPic ? rewards.avatar : null} />
                 {me?.user?.isGuide && <GuideMark tier={me.user.guideTier ?? "guide"} />}
               </button>
             </DropdownMenuTrigger>
@@ -404,7 +408,7 @@ export function TopBar() {
               <DropdownMenuItem onClick={() => router.push("/settings")}>
                 <Settings className="size-3.5" /> Settings
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => router.push("/friends")}>
+              <DropdownMenuItem onClick={() => router.push("/rewards?tab=invite")}>
                 <UserPlus className="size-3.5 text-accent" /> Friends
                 {friendCount?.requests ? (
                   <span className="ml-auto grid min-w-5 place-items-center rounded-full bg-accent px-1.5 text-[11px] font-semibold text-accent-foreground">{friendCount.requests}</span>
@@ -444,6 +448,7 @@ export function TopBar() {
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} onQuickAdd={() => setQuickAddOpen(true)} />
       <QuickAddDialog open={quickAddOpen} onOpenChange={setQuickAddOpen} />
       <KeyboardShortcutsDialog />
+      <PlannerHub />
       <ReportBugDialog open={bugReportOpen} onOpenChange={setBugReportOpen} />
     </>
   );

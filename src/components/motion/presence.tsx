@@ -63,6 +63,11 @@ export function collapseElement(el: HTMLElement, { slide = false }: { slide?: bo
   const shrink = el.style.flexShrink;
   el.style.flexShrink = "0";
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // The content fades out first, at once, on a quick ease-out; the space
+  // closes a beat later. Sharing one slow-start curve made a card look like
+  // it shrank (clipped while still solid) and only then faded: "glitchy".
+  const fadeMs = reduce ? 1 : Math.round(COLLAPSE_MS * 0.42);
+  el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: fadeMs, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)", fill: "forwards" });
   const anim = el.animate(
     [
       {
@@ -73,10 +78,8 @@ export function collapseElement(el: HTMLElement, { slide = false }: { slide?: bo
         borderBottomWidth: cs.borderBottomWidth,
         marginTop: cs.marginTop,
         marginBottom: cs.marginBottom,
-        opacity: 1,
         transform: "none",
       },
-      { opacity: 0, offset: 0.7 },
       {
         height: "0px",
         paddingTop: "0px",
@@ -85,11 +88,10 @@ export function collapseElement(el: HTMLElement, { slide = false }: { slide?: bo
         borderBottomWidth: "0px",
         marginTop: `${mt}px`,
         marginBottom: `${mb}px`,
-        opacity: 0,
         transform: slide ? "translateX(4px)" : "none",
       },
     ],
-    { duration: reduce ? 1 : COLLAPSE_MS, easing: COLLAPSE_EASE, fill: "forwards" }
+    { duration: reduce ? 1 : COLLAPSE_MS, delay: reduce ? 0 : Math.round(fadeMs * 0.45), easing: COLLAPSE_EASE, fill: "both" }
   );
   // Tagged so moving rows (useFlipOnMove) leave sliding sections alone.
   anim.id = "row-size";

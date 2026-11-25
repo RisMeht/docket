@@ -4,7 +4,7 @@ import { requireUser, handleApiError, jsonError } from "@/lib/api-helpers";
 import { hit, tooMany } from "@/lib/rate-limit";
 import { ownerOf } from "@/lib/referral";
 import { parseInviteCode } from "@/lib/invite-code";
-import { cheer, overview, pairsOf, removeFriend, requestFriend, respond } from "@/lib/friends";
+import { cheer, overview, pairsOf, raceAction, removeFriend, requestFriend, respond } from "@/lib/friends";
 
 /** Your friends, requests, and buddy streaks (paying any milestones reached).
  * `?count=1` is the cheap version for the sidebar and Summary: just how many
@@ -25,6 +25,7 @@ export async function GET(request: Request) {
 const Body = z.discriminatedUnion("action", [
   z.object({ action: z.literal("request"), userId: z.string().min(1).max(64).optional(), code: z.string().max(80).optional() }),
   z.object({ action: z.enum(["accept", "decline", "remove", "cheer"]), userId: z.string().min(1).max(64) }),
+  z.object({ action: z.literal("race"), userId: z.string().min(1).max(64), step: z.enum(["start", "accept", "decline", "cancel"]), goal: z.number().int().min(1).max(20).optional() }),
 ]);
 
 export async function POST(request: Request) {
@@ -51,6 +52,11 @@ export async function POST(request: Request) {
     if (b.action === "accept" || b.action === "decline") {
       const r = await respond(user.id, b.userId, b.action === "accept");
       if (r.problem) return jsonError(r.problem, 409);
+      return NextResponse.json({ ok: true });
+    }
+    if (b.action === "race") {
+      const problem = await raceAction(user.id, b.userId, b.step, b.goal);
+      if (problem) return jsonError(problem, 409);
       return NextResponse.json({ ok: true });
     }
     if (b.action === "remove") {

@@ -95,7 +95,7 @@ export function Collection({ r, initials, name, goShop }: { r: R; initials: stri
         <div className="relative flex flex-col gap-3">
           <div className="relative overflow-hidden rounded-[22px] p-4" style={{ background: eq.banner ? BANNERS[eq.banner] : "var(--overlay-hover)" }}>
             <div className="flex items-center gap-4">
-              <RewardAvatar initials={initials} icon={eq.icon} frame={eq.frame} className="size-20 text-[26px]" />
+              <RewardAvatar initials={initials} icon={eq.icon} frame={eq.frame} avatar={r.avatarPic ? r.avatar : null} className="size-20 text-[26px]" />
               <div className="min-w-0 flex-1 rounded-[14px] bg-surface/85 px-3 py-2">
                 <p className="truncate text-[26px] font-bold tracking-[-0.03em] text-foreground" style={nameStyle(eq.namestyle)}>{name.split(" ")[0] || "You"}</p>
                 <p className="truncate text-[13px] font-semibold text-foreground-muted">{eq.title ? itemById(eq.title)?.name : "No title yet"}</p>

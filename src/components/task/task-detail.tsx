@@ -13,6 +13,8 @@ import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { Bell, BookOpen, CalendarClock, Check, ChevronDown, Clock, Copy, Flag, GripVertical, ListChecks, NotebookPen, Pause, Play, Plus, Repeat, Sparkles, Star, Target, Trash2, X } from "@/components/icons";
 import { playEquippedFx } from "@/lib/rewards/fx";
 import { CompleteButton, DialogClose, DueTile, IconButton, PropChip, SectionLabel, SmoothHeight } from "@/components/detail/parts";
+import { RichNotes } from "@/components/detail/rich-notes";
+import { openFocusRoom } from "@/components/focus/focus-room";
 import { useCourses, useLists, useMe, useTasks } from "@/lib/hooks";
 import { useLastDefined } from "@/lib/use-last-defined";
 import { PRIORITY_META } from "@/components/status-badge";
@@ -187,6 +189,8 @@ function TaskBody({ task, timezone, completing, save, complete, remove, duplicat
   const { lists } = useLists();
   const [title, setTitle] = useState(task.title);
   const [notes, setNotes] = useState(task.description ?? "");
+  const [savedNotes, setSavedNotes] = useState(task.description ?? "");
+  const [pane, setPane] = useState<"steps" | "notes">(task.subtasks.length || !task.description ? "steps" : "notes");
   const course = courses.find((c) => c.id === task.courseId);
   const color = course?.color ?? "var(--accent)";
   const steps = task.subtasks;
@@ -208,7 +212,10 @@ function TaskBody({ task, timezone, completing, save, complete, remove, duplicat
     if (timer.current) clearTimeout(timer.current);
     const p = pending.current;
     pending.current = {};
-    if (Object.keys(p).length) void save(p);
+    if (Object.keys(p).length) {
+      void save(p);
+      if ("description" in p) setSavedNotes(p.description ?? "");
+    }
   }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => () => flush(), []);
@@ -301,30 +308,51 @@ function TaskBody({ task, timezone, completing, save, complete, remove, duplicat
 
       <div className="flex flex-col lg:grid lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="min-w-0 overflow-x-hidden px-6 py-6 sm:px-8 lg:overflow-y-auto lg:overscroll-contain">
-          <StepsSection task={task} title={title} notes={notes} save={save} complete={complete} />
-
-          <section className="mt-9">
-            <SectionLabel>Notes</SectionLabel>
-            <label className="glass-field mt-3 flex items-start gap-3 rounded-[14px] px-3.5 py-3">
-              <NotebookPen className="mt-[3px] size-4 shrink-0 text-foreground-subtle" />
-              <textarea
+          <div className="mb-4">
+            <SlidingSegment
+              size="sm"
+              value={pane}
+              onChange={setPane}
+              options={[
+                { value: "steps", label: <span className="flex items-center gap-1.5">Steps{steps.length > 0 && <span className="text-[11px] tabular-nums text-foreground-subtle">{doneSteps}/{steps.length}</span>}</span> },
+                { value: "notes", label: <span className="flex items-center gap-1.5">Notes{notes.trim() && <span className="size-1.5 rounded-full bg-accent" />}</span> },
+              ]}
+            />
+          </div>
+          {pane === "steps" && (
+            <div className="desc-in">
+              <StepsSection task={task} title={title} notes={notes} save={save} complete={complete} />
+            </div>
+          )}
+          {pane === "notes" && (
+            <section className="desc-in">
+              <RichNotes
+                title={title}
                 value={notes}
-                onChange={(e) => {
-                  setNotes(e.target.value);
-                  queue({ description: e.target.value.trim() ? e.target.value : null });
+                onChange={(v) => {
+                  setNotes(v);
+                  queue({ description: v.trim() ? v : null });
                 }}
                 onBlur={flush}
-                placeholder="Details, links, what to bring…"
-                rows={3}
-                className="field-sizing-content min-h-[4.5rem] w-full resize-none bg-transparent text-[14px] leading-relaxed text-foreground outline-none placeholder:text-foreground-subtle"
+                saved={(notes.trim() ? notes : "") === (savedNotes ?? "")}
+                placeholder={"Details, links, what to bring…\n[ ] First thing"}
               />
-            </label>
-          </section>
+            </section>
+          )}
         </div>
 
         <aside className="flex flex-col gap-5 border-t border-border bg-overlay-hover/40 px-6 py-6 sm:px-8 lg:overflow-y-auto lg:overscroll-contain lg:border-l lg:border-t-0 lg:px-6">
           <WhenSection task={task} due={due} timezone={timezone} color={color} overdue={overdue} relative={dueRelative} save={save} />
 
+          {!task.completed && (
+            <section className="grid grid-cols-2 gap-2">
+              <button type="button" onClick={() => openFocusRoom("task", task.id)} className="glass-control flex h-11 items-center gap-2 rounded-[14px] px-3 text-left text-[13px] font-semibold text-foreground active:scale-[0.98]"><Clock className="size-4 text-accent" /> Focus mode</button>
+              <button type="button" onClick={() => setPane("notes")} className="glass-control flex h-11 items-center gap-2 rounded-[14px] px-3 text-left text-[13px] font-semibold text-foreground active:scale-[0.98]"><NotebookPen className="size-4 text-accent" /> Take notes</button>
+            </section>
+          )}
+
+          <section className="glass-control flex flex-col gap-1 rounded-[var(--radius-xl)] p-4">
+          <h3 className="text-[15px] font-semibold text-foreground">Details</h3>
           <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-3 gap-y-2 text-[14px]">
             <span className="shrink-0 text-foreground-subtle">Priority</span>
             <SlidingSegment
@@ -346,6 +374,7 @@ function TaskBody({ task, timezone, completing, save, complete, remove, duplicat
           </div>
 
           <DetailRows task={task} save={save} />
+          </section>
           <ReminderCard task={task} due={due} timezone={timezone} save={save} />
           <FocusCard task={task} save={save} />
 

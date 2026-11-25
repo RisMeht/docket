@@ -15,6 +15,7 @@ import {
   codeFor,
   friendsOf,
   leaderboard,
+  liveMultiplier,
   monthOf,
   nudgeFriend,
   readCampaign,
@@ -49,11 +50,12 @@ export async function GET(request: Request) {
     const myMonth = monthBoard.find((x) => x.userId === user.id);
     const strip = (xs: typeof monthBoard) => xs.map((x) => ({ name: x.name, n: x.n, you: x.userId === user.id }));
     const live = campaignLive(campaign) ? campaign : null;
+    const mult = await liveMultiplier();
     return NextResponse.json({
       code,
       link: `${siteUrl(new URL(request.url).origin)}/r/${code}`,
       gems: REFERRAL_GEMS,
-      multiplier: live ? Math.max(1, Math.min(3, live.multiplier)) : 1,
+      multiplier: mult,
       campaign: live,
       activeDays: ACTIVE_DAYS,
       maxPaid: MAX_PAID,
@@ -66,7 +68,7 @@ export async function GET(request: Request) {
       allTime: strip(allTime),
       lastMonth: last,
       earned: friends.filter((f) => f.paid).reduce((a, f) => a + f.gems, 0) + LADDER.filter((s) => s.at <= paid).reduce((a, s) => a + s.gems, 0),
-      invitedBy: invitedBy ? { name: displayName(invitedBy.name), paid: !!me.paidAt, gems: me.gems ?? gemsFor(me, live ? Math.max(1, Math.min(3, live.multiplier)) : 1) } : null,
+      invitedBy: invitedBy ? { name: displayName(invitedBy.name), paid: !!me.paidAt, gems: me.gems ?? gemsFor(me, mult) } : null,
       // New accounts that came in without the link can still type a code.
       canClaim: !me.by && Date.now() - user.createdAt.getTime() < 7 * 86400_000,
     });

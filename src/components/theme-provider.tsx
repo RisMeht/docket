@@ -29,6 +29,7 @@ export const SCENES: { id: Exclude<Scene, "custom">; label: string; group: Scene
   { id: "cove", label: "Cove", group: "Detailed" },
   { id: "observatory", label: "Observatory", group: "Detailed" },
   { id: "terrace", label: "Terraces", group: "Detailed" },
+  { id: "village", label: "Winter village", group: "Detailed" },
   { id: "classic", label: "Studio", group: "Quiet" },
   { id: "ocean", label: "Coast", group: "Quiet" },
   { id: "alpine", label: "Alpine", group: "Quiet" },
@@ -100,6 +101,12 @@ export const THEME_INIT_SCRIPT = `
     var cores = navigator.hardwareConcurrency || 8, mem = navigator.deviceMemory || 8;
     var apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     if (!apple && (cores <= 4 || mem <= 4)) document.documentElement.setAttribute('data-perf', 'lite');
+  } catch (e) {}
+  try {
+    // Christmas mode's background, remembered so it's there from the first
+    // frame (see ChristmasMode). Only in December and early January.
+    var d = new Date(), md = (d.getMonth() + 1) * 100 + d.getDate();
+    if (localStorage.getItem('docket-xmas-scene') === '1' && (md >= 1101 || md <= 104)) document.documentElement.setAttribute('data-xmas-scene', '');
   } catch (e) {}
   try {
     var t = localStorage.getItem('${STORAGE_KEY}');

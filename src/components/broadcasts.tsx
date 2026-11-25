@@ -1,4 +1,5 @@
 "use client";
+import { usePromptTurn } from "@/lib/prompt-queue";
 import { CALM_TRANSITION } from "@/lib/motion";
 
 import { useEffect, useRef, useState } from "react";
@@ -177,6 +178,7 @@ export function Broadcasts() {
   const seen = useRef(new Set<string>());
   const list = (data?.broadcasts ?? []).filter((b) => !closed.has(b.id));
   const popup = list.find((b) => b.kind === "popup" || b.kind === "review" || b.kind === "invite");
+  const popupTurn = usePromptTurn("broadcast", !!popup, "urgent");
   const strips = list.filter((b) => b.kind === "banner" || b.kind === "urgent").sort((a, b) => (a.kind === "urgent" ? -1 : 0) - (b.kind === "urgent" ? -1 : 0));
 
   useEffect(() => {
@@ -210,7 +212,7 @@ export function Broadcasts() {
   function cta(b: BroadcastItem) {
     track(b.id, "clicked");
     if (b.kind === "popup" || b.kind === "invite") setClosed((c) => new Set(c).add(b.id));
-    const url = b.ctaUrl || (b.kind === "invite" ? "/invite" : null);
+    const url = b.ctaUrl || (b.kind === "invite" ? "/rewards?tab=refer" : null);
     if (!url) return;
     runCta(url, (path) => router.push(path));
   }
@@ -233,7 +235,7 @@ export function Broadcasts() {
           ))}
         </AnimatePresence>
       </div>
-      <Dialog open={!!popup} onOpenChange={(v) => !v && popup && (popup.kind === "review" ? closeReview(popup) : close(popup))}>
+      <Dialog open={popupTurn} onOpenChange={(v) => !v && popup && (popup.kind === "review" ? closeReview(popup) : close(popup))}>
         <DialogContent className="max-w-[400px] p-4 sm:p-5">
           {popup?.kind === "review" ? (
             <ReviewCard key={popup.id} title={popup.title} body={popup.body} Title={DialogTitle} onSubmit={(s, c) => review(popup, s, c)} onClose={() => closeReview(popup)} />
