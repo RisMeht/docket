@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { requireUser, handleApiError, jsonError } from "@/lib/api-helpers";
 import { getSession } from "@/lib/auth";
-import { applyAction, grantWeekly, readState } from "@/lib/rewards/server";
+import { applyAction, grantWeekly, readState, refundRetired } from "@/lib/rewards/server";
 import { holidayPreview } from "@/lib/holiday-preview";
 
 const slot = z.enum(["icon", "frame", "effect", "title", "flame", "glow", "sound", "banner", "namestyle", "pet"]);
@@ -38,7 +38,7 @@ export async function GET() {
     const user = await requireUser();
     if (await shared()) return NextResponse.json({ state: null, shared: true });
     const stored = await readState(user.id);
-    return NextResponse.json({ state: stored ? await grantWeekly(user.id, stored) : null, shared: false });
+    return NextResponse.json({ state: stored ? await grantWeekly(user.id, await refundRetired(user.id, stored)) : null, shared: false });
   } catch (err) {
     return handleApiError(err);
   }

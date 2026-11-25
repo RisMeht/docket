@@ -76,19 +76,27 @@ describe("daily chest", () => {
   });
 });
 
-describe("face shapes", () => {
-  it("finds Avataaars' head outline to swap, and every shape is a closed path", async () => {
+describe("Adventurer art", () => {
+  it("draws every hair, and every expression uses real Adventurer parts", async () => {
     const { createAvatar } = await import("@dicebear/core");
-    const av = await import("@dicebear/avataaars");
-    const { BASE_HEAD, SHAPES, avataaarsOptions, headPath } = await import("@/lib/rewards/avatar-map");
-    const svg = createAvatar(av, avataaarsOptions({ ...DEFAULT_AVATAR }) as never).toString();
-    expect(svg).toContain(`d="${BASE_HEAD}"`);
-    expect(headPath("round")).toBe(BASE_HEAD);
-    for (const s of Object.keys(SHAPES).filter((x) => x !== "round")) {
-      const d = headPath(s);
-      expect(d.startsWith("M132 36")).toBe(true);
-      expect(d.endsWith("Z")).toBe(true);
-      expect(d).not.toContain("NaN");
+    const adv = await import("@dicebear/adventurer");
+    const { HAIR_ART, FACE_PARTS, EYE_IDS, BROW_IDS, MOUTH_IDS, ACC_GLASSES, ACC_PIN, adventurerOptions } = await import("@/lib/rewards/avatar-map");
+    const { FREE } = await import("@/lib/rewards/avatar");
+    const hairs = adv.schema.properties!.hair as { items: { enum: string[] } };
+    // Every Adventurer hairstyle is used exactly once.
+    expect(new Set(Object.values(HAIR_ART)).size).toBe(Object.values(HAIR_ART).length);
+    expect(Object.values(HAIR_ART).sort()).toEqual([...hairs.items.enum].sort());
+    // Every hair a student can pick has art.
+    for (const id of [...FREE.hair, ...AVATAR_ITEMS.filter((i) => i.part === "hair").map((i) => i.id)]) expect(HAIR_ART[id], id).toBeTruthy();
+    for (const f of Object.values(FACE_PARTS)) {
+      expect(EYE_IDS).toContain(f.eyes);
+      expect(BROW_IDS).toContain(f.eyebrows);
+      expect(MOUTH_IDS).toContain(f.mouth);
     }
+    // Pins point at art that exists in public/shop-art.
+    const fs = await import("node:fs");
+    for (const name of Object.values(ACC_PIN)) expect(fs.existsSync(`public/shop-art/${name}.png`), name).toBe(true);
+    const svg = createAvatar(adv, adventurerOptions({ ...DEFAULT_AVATAR, acc: Object.keys(ACC_GLASSES)[0] }) as never).toString();
+    expect(svg).toContain("<svg");
   });
 });

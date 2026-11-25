@@ -1,159 +1,94 @@
 /*
- * How a Docket avatar maps onto the Avataaars art (DiceBear's port of Pablo
- * Stanley's Avataaars, free for personal and commercial use). Avataaars
- * draws the face, hair, glasses, facial hair, clothes and some hats; Docket
- * layers its own pieces (crowns, halos, chest pins, special outfits,
- * backgrounds) on top. Ids stay Docket's so saved avatars and owned items
- * keep working; this file only says how each one is drawn.
+ * How a Docket avatar maps onto the Adventurer art (by Lisa Wischofsky,
+ * CC BY 4.0, via DiceBear; credited in the avatar studio). Adventurer draws
+ * the head: hair, eyes, eyebrows, mouth, glasses, earrings, freckles, blush
+ * and a moustache. Docket adds its own hats and overlays on top, a 3D pin in
+ * the corner, and the background behind. Ids stay Docket's, so saved avatars
+ * and owned items keep working; this file only says how each one is drawn.
  */
 
-/** Hair: Docket id to Avataaars `top`. */
-export const HAIR_TOP: Record<string, string> = {
-  short: "shortFlat",
-  long: "straight01",
-  bun: "bun",
-  bob: "bob",
-  buzz: "theCaesar",
-  ponytail: "straightAndStrand",
-  hijab: "hijab",
-  turban: "turban",
-  "av-hair-curly": "curly",
-  "av-hair-wavy": "curvy",
-  "av-hair-pixie": "shortWaved",
-  "av-hair-sidepart": "theCaesarAndSidePart",
-  "av-hair-braids": "frida",
-  "av-hair-afro": "fro",
-  "av-hair-spacebuns": "froBand",
-  "av-hair-mohawk": "shaggyMullet",
-  "av-hair-locs": "dreads",
-  "av-hair-undercut": "shavedSides",
-  "av-hair-shaggy": "shaggy",
-  "av-hair-frizzle": "frizzle",
-  "av-hair-shortcurly": "shortCurly",
-  "av-hair-shortround": "shortRound",
-  "av-hair-bighair": "bigHair",
-  "av-hair-twists": "dreads02",
-  "av-hair-shortlocs": "dreads01",
-  "av-hair-sleek": "straight02",
-  "av-hair-shoulder": "longButNotTooLong",
-  "av-hair-blunt": "miaWallace",
+/** Hair: Docket id to Adventurer hair. */
+export const HAIR_ART: Record<string, string> = {
+  // free
+  short: "short01", long: "long07", bun: "long11", bob: "long01", buzz: "short04", ponytail: "long19",
+  pigtails: "long14", curlytop: "short03", sideswoop: "short08", bald: "short19",
+  // shop
+  "av-hair-curly": "long22", "av-hair-wavy": "long06", "av-hair-pixie": "short09", "av-hair-sidepart": "short10", "av-hair-braids": "long16",
+  "av-hair-afro": "long24", "av-hair-spacebuns": "long13", "av-hair-mohawk": "short15", "av-hair-locs": "long17", "av-hair-undercut": "short13",
+  "av-hair-shaggy": "short17", "av-hair-frizzle": "short18", "av-hair-shortcurly": "short07", "av-hair-shortround": "short11", "av-hair-bighair": "long09",
+  "av-hair-twists": "long15", "av-hair-shortlocs": "short05", "av-hair-sleek": "long21", "av-hair-shoulder": "long05", "av-hair-blunt": "long26",
+  "av-hair-spiky": "short16", "av-hair-topknot": "short12", "av-hair-swoop": "short06", "av-hair-choppy": "short02", "av-hair-tousled": "short14",
+  "av-hair-curtain": "long20", "av-hair-flower": "long18", "av-hair-highpony": "long10", "av-hair-messybun": "long12", "av-hair-flowerbangs": "long08",
+  "av-hair-sidebob": "long04", "av-hair-meadow": "long03", "av-hair-fluffybob": "long02", "av-hair-swept": "long25", "av-hair-twinbuns": "long23",
 };
 
-/** Faces: eyes, eyebrows and mouth. */
-export const FACE_PARTS: Record<string, { eyes: string; eyebrows: string; mouth: string }> = {
-  smile: { eyes: "default", eyebrows: "defaultNatural", mouth: "smile" },
-  grin: { eyes: "happy", eyebrows: "raisedExcitedNatural", mouth: "smile" },
-  calm: { eyes: "closed", eyebrows: "defaultNatural", mouth: "twinkle" },
-  wink: { eyes: "wink", eyebrows: "upDownNatural", mouth: "twinkle" },
-  surprised: { eyes: "surprised", eyebrows: "raisedExcitedNatural", mouth: "disbelief" },
-  cool: { eyes: "squint", eyebrows: "flatNatural", mouth: "serious" },
-  "av-face-starry": { eyes: "hearts", eyebrows: "raisedExcitedNatural", mouth: "smile" },
-  "av-face-blush": { eyes: "happy", eyebrows: "defaultNatural", mouth: "twinkle" },
-  "av-face-tongue": { eyes: "winkWacky", eyebrows: "raisedExcited", mouth: "tongue" },
-  "av-face-side": { eyes: "side", eyebrows: "upDownNatural", mouth: "default" },
-  "av-face-focused": { eyes: "default", eyebrows: "flatNatural", mouth: "serious" },
+/** Expressions: eyes, eyebrows and mouth (Adventurer variants). */
+export const FACE_PARTS: Record<string, { eyes: string; eyebrows: string; mouth: string; blush?: boolean }> = {
+  smile: { eyes: "variant01", eyebrows: "variant10", mouth: "variant30" },
+  grin: { eyes: "variant26", eyebrows: "variant10", mouth: "variant23" },
+  calm: { eyes: "variant20", eyebrows: "variant12", mouth: "variant29" },
+  wink: { eyes: "variant21", eyebrows: "variant10", mouth: "variant27" },
+  surprised: { eyes: "variant05", eyebrows: "variant08", mouth: "variant18" },
+  cool: { eyes: "variant15", eyebrows: "variant13", mouth: "variant19" },
+  "av-face-starry": { eyes: "variant06", eyebrows: "variant10", mouth: "variant26" },
+  "av-face-blush": { eyes: "variant19", eyebrows: "variant12", mouth: "variant28", blush: true },
+  "av-face-tongue": { eyes: "variant21", eyebrows: "variant03", mouth: "variant16" },
+  "av-face-side": { eyes: "variant09", eyebrows: "variant05", mouth: "variant19" },
+  "av-face-focused": { eyes: "variant14", eyebrows: "variant02", mouth: "variant21" },
 };
 
-/** Outfits drawn by Avataaars (the rest are Docket's own, drawn on top of a crew-neck). */
-export const OUTFIT_CLOTHES: Record<string, { clothing: string; graphic?: string; color?: string }> = {
-  tee: { clothing: "shirtCrewNeck" },
-  hoodie: { clothing: "hoodie" },
-  "av-outfit-sweater": { clothing: "collarAndSweater" },
-  "av-outfit-overalls": { clothing: "overall" },
-  "av-outfit-denim": { clothing: "shirtVNeck" },
-  "av-outfit-varsity": { clothing: "shirtScoopNeck" },
-  "av-outfit-suit": { clothing: "blazerAndShirt" },
-  "av-outfit-cardigan": { clothing: "blazerAndSweater" },
-  "av-outfit-band": { clothing: "graphicShirt", graphic: "skull" },
-  "av-outfit-xmas": { clothing: "graphicShirt", graphic: "deer", color: "c8242f" },
-  "av-outfit-pizza": { clothing: "graphicShirt", graphic: "pizza" },
-  "av-outfit-bear": { clothing: "graphicShirt", graphic: "bear" },
-  "av-outfit-bat": { clothing: "graphicShirt", graphic: "bat" },
-  "av-outfit-diamond": { clothing: "graphicShirt", graphic: "diamond" },
-};
-
-/** Hats Avataaars draws itself (they replace the hair, as real winter hats do). */
-export const HAT_TOP: Record<string, { top: string; color?: string }> = {
-  "av-hat-beanie": { top: "winterHat03", color: "e5484d" },
-  "av-hat-fedora": { top: "hat", color: "3c4f5c" },
-  "av-hat-earflap": { top: "winterHat1", color: "5199e4" },
-  "av-hat-cozy": { top: "winterHat02", color: "a7ffc4" },
-  "av-hat-catbeanie": { top: "winterHat04", color: "ff488e" },
-};
-
-/** Extras Avataaars draws: glasses (accessories) and facial hair. */
+/** Extras Adventurer draws itself. */
 export const ACC_GLASSES: Record<string, string> = {
-  "av-acc-roundglasses": "round",
-  "av-acc-sunglasses": "sunglasses",
-  "av-acc-wayfarers": "wayfarers",
-  "av-acc-prescription": "prescription02",
-  "av-acc-kurt": "kurt",
+  "av-acc-roundglasses": "variant01", "av-acc-sunglasses": "variant02", "av-acc-wayfarers": "variant03", "av-acc-prescription": "variant04", "av-acc-kurt": "variant05",
 };
-export const ACC_BEARD: Record<string, string> = {
-  "av-acc-beard": "beardLight",
-  "av-acc-moustache": "moustacheFancy",
+export const ACC_FEATURE: Record<string, string> = { "av-acc-freckles": "freckles", "av-acc-blush": "blush", "av-acc-birthmark": "birthmark", "av-acc-moustache": "mustache" };
+export const ACC_EARRINGS: Record<string, string> = { "av-acc-earrings": "variant02", "av-acc-hoops": "variant05" };
+
+/** Pins: a 3D sticker (Fluent Emoji) in the avatar's corner. */
+export const ACC_PIN: Record<string, string> = {
+  "av-acc-pipin": "bullseye", "av-acc-whistle": "sports-medal", "av-acc-rosette": "1st-place-medal",
+  "av-outfit-labcoat": "test-tube", "av-outfit-smock": "artist-palette", "av-outfit-mathtee": "light-bulb", "av-outfit-cardigan": "open-book", "av-outfit-jersey": "running-shoe",
 };
+
+/** Pieces from the earlier art that this one can't draw. Owners get their
+ * gems back once (see refundRetired in server.ts); the price is what's refunded. */
+export const RETIRED_AVATAR: Record<string, number> = {
+  "av-outfit-sweater": 180, "av-outfit-overalls": 180, "av-outfit-denim": 200, "av-outfit-varsity": 350, "av-outfit-xmas": 300, "av-outfit-suit": 650,
+  "av-outfit-astronaut": 1200, "av-outfit-puffer": 280, "av-outfit-band": 200, "av-outfit-pizza": 160, "av-outfit-bear": 160, "av-outfit-bat": 180, "av-outfit-diamond": 240,
+  "av-hat-fedora": 260, "av-hat-earflap": 220, "av-hat-cozy": 160, "av-hat-catbeanie": 280, "av-acc-beard": 180, "av-acc-scarf": 140, "av-acc-bubble": 160,
+};
+
+/** The fine-tune lists: every eye, eyebrow and mouth Adventurer has. */
+const v = (n: number) => Array.from({ length: n }, (_, i) => `variant${String(i + 1).padStart(2, "0")}`);
+export const EYE_IDS = v(26);
+export const BROW_IDS = v(15);
+export const MOUTH_IDS = v(30);
 
 const hex = (c: string) => c.replace("#", "").toLowerCase();
 
-/** The Avataaars options for a Docket avatar. */
-export function avataaarsOptions(a: { skin: string; hairColor: string; hair: string; face: string; outfit: string; outfitColor: string; hat: string | null; acc: string | null; eyes?: string | null; brows?: string | null; mouth?: string | null }) {
+/** The Adventurer options for a Docket avatar. */
+export function adventurerOptions(a: { skin: string; hairColor: string; hair: string; face: string; acc: string | null; eyes?: string | null; brows?: string | null; mouth?: string | null }) {
   const face = FACE_PARTS[a.face] ?? FACE_PARTS.smile;
-  const clothes = OUTFIT_CLOTHES[a.outfit] ?? { clothing: "shirtCrewNeck" };
-  const hat = a.hat ? HAT_TOP[a.hat] : undefined;
   const glasses = a.acc ? ACC_GLASSES[a.acc] : undefined;
-  const beard = a.acc ? ACC_BEARD[a.acc] : undefined;
+  const feature = a.acc ? ACC_FEATURE[a.acc] : undefined;
+  const earrings = a.acc ? ACC_EARRINGS[a.acc] : undefined;
+  // Adventurer shows one feature at a time: the extra you wear wins over an expression's blush.
+  const shown = feature ?? (face.blush ? "blush" : undefined);
+  const hair = HAIR_ART[a.hair] ?? "short01";
   return {
     seed: "docket",
     skinColor: [hex(a.skin)],
     hairColor: [hex(a.hairColor)],
-    facialHairColor: [hex(a.hairColor)],
-    top: [hat?.top ?? HAIR_TOP[a.hair] ?? "shortFlat"],
-    topProbability: 100,
-    hatColor: [hat?.color ?? "262e33"],
-    eyes: [a.eyes ?? face.eyes],
-    eyebrows: [a.brows ?? face.eyebrows],
-    mouth: [a.mouth ?? face.mouth],
-    clothing: [clothes.clothing],
-    clothingGraphic: [clothes.graphic ?? "diamond"],
-    clothesColor: [clothes.color ?? hex(a.outfitColor)],
-    accessories: [glasses ?? "round"],
-    accessoriesProbability: glasses ? 100 : 0,
-    accessoriesColor: ["262e33"],
-    facialHair: [beard ?? "beardLight"],
-    facialHairProbability: beard ? 100 : 0,
+    hair: [hair],
+    hairProbability: 100,
+    eyes: [a.eyes && EYE_IDS.includes(a.eyes) ? a.eyes : face.eyes],
+    eyebrows: [a.brows && BROW_IDS.includes(a.brows) ? a.brows : face.eyebrows],
+    mouth: [a.mouth && MOUTH_IDS.includes(a.mouth) ? a.mouth : face.mouth],
+    glasses: [glasses ?? "variant01"],
+    glassesProbability: glasses ? 100 : 0,
+    earrings: [earrings ?? "variant01"],
+    earringsProbability: earrings ? 100 : 0,
+    features: [shown ?? "blush"],
+    featuresProbability: shown ? 100 : 0,
   };
-}
-
-/* ---------------------------------------------------------- face shapes
-   Avataaars draws one head. Docket swaps its outline (skull, ears, jaw,
-   neck and shoulders are one path) for one of five shapes: the face's width
-   at the cheeks and the curve of the jaw change; the skull top, ears, neck
-   and shoulders stay where the hair and clothes expect them. */
-
-/** The outline Avataaars ships (the round face). */
-export const BASE_HEAD = "M132 36a56 56 0 0 0-56 56v6.17A12 12 0 0 0 66 110v14a12 12 0 0 0 10.3 11.88 56.04 56.04 0 0 0 31.7 44.73v18.4h-4a72 72 0 0 0-72 72v9h200v-9a72 72 0 0 0-72-72h-4v-18.39a56.04 56.04 0 0 0 31.7-44.73A12 12 0 0 0 198 124v-14a12 12 0 0 0-10-11.83V92a56 56 0 0 0-56-56Z";
-
-export const SHAPES: Record<string, string> = { round: "Round", oval: "Oval", square: "Square", heart: "Heart", wide: "Wide" };
-
-/** The head outline for a shape (the round one is Avataaars' own). */
-export function headPath(shape: string | null | undefined): string {
-  // L: the face's left edge at the cheeks (the right is mirrored about x 132).
-  // jaw: the left jaw's two control points and where it meets the neck.
-  const spec: Record<string, { L: number; c1: [number, number]; c2: [number, number]; chin: number }> = {
-    oval: { L: 80, c1: [82, 166], c2: [96, 183], chin: 184 },
-    square: { L: 75, c1: [75, 172], c2: [94, 181], chin: 180.61 },
-    heart: { L: 77, c1: [84, 156], c2: [99, 178], chin: 185.5 },
-    wide: { L: 71, c1: [72, 164], c2: [92, 179], chin: 180.61 },
-  };
-  const s = shape ? spec[shape] : undefined;
-  if (!s) return BASE_HEAD;
-  const { L, c1, c2, chin } = s;
-  const R = 264 - L;
-  const m = (x: number) => +(264 - x).toFixed(2);
-  return [
-    `M132 36A${132 - L} 56 0 0 0 ${L} 92V98.17A12 12 0 0 0 66 110v14A12 12 0 0 0 ${L + 0.3} 135.88`,
-    `C${c1[0]} ${c1[1]} ${c2[0]} ${c2[1]} 108 ${chin}V199.01h-4a72 72 0 0 0-72 72v9h200v-9a72 72 0 0 0-72-72h-4V${chin}`,
-    `C${m(c2[0])} ${c2[1]} ${m(c1[0])} ${c1[1]} ${R - 0.3} 135.88A12 12 0 0 0 198 124v-14A12 12 0 0 0 ${R} 98.17V92A${132 - L} 56 0 0 0 132 36Z`,
-  ].join("");
 }

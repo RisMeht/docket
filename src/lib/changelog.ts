@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "2.11.0";
+export const VERSION = "2.12.0";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,23 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "2.12.0",
+    date: "2026-11-25",
+    title: "New avatar art",
+    summary: "Avatars are redrawn in the Adventurer style, with 45 hairstyles and every eye, eyebrow and mouth to mix and match.",
+    highlights: [
+      { icon: "palette", title: "45 hairstyles", text: "Curls, buns, braids, spikes, bobs, flower crowns and more. Ten are free, the rest are in the Shop." },
+      { icon: "sparkles", title: "Your face, your way", text: "Pick from 26 eyes, 15 eyebrows and 30 mouths, all free, or start from an expression." },
+      { icon: "target", title: "Pins and extras", text: "Glasses, earrings, freckles, blush and a moustache, plus 3D pins you earn in class collections." },
+    ],
+    items: [
+      "Your face sits in the middle of the frame, and Docket's hats (crowns, halos, grad caps, cat ears and more) are outlined to match the new art.",
+      "Outfits and a few hats can't be drawn in this style, so they're gone. If you bought one, you got the gems back.",
+      "Face shapes are gone: they couldn't line up with every hairstyle.",
+      "Avatar art: Adventurer by Lisa Wischofsky (CC BY 4.0), via DiceBear.",
+    ],
+  },
   {
     version: "2.11.0",
     date: "2026-11-24",

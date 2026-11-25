@@ -1,3 +1,4 @@
+import { BROW_IDS, EYE_IDS, MOUTH_IDS } from "@/lib/rewards/avatar-map";
 /*
  * Your Docket avatar (the pure parts, safe on the client, the server and in
  * tests). Built Duolingo / Wayground style from layers: skin, face, hair
@@ -8,22 +9,23 @@
  */
 
 export type AvatarPart = "hair" | "outfit" | "hat" | "acc" | "bg" | "face";
-export type AvatarConfig = { skin: string; hairColor: string; hair: string; face: string; outfit: string; outfitColor: string; hat: string | null; acc: string | null; bg: string; eyes?: string | null; brows?: string | null; mouth?: string | null; shape?: string | null };
+export type AvatarConfig = { skin: string; hairColor: string; hair: string; face: string; outfit: string; outfitColor: string; hat: string | null; acc: string | null; bg: string; eyes?: string | null; brows?: string | null; mouth?: string | null };
 
-/** Fine-tuning the face (free). Unset means the expression decides. */
-export const EYES: Record<string, string> = { default: "Bright", happy: "Happy", closed: "Closed", wink: "Wink", squint: "Squint", side: "Side", surprised: "Wide" };
-export const BROWS: Record<string, string> = { defaultNatural: "Natural", raisedExcitedNatural: "Raised", flatNatural: "Flat", upDownNatural: "Quirked", frownNatural: "Focused", sadConcernedNatural: "Worried", unibrowNatural: "Unibrow", angryNatural: "Fierce" };
-export const MOUTHS: Record<string, string> = { smile: "Big smile", twinkle: "Little smile", default: "Neutral", serious: "Serious", tongue: "Tongue", disbelief: "Oh", eating: "Munching", concerned: "Uh-oh" };
+/** Fine-tuning the face (free): every Adventurer eye, eyebrow and mouth. Unset means the expression decides. */
+const numbered = (ids: string[]) => Object.fromEntries(ids.map((id, i) => [id, String(i + 1)]));
+export const EYES: Record<string, string> = numbered(EYE_IDS);
+export const BROWS: Record<string, string> = numbered(BROW_IDS);
+export const MOUTHS: Record<string, string> = numbered(MOUTH_IDS);
 
-export const SKINS = ["#ffdbb4", "#f8d0a8", "#edb98a", "#d08b5b", "#ae5d29", "#8d5524", "#614335", "#4a2f22"] as const;
-export const HAIR_COLORS = ["#2c1b18", "#4a312c", "#724133", "#a55728", "#b58143", "#d6b370", "#ecdcbf", "#c93305", "#e8e1e1", "#f59797", "#5b7cf0", "#36b37e", "#8b5cf6"] as const;
+export const SKINS = ["#ffe0c4", "#f2d3b1", "#ecad80", "#d08b5b", "#b06a3b", "#9e5622", "#763900", "#4f2b13"] as const;
+export const HAIR_COLORS = ["#0e0e0e", "#3b2416", "#562306", "#6a4e35", "#796a45", "#ac6511", "#cb6820", "#b9a05f", "#e5d7a3", "#ab2a18", "#afafaf", "#dba3be", "#85c2c6", "#3eac2c", "#592454"] as const;
 export const OUTFIT_COLORS = ["#5b7cf0", "#ef4444", "#22c55e", "#f59e0b", "#8b5cf6", "#ec4899", "#0ea5e9", "#334155", "#f1f5f9", "#14b8a6"] as const;
 
 /** Free for everyone. Anything not listed here is a shop item id. */
 export const FREE: Record<AvatarPart, string[]> = {
-  hair: ["short", "long", "bun", "bob", "buzz", "ponytail", "hijab", "turban"],
+  hair: ["short", "long", "bun", "bob", "buzz", "ponytail", "pigtails", "curlytop", "sideswoop", "bald"],
   face: ["smile", "grin", "calm", "wink", "surprised", "cool"],
-  outfit: ["tee", "hoodie"],
+  outfit: [],
   hat: [],
   acc: [],
   bg: ["sky", "mint", "peach", "lilac"],
@@ -31,12 +33,12 @@ export const FREE: Record<AvatarPart, string[]> = {
 
 export const PART_LABEL: Record<AvatarPart, string> = { hair: "Hair", face: "Face", outfit: "Outfit", hat: "Hat", acc: "Extras", bg: "Background" };
 export const FREE_LABEL: Record<string, string> = {
-  short: "Short", long: "Long", bun: "Bun", bob: "Bob", buzz: "Caesar", ponytail: "Swept long", hijab: "Hijab", turban: "Turban",
+  short: "Short crop", long: "Long with bangs", bun: "Half-up bun", bob: "Bob", buzz: "Buzz", ponytail: "Ponytail", pigtails: "Low pigtails", curlytop: "Curly top", sideswoop: "Side swoop", bald: "Bald",
   smile: "Smile", grin: "Grin", calm: "Calm", wink: "Wink", surprised: "Wow", cool: "Cool",
   tee: "Tee", hoodie: "Hoodie", sky: "Sky", mint: "Mint", peach: "Peach", lilac: "Lilac",
 };
 
-export const DEFAULT_AVATAR: AvatarConfig = { skin: SKINS[2], hairColor: HAIR_COLORS[1], hair: "short", face: "smile", outfit: "hoodie", outfitColor: OUTFIT_COLORS[0], hat: null, acc: null, bg: "sky" };
+export const DEFAULT_AVATAR: AvatarConfig = { skin: SKINS[1], hairColor: HAIR_COLORS[3], hair: "short", face: "smile", outfit: "hoodie", outfitColor: OUTFIT_COLORS[0], hat: null, acc: null, bg: "sky" };
 
 /** Shop items' ids map to a drawing by dropping the "av-" prefix. */
 export const artId = (id: string) => id.replace(/^av-/, "");
@@ -78,23 +80,23 @@ export function sanitizeAvatar(raw: Partial<AvatarConfig> | null | undefined, ow
   return {
     skin: hex(a.skin, SKINS, DEFAULT_AVATAR.skin),
     hairColor: hex(a.hairColor, HAIR_COLORS, DEFAULT_AVATAR.hairColor),
-    outfitColor: hex(a.outfitColor, OUTFIT_COLORS, DEFAULT_AVATAR.outfitColor),
+    outfitColor: DEFAULT_AVATAR.outfitColor,
     hair: ok("hair", a.hair) ? a.hair : DEFAULT_AVATAR.hair,
     face: ok("face", a.face) ? a.face : DEFAULT_AVATAR.face,
-    outfit: ok("outfit", a.outfit) ? a.outfit : DEFAULT_AVATAR.outfit,
+    outfit: DEFAULT_AVATAR.outfit,
     hat: ok("hat", a.hat) ? a.hat : null,
     acc: ok("acc", a.acc) ? a.acc : null,
     bg: ok("bg", a.bg) ? a.bg : DEFAULT_AVATAR.bg,
     eyes: a.eyes && EYES[a.eyes] ? a.eyes : null,
     brows: a.brows && BROWS[a.brows] ? a.brows : null,
     mouth: a.mouth && MOUTHS[a.mouth] ? a.mouth : null,
-    shape: a.shape && ["oval", "square", "heart", "wide"].includes(a.shape) ? a.shape : null,
   };
 }
 /** Did they change anything they don't own? (The server refuses it.) */
 export function unownedParts(raw: Partial<AvatarConfig>, owns: Owned): string[] {
   const out: string[] = [];
-  for (const part of ["hair", "face", "outfit", "hat", "acc", "bg"] as AvatarPart[]) {
+  // Outfits aren't drawn any more (Adventurer is a head), so they're never checked.
+  for (const part of ["hair", "face", "hat", "acc", "bg"] as AvatarPart[]) {
     const v = raw[part as keyof AvatarConfig] as string | null | undefined;
     if (v && !FREE[part].includes(v) && !owns(v)) out.push(v);
   }
