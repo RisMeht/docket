@@ -374,7 +374,7 @@ export function TopBar() {
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button className="relative ml-1" data-tour="themes" aria-label="Your account">
-                <RewardAvatar initials={initials} icon={rewards.enabled ? rewards.equipped.icon : null} frame={rewards.enabled ? rewards.equipped.frame : null} />
+                <RewardAvatar initials={initials} icon={rewards.enabled ? rewards.equipped.icon : null} frame={rewards.enabled ? rewards.equipped.frame : null} avatar={rewards.enabled && rewards.avatarPic ? rewards.avatar : null} />
                 {me?.user?.isGuide && <GuideMark tier={me.user.guideTier ?? "guide"} />}
               </button>
             </DropdownMenuTrigger>

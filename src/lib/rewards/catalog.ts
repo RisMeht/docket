@@ -3,7 +3,9 @@
  * only draws what this file lists.
  */
 export type HolidayArt = "candycane" | "gingerbread" | "ornament" | "snowglobe" | "cocoa" | "snowman" | "wreath" | "star" | "gift";
-export type ShopKind = "icon" | "frame" | "effect" | "flame" | "glow" | "sound" | "title" | "theme" | "freeze" | "perk" | "mystery" | "banner" | "namestyle" | "pet" | "boost";
+export type ShopKind = "icon" | "frame" | "effect" | "flame" | "glow" | "sound" | "title" | "theme" | "freeze" | "perk" | "mystery" | "banner" | "namestyle" | "pet" | "boost" | "avatar";
+
+import type { AvatarPart, Subject } from "@/lib/rewards/avatar";
 
 export interface ShopItem {
   id: string;
@@ -40,8 +42,15 @@ export interface ShopItem {
   pass?: string;
   /** Holidays on Docket: sold for candy canes in the Winter Market. */
   canes?: number;
+  /** Boosts: how long double gems lasts (2 if unset). */
+  hours?: number;
   /** Holiday piece (Winter Market, advent door or holiday invite). */
   holiday?: boolean;
+  /** Avatar pieces: which part of the avatar it is (see lib/rewards/avatar). */
+  part?: AvatarPart;
+  /** Class collections: free once you finish `count` assignments in classes of this subject. */
+  subject?: Subject;
+  count?: number;
 }
 
 /* ------------------------------------------------------------- Rarity
@@ -623,6 +632,8 @@ const NEW_KINDS: ShopItem[] = [
   { id: "pet-dragon", kind: "pet", name: "Drake", desc: "A tiny dragon that grows wings", price: 3200, minLevel: 12, rarity: "legendary" },
   // Boosts
   { id: "boost-rush", kind: "boost", name: "Gem Rush", desc: "Double gems on everything you finish for 2 hours. Up to 300 extra", price: 250, minLevel: 4, rarity: "rare" },
+  { id: "boost-hour", kind: "boost", name: "Power hour", desc: "Double gems on everything you finish for 1 hour. Up to 300 extra", price: 120, minLevel: 2, rarity: "common", hours: 1 },
+  { id: "boost-marathon", kind: "boost", name: "Study marathon", desc: "Double gems on everything you finish for 5 hours. Up to 300 extra", price: 480, minLevel: 8, rarity: "epic", hours: 5 },
   // Docket Pass pieces (Winter '26)
   { id: "banner-frostline", kind: "banner", name: "Frostline", desc: "Docket Pass, Winter '26", price: 0, rarity: "epic", pass: "winter-26" },
   { id: "name-frost", kind: "namestyle", name: "Frost name", desc: "Docket Pass, Winter '26", price: 0, rarity: "epic", pass: "winter-26" },
@@ -676,7 +687,77 @@ const HOLIDAY_ITEMS: ShopItem[] = [
 /** What's sold for canes. */
 export const WINTER_MARKET = HOLIDAY_ITEMS.filter((i) => i.canes);
 
-export const SHOP: ShopItem[] = [...BASE_SHOP.map(rebalance).map((i) => (JOINS[i.id] ? { ...i, set: JOINS[i.id] } : i)), ...SET_ITEMS, ...NEW_KINDS, ...DROP_ITEMS, ...HOLIDAY_ITEMS];
+/* -------------------------------------------------------------- Avatar
+   Pieces for your avatar (see lib/rewards/avatar.ts and avatar-art.tsx).
+   Bought ones, ones you earn with an award (price 0 + badge), and class
+   collections you earn by finishing work in that kind of class (price 0 +
+   subject + count). */
+const av = (id: string, part: AvatarPart, name: string, desc: string, price: number, rarity: Rarity, extra: Partial<ShopItem> = {}): ShopItem => ({ id: `av-${id}`, kind: "avatar", part, name, desc, price, rarity, ...extra });
+export const AVATAR_ITEMS: ShopItem[] = [
+  // Hair
+  av("hair-curly", "hair", "Curls", "Big, bouncy curls", 150, "common"),
+  av("hair-wavy", "hair", "Waves", "Long and wavy", 150, "common"),
+  av("hair-pixie", "hair", "Pixie", "Short with a side sweep", 120, "common"),
+  av("hair-sidepart", "hair", "Side part", "Neat and swept over", 120, "common"),
+  av("hair-braids", "hair", "Braids", "Two braids with bobbles", 300, "rare"),
+  av("hair-afro", "hair", "Afro", "Full and round", 300, "rare"),
+  av("hair-spacebuns", "hair", "Space buns", "Two buns up top", 300, "rare"),
+  av("hair-mohawk", "hair", "Mohawk", "Loud, proud, upward", 600, "epic"),
+  // Faces
+  av("face-blush", "face", "Shy blush", "Rosy cheeks", 100, "common"),
+  av("face-starry", "face", "Starry eyes", "Finish 10 things early", 0, "rare", { badge: "early-10" }),
+  // Outfits
+  av("outfit-sweater", "outfit", "Knit sweater", "Cozy stripes", 180, "common"),
+  av("outfit-overalls", "outfit", "Overalls", "Classic denim straps", 180, "common"),
+  av("outfit-denim", "outfit", "Denim jacket", "Collar up", 200, "common"),
+  av("outfit-varsity", "outfit", "Varsity jacket", "With a big D", 350, "rare"),
+  av("outfit-xmas", "outfit", "Holiday sweater", "Zigzags and cheer", 300, "rare"),
+  av("outfit-suit", "outfit", "Sharp suit", "Tie in your color", 650, "epic"),
+  av("outfit-astronaut", "outfit", "Space suit", "Ready for launch", 1200, "legendary"),
+  // Hats
+  av("hat-beanie", "hat", "Beanie", "With a pom-pom", 150, "common"),
+  av("hat-cap", "hat", "Ball cap", "Brim forward", 150, "common"),
+  av("hat-bucket", "hat", "Bucket hat", "Bright green", 160, "common"),
+  av("hat-flowers", "hat", "Flower crown", "Spring, any time", 320, "rare"),
+  av("hat-headphones", "hat", "Headphones", "Focus music on", 350, "rare"),
+  av("hat-santa", "hat", "Santa hat", "Ho ho homework", 300, "rare"),
+  av("hat-wizard", "hat", "Wizard hat", "Pointy, with stars", 700, "epic"),
+  av("hat-gradcap", "hat", "Grad cap", "Finish 25 of your own tasks", 0, "epic", { badge: "tasks-25" }),
+  av("hat-crown", "hat", "Crown", "Reach level 20", 0, "legendary", { badge: "level-20" }),
+  av("hat-halo", "hat", "Halo", "Clear 20 days", 0, "legendary", { badge: "perfect-20" }),
+  // Extras
+  av("acc-bandaid", "acc", "Bandage", "Tough day, still here", 60, "common"),
+  av("acc-star", "acc", "Star clip", "A little sparkle", 100, "common"),
+  av("acc-roundglasses", "acc", "Round glasses", "Very scholarly", 120, "common"),
+  av("acc-earrings", "acc", "Gold studs", "Small and shiny", 120, "common"),
+  av("acc-scarf", "acc", "Scarf", "Warm and orange", 140, "common"),
+  av("acc-sunglasses", "acc", "Shades", "Too cool", 260, "rare"),
+  // Backgrounds
+  av("bg-notebook", "bg", "Notebook", "Lined paper", 120, "common"),
+  av("bg-snow", "bg", "Snow day", "Flakes and drifts", 140, "common"),
+  av("bg-confetti", "bg", "Confetti", "Celebrate everything", 150, "common"),
+  av("bg-sunset", "bg", "Sunset", "Warm gradient sky", 250, "rare"),
+  av("bg-galaxy", "bg", "Galaxy", "Stars and a moon", 500, "epic"),
+  av("bg-aurora", "bg", "Aurora", "Northern lights", 550, "epic"),
+  av("bg-stage", "bg", "Spotlight", "Reach level 10", 0, "epic", { badge: "level-10" }),
+  // Class collections: earned by finishing work in that kind of class.
+  av("acc-goggles", "acc", "Safety goggles", "Finish 3 science assignments", 0, "common", { subject: "science", count: 3 }),
+  av("outfit-labcoat", "outfit", "Lab coat", "Finish 8 science assignments", 0, "rare", { subject: "science", count: 8 }),
+  av("acc-paint", "acc", "Paint smudge", "Finish 3 art or music assignments", 0, "common", { subject: "art", count: 3 }),
+  av("outfit-smock", "outfit", "Art smock", "Finish 8 art or music assignments", 0, "rare", { subject: "art", count: 8 }),
+  av("hat-beret", "hat", "Beret", "Finish 15 art or music assignments", 0, "epic", { subject: "art", count: 15 }),
+  av("acc-pipin", "acc", "Pi pin", "Finish 3 math assignments", 0, "common", { subject: "math", count: 3 }),
+  av("outfit-mathtee", "outfit", "Pi tee", "Finish 8 math assignments", 0, "rare", { subject: "math", count: 8 }),
+  av("bg-graph", "bg", "Graph paper", "Finish 15 math assignments", 0, "epic", { subject: "math", count: 15 }),
+  av("acc-pencil", "acc", "Pencil behind the ear", "Finish 3 English, history or language assignments", 0, "common", { subject: "english", count: 3 }),
+  av("outfit-cardigan", "outfit", "Cardigan", "Finish 8 English, history or language assignments", 0, "rare", { subject: "english", count: 8 }),
+  av("acc-whistle", "acc", "Whistle", "Finish 3 PE or health assignments", 0, "common", { subject: "sports", count: 3 }),
+  av("outfit-jersey", "outfit", "Team jersey", "Finish 8 PE or health assignments", 0, "rare", { subject: "sports", count: 8 }),
+];
+/** Earned, not bought: by an award or a class collection. */
+export const isEarnable = (i: ShopItem) => i.price === 0 && (!!i.badge || !!i.subject) && i.kind !== "title";
+
+export const SHOP: ShopItem[] = [...BASE_SHOP.map(rebalance).map((i) => (JOINS[i.id] ? { ...i, set: JOINS[i.id] } : i)), ...SET_ITEMS, ...NEW_KINDS, ...DROP_ITEMS, ...HOLIDAY_ITEMS, ...AVATAR_ITEMS];
 
 /** The pieces of a set (not its reward). */
 export const setPieces = (setId: string) => SHOP.filter((i) => i.set === setId);
@@ -695,22 +776,25 @@ export function bundlePrice(setId: string, unlocked: string[]): { price: number;
   return { price: round10(full * (1 - BUNDLE_OFF)), full, pieces };
 }
 
-/* ------------------------------------------------------- Your offers
-   Four pieces picked for each student each week at 20 to 40% off, the same
-   all week and different for everyone. At least one is Epic or better.
-   An offer can be bought even when the piece is out of rotation. */
+/* -------------------------------------------------------- Daily shop
+   Six pieces picked for each student each day at 10 to 40% off, the same
+   all day and different for everyone: two avatar pieces, one Epic or
+   better, and three more. A daily pick can be bought even when the piece
+   is out of rotation. (Function keeps its old name: the server's price and
+   availability checks already read it.) */
 
-export const OFFER_COUNT = 4;
-const OFFER_CUTS = [0.2, 0.25, 0.3, 0.35, 0.4];
+export const OFFER_COUNT = 6;
+const OFFER_CUTS = [0.1, 0.15, 0.2, 0.25, 0.3, 0.4];
+const LOOK_KINDS = ["icon", "frame", "effect", "flame", "glow", "sound", "title", "banner", "namestyle", "pet"];
 export function offersFor(userId: string, day: string): { id: string; off: number; price: number }[] {
-  const week = weekOf(day);
-  const pool = SHOP.filter((i) => ["icon", "frame", "effect", "flame", "glow", "sound", "title", "banner", "namestyle", "pet"].includes(i.kind) && i.price >= 120 && !i.pass && !i.drop && !i.guideOnly && !i.giftOnly && !i.referral && !i.badge)
-    .map((i) => ({ i, h: hash(`${userId}:${week}:${i.id}`) }))
-    .sort((a, b) => a.h - b.h);
-  const big = pool.find((x) => x.i.rarity === "epic" || x.i.rarity === "legendary");
-  const picked = [...(big ? [big] : []), ...pool.filter((x) => x !== big)].slice(0, OFFER_COUNT);
-  return picked.map(({ i, h }) => {
-    const off = OFFER_CUTS[h % OFFER_CUTS.length];
+  const ok = (i: ShopItem) => i.price >= 100 && !i.pass && !i.drop && !i.guideOnly && !i.giftOnly && !i.referral && !i.badge && !i.holiday && !i.subject;
+  const ranked = (kinds: string[]) => SHOP.filter((i) => kinds.includes(i.kind) && ok(i)).map((i) => ({ i, h: hash(`${userId}:${day}:${i.id}`) })).sort((a, b) => a.h - b.h);
+  const avatar = ranked(["avatar"]).slice(0, 2);
+  const looks = ranked(LOOK_KINDS);
+  const big = looks.find((x) => x.i.rarity === "epic" || x.i.rarity === "legendary");
+  const rest = looks.filter((x) => x !== big).slice(0, OFFER_COUNT - avatar.length - (big ? 1 : 0));
+  return [...(big ? [big] : []), ...avatar, ...rest].map(({ i, h }) => {
+    const off = OFFER_CUTS[(h >>> 3) % OFFER_CUTS.length];
     return { id: i.id, off, price: round10(i.price * (1 - off)) };
   });
 }
@@ -859,6 +943,12 @@ export interface RewardPrefs {
   xmasSound?: boolean;
   /** School breaks: streaks hold, quests and pings pause. */
   breaks?: { start: string; end: string }[];
+  /** Your avatar (see lib/rewards/avatar.ts). */
+  avatar?: import("@/lib/rewards/avatar").AvatarConfig;
+  /** Show the avatar as your picture to friends and in your League (on unless false). */
+  avatarPic?: boolean;
+  /** The daily chest: the last day it was opened and what it gave. */
+  chest?: { day: string; gems: number; item: string | null; tier: "wood" | "silver" | "gold" };
 }
 export const DEFAULT_PREFS: RewardPrefs = { enabled: true, widget: "full", calm: false, leagueOut: false, weeklyGrant: null };
 

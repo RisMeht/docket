@@ -3,12 +3,14 @@ import { classifyAssignment } from "@/lib/status";
 import { serializeTask } from "@/lib/task-dto";
 import { computeProgress, levelFor, toRAssignment, toRTask, RULES, type Progress, type RState } from "@/lib/rewards/engine";
 import { DateTime } from "luxon";
-import { BUNDLE_LEVEL, DEFAULT_EQUIPPED, DEFAULT_PREFS, MYSTERY_ODDS, availability, bundlePrice, featuredSet, setPieces, itemById, maxFreezesFor, MYSTERY_POOL, pickWeighted, priceFor, SLOT_KIND, type Equipped, type RewardPrefs, type ShopItem, type Slot } from "@/lib/rewards/catalog";
+import { BUNDLE_LEVEL, SHOP, DEFAULT_EQUIPPED, DEFAULT_PREFS, MYSTERY_ODDS, availability, bundlePrice, featuredSet, setPieces, itemById, maxFreezesFor, MYSTERY_POOL, pickWeighted, priceFor, SLOT_KIND, type Equipped, type RewardPrefs, type ShopItem, type Slot } from "@/lib/rewards/catalog";
 import { TIERS } from "@/lib/guide-tiers";
 import { SEASON, passState, seasonLive } from "@/lib/rewards/pass";
 import { ADVENT, EMPTY_HOLIDAY, HOLIDAY, adventDoors, canes, holidayGems, holidayOn, seasonFresh } from "@/lib/rewards/holiday";
 import { displayName } from "@/lib/rewards/league-rules";
 import { guideTierFromJson, tierRank } from "@/lib/guide";
+import { earnedPiece, sanitizeAvatar, subjectCountsSince, unownedParts, type AvatarConfig, type EarnCtx } from "@/lib/rewards/avatar";
+import { chestPrize, chestState, chestTier } from "@/lib/rewards/daily";
 
 /* One small table, created on demand (additive, IF NOT EXISTS; approved by
    Rishaan on Oct 13 like the calendar events table). Dates and lists are
@@ -164,6 +166,20 @@ export async function serverProgress(userId: string, timezone: string, stored: S
   return p;
 }
 
+/** Awards and class-collection counts, for pieces you earn instead of buy. */
+export async function serverEarn(userId: string, timezone: string, stored: StoredState, p?: Progress): Promise<EarnCtx> {
+  const prog = p ?? (await serverProgress(userId, timezone, stored));
+  const rows = await prisma.assignment.findMany({
+    where: { userId, deletedAt: null, course: { isActive: true, archived: false } },
+    select: { dueAt: true, completedAt: true, submittedAt: true, excused: true, missingFlag: true, completedOverride: true, submissionStatus: true, submissionTypes: true, course: { select: { name: true, courseCode: true } } },
+  });
+  const items = rows.map((a) => {
+    const status = classifyAssignment({ dueAt: a.dueAt, submissionTypes: JSON.parse(a.submissionTypes) as string[], submissionStatus: a.submissionStatus, excused: a.excused, missingFlag: a.missingFlag, completedOverride: a.completedOverride }, timezone);
+    return { course: `${a.course.name} ${a.course.courseCode ?? ""}`, done: status === "completed", at: (a.completedAt ?? a.submittedAt)?.toISOString() ?? null };
+  });
+  return { badges: new Set(prog.badges.filter((b) => b.earned).map((b) => b.id)), subjects: subjectCountsSince(items, stored.startedAt) };
+}
+
 /** How many students own an item. For limited pieces. */
 export async function ownersOf(itemId: string): Promise<number> {
   await ensure();
@@ -194,7 +210,9 @@ export type Action =
   | { type: "holiday-buy"; id: string }
   | { type: "advent"; door: number }
   | { type: "snow"; on: boolean }
-  | { type: "break"; start: string | null; end: string | null };
+  | { type: "break"; start: string | null; end: string | null }
+  | { type: "avatar"; avatar: Partial<AvatarConfig>; pic?: boolean }
+  | { type: "chest" };
 
 export async function applyAction(userId: string, timezone: string, action: Action, opts: { preview?: boolean } = {}): Promise<{ ok: true; state: StoredState; prize?: string } | { ok: false; error: string }> {
   if (action.type === "start") return { ok: true, state: (await readState(userId)) ?? (await startState(userId, action.scene ?? null)) };
@@ -252,7 +270,7 @@ export async function applyAction(userId: string, timezone: string, action: Acti
     if (item.kind === "freeze") await save(userId, { freezeDelta: Math.min(item.qty ?? 1, cap - stored.freezes) });
     else if (item.kind === "boost") {
       const start = new Date();
-      const boosts = [...(stored.prefs.boosts ?? []), { start: start.toISOString(), end: new Date(start.getTime() + 2 * 3_600_000).toISOString() }].slice(-30);
+      const boosts = [...(stored.prefs.boosts ?? []), { start: start.toISOString(), end: new Date(start.getTime() + (item.hours ?? 2) * 3_600_000).toISOString() }].slice(-30);
       await save(userId, { prefs: { ...stored.prefs, boosts } });
     } else if (item.kind === "pet") await save(userId, { unlocked: [...stored.unlocked, item.id], prefs: { ...stored.prefs, pets: { ...(stored.prefs.pets ?? {}), [item.id]: p.earned } } });
     else if (prize) await save(userId, { unlocked: [...stored.unlocked, prize] });
@@ -385,6 +403,42 @@ export async function applyAction(userId: string, timezone: string, action: Acti
     if (!(days >= 0) || days > 31) return { ok: false, error: "A break can be up to a month" };
     await save(userId, { prefs: { ...stored.prefs, breaks: [...past, { start: action.start, end: action.end }].slice(-12) } });
     return { ok: true, state: (await readState(userId))! };
+  }
+
+  if (action.type === "avatar") {
+    // Only pieces you own: bought, free, or earned by an award or a class collection.
+    const earn = await serverEarn(userId, timezone, stored);
+    const owns = (id: string) => stored.unlocked.includes(id) || (() => { const i = itemById(id); return !!i && i.kind === "avatar" && earnedPiece(i, earn); })();
+    const missing = unownedParts(action.avatar, owns);
+    if (missing.length) return { ok: false, error: `Get ${itemById(missing[0])?.name ?? "that piece"} first` };
+    await save(userId, { prefs: { ...stored.prefs, avatar: sanitizeAvatar(action.avatar, owns), ...(action.pic === undefined ? {} : { avatarPic: action.pic }) } });
+    return { ok: true, state: (await readState(userId))! };
+  }
+
+  if (action.type === "chest") {
+    const p = await serverProgress(userId, timezone, stored);
+    const st = chestState(p.todayDone, p.today, stored.prefs.chest);
+    if (st === "opened") return { ok: false, error: "You opened today's chest. A new one comes tomorrow" };
+    if (st === "locked") return { ok: false, error: "Finish one thing today to open it" };
+    const tier = chestTier(p.streak);
+    const pool = SHOP.filter((i) => i.kind === "avatar" && i.price > 0 && i.price <= 300 && !stored.unlocked.includes(i.id)).map((i) => i.id);
+    const prize = chestPrize(userId, p.today, tier, pool);
+    // Only writes if nobody opened it in between (two taps, two tabs).
+    const raw = await prisma.$queryRawUnsafe<{ equipped: string }[]>(`SELECT "equipped" FROM "RewardState" WHERE "userId" = ${ph(1)}`, userId);
+    const before = raw[0]?.equipped ?? "";
+    const unlocked = prize.item ? [...stored.unlocked, prize.item] : stored.unlocked;
+    const prefs = { ...stored.prefs, chest: { day: p.today, gems: prize.gems, item: prize.item, tier } };
+    const changed = await prisma.$executeRawUnsafe(
+      `UPDATE "RewardState" SET "spent" = "spent" - ${ph(1)}, "unlocked" = ${ph(2)}, "equipped" = ${ph(3)}, "updatedAt" = ${ph(4)} WHERE "userId" = ${ph(5)} AND "equipped" = ${ph(6)}`,
+      prize.gems,
+      JSON.stringify(unlocked),
+      JSON.stringify({ ...stored.equipped, prefs }),
+      new Date().toISOString(),
+      userId,
+      before
+    );
+    if (!changed) return { ok: false, error: "Try again" };
+    return { ok: true, state: (await readState(userId))!, ...(prize.item ? { prize: prize.item } : {}) };
   }
 
   if (action.type === "snow") {

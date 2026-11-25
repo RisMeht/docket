@@ -1,4 +1,6 @@
 "use client";
+import { AvatarArt } from "@/components/rewards/avatar-art";
+import { DEFAULT_AVATAR } from "@/lib/rewards/avatar";
 
 import { useLayoutEffect, useRef, useState } from "react";
 import { Check, Play, Zap } from "@/components/icons";
@@ -66,6 +68,12 @@ export function ItemArt({ item, size = "md", initials = "?", icon = null, theme 
     );
   }
   switch (item.kind) {
+    case "avatar": {
+      // The piece on a plain avatar, so you see exactly what you'd wear.
+      const part = item.part ?? "hat";
+      const config = { ...DEFAULT_AVATAR, bg: part === "bg" ? item.id : "sky", [part]: item.id, ...(part === "hair" ? { hat: null } : {}) };
+      return <span className={cn("block overflow-hidden rounded-[22%]", z.avatar)}><AvatarArt config={config} bust={part !== "bg" && part !== "outfit"} className="size-full" /></span>;
+    }
     case "icon":
       return <span className={cn("block", z.icon)}><IconTile id={item.id} /></span>;
     case "frame":
@@ -115,6 +123,8 @@ export function ItemArt({ item, size = "md", initials = "?", icon = null, theme 
 
 /** Fills the stage edge to edge (themes, glows, banners) or centers the art. */
 export const fillsStage = (item: ShopItem) => item.kind === "theme" || item.kind === "glow" || item.kind === "banner";
+/** Avatar pieces need a little more room than a frame. */
+export const isAvatarItem = (item: ShopItem) => item.kind === "avatar";
 
 /** Inline style for a name in a name style (gradient text). */
 export const nameStyle = (id: string | null | undefined): React.CSSProperties | undefined =>

@@ -16,12 +16,14 @@ const action = z.discriminatedUnion("type", [
   z.object({ type: z.literal("pass-claim"), tier: z.number().int().min(1).max(100), lane: z.enum(["free", "paid"]) }),
   z.object({ type: z.literal("showcase"), ids: z.array(z.string().max(40)).max(3) }),
   z.object({ type: z.literal("equip"), slot, id: z.string().max(60).nullable() }),
-  z.object({ type: z.literal("prefs"), prefs: z.object({ enabled: z.boolean().optional(), widget: z.enum(["full", "compact"]).optional(), calm: z.boolean().optional(), leagueOut: z.boolean().optional(), xmas: z.boolean().optional(), xmasScene: z.boolean().optional(), xmasSound: z.boolean().optional() }) }),
+  z.object({ type: z.literal("prefs"), prefs: z.object({ enabled: z.boolean().optional(), widget: z.enum(["full", "compact"]).optional(), calm: z.boolean().optional(), leagueOut: z.boolean().optional(), xmas: z.boolean().optional(), xmasScene: z.boolean().optional(), xmasSound: z.boolean().optional(), avatarPic: z.boolean().optional() }) }),
   z.object({ type: z.literal("use-freeze"), days: z.array(z.string().regex(/^\d{4}-\d{2}-\d{2}$/)).max(3) }),
   z.object({ type: z.literal("holiday-buy"), id: z.string().max(60) }),
   z.object({ type: z.literal("advent"), door: z.number().int().min(1).max(24) }),
   z.object({ type: z.literal("snow"), on: z.boolean() }),
   z.object({ type: z.literal("break"), start: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(), end: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable() }),
+  z.object({ type: z.literal("avatar"), pic: z.boolean().optional(), avatar: z.object({ skin: z.string().regex(/^#[0-9a-f]{6}$/i), hairColor: z.string().regex(/^#[0-9a-f]{6}$/i), outfitColor: z.string().regex(/^#[0-9a-f]{6}$/i), hair: z.string().max(40), face: z.string().max(40), outfit: z.string().max(40), hat: z.string().max(40).nullable(), acc: z.string().max(40).nullable(), bg: z.string().max(40) }) }),
+  z.object({ type: z.literal("chest") }),
   z.object({ type: z.literal("celebrate"), level: z.number().int().min(1).max(500).optional(), badges: z.array(z.string().max(40)).max(40).optional() }),
 ]);
 

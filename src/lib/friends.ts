@@ -1,3 +1,4 @@
+import { shownAvatar, type AvatarConfig } from "@/lib/rewards/avatar";
 /*
  * Friends on Docket (server side).
  *
@@ -152,7 +153,7 @@ export type FriendCard = {
   streak: number;
   weekXp: number;
   doneToday: boolean;
-  look: { icon: string | null; frame: string | null; banner: string | null; namestyle: string | null; pet: string | null };
+  look: { icon: string | null; frame: string | null; banner: string | null; namestyle: string | null; pet: string | null; avatar?: AvatarConfig | null };
   buddy: { streak: number; best: number; you: boolean; them: boolean; next: { days: number; gems: number } | null };
   cheered: boolean;
   cheeredYou: boolean;
@@ -240,7 +241,7 @@ export async function overview(userId: string): Promise<FriendsOverview> {
       streak: theirs?.streak ?? 0,
       weekXp: theirs ? leagueXpForWeek(theirs.events, monday) : 0,
       doneToday: b.today.them,
-      look: { icon: state?.equipped.icon ?? null, frame: state?.equipped.frame ?? null, banner: state?.equipped.banner ?? null, namestyle: state?.equipped.namestyle ?? null, pet: state?.equipped.pet ?? null },
+      look: { icon: state?.equipped.icon ?? null, frame: state?.equipped.frame ?? null, banner: state?.equipped.banner ?? null, namestyle: state?.equipped.namestyle ?? null, pet: state?.equipped.pet ?? null, avatar: shownAvatar(state?.prefs) },
       buddy: { streak: b.streak, best: b.best, you: b.today.you, them: b.today.them, next: nextMilestone(b.streak) },
       cheered: p.cheers?.[userId] === today,
       cheeredYou: p.cheers?.[id] === today,

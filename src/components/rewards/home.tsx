@@ -427,8 +427,8 @@ export function ProfilePage({ r, go, name, initials }: { r: R; go: Go; name: str
         </div>
         <div className="relative px-5 pb-5">
           <div className="-mt-12 flex items-end justify-between gap-3">
-            <RewardAvatar initials={initials} icon={eq.icon} frame={eq.frame} className="size-24 text-[30px] ring-4 ring-[var(--surface)]" />
-            <button type="button" onClick={() => go("locker")} className="rw-btn rw-btn-ghost h-10 px-4 text-[14px]">Edit look</button>
+            <RewardAvatar initials={initials} icon={eq.icon} frame={eq.frame} avatar={r.avatarPic ? r.avatar : null} className="size-24 text-[30px] ring-4 ring-[var(--surface)]" />
+            <button type="button" onClick={() => go("avatar")} className="rw-btn rw-btn-ghost h-10 px-4 text-[14px]">Edit avatar</button>
           </div>
           <div className="mt-3 flex items-start justify-between gap-3">
             <div className="min-w-0">

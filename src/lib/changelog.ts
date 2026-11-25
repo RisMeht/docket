@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "2.9.0";
+export const VERSION = "2.10.0";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,25 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "2.10.0",
+    date: "2026-11-24",
+    title: "A whole new Shop",
+    summary: "Build your own avatar, open a chest every day you get something done, and earn pieces you can't buy by finishing work in your classes.",
+    highlights: [
+      { icon: "palette", title: "Your avatar", text: "Pick hair, face, outfit, hat, extras and a background, with any colors. Try anything on before you buy. Friends and your League see it as your picture." },
+      { icon: "sparkles", title: "Daily chest", text: "Finish one thing and a chest opens: gems or an avatar piece. Keep your streak for silver (3 days) and gold (7 days)." },
+      { icon: "target", title: "Class collections", text: "Math, science, English, art and PE each have avatar pieces you can only earn by finishing assignments in those classes." },
+      { icon: "layers", title: "Assignment windows", text: "Assignments and tasks open with a progress track, Instructions, Notes and Comments tabs, rich notes with checklists, and a properties panel." },
+    ],
+    items: [
+      "Daily shop: six picks just for you, on sale until midnight, including two avatar pieces.",
+      "New study power-ups: Power hour (1 hour of double gems) and Study marathon (5 hours).",
+      "The Shop is easier to find your way around: Home, Avatar, Looks, Power-ups, Collections and Everything.",
+      "Award pieces: a halo, a crown, a grad cap and more, unlocked by your awards.",
+      "Tab bars on class pages (and the like) sit on real liquid glass now.",
+    ],
+  },
   {
     version: "2.9.0",
     date: "2026-11-24",

@@ -8,6 +8,8 @@ import { Crown, Flame, Flower2, GraduationCap, Lightbulb, Moon, Orbit, Sparkles,
 import { ICON_STYLES } from "@/lib/rewards/catalog";
 import { Crystal, Flame as FlameArt, Gem } from "@/components/rewards/art";
 import { cn } from "@/lib/utils";
+import { AvatarArt } from "@/components/rewards/avatar-art";
+import type { AvatarConfig } from "@/lib/rewards/avatar";
 
 const GLYPHS = { Crown, Sparkles, Flame, Zap, Moon, Sun, Trees, Waves, Flower2, Orbit, Target, Lightbulb, GraduationCap, Star, Heart, Palette, Footprints, Flag, Camera, Pin, Palmtree, PenLine, Clock, Users, BookOpen, FlaskConical, Plane, Mic, Sparkle } as const;
 
@@ -34,11 +36,14 @@ export function IconTile({ id, className }: { id: string; className?: string }) 
   );
 }
 
-/** The student's avatar: equipped icon and frame, or their initials. */
-export function RewardAvatar({ initials, icon, frame, className, style }: { initials: string; icon: string | null; frame: string | null; className?: string; style?: React.CSSProperties }) {
+/** The student's picture: their avatar (when they show it), else the
+ * equipped icon, else their initials; with their frame around it. */
+export function RewardAvatar({ initials, icon, frame, avatar, className, style }: { initials: string; icon: string | null; frame: string | null; avatar?: Partial<AvatarConfig> | null; className?: string; style?: React.CSSProperties }) {
   return (
     <span className={cn("reward-avatar size-8 shrink-0", frame, className)} style={style}>
-      {icon && ICON_STYLES[icon] ? (
+      {avatar ? (
+        <AvatarArt config={avatar} round bust className="size-full rounded-full" />
+      ) : icon && ICON_STYLES[icon] ? (
         <IconTile id={icon} />
       ) : (
         <span className="flex size-full items-center justify-center rounded-full bg-accent-soft text-[13px] font-semibold text-accent">{initials}</span>

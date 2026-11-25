@@ -10,6 +10,11 @@ import { playFx } from "@/lib/rewards/fx";
 import { playRewardSound } from "@/lib/rewards/sounds";
 import { Flame, Gem } from "@/components/rewards/art";
 import { RewardAvatar } from "@/components/rewards/parts";
+import { AvatarArt } from "@/components/rewards/avatar-art";
+import { AvatarStudio } from "@/components/rewards/avatar-studio";
+import { ShopHome } from "@/components/rewards/shop-home";
+import { ClassCollections } from "@/components/rewards/class-collections";
+import { DEFAULT_AVATAR } from "@/lib/rewards/avatar";
 import { Collapse } from "@/components/motion/presence";
 import { ArtFit, ItemArt, fillsStage, flameVars, nameStyle, rarityClass, rarityName } from "@/components/rewards/item-art";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -75,13 +80,16 @@ export function timeLeft(ms: number): string {
 /** 15 kinds of things, shown as 6 groups that say where each one shows up. */
 const KINDS: { id: string; label: string; hint: string; kinds: ShopItem["kind"][] }[] = [
   { id: "all", label: "Everything", hint: "", kinds: [] },
+  { id: "avatar", label: "Avatar", hint: "Hair, outfits, hats, extras and backgrounds for your avatar. Some can only be earned.", kinds: ["avatar"] },
   { id: "profile", label: "Your profile", hint: "How you look to friends and in your League: icon, frame, banner, name style, title and streak flame.", kinds: ["icon", "frame", "banner", "namestyle", "title", "flame"] },
   { id: "celebrate", label: "Celebrations", hint: "What plays when you check something off: an effect on screen and a sound.", kinds: ["effect", "sound"] },
   { id: "background", label: "Backgrounds", hint: "Your workspace behind everything: a theme scene and a soft glow.", kinds: ["theme", "glow"] },
   { id: "pet", label: "Companions", hint: "A pet that grows as you finish work and sits next to your name.", kinds: ["pet"] },
   { id: "useful", label: "Useful", hint: "Streak freezes, perks and boosts. The only things here that do more than look nice.", kinds: ["freeze", "perk", "boost", "mystery"] },
 ];
-const KIND_NAMES: Record<ShopItem["kind"], string> = { icon: "Icons", frame: "Frames", banner: "Banners", namestyle: "Name styles", title: "Titles", flame: "Streak flames", effect: "Effects", sound: "Sounds", theme: "Themes", glow: "Glows", pet: "Companions", freeze: "Freezes", perk: "Perks", boost: "Boosts", mystery: "Mystery box" };
+/** The four look groups, one page with a chip each. */
+const LOOKS: ShopView[] = ["profile", "celebrate", "background", "pet"];
+const KIND_NAMES: Record<ShopItem["kind"], string> = { avatar: "Avatar", icon: "Icons", frame: "Frames", banner: "Banners", namestyle: "Name styles", title: "Titles", flame: "Streak flames", effect: "Effects", sound: "Sounds", theme: "Themes", glow: "Glows", pet: "Companions", freeze: "Freezes", perk: "Perks", boost: "Boosts", mystery: "Mystery box" };
 const SORTS = { featured: "Featured", rarity: "Rarest first", low: "Price: low to high", high: "Price: high to low" } as const;
 
 /** One clock for every countdown on the page. */
@@ -94,8 +102,8 @@ function useNow(every = 30_000) {
   return now;
 }
 
-export type ShopView = "featured" | "browse" | "sets" | "mine" | "profile" | "celebrate" | "background" | "pet" | "useful";
-export function Shop({ r, initials, view, mine }: { r: R; initials: string; view: ShopView; mine?: React.ReactNode }) {
+export type ShopView = "featured" | "avatar" | "browse" | "sets" | "mine" | "profile" | "celebrate" | "background" | "pet" | "useful";
+export function Shop({ r, initials, name = "", go, view, mine }: { r: R; initials: string; name?: string; go?: (tab: string) => void; view: ShopView; mine?: React.ReactNode }) {
   const router = useRouter();
   const { scene, setScene, theme } = useTheme();
   const { data: me } = useMe();
@@ -155,11 +163,17 @@ export function Shop({ r, initials, view, mine }: { r: R; initials: string; view
   }
   const slotOf = (k: ShopItem["kind"]) => (Object.keys(SLOT_KIND) as Slot[]).find((s) => SLOT_KIND[s] === k) ?? null;
   function wear(item: ShopItem) {
+    if (item.kind === "avatar" && item.part) {
+      const cur = { ...DEFAULT_AVATAR, ...(r.avatar ?? {}) };
+      const on = cur[item.part] === item.id;
+      const fallback = item.part === "hat" || item.part === "acc" ? null : DEFAULT_AVATAR[item.part];
+      return void r.saveAvatar({ ...cur, [item.part]: on ? fallback : item.id }, r.avatar ? undefined : true);
+    }
     if (item.kind === "theme") return setScene(item.id.replace("scene-", "") as Parameters<typeof setScene>[0]);
     const slot = slotOf(item.kind);
     if (slot) void r.equip(slot, r.equipped[slot] === item.id ? null : item.id);
   }
-  const wearing = (i: ShopItem) => (i.kind === "theme" ? scene === i.id.replace("scene-", "") : (() => { const s = slotOf(i.kind); return !!s && r.equipped[s] === i.id; })());
+  const wearing = (i: ShopItem) => (i.kind === "avatar" ? !!i.part && r.avatar?.[i.part] === i.id : i.kind === "theme" ? scene === i.id.replace("scene-", "") : (() => { const s = slotOf(i.kind); return !!s && r.equipped[s] === i.id; })());
 
   // What the student can see in the shop at all.
   const listed = (i: ShopItem) =>
@@ -175,18 +189,39 @@ export function Shop({ r, initials, view, mine }: { r: R; initials: string; view
   return (
     <div className="flex flex-col gap-4">
       {view === "featured" && (
-        <AnimatePresence initial={false}>{guide && <GemsGuide key="guide" onClose={() => setGuide(false)} />}</AnimatePresence>
+        <ShopHome
+          r={r}
+          name={name}
+          initials={initials}
+          userId={userId}
+          go={(t) => go?.(t)}
+          onOpen={setInspect}
+          rest={
+            <>
+              <Featured r={r} market={market} now={now} today={today} earlyHours={earlyHours} tile={tileProps} />
+              <AnimatePresence initial={false}>{guide && <GemsGuide key="guide" onClose={() => setGuide(false)} />}</AnimatePresence>
+              {!guide && (
+                <button type="button" onClick={() => setGuide(true)} className="reward-glass flex min-h-11 items-center justify-center gap-2 self-center rounded-full px-5 text-[14px] font-semibold text-foreground-muted hover:text-foreground">
+                  <Gem className="size-4" /> How gems work
+                </button>
+              )}
+            </>
+          }
+        />
       )}
-
-      {view === "featured" && <Featured r={r} market={market} now={now} today={today} earlyHours={earlyHours} offers={offers} tile={tileProps} />}
-      {view === "featured" && !guide && (
-        <button type="button" onClick={() => setGuide(true)} className="reward-glass flex min-h-11 items-center justify-center gap-2 self-center rounded-full px-5 text-[14px] font-semibold text-foreground-muted hover:text-foreground">
-          <Gem className="size-4" /> How gems work
-        </button>
-      )}
+      {view === "avatar" && <AvatarStudio r={r} name={name} />}
       {view === "mine" && mine}
       {view === "useful" && <PowerUps r={r} tile={tileProps} now={now} busy={busy} level={level} onBuy={(i) => void buy(i)} />}
+      {LOOKS.includes(view) && (
+        <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 [scrollbar-width:none]">
+          {LOOKS.map((g) => {
+            const k = KINDS.find((x) => x.id === g)!;
+            return <button key={g} type="button" onClick={() => go?.(g)} aria-pressed={view === g} className={cn("reward-glass flex min-h-10 shrink-0 items-center rounded-full px-4 text-[14px] font-semibold", view === g ? "text-accent ring-2 ring-accent" : "text-foreground-muted hover:text-foreground")}>{k.label}</button>;
+          })}
+        </div>
+      )}
       {(view === "browse" || (view !== "useful" && KINDS.some((k) => k.id === view))) && <Browse key={view} group={view === "browse" ? undefined : view} listed={listed} tile={tileProps} price={price} open={open} soldOut={soldOut} owns={owns} balance={r.balance} level={level} />}
+      {view === "sets" && <ClassCollections r={r} onOpen={setInspect} />}
       {view === "sets" && (
         <SetsView
           r={r}
@@ -366,13 +401,12 @@ const railList = "-mx-3 flex snap-x snap-mandatory scroll-px-3 gap-2.5 overflow-
 
 /* ---------------------------------------------------------- Featured */
 
-function Featured({ r, market, now, today, earlyHours, offers, tile }: {
+function Featured({ r, market, now, today, earlyHours, tile }: {
   r: R;
   market: Market | undefined;
   now: number;
   today: string;
   earlyHours: number;
-  offers: { id: string; off: number; price: number }[];
   tile: TileCtx;
 }) {
   // Work out the drop on this device too, so the hero is there on the first
@@ -380,11 +414,8 @@ function Featured({ r, market, now, today, earlyHours, offers, tile }: {
   const local = currentDrop(now, earlyHours);
   const d = market?.drop ?? (local ? { ...local.drop, open: local.open, early: local.early } : null);
   const rotation = SHOP.filter((i) => rotates(i) && tile.open(i).ok && !tile.owns(i)).sort((a, b) => RARITIES.indexOf(b.rarity!) - RARITIES.indexOf(a.rarity!) || b.price - a.price);
-  const deal = dealOfDay(today);
   const wishItems = tile.wish.map(itemById).filter((i): i is ShopItem => !!i && !tile.owns(i));
   const weekEnds = DateTime.fromISO(weekOf(today)).plus({ weeks: 1 }).toMillis();
-  // Today's deal and your four weekly offers, as one row of plain tiles.
-  const deals = [...(deal ? [{ id: deal.id, price: deal.price, off: 0.4, today: true }] : []), ...offers.map((o) => ({ ...o, today: false }))].filter((x, i, xs) => xs.findIndex((y) => y.id === x.id) === i);
 
   return (
     <>
@@ -419,35 +450,6 @@ function Featured({ r, market, now, today, earlyHours, offers, tile }: {
             </ul>
           </div>
         </section>
-      )}
-
-      {/* Deals */}
-      {deals.length > 0 && (
-        <Rail title="Deals for you" hint={`Today's deal changes daily. Your offers change in ${timeLeft(weekEnds - now)}.`}>
-          <ul className={railList}>
-            {deals.map((o) => {
-              const item = itemById(o.id);
-              if (!item) return null;
-              return (
-                <li key={o.id} className="w-[176px] shrink-0 snap-start">
-                  <button type="button" onClick={() => tile.onOpen(item)} className={cn("shop-card flex h-full w-full flex-col text-left", rarityClass(item))}>
-                    <span className={cn("shop-card-stage relative grid h-28 place-items-center overflow-hidden", fillsStage(item) && "p-0")}>
-                      <ItemArt still item={item} size="md" initials={tile.initials} icon={tile.icon} theme={tile.theme} />
-                      <span className="absolute right-1.5 top-1.5 rounded-full bg-rose-500 px-1.5 py-0.5 text-[11px] font-bold text-white">-{Math.round(o.off * 100)}%</span>
-                      {o.today && <span className="absolute left-1.5 top-1.5 rounded-full bg-overlay-hover-strong px-1.5 py-0.5 text-[11px] font-bold text-foreground">Today</span>}
-                    </span>
-                    <span className="px-2.5 pb-2.5 pt-2">
-                      <span className="block truncate text-[13px] font-semibold text-foreground">{item.name}</span>
-                      <span className="flex items-center gap-1.5 text-[12px] font-semibold">
-                        {tile.owns(item) ? <span className="text-accent">Owned</span> : <><Gem className="size-3" /><span className="tabular-nums text-foreground">{o.price.toLocaleString()}</span><span className="tabular-nums text-foreground-muted line-through">{item.price.toLocaleString()}</span></>}
-                      </span>
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </Rail>
       )}
 
       {/* This week's rotation */}
@@ -787,8 +789,11 @@ function ItemSheet(props: {
   const btn = "flex min-h-12 w-full items-center justify-center gap-2 rounded-full text-[15px] font-bold transition-transform active:scale-[0.99] disabled:opacity-60";
   if (props.busy === i.id) action = <button className={cn(btn, "bg-overlay-hover text-foreground-muted")} disabled>Unlocking</button>;
   else if (owned && i.kind !== "freeze") {
-    const canWear = i.kind === "theme" || (Object.values(SLOT_KIND) as string[]).includes(i.kind);
+    const canWear = i.kind === "theme" || i.kind === "avatar" || (Object.values(SLOT_KIND) as string[]).includes(i.kind);
     action = canWear ? <button className={cn(btn, props.wearing(i) ? "bg-[var(--rar)] text-white" : "glass-tint text-accent-foreground")} onClick={() => props.onWear(i)}>{props.wearing(i) ? (i.kind === "theme" ? "In use" : "Wearing. Tap to take off") : i.kind === "theme" ? "Use this theme" : "Wear it"}</button> : <button className={cn(btn, "bg-success-soft text-success")} disabled><Check className="size-4" weight="bold" /> Active</button>;
+  } else if (i.kind === "avatar" && i.price <= 0) {
+    const have = i.subject ? r.earn.subjects[i.subject] : null;
+    action = <button className={cn(btn, "bg-overlay-hover text-foreground-muted")} disabled><Lock className="size-4" /> {have !== null ? `${have} of ${i.count} finished` : "Earn its award to unlock"}</button>;
   } else if (i.setReward) {
     const missing = setPieces(i.setReward).filter((x) => !props.owns(x)).length;
     action = <button className={cn(btn, missing ? "bg-overlay-hover text-foreground-muted" : "glass-tint text-accent-foreground")} disabled={!!missing} onClick={() => props.onBuy(i)}>{missing ? `Own the whole set first. ${missing} to go` : "Claim it free"}</button>;
@@ -812,7 +817,11 @@ function ItemSheet(props: {
     <Dialog open={!!item} onOpenChange={(v) => !v && props.onClose()}>
       <DialogContent className="max-w-lg overflow-hidden p-0">
         <div ref={stage} className={cn("shop-sheet-stage relative grid h-64 place-items-center overflow-hidden", rarityClass(i), fillsStage(i) && "p-0")}>
-          <ItemArt still={i.kind === "effect" || i.kind === "sound"} item={i} size="lg" initials={initials} icon={eq.icon} theme={theme} />
+          {i.kind === "avatar" ? (
+            <span className="block size-52 overflow-hidden rounded-[32px] shadow-[0_18px_40px_-24px_rgba(0,0,0,0.55)]"><AvatarArt config={{ ...(r.avatar ?? {}), [i.part ?? "hat"]: i.id }} className="size-full" /></span>
+          ) : (
+            <ItemArt still={i.kind === "effect" || i.kind === "sound"} item={i} size="lg" initials={initials} icon={eq.icon} theme={theme} />
+          )}
           {(i.kind === "effect" || i.kind === "sound") && (
             <button type="button" onClick={() => preview(i)} className="absolute bottom-4 left-1/2 flex h-10 -translate-x-1/2 items-center gap-2 rounded-full bg-surface/90 px-4 text-[14px] font-semibold text-foreground shadow-md">
               <Play className="size-4" weight="bold" /> {i.kind === "effect" ? "Play it again" : "Play the sound"}
@@ -838,7 +847,7 @@ function ItemSheet(props: {
             {i.supply && !owned && <li className="flex items-center gap-2"><Zap className="size-4 text-rose-500" /> Only {i.supply} will ever exist. {props.left(i)} left. Each one is numbered.</li>}
             {i.drop && <li className="flex items-center gap-2"><Clock className="size-4" /> Leaves for good when the drop ends.</li>}
             {!i.drop && rotates(i) && !owned && <li className="flex items-center gap-2"><Clock className="size-4" /> {av.ok ? "In the shop this week. Gone Monday, back some other week." : "Not in the shop this week. Check back next Monday."}</li>}
-            {offer && !owned && <li className="flex items-center gap-2"><Sparkles className="size-4 text-rose-500" /> One of your offers this week: {Math.round(offer.off * 100)}% off.</li>}
+            {offer && !owned && <li className="flex items-center gap-2"><Sparkles className="size-4 text-rose-500" /> In your daily shop: {Math.round(offer.off * 100)}% off until midnight.</li>}
             {deal?.id === i.id && !owned && <li className="flex items-center gap-2"><Sparkles className="size-4 text-rose-500" /> Today&apos;s deal: 40% off until midnight.</li>}
             {set && <li className="flex items-center gap-2"><Layers className="size-4" /> {i.setReward ? "The reward for" : "Part of"} the {set.name} set: {setPieces(set.id).filter(props.owns).length} of {setPieces(set.id).length} owned.</li>}
             {i.kind === "mystery" && (

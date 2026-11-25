@@ -29,7 +29,7 @@ import { useTurnOffRewards } from "@/lib/use-turn-off-rewards";
 import { type BadgeStatus } from "@/lib/rewards/engine";
 import { cn } from "@/lib/utils";
 
-type Tab = "overview" | "pass" | "league" | "shop" | "profile" | "celebrate" | "background" | "pet" | "useful" | "sets" | "browse" | "me" | "locker" | "badges" | "history" | "invite" | "refer" | "guide" | "advent" | "market";
+type Tab = "overview" | "pass" | "league" | "shop" | "avatar" | "profile" | "celebrate" | "background" | "pet" | "useful" | "sets" | "browse" | "me" | "locker" | "badges" | "history" | "invite" | "refer" | "guide" | "advent" | "market";
 
 /**
  * Rewards is laid out like Duolingo: five places across the top (Quests,
@@ -37,7 +37,8 @@ type Tab = "overview" | "pass" | "league" | "shop" | "profile" | "celebrate" | "
  * each as one row of chips, and a rail on the right with your numbers,
  * league and quests. URLs stay `?tab=<page>` so old links keep working.
  */
-type Page = { tab: Tab; label: string };
+/** `also`: older tabs that open this page (they stay valid links). */
+type Page = { tab: Tab; label: string; also?: Tab[] };
 type SectionId = "quests" | "league" | "shop" | "profile" | "friends" | "holidays";
 type NavSection = { id: SectionId; label: string; icon: typeof Star; color: string; pages: Page[]; seasonal?: boolean };
 const NAV: NavSection[] = [
@@ -49,13 +50,11 @@ const NAV: NavSection[] = [
     icon: ShoppingBag,
     color: "#ef4444",
     pages: [
-      { tab: "shop", label: "Featured" },
-      { tab: "profile", label: "Profile looks" },
-      { tab: "celebrate", label: "Celebrations" },
-      { tab: "background", label: "Backgrounds" },
-      { tab: "pet", label: "Companions" },
+      { tab: "shop", label: "Home" },
+      { tab: "avatar", label: "Avatar" },
+      { tab: "profile", label: "Looks", also: ["celebrate", "background", "pet"] },
       { tab: "useful", label: "Power-ups" },
-      { tab: "sets", label: "Sets" },
+      { tab: "sets", label: "Collections" },
       { tab: "browse", label: "Everything" },
     ],
   },
@@ -63,10 +62,12 @@ const NAV: NavSection[] = [
   { id: "friends", label: "Friends", icon: Users, color: "#8b5cf6", pages: [{ tab: "invite", label: "Friends" }, { tab: "refer", label: "Invite" }, { tab: "guide", label: "Docket Guides" }] },
   { id: "holidays", label: "Holidays", icon: Gift, color: "#dc2626", seasonal: true, pages: [{ tab: "advent", label: "Advent calendar" }, { tab: "market", label: "Winter Market" }] },
 ];
-const TABS = NAV.flatMap((s) => s.pages.map((p) => p.tab));
-const SHOP_TABS = new Set<Tab>(["shop", "browse", "sets", "profile", "celebrate", "background", "pet", "useful"]);
+const TABS = NAV.flatMap((s) => s.pages.flatMap((p) => [p.tab, ...(p.also ?? [])]));
+const SHOP_TABS = new Set<Tab>(["shop", "avatar", "browse", "sets", "profile", "celebrate", "background", "pet", "useful"]);
 const shopView = (t: Tab): ShopView => (t === "shop" ? "featured" : (t as ShopView));
-const sectionOf = (t: Tab) => NAV.find((s) => s.pages.some((p) => p.tab === t)) ?? NAV[0];
+const sectionOf = (t: Tab) => NAV.find((s) => s.pages.some((p) => p.tab === t || p.also?.includes(t))) ?? NAV[0];
+/** The chip that is on for a tab (an older tab lights up its page). */
+const chipOf = (t: Tab) => NAV.flatMap((s) => s.pages).find((p) => p.also?.includes(t))?.tab ?? t;
 const LAST_KEY = "docket-rewards-last";
 type R = ReturnType<typeof useRewards>;
 const EASE = CALM_EASE;
@@ -193,7 +194,7 @@ function Rewards() {
               <div ref={chipsRef} className="-mx-2 overflow-x-auto px-2 [scrollbar-width:none]">
                 <SlidingSegment
                   label={section.label}
-                  value={tab}
+                  value={chipOf(tab)}
                   onChange={(t) => setTab(t)}
                   itemClassName="whitespace-nowrap px-3.5 py-1.5 text-[14px]"
                   options={section.pages.map((p) => ({ value: p.tab, label: p.label }))}
@@ -212,7 +213,7 @@ function Rewards() {
             {tab === "pass" && <PassTab r={r} initials={initials} />}
             {tab === "history" && <History r={r} />}
             {tab === "locker" && <Collection r={r} initials={initials} name={name} goShop={() => setTab("shop")} />}
-            {SHOP_TABS.has(tab) && <Shop r={r} initials={initials} view={shopView(tab)} />}
+            {SHOP_TABS.has(tab) && <Shop r={r} initials={initials} name={name} go={setTab} view={shopView(tab)} />}
             {tab === "league" && <LeagueTab />}
             {(tab === "invite" || tab === "refer") && <FriendsTab view={tab === "refer" ? "invite" : "friends"} onInvite={() => setTab("refer")} />}
             {tab === "guide" && <GuideHub embedded />}

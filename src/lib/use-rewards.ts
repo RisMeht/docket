@@ -8,6 +8,7 @@ import { useAssignments, useMe, useTasks } from "@/lib/hooks";
 import { adventDoors, canes as canesFor, holidayDaysLeft, holidayGems, holidayOn, holidayOver } from "@/lib/rewards/holiday";
 import { holidayPreviewHost } from "@/lib/holiday-preview-client";
 import { computeProgress, toRAssignment, toRTask, type Progress } from "@/lib/rewards/engine";
+import { earnedPiece, subjectCountsSince, NO_EARN, type AvatarConfig, type EarnCtx } from "@/lib/rewards/avatar";
 import { DEFAULT_EQUIPPED, DEFAULT_PREFS, itemById, maxFreezesFor, type Equipped, type RewardPrefs, type Slot } from "@/lib/rewards/catalog";
 
 export interface RewardsState {
@@ -90,6 +91,13 @@ export function useRewards() {
   }, [assignments, tasks, state, timezone, minute, loadingA, loadingT]);
 
   // Holidays on Docket: on from Dec 1, earlier for admins and the test site.
+  // Awards and class collections, for avatar pieces you earn by doing work.
+  const earn: EarnCtx = useMemo(() => {
+    if (!progress || !state) return NO_EARN;
+    const items = assignments.map((a) => ({ course: `${a.course?.name ?? ""} ${a.course?.courseCode ?? ""}`, done: a.status === "completed", at: a.completedAt ?? a.submittedAt ?? null }));
+    return { badges: new Set(progress.badges.filter((b) => b.earned).map((b) => b.id)), subjects: subjectCountsSince(items, state.startedAt) };
+  }, [assignments, progress, state]);
+
   const { data: meData } = useMe();
   const preview = !!meData?.user?.isAdmin || holidayPreviewHost();
   const holiday = useMemo(() => {
@@ -159,7 +167,35 @@ export function useRewards() {
       void ahead((s) => ({ ...s, prefs: { ...s.prefs, ...prefs } }));
       return run({ type: "prefs", prefs });
     },
-    owns: (id: string) => !!state?.unlocked.includes(id),
+    owns: (id: string) => {
+      if (state?.unlocked.includes(id)) return true;
+      const i = id.startsWith("av-") ? itemById(id) : null;
+      return !!i && earnedPiece(i, earn);
+    },
+    earn,
+    /** Your avatar (null until you make one) and whether it's your picture. */
+    avatar: state?.prefs.avatar ?? null,
+    avatarPic: state?.prefs.avatarPic !== false && !!state?.prefs.avatar,
+    saveAvatar: (avatar: AvatarConfig, pic?: boolean) => {
+      void ahead((s) => ({ ...s, prefs: { ...s.prefs, avatar, ...(pic === undefined ? {} : { avatarPic: pic }) } }));
+      return run({ type: "avatar", avatar, ...(pic === undefined ? {} : { pic }) }, "Avatar saved");
+    },
+    setAvatarPic: (pic: boolean) => {
+      void ahead((s) => ({ ...s, prefs: { ...s.prefs, avatarPic: pic } }));
+      return run({ type: "prefs", prefs: { avatarPic: pic } });
+    },
+    /** Opens today's chest. Resolves to what it gave, or null. */
+    openChest: async () => {
+      try {
+        const s = await post({ type: "chest" });
+        await mutate({ state: s, shared: false }, { revalidate: false });
+        return s.prefs.chest ?? null;
+      } catch (e) {
+        toast.error(e instanceof Error ? e.message : "That didn't work");
+        void mutate();
+        return null;
+      }
+    },
     maxFreezes: maxFreezesFor(state?.unlocked ?? []),
     /** Normal purchases expose success so previews only equip after acceptance. */
     purchase: (id: string, name: string) => run({ type: "buy", id }, `${name} is yours`),

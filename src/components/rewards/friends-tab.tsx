@@ -211,7 +211,7 @@ function FriendTile({ f, busy, onCheer, onRemove }: { f: FriendCard; busy: strin
   return (
     <div className="reward-glass relative h-full overflow-hidden rounded-[24px]">
       <div className="relative flex items-center gap-3 px-4 pb-3 pt-4" style={banner ? { background: `linear-gradient(90deg, var(--surface) 0%, color-mix(in srgb, var(--surface) 72%, transparent) 45%, transparent 85%), ${banner}` } : undefined}>
-        <RewardAvatar initials={f.name.slice(0, 1)} icon={f.look.icon} frame={f.look.frame} className="size-11 text-[15px]" />
+        <RewardAvatar initials={f.name.slice(0, 1)} icon={f.look.icon} frame={f.look.frame} avatar={f.look.avatar} className="size-11 text-[15px]" />
         <div className="min-w-0 flex-1">
           <p className="truncate text-[16px] font-bold text-foreground"><span style={nameStyle(f.look.namestyle)}>{f.name}</span></p>
           <p className="flex items-center gap-2 text-[12px] font-semibold text-foreground-muted">
@@ -282,7 +282,7 @@ function WeekBoard({ data }: { data: FriendsOverview }) {
         {rows.map((r, i) => (
           <li key={r.id} className={cn("relative flex items-center gap-3 overflow-hidden rounded-[16px] px-3 py-2", r.you && "bg-accent-soft")}>
             <span className={cn("w-5 text-center text-[13px] font-bold tabular-nums", i < 3 ? "text-amber-700 dark:text-amber-300" : "text-foreground-muted")}>{i + 1}</span>
-            <RewardAvatar initials={r.you ? initials : r.name.slice(0, 1)} icon={r.look?.icon ?? null} frame={r.look?.frame ?? null} className="size-8 text-[12px]" />
+            <RewardAvatar initials={r.you ? initials : r.name.slice(0, 1)} icon={r.look?.icon ?? null} frame={r.look?.frame ?? null} avatar={r.look?.avatar} className="size-8 text-[12px]" />
             <span className="min-w-0 flex-1">
               <span className={cn("block truncate text-[14px] font-semibold", r.you ? "text-accent" : "text-foreground")} style={r.look ? nameStyle(r.look.namestyle) : undefined}>{r.name}</span>
               <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-overlay-hover-strong">
