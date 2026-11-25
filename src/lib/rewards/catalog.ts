@@ -740,6 +740,7 @@ export const AVATAR_ITEMS: ShopItem[] = [
   av("bg-galaxy", "bg", "Galaxy", "Stars and a moon", 500, "epic"),
   av("bg-aurora", "bg", "Aurora", "Northern lights", 550, "epic"),
   av("bg-stage", "bg", "Spotlight", "Reach level 10", 0, "epic", { badge: "level-10" }),
+  av("acc-rosette", "acc", "Champion rosette", "Win a weekly style contest", 0, "legendary", { giftOnly: true }),
   // Class collections: earned by finishing work in that kind of class.
   av("acc-goggles", "acc", "Safety goggles", "Finish 3 science assignments", 0, "common", { subject: "science", count: 3 }),
   av("outfit-labcoat", "outfit", "Lab coat", "Finish 8 science assignments", 0, "rare", { subject: "science", count: 8 }),

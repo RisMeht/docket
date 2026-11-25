@@ -29,7 +29,7 @@ import { useTurnOffRewards } from "@/lib/use-turn-off-rewards";
 import { type BadgeStatus } from "@/lib/rewards/engine";
 import { cn } from "@/lib/utils";
 
-type Tab = "overview" | "pass" | "league" | "shop" | "avatar" | "profile" | "celebrate" | "background" | "pet" | "useful" | "sets" | "browse" | "me" | "locker" | "badges" | "history" | "invite" | "refer" | "guide" | "advent" | "market";
+type Tab = "overview" | "pass" | "league" | "shop" | "avatar" | "compete" | "profile" | "celebrate" | "background" | "pet" | "useful" | "sets" | "browse" | "me" | "locker" | "badges" | "history" | "invite" | "refer" | "guide" | "advent" | "market";
 
 /**
  * Rewards is laid out like Duolingo: five places across the top (Quests,
@@ -55,6 +55,7 @@ const NAV: NavSection[] = [
       { tab: "profile", label: "Looks", also: ["celebrate", "background", "pet"] },
       { tab: "useful", label: "Power-ups" },
       { tab: "sets", label: "Collections" },
+      { tab: "compete", label: "Compete" },
       { tab: "browse", label: "Everything" },
     ],
   },
@@ -63,7 +64,7 @@ const NAV: NavSection[] = [
   { id: "holidays", label: "Holidays", icon: Gift, color: "#dc2626", seasonal: true, pages: [{ tab: "advent", label: "Advent calendar" }, { tab: "market", label: "Winter Market" }] },
 ];
 const TABS = NAV.flatMap((s) => s.pages.flatMap((p) => [p.tab, ...(p.also ?? [])]));
-const SHOP_TABS = new Set<Tab>(["shop", "avatar", "browse", "sets", "profile", "celebrate", "background", "pet", "useful"]);
+const SHOP_TABS = new Set<Tab>(["shop", "avatar", "compete", "browse", "sets", "profile", "celebrate", "background", "pet", "useful"]);
 const shopView = (t: Tab): ShopView => (t === "shop" ? "featured" : (t as ShopView));
 const sectionOf = (t: Tab) => NAV.find((s) => s.pages.some((p) => p.tab === t || p.also?.includes(t))) ?? NAV[0];
 /** The chip that is on for a tab (an older tab lights up its page). */

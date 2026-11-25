@@ -11,6 +11,7 @@ import { AVATAR_ITEMS, itemById, offersFor, type ShopItem } from "@/lib/rewards/
 import { SUBJECTS, type Subject } from "@/lib/rewards/avatar";
 import { CHEST, chestState, chestTier, type ChestTier } from "@/lib/rewards/daily";
 import { playFx } from "@/lib/rewards/fx";
+import { themeFor } from "@/lib/rewards/style-contest";
 import { playRewardSound } from "@/lib/rewards/sounds";
 import { cn } from "@/lib/utils";
 import type { useRewards } from "@/lib/use-rewards";
@@ -305,6 +306,15 @@ export function ShopHome({ r, name, initials, userId, go, onOpen, rest }: { r: R
       </div>
       <DailyShop r={r} userId={userId} today={today} now={now} onOpen={onOpen} initials={initials} />
       <PowerStrip r={r} now={now} go={go} onOpen={onOpen} />
+      <button type="button" onClick={() => go("compete")} className="glass rw-card group flex items-center gap-4 overflow-hidden p-4 text-left" style={{ background: "linear-gradient(135deg, color-mix(in srgb, #ec4899 14%, transparent), color-mix(in srgb, #8b5cf6 14%, transparent))" }}>
+        <span className="block size-16 shrink-0 overflow-hidden rounded-[18px] shadow-sm"><AvatarArt config={r.avatar} className="size-full" /></span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[12px] font-bold uppercase tracking-[0.06em] text-foreground-muted">Compete this week</span>
+          <span className="block text-[18px] font-bold tracking-[-0.02em] text-foreground">{themeFor(DateTime.now().startOf("week").toISODate()!).name} style contest</span>
+          <span className="block text-[13px] text-foreground-muted">Enter your avatar, vote in your League group, and race your friends.</span>
+        </span>
+        <ArrowRight className="size-5 shrink-0 text-accent transition-transform group-hover:translate-x-0.5" />
+      </button>
       <CollectionsStrip r={r} go={go} />
       {rest}
     </div>

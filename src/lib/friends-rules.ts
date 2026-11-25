@@ -74,3 +74,55 @@ export function friendQuest(mine: number, theirs: number, paidWeeks: string[], w
   const done = mine + theirs;
   return { mine, theirs, done, target: FRIEND_QUEST.target, gems: FRIEND_QUEST.gems, complete: done >= FRIEND_QUEST.target, paid: paidWeeks.includes(week) };
 }
+
+/*
+ * Friend races (a friendly 1-on-1): challenge a friend to be first to finish
+ * `goal` things (assignments or tasks) within 3 days of them accepting.
+ * Docket pays the winner; nobody bets their own gems. One race per
+ * friendship at a time.
+ */
+export const RACE = { goals: [3, 5, 8] as const, days: 3, acceptHours: 48, win: 80, tried: 20, tie: 40 } as const;
+export type Race = {
+  from: string;
+  goal: number;
+  /** When it was sent. */
+  at: string;
+  /** Set when accepted: the race runs from `start` to `end` (ISO). */
+  start?: string | null;
+  end?: string | null;
+  paid?: boolean;
+  /** Filled in when it's over. */
+  result?: { winner: string | null; counts: Record<string, number>; at: string } | null;
+};
+type TimedEvent = { at: string; kind: string; xp: number };
+const work = (events: TimedEvent[], from: string, to: string) =>
+  events.filter((e) => e.xp > 0 && (e.kind === "assignment" || e.kind === "task") && e.at >= from && e.at < to).map((e) => e.at).sort();
+
+/** Where a race stands. `a` and `b` are the two friends' ids and events. */
+export function raceStatus(race: Race, a: { id: string; events: TimedEvent[] }, b: { id: string; events: TimedEvent[] }, now: string):
+  | { phase: "invite" | "expired" }
+  | { phase: "on" | "done"; counts: Record<string, number>; winner: string | null; endsAt: string } {
+  if (!race.start || !race.end) {
+    const expires = new Date(Date.parse(race.at) + RACE.acceptHours * 3_600_000).toISOString();
+    return { phase: now >= expires ? "expired" : "invite" };
+  }
+  const until = now < race.end ? now : race.end;
+  const wa = work(a.events, race.start, race.end), wb = work(b.events, race.start, race.end);
+  const counts = { [a.id]: wa.filter((t) => t <= until).length, [b.id]: wb.filter((t) => t <= until).length };
+  const ra = wa[race.goal - 1] && wa[race.goal - 1] <= until ? wa[race.goal - 1] : null;
+  const rb = wb[race.goal - 1] && wb[race.goal - 1] <= until ? wb[race.goal - 1] : null;
+  if (ra || rb) {
+    const winner = ra && (!rb || ra < rb) ? a.id : rb && (!ra || rb < ra) ? b.id : null;
+    return { phase: "done", counts, winner, endsAt: race.end };
+  }
+  if (now < race.end) return { phase: "on", counts, winner: null, endsAt: race.end };
+  const winner = counts[a.id] > counts[b.id] ? a.id : counts[b.id] > counts[a.id] ? b.id : null;
+  return { phase: "done", counts, winner, endsAt: race.end };
+}
+
+/** Gems for each side when a race ends. */
+export function racePayout(winner: string | null, counts: Record<string, number>): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const [id, n] of Object.entries(counts)) out[id] = n < 1 ? 0 : winner === null ? RACE.tie : winner === id ? RACE.win : RACE.tried;
+  return out;
+}

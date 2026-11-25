@@ -18,7 +18,8 @@ import { hasPush, sendPush } from "@/lib/push";
 import { displayName } from "@/lib/rewards/league-rules";
 import { grantGems, readState, serverProgress } from "@/lib/rewards/server";
 import { leagueXpForWeek, type Progress } from "@/lib/rewards/engine";
-import { BUDDY_MILESTONES, FRIEND_LIMIT, PENDING_LIMIT, buddyStreak, friendQuest, nextMilestone, pairKey, unpaidMilestones, workDoneSince } from "@/lib/friends-rules";
+import { BUDDY_MILESTONES, FRIEND_LIMIT, PENDING_LIMIT, RACE, buddyStreak, friendQuest, nextMilestone, pairKey, racePayout, raceStatus, unpaidMilestones, workDoneSince, type Race } from "@/lib/friends-rules";
+import { collectionScore } from "@/lib/rewards/catalog";
 
 export type Pair = {
   a: string;
@@ -35,6 +36,10 @@ export type Pair = {
   cheers?: Record<string, string>;
   /** Mondays (yyyy-mm-dd) whose friend quest was paid. */
   quests?: string[];
+  /** The current (or last) friend race. */
+  race?: Race | null;
+  /** Wins per side, all time. */
+  raceWins?: Record<string, number>;
 };
 
 const read = (value: string): Pair | null => {
@@ -159,17 +164,23 @@ export type FriendCard = {
   cheeredYou: boolean;
   /** This week's shared goal with this friend. */
   quest: ReturnType<typeof friendQuest>;
+  /** The race with this friend, if any (counts are mine / theirs). */
+  race: { phase: "sent" | "invited" | "on" | "done"; goal: number; mine: number; theirs: number; endsAt: string | null; won: boolean | null; gems: number; at: string } | null;
+  /** Race wins: mine / theirs. */
+  wins: { mine: number; theirs: number };
+  /** Their collection score and pieces, for the friends leaderboard. */
+  collection: { score: number; items: number };
 };
 export type FriendsOverview = {
   friends: FriendCard[];
   incoming: { userId: string; name: string; at: string }[];
   outgoing: { userId: string; name: string; at: string }[];
   /** You, ranked against your friends by this week's league XP. */
-  me: { weekXp: number; streak: number };
+  me: { weekXp: number; streak: number; collection: { score: number; items: number } };
   limit: number;
   milestones: typeof BUDDY_MILESTONES;
   /** Buddy milestones paid on this visit, for a celebration. */
-  paidNow: { name: string; days: number; gems: number; quest?: boolean }[];
+  paidNow: { name: string; days: number; gems: number; quest?: boolean; race?: boolean }[];
 };
 
 export async function overview(userId: string): Promise<FriendsOverview> {
@@ -233,7 +244,39 @@ export async function overview(userId: string): Promise<FriendsOverview> {
       quest = { ...quest, paid: true };
     }
 
+    // The friend race: settle it once it's over (pay both, once).
+    let race: FriendCard["race"] = null;
+    let wins = { mine: p.raceWins?.[userId] ?? 0, theirs: p.raceWins?.[id] ?? 0 };
+    if (p.race) {
+      const now = new Date().toISOString();
+      const st = raceStatus(p.race, { id: userId, events: mine?.events ?? [] }, { id, events: theirs?.events ?? [] }, now);
+      if (st.phase === "invite") race = { phase: p.race.from === userId ? "sent" : "invited", goal: p.race.goal, mine: 0, theirs: 0, endsAt: null, won: null, gems: 0, at: p.race.at };
+      else if (st.phase === "on") race = { phase: "on", goal: p.race.goal, mine: st.counts[userId], theirs: st.counts[id], endsAt: st.endsAt, won: null, gems: 0, at: p.race.at };
+      else if (st.phase === "done") {
+        const result = p.race.result ?? { winner: st.winner, counts: st.counts, at: now };
+        const pay = racePayout(result.winner, result.counts);
+        if (!p.race.paid) {
+          const fresh = await pairOf(p.a, p.b);
+          if (fresh?.race && !fresh.race.paid && fresh.race.at === p.race.at) {
+            const raceWins = { ...(fresh.raceWins ?? {}) };
+            if (result.winner) raceWins[result.winner] = (raceWins[result.winner] ?? 0) + 1;
+            await save({ ...fresh, race: { ...fresh.race, paid: true, result }, raceWins });
+            wins = { mine: raceWins[userId] ?? 0, theirs: raceWins[id] ?? 0 };
+            if (pay[userId]) await grantGems(userId, pay[userId]);
+            if (pay[id]) await grantGems(id, pay[id]);
+            if (pay[userId]) paidNow.push({ name: displayName(u.name), days: 0, gems: pay[userId], race: true });
+            const me = await nameOf(userId);
+            await notify(id, result.winner === id ? `You won the race against ${me}` : result.winner ? `${me} won your race` : `Your race with ${me} was a tie`, pay[id] ? `You got ${pay[id]} gems.` : "Start another one any time.", `race:${p.a}:${p.b}:${p.race.at}`);
+          }
+        }
+        race = { phase: "done", goal: p.race.goal, mine: result.counts[userId] ?? 0, theirs: result.counts[id] ?? 0, endsAt: p.race.end ?? null, won: result.winner === null ? null : result.winner === userId, gems: pay[userId] ?? 0, at: p.race.at };
+      }
+    }
+
     friends.push({
+      race,
+      wins,
+      collection: { score: collectionScore(state?.unlocked ?? []), items: new Set(state?.unlocked ?? []).size },
       quest,
       userId: id,
       name: displayName(u.name),
@@ -252,9 +295,38 @@ export async function overview(userId: string): Promise<FriendsOverview> {
     friends,
     incoming,
     outgoing,
-    me: { weekXp: mine ? leagueXpForWeek(mine.events, monday) : 0, streak: mine?.streak ?? 0 },
+    me: { weekXp: mine ? leagueXpForWeek(mine.events, monday) : 0, streak: mine?.streak ?? 0, collection: await (async () => { const st = await readState(userId).catch(() => null); return { score: collectionScore(st?.unlocked ?? []), items: new Set(st?.unlocked ?? []).size }; })() },
     limit: FRIEND_LIMIT,
     milestones: BUDDY_MILESTONES,
     paidNow,
   };
+}
+
+/** Challenge a friend to a race, answer one, or call one off. */
+export async function raceAction(me: string, them: string, action: "start" | "accept" | "decline" | "cancel", goal?: number): Promise<string | null> {
+  const p = await pairOf(me, them);
+  if (!p || p.status !== "friends") return "You can only race friends";
+  const now = new Date().toISOString();
+  const cur = p.race;
+  const st = cur ? raceStatus(cur, { id: me, events: [] }, { id: them, events: [] }, now) : null;
+  const open = !!cur && !cur.paid && st?.phase !== "expired";
+  if (action === "start") {
+    if (open) return cur!.start ? "You're already racing" : "There's already a race waiting for an answer";
+    const g = RACE.goals.includes(goal as (typeof RACE.goals)[number]) ? goal! : RACE.goals[1];
+    await save({ ...p, race: { from: me, goal: g, at: now } });
+    await notify(them, `${await nameOf(me)} challenged you to a race`, `First to finish ${g} things in ${RACE.days} days wins ${RACE.win} gems.`, `race-invite:${p.a}:${p.b}:${now}`);
+    return null;
+  }
+  if (!cur || !open) return "There's no race to answer";
+  if (action === "accept") {
+    if (cur.from === me || cur.start) return "That race isn't waiting for you";
+    const end = new Date(Date.now() + RACE.days * 86_400_000).toISOString();
+    await save({ ...p, race: { ...cur, start: now, end } });
+    await notify(them, `${await nameOf(me)} accepted your race`, `It's on: first to ${cur.goal} wins. Ends in ${RACE.days} days.`, `race-on:${p.a}:${p.b}:${cur.at}`);
+    return null;
+  }
+  // decline (them) or cancel (you, before it starts)
+  if (cur.start) return "A race can't be called off once it's started";
+  await save({ ...p, race: null });
+  return null;
 }

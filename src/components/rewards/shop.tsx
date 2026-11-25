@@ -14,6 +14,7 @@ import { AvatarArt } from "@/components/rewards/avatar-art";
 import { AvatarStudio } from "@/components/rewards/avatar-studio";
 import { ShopHome } from "@/components/rewards/shop-home";
 import { ClassCollections } from "@/components/rewards/class-collections";
+import { Compete } from "@/components/rewards/compete";
 import { DEFAULT_AVATAR } from "@/lib/rewards/avatar";
 import { Collapse } from "@/components/motion/presence";
 import { ArtFit, ItemArt, fillsStage, flameVars, nameStyle, rarityClass, rarityName } from "@/components/rewards/item-art";
@@ -102,7 +103,7 @@ function useNow(every = 30_000) {
   return now;
 }
 
-export type ShopView = "featured" | "avatar" | "browse" | "sets" | "mine" | "profile" | "celebrate" | "background" | "pet" | "useful";
+export type ShopView = "featured" | "avatar" | "compete" | "browse" | "sets" | "mine" | "profile" | "celebrate" | "background" | "pet" | "useful";
 export function Shop({ r, initials, name = "", go, view, mine }: { r: R; initials: string; name?: string; go?: (tab: string) => void; view: ShopView; mine?: React.ReactNode }) {
   const router = useRouter();
   const { scene, setScene, theme } = useTheme();
@@ -210,6 +211,7 @@ export function Shop({ r, initials, name = "", go, view, mine }: { r: R; initial
         />
       )}
       {view === "avatar" && <AvatarStudio r={r} name={name} />}
+      {view === "compete" && <Compete r={r} go={(t) => go?.(t)} initials={initials} />}
       {view === "mine" && mine}
       {view === "useful" && <PowerUps r={r} tile={tileProps} now={now} busy={busy} level={level} onBuy={(i) => void buy(i)} />}
       {LOOKS.includes(view) && (
@@ -793,7 +795,7 @@ function ItemSheet(props: {
     action = canWear ? <button className={cn(btn, props.wearing(i) ? "bg-[var(--rar)] text-white" : "glass-tint text-accent-foreground")} onClick={() => props.onWear(i)}>{props.wearing(i) ? (i.kind === "theme" ? "In use" : "Wearing. Tap to take off") : i.kind === "theme" ? "Use this theme" : "Wear it"}</button> : <button className={cn(btn, "bg-success-soft text-success")} disabled><Check className="size-4" weight="bold" /> Active</button>;
   } else if (i.kind === "avatar" && i.price <= 0) {
     const have = i.subject ? r.earn.subjects[i.subject] : null;
-    action = <button className={cn(btn, "bg-overlay-hover text-foreground-muted")} disabled><Lock className="size-4" /> {have !== null ? `${have} of ${i.count} finished` : "Earn its award to unlock"}</button>;
+    action = <button className={cn(btn, "bg-overlay-hover text-foreground-muted")} disabled><Lock className="size-4" /> {have !== null ? `${have} of ${i.count} finished` : i.giftOnly ? i.desc : "Earn its award to unlock"}</button>;
   } else if (i.setReward) {
     const missing = setPieces(i.setReward).filter((x) => !props.owns(x)).length;
     action = <button className={cn(btn, missing ? "bg-overlay-hover text-foreground-muted" : "glass-tint text-accent-foreground")} disabled={!!missing} onClick={() => props.onBuy(i)}>{missing ? `Own the whole set first. ${missing} to go` : "Claim it free"}</button>;

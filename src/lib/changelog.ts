@@ -36,6 +36,9 @@ export const RELEASES: Release[] = [
       { icon: "layers", title: "Assignment windows", text: "Assignments and tasks open with a progress track, Instructions, Notes and Comments tabs, rich notes with checklists, and a properties panel." },
     ],
     items: [
+      "Compete: a weekly style contest in your League group. Enter your avatar, give 3 votes, and the top 3 win gems. The winner gets the Champion rosette.",
+      "Friend races: challenge a friend to finish 3, 5 or 8 things in 3 days. Docket pays the winner 80 gems, and trying still earns 20.",
+      "See who has the best collection among your friends.",
       "Daily shop: six picks just for you, on sale until midnight, including two avatar pieces.",
       "New study power-ups: Power hour (1 hour of double gems) and Study marathon (5 hours).",
       "The Shop is easier to find your way around: Home, Avatar, Looks, Power-ups, Collections and Everything.",

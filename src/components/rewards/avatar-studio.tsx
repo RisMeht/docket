@@ -176,7 +176,7 @@ export function AvatarStudio({ r, name }: { r: R; name: string }) {
                       ) : mine ? (
                         <span className="text-accent">{earn ? "Earned" : "Owned"}</span>
                       ) : earn ? (
-                        <span className="truncate" style={{ color: i.subject ? SUBJECTS[i.subject].color : "var(--rar)" }}>{progress ?? rarityName(i)} {i.subject ? SUBJECTS[i.subject].name : "award"}</span>
+                        <span className="truncate" style={{ color: i.subject ? SUBJECTS[i.subject].color : "var(--rar)" }}>{i.giftOnly ? "Contest prize" : `${progress ?? rarityName(i)} ${i.subject ? SUBJECTS[i.subject].name : "award"}`}</span>
                       ) : (
                         <>
                           <Gem className="size-3" />

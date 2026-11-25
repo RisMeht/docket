@@ -34,7 +34,7 @@ describe("avatar", () => {
   it("every award piece points at a real award", () => {
     const ids = new Set(BADGES.map((b) => b.id));
     for (const i of AVATAR_ITEMS.filter((x) => x.badge)) expect(ids.has(i.badge!)).toBe(true);
-    for (const i of AVATAR_ITEMS.filter((x) => x.price === 0)) expect(isEarnable(i)).toBe(true);
+    for (const i of AVATAR_ITEMS.filter((x) => x.price === 0 && !x.giftOnly)) expect(isEarnable(i)).toBe(true);
   });
   it("refuses parts you don't own and swaps them back", () => {
     const raw = { ...DEFAULT_AVATAR, hair: "av-hair-mohawk", hat: "av-hat-crown", skin: "#123456" };

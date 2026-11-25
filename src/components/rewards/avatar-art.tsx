@@ -145,6 +145,7 @@ function Extra({ id }: { id: string }) {
     case "acc-whistle": return <><path d="M48 84 C52 96 68 96 72 84" fill="none" stroke="#ef4444" strokeWidth="1.6" /><rect x="58" y="94" width="10" height="6" rx="3" fill="#cbd5e1" /></>;
     case "acc-pipin": return <><circle cx="76" cy="100" r="6" fill="#6366f1" /><text x="76" y="103" textAnchor="middle" fontSize="8" fontWeight="800" fill="#fff" fontFamily="Georgia, serif">π</text></>;
     case "acc-earrings": return <><circle cx="37" cy="60" r="2.4" fill="#fde047" /><circle cx="83" cy="60" r="2.4" fill="#fde047" /></>;
+    case "acc-rosette": return <><path d="M70 100 L66 116 L72 112 L76 117 L77 101 Z M80 100 L84 116 L78 112 L74 117 L73 101 Z" fill="#2563eb" />{Array.from({ length: 10 }, (_, k) => <circle key={k} cx={75 + Math.cos((k * Math.PI) / 5) * 6} cy={97 + Math.sin((k * Math.PI) / 5) * 6} r="3" fill="#fbbf24" />)}<circle cx="75" cy="97" r="5" fill="#f59e0b" /><text x="75" y="99.5" textAnchor="middle" fontSize="6" fontWeight="900" fill="#fff" fontFamily="system-ui">1</text></>;
     case "acc-bandaid": return <><rect x="70" y="58" width="10" height="4" rx="2" fill="#fcd9b6" transform="rotate(-20 75 60)" /></>;
     default: return null;
   }

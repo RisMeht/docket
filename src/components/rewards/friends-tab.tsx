@@ -39,7 +39,8 @@ export function FriendsTab({ view, league, onInvite }: { view?: "friends" | "lea
     if (!data?.paidNow.length || celebrated.current) return;
     celebrated.current = true;
     for (const m of data.paidNow) {
-      if (m.quest) toast.success(`Friend quest done with ${m.name}`, { description: `You both got ${m.gems} gems.` });
+      if (m.race) toast.success(`Race with ${m.name} is over`, { description: `You got ${m.gems} gems.` });
+      else if (m.quest) toast.success(`Friend quest done with ${m.name}`, { description: `You both got ${m.gems} gems.` });
       else toast.success(`${m.days} day buddy streak with ${m.name}`, { description: `You both got ${m.gems} gems.` });
     }
   }, [data]);
