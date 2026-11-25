@@ -3,6 +3,7 @@
 import { PETS } from "@/lib/rewards/catalog";
 import type { Mood, Stage } from "@/lib/rewards/pets";
 import { cn } from "@/lib/utils";
+import { Fluent, PET_ART } from "@/components/rewards/fluent";
 
 /*
  * A companion, drawn in one small SVG: species shape, colors, how grown it
@@ -11,6 +12,20 @@ import { cn } from "@/lib/utils";
 export function Pet({ id, stage = "grown", mood = "happy", crown = false, className }: { id: string; stage?: Stage; mood?: Mood; crown?: boolean; className?: string }) {
   const p = PETS[id];
   if (!p) return null;
+  const art = PET_ART[id];
+  if (art) {
+    // Fluent 3D animal; an egg until it hatches, small while young, gray and
+    // still when your streak is out, dozing when it's at risk.
+    const scale = stage === "baby" ? 0.66 : stage === "kid" ? 0.83 : 1;
+    const filter = [art.filter, mood === "sad" ? "grayscale(0.85) brightness(0.95)" : ""].filter(Boolean).join(" ") || undefined;
+    return (
+      <span className={cn("relative inline-grid place-items-center", mood !== "sad" && "pet-wobble", className)} role="img" aria-label={`${p.species}, ${stage === "egg" ? "an egg" : stage}, ${mood}`}>
+        {stage === "egg" ? <Fluent name="egg" className="size-[78%]" /> : <Fluent name={art.art} className="size-full" style={{ transform: `scale(${scale})`, transformOrigin: "50% 90%", filter }} />}
+        {crown && stage !== "egg" && <Fluent name="crown" className="absolute -top-[8%] left-1/2 size-[34%] -translate-x-1/2" />}
+        {mood === "sleepy" && stage !== "egg" && <span aria-hidden className="absolute right-[4%] top-[4%] text-[clamp(10px,18%,22px)] font-bold text-foreground-muted">z</span>}
+      </span>
+    );
+  }
   if (stage === "egg") {
     return (
       <svg viewBox="0 0 100 100" className={cn("pet-wobble", className)} role="img" aria-label="An egg, about to hatch">

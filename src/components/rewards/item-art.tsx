@@ -1,9 +1,10 @@
 "use client";
 import { AvatarArt, bustFor } from "@/components/rewards/avatar-art";
+import { Fluent, USEFUL_ART } from "@/components/rewards/fluent";
 import { DEFAULT_AVATAR } from "@/lib/rewards/avatar";
 
 import { useLayoutEffect, useRef, useState } from "react";
-import { Check, Play, Zap } from "@/components/icons";
+import { Check, Play } from "@/components/icons";
 import { Crystal, Flame } from "@/components/rewards/art";
 import { IconTile, RewardAvatar } from "@/components/rewards/parts";
 import { BANNERS, DARK_BANNERS, FLAME_SKINS, GLOWS, NAME_STYLES, RARITY, rarityOf, type ShopItem } from "@/lib/rewards/catalog";
@@ -105,17 +106,10 @@ export function ItemArt({ item, size = "md", initials = "?", icon = null, theme 
     case "pet":
       return <Pet id={item.id} stage="grown" mood="happy" className={size === "lg" ? "size-40" : size === "md" ? "size-24" : "size-10"} />;
     case "boost":
-      return (
-        <span className={cn("grid place-items-center rounded-[28%] bg-gradient-to-br from-amber-300 via-orange-500 to-rose-500 text-white shadow-lg", z.icon)}>
-          <Zap className="size-1/2" weight="bold" />
-        </span>
-      );
     case "mystery":
-      return (
-        <span className={cn("grid place-items-center rounded-[22%] bg-gradient-to-br from-violet-500 via-fuchsia-500 to-amber-400 font-black text-white shadow-lg", z.icon)} style={{ fontSize: size === "lg" ? 56 : size === "md" ? 30 : 18 }}>
-          ?
-        </span>
-      );
+    case "freeze":
+    case "perk":
+      return USEFUL_ART[item.id] ? <Fluent name={USEFUL_ART[item.id]} className={cn("drop-shadow-[0_6px_10px_rgba(0,0,0,0.18)]", z.icon)} /> : <Crystal className={z.icon} />;
     default:
       return <Crystal className={z.icon} />;
   }

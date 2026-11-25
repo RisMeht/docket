@@ -5,6 +5,7 @@ import { DateTime } from "luxon";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, Check, Clock, Lock, Sparkles, Zap } from "@/components/icons";
 import { AvatarArt, bustFor } from "@/components/rewards/avatar-art";
+import { Fluent } from "@/components/rewards/fluent";
 import { Gem } from "@/components/rewards/art";
 import { ItemArt, fillsStage, rarityClass, rarityName } from "@/components/rewards/item-art";
 import { AVATAR_ITEMS, itemById, offersFor, type ShopItem } from "@/lib/rewards/catalog";
@@ -36,31 +37,11 @@ function useNow(every = 30_000) {
 
 /* -------------------------------------------------------------- Chest */
 
-/** A treasure chest, drawn per tier. `open` lifts the lid. */
+/** The day's reward, per tier (Fluent 3D art): a box, a gift, a treasure
+ * bag. `open` pops it up a little. */
+const CHEST_ART: Record<ChestTier, string> = { wood: "package", silver: "wrapped-gift", gold: "money-bag" };
 export function ChestArt({ tier, open = false, className }: { tier: ChestTier; open?: boolean; className?: string }) {
-  const body = tier === "gold" ? ["#f7c948", "#d99a0b", "#a86b00"] : tier === "silver" ? ["#dfe6ee", "#a9b6c4", "#6f7f92"] : ["#c98a4b", "#9b6230", "#6b4020"];
-  const band = tier === "wood" ? "#e2b04a" : tier === "silver" ? "#8b5cf6" : "#ef4444";
-  return (
-    <svg viewBox="0 0 120 110" className={cn("overflow-visible", className)} aria-hidden="true">
-      <ellipse cx="60" cy="102" rx="44" ry="6" fill="#000" opacity=".14" />
-      {/* glow when open */}
-      {open && <ellipse cx="60" cy="48" rx="40" ry="26" fill="#fff4b8" opacity=".75" />}
-      {/* base */}
-      <rect x="16" y="52" width="88" height="46" rx="8" fill={body[1]} />
-      <rect x="16" y="52" width="88" height="12" fill={body[2]} opacity=".35" />
-      <rect x="22" y="58" width="76" height="34" rx="5" fill={body[0]} />
-      {[38, 82].map((x) => <rect key={x} x={x - 5} y="52" width="10" height="46" fill={band} />)}
-      <rect x="52" y="60" width="16" height="18" rx="4" fill="#3b2a12" opacity=".85" />
-      <circle cx="60" cy="68" r="3" fill="#fde68a" />
-      {/* lid */}
-      <g style={{ transformOrigin: "60px 52px", transform: open ? "translate(0,-14px) rotate(-14deg)" : "none", transition: "transform .45s cubic-bezier(.2,1.4,.4,1)" }}>
-        <path d="M16 52 C16 28 34 18 60 18 C86 18 104 28 104 52 Z" fill={body[1]} />
-        <path d="M24 50 C24 32 38 25 60 25 C82 25 96 32 96 50 Z" fill={body[0]} />
-        {[38, 82].map((x) => <path key={x} d={`M${x - 5} 52 V24 C${x - 2} 22 ${x + 2} 22 ${x + 5} 23 V52Z`} fill={band} />)}
-        <path d="M40 30 C48 26 56 25 64 25" stroke="#fff" strokeOpacity=".55" strokeWidth="3" strokeLinecap="round" fill="none" />
-      </g>
-    </svg>
-  );
+  return <Fluent name={CHEST_ART[tier]} className={cn("transition-transform duration-500 [transition-timing-function:cubic-bezier(.2,1.4,.4,1)]", open && "-translate-y-1 scale-110 -rotate-6", className)} />;
 }
 
 function DailyChest({ r, now }: { r: R; now: number }) {
@@ -126,7 +107,7 @@ function DailyChest({ r, now }: { r: R; now: number }) {
           {state === "locked" && (
             <>
               <p className="flex items-center justify-center gap-1.5 text-[15px] font-semibold text-foreground"><Lock className="size-4" /> Finish one thing today</p>
-              <p className="mt-1 text-[13px] leading-snug text-foreground-muted">Any assignment or task opens it. Keep your streak to upgrade: silver at 3 days, gold at 7.</p>
+              <p className="mt-1 text-[13px] leading-snug text-foreground-muted">Any assignment or task opens it. Keep your streak to upgrade: a gift box at 3 days, a treasure bag at 7.</p>
             </>
           )}
           {state === "ready" && (
@@ -139,7 +120,7 @@ function DailyChest({ r, now }: { r: R; now: number }) {
           {state === "opened" && prize && (
             <>
               <p className="text-[15px] font-semibold text-foreground">{prizeItem ? `${prizeItem.name}!` : `+${prize.gems} gems`}</p>
-              <p className="mt-1 text-[13px] leading-snug text-foreground-muted">{prizeItem ? "A new avatar piece. Try it on in Avatar." : "Come back tomorrow for another chest."}{p.streak < 7 ? ` ${p.streak < 3 ? 3 - p.streak : 7 - p.streak} more streak days for a ${p.streak < 3 ? "silver" : "gold"} chest.` : ""}</p>
+              <p className="mt-1 text-[13px] leading-snug text-foreground-muted">{prizeItem ? "A new avatar piece. Try it on in Avatar." : "Come back tomorrow for another one."}{p.streak < 7 ? ` ${p.streak < 3 ? 3 - p.streak : 7 - p.streak} more streak days for a ${p.streak < 3 ? "gift box" : "treasure bag"}.` : ""}</p>
             </>
           )}
         </div>

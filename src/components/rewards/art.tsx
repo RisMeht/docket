@@ -3,6 +3,7 @@
 import { useId, type ReactNode } from "react";
 import { Check, CheckCheck, Clock, Flame as FlameIcon, GraduationCap, ListChecks, Orbit, RotateCcw, Send, Sparkles, Star, Sunrise, Target, Zap } from "@/components/icons";
 import { cn } from "@/lib/utils";
+import { Fluent } from "@/components/rewards/fluent";
 
 /* Rewards artwork: drawn once, used everywhere (strip, hero, shop, chips,
    tutorial). All gradients are per-instance (useId) so several can share a
@@ -45,40 +46,12 @@ export function Flame({ state = "lit", className }: { state?: FlameState; classN
 
 // ------------------------------------------------------------- gem
 export function Gem({ className }: { className?: string }) {
-  const id = useId().replace(/:/g, "");
-  return (
-    <svg viewBox="0 0 24 24" className={cn("overflow-visible", className)} aria-hidden>
-      <defs>
-        <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#818cf8" />
-          <stop offset="0.55" stopColor="#6366f1" />
-          <stop offset="1" stopColor="#a855f7" />
-        </linearGradient>
-      </defs>
-      <path d="M7 3h10l5 6.2L12 21.5 2 9.2z" fill={`url(#${id})`} />
-      <path d="M2 9.2h20M7 3l-1.6 6.2L12 21.5M17 3l1.6 6.2L12 21.5M7 3l5 6.2L17 3" fill="none" stroke="#fff" strokeOpacity="0.55" strokeWidth="0.8" strokeLinejoin="round" />
-      <path d="M7 3h5L9.4 9.2H5.4z" fill="#fff" fillOpacity="0.38" />
-    </svg>
-  );
+  return <Fluent name="gem-stone" className={cn("inline-block shrink-0", className)} />;
 }
 
 // ------------------------------------------------------------- freeze crystal
 export function Crystal({ className }: { className?: string }) {
-  const id = useId().replace(/:/g, "");
-  return (
-    <svg viewBox="0 0 24 24" className={cn("overflow-visible", className)} aria-hidden>
-      <defs>
-        <linearGradient id={id} x1="0.2" y1="0" x2="0.8" y2="1">
-          <stop offset="0" stopColor="#e0f2fe" />
-          <stop offset="0.5" stopColor="#38bdf8" />
-          <stop offset="1" stopColor="#0284c7" />
-        </linearGradient>
-      </defs>
-      <path d="M12 1.5 20 7v10l-8 5.5L4 17V7z" fill={`url(#${id})`} />
-      <path d="M12 1.5v21M4 7l16 10M20 7 4 17" stroke="#fff" strokeOpacity="0.55" strokeWidth="0.9" />
-      <path d="M12 1.5 20 7l-8 5-8-5z" fill="#fff" fillOpacity="0.28" />
-    </svg>
-  );
+  return <Fluent name="ice" className={cn("inline-block shrink-0", className)} />;
 }
 
 // ------------------------------------------------------------- medals

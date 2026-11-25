@@ -1,21 +1,23 @@
 "use client";
 
-import { useId } from "react";
+import { useId, useMemo } from "react";
+import { createAvatar } from "@dicebear/core";
+import * as avataaars from "@dicebear/avataaars";
 import { artId, DEFAULT_AVATAR, type AvatarConfig } from "@/lib/rewards/avatar";
+import { ACC_BEARD, ACC_GLASSES, HAT_TOP, avataaarsOptions } from "@/lib/rewards/avatar-map";
 import { cn } from "@/lib/utils";
 
 /*
- * The Docket avatar: one character drawn on a 200 x 200 grid so every piece
- * fits the same head. Light comes from the top left; every shape has a
- * shadow tone and a highlight tone made from its own color, and hair and hats
- * cast a soft shadow onto the face (the same shape, offset, clipped to the
- * face). Layers, back to front: background, back hair, hood, body and
- * outfit, neck, ears, head, face, front hair, extras, hat.
- *
- * Fixed points: head centre (100, 84), skull top y 32, hairline y 60-70,
- * eyes (86, 92) and (114, 92), mouth y 110, chin y 128, ears (61, 94) and
- * (139, 94), neckline y 142, shoulders 34-166.
+ * The Docket avatar. The character itself (face, hair, glasses, facial hair,
+ * clothes, winter hats) is Avataaars by Pablo Stanley, via DiceBear, free for
+ * personal and commercial use. Docket adds its own layers on a 200 x 200
+ * grid: the background behind, and crowns, halos, chest pins, scarves and
+ * special outfits on top, placed onto the Avataaars head with one transform
+ * (measured: its head centre is x 140, top y 36, eyes y 112 in its 280 box,
+ * 1.47 times Docket's grid, where the eyes sit at y 92).
  */
+
+const OVER = "translate(-7 -23.2) scale(1.47)";
 
 const mix = (hex: string, amt: number) => {
   const n = parseInt(hex.replace("#", ""), 16);
@@ -23,9 +25,7 @@ const mix = (hex: string, amt: number) => {
   const r = ch(n >> 16), g = ch((n >> 8) & 255), b = ch(n & 255);
   return `#${((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1)}`;
 };
-const INK = "#2b2233";
 
-const FACE = "M62 86 C62 56 80 40 100 40 C120 40 138 56 138 86 C138 110 124 127 100 129 C76 127 62 110 62 86 Z";
 const BODY = "M32 200 C32 170 54 150 86 143 L114 143 C146 150 168 170 168 200 Z";
 
 /* ---------------------------------------------------------- background */
@@ -65,60 +65,7 @@ function Background({ id, uid }: { id: string; uid: string }) {
   }
 }
 
-/* ---------------------------------------------------------------- hair */
-
-/** Hair behind the head and shoulders. */
-function HairBack({ id, c }: { id: string; c: string }) {
-  const d = mix(c, -0.18);
-  switch (id) {
-    case "long": return <path d="M56 86 C52 46 74 28 100 28 C126 28 148 46 144 86 L152 168 C140 178 124 174 118 162 L82 162 C76 174 60 178 48 168 Z" fill={d} />;
-    case "bob": return <path d="M56 88 C52 46 74 28 100 28 C126 28 148 46 144 88 L148 124 C140 134 128 132 122 124 L78 124 C72 132 60 134 52 124 Z" fill={d} />;
-    case "bun": return <><circle cx="100" cy="27" r="19" fill={c} /><path d="M86 24 C92 16 104 14 112 20" stroke={mix(c, 0.18)} strokeWidth="3" fill="none" strokeLinecap="round" /></>;
-    case "ponytail": return <path d="M132 52 C166 58 174 112 154 146 C150 120 146 96 132 78 Z" fill={d} />;
-    case "hair-afro": return <><circle cx="100" cy="74" r="54" fill={d} />{Array.from({ length: 16 }, (_, k) => { const t = (k / 16) * Math.PI * 2; return <circle key={k} cx={100 + Math.cos(t) * 52} cy={74 + Math.sin(t) * 52} r="11" fill={d} />; })}</>;
-    case "hair-locs": return <>{[62, 70, 130, 138].map((x, i) => <path key={x} d={`M${x} 80 C${x + (i < 2 ? -4 : 4)} 110 ${x + (i < 2 ? -2 : 2)} 140 ${x} 160`} stroke={d} strokeWidth="9" strokeLinecap="round" fill="none" />)}</>;
-    case "hair-braids": return <>{[66, 134].map((x) => <g key={x}>{[110, 124, 138, 152].map((y) => <ellipse key={y} cx={x} cy={y} rx="8" ry="9" fill={d} />)}<rect x={x - 5} y="160" width="10" height="5" rx="2" fill="#f472b6" /><path d={`M${x - 5} 166 L${x} 178 L${x + 5} 166 Z`} fill={d} /></g>)}</>;
-    case "hair-wavy": return <path d="M56 86 C52 46 74 28 100 28 C126 28 148 46 144 86 C152 104 140 116 150 134 C144 150 132 144 126 156 L74 156 C68 144 56 150 50 134 C60 116 48 104 56 86 Z" fill={d} />;
-    case "hair-spacebuns": return <>{[66, 134].map((x) => <g key={x}><circle cx={x} cy="34" r="18" fill={c} /><path d={`M${x - 9} 28 C${x - 4} 22 ${x + 4} 22 ${x + 8} 26`} stroke={mix(c, 0.18)} strokeWidth="3" fill="none" strokeLinecap="round" /></g>)}</>;
-    case "hair-curly": return <>{[[60, 104], [140, 104], [58, 120], [142, 120]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="11" fill={d} />)}</>;
-    default: return null;
-  }
-}
-
-/** Hair over the forehead. `flat` draws only the silhouette in one color
- * (for the shadow it casts on the face). */
-function HairFront({ id, c, flat }: { id: string; c: string; flat?: boolean }) {
-  const hi = flat ? c : mix(c, 0.2);
-  const shine = (d: string) => (flat ? null : <path d={d} stroke={hi} strokeWidth="4" fill="none" strokeLinecap="round" opacity=".8" />);
-  switch (id) {
-    case "buzz": return <><path d="M61 80 C61 52 78 36 100 36 C122 36 139 52 139 80 C132 64 118 57 100 57 C82 57 68 64 61 80 Z" fill={c} />{shine("M80 46 C88 42 96 41 104 41")}</>;
-    case "short": return <><path d="M58 88 C54 52 74 30 101 30 C128 30 147 52 142 88 C140 77 136 69 131 63 C118 71 99 71 82 62 C74 67 64 76 58 88 Z" fill={c} />{shine("M84 40 C94 35 108 35 118 39")}</>;
-    case "long": return <><path d="M58 94 C54 54 74 30 100 30 C126 30 146 54 142 94 C138 74 128 60 112 55 C108 61 104 65 100 67 C96 65 92 61 88 55 C72 60 62 74 58 94 Z" fill={c} />{shine("M80 42 C88 37 96 35 104 35")}</>;
-    case "bob": return <><path d="M58 92 C56 52 76 30 100 30 C124 30 144 52 142 92 C141 82 140 76 138 70 L62 70 C60 76 59 82 58 92 Z" fill={c} />{shine("M80 42 C90 36 110 36 120 42")}</>;
-    case "bun":
-    case "ponytail": return <><path d="M60 84 C58 52 78 34 100 34 C122 34 142 52 140 84 C132 64 118 56 100 56 C82 56 68 64 60 84 Z" fill={c} />{shine("M82 44 C90 40 100 39 110 41")}</>;
-    case "hair-curly": return <>{[[62, 80], [64, 64], [74, 50], [88, 40], [104, 36], [120, 40], [132, 50], [138, 64], [140, 80], [80, 58], [96, 50], [112, 50], [126, 58]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="13" fill={c} />)}{!flat && [[86, 40], [104, 34], [120, 38]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="4" fill={hi} opacity=".7" />)}</>;
-    case "hair-afro": return <>{[[64, 84], [68, 70], [78, 60], [90, 54], [100, 53], [110, 54], [122, 60], [132, 70], [136, 84], [62, 52], [84, 40], [100, 36], [116, 40], [138, 52], [76, 44], [124, 44]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="12" fill={c} />)}{!flat && [[86, 38], [102, 34], [118, 38]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="4.5" fill={hi} opacity=".6" />)}</>;
-    case "hair-locs": return <><path d="M58 90 C54 52 74 30 100 30 C126 30 146 52 142 90 C134 68 120 60 100 60 C80 60 66 68 58 90 Z" fill={c} />{[[74, 62], [88, 58], [102, 58], [116, 60], [128, 66]].map(([x, y], i) => <path key={i} d={`M${x} ${y} C${x - 2} ${y + 8} ${x - 1} ${y + 14} ${x + 1} ${y + 18}`} stroke={c} strokeWidth="7" strokeLinecap="round" fill="none" />)}{shine("M80 42 C88 38 96 36 104 36")}</>;
-    case "hair-undercut": return <><path d="M62 82 C62 58 78 46 100 46 C122 46 138 58 138 82 C132 70 118 64 100 64 C82 64 68 70 62 82 Z" fill={c} opacity={flat ? 1 : 0.4} /><path d="M66 66 C62 42 82 24 108 26 C130 28 144 42 140 62 C126 54 112 58 96 62 C86 64 74 66 66 66 Z" fill={c} />{shine("M90 32 C102 29 116 30 126 36")}</>;
-    case "hair-braids": return <><path d="M58 90 C54 52 74 30 100 30 C126 30 146 52 142 90 C138 70 126 58 100 58 C74 58 62 70 58 90 Z" fill={c} /><path d="M100 31 V58" stroke={mix(c, -0.25)} strokeWidth="2" />{shine("M78 44 C84 40 90 38 96 37")}</>;
-    case "hair-mohawk": return <><path d="M62 80 C62 54 78 40 100 40 C122 40 138 54 138 80 C132 66 118 60 100 60 C82 60 68 66 62 80 Z" fill={c} opacity={flat ? 1 : 0.45} /><path d="M90 60 C86 38 90 16 100 6 C110 16 114 38 110 60 Z" fill={c} />{shine("M98 14 C96 24 95 34 96 46")}</>;
-    case "hair-spacebuns": return <><path d="M58 88 C56 52 76 32 100 32 C124 32 144 52 142 88 C138 70 124 58 100 60 C76 58 62 70 58 88 Z" fill={c} /><path d="M100 33 V58" stroke={mix(c, -0.25)} strokeWidth="2" /></>;
-    case "hair-wavy": return <><path d="M58 94 C54 54 74 30 100 30 C126 30 146 54 142 94 C140 82 136 74 128 68 C118 72 104 66 96 58 C88 66 72 72 58 94 Z" fill={c} />{shine("M82 42 C92 36 108 36 118 42")}</>;
-    case "hair-pixie": return <><path d="M58 88 C56 52 76 30 104 31 C130 32 146 52 142 82 C134 74 124 70 114 70 C100 72 86 80 72 76 C66 80 61 84 58 88 Z" fill={c} />{shine("M88 40 C98 36 110 36 120 40")}</>;
-    case "hair-sidepart": return <><path d="M58 86 C55 52 76 30 102 30 C128 30 146 52 142 84 C138 70 130 60 120 56 C104 66 82 70 66 68 C62 74 60 80 58 86 Z" fill={c} /><path d="M120 34 C118 44 118 50 120 56" stroke={mix(c, -0.25)} strokeWidth="2" fill="none" />{shine("M80 42 C90 37 102 36 112 38")}</>;
-    default: return null;
-  }
-}
-
 /* -------------------------------------------------------------- outfit */
-
-/** Anything an outfit draws behind the neck (a hood, a collar back). */
-function OutfitBack({ id, color }: { id: string; color: string }) {
-  if (id === "hoodie") return <path d="M66 152 C66 128 82 118 100 118 C118 118 134 128 134 152 Z" fill={mix(color, -0.22)} />;
-  if (id === "outfit-labcoat" || id === "outfit-denim" || id === "outfit-varsity") return <path d="M80 146 L86 130 L114 130 L120 146 Z" fill={id === "outfit-labcoat" ? "#e6ebf2" : id === "outfit-denim" ? "#2f5c99" : mix(color, -0.2)} />;
-  return null;
-}
 
 function Outfit({ id, color, skin }: { id: string; color: string; skin: string }) {
   const dk = mix(color, -0.16);
@@ -143,28 +90,6 @@ function Outfit({ id, color, skin }: { id: string; color: string; skin: string }
     case "outfit-puffer": return <>{base(color)}{[156, 172, 188].map((y) => <path key={y} d={`M36 ${y} C70 ${y + 5} 130 ${y + 5} 164 ${y}`} stroke={dk} strokeWidth="3" fill="none" />)}<path d="M80 136 C84 148 116 148 120 136 L122 146 C112 156 88 156 78 146 Z" fill={dk} /><path d="M100 150 V200" stroke={lt} strokeWidth="3" /></>;
     case "outfit-band": return <>{base("#1f2229")}<path d="M86 143 C90 152 110 152 114 143" fill="none" stroke="#3a3f4b" strokeWidth="5" strokeLinecap="round" /><path d="M78 164 L100 158 L122 164 L118 190 L100 196 L82 190 Z" fill={color} /><path d="M92 172 L100 182 L108 172" stroke="#1f2229" strokeWidth="4" fill="none" strokeLinejoin="round" /></>;
     default: void skin; return base(color);
-  }
-}
-
-/* ---------------------------------------------------------------- face */
-
-function Face({ id, skin }: { id: string; skin: string }) {
-  const brow = mix(skin, -0.45);
-  const blush = <><ellipse cx="78" cy="108" rx="8" ry="4.5" fill="#ff7d8a" opacity=".28" /><ellipse cx="122" cy="108" rx="8" ry="4.5" fill="#ff7d8a" opacity=".28" /></>;
-  const brows = (lift = 0) => <path d={`M78 ${78 - lift} Q85 ${74 - lift} 92 ${77 - lift} M108 ${77 - lift} Q115 ${74 - lift} 122 ${78 - lift}`} stroke={brow} strokeWidth="3.2" fill="none" strokeLinecap="round" />;
-  const eye = (x: number) => <g key={x}><ellipse cx={x} cy="92" rx="5" ry="6.2" fill={INK} /><circle cx={x + 1.8} cy="89.6" r="1.9" fill="#fff" /></g>;
-  const eyes = <>{eye(86)}{eye(114)}</>;
-  const closed = (x: number) => <path key={x} d={`M${x - 6} 93 Q${x} 87 ${x + 6} 93`} stroke={INK} strokeWidth="3" fill="none" strokeLinecap="round" />;
-  const nose = <path d="M98 100 Q100 103 102 100" stroke={mix(skin, -0.25)} strokeWidth="2.4" fill="none" strokeLinecap="round" />;
-  switch (id) {
-    case "grin": return <>{brows()}{eyes}{blush}{nose}<path d="M88 108 Q100 124 112 108 Z" fill={INK} /><path d="M91 109 Q100 113 109 109 L108 111 Q100 114 92 111 Z" fill="#fff" /><path d="M94 116 Q100 119 106 116" stroke="#ff8a8a" strokeWidth="3" fill="none" strokeLinecap="round" /></>;
-    case "calm": return <>{brows(-1)}{closed(86)}{closed(114)}{blush}{nose}<path d="M93 111 Q100 115 107 111" stroke={INK} strokeWidth="2.8" fill="none" strokeLinecap="round" /></>;
-    case "wink": return <>{brows()}{eye(86)}{closed(114)}{blush}{nose}<path d="M90 109 Q100 118 110 109" stroke={INK} strokeWidth="3" fill="none" strokeLinecap="round" /></>;
-    case "surprised": return <>{brows(3)}<circle cx="86" cy="92" r="5.6" fill={INK} /><circle cx="114" cy="92" r="5.6" fill={INK} /><circle cx="88" cy="90" r="1.8" fill="#fff" /><circle cx="116" cy="90" r="1.8" fill="#fff" />{blush}{nose}<ellipse cx="100" cy="113" rx="4.5" ry="5.5" fill={INK} /></>;
-    case "cool": return <>{brows()}<path d="M79 93 H93 M107 93 H121" stroke={INK} strokeWidth="3.6" strokeLinecap="round" />{blush}{nose}<path d="M92 112 Q102 115 110 108" stroke={INK} strokeWidth="3" fill="none" strokeLinecap="round" /></>;
-    case "face-starry": return <>{brows(1)}{[86, 114].map((x) => <path key={x} d={`M${x} 84 l2.4 4.9 5.4.8 -3.9 3.8.9 5.4 -4.8 -2.6 -4.8 2.6.9 -5.4 -3.9 -3.8 5.4 -.8z`} fill="#f5b301" />)}{blush}{nose}<path d="M88 108 Q100 120 112 108" stroke={INK} strokeWidth="3" fill="none" strokeLinecap="round" /></>;
-    case "face-blush": return <>{brows()}{eyes}<ellipse cx="78" cy="108" rx="10" ry="5.5" fill="#ff6f8f" opacity=".5" /><ellipse cx="122" cy="108" rx="10" ry="5.5" fill="#ff6f8f" opacity=".5" />{nose}<path d="M94 111 Q100 115 106 111" stroke={INK} strokeWidth="2.8" fill="none" strokeLinecap="round" /></>;
-    default: return <>{brows()}{eyes}{blush}{nose}<path d="M90 108 Q100 118 110 108" stroke={INK} strokeWidth="3" fill="none" strokeLinecap="round" /></>;
   }
 }
 
@@ -215,49 +140,44 @@ function Extra({ id }: { id: string }) {
 const ON_CHEST = new Set(["acc-whistle", "acc-pipin", "acc-rosette"]);
 /** Head-and-shoulders thumbnail, or the whole avatar, for a piece. */
 export const bustFor = (part: string, id: string) => part !== "bg" && part !== "outfit" && !ON_CHEST.has(artId(id));
-/** Extras that sit behind the hair (they go on the ear or the chest). */
-const UNDER_HAIR = new Set(["acc-earrings", "acc-scarf", "acc-whistle", "acc-pipin", "acc-rosette"]);
+
+/** Outfits Docket draws itself (over the Avataaars crew-neck). */
+const OWN_OUTFITS = new Set(["av-outfit-astronaut", "av-outfit-labcoat", "av-outfit-smock", "av-outfit-jersey", "av-outfit-puffer", "av-outfit-mathtee"]);
+
+/** The Avataaars character as an image, cached by its options. */
+const cache = new Map<string, string>();
+function characterUri(a: AvatarConfig): string {
+  const key = JSON.stringify([a.skin, a.hairColor, a.hair, a.face, a.outfit, a.outfitColor, a.hat, a.acc]);
+  const hit = cache.get(key);
+  if (hit) return hit;
+  const opts = avataaarsOptions({ ...a, outfit: OWN_OUTFITS.has(a.outfit) ? "tee" : a.outfit });
+  const uri = createAvatar(avataaars, opts as Parameters<typeof createAvatar>[1]).toDataUri();
+  if (cache.size > 400) cache.delete(cache.keys().next().value!);
+  cache.set(key, uri);
+  return uri;
+}
 
 /** A whole avatar. `bust` frames head and shoulders (thumbnails); `round`
  * crops to a circle (profile pictures). */
 export function AvatarArt({ config, className, round = false, bust = false }: { config?: Partial<AvatarConfig> | null; className?: string; round?: boolean; bust?: boolean }) {
   const uid = useId().replace(/:/g, "");
-  const a = { ...DEFAULT_AVATAR, ...(config ?? {}) };
-  const hair = artId(a.hair);
-  const hat = a.hat ? artId(a.hat) : null;
-  const acc = a.acc ? artId(a.acc) : null;
-  const outfit = artId(a.outfit);
-  const skinShade = mix(a.skin, -0.14);
-  const skinDeep = mix(a.skin, -0.24);
-  // Long hair hides under a hat's brim; tall hair styles give way to hats.
-  const hairShown = hat && ["hair-mohawk", "bun"].includes(hair) ? "short" : hair;
+  const a = useMemo(() => ({ ...DEFAULT_AVATAR, ...(config ?? {}) }), [config]);
+  const href = useMemo(() => characterUri(a), [a]);
+  const hat = a.hat && !HAT_TOP[a.hat] ? artId(a.hat) : null;
+  const acc = a.acc && !ACC_GLASSES[a.acc] && !ACC_BEARD[a.acc] ? artId(a.acc) : null;
+  const outfit = OWN_OUTFITS.has(a.outfit) ? artId(a.outfit) : null;
+  const box = bust ? "36 0 208 208" : "0 0 280 280";
   return (
-    <svg viewBox={bust ? "22 6 156 156" : "0 0 200 200"} className={cn("block", className)} role="img" aria-label="Avatar">
-      <defs>
-        <clipPath id={`${uid}face`}><path d={FACE} /></clipPath>
-        {round && <clipPath id={`${uid}round`}><circle cx={bust ? 100 : 100} cy={bust ? 84 : 100} r={bust ? 78 : 100} /></clipPath>}
-      </defs>
+    <svg viewBox={box} className={cn("block", className)} role="img" aria-label="Avatar">
+      {round && <defs><clipPath id={`${uid}round`}><circle cx="140" cy={bust ? 104 : 140} r={bust ? 104 : 140} /></clipPath></defs>}
       <g clipPath={round ? `url(#${uid}round)` : undefined}>
-        <Background id={artId(a.bg)} uid={uid} />
-        <HairBack id={hairShown} c={a.hairColor} />
-        <OutfitBack id={outfit} color={a.outfitColor} />
-        {/* neck, with the chin's shadow */}
-        <path d="M86 112 V146 C92 152 108 152 114 146 V112 Z" fill={skinShade} />
-        <path d="M86 118 C92 130 108 130 114 118 V112 H86 Z" fill={skinDeep} opacity=".6" />
-        <Outfit id={outfit} color={a.outfitColor} skin={a.skin} />
-        {acc && UNDER_HAIR.has(acc) && <Extra id={acc} />}
-        {/* ears */}
-        {[61, 139].map((x) => <g key={x}><ellipse cx={x} cy="94" rx="8" ry="10.5" fill={a.skin} /><ellipse cx={x + (x < 100 ? 1.5 : -1.5)} cy="95" rx="3.6" ry="5.4" fill={skinShade} /></g>)}
-        {/* head, with the shadow hair and hat cast on it */}
-        <path d={FACE} fill={a.skin} />
-        <g clipPath={`url(#${uid}face)`}>
-          <path d="M62 86 C62 110 76 127 100 129 C80 124 70 108 68 90 Z" fill={skinShade} opacity=".55" />
-          <g transform="translate(2 5)" opacity=".5"><HairFront id={hairShown} c={skinDeep} flat />{hat && <Hat id={hat} c={skinDeep} flat />}</g>
+        <g transform="scale(1.4)"><Background id={artId(a.bg)} uid={uid} /></g>
+        <image href={href} x="0" y="0" width="280" height="280" />
+        <g transform={OVER}>
+          {outfit && <Outfit id={outfit} color={a.outfitColor} skin={a.skin} />}
+          {acc && <Extra id={acc} />}
+          {hat && <Hat id={hat} />}
         </g>
-        <Face id={artId(a.face)} skin={a.skin} />
-        <HairFront id={hairShown} c={a.hairColor} />
-        {acc && !UNDER_HAIR.has(acc) && <Extra id={acc} />}
-        {hat && <Hat id={hat} />}
       </g>
     </svg>
   );
