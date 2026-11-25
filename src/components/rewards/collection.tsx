@@ -34,6 +34,12 @@ const SLOTS: { slot: Slot; title: string; hint: string }[] = [
   { slot: "namestyle", title: "Name style", hint: "Your name's color" },
   { slot: "pet", title: "Companion", hint: "Lives on your Summary" },
 ];
+/** Slots grouped by where they show up. */
+const LOADOUT_GROUPS: { title: string; slots: Slot[] }[] = [
+  { title: "On your profile", slots: ["icon", "frame", "banner", "namestyle", "title", "flame"] },
+  { title: "When you finish work", slots: ["effect", "sound"] },
+  { title: "Around Docket", slots: ["glow", "pet"] },
+];
 const BOOK: { kind: ShopItem["kind"]; title: string }[] = [
   { kind: "icon", title: "Icons" },
   { kind: "frame", title: "Frames" },
@@ -144,29 +150,31 @@ export function Collection({ r, initials, name, goShop }: { r: R; initials: stri
 
       {/* Loadout */}
       <section className="reward-glass rounded-[26px] p-3 sm:p-4">
-        <h2 className="mb-3 px-1 text-[18px] font-bold tracking-[-0.02em] text-foreground">Loadout</h2>
-        <ul className="grid grid-cols-3 gap-2 sm:grid-cols-5">
-          {SLOTS.map(({ slot: s, title, hint }) => {
-            const worn = eq[s] ? itemById(eq[s]!) : null;
-            const count = SHOP.filter((i) => i.kind === SLOT_KIND[s] && owns(i)).length;
-            return (
-              <li key={s}>
-                <button type="button" onClick={() => setSlot(slot === s ? null : s)} aria-expanded={slot === s} className={cn("flex h-full w-full flex-col items-center gap-2 rounded-[18px] px-1.5 py-3 text-center transition-colors sm:px-3", slot === s ? "bg-accent-soft ring-1 ring-accent/40" : "bg-overlay-hover hover-surface-strong")}>
-                  <span className={cn("relative grid size-14 place-items-center overflow-hidden rounded-[16px] bg-surface", worn && rarityClass(worn))}>
-                    {worn ? (worn.kind === "title" ? <span className="px-1 text-[10px] font-bold leading-tight text-foreground">{worn.name}</span> : <ArtFit still scale="0.8" item={worn} size="md" initials={initials} icon={eq.icon} theme={theme} />) : <span className="text-[11px] font-semibold text-foreground-muted">Empty</span>}
-                  </span>
-                  <span>
-                    <span className="block text-[13px] font-semibold text-foreground">{title}</span>
-                    <span className="hidden text-[11px] text-foreground-muted sm:block">{count ? `${count} owned` : hint}</span>
-                    <span className="block text-[11px] text-foreground-muted sm:hidden">{count ? `${count} owned` : "None yet"}</span>
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-        {slot && (
-          <div className="mt-3 rounded-[18px] bg-overlay-hover p-3">
+        <h2 className="mb-3 px-1 text-[18px] font-semibold tracking-[-0.02em] text-foreground">What you wear</h2>
+        <div className="flex flex-col gap-4">
+          {LOADOUT_GROUPS.map((g) => (
+            <div key={g.title}>
+              <h3 className="mb-1 px-2 text-[13px] font-semibold text-foreground-muted">{g.title}</h3>
+              <ul className="flex flex-col">
+                {g.slots.map((s) => {
+                  const info = SLOTS.find((x) => x.slot === s)!;
+                  const worn = eq[s] ? itemById(eq[s]!) : null;
+                  const count = SHOP.filter((i) => i.kind === SLOT_KIND[s] && owns(i)).length;
+                  const open = slot === s;
+                  return (
+                    <li key={s}>
+                      <button type="button" onClick={() => setSlot(open ? null : s)} aria-expanded={open} className={cn("flex w-full items-center gap-3 rounded-[16px] px-2 py-2 text-left transition-colors", open ? "bg-accent-soft" : "hover:bg-overlay-hover")}>
+                        <span className={cn("relative grid size-11 shrink-0 place-items-center overflow-hidden rounded-[13px] bg-overlay-hover", worn && rarityClass(worn))}>
+                          {worn ? (worn.kind === "title" ? <span className="px-0.5 text-center text-[9px] font-bold leading-tight text-foreground">{worn.name}</span> : <ArtFit still scale="0.62" item={worn} size="md" initials={initials} icon={eq.icon} theme={theme} />) : null}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-[15px] font-semibold text-foreground">{info.title}</span>
+                          <span className="block truncate text-[13px] text-foreground-muted">{worn ? worn.name : count ? `None on · ${count} owned` : info.hint}</span>
+                        </span>
+                        <span className={cn("shrink-0 rounded-full px-3 py-1.5 text-[13px] font-semibold", open ? "text-accent" : "text-foreground-muted")}>{open ? "Done" : count ? "Change" : "Get one"}</span>
+                      </button>
+                      {open && (
+                        <div className="mx-1 mb-2 mt-1 rounded-[18px] bg-overlay-hover p-3">
             <div className="mb-2 flex items-center justify-between gap-3 px-1">
               <p className="text-[13px] font-semibold text-foreground">Choose your {SLOTS.find((x) => x.slot === slot)!.title.toLowerCase()}</p>
               {eq[slot] && <button onClick={() => void r.equip(slot, null)} className="rounded-full px-3 py-1 text-[12px] font-semibold text-foreground-muted hover-surface">Take off</button>}
@@ -189,7 +197,14 @@ export function Collection({ r, initials, name, goShop }: { r: R; initials: stri
               </ul>
             )}
           </div>
-        )}
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+        </div>
       </section>
 
       {/* Sets */}
