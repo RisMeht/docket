@@ -1,7 +1,7 @@
 "use client";
 
-import { useId, type ReactNode } from "react";
-import { Check, CheckCheck, Clock, Flame as FlameIcon, GraduationCap, ListChecks, Orbit, RotateCcw, Send, Sparkles, Star, Sunrise, Target, Zap } from "@/components/icons";
+import { useId, useLayoutEffect, useRef, type ReactNode } from "react";
+import { Check, CheckCheck, Clock, GraduationCap, ListChecks, Orbit, RotateCcw, Send, Sparkles, Star, Sunrise, Target, Zap } from "@/components/icons";
 import { cn } from "@/lib/utils";
 import { Fluent } from "@/components/rewards/fluent";
 
@@ -12,35 +12,36 @@ import { Fluent } from "@/components/rewards/fluent";
 // ------------------------------------------------------------- flame
 export type FlameState = "lit" | "risk" | "out";
 
+/** A CSS filter that turns the orange 3D fire into a flame skin's color
+ * (read from --fl-b, which a bought skin sets on the page or a parent). */
+function skinFilter(hex: string): string | undefined {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m) return undefined;
+  const n = parseInt(m[1], 16);
+  const r = (n >> 16) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2, d = max - min;
+  const sat = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+  let h = 0;
+  if (d) h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  h = (h * 60 + 360) % 360;
+  if (Math.abs(h - 25) < 8 && sat > 0.8) return undefined; // the default orange
+  return `hue-rotate(${Math.round(h - 25)}deg) saturate(${Math.max(0.12, Math.min(1.4, sat / 0.95)).toFixed(2)}) brightness(${Math.max(0.6, Math.min(1.3, 0.55 + l)).toFixed(2)})`;
+}
+
 export function Flame({ state = "lit", className }: { state?: FlameState; className?: string }) {
-  const id = useId().replace(/:/g, "");
-  // A bought skin sets --fl-* on <html> (xp-watcher); only a lit flame wears it.
-  const skin = state === "lit";
-  const c = state === "out" ? "#e2e8f0" : state === "risk" ? "#fde68a" : skin ? "var(--fl-c, #fef08a)" : "#fde68a";
-  const b = state === "out" ? "#94a3b8" : state === "risk" ? "#f97316" : "var(--fl-b, #f97316)";
-  const a = state === "out" ? "#cbd5e1" : state === "risk" ? "#fbbf24" : "var(--fl-a, #fde047)";
-  const end = state === "out" ? "#94a3b8" : state === "risk" ? "#dc2626" : "var(--fl-end, #dc2626)";
+  const ref = useRef<HTMLSpanElement>(null);
+  // Every render, read the skin color the page or a parent sets and tint the
+  // image directly (no state, so no extra render).
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const img = el?.querySelector("img");
+    if (!el || !img) return;
+    img.style.filter = state === "out" ? "grayscale(1) brightness(1.1)" : state === "lit" ? (skinFilter(getComputedStyle(el).getPropertyValue("--fl-b")) ?? "") : "";
+  });
   return (
-    <svg viewBox="0 0 32 40" className={cn("overflow-visible", state === "risk" && "flame-risk", className)} aria-hidden>
-      <defs>
-        <linearGradient id={`${id}o`} x1="0.5" y1="0" x2="0.5" y2="1">
-          <stop offset="0" style={{ stopColor: c }} />
-          <stop offset="0.5" style={{ stopColor: b }} />
-          <stop offset="1" style={{ stopColor: end }} />
-        </linearGradient>
-        <linearGradient id={`${id}i`} x1="0.5" y1="0" x2="0.5" y2="1">
-          <stop offset="0" stopColor="#fff7ed" />
-          <stop offset="1" style={{ stopColor: a }} />
-        </linearGradient>
-        <radialGradient id={`${id}g`} cx="0.5" cy="0.62" r="0.55">
-          <stop offset="0" style={{ stopColor: b }} stopOpacity={state === "out" ? 0 : 0.4} />
-          <stop offset="1" style={{ stopColor: b }} stopOpacity="0" />
-        </radialGradient>
-      </defs>
-      <ellipse cx="16" cy="26" rx="15" ry="15" fill={`url(#${id}g)`} />
-      <path d="M16.2 1.5c1.2 6.6 9.3 10.2 9.3 19.6a9.5 9.5 0 0 1-19 0c0-4.7 2.4-7.4 4.3-9.6.6 3.3 2.2 4.8 3.6 5-.7-5.7.4-11.6 1.8-15z" fill={`url(#${id}o)`} />
-      <path d="M16 17.2c.8 3.6 5.2 5.6 5.2 10.4a5.2 5.2 0 0 1-10.4 0c0-2.6 1.3-4.2 2.4-5.5.4 1.7 1.2 2.5 2 2.7-.3-2.9 0-5.1.8-7.6z" fill={`url(#${id}i)`} />
-    </svg>
+    <span ref={ref} aria-hidden className={cn("inline-grid shrink-0 place-items-center", state === "risk" && "flame-risk", state === "out" && "opacity-60", className)}>
+      <Fluent name="fire" className="size-full" />
+    </span>
   );
 }
 
@@ -86,8 +87,16 @@ const GLYPH: Record<string, typeof Star> = {
   "done-250": Sparkles,
   "done-500": Orbit,
 };
+/** Each award's 3D object (Fluent Emoji). */
+const BADGE_ART: Record<string, string> = {
+  first: "party-popper", "first-task": "check-mark-button", "first-turnin": "outbox-tray", "early-10": "alarm-clock", "perfect-5": "star", "perfect-20": "glowing-star",
+  "clean-week": "sparkles", comeback: "rocket", "focus-10h": "headphone", "tasks-25": "clipboard", "turnin-10": "inbox-tray", "level-5": "sports-medal", "level-10": "trophy", "level-20": "crown",
+  "done-10": "running-shoe", "done-50": "high-voltage", "done-100": "bullseye", "done-250": "gem-stone", "done-500": "glowing-star",
+};
 function glyphOf(id: string, px: number) {
-  const Icon = GLYPH[id] ?? (id.startsWith("streak") ? FlameIcon : id.startsWith("done") ? Target : Star);
+  const art = BADGE_ART[id] ?? (id.startsWith("streak") ? "fire" : id.startsWith("done") ? "bullseye" : null);
+  if (art) return <Fluent name={art} style={{ width: px * 1.25, height: px * 1.25 }} />;
+  const Icon = GLYPH[id] ?? Star;
   return <Icon weight="bold" style={{ width: px, height: px }} />;
 }
 
@@ -125,7 +134,7 @@ export function Medal({ id, tier, earned, progress = 0, size = 64, children, cla
           <circle cx="32" cy="32" r="29" fill="none" stroke="var(--accent)" strokeWidth="2.5" strokeLinecap="round" strokeDasharray={circ} strokeDashoffset={circ * (1 - Math.min(1, progress))} transform="rotate(-90 32 32)" opacity="0.9" />
         )}
       </svg>
-      <span className={cn("absolute", earned ? "text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.25)]" : "text-foreground-subtle")}>
+      <span className={cn("absolute grid place-items-center", earned ? "text-white drop-shadow-[0_2px_2px_rgba(0,0,0,0.25)]" : "text-foreground-subtle opacity-55 grayscale")}>
         {children ?? glyphOf(id, size * 0.4)}
       </span>
     </span>
