@@ -11,6 +11,7 @@ import { displayName } from "@/lib/rewards/league-rules";
 import { guideTierFromJson, tierRank } from "@/lib/guide";
 import { earnedPiece, sanitizeAvatar, subjectCountsSince, unownedParts, type AvatarConfig, type EarnCtx } from "@/lib/rewards/avatar";
 import { chestPrize, chestState, chestTier } from "@/lib/rewards/daily";
+import { RETIRED_AVATAR } from "@/lib/rewards/avatar-map";
 
 /* One small table, created on demand (additive, IF NOT EXISTS; approved by
    Rishaan on Oct 13 like the calendar events table). Dates and lists are
@@ -493,6 +494,31 @@ export async function applyAction(userId: string, timezone: string, action: Acti
   const badges = (action.badges ?? []).filter((id) => earnedIds.has(id));
   await save(userId, { awarded: [...new Set([...stored.awarded, ...badges])], celebratedLevel: Math.min(action.level ?? 0, p.level) });
   return { ok: true, state: (await readState(userId))! };
+}
+
+/** Avatar pieces the current art can't draw (see RETIRED_AVATAR): their
+ * owners get the gems back, once. Writes only if the row is unchanged since
+ * it was read, so two tabs can't both refund. */
+export async function refundRetired(userId: string, stored: StoredState): Promise<StoredState> {
+  const done = new Set(stored.prefs.refunded ?? []);
+  const due = [...new Set(stored.unlocked)].filter((id) => RETIRED_AVATAR[id] !== undefined && !done.has(id));
+  if (!due.length) return stored;
+  const gems = due.reduce((n, id) => n + RETIRED_AVATAR[id], 0);
+  const raw = await prisma.$queryRawUnsafe<{ equipped: string }[]>(`SELECT "equipped" FROM "RewardState" WHERE "userId" = ${ph(1)}`, userId);
+  const before = raw[0]?.equipped;
+  if (before === undefined) return stored;
+  const prefs = { ...stored.prefs, refunded: [...done, ...due] };
+  const changed = await prisma.$executeRawUnsafe(
+    `UPDATE "RewardState" SET "spent" = "spent" - ${ph(1)}, "equipped" = ${ph(2)}, "updatedAt" = ${ph(3)} WHERE "userId" = ${ph(4)} AND "equipped" = ${ph(5)}`,
+    gems,
+    JSON.stringify({ ...stored.equipped, prefs }),
+    new Date().toISOString(),
+    userId,
+    before
+  );
+  if (!changed) return stored;
+  await prisma.adminNotification.create({ data: { userId, batchId: `refund-avatar:${userId}`, title: `${gems} gems back`, body: "Avatars have new art, and some pieces you owned (like outfits) aren't in it. You got back what they cost." } }).catch(() => {});
+  return (await readState(userId)) ?? stored;
 }
 
 /** The "Weekly freeze" upgrade: one free streak freeze each Monday. */

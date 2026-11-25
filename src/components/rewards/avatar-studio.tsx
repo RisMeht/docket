@@ -10,15 +10,14 @@ import { rarityClass, rarityName } from "@/components/rewards/item-art";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { Switch } from "@/components/ui/switch";
 import { AVATAR_ITEMS, priceFor, type ShopItem } from "@/lib/rewards/catalog";
-import { SHAPES } from "@/lib/rewards/avatar-map";
-import { BROWS, EYES, MOUTHS, DEFAULT_AVATAR, FREE, FREE_LABEL, HAIR_COLORS, OUTFIT_COLORS, PART_LABEL, SKINS, SUBJECTS, type AvatarConfig, type AvatarPart } from "@/lib/rewards/avatar";
+import { BROWS, EYES, MOUTHS, DEFAULT_AVATAR, FREE, FREE_LABEL, HAIR_COLORS, PART_LABEL, SKINS, SUBJECTS, type AvatarConfig, type AvatarPart } from "@/lib/rewards/avatar";
 import { playFx } from "@/lib/rewards/fx";
 import { useMe } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
 import type { useRewards } from "@/lib/use-rewards";
 
 type R = ReturnType<typeof useRewards>;
-const PARTS: AvatarPart[] = ["hair", "face", "outfit", "hat", "acc", "bg"];
+const PARTS: AvatarPart[] = ["hair", "face", "hat", "acc", "bg"];
 const NONE = "__none";
 
 /** One choice in a part's grid: a free piece, a shop piece, or "none". */
@@ -44,7 +43,7 @@ export function AvatarStudio({ r, name }: { r: R; name: string }) {
   const [draft, setDraft] = useState<AvatarConfig>(saved);
   const [part, setPart] = useState<AvatarPart>("hair");
   // Inside Face: the whole expression, or just the eyes, brows or mouth.
-  const [tune, setTune] = useState<"face" | "shape" | "eyes" | "brows" | "mouth">("face");
+  const [tune, setTune] = useState<"face" | "eyes" | "brows" | "mouth">("face");
   const [busy, setBusy] = useState(false);
   const [pop, setPop] = useState(0);
 
@@ -77,14 +76,14 @@ export function AvatarStudio({ r, name }: { r: R; name: string }) {
     const pick = <T,>(xs: T[]) => xs[Math.floor(Math.random() * xs.length)];
     const mine = (p: AvatarPart) => choicesFor(p).filter((c) => c.id === NONE || !c.item || r.owns(c.id)).map((c) => c.id);
     setDraft({
-      skin: pick([...SKINS]), hairColor: pick([...HAIR_COLORS]), outfitColor: pick([...OUTFIT_COLORS]),
-      hair: pick(mine("hair")), face: pick(mine("face")), outfit: pick(mine("outfit")), bg: pick(mine("bg")),
+      skin: pick([...SKINS]), hairColor: pick([...HAIR_COLORS]), 
+      hair: pick(mine("hair")), face: pick(mine("face")), outfit: DEFAULT_AVATAR.outfit, outfitColor: DEFAULT_AVATAR.outfitColor, bg: pick(mine("bg")),
       hat: ((h) => (h === NONE ? null : h))(pick(mine("hat"))), acc: ((a) => (a === NONE ? null : a))(pick(mine("acc"))),
     });
     setPop((n) => n + 1);
   }
 
-  const colors = part === "face" ? { key: "skin" as const, label: "Skin", list: SKINS } : part === "hair" ? { key: "hairColor" as const, label: "Hair color", list: HAIR_COLORS } : part === "outfit" ? { key: "outfitColor" as const, label: "Outfit color", list: OUTFIT_COLORS } : null;
+  const colors = part === "face" ? { key: "skin" as const, label: "Skin", list: SKINS } : part === "hair" ? { key: "hairColor" as const, label: "Hair color", list: HAIR_COLORS } : null;
 
   return (
     <div className="grid gap-4 @min-[58rem]/rw:grid-cols-[minmax(0,320px)_minmax(0,1fr)] @min-[58rem]/rw:items-start">
@@ -156,22 +155,22 @@ export function AvatarStudio({ r, name }: { r: R; name: string }) {
 
         {part === "face" && (
           <div className="-mx-1 overflow-x-auto px-1 [scrollbar-width:none]">
-            <SlidingSegment value={tune} onChange={setTune} size="sm" options={[{ value: "face", label: "Expression" }, { value: "shape", label: "Shape" }, { value: "eyes", label: "Eyes" }, { value: "brows", label: "Brows" }, { value: "mouth", label: "Mouth" }]} label="Face" itemClassName="whitespace-nowrap px-3 py-1 text-[13px]" />
+            <SlidingSegment value={tune} onChange={setTune} size="sm" options={[{ value: "face", label: "Expression" }, { value: "eyes", label: "Eyes" }, { value: "brows", label: "Brows" }, { value: "mouth", label: "Mouth" }]} label="Face" itemClassName="whitespace-nowrap px-3 py-1 text-[13px]" />
           </div>
         )}
 
         {part === "face" && tune !== "face" ? (
-          <ul className="grid grid-cols-[repeat(auto-fill,minmax(96px,1fr))] gap-2.5">
-            {Object.entries(tune === "shape" ? SHAPES : tune === "eyes" ? EYES : tune === "brows" ? BROWS : MOUTHS).map(([id, label]) => {
-              const on = tune === "shape" ? (draft.shape ?? "round") === id : draft[tune] === id;
+          <ul className="grid grid-cols-[repeat(auto-fill,minmax(84px,1fr))] gap-2">
+            {Object.entries(tune === "eyes" ? EYES : tune === "brows" ? BROWS : MOUTHS).map(([id, label]) => {
+              const on = draft[tune] === id;
               return (
                 <li key={id}>
-                  <button type="button" aria-pressed={on} data-on={on ? "" : undefined} onClick={() => { setDraft((d) => ({ ...d, [tune]: tune === "shape" ? (id === "round" ? null : id) : on ? null : id })); setPop((n) => n + 1); }} className="shop-card rarity-common flex w-full flex-col text-left">
+                  <button type="button" aria-pressed={on} data-on={on ? "" : undefined} onClick={() => { setDraft((d) => ({ ...d, [tune]: on ? null : id })); setPop((n) => n + 1); }} className="shop-card rarity-common flex w-full flex-col text-left">
                     <span className="shop-card-stage relative block aspect-square overflow-hidden p-0">
                       <AvatarArt config={{ ...draft, [tune]: id }} bust className="size-full" />
                       {on && <span className="absolute right-1.5 top-1.5 grid size-6 place-items-center rounded-full bg-accent text-white shadow"><Check className="size-3.5" weight="bold" /></span>}
                     </span>
-                    <span className="truncate px-2.5 pb-2 pt-1.5 text-[13px] font-semibold text-foreground">{label}</span>
+                    <span className="sr-only">{`${tune} ${label}`}</span>
                   </button>
                 </li>
               );
@@ -227,6 +226,7 @@ export function AvatarStudio({ r, name }: { r: R; name: string }) {
         <p className="flex items-center gap-1.5 px-1 text-[12px] text-foreground-muted">
           <Sparkles className="size-3.5" /> Locked pieces come from finishing work: class collections and awards. Pieces in today&apos;s daily shop are on sale.
         </p>
+        <p className="px-1 text-[11px] text-foreground-subtle">Avatar art: Adventurer by Lisa Wischofsky (CC BY 4.0), via DiceBear. Item art: Microsoft Fluent Emoji (MIT).</p>
       </section>
     </div>
   );

@@ -2,31 +2,28 @@
 
 import { useId, useMemo } from "react";
 import { createAvatar } from "@dicebear/core";
-import * as avataaars from "@dicebear/avataaars";
+import * as adventurer from "@dicebear/adventurer";
 import { artId, DEFAULT_AVATAR, type AvatarConfig } from "@/lib/rewards/avatar";
-import { ACC_BEARD, ACC_GLASSES, BASE_HEAD, HAT_TOP, avataaarsOptions, headPath } from "@/lib/rewards/avatar-map";
+import { ACC_EARRINGS, ACC_FEATURE, ACC_GLASSES, ACC_PIN, adventurerOptions } from "@/lib/rewards/avatar-map";
 import { cn } from "@/lib/utils";
 
 /*
- * The Docket avatar. The character itself (face, hair, glasses, facial hair,
- * clothes, winter hats) is Avataaars by Pablo Stanley, via DiceBear, free for
- * personal and commercial use. Docket adds its own layers on a 200 x 200
- * grid: the background behind, and crowns, halos, chest pins, scarves and
- * special outfits on top, placed onto the Avataaars head with one transform
- * (measured: its head centre is x 140, top y 36, eyes y 112 in its 280 box,
- * 1.47 times Docket's grid, where the eyes sit at y 92).
+ * The Docket avatar. The head (hair, eyes, eyebrows, mouth, glasses,
+ * earrings, freckles, blush, moustache) is Adventurer by Lisa Wischofsky,
+ * CC BY 4.0, via DiceBear. Docket adds its own layers in Adventurer's 762 x
+ * 762 box: the background behind, hats and a few extras on top (drawn on
+ * Docket's old 200 grid and placed with one transform, OVER), and a 3D pin
+ * in the corner. Adventurer's head spans about x 149-638, y 169-605, and
+ * faces slightly left (eyes around x 157-478, y 341-474).
  */
 
-const OVER = "translate(-7 -23.2) scale(1.47)";
+/* The head is drawn at 700 (not 762) and moved so the face sits in the
+   middle: Adventurer's head (x 149-638, y 169-605 in its box) is off-centre.
+   OVER maps Docket's 200 grid onto that placed head. */
+const HEAD = { x: 19.5, y: 44, size: 700 };
+const OVER = "translate(-118.4 -5.6) scale(4.779 4.227)";
 
-const mix = (hex: string, amt: number) => {
-  const n = parseInt(hex.replace("#", ""), 16);
-  const ch = (v: number) => Math.max(0, Math.min(255, Math.round(amt >= 0 ? v + (255 - v) * amt : v * (1 + amt))));
-  const r = ch(n >> 16), g = ch((n >> 8) & 255), b = ch(n & 255);
-  return `#${((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1)}`;
-};
 
-const BODY = "M32 200 C32 170 54 150 86 143 L114 143 C146 150 168 170 168 200 Z";
 
 /* ---------------------------------------------------------- background */
 
@@ -65,34 +62,6 @@ function Background({ id, uid }: { id: string; uid: string }) {
   }
 }
 
-/* -------------------------------------------------------------- outfit */
-
-function Outfit({ id, color, skin }: { id: string; color: string; skin: string }) {
-  const dk = mix(color, -0.16);
-  const lt = mix(color, 0.16);
-  const base = (fill: string) => <><path d={BODY} fill={fill} /><path d="M32 200 C32 182 38 170 48 161 C44 174 44 188 46 200 Z" fill="#000" opacity=".08" /></>;
-  const crew = <path d="M86 143 C90 152 110 152 114 143" fill="none" stroke={dk} strokeWidth="5" strokeLinecap="round" />;
-  switch (id) {
-    case "tee": return <>{base(color)}{crew}<path d="M52 172 C54 180 54 190 52 200" stroke={dk} strokeWidth="2" fill="none" opacity=".6" /><path d="M148 172 C146 180 146 190 148 200" stroke={dk} strokeWidth="2" fill="none" opacity=".6" /></>;
-    case "hoodie": return <>{base(color)}<path d="M80 143 C86 156 114 156 120 143" fill={dk} /><path d="M94 152 L92 176 M106 152 L108 176" stroke="#fff" strokeWidth="3" strokeLinecap="round" /><circle cx="92" cy="178" r="2.5" fill="#fff" /><circle cx="108" cy="178" r="2.5" fill="#fff" /><path d="M70 186 H130 L126 200 H74 Z" fill={dk} /></>;
-    case "outfit-sweater": return <>{base(color)}{[164, 178, 192].map((y) => <path key={y} d={`M40 ${y} H160`} stroke={lt} strokeWidth="4" strokeDasharray="6 5" />)}<path d="M84 143 C88 154 112 154 116 143" fill="none" stroke={dk} strokeWidth="7" strokeLinecap="round" /></>;
-    case "outfit-overalls": return <>{base(color)}{crew}<path d="M66 200 V170 C82 176 118 176 134 170 V200 Z" fill="#3e6fb4" /><path d="M72 172 L66 148 M128 172 L134 148" stroke="#3e6fb4" strokeWidth="8" strokeLinecap="round" /><circle cx="73" cy="174" r="3" fill="#f1cf7a" /><circle cx="127" cy="174" r="3" fill="#f1cf7a" /><rect x="88" y="180" width="24" height="14" rx="3" fill="#2f5c99" /></>;
-    case "outfit-denim": return <>{base("#3e6fb4")}<path d="M84 143 L100 176 L116 143 Z" fill={color} /><path d="M84 143 L74 166 L92 162 Z M116 143 L126 166 L108 162 Z" fill="#2f5c99" /><path d="M100 176 V200" stroke="#2f5c99" strokeWidth="2" />{[184, 194].map((y) => <circle key={y} cx="104" cy={y} r="2" fill="#f1cf7a" />)}<path d="M58 176 H80 M120 176 H142" stroke="#6b95d1" strokeWidth="2" strokeDasharray="3 3" /></>;
-    case "outfit-varsity": return <>{base(color)}<path d="M32 200 C32 178 40 162 58 154 L66 200 Z M168 200 C168 178 160 162 142 154 L134 200 Z" fill="#f4f1ea" /><path d="M86 143 L100 160 L114 143" fill="none" stroke="#f4f1ea" strokeWidth="5" strokeLinejoin="round" /><text x="100" y="192" textAnchor="middle" fontSize="24" fontWeight="900" fill="#f4f1ea" fontFamily="Georgia, serif">D</text></>;
-    case "outfit-suit": return <>{base("#252d3b")}<path d="M86 143 L100 200 L114 143 Z" fill="#f8fafc" /><path d="M96 152 L104 152 L106 182 L100 190 L94 182 Z" fill={color} /><path d="M86 143 L76 170 L92 168 L100 200 M114 143 L124 170 L108 168 L100 200" fill="#1c2230" stroke="#1c2230" strokeWidth="1" /></>;
-    case "outfit-astronaut": return <>{base("#eef2f7")}<path d="M74 146 C84 156 116 156 126 146" fill="none" stroke="#b7c2d1" strokeWidth="8" strokeLinecap="round" /><rect x="76" y="166" width="48" height="28" rx="6" fill="#cfd8e4" /><circle cx="88" cy="180" r="5" fill="#ef4444" /><circle cx="100" cy="180" r="5" fill="#3b82f6" /><circle cx="112" cy="180" r="5" fill="#22c55e" /><path d="M40 176 L56 172 M160 176 L144 172" stroke="#b7c2d1" strokeWidth="3" /></>;
-    case "outfit-labcoat": return <>{base("#f5f7fb")}<path d="M88 143 L100 172 L112 143 Z" fill={color} /><path d="M86 143 L78 170 L100 200 M114 143 L122 170 L100 200" fill="none" stroke="#d5dce8" strokeWidth="3" /><rect x="120" y="172" width="22" height="16" rx="3" fill="#e2e8f0" /><path d="M126 164 V178 M133 162 V178" stroke="#3b82f6" strokeWidth="3" strokeLinecap="round" /><path d="M133 162 V166" stroke="#ef4444" strokeWidth="3" strokeLinecap="round" /></>;
-    case "outfit-smock": return <>{base(color)}{crew}<path d="M62 200 V164 C80 156 120 156 138 164 V200 Z" fill="#f8f6f1" />{[[82, 176, "#ef4444"], [108, 170, "#3b82f6"], [96, 190, "#f59e0b"], [122, 188, "#22c55e"]].map(([x, y, c], i) => <ellipse key={i} cx={x as number} cy={y as number} rx="5" ry="4" fill={c as string} />)}</>;
-    case "outfit-jersey": return <>{base(color)}<path d="M32 200 C32 178 40 162 58 154 L62 200 Z M168 200 C168 178 160 162 142 154 L138 200 Z" fill={dk} /><path d="M84 143 L100 158 L116 143" fill="none" stroke="#fff" strokeWidth="4" strokeLinejoin="round" /><text x="100" y="194" textAnchor="middle" fontSize="28" fontWeight="900" fill="#fff" fontFamily="system-ui">24</text></>;
-    case "outfit-cardigan": return <>{base("#f6f3ec")}{crew}<path d="M32 200 C32 170 54 150 84 143 L96 200 Z M168 200 C168 170 146 150 116 143 L104 200 Z" fill={color} />{[164, 178, 192].map((y) => <circle key={y} cx="92" cy={y} r="2.6" fill={dk} />)}</>;
-    case "outfit-mathtee": return <>{base(color)}{crew}<text x="100" y="190" textAnchor="middle" fontSize="34" fontWeight="700" fill="#fff" fontFamily="Georgia, serif">π</text></>;
-    case "outfit-xmas": return <>{base("#c8242f")}{[168, 186].map((y) => <path key={y} d={`M38 ${y} l8 -6 l8 6 l8 -6 l8 6 l8 -6 l8 6 l8 -6 l8 6 l8 -6 l8 6 l8 -6 l8 6 l8 -6 l8 6 l8 -6`} stroke="#fff" strokeWidth="3" fill="none" strokeLinejoin="round" />)}<path d="M84 143 C88 154 112 154 116 143" fill="none" stroke="#17703d" strokeWidth="7" strokeLinecap="round" /></>;
-    case "outfit-puffer": return <>{base(color)}{[156, 172, 188].map((y) => <path key={y} d={`M36 ${y} C70 ${y + 5} 130 ${y + 5} 164 ${y}`} stroke={dk} strokeWidth="3" fill="none" />)}<path d="M80 136 C84 148 116 148 120 136 L122 146 C112 156 88 156 78 146 Z" fill={dk} /><path d="M100 150 V200" stroke={lt} strokeWidth="3" /></>;
-    case "outfit-band": return <>{base("#1f2229")}<path d="M86 143 C90 152 110 152 114 143" fill="none" stroke="#3a3f4b" strokeWidth="5" strokeLinecap="round" /><path d="M78 164 L100 158 L122 164 L118 190 L100 196 L82 190 Z" fill={color} /><path d="M92 172 L100 182 L108 172" stroke="#1f2229" strokeWidth="4" fill="none" strokeLinejoin="round" /></>;
-    default: void skin; return base(color);
-  }
-}
-
 /* ---------------------------------------------------------------- hats */
 
 function Hat({ id, flat, c }: { id: string; flat?: boolean; c?: string }) {
@@ -119,67 +88,61 @@ function Hat({ id, flat, c }: { id: string; flat?: boolean; c?: string }) {
 
 function Extra({ id }: { id: string }) {
   switch (id) {
-    case "acc-roundglasses": return <g fill="none" stroke="#2a2f3a" strokeWidth="3"><circle cx="86" cy="93" r="11" fill="#ffffff" fillOpacity=".18" /><circle cx="114" cy="93" r="11" fill="#ffffff" fillOpacity=".18" /><path d="M97 92 Q100 89 103 92 M75 91 L62 87 M125 91 L138 87" /></g>;
-    case "acc-sunglasses": return <><path d="M73 86 H97 V96 C97 102 92 105 86 105 C79 105 73 101 73 95 Z M103 86 H127 V95 C127 101 121 105 114 105 C108 105 103 102 103 96 Z" fill="#14161c" /><path d="M97 89 H103 M73 88 L62 85 M127 88 L138 85" stroke="#14161c" strokeWidth="3" /><path d="M78 90 L84 90 M108 90 L114 90" stroke="#fff" strokeOpacity=".55" strokeWidth="2.5" strokeLinecap="round" /></>;
     case "acc-star": return <path d="M130 50 l3.6 7.3 8 1.2 -5.8 5.6 1.4 8 -7.2 -3.8 -7.2 3.8 1.4 -8 -5.8 -5.6 8 -1.2z" fill="#fde047" stroke="#eab308" strokeWidth="1.5" strokeLinejoin="round" />;
-    case "acc-scarf": return <><path d="M72 138 C84 150 116 150 128 138 L132 152 C116 164 84 164 68 152 Z" fill="#f59e0b" /><path d="M110 154 L118 186 L104 186 L100 158 Z" fill="#d97706" />{[160, 170, 180].map((y) => <path key={y} d={`M${103 + (y - 160) * 0.2} ${y} H${115 + (y - 160) * 0.12}`} stroke="#fbbf24" strokeWidth="2" />)}</>;
     case "acc-goggles": return <><path d="M58 64 H142" stroke="#334155" strokeWidth="6" /><rect x="70" y="54" width="26" height="18" rx="8" fill="#99f6e4" stroke="#334155" strokeWidth="3" /><rect x="104" y="54" width="26" height="18" rx="8" fill="#99f6e4" stroke="#334155" strokeWidth="3" /><path d="M76 59 H82 M110 59 H116" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" /></>;
     case "acc-pencil": return <g transform="rotate(-38 142 70)"><rect x="137" y="44" width="10" height="44" rx="2" fill="#fbbf24" /><path d="M137 88 L142 98 L147 88 Z" fill="#fde7c7" /><path d="M140.5 95 L142 98 L143.5 95 Z" fill="#2b2233" /><rect x="137" y="40" width="10" height="6" fill="#f472b6" /><rect x="137" y="46" width="10" height="3" fill="#cbd5e1" /></g>;
-    case "acc-paint": return <><path d="M114 112 C120 106 132 108 132 114 C132 120 120 120 116 118 Z" fill="#3b82f6" opacity=".85" /><circle cx="72" cy="118" r="3" fill="#ef4444" /><circle cx="78" cy="122" r="2" fill="#f59e0b" /></>;
-    case "acc-whistle": return <><path d="M82 143 C88 166 112 166 118 143" fill="none" stroke="#ef4444" strokeWidth="2.5" /><rect x="96" y="164" width="18" height="10" rx="5" fill="#cbd5e1" /><circle cx="106" cy="169" r="2.5" fill="#94a3b8" /></>;
-    case "acc-pipin": return <><circle cx="132" cy="172" r="11" fill="#6366f1" stroke="#fff" strokeWidth="2.5" /><text x="132" y="177" textAnchor="middle" fontSize="14" fontWeight="700" fill="#fff" fontFamily="Georgia, serif">π</text></>;
-    case "acc-earrings": return <><circle cx="60" cy="108" r="4" fill="#fbbf24" stroke="#d97706" strokeWidth="1.2" /><circle cx="140" cy="108" r="4" fill="#fbbf24" stroke="#d97706" strokeWidth="1.2" /></>;
-    case "acc-bandaid": return <g transform="rotate(-24 124 106)"><rect x="112" y="101" width="24" height="10" rx="5" fill="#f6c9a0" /><rect x="120" y="101" width="8" height="10" fill="#eab48a" />{[[121.5, 104], [126.5, 104], [121.5, 108], [126.5, 108]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r=".9" fill="#c98f62" />)}</g>;
-    case "acc-freckles": return <>{[[74, 102], [80, 106], [76, 110], [120, 102], [126, 106], [124, 110]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="1.7" fill="#b9733f" opacity=".75" />)}</>;
-    case "acc-bubble": return <><circle cx="100" cy="116" r="14" fill="#f9a8d4" /><circle cx="95" cy="111" r="4" fill="#fff" opacity=".6" /><path d="M86 116 Q100 112 114 116" stroke="#ec4899" strokeWidth="1.5" fill="none" opacity=".6" /></>;
-    case "acc-rosette": return <><path d="M122 176 L116 198 L125 192 L130 200 L132 178 Z M138 176 L144 198 L135 192 L130 200 L128 178 Z" fill="#2563eb" />{Array.from({ length: 12 }, (_, k) => <circle key={k} cx={130 + Math.cos((k * Math.PI) / 6) * 10} cy={170 + Math.sin((k * Math.PI) / 6) * 10} r="5" fill="#fbbf24" />)}<circle cx="130" cy="170" r="9" fill="#f59e0b" /><text x="130" y="174" textAnchor="middle" fontSize="11" fontWeight="900" fill="#fff" fontFamily="system-ui">1</text></>;
+    case "acc-paint": return <><path d="M66 112 C72 106 84 108 84 114 C84 120 72 120 68 118 Z" fill="#3b82f6" opacity=".85" /><circle cx="92" cy="122" r="3" fill="#ef4444" /></>;
+    case "acc-bandaid": return <g transform="rotate(-24 72 106)"><rect x="60" y="101" width="24" height="10" rx="5" fill="#f6c9a0" /><rect x="68" y="101" width="8" height="10" fill="#eab48a" /></g>;
     default: return null;
   }
 }
-/** Pieces worn on the chest: their thumbnails show the whole body. */
-const ON_CHEST = new Set(["acc-whistle", "acc-pipin", "acc-rosette"]);
-/** Head-and-shoulders thumbnail, or the whole avatar, for a piece. */
-export const bustFor = (part: string, id: string) => part !== "bg" && part !== "outfit" && !ON_CHEST.has(artId(id));
+/** Every piece is framed the same way now (Adventurer is a head). Kept so
+ * callers don't change. */
+export const bustFor = (...piece: [part: string, id: string]) => piece.length > 0;
 
-/** Outfits Docket draws itself (over the Avataaars crew-neck). */
-const OWN_OUTFITS = new Set(["av-outfit-astronaut", "av-outfit-labcoat", "av-outfit-smock", "av-outfit-jersey", "av-outfit-puffer", "av-outfit-mathtee"]);
-
-/** The Avataaars character as an image, cached by its options. */
+/** The Adventurer head as an image, cached by its options. */
 const cache = new Map<string, string>();
-function characterUri(a: AvatarConfig): string {
-  const key = JSON.stringify([a.skin, a.hairColor, a.hair, a.face, a.outfit, a.outfitColor, a.hat, a.acc, a.eyes, a.brows, a.mouth, a.shape]);
+function headUri(a: AvatarConfig): string {
+  const key = JSON.stringify([a.skin, a.hairColor, a.hair, a.face, a.acc, a.eyes, a.brows, a.mouth]);
   const hit = cache.get(key);
   if (hit) return hit;
-  const opts = avataaarsOptions({ ...a, outfit: OWN_OUTFITS.has(a.outfit) ? "tee" : a.outfit });
-  let svg = createAvatar(avataaars, opts as Parameters<typeof createAvatar>[1]).toString();
-  if (a.shape && a.shape !== "round") svg = svg.replace(`d="${BASE_HEAD}"`, `d="${headPath(a.shape)}"`);
-  const uri = `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+  const uri = createAvatar(adventurer, adventurerOptions(a) as Parameters<typeof createAvatar>[1]).toDataUri();
   if (cache.size > 400) cache.delete(cache.keys().next().value!);
   cache.set(key, uri);
   return uri;
 }
 
-/** A whole avatar. `bust` frames head and shoulders (thumbnails); `round`
+/** A whole avatar. `bust` frames it a little tighter (thumbnails); `round`
  * crops to a circle (profile pictures). */
 export function AvatarArt({ config, className, round = false, bust = false }: { config?: Partial<AvatarConfig> | null; className?: string; round?: boolean; bust?: boolean }) {
   const uid = useId().replace(/:/g, "");
   const a = useMemo(() => ({ ...DEFAULT_AVATAR, ...(config ?? {}) }), [config]);
-  const href = useMemo(() => characterUri(a), [a]);
-  const hat = a.hat && !HAT_TOP[a.hat] ? artId(a.hat) : null;
-  const acc = a.acc && !ACC_GLASSES[a.acc] && !ACC_BEARD[a.acc] ? artId(a.acc) : null;
-  const outfit = OWN_OUTFITS.has(a.outfit) ? artId(a.outfit) : null;
-  const box = bust ? "36 0 208 208" : "0 0 280 280";
+  const href = useMemo(() => headUri(a), [a]);
+  const hat = a.hat ? artId(a.hat) : null;
+  const native = !!a.acc && (!!ACC_GLASSES[a.acc] || !!ACC_FEATURE[a.acc] || !!ACC_EARRINGS[a.acc]);
+  const pin = a.acc ? ACC_PIN[a.acc] : undefined;
+  const acc = a.acc && !native && !pin ? artId(a.acc) : null;
+  const box = bust ? "50 20 662 662" : "0 0 762 762";
   return (
     <svg viewBox={box} className={cn("block", className)} role="img" aria-label="Avatar">
-      {round && <defs><clipPath id={`${uid}round`}><circle cx="140" cy={bust ? 104 : 140} r={bust ? 104 : 140} /></clipPath></defs>}
+      <defs>
+        {round && <clipPath id={`${uid}round`}><circle cx="381" cy={bust ? 351 : 381} r={bust ? 331 : 381} /></clipPath>}
+        {/* Adventurer draws a thick black outline; Docket's pieces get the same one. */}
+        <filter id={`${uid}ink`} x="-10%" y="-10%" width="120%" height="120%">
+          <feMorphology in="SourceAlpha" operator="dilate" radius="1.3" result="grow" />
+          <feFlood floodColor="#000" />
+          <feComposite in2="grow" operator="in" result="line" />
+          <feMerge><feMergeNode in="line" /><feMergeNode in="SourceGraphic" /></feMerge>
+        </filter>
+      </defs>
       <g clipPath={round ? `url(#${uid}round)` : undefined}>
-        <g transform="scale(1.4)"><Background id={artId(a.bg)} uid={uid} /></g>
-        <image href={href} x="0" y="0" width="280" height="280" />
-        <g transform={OVER}>
-          {outfit && <Outfit id={outfit} color={a.outfitColor} skin={a.skin} />}
+        <g transform="scale(3.81)"><Background id={artId(a.bg)} uid={uid} /></g>
+        <image href={href} x={HEAD.x} y={HEAD.y} width={HEAD.size} height={HEAD.size} />
+        <g transform={OVER} filter={`url(#${uid}ink)`}>
           {acc && <Extra id={acc} />}
           {hat && <Hat id={hat} />}
         </g>
+        {pin && <image href={`/shop-art/${pin}.png`} x="540" y="520" width="170" height="170" />}
       </g>
     </svg>
   );
