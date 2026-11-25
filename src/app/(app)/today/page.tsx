@@ -36,7 +36,6 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { PlanTomorrowTrigger } from "@/components/plan-tomorrow/plan-tomorrow-dialog";
 import { ShareWeekButton } from "@/components/share/share-week";
-import { InvitePrompt } from "@/components/share/invite-prompt";
 import { revalidateSoon, useAssignmentActions, useTasks, useMe } from "@/lib/hooks";
 import { countDoneThisWeek, countMissing, isMissingLike } from "@/lib/counts";
 import { useDashboardWidgets } from "@/lib/dashboard-widgets";
@@ -590,30 +589,16 @@ export default function TodayPage() {
           subtitle={showStats ? (
             <div className="-ml-2 mt-0.5 flex flex-wrap items-center gap-x-1">
               <StatTile value={calmDueToday} label="due today" onClick={() => jumpToDay(stripDays[0].iso)} />
-              {calmMissing > 0 && <StatTile className="@max-[68rem]/today:hidden" value={calmMissing} label="missing" alert onClick={() => { releaseLinger(); setTab("missing"); document.getElementById("today-list")?.scrollIntoView({ behavior: "smooth", block: "start" }); }} />}
+              {calmMissing > 0 && <StatTile value={calmMissing} label="missing" alert onClick={() => { releaseLinger(); setTab("missing"); document.getElementById("today-list")?.scrollIntoView({ behavior: "smooth", block: "start" }); }} />}
               <StatTile value={completedThisWeekCount} label={<><span className="sm:hidden">done</span><span className="max-sm:hidden">done this week</span></>} onClick={() => setTab("completed")} />
             </div>
           ) : undefined}
-          actions={<><PlanTomorrowTrigger /><span className="contents max-sm:hidden"><ShareWeekButton /></span><button onClick={() => openUi("customize-today")} aria-label="Customize Today" title="Customize" className="glass-control flex size-9 items-center justify-center rounded-full text-foreground-muted transition-colors hover:text-foreground max-sm:hidden"><SlidersHorizontal className="size-4" /></button></>}
+          actions={<>{widgets.missingAlerts && calmMissing > 0 && <button type="button" onClick={() => setFocusItems(catchUpItems)} className="flex h-9 shrink-0 items-center rounded-full bg-danger px-3.5 text-[14px] font-semibold text-white transition-[filter] hover:brightness-110 @min-[68rem]/today:hidden">Catch up</button>}<PlanTomorrowTrigger /><span className="contents max-sm:hidden"><ShareWeekButton /></span><button onClick={() => openUi("customize-today")} aria-label="Customize Today" title="Customize" className="glass-control flex size-9 items-center justify-center rounded-full text-foreground-muted transition-colors hover:text-foreground max-sm:hidden"><SlidersHorizontal className="size-4" /></button></>}
         />
-        {/* Narrow screens (no panel beside the list): missing work still
-            catches the eye, right under the greeting. */}
-        {widgets.missingAlerts && calmMissing > 0 && (
-          <div className="glass mt-4 flex items-center gap-3 rounded-[var(--radius-xl)] p-3 pl-4 @min-[68rem]/today:hidden">
-            <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-danger/12 text-[18px] font-semibold tabular-nums text-danger">{calmMissing}</span>
-            <button type="button" onClick={() => { releaseLinger(); setTab("missing"); document.getElementById("today-list")?.scrollIntoView({ behavior: "smooth", block: "start" }); }} className="min-w-0 flex-1 text-left">
-              <span className="block text-[15px] font-semibold text-foreground">missing</span>
-              {catchUpLine && <span className="block truncate text-[13px] text-foreground-muted">{catchUpLine}</span>}
-            </button>
-            <button type="button" onClick={() => setFocusItems(catchUpItems)} className="flex h-10 shrink-0 items-center rounded-full bg-danger px-4 text-[14px] font-semibold text-white transition-[filter] hover:brightness-110">
-              Catch up
-            </button>
-          </div>
-        )}
         <CatchUpFocus open={!!focusItems} onOpenChange={(v) => !v && setFocusItems(null)} items={focusItems ?? []} now={now} onOpenItem={(item) => { setFocusItems(null); openCatchUpItem(item); }} onDone={finishCatchUpItem} onHide={hideCatchUpItem} />
         <UpNext />
         <div className="mt-4 flex flex-col gap-3 empty:hidden [&>*~*]:hidden">
-          <CanvasHealthAlert /><InstallPrompt /><PushPrompt /><InvitePrompt />
+          <CanvasHealthAlert /><InstallPrompt /><PushPrompt />
         </div>
         <Tabs
           value={tab}

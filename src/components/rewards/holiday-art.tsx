@@ -1,7 +1,12 @@
 import type { HolidayArt } from "@/lib/rewards/catalog";
+import { Fluent } from "@/components/rewards/fluent";
 
 /** Holiday profile icons, drawn on a 64x64 grid inside the gradient disc. */
+/** Holiday art as Fluent Emoji 3D (MIT); the old drawings stay below as a fallback. */
+const HOLIDAY_FLUENT: Partial<Record<HolidayArt, string>> = { candycane: "candy", gingerbread: "cookie", ornament: "christmas-tree", snowglobe: "snowman", cocoa: "hot-beverage", snowman: "snowman", wreath: "christmas-tree", star: "star", gift: "wrapped-gift" };
 export function HolidayGlyph({ art, className }: { art: HolidayArt; className?: string }) {
+  const fluent = HOLIDAY_FLUENT[art];
+  if (fluent) return <Fluent name={fluent} className={className} />;
   return (
     <svg viewBox="0 0 64 64" fill="none" className={className} aria-hidden="true">
       {art === "candycane" ? (

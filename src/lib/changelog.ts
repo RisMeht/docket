@@ -38,6 +38,8 @@ export const RELEASES: Release[] = [
       "Your face sits in the middle of the frame, and Docket's hats (crowns, halos, grad caps, cat ears and more) are outlined to match the new art.",
       "Outfits and a few hats can't be drawn in this style, so they're gone. If you bought one, you got the gems back.",
       "Face shapes are gone: they couldn't line up with every hairstyle.",
+      "Today is calmer: missing work and Catch up sit in the greeting, the invite banner moved to Rewards, and rows due today no longer repeat a Due Today tag.",
+      "Holiday icons, the Winter Market and the holiday welcome use 3D art.",
       "Avatar art: Adventurer by Lisa Wischofsky (CC BY 4.0), via DiceBear.",
     ],
   },

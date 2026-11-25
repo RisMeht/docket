@@ -7,7 +7,6 @@ import { memo, useEffect, useRef, useState } from "react";
 import { collapseRow, useCollapseOnExit, useExpandOnEnter, useFlipOnMove } from "@/components/motion/presence";
 import { Clock, Eye, EyeOff } from "@/components/icons";
 import { formatMinutes } from "@/lib/plan";
-import { StatusBadge } from "@/components/status-badge";
 import { AnimatedCheckToggle, AnimatedStarToggle } from "@/components/motion/animated-icons";
 import { PriorityFlag } from "@/components/priority-flag";
 import { needsCanvasSubmission } from "@/lib/status";
@@ -186,11 +185,8 @@ export const AssignmentRow = memo(function AssignmentRow({ assignment, timezone,
           </p>
         </div>
 
-        {/* Only statuses that need attention get a badge; "Upcoming" on
-            every row was just noise. */}
-        {!compact && (assignment.status === "due_today" || assignment.status === "missing" || assignment.status === "overdue") && (
-          <StatusBadge status={assignment.status} className={cn("relative z-10 hidden shrink-0 sm:inline-flex", (assignment.status === "overdue" || assignment.status === "missing") && "!hidden")} />
-        )}
+        {/* No status badge: due-today times are already red, and missing work
+            has its own tab and group, so a badge only repeated them. */}
 
         {/* Priority is set in the assignment view; the row just shows it. */}
         {assignment.priority && <PriorityFlag
