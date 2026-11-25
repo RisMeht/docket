@@ -10,6 +10,7 @@ import { fetcher } from "@/lib/types";
 import { LoadError } from "@/components/load-error";
 import { LeagueBadge } from "@/components/rewards/art";
 import { RewardAvatar } from "@/components/rewards/parts";
+import { Fluent } from "@/components/rewards/fluent";
 import { useLeague } from "@/lib/use-league";
 import { LEAGUES } from "@/lib/rewards/engine";
 import { DIAMOND, type Prize } from "@/lib/rewards/league-rules";
@@ -100,23 +101,29 @@ export function LeagueTab() {
         <div className="relative flex flex-wrap items-center gap-5">
           <LeagueBadge from={t.from} to={t.to} size={96} />
           <div className="min-w-[180px] flex-1">
-            <p className="inline-flex items-center gap-1.5 rounded-full bg-overlay-hover px-2.5 py-1 text-[12px] font-semibold">{left} · resets Monday</p>
-            <h2 className="mt-2 text-[36px] font-bold leading-none tracking-[-0.04em]">{t.name} league</h2>
+            <h2 className="text-[34px] font-semibold leading-none tracking-[-0.035em]">{t.name} league</h2>
+            <p className="mt-1.5 text-[13px] text-foreground-muted">Resets Monday · {left} left</p>
             <p className="mt-2 text-[15px] text-foreground-muted">
               {inPromo ? "You're in the promotion zone. Hold it until Monday." : inDemo ? "You're in the drop zone. A couple of turn-ins gets you out." : zoneGap ? `${zoneGap} XP more and you're in the promotion zone.` : above ? `${Math.max(1, above.xp - league.xp + 1)} XP to pass ${above.name}.` : league.rank === 1 ? "You're first. Stay ahead." : "Finish confirmed work to climb."}
             </p>
           </div>
-          <div className="grid grid-cols-2 gap-2">
-            <div className="rounded-[18px] bg-overlay-hover px-4 py-3 text-center">
-              <p className="text-[30px] font-bold leading-none tabular-nums">#{league.rank}</p>
-              <p className="mt-1 text-[12px] font-semibold text-foreground-muted">of {league.size}</p>
-            </div>
-            <div className="rounded-[18px] bg-overlay-hover px-4 py-3 text-center">
-              <p className="text-[30px] font-bold leading-none tabular-nums">{league.xp}</p>
-              <p className="mt-1 text-[12px] font-semibold text-foreground-muted">League XP</p>
-            </div>
-          </div>
+          <dl className="flex gap-6">
+            <div><dd className="text-[28px] font-semibold leading-none tabular-nums">#{league.rank}</dd><dt className="mt-1 text-[12px] text-foreground-muted">of {league.size}</dt></div>
+            <div><dd className="text-[28px] font-semibold leading-none tabular-nums">{league.xp}</dd><dt className="mt-1 text-[12px] text-foreground-muted">League XP</dt></div>
+          </dl>
         </div>
+        {league.prizes.length > 0 && (
+          <div className="relative mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-[14px]">
+            <span className="text-foreground-muted">{league.tier === DIAMOND ? "Win the week to be Diamond champion" : "Top three win"}</span>
+            {league.prizes.map((p, i) => (
+              <span key={i} className={cn("flex items-center gap-1.5 font-semibold tabular-nums", league.rank === i + 1 ? "text-accent" : "text-foreground")} title={prizeText(p)}>
+                <Fluent name={["1st-place-medal", "2nd-place-medal", "3rd-place-medal"][i]} className="size-6" />
+                <Gem className="size-4" />{p.gems}{p.items.length + (p.freezes ? 1 : 0) > 0 ? " +" : ""}
+              </span>
+            ))}
+            <span className="text-[12px] text-foreground-muted">Paid when the week ends</span>
+          </div>
+        )}
         {league.ladder.length > 1 && (
           <ol className="relative mt-6 flex items-center gap-1 overflow-x-auto pb-1 [scrollbar-width:none]">
             {league.ladder.map((l, i) => {
@@ -136,7 +143,6 @@ export function LeagueTab() {
         )}
       </section>
 
-      {league.prizes.length > 0 && <Prizes prizes={league.prizes} diamond={league.tier === DIAMOND} rank={league.rank} />}
 
       <GuideShouts />
 
@@ -178,8 +184,8 @@ export function LeagueTab() {
               transition={{ ...SPRING, delay: Math.min(i, 12) * 0.025 }}
               className={cn("relative", s.you && "bg-accent-soft")}
             >
-              {i === 0 && league.up > 0 && <p className="flex items-center gap-1.5 bg-emerald-500/10 px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-emerald-700 dark:text-emerald-300"><ArrowUp className="size-3" weight="bold" /> Promotion zone · top {league.up}</p>}
-              {league.down > 0 && s.rank === demoteFrom + 1 && <p className="bg-danger/10 px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-danger">Drop zone · bottom {league.down}</p>}
+              {i === 0 && league.up > 0 && <p className="flex items-center gap-1.5 bg-emerald-500/10 px-4 py-1.5 text-[12px] font-semibold text-emerald-700 dark:text-emerald-300"><ArrowUp className="size-3" weight="bold" /> Top {league.up} move up</p>}
+              {league.down > 0 && s.rank === demoteFrom + 1 && <p className="bg-danger/10 px-4 py-1.5 text-[12px] font-semibold text-danger">Bottom {league.down} move down</p>}
               <div className={cn("relative flex items-center gap-3.5 px-4 py-3 text-[14px]", i > 0 && !(league.down > 0 && s.rank === demoteFrom + 1) && "border-t border-border")} style={s.look?.banner && BANNERS[s.look.banner] ? { background: `linear-gradient(90deg, var(--surface) 0%, color-mix(in srgb, var(--surface) 70%, transparent) 38%, transparent 70%), ${BANNERS[s.look.banner]}` } : undefined}>
                 <span className={cn("absolute inset-y-0 left-0 w-1", promo ? "bg-emerald-500" : demo ? "bg-danger/70" : "bg-transparent")} />
                 <span className={cn("w-6 text-center text-[13px] font-bold tabular-nums", s.rank <= 3 ? "text-amber-700 dark:text-amber-300" : "text-foreground-muted")}>{s.rank}</span>
@@ -244,30 +250,3 @@ function GuideShouts() {
 
 const prizeText = (p: Prize) =>
   [p.gems ? `${p.gems} gems` : "", ...p.items.map((id) => itemById(id)?.name ?? ""), p.freezes ? `${p.freezes} streak freeze${p.freezes === 1 ? "" : "s"}` : ""].filter(Boolean).join(", ");
-
-/** This week's prizes for the top three. In Diamond, first place is the big one. */
-function Prizes({ prizes, diamond, rank }: { prizes: Prize[]; diamond: boolean; rank: number }) {
-  const medal = ["#F5B700", "#A8B3C2", "#C9793C"];
-  return (
-    <div className={cn("reward-glass relative overflow-hidden rounded-[26px] p-5", diamond && "ring-2 ring-[#7DD3FC]/60")}>
-      {diamond && <div aria-hidden className="pointer-events-none absolute -left-10 -top-16 size-56 rounded-full opacity-40 blur-3xl" style={{ background: "radial-gradient(circle, #a5f3fc, transparent 70%)" }} />}
-      <div className="relative flex items-baseline justify-between gap-3">
-        <h3 className="text-[17px] font-bold tracking-[-0.02em] text-foreground">{diamond ? "Diamond: fight for first" : "This week's prizes"}</h3>
-        <span className="text-[12px] text-foreground-muted">Paid when the week ends</span>
-      </div>
-      {diamond && <p className="relative mt-1 text-[13px] text-foreground-muted">You&apos;re in the top league. Win the week to become the Diamond champion.</p>}
-      <ol className="relative mt-3 grid grid-cols-3 gap-2">
-        {prizes.map((p, i) => (
-          <li key={i} className={cn("flex flex-col items-center gap-1.5 rounded-[18px] px-2 py-3 text-center", rank === i + 1 ? "bg-accent-soft" : "bg-overlay-hover", diamond && i === 0 && "col-span-3 flex-row justify-center gap-4 py-4 text-left sm:col-span-1 sm:flex-col sm:text-center")}>
-            <span className="grid size-9 shrink-0 place-items-center rounded-full text-[15px] font-bold text-white shadow-[inset_0_-3px_0_rgba(0,0,0,0.15)]" style={{ background: medal[i] }}>{i + 1}</span>
-            <span className="min-w-0">
-              <span className="flex items-center justify-center gap-1 text-[16px] font-bold tabular-nums text-foreground"><Gem className="size-4" />{p.gems}</span>
-              {(p.items.length > 0 || p.freezes > 0) && <span className="mt-0.5 block text-[11px] font-semibold leading-snug text-foreground-muted">{[...p.items.map((id) => itemById(id)?.name ?? ""), p.freezes ? `${p.freezes} streak freeze${p.freezes === 1 ? "" : "s"}` : ""].filter(Boolean).join(" + ")}</span>}
-              {rank === i + 1 && <span className="mt-0.5 block text-[11px] font-bold text-accent">That&apos;s you right now</span>}
-            </span>
-          </li>
-        ))}
-      </ol>
-    </div>
-  );
-}

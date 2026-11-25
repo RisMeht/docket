@@ -41,6 +41,8 @@ export const RELEASES: Release[] = [
       "Docket's own pieces (crowns, halos, grad caps, chest pins, the lab coat and more) fit the new avatars.",
       "The Shop gives its pages the full width, and your profile is one clear card.",
       "Power hour and Study marathon are in Power-ups.",
+      "League: your league badge is a 3D medal or gem, prizes sit in one line of medals, and the board reads more simply.",
+      "Friend quest rewards are gifts that pop open when you finish.",
       "Collection shows what you wear as one short list, grouped by where it shows up, with one button each.",
       "Your streak flame is 3D fire (flame skins tint it), and every award medal has its own 3D object.",
       "Sliding tab bars no longer leave the highlight on the wrong tab.",

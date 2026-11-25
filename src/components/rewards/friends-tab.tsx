@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import useSWR from "swr";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
-import { Check, Flame as FlameIcon, Heart, Search, UserPlus, Users, X } from "@/components/icons";
+import { Check, Flame as FlameIcon, Heart, Search, UserPlus, X } from "@/components/icons";
 import { Flame, Gem } from "@/components/rewards/art";
 import { RewardAvatar } from "@/components/rewards/parts";
 import { nameStyle } from "@/components/rewards/item-art";
@@ -105,12 +105,9 @@ function FriendsView({ data, refresh, goInvite }: { data: FriendsOverview; refre
       <section className="reward-glass reward-hero relative overflow-hidden rounded-[30px] p-5 sm:p-7" style={{ ["--hero" as string]: "#10b981" }}>
         <div className="relative grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">
           <div>
-            <p className="inline-flex items-center gap-1.5 rounded-full bg-overlay-hover px-3 py-1 text-[12px] font-semibold text-foreground-muted">
-              <Users className="size-3.5" weight="bold" /> {data.friends.length} of {data.limit} friends
-            </p>
-            <h2 className="mt-3 text-[34px] font-bold leading-none tracking-[-0.035em] text-foreground sm:text-[44px]">Better together</h2>
+            <h2 className="text-[34px] font-semibold leading-none tracking-[-0.035em] text-foreground sm:text-[40px]">Better together</h2>
             <p className="mt-2 max-w-[42ch] text-[15px] leading-snug text-foreground-muted">
-              Get work done on the same days as a friend to grow a buddy streak. You both earn gems at {data.milestones.map((m) => m.days).join(", ")} days.
+              {data.friends.length ? `${data.friends.length} ${data.friends.length === 1 ? "friend" : "friends"} so far. ` : ""}Get work done on the same days as a friend to grow a buddy streak. You both earn gems at {data.milestones.map((m) => m.days).join(", ")} days.
             </p>
             <button type="button" onClick={goInvite} className="glass-tint mt-5 flex h-11 items-center gap-2 rounded-full px-5 text-[15px] font-semibold text-accent-foreground">
               <UserPlus className="size-[18px]" /> Invite a friend
@@ -184,7 +181,7 @@ function FriendsView({ data, refresh, goInvite }: { data: FriendsOverview; refre
         <>
           <section>
             {/* Tiles are glass already; the heading gets its own backing. */}
-            <h2 className="glass-text mb-3 text-[16px] font-bold tracking-[-0.02em] text-foreground">Buddy streaks</h2>
+            <h2 className="mb-3 px-1 text-[18px] font-semibold tracking-[-0.02em] text-foreground [text-shadow:0_1px_8px_var(--surface)]">Buddy streaks</h2>
             <ul className="grid gap-3 sm:grid-cols-2">
               {data.friends.map((f, i) => (
                 <motion.li key={f.userId} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, ease: CALM_EASE, delay: Math.min(i, 8) * 0.03 }}>

@@ -7,6 +7,7 @@ import { Check, ChevronRight, Clock, Settings, UserPlus, Zap } from "@/component
 import { AnimatedNumber } from "@/components/motion/animated-number";
 import { Crystal, Flame, Gem, LeagueBadge, LevelShield, Medal, tierFor } from "@/components/rewards/art";
 import { AvatarArt } from "@/components/rewards/avatar-art";
+import { Fluent } from "@/components/rewards/fluent";
 import { Cane } from "@/components/rewards/holiday-tab";
 import { Pet } from "@/components/rewards/pet";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -36,26 +37,9 @@ export type Go = (tab: string) => void;
 // ------------------------------------------------------------ primitives
 
 /** A treasure chest (our own drawing). Opens when the quest is done. */
+/** A quest's reward: a wrapped gift, opened (a party popper) once it's done. */
 export function Chest({ open = false, className }: { open?: boolean; className?: string }) {
-  return (
-    <svg viewBox="0 0 48 48" className={cn("shrink-0", className)} aria-hidden>
-      {open && <circle cx="24" cy="22" r="20" fill="#fde68a" opacity="0.55" />}
-      <rect x="7" y="21" width="34" height="20" rx="4" fill="#b45309" />
-      <rect x="7" y="21" width="34" height="5" fill="#92400e" />
-      <rect x="21" y="21" width="6" height="20" fill="#f59e0b" />
-      {open ? (
-        <>
-          <path d="M9 21 L13 9 H35 L39 21 Z" fill="#d97706" />
-          <path d="M12 21 L15 12 H33 L36 21 Z" fill="#fcd34d" />
-          <circle cx="20" cy="17" r="2.4" fill="#fff7d6" />
-          <circle cx="28" cy="15.5" r="1.8" fill="#fff" />
-        </>
-      ) : (
-        <path d="M7 21 C7 13 11 10 16 10 H32 C37 10 41 13 41 21 Z" fill="#d97706" />
-      )}
-      <rect x="20" y={open ? 24 : 18} width="8" height="8" rx="2" fill="#fde68a" stroke="#92400e" strokeWidth="1.5" />
-    </svg>
-  );
+  return <Fluent name={open ? "party-popper" : "wrapped-gift"} className={cn("shrink-0", !open && "opacity-90", className)} />;
 }
 
 /** A rounded progress bar in the accent, with an optional label beside it. */

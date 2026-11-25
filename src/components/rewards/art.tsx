@@ -178,21 +178,24 @@ export function GemAmount({ n, className, size = "md" }: { n: number | string; c
 }
 
 /** A league emblem: a faceted gem-shield in the tier's colors. */
-export function LeagueBadge({ from, to, size = 64, className }: { from: string; to: string; size?: number; className?: string }) {
-  const id = useId().replace(/:/g, "");
-  return (
-    <svg viewBox="0 0 48 56" width={size} height={(size * 56) / 48} className={cn("overflow-visible", className)} style={{ filter: `drop-shadow(0 8px 12px ${to}55)` }} aria-hidden>
-      <defs>
-        <linearGradient id={id} x1="0.15" y1="0" x2="0.85" y2="1">
-          <stop offset="0" stopColor={from} />
-          <stop offset="1" stopColor={to} />
-        </linearGradient>
-      </defs>
-      <path d="M24 2 44 10v17c0 13-9 21-20 27C13 48 4 40 4 27V10z" fill={`url(#${id})`} />
-      <path d="M24 2 44 10 24 27 4 10z" fill="#fff" fillOpacity="0.32" />
-      <path d="M24 27 44 10v17c0 13-9 21-20 27z" fill="#000" fillOpacity="0.14" />
-      <path d="M24 2 44 10v17c0 13-9 21-20 27C13 48 4 40 4 27V10z" fill="none" stroke="#fff" strokeOpacity="0.75" strokeWidth="1.4" strokeLinejoin="round" />
-      <path d="M4 10 24 27 44 10M24 27v27" fill="none" stroke="#fff" strokeOpacity="0.4" strokeWidth="0.9" />
-    </svg>
-  );
+/** A league's badge: a 3D medal for Bronze, Silver and Gold, a 3D gem
+ * tinted to the league's color above that (Fluent Emoji). */
+const MEDAL_FOR: Record<string, string> = { "#c2410c": "3rd-place-medal", "#64748b": "2nd-place-medal", "#d97706": "1st-place-medal" };
+export function LeagueBadge({ to, size = 64, className }: { from?: string; to: string; size?: number; className?: string }) {
+  const medal = MEDAL_FOR[to];
+  const tint = medal ? undefined : gemTint(to);
+  return <Fluent name={medal ?? "gem-stone"} className={cn("shrink-0", className)} style={{ width: size, height: size, filter: [tint, `drop-shadow(0 8px 12px ${to}55)`].filter(Boolean).join(" ") }} />;
+}
+/** Tints the (blue) 3D gem to a league color. */
+function gemTint(hex: string): string | undefined {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex);
+  if (!m) return undefined;
+  const n = parseInt(m[1], 16);
+  const r = (n >> 16) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min, l = (max + min) / 2;
+  const sat = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+  let h = 0;
+  if (d) h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  h = (h * 60 + 360) % 360;
+  return `hue-rotate(${Math.round(h - 205)}deg) saturate(${Math.max(0.1, Math.min(1.5, sat)).toFixed(2)}) brightness(${Math.max(0.45, Math.min(1.2, 0.5 + l)).toFixed(2)})`;
 }
