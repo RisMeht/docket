@@ -6,14 +6,14 @@ import { DateTime } from "luxon";
 import { useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import { ContentTransition } from "@/components/motion/content-transition";
-import { Check, ArrowRight, Crown, Gift, HelpCircle, Settings, ShoppingBag, Star, Target, UserRound, Users } from "@/components/icons";
+import { Check, ArrowRight, Crown, Gift, HelpCircle, ShoppingBag, Star, Target, UserRound, Users } from "@/components/icons";
 import { LoadError } from "@/components/load-error";
 import { LeagueTab } from "@/components/rewards/league-tab";
 import { FriendsTab } from "@/components/rewards/friends-tab";
 import { Advent, HolidayHero, WinterMarket } from "@/components/rewards/holiday-tab";
 import { GuideHub } from "@/components/rewards/guide-hub";
 import { RewardsSettings } from "@/components/rewards/settings-panel";
-import { HowXp, InviteCard, LeagueCard, ProfilePage, QuestsCard, QuestsPage, RailFooter, StatsBar } from "@/components/rewards/home";
+import { HowXp, InviteCard, LeagueCard, PlayerHeader, ProfilePage, QuestsCard, QuestsPage, RailFooter } from "@/components/rewards/home";
 import { Shop, type ShopView } from "@/components/rewards/shop";
 import { PassTab } from "@/components/rewards/pass-tab";
 import { Collection } from "@/components/rewards/collection";
@@ -161,11 +161,8 @@ function Rewards() {
           {/* The top: your numbers (until the rail has room), then the five
               places as one sliding glass control, then the pages inside the
               one you're in. Every label sits on glass. */}
-          <header className="glass rw-card flex flex-col gap-2 p-2">
-            <div className="flex items-center justify-between gap-2 @min-[60rem]/rw:hidden">
-              <StatsBar r={r} go={setTab} />
-              <button type="button" onClick={() => setPrefsOpen(true)} aria-label="Rewards settings" className="hover-surface grid size-10 shrink-0 place-items-center rounded-full text-foreground-muted hover:text-foreground"><Settings className="size-5" /></button>
-            </div>
+          <header className="glass rw-card flex flex-col gap-3 p-2">
+            <PlayerHeader r={r} go={setTab} name={name} onSettings={() => setPrefsOpen(true)} />
             <div className="@container/rwtabs">
               <SlidingSegment
                 fill
@@ -220,22 +217,20 @@ function Rewards() {
             {tab === "guide" && <GuideHub embedded />}
           </ContentTransition>
 
-          <div className="pt-2 @min-[60rem]/rw:hidden">
+          <div className={cn("pt-2", (section.id === "quests" || section.id === "league") && "@min-[60rem]/rw:hidden")}>
             <RailFooter openHow={() => setHowOpen(true)} openPrefs={() => setPrefsOpen(true)} turnOff={turnOff} go={setTab} />
           </div>
         </div>
 
         {/* The rail: always there on wide screens. */}
-        <aside aria-label="Your progress" className="sticky top-4 hidden w-[340px] shrink-0 flex-col gap-4 @min-[60rem]/rw:flex">
-          <div className="glass rw-card flex items-center justify-between gap-1 p-2">
-            <StatsBar r={r} go={setTab} />
-            <button type="button" onClick={() => setPrefsOpen(true)} aria-label="Rewards settings" title="Rewards settings" className="hover-surface grid size-10 shrink-0 place-items-center rounded-full text-foreground-muted hover:text-foreground"><Settings className="size-5" /></button>
-          </div>
+        {(section.id === "quests" || section.id === "league") && (
+        <aside aria-label="Your progress" className="sticky top-4 hidden w-[320px] shrink-0 flex-col gap-4 @min-[60rem]/rw:flex">
           {tab !== "league" && <LeagueCard go={setTab} />}
           {tab !== "overview" && <QuestsCard r={r} go={setTab} />}
           {tab !== "refer" && <InviteCard go={setTab} />}
           <RailFooter openHow={() => setHowOpen(true)} openPrefs={() => setPrefsOpen(true)} turnOff={turnOff} go={setTab} />
         </aside>
+        )}
       </div>
 
       <HowXp open={howOpen} onOpenChange={setHowOpen} />

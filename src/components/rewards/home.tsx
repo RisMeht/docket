@@ -3,10 +3,10 @@
 import { useMemo } from "react";
 import { DateTime } from "luxon";
 import { motion, useReducedMotion } from "framer-motion";
-import { Check, ChevronRight, Clock, UserPlus, Zap } from "@/components/icons";
+import { Check, ChevronRight, Clock, Settings, UserPlus, Zap } from "@/components/icons";
 import { AnimatedNumber } from "@/components/motion/animated-number";
 import { Crystal, Flame, Gem, LeagueBadge, LevelShield, Medal, tierFor } from "@/components/rewards/art";
-import { RewardAvatar } from "@/components/rewards/parts";
+import { AvatarArt } from "@/components/rewards/avatar-art";
 import { Cane } from "@/components/rewards/holiday-tab";
 import { Pet } from "@/components/rewards/pet";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -93,6 +93,62 @@ export function Card({ title, action, onAction, children, className, extra }: { 
   );
 }
 
+// ------------------------------------------------------------ you
+
+/**
+ * The top of Rewards: you. Your avatar (tap to dress it), your name and
+ * level with the bar to the next one, and your three numbers as plain type.
+ * Replaces the old row of stat chips; it's the one place your numbers live.
+ */
+export function PlayerHeader({ r, go, name, onSettings }: { r: R; go: Go; name: string; onSettings: () => void }) {
+  const p = r.progress!;
+  const reduce = useReducedMotion();
+  const stat = "flex min-w-0 flex-col items-start rounded-[14px] px-3 py-1.5 text-left transition-colors hover:bg-overlay-hover";
+  return (
+    <div className="flex flex-wrap items-center gap-x-5 gap-y-3 px-2 pt-2">
+      <button type="button" onClick={() => go("avatar")} aria-label={r.avatar ? "Dress your avatar" : "Make your avatar"} className="group relative size-[76px] shrink-0 overflow-hidden rounded-[22px] bg-overlay-hover @min-[40rem]/rw:size-[88px]">
+        {r.avatar ? (
+          <AvatarArt config={r.avatar} bust className="size-full transition-transform duration-300 group-hover:scale-[1.05]" />
+        ) : (
+          <>
+            <AvatarArt config={null} bust className="size-full opacity-60 grayscale" />
+            <span className="absolute inset-x-1.5 bottom-1.5 rounded-full bg-foreground py-0.5 text-center text-[11px] font-semibold text-background">Make yours</span>
+          </>
+        )}
+      </button>
+      <div className="min-w-[180px] flex-1">
+        <p className="truncate text-[22px] font-semibold leading-tight tracking-[-0.025em] text-foreground">{name.split(" ")[0] || "You"}</p>
+        <button type="button" onClick={() => go("me")} className="mt-1 block w-full max-w-[320px] text-left">
+          <span className="flex items-baseline justify-between text-[13px] text-foreground-muted">
+            <span><span className="font-semibold text-foreground">Level {p.level}</span> · {p.levelTitle}</span>
+            <span className="tabular-nums">{(p.earned - p.levelFrom).toLocaleString()} / {(p.levelTo - p.levelFrom).toLocaleString()} XP</span>
+          </span>
+          <span className="mt-1.5 block h-2 overflow-hidden rounded-full bg-overlay-hover-strong">
+            <motion.span className="block h-full origin-left rounded-full bg-accent" initial={reduce ? false : { scaleX: 0 }} animate={{ scaleX: Math.max(0.03, p.levelProgress) }} transition={{ duration: 0.8, ease: CALM_EASE }} />
+          </span>
+        </button>
+      </div>
+      <div className="flex items-center gap-0.5">
+        <button type="button" onClick={() => go("overview")} className={stat} aria-label={`${p.streak} day streak`}>
+          <span className="flex items-center gap-1.5 text-[20px] font-semibold tabular-nums text-foreground"><Flame state={p.streak === 0 ? "out" : p.streakAtRisk ? "risk" : "lit"} className="h-5 w-[15px]" /><AnimatedNumber value={p.streak} /></span>
+          <span className="text-[12px] text-foreground-muted">{p.streakAtRisk ? "Finish one today" : "day streak"}</span>
+        </button>
+        <button type="button" onClick={() => go("shop")} className={stat} aria-label={`${r.balance} gems. Open the Shop`}>
+          <span className="flex items-center gap-1.5 text-[20px] font-semibold tabular-nums text-foreground"><Gem className="size-[18px]" /><AnimatedNumber value={r.balance} /></span>
+          <span className="text-[12px] text-foreground-muted">gems</span>
+        </button>
+        {r.holiday && (
+          <button type="button" onClick={() => go("market")} className={stat} aria-label={`${r.holiday.balance} candy canes`}>
+            <span className="flex items-center gap-1.5 text-[20px] font-semibold tabular-nums text-foreground"><Cane className="size-[18px]" />{r.holiday.balance}</span>
+            <span className="text-[12px] text-foreground-muted">canes</span>
+          </button>
+        )}
+        <button type="button" onClick={onSettings} aria-label="Rewards settings" className="hover-surface ml-1 grid size-10 shrink-0 place-items-center self-start rounded-full text-foreground-muted hover:text-foreground"><Settings className="size-5" /></button>
+      </div>
+    </div>
+  );
+}
+
 // ------------------------------------------------------------ stats bar
 
 /** Streak, gems, candy canes and level: always one glance away. */
@@ -159,6 +215,20 @@ function hoursLeft() {
   return h <= 1 ? "Under an hour" : `${h} hours`;
 }
 
+/** A quest's progress as a ring that fills; a check when it's done. */
+function QuestRing({ value, done, size = 40 }: { value: number; done: boolean; size?: number }) {
+  const sw = size / 9, r = (size - sw) / 2, c = 2 * Math.PI * r;
+  return (
+    <span className="relative grid shrink-0 place-items-center" style={{ width: size, height: size }} aria-hidden>
+      <svg width={size} height={size} className="-rotate-90">
+        <circle cx={size / 2} cy={size / 2} r={r} fill={done ? "var(--success)" : "none"} stroke="var(--overlay-hover-strong)" strokeWidth={done ? 0 : sw} />
+        {!done && <motion.circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--accent)" strokeWidth={sw} strokeLinecap="round" strokeDasharray={c} initial={false} animate={{ strokeDashoffset: c * (1 - Math.max(0.02, value)) }} transition={{ duration: 0.7, ease: CALM_EASE }} />}
+      </svg>
+      {done ? <Check className="absolute size-[45%] text-white" weight="bold" /> : <span className="absolute text-[11px] font-semibold tabular-nums text-foreground-muted" style={{ fontSize: size * 0.27 }}>{Math.round(value * 100)}</span>}
+    </span>
+  );
+}
+
 export function QuestsCard({ r, go, className }: { r: R; go: Go; className?: string }) {
   const p = r.progress!;
   return (
@@ -166,13 +236,10 @@ export function QuestsCard({ r, go, className }: { r: R; go: Go; className?: str
       <ul className="flex flex-col gap-4">
         {p.quests.map((q) => (
           <li key={q.id} className="flex items-center gap-3">
-            <span className={cn("grid size-9 shrink-0 place-items-center rounded-[12px]", q.done ? "bg-success-soft text-success" : "bg-accent-soft text-accent")}>{q.done ? <Check className="size-4" weight="bold" /> : <Zap className="size-4" weight="bold" />}</span>
+            <QuestRing value={q.progress} done={q.done} size={38} />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-[15px] font-bold text-foreground">{q.title}</p>
-              <div className="mt-1.5 flex items-center gap-2">
-                <Bar value={q.done ? 1 : q.progress} label={q.done ? "Done" : `${Math.round(q.progress * 100)}%`} className="flex-1" />
-                <Chest open={q.done} className="size-8" />
-              </div>
+              <p className={cn("truncate text-[15px] font-semibold", q.done ? "text-foreground-muted line-through decoration-1" : "text-foreground")}>{q.title}</p>
+              <p className="text-[12px] tabular-nums text-foreground-muted">+{q.xp || RULES.questXp} XP</p>
             </div>
           </li>
         ))}
@@ -275,19 +342,13 @@ export function QuestsPage({ r, go, name }: { r: R; go: Go; name: string }) {
         <ul className="flex flex-col">
           {p.quests.map((q, i) => (
             <li key={q.id} className={cn("flex items-center gap-4 py-4", i > 0 && "border-t border-[var(--hairline)]")}>
-              <span className={cn("grid size-12 shrink-0 place-items-center rounded-[14px]", q.done ? "bg-success-soft text-success" : "bg-accent-soft text-accent")}>
-                {q.done ? <Check className="size-6" weight="bold" /> : <Zap className="size-6" weight="bold" />}
-              </span>
+              <QuestRing value={q.progress} done={q.done} size={48} />
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline justify-between gap-2">
                   <p className="min-w-0 truncate text-[16px] font-bold text-foreground">{q.title}</p>
                   <span className="shrink-0 text-[13px] font-semibold tabular-nums text-foreground-muted">+{q.xp || RULES.questXp} XP</span>
                 </div>
-                <p className="truncate text-[13px] text-foreground-muted">{q.hint}</p>
-                <div className="mt-2 flex items-center gap-2.5">
-                  <Bar value={q.done ? 1 : q.progress} label={q.done ? "Done" : `${Math.round(q.progress * 100)}%`} className="flex-1" />
-                  <Chest open={q.done} className="size-9" />
-                </div>
+                <p className="truncate text-[13px] text-foreground-muted">{q.done ? "Done" : q.hint}</p>
               </div>
             </li>
           ))}
@@ -370,7 +431,7 @@ function RushBanner({ r }: { r: R }) {
   const mins = Math.max(1, Math.round((Date.parse(active.end) - now) / 60_000));
   return (
     <div className="glass rw-card flex items-center gap-3 px-4 py-3">
-      <span className="grid size-10 shrink-0 place-items-center rounded-[12px] bg-gradient-to-br from-amber-300 via-orange-500 to-rose-500 text-white"><Gem className="size-5" /></span>
+      <Gem className="size-7 shrink-0" />
       <p className="min-w-0 flex-1 text-[14px] text-foreground"><b>Gem Rush is on.</b> Everything you finish pays double gems for {mins >= 60 ? `about ${Math.round(mins / 60)} more hour${mins >= 90 ? "s" : ""}` : `${mins} more minutes`}.</p>
     </div>
   );
@@ -401,7 +462,7 @@ export function Achievements({ list, onOpen }: { list: BadgeStatus[]; onOpen?: (
 
 // ------------------------------------------------------------ Profile page
 
-export function ProfilePage({ r, go, name, initials }: { r: R; go: Go; name: string; initials: string }) {
+export function ProfilePage({ r, go, name }: { r: R; go: Go; name: string; initials?: string }) {
   const p = r.progress!;
   const eq = r.equipped;
   const { league } = useLeague(true);
@@ -420,54 +481,58 @@ export function ProfilePage({ r, go, name, initials }: { r: R; go: Go; name: str
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Who you are: banner, picture, name style, title. */}
-      <section className="glass rw-card overflow-hidden">
-        <div className="relative h-28 sm:h-32" style={{ background: eq.banner ? BANNERS[eq.banner] : "linear-gradient(135deg, color-mix(in srgb, var(--accent) 55%, transparent), color-mix(in srgb, var(--accent) 18%, transparent))" }}>
-          {eq.glow && <span aria-hidden className="absolute inset-0 opacity-70" style={{ background: GLOWS[eq.glow] }} />}
+      {/* Who you are: one card. Your avatar large, name, title, numbers and
+          pinned awards, the way a friend sees you. */}
+      <section className={cn("glass rw-card relative grid gap-5 overflow-hidden p-4 sm:p-5 @min-[44rem]/rw:grid-cols-[240px_minmax(0,1fr)]", eq.banner && "pt-12 sm:pt-12")}>
+        {eq.banner && <span aria-hidden className="absolute inset-x-0 top-0 h-[84px]" style={{ background: BANNERS[eq.banner] }}>{eq.glow && <span className="absolute inset-0 opacity-70" style={{ background: GLOWS[eq.glow] }} />}</span>}
+        <div className="relative">
+          <button type="button" onClick={() => go("avatar")} className="group block w-full overflow-hidden rounded-[26px] @max-[44rem]/rw:mx-auto @max-[44rem]/rw:max-w-[220px]" aria-label="Dress your avatar">
+            <AvatarArt config={r.avatar} className={cn("aspect-square w-full transition-transform duration-300 group-hover:scale-[1.03]", !r.avatar && "opacity-60 grayscale")} />
+          </button>
+          {eq.pet && <Pet id={eq.pet} stage={stageFor(Math.max(0, p.earned - (r.prefs.pets?.[eq.pet] ?? p.earned))).stage} mood={moodFor(p.streak, p.streakAtRisk)} className="absolute -bottom-2 -right-2 size-16" />}
         </div>
-        <div className="relative px-5 pb-5">
-          <div className="-mt-12 flex items-end justify-between gap-3">
-            <RewardAvatar initials={initials} icon={eq.icon} frame={eq.frame} avatar={r.avatarPic ? r.avatar : null} className="size-24 text-[30px] ring-4 ring-[var(--surface)]" />
-            <button type="button" onClick={() => go("avatar")} className="rw-btn rw-btn-ghost h-10 px-4 text-[14px]">Edit avatar</button>
-          </div>
-          <div className="mt-3 flex items-start justify-between gap-3">
+        <div className={cn("relative flex min-w-0 flex-col", eq.banner && "@min-[44rem]/rw:pt-12")}>
+          <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
-              <h2 className="truncate text-[26px] font-semibold tracking-[-0.03em] text-foreground" style={nameStyle(eq.namestyle)}>{name || "You"}</h2>
-              <p className="text-[14px] font-semibold text-foreground-muted">{eq.title ? itemById(eq.title)?.name : `Level ${p.level} · ${p.levelTitle}`}</p>
-              <p className="mt-1 text-[13px] text-foreground-subtle">Earning since {DateTime.fromISO(r.state!.startedAt).toFormat("LLLL yyyy")} · {owned} {owned === 1 ? "piece" : "pieces"} collected</p>
+              <h2 className="truncate text-[28px] font-semibold leading-tight tracking-[-0.03em] text-foreground" style={nameStyle(eq.namestyle)}>{name || "You"}</h2>
+              <p className="text-[15px] text-foreground-muted">{eq.title ? itemById(eq.title)?.name : p.levelTitle} · Level {p.level}</p>
+              <p className="mt-0.5 text-[13px] text-foreground-subtle">Earning since {DateTime.fromISO(r.state!.startedAt).toFormat("LLLL yyyy")} · {owned} {owned === 1 ? "piece" : "pieces"} collected</p>
             </div>
-            {eq.pet && <Pet id={eq.pet} stage={stageFor(Math.max(0, p.earned - (r.prefs.pets?.[eq.pet] ?? p.earned))).stage} mood={moodFor(p.streak, p.streakAtRisk)} className="size-16 shrink-0" />}
+            <div className="flex gap-2">
+              <button type="button" onClick={() => go("avatar")} className="rw-btn h-10 px-4 text-[14px]">{r.avatar ? "Edit avatar" : "Make avatar"}</button>
+              <button type="button" onClick={() => go("locker")} className="rw-btn rw-btn-ghost h-10 px-4 text-[14px]">Your look</button>
+            </div>
+          </div>
+
+          <dl className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-[18px] bg-[var(--hairline)] @min-[52rem]/rw:grid-cols-4">
+            {stats.map((st) => (
+              <button key={st.label} type="button" onClick={st.onClick} className="flex items-center gap-3 bg-surface/70 px-3.5 py-3 text-left transition-colors hover:bg-surface">
+                <span className="grid size-8 shrink-0 place-items-center">{st.icon}</span>
+                <span className="min-w-0">
+                  <dd className="truncate text-[19px] font-semibold leading-tight tabular-nums text-foreground">{st.value}</dd>
+                  <dt className="truncate text-[12px] text-foreground-muted">{st.label}</dt>
+                </span>
+              </button>
+            ))}
+          </dl>
+
+          <div className="mt-5">
+            <div className="flex items-baseline justify-between">
+              <h3 className="text-[15px] font-semibold text-foreground">Pinned awards</h3>
+              <button type="button" onClick={() => go("badges")} className="text-[13px] font-semibold text-accent">Change</button>
+            </div>
+            <div className="mt-2 flex items-center gap-2.5">
+              {[0, 1, 2].map((n) =>
+                pins[n] ? (
+                  <span key={n} title={pins[n].name} className="grid flex-1 place-items-center rounded-[16px] bg-overlay-hover py-2.5"><Medal id={pins[n].id} tier={tierFor(pins[n].bonus)} earned size={48} /></span>
+                ) : (
+                  <button key={n} type="button" onClick={() => go("badges")} className="grid h-[68px] flex-1 place-items-center rounded-[16px] bg-overlay-hover text-[13px] font-medium text-foreground-subtle hover:text-foreground">Pin one</button>
+                ),
+              )}
+            </div>
           </div>
         </div>
       </section>
-
-      <Card title="Statistics">
-        <ul className="grid grid-cols-2 gap-3">
-          {stats.map((s) => (
-            <li key={s.label}>
-              <button type="button" onClick={s.onClick} className="rw-tile flex w-full items-center gap-3 p-3 text-left">
-                <span className="grid size-9 shrink-0 place-items-center">{s.icon}</span>
-                <span className="min-w-0">
-                  <span className="block truncate text-[19px] font-semibold leading-tight tabular-nums text-foreground">{s.value}</span>
-                  <span className="block truncate text-[13px] text-foreground-muted">{s.label}</span>
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      </Card>
-
-      <Card title="Showcase" action="Pick" onAction={() => go("badges")}>
-        <div className="flex items-center gap-3">
-          {[0, 1, 2].map((n) =>
-            pins[n] ? (
-              <span key={n} title={pins[n].name} className="rw-tile grid flex-1 place-items-center py-3"><Medal id={pins[n].id} tier={tierFor(pins[n].bonus)} earned size={56} /></span>
-            ) : (
-              <button key={n} type="button" onClick={() => go("badges")} className="grid h-[82px] flex-1 place-items-center rounded-[18px] border border-dashed border-[var(--border-strong)] text-[13px] font-semibold text-foreground-subtle hover:text-foreground">Pin an award</button>
-            ),
-          )}
-        </div>
-      </Card>
 
       {close.length > 0 && (
         <Card title="Achievements" action="View all" onAction={() => go("badges")}>

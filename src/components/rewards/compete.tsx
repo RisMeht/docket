@@ -89,18 +89,19 @@ function StyleContest({ r, go }: { r: R; go: Go }) {
   const others = data.entries.filter((e) => !e.you);
   return (
     <section className="glass rw-card overflow-hidden">
-      <div className="relative overflow-hidden p-5 sm:p-6" style={{ background: "linear-gradient(135deg, color-mix(in srgb, #ec4899 22%, transparent), color-mix(in srgb, #8b5cf6 22%, transparent))" }}>
-        <p className="text-[12px] font-bold uppercase tracking-[0.06em] text-foreground-muted">Weekly style contest · your League group</p>
-        <h2 className="mt-1 text-[32px] font-bold leading-none tracking-[-0.04em] text-foreground sm:text-[40px]">{data.theme.name}</h2>
-        <p className="mt-1.5 max-w-[46ch] text-[15px] text-foreground-muted">{data.theme.hint}</p>
-        <div className="mt-4 flex flex-wrap gap-2 text-[13px] font-semibold">
-          {data.endsAt && <span className="rounded-full bg-surface/80 px-3 py-1 text-foreground">Ends in {left(data.endsAt)}</span>}
-          <span className="rounded-full bg-surface/80 px-3 py-1 text-foreground">Prizes: <Gem className="inline size-3.5" /> {STYLE.prizes.join(" / ")}</span>
-          <span className="rounded-full bg-surface/80 px-3 py-1 text-foreground">Winner gets the Champion rosette</span>
+      <div className="grid gap-4 p-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end sm:p-6">
+        <div>
+          <p className="text-[14px] text-foreground-muted">This week&apos;s style contest in your League group</p>
+          <h2 className="mt-1 text-[30px] font-semibold leading-[1.05] tracking-[-0.035em] text-foreground sm:text-[36px]">{data.theme.name}</h2>
+          <p className="mt-1.5 max-w-[46ch] text-[15px] text-foreground-muted">{data.theme.hint}</p>
         </div>
+        <dl className="flex gap-5 text-[13px] text-foreground-muted">
+          {data.endsAt && <div><dt>Ends in</dt><dd className="text-[18px] font-semibold tabular-nums text-foreground">{left(data.endsAt)}</dd></div>}
+          <div><dt>1st / 2nd / 3rd</dt><dd className="flex items-center gap-1 text-[18px] font-semibold tabular-nums text-foreground"><Gem className="size-4" />{STYLE.prizes.join(" / ")}</dd></div>
+        </dl>
       </div>
 
-      <div className="flex flex-col gap-5 p-4 sm:p-5">
+      <div className="flex flex-col gap-5 px-4 pb-4 sm:px-5 sm:pb-5">
         {!data.open ? (
           <div className="flex items-center gap-3 rounded-[18px] bg-overlay-hover p-4 text-[14px] text-foreground-muted">
             <Lock className="size-5 shrink-0" />
@@ -210,7 +211,7 @@ function FriendRaces({ go, data, refresh }: { go: Go; data: FriendsOverview | un
     <section className="glass rw-card p-4 sm:p-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="flex items-center gap-1.5 text-[20px] font-bold tracking-[-0.02em] text-foreground"><Zap className="size-5" /> Friend races</h2>
+          <h2 className="flex items-center gap-1.5 text-[20px] font-semibold tracking-[-0.02em] text-foreground"><Zap className="size-5" /> Friend races</h2>
           <p className="mt-1 max-w-[52ch] text-[14px] text-foreground-muted">Challenge a friend: first to finish the goal in {RACE.days} days wins {RACE.win} gems. Trying still earns {RACE.tried}. Nobody bets their own gems.</p>
         </div>
         <div className="flex items-center gap-1.5" role="radiogroup" aria-label="Race goal">
@@ -282,7 +283,7 @@ function CollectorsBoard({ r, data, initials }: { r: R; data: FriendsOverview | 
   ].sort((a, b) => b.score - a.score);
   return (
     <section className="glass rw-card p-4 sm:p-5">
-      <h2 className="flex items-center gap-1.5 text-[20px] font-bold tracking-[-0.02em] text-foreground"><Crown className="size-5" /> Top collectors among friends</h2>
+      <h2 className="flex items-center gap-1.5 text-[20px] font-semibold tracking-[-0.02em] text-foreground"><Crown className="size-5" /> Top collectors among friends</h2>
       <p className="mt-1 text-[14px] text-foreground-muted">Rarer pieces count for more. Gift a friend something to help them climb.</p>
       <ol className="mt-3 flex flex-col gap-1.5">
         {rows.map((x, i) => (

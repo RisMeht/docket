@@ -703,6 +703,8 @@ export const AVATAR_ITEMS: ShopItem[] = [
   av("hair-afro", "hair", "Afro", "Full and round", 300, "rare"),
   av("hair-spacebuns", "hair", "Space buns", "Two buns up top", 300, "rare"),
   av("hair-mohawk", "hair", "Mohawk", "Loud, proud, upward", 600, "epic"),
+  av("hair-locs", "hair", "Locs", "Long and tidy", 300, "rare"),
+  av("hair-undercut", "hair", "Undercut", "Long on top, short on the sides", 260, "rare"),
   // Faces
   av("face-blush", "face", "Shy blush", "Rosy cheeks", 100, "common"),
   av("face-starry", "face", "Starry eyes", "Finish 10 things early", 0, "rare", { badge: "early-10" }),
@@ -714,6 +716,8 @@ export const AVATAR_ITEMS: ShopItem[] = [
   av("outfit-xmas", "outfit", "Holiday sweater", "Zigzags and cheer", 300, "rare"),
   av("outfit-suit", "outfit", "Sharp suit", "Tie in your color", 650, "epic"),
   av("outfit-astronaut", "outfit", "Space suit", "Ready for launch", 1200, "legendary"),
+  av("outfit-puffer", "outfit", "Puffer jacket", "Warm for the walk to class", 280, "rare"),
+  av("outfit-band", "outfit", "Band tee", "Your favorite band, probably", 200, "common"),
   // Hats
   av("hat-beanie", "hat", "Beanie", "With a pom-pom", 150, "common"),
   av("hat-cap", "hat", "Ball cap", "Brim forward", 150, "common"),
@@ -722,6 +726,8 @@ export const AVATAR_ITEMS: ShopItem[] = [
   av("hat-headphones", "hat", "Headphones", "Focus music on", 350, "rare"),
   av("hat-santa", "hat", "Santa hat", "Ho ho homework", 300, "rare"),
   av("hat-wizard", "hat", "Wizard hat", "Pointy, with stars", 700, "epic"),
+  av("hat-catears", "hat", "Cat ears", "A headband with ears", 240, "rare"),
+  av("hat-bandana", "hat", "Bandana", "Tied at the back", 140, "common"),
   av("hat-gradcap", "hat", "Grad cap", "Finish 25 of your own tasks", 0, "epic", { badge: "tasks-25" }),
   av("hat-crown", "hat", "Crown", "Reach level 20", 0, "legendary", { badge: "level-20" }),
   av("hat-halo", "hat", "Halo", "Clear 20 days", 0, "legendary", { badge: "perfect-20" }),
@@ -732,6 +738,8 @@ export const AVATAR_ITEMS: ShopItem[] = [
   av("acc-earrings", "acc", "Gold studs", "Small and shiny", 120, "common"),
   av("acc-scarf", "acc", "Scarf", "Warm and orange", 140, "common"),
   av("acc-sunglasses", "acc", "Shades", "Too cool", 260, "rare"),
+  av("acc-freckles", "acc", "Freckles", "A few, just right", 80, "common"),
+  av("acc-bubble", "acc", "Bubblegum", "Pop", 160, "common"),
   // Backgrounds
   av("bg-notebook", "bg", "Notebook", "Lined paper", 120, "common"),
   av("bg-snow", "bg", "Snow day", "Flakes and drifts", 140, "common"),
@@ -739,6 +747,9 @@ export const AVATAR_ITEMS: ShopItem[] = [
   av("bg-sunset", "bg", "Sunset", "Warm gradient sky", 250, "rare"),
   av("bg-galaxy", "bg", "Galaxy", "Stars and a moon", 500, "epic"),
   av("bg-aurora", "bg", "Aurora", "Northern lights", 550, "epic"),
+  av("bg-library", "bg", "Library", "Shelves of books", 200, "common"),
+  av("bg-beach", "bg", "Beach day", "Sun, sand, no homework", 260, "rare"),
+  av("bg-city", "bg", "City sunset", "Skyline at golden hour", 320, "rare"),
   av("bg-stage", "bg", "Spotlight", "Reach level 10", 0, "epic", { badge: "level-10" }),
   av("acc-rosette", "acc", "Champion rosette", "Win a weekly style contest", 0, "legendary", { giftOnly: true }),
   // Class collections: earned by finishing work in that kind of class.

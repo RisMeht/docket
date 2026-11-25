@@ -1,5 +1,5 @@
 "use client";
-import { AvatarArt } from "@/components/rewards/avatar-art";
+import { AvatarArt, bustFor } from "@/components/rewards/avatar-art";
 import { DEFAULT_AVATAR } from "@/lib/rewards/avatar";
 
 import { useLayoutEffect, useRef, useState } from "react";
@@ -72,7 +72,7 @@ export function ItemArt({ item, size = "md", initials = "?", icon = null, theme 
       // The piece on a plain avatar, so you see exactly what you'd wear.
       const part = item.part ?? "hat";
       const config = { ...DEFAULT_AVATAR, bg: part === "bg" ? item.id : "sky", [part]: item.id, ...(part === "hair" ? { hat: null } : {}) };
-      return <span className={cn("block overflow-hidden rounded-[22%]", z.avatar)}><AvatarArt config={config} bust={part !== "bg" && part !== "outfit"} className="size-full" /></span>;
+      return <span className={cn("block overflow-hidden rounded-[22%]", z.avatar)}><AvatarArt config={config} bust={bustFor(part, item.id)} className="size-full" /></span>;
     }
     case "icon":
       return <span className={cn("block", z.icon)}><IconTile id={item.id} /></span>;

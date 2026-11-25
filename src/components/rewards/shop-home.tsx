@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { DateTime } from "luxon";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, Check, Clock, Lock, Sparkles, Zap } from "@/components/icons";
-import { AvatarArt } from "@/components/rewards/avatar-art";
+import { AvatarArt, bustFor } from "@/components/rewards/avatar-art";
 import { Gem } from "@/components/rewards/art";
 import { ItemArt, fillsStage, rarityClass, rarityName } from "@/components/rewards/item-art";
 import { AVATAR_ITEMS, itemById, offersFor, type ShopItem } from "@/lib/rewards/catalog";
@@ -91,16 +91,15 @@ function DailyChest({ r, now }: { r: R; now: number }) {
   }
 
   return (
-    <section className="glass rw-card relative flex min-h-[220px] flex-col overflow-hidden p-5" style={{ ["--chest" as string]: t.color }}>
-      <span aria-hidden className="pointer-events-none absolute -right-10 -top-10 size-44 rounded-full opacity-25 blur-2xl" style={{ background: t.color }} />
-      <div className="relative flex items-start justify-between gap-3">
+    <section className="glass rw-card relative flex flex-col overflow-hidden p-4">
+            <div className="relative flex items-start justify-between gap-3">
         <div>
-          <p className="text-[12px] font-bold uppercase tracking-[0.06em] text-foreground-muted">Daily chest</p>
-          <h2 className="text-[20px] font-bold tracking-[-0.02em] text-foreground">{t.name}</h2>
+          <h2 className="text-[18px] font-semibold tracking-[-0.02em] text-foreground">Daily chest</h2>
+          <p className="text-[13px] text-foreground-muted">{t.name}</p>
         </div>
         <span className="flex items-center gap-1 rounded-full bg-overlay-hover px-2.5 py-1 text-[12px] font-semibold text-foreground-muted"><Clock className="size-3.5" /> {state === "opened" ? `New in ${untilMidnight(now)}` : `${untilMidnight(now)} left`}</span>
       </div>
-      <div className="relative mt-1 flex flex-1 items-center gap-4">
+      <div className="relative mt-2 flex flex-1 flex-col items-center gap-3 text-center">
         <motion.button
           type="button"
           onClick={(e) => void open(e)}
@@ -115,7 +114,7 @@ function DailyChest({ r, now }: { r: R; now: number }) {
             {prize && (
               <motion.span key="prize" initial={{ y: 10, scale: 0.4, opacity: 0 }} animate={{ y: -34, scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 420, damping: 18 }} className="absolute left-1/2 top-2 -translate-x-1/2">
                 {prizeItem ? (
-                  <span className="block size-14 overflow-hidden rounded-[16px] shadow-lg ring-2 ring-white"><AvatarArt config={{ [prizeItem.part ?? "hat"]: prizeItem.id }} bust={prizeItem.part !== "bg" && prizeItem.part !== "outfit"} className="size-full" /></span>
+                  <span className="block size-14 overflow-hidden rounded-[16px] shadow-lg ring-2 ring-white"><AvatarArt config={{ [prizeItem.part ?? "hat"]: prizeItem.id }} bust={bustFor(prizeItem.part ?? "hat", prizeItem.id)} className="size-full" /></span>
                 ) : (
                   <span className="flex items-center gap-1 rounded-full bg-surface px-2.5 py-1 text-[15px] font-bold text-foreground shadow-lg"><Gem className="size-4" />+{prize.gems}</span>
                 )}
@@ -123,10 +122,10 @@ function DailyChest({ r, now }: { r: R; now: number }) {
             )}
           </AnimatePresence>
         </motion.button>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0">
           {state === "locked" && (
             <>
-              <p className="flex items-center gap-1.5 text-[15px] font-semibold text-foreground"><Lock className="size-4" /> Finish one thing today</p>
+              <p className="flex items-center justify-center gap-1.5 text-[15px] font-semibold text-foreground"><Lock className="size-4" /> Finish one thing today</p>
               <p className="mt-1 text-[13px] leading-snug text-foreground-muted">Any assignment or task opens it. Keep your streak to upgrade: silver at 3 days, gold at 7.</p>
             </>
           )}
@@ -134,7 +133,7 @@ function DailyChest({ r, now }: { r: R; now: number }) {
             <>
               <p className="text-[15px] font-semibold text-foreground">Ready to open</p>
               <p className="mt-1 text-[13px] leading-snug text-foreground-muted">{t.min} to {t.max} gems, or a {Math.round(t.itemChance * 100)}% chance at an avatar piece.</p>
-              <button type="button" onClick={(e) => void open(e)} disabled={opening} className="rw-btn mt-3 h-10 px-5 text-[14px]">Open it</button>
+              <button type="button" onClick={(e) => void open(e)} disabled={opening} className="rw-btn mt-3 h-11 w-full text-[15px]">Open it</button>
             </>
           )}
           {state === "opened" && prize && (
@@ -149,26 +148,6 @@ function DailyChest({ r, now }: { r: R; now: number }) {
   );
 }
 
-/* ------------------------------------------------------- Your look card */
-
-function LookCard({ r, name, go }: { r: R; name: string; go: Go }) {
-  return (
-    <section className="glass rw-card relative flex min-h-[220px] items-center gap-5 overflow-hidden p-5">
-      <button type="button" onClick={() => go("avatar")} className="group relative w-[132px] shrink-0 overflow-hidden rounded-[28px] shadow-[0_16px_34px_-22px_rgba(0,0,0,0.55)] sm:w-[150px]" aria-label="Edit your avatar">
-        <AvatarArt config={r.avatar} className="aspect-square w-full transition-transform duration-300 group-hover:scale-[1.04]" />
-        {!r.avatar && <span className="absolute inset-x-2 bottom-2 rounded-full bg-black/60 py-1 text-center text-[11px] font-bold text-white">Make yours</span>}
-      </button>
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-[22px] font-bold tracking-[-0.03em] text-foreground">{name.split(" ")[0] || "You"}</p>
-        <p className="mt-0.5 text-[13px] text-foreground-muted">Level {r.progress!.level} · {r.progress!.levelTitle}</p>
-        <p className="mt-3 flex items-center gap-2 text-[30px] font-bold leading-none tabular-nums tracking-[-0.03em] text-foreground"><Gem className="size-7" />{r.balance.toLocaleString()}</p>
-        <p className="mt-1 text-[12px] text-foreground-muted">Earned by finishing work. Never bought.</p>
-        <button type="button" onClick={() => go("avatar")} className="rw-btn mt-3 h-10 px-4 text-[14px]">{r.avatar ? "Edit avatar" : "Make your avatar"}</button>
-      </div>
-    </section>
-  );
-}
-
 /* ---------------------------------------------------------- Daily shop */
 
 function DailyShop({ r, userId, today, now, onOpen, initials }: { r: R; userId: string | null; today: string; now: number; onOpen: (i: ShopItem) => void; initials: string }) {
@@ -178,19 +157,19 @@ function DailyShop({ r, userId, today, now, onOpen, initials }: { r: R; userId: 
     <section className="reward-glass overflow-hidden rounded-[26px] p-3 sm:p-4">
       <div className="mb-3 flex items-end justify-between gap-3 px-1">
         <div>
-          <h2 className="text-[18px] font-bold tracking-[-0.02em] text-foreground">Daily shop</h2>
+          <h2 className="text-[18px] font-semibold tracking-[-0.02em] text-foreground">Daily shop</h2>
           <p className="mt-0.5 text-[13px] text-foreground-muted">Six picks just for you, on sale today only.</p>
         </div>
         <span className="flex shrink-0 items-center gap-1 rounded-full bg-overlay-hover px-2.5 py-1 text-[12px] font-semibold tabular-nums text-foreground"><Clock className="size-3.5" /> {untilMidnight(now)}</span>
       </div>
-      <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-6">
+      <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
         {picks.map(({ item, price, off }, n) => {
           const owned = r.owns(item.id);
           return (
             <motion.li key={item.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: n * 0.04, duration: 0.3 }}>
               <button type="button" onClick={() => onOpen(item)} className={cn("shop-card flex h-full w-full flex-col text-left", rarityClass(item))}>
                 <span className={cn("shop-card-stage relative grid aspect-[5/4] place-items-center overflow-hidden", (fillsStage(item) || item.kind === "avatar") && "p-0")}>
-                  {item.kind === "avatar" ? <AvatarArt config={{ ...(r.avatar ?? {}), [item.part ?? "hat"]: item.id }} bust={item.part !== "bg" && item.part !== "outfit"} className="size-full" /> : <ItemArt still item={item} size="md" initials={initials} icon={r.equipped.icon} />}
+                  {item.kind === "avatar" ? <AvatarArt config={{ ...(r.avatar ?? {}), [item.part ?? "hat"]: item.id }} bust={bustFor(item.part ?? "hat", item.id)} className="size-full" /> : <ItemArt still item={item} size="md" initials={initials} icon={r.equipped.icon} />}
                   {!owned && <span className="absolute right-1.5 top-1.5 rounded-full bg-rose-500 px-1.5 py-0.5 text-[11px] font-bold text-white shadow-sm">-{Math.round(off * 100)}%</span>}
                   {item.kind === "avatar" && <span className="absolute left-1.5 top-1.5 rounded-full bg-black/55 px-1.5 py-0.5 text-[10px] font-bold text-white">Avatar</span>}
                 </span>
@@ -200,7 +179,7 @@ function DailyShop({ r, userId, today, now, onOpen, initials }: { r: R; userId: 
                     {owned ? <span className="flex items-center gap-1 text-accent"><Check className="size-3" weight="bold" /> Owned</span> : (
                       <span className="flex items-center gap-1"><Gem className="size-3" /><span className="tabular-nums text-foreground">{price.toLocaleString()}</span><span className="tabular-nums text-foreground-muted line-through">{item.price.toLocaleString()}</span></span>
                     )}
-                    <span className="truncate" style={{ color: "var(--rar)" }}>{rarityName(item)}</span>
+                    <span className="size-2 shrink-0 rounded-full bg-[var(--rar)]" title={rarityName(item)} aria-label={rarityName(item)} />
                   </span>
                 </span>
               </button>
@@ -221,7 +200,7 @@ function PowerStrip({ r, now, go, onOpen }: { r: R; now: number; go: Go; onOpen:
     <section className="reward-glass rounded-[26px] p-3 sm:p-4">
       <div className="mb-3 flex items-end justify-between gap-3 px-1">
         <div>
-          <h2 className="flex items-center gap-1.5 text-[18px] font-bold tracking-[-0.02em] text-foreground"><Zap className="size-4" /> Study power-ups</h2>
+          <h2 className="flex items-center gap-1.5 text-[18px] font-semibold tracking-[-0.02em] text-foreground"><Zap className="size-4" /> Study power-ups</h2>
           <p className="mt-0.5 text-[13px] text-foreground-muted">{active ? `Double gems is on for ${Math.max(1, Math.round((Date.parse(active.end) - now) / 60_000))} more minutes. Go finish something.` : "Start one before a study session to earn double."}</p>
         </div>
         <button type="button" onClick={() => go("useful")} className="hover-surface -mr-1 flex h-8 shrink-0 items-center gap-0.5 rounded-full px-2.5 text-[13px] font-semibold text-accent">All <ArrowRight className="size-3.5" /></button>
@@ -259,7 +238,7 @@ function CollectionsStrip({ r, go }: { r: R; go: Go }) {
     <section className="reward-glass rounded-[26px] p-3 sm:p-4">
       <div className="mb-3 flex items-end justify-between gap-3 px-1">
         <div>
-          <h2 className="flex items-center gap-1.5 text-[18px] font-bold tracking-[-0.02em] text-foreground"><Sparkles className="size-4" /> Class collections</h2>
+          <h2 className="flex items-center gap-1.5 text-[18px] font-semibold tracking-[-0.02em] text-foreground"><Sparkles className="size-4" /> Class collections</h2>
           <p className="mt-0.5 text-[13px] text-foreground-muted">Avatar pieces you can&apos;t buy. Finish work in each kind of class to earn them.</p>
         </div>
         <button type="button" onClick={() => go("sets")} className="hover-surface -mr-1 flex h-8 shrink-0 items-center gap-0.5 rounded-full px-2.5 text-[13px] font-semibold text-accent">See all <ArrowRight className="size-3.5" /></button>
@@ -295,26 +274,28 @@ function CollectionsStrip({ r, go }: { r: R; go: Go }) {
 
 /** The Shop's front page: you, the chest, today's picks, power-ups and
  * collections, then the drop and the week's rotation (`rest`). */
-export function ShopHome({ r, name, initials, userId, go, onOpen, rest }: { r: R; name: string; initials: string; userId: string | null; go: Go; onOpen: (i: ShopItem) => void; rest: React.ReactNode }) {
+export function ShopHome({ r, initials, userId, go, onOpen, rest }: { r: R; name?: string; initials: string; userId: string | null; go: Go; onOpen: (i: ShopItem) => void; rest: React.ReactNode }) {
   const now = useNow();
   const today = DateTime.now().toISODate()!;
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid gap-4 md:grid-cols-2">
-        <LookCard r={r} name={name} go={go} />
-        <DailyChest r={r} now={now} />
+      <div className="grid gap-4 @min-[52rem]/rw:grid-cols-[minmax(0,1fr)_280px] @min-[52rem]/rw:items-start">
+        <DailyShop r={r} userId={userId} today={today} now={now} onOpen={onOpen} initials={initials} />
+        <div className="grid gap-4 @max-[52rem]/rw:grid-cols-2 @max-[34rem]/rw:grid-cols-1">
+          <DailyChest r={r} now={now} />
+          <button type="button" onClick={() => go("compete")} className="glass rw-card group flex flex-col gap-3 p-4 text-left">
+            <span className="flex items-center justify-between">
+              <span className="text-[18px] font-semibold tracking-[-0.02em] text-foreground">Compete</span>
+              <ArrowRight className="size-4 text-foreground-muted transition-transform group-hover:translate-x-0.5" />
+            </span>
+            <span className="flex items-center gap-3">
+              <span className="block size-14 shrink-0 overflow-hidden rounded-[16px] bg-overlay-hover"><AvatarArt config={r.avatar} bust className="size-full" /></span>
+              <span className="min-w-0 text-[13px] leading-snug text-foreground-muted"><span className="block text-[15px] font-semibold text-foreground">{themeFor(DateTime.now().startOf("week").toISODate()!).name}</span>This week&apos;s style contest, plus friend races.</span>
+            </span>
+          </button>
+        </div>
       </div>
-      <DailyShop r={r} userId={userId} today={today} now={now} onOpen={onOpen} initials={initials} />
       <PowerStrip r={r} now={now} go={go} onOpen={onOpen} />
-      <button type="button" onClick={() => go("compete")} className="glass rw-card group flex items-center gap-4 overflow-hidden p-4 text-left" style={{ background: "linear-gradient(135deg, color-mix(in srgb, #ec4899 14%, transparent), color-mix(in srgb, #8b5cf6 14%, transparent))" }}>
-        <span className="block size-16 shrink-0 overflow-hidden rounded-[18px] shadow-sm"><AvatarArt config={r.avatar} className="size-full" /></span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-[12px] font-bold uppercase tracking-[0.06em] text-foreground-muted">Compete this week</span>
-          <span className="block text-[18px] font-bold tracking-[-0.02em] text-foreground">{themeFor(DateTime.now().startOf("week").toISODate()!).name} style contest</span>
-          <span className="block text-[13px] text-foreground-muted">Enter your avatar, vote in your League group, and race your friends.</span>
-        </span>
-        <ArrowRight className="size-5 shrink-0 text-accent transition-transform group-hover:translate-x-0.5" />
-      </button>
       <CollectionsStrip r={r} go={go} />
       {rest}
     </div>

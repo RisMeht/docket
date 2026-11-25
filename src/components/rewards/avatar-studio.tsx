@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { DateTime } from "luxon";
 import { motion } from "framer-motion";
 import { Check, Lock, RefreshCw, RotateCcw, Sparkles } from "@/components/icons";
-import { AvatarArt } from "@/components/rewards/avatar-art";
+import { AvatarArt, bustFor } from "@/components/rewards/avatar-art";
 import { Gem } from "@/components/rewards/art";
 import { rarityClass, rarityName } from "@/components/rewards/item-art";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
@@ -164,7 +164,7 @@ export function AvatarStudio({ r, name }: { r: R; name: string }) {
                   data-on={on ? "" : undefined}
                 >
                   <span className="shop-card-stage relative block aspect-square overflow-hidden p-0">
-                    <AvatarArt config={preview} bust={part !== "bg" && part !== "outfit"} className={cn("size-full", !mine && "opacity-90")} />
+                    <AvatarArt config={preview} bust={bustFor(part, c.id)} className={cn("size-full", !mine && "opacity-90")} />
                     {on && <span className="absolute right-1.5 top-1.5 grid size-6 place-items-center rounded-full bg-accent text-white shadow"><Check className="size-3.5" weight="bold" /></span>}
                     {earn && !mine && <span className="absolute left-1.5 top-1.5 grid size-6 place-items-center rounded-full bg-black/55 text-white"><Lock className="size-3.5" /></span>}
                   </span>

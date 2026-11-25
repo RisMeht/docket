@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "2.10.0";
+export const VERSION = "2.11.0";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,23 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "2.11.0",
+    date: "2026-11-24",
+    title: "Avatars, redrawn",
+    summary: "Every avatar piece is redrawn as one character, Rewards opens with you at the top, and the Shop is calmer and easier to read.",
+    highlights: [
+      { icon: "palette", title: "New avatar art", text: "A shaped face, a neck that meets the shoulders, hair that wraps the head and casts a soft shadow, and hats and glasses that sit where they should." },
+      { icon: "sparkles", title: "New pieces", text: "Locs, an undercut, a puffer jacket, a band tee, cat ears, a bandana, freckles, bubblegum, and library, beach and city backgrounds." },
+      { icon: "target", title: "You, up top", text: "Rewards starts with your avatar, name, level bar, streak and gems in one place, on every page." },
+    ],
+    items: [
+      "The Shop gives its pages the full width: the side column only shows on Quests and League.",
+      "Daily shop and the daily chest sit side by side, with Compete right under the chest.",
+      "Your profile is one card: a big avatar, your name and title, your numbers and your pinned awards.",
+      "Quests show a ring that fills as you go.",
+    ],
+  },
   {
     version: "2.10.0",
     date: "2026-11-24",

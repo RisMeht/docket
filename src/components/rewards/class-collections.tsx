@@ -2,7 +2,7 @@
 
 import { motion } from "framer-motion";
 import { Check, Lock } from "@/components/icons";
-import { AvatarArt } from "@/components/rewards/avatar-art";
+import { AvatarArt, bustFor } from "@/components/rewards/avatar-art";
 import { collectionPieces, SUBJECT_ORDER } from "@/components/rewards/shop-home";
 import { AVATAR_ITEMS, type ShopItem } from "@/lib/rewards/catalog";
 import { SUBJECTS } from "@/lib/rewards/avatar";
@@ -16,7 +16,7 @@ function Piece({ item, earned, r, label, onOpen }: { item: ShopItem; earned: boo
     <li>
       <button type="button" onClick={() => onOpen(item)} className={cn("flex w-full flex-col overflow-hidden rounded-[18px] text-left ring-1 ring-[var(--hairline)] transition-transform active:scale-[0.98]", earned ? "bg-surface/80" : "bg-overlay-hover")}>
         <span className="relative block aspect-square">
-          <AvatarArt config={{ ...(r.avatar ?? {}), [item.part ?? "hat"]: item.id }} bust={item.part !== "bg" && item.part !== "outfit"} className={cn("size-full", !earned && "opacity-45 grayscale")} />
+          <AvatarArt config={{ ...(r.avatar ?? {}), [item.part ?? "hat"]: item.id }} bust={bustFor(item.part ?? "hat", item.id)} className={cn("size-full", !earned && "opacity-45 grayscale")} />
           <span className={cn("absolute right-1.5 top-1.5 grid size-6 place-items-center rounded-full text-white", earned ? "bg-success" : "bg-black/55")}>{earned ? <Check className="size-3.5" weight="bold" /> : <Lock className="size-3.5" />}</span>
         </span>
         <span className="px-2.5 pb-2.5 pt-2">
