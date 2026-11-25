@@ -6279,3 +6279,24 @@ html[data-xmas-scene] .scene-backdrop[data-scene]:not([data-scene="village"]) { 
 .pick-toggle:active { scale: 0.96; }
 .pick-toggle[aria-pressed="true"] { scale: 1; }
 @media (prefers-reduced-motion: reduce) { .pick-toggle { transition-duration: 1ms !important; } .pick-toggle:active { scale: 1; } }
+
+/* Controls that sit straight on the scene (a class page's tab bar, a lone
+   segmented switch, a button row) get the same liquid glass as panels, so
+   their text keeps its contrast. Inside a panel they stay as they were
+   (never blur twice). */
+html[data-material] .app-frame :is(.glass-control, [role="tablist"].glass-field):not(:is(.glass, .reward-glass, .dialog-surface, .ai-panel, [data-radix-popper-content-wrapper], .material-chrome, .mobile-tabbar, .glass-control, .glass-field, .canvas-alert) *) {
+  background: var(--material-reading);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / calc(var(--material-reflection) * .95)),
+    inset 0 0 0 .5px rgb(255 255 255 / calc(var(--material-reflection) * .4)),
+    0 1px 3px rgb(var(--material-shadow-rgb) / calc(var(--material-depth) * .1)),
+    0 10px 26px -16px rgb(var(--material-shadow-rgb) / calc(var(--material-depth) * var(--material-shadow-weight)));
+}
+html[data-material]:not([data-perf="lite"]):not([data-panels="frosted"]) .app-frame :is(.glass-control, [role="tablist"].glass-field):not(:is(.glass, .reward-glass, .dialog-surface, .ai-panel, [data-radix-popper-content-wrapper], .material-chrome, .mobile-tabbar, .glass-control, .glass-field, .canvas-alert) *) {
+  -webkit-backdrop-filter: blur(calc(var(--material-blur) * .85)) saturate(1.7) brightness(1.03);
+  backdrop-filter: blur(calc(var(--material-blur) * .85)) saturate(1.7) brightness(1.03);
+}
+html[data-theme="dark"][data-material]:not([data-perf="lite"]):not([data-panels="frosted"]) .app-frame :is(.glass-control, [role="tablist"].glass-field):not(:is(.glass, .reward-glass, .dialog-surface, .ai-panel, [data-radix-popper-content-wrapper], .material-chrome, .mobile-tabbar, .glass-control, .glass-field, .canvas-alert) *) {
+  -webkit-backdrop-filter: blur(calc(var(--material-blur) * .85)) saturate(1.5) brightness(.9);
+  backdrop-filter: blur(calc(var(--material-blur) * .85)) saturate(1.5) brightness(.9);
+}
