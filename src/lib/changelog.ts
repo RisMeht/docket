@@ -35,6 +35,7 @@ export const RELEASES: Release[] = [
       { icon: "target", title: "You, up top", text: "Rewards starts with your avatar, name, level bar, streak and gems in one place." },
     ],
     items: [
+      "Fine-tune your face: pick eyes, eyebrows and a mouth on their own, free.",
       "The daily chest is now a box, a gift box at a 3 day streak, and a treasure bag at 7.",
       "Docket's own pieces (crowns, halos, grad caps, chest pins, the lab coat and more) fit the new avatars.",
       "The Shop gives its pages the full width, and your profile is one clear card.",

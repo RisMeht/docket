@@ -97,7 +97,7 @@ export const ACC_BEARD: Record<string, string> = {
 const hex = (c: string) => c.replace("#", "").toLowerCase();
 
 /** The Avataaars options for a Docket avatar. */
-export function avataaarsOptions(a: { skin: string; hairColor: string; hair: string; face: string; outfit: string; outfitColor: string; hat: string | null; acc: string | null }) {
+export function avataaarsOptions(a: { skin: string; hairColor: string; hair: string; face: string; outfit: string; outfitColor: string; hat: string | null; acc: string | null; eyes?: string | null; brows?: string | null; mouth?: string | null }) {
   const face = FACE_PARTS[a.face] ?? FACE_PARTS.smile;
   const clothes = OUTFIT_CLOTHES[a.outfit] ?? { clothing: "shirtCrewNeck" };
   const hat = a.hat ? HAT_TOP[a.hat] : undefined;
@@ -111,9 +111,9 @@ export function avataaarsOptions(a: { skin: string; hairColor: string; hair: str
     top: [hat?.top ?? HAIR_TOP[a.hair] ?? "shortFlat"],
     topProbability: 100,
     hatColor: [hat?.color ?? "262e33"],
-    eyes: [face.eyes],
-    eyebrows: [face.eyebrows],
-    mouth: [face.mouth],
+    eyes: [a.eyes ?? face.eyes],
+    eyebrows: [a.brows ?? face.eyebrows],
+    mouth: [a.mouth ?? face.mouth],
     clothing: [clothes.clothing],
     clothingGraphic: [clothes.graphic ?? "diamond"],
     clothesColor: [clothes.color ?? hex(a.outfitColor)],

@@ -222,7 +222,7 @@ export function Shop({ r, initials, name = "", go, view, mine }: { r: R; initial
           })}
         </div>
       )}
-      {(view === "browse" || (view !== "useful" && KINDS.some((k) => k.id === view))) && <Browse key={view} group={view === "browse" ? undefined : view} listed={listed} tile={tileProps} price={price} open={open} soldOut={soldOut} owns={owns} balance={r.balance} level={level} />}
+      {(view === "browse" || (view !== "useful" && view !== "avatar" && KINDS.some((k) => k.id === view))) && <Browse key={view} group={view === "browse" ? undefined : view} listed={listed} tile={tileProps} price={price} open={open} soldOut={soldOut} owns={owns} balance={r.balance} level={level} />}
       {view === "sets" && <ClassCollections r={r} onOpen={setInspect} />}
       {view === "sets" && (
         <SetsView

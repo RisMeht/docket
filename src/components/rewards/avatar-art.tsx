@@ -147,7 +147,7 @@ const OWN_OUTFITS = new Set(["av-outfit-astronaut", "av-outfit-labcoat", "av-out
 /** The Avataaars character as an image, cached by its options. */
 const cache = new Map<string, string>();
 function characterUri(a: AvatarConfig): string {
-  const key = JSON.stringify([a.skin, a.hairColor, a.hair, a.face, a.outfit, a.outfitColor, a.hat, a.acc]);
+  const key = JSON.stringify([a.skin, a.hairColor, a.hair, a.face, a.outfit, a.outfitColor, a.hat, a.acc, a.eyes, a.brows, a.mouth]);
   const hit = cache.get(key);
   if (hit) return hit;
   const opts = avataaarsOptions({ ...a, outfit: OWN_OUTFITS.has(a.outfit) ? "tee" : a.outfit });

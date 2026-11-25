@@ -8,7 +8,12 @@
  */
 
 export type AvatarPart = "hair" | "outfit" | "hat" | "acc" | "bg" | "face";
-export type AvatarConfig = { skin: string; hairColor: string; hair: string; face: string; outfit: string; outfitColor: string; hat: string | null; acc: string | null; bg: string };
+export type AvatarConfig = { skin: string; hairColor: string; hair: string; face: string; outfit: string; outfitColor: string; hat: string | null; acc: string | null; bg: string; eyes?: string | null; brows?: string | null; mouth?: string | null };
+
+/** Fine-tuning the face (free). Unset means the expression decides. */
+export const EYES: Record<string, string> = { default: "Bright", happy: "Happy", closed: "Closed", wink: "Wink", squint: "Squint", side: "Side", surprised: "Wide" };
+export const BROWS: Record<string, string> = { defaultNatural: "Natural", raisedExcitedNatural: "Raised", flatNatural: "Flat", upDownNatural: "Quirked", frownNatural: "Focused", sadConcernedNatural: "Worried", unibrowNatural: "Unibrow", angryNatural: "Fierce" };
+export const MOUTHS: Record<string, string> = { smile: "Big smile", twinkle: "Little smile", default: "Neutral", serious: "Serious", tongue: "Tongue", disbelief: "Oh", eating: "Munching", concerned: "Uh-oh" };
 
 export const SKINS = ["#ffdbb4", "#f8d0a8", "#edb98a", "#d08b5b", "#ae5d29", "#8d5524", "#614335", "#4a2f22"] as const;
 export const HAIR_COLORS = ["#2c1b18", "#4a312c", "#724133", "#a55728", "#b58143", "#d6b370", "#ecdcbf", "#c93305", "#e8e1e1", "#f59797", "#5b7cf0", "#36b37e", "#8b5cf6"] as const;
@@ -80,6 +85,9 @@ export function sanitizeAvatar(raw: Partial<AvatarConfig> | null | undefined, ow
     hat: ok("hat", a.hat) ? a.hat : null,
     acc: ok("acc", a.acc) ? a.acc : null,
     bg: ok("bg", a.bg) ? a.bg : DEFAULT_AVATAR.bg,
+    eyes: a.eyes && EYES[a.eyes] ? a.eyes : null,
+    brows: a.brows && BROWS[a.brows] ? a.brows : null,
+    mouth: a.mouth && MOUTHS[a.mouth] ? a.mouth : null,
   };
 }
 /** Did they change anything they don't own? (The server refuses it.) */
