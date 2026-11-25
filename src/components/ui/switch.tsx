@@ -38,7 +38,17 @@ export function Switch({ className, checked, onCheckedChange, disabled, ...props
           // A page that never answers doesn't keep a stale position forever.
           timer.current = setTimeout(() => setPending(null), 4000);
         }
-        onCheckedChange?.(v);
+        // The knob moves first; the page's change (which can be heavy:
+        // Christmas mode swaps the whole background) starts once the glide
+        // is already running on the GPU, so it can't hold the knob back.
+        let fired = false;
+        const fire = () => {
+          if (fired) return;
+          fired = true;
+          onCheckedChange?.(v);
+        };
+        requestAnimationFrame(() => setTimeout(fire, 16));
+        setTimeout(fire, 150);
       }}
       disabled={!!disabled || waiting}
       data-busy={waiting ? "" : undefined}
