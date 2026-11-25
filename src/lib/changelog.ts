@@ -37,6 +37,7 @@ export const RELEASES: Release[] = [
       "Opening pages and looking things up still happens right away; only changes ask first.",
       "Holidays preview fix: before December 1 the advent doors stay shut and the Winter Market stays closed. You can tap a door to peek.",
       "Focus mode and flashcard study open in the same smooth window as assignments.",
+      "Every switch is rebuilt: it moves the instant you tap, the color and knob glide together, and it never fades out while it saves.",
     ],
   },
   {
