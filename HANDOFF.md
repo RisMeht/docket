@@ -19,6 +19,7 @@
 - Seed temporary tasks with a `SEEDTEST` title prefix and delete them afterwards.
 
 ### What shipped recently (newest first)
+- **SHIPPED TO PRODUCTION Nov 25, 2026 (`91c3d8d`):** Rishaan said "Ship it". Adventurer avatars (v2.12.0) with centred face, retired-piece refunds, no outfits (his choice). main = redesign; nothing test-only.
 - **Avatars switched to Adventurer (v2.12.0, Nov 25, test only):** Rishaan found face shapes misaligned with hair and asked for "avatars someone online made". He picked Adventurer (Lisa Wischofsky, CC BY 4.0, credit line in the avatar studio and What's new) from a side-by-side sheet of 8 DiceBear styles.
   - `@dicebear/adventurer` 9.4.2 replaces `@dicebear/avataaars`. `lib/rewards/avatar-map.ts`: `HAIR_ART` (all 45 Adventurer hairs, each once; 10 free ids in FREE.hair), `FACE_PARTS` (expressions), `ACC_GLASSES` / `ACC_FEATURE` / `ACC_EARRINGS` (native extras), `ACC_PIN` (Fluent 3D sticker in the corner: class-collection 8-count pieces and the contest rosette are pins now), `RETIRED_AVATAR` (outfits, 4 winter hats, beard, scarf, bubblegum with their prices), `EYE_IDS`/`BROW_IDS`/`MOUTH_IDS` (free fine-tune). Test checks every hair is mapped once and pins exist.
   - `AvatarArt`: Adventurer head as a cached data URI drawn at 700 in the 762 box at `HEAD` (19.5, 44) so the face is centred, Docket background behind (scale 3.81), Docket hats/extras via `OVER = translate(-118.4 -5.6) scale(4.779 4.227)` with an SVG dilate filter giving them Adventurer's black outline, pin image at x 540 y 520.
