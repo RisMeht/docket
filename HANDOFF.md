@@ -19,6 +19,7 @@
 - Seed temporary tasks with a `SEEDTEST` title prefix and delete them afterwards.
 
 ### What shipped recently (newest first)
+- **SHIPPED TO PRODUCTION Nov 25, 2026 (`f7361b7`):** Rishaan said "Ship it". Calmer Today and 3D holiday art. main = redesign; nothing test-only.
 - **Docket pages pass (Nov 25, test only):** audited Today, Calendar, Inbox, Grades, a class page, Settings and the assignment / new-task windows with seeded data (SEEDTEST rows, deleted after). Calendar, Inbox, Grades, class page, Settings and the windows were already in good shape and stayed. Today: the separate missing card is merged into the greeting (red "N missing" stat always shown + Catch up button below 68rem), `InvitePrompt` removed from Today (component file kept, unused), the row "Due Today" `StatusBadge` removed (`assignment-row.tsx`). `HolidayGlyph` renders Fluent images (`HOLIDAY_FLUENT`), so the holiday welcome, Winter Market and holiday icons are 3D.
 - **SHIPPED TO PRODUCTION Nov 25, 2026 (`91c3d8d`):** Rishaan said "Ship it". Adventurer avatars (v2.12.0) with centred face, retired-piece refunds, no outfits (his choice). main = redesign; nothing test-only.
 - **Avatars switched to Adventurer (v2.12.0, Nov 25, test only):** Rishaan found face shapes misaligned with hair and asked for "avatars someone online made". He picked Adventurer (Lisa Wischofsky, CC BY 4.0, credit line in the avatar studio and What's new) from a side-by-side sheet of 8 DiceBear styles.
