@@ -45,6 +45,7 @@ export const RELEASES: Release[] = [
       "Friend quest rewards are gifts that pop open when you finish.",
       "Collection shows what you wear as one short list, grouped by where it shows up, with one button each.",
       "Your streak flame is 3D fire (flame skins tint it), and every award medal has its own 3D object.",
+      "On phones: the Canvas warning is one slim line, your avatar stays in view while you dress it, and the Rewards header lines up.",
       "Sliding tab bars no longer leave the highlight on the wrong tab.",
       "Avatar art: Avataaars by Pablo Stanley. Item art: Microsoft Fluent Emoji (MIT).",
     ],

@@ -127,8 +127,12 @@ export function AvatarStudio({ r, name }: { r: R; name: string }) {
 
       {/* The wardrobe */}
       <section className="glass rw-card flex min-w-0 flex-col gap-3 p-3 sm:p-4">
-        <div className="-mx-1 overflow-x-auto px-1 [scrollbar-width:none]">
-          <SlidingSegment value={part} onChange={setPart} options={PARTS.map((p) => ({ value: p, label: PART_LABEL[p] }))} label="Avatar part" itemClassName="whitespace-nowrap px-3.5 py-1.5 text-[14px]" />
+        {/* On a phone the big preview scrolls away, so a small one rides along with the tabs. */}
+        <div className="flex items-center gap-2 @max-[58rem]/rw:sticky @max-[58rem]/rw:top-0 @max-[58rem]/rw:z-10 @max-[58rem]/rw:-mx-3 @max-[58rem]/rw:-mt-3 @max-[58rem]/rw:rounded-t-[inherit] @max-[58rem]/rw:bg-surface/90 @max-[58rem]/rw:px-3 @max-[58rem]/rw:py-2 @max-[58rem]/rw:backdrop-blur-md">
+          <span className="hidden size-11 shrink-0 overflow-hidden rounded-[13px] @max-[58rem]/rw:block"><AvatarArt config={draft} bust className="size-full" /></span>
+          <div className="-mx-1 min-w-0 flex-1 overflow-x-auto px-1 [scrollbar-width:none]">
+            <SlidingSegment value={part} onChange={setPart} options={PARTS.map((p) => ({ value: p, label: PART_LABEL[p] }))} label="Avatar part" itemClassName="whitespace-nowrap px-3.5 py-1.5 text-[14px]" />
+          </div>
         </div>
 
         {colors && (

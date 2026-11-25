@@ -102,7 +102,7 @@ export function LeagueTab() {
           <LeagueBadge from={t.from} to={t.to} size={96} />
           <div className="min-w-[180px] flex-1">
             <h2 className="text-[34px] font-semibold leading-none tracking-[-0.035em]">{t.name} league</h2>
-            <p className="mt-1.5 text-[13px] text-foreground-muted">Resets Monday · {left} left</p>
+            <p className="mt-1.5 text-[13px] text-foreground-muted">Resets Monday · {left}</p>
             <p className="mt-2 text-[15px] text-foreground-muted">
               {inPromo ? "You're in the promotion zone. Hold it until Monday." : inDemo ? "You're in the drop zone. A couple of turn-ins gets you out." : zoneGap ? `${zoneGap} XP more and you're in the promotion zone.` : above ? `${Math.max(1, above.xp - league.xp + 1)} XP to pass ${above.name}.` : league.rank === 1 ? "You're first. Stay ahead." : "Finish confirmed work to climb."}
             </p>

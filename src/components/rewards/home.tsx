@@ -87,7 +87,7 @@ export function Card({ title, action, onAction, children, className, extra }: { 
 export function PlayerHeader({ r, go, name, onSettings }: { r: R; go: Go; name: string; onSettings: () => void }) {
   const p = r.progress!;
   const reduce = useReducedMotion();
-  const stat = "flex min-w-0 flex-col items-start rounded-[14px] px-3 py-1.5 text-left transition-colors hover:bg-overlay-hover";
+  const stat = "flex min-w-0 flex-col items-start justify-start rounded-[14px] px-3 py-1.5 text-left transition-colors hover:bg-overlay-hover [&>span:first-child]:h-7";
   return (
     <div className="flex flex-wrap items-center gap-x-5 gap-y-3 px-2 pt-2">
       <button type="button" onClick={() => go("avatar")} aria-label={r.avatar ? "Dress your avatar" : "Make your avatar"} className="group relative size-[76px] shrink-0 overflow-hidden rounded-[22px] bg-overlay-hover @min-[40rem]/rw:size-[88px]">
@@ -112,7 +112,7 @@ export function PlayerHeader({ r, go, name, onSettings }: { r: R; go: Go; name: 
           </span>
         </button>
       </div>
-      <div className="flex items-center gap-0.5">
+      <div className="flex items-start gap-0.5 max-[520px]:w-full">
         <button type="button" onClick={() => go("overview")} className={stat} aria-label={`${p.streak} day streak`}>
           <span className="flex items-center gap-1.5 text-[20px] font-semibold tabular-nums text-foreground"><Flame state={p.streak === 0 ? "out" : p.streakAtRisk ? "risk" : "lit"} className="h-5 w-[15px]" /><AnimatedNumber value={p.streak} /></span>
           <span className="text-[12px] text-foreground-muted">{p.streakAtRisk ? "Finish one today" : "day streak"}</span>
@@ -127,7 +127,7 @@ export function PlayerHeader({ r, go, name, onSettings }: { r: R; go: Go; name: 
             <span className="text-[12px] text-foreground-muted">canes</span>
           </button>
         )}
-        <button type="button" onClick={onSettings} aria-label="Rewards settings" className="hover-surface ml-1 grid size-10 shrink-0 place-items-center self-start rounded-full text-foreground-muted hover:text-foreground"><Settings className="size-5" /></button>
+        <button type="button" onClick={onSettings} aria-label="Rewards settings" className="hover-surface ml-auto grid size-10 shrink-0 place-items-center self-center rounded-full text-foreground-muted hover:text-foreground"><Settings className="size-5" /></button>
       </div>
     </div>
   );
