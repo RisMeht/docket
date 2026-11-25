@@ -8,15 +8,20 @@
  */
 
 export type AvatarPart = "hair" | "outfit" | "hat" | "acc" | "bg" | "face";
-export type AvatarConfig = { skin: string; hairColor: string; hair: string; face: string; outfit: string; outfitColor: string; hat: string | null; acc: string | null; bg: string };
+export type AvatarConfig = { skin: string; hairColor: string; hair: string; face: string; outfit: string; outfitColor: string; hat: string | null; acc: string | null; bg: string; eyes?: string | null; brows?: string | null; mouth?: string | null; shape?: string | null };
 
-export const SKINS = ["#ffdbc4", "#f6c9a3", "#eab38a", "#d39b6c", "#b97d52", "#9a6440", "#7a4a2e", "#5a3520"] as const;
-export const HAIR_COLORS = ["#1f1a17", "#4a3424", "#7b4f2c", "#a8693a", "#d9a35b", "#efd28c", "#c2452d", "#9aa3ad", "#e46aa6", "#5b7cf0", "#36b37e", "#8b5cf6"] as const;
+/** Fine-tuning the face (free). Unset means the expression decides. */
+export const EYES: Record<string, string> = { default: "Bright", happy: "Happy", closed: "Closed", wink: "Wink", squint: "Squint", side: "Side", surprised: "Wide" };
+export const BROWS: Record<string, string> = { defaultNatural: "Natural", raisedExcitedNatural: "Raised", flatNatural: "Flat", upDownNatural: "Quirked", frownNatural: "Focused", sadConcernedNatural: "Worried", unibrowNatural: "Unibrow", angryNatural: "Fierce" };
+export const MOUTHS: Record<string, string> = { smile: "Big smile", twinkle: "Little smile", default: "Neutral", serious: "Serious", tongue: "Tongue", disbelief: "Oh", eating: "Munching", concerned: "Uh-oh" };
+
+export const SKINS = ["#ffdbb4", "#f8d0a8", "#edb98a", "#d08b5b", "#ae5d29", "#8d5524", "#614335", "#4a2f22"] as const;
+export const HAIR_COLORS = ["#2c1b18", "#4a312c", "#724133", "#a55728", "#b58143", "#d6b370", "#ecdcbf", "#c93305", "#e8e1e1", "#f59797", "#5b7cf0", "#36b37e", "#8b5cf6"] as const;
 export const OUTFIT_COLORS = ["#5b7cf0", "#ef4444", "#22c55e", "#f59e0b", "#8b5cf6", "#ec4899", "#0ea5e9", "#334155", "#f1f5f9", "#14b8a6"] as const;
 
 /** Free for everyone. Anything not listed here is a shop item id. */
 export const FREE: Record<AvatarPart, string[]> = {
-  hair: ["short", "long", "bun", "bob", "buzz", "ponytail"],
+  hair: ["short", "long", "bun", "bob", "buzz", "ponytail", "hijab", "turban"],
   face: ["smile", "grin", "calm", "wink", "surprised", "cool"],
   outfit: ["tee", "hoodie"],
   hat: [],
@@ -26,12 +31,12 @@ export const FREE: Record<AvatarPart, string[]> = {
 
 export const PART_LABEL: Record<AvatarPart, string> = { hair: "Hair", face: "Face", outfit: "Outfit", hat: "Hat", acc: "Extras", bg: "Background" };
 export const FREE_LABEL: Record<string, string> = {
-  short: "Short", long: "Long", bun: "Bun", bob: "Bob", buzz: "Buzz", ponytail: "Ponytail",
+  short: "Short", long: "Long", bun: "Bun", bob: "Bob", buzz: "Caesar", ponytail: "Swept long", hijab: "Hijab", turban: "Turban",
   smile: "Smile", grin: "Grin", calm: "Calm", wink: "Wink", surprised: "Wow", cool: "Cool",
   tee: "Tee", hoodie: "Hoodie", sky: "Sky", mint: "Mint", peach: "Peach", lilac: "Lilac",
 };
 
-export const DEFAULT_AVATAR: AvatarConfig = { skin: SKINS[1], hairColor: HAIR_COLORS[1], hair: "short", face: "smile", outfit: "hoodie", outfitColor: OUTFIT_COLORS[0], hat: null, acc: null, bg: "sky" };
+export const DEFAULT_AVATAR: AvatarConfig = { skin: SKINS[2], hairColor: HAIR_COLORS[1], hair: "short", face: "smile", outfit: "hoodie", outfitColor: OUTFIT_COLORS[0], hat: null, acc: null, bg: "sky" };
 
 /** Shop items' ids map to a drawing by dropping the "av-" prefix. */
 export const artId = (id: string) => id.replace(/^av-/, "");
@@ -80,6 +85,10 @@ export function sanitizeAvatar(raw: Partial<AvatarConfig> | null | undefined, ow
     hat: ok("hat", a.hat) ? a.hat : null,
     acc: ok("acc", a.acc) ? a.acc : null,
     bg: ok("bg", a.bg) ? a.bg : DEFAULT_AVATAR.bg,
+    eyes: a.eyes && EYES[a.eyes] ? a.eyes : null,
+    brows: a.brows && BROWS[a.brows] ? a.brows : null,
+    mouth: a.mouth && MOUTHS[a.mouth] ? a.mouth : null,
+    shape: a.shape && ["oval", "square", "heart", "wide"].includes(a.shape) ? a.shape : null,
   };
 }
 /** Did they change anything they don't own? (The server refuses it.) */

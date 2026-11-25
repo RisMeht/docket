@@ -4,13 +4,14 @@ import { useMemo, useState } from "react";
 import { DateTime } from "luxon";
 import { motion } from "framer-motion";
 import { Check, Lock, RefreshCw, RotateCcw, Sparkles } from "@/components/icons";
-import { AvatarArt } from "@/components/rewards/avatar-art";
+import { AvatarArt, bustFor } from "@/components/rewards/avatar-art";
 import { Gem } from "@/components/rewards/art";
 import { rarityClass, rarityName } from "@/components/rewards/item-art";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { Switch } from "@/components/ui/switch";
 import { AVATAR_ITEMS, priceFor, type ShopItem } from "@/lib/rewards/catalog";
-import { DEFAULT_AVATAR, FREE, FREE_LABEL, HAIR_COLORS, OUTFIT_COLORS, PART_LABEL, SKINS, SUBJECTS, type AvatarConfig, type AvatarPart } from "@/lib/rewards/avatar";
+import { SHAPES } from "@/lib/rewards/avatar-map";
+import { BROWS, EYES, MOUTHS, DEFAULT_AVATAR, FREE, FREE_LABEL, HAIR_COLORS, OUTFIT_COLORS, PART_LABEL, SKINS, SUBJECTS, type AvatarConfig, type AvatarPart } from "@/lib/rewards/avatar";
 import { playFx } from "@/lib/rewards/fx";
 import { useMe } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
@@ -42,13 +43,16 @@ export function AvatarStudio({ r, name }: { r: R; name: string }) {
   const saved = useMemo(() => ({ ...DEFAULT_AVATAR, ...(r.avatar ?? {}) }), [r.avatar]);
   const [draft, setDraft] = useState<AvatarConfig>(saved);
   const [part, setPart] = useState<AvatarPart>("hair");
+  // Inside Face: the whole expression, or just the eyes, brows or mouth.
+  const [tune, setTune] = useState<"face" | "shape" | "eyes" | "brows" | "mouth">("face");
   const [busy, setBusy] = useState(false);
   const [pop, setPop] = useState(0);
 
   const price = (i: ShopItem) => priceFor(i, today, userId);
   const value = (p: AvatarPart) => (p === "hat" || p === "acc" ? (draft[p] ?? NONE) : draft[p]);
   const set = (p: AvatarPart, id: string) => {
-    setDraft((d) => ({ ...d, [p]: id === NONE ? null : id }));
+    // A new expression starts clean; fine-tuning comes after.
+    setDraft((d) => ({ ...d, [p]: id === NONE ? null : id, ...(p === "face" ? { eyes: null, brows: null, mouth: null } : {}) }));
     setPop((n) => n + 1);
   };
 
@@ -123,8 +127,12 @@ export function AvatarStudio({ r, name }: { r: R; name: string }) {
 
       {/* The wardrobe */}
       <section className="glass rw-card flex min-w-0 flex-col gap-3 p-3 sm:p-4">
-        <div className="-mx-1 overflow-x-auto px-1 [scrollbar-width:none]">
-          <SlidingSegment value={part} onChange={setPart} options={PARTS.map((p) => ({ value: p, label: PART_LABEL[p] }))} label="Avatar part" itemClassName="whitespace-nowrap px-3.5 py-1.5 text-[14px]" />
+        {/* On a phone the big preview scrolls away, so a small one rides along with the tabs. */}
+        <div className="flex items-center gap-2 @max-[58rem]/rw:sticky @max-[58rem]/rw:top-0 @max-[58rem]/rw:z-10 @max-[58rem]/rw:-mx-3 @max-[58rem]/rw:-mt-3 @max-[58rem]/rw:rounded-t-[inherit] @max-[58rem]/rw:bg-surface/90 @max-[58rem]/rw:px-3 @max-[58rem]/rw:py-2 @max-[58rem]/rw:backdrop-blur-md">
+          <span className="hidden size-11 shrink-0 overflow-hidden rounded-[13px] @max-[58rem]/rw:block"><AvatarArt config={draft} bust className="size-full" /></span>
+          <div className="-mx-1 min-w-0 flex-1 overflow-x-auto px-1 [scrollbar-width:none]">
+            <SlidingSegment value={part} onChange={setPart} options={PARTS.map((p) => ({ value: p, label: PART_LABEL[p] }))} label="Avatar part" itemClassName="whitespace-nowrap px-3.5 py-1.5 text-[14px]" />
+          </div>
         </div>
 
         {colors && (
@@ -146,6 +154,30 @@ export function AvatarStudio({ r, name }: { r: R; name: string }) {
           </div>
         )}
 
+        {part === "face" && (
+          <div className="-mx-1 overflow-x-auto px-1 [scrollbar-width:none]">
+            <SlidingSegment value={tune} onChange={setTune} size="sm" options={[{ value: "face", label: "Expression" }, { value: "shape", label: "Shape" }, { value: "eyes", label: "Eyes" }, { value: "brows", label: "Brows" }, { value: "mouth", label: "Mouth" }]} label="Face" itemClassName="whitespace-nowrap px-3 py-1 text-[13px]" />
+          </div>
+        )}
+
+        {part === "face" && tune !== "face" ? (
+          <ul className="grid grid-cols-[repeat(auto-fill,minmax(96px,1fr))] gap-2.5">
+            {Object.entries(tune === "shape" ? SHAPES : tune === "eyes" ? EYES : tune === "brows" ? BROWS : MOUTHS).map(([id, label]) => {
+              const on = tune === "shape" ? (draft.shape ?? "round") === id : draft[tune] === id;
+              return (
+                <li key={id}>
+                  <button type="button" aria-pressed={on} data-on={on ? "" : undefined} onClick={() => { setDraft((d) => ({ ...d, [tune]: tune === "shape" ? (id === "round" ? null : id) : on ? null : id })); setPop((n) => n + 1); }} className="shop-card rarity-common flex w-full flex-col text-left">
+                    <span className="shop-card-stage relative block aspect-square overflow-hidden p-0">
+                      <AvatarArt config={{ ...draft, [tune]: id }} bust className="size-full" />
+                      {on && <span className="absolute right-1.5 top-1.5 grid size-6 place-items-center rounded-full bg-accent text-white shadow"><Check className="size-3.5" weight="bold" /></span>}
+                    </span>
+                    <span className="truncate px-2.5 pb-2 pt-1.5 text-[13px] font-semibold text-foreground">{label}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
         <ul className="grid grid-cols-[repeat(auto-fill,minmax(112px,1fr))] gap-2.5">
           {choicesFor(part).map((c) => {
             const on = value(part) === c.id;
@@ -164,7 +196,7 @@ export function AvatarStudio({ r, name }: { r: R; name: string }) {
                   data-on={on ? "" : undefined}
                 >
                   <span className="shop-card-stage relative block aspect-square overflow-hidden p-0">
-                    <AvatarArt config={preview} bust={part !== "bg" && part !== "outfit"} className={cn("size-full", !mine && "opacity-90")} />
+                    <AvatarArt config={preview} bust={bustFor(part, c.id)} className={cn("size-full", !mine && "opacity-90")} />
                     {on && <span className="absolute right-1.5 top-1.5 grid size-6 place-items-center rounded-full bg-accent text-white shadow"><Check className="size-3.5" weight="bold" /></span>}
                     {earn && !mine && <span className="absolute left-1.5 top-1.5 grid size-6 place-items-center rounded-full bg-black/55 text-white"><Lock className="size-3.5" /></span>}
                   </span>
@@ -191,6 +223,7 @@ export function AvatarStudio({ r, name }: { r: R; name: string }) {
             );
           })}
         </ul>
+        )}
         <p className="flex items-center gap-1.5 px-1 text-[12px] text-foreground-muted">
           <Sparkles className="size-3.5" /> Locked pieces come from finishing work: class collections and awards. Pieces in today&apos;s daily shop are on sale.
         </p>

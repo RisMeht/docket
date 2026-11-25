@@ -6,7 +6,7 @@
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "2.10.0";
+export const VERSION = "2.11.0";
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -24,6 +24,32 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: "2.11.0",
+    date: "2026-11-24",
+    title: "Real avatars, real art",
+    summary: "Your avatar is now properly illustrated with real hairstyles, and every power-up, companion and icon in the Shop has new 3D art.",
+    highlights: [
+      { icon: "palette", title: "Illustrated avatars", text: "About 30 hairstyles with real texture: messy shag, fluffy frizz, curls, a fro, locs, twists, big hair, buns, plus a hijab and a turban. New faces, glasses, facial hair and graphic tees." },
+      { icon: "sparkles", title: "3D shop art", text: "Companions are 3D animals that grow from an egg, power-ups and profile icons are 3D objects, and gems are real gems." },
+      { icon: "target", title: "You, up top", text: "Rewards starts with your avatar, name, level bar, streak and gems in one place." },
+    ],
+    items: [
+      "Face shapes (round, oval, square, heart, wide), plus eyes, eyebrows and a mouth on their own. All free.",
+      "Rewards uses one layout on every page, so the tab bar stays put when you switch between Quests, League, Shop and the rest.",
+      "The daily chest is now a box, a gift box at a 3 day streak, and a treasure bag at 7.",
+      "Docket's own pieces (crowns, halos, grad caps, chest pins, the lab coat and more) fit the new avatars.",
+      "The Shop gives its pages the full width, and your profile is one clear card.",
+      "Power hour and Study marathon are in Power-ups.",
+      "League: your league badge is a 3D medal or gem, prizes sit in one line of medals, and the board reads more simply.",
+      "Friend quest rewards are gifts that pop open when you finish.",
+      "Collection shows what you wear as one short list, grouped by where it shows up, with one button each.",
+      "Your streak flame is 3D fire (flame skins tint it), and every award medal has its own 3D object.",
+      "On phones: the Canvas warning is one slim line, your avatar stays in view while you dress it, and the Rewards header lines up.",
+      "Sliding tab bars no longer leave the highlight on the wrong tab.",
+      "Avatar art: Avataaars by Pablo Stanley. Item art: Microsoft Fluent Emoji (MIT).",
+    ],
+  },
   {
     version: "2.10.0",
     date: "2026-11-24",

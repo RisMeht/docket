@@ -1,8 +1,9 @@
 "use client";
 
-import { useId, type ReactNode } from "react";
-import { Check, CheckCheck, Clock, Flame as FlameIcon, GraduationCap, ListChecks, Orbit, RotateCcw, Send, Sparkles, Star, Sunrise, Target, Zap } from "@/components/icons";
+import { useId, useLayoutEffect, useRef, type ReactNode } from "react";
+import { Check, CheckCheck, Clock, GraduationCap, ListChecks, Orbit, RotateCcw, Send, Sparkles, Star, Sunrise, Target, Zap } from "@/components/icons";
 import { cn } from "@/lib/utils";
+import { Fluent } from "@/components/rewards/fluent";
 
 /* Rewards artwork: drawn once, used everywhere (strip, hero, shop, chips,
    tutorial). All gradients are per-instance (useId) so several can share a
@@ -11,74 +12,47 @@ import { cn } from "@/lib/utils";
 // ------------------------------------------------------------- flame
 export type FlameState = "lit" | "risk" | "out";
 
+/** A CSS filter that turns the orange 3D fire into a flame skin's color
+ * (read from --fl-b, which a bought skin sets on the page or a parent). */
+function skinFilter(hex: string): string | undefined {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m) return undefined;
+  const n = parseInt(m[1], 16);
+  const r = (n >> 16) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2, d = max - min;
+  const sat = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+  let h = 0;
+  if (d) h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  h = (h * 60 + 360) % 360;
+  if (Math.abs(h - 25) < 8 && sat > 0.8) return undefined; // the default orange
+  return `hue-rotate(${Math.round(h - 25)}deg) saturate(${Math.max(0.12, Math.min(1.4, sat / 0.95)).toFixed(2)}) brightness(${Math.max(0.6, Math.min(1.3, 0.55 + l)).toFixed(2)})`;
+}
+
 export function Flame({ state = "lit", className }: { state?: FlameState; className?: string }) {
-  const id = useId().replace(/:/g, "");
-  // A bought skin sets --fl-* on <html> (xp-watcher); only a lit flame wears it.
-  const skin = state === "lit";
-  const c = state === "out" ? "#e2e8f0" : state === "risk" ? "#fde68a" : skin ? "var(--fl-c, #fef08a)" : "#fde68a";
-  const b = state === "out" ? "#94a3b8" : state === "risk" ? "#f97316" : "var(--fl-b, #f97316)";
-  const a = state === "out" ? "#cbd5e1" : state === "risk" ? "#fbbf24" : "var(--fl-a, #fde047)";
-  const end = state === "out" ? "#94a3b8" : state === "risk" ? "#dc2626" : "var(--fl-end, #dc2626)";
+  const ref = useRef<HTMLSpanElement>(null);
+  // Every render, read the skin color the page or a parent sets and tint the
+  // image directly (no state, so no extra render).
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const img = el?.querySelector("img");
+    if (!el || !img) return;
+    img.style.filter = state === "out" ? "grayscale(1) brightness(1.1)" : state === "lit" ? (skinFilter(getComputedStyle(el).getPropertyValue("--fl-b")) ?? "") : "";
+  });
   return (
-    <svg viewBox="0 0 32 40" className={cn("overflow-visible", state === "risk" && "flame-risk", className)} aria-hidden>
-      <defs>
-        <linearGradient id={`${id}o`} x1="0.5" y1="0" x2="0.5" y2="1">
-          <stop offset="0" style={{ stopColor: c }} />
-          <stop offset="0.5" style={{ stopColor: b }} />
-          <stop offset="1" style={{ stopColor: end }} />
-        </linearGradient>
-        <linearGradient id={`${id}i`} x1="0.5" y1="0" x2="0.5" y2="1">
-          <stop offset="0" stopColor="#fff7ed" />
-          <stop offset="1" style={{ stopColor: a }} />
-        </linearGradient>
-        <radialGradient id={`${id}g`} cx="0.5" cy="0.62" r="0.55">
-          <stop offset="0" style={{ stopColor: b }} stopOpacity={state === "out" ? 0 : 0.4} />
-          <stop offset="1" style={{ stopColor: b }} stopOpacity="0" />
-        </radialGradient>
-      </defs>
-      <ellipse cx="16" cy="26" rx="15" ry="15" fill={`url(#${id}g)`} />
-      <path d="M16.2 1.5c1.2 6.6 9.3 10.2 9.3 19.6a9.5 9.5 0 0 1-19 0c0-4.7 2.4-7.4 4.3-9.6.6 3.3 2.2 4.8 3.6 5-.7-5.7.4-11.6 1.8-15z" fill={`url(#${id}o)`} />
-      <path d="M16 17.2c.8 3.6 5.2 5.6 5.2 10.4a5.2 5.2 0 0 1-10.4 0c0-2.6 1.3-4.2 2.4-5.5.4 1.7 1.2 2.5 2 2.7-.3-2.9 0-5.1.8-7.6z" fill={`url(#${id}i)`} />
-    </svg>
+    <span ref={ref} aria-hidden className={cn("inline-grid shrink-0 place-items-center", state === "risk" && "flame-risk", state === "out" && "opacity-60", className)}>
+      <Fluent name="fire" className="size-full" />
+    </span>
   );
 }
 
 // ------------------------------------------------------------- gem
 export function Gem({ className }: { className?: string }) {
-  const id = useId().replace(/:/g, "");
-  return (
-    <svg viewBox="0 0 24 24" className={cn("overflow-visible", className)} aria-hidden>
-      <defs>
-        <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#818cf8" />
-          <stop offset="0.55" stopColor="#6366f1" />
-          <stop offset="1" stopColor="#a855f7" />
-        </linearGradient>
-      </defs>
-      <path d="M7 3h10l5 6.2L12 21.5 2 9.2z" fill={`url(#${id})`} />
-      <path d="M2 9.2h20M7 3l-1.6 6.2L12 21.5M17 3l1.6 6.2L12 21.5M7 3l5 6.2L17 3" fill="none" stroke="#fff" strokeOpacity="0.55" strokeWidth="0.8" strokeLinejoin="round" />
-      <path d="M7 3h5L9.4 9.2H5.4z" fill="#fff" fillOpacity="0.38" />
-    </svg>
-  );
+  return <Fluent name="gem-stone" className={cn("inline-block shrink-0", className)} />;
 }
 
 // ------------------------------------------------------------- freeze crystal
 export function Crystal({ className }: { className?: string }) {
-  const id = useId().replace(/:/g, "");
-  return (
-    <svg viewBox="0 0 24 24" className={cn("overflow-visible", className)} aria-hidden>
-      <defs>
-        <linearGradient id={id} x1="0.2" y1="0" x2="0.8" y2="1">
-          <stop offset="0" stopColor="#e0f2fe" />
-          <stop offset="0.5" stopColor="#38bdf8" />
-          <stop offset="1" stopColor="#0284c7" />
-        </linearGradient>
-      </defs>
-      <path d="M12 1.5 20 7v10l-8 5.5L4 17V7z" fill={`url(#${id})`} />
-      <path d="M12 1.5v21M4 7l16 10M20 7 4 17" stroke="#fff" strokeOpacity="0.55" strokeWidth="0.9" />
-      <path d="M12 1.5 20 7l-8 5-8-5z" fill="#fff" fillOpacity="0.28" />
-    </svg>
-  );
+  return <Fluent name="ice" className={cn("inline-block shrink-0", className)} />;
 }
 
 // ------------------------------------------------------------- medals
@@ -113,8 +87,16 @@ const GLYPH: Record<string, typeof Star> = {
   "done-250": Sparkles,
   "done-500": Orbit,
 };
+/** Each award's 3D object (Fluent Emoji). */
+const BADGE_ART: Record<string, string> = {
+  first: "party-popper", "first-task": "check-mark-button", "first-turnin": "outbox-tray", "early-10": "alarm-clock", "perfect-5": "star", "perfect-20": "glowing-star",
+  "clean-week": "sparkles", comeback: "rocket", "focus-10h": "headphone", "tasks-25": "clipboard", "turnin-10": "inbox-tray", "level-5": "sports-medal", "level-10": "trophy", "level-20": "crown",
+  "done-10": "running-shoe", "done-50": "high-voltage", "done-100": "bullseye", "done-250": "gem-stone", "done-500": "glowing-star",
+};
 function glyphOf(id: string, px: number) {
-  const Icon = GLYPH[id] ?? (id.startsWith("streak") ? FlameIcon : id.startsWith("done") ? Target : Star);
+  const art = BADGE_ART[id] ?? (id.startsWith("streak") ? "fire" : id.startsWith("done") ? "bullseye" : null);
+  if (art) return <Fluent name={art} style={{ width: px * 1.25, height: px * 1.25 }} />;
+  const Icon = GLYPH[id] ?? Star;
   return <Icon weight="bold" style={{ width: px, height: px }} />;
 }
 
@@ -152,7 +134,7 @@ export function Medal({ id, tier, earned, progress = 0, size = 64, children, cla
           <circle cx="32" cy="32" r="29" fill="none" stroke="var(--accent)" strokeWidth="2.5" strokeLinecap="round" strokeDasharray={circ} strokeDashoffset={circ * (1 - Math.min(1, progress))} transform="rotate(-90 32 32)" opacity="0.9" />
         )}
       </svg>
-      <span className={cn("absolute", earned ? "text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.25)]" : "text-foreground-subtle")}>
+      <span className={cn("absolute grid place-items-center", earned ? "text-white drop-shadow-[0_2px_2px_rgba(0,0,0,0.25)]" : "text-foreground-subtle opacity-55 grayscale")}>
         {children ?? glyphOf(id, size * 0.4)}
       </span>
     </span>
@@ -196,21 +178,24 @@ export function GemAmount({ n, className, size = "md" }: { n: number | string; c
 }
 
 /** A league emblem: a faceted gem-shield in the tier's colors. */
-export function LeagueBadge({ from, to, size = 64, className }: { from: string; to: string; size?: number; className?: string }) {
-  const id = useId().replace(/:/g, "");
-  return (
-    <svg viewBox="0 0 48 56" width={size} height={(size * 56) / 48} className={cn("overflow-visible", className)} style={{ filter: `drop-shadow(0 8px 12px ${to}55)` }} aria-hidden>
-      <defs>
-        <linearGradient id={id} x1="0.15" y1="0" x2="0.85" y2="1">
-          <stop offset="0" stopColor={from} />
-          <stop offset="1" stopColor={to} />
-        </linearGradient>
-      </defs>
-      <path d="M24 2 44 10v17c0 13-9 21-20 27C13 48 4 40 4 27V10z" fill={`url(#${id})`} />
-      <path d="M24 2 44 10 24 27 4 10z" fill="#fff" fillOpacity="0.32" />
-      <path d="M24 27 44 10v17c0 13-9 21-20 27z" fill="#000" fillOpacity="0.14" />
-      <path d="M24 2 44 10v17c0 13-9 21-20 27C13 48 4 40 4 27V10z" fill="none" stroke="#fff" strokeOpacity="0.75" strokeWidth="1.4" strokeLinejoin="round" />
-      <path d="M4 10 24 27 44 10M24 27v27" fill="none" stroke="#fff" strokeOpacity="0.4" strokeWidth="0.9" />
-    </svg>
-  );
+/** A league's badge: a 3D medal for Bronze, Silver and Gold, a 3D gem
+ * tinted to the league's color above that (Fluent Emoji). */
+const MEDAL_FOR: Record<string, string> = { "#c2410c": "3rd-place-medal", "#64748b": "2nd-place-medal", "#d97706": "1st-place-medal" };
+export function LeagueBadge({ to, size = 64, className }: { from?: string; to: string; size?: number; className?: string }) {
+  const medal = MEDAL_FOR[to];
+  const tint = medal ? undefined : gemTint(to);
+  return <Fluent name={medal ?? "gem-stone"} className={cn("shrink-0", className)} style={{ width: size, height: size, filter: [tint, `drop-shadow(0 8px 12px ${to}55)`].filter(Boolean).join(" ") }} />;
+}
+/** Tints the (blue) 3D gem to a league color. */
+function gemTint(hex: string): string | undefined {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex);
+  if (!m) return undefined;
+  const n = parseInt(m[1], 16);
+  const r = (n >> 16) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min, l = (max + min) / 2;
+  const sat = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+  let h = 0;
+  if (d) h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  h = (h * 60 + 360) % 360;
+  return `hue-rotate(${Math.round(h - 205)}deg) saturate(${Math.max(0.1, Math.min(1.5, sat)).toFixed(2)}) brightness(${Math.max(0.45, Math.min(1.2, 0.5 + l)).toFixed(2)})`;
 }

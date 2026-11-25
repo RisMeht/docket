@@ -83,24 +83,25 @@ export function CanvasTokenBar() {
   return (
     <>
       <div className="relative z-20 shrink-0 px-3 pt-2 md:px-6">
-        <div role="alert" className="glass canvas-alert mx-auto flex max-w-[1180px] flex-wrap items-center gap-x-3 gap-y-2.5 rounded-[22px] px-3.5 py-3.5 sm:flex-nowrap sm:px-4">
-          <span className="relative grid size-11 shrink-0 place-items-center rounded-full bg-danger text-white shadow-[0_6px_16px_-6px_rgba(220,38,38,0.8)]">
-            {dead ? <KeyRound className="size-5" /> : <AlertTriangle className="size-5" />}
+        <div role="alert" className="glass canvas-alert mx-auto flex max-w-[1180px] items-center gap-x-3 rounded-[22px] px-2.5 py-2 sm:px-4 sm:py-3.5">
+          <span className="relative grid size-8 shrink-0 place-items-center rounded-full bg-danger text-white shadow-[0_6px_16px_-6px_rgba(220,38,38,0.8)] sm:size-11">
+            {dead ? <KeyRound className="size-4 sm:size-5" /> : <AlertTriangle className="size-4 sm:size-5" />}
             <span className="canvas-alert-ping absolute -right-0.5 -top-0.5 size-3.5 rounded-full border-2 border-white bg-danger" />
           </span>
-          <p className="min-w-[min(100%,14rem)] flex-1 text-[14px] leading-snug">
-            <b className="block text-[17px] font-bold tracking-[-0.01em] text-danger">{title}</b>
-            <span className="font-medium text-foreground">{body}</span>
+          <p className="min-w-0 flex-1 text-[14px] leading-snug">
+            <b className="line-clamp-2 block text-[14px] font-bold tracking-[-0.01em] text-danger sm:text-[17px]">{title}</b>
+            {/* On phones the title alone is enough; Fix now explains the rest. */}
+            <span className="font-medium text-foreground max-sm:hidden">{body}</span>
           </p>
-          <div className="flex w-full shrink-0 items-center gap-2 sm:w-auto">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             {!dead && (
-              <button type="button" onClick={() => void retry()} disabled={retrying} aria-label="Try syncing again" className="glass-control flex h-11 shrink-0 items-center gap-1.5 rounded-full px-4 text-[14px] font-semibold text-foreground">
+              <button type="button" onClick={() => void retry()} disabled={retrying} aria-label="Try syncing again" className="glass-control flex h-9 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-[14px] font-semibold text-foreground sm:h-11 sm:px-4">
                 {retrying ? <Loader2 className="size-4 animate-spin" /> : <RefreshCw className="size-4" />}
                 <span className="max-sm:hidden">Try again</span>
               </button>
             )}
-            <button type="button" onClick={() => setFixOpen(true)} className="flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-danger px-5 text-[15px] font-bold text-white shadow-[0_8px_20px_-8px_rgba(220,38,38,0.9)] transition-[scale,background-color] hover:bg-[#b91c1c] active:scale-[0.97] sm:flex-none">
-              <KeyRound className="size-4" /> Fix now
+            <button type="button" onClick={() => setFixOpen(true)} className="flex h-9 items-center justify-center gap-2 rounded-full bg-danger px-3.5 text-[14px] font-bold text-white shadow-[0_8px_20px_-8px_rgba(220,38,38,0.9)] transition-[scale,background-color] hover:bg-[#b91c1c] active:scale-[0.97] sm:h-11 sm:px-5 sm:text-[15px]">
+              <KeyRound className="size-4 max-sm:hidden" /> Fix<span className="max-sm:hidden"> now</span>
             </button>
           </div>
         </div>

@@ -75,3 +75,20 @@ describe("daily chest", () => {
     expect(items).toBeLessThan(90);
   });
 });
+
+describe("face shapes", () => {
+  it("finds Avataaars' head outline to swap, and every shape is a closed path", async () => {
+    const { createAvatar } = await import("@dicebear/core");
+    const av = await import("@dicebear/avataaars");
+    const { BASE_HEAD, SHAPES, avataaarsOptions, headPath } = await import("@/lib/rewards/avatar-map");
+    const svg = createAvatar(av, avataaarsOptions({ ...DEFAULT_AVATAR }) as never).toString();
+    expect(svg).toContain(`d="${BASE_HEAD}"`);
+    expect(headPath("round")).toBe(BASE_HEAD);
+    for (const s of Object.keys(SHAPES).filter((x) => x !== "round")) {
+      const d = headPath(s);
+      expect(d.startsWith("M132 36")).toBe(true);
+      expect(d.endsWith("Z")).toBe(true);
+      expect(d).not.toContain("NaN");
+    }
+  });
+});

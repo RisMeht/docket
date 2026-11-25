@@ -9,6 +9,7 @@ import { ICON_STYLES } from "@/lib/rewards/catalog";
 import { Crystal, Flame as FlameArt, Gem } from "@/components/rewards/art";
 import { cn } from "@/lib/utils";
 import { AvatarArt } from "@/components/rewards/avatar-art";
+import { Fluent, ICON_ART } from "@/components/rewards/fluent";
 import type { AvatarConfig } from "@/lib/rewards/avatar";
 
 const GLYPHS = { Crown, Sparkles, Flame, Zap, Moon, Sun, Trees, Waves, Flower2, Orbit, Target, Lightbulb, GraduationCap, Star, Heart, Palette, Footprints, Flag, Camera, Pin, Palmtree, PenLine, Clock, Users, BookOpen, FlaskConical, Plane, Mic, Sparkle } as const;
@@ -21,7 +22,9 @@ export function IconTile({ id, className }: { id: string; className?: string }) 
   return (
     <span className={cn("relative flex size-full items-center justify-center overflow-hidden rounded-full text-white", className)} style={{ background: `linear-gradient(145deg, ${style.from}, ${style.to})` }}>
       <span aria-hidden className="absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/35 to-transparent" />
-      {style.art && HOLIDAY_ARTS.has(style.art) ? (
+      {ICON_ART[id] ? (
+        <Fluent name={ICON_ART[id]} className="relative size-[66%] drop-shadow-[0_2px_3px_rgba(0,0,0,0.25)]" />
+      ) : style.art && HOLIDAY_ARTS.has(style.art) ? (
         <HolidayGlyph art={style.art as HolidayArt} className="relative size-[78%]" />
       ) : style.art && ["book", "botanical", "aperture", "lantern"].includes(style.art) ? (
         <svg viewBox="0 0 64 64" fill="none" className="relative size-[72%]" aria-hidden="true">

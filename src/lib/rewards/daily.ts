@@ -8,9 +8,9 @@
 
 export type ChestTier = "wood" | "silver" | "gold";
 export const CHEST: Record<ChestTier, { name: string; min: number; max: number; itemChance: number; color: string }> = {
-  wood: { name: "Wooden chest", min: 10, max: 30, itemChance: 0.08, color: "#b7793f" },
-  silver: { name: "Silver chest", min: 20, max: 50, itemChance: 0.15, color: "#94a3b8" },
-  gold: { name: "Gold chest", min: 40, max: 90, itemChance: 0.25, color: "#f5b301" },
+  wood: { name: "Daily box", min: 10, max: 30, itemChance: 0.08, color: "#b7793f" },
+  silver: { name: "Gift box", min: 20, max: 50, itemChance: 0.15, color: "#94a3b8" },
+  gold: { name: "Treasure bag", min: 40, max: 90, itemChance: 0.25, color: "#f5b301" },
 };
 
 export const chestTier = (streak: number): ChestTier => (streak >= 7 ? "gold" : streak >= 3 ? "silver" : "wood");
