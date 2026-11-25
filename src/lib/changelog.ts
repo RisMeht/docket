@@ -35,7 +35,8 @@ export const RELEASES: Release[] = [
       { icon: "target", title: "You, up top", text: "Rewards starts with your avatar, name, level bar, streak and gems in one place." },
     ],
     items: [
-      "Fine-tune your face: pick eyes, eyebrows and a mouth on their own, free.",
+      "Face shapes (round, oval, square, heart, wide), plus eyes, eyebrows and a mouth on their own. All free.",
+      "Rewards uses one layout on every page, so the tab bar stays put when you switch between Quests, League, Shop and the rest.",
       "The daily chest is now a box, a gift box at a 3 day streak, and a treasure bag at 7.",
       "Docket's own pieces (crowns, halos, grad caps, chest pins, the lab coat and more) fit the new avatars.",
       "The Shop gives its pages the full width, and your profile is one clear card.",

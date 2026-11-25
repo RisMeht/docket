@@ -124,3 +124,36 @@ export function avataaarsOptions(a: { skin: string; hairColor: string; hair: str
     facialHairProbability: beard ? 100 : 0,
   };
 }
+
+/* ---------------------------------------------------------- face shapes
+   Avataaars draws one head. Docket swaps its outline (skull, ears, jaw,
+   neck and shoulders are one path) for one of five shapes: the face's width
+   at the cheeks and the curve of the jaw change; the skull top, ears, neck
+   and shoulders stay where the hair and clothes expect them. */
+
+/** The outline Avataaars ships (the round face). */
+export const BASE_HEAD = "M132 36a56 56 0 0 0-56 56v6.17A12 12 0 0 0 66 110v14a12 12 0 0 0 10.3 11.88 56.04 56.04 0 0 0 31.7 44.73v18.4h-4a72 72 0 0 0-72 72v9h200v-9a72 72 0 0 0-72-72h-4v-18.39a56.04 56.04 0 0 0 31.7-44.73A12 12 0 0 0 198 124v-14a12 12 0 0 0-10-11.83V92a56 56 0 0 0-56-56Z";
+
+export const SHAPES: Record<string, string> = { round: "Round", oval: "Oval", square: "Square", heart: "Heart", wide: "Wide" };
+
+/** The head outline for a shape (the round one is Avataaars' own). */
+export function headPath(shape: string | null | undefined): string {
+  // L: the face's left edge at the cheeks (the right is mirrored about x 132).
+  // jaw: the left jaw's two control points and where it meets the neck.
+  const spec: Record<string, { L: number; c1: [number, number]; c2: [number, number]; chin: number }> = {
+    oval: { L: 80, c1: [82, 166], c2: [96, 183], chin: 184 },
+    square: { L: 75, c1: [75, 172], c2: [94, 181], chin: 180.61 },
+    heart: { L: 77, c1: [84, 156], c2: [99, 178], chin: 185.5 },
+    wide: { L: 71, c1: [72, 164], c2: [92, 179], chin: 180.61 },
+  };
+  const s = shape ? spec[shape] : undefined;
+  if (!s) return BASE_HEAD;
+  const { L, c1, c2, chin } = s;
+  const R = 264 - L;
+  const m = (x: number) => +(264 - x).toFixed(2);
+  return [
+    `M132 36A${132 - L} 56 0 0 0 ${L} 92V98.17A12 12 0 0 0 66 110v14A12 12 0 0 0 ${L + 0.3} 135.88`,
+    `C${c1[0]} ${c1[1]} ${c2[0]} ${c2[1]} 108 ${chin}V199.01h-4a72 72 0 0 0-72 72v9h200v-9a72 72 0 0 0-72-72h-4V${chin}`,
+    `C${m(c2[0])} ${c2[1]} ${m(c1[0])} ${c1[1]} ${R - 0.3} 135.88A12 12 0 0 0 198 124v-14A12 12 0 0 0 ${R} 98.17V92A${132 - L} 56 0 0 0 132 36Z`,
+  ].join("");
+}

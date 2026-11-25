@@ -4,7 +4,7 @@ import { useId, useMemo } from "react";
 import { createAvatar } from "@dicebear/core";
 import * as avataaars from "@dicebear/avataaars";
 import { artId, DEFAULT_AVATAR, type AvatarConfig } from "@/lib/rewards/avatar";
-import { ACC_BEARD, ACC_GLASSES, HAT_TOP, avataaarsOptions } from "@/lib/rewards/avatar-map";
+import { ACC_BEARD, ACC_GLASSES, BASE_HEAD, HAT_TOP, avataaarsOptions, headPath } from "@/lib/rewards/avatar-map";
 import { cn } from "@/lib/utils";
 
 /*
@@ -147,11 +147,13 @@ const OWN_OUTFITS = new Set(["av-outfit-astronaut", "av-outfit-labcoat", "av-out
 /** The Avataaars character as an image, cached by its options. */
 const cache = new Map<string, string>();
 function characterUri(a: AvatarConfig): string {
-  const key = JSON.stringify([a.skin, a.hairColor, a.hair, a.face, a.outfit, a.outfitColor, a.hat, a.acc, a.eyes, a.brows, a.mouth]);
+  const key = JSON.stringify([a.skin, a.hairColor, a.hair, a.face, a.outfit, a.outfitColor, a.hat, a.acc, a.eyes, a.brows, a.mouth, a.shape]);
   const hit = cache.get(key);
   if (hit) return hit;
   const opts = avataaarsOptions({ ...a, outfit: OWN_OUTFITS.has(a.outfit) ? "tee" : a.outfit });
-  const uri = createAvatar(avataaars, opts as Parameters<typeof createAvatar>[1]).toDataUri();
+  let svg = createAvatar(avataaars, opts as Parameters<typeof createAvatar>[1]).toString();
+  if (a.shape && a.shape !== "round") svg = svg.replace(`d="${BASE_HEAD}"`, `d="${headPath(a.shape)}"`);
+  const uri = `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
   if (cache.size > 400) cache.delete(cache.keys().next().value!);
   cache.set(key, uri);
   return uri;

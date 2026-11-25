@@ -8,7 +8,7 @@
  */
 
 export type AvatarPart = "hair" | "outfit" | "hat" | "acc" | "bg" | "face";
-export type AvatarConfig = { skin: string; hairColor: string; hair: string; face: string; outfit: string; outfitColor: string; hat: string | null; acc: string | null; bg: string; eyes?: string | null; brows?: string | null; mouth?: string | null };
+export type AvatarConfig = { skin: string; hairColor: string; hair: string; face: string; outfit: string; outfitColor: string; hat: string | null; acc: string | null; bg: string; eyes?: string | null; brows?: string | null; mouth?: string | null; shape?: string | null };
 
 /** Fine-tuning the face (free). Unset means the expression decides. */
 export const EYES: Record<string, string> = { default: "Bright", happy: "Happy", closed: "Closed", wink: "Wink", squint: "Squint", side: "Side", surprised: "Wide" };
@@ -88,6 +88,7 @@ export function sanitizeAvatar(raw: Partial<AvatarConfig> | null | undefined, ow
     eyes: a.eyes && EYES[a.eyes] ? a.eyes : null,
     brows: a.brows && BROWS[a.brows] ? a.brows : null,
     mouth: a.mouth && MOUTHS[a.mouth] ? a.mouth : null,
+    shape: a.shape && ["oval", "square", "heart", "wide"].includes(a.shape) ? a.shape : null,
   };
 }
 /** Did they change anything they don't own? (The server refuses it.) */

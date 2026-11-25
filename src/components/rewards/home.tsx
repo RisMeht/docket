@@ -357,7 +357,10 @@ export function QuestsPage({ r, go, name }: { r: R; go: Go; name: string }) {
 
       <FriendQuests onInvite={() => go("invite")} />
 
-      <LeagueCard go={go} className="@min-[60rem]/rw:hidden" />
+      <div className="grid gap-4 @min-[44rem]/rw:grid-cols-2">
+        <LeagueCard go={go} />
+        <InviteCard go={go} />
+      </div>
 
       {/* Streak: the week as seven dots. */}
       <Card title="Streak" action="History" onAction={() => go("history")}>

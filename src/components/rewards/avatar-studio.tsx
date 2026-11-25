@@ -10,6 +10,7 @@ import { rarityClass, rarityName } from "@/components/rewards/item-art";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { Switch } from "@/components/ui/switch";
 import { AVATAR_ITEMS, priceFor, type ShopItem } from "@/lib/rewards/catalog";
+import { SHAPES } from "@/lib/rewards/avatar-map";
 import { BROWS, EYES, MOUTHS, DEFAULT_AVATAR, FREE, FREE_LABEL, HAIR_COLORS, OUTFIT_COLORS, PART_LABEL, SKINS, SUBJECTS, type AvatarConfig, type AvatarPart } from "@/lib/rewards/avatar";
 import { playFx } from "@/lib/rewards/fx";
 import { useMe } from "@/lib/hooks";
@@ -43,7 +44,7 @@ export function AvatarStudio({ r, name }: { r: R; name: string }) {
   const [draft, setDraft] = useState<AvatarConfig>(saved);
   const [part, setPart] = useState<AvatarPart>("hair");
   // Inside Face: the whole expression, or just the eyes, brows or mouth.
-  const [tune, setTune] = useState<"face" | "eyes" | "brows" | "mouth">("face");
+  const [tune, setTune] = useState<"face" | "shape" | "eyes" | "brows" | "mouth">("face");
   const [busy, setBusy] = useState(false);
   const [pop, setPop] = useState(0);
 
@@ -151,17 +152,17 @@ export function AvatarStudio({ r, name }: { r: R; name: string }) {
 
         {part === "face" && (
           <div className="-mx-1 overflow-x-auto px-1 [scrollbar-width:none]">
-            <SlidingSegment value={tune} onChange={setTune} size="sm" options={[{ value: "face", label: "Expression" }, { value: "eyes", label: "Eyes" }, { value: "brows", label: "Brows" }, { value: "mouth", label: "Mouth" }]} label="Face" itemClassName="whitespace-nowrap px-3 py-1 text-[13px]" />
+            <SlidingSegment value={tune} onChange={setTune} size="sm" options={[{ value: "face", label: "Expression" }, { value: "shape", label: "Shape" }, { value: "eyes", label: "Eyes" }, { value: "brows", label: "Brows" }, { value: "mouth", label: "Mouth" }]} label="Face" itemClassName="whitespace-nowrap px-3 py-1 text-[13px]" />
           </div>
         )}
 
         {part === "face" && tune !== "face" ? (
           <ul className="grid grid-cols-[repeat(auto-fill,minmax(96px,1fr))] gap-2.5">
-            {Object.entries(tune === "eyes" ? EYES : tune === "brows" ? BROWS : MOUTHS).map(([id, label]) => {
-              const on = draft[tune] === id;
+            {Object.entries(tune === "shape" ? SHAPES : tune === "eyes" ? EYES : tune === "brows" ? BROWS : MOUTHS).map(([id, label]) => {
+              const on = tune === "shape" ? (draft.shape ?? "round") === id : draft[tune] === id;
               return (
                 <li key={id}>
-                  <button type="button" aria-pressed={on} data-on={on ? "" : undefined} onClick={() => { setDraft((d) => ({ ...d, [tune]: on ? null : id })); setPop((n) => n + 1); }} className="shop-card rarity-common flex w-full flex-col text-left">
+                  <button type="button" aria-pressed={on} data-on={on ? "" : undefined} onClick={() => { setDraft((d) => ({ ...d, [tune]: tune === "shape" ? (id === "round" ? null : id) : on ? null : id })); setPop((n) => n + 1); }} className="shop-card rarity-common flex w-full flex-col text-left">
                     <span className="shop-card-stage relative block aspect-square overflow-hidden p-0">
                       <AvatarArt config={{ ...draft, [tune]: id }} bust className="size-full" />
                       {on && <span className="absolute right-1.5 top-1.5 grid size-6 place-items-center rounded-full bg-accent text-white shadow"><Check className="size-3.5" weight="bold" /></span>}
