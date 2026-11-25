@@ -13,6 +13,7 @@ import { dueCards, makeCards, makeDeckId, mastery, parseCards, type Card, type D
 import { playRewardSound } from "@/lib/rewards/sounds";
 import { cn } from "@/lib/utils";
 import { useLastDefined } from "@/lib/use-last-defined";
+import { FLASH_DRAFT_KEY } from "@/components/detail/rich-notes";
 
 const today = () => DateTime.now().toISODate()!;
 
@@ -45,10 +46,19 @@ function plainText(body: string) {
 }
 
 /** The flashcards page: decks, a way to make one, and studying. */
-export function FlashcardsHome({ fromNote }: { fromNote?: string | null }) {
+export function FlashcardsHome({ fromNote, fromDraft = false }: { fromNote?: string | null; fromDraft?: boolean }) {
   const { decks, loading, save, remove, review } = useDecks();
   const { courses } = useCourses();
-  const [editing, setEditing] = useState<Deck | "new" | null>(fromNote ? "new" : null);
+  const [editing, setEditing] = useState<Deck | "new" | null>(fromNote || fromDraft ? "new" : null);
+  // Notes handed over from an assignment or task window.
+  const [draft] = useState<{ title: string; text: string } | null>(() => {
+    if (!fromDraft) return null;
+    try {
+      return JSON.parse(sessionStorage.getItem(FLASH_DRAFT_KEY) ?? "null");
+    } catch {
+      return null;
+    }
+  });
   const [studying, setStudying] = useState<{ deck: Deck; cards: Card[] } | null>(null);
   const shownStudy = useLastDefined(studying);
   const day = today();
@@ -98,6 +108,7 @@ export function FlashcardsHome({ fromNote }: { fromNote?: string | null }) {
         open={!!editing}
         deck={editing === "new" ? null : editing}
         fromNote={editing === "new" ? fromNote ?? null : null}
+        draft={editing === "new" ? draft : null}
         onClose={() => setEditing(null)}
         onSave={async (d) => {
           await save(d);
@@ -129,13 +140,13 @@ export function FlashcardsHome({ fromNote }: { fromNote?: string | null }) {
   );
 }
 
-function DeckEditor({ open, deck, fromNote, onClose, onSave, onDelete }: { open: boolean; deck: Deck | null; fromNote: string | null; onClose: () => void; onSave: (d: Deck) => Promise<void>; onDelete: (id: string) => Promise<void> }) {
+function DeckEditor({ open, deck, fromNote, draft, onClose, onSave, onDelete }: { open: boolean; deck: Deck | null; fromNote: string | null; draft?: { title: string; text: string } | null; onClose: () => void; onSave: (d: Deck) => Promise<void>; onDelete: (id: string) => Promise<void> }) {
   const { courses } = useCourses();
   const { notes } = useNotes();
-  const [title, setTitle] = useState(deck?.title ?? "");
+  const [title, setTitle] = useState(deck?.title ?? draft?.title ?? "");
   const [courseId, setCourseId] = useState<string | null>(deck?.courseId ?? null);
   const [noteId, setNoteId] = useState<string | null>(deck?.noteId ?? fromNote);
-  const [text, setText] = useState(deck ? deck.cards.map((c) => `${c.front}: ${c.back}`).join("\n") : "");
+  const [text, setText] = useState(deck ? deck.cards.map((c) => `${c.front}: ${c.back}`).join("\n") : draft?.text ?? "");
   const [mode, setMode] = useState<"paste" | "note">(fromNote ? "note" : "paste");
   const [busy, setBusy] = useState<"save" | "ai" | null>(null);
   const parsed = useMemo(() => parseCards(text), [text]);

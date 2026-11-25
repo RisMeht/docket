@@ -7,8 +7,8 @@ import { PageHeading } from "@/components/page-heading";
 import { FlashcardsHome } from "@/components/flashcards/flashcards";
 
 function Inner() {
-  const note = useSearchParams().get("note");
-  return <FlashcardsHome fromNote={note} />;
+  const params = useSearchParams();
+  return <FlashcardsHome fromNote={params.get("note")} fromDraft={params.get("draft") === "1"} />;
 }
 
 export default function FlashcardsPage() {

@@ -4,8 +4,8 @@ import { afterDialogExitMs, CALM_EASE, MOTION } from "@/lib/motion";
 import { setAssignmentHidden } from "@/lib/hide-assignment";
 import { useEffect, useRef, useState } from "react";
 import { mutate as globalMutate } from "swr";
-import { X, ExternalLink, Eye, EyeOff, Star, Sparkles, CloudCheck, Flag, NotebookPen, Clock } from "@/components/icons";
-import { CompleteButton, DialogClose, DueTile, IconButton, SectionLabel, SmoothHeight } from "@/components/detail/parts";
+import { X, ExternalLink, Eye, EyeOff, Star, Sparkles, CloudCheck, Flag, NotebookPen, Clock, CalendarClock } from "@/components/icons";
+import { CompleteButton, DialogClose, IconButton, SectionLabel, SmoothHeight } from "@/components/detail/parts";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
 import { DateTime } from "luxon";
@@ -30,6 +30,9 @@ import { PeerReviews } from "@/components/assignment/peer-reviews";
 import { QuizCard } from "@/components/quiz/quiz-card";
 import { PlanControls } from "@/components/assignment/plan-controls";
 import { openFocusRoom } from "@/components/focus/focus-room";
+import { Journey } from "@/components/detail/journey";
+import { RichNotes } from "@/components/detail/rich-notes";
+import { planDayLabel } from "@/lib/plan";
 
 interface Props {
   assignment: AssignmentDTO;
@@ -58,6 +61,9 @@ export function AssignmentDetail({
   onUpdated,
 }: Props) {
   const [notes, setNotes] = useState(assignment.personalNotes ?? "");
+  const [lastSaved, setLastSaved] = useState(assignment.personalNotes ?? "");
+  // Instructions, your notes, and the conversation, one at a time.
+  const [pane, setPane] = useState<"instructions" | "notes" | "activity">("instructions");
   const [aiSummary, setAiSummary] = useState<string | null>(null);
   const [summarizing, setSummarizing] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -150,6 +156,8 @@ export function AssignmentDetail({
   if (notesFor !== assignment.id) {
     setNotesFor(assignment.id);
     setNotes(assignment.personalNotes ?? "");
+    setLastSaved(assignment.personalNotes ?? "");
+    setPane("instructions");
     setAiSummary(null);
     setResubmitting(false);
   }
@@ -218,6 +226,7 @@ export function AssignmentDetail({
   async function persistNotes(id: string, value: string) {
     if (value === savedNotes.current) return;
     savedNotes.current = value;
+    setLastSaved(value);
     onUpdated(id, { personalNotes: value });
     await fetch(`/api/assignments/${id}`, {
       method: "PATCH",
@@ -343,13 +352,36 @@ export function AssignmentDetail({
             />
           </div>
           </div>
+          <Journey
+            color={color}
+            steps={[
+              { label: "Planned", done: !!assignment.plannedFor || isDone || alreadySubmitted, hint: assignment.plannedFor ? planDayLabel(assignment.plannedFor, timezone) : undefined },
+              { label: "Working on it", done: !!notes.trim() || isDone || alreadySubmitted },
+              { label: acceptsSubmission ? "Turned in" : "Done", done: alreadySubmitted || isDone, hint: submittedAt ? submittedAt.toRelative() ?? undefined : undefined },
+              { label: "Graded", done: assignment.score != null, hint: assignment.score != null && assignment.pointsPossible ? `${assignment.score}/${assignment.pointsPossible}` : undefined },
+            ]}
+          />
         </header>
 
         {/* Body: reading on the left; details and turning it in on the right
             (stacked below on phones, where the whole sheet scrolls). */}
         <div className="flex flex-col lg:grid lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_380px]">
-          <div className="min-w-0 overflow-x-hidden px-6 py-6 sm:px-8 lg:overflow-y-auto lg:overscroll-contain">
-            <section>
+          <div className="min-w-0 overflow-x-hidden px-6 pb-6 pt-4 sm:px-8 lg:overflow-y-auto lg:overscroll-contain">
+            {/* One thing at a time: what to do, your notes, the conversation. */}
+            <div className="mb-4 pt-1">
+              <SlidingSegment
+                size="sm"
+                value={pane}
+                onChange={setPane}
+                options={[
+                  { value: "instructions", label: "Instructions" },
+                  { value: "notes", label: <span className="flex items-center gap-1.5">Notes{notes.trim() && <span className="size-1.5 rounded-full bg-accent" />}</span> },
+                  { value: "activity", label: "Comments and history" },
+                ]}
+              />
+            </div>
+            {pane === "instructions" && (
+            <section className="desc-in">
               <div className="mb-3 flex min-h-8 flex-wrap items-center justify-between gap-2">
                 <SectionLabel>
                   Instructions
@@ -406,22 +438,26 @@ export function AssignmentDetail({
               )}
             </section>
 
-            <section className="mt-9">
-              <SectionLabel>Private note</SectionLabel>
-              <label className="glass-field mt-3 flex items-start gap-3 rounded-[14px] px-3.5 py-3">
-                <NotebookPen className="mt-[3px] size-4 shrink-0 text-foreground-subtle" />
-                <textarea
+            )}
+            {pane === "notes" && (
+              <section className="desc-in">
+                <p className="mb-3 text-[13px] text-foreground-muted">Only you can see these. Start a line with [ ] to make a checklist.</p>
+                <RichNotes
+                  title={assignment.name}
                   value={notes}
-                  onChange={(e) => { pendingNotes.current = e.target.value; setNotes(e.target.value); }}
+                  onChange={(v) => { pendingNotes.current = v; setNotes(v); }}
                   onBlur={() => void persistNotes(assignment.id, notes)}
-                  placeholder="Only you can see this…"
-                  rows={1}
-                  className="field-sizing-content min-h-6 w-full resize-none bg-transparent text-[14px] leading-relaxed text-foreground outline-none placeholder:text-foreground-subtle"
+                  saved={notes === lastSaved}
+                  placeholder={"What the teacher said, ideas, links…\n[ ] Read the rubric\n[ ] Outline"}
                 />
-              </label>
-            </section>
-
-            <AssignmentComments assignmentId={assignment.id} timezone={timezone} />
+              </section>
+            )}
+            {pane === "activity" && (
+              <section className="desc-in flex flex-col gap-6">
+                <AssignmentComments assignmentId={assignment.id} timezone={timezone} className="mt-0" />
+                {alreadySubmitted && <SubmissionHistory assignmentId={assignment.id} timezone={timezone} />}
+              </section>
+            )}
           </div>
 
           <aside className="flex flex-col gap-5 border-t border-border bg-overlay-hover/40 px-6 py-6 sm:px-8 lg:overflow-y-auto lg:overscroll-contain lg:border-l lg:border-t-0 lg:px-6">
@@ -528,42 +564,50 @@ export function AssignmentDetail({
                 {assignment.excused ? "Your teacher excused this assignment. You don’t need to submit it." : assignment.submissionTypes.length === 0 ? "Canvas hasn’t provided a submission method for this assignment yet." : "Nothing to hand in on Canvas for this one. Check it off when it’s done."}
               </p>
             )}
-            {alreadySubmitted && !resubmitting && <SubmissionHistory assignmentId={assignment.id} timezone={timezone} />}
-            {/* Details, read like a properties panel: label left, value right. */}
-            <section>
-              {/* When it's due, as a calendar tile, plus the score once graded. */}
-              <div className="flex items-stretch gap-3">
-                <DueTile due={due} color={color} overdue={overdueish} />
+            {/* Details, like a properties panel: label left, value right. */}
+            <section className="glass-control rounded-[var(--radius-xl)] p-4">
+              <div className="mb-1 flex items-center justify-between gap-3">
+                <h3 className="text-[15px] font-semibold text-foreground">Details</h3>
                 {assignment.score != null && assignment.pointsPossible ? (
                   <ScoreRing value={assignment.score / assignment.pointsPossible} color={color} label={assignment.grade ?? `${Math.round((assignment.score / assignment.pointsPossible) * 100)}%`} />
                 ) : null}
               </div>
-              <div className="mt-3 flex min-h-10 flex-wrap items-center justify-between gap-x-3 gap-y-2 text-[14px]">
-                <span className="shrink-0 text-foreground-subtle">Priority</span>
-                <SlidingSegment
-                  className="min-w-0"
-                  size="sm"
-                  value={assignment.priority ?? "none"}
-                  onChange={(v) => setPriority(v === "none" ? null : (v as "low" | "medium" | "high"))}
-                  options={PRIORITIES.map((p) => ({
-                    value: p.key ?? "none",
-                    color: p.key ? PRIORITY_META[p.key].color : undefined,
-                    label: (
-                      <>
-                        {p.key ? <Flag className="size-3" style={{ fill: "currentColor" }} /> : null}
-                        {p.key ? p.label : "None"}
-                      </>
-                    ),
-                  }))}
-                />
+              <div className="divide-y divide-border/70">
+                <PropRow label="Due" value={due ? <span className={cn(overdueish && "font-semibold text-danger")}>{due.toFormat("ccc, LLL d · h:mm a")}</span> : "No due date"} />
+                {assignment.pointsPossible != null && <PropRow label="Points" value={assignment.score != null ? `${assignment.score} of ${assignment.pointsPossible}` : `${assignment.pointsPossible}`} />}
+                {submissionType && <PropRow label="Turn in by" value={submissionType.label} />}
+                <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-3 gap-y-2 py-1 text-[14px]">
+                  <span className="shrink-0 text-foreground-subtle">Priority</span>
+                  <SlidingSegment
+                    className="min-w-0"
+                    size="sm"
+                    value={assignment.priority ?? "none"}
+                    onChange={(v) => setPriority(v === "none" ? null : (v as "low" | "medium" | "high"))}
+                    options={PRIORITIES.map((p) => ({
+                      value: p.key ?? "none",
+                      color: p.key ? PRIORITY_META[p.key].color : undefined,
+                      label: (
+                        <>
+                          {p.key ? <Flag className="size-3" style={{ fill: "currentColor" }} /> : null}
+                          {p.key ? p.label : "None"}
+                        </>
+                      ),
+                    }))}
+                  />
+                </div>
               </div>
               <PlanControls assignment={assignment} timezone={timezone} onUpdated={onUpdated} />
-              {assignment.status !== "completed" && (
-                <button type="button" onClick={() => openFocusRoom("assignment", assignment.id)} className="glass-control flex h-9 items-center gap-1.5 self-start rounded-full px-3.5 text-[13px] font-semibold text-foreground">
-                  <Clock className="size-4" /> Focus on this
-                </button>
-              )}
             </section>
+
+            {/* The things you'd do next, one tap each. */}
+            {!isDone && (
+              <section className="grid grid-cols-2 gap-2">
+                <QuickAction icon={<Clock className="size-4" />} label="Focus on this" onClick={() => openFocusRoom("assignment", assignment.id)} />
+                <QuickAction icon={<CalendarClock className="size-4" />} label={assignment.plannedFor === DateTime.now().setZone(timezone).toISODate() ? "Planned tonight" : "Do it tonight"} onClick={() => onUpdated(assignment.id, { plannedFor: DateTime.now().setZone(timezone).toISODate()! })} />
+                <QuickAction icon={<NotebookPen className="size-4" />} label="Take notes" onClick={() => setPane("notes")} />
+                <QuickAction icon={<Sparkles className="size-4" />} label="Summarize" onClick={() => { setPane("instructions"); void summarize(); }} />
+              </section>
+            )}
 
             <AssignmentFacts live={live} latePolicy={latePolicy} timezone={timezone} description={description} />
 
@@ -595,6 +639,25 @@ export function AssignmentDetail({
         }}
       />
     </>
+  );
+}
+
+/** One property: label on the left, value on the right. */
+function PropRow({ label, value }: { label: string; value: React.ReactNode }) {
+  return (
+    <div className="flex min-h-10 items-center justify-between gap-3 py-1 text-[14px]">
+      <span className="shrink-0 text-foreground-subtle">{label}</span>
+      <span className="min-w-0 truncate text-right font-medium text-foreground">{value}</span>
+    </div>
+  );
+}
+
+function QuickAction({ icon, label, onClick }: { icon: React.ReactNode; label: string; onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} className="glass-control flex h-11 items-center gap-2 rounded-[14px] px-3 text-left text-[13px] font-semibold text-foreground transition-[scale] active:scale-[0.98]">
+      <span className="text-accent">{icon}</span>
+      <span className="min-w-0 truncate">{label}</span>
+    </button>
   );
 }
 
