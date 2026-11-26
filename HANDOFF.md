@@ -19,6 +19,7 @@
 - Seed temporary tasks with a `SEEDTEST` title prefix and delete them afterwards.
 
 ### What shipped recently (newest first)
+- **Grade estimates rebuilt (Nov 25, test only):** Rishaan: estimates must come only from rubric scores / learning outcomes, show on Grades, be labelled as estimates, give reasons, and hide when very inaccurate. `lib/grade-estimate.ts` (tested): `estimateGrade(outcomes, rubrics, canvasScore)`: outcome average first (standards letter: 3.5/4 A, 3 B, 2.5 C, 2 D), else rubric points / assignment points; null with no evidence; `agrees` false when >15 points from Canvas. `POST /api/ai/grade-insight {courseId, quick?}` computes it from Canvas submissions + outcome rollups; AI (`explainEstimate` in lib/ai.ts) only writes summary/strengths/focus from that evidence (quick = plain reasons, no AI). Saved per student in SiteFlag `gradeest:<userId>`; `GET` returns them. Grades page: `useGradeEstimates` fills stale/missing ones (quick, up to 12) and `EstimateNote` shows "Estimate B+ · from N outcome scores, not your real grade" (hidden if it disagrees). Class card says "Not your real grade", warns when far from Canvas. Not checked in a browser: the local test account has no Canvas connection.
 - **Fixes from Rishaan's Nov 25 list (test only unless noted):**
   - Shop item sheet: "Wearing" was white on a missing `--rar` background. Now a green "Wearing" status + "Take off" button; putting something on pops the art (WAAPI scale) and plays confetti from it.
   - "AI is temporarily busy" (free Google mode, `lib/ai-provider.ts`): rate limits/5xx rested a model 60s by default (up to a day via Retry-After), so once both were resting every request failed untried. Now `retryDelay` caps at 30s (10s default) unless paid fallback is on; `candidateOrder` adds `gemini-2.5-flash` as a third model and puts resting models last instead of skipping them; one more pass after 700ms if time allows; timeouts rest 8s. Paid-fallback behaviour unchanged (tests kept).
@@ -88,6 +89,12 @@
 - **Holidays on Docket, planner tools, break mode, Neon fix, simpler shop**: see the Nov 24 bullet under "Current continuation" below.
 
 ### Open requests / next ideas (Rishaan asked for these)
+- **TO DO (asked Nov 25, not started yet):**
+  1. Glows look bad: redesign how glows work or remove them and add shop items that make Docket look amazing.
+  2. Companions are useless: make them cool, useful (a real perk) and well displayed.
+  3. Rebuild the onboarding tour (13 steps today; make it much better).
+  4. Overhaul bug reports and feature requests; add a required announcement pop-up where people must rate Docket 1-5 and name one feature they'd love; plus more broadcast ideas/templates.
+  5. Overhaul the Calendar completely: Google events and assignments don't balance, things get cut off, display and usability are poor.
 - Feature ideas offered, not built yet: end-of-day wrap-up on Today, drag assignments onto Calendar days to plan them, grade goal per class, "what changed on Canvas" feed in Inbox, per-class workload on class pages, quick actions in search.
 - Next Docket Pass season + drops before Feb 2, 2027.
 - "Happy holidays" and "Friends are here" broadcast templates exist in admin Broadcasts, unsent. Never send broadcasts yourself.
