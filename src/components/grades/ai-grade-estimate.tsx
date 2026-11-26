@@ -1,23 +1,22 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import useSWR from "swr";
+import { fetcher } from "@/lib/types";
 import { RefreshCw, Sparkles } from "@/components/icons";
 import { cn } from "@/lib/utils";
 
 type Estimate = {
-  summary: string;
-  strengths: string[];
-  focus: string;
   estimate: number | null;
-  low: number | null;
-  high: number | null;
-  confidence: "low" | "medium" | "high";
-  projection?: { now: number | null; scoredCount: number; missingCount: number; pendingCount: number };
-  outcomes?: { count: number; mastered: number; pct: number | null };
-  rubricCount?: number;
+  letter?: string;
+  basis: "outcomes" | "rubrics" | null;
+  count?: number;
+  agrees?: boolean | null;
+  summary?: string;
+  strengths?: string[];
+  focus?: string;
 };
 
-const letter = (s: number) => (s >= 93 ? "A" : s >= 90 ? "A-" : s >= 87 ? "B+" : s >= 83 ? "B" : s >= 80 ? "B-" : s >= 77 ? "C+" : s >= 73 ? "C" : s >= 70 ? "C-" : s >= 67 ? "D+" : s >= 60 ? "D" : "F");
 const CACHE_HOURS = 20;
 
 /**
@@ -27,8 +26,8 @@ const CACHE_HOURS = 20;
  * and what's coming up. Runs on its own (no button) and is kept for the day,
  * so opening a class doesn't spend an AI call every time.
  */
-export function AiGradeEstimate({ courseId, color, compact = false }: { courseId: string; color?: string; compact?: boolean }) {
-  const key = `docket-grade-ai-${courseId}`;
+export function AiGradeEstimate({ courseId, compact = false }: { courseId: string; color?: string; compact?: boolean }) {
+  const key = `docket-grade-est2-${courseId}`;
   const [data, setData] = useState<Estimate | null>(null);
   const [state, setState] = useState<"loading" | "done" | "error" | "off">("loading");
   const [error, setError] = useState<string | null>(null);
@@ -69,23 +68,20 @@ export function AiGradeEstimate({ courseId, color, compact = false }: { courseId
   }, [run]);
 
   if (state === "off") return null;
+  // No outcome or rubric scores yet: nothing to estimate from, so say so quietly.
+  if (state === "done" && data && data.estimate == null) {
+    return compact ? null : (
+      <p className="glass-note text-[13px] text-foreground-muted">No grade estimate yet: it only uses learning-outcome and rubric scores, and this class has none in Canvas so far.</p>
+    );
+  }
   const est = data?.estimate ?? null;
-  const basis = data
-    ? [
-        data.projection?.scoredCount ? `${data.projection.scoredCount} graded` : null,
-        data.rubricCount ? `${data.rubricCount} rubric${data.rubricCount === 1 ? "" : "s"}` : null,
-        data.outcomes?.count ? `${data.outcomes.count} outcomes (${data.outcomes.mastered} mastered)` : null,
-        data.projection?.pendingCount ? `${data.projection.pendingCount} waiting for a grade` : null,
-      ].filter(Boolean).join(" · ")
-    : "";
 
   return (
     <section className={cn("relative overflow-hidden", compact ? "rounded-[16px] bg-accent-soft/60 p-3.5" : "glass rounded-[var(--radius-xl)] p-5")}>
-      {!compact && <span aria-hidden className="pointer-events-none absolute -right-16 -top-20 size-56 rounded-full opacity-25 blur-3xl" style={{ background: color ?? "var(--accent)" }} />}
       <div className="relative flex items-center gap-2">
         <Sparkles className="size-4 text-accent" weight="duotone" />
-        <p className="text-[13px] font-semibold text-foreground">AI grade estimate</p>
-        {data && <span className="rounded-full bg-overlay-hover px-2 py-0.5 text-[11px] font-semibold text-foreground-muted">{data.confidence === "high" ? "High confidence" : data.confidence === "medium" ? "Medium confidence" : "Early estimate"}</span>}
+        <p className="text-[13px] font-semibold text-foreground">Grade estimate</p>
+        <span className="rounded-full bg-overlay-hover px-2 py-0.5 text-[11px] font-semibold text-foreground-muted">Not your real grade</span>
         <button type="button" onClick={() => void run(true)} disabled={state === "loading"} aria-label="Estimate again" title="Estimate again" className="ml-auto flex size-8 items-center justify-center rounded-full text-foreground-muted hover:bg-overlay-hover hover:text-foreground disabled:opacity-40">
           <RefreshCw className={cn("size-3.5", state === "loading" && "animate-spin")} />
         </button>
@@ -93,41 +89,62 @@ export function AiGradeEstimate({ courseId, color, compact = false }: { courseId
 
       {state === "loading" && !data && (
         <div className="relative mt-3">
-          <p className="text-[13px] text-foreground-muted">Reading your scores, rubrics and learning outcomes…</p>
+          <p className="text-[13px] text-foreground-muted">Reading your learning outcomes and rubric scores…</p>
           <div className="mt-3 h-10 w-40 animate-pulse rounded-[12px] bg-overlay-hover" />
-          <div className="mt-3 h-3 w-full animate-pulse rounded-full bg-overlay-hover" />
-          <div className="mt-2 h-3 w-2/3 animate-pulse rounded-full bg-overlay-hover" />
         </div>
       )}
 
       {state === "error" && !data && <p className="relative mt-3 text-[13px] text-danger">{error}</p>}
 
-      {data && (
+      {data && est != null && (
         <div className="relative mt-3">
-          <div className="flex flex-wrap items-end gap-x-4 gap-y-1">
-            <p className={cn("font-bold leading-none tracking-[-0.04em] tabular-nums text-foreground", compact ? "text-[30px]" : "text-[44px]")}>
-              {est != null ? letter(est) : "?"}
-              {est != null && <span className={cn("ml-2 font-semibold text-foreground-muted", compact ? "text-[16px]" : "text-[22px]")}>{Math.round(est)}%</span>}
-            </p>
-            {data.low != null && data.high != null && <p className="pb-1 text-[13px] text-foreground-muted">likely {Math.round(data.low)}–{Math.round(data.high)}% by the end</p>}
-          </div>
-          {data.summary && <p className="mt-3 text-[14px] leading-relaxed text-foreground">{data.summary}</p>}
-          {data.strengths.length > 0 && (
+          <p className={cn("font-bold leading-none tracking-[-0.04em] tabular-nums text-foreground", compact ? "text-[30px]" : "text-[44px]")}>
+            {data.letter}
+            <span className={cn("ml-2 font-semibold text-foreground-muted", compact ? "text-[16px]" : "text-[22px]")}>{Math.round(est)}%</span>
+          </p>
+          <p className="mt-1.5 text-[13px] text-foreground-muted">From {data.count} {data.basis === "outcomes" ? "learning outcome" : "rubric"} score{data.count === 1 ? "" : "s"} only. Missing work and points aren&apos;t counted.</p>
+          {data.agrees === false && <p className="mt-2 rounded-[12px] bg-warning/12 px-3 py-2 text-[13px] font-medium text-foreground">This is far from your Canvas grade, so your teacher likely weighs other things too. Trust Canvas.</p>}
+          {data.summary && <p className="mt-3 text-[14px] leading-relaxed text-foreground"><span className="font-semibold">Why: </span>{data.summary}</p>}
+          {!!data.strengths?.length && (
             <div className="mt-3 flex flex-wrap gap-1.5">
-              {data.strengths.map((s) => (
-                <span key={s} className="rounded-full bg-success/12 px-2.5 py-1 text-[12px] font-semibold text-success">{s}</span>
-              ))}
+              {data.strengths.map((s) => <span key={s} className="max-w-full truncate rounded-full bg-success/12 px-2.5 py-1 text-[12px] font-semibold text-success">{s}</span>)}
             </div>
           )}
-          {data.focus && (
-            <p className="mt-3 rounded-[12px] bg-surface/70 px-3.5 py-2.5 text-[13px] font-medium leading-relaxed text-foreground">
-              <span className="font-semibold text-accent">Best move: </span>
-              {data.focus}
-            </p>
-          )}
-          {basis && <p className="mt-3 text-[11px] text-foreground-subtle">Based on {basis}. Teachers may weight things differently.</p>}
+          {data.focus && <p className="mt-3 rounded-[12px] bg-surface/70 px-3.5 py-2.5 text-[13px] font-medium leading-relaxed text-foreground"><span className="font-semibold text-accent">Next: </span>{data.focus}</p>}
+          <p className="mt-3 text-[11px] text-foreground-subtle">An estimate, not your grade. Teachers may weigh things differently.</p>
         </div>
       )}
     </section>
+  );
+}
+
+type Saved = { pct: number; letter: string; basis: "outcomes" | "rubrics"; count: number; agrees: boolean | null; summary: string; at: string };
+
+/** Saved estimates for every class, and quietly fills in the ones that are
+ * missing or a day old (no AI: the number and plain reasons only). */
+export function useGradeEstimates(courseIds: string[]) {
+  const { data, mutate } = useSWR<{ estimates: Record<string, Saved> }>("/api/ai/grade-insight", fetcher, { revalidateOnFocus: false });
+  const ran = useRef(false);
+  useEffect(() => {
+    if (!data || ran.current) return;
+    ran.current = true;
+    const stale = courseIds.filter((id) => { const e = data.estimates[id]; return !e || Date.now() - Date.parse(e.at) > 20 * 3_600_000; }).slice(0, 12);
+    if (!stale.length) return;
+    void (async () => {
+      for (const id of stale) await fetch("/api/ai/grade-insight", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ courseId: id, quick: true }) }).catch(() => {});
+      void mutate();
+    })();
+  }, [data, courseIds, mutate]);
+  return data?.estimates ?? {};
+}
+
+/** One line on a Grades row: the estimate, clearly labelled, with why on hover. Hidden when it disagrees with Canvas. */
+export function EstimateNote({ e }: { e?: Saved }) {
+  if (!e || e.agrees === false) return null;
+  return (
+    <span className="mt-0.5 flex items-center gap-1.5 text-[12px] text-foreground-muted" title={e.summary}>
+      <Sparkles className="size-3 text-accent" weight="duotone" />
+      <span><span className="font-semibold text-foreground">Estimate {e.letter}</span> · from {e.count} {e.basis === "outcomes" ? "outcome" : "rubric"} score{e.count === 1 ? "" : "s"}, not your real grade</span>
+    </span>
   );
 }

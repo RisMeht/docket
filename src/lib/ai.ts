@@ -277,6 +277,24 @@ export async function explainGrade(input: {
 }
 
 
+/** Reasons for a grade estimate Docket already calculated from learning
+ * outcomes or rubric scores. The AI sees only that evidence and explains it;
+ * it never changes the number. */
+export async function explainEstimate(input: { className: string; letter: string; pct: number; basis: "outcomes" | "rubrics"; evidence: string[] }): Promise<{ summary: string; strengths: string[]; focus: string }> {
+  const system = [
+    "Docket estimated a student's grade from evidence. Explain why, kindly and plainly, using only the evidence given. No markdown, no em dashes. Talk to the student as \"you\".",
+    'Reply with JSON only: {"summary": string (2 short sentences: what the estimate is based on and why it lands there), "strengths": string[] (1-2 short phrases naming outcomes or rubric work), "focus": string (one concrete next step, naming an outcome or assignment)}.',
+  ].join("\n");
+  const user = [`Class: ${input.className}`, `Estimate: ${input.letter} (${input.pct}%) from ${input.basis === "outcomes" ? "learning outcome scores" : "rubric scores"}`, "Evidence:", ...input.evidence.slice(0, 30)].join("\n");
+  const raw = await chat(system, user, 360);
+  try {
+    const v = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1)) as Record<string, unknown>;
+    return { summary: String(v.summary ?? "").slice(0, 420), strengths: Array.isArray(v.strengths) ? v.strengths.map(String).slice(0, 2) : [], focus: String(v.focus ?? "").slice(0, 260) };
+  } catch {
+    return { summary: raw.replace(/[{}"]/g, "").slice(0, 400), strengths: [], focus: "" };
+  }
+}
+
 export type GradesOverview = {
   summary: string;
   focus: string;

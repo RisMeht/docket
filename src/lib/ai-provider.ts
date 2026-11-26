@@ -21,11 +21,28 @@ export function isAiConfigured(): boolean {
   return Boolean(process.env.GEMINI_API_KEY || isPaidAiFallbackEnabled());
 }
 
-function retryDelay(value: string | null): number {
+/** How long to rest a model after a rate limit or server error. Kept short:
+ * the free tier's limits are per minute, and resting both models for a
+ * minute (or the day a Retry-After could ask for) made every request in
+ * that window fail as "busy" without being tried. */
+export function retryDelay(value: string | null, paid = false): number {
   const seconds = Number(value);
   const delay = value && Number.isFinite(seconds) ? seconds * 1000 : Date.parse(value ?? "") - Date.now();
-  return Number.isFinite(delay) && delay > 0 ? Math.min(delay, 86_400_000) : 60_000;
+  // A paid installation has the router to fall back on, so it can rest Google longer.
+  const [cap, fallback] = paid ? [86_400_000, 60_000] : [30_000, 10_000];
+  return Number.isFinite(delay) && delay > 0 ? Math.min(delay, cap) : fallback;
 }
+
+/** The models to try, in order: the requested one, its alternate, then a
+ * steady older model on its own quota. Rested models still get a turn, but
+ * last (soonest-rested first), so a request is never refused untried. */
+export function candidateOrder(freeModel: string, now = Date.now()): string[] {
+  const alternate = freeModel === "google/gemini-3.5-flash-lite" ? "google/gemini-3.6-flash" : "google/gemini-3.5-flash-lite";
+  const all = [...new Set([freeModel, alternate, "google/gemini-2.5-flash"])];
+  const until = (m: string) => cooldowns.get(m) ?? 0;
+  return [...all.filter((m) => until(m) <= now), ...all.filter((m) => until(m) > now).sort((a, b) => until(a) - until(b))];
+}
+const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Retry inference on another Google model when the primary is unavailable.
  * Both attempts share one deadline; tools run only after a valid response.
@@ -40,14 +57,19 @@ export async function requestAi<T>(
   const deadline = Date.now() + timeoutMs;
   const allowPaid = isPaidAiFallbackEnabled();
   let lastError: Error = new AiUnavailableError();
-  const alternate = freeModel === "google/gemini-3.5-flash-lite"
-    ? "google/gemini-3.6-flash" : "google/gemini-3.5-flash-lite";
   // Explicit paid installations retain their existing single-Google attempt.
   // Default installations recover within Google, never through OpenRouter.
-  const models = freeModel ? [...new Set(allowPaid ? [freeModel] : [freeModel, alternate])] : [];
+  const order = freeModel ? (allowPaid ? [freeModel] : candidateOrder(freeModel)) : [];
+  // One more pass after a short pause if every model failed fast.
+  const models = allowPaid ? order : [...order, ...order];
   for (let index = 0; process.env.GEMINI_API_KEY && index < models.length; index++) {
     const candidate = models[index];
-    if ((cooldowns.get(candidate) ?? 0) > Date.now()) continue;
+    if (!allowPaid && index === order.length) {
+      if (deadline - Date.now() < 3_000) break;
+      await pause(700);
+    }
+    // With the router behind it, a resting Google model is skipped outright.
+    if (allowPaid && (cooldowns.get(candidate) ?? 0) > Date.now()) continue;
     const remaining = deadline - Date.now();
     if (remaining <= 0) break;
     try {
@@ -66,7 +88,8 @@ export async function requestAi<T>(
       if (candidate.includes("gemini-3")) {
         for (const key of ["temperature", "top_p", "top_k"]) delete (googleBody as Record<string, unknown>)[key];
       }
-      const needsReserve = allowPaid || index < models.length - 1;
+      // The last model of a pass gets the rest of the time; the others a short slot.
+      const needsReserve = allowPaid || index % order.length < order.length - 1;
       // An overloaded primary used to hold a request for 10s before the fast
       // alternate got a turn; give it 6.5s.
       const attemptTimeout = needsReserve ? Math.min(6_500, Math.floor(remaining / 2)) : remaining;
@@ -81,7 +104,7 @@ export async function requestAi<T>(
         // Log only model and status, never upstream bodies or user prompts.
         console.warn("[ai] primary request failed", { model: googleBody.model, status: res.status });
         if ([401, 403, 429].includes(res.status) || res.status >= 500) {
-          cooldowns.set(candidate, Date.now() + retryDelay(res.headers.get("Retry-After")));
+          cooldowns.set(candidate, Date.now() + retryDelay(res.headers.get("Retry-After"), allowPaid));
         }
         // A model that rejects "minimal" thinking gets one retry at "low".
         if (res.status === 400 && googleBody.reasoning_effort === "minimal" && !body.__retriedEffort) {
@@ -101,7 +124,7 @@ export async function requestAi<T>(
       console.warn("[ai] primary unavailable", { model: candidate.replace(/^google\//, ""), paidFallback: allowPaid, reason: err instanceof Error ? err.name : "Error" });
       // A timeout, network failure or unusable output can recover on the
       // alternate. Briefly skip this candidate for subsequent tool rounds.
-      cooldowns.set(candidate, Date.now() + 15_000);
+      cooldowns.set(candidate, Date.now() + (allowPaid ? 15_000 : 8_000));
     }
   }
 
@@ -161,12 +184,15 @@ export async function streamAi<T>(
   if (!isAiConfigured()) throw new Error("AI is not configured");
   if (isPaidAiFallbackEnabled() || !process.env.GEMINI_API_KEY || !freeModel) return requestAi(body, read, timeoutMs, freeModel);
   const deadline = Date.now() + timeoutMs;
-  const alternate = freeModel === "google/gemini-3.5-flash-lite" ? "google/gemini-3.6-flash" : "google/gemini-3.5-flash-lite";
-  const models = [...new Set([freeModel, alternate])];
+  const order = candidateOrder(freeModel);
+  const models = [...order, ...order];
   let effort = String(body.reasoning_effort ?? "minimal");
   for (let index = 0; index < models.length; index++) {
     const candidate = models[index];
-    if ((cooldowns.get(candidate) ?? 0) > Date.now()) continue;
+    if (index === order.length) {
+      if (deadline - Date.now() < 3_000) break;
+      await pause(700);
+    }
     const remaining = deadline - Date.now();
     if (remaining <= 0) break;
     const googleBody: Record<string, unknown> = {
@@ -181,7 +207,7 @@ export async function streamAi<T>(
     delete googleBody.__retriedEffort;
     if (candidate.includes("gemini-3")) for (const key of ["temperature", "top_p", "top_k"]) delete googleBody[key];
     const controller = new AbortController();
-    const last = index === models.length - 1;
+    const last = index % order.length === order.length - 1;
     let timer = setTimeout(() => controller.abort(), Math.max(1, last ? remaining : Math.min(firstChunkMs, Math.floor(remaining / 2))));
     let started = false;
     try {
@@ -249,7 +275,7 @@ export async function streamAi<T>(
       clearTimeout(timer);
       console.warn("[ai] primary unavailable", { model: candidate.replace(/^google\//, ""), stream: true, reason: err instanceof Error ? err.name : "Error" });
       if (started) onReset();
-      cooldowns.set(candidate, Date.now() + 15_000);
+      cooldowns.set(candidate, Date.now() + 8_000);
     }
   }
   throw new AiUnavailableError();

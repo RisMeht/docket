@@ -1,4 +1,5 @@
 "use client";
+import { EstimateNote, useGradeEstimates } from "@/components/grades/ai-grade-estimate";
 import { friendlyCourseName } from "@/lib/course-name";
 import { CALM_EASE, EXPAND } from "@/lib/motion";
 
@@ -12,7 +13,7 @@ import { useRouter } from "next/navigation";
 import { ClassesSwitch } from "@/components/course/classes-switch";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { gpaPoints } from "@/lib/grades";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { IntentLink as Link } from "@/components/ui/intent-link";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown, ChevronRight, GraduationCap } from "@/components/icons";
@@ -57,6 +58,8 @@ const pct = (a: AssignmentDTO) => (a.score != null && a.pointsPossible ? (a.scor
 export default function GradesPage() {
   const router = useRouter();
   const { courses, loaded, error: coursesError } = useCourses();
+  const courseIds = useMemo(() => courses.filter((c) => c.isActive && !c.archived).map((c) => c.id), [courses]);
+  const estimates = useGradeEstimates(courseIds);
   // Same on server and first client render (see useCourses), so no hydration mismatch.
   const isLoading = !loaded && !coursesError;
   const { assignments } = useAssignments();
@@ -206,6 +209,7 @@ export default function GradesPage() {
                             <span className="min-w-0 flex-1">
                               <span className="block break-words text-[15px] font-semibold text-foreground">{friendlyCourseName(c.courseCode, c.name)}</span>
                               <span className="block text-[13px] text-foreground-subtle">No grades posted yet</span>
+                              <EstimateNote e={estimates[c.id]} />
                             </span>
                             <ChevronRight className="size-4 shrink-0 text-foreground-subtle" />
                           </Link>
@@ -219,6 +223,7 @@ export default function GradesPage() {
                                   {latest ? <>Latest: {latest.name} <span className={cn("font-semibold tabular-nums", calmInk(pct(latest)))} style={{ color: gradeColor(pct(latest)) }}>{Math.round(pct(latest)!)}%</span></> : `${graded.length} graded`}
                                   <GoalNote courseId={c.id} current={score ?? null} />
                                 </span>
+                                <EstimateNote e={estimates[c.id]} />
                               </span>
                               {score != null && <GradeScale score={score} color={c.color} />}
                               {grade || score != null ? (
