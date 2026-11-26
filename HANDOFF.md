@@ -19,6 +19,9 @@
 - Seed temporary tasks with a `SEEDTEST` title prefix and delete them afterwards.
 
 ### What shipped recently (newest first)
+- **Fixes from Rishaan's Nov 25 list (test only unless noted):**
+  - Shop item sheet: "Wearing" was white on a missing `--rar` background. Now a green "Wearing" status + "Take off" button; putting something on pops the art (WAAPI scale) and plays confetti from it.
+  - "AI is temporarily busy" (free Google mode, `lib/ai-provider.ts`): rate limits/5xx rested a model 60s by default (up to a day via Retry-After), so once both were resting every request failed untried. Now `retryDelay` caps at 30s (10s default) unless paid fallback is on; `candidateOrder` adds `gemini-2.5-flash` as a third model and puts resting models last instead of skipping them; one more pass after 700ms if time allows; timeouts rest 8s. Paid-fallback behaviour unchanged (tests kept).
 - **SHIPPED TO PRODUCTION Nov 25, 2026 (`f7361b7`):** Rishaan said "Ship it". Calmer Today and 3D holiday art. main = redesign; nothing test-only.
 - **Docket pages pass (Nov 25, test only):** audited Today, Calendar, Inbox, Grades, a class page, Settings and the assignment / new-task windows with seeded data (SEEDTEST rows, deleted after). Calendar, Inbox, Grades, class page, Settings and the windows were already in good shape and stayed. Today: the separate missing card is merged into the greeting (red "N missing" stat always shown + Catch up button below 68rem), `InvitePrompt` removed from Today (component file kept, unused), the row "Due Today" `StatusBadge` removed (`assignment-row.tsx`). `HolidayGlyph` renders Fluent images (`HOLIDAY_FLUENT`), so the holiday welcome, Winter Market and holiday icons are 3D.
 - **SHIPPED TO PRODUCTION Nov 25, 2026 (`91c3d8d`):** Rishaan said "Ship it". Adventurer avatars (v2.12.0) with centred face, retired-piece refunds, no outfits (his choice). main = redesign; nothing test-only.

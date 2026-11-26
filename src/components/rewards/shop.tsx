@@ -792,7 +792,26 @@ function ItemSheet(props: {
   if (props.busy === i.id) action = <button className={cn(btn, "bg-overlay-hover text-foreground-muted")} disabled>Unlocking</button>;
   else if (owned && i.kind !== "freeze") {
     const canWear = i.kind === "theme" || i.kind === "avatar" || (Object.values(SLOT_KIND) as string[]).includes(i.kind);
-    action = canWear ? <button className={cn(btn, props.wearing(i) ? "bg-[var(--rar)] text-white" : "glass-tint text-accent-foreground")} onClick={() => props.onWear(i)}>{props.wearing(i) ? (i.kind === "theme" ? "In use" : "Wearing. Tap to take off") : i.kind === "theme" ? "Use this theme" : "Wear it"}</button> : <button className={cn(btn, "bg-success-soft text-success")} disabled><Check className="size-4" weight="bold" /> Active</button>;
+    const on = props.wearing(i);
+    // Putting something on gets a little celebration: the art pops and confetti bursts from it.
+    const putOn = () => {
+      props.onWear(i);
+      const el = stage.current;
+      if (!el) return;
+      el.animate([{ transform: "scale(1)" }, { transform: "scale(1.045)" }, { transform: "scale(1)" }], { duration: 480, easing: "cubic-bezier(.2,1.4,.4,1)" });
+      const box = el.getBoundingClientRect();
+      playFx("fx-confetti", box.left + box.width / 2, box.top + box.height / 2);
+    };
+    action = !canWear ? (
+      <button className={cn(btn, "bg-success-soft text-success")} disabled><Check className="size-4" weight="bold" /> Active</button>
+    ) : on ? (
+      <div className="flex gap-2">
+        <span className={cn(btn, "flex-1 bg-success-soft text-success")} role="status"><Check className="size-4" weight="bold" /> {i.kind === "theme" ? "In use" : "Wearing"}</span>
+        {i.kind !== "theme" && <button type="button" className={cn(btn, "w-auto bg-overlay-hover px-6 text-foreground hover:bg-overlay-hover-strong")} onClick={() => props.onWear(i)}>Take off</button>}
+      </div>
+    ) : (
+      <button className={cn(btn, "glass-tint text-accent-foreground")} onClick={putOn}>{i.kind === "theme" ? "Use this theme" : "Wear it"}</button>
+    );
   } else if (i.kind === "avatar" && i.price <= 0) {
     const have = i.subject ? r.earn.subjects[i.subject] : null;
     action = <button className={cn(btn, "bg-overlay-hover text-foreground-muted")} disabled><Lock className="size-4" /> {have !== null ? `${have} of ${i.count} finished` : i.giftOnly ? i.desc : "Earn its award to unlock"}</button>;
