@@ -4,6 +4,7 @@ import * as React from "react";
 import * as SelectPrimitive from "@radix-ui/react-select";
 import { Check, ChevronDown } from "@/components/icons";
 import { cn } from "@/lib/utils";
+import { popperPadding } from "@/lib/safe-area";
 
 export const Select = SelectPrimitive.Root;
 export const SelectGroup = SelectPrimitive.Group;
@@ -40,6 +41,7 @@ export function SelectContent({
   return (
     <SelectPrimitive.Portal>
       <SelectPrimitive.Content
+        collisionPadding={popperPadding()}
         position={position}
         sideOffset={6}
         className={cn(

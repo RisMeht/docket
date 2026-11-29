@@ -59,7 +59,7 @@ export function GuideCeremony() {
           animate={{ "--lg-fade": 1 }}
           exit={{ "--lg-fade": 0 }}
           transition={{ duration: 0.28 }}
-          className="lg-fade fixed inset-0 z-[90] flex items-center justify-center overflow-y-auto p-4"
+          className="lg-fade fixed inset-0 z-[90] flex items-center justify-center overflow-y-auto px-4 pb-[calc(var(--sab)+1rem)] pt-[calc(var(--sat)+1rem)]"
           onKeyDown={(e) => e.key === "Escape" && finish()}
         >
           {/* The dim behind, as its own layer so it can fade without

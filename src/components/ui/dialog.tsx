@@ -4,6 +4,7 @@ import * as React from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "@/components/icons";
 import { cn } from "@/lib/utils";
+import { useSheetDrag } from "@/components/ui/use-sheet-drag";
 
 export const Dialog = DialogPrimitive.Root;
 export const DialogTrigger = DialogPrimitive.Trigger;
@@ -41,6 +42,23 @@ function DialogOpenMarker() {
   return <span ref={ref} hidden />;
 }
 
+/** The phone sheet's grabber, and its swipe-down-to-dismiss. Mounts with
+ * the open content (the wrapper outlives it). */
+function SheetGrabber({ drag }: { drag: boolean }) {
+  const ref = React.useRef<HTMLSpanElement>(null);
+  useSheetDrag(ref, drag);
+  return <span ref={ref} data-sheet-grabber="" aria-hidden="true" />;
+}
+
+/** How a window shows on a phone (under 768px wide):
+ *  - "sheet" (default): rises from the bottom, can grow up to just under
+ *    the status bar, sits on top of the keyboard, swipes down to close.
+ *  - "full": covers the whole screen with its content kept inside the
+ *    safe areas (editors, viewers).
+ *  - "top": hangs from just under the status bar (search).
+ * Wider screens always get the centered window. */
+export type PhonePresentation = "sheet" | "full" | "top";
+
 export function DialogContent({
   className,
   children,
@@ -48,8 +66,10 @@ export function DialogContent({
   instant = false,
   onInteractOutside,
   variant = "window",
+  phone = "sheet",
   ...props
 }: React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & {
+  phone?: PhonePresentation;
   showClose?: boolean;
   instant?: boolean;
   /** "panel": a side panel (a bottom sheet on phones) with no blur behind it,
@@ -63,6 +83,7 @@ export function DialogContent({
       <DialogPrimitive.Content
         data-instant={instant ? "" : undefined}
         data-panel={panel ? "" : undefined}
+        data-phone={phone}
         // Radix focuses the first button on open, which drew a focus ring on
         // it (the star, the close button) every time. Focus the window
         // itself instead — keyboard users are still inside it, nothing is
@@ -87,6 +108,7 @@ export function DialogContent({
         {...props}
       >
         <DialogOpenMarker />
+        {phone === "sheet" && <SheetGrabber drag />}
         {children}
         {showClose && (
           <DialogPrimitive.Close style={{ position: "absolute" }} className="glass-control right-4 top-4 flex size-8 items-center justify-center rounded-full text-foreground-subtle transition-[color,scale] duration-150 hover:text-foreground active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-ring)]">
