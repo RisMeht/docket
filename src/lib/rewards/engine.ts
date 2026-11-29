@@ -179,6 +179,9 @@ export interface XpEvent {
   kind: "assignment" | "task" | "streak" | "day" | "week" | "quest" | "badge" | "gift";
   /** Counts toward League XP: confirmed work only. */
   lg?: boolean;
+  /** Work only: the local hour it was finished, and whether it was a day or more early. */
+  hour?: number;
+  early?: boolean;
 }
 
 export interface Quest {
@@ -513,7 +516,7 @@ export function computeProgress({ assignments, tasks, state, timezone: tz, now, 
       xp = Math.max(0, Math.min(xp, (it.fair ? RULES.fair.dailyCeiling : RULES.dailyCeiling) - activity));
       activity += xp;
       keep.push(it);
-      events.push({ at: it.at, day, label: it.label, xp, kind: it.kind, lg: it.kind === "task" ? true : it.verified || !it.digital });
+      events.push({ at: it.at, day, label: it.label, xp, kind: it.kind, lg: it.kind === "task" ? true : it.verified || !it.digital, hour: it.hour, early: it.early });
       if (it.kind === "assignment") {
         stats.assignmentsDone++;
         if (it.verified) stats.turnIns++;

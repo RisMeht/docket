@@ -9,7 +9,8 @@ import { adventDoors, canes as canesFor, holidayDaysLeft, holidayGems, holidayOn
 import { holidayPreviewHost } from "@/lib/holiday-preview-client";
 import { computeProgress, toRAssignment, toRTask, type Progress } from "@/lib/rewards/engine";
 import { earnedPiece, subjectCountsSince, NO_EARN, type AvatarConfig, type EarnCtx } from "@/lib/rewards/avatar";
-import { DEFAULT_EQUIPPED, DEFAULT_PREFS, itemById, maxFreezesFor, type Equipped, type RewardPrefs, type Slot } from "@/lib/rewards/catalog";
+import { companionGems, logPet, moodFor, perkFor, perkLevel, perkLine, stageFor } from "@/lib/rewards/pets";
+import { PETS, DEFAULT_EQUIPPED, DEFAULT_PREFS, itemById, maxFreezesFor, type Equipped, type RewardPrefs, type Slot } from "@/lib/rewards/catalog";
 
 export interface RewardsState {
   startedAt: string;
@@ -87,8 +88,21 @@ export function useRewards() {
     // Advent gem doors, and leftover canes once the season is over (the
     // server adds the same, see serverProgress).
     p.bonus += holidayGems(p.events, p.today, state.prefs.holiday);
+    // Companion perks (serverProgress adds the same).
+    p.bonus += companionGems(p.events, { log: state.prefs.petLog, equipped: state.equipped.pet, adopted: state.prefs.pets, earned: p.earned, today: p.today }).total;
     return p;
   }, [assignments, tasks, state, timezone, minute, loadingA, loadingT]);
+
+  // The companion that's out with you: how grown it is, what its perk does
+  // and what it has paid. Null without one.
+  const companion = useMemo(() => {
+    const id = state?.equipped.pet ?? null;
+    if (!state || !progress || !id || !PETS[id]) return null;
+    const since = Math.max(0, progress.earned - (state.prefs.pets?.[id] ?? progress.earned));
+    const grow = stageFor(since);
+    const gems = companionGems(progress.events, { log: state.prefs.petLog, equipped: id, adopted: state.prefs.pets, earned: progress.earned, today: progress.today });
+    return { id, since, ...grow, mood: moodFor(progress.streak, progress.streakAtRisk), perk: perkFor(id)!, perkLine: perkLine(id, grow.stage), level: perkLevel(grow.stage), gems };
+  }, [state, progress]);
 
   // Holidays on Docket: on from Dec 1, earlier for admins and the test site.
   // Awards and class collections, for avatar pieces you earn by doing work.
@@ -158,6 +172,7 @@ export function useRewards() {
     shared,
     state,
     progress,
+    companion,
     balance: state && progress ? Math.max(0, progress.earned + progress.bonus - state.spent) : 0,
     equipped: state?.equipped ?? DEFAULT_EQUIPPED,
     prefs: state?.prefs ?? DEFAULT_PREFS,
@@ -219,7 +234,7 @@ export function useRewards() {
       return run({ type: "wishlist", ids });
     },
     equip: (slot: Slot, id: string | null) => {
-      void ahead((s) => ({ ...s, equipped: { ...s.equipped, [slot]: id } }));
+      void ahead((s) => ({ ...s, equipped: { ...s.equipped, [slot]: id }, ...(slot === "pet" ? { prefs: { ...s.prefs, petLog: logPet(s.prefs.petLog, s.equipped.pet, id, new Date().toISOString()) } } : {}) }));
       return run({ type: "equip", slot, id });
     },
     /** The holiday season's wallet and advent doors, or null when it's off. */

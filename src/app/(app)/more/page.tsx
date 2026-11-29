@@ -3,7 +3,7 @@
 import { IntentLink as Link } from "@/components/ui/intent-link";
 import { openUi, type UiTarget } from "@/lib/ui-bus";
 import { cn } from "@/lib/utils";
-import { Sun, Search, ShoppingBag, Palette, EyeOff, AlertTriangle, CheckCircle2, GraduationCap, BarChart3, CalendarClock, ChevronRight, Folder, History, Settings, Sparkles, Star, StickyNote, UserPlus, UsersRound, Keyboard, PlayCircle, Bug, BookOpen, Layers } from "@/components/icons";
+import { Sun, Search, ShoppingBag, Palette, EyeOff, AlertTriangle, CheckCircle2, GraduationCap, BarChart3, CalendarClock, ChevronRight, Folder, History, Settings, Sparkles, Star, StickyNote, UserPlus, UsersRound, Keyboard, PlayCircle, Bug, Lightbulb, BookOpen, Layers } from "@/components/icons";
 import { useAssignments, useMe } from "@/lib/hooks";
 import { countMissing } from "@/lib/counts";
 import { useRewards } from "@/lib/use-rewards";
@@ -62,6 +62,7 @@ export default function MorePage() {
       { ui: "shortcuts", label: "Keyboard shortcuts", icon: Keyboard, desktopOnly: true },
       { href: "/settings?tab=whatsnew", label: "What’s new", icon: Sparkles },
       { ui: "bug-report", label: "Report a bug", icon: Bug },
+      { ui: "feature-request", label: "Suggest a feature", icon: Lightbulb },
     ] },
   ];
 

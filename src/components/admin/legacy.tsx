@@ -5,7 +5,7 @@
 import { useState } from "react";
 import useSWR from "swr";
 import { toast } from "sonner";
-import { Power, Trash2, UserPlus, CheckCircle2 } from "@/components/icons";
+import { Power, Trash2, UserPlus } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Textarea } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -111,79 +111,6 @@ export function SiteSettingsTab() {
         />
         <Button size="sm" className="mt-3" onClick={saveMessage}>Save message</Button>
       </div>
-    </div>
-  );
-}
-
-interface BugReport {
-  id: string;
-  message: string;
-  pageUrl: string | null;
-  createdAt: string;
-  resolvedAt: string | null;
-  from: string;
-}
-
-export function BugReportsTab() {
-  const { data, mutate } = useSWR<{ reports: BugReport[] }>("/api/admin/bug-reports", fetcher);
-  const reports = data?.reports ?? [];
-  const open = reports.filter((r) => !r.resolvedAt);
-  const resolved = reports.filter((r) => r.resolvedAt);
-
-  async function toggleResolved(r: BugReport) {
-    await fetch(`/api/admin/bug-reports/${r.id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ resolved: !r.resolvedAt }),
-    });
-    mutate();
-  }
-
-  async function remove(id: string) {
-    await fetch(`/api/admin/bug-reports/${id}`, { method: "DELETE" });
-    mutate();
-    toast.success("Deleted");
-  }
-
-  function Row({ r }: { r: BugReport }) {
-    return (
-      <div className="rounded-[var(--radius-md)] border border-border bg-surface p-3">
-        <div className="flex items-start justify-between gap-2">
-          <p className="min-w-0 flex-1 whitespace-pre-wrap break-words text-[13px] text-foreground">{r.message}</p>
-          <div className="flex shrink-0 items-center gap-1">
-            <Button size="icon" variant="ghost" className="size-6" onClick={() => toggleResolved(r)} aria-label={r.resolvedAt ? "Reopen" : "Mark resolved"}>
-              <CheckCircle2 className={cn("size-3.5", r.resolvedAt ? "text-success" : "text-foreground-subtle")} />
-            </Button>
-            <Button size="icon" variant="ghost" className="size-6" onClick={() => remove(r.id)} aria-label="Delete">
-              <Trash2 className="size-3.5 text-danger" />
-            </Button>
-          </div>
-        </div>
-        <div className="mt-2 flex items-center justify-between text-[11px] text-foreground-subtle">
-          <span>{r.from}{r.pageUrl && ` · ${r.pageUrl}`}</span>
-          <span>{new Date(r.createdAt).toLocaleString()}</span>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <p className="mb-2 text-[13px] font-medium text-foreground-muted">Open ({open.length})</p>
-        <div className="flex flex-col gap-2">
-          {open.length === 0 && <p className="py-8 text-center text-[13px] text-foreground-subtle">Nothing open.</p>}
-          {open.map((r) => <Row key={r.id} r={r} />)}
-        </div>
-      </div>
-      {resolved.length > 0 && (
-        <div>
-          <p className="mb-2 text-[13px] font-medium text-foreground-muted">Resolved ({resolved.length})</p>
-          <div className="flex flex-col gap-2 opacity-60">
-            {resolved.map((r) => <Row key={r.id} r={r} />)}
-          </div>
-        </div>
-      )}
     </div>
   );
 }

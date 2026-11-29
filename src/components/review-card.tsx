@@ -21,25 +21,31 @@ export function ReviewCard({
   onSubmit,
   onClose,
   Title = "h2",
+  required = false,
 }: {
   title: string;
   body?: string;
-  onSubmit?: (stars: number, comment: string) => Promise<boolean>;
+  onSubmit?: (stars: number, comment: string, wish?: string) => Promise<boolean>;
   onClose?: () => void;
   Title?: React.ElementType;
+  /** The rating check-in: no "Not now", and it also asks for one feature
+   * the student would love. */
+  required?: boolean;
 }) {
   const reduce = useReducedMotion();
   const [stars, setStars] = useState(0);
   const [hover, setHover] = useState(0);
   const [comment, setComment] = useState("");
+  const [wish, setWish] = useState("");
   const [sending, setSending] = useState(false);
   const [done, setDone] = useState(false);
   const shown = hover || stars;
+  const ready = !!stars && (!required || wish.trim().length >= 2);
 
   async function send() {
-    if (!stars || sending) return;
+    if (!ready || sending) return;
     setSending(true);
-    const ok = onSubmit ? await onSubmit(stars, comment.trim()) : true;
+    const ok = onSubmit ? await onSubmit(stars, comment.trim(), required ? wish.trim() : undefined) : true;
     setSending(false);
     if (ok) setDone(true);
   }
@@ -71,7 +77,11 @@ export function ReviewCard({
         </div>
         <p className="text-[20px] font-semibold tracking-tight text-foreground">Thank you!</p>
         <p className="text-[14px] leading-relaxed text-foreground-muted">
-          {stars >= 4 ? "That means a lot. I read every review." : "Thanks for being honest. I read every review and I'll work on it."}
+          {required
+            ? "Every answer lands on my list. The features people ask for most get built first."
+            : stars >= 4
+              ? "That means a lot. I read every review."
+              : "Thanks for being honest. I read every review and I'll work on it."}
         </p>
         <div className="mt-2 flex w-full flex-col gap-2">
           {stars >= 4 && (
@@ -131,6 +141,22 @@ export function ReviewCard({
       </div>
       <p className={cn("h-5 text-[13px] font-semibold transition-colors", shown ? "text-foreground" : "text-foreground-subtle")}>{LABELS[shown]}</p>
 
+      {required && (
+        <div className="w-full text-left">
+          <label htmlFor="rate-wish" className="mb-1.5 block px-1 text-[13px] font-semibold text-foreground">
+            One feature you&apos;d love in Docket
+          </label>
+          <input
+            id="rate-wish"
+            value={wish}
+            onChange={(e) => setWish(e.target.value)}
+            maxLength={500}
+            placeholder="e.g. a study timer, a grade goal for each class"
+            className="glass-field h-11 w-full rounded-[14px] px-3.5 text-[14px] outline-none"
+          />
+        </div>
+      )}
+
       <AnimatePresence initial={false}>
         {stars > 0 && (
           <motion.div
@@ -144,9 +170,9 @@ export function ReviewCard({
             <textarea
               value={comment}
               onChange={(e) => setComment(e.target.value)}
-              rows={3}
+              rows={required ? 2 : 3}
               maxLength={2000}
-              placeholder={stars >= 4 ? "What do you like most? (optional)" : "What should I fix or add? (optional)"}
+              placeholder={stars >= 4 ? "What do you like most? (optional)" : "What should I fix? (optional)"}
               className="glass-field mt-1 w-full resize-none rounded-[14px] px-3.5 py-2.5 text-left text-[14px] leading-relaxed outline-none"
             />
           </motion.div>
@@ -156,14 +182,18 @@ export function ReviewCard({
       <div className="mt-1 flex w-full flex-col gap-2">
         <button
           onClick={send}
-          disabled={!stars || sending}
+          disabled={!ready || sending}
           className="glass-tint h-11 rounded-full text-[14px] font-semibold text-accent-foreground transition-opacity disabled:opacity-40"
         >
-          {sending ? "Sending..." : "Send review"}
+          {sending ? "Sending..." : required ? "Send" : "Send review"}
         </button>
-        <button onClick={onClose} className="h-10 rounded-full text-[14px] font-semibold text-foreground-muted hover:bg-overlay-hover">
-          Not now
-        </button>
+        {required ? (
+          <p className="text-[12px] text-foreground-subtle">{!stars ? "Pick a rating to keep going." : wish.trim().length < 2 ? "Name one feature to keep going." : "Takes a second. Thank you!"}</p>
+        ) : (
+          <button onClick={onClose} className="h-10 rounded-full text-[14px] font-semibold text-foreground-muted hover:bg-overlay-hover">
+            Not now
+          </button>
+        )}
       </div>
     </div>
   );

@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { toast } from "sonner";
 import { DocketMark, DocketWordmark } from "@/components/logo";
-import { UserPlus, Search, Plus, RefreshCw, LogOut, Settings, Bug, Palette, Sun, Moon, ShieldCheck, Keyboard } from "@/components/icons";
+import { UserPlus, Search, Plus, RefreshCw, LogOut, Settings, Bug, Lightbulb, Palette, Sun, Moon, ShieldCheck, Keyboard } from "@/components/icons";
 import { GuideMark, GuideTag, TIER_LOOK } from "@/components/rewards/guide-mark";
 import { Button } from "@/components/ui/button";
 import { RewardAvatar } from "@/components/rewards/parts";
@@ -109,12 +109,15 @@ export function TopBar() {
   const closeCustomize = (open: boolean) => { setThemesOpen(open); if (!open) requestAnimationFrame(() => customizeOpener.current?.isConnected && customizeOpener.current.focus()); };
   const customize = (section: CustomizationSection = "appearance") => { customizeOpener.current = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null; setCustomizeSection(section); setCustomizeRevision(value => value + 1); setThemesOpen(true); };
   const [bugReportOpen, setBugReportOpen] = useState(false);
+  const [feedbackTab, setFeedbackTab] = useState<"bug" | "idea" | "mine">("bug");
+  const openFeedback = (tab: "bug" | "idea" | "mine" = "bug") => { setFeedbackTab(tab); setBugReportOpen(true); };
   useUiEvent("new-task", () => setQuickAddOpen(true));
   useUiEvent("search", () => setPaletteOpen(true));
   useUiEvent("themes", () => customize());
   useUiEvent("sidebar", () => customize("sidebar"));
   useUiEvent("customize-today", () => customize("today"));
-  useUiEvent("bug-report", () => setBugReportOpen(true));
+  useUiEvent("bug-report", () => openFeedback("bug"));
+  useUiEvent("feature-request", () => openFeedback("idea"));
   useUiEvent("sync", () => void handleSync());
   const [syncing, setSyncing] = useState(false);
 
@@ -433,8 +436,11 @@ export function TopBar() {
               <DropdownMenuItem onClick={() => openUi("shortcuts")} className="max-lg:hidden">
                 <Keyboard className="size-3.5" /> Keyboard shortcuts <kbd className="ml-auto pl-3 text-[11px] text-foreground-subtle">?</kbd>
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setBugReportOpen(true)}>
+              <DropdownMenuItem onClick={() => openFeedback("bug")}>
                 <Bug className="size-3.5" /> Report a bug
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => openFeedback("idea")}>
+                <Lightbulb className="size-3.5" /> Suggest a feature
               </DropdownMenuItem>
               <DropdownMenuItem onClick={handleLogout} className="text-danger">
                 <LogOut className="size-3.5" /> Log out
@@ -449,7 +455,7 @@ export function TopBar() {
       <QuickAddDialog open={quickAddOpen} onOpenChange={setQuickAddOpen} />
       <KeyboardShortcutsDialog />
       <PlannerHub />
-      <ReportBugDialog open={bugReportOpen} onOpenChange={setBugReportOpen} />
+      <ReportBugDialog open={bugReportOpen} onOpenChange={setBugReportOpen} initialTab={feedbackTab} />
     </>
   );
 }
