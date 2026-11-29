@@ -89,7 +89,7 @@
 
   /* Scrim behind modal windows: a light dim plus a soft blur. */
   --lg-scrim: rgb(var(--lg-ink) / .22);
-  --lg-scrim-blur: 8px;
+  --lg-scrim-blur: 3px;
 
   /* Radii. Concentric: outer = inner + padding. */
   --r-xs: 6px;
@@ -382,9 +382,12 @@ input.glass-field:focus, textarea.glass-field:focus, .glass-field:focus-within:h
 }
 
 /* Focus: one ring everywhere, drawn outside so it never shifts layout. */
-:where(button, a, [role="button"], [role="tab"], [role="option"], [role="menuitem"], input, textarea, select, summary):focus-visible {
+@layer base {
+/* Text fields show focus through their own well (accent ring), not this. */
+:where(button, a, [role="button"], [role="tab"], [role="menuitem"], summary, [type="checkbox"], [type="radio"]):focus-visible {
   outline: 2px solid color-mix(in srgb, var(--accent) 80%, transparent);
   outline-offset: 2px;
+}
 }
 
 /* Hairline separators inside glass. */
