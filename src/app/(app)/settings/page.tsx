@@ -13,6 +13,7 @@ import { AlertTriangle, Bug, CheckCircle2, ChevronLeft, ChevronRight, KeyRound, 
 import { SettingsRow, IconTile } from "@/components/settings/grouped";
 import { GroupedList, GroupedRow } from "@/components/ui/grouped-list";
 import { Monogram } from "@/components/app-shell/monogram";
+import { SlidingPill } from "@/components/motion/sliding-pill";
 import { SECTIONS, sectionFor, searchSettings, type SectionId } from "@/lib/settings-sections";
 import { ExternalCalendarsCard } from "@/components/settings/external-calendars-card";
 import { WorkspacesCard } from "@/components/settings/workspaces-card";
@@ -240,7 +241,9 @@ function SettingsForm() {
     setPicked(id);
     setQuery("");
     setJumpTo(anchor ?? null);
-    if (!anchor) document.querySelector("main")?.scrollTo({ top: 0, behavior: "smooth" });
+    // Jump (not glide) back to the top: a smooth scroll while the cards
+    // swap reads as the page lurching.
+    if (!anchor) document.querySelector("main")?.scrollTo({ top: 0 });
   }
   function backToList() {
     if (pushed.current) {
@@ -270,8 +273,9 @@ function SettingsForm() {
   const conn = me?.canvasConnection;
   const canvasState: Status = !me ? "none" : !conn ? "off" : conn.lastSyncStatus === "error" ? "error" : "ok";
   const nameDirty = name.trim() !== "" && name.trim() !== (me?.user?.name ?? "");
-  const section = SECTIONS.find((x) => x.id === shownTab) ?? SECTIONS[0];
-  const look = SECTION_LOOK[section.id];
+  // The header follows the tap at once, together with the sidebar pill.
+  const headTab = SECTIONS.find((x) => x.id === tab) ?? SECTIONS[0];
+  const headLook = SECTION_LOOK[headTab.id];
   const navProps = { tab, explicit, onSelect: selectTab, canvasState, query, onQuery: setQuery, googleOn: !!me?.googleCalendarConnection, me };
 
   return (
@@ -282,14 +286,11 @@ function SettingsForm() {
         <SettingsSidebar {...navProps} className="max-lg:hidden" />
         <SettingsPhoneList {...navProps} className={cn("lg:hidden", explicit && "hidden")} />
 
-        <div className={cn("min-w-0", !explicit && "max-lg:hidden")}>
-          <motion.div
-            key={shownTab}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: MOTION.content / 1000, ease: EASE }}
-            className="flex flex-col gap-5"
-          >
+        {/* The column keeps at least a screen of height, so a short section
+            never shrinks the page and yanks the scroll position. The header
+            stays put and only its words change; the cards below settle in
+            from partly visible, so a switch never flashes an empty page. */}
+        <div className={cn("flex min-h-[calc(100dvh-7.5rem)] min-w-0 flex-col gap-5", !explicit && "max-lg:hidden")}>
             <header className="glass relative flex items-center gap-3.5 overflow-hidden rounded-[var(--radius-xl)] px-4 py-3.5 sm:px-5 sm:py-4">
               <button
                 type="button"
@@ -299,13 +300,17 @@ function SettingsForm() {
               >
                 <ChevronLeft className="size-5" /> Settings
               </button>
-              <IconTile icon={look.icon} color={look.color} size="lg" className="max-lg:hidden" />
-              <div className="min-w-0 flex-1 max-lg:text-right">
-                <h1 className="truncate text-[20px] font-semibold leading-tight tracking-[-0.02em] text-foreground sm:text-[24px]">{section.label}</h1>
-                <p className="truncate text-[13px] text-foreground-muted max-lg:hidden">{section.hint}</p>
+              <span key={`tile-${headTab.id}`} className="settings-swap max-lg:hidden">
+                <IconTile icon={headLook.icon} color={headLook.color} size="lg" />
+              </span>
+              <div key={`title-${headTab.id}`} className="settings-swap min-w-0 flex-1 max-lg:text-right">
+                <h1 className="truncate text-[20px] font-semibold leading-tight tracking-[-0.02em] text-foreground sm:text-[24px]">{headTab.label}</h1>
+                <p className="truncate text-[13px] text-foreground-muted max-lg:hidden">{headTab.hint}</p>
               </div>
-              {shownTab === "canvas" && (canvasState === "ok" || canvasState === "error") && <StatusPill state={canvasState} />}
+              {tab === "canvas" && (canvasState === "ok" || canvasState === "error") && <StatusPill state={canvasState} />}
             </header>
+
+          <div key={shownTab} className="settings-swap flex flex-col gap-5">
 
           {shownTab === "account" && (
             <>
@@ -593,7 +598,7 @@ function SettingsForm() {
               </p>
             </>
           )}
-          </motion.div>
+          </div>
         </div>
       </div>
     </div>
@@ -737,7 +742,7 @@ function ProfileCard({ me, onClick, selected }: { me: NavProps["me"]; onClick: (
       type="button"
       onClick={onClick}
       aria-current={selected ? "page" : undefined}
-      className={cn("group relative z-[1] flex w-full items-center gap-3 rounded-[14px] p-2 text-left transition-colors duration-200", !selected && "hover:bg-overlay-hover")}
+      className="hover-surface group relative z-[1] flex w-full items-center gap-3 rounded-[12px] p-2 text-left"
     >
       <Monogram name={user?.name || "You"} className="size-11 text-[15px]" />
       <span className="min-w-0 flex-1">
@@ -752,46 +757,15 @@ function ProfileCard({ me, onClick, selected }: { me: NavProps["me"]; onClick: (
  * the open section, like the sidebar of System Settings. */
 function SettingsSidebar(p: NavProps) {
   const rowDetail = useRowDetail(p);
-  const listRef = useRef<HTMLDivElement>(null);
-  const pillRef = useRef<HTMLSpanElement>(null);
-  const placed = useRef(false);
   const searching = !!p.query.trim();
-
-  useLayoutEffect(() => {
-    const list = listRef.current;
-    const pill = pillRef.current;
-    const el = list?.querySelector<HTMLElement>("[aria-current=page]");
-    if (!list || !pill) return;
-    if (!el || searching) {
-      pill.style.opacity = "0";
-      placed.current = false;
-      return;
-    }
-    const place = () => {
-      pill.style.transform = `translate(${el.offsetLeft}px, ${el.offsetTop}px)`;
-      pill.style.width = `${el.offsetWidth}px`;
-      pill.style.height = `${el.offsetHeight}px`;
-    };
-    const glide = "transform 420ms cubic-bezier(0.32,0.72,0,1), height 420ms cubic-bezier(0.32,0.72,0,1), opacity 200ms ease-out";
-    pill.style.transition = placed.current ? glide : "none";
-    place();
-    pill.style.opacity = "1";
-    placed.current = true;
-    const ro = new ResizeObserver(() => {
-      pill.style.transition = "none";
-      place();
-    });
-    ro.observe(list);
-    return () => ro.disconnect();
-  }, [p.tab, searching]);
 
   return (
     <nav aria-label="Settings" className={cn("glass flex flex-col gap-3 rounded-[var(--radius-xl)] p-3", p.className)} style={{ position: "sticky", top: "1rem" }}>
       <h1 className="px-2 pt-1 text-[22px] font-semibold tracking-[-0.025em] text-foreground">Settings</h1>
       <SearchSettings query={p.query} onQuery={p.onQuery} onPick={p.onSelect} />
       {!searching && (
-        <div ref={listRef} className="relative flex flex-col gap-3">
-          <span ref={pillRef} aria-hidden className="segment-pill pointer-events-none left-0 top-0 rounded-[12px] opacity-0" style={{ position: "absolute" }} />
+        <div className="pill-host flex flex-col gap-3">
+          <SlidingPill watch={p.tab} className="rounded-[12px]" />
           <ProfileCard me={p.me} onClick={() => p.onSelect("account")} selected={p.tab === "account"} />
           {GROUP_LABELS.map((_, g) => (
             <div key={g} className="flex flex-col gap-0.5">

@@ -6118,3 +6118,13 @@ html[data-perf="lite"] .glow-light .gl-edge { animation: none !important; }
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--next-tint) 18%, transparent);
   transition: background 500ms var(--motion-ease, ease), box-shadow 500ms var(--motion-ease, ease);
 }
+/* Settings section switch: new words and cards settle in from partly
+   visible (never from empty), quickly, with no travel. */
+.settings-swap { animation: settings-swap 200ms var(--motion-ease, ease-out) both; }
+@keyframes settings-swap { from { opacity: 0.45; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .settings-swap { animation: none; } }
+/* Class page brief: a recessed platter inside the header, tinted by the class. */
+.class-brief {
+  background: color-mix(in srgb, var(--class) 7%, var(--lg-fill-platter, transparent));
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--class) 18%, transparent);
+}

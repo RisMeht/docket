@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { Loader2 } from "@/components/icons";
+import { GraduationCap, Loader2 } from "@/components/icons";
 import { gpaPoints } from "@/lib/grades";
 import { useCanvas } from "@/lib/use-canvas";
 import type { CourseDTO } from "@/lib/types";
@@ -46,17 +46,23 @@ export function PastClasses({ archived }: { archived: CourseDTO[] }) {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center gap-2 py-16 text-[13px] text-foreground-muted">
+      <div className="mt-4 flex items-center justify-center gap-2 py-16 text-[13px] text-foreground-muted">
         <Loader2 className="size-4 animate-spin" /> Loading past classes
       </div>
     );
   }
   if (!rows.length) {
-    return <p className="glass-note mx-auto mt-6 max-w-md rounded-[14px] px-4 py-3 text-center text-[14px] text-foreground-muted">{error ? "Past classes need a Canvas token connection." : "No finished classes yet."}</p>;
+    return (
+      <section className="glass mt-4 flex flex-col items-center gap-2 rounded-[var(--radius-lg)] px-6 py-14 text-center">
+        <GraduationCap className="size-7 text-foreground-subtle" />
+        <p className="t-headline text-foreground">{error ? "Past classes need a Canvas token" : "No finished classes yet"}</p>
+        <p className="t-callout max-w-sm text-foreground-muted">{error ? "Connect Canvas with a token in Settings to see final grades from earlier terms." : "When a term ends, its final grades and your GPA show up here."}</p>
+      </section>
+    );
   }
 
   return (
-    <div className="mt-5 flex flex-col gap-5">
+    <div className="mt-4 flex flex-col gap-5">
       {gpa != null && (
         <section className="glass flex items-center gap-4 rounded-[var(--radius-xl)] px-5 py-4">
           <span className="text-[32px] font-semibold leading-none tracking-[-0.025em] tabular-nums text-foreground">{gpa.toFixed(2)}</span>

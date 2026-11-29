@@ -16,9 +16,8 @@ export function IconTile({ icon: Glyph, color, size = "md", className }: { icon:
   );
 }
 
-/** Sidebar and search rows. Lists inside cards use the shared
- * GroupedList / GroupedRow from components/ui/grouped-list. */
-/** One row: icon tile, title, a quiet detail, and a trailing accessory. */
+/** Sidebar and search rows: icon tile, title, a quiet detail, a trailing
+ * accessory. Lists inside cards use the shared GroupedList / GroupedRow. */
 export function SettingsRow({
   icon,
   color,
@@ -46,8 +45,9 @@ export function SettingsRow({
       onClick={onClick}
       aria-current={selected ? "page" : undefined}
       className={cn(
-        "settings-row group relative z-[1] flex min-h-11 w-full items-center gap-3 rounded-[12px] px-2.5 py-2 text-left outline-none transition-colors duration-200",
-        selected ? "text-foreground" : "text-foreground hover:bg-overlay-hover",
+        // The selection is the sidebar's one sliding pill; each row keeps its
+        // own hover layer (hover-surface), so nothing flickers as it slides.
+        "settings-row hover-surface group relative z-[1] flex min-h-11 w-full items-center gap-3 rounded-[12px] px-2.5 py-2 text-left text-foreground outline-none",
         "focus-visible:ring-2 focus-visible:ring-accent/50",
         className
       )}

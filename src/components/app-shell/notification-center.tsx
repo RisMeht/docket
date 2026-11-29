@@ -216,15 +216,18 @@ export function NotificationCenter({ timezone }: { timezone: string }) {
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
       <PopoverTrigger asChild>
-        <button aria-label={badge ? `${badge} unread notifications` : "Notifications"} className="relative flex size-9 items-center justify-center rounded-[var(--radius-md)] text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground data-[state=open]:bg-overlay-hover data-[state=open]:text-foreground">
-          <Bell className="size-4" weight={badge ? "bold" : undefined} />
-          {badge > 0 ? (
-            <span className="absolute right-0.5 top-0.5 flex h-[16px] min-w-[16px] items-center justify-center rounded-full bg-danger px-1 text-[11px] font-semibold leading-none text-white shadow-[0_0_0_2px_var(--surface)]">
-              <AnimatedNumber value={badge > 9 ? "9+" : badge} />
-            </span>
-          ) : attention > 0 ? (
-            <span className="absolute right-2 top-2 size-2 rounded-full bg-warning shadow-[0_0_0_2px_var(--surface)]" />
-          ) : null}
+        <button aria-label={badge ? `${badge} unread notifications` : "Notifications"} className="grid size-8 place-items-center rounded-full text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground data-[state=open]:bg-overlay-hover data-[state=open]:text-foreground">
+          {/* The badge hangs off the bell's corner, so the bell always shows. */}
+          <span className="relative grid place-items-center">
+            <Bell className="size-[17px]" weight={badge ? "bold" : undefined} />
+            {badge > 0 ? (
+              <span className="pointer-events-none absolute -top-[8px] left-[11px] flex h-[15px] min-w-[15px] items-center justify-center rounded-full bg-danger px-[4px] text-[10px] font-semibold leading-none text-white t-num shadow-[0_1px_2px_rgba(0,0,0,.18)]">
+                <AnimatedNumber value={badge > 9 ? "9+" : badge} />
+              </span>
+            ) : attention > 0 ? (
+              <span className="pointer-events-none absolute -right-[2px] -top-[1px] size-[7px] rounded-full bg-warning shadow-[0_1px_2px_rgba(0,0,0,.18)]" />
+            ) : null}
+          </span>
         </button>
       </PopoverTrigger>
       <PopoverContent align="end" sideOffset={10} className="notification-popover flex max-h-[min(72dvh,640px)] w-[min(24rem,calc(100vw-1rem))] flex-col overflow-hidden p-0">
