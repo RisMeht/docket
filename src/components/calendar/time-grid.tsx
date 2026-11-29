@@ -421,7 +421,7 @@ function DueRow({ item }: { item: TimelineItem }) {
           due.onToggle?.();
         }}
         aria-label={due.done ? "Mark not done" : "Mark done"}
-        className={cn("flex size-[13px] shrink-0 items-center justify-center rounded-full border-[1.5px] transition-[background-color,border-color,transform] duration-300 active:scale-75", due.done ? "border-success bg-success text-white" : "hover:bg-success/20")}
+        className={cn("flex size-[13px] shrink-0 items-center justify-center rounded-full border-[1.5px] transition-[background-color,border-color,transform,scale] duration-300 active:scale-90", due.done ? "border-success bg-success text-white" : "hover:bg-success/20")}
         style={due.done ? undefined : { borderColor: item.color }}
       >
         {due.done && <Check className="size-2" strokeWidth={4} />}
@@ -467,7 +467,7 @@ function LaneChip({ item, onOpenEvent, selected, roomy }: { item: TimelineItem; 
           due.onToggle?.();
         }}
         aria-label={due.done ? "Mark not done" : "Mark done"}
-        className={cn("mt-[1px] flex size-[13px] shrink-0 items-center justify-center rounded-full border-[1.5px] transition-[background-color,border-color,transform] duration-300 active:scale-75", due.done ? "border-success bg-success text-white" : "hover:bg-success/20")}
+        className={cn("mt-[1px] flex size-[13px] shrink-0 items-center justify-center rounded-full border-[1.5px] transition-[background-color,border-color,transform,scale] duration-300 active:scale-90", due.done ? "border-success bg-success text-white" : "hover:bg-success/20")}
         style={due.done ? undefined : { borderColor: item.color }}
       >
         {due.done && <Check className="size-2" strokeWidth={4} />}

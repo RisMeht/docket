@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { DateTime } from "luxon";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, Lock, Play } from "@/components/icons";
+import { Check, Lock, Play, X } from "@/components/icons";
 import { Flame, Gem } from "@/components/rewards/art";
 import { AvatarStudio } from "@/components/rewards/avatar-studio";
 import { GlowLight } from "@/components/rewards/glow-light";
@@ -18,7 +18,9 @@ import { perkFor, stageFor, moodFor } from "@/lib/rewards/pets";
 import { playFx } from "@/lib/rewards/fx";
 import { playRewardSound } from "@/lib/rewards/sounds";
 import { RETIRED_SCENES } from "@/lib/theme-scenes";
-import { SPRING } from "@/lib/motion";
+import { MATERIALIZE, SPRING } from "@/lib/motion";
+import { useLastDefined } from "@/lib/use-last-defined";
+import { ContentTransition } from "@/components/motion/content-transition";
 import { cn } from "@/lib/utils";
 import { openUi } from "@/lib/ui-bus";
 import type { useRewards } from "@/lib/use-rewards";
@@ -60,6 +62,14 @@ const KIND: Partial<Record<Kind, { label: string; line: string }>> = {
 const BADGES_BY_ID: Record<string, { name: string }> = Object.fromEntries(BADGES.map((b) => [b.id, b]));
 const slotOf = (k: Kind): Slot | null => (Object.keys(SLOT_KIND) as Slot[]).find((s) => SLOT_KIND[s] === k) ?? null;
 const sceneId = (i: ShopItem) => i.id.replace("scene-", "");
+/** Effects play on the little Today card in the preview, the way they'll
+ * really look, instead of bursting out of the tile you tapped. */
+function playOnPreview(id: string | null | undefined, e: React.MouseEvent) {
+  const card = document.querySelector("[data-style-fx-target]")?.getBoundingClientRect();
+  const onScreen = card && card.bottom > 0 && card.top < window.innerHeight;
+  if (onScreen) playFx(id, card.left + card.width / 2, card.top + card.height / 2);
+  else playFx(id, e.clientX, e.clientY);
+}
 
 export function Style({ r, name, initials, section: asked, onSection }: { r: R; name: string; initials: string; section: StyleSection; onSection: (s: StyleSection) => void }) {
   const { scene, setScene, theme } = useTheme();
@@ -101,12 +111,12 @@ export function Style({ r, name, initials, section: asked, onSection }: { r: R; 
       setTrying(null);
       // Tapping what you're wearing takes it off (not scenes: there's always one).
       wear(wearing(i) && i.kind !== "theme" ? null : i);
-      if (i.kind === "effect") playFx(i.id, e.clientX, e.clientY);
+      if (i.kind === "effect") playOnPreview(i.id, e);
       if (i.kind === "sound") playRewardSound(i.id);
       return;
     }
     setTrying((t) => (t?.id === i.id ? null : i));
-    if (i.kind === "effect") playFx(i.id, e.clientX, e.clientY);
+    if (i.kind === "effect") playOnPreview(i.id, e);
     if (i.kind === "sound") playRewardSound(i.id);
   }
   async function get(i: ShopItem) {
@@ -123,11 +133,13 @@ export function Style({ r, name, initials, section: asked, onSection }: { r: R; 
   }
 
   // What the preview shows: what you wear, with the piece you're trying on top.
+  // The bar keeps the last piece while it slides away.
+  const shownTry = useLastDefined(trying);
   const look = { ...r.equipped, ...(trying && slotOf(trying.kind) ? { [slotOf(trying.kind)!]: trying.id } : {}) };
   const lookScene = trying?.kind === "theme" ? trying : itemById(`scene-${scene}`) ?? null;
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className={cn("flex flex-col gap-4 transition-[padding] duration-300", trying && "pb-[76px]")}>
       <SlidingSegment
         fill
         label="Style"
@@ -138,6 +150,7 @@ export function Style({ r, name, initials, section: asked, onSection }: { r: R; 
         options={SECTIONS.map((s) => ({ value: s.id, label: s.label }))}
       />
 
+      <ContentTransition id={section.id}>
       {section.id === "avatar" ? (
         <AvatarStudio r={r} name={name} />
       ) : (
@@ -153,12 +166,14 @@ export function Style({ r, name, initials, section: asked, onSection }: { r: R; 
             {kinds.length > 1 && (
               <div className="-mx-1 flex gap-1 overflow-x-auto px-1 [scrollbar-width:none]">
                 {kinds.map((k) => (
-                  <button key={k} type="button" aria-pressed={k === kind} onClick={() => { setTrying(null); setKind((m) => ({ ...m, [section.id]: k })); }} className={cn("flex h-9 shrink-0 items-center rounded-full px-3.5 text-[14px] font-semibold transition-colors", k === kind ? "bg-accent-soft text-accent" : "text-foreground-muted hover:bg-overlay-hover hover:text-foreground")}>
+                  <button key={k} type="button" aria-pressed={k === kind} onClick={() => { setTrying(null); setKind((m) => ({ ...m, [section.id]: k })); }} className={cn("relative isolate flex h-9 shrink-0 items-center rounded-full px-3.5 text-[14px] font-semibold transition-colors duration-200", k === kind ? "text-accent" : "text-foreground-muted hover:text-foreground")}>
+                    {k === kind && <motion.span layoutId={`style-kind-${section.id}`} transition={SPRING.snappy} className="absolute inset-0 -z-10 rounded-full bg-accent-soft" />}
                     {KIND[k]?.label}
                   </button>
                 ))}
               </div>
             )}
+            <ContentTransition id={`${section.id}-${kind}`} className="flex flex-col gap-3">
             <div className="flex items-baseline justify-between gap-3 px-1">
               <p className="min-w-0 text-[13px] text-foreground-muted">{KIND[kind]?.line}</p>
               <p className="shrink-0 text-[13px] font-semibold tabular-nums text-foreground-muted">{have} of {pieces.length} yours</p>
@@ -168,25 +183,27 @@ export function Style({ r, name, initials, section: asked, onSection }: { r: R; 
                 <Piece key={i.id} item={i} owned={owns(i)} on={wearing(i)} trying={trying?.id === i.id} earnHint={earnable(i) && !owns(i) ? BADGES_BY_ID[i.badge!]?.name : undefined} initials={initials} icon={r.equipped.icon} theme={theme} onTap={(e) => tap(i, e)} />
               ))}
             </ul>
+            </ContentTransition>
           </section>
         </div>
       )}
+      </ContentTransition>
 
-      {/* The one decision: keep the piece you're trying, or put it back. */}
-      <AnimatePresence>
-        {trying && (
-          <motion.div
-            key={trying.id}
-            initial={{ y: 24, "--lg-fade": 0 }}
-            animate={{ y: 0, "--lg-fade": 1 }}
-            exit={{ y: 24, "--lg-fade": 0 }}
-            transition={SPRING}
-            className="lg-fade sticky bottom-[calc(env(safe-area-inset-bottom,0px)+84px)] z-20 md:bottom-4"
-          >
-            <TryBar r={r} item={trying} earnable={earnable(trying)} busy={busy} onPutBack={() => setTrying(null)} onGet={() => void get(trying)} />
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* The one decision: keep the piece you're trying, or put it back. One
+          bar that stays put while its contents change, pinned to the bottom
+          of the window from a zero-height anchor so the page never jumps.
+          Below lg it leaves room on the right for the Ask button. */}
+      {/* Sticky offsets count from inside main's bottom padding, which on
+          phones is the tab bar clearance plus 5rem, so pull back the 5rem. */}
+      <div className="pointer-events-none sticky bottom-[calc(12px-5rem)] z-20 -mt-4 h-0 md:bottom-4">
+        <AnimatePresence>
+          {trying && shownTry && (
+            <motion.div key="try" initial={{ "--lg-fade": 0, scale: 0.96, y: 16 }} animate={{ "--lg-fade": 1, scale: 1, y: 0, transition: MATERIALIZE.animate.transition }} exit={{ "--lg-fade": 0, scale: 0.98, y: 10, transition: MATERIALIZE.exit.transition }} className="lg-fade pointer-events-auto absolute inset-x-0 bottom-0 max-lg:right-[64px]">
+              <TryBar r={r} item={shownTry} earnable={earnable(shownTry)} busy={busy} onPutBack={() => setTrying(null)} onGet={() => void get(shownTry)} />
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
     </div>
   );
 }
@@ -199,17 +216,21 @@ function TryBar({ r, item, earnable, busy, onPutBack, onGet }: { r: R; item: Sho
       ? `You have ${r.balance.toLocaleString()} gems. ${short.toLocaleString()} more to go.`
       : `You have ${r.balance.toLocaleString()} gems.`;
   return (
-    <div className="lg-overlay mx-auto flex max-w-[640px] items-center gap-3 rounded-[22px] py-2.5 pl-4 pr-2.5 shadow-[var(--lg-shadow-4)]">
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-[15px] font-semibold text-foreground">Trying on {item.name}</p>
+    <div className="lg-overlay mx-auto flex max-w-[640px] items-center gap-2 rounded-[22px] py-2.5 pl-4 pr-2.5 sm:gap-3 shadow-[var(--lg-shadow-4)]">
+      <motion.div key={item.id} initial={{ opacity: 0, y: 3 }} animate={{ opacity: 1, y: 0 }} transition={SPRING.snappy} className="min-w-0 flex-1">
+        <p className="truncate text-[15px] font-semibold text-foreground"><span className="max-sm:hidden">Trying on </span>{item.name}</p>
         <p className="truncate text-[13px] text-foreground-muted">{detail}</p>
-      </div>
-      <button type="button" onClick={onPutBack} className="rw-btn rw-btn-ghost h-10 shrink-0 px-4 text-[14px]">Put back</button>
-      {!earnable && (
-        <button type="button" onClick={onGet} disabled={busy || short > 0} className="rw-btn h-10 shrink-0 px-4 text-[14px]">
+      </motion.div>
+      <button type="button" onClick={onPutBack} aria-label="Put back" className="rw-btn rw-btn-ghost h-10 shrink-0 px-0 text-[14px] max-sm:w-10 sm:px-4"><X className="size-4 sm:hidden" weight="bold" /><span className="max-sm:hidden">Put back</span></button>
+      {!earnable && (short > 0 ? (
+        <span className="flex h-10 shrink-0 items-center gap-1 rounded-full bg-[var(--lg-fill-well)] px-4 text-[14px] font-semibold tabular-nums text-foreground-muted">
+          <Gem className="size-4" /> {item.price.toLocaleString()}
+        </span>
+      ) : (
+        <button type="button" onClick={onGet} disabled={busy} className="rw-btn h-10 shrink-0 px-4 text-[14px]">
           Get <Gem className="size-4" /> <span className="tabular-nums">{item.price.toLocaleString()}</span>
         </button>
-      )}
+      ))}
     </div>
   );
 }
@@ -233,7 +254,9 @@ function Piece({ item, owned, on, trying, earnHint, initials, icon, theme, onTap
           ) : (
             <ArtFit still scale="0.8" item={item} size="md" initials={initials} icon={icon} theme={theme} />
           )}
-          {on && <span className="absolute right-1.5 top-1.5 grid size-6 place-items-center rounded-full bg-accent text-accent-foreground shadow-sm"><Check className="size-3.5" weight="bold" /></span>}
+          <AnimatePresence initial={false}>
+            {on && <motion.span key="on" initial={{ opacity: 0, scale: 0.5 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.6, transition: { duration: 0.12 } }} transition={SPRING.snappy} className="absolute right-1.5 top-1.5 grid size-6 place-items-center rounded-full bg-accent text-accent-foreground shadow-sm"><Check className="size-3.5" weight="bold" /></motion.span>}
+          </AnimatePresence>
           {(item.kind === "effect" || item.kind === "sound") && <span className="absolute bottom-1.5 right-1.5 grid size-6 place-items-center rounded-full bg-surface/85 text-foreground-muted opacity-0 shadow-sm transition-opacity group-hover:opacity-100"><Play className="size-3" weight="bold" /></span>}
         </span>
         <span className="flex min-h-[20px] items-center justify-between gap-1.5 px-1 pb-0.5">
@@ -275,7 +298,7 @@ function DocketPreview({ look, sceneItem, theme }: { look: Look; sceneItem: Shop
       <span className="relative block aspect-[16/10] overflow-hidden rounded-[18px] bg-[linear-gradient(140deg,color-mix(in_oklab,var(--accent)_22%,transparent),color-mix(in_oklab,var(--accent)_6%,transparent))]">
         {sceneItem && <span className="absolute inset-0 [&>*]:size-full"><ItemArt still item={sceneItem} size="lg" theme={theme} /></span>}
         {/* A little Today card on the scene, lit by your glow. */}
-        <span className="glass absolute inset-x-5 bottom-5 top-[38%] isolate overflow-hidden rounded-[16px] p-3 text-left">
+        <span data-style-fx-target className="glass absolute inset-x-5 bottom-5 top-[38%] isolate overflow-hidden rounded-[16px] p-3 text-left">
           {look.glow && <GlowLight id={look.glow} />}
           <span className="relative block text-[12px] font-semibold text-foreground-muted">Up next</span>
           <span className="relative mt-1 block truncate text-[15px] font-semibold text-foreground">Lab report draft</span>
@@ -283,7 +306,7 @@ function DocketPreview({ look, sceneItem, theme }: { look: Look; sceneItem: Shop
         </span>
       </span>
       <div className="flex gap-2">
-        <button type="button" disabled={!look.effect} onClick={(e) => playFx(look.effect, e.clientX, e.clientY)} className="rw-btn rw-btn-ghost h-10 flex-1 text-[14px] disabled:opacity-50"><Play className="size-3.5" weight="bold" /> Effect</button>
+        <button type="button" disabled={!look.effect} onClick={(e) => playOnPreview(look.effect, e)} className="rw-btn rw-btn-ghost h-10 flex-1 text-[14px] disabled:opacity-50"><Play className="size-3.5" weight="bold" /> Effect</button>
         <button type="button" disabled={!look.sound} onClick={() => playRewardSound(look.sound)} className="rw-btn rw-btn-ghost h-10 flex-1 text-[14px] disabled:opacity-50"><Play className="size-3.5" weight="bold" /> Sound</button>
       </div>
       <div className="flex items-center justify-between gap-3 px-1">

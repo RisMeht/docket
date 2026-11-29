@@ -108,13 +108,6 @@ function formatBytes(bytes: number | null): string {
 }
 
 // Old links (and the assistant) use the previous tab names.
-/** On a laptop or desktop each tab scrolls inside its own pane, so the
- * class header and side column stay in place (see the page root). The
- * pane bleeds a little to each side so card shadows aren't clipped, and
- * its cards keep their full height instead of squeezing to fit. */
-const TAB_PANE =
-  "lg-scroll fit-tall:mt-3 fit-tall:min-h-0 fit-tall:flex-1 fit-tall:overflow-y-auto fit-tall:overscroll-contain fit-tall:-mx-2 fit-tall:px-2 fit-tall:pb-6 fit-tall:pt-1 fit-tall:[&>*]:shrink-0 fit-tall:[&>.contents>*]:shrink-0";
-
 function tabFor(requested: string | null): "work" | "updates" | "materials" | "grades" | "discuss" | "groups" {
   if (!requested) return "work";
   if (requested === "grades") return "grades";
@@ -435,7 +428,7 @@ function CourseDetailContent() {
   };
 
   return (
-    <div data-fit="tall" className="@container/class mx-auto flex w-full max-w-[1240px] flex-col gap-5 px-4 pb-16 pt-5 md:px-8 md:pt-7 fit-tall:min-h-0 fit-tall:flex-1 fit-tall:pb-0" style={{ "--class": course.color } as CSSProperties}>
+    <div className="@container/class mx-auto flex w-full max-w-[1240px] flex-col gap-5 px-4 pb-16 pt-5 md:px-8 md:pt-7" style={{ "--class": course.color } as CSSProperties}>
       {/* The class at a glance: who teaches it, a plain-words brief of
           what matters now, and four numbers, all in the class's color. */}
       <header className="class-hero glass relative shrink-0 overflow-hidden rounded-[var(--radius-xl)]">
@@ -546,12 +539,11 @@ function CourseDetailContent() {
         )}
       </header>
 
-      {/* Work on the left; "This class" beside it on wide screens. On a
-          laptop or desktop the page fits the window, like Calendar: the
-          header and the side column stay put and only the open tab
-          scrolls, inside its own pane. */}
-      <div className="grid items-start gap-5 @min-[64rem]/class:grid-cols-[minmax(0,1fr)_300px] fit-tall:min-h-0 fit-tall:flex-1 fit-tall:grid-rows-[minmax(0,1fr)] fit-tall:items-stretch">
-      <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)} className="min-w-0 fit-tall:flex fit-tall:min-h-0 fit-tall:flex-col">
+      {/* Work on the left; "This class" beside it on wide screens. The page
+          scrolls normally; the side column stays in view beside the work,
+          never taller than the window, so its links are always reachable. */}
+      <div className="grid items-start gap-5 @min-[64rem]/class:grid-cols-[minmax(0,1fr)_300px]">
+      <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)} className="min-w-0">
         {/* Five or six tabs don't fit a phone: the lane scrolls sideways. */}
         <div className="scroll-fade-x -mx-1 shrink-0 overflow-x-auto px-1 py-1 [scrollbar-width:none]">
         <TabsList className="w-max min-w-full !bg-[color-mix(in_srgb,var(--lg-base)_84%,transparent)] sm:min-w-0">
@@ -581,7 +573,7 @@ function CourseDetailContent() {
         </TabsList>
         </div>
 
-        <TabsContent value="work" className={cn("mt-4 flex flex-col gap-4", TAB_PANE)} {...lingerPointer}>
+        <TabsContent value="work" className="mt-4 flex flex-col gap-4" {...lingerPointer}>
           {/* The newest teacher post, one tap from here (the side column
               shows it on wide screens). */}
           {latest.length > 0 && tab === "work" && (
@@ -663,12 +655,12 @@ function CourseDetailContent() {
           )}
         </TabsContent>
 
-        <TabsContent value="updates" className="mt-4 fit-tall:flex fit-tall:min-h-0 fit-tall:flex-1 fit-tall:flex-col fit-tall:pb-6">
-          <InboxView courseId={courseId} className="fit-tall:h-auto! fit-tall:min-h-0 fit-tall:flex-1" />
+        <TabsContent value="updates" className="mt-4">
+          <InboxView courseId={courseId} />
         </TabsContent>
 
         {hasMaterials && (
-          <TabsContent value="materials" className={cn("mt-4 flex flex-col gap-4", TAB_PANE)}>
+          <TabsContent value="materials" className="mt-4 flex flex-col gap-4">
             <SearchField value={query} onChange={setQuery} placeholder="Search this class: handouts, pages, units" />
 
             {!q && <TakeAlong courseId={courseId} courseName={course.name} files={files} pages={pages} hasSyllabus={!!course.hasSyllabus} />}
@@ -761,20 +753,20 @@ function CourseDetailContent() {
           </TabsContent>
         )}
 
-        <TabsContent value="discuss" className={cn("mt-4", TAB_PANE)}>
+        <TabsContent value="discuss" className="mt-4">
           {tab === "discuss" && <DiscussHub courseCanvasId={course.canvasId} tz={tz} />}
         </TabsContent>
 
-        <TabsContent value="groups" className={cn("mt-4", TAB_PANE)}>
+        <TabsContent value="groups" className="mt-4">
           {tab === "groups" && <CourseGroups courseCanvasId={course.canvasId} tz={tz} />}
         </TabsContent>
 
-        <TabsContent value="grades" className={cn("mt-4", TAB_PANE)}>
+        <TabsContent value="grades" className="mt-4">
           {tab === "grades" && <CourseGrades course={course} assignments={assignments} />}
         </TabsContent>
       </Tabs>
       <ClassPanel
-        className="sticky top-6 hidden @min-[64rem]/class:flex fit-tall:static fit-tall:pb-6"
+        className="sticky top-6 hidden max-h-[calc(100dvh-7.25rem)] @min-[64rem]/class:flex"
         color={course.color}
         next={nextMeeting}
         posts={latest.map((item) => ({ id: item.id, title: item.title, label: postLabel(item), preview: item.preview ?? null, unread: !!item.unread, onOpen: () => openPost(item) }))}

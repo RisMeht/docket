@@ -110,7 +110,7 @@ function LinkChip({ href, label }: { href: string; label: string }) {
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className="glass-control my-0.5 inline-flex max-w-full items-center gap-2 rounded-[12px] px-2.5 py-1.5 align-middle text-[13px] font-medium text-foreground no-underline transition-[transform,filter] duration-200 hover:brightness-[1.06] active:scale-[0.98]"
+      className="glass-control my-0.5 inline-flex max-w-full items-center gap-2 rounded-[12px] px-2.5 py-1.5 align-middle text-[13px] font-medium text-foreground no-underline transition-[transform,scale,filter] duration-200 hover:brightness-[1.06] active:scale-[0.98]"
     >
       <FileText className="size-3.5 shrink-0 text-accent" />
       <span className="min-w-0 truncate">{bare ? site || href : label}</span>

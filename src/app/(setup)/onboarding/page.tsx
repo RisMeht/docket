@@ -166,7 +166,7 @@ export default function OnboardingPage() {
                     const on = scene === l.id;
                     return (
                       <motion.li key={l.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, delay: 0.35 + i * 0.04, ease: EASE }}>
-                        <button type="button" onClick={() => setScene(l.id)} aria-pressed={on} className={cn("group block w-full overflow-hidden rounded-[16px] text-left ring-2 transition-[box-shadow,transform] duration-200 active:scale-[0.97]", on ? "ring-accent" : "ring-transparent hover:ring-border-strong")}>
+                        <button type="button" onClick={() => setScene(l.id)} aria-pressed={on} className={cn("group block w-full overflow-hidden rounded-[16px] text-left ring-2 transition-[box-shadow,transform,scale] duration-200 active:scale-[0.97]", on ? "ring-accent" : "ring-transparent hover:ring-border-strong")}>
                           <span className="relative block aspect-[4/3] bg-overlay-hover">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img src={sceneAsset(l.id, "light")} alt="" className="absolute inset-0 size-full object-cover" loading="lazy" />

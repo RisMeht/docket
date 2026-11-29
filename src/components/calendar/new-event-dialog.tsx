@@ -387,7 +387,7 @@ export function NewEventDialog({ open, onOpenChange, at, tz }: { open: boolean; 
             onClick={() => void save()}
             disabled={!valid || !chosenCalendar || saving}
             className={cn(
-              "flex h-10 items-center gap-1.5 rounded-full px-5 text-[14px] font-semibold transition-[filter,transform,opacity] active:scale-[0.97]",
+              "flex h-10 items-center gap-1.5 rounded-full px-5 text-[14px] font-semibold transition-[filter,transform,scale,opacity] active:scale-[0.97]",
               valid && chosenCalendar ? "glass-tint text-accent-foreground hover:brightness-105" : "glass-control text-foreground-subtle"
             )}
           >

@@ -137,7 +137,7 @@ export function DayView({ day, items, tz, onSlot }: { day: DateTime; items: Time
                     key={item.id}
                     onClick={item.due.onOpen}
                     className={cn(
-                      "day-item absolute flex items-center gap-1.5 overflow-hidden rounded-[9px] border border-dashed px-2 text-left text-[12px] font-semibold transition-[filter,transform] hover:brightness-105 active:scale-[0.98]",
+                      "day-item absolute flex items-center gap-1.5 overflow-hidden rounded-[9px] border border-dashed px-2 text-left text-[12px] font-semibold transition-[filter,transform,scale] hover:brightness-105 active:scale-[0.98]",
                       item.due.done && "opacity-60"
                     )}
                     style={{ ...style, borderColor: item.color, color: "var(--foreground)", background: `color-mix(in srgb, ${item.color} 12%, var(--background))` }}
@@ -266,7 +266,7 @@ export function WeekView({ days, tz, onSlot }: { days: { date: DateTime; items: 
                   tabIndex={0}
                   onClick={i.due!.onOpen}
                   onKeyDown={(e) => e.key === "Enter" && i.due!.onOpen()}
-                  className={cn("day-item group flex cursor-pointer gap-1.5 rounded-[10px] py-1.5 pl-2 pr-1.5 text-left transition-[filter,transform] hover:brightness-[1.04] active:scale-[0.98]", i.due!.done && "opacity-55")}
+                  className={cn("day-item group flex cursor-pointer gap-1.5 rounded-[10px] py-1.5 pl-2 pr-1.5 text-left transition-[filter,transform,scale] hover:brightness-[1.04] active:scale-[0.98]", i.due!.done && "opacity-55")}
                   style={{ background: `color-mix(in srgb, ${i.color} 15%, var(--background))`, boxShadow: `inset 3px 0 0 ${i.color}` }}
                 >
                   {i.due!.onToggle && (

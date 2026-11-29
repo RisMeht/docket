@@ -501,10 +501,10 @@ function MiniMonth({ month, today, selected, hasItems, onPick, onOpenDay }: { mo
           </motion.p>
         </AnimatePresence>
         <div className="-mr-1.5 flex">
-          <button onClick={() => step(-1)} aria-label="Previous month" className="flex size-7 items-center justify-center rounded-full text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground active:scale-90">
+          <button onClick={() => step(-1)} aria-label="Previous month" className="flex size-7 items-center justify-center rounded-full text-foreground-muted transition-[color,background-color,border-color,box-shadow,scale] hover:bg-overlay-hover hover:text-foreground active:scale-90">
             <ChevronLeft className="size-3.5" />
           </button>
-          <button onClick={() => step(1)} aria-label="Next month" className="flex size-7 items-center justify-center rounded-full text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground active:scale-90">
+          <button onClick={() => step(1)} aria-label="Next month" className="flex size-7 items-center justify-center rounded-full text-foreground-muted transition-[color,background-color,border-color,box-shadow,scale] hover:bg-overlay-hover hover:text-foreground active:scale-90">
             <ChevronRight className="size-3.5" />
           </button>
         </div>

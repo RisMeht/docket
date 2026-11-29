@@ -534,14 +534,18 @@ function ChristmasEveLive() {
     const at = (x: number, y: number) => ({ left: `${x * 100}%`, top: `${y * 100}%` });
     return (
       <div className={`xmas-frame xmas-sparks-${mode}`}>
-        {p.lights.map(([x, y, c], i) => (
-          <i key={`l${i}`} className="xmas-twinkle" style={{ ...at(x, y), ["--s" as string]: 22, ["--c" as string]: COLORS[c], animationDelay: `${-((i * 1.37) % 5)}s`, animationDuration: `${2.8 + (i % 5) * 0.6}s` }} />
+        {/* Lights in five strands and windows in three, each strand one
+            animation (not one per light): see the note in themes.css. */}
+        {[0, 1, 2, 3, 4].map((g) => (
+          <span key={`l${g}`} className="xmas-strand xmas-twinkle" style={{ animationDelay: `${-g * 6.1}s`, animationDuration: `${(2.8 + g * 0.6) * 6}s` }}>
+            {p.lights.map(([x, y, c], i) => i % 5 === g && <i key={i} className="xmas-light" style={{ ...at(x, y), ["--s" as string]: 22, ["--c" as string]: COLORS[c] }} />)}
+          </span>
         ))}
-        {p.windows.map(([x, y], i) => (
-          <i key={`w${i}`} className="xmas-flicker" style={{ ...at(x, y), ["--s" as string]: 70, animationDelay: `${-((i * 1.9) % 6)}s`, animationDuration: `${5 + (i % 3)}s` }} />
-        ))}
-        {p.lanterns.map(([x, y], i) => (
-          <i key={`n${i}`} className="xmas-flicker" style={{ ...at(x, y), ["--s" as string]: 60 - i * 8, animationDelay: `${-i * 1.1}s` }} />
+        {[0, 1, 2].map((g) => (
+          <span key={`w${g}`} className="xmas-strand xmas-flicker" style={{ animationDelay: `${-g * 7.6}s`, animationDuration: `${(5 + g) * 4}s` }}>
+            {p.windows.map(([x, y], i) => i % 3 === g && <i key={i} className="xmas-glow" style={{ ...at(x, y), ["--s" as string]: 70 }} />)}
+            {g === 0 && p.lanterns.map(([x, y], i) => <i key={`n${i}`} className="xmas-glow" style={{ ...at(x, y), ["--s" as string]: 60 - i * 8 }} />)}
+          </span>
         ))}
         <i className="xmas-star" style={{ ...at(p.star[0], p.star[1]), ["--s" as string]: 120 }} />
       </div>
