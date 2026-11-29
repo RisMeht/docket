@@ -177,6 +177,6 @@ export const config = {
   // the PWA manifest and its icons: the browser (and iOS's "Add to Home
   // Screen") fetches those before the user is necessarily logged in.
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|icon.svg|apple-icon|opengraph-image|twitter-image|sitemap.xml|robots.txt|manifest.webmanifest|sw.js|pwa-icon-|splash/|scenes/|landing/|help/|shop-art/).*)",
+    "/((?!_next/static|_next/image|favicon.ico|icon.svg|apple-icon|opengraph-image|twitter-image|sitemap.xml|robots.txt|manifest.webmanifest|sw.js|pwa-icon-|splash/|scenes/|themes/|landing/|help/|shop-art/).*)",
   ],
 };
