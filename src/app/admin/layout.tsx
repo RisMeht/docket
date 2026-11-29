@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { isCurrentUserAdmin } from "@/lib/admin";
 import { SwrProvider } from "@/components/swr-provider";
+import "./admin.css";
 
 export const dynamic = "force-dynamic";
 
