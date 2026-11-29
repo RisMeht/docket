@@ -2,11 +2,13 @@
  * What's new in Docket: the version, and every release in plain language.
  *
  * Add a release at the TOP of RELEASES whenever something ships, and bump
- * VERSION to match (a test fails if they drift). Everything on the What's
+ * VERSION in lib/version.ts to match (a test fails if they drift). Everything on the What's
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "2.12.0";
+// VERSION lives in version.ts so the sidebar badge doesn't load every release note.
+import { VERSION, BUILD } from "@/lib/version";
+export { VERSION, BUILD };
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon = "zap" | "phone" | "sparkles" | "layers" | "mail" | "calendar" | "bug" | "shield" | "target" | "palette" | "bell" | "file";
@@ -1442,5 +1444,3 @@ export const RELEASES: Release[] = [
   },
 ];
 
-/** The build this page is running (set at build time from the git commit). */
-export const BUILD = process.env.NEXT_PUBLIC_BUILD ?? "dev";

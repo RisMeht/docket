@@ -187,20 +187,19 @@ export function registerOrb(canvas: HTMLCanvasElement, box: HTMLElement, state: 
   // The same canvas keeps its id (the worker may still hold it).
   const id = canvasIds.get(canvas) ?? nextId++;
   canvasIds.set(canvas, id);
-  const pxOf = () => Math.max(8, Math.round(box.clientWidth * ORB_SPREAD * Math.min(2, window.devicePixelRatio || 1)));
-  // Draw on the very next frame when it's already on screen, instead of
-  // waiting a frame or two for the observer's first report.
-  const r = box.getBoundingClientRect();
-  const visible = r.width > 0 && r.bottom > 0 && r.right > 0 && r.top < window.innerHeight && r.left < window.innerWidth;
-  let px = pxOf();
+  // Size and visibility come from the observers' first reports (they arrive
+  // with the next frame). Reading them here would force a layout of the
+  // whole pop-up the orb sits in, in the middle of opening it.
+  const pxFor = (width: number) => Math.max(8, Math.round(width * ORB_SPREAD * Math.min(2, window.devicePixelRatio || 1)));
+  let px = 0;
   boxes.set(id, box);
-  if (!b.add(id, canvas, { state, still, px, visible })) {
+  if (!b.add(id, canvas, { state, still, px, visible: false })) {
     boxes.delete(id);
     return null;
   }
   const io = new IntersectionObserver(([en]) => b.send({ t: "visible", id, visible: en.isIntersecting }));
-  const ro = new ResizeObserver(() => {
-    const next = pxOf();
+  const ro = new ResizeObserver(([en]) => {
+    const next = pxFor(en.contentRect.width);
     if (next !== px) b.send({ t: "px", id, px: (px = next) });
   });
   io.observe(box);
