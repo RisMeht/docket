@@ -9,7 +9,7 @@ import { Suspense, useDeferredValue, useEffect, useLayoutEffect, useRef, useStat
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { DateTime } from "luxon";
-import { AlertTriangle, Bug, CheckCircle2, ChevronLeft, ChevronRight, KeyRound, Keyboard, LifeBuoy, Lightbulb, RefreshCw, Unplug, PlayCircle, CalendarDays, Mail, MailWarning, UserRound, BellRing, Layers, Link2, Search, ShieldCheck, Sparkle, Sparkles, Sun, CalendarRange, Users, Star, Palette, X, type IconWeight } from "@/components/icons";
+import { AlertTriangle, Bug, CheckCircle2, ChevronLeft, ChevronRight, KeyRound, Keyboard, LifeBuoy, Lightbulb, RefreshCw, Unplug, PlayCircle, CalendarDays, Mail, MailWarning, UserRound, BellRing, Layers, Link2, Search, ShieldCheck, Sun, CalendarRange, Users, Star, Palette, X, Flame, Megaphone, type IconWeight } from "@/components/icons";
 import { SettingsRow, IconTile } from "@/components/settings/grouped";
 import { GroupedList, GroupedRow } from "@/components/ui/grouped-list";
 import { Monogram } from "@/components/app-shell/monogram";
@@ -553,7 +553,7 @@ function SettingsForm() {
           {shownTab === "rewards" && (
             <Panel
               id="settings-rewards"
-              icon={Sparkles}
+              icon={Flame}
               title="Rewards"
               description="All optional: turn them off and Docket is just your planner."
               action={
@@ -613,10 +613,10 @@ const SECTION_LOOK: Record<SectionId, { icon: ComponentType<{ className?: string
   calendars: { icon: CalendarDays, color: "#30A46C" },
   notifications: { icon: BellRing, color: "#FF8A00" },
   appearance: { icon: Palette, color: "#2F7CF6" },
-  rewards: { icon: Sparkles, color: "#A855F7" },
+  rewards: { icon: Flame, color: "#A855F7" },
   workspaces: { icon: Layers, color: "#14B8C9" },
   help: { icon: LifeBuoy, color: "#5B5BD6" },
-  whatsnew: { icon: Sparkle, color: "#EC4899" },
+  whatsnew: { icon: Megaphone, color: "#EC4899" },
 };
 
 const GROUP_LABELS = ["Connections", "Docket", "Support"] as const;

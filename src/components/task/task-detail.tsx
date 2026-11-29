@@ -10,7 +10,8 @@ import { DateTime } from "luxon";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
-import { Bell, BookOpen, CalendarClock, Check, ChevronDown, Clock, Copy, Flag, GripVertical, ListChecks, NotebookPen, Pause, Play, Plus, Repeat, Sparkles, Star, Target, Trash2, X } from "@/components/icons";
+import { Bell, BookOpen, CalendarClock, Check, ChevronDown, Clock, Copy, Flag, GripVertical, ListChecks, NotebookPen, Pause, Play, Plus, Repeat, Star, Target, Trash2, X } from "@/components/icons";
+import { AskMark } from "@/components/ui/ask-mark";
 import { playEquippedFx } from "@/lib/rewards/fx";
 import { CompleteButton, DialogClose, DueTile, IconButton, PropChip, SectionLabel, SmoothHeight } from "@/components/detail/parts";
 import { RichNotes } from "@/components/detail/rich-notes";
@@ -511,7 +512,7 @@ function StepsSection({ task, title, notes, save, complete }: { task: TaskDTO; t
           disabled={ai.loading}
           className="flex h-8 items-center gap-1.5 rounded-full bg-accent-soft px-3 text-[13px] font-semibold text-accent transition-[filter] hover:brightness-95 disabled:opacity-60"
         >
-          <Sparkles className={cn("size-3.5", ai.loading && "ai-sparkle-pulse")} />
+          <ListChecks className="size-3.5" />
           {real.length ? "Suggest more steps" : "Break it into steps"}
         </button>
       </div>
@@ -522,7 +523,7 @@ function StepsSection({ task, title, notes, save, complete }: { task: TaskDTO; t
             <div className="ai-summary relative mb-4 rounded-[16px] px-4 pb-3 pt-3.5">
               <div className="mb-2 flex items-center justify-between">
                 <span className="flex items-center gap-1.5 text-[12px] font-semibold text-accent">
-                  <Sparkles className={cn("size-3.5", ai.loading && "ai-sparkle-pulse")} />
+                  <AskMark className="size-3.5" thinking={ai.loading} />
                   {ai.loading ? "Thinking it through…" : "Suggested steps · tap to add"}
                 </span>
                 {!ai.loading && (

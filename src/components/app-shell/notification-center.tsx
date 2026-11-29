@@ -4,7 +4,7 @@ import { useMemo, useRef, useState } from "react";
 import { IntentLink as Link } from "@/components/ui/intent-link";
 import { usePathname, useRouter } from "next/navigation";
 import { DateTime } from "luxon";
-import { AlertTriangle, ArrowRight, Bell, CalendarClock, CheckCheck, CheckCircle2, GraduationCap, Inbox, Mail, Megaphone, MessageSquare, MessagesSquare, Plus, Settings, ShieldCheck, Sparkles } from "@/components/icons";
+import { AlertTriangle, ArrowRight, Bell, CalendarClock, CheckCheck, CheckCircle2, GraduationCap, Inbox, Mail, Megaphone, MessageSquare, MessagesSquare, Plus, Settings, ShieldCheck } from "@/components/icons";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { AnimatedNumber } from "@/components/motion/animated-number";
 import { openAssignment } from "@/lib/open-item";
@@ -27,7 +27,7 @@ const KIND: Record<Kind, { label: string; icon: typeof Bell; tone: string }> = {
   announcement: { label: "Announcement", icon: Megaphone, tone: "#8b5cf6" },
   message: { label: "Message", icon: Mail, tone: "var(--accent)" },
   discussion: { label: "Discussion", icon: MessagesSquare, tone: "#0ea5b7" },
-  docket: { label: "Docket", icon: Sparkles, tone: "var(--accent)" },
+  docket: { label: "Docket", icon: Megaphone, tone: "var(--accent)" },
 };
 
 type Row = {

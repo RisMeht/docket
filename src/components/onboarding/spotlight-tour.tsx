@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, ArrowRight, CalendarDays, Check, Flame, Lock, MousePointerClick, Palette, Play, Search, Sparkles, Sun, X } from "@/components/icons";
+import { ArrowLeft, ArrowRight, CalendarDays, Check, Flame, Lock, MousePointerClick, Palette, Play, Search, Sun, X, MapPin } from "@/components/icons";
 import { ACTION_STEPS, TOUR_STEPS, useTour, type TourStep, type TourVars } from "@/components/onboarding/tour-context";
 import { CALM_EASE, CALM_TRANSITION, MOTION } from "@/lib/motion";
 import { useAssignments, useMe } from "@/lib/hooks";
@@ -244,7 +244,7 @@ export function SpotlightTour() {
   const centered = !step.target;
   const isAction = step.advance !== "next";
   const progress = progressAt(plan, stepIndex);
-  const ChapterIcon = progress.chapter ? CHAPTER_ICON[progress.chapter] : Sparkles;
+  const ChapterIcon = progress.chapter ? CHAPTER_ICON[progress.chapter] : MapPin;
   const pos = typeof window === "undefined" ? { left: 0, top: 0 } : placeCard(centered ? null : rect, size.w, size.h);
   const ease = "cubic-bezier(0.22,1,0.36,1)";
   const vw = typeof window === "undefined" ? 0 : window.innerWidth;
@@ -441,7 +441,7 @@ function Welcome() {
         transition={{ ...CALM_TRANSITION, delay: 0.08 }}
         className="glass-tint flex size-12 items-center justify-center rounded-[16px] text-accent-foreground"
       >
-        <Sparkles className="size-6" />
+        <Check className="size-6" weight="bold" />
       </motion.span>
       <p className="mt-4 text-[22px] font-semibold leading-tight tracking-[-0.02em] text-foreground">
         {returning ? "Pick up the tour" : first ? `Welcome to Docket, ${first}` : "Welcome to Docket"}

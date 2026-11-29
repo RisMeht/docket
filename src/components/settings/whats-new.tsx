@@ -4,7 +4,7 @@ import { CALM_EASE, MOTION } from "@/lib/motion";
 import { useEffect, useState } from "react";
 import { DateTime } from "luxon";
 import { AnimatePresence, motion } from "framer-motion";
-import { Bell, Bug, CalendarRange, ChevronDown, FileText, Layers, Mail, Palette, ShieldCheck, Smartphone, Sparkles, Target, Zap } from "@/components/icons";
+import { Bell, Bug, CalendarRange, ChevronDown, FileText, Layers, Mail, Palette, ShieldCheck, Smartphone, Target, Zap, Gift } from "@/components/icons";
 import { BUILD, RELEASES, VERSION, type HighlightIcon, type Release } from "@/lib/changelog";
 import { markUpdatesSeen } from "@/lib/use-unseen-update";
 import { openUi } from "@/lib/ui-bus";
@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 const ICONS: Record<HighlightIcon, typeof Zap> = {
   zap: Zap,
   phone: Smartphone,
-  sparkles: Sparkles,
+  sparkles: Gift,
   layers: Layers,
   mail: Mail,
   calendar: CalendarRange,
@@ -152,7 +152,7 @@ function Feature({ release: r }: { release: Release }) {
       <div className="relative px-6 pb-6 pt-6 sm:px-8 sm:pt-8">
         <div className="flex flex-wrap items-center gap-2">
           <span className="flex items-center gap-1.5 rounded-full bg-accent px-2.5 py-1 text-[12px] font-semibold text-accent-foreground">
-            <Sparkles className="size-3" /> Latest
+            Latest
           </span>
           <span className="text-[13px] font-medium text-foreground-subtle">{fmt(r.date, "LLLL d, yyyy")}</span>
         </div>

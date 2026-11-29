@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { AlertTriangle, ChevronRight, Sparkles, Target, TrendingUp } from "@/components/icons";
+import { AlertTriangle, ChevronRight, Target, TrendingUp, Lightbulb } from "@/components/icons";
 import type { Insight } from "@/lib/grade-insights";
 import { cn } from "@/lib/utils";
 
@@ -27,7 +27,7 @@ export function GradeInsights({ insights, colors }: { insights: Insight[]; color
   return (
     <section className="glass overflow-hidden rounded-[var(--radius-lg)]">
       <header className="flex items-center gap-2 px-5 pb-1 pt-4">
-        <Sparkles className="size-4 text-accent" weight="duotone" />
+        <Lightbulb className="size-4 text-accent" weight="duotone" />
         <h2 className="t-title3 text-foreground">What to know</h2>
         <span className="ml-auto text-[12px] text-foreground-subtle">From your scores</span>
       </header>
