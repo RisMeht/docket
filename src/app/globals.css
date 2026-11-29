@@ -3,10 +3,9 @@
    computer's setting: a Mac in dark mode with Docket in light mode was
    getting pale "dark mode" text on light surfaces. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
-/* Full-height pages (see "Pages that fit the window" below). `fit` is any
-   laptop or desktop window; `fit-tall` leaves room for a tall header. */
+/* Full-height pages (see "Pages that fit the window" below): any laptop or
+   desktop window. */
 @custom-variant fit (@media (min-width: 64rem) and (min-height: 36rem));
-@custom-variant fit-tall (@media (min-width: 64rem) and (min-height: 47.5rem));
 
 /* ============================================================
    Theme tokens. Light is the default (no attribute needed);
@@ -3521,10 +3520,6 @@ html:has(.app-frame) body {
 @media (min-width: 64rem) and (min-height: 36rem) {
   .app-frame main:has([data-fit="page"]) { display: flex; flex-direction: column; overflow-y: hidden; }
   .app-frame main:has([data-fit="page"]) > .page-stage { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; }
-}
-@media (min-width: 64rem) and (min-height: 47.5rem) {
-  .app-frame main:has([data-fit="tall"]) { display: flex; flex-direction: column; overflow-y: hidden; }
-  .app-frame main:has([data-fit="tall"]) > .page-stage { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; }
 }
 
 /* Files attached to announcements/discussions (sync.ts withAttachments). */
