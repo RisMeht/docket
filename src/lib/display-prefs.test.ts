@@ -2,14 +2,28 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_DISPLAY, parseDisplay } from './display-prefs';
 import { DISPLAY_INIT_SCRIPT, MATERIAL_PRESETS, writeDisplay } from './display-settings';
 import { sceneAsset, ATELIER_SCENES } from './theme-scenes';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { THEMES } from './theme-catalog';
 import { runInNewContext } from 'node:vm';
 import { THEME_INIT_SCRIPT } from '../components/theme-provider';
 describe('saved display preferences',()=>{
  it('recovers safely from missing, invalid and obsolete values',()=>{for(const raw of [null,'bad','null','[]','{"density":"tiny","panels":"clear","corners":"pointy","background":"0"}'])expect(parseDisplay(raw)).toEqual(DEFAULT_DISPLAY)});
  it('keeps supported choices and constrains background strength',()=>{expect(parseDisplay('{"density":"spacious","panels":"frosted","corners":"soft","background":45}')).toEqual({...DEFAULT_DISPLAY,density:'spacious',panels:'frosted',corners:'soft',background:45});expect(parseDisplay('{"background":0}').background).toBe(30);expect(parseDisplay('{"background":1000}').background).toBe(100)});
  it('provides self-contained light and dark artwork for every Atelier theme',()=>{for(const id of ATELIER_SCENES)for(const mode of ['light','dark'] as const){const asset=sceneAsset(id,mode,'-bg');expect(asset).toBe(sceneAsset(id,mode,'-tall'));const art=readFileSync(`public${asset.split('?')[0]}`,'utf8');expect(art).toContain('<svg');expect(art).not.toMatch(/(?:href|src)=["']https?:/) }});
- it('keeps existing background asset paths compatible',()=>{expect(sceneAsset('forest','dark','-bg')).toBe('/scenes/forest-dark-bg.webp')});
+ it('keeps earlier background asset paths compatible',()=>{expect(sceneAsset('city','dark','-bg')).toBe('/scenes/city-dark-bg.webp')});
+ it('serves the wallpaper collection from public/themes',()=>{for(const t of THEMES)for(const mode of ['light','dark'] as const){expect(sceneAsset(t.id,mode,'-bg')).toBe(`/themes/${t.id}-${mode}.webp`);expect(existsSync(`public/themes/${t.id}-${mode}.webp`)).toBe(true);expect(existsSync(`public/themes/${t.id}-${mode}-thumb.webp`)).toBe(true)}});
+ it('moves a retired free scene to its new theme before paint',()=>{
+   const attributes: Record<string, string> = {};
+   const saved: Record<string, string> = { 'docket-theme': 'light', 'docket-scene': 'forest' };
+   const root = { dataset: {} as Record<string, string>, style: { setProperty() {} }, setAttribute: (k: string, v: string) => { attributes[k] = v; } };
+   runInNewContext(THEME_INIT_SCRIPT, {
+     navigator: { hardwareConcurrency: 8 }, location: { pathname: '/today' },
+     localStorage: { getItem: (k: string) => saved[k] ?? null, setItem: (k: string, v: string) => { saved[k] = v; } },
+     document: { documentElement: root, createElement: () => ({ setAttribute() {} }), head: { appendChild() {} } },
+   });
+   expect(attributes['data-scene']).toBe('meadow');
+   expect(saved['docket-scene']).toBe('meadow');
+ });
  it('restores the theme before paint even when saved display settings are corrupt', () => {
    const attributes: Record<string, string> = {};
    const properties: Record<string, string> = {};

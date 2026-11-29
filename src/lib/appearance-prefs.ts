@@ -9,7 +9,8 @@ import { saveLookSoon } from "@/lib/look-client";
 export const ACCENT_KEY = "docket-accent";
 export const STILL_KEY = "docket-still";
 
-export const ACCENT_SWATCHES = ["#2383e2", "#0ea5b7", "#16a34a", "#f59e0b", "#f97316", "#ef4444", "#ec4899", "#8b5cf6"];
+/** Apple-like system colours, deep enough to carry white text. */
+export const ACCENT_SWATCHES = ["#0a6cdc", "#0e7586", "#2f8a3e", "#b3620b", "#c8441d", "#cf2f45", "#c0307c", "#6a4cc8", "#55595f"];
 
 const VARS = ["--accent", "--accent-hover", "--accent-soft", "--accent-ring"];
 

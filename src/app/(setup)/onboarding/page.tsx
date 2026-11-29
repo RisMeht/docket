@@ -7,6 +7,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, Lock, CheckCircle2, CalendarDays, Sparkles, Star } from "@/components/icons";
 import { useTheme } from "@/components/theme-provider";
 import { sceneAsset } from "@/lib/theme-scenes";
+import { THEMES } from "@/lib/theme-catalog";
 import { CanvasSyncProgress } from "@/components/canvas/canvas-sync-progress";
 import { CanvasConnectFields } from "@/components/canvas/canvas-connect-fields";
 import { ConnectDemo } from "@/components/onboarding/connect-demo";
@@ -37,18 +38,11 @@ const FEATURES = [
   { icon: CheckCircle2, title: "Everything due, one list", text: "Every class from Canvas plus your own to-dos, sorted by when they're due." },
   { icon: CalendarDays, title: "Your week at a glance", text: "Assignments, tests and your own events together on one calendar." },
   { icon: Sparkles, title: "Plan tonight in a tap", text: "Docket suggests what to do tonight and how long it'll take." },
-  { icon: Star, title: "Rewards for finishing", text: "XP, streaks, and a shop of scenes and icons you unlock." },
+  { icon: Star, title: "Rewards for finishing", text: "XP, streaks, and a shop of icons and frames you unlock." },
 ] as const;
 
 /** Looks to pick from at the end (more in Customize later). */
-const LOOKS = [
-  { id: "forest", label: "Woodland" },
-  { id: "ocean", label: "Coast" },
-  { id: "aurora", label: "Aurora" },
-  { id: "sakura", label: "Blossom" },
-  { id: "space", label: "Deep Space" },
-  { id: "paper", label: "Paper" },
-] as const;
+const LOOKS = THEMES.filter((t) => "featured" in t && t.featured).map((t) => ({ id: t.id, label: t.name }));
 
 const COPY = {
   intro: { title: "Welcome to Docket.", text: "Your Canvas, made calm. Here's what you get. Setup takes about a minute." },

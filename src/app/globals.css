@@ -5649,9 +5649,10 @@ html[data-theme="dark"][data-scene="village"] { --accent:#f0b26b; --accent-hover
 @keyframes xmas-twinkle { 0%, 100% { opacity: 1; filter: brightness(1.15); } 50% { opacity: .45; filter: brightness(.8); } }
 @media (prefers-reduced-motion: reduce) { .xmas-bulbs i { animation: none; } }
 html[data-calm] .xmas-bulbs i { animation: none; }
-/* A festive accent unless the student picked their own. */
-html[data-xmas]:not([data-accent]) { --accent:#c0392b; --accent-hover:#a5281c; --accent-soft:#c0392b17; --accent-ring:#c0392b55; }
-html[data-xmas][data-theme="dark"]:not([data-accent]) { --accent:#f87171; --accent-hover:#fca5a5; --accent-soft:#f8717120; --accent-ring:#f8717155; }
+/* A festive accent while the Christmas Eve village is showing, unless the
+   student picked their own. Over a wallpaper, the wallpaper keeps its own. */
+html[data-xmas][data-xmas-scene]:not([data-accent]) { --accent:#c0392b; --accent-hover:#a5281c; --accent-soft:#c0392b17; --accent-ring:#c0392b55; }
+html[data-xmas][data-xmas-scene][data-theme="dark"]:not([data-accent]) { --accent:#f87171; --accent-hover:#fca5a5; --accent-soft:#f8717120; --accent-ring:#f8717155; }
 /* (The snow strip on page headings is gone: it covered the glass rim and
    read as a stray white line, Rishaan Nov 29.) */
 /* Santa hat on the Docket mark. */

@@ -9,8 +9,9 @@ import { SceneBackground } from "@/components/scene-background";
 import { AppToaster } from "@/components/app-toaster";
 import "./globals.css";
 // The liquid glass design system: materials, type, radii and motion.
-// Theme files (src/styles/themes.css) are imported after it.
 import "../styles/liquid-glass.css";
+// Each wallpaper's accent and tint, after the system so they win.
+import "../styles/themes.css";
 
 const inter = Inter({
   variable: "--font-inter",
