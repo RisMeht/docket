@@ -11,6 +11,7 @@ import { useAssignments, useMe } from "@/lib/hooks";
 import { CHAPTERS, estimateSeconds, formatEstimate, planFor, progressAt, welcomeLine, type ChapterId } from "@/lib/tour";
 import { openUi, onSignal } from "@/lib/ui-bus";
 import { cn } from "@/lib/utils";
+import { safeInsets } from "@/lib/safe-area";
 
 interface Rect {
   top: number;
@@ -50,12 +51,16 @@ function resolve(step: TourStep, vars: TourVars): HTMLElement | null {
 function placeCard(rect: Rect | null, w: number, h: number) {
   const vw = window.innerWidth;
   const vh = window.innerHeight;
+  // Never under the status bar / Dynamic Island or the home indicator.
+  const safe = safeInsets();
+  const top0 = EDGE + safe.top;
+  const bottom0 = vh - EDGE - safe.bottom;
   const clampX = (x: number) => Math.min(Math.max(x, EDGE), vw - w - EDGE);
-  const clampY = (y: number) => Math.min(Math.max(y, EDGE), vh - h - EDGE);
-  if (!rect) return { left: (vw - w) / 2, top: Math.max(EDGE, (vh - h) / 2) };
+  const clampY = (y: number) => Math.min(Math.max(y, top0), bottom0 - h);
+  if (!rect) return { left: (vw - w) / 2, top: Math.max(top0, (vh - h) / 2) };
   if (vw < 640) {
     const lowHalf = rect.top + rect.height / 2 > vh / 2;
-    return { left: (vw - w) / 2, top: lowHalf && rect.top > h + 2 * EDGE ? EDGE + 4 : vh - h - EDGE - 4 };
+    return { left: (vw - w) / 2, top: lowHalf && rect.top > h + 2 * EDGE + safe.top ? top0 + 4 : bottom0 - h - 4 };
   }
   const cx = rect.left + rect.width / 2 - w / 2;
   const cy = rect.top + rect.height / 2 - h / 2;
@@ -63,7 +68,7 @@ function placeCard(rect: Rect | null, w: number, h: number) {
   if (rect.top >= h + GAP + EDGE) return { left: clampX(cx), top: rect.top - h - GAP };
   if (vw - (rect.left + rect.width) >= w + GAP + EDGE) return { left: rect.left + rect.width + GAP, top: clampY(cy) };
   if (rect.left >= w + GAP + EDGE) return { left: rect.left - w - GAP, top: clampY(cy) };
-  return { left: (vw - w) / 2, top: vh - h - EDGE - 8 };
+  return { left: (vw - w) / 2, top: bottom0 - h - 8 };
 }
 
 const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
@@ -222,7 +227,7 @@ export function SpotlightTour() {
   if (!active) return null;
   if (phase !== "steps") {
     return createPortal(
-      <div data-tour-ui className="fixed inset-0 z-[200] flex items-end justify-center p-3 sm:items-center" aria-live="polite">
+      <div data-tour-ui className="fixed inset-0 z-[200] flex items-end justify-center px-3 pb-[var(--sheet-lift)] pt-[calc(var(--sat)+12px)] sm:items-center sm:p-3" aria-live="polite">
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: MOTION.content / 1000 }} className="absolute inset-0 backdrop-blur-[3px]" style={{ background: DIM }} />
         <motion.div
           ref={cardRef}
@@ -231,7 +236,7 @@ export function SpotlightTour() {
           initial={{ opacity: 0, y: 14, scale: 0.97 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={CALM_TRANSITION}
-          className="glass dialog-surface relative max-h-[calc(100dvh-24px)] w-[min(440px,calc(100vw-24px))] overflow-y-auto rounded-[28px] p-6 max-sm:p-5"
+          className="glass dialog-surface relative max-h-[calc(var(--app-h)-var(--sat)-var(--sheet-lift)-12px)] w-[min(440px,calc(100vw-24px))] overflow-y-auto rounded-[28px] p-6 max-sm:p-5"
         >
           {phase === "welcome" ? <Welcome /> : <Finish />}
         </motion.div>
