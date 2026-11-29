@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DateTime } from "luxon";
-import { untilLabel } from "@/components/today/up-next";
+import { untilLabel } from "@/lib/whats-next";
 
 const tz = "America/Los_Angeles";
 const at = (iso: string) => DateTime.fromISO(iso, { zone: tz });
