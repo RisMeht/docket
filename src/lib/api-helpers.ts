@@ -5,6 +5,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { ZodError } from "zod";
 import { AiUnavailableError } from "@/lib/ai-provider";
 import { CanvasApiError } from "@/lib/canvas/client";
+import { GoogleDocsError } from "@/lib/google-docs";
 
 export class UnauthorizedError extends Error {}
 export class ForbiddenError extends Error {}
@@ -29,6 +30,7 @@ export function handleApiError(err: unknown): NextResponse {
   if (err instanceof ZodError) {
     return jsonError(err.issues.map((i) => i.message).join(", "), 422);
   }
+  if (err instanceof GoogleDocsError) return NextResponse.json({ error: err.message, reconnect: err.reconnect || undefined }, { status: err.status });
   if (err instanceof UnsafeUrlError) return jsonError(err.message, 422);
   if (err instanceof CanvasApiError) {
     return jsonError(err.message, err.status && err.status >= 500 ? 502 : 422);
