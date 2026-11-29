@@ -5,6 +5,7 @@
 export type HolidayArt = "candycane" | "gingerbread" | "ornament" | "snowglobe" | "cocoa" | "snowman" | "wreath" | "star" | "gift";
 export type ShopKind = "icon" | "frame" | "effect" | "flame" | "glow" | "sound" | "title" | "theme" | "freeze" | "perk" | "mystery" | "banner" | "namestyle" | "pet" | "boost" | "avatar";
 
+import { HOLIDAY } from "@/lib/rewards/holiday";
 import type { AvatarPart, Subject } from "@/lib/rewards/avatar";
 
 export interface ShopItem {
@@ -75,8 +76,12 @@ export const RARITY: Record<Rarity, { label: string; color: string; points: numb
  * Emerald, Shadow like Violet, Mint ring like Sky ring, Pastel like the
  * new Bubbles). Anyone who owns one keeps it and can still wear it. */
 export const RETIRED_SHOP_ITEMS = new Set(["icon-runner", "icon-pin", "icon-flag", "icon-clock", "icon-ember", "flame-ocean", "flame-toxic", "flame-shadow", "frame-mint", "frame-candy", "fx-pastel"]);
-/** Still sold (not retired). */
-export const forSale = (i: ShopItem) => !RETIRED_SHOP_ITEMS.has(i.id);
+/** Kinds that left the shop in Rewards 3: your avatar is your picture
+ * (icons), titles come from awards, and the gambling and boost pieces
+ * are gone. Owners keep what they have. */
+export const RETIRED_KINDS = new Set<ShopItem["kind"]>(["icon", "title", "mystery", "boost", "perk"]);
+/** Still sold: not retired, not a limited drop, not a numbered piece. */
+export const forSale = (i: ShopItem) => !RETIRED_SHOP_ITEMS.has(i.id) && !RETIRED_KINDS.has(i.kind) && !i.drop && !i.supply;
 
 /** Profile icon tiles: a gradient disc with a glyph, or custom art. */
 export const ICON_STYLES: Record<string, { glyph: string; from: string; to: string; art?: "gem" | "flame" | "crystal" | "compass" | "peak" | "satellite" | "book" | "botanical" | "aperture" | "lantern" | HolidayArt }> = {
@@ -858,7 +863,21 @@ export const AVATAR_ITEMS: ShopItem[] = [
 /** Earned, not bought: by an award or a class collection. */
 export const isEarnable = (i: ShopItem) => i.price === 0 && (!!i.badge || !!i.subject) && i.kind !== "title";
 
-export const SHOP: ShopItem[] = [...BASE_SHOP.map(rebalance).map((i) => (JOINS[i.id] ? { ...i, set: JOINS[i.id] } : i)), ...SET_ITEMS, ...NEW_KINDS, ...DROP_ITEMS, ...HOLIDAY_ITEMS, ...AVATAR_ITEMS];
+/* ------------------------------------------------------------ Prices
+   Rewards 3: four prices, the same every day. A piece costs what its tier
+   costs; there are no daily deals, rotations or level gates to learn. */
+export const PRICE_TIERS = [100, 300, 800, 2400] as const;
+export const tierPrice = (n: number) => (n <= 0 ? n : n <= 150 ? 100 : n <= 450 ? 300 : n <= 1100 ? 800 : 2400);
+const fixPrice = (i: ShopItem): ShopItem => {
+  const { minLevel: _gate, ...rest } = i;
+  void _gate;
+  if (i.kind === "freeze") return rest;
+  // Holiday pieces were priced in candy canes; canes are gems now (4 each).
+  if (i.holiday && i.canes && i.price <= 0) return { ...rest, price: tierPrice(i.canes * 4) };
+  return { ...rest, price: tierPrice(i.price) };
+};
+
+export const SHOP: ShopItem[] = [...BASE_SHOP.map(rebalance).map((i) => (JOINS[i.id] ? { ...i, set: JOINS[i.id] } : i)), ...SET_ITEMS, ...NEW_KINDS, ...DROP_ITEMS, ...HOLIDAY_ITEMS, ...AVATAR_ITEMS].map(fixPrice);
 
 /** The pieces of a set (not its reward). */
 export const setPieces = (setId: string) => SHOP.filter((i) => i.set === setId);
@@ -933,7 +952,9 @@ export function availability(i: ShopItem, day: string, opts: { now?: number; ear
     if (i.guideBuy && !opts.guide) return { ok: false, reason: "Guides only" };
     return { ok: true };
   }
-  if (!inRotation(i, day) && !(opts.userId && offersFor(opts.userId, day).some((o) => o.id === i.id))) return { ok: false, reason: "Back in rotation soon" };
+  // Rewards 3: everything for sale is always there. Holiday pieces are
+  // sold through the season only.
+  if (i.holiday && (day < HOLIDAY.starts || day > HOLIDAY.ends)) return { ok: false, reason: "Back next December" };
   return { ok: true };
 }
 
@@ -993,14 +1014,11 @@ export function dealOfDay(day: string): { id: string; price: number } | null {
 }
 
 /** The price right now: the best of today's deal and your own offers. */
-export function priceFor(item: ShopItem, day: string, userId?: string | null): number {
-  const deal = dealOfDay(day);
-  let p = deal && deal.id === item.id ? deal.price : item.price;
-  if (userId) {
-    const o = offersFor(userId, day).find((x) => x.id === item.id);
-    if (o) p = Math.min(p, o.price);
-  }
-  return p;
+/** What a piece costs. One price, every day (Rewards 3). */
+export function priceFor(item: ShopItem, _day?: string, _userId?: string | null): number {
+  void _day;
+  void _userId;
+  return item.price;
 }
 
 export const itemById = (id: string) => SHOP.find((i) => i.id === id);
@@ -1054,6 +1072,8 @@ export interface RewardPrefs {
   avatarPic?: boolean;
   /** Retired avatar pieces whose gems were already given back. */
   refunded?: string[];
+  /** Rewards 3: levels whose gift you've opened (see lib/rewards/gifts.ts). */
+  gifts?: number[];
   /** The daily chest: the last day it was opened and what it gave. */
   chest?: { day: string; gems: number; item: string | null; tier: "wood" | "silver" | "gold" };
 }

@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { fetcher } from "@/lib/types";
 import { useAssignments, useMe, useTasks } from "@/lib/hooks";
 import { adventDoors, canes as canesFor, holidayDaysLeft, holidayGems, holidayOn, holidayOver } from "@/lib/rewards/holiday";
+import { giftsWaiting } from "@/lib/rewards/gifts";
 import { holidayPreviewHost } from "@/lib/holiday-preview-client";
 import { computeProgress, toRAssignment, toRTask, type Progress } from "@/lib/rewards/engine";
 import { earnedPiece, subjectCountsSince, NO_EARN, type AvatarConfig, type EarnCtx } from "@/lib/rewards/avatar";
@@ -199,6 +200,10 @@ export function useRewards() {
       void ahead((s) => ({ ...s, prefs: { ...s.prefs, avatarPic: pic } }));
       return run({ type: "prefs", prefs: { avatarPic: pic } });
     },
+    /** Rewards 3: levels with a gift waiting, oldest first. */
+    giftsWaiting: state && progress ? giftsWaiting(progress.events, progress.level, state.prefs.gifts ?? []) : [],
+    /** Opens a level's gift: a piece (its id) or, with no id, the gems. */
+    openGift: (level: number, item: string | null, label: string) => run({ type: "level-gift", level, item }, label),
     /** Opens today's chest. Resolves to what it gave, or null. */
     openChest: async () => {
       try {
