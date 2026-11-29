@@ -882,12 +882,14 @@ export function SubmitPanel({ assignment, onSubmitted }: { assignment: Assignmen
           <AnimatePresence>
             {dragging && (
               <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
+                initial={{ "--lg-fade": 0 }}
+                animate={{ "--lg-fade": 1 }}
+                exit={{ "--lg-fade": 0 }}
                 transition={{ duration: MOTION.content / 1000 }}
-                className="drop-overlay pointer-events-none fixed inset-0 z-[80] flex items-center justify-center p-6"
+                className="lg-fade drop-overlay pointer-events-none fixed inset-0 z-[80] flex items-center justify-center p-6"
               >
+                {/* The dim is its own layer, so it fades without turning off the card's blur. */}
+                <span aria-hidden className="drop-overlay-dim absolute inset-0" />
                 <motion.div
                   initial={{ scale: 0.92, y: 8 }}
                   animate={{ scale: 1, y: 0 }}

@@ -961,12 +961,12 @@ html[data-theme="dark"] body {
     min-height: 13rem;
   }
 }
-.drop-overlay {
+.drop-overlay-dim {
   background: color-mix(in srgb, var(--accent) 12%, rgba(0, 0, 0, 0.28));
   -webkit-backdrop-filter: blur(3px);
   backdrop-filter: blur(3px);
 }
-.drop-overlay::before {
+.drop-overlay::before { opacity: var(--lg-fade, 1);
   content: "";
   position: absolute;
   inset: 14px;

@@ -125,6 +125,7 @@ Rules:
 - Exits are shorter and quieter than entrances (`--m-exit`, 180ms).
 - Menus and popovers grow from their trigger. Windows rise from 0.94 and settle. Sheets slide from their edge and leave the same way.
 - Never animate from `scale(0)`. Never `transition: all`. Animate `transform`, `opacity` and `filter`.
+- Never fade, filter, mask or clip an element that has glass inside it: that switches off the glass's blur until the animation ends. Fade the glass itself, or give the wrapper `.lg-fade` and animate `--lg-fade` (Motion: `initial={{ "--lg-fade": 0 }}`). `npm run test:glass` (with the dev server running) fails on any frame that breaks this.
 - Don't fade-and-slide every section on page load. One orchestrated moment per page at most.
 - No animation on things people do many times a minute (typing, hovering rows, keyboard shortcuts).
 - `prefers-reduced-motion` gets short cross-fades, not nothing. The system classes already handle this.

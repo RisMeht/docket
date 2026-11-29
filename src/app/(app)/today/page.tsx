@@ -612,7 +612,7 @@ export default function TodayPage() {
           <WeekGlance days={stripDays} left={horizonCount.todo} done={completedThisWeekCount} onPick={jumpToDay} />
           <AnimatePresence initial={false}>
           {hasSide && (
-          <motion.div key="side" className="flex min-h-0 flex-col" initial={{ opacity: 0, transform: "translateY(6px)" }} animate={{ opacity: 1, transform: "translateY(0)" }} exit={{ opacity: 0, transition: { duration: 0.16, ease: CALM_EASE } }} transition={{ duration: MOTION.content / 1000, ease: CALM_EASE }}>
+          <motion.div key="side" className="lg-fade flex min-h-0 flex-col" initial={{ "--lg-fade": 0, transform: "translateY(6px)" }} animate={{ "--lg-fade": 1, transform: "translateY(0)" }} exit={{ "--lg-fade": 0, transition: { duration: 0.16, ease: CALM_EASE } }} transition={{ duration: MOTION.content / 1000, ease: CALM_EASE }}>
           <div className="glass flex min-h-0 flex-col overflow-hidden rounded-[var(--radius-xl)] [&>*+*]:border-t [&>*+*]:border-[var(--hairline)]">
           <AnimatePresence initial={false}>
             {widgets.missingAlerts && calmMissing > 0 && (

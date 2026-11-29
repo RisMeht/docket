@@ -10,6 +10,7 @@
     "postinstall": "prisma generate",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:glass": "node scripts/glass-check.mjs",
     "eval:assistant": "tsx scripts/assistant-eval.ts",
     "scenes:thumbs": "node scripts/scene-thumbs.mjs",
     "db:migrate": "prisma migrate dev",

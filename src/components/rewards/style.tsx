@@ -177,11 +177,11 @@ export function Style({ r, name, initials, section: asked, onSection }: { r: R; 
         {trying && (
           <motion.div
             key={trying.id}
-            initial={{ y: 24, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: 24, opacity: 0 }}
+            initial={{ y: 24, "--lg-fade": 0 }}
+            animate={{ y: 0, "--lg-fade": 1 }}
+            exit={{ y: 24, "--lg-fade": 0 }}
             transition={SPRING}
-            className="sticky bottom-[calc(env(safe-area-inset-bottom,0px)+84px)] z-20 md:bottom-4"
+            className="lg-fade sticky bottom-[calc(env(safe-area-inset-bottom,0px)+84px)] z-20 md:bottom-4"
           >
             <TryBar r={r} item={trying} earnable={earnable(trying)} busy={busy} onPutBack={() => setTrying(null)} onGet={() => void get(trying)} />
           </motion.div>
