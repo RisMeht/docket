@@ -27,16 +27,24 @@ export function revealBlocks(
     fromOpacity = 0.96,
     fromScale = 1,
     delay = 0,
-  }: { distance?: number; stagger?: number; maxSteps?: number; duration?: number; fromOpacity?: number; fromScale?: number; delay?: number } = {}
+    steadyGlass = false,
+  }: {
+    distance?: number; stagger?: number; maxSteps?: number; duration?: number; fromOpacity?: number; fromScale?: number; delay?: number;
+    /** Glass never fades at all: it is on screen, fully frosted, from the
+     * first frame. Only what sits inside it (the words) settles in. */
+    steadyGlass?: boolean;
+  } = {}
 ) {
   if (typeof window === "undefined" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const lite = document.documentElement.dataset.perf === "lite";
   const vh = window.innerHeight;
   const blocks: { el: HTMLElement; top: number; left: number }[] = [];
 
-  const walk = (el: Element, depth: number) => {
+  // inGlass: we're inside a glass card, where fading is safe (nested glass
+  // is a platter with no blur of its own).
+  const walk = (el: Element, depth: number, inGlass = false) => {
     for (const child of Array.from(el.children)) {
-      if (!(child instanceof HTMLElement) || blocks.length >= 14 || seen.has(child)) continue;
+      if (!(child instanceof HTMLElement) || blocks.length >= (steadyGlass ? 60 : 14) || seen.has(child)) continue;
       if (child.matches("button, input, textarea, select, [hidden], [aria-hidden=true], .nav-progress")) continue;
       // Components with their own entrance (Motion initial styles) already
       // have an animation owner. Don't overwrite it with a second reveal.
@@ -44,10 +52,18 @@ export function revealBlocks(
       const r = child.getBoundingClientRect();
       // Off-screen or invisible blocks just appear — nobody sees them land.
       if (r.height === 0 || r.width === 0 || r.top > vh || r.bottom < 0) continue;
+      if (steadyGlass && !inGlass) {
+        // Outside glass nothing fades: a wrapper that fades turns off the
+        // blur of any glass inside it, including cards that mount a moment
+        // later (glass "loading in"). Find the glass and settle its words.
+        if (child.matches(GLASS)) { seen.add(child); walk(child, depth + 1, true); }
+        else if (depth < 9 && child.querySelector(GLASS)) walk(child, depth + 1);
+        continue;
+      }
       if (depth >= 7 || child.matches(GLASS) || !child.querySelector(GLASS)) {
         blocks.push({ el: child, top: r.top, left: r.left });
       } else {
-        walk(child, depth + 1);
+        walk(child, depth + 1, inGlass);
       }
     }
   };

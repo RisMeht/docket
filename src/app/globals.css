@@ -6078,8 +6078,12 @@ html[data-perf="lite"] .glow-light .gl-edge { animation: none !important; }
 /* Settings section switch: new words and cards settle in from partly
    visible (never from empty), quickly, with no travel. */
 .settings-swap { animation: settings-swap 200ms var(--motion-ease, ease-out) both; }
+/* Fading a wrapper switches off the blur of the glass inside it, so the
+   cards flashed see-through. Keep the glass steady and fade its words. */
+.settings-swap:has(.glass) { animation: none; }
+.settings-swap:has(.glass) :is(.glass > *, .lg-group-label, .lg-group-footer) { animation: settings-swap 200ms var(--motion-ease, ease-out) both; }
 @keyframes settings-swap { from { opacity: 0.45; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .settings-swap { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .settings-swap, .settings-swap :is(.glass > *, .lg-group-label, .lg-group-footer) { animation: none; } }
 /* Class page brief: a recessed platter inside the header, tinted by the class. */
 .class-brief {
   background: color-mix(in srgb, var(--class) 7%, var(--lg-fill-platter, transparent));
