@@ -53,3 +53,39 @@ export const EXPAND = {
   exit: { height: 0, opacity: 0, transition: { height: { duration: 0.28, ease: [0.32, 0.72, 0, 1], delay: 0.06 }, opacity: { duration: 0.12, ease: [0.2, 0.8, 0.2, 1] } } },
   style: { overflow: "hidden" },
 } as const;
+
+/**
+ * Springs (Liquid Glass motion, Nov 29 2026). Apple's model: critically
+ * damped by default (bounce 0), a little bounce only when the gesture
+ * itself carried momentum (a flick, a drag release, a sheet thrown shut).
+ * `duration` here is Motion's perceptual duration, like Apple's "response".
+ * The CSS twins are --m-spring and --m-spring-bounce in liquid-glass.css.
+ */
+export const SPRING = {
+  /** Default for anything that moves: windows, pills, layout. */
+  default: { type: "spring", bounce: 0, duration: 0.4 },
+  /** Small, frequent changes: toggles, chips, icon swaps. */
+  snappy: { type: "spring", bounce: 0, duration: 0.26 },
+  /** Sheets and drawers (Apple ships damping 0.8 here). */
+  sheet: { type: "spring", bounce: 0.14, duration: 0.45 },
+  /** After a flick or drag release only. */
+  momentum: { type: "spring", bounce: 0.22, duration: 0.42 },
+} as const;
+
+/**
+ * Glass arrives as a material, not a fade: opacity, scale and blur move
+ * together. Spread on a motion.div inside AnimatePresence. Never animate
+ * from scale 0, and keep exits quicker and quieter than entrances.
+ */
+export const MATERIALIZE = {
+  initial: { opacity: 0, scale: 0.96, filter: "blur(6px)" },
+  animate: { opacity: 1, scale: 1, filter: "blur(0px)", transition: { ...SPRING.default, opacity: { duration: 0.18, ease: "easeOut" } } },
+  exit: { opacity: 0, scale: 0.98, filter: "blur(4px)", transition: { duration: MOTION.exit / 1000, ease: CALM_EASE } },
+} as const;
+
+/** Icon swaps (check to spinner, sun to moon): scale, opacity and blur. */
+export const ICON_SWAP = {
+  initial: { opacity: 0, scale: 0.25, filter: "blur(4px)" },
+  animate: { opacity: 1, scale: 1, filter: "blur(0px)", transition: SPRING.snappy },
+  exit: { opacity: 0, scale: 0.25, filter: "blur(4px)", transition: SPRING.snappy },
+} as const;
