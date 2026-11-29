@@ -1,11 +1,22 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
-export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+/**
+ * A reading surface. `material` picks the glass tier (docs/DESIGN-SYSTEM.md):
+ * - "content" (default): frosted glass for anything you read.
+ * - "chrome": the clearest glass, only for navigation that floats.
+ * - "platter": a quiet inset region inside another card (never glass on glass).
+ */
+export function Card({
+  className,
+  material = "content",
+  ...props
+}: React.HTMLAttributes<HTMLDivElement> & { material?: "content" | "chrome" | "platter" }) {
   return (
     <div
       className={cn(
-        "glass relative rounded-[var(--radius-lg)]",
+        material === "platter" ? "relative rounded-[var(--r-md)] bg-[var(--lg-fill-platter)]" : "glass relative rounded-[var(--r-lg)]",
+        material === "chrome" && "material-chrome",
         className
       )}
       {...props}
@@ -18,11 +29,11 @@ export function CardHeader({ className, ...props }: React.HTMLAttributes<HTMLDiv
 }
 
 export function CardTitle({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
-  return <h3 className={cn("text-[15px] font-semibold tracking-tight text-foreground", className)} {...props} />;
+  return <h3 className={cn("t-headline text-foreground", className)} {...props} />;
 }
 
 export function CardDescription({ className, ...props }: React.HTMLAttributes<HTMLParagraphElement>) {
-  return <p className={cn("text-sm text-foreground-muted", className)} {...props} />;
+  return <p className={cn("t-callout text-foreground-muted", className)} {...props} />;
 }
 
 export function CardContent({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {

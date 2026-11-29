@@ -44,7 +44,8 @@ yarn-error.log*
 
 # vercel marketplace agent-skill artifacts
 /.agents
-/.claude
+/.claude/*
+!/.claude/skills/
 skills-lock.json
 
 # vercel
