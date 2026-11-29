@@ -5,98 +5,74 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { motion, useInView, useMotionTemplate, useScroll, useSpring, useTransform, type MotionValue } from "framer-motion";
-import { ArrowRight, Bell, BookOpen, CalendarDays, Check, CheckCircle2, FileText, GraduationCap, ListChecks, Loader2, Mail, MessageSquare, Play, Search, Sparkles, Star, Target, Upload } from "@/components/icons";
+import { ArrowRight, Bell, BookOpen, CalendarDays, Check, CheckCircle2, FileText, GraduationCap, Loader2, Mail, MessageSquare, Play, Search, Sparkles, Star, Upload } from "@/components/icons";
 import { HeroProductVideo } from "@/components/landing/hero-video";
 import { FilmPoster, openFilm } from "@/components/landing/film-player";
 import { useLandingMotion, useLandingSequence } from "@/components/landing/landing-motion";
 import { ConnectDemo } from "@/components/onboarding/connect-demo";
+import { HandWithCheck, PaperPlane, Sparkle, SpotAsk, SpotChecklist, SpotGrade, SpotUpload, StudentPeek } from "@/components/landing/art";
 import { DocketMark } from "@/components/logo";
 import { cn } from "@/lib/utils";
 
 /*
- * The landing page, in liquid glass. Soft colour drifts behind everything
- * and the things that float (nav, product window, tiles, notifications,
- * the FAQ list, the school finder) are panes of glass that catch it. One
- * night chapter in the middle shows the same glass in the dark. Every demo
- * is a real piece of Docket or a faithful miniature of one.
+ * The landing page. Light and product-first at the top (Notion, Amie), a
+ * dark stretch in the middle for the statement and the "feel" tiles
+ * (Linear, Raycast), light again for setup and questions, and a dark close.
+ * Every demo is a real piece of Docket or a faithful miniature of one.
  */
 
 /** Parts of a section rise in one after another the first time it's seen. */
-function Rise({ children, className, delay = 0, onPointerMove }: { children: ReactNode; className?: string; delay?: number; onPointerMove?: (e: PointerEvent<HTMLDivElement>) => void }) {
+function Rise({ children, className, delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
   const ref = useRef<HTMLDivElement>(null);
   const seen = useInView(ref, { once: true, amount: 0.15 });
-  return <div ref={ref} onPointerMove={onPointerMove} className={cn("lp-rise", seen && "is-in", className)} style={{ "--rise-delay": `${delay}ms` } as CSSProperties}>{children}</div>;
+  return <div ref={ref} className={cn("lp-rise", seen && "is-in", className)} style={{ "--rise-delay": `${delay}ms` } as CSSProperties}>{children}</div>;
 }
 
-/** Light follows the pointer across a pane of glass. */
-function sheen(e: PointerEvent<HTMLElement>) {
-  const el = e.currentTarget;
-  const r = el.getBoundingClientRect();
-  el.style.setProperty("--mx", `${e.clientX - r.left}px`);
-  el.style.setProperty("--my", `${e.clientY - r.top}px`);
-}
-
-function SectionHead({ kicker, title, text, center, dark }: { kicker?: string; title: ReactNode; text?: ReactNode; center?: boolean; dark?: boolean }) {
+function SectionHead({ title, text, center, dark }: { title: ReactNode; text?: ReactNode; center?: boolean; dark?: boolean }) {
   return (
     <div className={cn("lp-head", center && "is-center", dark && "is-dark")}>
-      {kicker && <Rise><p className="lp-kicker">{kicker}</p></Rise>}
-      <Rise delay={kicker ? 50 : 0}><h2 className="lp-h2">{title}</h2></Rise>
-      {text && <Rise delay={110}><p className="lp-sub">{text}</p></Rise>}
+      <Rise><h2 className="lp-h2">{title}</h2></Rise>
+      {text && <Rise delay={80}><p className="lp-sub">{text}</p></Rise>}
     </div>
   );
 }
 
-/** The colour the glass bends. Sits behind the hero and the close. */
-export function LandingAurora() {
-  return <div className="lp-aurora" aria-hidden><span className="lp-blob lp-blob-1" /><span className="lp-blob lp-blob-2" /><span className="lp-blob lp-blob-3" /><span className="lp-blob lp-blob-4" /></div>;
-}
-
-/* Nav: one floating capsule of glass ------------------------------------- */
-
-const SECTIONS = [["features", "Features"], ["connect", "How it works"], ["canvas", "Canvas"], ["faq", "FAQ"]] as const;
+/* Nav ---------------------------------------------------------------------- */
 
 export function LandingTopNav() {
   const [scrolled, setScrolled] = useState(false);
-  // Over the night chapter the capsule turns to dark glass so it stays readable.
-  const [night, setNight] = useState(false);
-  const [current, setCurrent] = useState<string | null>(null);
   useEffect(() => {
-    const on = () => {
-      setScrolled(window.scrollY > 24);
-      const dark = document.querySelector(".lp-dark")?.getBoundingClientRect();
-      setNight(!!dark && dark.top < 40 && dark.bottom > 40);
-      // The section crossing the middle of the screen is the one you're on.
-      const mid = window.innerHeight / 2;
-      const hit = SECTIONS.find(([id]) => { const r = document.getElementById(id)?.getBoundingClientRect(); return !!r && r.top < mid && r.bottom > mid; });
-      setCurrent(hit?.[0] ?? null);
-    };
+    const on = () => setScrolled(window.scrollY > 8);
     on();
     window.addEventListener("scroll", on, { passive: true });
     return () => window.removeEventListener("scroll", on);
   }, []);
   return (
     <header className={cn("lp-nav", scrolled && "is-scrolled")}>
-      <div className={cn("lp-nav-in lg", night && "lg-dark is-night")} onPointerMove={sheen}>
-        <Link href="/" className="lp-wordmark" aria-label="Docket home"><DocketMark size={24} /> Docket</Link>
+      <div className="lp-wrap lp-nav-in">
+        <Link href="/" className="lp-wordmark" aria-label="Docket home"><DocketMark size={26} /> Docket</Link>
         <nav className="lp-nav-links" aria-label="Sections">
-          {SECTIONS.map(([id, label]) => <a key={id} href={`#${id}`} aria-current={current === id ? "true" : undefined}>{label}</a>)}
+          <a href="#features">Features</a>
+          <a href="#connect">How it works</a>
+          <a href="#canvas">Canvas</a>
+          <a href="#faq">FAQ</a>
         </nav>
         <div className="lp-nav-end">
           <Link href="/login" className="lp-nav-login">Log in</Link>
-          <Link href="/signup" className="lp-btn lp-btn-blue lp-btn-sm">Get Docket</Link>
+          <Link href="/signup" className="lp-btn lp-btn-blue lp-btn-sm">Get Docket free</Link>
         </div>
       </div>
     </header>
   );
 }
 
-/* Hero: the capsule headline, then the real app in a pane of glass ------- */
+/* Hero: Notion's capsule headline, then the film in a real window -------- */
 
 const WORDS = [
-  { text: "in order", bg: "rgb(214 232 255 / .85)", fg: "#1662ac", dot: "#1b76d0", glow: "rgb(30 100 200 / .35)" },
-  { text: "on time", bg: "rgb(255 236 206 / .9)", fg: "#a35a00", dot: "#f59e0b", glow: "rgb(200 120 0 / .35)" },
-  { text: "sorted", bg: "rgb(214 245 226 / .9)", fg: "#1b7a43", dot: "#22a35a", glow: "rgb(30 150 80 / .35)" },
-  { text: "handled", bg: "rgb(253 222 236 / .9)", fg: "#b1286a", dot: "#e5488f", glow: "rgb(200 50 120 / .35)" },
+  { text: "in order", bg: "#e6f0fa", fg: "#1662ac", dot: "#1b76d0" },
+  { text: "on time", bg: "#fff1db", fg: "#a35a00", dot: "#f59e0b" },
+  { text: "sorted", bg: "#e3f6ea", fg: "#1b7a43", dot: "#22a35a" },
+  { text: "handled", bg: "#fde8f1", fg: "#b1286a", dot: "#e5488f" },
 ];
 
 function Headline() {
@@ -118,7 +94,7 @@ function Headline() {
         <span className="block">Your schoolwork,</span>
         <span className="block whitespace-nowrap">
           all{" "}
-          <span className="lp-capsule" style={{ backgroundColor: w.bg, "--cap-shadow": w.glow } as CSSProperties} aria-hidden>
+          <span className="lp-capsule" style={{ backgroundColor: w.bg }} aria-hidden>
             <span className="lp-capsule-dot" style={{ backgroundColor: w.dot }} />
             <span className="lp-capsule-words" style={widths[phase] ? { width: widths[phase] } : undefined}>
               {WORDS.map((x, i) => <span key={x.text} ref={(el) => { words.current[i] = el; }} style={{ color: x.fg }} className={cn(i === phase && "is-on", (phase + WORDS.length - 1) % WORDS.length === i && "is-out")}>{x.text}</span>)}
@@ -134,8 +110,6 @@ function Headline() {
 export function LandingHeroSection() {
   const { enabled } = useLandingMotion();
   const stage = useRef<HTMLDivElement>(null);
-  // Same move as the production page: the window starts on screen, tipped
-  // back, and stands up flat as you scroll into it.
   const { scrollYProgress } = useScroll({ target: stage, offset: ["start end", "start 0.2"] });
   const p = useSpring(scrollYProgress, { stiffness: 140, damping: 28, mass: 0.6 });
   const tilt = useTransform(p, [0, 1], [10, 0]);
@@ -143,38 +117,40 @@ export function LandingHeroSection() {
   const transform = useMotionTemplate`perspective(2000px) rotateX(${tilt}deg) scale(${scale})`;
   return (
     <section id="top" className="lp-hero">
-      <LandingAurora />
       <div className="lp-wrap relative text-center">
+        <PaperPlane aria-hidden className="lp-doodle lp-doodle-plane" />
+        <Sparkle aria-hidden className="lp-doodle lp-doodle-spark" />
+        <Sparkle aria-hidden color="#4c7eff" className="lp-doodle lp-doodle-spark2" />
         <Rise><Headline /></Rise>
-        <Rise delay={90}><p className="lp-lede">Assignments, grades and teacher updates from Canvas, in one calm planner that knows what to do next.</p></Rise>
-        <Rise delay={160} className="lp-hero-ctas">
+        <Rise delay={90}><p className="lp-lede">Assignments, grades and teacher updates from Canvas, sorted into one calm planner. Connect in three clicks.</p></Rise>
+        <Rise delay={160} className="mt-8 flex flex-wrap items-center justify-center gap-3">
           <Link href="/signup" className="lp-btn lp-btn-blue">Get Docket free <ArrowRight className="size-4" /></Link>
-          <button type="button" onClick={openFilm} className="lp-btn lp-btn-glass lg" onPointerMove={sheen}><Play className="size-4" weight="bold" /> Watch the film</button>
+          <button type="button" onClick={openFilm} className="lp-btn lp-btn-ghost"><Play className="size-4" weight="bold" /> Watch the film</button>
         </Rise>
         <Rise delay={220}><p className="lp-fine">Free for students. Works with any school that uses Canvas.</p></Rise>
       </div>
-      <div id="film" ref={stage} className="lp-wrap lp-hero-stage lp-hero-arrive">
-        <motion.div style={{ transform: enabled ? transform : "none", transformOrigin: "50% 0%" }} className="lp-window lg" onPointerMove={sheen}>
-          <div className="lp-window-screen">
-            <div className="lp-window-bar" aria-hidden><span /><span /><span /><em>docketplanner.me/today</em></div>
-            <HeroProductVideo />
-          </div>
+      <div id="film" ref={stage} className="lp-wrap lp-hero-stage">
+        <motion.div style={{ transform: enabled ? transform : "none", transformOrigin: "50% 0%" }} className="lp-window">
+          <div className="lp-window-bar" aria-hidden><span /><span /><span /><em>docketplanner.me/today</em></div>
+          <HeroProductVideo />
         </motion.div>
-        <div aria-hidden className="lp-hero-float lp-hero-float-a lg"><span className="lp-hf-dot" style={{ background: "linear-gradient(180deg,#34c77b,#1f9d5b)" }}><Check className="size-4" weight="bold" /></span><span><b>Turned in</b><small>Cell Respiration Lab · on Canvas</small></span></div>
-        <div aria-hidden className="lp-hero-float lp-hero-float-b lg"><span className="lp-hf-dot" style={{ background: "linear-gradient(180deg,#8f7bff,#6a4dff)" }}><Sparkles className="size-4" weight="bold" /></span><span><b>Up next</b><small>Gatsby response, due tomorrow</small></span></div>
-        <div aria-hidden className="lp-hero-float lp-hero-float-c lg"><span className="lp-hf-grade">94%</span><span><b>Grade posted</b><small>AP Biology · Lab 3</small></span></div>
+        <div aria-hidden className="lp-hero-float lp-hero-float-a"><span className="lp-hf-dot bg-[#22a35a]"><Check className="size-3.5" weight="bold" /></span><span><b>Turned in</b><small>Cell Respiration Lab · +20 XP</small></span></div>
+        <div aria-hidden className="lp-hero-float lp-hero-float-b"><span className="lp-hf-dot bg-[#f5a400]"><Star className="size-3.5" weight="bold" /></span><span><b>Starred</b><small>Reconstruction DBQ</small></span></div>
+        <div aria-hidden className="lp-hero-float lp-hero-float-c"><span className="lp-hf-grade">94%</span><span><b>Grade posted</b><small>AP Biology · Lab 3</small></span></div>
+        <StudentPeek aria-hidden className="lp-hero-peek" />
+        <HandWithCheck aria-hidden className="lp-hero-hand" />
       </div>
     </section>
   );
 }
 
-/* A band of classes drifting past, where other sites put logos. */
+/* A band of classes scrolling past, where other sites put logos. */
 const CLASSES = [
   ["AP Biology", "#22a35a"], ["English 11", "#1b76d0"], ["Calculus BC", "#d9822b"], ["US History", "#8e4ec6"], ["Spanish IV", "#e5484d"],
   ["Chemistry", "#0ea5b7"], ["Robotics", "#5b616e"], ["Studio Art", "#e5488f"], ["Physics C", "#1662ac"], ["Debate", "#a35a00"],
 ] as const;
 export function LandingClasses() {
-  const row = CLASSES.map(([c, col]) => <span key={c} className="lp-class lg"><i style={{ background: col }} />{c}</span>);
+  const row = CLASSES.map(([c, col]) => <span key={c} className="lp-class"><i style={{ background: col }} />{c}</span>);
   return (
     <section className="lp-classes" aria-label="Every class you take, in one place">
       <p>Every class you take, in one place</p>
@@ -183,7 +159,7 @@ export function LandingClasses() {
   );
 }
 
-/* Bento of live demos --------------------------------------------------- */
+/* Bento of live demos (light) --------------------------------------------- */
 
 const DAY_NAMES = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 const CLASS_COLORS = ["#1b76d0", "#e5484d", "#22a35a", "#d9822b", "#8e4ec6", "#0ea5b7"];
@@ -224,18 +200,16 @@ function dayLabel(offset: number) {
   return d.toLocaleDateString(undefined, { weekday: "long" });
 }
 
-
 function SorterTile() {
   const [text, setText] = useState(SAMPLE);
   const items = useMemo(() => parseCanvasLines(text), [text]);
   return (
     <div className="lp-sorter">
-      <label className="lp-sorter-in lp-pane">
+      <label className="lp-sorter-in">
         <span className="lp-tag">Canvas</span>
         <textarea value={text} onChange={(e) => setText(e.target.value)} spellCheck={false} rows={5} aria-label="Type assignments like Canvas lists them" />
-        <span className="lp-sorter-hint" aria-hidden>Live. Add a line to try it.</span>
       </label>
-      <ul className="lp-sorter-out lp-pane" aria-live="polite">
+      <ul className="lp-sorter-out" aria-live="polite">
         <span className="lp-tag lp-tag-blue">Docket</span>
         {items.map((item, i) => {
           const head = i === 0 || items[i - 1].offset !== item.offset;
@@ -258,18 +232,18 @@ function SorterTile() {
 function TurnInTile() {
   const { ref, phase } = useLandingSequence([1400, 1800, 3200]);
   return (
-    <div ref={ref} className="w-full" role="img" aria-label="A file is sent to Canvas and confirmed as turned in.">
-      <div className="lp-mini-card lp-pane">
+    <div ref={ref} className="lp-turnin" role="img" aria-label="A file is sent to Canvas and confirmed as turned in, and the student earns 20 XP.">
+      <div className="lp-mini-card">
         <div className="flex items-start gap-3">
           <span className="mt-0.5 h-9 w-[3px] shrink-0 rounded-full bg-[#22a35a]" />
           <div className="min-w-0 flex-1"><b className="block text-[15px]">Cell Respiration Lab</b><small className="text-[12px] text-black/50">AP Biology · Due tomorrow · PDF</small></div>
         </div>
-        <div className="mt-4 rounded-[14px] bg-black/[0.035] p-3.5">
+        <div className="mt-4 rounded-[14px] bg-[#f4f6f9] p-3.5">
           <div className="flex items-center gap-3">
-            <FileText className="size-7 shrink-0 text-[#1a6fd8]" />
+            <FileText className="size-7 shrink-0 text-[#1b76d0]" />
             <div className="min-w-0 flex-1">
               <p className="truncate text-[13px] font-semibold">Lab_Report_Final.pdf</p>
-              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-black/[0.07]"><span className="lp-progress block h-full origin-left rounded-full bg-[#1a6fd8]" data-phase={phase} /></div>
+              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-black/[0.07]"><span className="lp-progress block h-full origin-left rounded-full bg-[#1b76d0]" data-phase={phase} /></div>
             </div>
           </div>
           <p className={cn("mt-3 flex items-center gap-1.5 text-[13px] font-semibold", phase === 2 ? "text-[#1b7a43]" : "text-black/55")}>
@@ -277,36 +251,23 @@ function TurnInTile() {
             {["Ready to turn in", "Sending to Canvas…", "Turned in on Canvas"][phase]}
           </p>
         </div>
+        {phase === 2 && <span className="lp-xp" aria-hidden>+20 XP</span>}
       </div>
     </div>
   );
 }
 
-const WHY = "Start here. It's due tomorrow and it's worth the most points this week.";
-/** Up next: Docket picks what to start and says why, in one line. */
-function NextTile() {
-  const { ref, phase } = useLandingSequence([900, 3000, 2400]);
-  const [n, setN] = useState(0);
-  useEffect(() => {
-    if (phase !== 1) return;
-    let i = 0;
-    const t = setInterval(() => { i += 3; setN(Math.min(i, WHY.length)); if (i >= WHY.length) clearInterval(t); }, 36);
-    return () => clearInterval(t);
-  }, [phase]);
-  const shown = phase === 0 ? 0 : phase === 1 ? n : WHY.length;
+function StarTile() {
+  const { ref, phase } = useLandingSequence([1600, 2600]);
+  const on = phase === 1;
   return (
-    <div ref={ref} className="lp-next-stack">
-    <div className="lp-next lp-pane" aria-label={`Up next: Gatsby chapter 9 response. ${WHY}`}>
-      <div className="lp-next-top"><span>Up next · English 11</span><span>Due tomorrow</span></div>
-      <h4>Gatsby ch. 9 response</h4>
-      <div className="lp-next-why"><Sparkles className="size-4" weight="bold" /><p>{WHY.slice(0, shown)}{phase === 1 && shown < WHY.length && <i className="lp-caret" />}</p></div>
-      <div className="lp-next-go"><span className={cn(phase === 2 && "is-press")}>Start <ArrowRight className="size-3.5" /></span></div>
-    </div>
-    <div className="lp-then" aria-label="Then: Problem set 3.2, due Monday. Lab 4 write-up, due Friday.">
-      <p>Then</p>
-      <div><i style={{ background: "#d9822b" }} /><b>Problem set 3.2</b><small>Monday</small></div>
-      <div style={{ animationDelay: "80ms" }}><i style={{ background: "#22a35a" }} /><b>Lab 4 write-up</b><small>Friday</small></div>
-    </div>
+    <div ref={ref} className="lp-star-demo" aria-hidden>
+      <div className={cn("lp-mini-row lp-elevated", on && "is-starred")}>
+        <span className="lp-mini-box" /><span className="lp-mini-bar" style={{ background: "#d9822b" }} />
+        <span className="min-w-0 flex-1"><b>Reconstruction DBQ</b><small>US History · Thursday</small></span>
+        <Star className={cn("lp-star size-5", on && "is-on")} weight={on ? "bold" : "linear"} />
+      </div>
+      <p className={cn("lp-star-note", on && "is-on")}>Pinned to the top of Today</p>
     </div>
   );
 }
@@ -314,14 +275,13 @@ function NextTile() {
 function GradesTile() {
   const ref = useRef<HTMLDivElement>(null);
   const seen = useInView(ref, { once: true, amount: 0.4 });
-  const rows = [{ c: "AP Biology", g: 94, col: "#22a35a", d: "+2 this week" }, { c: "English 11", g: 88, col: "#1b76d0", d: "" }, { c: "Calculus BC", g: 91, col: "#d9822b", d: "+1" }];
+  const rows = [{ c: "AP Biology", g: 94, col: "#22a35a" }, { c: "English 11", g: 88, col: "#1b76d0" }, { c: "Calculus BC", g: 91, col: "#d9822b" }];
   return (
     <div ref={ref} className="lp-grades" aria-label="Grades: AP Biology 94%, English 11 88%, Calculus BC 91%.">
       {rows.map((r, i) => (
-        <div key={r.c} className="lp-grade lp-pane">
+        <div key={r.c} className="lp-grade">
           <svg viewBox="0 0 44 44" aria-hidden><circle cx="22" cy="22" r="18" /><circle cx="22" cy="22" r="18" pathLength={100} style={{ stroke: r.col, strokeDashoffset: seen ? 100 - r.g : 100, transitionDelay: `${i * 140}ms` }} /></svg>
           <span><b>{r.g}%</b><small>{r.c}</small></span>
-          {r.d && <em>{r.d}</em>}
         </div>
       ))}
     </div>
@@ -342,15 +302,15 @@ function AskTile() {
   return (
     <div ref={ref} className="lp-ask" aria-label={`Ask Docket: What's due tomorrow? ${ANSWER}`}>
       <p className="lp-ask-q">What&apos;s due tomorrow?</p>
-      <div className="lp-ask-a"><span className="lp-orb" aria-hidden /><p className="lp-pane">{ANSWER.slice(0, shown)}{phase === 1 && shown < ANSWER.length && <i className="lp-caret" />}</p></div>
+      <div className="lp-ask-a"><span className="lp-orb" aria-hidden /><p>{ANSWER.slice(0, shown)}{phase === 1 && shown < ANSWER.length && <i className="lp-caret" />}</p></div>
     </div>
   );
 }
 
-function Tile({ title, text, children, className, delay, icon, tint }: { title: string; text: string; children: ReactNode; className?: string; delay?: number; icon: ReactNode; tint: string }) {
+function Tile({ title, text, children, className, delay, art }: { title: string; text: string; children: ReactNode; className?: string; delay?: number; art?: ReactNode }) {
   return (
-    <Rise delay={delay} className={cn("lp-tile lg", className)} onPointerMove={sheen}>
-      <div className="lp-tile-copy"><span className="lp-icon" style={{ "--tint": tint } as CSSProperties} aria-hidden>{icon}</span><h3>{title}</h3><p>{text}</p></div>
+    <Rise delay={delay} className={cn("lp-tile", className)}>
+      <div className="lp-tile-copy">{art && <span className="lp-tile-art" aria-hidden>{art}</span>}<h3>{title}</h3><p>{text}</p></div>
       <div className="lp-tile-demo">{children}</div>
     </Rise>
   );
@@ -358,27 +318,27 @@ function Tile({ title, text, children, className, delay, icon, tint }: { title: 
 
 export function LandingBento() {
   return (
-    <section id="features" className="lp-section lp-mesh">
+    <section id="features" className="lp-section">
       <div className="lp-wrap">
-        <SectionHead kicker="What it does" title="Canvas, finally clear." text="Docket reads every class and lays out your week. Try it: edit a line on the left and watch it sort." />
+        <SectionHead title="Canvas, finally clear." text="Docket reads every class and lays out your week. Try it: edit a line on the left and watch it sort." />
         <div className="lp-bento">
-          <Tile className="lp-span-4" tint="#1a6fd8" icon={<ListChecks weight="bold" />} title="Sorted by when it's due" text="Every class in one list, grouped by day. Type like Canvas, read like Docket."><SorterTile /></Tile>
-          <Tile className="lp-span-2" delay={80} tint="#7a5cff" icon={<Target weight="bold" />} title="Knows what's next" text="One pick at the top of Today, and why it comes first."><NextTile /></Tile>
-          <Tile className="lp-span-2" tint="#22a35a" icon={<Upload weight="bold" />} title="Turn it in from here" text="Files, text and links go straight to Canvas, with a receipt."><TurnInTile /></Tile>
-          <Tile className="lp-span-2" delay={80} tint="#f08a1c" icon={<GraduationCap weight="bold" />} title="Grades that make sense" text="Every class's grade the moment it's posted, and what moved it."><GradesTile /></Tile>
-          <Tile className="lp-span-2" delay={160} tint="#e5488f" icon={<Sparkles weight="bold" />} title="Ask Docket" text="Plain questions, straight answers about your own work."><AskTile /></Tile>
+          <Tile className="lp-span-4" art={<SpotChecklist />} title="Sorted by when it's due" text="Every class in one list, grouped by day. Type like Canvas, read like Docket." ><SorterTile /></Tile>
+          <Tile className="lp-span-2" delay={80} art={<SpotUpload />} title="Turn it in from here" text="Files, text and links go straight to Canvas."><TurnInTile /></Tile>
+          <Tile className="lp-span-2" art={<Sparkle color="#f5b400" />} title="Star what matters" text="Starred work waits at the top until it's done."><StarTile /></Tile>
+          <Tile className="lp-span-2" delay={80} art={<SpotGrade />} title="Grades at a glance" text="Every class's grade, the moment it's posted."><GradesTile /></Tile>
+          <Tile className="lp-span-2" delay={160} art={<SpotAsk />} title="Ask Docket" text="Plain questions, straight answers about your work."><AskTile /></Tile>
         </div>
       </div>
     </section>
   );
 }
 
-/* Night chapter: a statement that lights up, then the same glass in the dark */
+/* Dark stretch: a statement that lights up word by word, then three tiles */
 
 const STATEMENT = "Docket does the busywork. It reads Canvas for you, sorts every class by what's due and tells you what changed, so you can just do the work.";
 
 function Word({ word, i, n, progress }: { word: string; i: number; n: number; progress: MotionValue<number> }) {
-  const opacity = useTransform(progress, [i / n, (i + 1) / n], [0.22, 1]);
+  const opacity = useTransform(progress, [i / n, (i + 1) / n], [0.3, 1]);
   return <motion.span style={{ opacity }}>{word} </motion.span>;
 }
 
@@ -406,16 +366,15 @@ function PaletteTile() {
 
 const UPDATES = [
   { who: "Ms. Rivera", what: "posted the essay rubric", tint: "#1b76d0" },
-  { who: "Due date moved", what: "Problem Set 7 is now Friday", tint: "#f59e0b" },
   { who: "Grade posted", what: "Lab 3 · 18/20", tint: "#22a35a" },
+  { who: "Due date moved", what: "Problem Set 7 is now Friday", tint: "#f59e0b" },
 ];
 function UpdatesTile() {
-  // One arrives, then the next, they rest together, then clear for the loop.
-  const { ref, phase } = useLandingSequence([1100, 1100, 2800, 500]);
+  const { ref, phase } = useLandingSequence([900, 900, 900, 2600]);
   return (
-    <div ref={ref} className={cn("lp-dk-updates", phase === 3 && "is-clearing")} aria-hidden>
+    <div ref={ref} className="lp-dk-updates" aria-hidden>
       {UPDATES.map((u, i) => (
-        <div key={u.who} className={cn("lp-dk-note", (i <= phase || phase === 3) && "is-shown")}>
+        <div key={u.who} className={cn("lp-dk-note", i < phase && "is-shown")}>
           <span className="lp-dk-dot" style={{ background: u.tint }}><Bell className="size-3.5" weight="bold" /></span>
           <span className="min-w-0"><b>{u.who}</b><small>{u.what}</small></span>
         </div>
@@ -430,7 +389,7 @@ function SceneTile() {
   return (
     <div ref={ref} className="lp-dk-scene" aria-hidden>
       {SCENES.map((s, i) => <Image key={s} src={`/themes/${s}-light.webp`} alt="" fill sizes="(max-width: 900px) 90vw, 30vw" className={cn("lp-dk-scene-img", i === phase && "is-on")} />)}
-      <div className="lp-dk-glass lg"><b>Good morning, Maya</b><small>12 due this week · 4 done</small></div>
+      <div className="lp-dk-glass"><b>Good morning, Maya</b><small>12 due this week · 4 done</small></div>
     </div>
   );
 }
@@ -447,13 +406,13 @@ const FLOW = [
 function SyncBeam() {
   return (
     <div className="lp-sync" aria-label="Docket brings assignments, grades, announcements, messages, due dates and files over from Canvas.">
-      <div className="lp-sync-node"><span className="lp-sync-canvas lg lg-dark"><GraduationCap className="size-8" weight="bold" /></span><b>Your school&apos;s Canvas</b></div>
+      <div className="lp-sync-node"><span className="lp-sync-canvas"><GraduationCap className="size-7" weight="bold" /></span><b>Your school&apos;s Canvas</b></div>
       <div className="lp-sync-track" aria-hidden>
         <span className="lp-sync-line" />
         <span className="lp-sync-pulse" />
         {FLOW.map(({ label, Icon }, i) => <span key={label} className="lp-sync-chip" style={{ "--i": i } as CSSProperties}><Icon className="size-3.5" />{label}</span>)}
       </div>
-      <div className="lp-sync-node"><span className="lp-sync-docket lg lg-dark"><DocketMark size={44} /></span><b>Docket</b></div>
+      <div className="lp-sync-node"><span className="lp-sync-docket"><DocketMark size={44} /></span><b>Docket</b></div>
     </div>
   );
 }
@@ -462,44 +421,53 @@ function Keycaps() {
   const { ref, phase } = useLandingSequence([1400, 260, 900]);
   return (
     <div ref={ref} className="lp-keys" aria-hidden>
-      <kbd className={cn("lg lg-dark", phase >= 1 && "is-down")}>⌘</kbd>
-      <kbd className={cn("lg lg-dark", phase === 1 && "is-down")}>K</kbd>
+      <kbd className={cn(phase >= 1 && "is-down")}>⌘</kbd>
+      <kbd className={cn(phase === 1 && "is-down")}>K</kbd>
     </div>
   );
+}
+
+/** Linear-style: a soft light follows the pointer across dark tiles. */
+function spotlight(e: PointerEvent<HTMLElement>) {
+  for (const tile of Array.from(e.currentTarget.children) as HTMLElement[]) {
+    const r = tile.getBoundingClientRect();
+    tile.style.setProperty("--mx", `${e.clientX - r.left}px`);
+    tile.style.setProperty("--my", `${e.clientY - r.top}px`);
+  }
 }
 
 export function LandingDark() {
   return (
     <section className="lp-dark">
+      <div className="lp-glow" aria-hidden />
+      <div className="lp-gridlines" aria-hidden />
       <div className="lp-wrap">
         <Statement />
-        <Rise className="mt-20"><div className="lp-film-frame lg lg-dark"><FilmPoster /></div></Rise>
-        <Rise className="mt-24"><SyncBeam /></Rise>
+        <Rise className="mt-20"><FilmPoster /></Rise>
+        <Rise className="mt-20"><SyncBeam /></Rise>
         <Rise className="lp-keys-row"><Keycaps /><div><h3>Press ⌘K anywhere.</h3><p>Jump to any class, assignment, file or page. Or just ask a question.</p></div></Rise>
-        <div className="lp-dk-grid">
-          <Rise className="lp-dk-tile lg lg-dark" onPointerMove={sheen}><PaletteTile /><h3>Find anything with ⌘K</h3><p>Classes, assignments, files and pages, in one search.</p></Rise>
-          <Rise delay={80} className="lp-dk-tile lg lg-dark" onPointerMove={sheen}><UpdatesTile /><h3>Know what changed</h3><p>Teacher posts, new grades and moved due dates, as they happen.</p></Rise>
-          <Rise delay={160} className="lp-dk-tile lg lg-dark" onPointerMove={sheen}><SceneTile /><h3>Make it yours</h3><p>Painted scenes behind clear glass, in light or dark.</p></Rise>
+        <div className="lp-dk-grid" onPointerMove={spotlight}>
+          <Rise className="lp-dk-tile"><PaletteTile /><h3>Find anything with ⌘K</h3><p>Classes, assignments, files and pages, in one search.</p></Rise>
+          <Rise delay={80} className="lp-dk-tile"><UpdatesTile /><h3>Know what changed</h3><p>Teacher posts, new grades and moved due dates, as they happen.</p></Rise>
+          <Rise delay={160} className="lp-dk-tile"><SceneTile /><h3>Make it yours</h3><p>Fifteen wallpapers behind clear glass. Light or dark.</p></Rise>
         </div>
       </div>
     </section>
   );
 }
 
-/* Connect: the real onboarding demo, on one pane of glass --------------- */
+/* Connect: the real onboarding demo -------------------------------------- */
 
 export function LandingConnect() {
   return (
-    <section id="connect" className="lp-section lp-mesh">
-      <div className="lp-wrap">
-        <Rise className="lp-connect-card lg" onPointerMove={sheen}>
-          <div>
-            <SectionHead kicker="Setup" title="Connected in three clicks." text="No codes to copy and no password to share. Drag one button to your bookmarks bar, open Canvas and click it. Docket does the rest." />
-            <div className="mt-8"><Link href="/signup" className="lp-btn lp-btn-blue">Connect my Canvas <ArrowRight className="size-4" /></Link></div>
-            <p className="lp-fine">On a phone or a locked-down school laptop? A guided setup with video takes about a minute.</p>
-          </div>
-          <ConnectDemo school="yourschool" />
-        </Rise>
+    <section id="connect" className="lp-section lp-tint">
+      <div className="lp-wrap lp-connect">
+        <div>
+          <SectionHead title="Connected in three clicks." text="No codes to copy, no password to share. Drag one button to your bookmarks bar, open Canvas, click it. Docket does the rest." />
+          <Rise delay={120} className="mt-8"><Link href="/signup" className="lp-btn lp-btn-dark">Connect my Canvas <ArrowRight className="size-4" /></Link></Rise>
+          <Rise delay={180}><p className="lp-fine text-left">On a phone or a locked-down school laptop? A guided setup with video takes about a minute.</p></Rise>
+        </div>
+        <Rise delay={100}><ConnectDemo school="yourschool" /></Rise>
       </div>
     </section>
   );
@@ -516,67 +484,53 @@ const COVERED = [
   { title: "On your phone, too", image: "/landing/today-phone.jpg", w: 780, h: 1688, alt: "Docket's Today view on a phone." },
 ];
 
-const DWELL = 4200;
 export function LandingCovered() {
   const [active, setActive] = useState(0);
-  const [held, setHeld] = useState(false);
   const { enabled } = useLandingMotion();
-  const list = useRef<HTMLUListElement>(null);
-  const inView = useInView(list, { amount: 0.5 });
-  // Walks through the screens on its own, like a product page, until you
-  // point at one; then it waits on that one.
-  const playing = enabled && inView && !held;
-  useEffect(() => {
-    if (!playing) return;
-    const t = window.setTimeout(() => setActive((a) => (a + 1) % COVERED.length), DWELL);
-    return () => window.clearTimeout(t);
-  }, [playing, active]);
   return (
     <section id="canvas" className="lp-section">
       <div className="lp-wrap lp-covered">
         <div>
-          <SectionHead kicker="Everything" title="All of Canvas. None of the clutter." />
-          <ul ref={list} className={cn("lp-covered-list", playing && "is-playing")} style={{ "--dwell": `${DWELL}ms` } as CSSProperties} onPointerEnter={() => setHeld(true)} onPointerLeave={() => setHeld(false)}>
+          <SectionHead title="All of Canvas. None of the clutter." />
+          <ul className="lp-covered-list">
             {COVERED.map((c, i) => (
-              <li key={c.title}><button type="button" aria-pressed={i === active} onMouseEnter={() => setActive(i)} onFocus={() => { setActive(i); setHeld(true); }} onBlur={() => setHeld(false)} onClick={() => setActive(i)}>{c.title}<ArrowRight className="size-5" /><span className="lp-covered-bar" aria-hidden><i key={`${active}-${playing}`} /></span></button></li>
+              <li key={c.title}><button type="button" aria-pressed={i === active} onMouseEnter={() => setActive(i)} onFocus={() => setActive(i)} onClick={() => setActive(i)}>{c.title}<ArrowRight className="size-5" /></button></li>
             ))}
           </ul>
         </div>
-        <div className="lp-covered-frame lg" onPointerMove={sheen}>
-          <div className="lp-covered-shot">
-            {COVERED.map((c, i) => (
-              <figure key={c.title} className={cn("lp-shutter", c.h > c.w && "is-tall", i === active && "is-on", !enabled && "is-still")} aria-hidden={i !== active}>
-                <Image src={c.image} alt={c.alt} width={c.w} height={c.h} sizes="(max-width: 900px) 92vw, 54vw" loading="lazy" />
-              </figure>
-            ))}
-          </div>
+        <div className="lp-covered-shot">
+          {COVERED.map((c, i) => (
+            <figure key={c.title} className={cn("lp-shutter", c.h > c.w && "is-tall", i === active && "is-on", !enabled && "is-still")} aria-hidden={i !== active}>
+              <Image src={c.image} alt={c.alt} width={c.w} height={c.h} sizes="(max-width: 900px) 92vw, 54vw" loading="lazy" />
+            </figure>
+          ))}
         </div>
       </div>
     </section>
   );
 }
 
-/* Questions: one grouped list ------------------------------------------- */
+/* Questions --------------------------------------------------------------- */
 
 export function LandingQuestions({ items }: { items: { q: string; a: string }[] }) {
   return (
-    <section id="faq" className="lp-section lp-mesh">
+    <section id="faq" className="lp-section">
       <div className="lp-wrap lp-faq">
-        <SectionHead kicker="FAQ" title="Questions, answered." />
-        <Rise className="lp-faq-list lg">
+        <SectionHead title="Questions, answered." />
+        <div className="lp-faq-list">
           {items.map((f, i) => (
             <details key={f.q} name="faq" className="lp-qa" open={i === 0}>
               <summary>{f.q}<span aria-hidden className="lp-plus" /></summary>
               <p>{f.a}</p>
             </details>
           ))}
-        </Rise>
+        </div>
       </div>
     </section>
   );
 }
 
-/* Closing: the colour again, with a live school finder in glass ---------- */
+/* Closing: dark, with a live school finder --------------------------------- */
 
 interface Hit { name: string; domain: string; verified: boolean | null }
 
@@ -605,23 +559,25 @@ export function LandingClose() {
 
   return (
     <section className="lp-close">
-      <LandingAurora />
+      <div className="lp-glow lp-glow-low" aria-hidden />
       <div className="lp-wrap lp-close-in">
-        <Rise><span className="lp-close-mark lg"><DocketMark size={60} /></span></Rise>
-        <Rise delay={60}><h2 className="lp-h2 mt-8">Start this week.</h2></Rise>
-        <Rise delay={120}><p className="lp-sub mx-auto">Find your school, make an account, click once on Canvas.</p></Rise>
-        <Rise delay={180} className="lp-finder lg" onPointerMove={sheen}>
-          <div className="lp-finder-field">
-            <Search className="lp-finder-icon size-[18px]" />
-            <input value={picked ? picked.name : q} onChange={(e) => { setPicked(null); setQ(e.target.value); }} placeholder="Find your school" aria-label="School name" autoComplete="off" />
+        <Rise><DocketMark size={64} className="mx-auto" /></Rise>
+        <Rise delay={60}><h2 className="lp-h2 mt-8 text-white">Start this week.</h2></Rise>
+        <Rise delay={120}><p className="lp-sub mx-auto text-white/65">Find your school, make an account, click once on Canvas.</p></Rise>
+        <Rise delay={180} className="lp-finder">
+          <div className="relative">
+            <span className="relative block">
+              <Search className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-white/50" />
+              <input value={picked ? picked.name : q} onChange={(e) => { setPicked(null); setQ(e.target.value); }} placeholder="Find your school" aria-label="School name" autoComplete="off" />
+            </span>
             <button type="button" onClick={start} className="lp-btn lp-btn-blue lp-btn-sm lp-finder-go">{picked ? "Start" : "Get Docket free"} <ArrowRight className="size-4" /></button>
           </div>
           <div className="lp-finder-results" aria-live="polite">
-            {picked ? <p className="flex items-center justify-center gap-2 font-semibold text-[#1b7a43]"><Check className="size-4" weight="bold" /> Docket works with {picked.domain}</p>
-              : loading ? <p className="flex items-center justify-center gap-2 text-black/50"><Loader2 className="size-4 animate-spin" /> Looking…</p>
+            {picked ? <p className="flex items-center justify-center gap-2 text-[#7ee2a8]"><Check className="size-4" weight="bold" /> Docket works with {picked.domain}</p>
+              : loading ? <p className="flex items-center justify-center gap-2 text-white/55"><Loader2 className="size-4 animate-spin" /> Looking…</p>
               : hits && hits.q === query ? (hits.list.length ? <ul>{hits.list.map((h) => <li key={h.domain}><button type="button" onClick={() => setPicked(h)}><b>{h.name}</b><span>{h.domain}</span></button></li>)}</ul>
-                : <p className="text-black/50">No match yet. You can paste your Canvas link after signing up.</p>)
-              : <p className="flex items-center justify-center gap-2 text-black/50"><Star className="size-4" /> Free, and made by a student.</p>}
+                : <p className="text-white/55">No match yet. You can paste your Canvas link after signing up.</p>)
+              : <p className="flex items-center justify-center gap-2 text-white/50"><Sparkles className="size-4" /> Free, and made by a student.</p>}
           </div>
         </Rise>
       </div>
