@@ -108,10 +108,9 @@ function EffectStill({ id, px }: { id: string; px: number }) {
 
 /** A still of a sound: a little waveform of its own shape. */
 function SoundStill({ id, px }: { id: string; px: number }) {
-  let h = 7;
-  for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const seed = [...id].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7);
   const bars = Array.from({ length: 9 }, (_, i) => {
-    h = (h * 1103515245 + 12345) >>> 0;
+    const h = Math.imul(seed ^ (i * 2654435761), 1103515245) >>> 0;
     const env = Math.sin(((i + 0.5) / 9) * Math.PI);
     return 0.25 + env * (0.45 + ((h >>> 8) % 100) / 220);
   });

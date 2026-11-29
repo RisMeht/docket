@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { DateTime } from "luxon";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, Check, Clock, Lock, Sparkles, Zap } from "@/components/icons";
+import { Check, Clock, Lock, Sparkles, Zap } from "@/components/icons";
 import { AvatarArt, bustFor } from "@/components/rewards/avatar-art";
 import { Fluent } from "@/components/rewards/fluent";
 import { Gem } from "@/components/rewards/art";
@@ -12,7 +12,6 @@ import { AVATAR_ITEMS, SETS, itemById, offersFor, setPieces, type ShopItem } fro
 import { SUBJECTS, type Subject } from "@/lib/rewards/avatar";
 import { CHEST, chestState, chestTier, type ChestTier } from "@/lib/rewards/daily";
 import { playFx } from "@/lib/rewards/fx";
-import { themeFor } from "@/lib/rewards/style-contest";
 import { playRewardSound } from "@/lib/rewards/sounds";
 import { cn } from "@/lib/utils";
 import type { useRewards } from "@/lib/use-rewards";
@@ -184,7 +183,7 @@ function PowerStrip({ r, now, go, onOpen }: { r: R; now: number; go: Go; onOpen:
           <h2 className="flex items-center gap-1.5 text-[18px] font-semibold tracking-[-0.02em] text-foreground"><Zap className="size-4" /> Study power-ups</h2>
           <p className="mt-0.5 text-[13px] text-foreground-muted">{active ? `Double gems is on for ${Math.max(1, Math.round((Date.parse(active.end) - now) / 60_000))} more minutes. Go finish something.` : "Start one before a study session to earn double."}</p>
         </div>
-        <button type="button" onClick={() => go("useful")} className="hover-surface -mr-1 flex h-8 shrink-0 items-center gap-0.5 rounded-full px-2.5 text-[13px] font-semibold text-accent">All <ArrowRight className="size-3.5" /></button>
+        <button type="button" onClick={() => go("useful")} className="hover-surface -mr-1 flex h-8 shrink-0 items-center gap-0.5 rounded-full px-2.5 text-[13px] font-semibold text-accent">All</button>
       </div>
       <ul className="grid gap-2.5 sm:grid-cols-3">
         {STRIP.map((id) => {
@@ -222,7 +221,7 @@ export function CollectionsStrip({ r, go }: { r: R; go: Go }) {
           <h2 className="flex items-center gap-1.5 text-[18px] font-semibold tracking-[-0.02em] text-foreground"><Sparkles className="size-4" /> Class collections</h2>
           <p className="mt-0.5 text-[13px] text-foreground-muted">Avatar pieces you can&apos;t buy. Finish work in each kind of class to earn them.</p>
         </div>
-        <button type="button" onClick={() => go("sets")} className="hover-surface -mr-1 flex h-8 shrink-0 items-center gap-0.5 rounded-full px-2.5 text-[13px] font-semibold text-accent">See all <ArrowRight className="size-3.5" /></button>
+        <button type="button" onClick={() => go("sets")} className="hover-surface -mr-1 flex h-8 shrink-0 items-center gap-0.5 rounded-full px-2.5 text-[13px] font-semibold text-accent">See all</button>
       </div>
       <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
         {SUBJECT_ORDER.map((s) => {
@@ -264,7 +263,7 @@ function SetsStrip({ r, go }: { r: R; go: Go }) {
           <h2 className="text-[18px] font-semibold tracking-[-0.02em] text-foreground">Collections</h2>
           <p className="mt-0.5 text-[13px] text-foreground-muted">Pieces that go together. Finish one and its title is yours, free.</p>
         </div>
-        <button type="button" onClick={() => go("sets")} className="hover-surface -mr-1 flex h-8 shrink-0 items-center gap-0.5 rounded-full px-2.5 text-[13px] font-semibold text-accent">See all <ArrowRight className="size-3.5" /></button>
+        <button type="button" onClick={() => go("sets")} className="hover-surface -mr-1 flex h-8 shrink-0 items-center gap-0.5 rounded-full px-2.5 text-[13px] font-semibold text-accent">See all</button>
       </div>
       <ul className="-mx-3 flex snap-x gap-2.5 overflow-x-auto px-3 pb-1 [scrollbar-width:none] sm:-mx-4 sm:px-4">
         {SETS.map((set) => {

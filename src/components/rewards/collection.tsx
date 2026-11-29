@@ -4,11 +4,7 @@ import { useMemo, useState } from "react";
 import useSWR from "swr";
 import { motion } from "framer-motion";
 import { ArrowRight, Check, Layers, Lock } from "@/components/icons";
-import { Flame, Medal, tierFor } from "@/components/rewards/art";
-import { Pet } from "@/components/rewards/pet";
-import { moodFor, stageFor } from "@/lib/rewards/pets";
-import { RewardAvatar } from "@/components/rewards/parts";
-import { ArtFit, fillsStage, flameVars, nameStyle, rarityClass, rarityName } from "@/components/rewards/item-art";
+import { ArtFit, fillsStage, rarityClass, rarityName } from "@/components/rewards/item-art";
 import type { Market } from "@/components/rewards/shop";
 import { useTheme } from "@/components/theme-provider";
 import { fetcher } from "@/lib/types";
@@ -17,8 +13,7 @@ import { CALM_EASE } from "@/lib/motion";
 import { playFx } from "@/lib/rewards/fx";
 import { playRewardSound } from "@/lib/rewards/sounds";
 import { RETIRED_SCENES } from "@/lib/theme-scenes";
-import { GlowLight } from "@/components/rewards/glow-light";
-import { BANNERS, RARITIES, RARITY, RETIRED_SHOP_ITEMS, SETS, SHOP, SLOT_KIND, itemById, setPieces, type ShopItem, type Slot } from "@/lib/rewards/catalog";
+import { RARITIES, RARITY, RETIRED_SHOP_ITEMS, SETS, SHOP, SLOT_KIND, itemById, setPieces, type ShopItem, type Slot } from "@/lib/rewards/catalog";
 import type { useRewards } from "@/lib/use-rewards";
 
 type R = ReturnType<typeof useRewards>;
@@ -60,12 +55,11 @@ const BOOK: { kind: ShopItem["kind"]; title: string }[] = [
  * look up top, a loadout to change it, set progress, and a page for every
  * kind of piece with the empty spots still showing.
  */
-export function Collection({ r, initials, name, goShop }: { r: R; initials: string; name: string; goShop: () => void }) {
+export function Collection({ r, initials, goShop }: { r: R; initials: string; name?: string; goShop: () => void }) {
   const { theme, scene, setScene } = useTheme();
   const { data: market } = useSWR<Market>("/api/rewards/market", fetcher, { revalidateOnFocus: false });
   const earned = useMemo(() => new Set(r.progress!.badges.filter((b) => b.earned).map((b) => b.id)), [r.progress]);
   const owns = (i: ShopItem) => (i.kind === "title" && i.badge ? earned.has(i.badge) : r.owns(i.id));
-  const [slot, setSlot] = useState<Slot | null>(null);
   const [page, setPage] = useState<ShopItem["kind"]>("icon");
   const eq = r.equipped;
 

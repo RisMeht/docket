@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { DateTime } from "luxon";
 import { motion, useReducedMotion } from "framer-motion";
-import { Check, ChevronRight, Clock, Settings, UserPlus, Zap } from "@/components/icons";
+import { Check, ChevronRight, Settings, UserPlus, Zap } from "@/components/icons";
 import { AnimatedNumber } from "@/components/motion/animated-number";
 import { Crystal, Flame, Gem, LeagueBadge, LevelShield, Medal, tierFor } from "@/components/rewards/art";
 import { AvatarArt } from "@/components/rewards/avatar-art";

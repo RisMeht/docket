@@ -216,7 +216,7 @@ function Rewards() {
               <ChevronLeft className="size-4" weight="bold" />
               {backLabel}
             </button>
-            <h1 className="min-w-0 truncate pl-1 text-[20px] font-semibold tracking-[-0.025em] text-foreground">{drill.label}</h1>
+            <h1 className="glass-lite min-w-0 truncate rounded-full px-4 py-2 text-[17px] font-semibold tracking-[-0.02em] text-foreground">{drill.label}</h1>
           </div>
         ) : views.length > 1 ? (
           <div ref={chipsRef} className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 [scrollbar-width:none] md:-mx-1 md:px-1">

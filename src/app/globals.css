@@ -5706,13 +5706,14 @@ html[data-theme="light"] .vl-bulb { opacity: .35; }
 .rw-banner-bar { height: 10px; border-radius: 9999px; background: var(--overlay-hover-strong); overflow: hidden; }
 .rw-banner-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
 }
-/* Older Rewards cards on the page become the same liquid glass. */
+/* Older Rewards cards on the page become the same liquid glass, on the
+   design system's tokens (src/styles/liquid-glass.css). */
 .rw-root .reward-glass {
   isolation: isolate;
-  background: var(--surface-glass);
-  -webkit-backdrop-filter: blur(28px) saturate(1.45) brightness(1.02);
-  backdrop-filter: blur(28px) saturate(1.45) brightness(1.02);
-  box-shadow: inset 0 1px 0 0 var(--glass-rim-strong), inset 0 14px 22px -18px var(--glass-highlight), inset 0 -1px 0 0 var(--glass-rim-weak), inset 0 -12px 18px -16px var(--glass-depth), var(--glass-shadow);
+  background: var(--lg-fill-regular);
+  -webkit-backdrop-filter: blur(var(--lg-blur-regular)) saturate(var(--lg-saturate)) brightness(var(--lg-brightness));
+  backdrop-filter: blur(var(--lg-blur-regular)) saturate(var(--lg-saturate)) brightness(var(--lg-brightness));
+  box-shadow: inset 0 1px 0 var(--lg-rim-soft), inset 0 0 0 .5px var(--lg-hairline), var(--lg-shadow-2);
 }
 .rw-root .reward-section .reward-glass { background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 html[data-perf="lite"] .rw-root .reward-glass { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--surface); }

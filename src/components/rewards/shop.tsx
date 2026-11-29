@@ -5,7 +5,7 @@ import useSWR from "swr";
 import { DateTime } from "luxon";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, Check, Clock, Crown, Gift, Heart, Layers, Lock, Play, Search, Sparkles, Star, Zap } from "@/components/icons";
+import { Check, Clock, Crown, Gift, Heart, Layers, Lock, Play, Search, Sparkles, Star, Zap } from "@/components/icons";
 import { playFx } from "@/lib/rewards/fx";
 import { playRewardSound } from "@/lib/rewards/sounds";
 import { Flame, Gem } from "@/components/rewards/art";
@@ -390,7 +390,6 @@ function Rail({ title, hint, action, onAction, children }: { title: string; hint
         {action && (
           <button type="button" onClick={onAction} className="hover-surface -mr-1 flex h-8 shrink-0 items-center gap-0.5 rounded-full px-2.5 text-[13px] font-semibold text-accent">
             {action}
-            <ArrowRight className="size-3.5" />
           </button>
         )}
       </div>
@@ -575,11 +574,11 @@ export function Collectors({ market, limit = 5 }: { market: Market; limit?: numb
 
 /* ---------------------------------------------------------- Category */
 
-const SHELF = 10;
+const SHELF = 12;
 /**
  * One shop category: a line on what it's for, one filter, then a shelf per
  * kind of piece. Each shelf starts with what you can get next (cheapest
- * first, the way you'd actually save up) and shows ten until you ask for
+ * first, the way you'd actually save up) and shows twelve until you ask for
  * the rest, so a category never turns into a wall of 150 tiles.
  */
 function Category({ group, listed, tile, price, open, soldOut, owns, balance, level }: { group: string; listed: (i: ShopItem) => boolean; tile: TileCtx; price: (i: ShopItem) => number; open: TileCtx["open"]; soldOut: TileCtx["soldOut"]; owns: TileCtx["owns"]; balance: number; level: number }) {
@@ -598,9 +597,9 @@ function Category({ group, listed, tile, price, open, soldOut, owns, balance, le
   const empty = shelves.every((sh) => !sh.items.length);
   return (
     <>
-      <div className="flex flex-wrap items-end justify-between gap-3 px-1">
-        <p className="max-w-[60ch] text-[14px] leading-snug text-foreground-muted">{g.hint}</p>
-        <SlidingSegment size="sm" value={show} onChange={setShow} className="glass" options={[{ value: "all", label: "All" }, { value: "afford", label: "Can buy" }, { value: "owned", label: "Owned" }]} />
+      <div className="glass rw-notice flex flex-wrap items-center justify-between gap-3 py-2.5 pl-4 pr-2.5">
+        <p className="min-w-0 max-w-[60ch] flex-1 basis-64 text-[14px] leading-snug text-foreground-muted">{g.hint}</p>
+        <SlidingSegment size="sm" value={show} onChange={setShow} options={[{ value: "all", label: "All" }, { value: "afford", label: "Can buy" }, { value: "owned", label: "Owned" }]} />
       </div>
       {empty && (
         <div className="glass rw-card p-8 text-center">
@@ -623,7 +622,7 @@ function Category({ group, listed, tile, price, open, soldOut, owns, balance, le
               </div>
               <span className="shrink-0 text-[13px] font-semibold tabular-nums text-foreground-muted">{have} of {all.length} owned</span>
             </div>
-            <ul className="grid grid-cols-[repeat(auto-fill,minmax(148px,1fr))] gap-2.5">
+            <ul className="grid grid-cols-2 gap-2.5 @min-[30rem]/rw:grid-cols-3 @min-[46rem]/rw:grid-cols-4 @min-[56rem]/rw:grid-cols-6">
               {shown.map((i) => <Tile key={i.id} item={i} ctx={tile} />)}
             </ul>
             {items.length > SHELF && (
