@@ -31,7 +31,10 @@ import {
   MoreHorizontal,
   GraduationCap,
   Clock,
+  ListChecks,
+  Plus,
 } from "@/components/icons";
+import { ClassTaskRows, useClassTasks } from "@/components/course/class-tasks";
 import { IconTile } from "@/components/ui/grouped-list";
 import useSWR from "swr";
 import { InboxView } from "@/components/inbox/inbox-view";
@@ -286,6 +289,7 @@ function CourseDetailContent() {
   const [editCodeOpen, setEditCodeOpen] = useState(false);
   const [editedCode, setEditedCode] = useState("");
   const tz = timezone ?? "America/New_York";
+  const myTasks = useClassTasks(courseId);
 
   const course = courses.find((c) => c.id === courseId);
   const { data: syllabusData } = useSWR<{ syllabusBody: string | null }>(course?.hasSyllabus ? `/api/courses/${courseId}` : null, fetcher, { revalidateOnFocus: false });
@@ -627,6 +631,29 @@ function CourseDetailContent() {
               </div>
             )}
           </Section>
+
+          {/* Your own tasks for this class, kept apart from the teacher's work. */}
+          <AnimatePresence initial={false}>
+            {myTasks.length > 0 && (
+              <Collapse key="my-tasks" group>
+                <Section
+                  title="Your tasks"
+                  count={myTasks.length}
+                  icon={<IconTile tile={course.color} tone="soft"><ListChecks weight="bold" /></IconTile>}
+                  action={
+                    <button
+                      onClick={() => openUi("new-task")}
+                      className="flex items-center gap-1 rounded-full px-2.5 py-1 text-[13px] font-semibold text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground"
+                    >
+                      <Plus className="size-3.5" /> Add
+                    </button>
+                  }
+                >
+                  <ClassTaskRows tasks={myTasks} timezone={tz} />
+                </Section>
+              </Collapse>
+            )}
+          </AnimatePresence>
 
           {earlier.length > 0 && (
             <Section

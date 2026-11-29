@@ -3,6 +3,7 @@ import { requireUser, handleApiError } from "@/lib/api-helpers";
 import { prisma } from "@/lib/prisma";
 import { taskCreateSchema } from "@/lib/validations";
 import { serializeTask } from "@/lib/task-dto";
+import { serializeLinks } from "@/lib/task-links";
 
 export async function GET() {
   try {
@@ -35,6 +36,8 @@ export async function POST(request: NextRequest) {
         reminderAt: body.reminderAt ? new Date(body.reminderAt) : null,
         repeat: body.repeat ?? null,
         estimateMinutes: body.estimateMinutes ?? null,
+        links: serializeLinks(body.links?.map((l) => ({ ...l, title: l.title ?? null }))),
+        status: body.status ?? null,
       },
     });
     return NextResponse.json({ task: serializeTask(task) }, { status: 201 });

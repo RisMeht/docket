@@ -9,12 +9,12 @@ import { AnimatedCheckToggle, AnimatedStarToggle } from "@/components/motion/ani
 import { PriorityFlag } from "@/components/priority-flag";
 import type { TaskDTO } from "@/lib/types";
 import { openTask } from "@/lib/open-item";
-import { Bell, ListChecks, Repeat, Clock } from "@/components/icons";
+import { Bell, ListChecks, Repeat, Clock, Link2 } from "@/components/icons";
 import { useCourses } from "@/lib/hooks";
 import { friendlyCourseName } from "@/lib/course-name";
 import { formatClock, formatMinutes, useFocusElapsed } from "@/components/task/focus-timer";
 
-/** The small line under a task: its class, steps, repeat, reminder, time,
+/** The small line under a task: in progress, its class, steps, links, repeat, reminder, time,
  * or its notes when there's nothing else to show. */
 function TaskMeta({ task, due }: { task: TaskDTO; due?: string | null }) {
   const { courses } = useCourses();
@@ -24,8 +24,10 @@ function TaskMeta({ task, due }: { task: TaskDTO; due?: string | null }) {
   const done = steps.filter((x) => x.done).length;
   const bits: React.ReactNode[] = [];
   if (elapsed !== null) bits.push(<span key="f" className="flex items-center gap-1 font-semibold tabular-nums text-accent"><span className="size-1.5 animate-pulse rounded-full bg-accent" />{formatClock(elapsed)}</span>);
+  if (task.status === "doing" && !task.completed) bits.push(<span key="p" className="flex items-center gap-1 font-semibold text-accent"><span className="size-1.5 rounded-full bg-accent" />In progress</span>);
   if (course) bits.push(<span key="c" className="flex items-center gap-1"><span className="size-1.5 rounded-full" style={{ background: course.color }} />{friendlyCourseName(course.courseCode, course.name)}</span>);
   if (steps.length) bits.push(<span key="s" className="flex items-center gap-1"><ListChecks className="size-3" />{done}/{steps.length}</span>);
+  if (task.links?.length) bits.push(<span key="l" className="flex items-center gap-1"><Link2 className="size-3" />{task.links.length}</span>);
   if (task.repeat) bits.push(<Repeat key="r" className="size-3" aria-label="Repeats" />);
   if (task.reminderAt && !task.completed) bits.push(<Bell key="b" className="size-3" aria-label="Has a reminder" />);
   if (task.estimateMinutes) bits.push(<span key="e" className="flex items-center gap-1"><Clock className="size-3" />{task.focusMinutes ? `${formatMinutes(task.focusMinutes)}/` : ""}{formatMinutes(task.estimateMinutes)}</span>);

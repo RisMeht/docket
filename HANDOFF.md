@@ -1266,3 +1266,14 @@ User asked to resume, study Notion/Linear, improve the landing and dashboard, an
 
 ## October 26 late evening: actual recording, automatic carousel, simpler pages (v1.19.0)
 Latest user explicitly rejects the Today filter, requests a continuously automatic carousel without scroll stopping, and insists on real app recording. Implemented those corrections, recorded the actual app using only synthetic fixture data, then restored that fixture. Reviewed all 22 main student routes at desktop and 390px, fixed Account/Guide hierarchy and direct connection/retry actions. See `docs/REAL-RECORDING-PAGE-REVIEW-QA.md`. Test branch only.
+
+## Nov 29, 2026: detailed personal tasks (Claude)
+
+Rishaan approved two more nullable `Task` columns, added on demand by `src/lib/task-columns.ts` like the Oct 7 ones:
+- `links` (JSON `[{ id, url, title }]`). `src/lib/task-links.ts` keeps only http(s) URLs, names well known sites ("Google Doc", "YouTube"), and reads "Rubric docs.google.com/..." as a name plus a link (tested).
+- `status`: `"doing"` = In progress, null = not started. Finishing a task clears it.
+
+- **Quick add** (`quick-add-dialog.tsx`): still one line for a quick task. A bar of icons opens the optional parts under the title: Notes, Steps, Links, Class, Reminder, Repeat. Reminders are kept as "1 day before" etc and resolved at submit, so they follow the date. On a class page the class is picked for you (clear the chip to undo). The toast has Open.
+- **Task window**: Status segment at the top of Details, an "In progress" chip in the header, and a Links card (`LinksEditor` in `src/components/task/task-links.tsx`, shared with quick add). Duplicate and repeat copy links.
+- **Elsewhere**: task rows show In progress and a link count; a class page lists your open tasks for it in "Your tasks" (only when there are some); What's next names a task's class ("Your task · CS 101"). Reminder choices moved to `src/lib/task-reminders.ts`.
+- Not added on purpose: tags (Lists already do this) and file uploads (there's no file storage).

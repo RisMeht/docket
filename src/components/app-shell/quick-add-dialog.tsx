@@ -6,11 +6,19 @@ import { toast } from "sonner";
 import { signal } from "@/lib/ui-bus";
 import { AnimatePresence, motion } from "framer-motion";
 import { DateTime } from "luxon";
-import { CalendarClock, Flag, X, Loader2, AlignLeft, CornerDownLeft, Sun, Sunrise, CalendarRange, CalendarDays, Circle } from "@/components/icons";
+import { usePathname } from "next/navigation";
+import { CalendarClock, Flag, X, Loader2, AlignLeft, CornerDownLeft, Sun, Sunrise, CalendarRange, CalendarDays, Circle, ListChecks, Link2, BookOpen, Bell, Repeat, Check, Plus } from "@/components/icons";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { LinksEditor } from "@/components/task/task-links";
+import { openTask } from "@/lib/open-item";
+import { friendlyCourseName } from "@/lib/course-name";
+import { reminderOptions, type ReminderKey } from "@/lib/task-reminders";
+import { REPEAT_LABEL, type Repeat as RepeatRule } from "@/lib/task-repeat";
+import type { TaskLink } from "@/lib/task-links";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { PRIORITY_META } from "@/components/status-badge";
-import { useTasks } from "@/lib/hooks";
+import { useCourses, useTasks } from "@/lib/hooks";
 import { parseTask, describeDue, type Priority } from "@/lib/parse-task";
 import { cn } from "@/lib/utils";
 
@@ -35,17 +43,34 @@ function presetDates(now: DateTime) {
   ];
 }
 
+type Section = "notes" | "steps" | "links";
+type DraftStep = { id: string; title: string };
+const newId = () => Math.random().toString(36).slice(2, 10);
+
 /**
  * Quick add, rebuilt: type it the way you'd say it — "essay due friday
  * 5pm high priority" — and the date and priority lift out of the title
  * into chips as you type (instantly, no AI). Or tap a date and a
  * priority. Return adds it.
+ *
+ * Everything else is one tap away in the bar at the bottom, and only
+ * opens when you ask for it: notes, steps, links, a class (picked for
+ * you on a class page), a reminder and repeat. So a quick task stays one
+ * line, and a big one can be fully planned before it's added.
  */
 export function QuickAddDialog({ open, onOpenChange }: Props) {
   const { mutate } = useTasks();
   const [text, setText] = useState("");
   const [notes, setNotes] = useState("");
-  const [showNotes, setShowNotes] = useState(false);
+  const [open_, setOpen_] = useState<Record<Section, boolean>>({ notes: false, steps: false, links: false });
+  const [steps, setSteps] = useState<DraftStep[]>([]);
+  const [stepDraft, setStepDraft] = useState("");
+  const [links, setLinks] = useState<TaskLink[]>([]);
+  const [courseOverride, setCourseOverride] = useState<Override<string>>(undefined);
+  const [reminderKey, setReminderKey] = useState<ReminderKey | null>(null);
+  const [repeat, setRepeat] = useState<RepeatRule | null>(null);
+  const { courses } = useCourses();
+  const pathname = usePathname();
   const [dueOverride, setDueOverride] = useState<Override<DateTime>>(undefined);
   const [priorityOverride, setPriorityOverride] = useState<Override<Priority>>(undefined);
   const [submitting, setSubmitting] = useState(false);
@@ -68,10 +93,27 @@ export function QuickAddDialog({ open, onOpenChange }: Props) {
   const presets = presetDates(now);
   const activePreset = due ? presets.find((p) => p.at.toMillis() === due.toMillis())?.key : null;
 
+  // On a class page, a new task belongs to that class unless you say not.
+  const activeCourses = courses.filter((c) => c.isActive && !c.archived);
+  const pageCourse = /^\/courses\/([^/?#]+)/.exec(pathname ?? "")?.[1];
+  const courseId = courseOverride === undefined ? (activeCourses.some((c) => c.id === pageCourse) ? pageCourse! : null) : courseOverride;
+  const course = courseId ? courses.find((c) => c.id === courseId) : undefined;
+  // A reminder is kept as "1 day before" etc, so it follows the date you pick.
+  const reminders = reminderOptions(due, DateTime.now());
+  const reminder = reminderKey ? reminders.find((r) => r.key === reminderKey) : undefined;
+  const realSteps = steps.filter((x) => x.title.trim());
+  const toggleSection = (k: Section) => setOpen_((cur) => ({ ...cur, [k]: !cur[k] }));
+
   function reset() {
     setText("");
     setNotes("");
-    setShowNotes(false);
+    setOpen_({ notes: false, steps: false, links: false });
+    setSteps([]);
+    setStepDraft("");
+    setLinks([]);
+    setCourseOverride(undefined);
+    setReminderKey(null);
+    setRepeat(null);
     setDueOverride(undefined);
     setPriorityOverride(undefined);
   }
@@ -96,13 +138,19 @@ export function QuickAddDialog({ open, onOpenChange }: Props) {
           description: notes.trim() || null,
           dueAt: due ? due.toUTC().toISO() : null,
           priority: priority ?? null,
+          courseId: courseId ?? null,
+          subtasks: [...realSteps, ...(stepDraft.trim() ? [{ id: newId(), title: stepDraft }] : [])].map((x) => ({ id: x.id, title: x.title.trim(), done: false })),
+          links,
+          reminderAt: reminder ? reminder.at.set({ second: 0, millisecond: 0 }).toUTC().toISO() : null,
+          repeat,
         }),
       });
       if (!res.ok) throw new Error();
       const made = await res.json().catch(() => null);
       if (made?.task?.id) signal({ name: "task-created", id: made.task.id });
       void mutate();
-      toast.success(due ? `Added, ${describeDue(due).toLowerCase()}` : "Task added");
+      const id = made?.task?.id as string | undefined;
+      toast.success(due ? `Added, ${describeDue(due).toLowerCase()}` : "Task added", id ? { action: { label: "Open", onClick: () => openTask(id) } } : undefined);
       onOpenChange(false);
       resetAfterClose();
     } catch {
@@ -163,7 +211,22 @@ export function QuickAddDialog({ open, onOpenChange }: Props) {
                     {priority[0].toUpperCase() + priority.slice(1)} priority
                   </Chip>
                 )}
-                {!due && !priority && !text && (
+                {course && (
+                  <Chip key="course" onClear={() => setCourseOverride(null)} icon={<span className="size-2 rounded-full" style={{ background: course.color }} />} tone={course.color}>
+                    {friendlyCourseName(course.courseCode, course.name)}
+                  </Chip>
+                )}
+                {reminder && (
+                  <Chip key="reminder" onClear={() => setReminderKey(null)} icon={<Bell className="size-3.5" />} tone="var(--foreground-muted)">
+                    {reminder.label}
+                  </Chip>
+                )}
+                {repeat && (
+                  <Chip key="repeat" onClear={() => setRepeat(null)} icon={<Repeat className="size-3.5" />} tone="var(--foreground-muted)">
+                    {REPEAT_LABEL[repeat]}
+                  </Chip>
+                )}
+                {!due && !priority && !course && !reminder && !repeat && !text && (
                   <motion.span key="hint" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="text-[13px] text-foreground-subtle">
                     Try &ldquo;essay due friday 5pm high priority&rdquo;
                   </motion.span>
@@ -171,26 +234,70 @@ export function QuickAddDialog({ open, onOpenChange }: Props) {
               </AnimatePresence>
             </div>
 
-            <AnimatePresence initial={false}>
-              {showNotes && (
-                <motion.div
-                  initial={{ height: 0, opacity: 0 }}
-                  animate={{ height: "auto", opacity: 1 }}
-                  exit={{ height: 0, opacity: 0 }}
-                  transition={{ duration: MOTION.content / 1000, ease: EASE }}
-                  className="ml-[34px] overflow-hidden"
-                >
-                  <textarea
-                    autoFocus
-                    value={notes}
-                    onChange={(e) => setNotes(e.target.value)}
-                    placeholder="Notes"
-                    rows={2}
-                    className="field-sizing-content mt-2 max-h-40 min-h-12 w-full resize-none bg-transparent text-[14px] leading-relaxed text-foreground outline-none placeholder:text-foreground-subtle"
-                  />
-                </motion.div>
-              )}
-            </AnimatePresence>
+            <DetailSection open={open_.notes}>
+              <textarea
+                autoFocus
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) void submit();
+                }}
+                placeholder="Notes, instructions, what to bring"
+                rows={2}
+                aria-label="Notes"
+                className="field-sizing-content mt-2 max-h-40 min-h-12 w-full resize-none bg-transparent text-[14px] leading-relaxed text-foreground outline-none placeholder:text-foreground-subtle"
+              />
+            </DetailSection>
+
+            <DetailSection open={open_.steps} label="Steps">
+              <ul className="flex flex-col">
+                {steps.map((x) => (
+                  <li key={x.id} className="group flex items-center gap-2.5 rounded-[10px] px-1.5">
+                    <span className="size-[18px] shrink-0 rounded-full border-2 border-border-strong" aria-hidden />
+                    <input
+                      value={x.title}
+                      onChange={(e) => setSteps((cur) => cur.map((y) => (y.id === x.id ? { ...y, title: e.target.value } : y)))}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") e.preventDefault();
+                        if (e.key === "Backspace" && !e.currentTarget.value) {
+                          e.preventDefault();
+                          setSteps((cur) => cur.filter((y) => y.id !== x.id));
+                        }
+                      }}
+                      aria-label="Step"
+                      className="h-9 min-w-0 flex-1 bg-transparent text-[14px] text-foreground outline-none"
+                    />
+                    <button type="button" onClick={() => setSteps((cur) => cur.filter((y) => y.id !== x.id))} aria-label="Remove step" className="flex size-7 shrink-0 items-center justify-center rounded-full text-foreground-subtle opacity-0 transition-opacity hover:text-danger focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-60">
+                      <X className="size-3.5" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <div className="flex items-center gap-2.5 px-1.5">
+                <Plus className="size-4 shrink-0 text-foreground-subtle" />
+                <input
+                  autoFocus
+                  value={stepDraft}
+                  onChange={(e) => setStepDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key !== "Enter") return;
+                    e.preventDefault();
+                    if (e.metaKey || e.ctrlKey) return void submit();
+                    const t = stepDraft.trim();
+                    if (!t || steps.length >= 50) return;
+                    setSteps((cur) => [...cur, { id: newId(), title: t }]);
+                    setStepDraft("");
+                  }}
+                  placeholder={steps.length ? "Add another step" : "Break it into steps, Return after each"}
+                  aria-label="Add a step"
+                  className="h-9 min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-foreground-subtle"
+                />
+              </div>
+            </DetailSection>
+
+            <DetailSection open={open_.links} label="Links">
+              <LinksEditor links={links} onChange={setLinks} autoFocus compact />
+            </DetailSection>
           </div>
 
           {/* When + how important, one tap each. */}
@@ -247,22 +354,89 @@ export function QuickAddDialog({ open, onOpenChange }: Props) {
           </div>
 
           <footer className="flex items-center gap-2 border-t border-border px-5 py-3 sm:px-6">
-            <button
-              type="button"
-              onClick={() => setShowNotes((v) => !v)}
-              className={cn("flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium transition-colors hover:bg-overlay-hover", showNotes ? "text-accent" : "text-foreground-muted")}
-            >
-              <AlignLeft className="size-4" /> Notes
-            </button>
+            <div className="-ml-2 flex items-center gap-0.5" role="toolbar" aria-label="Add details">
+              <ToolButton label="Notes" on={open_.notes} set={!!notes.trim()} onClick={() => toggleSection("notes")}>
+                <AlignLeft className="size-[18px]" />
+              </ToolButton>
+              <ToolButton label="Steps" on={open_.steps} set={realSteps.length > 0} count={realSteps.length} onClick={() => toggleSection("steps")}>
+                <ListChecks className="size-[18px]" />
+              </ToolButton>
+              <ToolButton label="Links" on={open_.links} set={links.length > 0} count={links.length} onClick={() => toggleSection("links")}>
+                <Link2 className="size-[18px]" />
+              </ToolButton>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <ToolButton label="Class" set={!!course}>
+                    <BookOpen className="size-[18px]" />
+                  </ToolButton>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="max-h-[320px] overflow-y-auto">
+                  <DropdownMenuItem onSelect={() => setCourseOverride(null)}>
+                    No class
+                    {!course && <Check className="ml-auto size-3.5" />}
+                  </DropdownMenuItem>
+                  {activeCourses.length > 0 && <DropdownMenuSeparator />}
+                  {activeCourses.map((c) => (
+                    <DropdownMenuItem key={c.id} onSelect={() => setCourseOverride(c.id)}>
+                      <span className="size-2 shrink-0 rounded-full" style={{ background: c.color }} />
+                      <span className="truncate">{friendlyCourseName(c.courseCode, c.name)}</span>
+                      {c.id === courseId && <Check className="ml-auto size-3.5" />}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <ToolButton label="Reminder" set={!!reminder}>
+                    <Bell className="size-[18px]" />
+                  </ToolButton>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="min-w-[180px]">
+                  {reminders.map((r) => (
+                    <DropdownMenuItem key={r.key} onSelect={() => setReminderKey(r.key)}>
+                      {r.label}
+                      {r.key === reminder?.key && <Check className="ml-auto size-3.5" />}
+                    </DropdownMenuItem>
+                  ))}
+                  {reminder && (
+                    <>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem onSelect={() => setReminderKey(null)}>No reminder</DropdownMenuItem>
+                    </>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <ToolButton label="Repeat" set={!!repeat}>
+                    <Repeat className="size-[18px]" />
+                  </ToolButton>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="min-w-[180px]">
+                  {(Object.keys(REPEAT_LABEL) as RepeatRule[]).map((r) => (
+                    <DropdownMenuItem key={r} onSelect={() => setRepeat(r)}>
+                      {REPEAT_LABEL[r]}
+                      {r === repeat && <Check className="ml-auto size-3.5" />}
+                    </DropdownMenuItem>
+                  ))}
+                  {repeat && (
+                    <>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem onSelect={() => setRepeat(null)}>Doesn&apos;t repeat</DropdownMenuItem>
+                    </>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
             <span className="flex-1" />
-            <span className="hidden items-center gap-1 text-[12px] text-foreground-subtle sm:flex">
+            <span className="hidden items-center gap-1 text-[12px] text-foreground-subtle md:flex">
               <CornerDownLeft className="size-3.5" /> to add
             </span>
             <button
               type="submit"
               disabled={!title || submitting}
               className={cn(
-                "flex h-10 items-center gap-2 rounded-full px-5 text-[14px] font-semibold transition-[filter,transform,scale,opacity] duration-200 active:scale-[0.97]",
+                "flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-4 text-[14px] font-semibold transition-[filter,transform,scale,opacity] duration-200 active:scale-[0.97] sm:px-5",
                 title ? "glass-tint text-accent-foreground hover:brightness-105" : "glass-control text-foreground-subtle"
               )}
             >
@@ -293,5 +467,47 @@ function Chip({ children, icon, tone, onClear }: { children: React.ReactNode; ic
         <X className="size-3" />
       </button>
     </motion.span>
+  );
+}
+
+/** One of the optional parts of a task (notes, steps, links), opened from
+ * the bar at the bottom. It folds open under the title. */
+function DetailSection({ open, label, children }: { open: boolean; label?: string; children: React.ReactNode }) {
+  return (
+    <AnimatePresence initial={false}>
+      {open && (
+        <motion.div
+          initial={{ height: 0, opacity: 0 }}
+          animate={{ height: "auto", opacity: 1 }}
+          exit={{ height: 0, opacity: 0 }}
+          transition={{ duration: MOTION.content / 1000, ease: EASE }}
+          className="ml-[34px] overflow-hidden"
+        >
+          {label && <p className="mb-0.5 mt-3 text-[12px] font-semibold text-foreground-subtle">{label}</p>}
+          {children}
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+
+/** A button in the details bar: accent when its part is open or filled in,
+ * with a count for steps and links. Forwards props so it can be a menu trigger. */
+function ToolButton({ label, on = false, set = false, count, children, ...rest }: { label: string; on?: boolean; set?: boolean; count?: number; children: React.ReactNode } & React.ComponentPropsWithoutRef<"button">) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      aria-pressed={rest.onClick && !("aria-haspopup" in rest) ? on : undefined}
+      title={label}
+      {...rest}
+      className={cn(
+        "relative flex h-9 min-w-9 items-center justify-center gap-1 rounded-full px-2 text-[12px] font-semibold tabular-nums transition-[background-color,color,transform,scale] duration-200 active:scale-95 data-[state=open]:bg-overlay-hover",
+        on ? "bg-accent-soft text-accent" : set ? "text-accent hover:bg-overlay-hover" : "text-foreground-muted hover:bg-overlay-hover hover:text-foreground"
+      )}
+    >
+      {children}
+      {count ? <span>{count}</span> : null}
+    </button>
   );
 }

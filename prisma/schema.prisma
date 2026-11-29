@@ -397,6 +397,9 @@ model Task {
   repeat           String? // daily | weekdays | weekly | biweekly | monthly
   estimateMinutes  Int?
   focusMinutes     Int?
+  // Added Nov 29 2026 the same way (nullable, created on demand).
+  links            String? // JSON [{ id, url, title }], http(s) only
+  status           String? // "doing" = In progress; null = not started
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 

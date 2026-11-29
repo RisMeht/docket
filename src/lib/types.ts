@@ -75,6 +75,9 @@ export interface TaskDTO {
   repeat: "daily" | "weekdays" | "weekly" | "biweekly" | "monthly" | null;
   estimateMinutes: number | null;
   focusMinutes: number | null;
+  links: { id: string; url: string; title: string | null }[];
+  /** "doing" = In progress. Cleared when the task is done. */
+  status: "doing" | null;
 }
 
 export interface ListDTO {

@@ -16,6 +16,9 @@ const COLUMNS: [name: string, pg: string, sqlite: string][] = [
   ["repeat", "TEXT", "TEXT"],
   ["estimateMinutes", "INTEGER", "INTEGER"],
   ["focusMinutes", "INTEGER", "INTEGER"],
+  // Nov 29 2026 (detailed personal tasks): links JSON and an "In progress" status.
+  ["links", "TEXT", "TEXT"],
+  ["status", "TEXT", "TEXT"],
 ];
 
 let ready: Promise<void> | null = null;

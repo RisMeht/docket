@@ -5,6 +5,7 @@ import { taskUpdateSchema } from "@/lib/validations";
 import { serializeTask } from "@/lib/task-dto";
 import { spawnNextRepeat } from "@/lib/task-server";
 import { shiftedReminder } from "@/lib/task-repeat";
+import { serializeLinks } from "@/lib/task-links";
 
 async function loadOwned(id: string, userId: string) {
   const task = await prisma.task.findUnique({ where: { id } });
@@ -20,9 +21,10 @@ export async function PATCH(request: NextRequest, ctx: RouteContext<"/api/tasks/
     const existing = await loadOwned(id, user.id);
     if (!existing) return jsonError("Not found", 404);
 
-    const { addFocusMinutes, subtasks, courseId, reminderAt, ...rest } = body;
+    const { addFocusMinutes, subtasks, courseId, reminderAt, links, ...rest } = body;
     const data: Record<string, unknown> = { ...rest };
     if (body.dueAt !== undefined) data.dueAt = body.dueAt ? new Date(body.dueAt) : null;
+    if (links !== undefined) data.links = serializeLinks(links?.map((l) => ({ ...l, title: l.title ?? null })));
     if (subtasks !== undefined) data.subtasks = subtasks?.length ? JSON.stringify(subtasks) : null;
     if (courseId !== undefined) data.courseId = courseId && (await prisma.course.count({ where: { id: courseId, userId: user.id } })) ? courseId : null;
     if (reminderAt !== undefined) {
@@ -43,6 +45,7 @@ export async function PATCH(request: NextRequest, ctx: RouteContext<"/api/tasks/
       // surface what still needs attention, not to decorate finished work.
       data.priority = null;
       data.starred = false;
+      data.status = null;
     }
     if (body.completed === false) data.completedAt = null;
 
