@@ -310,6 +310,13 @@ export async function syncCanvasForUser(userId: string): Promise<SyncResult> {
     const self = connection.canvasUserId ? [`user_${connection.canvasUserId}`] : [];
     const events = await fetchCanvasCalendarEvents(connection.baseUrl, token, [...canvasCourses.map((cc) => `course_${cc.id}`), ...self]).catch(() => null);
     await upsertCanvasEvents(userId, events, courseIdMap);
+    // Everything a student looks at daily is in now. Record that before the
+    // slower roster/files/modules/pages pass, so a big schedule that runs
+    // out of time below still shows as synced instead of stuck on "running".
+    await prisma.canvasConnection.update({
+      where: { userId },
+      data: { lastSyncedAt: new Date(), lastSyncStatus: "success", lastSyncError: null },
+    });
 
     // Roster (people) per course.
     const peopleResults = await mapWithConcurrency(canvasCourses, COURSE_CONCURRENCY, async (cc) => {

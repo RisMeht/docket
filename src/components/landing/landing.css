@@ -15,10 +15,10 @@
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --spring: cubic-bezier(0.34, 1.4, 0.64, 1);
   /* Glass material, light */
-  --lg-fill: linear-gradient(180deg, rgb(255 255 255 / 0.42), rgb(255 255 255 / 0.14));
-  --lg-blur: blur(28px) saturate(1.9);
-  --lg-shadow: 0 1px 1px rgb(20 30 60 / 0.04), 0 8px 24px -12px rgb(20 30 60 / 0.16), 0 40px 80px -40px rgb(30 50 110 / 0.28);
-  --lg-inner: inset 0 1px 0 rgb(255 255 255 / 0.95), inset 0 -1px 0 rgb(255 255 255 / 0.3), inset 0 0 0 0.5px rgb(255 255 255 / 0.5);
+  --lp-fill: linear-gradient(180deg, rgb(255 255 255 / 0.42), rgb(255 255 255 / 0.14));
+  --lp-blur: blur(28px) saturate(1.9);
+  --lp-shadow: 0 1px 1px rgb(20 30 60 / 0.04), 0 8px 24px -12px rgb(20 30 60 / 0.16), 0 40px 80px -40px rgb(30 50 110 / 0.28);
+  --lp-inner: inset 0 1px 0 rgb(255 255 255 / 0.95), inset 0 -1px 0 rgb(255 255 255 / 0.3), inset 0 0 0 0.5px rgb(255 255 255 / 0.5);
   position: relative;
   isolation: isolate;
   background: #f5f6fa;
@@ -59,7 +59,7 @@
     radial-gradient(24% 18% at 20% 85%, rgb(185 160 255 / .45), transparent 70%); }
 
 /* Glass material ------------------------------------------------------------ */
-.lg { position: relative; isolation: isolate; background: var(--lg-fill); -webkit-backdrop-filter: var(--lg-blur); backdrop-filter: var(--lg-blur); box-shadow: var(--lg-inner), var(--lg-shadow); }
+.lg { position: relative; isolation: isolate; background: var(--lp-fill); -webkit-backdrop-filter: var(--lp-blur); backdrop-filter: var(--lp-blur); box-shadow: var(--lp-inner), var(--lp-shadow); }
 /* The rim: a bright edge on the lit sides that fades round the dark ones. */
 .lg::before { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; padding: 1px; pointer-events: none;
   background: linear-gradient(155deg, rgb(255 255 255 / .95), rgb(255 255 255 / .2) 35%, rgb(255 255 255 / .05) 60%, rgb(255 255 255 / .55));
@@ -69,15 +69,15 @@
   background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 0%), rgb(255 255 255 / .5), transparent 60%);
   opacity: 0; transition: opacity 500ms ease; }
 @media (hover: hover) and (pointer: fine) { .lg:hover::after { opacity: 1; } }
-.lg-dark { --lg-fill: linear-gradient(180deg, rgb(255 255 255 / .09), rgb(255 255 255 / .035)); --lg-blur: blur(30px) saturate(1.6);
-  --lg-inner: inset 0 1px 0 rgb(255 255 255 / .16), inset 0 0 0 .5px rgb(255 255 255 / .12); --lg-shadow: 0 30px 80px -30px rgb(0 0 0 / .7); color: #fff; }
+.lg-dark { --lp-fill: linear-gradient(180deg, rgb(255 255 255 / .09), rgb(255 255 255 / .035)); --lp-blur: blur(30px) saturate(1.6);
+  --lp-inner: inset 0 1px 0 rgb(255 255 255 / .16), inset 0 0 0 .5px rgb(255 255 255 / .12); --lp-shadow: 0 30px 80px -30px rgb(0 0 0 / .7); color: #fff; }
 .lg-dark::before { background: linear-gradient(155deg, rgb(255 255 255 / .4), rgb(255 255 255 / .06) 35%, rgb(255 255 255 / 0) 60%, rgb(255 255 255 / .18)); }
 .lg-dark::after { background: radial-gradient(480px circle at var(--mx, 30%) var(--my, -10%), rgb(120 170 255 / .16), transparent 60%); }
 /* Phones and slow machines: same look, cheaper material. */
-@media (max-width: 640px) { .landing-v3 { --lg-blur: blur(18px) saturate(1.7); } }
-html[data-perf="lite"] .landing-v3 .lg { -webkit-backdrop-filter: none; backdrop-filter: none; --lg-fill: linear-gradient(180deg, rgb(255 255 255 / .9), rgb(255 255 255 / .78)); }
-html[data-perf="lite"] .landing-v3 .lg-dark { --lg-fill: #15171d; }
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .landing-v3 .lg { --lg-fill: rgb(255 255 255 / .88); } .landing-v3 .lg-dark { --lg-fill: #15171d; } }
+@media (max-width: 640px) { .landing-v3 { --lp-blur: blur(18px) saturate(1.7); } }
+html[data-perf="lite"] .landing-v3 .lg { -webkit-backdrop-filter: none; backdrop-filter: none; --lp-fill: linear-gradient(180deg, rgb(255 255 255 / .9), rgb(255 255 255 / .78)); }
+html[data-perf="lite"] .landing-v3 .lg-dark { --lp-fill: #15171d; }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .landing-v3 .lg { --lp-fill: rgb(255 255 255 / .88); } .landing-v3 .lg-dark { --lp-fill: #15171d; } }
 
 /* Type ---------------------------------------------------------------------- */
 .lp-eyebrow { display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; padding: 6px 14px 6px 8px; font-size: 13.5px; font-weight: 600; letter-spacing: -0.005em; color: var(--muted); }
@@ -103,7 +103,7 @@ html[data-perf="lite"] .landing-v3 .lg-dark { --lg-fill: #15171d; }
 .lp-btn-blue { background: linear-gradient(180deg, #2a80ea, var(--blue)); color: #fff; box-shadow: inset 0 1px 0 rgb(255 255 255 / .28), inset 0 -1px 0 rgb(0 0 0 / .08), 0 1px 2px rgb(20 80 160 / .3), 0 10px 26px -10px rgb(26 111 216 / .7); }
 .lp-btn-blue:hover { background: linear-gradient(180deg, #2378e2, var(--blue-hover)); box-shadow: inset 0 1px 0 rgb(255 255 255 / .28), 0 1px 2px rgb(20 80 160 / .3), 0 14px 32px -10px rgb(26 111 216 / .8); }
 .lp-btn-glass { color: var(--ink); }
-.lp-btn-glass:hover { --lg-fill: linear-gradient(180deg, rgb(255 255 255 / .8), rgb(255 255 255 / .55)); }
+.lp-btn-glass:hover { --lp-fill: linear-gradient(180deg, rgb(255 255 255 / .8), rgb(255 255 255 / .55)); }
 .lp-btn-white { background: #fff; color: var(--ink); box-shadow: 0 10px 30px -12px rgb(0 0 0 / .6); }
 .lp-btn-white:hover { background: #f0f2f6; }
 
@@ -302,7 +302,7 @@ html[data-perf="lite"] .landing-v3 .lg-dark { --lg-fill: #15171d; }
 .lp-keys-row p { margin-top: 6px; max-width: 26rem; font-size: 16px; line-height: 1.5; color: rgb(255 255 255 / .7); }
 .lp-keys { display: flex; gap: 14px; }
 .lp-keys kbd { display: grid; place-items: center; width: 92px; height: 92px; border-radius: 24px; font-family: inherit; font-size: 36px; font-weight: 600; line-height: 1; color: #fff; transition: translate 140ms ease, color 200ms ease, box-shadow 200ms ease; }
-.lp-keys kbd.is-down { translate: 0 5px; color: #a9cfff; --lg-shadow: 0 0 40px -6px rgb(60 140 255 / .6); }
+.lp-keys kbd.is-down { translate: 0 5px; color: #a9cfff; --lp-shadow: 0 0 40px -6px rgb(60 140 255 / .6); }
 @media (max-width: 700px) { .lp-keys-row { flex-direction: column; text-align: center; gap: 24px; } .lp-keys kbd { width: 72px; height: 72px; font-size: 28px; border-radius: 20px; } }
 
 /* The film (film-player.tsx): a poster in the night chapter, full screen when playing. */
@@ -337,7 +337,7 @@ html[data-perf="lite"] .landing-v3 .lg-dark { --lg-fill: #15171d; }
 .lp-covered { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: clamp(40px, 5vw, 80px); align-items: center; }
 .lp-covered-list { margin-top: 36px; display: flex; flex-direction: column; gap: 2px; }
 .lp-covered-list button { position: relative; display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 12px; border-radius: 16px; padding: 14px 16px; margin-left: -16px; text-align: left; font-size: 18px; font-weight: 650; letter-spacing: -0.02em; color: var(--faint); transition: color 200ms ease; }
-.lp-covered-list button::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--lg-fill); box-shadow: var(--lg-inner), 0 10px 30px -18px rgb(30 50 110 / .35); opacity: 0; scale: .97; transition: opacity 260ms ease, scale 400ms var(--spring); }
+.lp-covered-list button::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--lp-fill); box-shadow: var(--lp-inner), 0 10px 30px -18px rgb(30 50 110 / .35); opacity: 0; scale: .97; transition: opacity 260ms ease, scale 400ms var(--spring); }
 .lp-covered-list button svg { opacity: 0; translate: -6px 0; transition: opacity 220ms ease, translate 340ms var(--ease); }
 .lp-covered-list button[aria-pressed="true"] { color: var(--ink); }
 .lp-covered-list button[aria-pressed="true"]::before { opacity: 1; scale: 1; }
@@ -401,4 +401,4 @@ html[data-perf="lite"] .landing-v3 .lg-dark { --lg-fill: #15171d; }
   .lp-rise:not(.is-in) { opacity: 1 !important; translate: none !important; filter: none !important; scale: none !important; }
 }
 /* Marquee chips move constantly: same look without live blur, so they stay cheap. */
-.lp-class.lg { -webkit-backdrop-filter: none; backdrop-filter: none; --lg-fill: linear-gradient(180deg, rgb(255 255 255 / .85), rgb(255 255 255 / .6)); }
+.lp-class.lg { -webkit-backdrop-filter: none; backdrop-filter: none; --lp-fill: linear-gradient(180deg, rgb(255 255 255 / .85), rgb(255 255 255 / .6)); }
