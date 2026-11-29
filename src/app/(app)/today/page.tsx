@@ -620,7 +620,7 @@ export default function TodayPage() {
           {/* Your week lives in one glass card: the tabs, a row of days, then
               each day as a section, the way Things and Reminders do it. */}
           <div className="flex flex-wrap items-center justify-between gap-2 px-1 pt-1">
-          <TabsList className="today-tabs max-w-full [&_button]:whitespace-nowrap max-sm:[&_button]:px-2.5 max-sm:[&_button]:text-[13px]">
+          <TabsList data-tour="today-tabs" className="today-tabs max-w-full [&_button]:whitespace-nowrap max-sm:[&_button]:px-2.5 max-sm:[&_button]:text-[13px]">
             {HORIZONS.map((h) => (
               <TabsTrigger key={h.value} value={h.value}>
                 <span className="sm:hidden">{h.short}</span><span className="max-sm:hidden">{h.label}</span>

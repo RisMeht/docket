@@ -107,7 +107,7 @@ export function PlanMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button type="button" className="glass-control flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold text-foreground hover:bg-overlay-hover">
+        <button type="button" data-tour="plan-menu" className="glass-control flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold text-foreground hover:bg-overlay-hover">
           <Sparkles className="size-4" /> Plan
         </button>
       </DropdownMenuTrigger>
