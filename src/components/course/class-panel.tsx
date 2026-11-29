@@ -40,7 +40,7 @@ export function ClassPanel({
   return (
     <aside className={cn("flex min-h-0 flex-col gap-4", className)}>
       {next && (
-        <section className="glass relative overflow-hidden rounded-[var(--radius-xl)] px-5 py-4">
+        <section className="glass relative shrink-0 overflow-hidden rounded-[var(--radius-xl)] px-5 py-4">
           <p className={cn("flex items-center gap-1.5 text-[12px] font-semibold", next.now ? "text-success" : "text-foreground-muted")}>
             {next.now && <span className="size-1.5 animate-pulse rounded-full bg-success" />}
             <CalendarClock className={cn("size-3.5", next.now && "hidden")} />
@@ -58,13 +58,17 @@ export function ClassPanel({
       )}
 
       {posts.length > 0 && (
-        <section className="glass relative flex flex-col overflow-hidden rounded-[var(--radius-xl)] p-1.5">
-          <div className="flex items-center justify-between px-3.5 pb-1 pt-2.5">
+        // When the column has a fixed height (the class page fits the
+        // window), the posts give way and scroll; the class time and the
+        // links always stay in view.
+        <section className="glass relative flex min-h-0 flex-col overflow-hidden rounded-[var(--radius-xl)] p-1.5">
+          <div className="flex shrink-0 items-center justify-between px-3.5 pb-1 pt-2.5">
             <h2 className="text-[13px] font-semibold text-foreground-muted">From your teacher</h2>
             <button type="button" onClick={onAllUpdates} className="flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[12px] font-semibold text-accent transition-colors hover:bg-accent-soft">
               All <ChevronRight className="size-3" />
             </button>
           </div>
+          <div className="lg-scroll -mr-1.5 min-h-0 overflow-y-auto overscroll-contain pr-1.5">
           {posts.map((post) => (
             <button key={post.id} type="button" onClick={post.onOpen} className="hover-surface flex gap-3 rounded-[16px] px-3.5 py-2.5 text-left">
               <IconTile tile={color} tone="soft" className="mt-0.5">
@@ -80,11 +84,12 @@ export function ClassPanel({
               </span>
             </button>
           ))}
+          </div>
         </section>
       )}
 
       {(onSyllabus || onPeople || canvasHref) && (
-        <nav className="glass relative flex flex-col overflow-hidden rounded-[var(--radius-xl)] p-1.5">
+        <nav className="glass relative flex shrink-0 flex-col overflow-hidden rounded-[var(--radius-xl)] p-1.5">
           {onSyllabus && <LinkRow icon={<ScrollText weight="bold" />} label="Syllabus" onClick={onSyllabus} color={color} />}
           {onPeople && <LinkRow icon={<UsersRound weight="bold" />} label="People" meta={peopleCount > 0 ? String(peopleCount) : undefined} onClick={onPeople} color={color} />}
           {canvasHref && <LinkRow icon={<ExternalLink weight="bold" />} label="Open in Canvas" href={canvasHref} color={color} />}
