@@ -448,6 +448,16 @@ input.glass-field:focus, textarea.glass-field:focus, .glass-field:focus-within:h
   .dialog-surface:not([data-instant])[data-state="open"] { opacity: .4; scale: .94; }
 }
 
+/* Panels (DialogContent variant="panel") slide from their edge and leave
+   the same way: from the right on desktop, up from the bottom on phones
+   (keyframes in globals.css). They opt out of the window zoom above, which
+   used to win and made Customize grow like a window. */
+.dialog-surface[data-panel]:not([data-instant])[data-state="open"] { opacity: 1; scale: 1; animation: panel-in var(--m-sheet) var(--m-spring) both !important; }
+.dialog-surface[data-panel]:not([data-instant])[data-state="closed"] { opacity: 1; scale: 1; animation: panel-out var(--m-exit) var(--m-ease-out) both !important; }
+@starting-style {
+  .dialog-surface[data-panel]:not([data-instant])[data-state="open"] { opacity: 1; scale: 1; }
+}
+
 /* Menus and popovers grow out of what you clicked (Radix sets the origin). */
 [data-radix-popper-content-wrapper] > [data-state] { transform-origin: var(--radix-popper-transform-origin, top); }
 

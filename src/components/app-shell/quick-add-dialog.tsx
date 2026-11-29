@@ -202,7 +202,7 @@ export function QuickAddDialog({ open, onOpenChange }: Props) {
                   type="button"
                   onClick={() => setDueOverride(activePreset === p.key ? null : p.at)}
                   className={cn(
-                    "flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium transition-[background-color,color,transform] duration-200 active:scale-95",
+                    "flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium transition-[background-color,color,transform,scale] duration-200 active:scale-95",
                     activePreset === p.key ? "glass-tint text-accent-foreground" : "glass-control text-foreground-muted hover:text-foreground"
                   )}
                 >
@@ -262,7 +262,7 @@ export function QuickAddDialog({ open, onOpenChange }: Props) {
               type="submit"
               disabled={!title || submitting}
               className={cn(
-                "flex h-10 items-center gap-2 rounded-full px-5 text-[14px] font-semibold transition-[filter,transform,opacity] duration-200 active:scale-[0.97]",
+                "flex h-10 items-center gap-2 rounded-full px-5 text-[14px] font-semibold transition-[filter,transform,scale,opacity] duration-200 active:scale-[0.97]",
                 title ? "glass-tint text-accent-foreground hover:brightness-105" : "glass-control text-foreground-subtle"
               )}
             >

@@ -412,7 +412,7 @@ export function AgentLauncher() {
                                         animate={{ opacity: 1, y: 0 }}
                                         transition={{ duration: MOTION.content / 1000, ease: CALM_EASE }}
                                         onClick={() => openAssignment(id)}
-                                        className="glass-control group flex items-center gap-3 rounded-[16px] px-3 py-2.5 text-left transition-[filter,transform] duration-200 hover:brightness-[1.04] active:scale-[0.98]"
+                                        className="glass-control group flex items-center gap-3 rounded-[16px] px-3 py-2.5 text-left transition-[filter,transform,scale] duration-200 hover:brightness-[1.04] active:scale-[0.98]"
                                       >
                                         <span className="h-8 w-[3px] shrink-0 rounded-full" style={{ background: a.course.color }} />
                                         <span className="min-w-0 flex-1">
@@ -439,7 +439,7 @@ export function AgentLauncher() {
                                       initial={false}
                                       animate={{ opacity: 1, y: 0 }}
                                       transition={{ duration: MOTION.content / 1000, ease: CALM_EASE }}
-                                      className="glass-control group flex items-center gap-3 rounded-[16px] px-3 py-2.5 text-left transition-[filter,transform] duration-200 hover:brightness-[1.04] active:scale-[0.98]"
+                                      className="glass-control group flex items-center gap-3 rounded-[16px] px-3 py-2.5 text-left transition-[filter,transform,scale] duration-200 hover:brightness-[1.04] active:scale-[0.98]"
                                     >
                                       <span className="min-w-0 flex-1">
                                         <span className="block truncate text-[14px] font-semibold text-foreground">{l.title || "Link"}</span>

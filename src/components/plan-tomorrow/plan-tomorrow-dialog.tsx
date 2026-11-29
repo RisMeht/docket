@@ -369,7 +369,7 @@ function PlanTomorrowDialog({ open, onOpenChange, initialMode }: { open: boolean
             <button
               onClick={() => (step === "wrap-up" ? go("plan") : step === "plan" ? finish() : onOpenChange(false))}
               disabled={saving}
-              className="glass-tint flex h-10 items-center gap-1.5 rounded-full px-5 text-[14px] font-semibold text-accent-foreground transition-[filter,transform] hover:brightness-105 active:scale-[0.97]"
+              className="glass-tint flex h-10 items-center gap-1.5 rounded-full px-5 text-[14px] font-semibold text-accent-foreground transition-[filter,transform,scale] hover:brightness-105 active:scale-[0.97]"
             >
               {step === "plan" ? (order.length ? `Plan ${order.length} for ${tomorrow.toFormat("ccc")}` : "Skip") : step === "done" ? "Good night" : "Next"}
               {step === "done" ? <Moon className="size-4" /> : step === "plan" ? <Check className="size-4" /> : <ArrowRight className="size-4" />}

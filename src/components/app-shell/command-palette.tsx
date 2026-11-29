@@ -778,7 +778,7 @@ function Preview({ r, tz, onOpen }: { r: Result; tz: string; onOpen: () => void 
         </div>
       )}
       {body && <p className="mt-3 line-clamp-[8] text-[13px] leading-relaxed text-foreground-muted">{body}</p>}
-      <button onClick={onOpen} className="glass-tint mt-auto flex h-9 items-center justify-center gap-1.5 rounded-full text-[13px] font-semibold text-accent-foreground transition-[filter,transform] hover:brightness-105 active:scale-[0.98]">
+      <button onClick={onOpen} className="glass-tint mt-auto flex h-9 items-center justify-center gap-1.5 rounded-full text-[13px] font-semibold text-accent-foreground transition-[filter,transform,scale] hover:brightness-105 active:scale-[0.98]">
         Open <CornerDownLeft className="size-3.5" />
       </button>
     </div>

@@ -62,6 +62,7 @@ export function DialogContent({
       <DialogPrimitive.Overlay data-instant={instant ? "" : undefined} className={cn("fixed inset-0 z-50", panel ? "bg-transparent" : "dialog-overlay", !instant && "data-[state=open]:animate-fade-in data-[state=closed]:animate-fade-out")} />
       <DialogPrimitive.Content
         data-instant={instant ? "" : undefined}
+        data-panel={panel ? "" : undefined}
         // Radix focuses the first button on open, which drew a focus ring on
         // it (the star, the close button) every time. Focus the window
         // itself instead — keyboard users are still inside it, nothing is
@@ -73,7 +74,7 @@ export function DialogContent({
         }}
         className={cn(
           panel
-            ? "glass dialog-surface fixed z-50 overflow-hidden outline-none max-md:inset-x-2 max-md:bottom-2 max-md:h-[min(78dvh,680px)] max-md:rounded-[var(--r-2xl)] md:bottom-3 md:right-3 md:top-3 md:w-[440px] md:rounded-[var(--r-2xl)] data-[state=open]:animate-[panel-in_var(--m-sheet)_var(--m-spring)] data-[state=closed]:animate-[panel-out_var(--motion-exit)_var(--motion-ease)]"
+            ? "glass dialog-surface fixed z-50 overflow-hidden outline-none max-md:inset-x-2 max-md:bottom-2 max-md:h-[min(78dvh,680px)] max-md:rounded-[var(--r-2xl)] md:bottom-3 md:right-3 md:top-3 md:w-[440px] md:rounded-[var(--r-2xl)]"
             : "glass dialog-surface fixed left-1/2 top-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto overscroll-contain rounded-[var(--r-2xl)] p-6 outline-none",
           !instant && !panel && "data-[state=open]:animate-scale-in data-[state=closed]:animate-scale-out",
           className

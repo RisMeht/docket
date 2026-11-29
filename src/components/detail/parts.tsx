@@ -30,7 +30,7 @@ export function PropChip({ children, tone }: { children: ReactNode; tone?: strin
 
 export function IconButton({ label, onClick, href, className, children }: { label: string; onClick?: () => void; href?: string; className?: string; children: ReactNode }) {
   const cls = cn(
-    "flex size-9 items-center justify-center rounded-full text-foreground-muted transition-[color,background-color,transform] duration-200 hover:bg-overlay-hover hover:text-foreground active:scale-90",
+    "flex size-9 items-center justify-center rounded-full text-foreground-muted transition-[color,background-color,transform,scale] duration-200 hover:bg-overlay-hover hover:text-foreground active:scale-90",
     className
   );
   return href ? (
@@ -50,7 +50,7 @@ export function DialogClose() {
   return (
     <DialogPrimitive.Close
       aria-label="Close"
-      className="flex size-9 shrink-0 items-center justify-center rounded-full text-foreground-muted transition-[color,background-color,transform] duration-200 hover:bg-overlay-hover hover:text-foreground active:scale-90"
+      className="flex size-9 shrink-0 items-center justify-center rounded-full text-foreground-muted transition-[color,background-color,transform,scale] duration-200 hover:bg-overlay-hover hover:text-foreground active:scale-90"
     >
       <X className="size-[18px]" />
     </DialogPrimitive.Close>
@@ -89,7 +89,7 @@ export function CompleteButton({ done, completing, onClick, label = "Mark done",
       onClick={onClick}
       data-complete-btn
       className={cn(
-        "relative isolate flex h-10 items-center gap-2 overflow-hidden rounded-full px-4.5 text-[14px] font-semibold transition-[color,box-shadow,transform] duration-300 active:scale-[0.97]",
+        "relative isolate flex h-10 items-center gap-2 overflow-hidden rounded-full px-4.5 text-[14px] font-semibold transition-[color,box-shadow,transform,scale] duration-300 active:scale-[0.97]",
         done && !completing ? "glass-control text-success" : quiet && !completing ? "glass-control text-foreground" : "glass-tint text-accent-foreground",
         completing && "text-white shadow-[0_8px_24px_rgba(34,197,94,0.35)]"
       )}
