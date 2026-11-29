@@ -99,12 +99,14 @@
   box-shadow: inset 0 0 0 .5px var(--lg-hairline);
   transition: transform var(--m-spring-dur, 400ms) var(--m-spring, ease), box-shadow var(--m-quick, 200ms) var(--m-ease-out, ease), background-color var(--m-quick, 200ms) var(--m-ease-out, ease);
 }
+/* No lift on hover: it made the label hop when you pressed. Hover only
+   tints; press scales from the center. */
 @media (hover: hover) and (pointer: fine) {
-  .rw-piece:hover { background: var(--lg-fill-well); transform: translateY(-2px); }
+  .rw-piece:hover { background: var(--lg-fill-well); }
 }
-.rw-piece:active { transform: scale(.97); }
+.rw-piece:active { transform: scale(.97); transition-duration: 90ms; }
 .rw-piece-on { box-shadow: inset 0 0 0 2px var(--accent); }
-.rw-piece-try { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent); outline: 2px dashed color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 2px; }
+.rw-piece-try { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 60%, transparent), 0 0 0 4px color-mix(in srgb, var(--accent) 14%, transparent); }
 @media (prefers-reduced-motion: reduce) {
   .rw-piece, .rw-piece:hover, .rw-piece:active { transition: none; transform: none; }
 }
