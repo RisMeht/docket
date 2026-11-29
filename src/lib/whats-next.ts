@@ -81,6 +81,8 @@ function timeWord(due: DateTime) {
   return due.minute === 0 ? due.toFormat("h a") : due.toFormat("h:mm a");
 }
 
+/* The reason never repeats the due date: the card shows it right above. */
+
 /** Which bucket a candidate falls in, or null when it shouldn't be suggested. */
 function classify(c: NextCandidate, nowMs: number, now: DateTime): NextWhy | null {
   if (c.missing) {
@@ -108,23 +110,23 @@ function reasonFor(why: NextWhy, c: NextCandidate, now: DateTime, nowMs: number,
   const est = c.estimate ? ` It takes ${aboutMinutes(c.estimate)}.` : "";
   switch (why) {
     case "urgent":
-      return `Due at ${timeWord(due!)}, so this one comes first.${c.estimate && c.estimate * 60_000 > (c.due! - nowMs) ? " Start now to make it." : ""}`;
+      return c.estimate && c.estimate * 60_000 > c.due! - nowMs ? "It's due soon and takes longer than the time left. Start now." : "It's due soon, so this one comes first.";
     case "planned":
       return c.planned === 0
         ? `First on ${now.hour >= 15 ? "tonight's" : "today's"} plan${ctx.planned > 1 ? `, with ${ctx.planned - 1} more after it` : ""}.${est}`
         : `Next on ${now.hour >= 15 ? "tonight's" : "today's"} plan.${est}`;
     case "today":
-      return `Due today at ${timeWord(due!)}.${est || " Getting it done early leaves the rest of the day free."}`;
+      return `Finishing it early leaves the rest of today free.${est}`;
     case "late":
-      return `It was due ${dayWord(due!, now)}. Turning it in now is the quickest win you have.`;
+      return "Turning it in now is the quickest win you have.";
     case "tomorrow":
       return now.hour >= 15
-        ? `Due tomorrow at ${timeWord(due!)}. Finish it tonight and the morning stays easy.`
-        : `Due tomorrow at ${timeWord(due!)}. Doing it today keeps tomorrow light.${est}`;
+        ? "Finish it tonight and the morning stays easy."
+        : `Doing it today keeps tomorrow light.${est}`;
     case "flagged":
-      return `You ${c.priority === "high" ? "marked this high priority" : "starred this"}, and it's due ${dayWord(due!, now)}.`;
+      return `You ${c.priority === "high" ? "marked this high priority" : "starred this"}, so it goes first.`;
     case "big":
-      return `A big one (${aboutMinutes(c.estimate!)}) due ${dayWord(due!, now)}. Starting today splits it across a few days.`;
+      return `A big one (${aboutMinutes(c.estimate!)}). Starting today splits it across a few days.`;
     case "ahead":
       return `Nothing is due today. Getting ahead on this means a calmer ${due!.toFormat("cccc")}.`;
   }
