@@ -2411,13 +2411,13 @@ html[data-native="ios"] :is(input, textarea, [contenteditable], .canvas-content)
 /* Live details: only these small sprites run; everything else in the
    scene component is hidden and still, so it neither paints nor gets a
    GPU layer (the picture already shows it). */
-.scene-details :not(:is(.scene-firefly, .scene-ember, .scene-leaf, .scene-bubble, .scene-snowflake, .scene-drop, .scene-shooting, .scene-twinkle, .scene-star-dot, .scene-flock, .scene-flap, .scene-rain), :is(.scene-firefly, .scene-ember, .scene-leaf, .scene-bubble, .scene-snowflake, .scene-drop, .scene-shooting, .scene-twinkle, .scene-star-dot, .scene-flock, .scene-flap, .scene-rain) *) {
+.scene-details :not(:is(.scene-firefly, .scene-ember, .scene-leaf, .scene-bubble, .scene-snowflake, .scene-drop, .scene-shooting, .scene-twinkle, .scene-star-dot, .scene-flock, .scene-flap, .scene-rain, .xmas-live), :is(.scene-firefly, .scene-ember, .scene-leaf, .scene-bubble, .scene-snowflake, .scene-drop, .scene-shooting, .scene-twinkle, .scene-star-dot, .scene-flock, .scene-flap, .scene-rain, .xmas-live) *) {
   animation: none !important;
   will-change: auto !important;
   visibility: hidden;
 }
-.scene-details :is(.scene-firefly, .scene-ember, .scene-leaf, .scene-bubble, .scene-snowflake, .scene-drop, .scene-shooting, .scene-twinkle, .scene-star-dot, .scene-flock, .scene-flap, .scene-rain),
-.scene-details :is(.scene-firefly, .scene-ember, .scene-leaf, .scene-bubble, .scene-snowflake, .scene-drop, .scene-shooting, .scene-twinkle, .scene-star-dot, .scene-flock, .scene-flap, .scene-rain) * {
+.scene-details :is(.scene-firefly, .scene-ember, .scene-leaf, .scene-bubble, .scene-snowflake, .scene-drop, .scene-shooting, .scene-twinkle, .scene-star-dot, .scene-flock, .scene-flap, .scene-rain, .xmas-live),
+.scene-details :is(.scene-firefly, .scene-ember, .scene-leaf, .scene-bubble, .scene-snowflake, .scene-drop, .scene-shooting, .scene-twinkle, .scene-star-dot, .scene-flock, .scene-flap, .scene-rain, .xmas-live) * {
   visibility: visible;
 }
 /* Photographing scenes (src/app/scene-shot): everything still. */
@@ -2426,7 +2426,7 @@ html[data-native="ios"] :is(input, textarea, [contenteditable], .canvas-content)
   animation: none !important;
 }
 /* Photographing the picture: the live details are left out of it. */
-.scene-bake :is(.scene-firefly, .scene-ember, .scene-leaf, .scene-bubble, .scene-snowflake, .scene-drop, .scene-shooting, .scene-twinkle, .scene-star-dot, .scene-flock, .scene-flap, .scene-rain) {
+.scene-bake :is(.scene-firefly, .scene-ember, .scene-leaf, .scene-bubble, .scene-snowflake, .scene-drop, .scene-shooting, .scene-twinkle, .scene-star-dot, .scene-flock, .scene-flap, .scene-rain, .xmas-live) {
   display: none !important;
 }
 
@@ -5632,8 +5632,6 @@ html[data-calm] .snow-layer { display:none; }
 [data-fx="fx-snowfall"] .check-burst-ring { border-color: #e0f2fe; }
 [data-fx="fx-giftburst"] .check-spark { background: #ef4444; box-shadow: 0 0 6px #fde68a; border-radius: 1px; }
 [data-fx="fx-giftburst"] .check-burst-ring { border-color: #22c55e; }
-html[data-scene="village"] { --accent:#b4423a; --accent-hover:#952f28; --accent-soft:#b4423a17; --accent-ring:#b4423a55; }
-html[data-theme="dark"][data-scene="village"] { --accent:#f0b26b; --accent-hover:#f5c78f; --accent-soft:#f0b26b20; --accent-ring:#f0b26b55; }
 
 /* Canvas stopped syncing: the one alert that's meant to be loud. */
 .canvas-alert-urgent { background: linear-gradient(135deg, #dc2626, #b91c1c 60%, #991b1b); color: #fff; box-shadow: 0 14px 34px -14px rgba(220, 38, 38, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.25); }
@@ -5649,7 +5647,7 @@ html[data-theme="dark"][data-scene="village"] { --accent:#f0b26b; --accent-hover
 @keyframes xmas-twinkle { 0%, 100% { opacity: 1; filter: brightness(1.15); } 50% { opacity: .45; filter: brightness(.8); } }
 @media (prefers-reduced-motion: reduce) { .xmas-bulbs i { animation: none; } }
 html[data-calm] .xmas-bulbs i { animation: none; }
-/* A festive accent while the Christmas Eve village is showing, unless the
+/* A festive accent while the Christmas Eve background is showing, unless the
    student picked their own. Over a wallpaper, the wallpaper keeps its own. */
 html[data-xmas][data-xmas-scene]:not([data-accent]) { --accent:#c0392b; --accent-hover:#a5281c; --accent-soft:#c0392b17; --accent-ring:#c0392b55; }
 html[data-xmas][data-xmas-scene][data-theme="dark"]:not([data-accent]) { --accent:#f87171; --accent-hover:#fca5a5; --accent-soft:#f8717120; --accent-ring:#f8717155; }
@@ -5658,15 +5656,6 @@ html[data-xmas][data-xmas-scene][data-theme="dark"]:not([data-accent]) { --accen
 /* Santa hat on the Docket mark. */
 .xmas-hat { display: none; }
 html[data-xmas] .xmas-hat { display: block; }
-/* Winter village, alive. */
-.vl-bulb { opacity: .55; filter: blur(5px); animation: vl-twinkle 2.2s ease-in-out infinite; mix-blend-mode: screen; }
-html[data-theme="light"] .vl-bulb { opacity: .35; }
-@keyframes vl-twinkle { 0%, 100% { opacity: .15; } 50% { opacity: .75; } }
-.vl-star { filter: blur(18px); opacity: .5; animation: vl-star 3.2s ease-in-out infinite; mix-blend-mode: screen; }
-@keyframes vl-star { 0%, 100% { opacity: .35; } 50% { opacity: .75; } }
-.vl-puff { fill: rgba(241, 245, 249, .55); animation: vl-puff 5s ease-out infinite; transform-box: fill-box; transform-origin: center; }
-@keyframes vl-puff { 0% { opacity: 0; transform: translate(0, 0) scale(.6); } 20% { opacity: .7; } 100% { opacity: 0; transform: translate(40px, -140px) scale(2.2); } }
-@media (prefers-reduced-motion: reduce) { .vl-bulb, .vl-star, .vl-puff { animation: none; } .vl-puff { opacity: 0; } }
 
 /* ---------------------------------------------------------------------------
    Rewards (Nov 24): Duolingo's layout in Docket's own design. Cards are
@@ -5739,38 +5728,6 @@ html[data-perf="lite"] .glass.canvas-alert { background: color-mix(in srgb, var(
 }
 html[data-perf="lite"] .rw-root :is(.glass-note, .glass-text) { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--surface); }
 
-/* Winter village, alive (VillageSnow). Night-only parts key off the
-   scene's own light/dark. Everything is transform/opacity. */
-.vl-night { display: none; }
-[data-scene-theme="dark"] .vl-night { display: inline; }
-.vl-aurora { filter: blur(22px); opacity: .55; transform-box: fill-box; transform-origin: center; animation: vl-aurora 14s ease-in-out infinite alternate; will-change: transform, opacity; mix-blend-mode: screen; }
-.vl-aurora-2 { animation-duration: 19s; animation-delay: -6s; opacity: .4; }
-@keyframes vl-aurora { 0% { transform: translateX(-40px) scaleY(.85); opacity: .35; } 50% { opacity: .65; } 100% { transform: translateX(60px) scaleY(1.15); opacity: .45; } }
-.vl-shoot { opacity: 0; animation: vl-shoot 13s linear infinite; }
-.vl-shoot-2 { animation-duration: 21s; animation-delay: -9s; }
-@keyframes vl-shoot { 0%, 88% { opacity: 0; transform: translate(1500px, 80px); } 89% { opacity: 1; } 96% { opacity: 1; transform: translate(900px, 320px); } 97%, 100% { opacity: 0; transform: translate(860px, 336px); } }
-.vl-shoot-2 { animation-name: vl-shoot-b; }
-@keyframes vl-shoot-b { 0%, 90% { opacity: 0; transform: translate(700px, 40px); } 91% { opacity: .9; } 97% { opacity: .9; transform: translate(260px, 210px); } 98%, 100% { opacity: 0; } }
-.vl-sleigh { color: #0b1026; fill: #0b1026; opacity: 0; animation: vl-sleigh 46s linear infinite; animation-delay: -30s; }
-[data-scene-theme="light"] .vl-sleigh { color: #5b6b8c; fill: #5b6b8c; }
-@keyframes vl-sleigh { 0%, 70% { opacity: 0; transform: translate(-300px, 420px) rotate(-6deg); } 71% { opacity: .9; } 99% { opacity: .9; transform: translate(2800px, 160px) rotate(-4deg); } 100% { opacity: 0; transform: translate(2800px, 160px); } }
-.vl-window { fill: #ffd36b; opacity: 0; mix-blend-mode: screen; filter: blur(6px); animation: vl-window 6s ease-in-out infinite; }
-[data-scene-theme="dark"] .vl-window { animation-name: vl-window-night; }
-@keyframes vl-window { 0%, 100% { opacity: 0; } 50% { opacity: .18; } }
-@keyframes vl-window-night { 0%, 100% { opacity: .2; } 40% { opacity: .42; } 46% { opacity: .3; } 52% { opacity: .45; } }
-.vl-lamp { fill: #ffd98a; opacity: .0; filter: blur(14px); mix-blend-mode: screen; }
-[data-scene-theme="dark"] .vl-lamp { animation: vl-lamp 4s ease-in-out infinite; }
-@keyframes vl-lamp { 0%, 100% { opacity: .35; } 50% { opacity: .55; } }
-.vl-sparkle { stroke: #fff; stroke-width: 2.2; stroke-linecap: round; opacity: 0; transform-box: fill-box; transform-origin: center; animation: vl-sparkle 6s ease-in-out infinite; }
-@keyframes vl-sparkle { 0%, 80%, 100% { opacity: 0; transform: scale(.3) rotate(0); } 88% { opacity: .95; transform: scale(1) rotate(45deg); } }
-.vl-snow-far i { filter: blur(.6px); opacity: .55; }
-.vl-snow-near i { filter: blur(1.6px); opacity: .8; }
-@media (prefers-reduced-motion: reduce) {
-  .vl-aurora, .vl-shoot, .vl-sleigh, .vl-window, .vl-lamp, .vl-sparkle { animation: none; }
-  .vl-shoot, .vl-sleigh, .vl-sparkle { opacity: 0; }
-}
-html[data-calm] :is(.vl-aurora, .vl-shoot, .vl-sleigh, .vl-window, .vl-lamp, .vl-sparkle) { animation: none; }
-html[data-calm] :is(.vl-shoot, .vl-sleigh, .vl-sparkle) { opacity: 0; }
 
 /* Christmas mode, the rest of the look. */
 .xmas-icon-bulb { animation: xmas-twinkle 1.6s ease-in-out infinite; }

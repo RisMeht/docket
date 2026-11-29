@@ -99,7 +99,12 @@ export const THEME_INIT_SCRIPT = `
     // Christmas mode's background, remembered so it's there from the first
     // frame (see ChristmasMode). Only in December and early January.
     var d = new Date(), md = (d.getMonth() + 1) * 100 + d.getDate();
-    if (localStorage.getItem('docket-xmas-scene') === '1' && (md >= 1101 || md <= 104)) document.documentElement.setAttribute('data-xmas-scene', '');
+    if (localStorage.getItem('docket-xmas-scene') === '1' && (md >= 1101 || md <= 104)) {
+      document.documentElement.setAttribute('data-xmas-scene', '');
+      var xl = document.createElement('link'), dk = localStorage.getItem('${STORAGE_KEY}') === 'dark' || (localStorage.getItem('${APPEARANCE_KEY}') === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+      xl.rel = 'preload'; xl.as = 'image'; xl.href = '/themes/village-' + (dk ? 'dark' : 'light') + '.webp'; xl.setAttribute('fetchpriority', 'high');
+      document.head.appendChild(xl);
+    }
   } catch (e) {}
   try {
     var t = localStorage.getItem('${STORAGE_KEY}');
@@ -154,7 +159,7 @@ export const THEME_INIT_SCRIPT = `
       var pre = document.createElement('link');
       pre.rel = 'preload';
       pre.as = 'image';
-      pre.href = ${JSON.stringify(THEME_IDS)}.includes(s) ? '/themes/' + s + '-' + t + '.webp' : '/scenes/' + s + '-' + t + (${JSON.stringify(ATELIER_SCENES)}.includes(s) ? '.svg' : '-bg.webp');
+      pre.href = ${JSON.stringify([...THEME_IDS, "village"])}.includes(s) ? '/themes/' + s + '-' + t + '.webp' : '/scenes/' + s + '-' + t + (${JSON.stringify(ATELIER_SCENES)}.includes(s) ? '.svg' : '-bg.webp');
       pre.setAttribute('fetchpriority', 'high');
       document.head.appendChild(pre);
     }

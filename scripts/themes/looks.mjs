@@ -244,3 +244,57 @@ export const LOOKS = {
     },
   },
 };
+
+// ── Seasonal: Christmas Eve (shown by Christmas mode, id "village") ──
+// Warm string lights out of focus over fresh snow. The lights are seeded
+// so a repaint gives the same picture.
+function holidayBokeh(dark) {
+  // By night, a classic string: gold, red and a little green. By day the
+  // lights read as warm gold through snow, so the palette stays warm.
+  const warm = dark ? ["#ffb54a", "#ff6a5c", "#ffd98a", "#5fd08c", "#ffcf6a", "#ff7f66", "#ffe0a0"] : ["#f3b25c", "#f09a52", "#eb7a62", "#f6c97e", "#f3b25c", "#9fcf9a"];
+  let s = 11;
+  const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  const out = [];
+  const blend = dark ? "screen" : "multiply";
+  // Strands along the top and bottom, kept off the middle of the frame,
+  // at three depths: big and soft, mid, and small sharp sparks.
+  const strand = (n, y0, y1, depth) => {
+    for (let i = 0; i < n; i++) {
+      const x = r();
+      if (Math.abs(x - 0.5) < 0.2 && r() < 0.8) continue;
+      const y = y0 + r() * (y1 - y0);
+      const c = warm[Math.floor(r() * warm.length)];
+      if (depth === 0) out.push({ x, y, r: 0.03 + r() * 0.03, c, a: dark ? 0.22 + r() * 0.12 : 0.16 + r() * 0.1, blur: 26, blend });
+      if (depth === 1) out.push({ x, y, r: 0.012 + r() * 0.012, c, rim: dark ? "#fff3dc" : c, a: dark ? 0.55 + r() * 0.25 : 0.26 + r() * 0.16, blur: dark ? 4 : 7, blend });
+      if (depth === 2) out.push(dark ? { x, y, r: 0.003 + r() * 0.003, c: "#fff6e0", a: 0.75 + r() * 0.25, blur: 0.8, blend } : { x, y, r: 0.0035 + r() * 0.003, c: "#ffffff", a: 0.9, blur: 1.5, blend: "source-over" });
+    }
+  };
+  strand(14, 0.0, 0.3, 0); strand(24, 0.03, 0.24, 1); strand(30, 0.02, 0.26, 2);
+  strand(10, 0.72, 1.0, 0); strand(16, 0.76, 0.95, 1); strand(20, 0.78, 0.97, 2);
+  return out;
+}
+
+LOOKS.village = {
+  light: {
+    base: [["#e7eef8", 0], ["#f1f3f8", 0.55], ["#f7f4f1", 1]], angle: 180, blur: 240,
+    lights: [L(0.0, 0.0, 0.42, "#cddcf3", 0.9), L(1.0, 0.04, 0.38, "#f3d8dc", 0.75), L(0.5, 1.08, 0.5, "#fff2df", 0.8)],
+    folds: [
+      { pts: [[-0.05, 0.86], [0.25, 0.81], [0.55, 0.85], [0.82, 0.79], [1.05, 0.83]], fill: ["#f4f7fc", "#e4eaf4"], angle: 180, rim: "#ffffff", rimA: 0.9, rimW: 4, rimBlur: 4, shadow: 0.08, shadowColor: "#4a6a9a", shadowBlur: 70, blur: 6 },
+      { pts: [[-0.05, 0.95], [0.35, 0.9], [0.7, 0.94], [1.05, 0.9]], fill: ["#ffffff", "#eef2f8"], angle: 180, rim: "#ffffff", rimA: 0.9, rimBlur: 4, shadow: 0.08, shadowColor: "#4a6a9a", shadowBlur: 70, blur: 3 },
+    ],
+    glow: [L(0.12, 0.1, 0.16, "#ffd9a8", 0.45, { squash: 0.5 }), L(0.88, 0.12, 0.16, "#ffc8c0", 0.4, { squash: 0.5 }), L(0.15, 0.86, 0.14, "#ffe2b8", 0.35, { squash: 0.5 }), L(0.86, 0.86, 0.14, "#ffd0c8", 0.35, { squash: 0.5 })], glowBlur: 140,
+    bokeh: holidayBokeh(false),
+    grain: 3.2,
+  },
+  dark: {
+    base: [["#060b1c", 0], ["#0d1430", 0.6], ["#1a1530", 1]], angle: 180, blur: 240,
+    lights: [L(0.0, 0.0, 0.44, "#16245a", 0.85), L(1.0, 0.04, 0.38, "#3a1838", 0.65), L(0.5, 1.08, 0.5, "#3a2a24", 0.7)],
+    folds: [
+      { pts: [[-0.05, 0.86], [0.25, 0.81], [0.55, 0.85], [0.82, 0.79], [1.05, 0.83]], fill: ["#1b2747", "#121a33"], angle: 180, rim: "#b8c8f0", rimA: 0.5, rimW: 4, rimBlur: 5, shadow: 0.35, shadowBlur: 70, blur: 6 },
+      { pts: [[-0.05, 0.95], [0.35, 0.9], [0.7, 0.94], [1.05, 0.9]], fill: ["#22304f", "#161f3a"], angle: 180, rim: "#d6e0ff", rimA: 0.45, rimBlur: 4, shadow: 0.4, shadowBlur: 70, blur: 3 },
+    ],
+    glow: [L(0.12, 0.1, 0.16, "#7a4a20", 0.45, { squash: 0.5 }), L(0.88, 0.12, 0.16, "#6a2030", 0.45, { squash: 0.5 }), L(0.15, 0.86, 0.14, "#5a3a20", 0.4, { squash: 0.5 }), L(0.86, 0.86, 0.14, "#5a2440", 0.4, { squash: 0.5 })], glowBlur: 140,
+    bokeh: holidayBokeh(true),
+    vignette: "rgba(0,0,0,0.3)", grain: 3.8,
+  },
+};

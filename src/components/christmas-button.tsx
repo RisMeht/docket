@@ -61,7 +61,7 @@ export function ChristmasButton() {
           <div className="flex items-center justify-between gap-3">
             <span>
               <span className="block text-[16px] font-semibold text-foreground">Christmas mode</span>
-              <span className="block text-[13px] text-foreground-muted">{x.on ? "Merry everything! Until Jan 4." : "Lights, snow, jingles and a Christmas Eve village."}</span>
+              <span className="block text-[13px] text-foreground-muted">{x.on ? "Merry everything! Until Jan 4." : "Lights, snow, jingles and a Christmas Eve background."}</span>
             </span>
             <Switch checked={x.on} onCheckedChange={(v) => turn(v, document.activeElement)} aria-label="Christmas mode" />
           </div>

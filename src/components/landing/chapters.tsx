@@ -53,15 +53,22 @@ export function LandingAurora() {
 
 /* Nav: one floating capsule of glass ------------------------------------- */
 
+const SECTIONS = [["features", "Features"], ["connect", "How it works"], ["canvas", "Canvas"], ["faq", "FAQ"]] as const;
+
 export function LandingTopNav() {
   const [scrolled, setScrolled] = useState(false);
   // Over the night chapter the capsule turns to dark glass so it stays readable.
   const [night, setNight] = useState(false);
+  const [current, setCurrent] = useState<string | null>(null);
   useEffect(() => {
     const on = () => {
       setScrolled(window.scrollY > 24);
       const dark = document.querySelector(".lp-dark")?.getBoundingClientRect();
       setNight(!!dark && dark.top < 40 && dark.bottom > 40);
+      // The section crossing the middle of the screen is the one you're on.
+      const mid = window.innerHeight / 2;
+      const hit = SECTIONS.find(([id]) => { const r = document.getElementById(id)?.getBoundingClientRect(); return !!r && r.top < mid && r.bottom > mid; });
+      setCurrent(hit?.[0] ?? null);
     };
     on();
     window.addEventListener("scroll", on, { passive: true });
@@ -72,10 +79,7 @@ export function LandingTopNav() {
       <div className={cn("lp-nav-in lg", night && "lg-dark is-night")} onPointerMove={sheen}>
         <Link href="/" className="lp-wordmark" aria-label="Docket home"><DocketMark size={24} /> Docket</Link>
         <nav className="lp-nav-links" aria-label="Sections">
-          <a href="#features">Features</a>
-          <a href="#connect">How it works</a>
-          <a href="#canvas">Canvas</a>
-          <a href="#faq">FAQ</a>
+          {SECTIONS.map(([id, label]) => <a key={id} href={`#${id}`} aria-current={current === id ? "true" : undefined}>{label}</a>)}
         </nav>
         <div className="lp-nav-end">
           <Link href="/login" className="lp-nav-login">Log in</Link>
@@ -130,25 +134,26 @@ function Headline() {
 export function LandingHeroSection() {
   const { enabled } = useLandingMotion();
   const stage = useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll({ target: stage, offset: ["start end", "start 0.15"] });
-  const p = useSpring(scrollYProgress, { stiffness: 120, damping: 26, mass: 0.6 });
-  const tilt = useTransform(p, [0, 1], [14, 0]);
-  const scale = useTransform(p, [0, 1], [0.92, 1]);
-  const lift = useTransform(p, [0, 1], [40, 0]);
-  const transform = useMotionTemplate`perspective(2200px) translateY(${lift}px) rotateX(${tilt}deg) scale(${scale})`;
+  // Same move as the production page: the window starts on screen, tipped
+  // back, and stands up flat as you scroll into it.
+  const { scrollYProgress } = useScroll({ target: stage, offset: ["start end", "start 0.2"] });
+  const p = useSpring(scrollYProgress, { stiffness: 140, damping: 28, mass: 0.6 });
+  const tilt = useTransform(p, [0, 1], [10, 0]);
+  const scale = useTransform(p, [0, 1], [0.94, 1]);
+  const transform = useMotionTemplate`perspective(2000px) rotateX(${tilt}deg) scale(${scale})`;
   return (
     <section id="top" className="lp-hero">
       <LandingAurora />
       <div className="lp-wrap relative text-center">
-        <Rise><span className="lp-eyebrow lg"><i><Check className="size-3" weight="bold" /></i>Free for every student on Canvas</span></Rise>
-        <Rise delay={60} className="mt-7"><Headline /></Rise>
-        <Rise delay={140}><p className="lp-lede">Assignments, grades and teacher updates from Canvas, in one calm planner that knows what to do next. Connected in three clicks.</p></Rise>
-        <Rise delay={220} className="mt-9 flex flex-wrap items-center justify-center gap-3">
+        <Rise><Headline /></Rise>
+        <Rise delay={90}><p className="lp-lede">Assignments, grades and teacher updates from Canvas, in one calm planner that knows what to do next.</p></Rise>
+        <Rise delay={160} className="lp-hero-ctas">
           <Link href="/signup" className="lp-btn lp-btn-blue">Get Docket free <ArrowRight className="size-4" /></Link>
           <button type="button" onClick={openFilm} className="lp-btn lp-btn-glass lg" onPointerMove={sheen}><Play className="size-4" weight="bold" /> Watch the film</button>
         </Rise>
+        <Rise delay={220}><p className="lp-fine">Free for students. Works with any school that uses Canvas.</p></Rise>
       </div>
-      <div id="film" ref={stage} className="lp-wrap lp-hero-stage">
+      <div id="film" ref={stage} className="lp-wrap lp-hero-stage lp-hero-arrive">
         <motion.div style={{ transform: enabled ? transform : "none", transformOrigin: "50% 0%" }} className="lp-window lg" onPointerMove={sheen}>
           <div className="lp-window-screen">
             <div className="lp-window-bar" aria-hidden><span /><span /><span /><em>docketplanner.me/today</em></div>
@@ -228,6 +233,7 @@ function SorterTile() {
       <label className="lp-sorter-in lp-pane">
         <span className="lp-tag">Canvas</span>
         <textarea value={text} onChange={(e) => setText(e.target.value)} spellCheck={false} rows={5} aria-label="Type assignments like Canvas lists them" />
+        <span className="lp-sorter-hint" aria-hidden>Live. Add a line to try it.</span>
       </label>
       <ul className="lp-sorter-out lp-pane" aria-live="polite">
         <span className="lp-tag lp-tag-blue">Docket</span>
@@ -289,11 +295,18 @@ function NextTile() {
   }, [phase]);
   const shown = phase === 0 ? 0 : phase === 1 ? n : WHY.length;
   return (
-    <div ref={ref} className="lp-next lp-pane" aria-label={`Up next: Gatsby chapter 9 response. ${WHY}`}>
+    <div ref={ref} className="lp-next-stack">
+    <div className="lp-next lp-pane" aria-label={`Up next: Gatsby chapter 9 response. ${WHY}`}>
       <div className="lp-next-top"><span>Up next · English 11</span><span>Due tomorrow</span></div>
       <h4>Gatsby ch. 9 response</h4>
       <div className="lp-next-why"><Sparkles className="size-4" weight="bold" /><p>{WHY.slice(0, shown)}{phase === 1 && shown < WHY.length && <i className="lp-caret" />}</p></div>
       <div className="lp-next-go"><span className={cn(phase === 2 && "is-press")}>Start <ArrowRight className="size-3.5" /></span></div>
+    </div>
+    <div className="lp-then" aria-label="Then: Problem set 3.2, due Monday. Lab 4 write-up, due Friday.">
+      <p>Then</p>
+      <div><i style={{ background: "#d9822b" }} /><b>Problem set 3.2</b><small>Monday</small></div>
+      <div style={{ animationDelay: "80ms" }}><i style={{ background: "#22a35a" }} /><b>Lab 4 write-up</b><small>Friday</small></div>
+    </div>
     </div>
   );
 }
@@ -397,11 +410,12 @@ const UPDATES = [
   { who: "Grade posted", what: "Lab 3 · 18/20", tint: "#22a35a" },
 ];
 function UpdatesTile() {
-  const { ref, phase } = useLandingSequence([900, 900, 900, 2600]);
+  // One arrives, then the next, they rest together, then clear for the loop.
+  const { ref, phase } = useLandingSequence([1100, 1100, 2800, 500]);
   return (
-    <div ref={ref} className="lp-dk-updates" aria-hidden>
+    <div ref={ref} className={cn("lp-dk-updates", phase === 3 && "is-clearing")} aria-hidden>
       {UPDATES.map((u, i) => (
-        <div key={u.who} className={cn("lp-dk-note", i < phase && "is-shown")}>
+        <div key={u.who} className={cn("lp-dk-note", (i <= phase || phase === 3) && "is-shown")}>
           <span className="lp-dk-dot" style={{ background: u.tint }}><Bell className="size-3.5" weight="bold" /></span>
           <span className="min-w-0"><b>{u.who}</b><small>{u.what}</small></span>
         </div>
@@ -480,12 +494,7 @@ export function LandingConnect() {
       <div className="lp-wrap">
         <Rise className="lp-connect-card lg" onPointerMove={sheen}>
           <div>
-            <SectionHead kicker="Setup" title="Connected in three clicks." text="No codes to copy and no password to share. Docket does the rest." />
-            <ol className="lp-steps">
-              <li>Drag one button to your bookmarks bar</li>
-              <li>Open your Canvas</li>
-              <li>Click it</li>
-            </ol>
+            <SectionHead kicker="Setup" title="Connected in three clicks." text="No codes to copy and no password to share. Drag one button to your bookmarks bar, open Canvas and click it. Docket does the rest." />
             <div className="mt-8"><Link href="/signup" className="lp-btn lp-btn-blue">Connect my Canvas <ArrowRight className="size-4" /></Link></div>
             <p className="lp-fine">On a phone or a locked-down school laptop? A guided setup with video takes about a minute.</p>
           </div>
@@ -507,17 +516,29 @@ const COVERED = [
   { title: "On your phone, too", image: "/landing/today-phone.jpg", w: 780, h: 1688, alt: "Docket's Today view on a phone." },
 ];
 
+const DWELL = 4200;
 export function LandingCovered() {
   const [active, setActive] = useState(0);
+  const [held, setHeld] = useState(false);
   const { enabled } = useLandingMotion();
+  const list = useRef<HTMLUListElement>(null);
+  const inView = useInView(list, { amount: 0.5 });
+  // Walks through the screens on its own, like a product page, until you
+  // point at one; then it waits on that one.
+  const playing = enabled && inView && !held;
+  useEffect(() => {
+    if (!playing) return;
+    const t = window.setTimeout(() => setActive((a) => (a + 1) % COVERED.length), DWELL);
+    return () => window.clearTimeout(t);
+  }, [playing, active]);
   return (
     <section id="canvas" className="lp-section">
       <div className="lp-wrap lp-covered">
         <div>
           <SectionHead kicker="Everything" title="All of Canvas. None of the clutter." />
-          <ul className="lp-covered-list">
+          <ul ref={list} className={cn("lp-covered-list", playing && "is-playing")} style={{ "--dwell": `${DWELL}ms` } as CSSProperties} onPointerEnter={() => setHeld(true)} onPointerLeave={() => setHeld(false)}>
             {COVERED.map((c, i) => (
-              <li key={c.title}><button type="button" aria-pressed={i === active} onMouseEnter={() => setActive(i)} onFocus={() => setActive(i)} onClick={() => setActive(i)}>{c.title}<ArrowRight className="size-5" /></button></li>
+              <li key={c.title}><button type="button" aria-pressed={i === active} onMouseEnter={() => setActive(i)} onFocus={() => { setActive(i); setHeld(true); }} onBlur={() => setHeld(false)} onClick={() => setActive(i)}>{c.title}<ArrowRight className="size-5" /><span className="lp-covered-bar" aria-hidden><i key={`${active}-${playing}`} /></span></button></li>
             ))}
           </ul>
         </div>

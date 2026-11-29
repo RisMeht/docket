@@ -97,9 +97,9 @@ export const EARLIER_THEMES = [
   { id: "space", name: "Deep Space" },
 ] as const;
 
-export const SEASONAL_THEMES = [{ id: "village", name: "Winter village", blurb: "Christmas Eve, snowing" }] as const;
+export const SEASONAL_THEMES = [{ id: "village", name: "Christmas Eve", blurb: "String lights and falling snow" }] as const;
 
-/** The winter village shows from November through the holidays. */
+/** Christmas Eve shows from November through the holidays. */
 export function seasonalThemesVisible(now = new Date()) {
   const md = (now.getMonth() + 1) * 100 + now.getDate();
   return md >= 1101 || md <= 104;
