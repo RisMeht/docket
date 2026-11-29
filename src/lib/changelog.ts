@@ -2,11 +2,13 @@
  * What's new in Docket: the version, and every release in plain language.
  *
  * Add a release at the TOP of RELEASES whenever something ships, and bump
- * VERSION to match (a test fails if they drift). Everything on the What's
+ * VERSION in lib/version.ts to match (a test fails if they drift). Everything on the What's
  * new page, the sidebar badge and the admin "announce this release" button
  * comes from here.
  */
-export const VERSION = "3.0.0";
+// VERSION lives in version.ts so the sidebar badge doesn't load every release note.
+import { VERSION, BUILD } from "@/lib/version";
+export { VERSION, BUILD };
 
 /** Icon names the What's new page knows how to draw. */
 export type HighlightIcon =
@@ -189,12 +191,13 @@ export const RELEASES: Release[] = [
         icon: "zap",
         tint: "#ffd60a",
         title: "Speed",
-        summary: "Faster page switches, and calmer on Chromebooks.",
+        summary: "Faster pages and pop-ups, and calmer on Chromebooks.",
         changes: [
           { title: "Instant page switches", text: "Pages start loading when you hover a link, so they're ready by the time you click." },
           { title: "Smoother assistant", text: "The assistant's orb is drawn off to the side, so it never slows the page." },
           { title: "Calmer on Chromebooks", text: "The holiday lights and other looping effects take far less work, so slower laptops stay smooth." },
-          { title: "Smaller download", text: "Docket sends less code to your browser." },
+          { title: "Faster pop-ups", text: "Windows open about twice as fast, and search about a third faster." },
+          { title: "Lighter first load", text: "Pop-ups you rarely open load after the page, and Docket sends less code to your browser." },
         ],
       },
       {
@@ -1641,5 +1644,3 @@ export const RELEASES: Release[] = [
   },
 ];
 
-/** The build this page is running (set at build time from the git commit). */
-export const BUILD = process.env.NEXT_PUBLIC_BUILD ?? "dev";
