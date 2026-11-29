@@ -432,22 +432,8 @@ input.glass-field:focus, textarea.glass-field:focus, .glass-field:focus-within:h
 }
 :root[data-theme="dark"] .dialog-overlay { background: var(--lg-scrim); }
 
-/* Windows materialize: they rise from slightly smaller on a spring, and
-   leave a touch faster than they came. (Timing lives in globals.css's
-   retargetable dialog transitions; these set the curve.) */
-.dialog-surface:not([data-instant]) {
-  transition: opacity var(--m-base) var(--m-ease-out), scale var(--m-spring-dur) var(--m-spring);
-}
-.dialog-surface:not([data-instant])[data-state="open"] {
-  transition: opacity 120ms var(--m-ease-out), scale var(--m-spring-dur) var(--m-spring);
-}
-.dialog-surface:not([data-instant])[data-state="closed"] {
-  transition: opacity 140ms var(--m-ease-out), scale var(--m-exit) var(--m-ease-out);
-}
-@starting-style {
-  .dialog-surface:not([data-instant])[data-state="open"] { opacity: .4; scale: .94; }
-}
-
+/* Window, menu and tooltip motion lives with the rest of the pop-up family
+   in globals.css ("Pop-ups: one family"). */
 /* Panels (DialogContent variant="panel") slide from their edge and leave
    the same way: from the right on desktop, up from the bottom on phones
    (keyframes in globals.css). They opt out of the window zoom above, which
