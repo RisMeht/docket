@@ -121,7 +121,7 @@ export function UpdatesList({ updates, tz, now }: { updates: Update[]; tz: strin
               const first = e.items[0].assignmentId ? byId.get(e.items[0].assignmentId) : undefined;
               const course = first?.course;
               return (
-                <div key={e.key} className="rounded-[var(--radius-md)] bg-overlay-hover/50 px-1 py-1">
+                <div key={e.key} className="rounded-[var(--r-md)] bg-[var(--lg-fill-platter)] px-1 py-1">
                   <p className="flex items-center gap-2 px-2.5 pb-0.5 pt-1.5 text-[12px] font-semibold text-foreground-muted">
                     <span aria-hidden className="size-1.5 rounded-full" style={{ background: course?.color ?? "var(--foreground-subtle)" }} />
                     <span className="min-w-0 truncate">{course ? friendlyCourseName(course.courseCode, course.name) : "Your classes"}</span>
@@ -134,7 +134,7 @@ export function UpdatesList({ updates, tz, now }: { updates: Update[]; tz: strin
                       <button key={u.id} type="button" onClick={() => open(u)} className="hover-surface flex w-full items-center gap-3 rounded-[12px] px-2.5 py-2 text-left">
                         <span className="min-w-0 flex-1 truncate text-[14px] text-foreground">{a?.name ?? u.title}</span>
                         {u.kind === "regrade" && <span className="shrink-0 text-[11px] font-semibold text-accent">Changed</span>}
-                        <span className="shrink-0 text-[13px] font-semibold tabular-nums" style={p != null && p < 80 ? { color: tone(p) } : undefined}>
+                        <span className="t-num shrink-0 text-[13px] font-semibold" style={p != null && p < 80 ? { color: tone(p) } : undefined}>
                           {p != null ? `${p}%` : a?.grade ?? (a?.score != null ? a.score : "")}
                         </span>
                       </button>
@@ -163,13 +163,13 @@ export function UpdatesPane({ counts }: { counts: Partial<Record<ChangeKind, num
   return (
     <div className="flex max-w-md flex-col items-center px-6 text-center">
       <GraduationCap className="size-7 text-accent" weight="duotone" />
-      <p className="mt-2 text-[17px] font-semibold tracking-[-0.01em] text-foreground">This week on Canvas</p>
+      <p className="t-title3 mt-2 text-foreground">This week on Canvas</p>
       <p className="mt-1 max-w-[34ch] text-[13px] text-foreground-muted">Grades and changes stay here, so messages from your teachers are easy to find.</p>
       {tiles.length > 0 && (
         <div className="mt-5 grid w-full grid-cols-2 gap-2">
           {tiles.map((t) => (
-            <div key={t.k} className="rounded-[16px] bg-overlay-hover px-4 py-3 text-left">
-              <p className={cn("text-[24px] font-semibold leading-none tabular-nums tracking-[-0.02em]", t.k === "missing" ? "text-danger" : "text-foreground")}>{counts[t.k]}</p>
+            <div key={t.k} className="rounded-[var(--r-md)] bg-[var(--lg-fill-platter)] px-4 py-3 text-left">
+              <p className={cn("lg-stat-value text-[24px]", t.k === "missing" ? "text-danger" : "text-foreground")}>{counts[t.k]}</p>
               <p className="mt-1 text-[12px] text-foreground-muted">{t.label[counts[t.k] === 1 ? 0 : 1]}</p>
             </div>
           ))}

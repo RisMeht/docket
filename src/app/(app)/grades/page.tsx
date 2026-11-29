@@ -178,10 +178,10 @@ export default function GradesPage() {
               <div className="col-span-3 flex items-center gap-4 p-5 md:col-span-1 sm:p-6">
                 {average != null ? (
                   <>
-                    <span className={cn("text-[52px] font-semibold leading-none tracking-[-0.04em]", calmInk(average))} style={{ color: gradeColor(average) }}>{letterFromScore(average)}</span>
+                    <span className={cn("lg-stat-value text-[52px] tracking-[-0.04em]", calmInk(average))} style={{ color: gradeColor(average) }}>{letterFromScore(average)}</span>
                     <span className="min-w-0">
                       <span className="block text-[13px] font-semibold text-foreground-muted">Overall</span>
-                      <span className="block text-[20px] font-semibold tabular-nums tracking-[-0.02em] text-foreground">{average.toFixed(1)}%</span>
+                      <span className="lg-stat-value block text-[20px] text-foreground">{average.toFixed(1)}%</span>
                       <span className="block text-[12px] text-foreground-subtle">Average of {scored.length} class{scored.length === 1 ? "" : "es"}{docketMade ? ` · ${docketMade} worked out by Docket` : ""}</span>
                     </span>
                   </>
@@ -192,8 +192,8 @@ export default function GradesPage() {
               <BandStat className="max-md:border-t md:border-l" label="GPA" value={gpa != null ? gpa.toFixed(2) : "–"} hint="Unweighted" />
               {lowest ? (
                 <button type="button" onClick={() => router.push(`/courses/${lowest.id}?tab=grades`)} className="flex min-w-0 flex-col justify-center border-l border-[var(--hairline)] p-4 text-left transition-colors hover:bg-overlay-hover max-md:border-t sm:p-6">
-                  <span className="text-[13px] font-semibold text-foreground-muted">Lowest</span>
-                  <span className={cn("mt-1 text-[20px] sm:text-[24px] font-semibold leading-none tabular-nums tracking-[-0.02em]", (lowestPct ?? 100) < 80 ? "text-danger" : "text-foreground")}>{(lowestPct ?? 0).toFixed(1)}%</span>
+                  <span className="t-subhead">Lowest</span>
+                  <span className={cn("lg-stat-value mt-1 text-[20px] sm:text-[24px]", (lowestPct ?? 100) < 80 ? "text-danger" : "text-foreground")}>{(lowestPct ?? 0).toFixed(1)}%</span>
                   <span className="mt-1 flex min-w-0 items-center gap-1.5 text-[12px] text-foreground-subtle">
                     <span aria-hidden className="size-1.5 shrink-0 rounded-full" style={{ background: lowest.color }} />
                     <span className="truncate">{friendlyCourseName(lowest.courseCode, lowest.name)}</span>
@@ -222,7 +222,7 @@ export default function GradesPage() {
             <StaggerItem>
               <section className="glass overflow-hidden rounded-[var(--radius-lg)]">
                 <header className="flex items-baseline justify-between px-5 pb-2 pt-4">
-                  <h2 className="text-[17px] font-bold tracking-[-0.01em] text-foreground">Report card</h2>
+                  <h2 className="t-title3 text-foreground">Report card</h2>
                   <span className="text-[12px] text-foreground-subtle">Tap a class to see every grade</span>
                 </header>
                 <ul className="divide-y divide-border/70">
@@ -272,7 +272,7 @@ export default function GradesPage() {
                               {score != null && <GradeScale score={score} color={c.color} />}
                               {score != null ? (
                                 <span className="flex w-16 shrink-0 flex-col items-end">
-                                  <span className={cn("text-[24px] font-bold leading-none tracking-[-0.02em] tabular-nums", calmInk(score))} style={{ color }}>{grade}</span>
+                                  <span className={cn("lg-stat-value text-[24px]", calmInk(score))} style={{ color }}>{grade}</span>
                                   <span className="mt-1 flex items-center gap-1 text-[12px] font-medium tabular-nums text-foreground-subtle">
                                     {trend && Math.abs(trend.delta) >= 2 && (
                                       <span title={`Last 3 grades ${trend.recent}% vs ${trend.before}% before`} className={cn("font-semibold", trend.delta > 0 ? "text-success" : "text-danger")}>{trend.delta > 0 ? "↑" : "↓"}</span>
@@ -335,7 +335,7 @@ export default function GradesPage() {
             <StaggerItem>
               <section className="glass overflow-hidden rounded-[var(--radius-lg)]">
                 <header className="px-5 pb-2 pt-4">
-                  <h2 className="text-[17px] font-bold tracking-[-0.01em] text-foreground">Recently graded</h2>
+                  <h2 className="t-title3 text-foreground">Recently graded</h2>
                 </header>
                 {recent.length === 0 ? (
                   <p className="px-5 pb-5 text-[14px] text-foreground-muted">Nothing graded yet. New grades show up here first.</p>
@@ -407,10 +407,10 @@ function GradeScale({ score, color }: { score: number; color: string }) {
 /** One figure in the term band. */
 function BandStat({ label, value, hint, className }: { label: string; value: string; hint: string; className?: string }) {
   return (
-    <div className={cn("flex min-w-0 flex-col justify-center border-[var(--hairline)] p-4 sm:p-6", className)}>
-      <span className="text-[13px] font-semibold text-foreground-muted">{label}</span>
-      <span className="mt-1 text-[20px] sm:text-[24px] font-semibold leading-none tabular-nums tracking-[-0.02em] text-foreground">{value}</span>
-      <span className="mt-1 text-[12px] text-foreground-subtle">{hint}</span>
+    <div className={cn("flex min-w-0 flex-col justify-center gap-1 border-[var(--hairline)] p-4 sm:p-6", className)}>
+      <span className="t-subhead">{label}</span>
+      <span className="lg-stat-value text-[20px] text-foreground sm:text-[24px]">{value}</span>
+      <span className="t-footnote text-foreground-subtle">{hint}</span>
     </div>
   );
 }

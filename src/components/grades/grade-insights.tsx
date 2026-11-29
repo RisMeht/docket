@@ -1,10 +1,8 @@
 "use client";
 
-import { motion } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, ChevronRight, Sparkles, Target, TrendingUp } from "@/components/icons";
 import type { Insight } from "@/lib/grade-insights";
-import { CALM_EASE } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 const TONE: Record<Insight["tone"], string> = { good: "text-success", warn: "text-warning", info: "text-accent" };
@@ -30,12 +28,12 @@ export function GradeInsights({ insights, colors }: { insights: Insight[]; color
     <section className="glass overflow-hidden rounded-[var(--radius-lg)]">
       <header className="flex items-center gap-2 px-5 pb-1 pt-4">
         <Sparkles className="size-4 text-accent" weight="duotone" />
-        <h2 className="text-[17px] font-bold tracking-[-0.01em] text-foreground">What to know</h2>
+        <h2 className="t-title3 text-foreground">What to know</h2>
         <span className="ml-auto text-[12px] text-foreground-subtle">From your scores</span>
       </header>
       <ul className="grid gap-1 p-2 md:grid-cols-2">
-        {insights.map((i, n) => (
-          <motion.li key={i.id} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.32, delay: n * 0.04, ease: CALM_EASE }}>
+        {insights.map((i) => (
+          <li key={i.id}>
             <button
               type="button"
               onClick={() => router.push(i.action === "missing" ? "/today?tab=missing" : `/courses/${i.courseId}?tab=grades`)}
@@ -51,7 +49,7 @@ export function GradeInsights({ insights, colors }: { insights: Insight[]; color
               </span>
               <ChevronRight className="mt-1.5 size-4 shrink-0 text-foreground-subtle" />
             </button>
-          </motion.li>
+          </li>
         ))}
       </ul>
     </section>
