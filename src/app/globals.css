@@ -1377,13 +1377,15 @@ html[data-theme="dark"] body {
 
 /* Landing page: anchor links (Features / How it works / FAQ) glide to their
    section instead of jumping. Scoped so the app itself keeps instant
-   scrolling. */
-html:has(.landing-root) {
+   scrolling. html[data-landing] / html[data-app] are flags set by those
+   pages, not html:has(): a :has() on the root made every DOM insertion
+   (each pop-up opening) restyle the whole page. */
+html[data-landing] {
   scroll-behavior: smooth;
   scroll-padding-top: 72px;
 }
 @media (prefers-reduced-motion: reduce) {
-  html:has(.landing-root) {
+  html[data-landing] {
     scroll-behavior: auto;
   }
 }
@@ -3506,8 +3508,8 @@ html {
 body {
   isolation: isolate;
 }
-html:has(.app-frame),
-html:has(.app-frame) body {
+html[data-app],
+html[data-app] body {
   height: 100%;
   /* The LARGE viewport: the whole screen. In the iOS home-screen app the
      reported viewport can be shorter than the screen (a bare strip showed

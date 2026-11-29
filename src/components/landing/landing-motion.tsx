@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { MotionConfig, useInView } from "framer-motion";
 import { Pause, Play } from "@/components/icons";
+import { RootFlag } from "@/components/app-shell/root-flag";
 
 const LandingMotion = createContext({ enabled: true, reduced: false, paused: false, toggle: () => {} });
 const subscribeVisibility = (listener: () => void) => {
@@ -29,6 +30,7 @@ export function LandingMotionProvider({ children }: { children: ReactNode }) {
     <LandingMotion.Provider value={{ enabled: !paused && !reduced, reduced, paused, toggle: () => setPaused(value => !value) }}>
       <MotionConfig reducedMotion="user">
         <div className="landing-root relative isolate flex min-h-dvh flex-col bg-[#fbfbfd] text-[#1d1d1f]" data-landing-motion={paused || reduced ? "paused" : "playing"}>
+          <RootFlag name="landing" />
           {children}
         </div>
       </MotionConfig>
