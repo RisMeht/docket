@@ -5,7 +5,7 @@ import useSWR from "swr";
 import { DateTime } from "luxon";
 import { toast } from "sonner";
 import { AnimatePresence, motion } from "framer-motion";
-import { AlertTriangle, Check, Crown, Flag, Gift, Heart, Lightbulb, Lock, Megaphone, Play, Search, Send, Sparkles, Star, Users, Zap } from "@/components/icons";
+import { AlertTriangle, Check, Crown, Flag, Gift, Heart, Lightbulb, Lock, Megaphone, Play, Search, Send, Star, Users, Zap } from "@/components/icons";
 import { Crystal, Flame, Gem, Medal } from "@/components/rewards/art";
 import { IconTile, RewardAvatar } from "@/components/rewards/parts";
 import { GuideCrest, GuidePass } from "@/components/rewards/guide-crest";
@@ -19,8 +19,9 @@ import { useRewards } from "@/lib/use-rewards";
 import { cn } from "@/lib/utils";
 import { fetcher } from "@/lib/types";
 import { GUIDE_TIERS, OG_SEATS, TIERS, lootLabel, perksFor, tierRank, yearlyGems, type GuideTier, type Milestone, type Mission, type Path, type Standing } from "@/lib/guide-tiers";
-import { FLAME_SKINS, GLOWS, SHOP, SLOT_KIND, currentDrop, dropEnd, dropStart, type ShopItem, type Slot } from "@/lib/rewards/catalog";
+import { FLAME_SKINS, SHOP, SLOT_KIND, currentDrop, dropEnd, dropStart, type ShopItem, type Slot } from "@/lib/rewards/catalog";
 import { ItemArt, fillsStage, rarityClass } from "@/components/rewards/item-art";
+import { GlowPreview } from "@/components/rewards/glow-light";
 import { playFx } from "@/lib/rewards/fx";
 import { playRewardSound } from "@/lib/rewards/sounds";
 
@@ -177,10 +178,10 @@ function SeasonCard({ season, tier }: { season: NonNullable<Data["season"]>; tie
       <span aria-hidden className="guide-pass-holo pointer-events-none absolute inset-0 opacity-30" />
       <div className="relative flex flex-wrap items-center gap-4">
         <span className={cn("grid size-12 shrink-0 place-items-center rounded-[16px] text-white", TIER_LOOK[tier].dot)}>
-          <Sparkles className="size-6" weight="bold" />
+          <Crown className="size-6" weight="bold" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-foreground-muted">Limited, this season only</p>
+          <p className="text-[13px] font-semibold text-foreground-muted">Limited, this season only</p>
           <h2 className="text-[17px] font-semibold tracking-tight text-foreground">The {season.name} Guide title</h2>
           <p className="text-[13px] leading-snug text-foreground-muted">
             {done ? `It's yours. Nobody can earn it after ${ends}.` : `Open ${plural(season.need, "weekly chest")} before ${ends}. After that it's gone for good, for everyone.`}
@@ -360,7 +361,7 @@ function NotAGuide({ embedded }: { embedded: boolean }) {
           <GuideCrest tier="og" size={84} />
           <GuideCrest tier="guide" size={56} />
         </div>
-        <p className="relative mt-5 text-[12px] font-semibold uppercase tracking-[0.12em] text-foreground-muted">Invite only</p>
+        <p className="relative mt-5 text-[13px] font-semibold text-foreground-muted">Invite only</p>
         <h1 className="relative mt-1 text-[30px] font-semibold tracking-tight text-foreground sm:text-[40px]">Docket Guides</h1>
         <p className="relative mx-auto mt-2 max-w-[48ch] text-[15px] leading-snug text-foreground-muted">
           Hand-picked by Rishaan. You can&apos;t apply and you can&apos;t buy it. You earn it by showing up, and you keep it by showing up.
@@ -431,7 +432,7 @@ function DropAccess({ early, tier }: { early: number; tier: GuideTier }) {
           </span>
         )}
         <div className="min-w-0 flex-1">
-          <p className="text-[12px] font-bold uppercase tracking-[0.1em] text-foreground-muted">{d.open ? (d.early ? "You're in early" : "Drop is live") : "Next drop"} · {TIERS[tier].name}</p>
+          <p className="text-[13px] font-semibold text-foreground-muted">{d.open ? (d.early ? "You're in early" : "Drop is live") : "Next drop"} · {TIERS[tier].name}</p>
           <h2 className="text-[24px] font-bold tracking-[-0.03em]">{d.drop.name}</h2>
           <p className="text-[14px] leading-snug text-foreground-muted">
             {d.open
@@ -459,7 +460,7 @@ function ShelfItem({ item, owned, equipped, onClaim, onEquip, busy }: { item: Sh
   else if (item.kind === "flame") {
     const k = FLAME_SKINS[item.id];
     art = <span style={{ ["--fl-c" as string]: k.c, ["--fl-b" as string]: k.b, ["--fl-a" as string]: k.a, ["--fl-end" as string]: k.end }}><Flame className="h-14 w-11" /></span>;
-  } else if (item.kind === "glow") art = <span className="block size-full rounded-[14px]" style={{ background: GLOWS[item.id], backgroundColor: "var(--surface)" }} />;
+  } else if (item.kind === "glow") art = <span className="relative block size-full rounded-[14px]"><GlowPreview id={item.id} /></span>;
   else if (item.kind === "effect")
     art = (
       <button type="button" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); playFx(item.id, r.left + r.width / 2, r.top + r.height / 2); }} className="grid size-12 place-items-center rounded-full bg-overlay-hover-strong text-foreground transition-transform active:scale-90" aria-label={`Try ${item.name}`}>
@@ -527,7 +528,7 @@ function Shelf({ tier }: { tier: GuideTier }) {
   };
 
   return (
-    <Card title="Your shelf" icon={<Sparkles className="size-4" weight="bold" />} hint={`${plural(ordered.length, "item")} only Guides can get, free for you`} tier={tier} className="lg:col-span-2">
+    <Card title="Your shelf" icon={<Star className="size-4" weight="bold" />} hint={`${plural(ordered.length, "item")} only Guides can get, free for you`} tier={tier} className="lg:col-span-2">
       {r.ready && unclaimed.length > 1 && (
         <button disabled={busy !== null} onClick={() => void claimAll()} className="glass-tint absolute right-5 top-5 h-9 rounded-full px-4 text-[13px] font-semibold text-accent-foreground disabled:opacity-60">
           Claim all {unclaimed.length}
@@ -651,7 +652,7 @@ export function GuideHub({ embedded = false }: { embedded?: boolean }) {
             ["give", "Give", Heart],
             ["voice", "Your voice", Megaphone],
             ["status", "Status", Crown],
-            ["perks", "Perks", Sparkles],
+            ["perks", "Perks", Gift],
           ] as const).map(([k, label, Icon]) => ({
             value: k,
             label: (

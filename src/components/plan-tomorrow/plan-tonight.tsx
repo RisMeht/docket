@@ -271,7 +271,7 @@ export function TonightFlow({ onStep, onClose }: { onStep: (i: number) => void; 
         <button
           onClick={() => (step === "pick" ? setStep("time") : step === "time" ? void save() : onClose())}
           disabled={saving}
-          className="glass-tint flex h-10 items-center gap-1.5 rounded-full px-5 text-[14px] font-semibold text-accent-foreground transition-[filter,transform] hover:brightness-105 active:scale-[0.97]"
+          className="glass-tint flex h-10 items-center gap-1.5 rounded-full px-5 text-[14px] font-semibold text-accent-foreground transition-[filter,transform,scale] hover:brightness-105 active:scale-[0.97]"
         >
           {step === "pick" ? "See my night" : step === "time" ? (saving ? "Saving…" : "Save tonight's plan") : "Let's go"}
           {step === "done" ? <Sun className="size-4" /> : step === "time" ? <Check className="size-4" /> : <ArrowRight className="size-4" />}

@@ -55,13 +55,16 @@ export function GuideCeremony() {
           role="dialog"
           aria-modal="true"
           aria-label={`You're ${tier === "og" ? "an" : "a"} ${TIERS[tier].name}`}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
+          initial={{ "--lg-fade": 0 }}
+          animate={{ "--lg-fade": 1 }}
+          exit={{ "--lg-fade": 0 }}
           transition={{ duration: 0.28 }}
-          className="fixed inset-0 z-[90] flex items-center justify-center overflow-y-auto bg-black/55 p-4 backdrop-blur-md"
+          className="lg-fade fixed inset-0 z-[90] flex items-center justify-center overflow-y-auto p-4"
           onKeyDown={(e) => e.key === "Escape" && finish()}
         >
+          {/* The dim behind, as its own layer so it can fade without
+              turning off the blur of the card. */}
+          <span aria-hidden className="pointer-events-none fixed inset-0 bg-black/55 backdrop-blur-md" />
           {/* A slow ray of the tier's colour behind everything. */}
           <span
             aria-hidden

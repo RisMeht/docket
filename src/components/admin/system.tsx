@@ -2,7 +2,8 @@
 
 import useSWR from "swr";
 import { toast } from "sonner";
-import { Sparkles, ScrollText, Power, CheckCircle2, AlertTriangle } from "@/components/icons";
+import { ScrollText, Power, CheckCircle2, AlertTriangle } from "@/components/icons";
+import { AskMark } from "@/components/ui/ask-mark";
 import { fetcher } from "@/lib/types";
 import { Switch } from "@/components/ui/switch";
 import { Bars, Card, Chip, Empty, Initials, Kpi, timeAgo } from "@/components/admin/ui";
@@ -117,7 +118,7 @@ export function SiteSection() {
     <div className="flex flex-col gap-4">
       <Card title={<span className="flex items-center gap-2"><Power className="size-4" /> Switches</span>}>
         <ul className="flex flex-col divide-y divide-border">
-          <FlagRow title="AI assistant" hint="Turn the assistant off for everyone (to save credits or if it misbehaves)." on={data?.flags.ai_assistant ?? true} onChange={(v) => set("ai_assistant", v)} icon={<Sparkles className="size-4" />} />
+          <FlagRow title="AI assistant" hint="Turn the assistant off for everyone (to save credits or if it misbehaves)." on={data?.flags.ai_assistant ?? true} onChange={(v) => set("ai_assistant", v)} icon={<AskMark className="size-4" />} />
           <FlagRow title="New email sign-ups" hint="Pause new accounts. Canvas sign-in for existing students keeps working." on={data?.flags.signups ?? true} onChange={(v) => set("signups", v)} />
         </ul>
       </Card>

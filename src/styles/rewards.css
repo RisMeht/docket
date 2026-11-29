@@ -1,0 +1,112 @@
+/* ---------------------------------------------------------------------------
+   Rewards 3 (Nov 29, 2026). The Rewards area on the liquid glass system
+   (docs/DESIGN-SYSTEM.md, src/styles/liquid-glass.css): four places, bento
+   cards, and shop tiles that let the piece be the colour. Rarity is a dot
+   and a faint light under the art, never a tinted card, so a grid of tiles
+   reads as one calm surface instead of a patchwork.
+   Loaded by the Rewards page; selectors are scoped to .rw-root so the
+   Guide pages and anything else that borrows .shop-card keep their look.
+   Only layout and colour live here. Materials, shadows, radii and motion
+   come from the --lg-*, --r-* and --m-* tokens. */
+
+/* Cards: one radius and the system's own glass. */
+.rw-root .rw-card { border-radius: var(--r-xl, 26px); }
+.rw-root button.rw-card { transition: transform var(--m-spring-dur, 400ms) var(--m-spring, ease); }
+@media (hover: hover) and (pointer: fine) {
+  .rw-root button.rw-card:hover { transform: translateY(-2px); }
+}
+
+/* The quests card: a soft light in the corner, warmer than the rest. */
+.rw-hero {
+  background-image:
+    radial-gradient(70% 120% at 100% 0%, color-mix(in srgb, #f59e0b 14%, transparent), transparent 62%),
+    radial-gradient(60% 110% at 0% 100%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 70%);
+}
+.rw-quest { background: var(--lg-fill-platter); box-shadow: inset 0 0 0 .5px var(--lg-hairline); border-radius: var(--r-md, 14px) !important; }
+.rw-notice { border-radius: var(--r-lg, 20px) !important; }
+
+/* The week as seven dots. */
+.rw-day-on { background: linear-gradient(160deg, #fb923c, #ea580c); color: #fff; box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), 0 4px 10px -4px rgb(234 88 12 / .6); }
+.rw-day-today { box-shadow: inset 0 0 0 2px color-mix(in srgb, #f97316 70%, transparent); background: color-mix(in srgb, #f97316 8%, transparent); }
+
+/* You */
+.rw-portrait { background: var(--lg-fill-well); box-shadow: inset 0 0 0 .5px var(--lg-hairline), var(--lg-shadow-2); }
+.rw-stat { background: var(--lg-fill-platter); box-shadow: inset 0 0 0 .5px var(--lg-hairline); border-radius: var(--r-md, 14px) !important; transition: background-color var(--m-quick, 200ms) var(--m-ease-out, ease); }
+.rw-stat:hover { background: var(--lg-fill-well); }
+.rw-sep { position: relative; }
+.rw-sep::before { content: ""; position: absolute; top: 0; left: 64px; right: 12px; height: .5px; background: var(--lg-separator, var(--lg-hairline)); }
+
+/* ------------------------------------------------------------ Shop tiles
+   Tiles sit inside a glass card, so they are platters (no glass on glass):
+   radius 20 around a stage of 14 at 6px in, concentric. */
+.rw-root .shop-card {
+  border: 0; border-radius: var(--r-lg, 20px);
+  background: var(--lg-fill-platter);
+  box-shadow: inset 0 0 0 .5px var(--lg-hairline);
+  transition: transform var(--m-spring-dur, 400ms) var(--m-spring, ease), background-color var(--m-quick, 200ms) var(--m-ease-out, ease), box-shadow var(--m-quick, 200ms) var(--m-ease-out, ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  .rw-root .shop-card:hover { transform: translateY(-2px); border-color: transparent; background: var(--lg-fill-well); box-shadow: inset 0 0 0 .5px var(--lg-hairline-strong), var(--lg-shadow-1); }
+  .rw-root .shop-card:hover:active { transform: translateY(-2px) scale(.98); }
+}
+.rw-root .shop-card-stage {
+  margin: 6px; border-radius: var(--r-md, 14px);
+  background:
+    radial-gradient(60% 55% at 50% 100%, color-mix(in srgb, var(--rar) 14%, transparent), transparent 75%),
+    var(--lg-fill-platter);
+}
+.rw-root .shop-card.rarity-common .shop-card-stage { background: var(--lg-fill-platter); }
+.rw-root .shop-card.rarity-mythic { border: 0; }
+/* The art eases up a touch when you point at it. */
+.rw-root .shop-card-stage > * { transition: transform 420ms var(--m-spring, ease); }
+@media (hover: hover) and (pointer: fine) {
+  .rw-root .shop-card:hover .shop-card-stage > :not(.absolute) { transform: translateY(-2px) scale(1.04); }
+}
+
+/* Set cards on the Shop's front page: a platter lit by the set's colour. */
+.rw-set {
+  background: radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--set) 16%, transparent), transparent 70%), var(--lg-fill-platter);
+  box-shadow: inset 0 0 0 .5px var(--lg-hairline);
+  transition: transform var(--m-spring-dur, 400ms) var(--m-spring, ease);
+}
+@media (hover: hover) and (pointer: fine) { .rw-set:hover { transform: translateY(-2px); } }
+.rw-set:active { transform: scale(.98); }
+
+/* Item art drawn on you */
+.art-title-chip { background: var(--lg-fill-thick, var(--surface)); color: var(--foreground-muted); box-shadow: inset 0 0 0 .5px var(--lg-hairline), var(--lg-shadow-1); }
+.art-flame-n { background: var(--lg-fill-thick, var(--surface)); color: var(--foreground); box-shadow: var(--lg-shadow-1); }
+
+/* Effect and sound stills come alive when you point at the tile. */
+.art-fx-burst { transform-origin: 50px 50px; transform-box: view-box; transform: scale(.86); opacity: .9; transition: transform 520ms var(--m-spring, ease), opacity 300ms ease; }
+.shop-card:hover .art-fx-burst { transform: scale(1.06); opacity: 1; }
+.art-sound-bar { transform-origin: center; transform-box: fill-box; }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .shop-card:hover .art-sound-bar { animation: art-sound 900ms ease-in-out infinite; }
+}
+@keyframes art-sound { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(.45); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .rw-root .shop-card, .rw-root .shop-card-stage > *, .rw-root button.rw-card, .rw-set, .art-fx-burst { transition: opacity 150ms ease; }
+  .rw-root .shop-card:hover, .rw-root button.rw-card:hover, .rw-set:hover { transform: none; }
+}
+
+/* ------------------------------------------------------------ Style (Rewards 3)
+   A piece is a platter inside the editor's glass card: radius 18 around a
+   stage of 13 at 6px in. Wearing is a solid accent ring, trying on is a
+   dashed one, so the two never look alike. */
+.rw-piece {
+  background: var(--lg-fill-platter);
+  box-shadow: inset 0 0 0 .5px var(--lg-hairline);
+  transition: transform var(--m-spring-dur, 400ms) var(--m-spring, ease), box-shadow var(--m-quick, 200ms) var(--m-ease-out, ease), background-color var(--m-quick, 200ms) var(--m-ease-out, ease);
+}
+/* No lift on hover: it made the label hop when you pressed. Hover only
+   tints; press scales from the center. */
+@media (hover: hover) and (pointer: fine) {
+  .rw-piece:hover { background: var(--lg-fill-well); }
+}
+.rw-piece:active { transform: scale(.97); transition-duration: 90ms; }
+.rw-piece-on { box-shadow: inset 0 0 0 2px var(--accent); }
+.rw-piece-try { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 60%, transparent), 0 0 0 4px color-mix(in srgb, var(--accent) 14%, transparent); }
+@media (prefers-reduced-motion: reduce) {
+  .rw-piece, .rw-piece:hover, .rw-piece:active { transition: none; transform: none; }
+}

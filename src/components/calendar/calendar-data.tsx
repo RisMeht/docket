@@ -16,6 +16,9 @@ import type { TimelineItem } from "@/components/calendar/day-view";
 import { cn } from "@/lib/utils";
 import { titleKey } from "@/lib/hidden-events";
 import { useHiddenEvents } from "@/components/calendar/hidden-events";
+import { PLAN_DRAG } from "@/components/calendar/plan-tray";
+import { isAssignmentCopy, matchKey, splitByDay } from "@/lib/calendar-layout";
+import { allDayDate, allDayDays, allDayEnd, instant } from "@/lib/calendar-dates";
 
 interface GoogleEvent {
   id: string;
@@ -98,31 +101,52 @@ export function useCalendarItems({
     };
     const span = (start: DateTime, end: DateTime | null) => (end && end > start ? end : start.plus({ hours: 1 }));
     // All-day events are dates (end exclusive) and may cover several days.
-    const addAllDay = (startDate: string, endDate: string | null, make: (d: DateTime) => TimelineItem) => {
-      let d = DateTime.fromISO(startDate.slice(0, 10), { zone: tz });
-      const end = endDate ? DateTime.fromISO(endDate.slice(0, 10), { zone: tz }) : d.plus({ days: 1 });
-      for (let i = 0; (d < end || i === 0) && i < 62; i++, d = d.plus({ days: 1 })) add(d.toISODate(), make(d));
+    // All-day events are dates (end exclusive) and may cover several days.
+    // Each source sends them differently; see lib/calendar-dates.
+    const addAllDay = (startValue: string, endValue: string | null, make: (d: DateTime) => TimelineItem) => {
+      const days = allDayDays(allDayDate(startValue, tz), endValue ? allDayEnd(endValue, tz) : null);
+      const first = DateTime.fromISO(days[0], { zone: tz });
+      const last = DateTime.fromISO(days[days.length - 1], { zone: tz });
+      const whole = days.length > 1 ? { start: first, end: last.endOf("day") } : undefined;
+      for (const key of days) add(key, { ...make(DateTime.fromISO(key, { zone: tz })), whole });
     };
+    // Timed events go on every day they cover, so a late night past 12
+    // isn't cut off at the bottom of the first day.
+    const addTimed = (id: string, base: Omit<TimelineItem, "id" | "start" | "end" | "allDay">, st: DateTime, en: DateTime) => {
+      const parts = splitByDay(st, en);
+      parts.forEach((p, n) =>
+        add(p.day, { ...base, id: parts.length > 1 && n > 0 ? `${id}@${p.day}` : id, start: p.start, end: p.end, allDay: false, whole: parts.length > 1 ? { start: st, end: en } : undefined })
+      );
+    };
+    // Assignments already on the calendar, by day and title. A linked Canvas
+    // calendar feed repeats every assignment as an event; those copies are
+    // dropped so each one shows once, as the assignment you can tick off.
+    const dueKeys = new Set<string>();
+    for (const a of assignments) {
+      if (!a.dueAt) continue;
+      dueKeys.add(`${DateTime.fromISO(a.dueAt).setZone(tz).toISODate()}|${matchKey(a.name)}`);
+    }
+    const copy = (title: string, start: string, allDay: boolean) => isAssignmentCopy(title, allDay ? allDayDate(start, tz) : instant(start, tz).toISODate()!, dueKeys);
 
     for (const e of google?.events ?? []) {
       if (!e.start) continue;
       const external = ext(`g:${e.id}`, e.calendar ?? "Google Calendar", e.title);
-      if (!external) continue;
-      const base = { title: e.title, ...paint(e.title, e.color ?? "var(--accent)"), source: e.calendar ?? "Google Calendar", location: e.location, description: e.description, href: e.htmlLink, external };
+      if (!external || copy(e.title, e.start, e.allDay)) continue;
+      const base = { title: e.title, ...paint(e.title, e.color ?? "var(--accent)"), source: e.calendar ?? "Google Calendar", location: e.location, description: e.description, href: e.htmlLink, external, kind: "event" as const };
       if (e.allDay) addAllDay(e.start, e.end, (d) => ({ ...base, id: `g-${e.id}-${d.toISODate()}`, start: d, end: d.endOf("day"), allDay: true }));
       else {
-        const st = DateTime.fromISO(e.start).setZone(tz);
-        add(st.toISODate(), { ...base, id: `g-${e.id}`, start: st, end: span(st, e.end ? DateTime.fromISO(e.end).setZone(tz) : null), allDay: false });
+        const st = instant(e.start, tz);
+        addTimed(`g-${e.id}`, base, st, span(st, e.end ? instant(e.end, tz) : null));
       }
     }
     for (const e of ics?.events ?? []) {
       const external = ext(`i:${e.id}`, e.calendarLabel, e.title);
-      if (!external) continue;
-      const base = { title: e.title, ...paint(e.title, e.color ?? "#8b5cf6"), source: e.calendarLabel, location: e.location, description: e.description, href: null, external };
+      if (!external || copy(e.title, e.start, e.allDay)) continue;
+      const base = { title: e.title, ...paint(e.title, e.color ?? "#8b5cf6"), source: e.calendarLabel, location: e.location, description: e.description, href: null, external, kind: "event" as const };
       if (e.allDay) addAllDay(e.start, e.end, (d) => ({ ...base, id: `i-${e.id}-${d.toISODate()}`, start: d, end: d.endOf("day"), allDay: true }));
       else {
-        const st = DateTime.fromISO(e.start).setZone(tz);
-        add(st.toISODate(), { ...base, id: `i-${e.id}`, start: st, end: span(st, e.end ? DateTime.fromISO(e.end).setZone(tz) : null), allDay: false });
+        const st = instant(e.start, tz);
+        addTimed(`i-${e.id}`, base, st, span(st, e.end ? instant(e.end, tz) : null));
       }
     }
     for (const e of canvas) {
@@ -130,20 +154,20 @@ export function useCalendarItems({
       const source = e.course?.courseCode ?? e.contextName ?? "Canvas";
       const external = ext(`c:${e.id}`, source, e.title);
       if (!external) continue;
-      const base = { title: e.title, ...paint(e.title, "var(--accent)", e.course?.color), source, location: e.location, description: e.description, href: e.htmlUrl, external };
+      const base = { title: e.title, ...paint(e.title, "var(--accent)", e.course?.color), source, location: e.location, description: e.description, href: e.htmlUrl, external, kind: "canvas" as const };
       if (e.allDay) addAllDay(e.startAt, e.endAt, (d) => ({ ...base, id: `c-${e.id}-${d.toISODate()}`, start: d, end: d.endOf("day"), allDay: true }));
       else {
-        const st = DateTime.fromISO(e.startAt).setZone(tz);
-        add(st.toISODate(), { ...base, id: `c-${e.id}`, start: st, end: span(st, e.endAt ? DateTime.fromISO(e.endAt).setZone(tz) : null), allDay: false });
+        const st = instant(e.startAt, tz);
+        addTimed(`c-${e.id}`, base, st, span(st, e.endAt ? instant(e.endAt, tz) : null));
       }
     }
     for (const e of mine) {
       const color = e.color ?? "#3b82f6";
-      const base = { title: e.title, color, baseColor: color, source: "Docket", location: e.location, description: e.notes, href: null, docket: { id: e.id, onEdit: () => onEditEvent?.(e.id) } };
-      if (e.allDay) addAllDay(e.startAt, DateTime.fromISO(e.endAt).setZone(tz).toISODate(), (d) => ({ ...base, id: `d-${e.id}-${d.toISODate()}`, start: d, end: d.endOf("day"), allDay: true }));
+      const base = { title: e.title, color, baseColor: color, source: "Docket", location: e.location, description: e.notes, href: null, docket: { id: e.id, onEdit: () => onEditEvent?.(e.id) }, kind: "docket" as const };
+      if (e.allDay) addAllDay(e.startAt, e.endAt, (d) => ({ ...base, id: `d-${e.id}-${d.toISODate()}`, start: d, end: d.endOf("day"), allDay: true }));
       else {
-        const st = DateTime.fromISO(e.startAt).setZone(tz);
-        add(st.toISODate(), { ...base, id: `d-${e.id}`, start: st, end: span(st, DateTime.fromISO(e.endAt).setZone(tz)), allDay: false });
+        const st = instant(e.startAt, tz);
+        addTimed(`d-${e.id}`, base, st, span(st, instant(e.endAt, tz)));
       }
     }
     for (const a of assignments) {
@@ -159,6 +183,7 @@ export function useCalendarItems({
         color: !done && (a.status === "missing" || a.status === "overdue") ? "var(--danger)" : a.course.color,
         source: a.course.courseCode ?? a.course.name,
         description: a.description,
+        kind: "assignment",
         due: { done, onOpen: () => onOpenAssignment(a.id), onToggle: () => onToggleAssignment(a.id, !done) },
       });
     }
@@ -178,6 +203,7 @@ export function useCalendarItems({
         color: overdue ? "var(--danger)" : (course?.color ?? list?.color ?? "var(--accent)"),
         source: list?.name ?? (course ? (course.courseCode ?? course.name) : "Task"),
         description: t.description,
+        kind: "task",
         due: { done: t.completed, onOpen: () => openTask(t.id), onToggle: () => void toggleTask(t.id, !t.completed) },
       });
     }
@@ -188,11 +214,28 @@ export function useCalendarItems({
   }, [google, ics, canvas, mine, assignments, tasks, lists, toggleTask, tz, onOpenAssignment, onToggleAssignment, onEditEvent, courses, custom, hidden]);
 }
 
+/** "assignment:<id>" / "task:<id>" for planning, from a calendar item's id. */
+function planKey(i: TimelineItem): string | null {
+  const m = /^([at])-(.+)$/.exec(i.id);
+  return m ? `${m[1] === "a" ? "assignment" : "task"}:${m[2]}` : null;
+}
+
 const timeLabel = (d: DateTime) => (d.hour === 23 && d.minute === 59 ? "11:59 PM" : d.toFormat(d.minute ? "h:mm a" : "h a"));
 
 /** One day's list: events (with time, calendar, place) and assignments
  * (tick to finish, tap to open), in time order. */
-export function AgendaList({ items, compact = false, onOpenEvent }: { items: TimelineItem[]; compact?: boolean; onOpenEvent?: (item: TimelineItem) => void }) {
+export function AgendaList({
+  items,
+  compact = false,
+  onOpenEvent,
+  draggable = false,
+}: {
+  items: TimelineItem[];
+  compact?: boolean;
+  onOpenEvent?: (item: TimelineItem) => void;
+  /** Work can be dragged onto a day to plan it (see plan-tray). */
+  draggable?: boolean;
+}) {
   return (
     <div className="flex flex-col gap-1">
       <AnimatePresence initial={false}>
@@ -204,10 +247,18 @@ export function AgendaList({ items, compact = false, onOpenEvent }: { items: Tim
             key={i.id}
             role="button"
             tabIndex={0}
+            draggable={draggable && !i.due.done && !!planKey(i)}
+            onDragStart={(e) => {
+              const key = planKey(i);
+              if (!key) return;
+              e.dataTransfer.setData(PLAN_DRAG, key);
+              e.dataTransfer.effectAllowed = "move";
+            }}
+            title={draggable && !i.due.done ? "Drag onto a day to plan when you'll do it" : undefined}
             onClick={i.due.onOpen}
             onKeyDown={(e) => e.key === "Enter" && i.due!.onOpen()}
             className={cn(
-              "agenda-row group flex cursor-pointer items-start gap-2 rounded-[12px] px-2 py-1.5 transition-[background-color,transform] hover:bg-overlay-hover active:scale-[0.985]",
+              "agenda-row group flex cursor-pointer items-start gap-2 rounded-[12px] px-2 py-1.5 transition-[background-color,transform,scale] hover:bg-overlay-hover active:scale-[0.985]",
               i.due.done && "opacity-60"
             )}
           >
@@ -246,7 +297,14 @@ export function AgendaList({ items, compact = false, onOpenEvent }: { items: Tim
             <span className="min-w-0 flex-1">
               <span className={cn("block font-medium leading-snug text-foreground", compact ? "line-clamp-2 text-[13px]" : "text-[14px]")}>{i.title}</span>
               <span className="block truncate text-[11px] text-foreground-muted">
-                {i.allDay ? "All day" : `${timeLabel(i.start)} – ${timeLabel(i.end)}`} · {i.source}
+                {i.allDay
+                  ? i.whole
+                    ? `${i.whole.start.toFormat("LLL d")} – ${i.whole.end.toFormat("LLL d")}`
+                    : "All day"
+                  : i.whole
+                    ? `${i.whole.start.toFormat("ccc")} ${timeLabel(i.whole.start)} – ${i.whole.end.toFormat("ccc")} ${timeLabel(i.whole.end)}`
+                    : `${timeLabel(i.start)} – ${timeLabel(i.end)}`}{" "}
+                · {i.source}
               </span>
               {i.location && !compact && (
                 <span className="mt-0.5 flex items-center gap-1 truncate text-[11px] text-foreground-subtle">

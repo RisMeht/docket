@@ -1,26 +1,28 @@
 "use client";
 import { CALM_EASE, CALM_TRANSITION } from "@/lib/motion";
 import { useLastDefined } from "@/lib/use-last-defined";
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useMemo, useState } from "react";
 import { DateTime } from "luxon";
 import { useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import { ContentTransition } from "@/components/motion/content-transition";
-import { Check, ArrowRight, Crown, Gift, HelpCircle, ShoppingBag, Star, Target, UserRound, Users } from "@/components/icons";
+import { Check, ArrowRight, ChevronLeft, HelpCircle, Palette, Settings, Target } from "@/components/icons";
+import { AnimatedNumber } from "@/components/motion/animated-number";
 import { LoadError } from "@/components/load-error";
 import { LeagueTab } from "@/components/rewards/league-tab";
 import { FriendsTab } from "@/components/rewards/friends-tab";
-import { Advent, HolidayHero, WinterMarket } from "@/components/rewards/holiday-tab";
+import { Advent, HolidayHero } from "@/components/rewards/holiday-tab";
 import { GuideHub } from "@/components/rewards/guide-hub";
 import { RewardsSettings } from "@/components/rewards/settings-panel";
-import { HowXp, PlayerHeader, ProfilePage, QuestsPage, RailFooter } from "@/components/rewards/home";
-import { Shop, type ShopView } from "@/components/rewards/shop";
-import { PassTab } from "@/components/rewards/pass-tab";
-import { Collection } from "@/components/rewards/collection";
+import { HowXp, RailFooter } from "@/components/rewards/home";
+import { ProgressPage } from "@/components/rewards/progress";
+import { Style, type StyleSection } from "@/components/rewards/style";
+import { ArtWearerProvider } from "@/components/rewards/item-art";
+import "@/styles/rewards.css";
 import { PageHeading } from "@/components/page-heading";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { Gem, GemAmount, Medal, tierFor } from "@/components/rewards/art";
+import { Flame, Gem, GemAmount, LevelShield, Medal, tierFor } from "@/components/rewards/art";
 import { useRewards } from "@/lib/use-rewards";
 import { SHOP } from "@/lib/rewards/catalog";
 import { useMe } from "@/lib/hooks";
@@ -29,47 +31,34 @@ import { useTurnOffRewards } from "@/lib/use-turn-off-rewards";
 import { type BadgeStatus } from "@/lib/rewards/engine";
 import { cn } from "@/lib/utils";
 
-type Tab = "overview" | "pass" | "league" | "shop" | "avatar" | "compete" | "profile" | "celebrate" | "background" | "pet" | "useful" | "sets" | "browse" | "me" | "locker" | "badges" | "history" | "invite" | "refer" | "guide" | "advent" | "market";
+type Tab = "overview" | "style" | "league" | "invite" | "refer" | "badges" | "history" | "guide" | "advent";
 
 /**
- * Rewards is laid out like Duolingo: five places across the top (Quests,
- * League, Shop, Profile, Friends; Holidays joins in season), the pages of
- * each as one row of chips, and a rail on the right with your numbers,
- * league and quests. URLs stay `?tab=<page>` so old links keep working.
+ * Rewards 3 is two places: Progress (what you earn) and Style (what you
+ * wear). Progress is one page; a few lists open full size from it (the
+ * whole league, your friends, every award, your XP) and you come back with
+ * Back. Every older `?tab=` still opens the place it belongs to.
  */
-/** `also`: older tabs that open this page (they stay valid links). */
-type Page = { tab: Tab; label: string; also?: Tab[] };
-type SectionId = "quests" | "league" | "shop" | "profile" | "friends" | "holidays";
-type NavSection = { id: SectionId; label: string; icon: typeof Star; color: string; pages: Page[]; seasonal?: boolean };
-const NAV: NavSection[] = [
-  { id: "quests", label: "Quests", icon: Target, color: "#f59e0b", pages: [{ tab: "overview", label: "Today" }, { tab: "pass", label: "Docket Pass" }] },
-  { id: "league", label: "League", icon: Crown, color: "#eab308", pages: [{ tab: "league", label: "League" }] },
-  {
-    id: "shop",
-    label: "Shop",
-    icon: ShoppingBag,
-    color: "#ef4444",
-    pages: [
-      { tab: "shop", label: "Home" },
-      { tab: "avatar", label: "Avatar" },
-      { tab: "profile", label: "Looks", also: ["celebrate", "background", "pet"] },
-      { tab: "useful", label: "Power-ups" },
-      { tab: "sets", label: "Collections" },
-      { tab: "compete", label: "Compete" },
-      { tab: "browse", label: "Everything" },
-    ],
-  },
-  { id: "profile", label: "Profile", icon: UserRound, color: "#0ea5e9", pages: [{ tab: "me", label: "Overview" }, { tab: "locker", label: "Collection" }, { tab: "badges", label: "Awards" }, { tab: "history", label: "XP history" }] },
-  { id: "friends", label: "Friends", icon: Users, color: "#8b5cf6", pages: [{ tab: "invite", label: "Friends" }, { tab: "refer", label: "Invite" }, { tab: "guide", label: "Docket Guides" }] },
-  { id: "holidays", label: "Holidays", icon: Gift, color: "#dc2626", seasonal: true, pages: [{ tab: "advent", label: "Advent calendar" }, { tab: "market", label: "Winter Market" }] },
+type Page = { tab: Tab; label: string };
+const PAGES: Page[] = [
+  { tab: "league", label: "Weekly League" },
+  { tab: "invite", label: "Friends" },
+  { tab: "refer", label: "Invite friends" },
+  { tab: "badges", label: "Awards" },
+  { tab: "history", label: "XP history" },
+  { tab: "guide", label: "Docket Guides" },
+  { tab: "advent", label: "Advent calendar" },
 ];
-const TABS = NAV.flatMap((s) => s.pages.flatMap((p) => [p.tab, ...(p.also ?? [])]));
-const SHOP_TABS = new Set<Tab>(["shop", "avatar", "compete", "browse", "sets", "profile", "celebrate", "background", "pet", "useful"]);
-const shopView = (t: Tab): ShopView => (t === "shop" ? "featured" : (t as ShopView));
-const sectionOf = (t: Tab) => NAV.find((s) => s.pages.some((p) => p.tab === t || p.also?.includes(t))) ?? NAV[0];
-/** The chip that is on for a tab (an older tab lights up its page). */
-const chipOf = (t: Tab) => NAV.flatMap((s) => s.pages).find((p) => p.also?.includes(t))?.tab ?? t;
-const LAST_KEY = "docket-rewards-last";
+const TABS = new Set<string>(["overview", "style", ...PAGES.map((p) => p.tab)]);
+/** Old addresses from Rewards 1 and 2. */
+const LEGACY: Record<string, { tab: Tab; section?: StyleSection }> = {
+  shop: { tab: "style" }, avatar: { tab: "style", section: "avatar" }, browse: { tab: "style" }, sets: { tab: "style" }, useful: { tab: "overview" },
+  profile: { tab: "style", section: "profile" }, me: { tab: "style", section: "profile" }, locker: { tab: "style", section: "profile" },
+  workspace: { tab: "style", section: "docket" }, celebrate: { tab: "style", section: "docket" }, background: { tab: "style", section: "docket" },
+  pet: { tab: "style", section: "companion" }, market: { tab: "style", section: "profile" },
+  pass: { tab: "overview" }, compete: { tab: "overview" },
+};
+const SECTIONS = new Set<StyleSection>(["avatar", "profile", "docket", "companion"]);
 type R = ReturnType<typeof useRewards>;
 const EASE = CALM_EASE;
 const SPRING = { ...CALM_TRANSITION } as const;
@@ -78,42 +67,31 @@ function Rewards() {
   const r = useRewards();
   const { data: me } = useMe();
   const params = useSearchParams();
-  const asked = params.get("tab");
-  const wanted: Tab = TABS.includes(asked as Tab) ? (asked as Tab) : "overview";
-  const setTab = (value: string) => {
-    const t = (TABS.includes(value as Tab) ? value : "overview") as Tab;
-    window.history.pushState(null, "", t === "overview" ? "/rewards" : `/rewards?tab=${t}`);
-    try {
-      const last = JSON.parse(sessionStorage.getItem(LAST_KEY) ?? "{}");
-      sessionStorage.setItem(LAST_KEY, JSON.stringify({ ...last, [sectionOf(t).id]: t }));
-    } catch {}
+  const asked = params.get("tab") ?? "overview";
+  const legacy = LEGACY[asked];
+  const wanted: Tab = legacy?.tab ?? (TABS.has(asked) ? (asked as Tab) : "overview");
+  const askedSection = params.get("s") as StyleSection | null;
+  const section: StyleSection = askedSection && SECTIONS.has(askedSection) ? askedSection : legacy?.section ?? "avatar";
+  const tab: Tab = !r.holiday && wanted === "advent" ? "overview" : wanted;
+  const page = PAGES.find((p) => p.tab === tab) ?? null;
+  const place = tab === "style" ? "style" : "progress";
+  const go = (value: string, s?: StyleSection) => {
+    const t: Tab = LEGACY[value]?.tab ?? (TABS.has(value) ? (value as Tab) : "overview");
+    const sec = s ?? LEGACY[value]?.section;
+    const q = new URLSearchParams();
+    if (t !== "overview") q.set("tab", t);
+    if (t === "style" && sec) q.set("s", sec);
+    window.history.pushState(null, "", q.size ? `/rewards?${q}` : "/rewards");
     // Jump (not glide) back up only if you'd scrolled away.
     const main = document.querySelector("main");
     if (main && main.scrollTop > 160) main.scrollTo({ top: 0 });
   };
-  /** A top tab opens the page you were last on inside it. */
-  const openSection = (sec: NavSection) => {
-    let t: Tab = sec.pages[0].tab;
-    try {
-      const last = JSON.parse(sessionStorage.getItem(LAST_KEY) ?? "{}")[sec.id];
-      if (sec.pages.some((p) => p.tab === last) && sectionOf(tab).id !== sec.id) t = last;
-    } catch {}
-    setTab(t);
-  };
+  const setSection = (s: StyleSection) => window.history.replaceState(null, "", `/rewards?tab=style&s=${s}`);
   const [prefsOpen, setPrefsOpen] = useState(false);
   const [howOpen, setHowOpen] = useState(false);
   const turnOff = useTurnOffRewards();
-  const nav = NAV.filter((sec) => !sec.seasonal || !!r.holiday);
-  const tab: Tab = !r.holiday && (wanted === "advent" || wanted === "market") ? "overview" : wanted;
-  const section = sectionOf(tab);
   const name = me?.user?.name ?? "";
   const initials = (name || "?").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("");
-  const chipsRef = useRef<HTMLDivElement>(null);
-  const ready = Boolean(r.progress && r.state);
-  useEffect(() => {
-    const el = chipsRef.current?.querySelector<HTMLElement>("[aria-checked='true']");
-    el?.scrollIntoView({ block: "nearest", inline: "center" });
-  }, [tab, ready]);
 
   if (r.error && !r.state) return <div className="px-4 py-6"><LoadError title="Rewards" retry={r.retry} /></div>;
 
@@ -129,100 +107,90 @@ function Rewards() {
       <div className="glass rw-card mx-4 mt-10 flex max-w-xl flex-col items-center gap-4 p-8 text-center sm:mx-auto">
         <Gem className="size-14 opacity-60" />
         <h1 className="text-[24px] font-semibold tracking-[-0.03em] text-foreground">Rewards are off</h1>
-        <p className="text-[15px] leading-relaxed text-foreground-muted">XP, streaks and the shop are hidden everywhere, so Docket is just your planner. Your progress is saved if you ever want it back.</p>
+        <p className="text-[15px] leading-relaxed text-foreground-muted">XP, streaks and Style are hidden everywhere, so Docket is just your planner. Your progress is saved if you ever want it back.</p>
         <button onClick={() => void r.setPrefs({ enabled: true })} className="rw-btn">Turn Rewards on</button>
       </div>
     );
   }
   if (!r.progress || !r.state) {
     return (
-      <div className="mx-auto w-full max-w-[1160px] px-4 pt-5 md:px-8 md:pt-7 @container/rw">
-        <div className="flex gap-6">
-          <div className="flex min-w-0 flex-1 flex-col gap-4">
-            <div className="h-[72px] animate-pulse rounded-[22px] bg-overlay-hover" />
-            <div className="h-44 animate-pulse rounded-[22px] bg-overlay-hover" />
-            <div className="h-72 animate-pulse rounded-[22px] bg-overlay-hover" />
-          </div>
-          <div className="hidden w-[340px] shrink-0 flex-col gap-4 @min-[60rem]/rw:flex">
-            <div className="h-12 animate-pulse rounded-[18px] bg-overlay-hover" />
-            <div className="h-40 animate-pulse rounded-[22px] bg-overlay-hover" />
-          </div>
+      <div className="mx-auto w-full max-w-[1080px] px-4 pt-5 md:px-8 md:pt-7 @container/rw">
+        <div className="flex min-w-0 flex-col gap-4">
+          <div className="h-[60px] animate-pulse rounded-[26px] bg-overlay-hover" />
+          <div className="h-32 animate-pulse rounded-[26px] bg-overlay-hover" />
+          <div className="h-48 animate-pulse rounded-[26px] bg-overlay-hover" />
         </div>
       </div>
     );
   }
 
-  const badgeFor = (id: SectionId) => (id === "holidays" ? (r.holiday?.doors.filter((d) => d.state === "ready").length ?? 0) : 0);
+  const p = r.progress;
+  const gifts = r.giftsWaiting.length;
+  const stat = "flex h-9 items-center gap-1.5 rounded-full px-2.5 text-[15px] font-semibold tabular-nums text-foreground transition-colors hover:bg-overlay-hover";
 
   return (
-    <div className="rw-root @container/rw mx-auto w-full max-w-[1160px] px-4 pb-16 pt-5 md:px-8 md:pt-7">
-      <div className="flex items-start gap-6">
-        <div className="flex min-w-0 flex-1 flex-col gap-4">
-          {/* The top: your numbers (until the rail has room), then the five
-              places as one sliding glass control, then the pages inside the
-              one you're in. Every label sits on glass. */}
-          <header className="glass rw-card flex flex-col gap-3 p-2">
-            <PlayerHeader r={r} go={setTab} name={name} onSettings={() => setPrefsOpen(true)} />
-            <div className="@container/rwtabs">
-              <SlidingSegment
-                fill
-                label="Rewards"
-                value={section.id}
-                onChange={(id) => openSection(nav.find((s) => s.id === id)!)}
-                className="w-full p-1"
-                itemClassName="px-1 py-1.5 @min-[38rem]/rwtabs:px-3 @min-[38rem]/rwtabs:py-2"
-                options={nav.map((sec) => {
-                  const Icon = sec.icon;
-                  const n = badgeFor(sec.id);
-                  const on = sec.id === section.id;
-                  return {
-                    value: sec.id,
-                    label: (
-                      <span className="relative flex min-w-0 flex-col items-center gap-1 @min-[38rem]/rwtabs:flex-row @min-[38rem]/rwtabs:gap-2">
-                        <Icon className="size-5 shrink-0" weight={on ? "bold" : "linear"} style={on ? { color: sec.color } : undefined} />
-                        <span className="max-w-full truncate text-[11px] font-semibold @min-[38rem]/rwtabs:text-[14px]">{sec.label}</span>
-                        {n > 0 && <span className="absolute -right-2 -top-1.5 grid min-w-[18px] place-items-center rounded-full bg-rose-500 px-1 text-[10px] font-bold leading-[18px] text-white @min-[38rem]/rwtabs:static">{n}</span>}
-                      </span>
-                    ),
-                  };
-                })}
-              />
-            </div>
-            {section.pages.length > 1 && (
-              <div ref={chipsRef} className="-mx-2 overflow-x-auto px-2 [scrollbar-width:none]">
-                <SlidingSegment
-                  label={section.label}
-                  value={chipOf(tab)}
-                  onChange={(t) => setTab(t)}
-                  itemClassName="whitespace-nowrap px-3.5 py-1.5 text-[14px]"
-                  options={section.pages.map((p) => ({ value: p.tab, label: p.label }))}
-                />
-              </div>
-            )}
-          </header>
-
-          <ContentTransition key={tab} id={tab} className="flex flex-col gap-4">
-            {tab === "overview" && <QuestsPage r={r} go={setTab} name={name} />}
-            {tab === "me" && <ProfilePage r={r} go={setTab} name={name} initials={initials} />}
-            {(tab === "advent" || tab === "market") && r.holiday && <HolidayHero r={r} initials={initials} />}
-            {tab === "advent" && r.holiday && <Advent r={r} />}
-            {tab === "market" && r.holiday && <WinterMarket r={r} initials={initials} />}
-            {tab === "badges" && <Badges r={r} />}
-            {tab === "pass" && <PassTab r={r} initials={initials} />}
-            {tab === "history" && <History r={r} />}
-            {tab === "locker" && <Collection r={r} initials={initials} name={name} goShop={() => setTab("shop")} />}
-            {SHOP_TABS.has(tab) && <Shop r={r} initials={initials} name={name} go={setTab} view={shopView(tab)} />}
-            {tab === "league" && <LeagueTab />}
-            {(tab === "invite" || tab === "refer") && <FriendsTab view={tab === "refer" ? "invite" : "friends"} onInvite={() => setTab("refer")} />}
-            {tab === "guide" && <GuideHub embedded />}
-          </ContentTransition>
-
-          <div className="pt-2">
-            <RailFooter openHow={() => setHowOpen(true)} openPrefs={() => setPrefsOpen(true)} turnOff={turnOff} go={setTab} />
+    <div className="rw-root @container/rw mx-auto w-full max-w-[1080px] px-4 pb-16 pt-5 md:px-8 md:pt-7">
+      <div className="flex min-w-0 flex-col gap-4">
+        {/* One bar: the two places, and your numbers. */}
+        <header className="glass rw-card flex flex-wrap items-center gap-x-3 gap-y-1.5 p-1.5">
+          <SlidingSegment
+            fill
+            label="Rewards"
+            value={place}
+            onChange={(v) => go(v === "style" ? "style" : "overview")}
+            className="min-w-0 flex-1 basis-[240px] p-1 @min-[44rem]/rw:max-w-[340px]"
+            itemClassName="px-2 py-2"
+            options={[
+              { value: "progress", label: <span className="flex items-center justify-center gap-1.5"><Target className="size-[18px]" weight={place === "progress" ? "bold" : "linear"} style={place === "progress" ? { color: "#f59e0b" } : undefined} /><span className="text-[14px] font-semibold">Progress</span>{gifts > 0 && <span className="grid min-w-[18px] place-items-center rounded-full bg-rose-500 px-1 text-[10px] font-bold leading-[18px] text-white" aria-label={`${gifts} gifts waiting`}>{gifts}</span>}</span> },
+              { value: "style", label: <span className="flex items-center justify-center gap-1.5"><Palette className="size-[18px]" weight={place === "style" ? "bold" : "linear"} style={place === "style" ? { color: "#ec4899" } : undefined} /><span className="text-[14px] font-semibold">Style</span></span> },
+            ]}
+          />
+          <div className="ml-auto flex items-center gap-0.5 max-[420px]:w-full max-[420px]:justify-between">
+            <button type="button" onClick={() => go("overview")} className={stat} aria-label={`${p.streak} day streak`} title="Day streak">
+              <Flame state={p.streak === 0 ? "out" : p.streakAtRisk ? "risk" : "lit"} className="h-5 w-[15px]" />
+              <AnimatedNumber value={p.streak} />
+            </button>
+            <button type="button" onClick={() => go("style")} className={stat} aria-label={`${r.balance} gems`} title="Gems">
+              <Gem className="size-[18px]" />
+              <AnimatedNumber value={r.balance} />
+            </button>
+            <button type="button" onClick={() => go("history")} className={stat} aria-label={`Level ${p.level}`} title={`Level ${p.level}, ${p.levelTitle}`}>
+              <LevelShield level={p.level} size={20} />
+              {p.level}
+            </button>
+            <button type="button" onClick={() => setPrefsOpen(true)} aria-label="Rewards settings" className="grid size-9 shrink-0 place-items-center rounded-full text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground">
+              <Settings className="size-[18px]" />
+            </button>
           </div>
-        </div>
+        </header>
 
-        {/* The rail: always there on wide screens. */}
+        {page && (
+          <div className="flex min-h-11 items-center gap-2">
+            <button type="button" onClick={() => go(page.tab === "refer" ? "invite" : "overview")} className="glass-control flex h-10 items-center gap-1 rounded-full pl-2.5 pr-4 text-[14px] font-semibold text-accent transition-transform active:scale-[0.97]">
+              <ChevronLeft className="size-4" weight="bold" />
+              {page.tab === "refer" ? "Friends" : "Progress"}
+            </button>
+            <h1 className="glass-lite min-w-0 truncate rounded-full px-4 py-2 text-[17px] font-semibold tracking-[-0.02em] text-foreground">{page.label}</h1>
+          </div>
+        )}
+
+        <ArtWearerProvider value={{ name, avatar: r.avatar, streak: r.progress.streak }}>
+        <ContentTransition key={tab} id={tab} className="flex flex-col gap-4">
+          {tab === "overview" && <ProgressPage r={r} go={go} name={name} />}
+          {tab === "style" && <Style r={r} name={name} initials={initials} section={section} onSection={setSection} />}
+          {tab === "advent" && r.holiday && <HolidayHero r={r} initials={initials} />}
+          {tab === "advent" && r.holiday && <Advent r={r} />}
+          {tab === "badges" && <Badges r={r} />}
+          {tab === "history" && <History r={r} />}
+          {tab === "league" && <LeagueTab />}
+          {(tab === "invite" || tab === "refer") && <FriendsTab view={tab === "refer" ? "invite" : "friends"} onInvite={() => go("refer")} />}
+          {tab === "guide" && <GuideHub embedded />}
+        </ContentTransition>
+        </ArtWearerProvider>
+
+        <div className="pt-2">
+          <RailFooter openHow={() => setHowOpen(true)} openPrefs={() => setPrefsOpen(true)} turnOff={turnOff} go={go} />
+        </div>
       </div>
 
       <HowXp open={howOpen} onOpenChange={setHowOpen} />
@@ -233,7 +201,7 @@ function Rewards() {
           <button onClick={() => { setPrefsOpen(false); turnOff(); }} className="mt-3 flex w-full items-center justify-between gap-3 rounded-[16px] bg-overlay-hover p-3.5 text-left hover:bg-overlay-hover-strong">
             <span>
               <span className="block text-[15px] font-semibold text-foreground">Turn off Rewards</span>
-              <span className="block text-[13px] text-foreground-muted">Hides XP, streaks, gems and the shop everywhere. Your progress is kept.</span>
+              <span className="block text-[13px] text-foreground-muted">Hides XP, streaks, gems and Style everywhere. Your progress is kept.</span>
             </span>
             <ArrowRight className="size-4 shrink-0 text-foreground-muted" />
           </button>

@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { DateTime } from "luxon";
 import { toast } from "sonner";
 import { mutate as globalMutate } from "swr";
-import { ArrowRight, BookOpen, CalendarDays, Clock, Palmtree, Sparkles } from "@/components/icons";
+import { ArrowRight, BookOpen, CalendarDays, Clock, Palmtree, CalendarClock, CheckCircle2 } from "@/components/icons";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -107,8 +107,8 @@ export function PlanMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button type="button" className="glass-control flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold text-foreground hover:bg-overlay-hover">
-          <Sparkles className="size-4" /> Plan
+        <button type="button" data-tour="plan-menu" aria-label="Plan" className="glass-control flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-foreground hover:bg-overlay-hover sm:px-3.5">
+          <CalendarClock className="size-4" /> <span className="hidden sm:inline">Plan</span>
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-[220px]">
@@ -217,7 +217,7 @@ function TimeDialog({ open: isOpen, onClose, items, today }: { open: boolean; on
             <ul className="mt-2 flex flex-col gap-1.5"><ItemRow i={result.start} /></ul>
           </>
         ) : (
-          <p className="mt-4 flex items-center gap-2 rounded-[14px] bg-overlay-hover px-3 py-3 text-[14px] text-foreground"><Sparkles className="size-4 text-accent" /> You&apos;re all caught up. Enjoy the time.</p>
+          <p className="mt-4 flex items-center gap-2 rounded-[14px] bg-overlay-hover px-3 py-3 text-[14px] text-foreground"><CheckCircle2 className="size-4 text-success" /> You&apos;re all caught up. Enjoy the time.</p>
         )}
       </DialogContent>
     </Dialog>

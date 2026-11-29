@@ -4,7 +4,8 @@ import { afterDialogExitMs, CALM_EASE, MOTION } from "@/lib/motion";
 import { setAssignmentHidden } from "@/lib/hide-assignment";
 import { useEffect, useRef, useState } from "react";
 import { mutate as globalMutate } from "swr";
-import { X, ExternalLink, Eye, EyeOff, Star, Sparkles, CloudCheck, Flag, NotebookPen, Clock, CalendarClock } from "@/components/icons";
+import { X, ExternalLink, Eye, EyeOff, Star, CloudCheck, Flag, NotebookPen, Clock, CalendarClock, AlignLeft } from "@/components/icons";
+import { AskMark } from "@/components/ui/ask-mark";
 import { CompleteButton, DialogClose, IconButton, SectionLabel, SmoothHeight } from "@/components/detail/parts";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
@@ -406,7 +407,7 @@ export function AssignmentDetail({
                       disabled={summarizing}
                       className="flex h-8 items-center gap-1.5 rounded-full bg-accent-soft px-3 text-[13px] font-semibold text-accent transition-[filter] hover:brightness-95 disabled:opacity-60"
                     >
-                      <Sparkles className="size-3.5" />
+                      <AlignLeft className="size-3.5" />
                       {aiSummary ? "Summarize again" : "Summarize"}
                     </button>
                   </div>
@@ -553,7 +554,7 @@ export function AssignmentDetail({
                     href={assignment.htmlUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="glass-tint flex h-10 items-center justify-center gap-2 rounded-full px-5 text-[14px] font-semibold text-accent-foreground transition-[filter,transform] hover:brightness-105 active:scale-[0.98]"
+                    className="glass-tint flex h-10 items-center justify-center gap-2 rounded-full px-5 text-[14px] font-semibold text-accent-foreground transition-[filter,transform,scale] hover:brightness-105 active:scale-[0.98]"
                   >
                     Open in Canvas <ExternalLink className="size-4" />
                   </a>
@@ -605,7 +606,7 @@ export function AssignmentDetail({
                 <QuickAction icon={<Clock className="size-4" />} label="Focus on this" onClick={() => openFocusRoom("assignment", assignment.id)} />
                 <QuickAction icon={<CalendarClock className="size-4" />} label={assignment.plannedFor === DateTime.now().setZone(timezone).toISODate() ? "Planned tonight" : "Do it tonight"} onClick={() => onUpdated(assignment.id, { plannedFor: DateTime.now().setZone(timezone).toISODate()! })} />
                 <QuickAction icon={<NotebookPen className="size-4" />} label="Take notes" onClick={() => setPane("notes")} />
-                <QuickAction icon={<Sparkles className="size-4" />} label="Summarize" onClick={() => { setPane("instructions"); void summarize(); }} />
+                <QuickAction icon={<AlignLeft className="size-4" />} label="Summarize" onClick={() => { setPane("instructions"); void summarize(); }} />
               </section>
             )}
 
@@ -717,7 +718,7 @@ function AiSummary({ loading, text, onDismiss }: { loading: boolean; text: strin
           >
             <div className="mb-1.5 flex items-center justify-between">
               <span className="flex items-center gap-1.5 text-[12px] font-semibold text-accent">
-                <Sparkles className={cn("size-3.5", loading && "ai-sparkle-pulse")} />
+                <AskMark className="size-3.5" thinking={loading} />
                 {loading ? "Reading the instructions…" : "Summary"}
               </span>
               {!loading && (

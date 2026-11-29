@@ -108,6 +108,13 @@ export async function upsertCoursesAndAssignments(
       });
     }
     const coursePlan = planWrites(storedCourses, courseRows, (r) => r.canvasId, (r) => without(r, "syllabusBody"));
+    // A class the student dropped is in neither of Canvas's lists any more,
+    // so nothing above touches it and it stayed "current" forever, with its
+    // old assignments still due on Today. Retire it like a finished class.
+    // An empty list is never trusted (Canvas hiccup, not "dropped everything").
+    const listed = new Set(courseRows.map((r) => r.canvasId));
+    const dropped = courseRows.length ? storedCourses.filter((c) => c.isActive && !listed.has(c.canvasId)).map((c) => c.id) : [];
+    if (dropped.length) await prisma.course.updateMany({ where: { id: { in: dropped } }, data: { isActive: false } });
     const newCourses = coursePlan.creates.length ? await prisma.course.createManyAndReturn({ data: coursePlan.creates }) : [];
     await runBatched(coursePlan.updates.map(([id, data]) => prisma.course.update({ where: { id }, data })));
     // Each syllabus goes to the database, which only writes it if it changed,
@@ -303,6 +310,13 @@ export async function syncCanvasForUser(userId: string): Promise<SyncResult> {
     const self = connection.canvasUserId ? [`user_${connection.canvasUserId}`] : [];
     const events = await fetchCanvasCalendarEvents(connection.baseUrl, token, [...canvasCourses.map((cc) => `course_${cc.id}`), ...self]).catch(() => null);
     await upsertCanvasEvents(userId, events, courseIdMap);
+    // Everything a student looks at daily is in now. Record that before the
+    // slower roster/files/modules/pages pass, so a big schedule that runs
+    // out of time below still shows as synced instead of stuck on "running".
+    await prisma.canvasConnection.update({
+      where: { userId },
+      data: { lastSyncedAt: new Date(), lastSyncStatus: "success", lastSyncError: null },
+    });
 
     // Roster (people) per course.
     const peopleResults = await mapWithConcurrency(canvasCourses, COURSE_CONCURRENCY, async (cc) => {

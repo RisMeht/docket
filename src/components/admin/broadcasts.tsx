@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import useSWR from "swr";
 import { toast } from "sonner";
 import { AnimatePresence, motion } from "framer-motion";
-import { Megaphone, AlertTriangle, LayoutDashboard, Trash2, Copy, Sparkles, Bug, Palmtree, UserPlus, Wrench, PartyPopper, Lightbulb, Send, Clock, Users, Star, Gift } from "@/components/icons";
+import { Megaphone, AlertTriangle, LayoutDashboard, Trash2, Copy, Bug, Palmtree, UserPlus, Wrench, PartyPopper, Lightbulb, Send, Clock, Users, Star, Gift, Play, ShoppingBag } from "@/components/icons";
 import { ReviewCard } from "@/components/review-card";
 import { fetcher } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -14,8 +14,11 @@ import { useAnalytics } from "@/components/admin/data";
 import { CTA_ACTIONS, CTA_PAGES } from "@/lib/cta-actions";
 import { RELEASES } from "@/lib/changelog";
 import { useMe } from "@/lib/hooks";
+import { broadcastIdeas } from "@/lib/broadcast-ideas";
 
-type Kind = "popup" | "banner" | "urgent" | "review" | "invite";
+type Kind = "popup" | "banner" | "urgent" | "review" | "invite" | "rate";
+/** Kinds that are a star rating, with no button of their own. */
+const isRating = (k: Kind) => k === "review" || k === "rate";
 type Row = BroadcastItem & { audience: string; startsAt: string; endsAt: string | null; createdAt: string; status: "live" | "scheduled" | "expired" | "ended"; reach: number; seen: number; dismissed: number; clicked: number };
 
 const AUDIENCES = [
@@ -33,24 +36,50 @@ const KINDS = [
   { id: "banner", label: "Banner", hint: "A strip under the top bar", icon: LayoutDashboard },
   { id: "urgent", label: "Urgent", hint: "Red, can't be closed", icon: AlertTriangle },
   { id: "review", label: "Review", hint: "Stars and a comment", icon: Star },
+  { id: "rate", label: "Rating check-in", hint: "1-5 and a feature wish, must answer", icon: Lightbulb },
   { id: "invite", label: "Invite push", hint: "Leaderboard and thanks", icon: Gift },
 ] as const;
 
-type Template = { id: string; label: string; hint: string; icon: typeof Megaphone; kind: Kind; title: string; body: string; ctaLabel: string; cta: string; audience: string; push?: boolean };
+type Group = "ask" | "announce" | "help" | "back" | "grow" | "heads-up";
+const GROUPS: { id: Group; label: string }[] = [
+  { id: "ask", label: "Ask" },
+  { id: "announce", label: "Announce" },
+  { id: "help", label: "Help" },
+  { id: "back", label: "Bring back" },
+  { id: "grow", label: "Grow" },
+  { id: "heads-up", label: "Heads-up" },
+];
+type Template = { id: string; group: Group; label: string; hint: string; icon: typeof Megaphone; kind: Kind; title: string; body: string; ctaLabel: string; cta: string; audience: string; push?: boolean; duration?: (typeof DURATIONS)[number]["id"] };
 const latest = RELEASES[0];
 const TEMPLATES: Template[] = [
-  { id: "review", label: "Ask for a review", hint: "Stars and a comment", icon: Star, kind: "review", title: "Enjoying Docket?", body: "Tap a star and tell me what you think. It takes 10 seconds and helps me make Docket better for you.", ctaLabel: "", cta: "", audience: "all" },
-  { id: "release", label: "New release", hint: `What's new in v${latest.version}`, icon: Sparkles, kind: "popup", title: `What's new in Docket ${latest.version}`, body: latest.items.slice(0, 4).map((x) => `• ${x}`).join("\n"), ctaLabel: "See what's new", cta: "docket:updates", audience: "all" },
-  { id: "tip", label: "Quick tip", hint: "Point at a feature", icon: Lightbulb, kind: "banner", title: "Tip: ask the assistant to plan your night", body: "Try “what should I do first tonight?”", ctaLabel: "Try it", cta: "docket:assistant", audience: "active7" },
-  { id: "canvas", label: "Connect Canvas", hint: "For students without it", icon: UserPlus, kind: "popup", title: "Bring in your assignments", body: "Connect Canvas once and everything due shows up here automatically.", ctaLabel: "Connect Canvas", cta: "/settings?tab=connections", audience: "no_canvas" },
-  { id: "fix", label: "Fix your sync", hint: "Canvas sync is broken", icon: Wrench, kind: "banner", title: "Your Canvas connection needs a refresh", body: "Your assignments may be out of date. It takes a minute to fix.", ctaLabel: "Fix it", cta: "/settings?tab=connections", audience: "canvas_stale" },
-  { id: "back", label: "Welcome back", hint: "For quiet students", icon: PartyPopper, kind: "popup", title: "Good to see you again", body: "A lot has improved while you were away. Take a look.", ctaLabel: "See what's new", cta: "docket:updates", audience: "dormant14" },
-  { id: "feedback", label: "Ask for feedback", hint: "Opens the bug form", icon: Bug, kind: "banner", title: "Something bugging you? Tell me", body: "Bugs, ideas, anything. It goes straight to me.", ctaLabel: "Send feedback", cta: "docket:bug", audience: "active7" },
-  { id: "friends", label: "Friends are here", hint: "Announce friends and buddy streaks", icon: UserPlus, kind: "popup", title: "Add your friends on Docket", body: "You can now add anyone already on Docket as a friend. Finish something on the same days to build a buddy streak, and you both earn gems at 3, 7, 14 and 30 days. Cheer each other on and see who's having the best week.", ctaLabel: "Find friends", cta: "/friends", audience: "all", push: true },
-  { id: "holidays", label: "Happy holidays", hint: "Holidays on Docket, from Dec 1", icon: Gift, kind: "popup", title: "Happy holidays from Docket", body: "Finish work to earn candy canes and spend them in the Winter Market on holiday-only pieces. Open an advent door every day until the 24th, try the new Winter village theme, and invite a friend for double gems and a holiday gift for you both.", ctaLabel: "Open Holidays", cta: "/rewards?tab=advent", audience: "all", push: true },
-  { id: "invite", label: "Invite push", hint: "Double gems weekend", icon: Gift, kind: "invite", title: "Double gems on every invite this weekend", body: "Bring a friend to Docket and you both get 600 gems instead of 300. 3 friends makes you an Ambassador, and the top 3 inviters this month win prizes.", ctaLabel: "Invite friends", cta: "/invite", audience: "all", push: true },
-  { id: "maintenance", label: "Maintenance", hint: "Urgent heads-up", icon: Palmtree, kind: "urgent", title: "Docket will be down briefly tonight", body: "A short update at 11 pm. Your work is safe.", ctaLabel: "", cta: "", audience: "all", push: true },
+  // Ask
+  { id: "rate", group: "ask", label: "Rating check-in", hint: "Must rate 1-5 and name a feature", icon: Lightbulb, kind: "rate", title: "Quick check-in: how's Docket?", body: "Rate Docket from 1 to 5 and tell me one feature you'd love. It takes 15 seconds, and the most wanted ideas get built first.", ctaLabel: "", cta: "", audience: "active7", duration: "7d" },
+  { id: "review", group: "ask", label: "Ask for a review", hint: "Stars and a comment, skippable", icon: Star, kind: "review", title: "Enjoying Docket?", body: "Tap a star and tell me what you think. It takes 10 seconds and helps me make Docket better for you.", ctaLabel: "", cta: "", audience: "all" },
+  { id: "ideas", group: "ask", label: "What should I build?", hint: "Opens the idea form", icon: Lightbulb, kind: "banner", title: "What should I build next?", body: "Tell me one thing you wish Docket did. The most asked-for ideas get built first.", ctaLabel: "Share an idea", cta: "docket:idea", audience: "active7", duration: "3d" },
+  { id: "feedback", group: "ask", label: "Ask for feedback", hint: "Opens the bug form", icon: Bug, kind: "banner", title: "Something bugging you? Tell me", body: "Bugs, ideas, anything. It goes straight to me, and you'll see my answer.", ctaLabel: "Send feedback", cta: "docket:bug", audience: "active7" },
+  // Announce
+  { id: "release", group: "announce", label: "New release", hint: `What's new in v${latest.version}`, icon: Megaphone, kind: "popup", title: `What's new in Docket ${latest.version}`, body: latest.items.slice(0, 4).map((x) => `• ${x}`).join("\n"), ctaLabel: "See what's new", cta: "docket:updates", audience: "all" },
+  { id: "fixed", group: "announce", label: "You asked, I fixed it", hint: "Close the loop on reports", icon: Wrench, kind: "popup", title: "You asked, I fixed it", body: "Thanks to everyone who reported bugs this week. Here's what's fixed:\n• \n• \n• \nKeep them coming.", ctaLabel: "Report another", cta: "docket:bug", audience: "all" },
+  { id: "friends", group: "announce", label: "Friends are here", hint: "Friends and buddy streaks", icon: UserPlus, kind: "popup", title: "Add your friends on Docket", body: "You can now add anyone already on Docket as a friend. Finish something on the same days to build a buddy streak, and you both earn gems at 3, 7, 14 and 30 days. Cheer each other on and see who's having the best week.", ctaLabel: "Find friends", cta: "/friends", audience: "all", push: true },
+  { id: "holidays", group: "announce", label: "Happy holidays", hint: "Holidays on Docket, from Dec 1", icon: Gift, kind: "popup", title: "Happy holidays from Docket", body: "Finish work to earn candy canes and spend them in the Winter Market on holiday-only pieces. Open an advent door every day until the 24th, try the new Christmas Eve background, and invite a friend for double gems and a holiday gift for you both.", ctaLabel: "Open Holidays", cta: "/rewards?tab=advent", audience: "all", push: true },
+  { id: "shop", group: "announce", label: "New in the shop", hint: "Point at fresh items", icon: ShoppingBag, kind: "banner", title: "New in the shop", body: "Fresh pieces just landed. Take a look before they rotate out.", ctaLabel: "Open the shop", cta: "/rewards?tab=browse", audience: "active7", duration: "3d" },
+  // Help
+  { id: "tip", group: "help", label: "Quick tip", hint: "Point at a feature", icon: Lightbulb, kind: "banner", title: "Tip: ask the assistant to plan your night", body: "Try “what should I do first tonight?”", ctaLabel: "Try it", cta: "docket:assistant", audience: "active7" },
+  { id: "finals", group: "help", label: "Finals are coming", hint: "Plan study days for tests", icon: Clock, kind: "popup", title: "Finals are coming. Let's plan them", body: "Tell Docket when each test is and it spreads short study sessions over the days before, around everything else you have due.", ctaLabel: "Plan my studying", cta: "docket:study", audience: "active7", push: true, duration: "7d" },
+  { id: "week", group: "help", label: "Sunday reset", hint: "Look at the week ahead", icon: Clock, kind: "banner", title: "Sunday reset: see your week", body: "Two minutes now saves a stressful Wednesday. Here's everything due in the next two weeks.", ctaLabel: "See my weeks", cta: "docket:workload", audience: "active7", duration: "1d" },
+  { id: "canvas", group: "help", label: "Connect Canvas", hint: "For students without it", icon: UserPlus, kind: "popup", title: "Bring in your assignments", body: "Connect Canvas once and everything due shows up here automatically.", ctaLabel: "Connect Canvas", cta: "/settings?tab=connections", audience: "no_canvas" },
+  { id: "fix", group: "help", label: "Fix your sync", hint: "Canvas sync is broken", icon: Wrench, kind: "banner", title: "Your Canvas connection needs a refresh", body: "Your assignments may be out of date. It takes a minute to fix.", ctaLabel: "Fix it", cta: "/settings?tab=connections", audience: "canvas_stale" },
+  // Bring back
+  { id: "back", group: "back", label: "Welcome back", hint: "For quiet students", icon: PartyPopper, kind: "popup", title: "Good to see you again", body: "A lot has improved while you were away. Take a look.", ctaLabel: "See what's new", cta: "docket:updates", audience: "dormant14" },
+  { id: "start", group: "back", label: "Finish setting up", hint: "Signed up, never used it", icon: Play, kind: "popup", title: "Let's get you set up", body: "A two-minute tour shows you where everything is, and Docket does the rest.", ctaLabel: "Start the tour", cta: "docket:tour", audience: "never_used" },
+  // Grow
+  { id: "invite", group: "grow", label: "Invite push", hint: "Double gems weekend", icon: Gift, kind: "invite", title: "Double gems on every invite this weekend", body: "Bring a friend to Docket and you both get 600 gems instead of 300. 3 friends makes you an Ambassador, and the top 3 inviters this month win prizes.", ctaLabel: "Invite friends", cta: "/invite", audience: "all", push: true },
+  // Heads-up
+  { id: "maintenance", group: "heads-up", label: "Maintenance", hint: "Urgent heads-up", icon: Palmtree, kind: "urgent", title: "Docket will be down briefly tonight", body: "A short update at 11 pm. Your work is safe.", ctaLabel: "", cta: "", audience: "all", push: true },
+  { id: "canvas-down", group: "heads-up", label: "Canvas is having trouble", hint: "When Canvas itself is down", icon: AlertTriangle, kind: "banner", title: "Canvas is having trouble right now", body: "New assignments may show up late. Everything already in Docket is safe, and it catches up on its own.", ctaLabel: "", cta: "", audience: "all", duration: "1d" },
 ];
+
+const PAGE_OPTIONS = [...CTA_PAGES, { id: "/settings?tab=connections", label: "Settings · Connections" }];
 
 const START_PRESETS = [
   { id: "now", label: "Now" },
@@ -110,6 +139,7 @@ export function BroadcastsSection({ preset }: { preset: string[] | null }) {
   const [sending, setSending] = useState(false);
   const [device, setDevice] = useState<"desktop" | "phone">("desktop");
   const [activeTemplate, setActiveTemplate] = useState<string | null>(null);
+  const [group, setGroup] = useState<Group>("ask");
 
   const ctaUrl = ctaKind === "action" ? ctaAction : ctaKind === "page" ? ctaPage : ctaLink;
   const hasCta = !!ctaLabel.trim() && !!ctaUrl;
@@ -125,6 +155,7 @@ export function BroadcastsSection({ preset }: { preset: string[] | null }) {
 
   function applyTemplate(t: Template) {
     setActiveTemplate(t.id);
+    setGroup(t.group);
     setKind(t.kind);
     setTitle(t.title);
     setBody(t.body);
@@ -132,13 +163,17 @@ export function BroadcastsSection({ preset }: { preset: string[] | null }) {
     if (t.cta.startsWith("docket:")) {
       setCtaKind("action");
       setCtaAction(t.cta);
-    } else if (t.cta.startsWith("/")) {
+    } else if (t.cta.startsWith("/") && PAGE_OPTIONS.some((p) => p.id === t.cta)) {
       setCtaKind("page");
       setCtaPage(t.cta);
+    } else if (t.cta) {
+      setCtaKind("link");
+      setCtaLink(t.cta);
     }
     setAud(t.audience);
     setPush(!!t.push);
-    if (t.kind === "urgent") setDuration("1h");
+    if (t.duration) setDuration(t.duration);
+    else if (t.kind === "urgent") setDuration("1h");
   }
   function reuse(r: Row) {
     setActiveTemplate(null);
@@ -170,7 +205,7 @@ export function BroadcastsSection({ preset }: { preset: string[] | null }) {
     } catch {}
   }, []);
 
-  const preview: BroadcastItem = { id: "preview", kind, title: title || "Your headline", body: body || (kind === "popup" ? "What you want them to know, in a sentence or two." : ""), ctaLabel: kind === "invite" ? ctaLabel || "Invite friends" : hasCta ? ctaLabel : null, ctaUrl: kind === "invite" ? "/invite" : hasCta ? ctaUrl : null, dismissible: kind !== "urgent", endsAt };
+  const preview: BroadcastItem = { id: "preview", kind, title: title || "Your headline", body: body || (kind === "popup" ? "What you want them to know, in a sentence or two." : ""), ctaLabel: kind === "invite" ? ctaLabel || "Invite friends" : hasCta ? ctaLabel : null, ctaUrl: kind === "invite" ? "/invite" : hasCta ? ctaUrl : null, dismissible: kind !== "urgent" && kind !== "rate", endsAt };
 
   async function publish(onlyMe = false) {
     if (kind === "urgent" && !endsAt) return toast.error("Urgent notices need an end, since students can't close them");
@@ -183,8 +218,8 @@ export function BroadcastsSection({ preset }: { preset: string[] | null }) {
         kind,
         title,
         body,
-        ctaLabel: kind === "invite" ? ctaLabel || "Invite friends" : hasCta && kind !== "review" ? ctaLabel : null,
-        ctaUrl: kind === "invite" ? "/invite" : hasCta && kind !== "review" ? ctaUrl : null,
+        ctaLabel: kind === "invite" ? ctaLabel || "Invite friends" : hasCta && !isRating(kind) ? ctaLabel : null,
+        ctaUrl: kind === "invite" ? "/invite" : hasCta && !isRating(kind) ? ctaUrl : null,
         audience: onlyMe ? `users:${me!.user!.id}` : aud === "picked" ? `users:${picked.join(",")}` : aud,
         startsAt: !onlyMe && startsAt ? startsAt : undefined,
         endsAt: onlyMe ? new Date(nowMs() + 10 * 60_000) : endFrom(startsAt?.getTime() ?? nowMs()),
@@ -214,6 +249,7 @@ export function BroadcastsSection({ preset }: { preset: string[] | null }) {
 
   const list = data?.broadcasts ?? [];
   const live = list.filter((b) => b.status === "live");
+  const ideas = data && counts ? broadcastIdeas({ now: new Date(openedAt), counts: counts.counts, sent: list, latestVersion: latest.version }) : [];
   const canSend = !!title.trim() && !(aud === "picked" && !picked.length) && !sending;
 
   return (
@@ -233,15 +269,51 @@ export function BroadcastsSection({ preset }: { preset: string[] | null }) {
         </div>
       )}
 
+      {ideas.length > 0 && (
+        <section className="min-w-0">
+          <p className="mb-2.5 text-[12px] font-semibold text-foreground-subtle">Ideas for right now</p>
+          <div className="grid gap-2.5 md:grid-cols-3">
+            {ideas.map((idea) => {
+              const t = TEMPLATES.find((x) => x.id === idea.template)!;
+              return (
+                <button
+                  key={idea.template}
+                  onClick={() => applyTemplate(t)}
+                  className={cn(
+                    "flex items-start gap-3 rounded-[18px] border p-3.5 text-left transition-[border-color,background-color,transform,scale] duration-200 active:scale-[0.98]",
+                    activeTemplate === t.id ? "border-accent bg-accent-soft" : "border-border/70 bg-surface hover:border-border-strong"
+                  )}
+                >
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-[11px] bg-accent-soft text-accent">
+                    <t.icon className="size-[18px]" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-[14px] font-semibold text-foreground">{t.label}</span>
+                    <span className="block text-[12px] leading-snug text-foreground-muted">{idea.reason}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
       <section className="min-w-0">
-        <p className="mb-2.5 text-[12px] font-semibold text-foreground-subtle">Start from a template</p>
+        <div className="mb-2.5 flex flex-wrap items-center gap-2">
+          <p className="mr-1 text-[12px] font-semibold text-foreground-subtle">Start from a template</p>
+          {GROUPS.map((g) => (
+            <Pill key={g.id} on={group === g.id} onClick={() => setGroup(g.id)}>
+              {g.label}
+            </Pill>
+          ))}
+        </div>
         <div className="-mx-1 flex gap-2.5 overflow-x-auto px-1 pb-1.5 [scrollbar-width:none]">
-          {TEMPLATES.map((t) => (
+          {TEMPLATES.filter((t) => t.group === group).map((t) => (
             <button
               key={t.id}
               onClick={() => applyTemplate(t)}
               className={cn(
-                "group flex w-[188px] shrink-0 flex-col gap-2 rounded-[18px] border p-3.5 text-left transition-[border-color,background-color,transform] duration-200 active:scale-[0.98]",
+                "group flex w-[188px] shrink-0 flex-col gap-2 rounded-[18px] border p-3.5 text-left transition-[border-color,background-color,transform,scale] duration-200 active:scale-[0.98]",
                 activeTemplate === t.id ? "border-accent bg-accent-soft" : "border-border/70 bg-surface hover:border-border-strong"
               )}
             >
@@ -260,7 +332,7 @@ export function BroadcastsSection({ preset }: { preset: string[] | null }) {
       <div className="grid min-w-0 grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-4">
           <Card title="1 · Format">
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {KINDS.map((k) => (
                 <button
                   key={k.id}
@@ -302,7 +374,7 @@ export function BroadcastsSection({ preset }: { preset: string[] | null }) {
             </Card>
           )}
 
-          {kind !== "review" && kind !== "invite" && (
+          {!isRating(kind) && kind !== "invite" && (
           <Card title="3 · Button" action={<span className="text-[12px] text-foreground-subtle">optional</span>}>
             <div className="flex flex-col gap-2.5">
               <input value={ctaLabel} onChange={(e) => setCtaLabel(e.target.value)} maxLength={40} placeholder="Button label, e.g. Ask the assistant" className="glass-field h-10 w-full min-w-0 rounded-[12px] px-3 text-[13px] outline-none" />
@@ -322,7 +394,7 @@ export function BroadcastsSection({ preset }: { preset: string[] | null }) {
                   </select>
                 ) : ctaKind === "page" ? (
                   <select value={ctaPage} onChange={(e) => setCtaPage(e.target.value)} className="glass-field h-10 w-full min-w-0 rounded-[12px] px-3 text-[13px] outline-none">
-                    {[...CTA_PAGES, { id: "/settings?tab=connections", label: "Settings · Connections" }].map((p) => (
+                    {PAGE_OPTIONS.map((p) => (
                       <option key={p.id} value={p.id}>
                         {p.label}
                       </option>
@@ -337,7 +409,7 @@ export function BroadcastsSection({ preset }: { preset: string[] | null }) {
 
           )}
 
-          <Card title={kind === "review" ? "3 · Who sees it" : "4 · Who sees it"} action={reach != null ? <Chip tone="accent">{reach} {reach === 1 ? "student" : "students"}</Chip> : undefined}>
+          <Card title={isRating(kind) ? "3 · Who sees it" : "4 · Who sees it"} action={reach != null ? <Chip tone="accent">{reach} {reach === 1 ? "student" : "students"}</Chip> : undefined}>
             <div className="grid gap-1.5 sm:grid-cols-2">
               {AUDIENCES.map((x) => {
                 const n = x.id === "picked" ? picked.length : counts?.counts[x.id];
@@ -379,7 +451,7 @@ export function BroadcastsSection({ preset }: { preset: string[] | null }) {
             </AnimatePresence>
           </Card>
 
-          <Card title={kind === "review" ? "4 · When" : "5 · When"}>
+          <Card title={isRating(kind) ? "4 · When" : "5 · When"}>
             <div className="flex flex-col gap-3">
               <div>
                 <p className="mb-1.5 text-[12px] font-semibold text-foreground-muted">Starts</p>
@@ -431,14 +503,14 @@ export function BroadcastsSection({ preset }: { preset: string[] | null }) {
             }
           >
             <div className="admin-preview relative flex min-h-[380px] items-center justify-center overflow-hidden rounded-[18px] p-4">
-              <motion.div layout transition={{ type: "spring", stiffness: 380, damping: 36 }} className={cn("relative flex flex-col gap-3 overflow-hidden rounded-[20px] bg-background/70 p-3 shadow-[var(--shadow-md)]", device === "phone" ? "h-[560px] w-[270px]" : kind === "popup" || kind === "review" || kind === "invite" ? "min-h-[600px] w-full" : "min-h-[340px] w-full")}>
-                {kind === "popup" || kind === "review" || kind === "invite" ? (
+              <motion.div layout transition={{ type: "spring", stiffness: 380, damping: 36 }} className={cn("relative flex flex-col gap-3 overflow-hidden rounded-[20px] bg-background/70 p-3 shadow-[var(--shadow-md)]", device === "phone" ? "h-[560px] w-[270px]" : kind === "popup" || isRating(kind) || kind === "invite" ? "min-h-[600px] w-full" : "min-h-[340px] w-full")}>
+                {kind === "popup" || isRating(kind) || kind === "invite" ? (
                   <>
                     <div className="h-8 rounded-[10px] bg-surface/80" />
                     <div className="h-14 rounded-[14px] bg-surface/60" />
                     <div className="absolute inset-0 flex items-center justify-center bg-black/25 p-4">
                       <div className="max-h-full w-full max-w-[300px] overflow-y-auto rounded-[24px] bg-surface p-3.5 shadow-2xl">
-                        {kind === "review" ? <ReviewCard title={preview.title} body={body} onClose={() => {}} /> : <PopupCard b={preview} onClose={() => {}} />}
+                        {isRating(kind) ? <ReviewCard title={preview.title} body={body} required={kind === "rate"} onClose={() => {}} /> : <PopupCard b={preview} onClose={() => {}} />}
                       </div>
                     </div>
                   </>
@@ -472,8 +544,6 @@ export function BroadcastsSection({ preset }: { preset: string[] | null }) {
         </div>
       </div>
 
-      <ReviewsCard />
-
       <Card title="Sent and scheduled" action={<span className="text-[12px] text-foreground-subtle">{list.length} total</span>}>
         {list.length === 0 ? (
           <Empty>Nothing yet. Your first broadcast will show up here with how many saw it.</Empty>
@@ -482,7 +552,7 @@ export function BroadcastsSection({ preset }: { preset: string[] | null }) {
             {list.map((b) => (
               <li key={b.id} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center">
                 <span className={cn("flex size-10 shrink-0 items-center justify-center rounded-[13px]", b.kind === "urgent" ? "bg-danger/12 text-danger" : "bg-accent-soft text-accent")}>
-                  {b.kind === "urgent" ? <AlertTriangle className="size-[18px]" /> : b.kind === "banner" ? <LayoutDashboard className="size-[18px]" /> : b.kind === "review" ? <Star className="size-[18px]" /> : <Megaphone className="size-[18px]" />}
+                  {b.kind === "urgent" ? <AlertTriangle className="size-[18px]" /> : b.kind === "banner" ? <LayoutDashboard className="size-[18px]" /> : b.kind === "review" ? <Star className="size-[18px]" /> : b.kind === "rate" ? <Lightbulb className="size-[18px]" /> : <Megaphone className="size-[18px]" />}
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="flex items-center gap-2 truncate text-[14px] font-semibold text-foreground">
@@ -493,7 +563,7 @@ export function BroadcastsSection({ preset }: { preset: string[] | null }) {
                     {b.kind} · {b.audience.startsWith("users:") ? `${b.audience.split(",").length} picked` : AUDIENCES.find((x) => x.id === b.audience)?.label ?? b.audience} · {timeAgo(b.createdAt)}
                     {b.endsAt ? ` · ends ${new Date(b.endsAt).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}` : ""}
                   </p>
-                  <Funnel reach={b.reach} seen={b.seen} clicked={b.clicked} dismissed={b.dismissed} />
+                  <Funnel reach={b.reach} seen={b.seen} clicked={b.clicked} dismissed={b.dismissed} rating={b.kind === "rate"} />
                 </div>
                 <div className="flex shrink-0 gap-1">
                   <button onClick={() => reuse(b)} title="Copy into the composer" className="rounded-full p-2 text-foreground-subtle hover:bg-overlay-hover hover:text-foreground" aria-label="Reuse">
@@ -526,7 +596,7 @@ function Pill({ on, onClick, children }: { on: boolean; onClick: () => void; chi
 }
 
 /** Reach → saw it → clicked, as one stacked bar with the numbers under it. */
-function Funnel({ reach, seen, clicked, dismissed }: { reach: number; seen: number; clicked: number; dismissed: number }) {
+function Funnel({ reach, seen, clicked, dismissed, rating = false }: { reach: number; seen: number; clicked: number; dismissed: number; rating?: boolean }) {
   const pct = (n: number, d: number) => (d > 0 ? Math.min(100, Math.round((n / d) * 100)) : 0);
   return (
     <div className="mt-2.5">
@@ -536,66 +606,9 @@ function Funnel({ reach, seen, clicked, dismissed }: { reach: number; seen: numb
       </div>
       <p className="mt-1.5 flex flex-wrap gap-x-4 text-[12px] tabular-nums text-foreground-muted">
         <span><b className="text-foreground">{seen}</b> of {reach} saw it ({pct(seen, reach)}%)</span>
-        <span><b className="text-foreground">{clicked}</b> clicked ({pct(clicked, seen)}%)</span>
-        <span><b className="text-foreground">{dismissed}</b> closed</span>
+        <span><b className="text-foreground">{clicked}</b> {rating ? "answered" : "clicked"} ({pct(clicked, seen)}%)</span>
+        {rating ? <span>{Math.max(0, seen - clicked)} still to answer</span> : <span><b className="text-foreground">{dismissed}</b> closed</span>}
       </p>
     </div>
-  );
-}
-
-type ReviewsData = { count: number; average: number | null; spread: number[]; reviews: { id: string; userId: string; name: string; stars: number; comment: string; createdAt: string }[] };
-
-/** What students said when asked to rate Docket. */
-function ReviewsCard() {
-  const { data } = useSWR<ReviewsData>("/api/admin/reviews", fetcher, { refreshInterval: 120_000 });
-  const [filter, setFilter] = useState<number | null>(null);
-  if (!data || data.count === 0) return null;
-  const list = data.reviews.filter((r) => filter == null || r.stars === filter);
-  const top = Math.max(1, ...data.spread);
-  return (
-    <Card title="Reviews" action={<span className="text-[12px] text-foreground-subtle">{data.count} {data.count === 1 ? "review" : "reviews"}</span>}>
-      <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-        <div className="flex shrink-0 flex-col items-center gap-1 sm:w-36">
-          <span className="text-[40px] font-semibold leading-none tracking-tight text-foreground tabular-nums">{data.average?.toFixed(1)}</span>
-          <Stars n={Math.round(data.average ?? 0)} />
-          <span className="text-[12px] text-foreground-muted">average</span>
-        </div>
-        <div className="flex flex-1 flex-col gap-1.5">
-          {[5, 4, 3, 2, 1].map((n) => (
-            <button key={n} onClick={() => setFilter(filter === n ? null : n)} className={cn("flex items-center gap-2 rounded-full px-1.5 py-0.5 text-left", filter === n && "bg-accent-soft")}>
-              <span className="w-3 text-[12px] font-semibold tabular-nums text-foreground-muted">{n}</span>
-              <Star weight="bold" className="size-3 text-[#f5b301]" />
-              <span className="h-2 flex-1 overflow-hidden rounded-full bg-overlay-hover">
-                <span className="block h-full rounded-full bg-gradient-to-r from-[#ffd25e] to-[#f59e0b]" style={{ width: `${(data.spread[n - 1] / top) * 100}%` }} />
-              </span>
-              <span className="w-6 text-right text-[12px] tabular-nums text-foreground-subtle">{data.spread[n - 1]}</span>
-            </button>
-          ))}
-        </div>
-      </div>
-      <ul className="mt-5 flex max-h-[420px] flex-col divide-y divide-border overflow-y-auto">
-        {list.map((r) => (
-          <li key={r.id} className="flex flex-col gap-1 py-3">
-            <div className="flex items-center gap-2">
-              <Stars n={r.stars} />
-              <span className="truncate text-[13px] font-semibold text-foreground">{r.name}</span>
-              <span className="ml-auto shrink-0 text-[11px] text-foreground-subtle">{timeAgo(r.createdAt)}</span>
-            </div>
-            {r.comment ? <p className="whitespace-pre-line break-words text-[13px] leading-relaxed text-foreground-muted">{r.comment}</p> : <p className="text-[12px] italic text-foreground-subtle">No comment</p>}
-          </li>
-        ))}
-        {list.length === 0 && <li className="py-3 text-[13px] text-foreground-muted">No {filter}-star reviews yet.</li>}
-      </ul>
-    </Card>
-  );
-}
-
-function Stars({ n }: { n: number }) {
-  return (
-    <span className="flex gap-0.5" aria-label={`${n} of 5 stars`}>
-      {[1, 2, 3, 4, 5].map((i) => (
-        <Star key={i} weight={i <= n ? "bold" : "linear"} className={cn("size-3.5", i <= n ? "text-[#f5b301]" : "text-foreground-subtle/50")} />
-      ))}
-    </span>
   );
 }

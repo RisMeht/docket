@@ -1,0 +1,181 @@
+/*
+ * Theme colours for the wallpaper collection (src/lib/theme-catalog.ts).
+ * Each theme sets only its accent, a tint the glass may mix in
+ * (src/styles/liquid-glass.css reads --theme-tint) and the sky colours the
+ * page paints before its picture has loaded. Materials, surfaces and
+ * motion belong to the design system, not to a theme.
+ * Generated alongside scripts/themes/looks.mjs; light accents keep white
+ * text at 4.5:1 or better, dark accents carry dark text.
+ */
+html[data-scene="bloom"] { --accent: #5856d6; --accent-hover: color-mix(in srgb, #5856d6 86%, black); --accent-soft: color-mix(in srgb, #5856d6 13%, transparent); --accent-ring: color-mix(in srgb, #5856d6 38%, transparent); --accent-foreground: #ffffff; --theme-tint: #5856d6; --scene-sky-top: #ece8fb; --scene-sky-bottom: #f3e6f4; }
+html[data-theme="dark"][data-scene="bloom"] { --accent: #aeabff; --accent-hover: color-mix(in srgb, #aeabff 85%, white); --accent-soft: color-mix(in srgb, #aeabff 18%, transparent); --accent-ring: color-mix(in srgb, #aeabff 42%, transparent); --accent-foreground: color-mix(in srgb, #aeabff 14%, #0b0b10); --theme-tint: #aeabff; --scene-sky-top: #0d0b1d; --scene-sky-bottom: #160d22; }
+html[data-scene="tide"] { --accent: #0e7586; --accent-hover: color-mix(in srgb, #0e7586 86%, black); --accent-soft: color-mix(in srgb, #0e7586 13%, transparent); --accent-ring: color-mix(in srgb, #0e7586 38%, transparent); --accent-foreground: #ffffff; --theme-tint: #0e7586; --scene-sky-top: #e3f3f5; --scene-sky-bottom: #e4eef8; }
+html[data-theme="dark"][data-scene="tide"] { --accent: #72d2de; --accent-hover: color-mix(in srgb, #72d2de 85%, white); --accent-soft: color-mix(in srgb, #72d2de 18%, transparent); --accent-ring: color-mix(in srgb, #72d2de 42%, transparent); --accent-foreground: color-mix(in srgb, #72d2de 14%, #0b0b10); --theme-tint: #72d2de; --scene-sky-top: #04121a; --scene-sky-bottom: #061624; }
+html[data-scene="daybreak"] { --accent: #c04f2b; --accent-hover: color-mix(in srgb, #c04f2b 86%, black); --accent-soft: color-mix(in srgb, #c04f2b 13%, transparent); --accent-ring: color-mix(in srgb, #c04f2b 38%, transparent); --accent-foreground: #ffffff; --theme-tint: #c04f2b; --scene-sky-top: #fbeee6; --scene-sky-bottom: #fae6e2; }
+html[data-theme="dark"][data-scene="daybreak"] { --accent: #ffae8c; --accent-hover: color-mix(in srgb, #ffae8c 85%, white); --accent-soft: color-mix(in srgb, #ffae8c 18%, transparent); --accent-ring: color-mix(in srgb, #ffae8c 42%, transparent); --accent-foreground: color-mix(in srgb, #ffae8c 14%, #0b0b10); --theme-tint: #ffae8c; --scene-sky-top: #170a0c; --scene-sky-bottom: #1d0c12; }
+html[data-scene="meadow"] { --accent: #3b7a37; --accent-hover: color-mix(in srgb, #3b7a37 86%, black); --accent-soft: color-mix(in srgb, #3b7a37 13%, transparent); --accent-ring: color-mix(in srgb, #3b7a37 38%, transparent); --accent-foreground: #ffffff; --theme-tint: #3b7a37; --scene-sky-top: #eef4e6; --scene-sky-bottom: #eaf2ea; }
+html[data-theme="dark"][data-scene="meadow"] { --accent: #a3d993; --accent-hover: color-mix(in srgb, #a3d993 85%, white); --accent-soft: color-mix(in srgb, #a3d993 18%, transparent); --accent-ring: color-mix(in srgb, #a3d993 42%, transparent); --accent-foreground: color-mix(in srgb, #a3d993 14%, #0b0b10); --theme-tint: #a3d993; --scene-sky-top: #08110b; --scene-sky-bottom: #0a140f; }
+html[data-scene="prism"] { --accent: #7a4bd8; --accent-hover: color-mix(in srgb, #7a4bd8 86%, black); --accent-soft: color-mix(in srgb, #7a4bd8 13%, transparent); --accent-ring: color-mix(in srgb, #7a4bd8 38%, transparent); --accent-foreground: #ffffff; --theme-tint: #7a4bd8; --scene-sky-top: #f1eef8; --scene-sky-bottom: #eef4f6; }
+html[data-theme="dark"][data-scene="prism"] { --accent: #c6a9ff; --accent-hover: color-mix(in srgb, #c6a9ff 85%, white); --accent-soft: color-mix(in srgb, #c6a9ff 18%, transparent); --accent-ring: color-mix(in srgb, #c6a9ff 42%, transparent); --accent-foreground: color-mix(in srgb, #c6a9ff 14%, #0b0b10); --theme-tint: #c6a9ff; --scene-sky-top: #0b0b16; --scene-sky-bottom: #0c1018; }
+html[data-scene="orchid"] { --accent: #b0347a; --accent-hover: color-mix(in srgb, #b0347a 86%, black); --accent-soft: color-mix(in srgb, #b0347a 13%, transparent); --accent-ring: color-mix(in srgb, #b0347a 38%, transparent); --accent-foreground: #ffffff; --theme-tint: #b0347a; --scene-sky-top: #f8eaf3; --scene-sky-bottom: #f1e8f8; }
+html[data-theme="dark"][data-scene="orchid"] { --accent: #f4a6cf; --accent-hover: color-mix(in srgb, #f4a6cf 85%, white); --accent-soft: color-mix(in srgb, #f4a6cf 18%, transparent); --accent-ring: color-mix(in srgb, #f4a6cf 42%, transparent); --accent-foreground: color-mix(in srgb, #f4a6cf 14%, #0b0b10); --theme-tint: #f4a6cf; --scene-sky-top: #170a17; --scene-sky-bottom: #140c20; }
+html[data-scene="silk"] { --accent: #6a4cc8; --accent-hover: color-mix(in srgb, #6a4cc8 86%, black); --accent-soft: color-mix(in srgb, #6a4cc8 13%, transparent); --accent-ring: color-mix(in srgb, #6a4cc8 38%, transparent); --accent-foreground: #ffffff; --theme-tint: #6a4cc8; --scene-sky-top: #ecefff; --scene-sky-bottom: #f5edf9; }
+html[data-theme="dark"][data-scene="silk"] { --accent: #bba5ff; --accent-hover: color-mix(in srgb, #bba5ff 85%, white); --accent-soft: color-mix(in srgb, #bba5ff 18%, transparent); --accent-ring: color-mix(in srgb, #bba5ff 42%, transparent); --accent-foreground: color-mix(in srgb, #bba5ff 14%, #0b0b10); --theme-tint: #bba5ff; --scene-sky-top: #0b0b1c; --scene-sky-bottom: #130b1d; }
+html[data-scene="sandstone"] { --accent: #a15330; --accent-hover: color-mix(in srgb, #a15330 86%, black); --accent-soft: color-mix(in srgb, #a15330 13%, transparent); --accent-ring: color-mix(in srgb, #a15330 38%, transparent); --accent-foreground: #ffffff; --theme-tint: #a15330; --scene-sky-top: #f7e4d3; --scene-sky-bottom: #efc6aa; }
+html[data-theme="dark"][data-scene="sandstone"] { --accent: #f1b791; --accent-hover: color-mix(in srgb, #f1b791 85%, white); --accent-soft: color-mix(in srgb, #f1b791 18%, transparent); --accent-ring: color-mix(in srgb, #f1b791 42%, transparent); --accent-foreground: color-mix(in srgb, #f1b791 14%, #0b0b10); --theme-tint: #f1b791; --scene-sky-top: #140e1e; --scene-sky-bottom: #33191c; }
+html[data-scene="ripple"] { --accent: #2f5fc6; --accent-hover: color-mix(in srgb, #2f5fc6 86%, black); --accent-soft: color-mix(in srgb, #2f5fc6 13%, transparent); --accent-ring: color-mix(in srgb, #2f5fc6 38%, transparent); --accent-foreground: #ffffff; --theme-tint: #2f5fc6; --scene-sky-top: #e6eefc; --scene-sky-bottom: #e8f2f8; }
+html[data-theme="dark"][data-scene="ripple"] { --accent: #94b4ff; --accent-hover: color-mix(in srgb, #94b4ff 85%, white); --accent-soft: color-mix(in srgb, #94b4ff 18%, transparent); --accent-ring: color-mix(in srgb, #94b4ff 42%, transparent); --accent-foreground: color-mix(in srgb, #94b4ff 14%, #0b0b10); --theme-tint: #94b4ff; --scene-sky-top: #060b18; --scene-sky-bottom: #070d1c; }
+html[data-scene="horizon"] { --accent: #2d6aa3; --accent-hover: color-mix(in srgb, #2d6aa3 86%, black); --accent-soft: color-mix(in srgb, #2d6aa3 13%, transparent); --accent-ring: color-mix(in srgb, #2d6aa3 38%, transparent); --accent-foreground: #ffffff; --theme-tint: #2d6aa3; --scene-sky-top: #cfe0f3; --scene-sky-bottom: #bcd3e2; }
+html[data-theme="dark"][data-scene="horizon"] { --accent: #90c2ef; --accent-hover: color-mix(in srgb, #90c2ef 85%, white); --accent-soft: color-mix(in srgb, #90c2ef 18%, transparent); --accent-ring: color-mix(in srgb, #90c2ef 42%, transparent); --accent-foreground: color-mix(in srgb, #90c2ef 14%, #0b0b10); --theme-tint: #90c2ef; --scene-sky-top: #060a18; --scene-sky-bottom: #050913; }
+html[data-scene="alpenglow"] { --accent: #ad4268; --accent-hover: color-mix(in srgb, #ad4268 86%, black); --accent-soft: color-mix(in srgb, #ad4268 13%, transparent); --accent-ring: color-mix(in srgb, #ad4268 38%, transparent); --accent-foreground: #ffffff; --theme-tint: #ad4268; --scene-sky-top: #f3dcd8; --scene-sky-bottom: #e3e6f0; }
+html[data-theme="dark"][data-scene="alpenglow"] { --accent: #f5a7c3; --accent-hover: color-mix(in srgb, #f5a7c3 85%, white); --accent-soft: color-mix(in srgb, #f5a7c3 18%, transparent); --accent-ring: color-mix(in srgb, #f5a7c3 42%, transparent); --accent-foreground: color-mix(in srgb, #f5a7c3 14%, #0b0b10); --theme-tint: #f5a7c3; --scene-sky-top: #0c0c1e; --scene-sky-bottom: #0e1224; }
+html[data-scene="borealis"] { --accent: #0d7563; --accent-hover: color-mix(in srgb, #0d7563 86%, black); --accent-soft: color-mix(in srgb, #0d7563 13%, transparent); --accent-ring: color-mix(in srgb, #0d7563 38%, transparent); --accent-foreground: #ffffff; --theme-tint: #0d7563; --scene-sky-top: #e8f2f4; --scene-sky-bottom: #e6ecf7; }
+html[data-theme="dark"][data-scene="borealis"] { --accent: #72e0c2; --accent-hover: color-mix(in srgb, #72e0c2 85%, white); --accent-soft: color-mix(in srgb, #72e0c2 18%, transparent); --accent-ring: color-mix(in srgb, #72e0c2 42%, transparent); --accent-foreground: color-mix(in srgb, #72e0c2 14%, #0b0b10); --theme-tint: #72e0c2; --scene-sky-top: #03060e; --scene-sky-bottom: #071824; }
+html[data-scene="frost"] { --accent: #376aa2; --accent-hover: color-mix(in srgb, #376aa2 86%, black); --accent-soft: color-mix(in srgb, #376aa2 13%, transparent); --accent-ring: color-mix(in srgb, #376aa2 38%, transparent); --accent-foreground: #ffffff; --theme-tint: #376aa2; --scene-sky-top: #e9f1f8; --scene-sky-bottom: #e6eef7; }
+html[data-theme="dark"][data-scene="frost"] { --accent: #accaf0; --accent-hover: color-mix(in srgb, #accaf0 85%, white); --accent-soft: color-mix(in srgb, #accaf0 18%, transparent); --accent-ring: color-mix(in srgb, #accaf0 42%, transparent); --accent-foreground: color-mix(in srgb, #accaf0 14%, #0b0b10); --theme-tint: #accaf0; --scene-sky-top: #060c18; --scene-sky-bottom: #0c1a2c; }
+html[data-scene="pearl"] { --accent: #3a6cd4; --accent-hover: color-mix(in srgb, #3a6cd4 86%, black); --accent-soft: color-mix(in srgb, #3a6cd4 13%, transparent); --accent-ring: color-mix(in srgb, #3a6cd4 38%, transparent); --accent-foreground: #ffffff; --theme-tint: #3a6cd4; --scene-sky-top: #f6f6f8; --scene-sky-bottom: #f0f0f4; }
+html[data-theme="dark"][data-scene="pearl"] { --accent: #9fbcff; --accent-hover: color-mix(in srgb, #9fbcff 85%, white); --accent-soft: color-mix(in srgb, #9fbcff 18%, transparent); --accent-ring: color-mix(in srgb, #9fbcff 42%, transparent); --accent-foreground: color-mix(in srgb, #9fbcff 14%, #0b0b10); --theme-tint: #9fbcff; --scene-sky-top: #131316; --scene-sky-bottom: #17171b; }
+html[data-scene="graphite"] { --accent: #3c3f46; --accent-hover: color-mix(in srgb, #3c3f46 86%, black); --accent-soft: color-mix(in srgb, #3c3f46 13%, transparent); --accent-ring: color-mix(in srgb, #3c3f46 38%, transparent); --accent-foreground: #ffffff; --theme-tint: #3c3f46; --scene-sky-top: #e8e9ec; --scene-sky-bottom: #dcdee3; }
+html[data-theme="dark"][data-scene="graphite"] { --accent: #d9dbe0; --accent-hover: color-mix(in srgb, #d9dbe0 85%, white); --accent-soft: color-mix(in srgb, #d9dbe0 18%, transparent); --accent-ring: color-mix(in srgb, #d9dbe0 42%, transparent); --accent-foreground: color-mix(in srgb, #d9dbe0 14%, #0b0b10); --theme-tint: #d9dbe0; --scene-sky-top: #0b0b0d; --scene-sky-bottom: #0f1013; }
+
+/* ── Customize ─────────────────────────────────────────────────────── */
+/* A picture you can pick: a hairline frame that lifts a touch on hover,
+   and a ring in the accent with a little air around it when chosen. */
+.customize-pick { -webkit-tap-highlight-color: transparent; }
+.customize-pick:focus-visible { outline: none; }
+.customize-frame {
+  isolation: isolate;
+  box-shadow: inset 0 0 0 .5px var(--lg-hairline-strong, rgb(0 0 0 / .12)), var(--lg-shadow-1, 0 1px 2px rgb(0 0 0 / .06));
+}
+/* An outline, not a shadow, so the air between ring and picture is clear
+   glass rather than a painted band. */
+.customize-frame { outline: 2px solid transparent; outline-offset: 2.5px; transition: box-shadow var(--m-quick, 180ms) var(--m-ease-out, ease), outline-color var(--m-quick, 180ms) var(--m-ease-out, ease), transform var(--m-spring-dur, 400ms) var(--m-spring, ease); }
+.customize-frame.is-on { outline-color: var(--accent); }
+.customize-pick:focus-visible .customize-frame:not(.is-on) { outline-color: var(--accent-ring); }
+.customize-pick:active .customize-frame { transform: scale(.97); transition-duration: var(--m-quick, 120ms); }
+.customize-picture { transition: transform 600ms var(--m-ease-out, cubic-bezier(.23, 1, .32, 1)); }
+@media (hover: hover) and (pointer: fine) {
+  .customize-pick:hover .customize-picture { transform: scale(1.045); }
+  .customize-pick:hover .customize-frame:not(.is-on) { box-shadow: inset 0 0 0 .5px var(--lg-hairline-strong, rgb(0 0 0 / .16)), var(--lg-shadow-2, 0 4px 12px rgb(0 0 0 / .1)); }
+}
+.customize-empty { background: var(--lg-fill-well); box-shadow: inset 0 0 0 1px var(--lg-hairline-strong, rgb(0 0 0 / .12)); }
+.customize-well { background: var(--lg-fill-well); }
+.customize-check { background: var(--accent); color: var(--accent-foreground); box-shadow: 0 1px 3px rgb(0 0 0 / .25), 0 0 0 1.5px rgb(255 255 255 / .9); }
+
+/* Accent swatches: a glossy dot; chosen ones get the same ringed air. */
+.customize-swatch {
+  outline: 2px solid transparent; outline-offset: 2px;
+  background: radial-gradient(circle at 32% 28%, color-mix(in srgb, var(--swatch) 55%, white), var(--swatch) 68%);
+  box-shadow: inset 0 0 0 .5px rgb(0 0 0 / .12), inset 0 1px 0 rgb(255 255 255 / .35);
+  transition: outline-color var(--m-quick, 180ms) var(--m-ease-out, ease), scale var(--m-quick, 160ms) var(--m-ease-out, ease);
+}
+.customize-swatch:active { scale: .92; }
+.customize-swatch.is-on { outline-color: var(--swatch); }
+label.customize-swatch.is-on { outline-color: var(--foreground); }
+.customize-swatch:focus-visible { outline-color: var(--accent-ring); }
+.customize-swatch-pill { background: var(--lg-fill-control); box-shadow: inset 0 0 0 .5px var(--lg-hairline-strong, rgb(0 0 0 / .12)); transition: box-shadow var(--m-quick, 180ms) ease; }
+.customize-swatch-pill.is-on { box-shadow: inset 0 0 0 1.5px var(--accent); }
+/* The wallpaper's own accent, shown as a dot of it. */
+.customize-wallpaper-dot { background: radial-gradient(circle at 32% 28%, color-mix(in srgb, var(--accent) 50%, white), var(--accent) 70%); box-shadow: inset 0 0 0 .5px rgb(0 0 0 / .12); }
+html[style*="--accent"] .customize-wallpaper-dot { background: conic-gradient(from 200deg, #aebfff, #f8bfe0, #ffc7a6, #a3d9b4, #93dde9, #aebfff); }
+
+@media (prefers-reduced-motion: reduce) {
+  .customize-frame, .customize-picture, .customize-swatch { transition-duration: 1ms; }
+  .customize-pick:hover .customize-picture { transform: none; }
+}
+
+/* ------------------------------------------------------------ Christmas Eve
+   The holiday background (scene id "village"), an illustrated scene painted
+   by scripts/themes/christmas-eve.js: a snowy village, a dressed tree,
+   lanterns and a snowman, on a bright afternoon by day and at moonlit dusk
+   by night. */
+html[data-scene="village"] { --accent: #c0392b; --accent-hover: color-mix(in srgb, #c0392b 86%, black); --accent-soft: color-mix(in srgb, #c0392b 13%, transparent); --accent-ring: color-mix(in srgb, #c0392b 38%, transparent); --accent-foreground: #ffffff; --theme-tint: #6d86b8; --scene-sky-top: #8fb0dc; --scene-sky-bottom: #fbe0c8; }
+html[data-theme="dark"][data-scene="village"] { --accent: #f87171; --accent-hover: color-mix(in srgb, #f87171 85%, white); --accent-soft: color-mix(in srgb, #f87171 18%, transparent); --accent-ring: color-mix(in srgb, #f87171 42%, transparent); --accent-foreground: color-mix(in srgb, #f87171 14%, #0b0b10); --theme-tint: #ffc874; --scene-sky-top: #070b24; --scene-sky-bottom: #45325f; }
+
+/* Live layer: the frame is cover-fit the way the picture is (scene units,
+   --u), so each twinkle sits on a painted light. */
+.xmas-frame { position: absolute; left: 82%; top: 50%; width: calc(1440 * var(--u)); height: calc(900 * var(--u)); transform: translate(-82%, -50%); }
+/* On a narrow screen the picture is cropped from the sides: keep the tree in
+   view rather than the empty middle of the valley. The frame above follows. */
+.scene-backdrop[data-scene="village"] { background-position: 82% 50% !important; }
+.scene-backdrop[data-scene="village"] .scene-picture { object-position: 82% 50%; }
+.scene-backdrop[data-scene-theme="light"] .xmas-sparks-dark,
+.scene-backdrop[data-scene-theme="dark"] .xmas-sparks-light { display: none; }
+.xmas-frame i { position: absolute; width: calc(var(--s) * var(--u)); height: calc(var(--s) * var(--u)); margin: calc(var(--s) * var(--u) / -2) 0 0 calc(var(--s) * var(--u) / -2); border-radius: 9999px; }
+.xmas-strand { position: absolute; inset: 0; mix-blend-mode: screen; }
+.xmas-light { background: radial-gradient(closest-side, #fffaf0, color-mix(in srgb, var(--c) 70%, transparent) 35%, transparent 100%); }
+.xmas-glow { background: radial-gradient(closest-side, rgb(255 214 140 / .7), rgb(255 180 90 / 0) 100%); }
+.xmas-twinkle { opacity: .15; animation: xmas-twinkle 21.6s ease-in-out infinite; }
+/* Each light cycles through several twinkles per loop (a long loop, the
+   same tempo). Every time a CSS animation starts a new loop the browser
+   wakes the page and restyles every running animation; with ~170 short
+   loops that happened on nearly every frame, which kept a Chromebook busy
+   doing nothing. Long loops keep the twinkle and drop that cost. */
+@keyframes xmas-twinkle {
+  0%, 100% { opacity: .15; }
+  7.5% { opacity: 1; }
+  10% { opacity: 0.75; }
+  16.667% { opacity: .15; }
+  24.167% { opacity: 0.82; }
+  26.667% { opacity: 0.61; }
+  33.333% { opacity: .15; }
+  40.833% { opacity: 0.95; }
+  43.333% { opacity: 0.71; }
+  50% { opacity: .15; }
+  57.5% { opacity: 0.7; }
+  60% { opacity: 0.52; }
+  66.667% { opacity: .15; }
+  74.167% { opacity: 1; }
+  76.667% { opacity: 0.75; }
+  83.333% { opacity: .15; }
+  90.833% { opacity: 0.88; }
+  93.333% { opacity: 0.66; }
+}
+.xmas-flicker { opacity: .5; animation: xmas-flicker 24s ease-in-out infinite; }
+@keyframes xmas-flicker {
+  0%, 100% { opacity: .45; }
+  5% { opacity: 0.7; }
+  6% { opacity: 0.5; }
+  12.5% { opacity: 0.8; }
+  17.5% { opacity: 0.55; }
+  18.5% { opacity: 0.72; }
+  25% { opacity: .45; }
+  28.75% { opacity: 0.62; }
+  34.5% { opacity: 0.78; }
+  35.5% { opacity: 0.56; }
+  41.5% { opacity: 0.74; }
+  47% { opacity: 0.5; }
+  50% { opacity: .45; }
+  56.25% { opacity: 0.75; }
+  57.25% { opacity: 0.52; }
+  63.75% { opacity: 0.7; }
+  70% { opacity: 0.6; }
+  71% { opacity: 0.78; }
+  75% { opacity: .45; }
+  78% { opacity: 0.55; }
+  83.75% { opacity: 0.72; }
+  90% { opacity: 0.5; }
+  91% { opacity: 0.8; }
+  96.5% { opacity: 0.6; }
+}
+.xmas-star {
+  mix-blend-mode: screen;
+  background: radial-gradient(closest-side, rgb(255 246 214 / .9), rgb(255 214 120 / .35) 40%, rgb(255 214 120 / 0) 100%);
+  animation: xmas-breathe 19.2s ease-in-out infinite;
+}
+@keyframes xmas-breathe {
+  0%, 100% { opacity: .55; transform: scale(.9); }
+  12.5% { opacity: 1; transform: scale(1.08); }
+  25% { opacity: .55; transform: scale(.9); }
+  37.5% { opacity: 0.9; transform: scale(1.04); }
+  50% { opacity: .55; transform: scale(.9); }
+  62.5% { opacity: 0.96; transform: scale(1.06); }
+  75% { opacity: .55; transform: scale(.9); }
+  87.5% { opacity: 0.86; transform: scale(1.03); }
+}
+.xmas-sparks-light :is(.xmas-strand, .xmas-star) { mix-blend-mode: normal; }
+.xmas-snow-far i { filter: blur(.6px); opacity: .55; }
+.xmas-snow-near i { filter: blur(1.6px); opacity: .8; }
+html[data-perf="lite"] .xmas-snow-far, html[data-perf="lite"] .xmas-snow-near { display: none; }
+@media (prefers-reduced-motion: reduce) { .xmas-frame :is(.xmas-strand, .xmas-star) { animation: none; opacity: .6; transform: none; } }
+html[data-calm] .xmas-frame :is(.xmas-strand, .xmas-star) { animation: none; opacity: .6; transform: none; }

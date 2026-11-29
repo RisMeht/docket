@@ -4,7 +4,7 @@ import { Fragment, Suspense, useCallback, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { LayoutDashboard, Zap, Users, MessagesSquare, Megaphone, BarChart3, Mail, Bug, Sparkles, Power, ScrollText, Search, ArrowLeft, Star, Layers, Heart, Eye, TrendingUp, Crown, Gift, Plus, X, ChevronDown } from "@/components/icons";
+import { LayoutDashboard, Zap, Users, MessagesSquare, Megaphone, BarChart3, Mail, Bug, Power, ScrollText, Search, ArrowLeft, Star, Layers, Heart, Eye, TrendingUp, Crown, Gift, Plus, X, ChevronDown, Flame } from "@/components/icons";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { GrowthSection } from "@/components/admin/growth-referrals";
 import { DocketWordmark } from "@/components/logo";
@@ -19,7 +19,8 @@ import { UserDrawer } from "@/components/admin/user-drawer";
 import { MessagesSection } from "@/components/admin/messages";
 import { BroadcastsSection } from "@/components/admin/broadcasts";
 import { AiSection, AuditSection, SiteSection } from "@/components/admin/system";
-import { BugReportsTab, UsersTab } from "@/components/admin/legacy";
+import { UsersTab } from "@/components/admin/legacy";
+import { FeedbackSection } from "@/components/admin/feedback";
 import { AnalyticsTab } from "@/components/admin/analytics-tab";
 import { EmailTab } from "@/components/admin/email-tab";
 import { FeaturesSection, GuidesSection, RewardsSection } from "@/components/admin/growth";
@@ -37,11 +38,11 @@ const SECTIONS = [
   { id: "guides", group: "Students", label: "Guides", icon: Star, desc: "Reward your best students at three levels: Rising, Guide and OG. Docket suggests who's ready." },
   { id: "growth", group: "Students", label: "Growth", icon: Gift, desc: "Invites, Ambassadors, the leaderboard and the gems boost." },
   { id: "messages", group: "Talk", label: "Messages", icon: MessagesSquare, desc: "Private conversations. Students can reply from Docket." },
-  { id: "feedback", group: "Talk", label: "Feedback", icon: Bug, desc: "Bug reports sent from inside the app." },
+  { id: "feedback", group: "Talk", label: "Feedback", icon: Bug, desc: "Bug reports, ideas and ratings from students. Set a status, reply, and tell them when it's fixed." },
   { id: "broadcasts", group: "Talk", label: "Broadcasts", icon: Megaphone, desc: "Pop-ups, banners and urgent notices, targeted and scheduled." },
   { id: "email", group: "Talk", label: "Email", icon: Mail, desc: "Designed emails to everyone, a segment, or hand-picked students." },
   { id: "leagues", group: "Game", label: "Leagues", icon: Crown, desc: "Every league this week, live, with owner moves up and down." },
-  { id: "rewards", group: "Game", label: "Rewards", icon: Sparkles, desc: "Streaks, levels, badges and the shop." },
+  { id: "rewards", group: "Game", label: "Rewards", icon: Flame, desc: "Streaks, levels, badges and the shop." },
   { id: "analytics", group: "Product", label: "Analytics", icon: BarChart3, desc: "Usage, cohorts and day-by-day numbers in depth." },
   { id: "features", group: "Product", label: "Features", icon: Layers, desc: "Which parts of Docket students actually use." },
   { id: "ai", group: "Product", label: "AI usage", icon: Zap, desc: "Assistant questions, tokens and cost." },
@@ -218,7 +219,7 @@ function Admin() {
               {section === "growth" && <GrowthSection openUser={openUser} go={go} />}
               {section === "analytics" && <AnalyticsTab />}
               {section === "email" && <EmailTab />}
-              {section === "feedback" && <BugReportsTab />}
+              {section === "feedback" && <FeedbackSection openUser={openUser} go={go} />}
               {section === "ai" && <AiSection openUser={openUser} />}
               {section === "site" && (
                 <div className="flex flex-col gap-6">

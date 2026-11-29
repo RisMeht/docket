@@ -1,6 +1,7 @@
 "use client";
 
-import { LOOK_STORAGE, type SavedLook } from "@/lib/saved-look";
+import { LOOK_STORAGE } from "@/lib/look-storage";
+import type { SavedLook } from "@/lib/saved-look";
 
 /** This browser's look, as saved in its storage. */
 export function readLocalLook(): SavedLook {
@@ -8,6 +9,7 @@ export function readLocalLook(): SavedLook {
   try {
     const theme = localStorage.getItem(LOOK_STORAGE.theme);
     if (theme === "light" || theme === "dark") look.theme = theme;
+    if (localStorage.getItem(LOOK_STORAGE.appearance) === "auto") look.auto = true;
     const scene = localStorage.getItem(LOOK_STORAGE.scene);
     if (scene && scene !== "custom" && /^[a-z-]{1,24}$/.test(scene)) look.scene = scene;
     const accent = localStorage.getItem(LOOK_STORAGE.accent);

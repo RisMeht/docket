@@ -98,7 +98,7 @@ function BoardCard({ item, selected, onOpenEvent }: { item: TimelineItem; select
           due.onToggle?.();
         }}
         aria-label={due.done ? "Mark not done" : "Mark done"}
-        className={cn("mt-[2px] flex size-[15px] shrink-0 items-center justify-center rounded-full border-[1.5px] transition-[background-color,border-color,transform] duration-300 active:scale-75", due.done ? "border-success bg-success text-white" : "hover:bg-success/20")}
+        className={cn("mt-[2px] flex size-[15px] shrink-0 items-center justify-center rounded-full border-[1.5px] transition-[background-color,border-color,transform,scale] duration-300 active:scale-90", due.done ? "border-success bg-success text-white" : "hover:bg-success/20")}
         style={due.done ? undefined : { borderColor: item.color }}
       >
         {due.done && <Check className="size-2.5" strokeWidth={4} />}

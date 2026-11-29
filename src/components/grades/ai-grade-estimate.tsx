@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import useSWR from "swr";
 import { fetcher } from "@/lib/types";
-import { RefreshCw, Sparkles } from "@/components/icons";
+import { RefreshCw, Target } from "@/components/icons";
+import { AskMark } from "@/components/ui/ask-mark";
 import { cn } from "@/lib/utils";
 
 type Estimate = {
@@ -79,7 +80,7 @@ export function AiGradeEstimate({ courseId, compact = false }: { courseId: strin
   return (
     <section className={cn("relative overflow-hidden", compact ? "rounded-[16px] bg-accent-soft/60 p-3.5" : "glass rounded-[var(--radius-xl)] p-5")}>
       <div className="relative flex items-center gap-2">
-        <Sparkles className="size-4 text-accent" weight="duotone" />
+        <Target className="size-4 text-accent" weight="duotone" />
         <p className="text-[13px] font-semibold text-foreground">Grade estimate</p>
         <span className="rounded-full bg-overlay-hover px-2 py-0.5 text-[11px] font-semibold text-foreground-muted">Not your real grade</span>
         <button type="button" onClick={() => void run(true)} disabled={state === "loading"} aria-label="Estimate again" title="Estimate again" className="ml-auto flex size-8 items-center justify-center rounded-full text-foreground-muted hover:bg-overlay-hover hover:text-foreground disabled:opacity-40">
@@ -143,7 +144,7 @@ export function EstimateNote({ e }: { e?: Saved }) {
   if (!e || e.agrees === false) return null;
   return (
     <span className="mt-0.5 flex items-center gap-1.5 text-[12px] text-foreground-muted" title={e.summary}>
-      <Sparkles className="size-3 text-accent" weight="duotone" />
+      <AskMark className="size-3" />
       <span><span className="font-semibold text-foreground">Estimate {e.letter}</span> · from {e.count} {e.basis === "outcomes" ? "outcome" : "rubric"} score{e.count === 1 ? "" : "s"}, not your real grade</span>
     </span>
   );

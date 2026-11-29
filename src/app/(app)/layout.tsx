@@ -1,31 +1,23 @@
 import { ChristmasMode } from "@/components/christmas-mode";
-import { HolidayWelcome } from "@/components/rewards/holiday-welcome";
 import { SnowLayer } from "@/components/rewards/snow-layer";
 import { CanvasTokenBar } from "@/components/canvas-token-bar";
 import { FocusRoom } from "@/components/focus/focus-room";
-import { WeekRecap } from "@/components/share/week-recap";
-import { Suspense, type ReactNode } from "react";
-import { GuideCeremony } from "@/components/rewards/guide-ceremony";
+import type { ReactNode } from "react";
 import { PullToRefresh } from "@/components/pull-to-refresh";
 import { AppRuntime } from "@/components/app-runtime";
+import { DeferredOverlays } from "@/components/app-shell/deferred-overlays";
+import { RootFlag } from "@/components/app-shell/root-flag";
 import { redirect } from "next/navigation";
 import { Sidebar } from "@/components/app-shell/sidebar";
 import { TopBar } from "@/components/app-shell/topbar";
 import { MobileNav } from "@/components/app-shell/mobile-nav";
 import { PageTransition } from "@/components/motion/page-transition";
 import { TourProvider } from "@/components/onboarding/tour-context";
-import { SpotlightTour } from "@/components/onboarding/spotlight-tour";
-import { MissingWorkTip } from "@/components/onboarding/missing-work-tip";
 import { AgentLauncher } from "@/components/agent/agent-drawer";
 import { XpWatcher } from "@/components/rewards/xp-watcher";
-import { RewardsTour } from "@/components/rewards/tour";
-import { AnnouncementPopup } from "@/components/announcement-popup";
-import { Broadcasts } from "@/components/broadcasts";
-import { AdminMessageSheet } from "@/components/admin-message-sheet";
 import { ActivityPing } from "@/components/activity-ping";
 import { ReferralClaim } from "@/components/referral-claim";
 import { FxLayer } from "@/components/rewards/fx-layer";
-import { AssignmentDeepLink } from "@/components/assignment/assignment-deep-link";
 import { IcsWarmup } from "@/components/calendar/ics-warmup";
 import { SubmissionsWarmup } from "@/components/assignment/submissions-warmup";
 import { TestSiteBadge } from "@/components/test-site-badge";
@@ -83,6 +75,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     <SwrProvider>
     <TourProvider>
       <div className="app-frame app-veil flex h-dvh w-full overflow-hidden">
+      <RootFlag name="app" />
       <ActivityPing />
       <ReferralClaim />
       <FxLayer />
@@ -100,21 +93,10 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         </div>
         <MobileNav />
       </div>
-      <SpotlightTour />
-      <MissingWorkTip />
       <AgentLauncher />
+      <DeferredOverlays />
       <FocusRoom />
-      <WeekRecap />
       <XpWatcher />
-      <GuideCeremony />
-      <RewardsTour />
-      <HolidayWelcome />
-      <AnnouncementPopup />
-      <Broadcasts />
-      <Suspense>
-        <AdminMessageSheet />
-      </Suspense>
-      <AssignmentDeepLink />
       <DocketViewer />
       <TaskDeepLink />
       <IcsWarmup />

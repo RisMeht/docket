@@ -37,11 +37,16 @@ export function TabsList({ className, children, ...props }: React.ComponentProps
         if (scroller) {
           const left = active.offsetLeft;
           const right = left + active.offsetWidth;
-          if (left < scroller.scrollLeft) scroller.scrollLeft = Math.max(0, left - 4);
-          else if (right > scroller.scrollLeft + scroller.clientWidth) scroller.scrollLeft = right - scroller.clientWidth + 4;
+          // Glide an overflowing bar to the picked tab (it used to jump
+          // there in one frame, so the whole bar lurched sideways).
+          const behavior: ScrollBehavior = placed && !matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "auto";
+          if (left < scroller.scrollLeft) scroller.scrollTo({ left: Math.max(0, left - 4), behavior });
+          else if (right > scroller.scrollLeft + scroller.clientWidth) scroller.scrollTo({ left: right - scroller.clientWidth + 4, behavior });
         }
       }
+      placed = true;
     };
+    let placed = false;
     measure();
     const mo = new MutationObserver(measure);
     mo.observe(list, { subtree: true, attributes: true, attributeFilter: ["data-state"] });
@@ -114,7 +119,7 @@ function RevealOnOpen({ children }: { children: React.ReactNode }) {
   const ref = React.useRef<HTMLDivElement>(null);
   React.useLayoutEffect(() => {
     // One gentle entrance per arriving surface; never fade a glass ancestor.
-    if (ref.current) revealBlocks(ref.current, { distance: 3, stagger: 0, maxSteps: 0, duration: MOTION.content, fromOpacity: 0.96, fromScale: 1 });
+    if (ref.current) revealBlocks(ref.current, { steadyGlass: true, distance: 3, stagger: 0, maxSteps: 0, duration: MOTION.content, fromOpacity: 0.96, fromScale: 1 });
   }, []);
   return (
     <div ref={ref} className="contents">

@@ -137,7 +137,7 @@ export function QuizCard({ assignment, quizId, isNewQuiz, canvasUrl }: { assignm
             setResumeId(inProgress?.id ?? null);
             setOpen(true);
           }}
-          className="glass-tint flex h-11 items-center justify-center rounded-full px-5 text-[14px] font-semibold text-accent-foreground transition-[filter,transform] hover:brightness-105 active:scale-[0.98] disabled:opacity-50"
+          className="glass-tint flex h-11 items-center justify-center rounded-full px-5 text-[14px] font-semibold text-accent-foreground transition-[filter,transform,scale] hover:brightness-105 active:scale-[0.98] disabled:opacity-50"
         >
           {!q ? "Loading…" : inProgress ? "Continue your attempt" : done.length ? "Take it again" : "Start the quiz"}
         </button>

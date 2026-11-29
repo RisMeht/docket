@@ -152,7 +152,7 @@ function FileViewer({ file: current, onClose }: { file: { fileId: string; name?:
           className="fixed inset-0 z-[121] flex flex-col overflow-hidden bg-background outline-none data-[state=open]:animate-fade-in data-[state=closed]:animate-fade-out sm:inset-5 sm:mx-auto sm:max-w-5xl sm:rounded-[28px] sm:shadow-2xl"
         >
           <div className="flex shrink-0 items-center gap-2 border-b border-border px-3 pb-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] sm:px-4">
-            <DialogPrimitive.Close aria-label="Close" className="flex size-11 shrink-0 items-center justify-center rounded-full text-foreground transition-colors hover:bg-overlay-hover active:scale-95">
+            <DialogPrimitive.Close aria-label="Close" className="flex size-11 shrink-0 items-center justify-center rounded-full text-foreground transition-[color,background-color,border-color,box-shadow,scale] hover:bg-overlay-hover active:scale-95">
               <X className="size-5" />
             </DialogPrimitive.Close>
             <div className="min-w-0 flex-1">
@@ -163,7 +163,7 @@ function FileViewer({ file: current, onClose }: { file: { fileId: string; name?:
               <button
                 onClick={() => void navigator.share({ title: name, url: new URL(downloadHref, window.location.origin).toString() }).catch(() => {})}
                 aria-label="Share"
-                className="flex size-11 shrink-0 items-center justify-center rounded-full text-foreground-muted transition-colors hover:bg-overlay-hover active:scale-95"
+                className="flex size-11 shrink-0 items-center justify-center rounded-full text-foreground-muted transition-[color,background-color,border-color,box-shadow,scale] hover:bg-overlay-hover active:scale-95"
               >
                 <Share className="size-5" />
               </button>

@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import { DateTime } from "luxon";
 import { mutate as globalMutate } from "swr";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowUp, CheckCircle2, Target, CheckCheck, ListPlus, SquarePen, CalendarDays, Sparkles, Zap } from "@/components/icons";
+import { ArrowUp, CheckCircle2, Target, CheckCheck, ListPlus, SquarePen, CalendarDays, Zap, GraduationCap } from "@/components/icons";
 import { useAssignments } from "@/lib/hooks";
 import { useAskEvent, useUiEvent } from "@/lib/ui-bus";
 import { studyTier } from "@/lib/ai-tier";
@@ -303,6 +303,7 @@ export function AgentLauncher() {
         {shown && (
           <motion.div
             key="assistant"
+            data-tour="assistant-panel"
             role="dialog"
             aria-label="Docket assistant"
             aria-modal={false}
@@ -373,7 +374,7 @@ export function AgentLauncher() {
                   <div ref={listRef} className="ask-sheet-scroll" style={{ height: sheetHeight || undefined }}>
                     <div ref={contentRef} className="flex flex-col gap-5">
                       <div className="flex items-center justify-between gap-2 text-[12px] font-medium text-foreground-subtle">
-                        {lastAsk ? <span className={cn("ai-tier", deep && "is-deep")} title={deep ? "Study help uses Docket's deeper model" : "Quick answers use Docket's fastest model"}>{deep ? <Sparkles className="size-3.5" /> : <Zap className="size-3.5" />}{deep ? "Deep" : "Fast"}</span> : <span />}
+                        {lastAsk ? <span className={cn("ai-tier", deep && "is-deep")} title={deep ? "Study help uses Docket's deeper model" : "Quick answers use Docket's fastest model"}>{deep ? <GraduationCap className="size-3.5" /> : <Zap className="size-3.5" />}{deep ? "Deep" : "Fast"}</span> : <span />}
                         {/* Starting over is a labeled action, not a bare icon in the bar. */}
                         <button type="button" disabled={loading} onClick={() => { setMessages([]); setError(null); pendingDraft.current = null; requestAnimationFrame(() => inputRef.current?.focus()); }} className="flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground disabled:opacity-40">
                           <SquarePen className="size-3.5" /> New chat
@@ -411,7 +412,7 @@ export function AgentLauncher() {
                                         animate={{ opacity: 1, y: 0 }}
                                         transition={{ duration: MOTION.content / 1000, ease: CALM_EASE }}
                                         onClick={() => openAssignment(id)}
-                                        className="glass-control group flex items-center gap-3 rounded-[16px] px-3 py-2.5 text-left transition-[filter,transform] duration-200 hover:brightness-[1.04] active:scale-[0.98]"
+                                        className="glass-control group flex items-center gap-3 rounded-[16px] px-3 py-2.5 text-left transition-[filter,transform,scale] duration-200 hover:brightness-[1.04] active:scale-[0.98]"
                                       >
                                         <span className="h-8 w-[3px] shrink-0 rounded-full" style={{ background: a.course.color }} />
                                         <span className="min-w-0 flex-1">
@@ -438,7 +439,7 @@ export function AgentLauncher() {
                                       initial={false}
                                       animate={{ opacity: 1, y: 0 }}
                                       transition={{ duration: MOTION.content / 1000, ease: CALM_EASE }}
-                                      className="glass-control group flex items-center gap-3 rounded-[16px] px-3 py-2.5 text-left transition-[filter,transform] duration-200 hover:brightness-[1.04] active:scale-[0.98]"
+                                      className="glass-control group flex items-center gap-3 rounded-[16px] px-3 py-2.5 text-left transition-[filter,transform,scale] duration-200 hover:brightness-[1.04] active:scale-[0.98]"
                                     >
                                       <span className="min-w-0 flex-1">
                                         <span className="block truncate text-[14px] font-semibold text-foreground">{l.title || "Link"}</span>

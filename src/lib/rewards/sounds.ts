@@ -97,6 +97,11 @@ export function playRewardSound(id: string | null | undefined) {
       tone(c, 698.46, t, 0.55, "sine", 0.05);
       tone(c, 554.37, t + 0.32, 0.8, "sine", 0.05);
       break;
+    case "sound-glass":
+      tone(c, 1567.98, t, 1.1, "sine", 0.045);
+      tone(c, 2349.32, t + 0.01, 0.8, "sine", 0.018);
+      tone(c, 3135.96, t + 0.02, 0.5, "sine", 0.008);
+      break;
     case "sound-encore":
       [392, 493.88, 587.33, 783.99].forEach((f, i) => tone(c, f, t + i * 0.05, 0.7, "triangle", 0.035));
       tone(c, 1174.66, t + 0.24, 0.6, "sine", 0.025);

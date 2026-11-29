@@ -1,22 +1,28 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { useUiEvent } from "@/lib/ui-bus";
+import { openUi, useUiEvent } from "@/lib/ui-bus";
 import { useMe } from "@/lib/hooks";
 import { holdPrompt, releasePrompt } from "@/lib/prompt-queue";
+import { CHAPTER_IDS, finishedChapters, parseRun, parseSeenChapters, planFor, type ChapterId, type SavedRun } from "@/lib/tour";
 
 /** What the tour knows while it runs (e.g. the practice task you added). */
 export interface TourVars {
   taskId?: string;
-  scene?: string;
+}
+
+export interface StepContext {
+  vars: TourVars;
+  /** Where the student was, and which theme was on, when the step began. */
+  start: { path: string; scene: string };
 }
 
 /** How a step moves on:
  *  - "next": a Next button
  *  - "click": the student taps the highlighted thing
  *  - a check: polled until true (a page opened, a window closed…) */
-export type Advance = "next" | "click" | ((ctx: { vars: TourVars; start: { path: string; scene: string } }) => boolean);
+export type Advance = "next" | "click" | ((ctx: StepContext) => boolean);
 
 export interface TourStep {
   id: string;
@@ -36,32 +42,50 @@ export interface TourStep {
   /** Only makes sense if this is true when the step starts (e.g. a window
    * is open); otherwise it's skipped straight away. */
   needs?: (vars: TourVars) => boolean;
+  /** "Show me": does the step's action for the student, so they still see
+   * what happens. For "click" steps without one, the highlighted thing is
+   * clicked. */
+  doIt?: (ctx: { push: (path: string) => void }) => void;
+  /** A keyboard shortcut worth showing on the card. */
+  keys?: string[];
+  /** Tidy up when the student moves past this step without doing it
+   * (closes the window it was about). */
+  onLeave?: () => void;
 }
 
 const dialogOpen = () => document.documentElement.hasAttribute("data-dialog-open");
-const exists = (sel: string) => !!document.querySelector(sel);
-const scene = () => document.documentElement.dataset.scene ?? "classic";
+const exists = (sel: string) => !!document.querySelector(`${sel}:not([data-tour-ui] *)`);
+// Windows and the assistant all close on Escape, so this closes whatever
+// a step left open.
+const pressEscape = () => document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+const closeWindow = () => {
+  if (dialogOpen()) pressEscape();
+};
+const closeAssistant = () => {
+  if (exists("[data-tour=assistant-panel]")) pressEscape();
+};
 
-export const TOUR_STEPS: TourStep[] = [
-  {
-    id: "welcome",
-    title: "Welcome to Docket",
-    body: "You'll learn it by doing: tap the real buttons as we go. About a minute, and you can skip any step.",
+export const TOUR_STEPS: Record<string, TourStep> = {
+  // The basics
+  "up-next": {
+    id: "up-next",
+    target: "[data-tour=up-next]",
+    title: "What's next, always here",
+    body: "Docket picks the one thing worth doing now and says why. Open it to turn it in, tap Start focus for a timer, or Something else to see another pick.",
     advance: "next",
     route: "/today",
+    optional: true,
   },
-  {
-    id: "sync",
-    target: "[data-tour=sync]",
-    title: "Docket keeps up with Canvas",
-    body: "Docket syncs on its own. Tap this when you want the latest right now.",
-    hint: "Tap Sync",
-    advance: "click",
+  "today-tabs": {
+    id: "today-tabs",
+    target: "[data-tour=today-tabs]",
+    title: "Everything due, sorted for you",
+    body: "To do is what's coming up. Missing is anything late, so nothing slips. Done is what you've finished, in case you need it again.",
+    advance: "next",
     route: "/today",
     optional: true,
-    recap: "Synced with Canvas",
   },
-  {
+  "new-task": {
     id: "new-task",
     target: "[data-tour=new-task]",
     title: "Add your own to-dos",
@@ -69,165 +93,256 @@ export const TOUR_STEPS: TourStep[] = [
     hint: "Tap New task",
     advance: "click",
     route: "/today",
-    recap: "Added a task",
+    recap: "Added your own to-do",
+    doIt: () => openUi("new-task"),
   },
-  {
+  "type-task": {
     id: "type-task",
     target: "[role=dialog]",
-    title: "Just type it like a text",
-    body: "Try “Study for quiz tomorrow 4pm”. Docket picks up the date and time. Press Enter to add it.",
-    hint: "Type a task, then press Enter",
+    title: "Type it like a text",
+    body: "Try “Study for quiz tomorrow 4pm”. Docket picks up the date and time for you.",
+    hint: "Type something, then press Enter",
+    keys: ["Enter"],
     advance: () => !dialogOpen(),
     needs: () => dialogOpen(),
+    onLeave: closeWindow,
   },
-  {
+  "check-task": {
     id: "check-task",
     target: (v) => (v.taskId ? `[data-task-id="${v.taskId}"] > button` : null),
     needs: (v) => !!v.taskId,
     title: "Now check it off",
-    body: "Done with something? Tap the circle to check it off.",
+    body: "Finished something? Tap the circle. It moves to Done and you earn XP for it.",
     hint: "Tap the circle",
     advance: "click",
     route: "/today",
     optional: true,
     recap: "Checked something off",
   },
-  {
-    id: "star",
-    target: "main [data-row]:not([data-task-id]) button[aria-label=Star]",
-    title: "Star what matters",
-    body: "Big test coming up? Star it and it gets its own spot on Today.",
-    hint: "Tap a star",
-    advance: "click",
-    route: "/today",
-    optional: true,
-    recap: "Starred an assignment",
-  },
-  {
+  "open-assignment": {
     id: "open-assignment",
     target: "main [data-row]:not([data-task-id])",
     title: "Open an assignment",
-    body: "Click an assignment to see everything about it in one window.",
+    body: "Every assignment opens in one window, right here. No digging through Canvas.",
     hint: "Tap an assignment",
     advance: () => dialogOpen(),
     route: "/today",
     optional: true,
     recap: "Opened an assignment",
+    doIt: () => document.querySelector<HTMLElement>("main [data-row]:not([data-task-id])")?.click(),
   },
-  {
+  "inside-assignment": {
     id: "inside-assignment",
     target: "[role=dialog]",
     title: "Everything in one place",
     body: "Instructions, a short summary, a place to turn it in, and your teacher's comments, which you can reply to here.",
     hint: "Close it when you're ready",
+    keys: ["Esc"],
     advance: () => !dialogOpen(),
     optional: true,
     needs: () => dialogOpen(),
+    onLeave: closeWindow,
   },
-  {
+
+  // Plan your week
+  calendar: {
     id: "calendar",
-    target: "[data-tour=calendar-nav], nav [role=link][aria-label=Calendar]",
+    target: "[data-tour=calendar-nav], nav [role=link][aria-label=Calendar], nav a[href='/calendar']",
     title: "See your whole week",
-    body: "Calendar puts assignments, tests and your own events together.",
+    body: "Calendar puts assignments, tests and your own events together, by day, week or month.",
     hint: "Tap Calendar",
     advance: ({ start }) => location.pathname.startsWith("/calendar") && !start.path.startsWith("/calendar"),
     recap: "Explored the calendar",
+    doIt: ({ push }) => push("/calendar"),
   },
-  {
+  "plan-menu": {
+    id: "plan-menu",
+    target: "[data-tour=plan-menu]",
+    title: "Let Docket plan with you",
+    body: "Plan shows your next two weeks, finds something to do in 20 free minutes, and builds a study plan for a test. You can also drag work onto a day.",
+    advance: "next",
+    route: "/calendar",
+    optional: true,
+  },
+  star: {
+    id: "star",
+    target: "main [data-row]:not([data-task-id]) button[aria-label=Star]",
+    title: "Star what matters",
+    body: "Big test coming up? Star it and it gets its own spot on Today, so it never gets buried.",
+    hint: "Tap a star",
+    advance: "click",
+    route: "/today",
+    optional: true,
+    recap: "Starred something big",
+  },
+
+  // Search and ask
+  search: {
     id: "search",
     target: "[data-tour=search]",
     title: "Search or ask anything",
-    body: "Find any assignment, class, setting or message, or ask a question. Press ⌘K from anywhere.",
+    body: "Find any assignment, class, setting or message, or jump straight to a tool. It works from every page.",
+    keys: ["⌘", "K"],
     advance: "next",
     route: "/today",
     optional: true,
   },
-  {
-    id: "customize",
-    target: "[data-tour=customize], [data-tour=themes]",
-    title: "Make it yours",
-    body: "Scenes, colors, glass, spacing, what Today shows and your sidebar. Everything changes live as you tap.",
-    advance: "next",
-    route: "/today",
-    recap: "Found Customize",
-  },
-  {
+  assistant: {
     id: "assistant",
     target: "[data-tour=assistant]",
     title: "Meet your assistant",
-    body: "It knows your classes and can do almost anything in Docket for you.",
+    body: "It knows your classes and can do almost anything in Docket for you. It always asks before it changes something.",
     hint: "Tap the orb",
     advance: () => exists("[data-tour=assistant-panel]"),
     recap: "Met the assistant",
+    doIt: () => openUi("assistant"),
   },
-  {
+  "assistant-tips": {
     id: "assistant-tips",
     target: "[data-tour=assistant-panel]",
     title: "Just ask",
-    body: "“What's due Friday?” · “Open my missing work” · “Plan tomorrow” · “Switch to the galaxy theme” · “Find the Zoom link from my teacher”.",
+    body: "“What's due Friday?” · “Open my missing work” · “Plan tomorrow” · “Make flashcards from my notes” · “Find the Zoom link from my teacher”.",
     advance: "next",
     needs: () => exists("[data-tour=assistant-panel]"),
+    onLeave: closeAssistant,
   },
-  {
+
+  // Make it yours
+  customize: {
+    id: "customize",
+    target: "[data-tour=customize], [data-tour=themes]",
+    title: "Make it yours",
+    body: "Themes, glass, colors, what Today shows and your sidebar all live in one place.",
+    hint: "Tap Customize",
+    advance: () => exists("[data-tour=scenes]"),
+    route: "/today",
+    doIt: () => openUi("themes"),
+  },
+  scenes: {
+    id: "scenes",
+    target: "[data-tour=scenes]",
+    title: "Try a theme",
+    body: "Tap any free one. It changes live behind this window, and you can always switch back.",
+    hint: "Tap a theme",
+    advance: ({ start }) => (document.documentElement.dataset.scene ?? "classic") !== start.scene,
+    needs: () => exists("[data-tour=scenes]"),
+    optional: true,
+    recap: "Picked a new look",
+  },
+  "look-close": {
+    id: "look-close",
+    target: "[role=dialog]",
+    title: "There's a lot more in here",
+    body: "Glass strength, light and dark, text size, spacing and your sidebar. Come back whenever you like.",
+    hint: "Close it when you're ready",
+    keys: ["Esc"],
+    advance: () => !dialogOpen(),
+    needs: () => dialogOpen(),
+    onLeave: closeWindow,
+    optional: true,
+  },
+
+  // Rewards
+  rewards: {
     id: "rewards",
     target: "[data-tour=rewards]",
     title: "Earn XP as you go",
-    body: "Finishing things earns XP, keeps your streak alive and unlocks icons and themes. Tap it any time to open Rewards.",
+    body: "Finishing work earns XP and gems, keeps your streak alive and moves you up your league.",
     advance: "next",
     route: "/today",
     optional: true,
   },
-  {
-    id: "done",
-    title: "That's the tour",
-    body: "You can replay it any time from Settings → App & help.",
-    advance: "next",
+  "rewards-nav": {
+    id: "rewards-nav",
+    target: "[data-tour=rewards-nav], nav a[href='/rewards']",
+    title: "Spend it in Rewards",
+    body: "Quests, your league, the shop and your profile. Themes, companions and icons are all here.",
+    hint: "Tap Rewards",
+    advance: ({ start }) => location.pathname.startsWith("/rewards") && !start.path.startsWith("/rewards"),
+    optional: true,
+    recap: "Opened Rewards",
+    doIt: ({ push }) => push("/rewards"),
   },
-];
+};
 
-const STORAGE_KEY = "docket-tour-seen";
+export const ACTION_STEPS = new Set(Object.values(TOUR_STEPS).filter((s) => s.advance !== "next").map((s) => s.id));
+const KNOWN = new Set(Object.keys(TOUR_STEPS));
+
+const SEEN_KEY = "docket-tour-seen";
+const CHAPTERS_KEY = "docket-tour-chapters";
+const RUN_KEY = "docket-tour-run";
+
+export type TourPhase = "welcome" | "steps" | "finish";
 
 interface TourContextValue {
   active: boolean;
+  phase: TourPhase;
   /** The first-run tour has been finished or skipped (now or on an earlier visit). */
   completed: boolean;
+  /** Step ids for this run. */
+  plan: string[];
   stepIndex: number;
   step: TourStep | null;
   vars: TourVars;
   setVars: (patch: Partial<TourVars>) => void;
-  /** Recap lines for steps the student actually did. */
+  /** Steps the student actually did (for the recap). */
   done: string[];
   markDone: (id: string) => void;
-  start: () => void;
+  /** Chapters finished on this or an earlier run. */
+  seenChapters: ChapterId[];
+  /** Open the welcome card, or go straight into some chapters. */
+  start: (opts?: { chapters?: ChapterId[] }) => void;
+  /** From the welcome card. */
+  begin: (chapters: ChapterId[], opts?: { only?: boolean }) => void;
   next: () => void;
   back: () => void;
+  /** Whether Back has somewhere sensible to go. */
+  canBack: boolean;
   skip: () => void;
+  /** Close the finish card. */
+  close: () => void;
 }
 
 const TourContext = createContext<TourContextValue | null>(null);
 
+function read(key: string, store: "local" | "session" = "local"): string | null {
+  try {
+    return (store === "local" ? localStorage : sessionStorage).getItem(key);
+  } catch {
+    return null;
+  }
+}
+function write(key: string, value: string | null, store: "local" | "session" = "local") {
+  try {
+    const s = store === "local" ? localStorage : sessionStorage;
+    if (value === null) s.removeItem(key);
+    else s.setItem(key, value);
+  } catch {
+    // best-effort persistence only
+  }
+}
+
 export function TourProvider({ children }: { children: ReactNode }) {
   const [active, setActive] = useState(false);
+  const [phase, setPhase] = useState<TourPhase>("welcome");
+  const [plan, setPlan] = useState<string[]>([]);
+  const [stepIndex, setStepIndex] = useState(0);
+  const [vars, setVarsState] = useState<TourVars>({});
+  const [done, setDone] = useState<string[]>([]);
+  const [seenChapters, setSeenChapters] = useState<ChapterId[]>([]);
+  // Only read in effects (never rendered), so reading storage up front
+  // can't cause a hydration mismatch.
+  const [completed, setCompleted] = useState(() => typeof window !== "undefined" && read(SEEN_KEY) === "1");
+
   // While the tour runs, no other window opens on its own.
   useEffect(() => {
     if (active) holdPrompt("tour");
     else releasePrompt("tour");
   }, [active]);
-  const [stepIndex, setStepIndex] = useState(0);
-  const [vars, setVarsState] = useState<TourVars>({});
-  const [done, setDone] = useState<string[]>([]);
-  // Only read in effects (never rendered), so reading storage up front
-  // can't cause a hydration mismatch.
-  const [completed, setCompleted] = useState(() => {
-    try {
-      return typeof window !== "undefined" && localStorage.getItem(STORAGE_KEY) === "1";
-    } catch {
-      return false;
-    }
-  });
+
   const pathname = usePathname();
-  // Hold the tour until onboarding is done — it points at the sidebar,
-  // which means nothing while they're still connecting Canvas.
+  // Hold the tour until onboarding is done: it points at the app, which
+  // means nothing while they're still connecting Canvas.
   const onboarding = pathname?.startsWith("/onboarding") ?? false;
   // The tour is for new accounts (first 3 days). Some browsers (managed school profiles
   // especially) wipe saved site data, which used to replay "Welcome to
@@ -235,71 +350,147 @@ export function TourProvider({ children }: { children: ReactNode }) {
   const { data: me } = useMe();
   const joined = me?.user?.createdAt ?? null;
 
-  const start = useCallback(() => {
-    setStepIndex(0);
+  const start = useCallback((opts?: { chapters?: ChapterId[] }) => {
+    setSeenChapters(parseSeenChapters(read(CHAPTERS_KEY)));
     setVarsState({});
     setDone([]);
+    setStepIndex(0);
+    if (opts?.chapters?.length) {
+      setPlan(planFor(opts.chapters, { only: true }));
+      setPhase("steps");
+    } else {
+      setPlan([]);
+      setPhase("welcome");
+    }
     setActive(true);
   }, []);
-  useUiEvent("tour", start);
+  useUiEvent("tour", () => start());
 
+  // Pick up a tour that was running before a reload.
+  const restored = useRef(false);
+  useEffect(() => {
+    if (restored.current || onboarding) return;
+    const run: SavedRun | null = parseRun(read(RUN_KEY, "session"), Date.now(), KNOWN);
+    if (!run) return;
+    // After the first paint, so the server's markup (no tour) hydrates first.
+    const t = setTimeout(() => {
+      restored.current = true;
+      setSeenChapters(parseSeenChapters(read(CHAPTERS_KEY)));
+      setPlan(run.plan);
+      setStepIndex(run.index);
+      setDone(run.done);
+      setPhase(run.phase);
+      setActive(true);
+    }, 0);
+    return () => clearTimeout(t);
+  }, [onboarding]);
+
+  // First visit: open the welcome card on its own.
   useEffect(() => {
     if (onboarding || !joined || Date.now() - new Date(joined).getTime() > 3 * 86400_000) return;
-    let seen = true;
-    try {
-      seen = localStorage.getItem(STORAGE_KEY) === "1";
-    } catch {
-      // localStorage unavailable — skip the auto-tour, replay still works
-    }
+    if (read(SEEN_KEY) === "1" || read(RUN_KEY, "session")) return;
     // A link to one assignment or message (from a notification or email)
-    // shows that first; the tour's first step would navigate away from it.
+    // shows that first; the tour would navigate away from it.
     const deepLink = /[?&](assignment|comment|message|event|task)=/.test(location.search);
-    if (!seen && !deepLink) {
-      const t = setTimeout(start, 900);
-      return () => clearTimeout(t);
-    }
+    if (deepLink) return;
+    const t = setTimeout(() => start(), 900);
+    return () => clearTimeout(t);
   }, [onboarding, joined, start]);
 
-  const finish = useCallback(() => {
-    setActive(false);
-    setCompleted(true);
-    try {
-      localStorage.setItem(STORAGE_KEY, "1");
-    } catch {
-      // best-effort persistence only
+  // Remember the run so a reload carries on where it was.
+  // (Not before the tour has run here: a saved run is still waiting to be
+  // picked up on the first render.)
+  const ran = useRef(false);
+  useEffect(() => {
+    if (!active) {
+      if (ran.current) write(RUN_KEY, null, "session");
+      return;
     }
+    ran.current = true;
+    write(RUN_KEY, JSON.stringify({ phase, plan, index: stepIndex, done, at: Date.now() } satisfies SavedRun), "session");
+  }, [active, phase, plan, stepIndex, done]);
+
+  const markSeen = useCallback(() => {
+    setCompleted(true);
+    write(SEEN_KEY, "1");
+  }, []);
+
+  const saveChapters = useCallback((reached: number) => {
+    setSeenChapters((prev) => {
+      const all = CHAPTER_IDS.filter((id) => prev.includes(id) || finishedChapters(plan, reached).includes(id));
+      write(CHAPTERS_KEY, JSON.stringify(all));
+      return all;
+    });
+  }, [plan]);
+
+  const end = useCallback(() => {
+    setActive(false);
+    markSeen();
+  }, [markSeen]);
+
+  const begin = useCallback((chapters: ChapterId[], opts?: { only?: boolean }) => {
+    const p = planFor(chapters, opts);
+    if (!p.length) return;
+    setPlan(p);
+    setStepIndex(0);
+    setDone([]);
+    setPhase("steps");
   }, []);
 
   const next = useCallback(() => {
-    setStepIndex((i) => {
-      if (i + 1 >= TOUR_STEPS.length) {
-        finish();
-        return i;
-      }
-      return i + 1;
-    });
-  }, [finish]);
+    if (phase !== "steps") return;
+    if (stepIndex + 1 >= plan.length) {
+      saveChapters(plan.length);
+      markSeen();
+      setPhase("finish");
+      return;
+    }
+    setStepIndex(stepIndex + 1);
+  }, [phase, stepIndex, plan.length, saveChapters, markSeen]);
 
-  const back = useCallback(() => setStepIndex((i) => Math.max(0, i - 1)), []);
+  // Back goes to the last step you read (not into a window that's
+  // already been closed, or a click that's already happened).
+  const backTarget = useMemo(() => {
+    for (let i = stepIndex - 1; i >= 0; i--) {
+      const s = TOUR_STEPS[plan[i]];
+      if (s && s.advance === "next" && !s.needs) return i;
+    }
+    return -1;
+  }, [plan, stepIndex]);
+  const back = useCallback(() => {
+    if (backTarget >= 0) setStepIndex(backTarget);
+  }, [backTarget]);
+
+  const skip = useCallback(() => {
+    if (phase === "steps") saveChapters(stepIndex);
+    end();
+  }, [phase, stepIndex, saveChapters, end]);
+
   const setVars = useCallback((patch: Partial<TourVars>) => setVarsState((v) => ({ ...v, ...patch })), []);
   const markDone = useCallback((id: string) => setDone((d) => (d.includes(id) ? d : [...d, id])), []);
 
   const value = useMemo<TourContextValue>(
     () => ({
       active,
+      phase,
       completed,
+      plan,
       stepIndex,
-      step: active ? TOUR_STEPS[stepIndex] : null,
+      step: active && phase === "steps" ? TOUR_STEPS[plan[stepIndex]] ?? null : null,
       vars,
       setVars,
       done,
       markDone,
+      seenChapters,
       start,
+      begin,
       next,
       back,
-      skip: finish,
+      canBack: backTarget >= 0,
+      skip,
+      close: end,
     }),
-    [active, completed, stepIndex, vars, setVars, done, markDone, start, next, back, finish]
+    [active, phase, completed, plan, stepIndex, vars, setVars, done, markDone, seenChapters, start, begin, next, back, backTarget, skip, end]
   );
 
   return <TourContext.Provider value={value}>{children}</TourContext.Provider>;

@@ -4,9 +4,10 @@ import { useCallback, useState, useSyncExternalStore, type FormEvent } from "rea
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, Lock, CheckCircle2, CalendarDays, Sparkles, Star } from "@/components/icons";
+import { ArrowRight, Lock, CheckCircle2, CalendarDays, Star, CalendarClock } from "@/components/icons";
 import { useTheme } from "@/components/theme-provider";
 import { sceneAsset } from "@/lib/theme-scenes";
+import { THEMES } from "@/lib/theme-catalog";
 import { CanvasSyncProgress } from "@/components/canvas/canvas-sync-progress";
 import { CanvasConnectFields } from "@/components/canvas/canvas-connect-fields";
 import { ConnectDemo } from "@/components/onboarding/connect-demo";
@@ -36,19 +37,12 @@ const EASE = [0.22, 1, 0.36, 1] as const;
 const FEATURES = [
   { icon: CheckCircle2, title: "Everything due, one list", text: "Every class from Canvas plus your own to-dos, sorted by when they're due." },
   { icon: CalendarDays, title: "Your week at a glance", text: "Assignments, tests and your own events together on one calendar." },
-  { icon: Sparkles, title: "Plan tonight in a tap", text: "Docket suggests what to do tonight and how long it'll take." },
-  { icon: Star, title: "Rewards for finishing", text: "XP, streaks, and a shop of scenes and icons you unlock." },
+  { icon: CalendarClock, title: "Plan tonight in a tap", text: "Docket suggests what to do tonight and how long it'll take." },
+  { icon: Star, title: "Rewards for finishing", text: "XP, streaks, and a shop of icons and frames you unlock." },
 ] as const;
 
 /** Looks to pick from at the end (more in Customize later). */
-const LOOKS = [
-  { id: "forest", label: "Woodland" },
-  { id: "ocean", label: "Coast" },
-  { id: "aurora", label: "Aurora" },
-  { id: "sakura", label: "Blossom" },
-  { id: "space", label: "Deep Space" },
-  { id: "paper", label: "Paper" },
-] as const;
+const LOOKS = THEMES.filter((t) => "featured" in t && t.featured).map((t) => ({ id: t.id, label: t.name }));
 
 const COPY = {
   intro: { title: "Welcome to Docket.", text: "Your Canvas, made calm. Here's what you get. Setup takes about a minute." },
@@ -172,7 +166,7 @@ export default function OnboardingPage() {
                     const on = scene === l.id;
                     return (
                       <motion.li key={l.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, delay: 0.35 + i * 0.04, ease: EASE }}>
-                        <button type="button" onClick={() => setScene(l.id)} aria-pressed={on} className={cn("group block w-full overflow-hidden rounded-[16px] text-left ring-2 transition-[box-shadow,transform] duration-200 active:scale-[0.97]", on ? "ring-accent" : "ring-transparent hover:ring-border-strong")}>
+                        <button type="button" onClick={() => setScene(l.id)} aria-pressed={on} className={cn("group block w-full overflow-hidden rounded-[16px] text-left ring-2 transition-[box-shadow,transform,scale] duration-200 active:scale-[0.97]", on ? "ring-accent" : "ring-transparent hover:ring-border-strong")}>
                           <span className="relative block aspect-[4/3] bg-overlay-hover">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img src={sceneAsset(l.id, "light")} alt="" className="absolute inset-0 size-full object-cover" loading="lazy" />

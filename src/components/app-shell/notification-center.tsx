@@ -4,7 +4,7 @@ import { useMemo, useRef, useState } from "react";
 import { IntentLink as Link } from "@/components/ui/intent-link";
 import { usePathname, useRouter } from "next/navigation";
 import { DateTime } from "luxon";
-import { AlertTriangle, ArrowRight, Bell, CalendarClock, CheckCheck, CheckCircle2, GraduationCap, Inbox, Mail, Megaphone, MessageSquare, MessagesSquare, Plus, Settings, ShieldCheck, Sparkles } from "@/components/icons";
+import { AlertTriangle, ArrowRight, Bell, CalendarClock, CheckCheck, CheckCircle2, GraduationCap, Inbox, Mail, Megaphone, MessageSquare, MessagesSquare, Plus, Settings, ShieldCheck } from "@/components/icons";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { AnimatedNumber } from "@/components/motion/animated-number";
 import { openAssignment } from "@/lib/open-item";
@@ -27,7 +27,7 @@ const KIND: Record<Kind, { label: string; icon: typeof Bell; tone: string }> = {
   announcement: { label: "Announcement", icon: Megaphone, tone: "#8b5cf6" },
   message: { label: "Message", icon: Mail, tone: "var(--accent)" },
   discussion: { label: "Discussion", icon: MessagesSquare, tone: "#0ea5b7" },
-  docket: { label: "Docket", icon: Sparkles, tone: "var(--accent)" },
+  docket: { label: "Docket", icon: Megaphone, tone: "var(--accent)" },
 };
 
 type Row = {
@@ -39,8 +39,38 @@ type Row = {
   unread: boolean;
   course: { name: string; color: string } | null;
   storedId?: string;
+  /** A folded row stands for several stored notifications. */
+  storedIds?: string[];
   open: () => void;
 };
+
+/** Grades come back in bursts. Two or more in one list fold into a single
+ * row that opens Inbox Updates, so one sync can't bury a teacher's message. */
+function foldGrades(rows: Row[], open: () => void): Row[] {
+  const grades = rows.filter((r) => r.kind === "grade" && r.storedId);
+  if (grades.length < 2) return rows;
+  const names = [...new Set(grades.map((g) => g.course?.name).filter(Boolean))] as string[];
+  const folded: Row = {
+    key: `fold:${grades[0].key}`,
+    kind: "grade",
+    title: `${grades.length} grades back`,
+    body: names.length ? `${names.slice(0, 2).join(", ")}${names.length > 2 ? ` and ${names.length - 2} more` : ""}` : "See them in Inbox Updates",
+    at: grades[0].at,
+    unread: grades.some((g) => g.unread),
+    course: null,
+    storedIds: grades.map((g) => g.storedId!),
+    open,
+  };
+  const out: Row[] = [];
+  let placed = false;
+  for (const r of rows) {
+    if (r.kind === "grade" && r.storedId) {
+      if (!placed) out.push(folded);
+      placed = true;
+    } else out.push(r);
+  }
+  return out;
+}
 
 function ago(ms: number, now: number): string {
   const s = Math.max(0, (now - ms) / 1000);
@@ -140,8 +170,9 @@ export function NotificationCenter({ timezone }: { timezone: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [notifications, feed, byId, pathname, router, now]);
 
-  const unread = rows.filter((r) => r.unread);
-  const earlier = rows.filter((r) => !r.unread).slice(0, 10);
+  const toUpdates = () => router.push("/inbox?view=updates");
+  const unread = foldGrades(rows.filter((r) => r.unread), toUpdates);
+  const earlier = foldGrades(rows.filter((r) => !r.unread), toUpdates).slice(0, 10);
   // Same count as Today: missing assignments plus your own tasks that
   // slipped past their day. The bell only sums it up; Today has the list.
   const startOfToday = DateTime.fromMillis(now).setZone(timezone).startOf("day");
@@ -164,7 +195,7 @@ export function NotificationCenter({ timezone }: { timezone: string }) {
   function markAllRead() {
     readStored();
     for (const r of unread) {
-      if (r.storedId) continue;
+      if (r.storedId || r.storedIds) continue;
       const [, kind, id] = r.key.split(":");
       const item = feed.find((i) => i.kind === kind && i.id === id);
       if (!item) continue;
@@ -176,6 +207,7 @@ export function NotificationCenter({ timezone }: { timezone: string }) {
 
   function pick(r: Row) {
     if (r.storedId) readStored([r.storedId]);
+    if (r.storedIds) readStored(r.storedIds);
     setOpen(false);
     r.open();
   }
@@ -184,15 +216,18 @@ export function NotificationCenter({ timezone }: { timezone: string }) {
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
       <PopoverTrigger asChild>
-        <button aria-label={badge ? `${badge} unread notifications` : "Notifications"} className="relative flex size-9 items-center justify-center rounded-[var(--radius-md)] text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground data-[state=open]:bg-overlay-hover data-[state=open]:text-foreground">
-          <Bell className="size-4" weight={badge ? "bold" : undefined} />
-          {badge > 0 ? (
-            <span className="absolute right-0.5 top-0.5 flex h-[16px] min-w-[16px] items-center justify-center rounded-full bg-danger px-1 text-[11px] font-semibold leading-none text-white shadow-[0_0_0_2px_var(--surface)]">
-              <AnimatedNumber value={badge > 9 ? "9+" : badge} />
-            </span>
-          ) : attention > 0 ? (
-            <span className="absolute right-2 top-2 size-2 rounded-full bg-warning shadow-[0_0_0_2px_var(--surface)]" />
-          ) : null}
+        <button aria-label={badge ? `${badge} unread notifications` : "Notifications"} className="grid size-8 place-items-center rounded-full text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground data-[state=open]:bg-overlay-hover data-[state=open]:text-foreground">
+          {/* The badge hangs off the bell's corner, so the bell always shows. */}
+          <span className="relative grid place-items-center">
+            <Bell className="size-[17px]" weight={badge ? "bold" : undefined} />
+            {badge > 0 ? (
+              <span className="pointer-events-none absolute -top-[8px] left-[11px] flex h-[15px] min-w-[15px] items-center justify-center rounded-full bg-danger px-[4px] text-[10px] font-semibold leading-none text-white t-num shadow-[0_1px_2px_rgba(0,0,0,.18)]">
+                <AnimatedNumber value={badge > 9 ? "9+" : badge} />
+              </span>
+            ) : attention > 0 ? (
+              <span className="pointer-events-none absolute -right-[2px] -top-[1px] size-[7px] rounded-full bg-warning shadow-[0_1px_2px_rgba(0,0,0,.18)]" />
+            ) : null}
+          </span>
         </button>
       </PopoverTrigger>
       <PopoverContent align="end" sideOffset={10} className="notification-popover flex max-h-[min(72dvh,640px)] w-[min(24rem,calc(100vw-1rem))] flex-col overflow-hidden p-0">

@@ -6,7 +6,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { MomentStack, type Moment } from "@/components/rewards/moments";
 import { LevelShield } from "@/components/rewards/art";
-import { FLAME_SKINS, GLOWS, SHOP } from "@/lib/rewards/catalog";
+import { Gift } from "@/components/icons";
+import { giftGems } from "@/lib/rewards/gifts";
+import { FLAME_SKINS, GLOW_LIGHTS } from "@/lib/rewards/catalog";
+import { tierFor } from "@/components/rewards/glow-light";
 import { playRewardSound } from "@/lib/rewards/sounds";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useRewards } from "@/lib/use-rewards";
@@ -31,6 +34,7 @@ export function XpWatcher() {
   const league = useLeague(rewards.enabled && !rewards.shared);
   useLeagueSync(progress?.earned, !!league.league?.joined, league.sync);
   const prev = useRef<{ earned: number; at: number } | null>(null);
+  const flareTimer = useRef<number | undefined>(undefined);
   const [levelUp, setLevelUp] = useState<number | null>(null);
   const shownLevel = useLastDefined(levelUp);
   const [moments, setMoments] = useState<Moment[]>([]);
@@ -40,7 +44,17 @@ export function XpWatcher() {
 
   // XP shows up quietly in the greeting card (it counts up, with a small
   // "+10" beside it); nothing pops over the page.
-  const announce = (xp: number) => window.dispatchEvent(new CustomEvent("docket:xp", { detail: { xp } }));
+  const announce = (xp: number) => {
+    window.dispatchEvent(new CustomEvent("docket:xp", { detail: { xp } }));
+    // An equipped glow brightens for a moment when work earns XP.
+    const root = document.documentElement;
+    if (!root.hasAttribute("data-glow")) return;
+    root.removeAttribute("data-glow-flare");
+    void root.offsetWidth; // restart the flare if two land close together
+    root.setAttribute("data-glow-flare", "");
+    window.clearTimeout(flareTimer.current);
+    flareTimer.current = window.setTimeout(() => root.removeAttribute("data-glow-flare"), 1600);
+  };
 
   // What's equipped is applied once, on <html>, for the CSS and the art.
   const on = rewards.enabled;
@@ -60,12 +74,15 @@ export function XpWatcher() {
       if (v) root.style.setProperty(k, v);
       else root.style.removeProperty(k);
     }
-    if (glow && GLOWS[glow]) {
+    const light = glow ? GLOW_LIGHTS[glow] : null;
+    if (glow && light) {
       root.setAttribute("data-glow", glow);
-      root.style.setProperty("--glow-bg", GLOWS[glow]);
+      root.setAttribute("data-glow-tier", tierFor(glow));
+      light.forEach((c, i) => root.style.setProperty(`--gl-${i + 1}`, c));
     } else {
       root.removeAttribute("data-glow");
-      root.style.removeProperty("--glow-bg");
+      root.removeAttribute("data-glow-tier");
+      for (const i of [1, 2, 3]) root.style.removeProperty(`--gl-${i}`);
     }
     if (calm) root.setAttribute("data-calm", "");
     else root.removeAttribute("data-calm");
@@ -124,7 +141,6 @@ export function XpWatcher() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [progress?.quests, progress?.streak, progress?.today, rewards.enabled]);
 
-  const unlocks = useMemo(() => (shownLevel ? SHOP.filter((i) => i.minLevel === shownLevel).slice(0, 4) : []), [shownLevel]);
   const pieces = useMemo(
     () => Array.from({ length: 36 }, (_, i) => ({ x: `${(i * 97) % 100}%`, dx: `${((i * 53) % 120) - 60}px`, r: `${(i * 137) % 540}deg`, d: `${(i % 12) * 60}ms`, c: COLORS[i % COLORS.length] })),
     []
@@ -150,16 +166,10 @@ export function XpWatcher() {
             </motion.p>
             <DialogTitle className="text-[30px]">{shownLevel ? levelTitle(shownLevel) : ""}</DialogTitle>
             <DialogDescription>You&apos;re level {shownLevel}. Nice work.</DialogDescription>
-            {unlocks.length > 0 && (
-              <ul className="mt-2 flex w-full flex-col gap-1.5 text-left">
-                {unlocks.map((u, i) => (
-                  <motion.li key={u.id} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.5 + i * 0.07 }} className="flex items-center justify-between rounded-[14px] bg-overlay-hover px-3.5 py-2 text-[14px]">
-                    <span className="font-semibold text-foreground">{u.name}</span>
-                    <span className="text-[12px] text-foreground-muted">now available</span>
-                  </motion.li>
-                ))}
-              </ul>
-            )}
+            <motion.p initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5 }} className="mt-1 flex items-center gap-2 rounded-[14px] bg-overlay-hover px-3.5 py-2.5 text-left text-[14px] text-foreground">
+              <Gift className="size-5 shrink-0 text-accent" />
+              <span>A gift is waiting. Pick {giftGems(shownLevel ?? 1)} gems or a new piece for your Style.</span>
+            </motion.p>
             <div className="mt-3 flex w-full flex-col gap-2">
               <button
                 onClick={() => {
@@ -168,7 +178,7 @@ export function XpWatcher() {
                 }}
                 className="glass-tint h-11 rounded-full text-[14px] font-semibold text-accent-foreground"
               >
-                See the shop
+                Open your gift
               </button>
               <button onClick={() => setLevelUp(null)} className="h-10 rounded-full text-[14px] font-semibold text-foreground-muted hover:bg-overlay-hover">
                 Keep working

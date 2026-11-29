@@ -129,7 +129,7 @@ export function WorkspaceSwitcher() {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <button className="group mx-2 mb-3 flex items-center gap-2.5 rounded-[var(--radius-lg)] p-1.5 pr-2.5 text-left transition-[background-color,transform] duration-200 hover:bg-overlay-hover active:scale-[0.98] data-[state=open]:bg-overlay-hover">
+          <button className="group mx-2 mb-3 flex items-center gap-2.5 rounded-[var(--radius-lg)] p-1.5 pr-2.5 text-left transition-[background-color,transform,scale] duration-200 hover:bg-overlay-hover active:scale-[0.98] data-[state=open]:bg-overlay-hover">
             <Monogram name={look.shortName || currentLabel} color={look.color} logo={look.logo} shape="tile" className="size-9 text-[13px]" />
             <span className="min-w-0 flex-1 leading-tight">
               {/* Until the account loads, quiet bars: not "Docket" and

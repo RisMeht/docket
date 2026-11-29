@@ -9,34 +9,11 @@ import useSWR, { mutate as globalMutate } from "swr";
 import { Command } from "cmdk";
 import { DateTime } from "luxon";
 import { toast } from "sonner";
-import {
-  Sun,
-  Check,
-  Star,
-  CalendarRange,
-  Mail,
-  GraduationCap,
-  StickyNote,
-  Settings,
-  Plus,
-  RefreshCw,
-  FileText,
-  ListChecks,
-  UserRound,
-  UsersRound,
-  Sparkles,
-  Search,
-  CornerDownLeft,
-  Clock,
-  BookOpen,
-  X,
-  EyeOff,
-  Palette,
-  Moon,
-  Keyboard,
-  Bug,
-} from "@/components/icons";
+import { Sun, Check, Star, CalendarRange, Mail, GraduationCap, StickyNote, Settings, Plus, RefreshCw, FileText, ListChecks, UserRound, UsersRound, Search, CornerDownLeft, Clock, BookOpen, X, EyeOff, Palette, Moon, Keyboard, Bug, Lightbulb, BarChart3, Crown, Flame, Layers, MapPin, Megaphone, ShoppingBag, Target, TrendingUp, Zap } from "@/components/icons";
+import { AskMark } from "@/components/ui/ask-mark";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { IconTile } from "@/components/ui/grouped-list";
+import { LivingOrb } from "@/components/agent/living-orb";
 import { useLastDefined } from "@/lib/use-last-defined";
 import { fetcher } from "@/lib/types";
 import { askDocket, openUi, type UiTarget } from "@/lib/ui-bus";
@@ -95,16 +72,16 @@ const PAGES: PageEntry[] = [
   { href: "/analytics", label: "Insights", icon: ListChecks, keywords: "stats statistics analytics workload charts" },
   { href: "/groups", label: "Groups", icon: UsersRound, keywords: "group project team members leader classmates" },
   { href: "/office-hours", label: "Office hours", icon: UserRound, keywords: "appointments book teacher meeting" },
-  { href: "/rewards?tab=shop", label: "Rewards shop", icon: Sparkles, keywords: "store buy unlock purchase cosmetics items themes icons frames gems" },
-  { href: "/rewards?tab=locker", label: "My collection", icon: Sparkles, keywords: "owned inventory equip locker unlocked" },
-  { href: "/rewards?tab=overview", label: "Rewards quests", icon: Sparkles, keywords: "xp level streak quests daily chest progress rewards" },
-  { href: "/rewards?tab=me", label: "Rewards profile", icon: Sparkles, keywords: "statistics stats awards badges achievements showcase profile total xp" },
-  { href: "/rewards?tab=useful", label: "Power-ups", icon: Sparkles, keywords: "streak freeze gem rush boost mystery box perks" },
-  { href: "/rewards?tab=pass", label: "Docket Pass", icon: Sparkles, keywords: "season pass tiers battle pass rewards claim" },
-  { href: "/rewards?tab=league", label: "League", icon: Sparkles, keywords: "leaderboard ranking compete weekly standings" },
+  { href: "/rewards?tab=shop", label: "Rewards shop", icon: ShoppingBag, keywords: "store buy unlock purchase cosmetics items themes icons frames gems" },
+  { href: "/rewards?tab=locker", label: "My collection", icon: Layers, keywords: "owned inventory equip locker unlocked" },
+  { href: "/rewards?tab=overview", label: "Rewards quests", icon: Target, keywords: "xp level streak quests daily chest progress rewards" },
+  { href: "/rewards?tab=me", label: "Rewards profile", icon: UserRound, keywords: "statistics stats awards badges achievements showcase profile total xp" },
+  { href: "/rewards?tab=useful", label: "Power-ups", icon: Zap, keywords: "streak freeze gem rush boost mystery box perks" },
+  { href: "/rewards?tab=pass", label: "Docket Pass", icon: Crown, keywords: "season pass tiers battle pass rewards claim" },
+  { href: "/rewards?tab=league", label: "League", icon: TrendingUp, keywords: "leaderboard ranking compete weekly standings" },
   { href: "/rewards?tab=invite", label: "Invite friends", icon: UserRound, keywords: "referral share link friends" },
   { href: "/rewards?tab=guide", label: "Docket Guides", icon: Star, keywords: "ambassador guides guide dashboard" },
-  { href: "/updates", label: "What’s new", icon: Sparkles, keywords: "updates changelog release version new features" },
+  { href: "/updates", label: "What’s new", icon: Megaphone, keywords: "updates changelog release version new features" },
   { href: "/more", label: "More", icon: Search, keywords: "everything tools menu all pages explore" },
   // Settings, each opening the right tab.
   { group: "setting", href: "/settings?tab=canvas", label: "Connect Canvas", icon: Settings, keywords: "canvas token reconnect sync connection disconnect expired" },
@@ -114,7 +91,7 @@ const PAGES: PageEntry[] = [
   { group: "setting", href: "/settings?tab=profile", label: "Name and time zone", icon: UserRound, keywords: "timezone name profile email account" },
   { group: "setting", href: "/settings?tab=delete", label: "Delete account", icon: UserRound, keywords: "delete remove account leave export data" },
   { group: "setting", href: "/settings?tab=workspaces", label: "Workspaces", icon: Settings, keywords: "workspace switch another school account space" },
-  { group: "setting", href: "/settings?tab=rewards", label: "Turn Rewards on or off", icon: Sparkles, keywords: "rewards off disable xp streak hide gamification" },
+  { group: "setting", href: "/settings?tab=rewards", label: "Turn Rewards on or off", icon: Flame, keywords: "rewards off disable xp streak hide gamification" },
   { group: "setting", href: "/settings?tab=app", label: "Get the app", icon: Settings, keywords: "install app iphone android phone home screen desktop download" },
   { group: "setting", href: "ui:themes", label: "Theme and background", icon: Palette, keywords: "theme background scene wallpaper accent color appearance look customize glass" },
   { group: "setting", href: "ui:sidebar", label: "Edit the sidebar", icon: Palette, keywords: "sidebar shortcuts reorder classes order navigation customize" },
@@ -125,17 +102,27 @@ const PAGES: PageEntry[] = [
   { group: "action", href: "do:sync", label: "Sync with Canvas", icon: RefreshCw, keywords: "refresh update reload pull latest" },
   { group: "action", href: "do:theme", label: "Switch light or dark mode", icon: Moon, keywords: "dark mode light mode night theme" },
   { group: "action", href: "do:plan", label: "Plan tonight", icon: Clock, keywords: "plan schedule tonight homework time estimate" },
-  { group: "action", href: "ui:week-recap", label: "Your week recap", icon: Sparkles, keywords: "recap wrapped week summary review stats how did i do" },
+  { group: "action", href: "ui:week-recap", label: "Your week recap", icon: BarChart3, keywords: "recap wrapped week summary review stats how did i do" },
   { group: "action", href: "ui:focus", label: "Focus mode", icon: Clock, keywords: "focus timer pomodoro concentrate study session deep work quiet" },
   { group: "action", href: "ui:planner-time", label: "Got 20 minutes?", icon: Clock, keywords: "free time quick short fill gap what can i do now 10 20 30 minutes" },
   { group: "action", href: "ui:planner-study", label: "Study for a test", icon: BookOpen, keywords: "study plan test exam quiz review sessions prepare" },
   { group: "action", href: "ui:planner-workload", label: "Next two weeks", icon: CalendarRange, keywords: "workload busy heavy crunch spread forecast week ahead balance" },
   { group: "action", href: "ui:planner-break", label: "Break mode", icon: Sun, keywords: "vacation holiday break winter spring pause streak off school" },
   { group: "action", href: "ui:shortcuts", label: "Keyboard shortcuts", icon: Keyboard, keywords: "keys hotkeys shortcuts keyboard" },
-  { group: "action", href: "ui:tour", label: "Take the tour", icon: Sparkles, keywords: "tour help tutorial walkthrough how to start" },
+  { group: "action", href: "ui:tour", label: "Take the tour", icon: MapPin, keywords: "tour help tutorial walkthrough how to start" },
   { group: "action", href: "ui:bug-report", label: "Report a bug", icon: Bug, keywords: "bug problem broken feedback help issue" },
+  { group: "action", href: "ui:feature-request", label: "Suggest a feature", icon: Lightbulb, keywords: "idea feature request wish suggest feedback add" },
 ];
 const JUMP = ["/today", "/calendar", "/inbox", "/grades", "/today?tab=missing", "/notes"];
+// Apple system colours, one per place, so the row reads like a dock.
+const JUMP_TINT: Record<string, string> = {
+  "/today": "#ff9f0a",
+  "/calendar": "#ff453a",
+  "/inbox": "#0a84ff",
+  "/grades": "#30d158",
+  "/today?tab=missing": "#ff375f",
+  "/notes": "#ffcc00",
+};
 
 const SCOPES: { key: Scope; label: string }[] = [
   { key: "all", label: "All" },
@@ -277,6 +264,16 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
         .slice(0, 3),
     [assignments]
   );
+  // What to offer to ask, from what's actually on their plate.
+  const missingCount = useMemo(() => assignments.filter((a) => a.status === "missing" && !a.hidden).length, [assignments]);
+  const smart = useMemo(() => {
+    const out: string[] = [];
+    if (missingCount > 0) out.push(missingCount === 1 ? "How do I catch up on my missing work?" : `Which of my ${missingCount} missing assignments first?`);
+    if (nextUp[0]) out.push(`Help me start ${nextUp[0].name}`);
+    out.push("What should I work on tonight?");
+    for (const fallback of SUGGESTIONS) if (out.length < 3 && !out.includes(fallback)) out.push(fallback);
+    return out.slice(0, 3);
+  }, [missingCount, nextUp]);
   const preview = results.find((r) => r.key === selected) ?? null;
   const { toggle: toggleTheme } = useTheme();
 
@@ -369,8 +366,8 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
 
   const askItem = (
     <Command.Item key="ask" value="ask" onSelect={() => ask(query)} className="search-item">
-      <span className="ai-orb flex size-8 shrink-0 items-center justify-center rounded-[10px] text-white">
-        <Sparkles className="size-4" />
+      <span aria-hidden className="search-ask-mark flex size-8 shrink-0 items-center justify-center rounded-[10px]">
+        <AskMark className="size-[18px]" />
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[14px] font-semibold text-foreground">Ask Docket</span>
@@ -452,7 +449,12 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
           {/* The field. */}
           {/* The same dark bar the assistant uses, so asking feels continuous. */}
           <div className="ask-bar shrink-0">
-            <span aria-hidden className="relative z-[1] grid size-11 shrink-0 place-items-center text-foreground-muted"><Search className="size-5" /></span>
+            {/* The magnifier becomes the orb as soon as what you type reads
+                like a question: Enter or Tab will ask, not search. */}
+            <span aria-hidden className="search-lead relative z-[1] grid size-11 shrink-0 place-items-center text-foreground-muted" data-ask={looksLikeQuestion || undefined}>
+              <Search className="search-lead-icon size-5" />
+              <LivingOrb state="idle" className="search-lead-orb size-8" />
+            </span>
               <Command.Input
                 autoFocus
                 value={query}
@@ -476,7 +478,7 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
                 onClick={() => ask(query)}
                 className="relative z-[1] hidden h-10 shrink-0 items-center gap-1.5 rounded-full bg-accent px-4 text-[14px] font-semibold text-accent-foreground transition-transform active:scale-95 sm:flex"
               >
-                <Sparkles className="size-4" /> Ask <kbd className="ml-1 rounded bg-white/20 px-1.5 text-[11px] font-semibold">Tab</kbd>
+                <AskMark className="size-4 shadow-none" /> Ask <kbd className="ml-1 rounded bg-white/20 px-1.5 text-[11px] font-semibold">Tab</kbd>
               </button>
             )}
             <button type="button" onClick={() => onOpenChange(false)} aria-label="Close search" className="ask-bar-btn"><X className="size-4" /></button>
@@ -511,11 +513,21 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
                         <div className="grid grid-cols-3 gap-2 px-1.5 pb-1 sm:grid-cols-6">
                           {JUMP.map((href) => PAGES.find((p) => p.href === href)!).map((p) => (
                             <Command.Item key={p.href} value={`go:${p.href}`} onSelect={() => go(p.href)} className="search-tile">
-                              <p.icon className="size-5" />
-                              <span className="text-[12px] font-semibold">{p.label}</span>
+                              <IconTile tile={JUMP_TINT[p.href]} size="lg"><p.icon weight="bold" /></IconTile>
+                              <span className="text-[12px] font-medium text-foreground">{p.label}</span>
                             </Command.Item>
                           ))}
                         </div>
+                      </Command.Group>
+                      <Command.Group heading="Ask Docket">
+                        {smart.map((text) => (
+                          <Command.Item key={text} value={`suggest:${text}`} onSelect={() => ask(text)} className="search-item">
+                            <span aria-hidden className="search-ask-mark flex size-8 shrink-0 items-center justify-center rounded-[10px]">
+                              <AskMark className="size-[18px]" />
+                            </span>
+                            <ItemText title={text} />
+                          </Command.Item>
+                        ))}
                       </Command.Group>
                       {nextUp.length > 0 && (
                         <Command.Group heading="Up next">
@@ -541,15 +553,6 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
                           ))}
                         </Command.Group>
                       )}
-                      <Command.Group heading="Ask Docket">
-                        <div className="flex flex-wrap gap-1.5 px-1.5 pb-1">
-                          {SUGGESTIONS.map((s) => (
-                            <Command.Item key={s} value={`suggest:${s}`} onSelect={() => ask(s)} className="search-chip">
-                              <Sparkles className="size-3.5 text-accent" /> {s}
-                            </Command.Item>
-                          ))}
-                        </div>
-                      </Command.Group>
                       <Command.Group heading="Actions">
                         <Command.Item
                           value="act:task"
@@ -775,7 +778,7 @@ function Preview({ r, tz, onOpen }: { r: Result; tz: string; onOpen: () => void 
         </div>
       )}
       {body && <p className="mt-3 line-clamp-[8] text-[13px] leading-relaxed text-foreground-muted">{body}</p>}
-      <button onClick={onOpen} className="glass-tint mt-auto flex h-9 items-center justify-center gap-1.5 rounded-full text-[13px] font-semibold text-accent-foreground transition-[filter,transform] hover:brightness-105 active:scale-[0.98]">
+      <button onClick={onOpen} className="glass-tint mt-auto flex h-9 items-center justify-center gap-1.5 rounded-full text-[13px] font-semibold text-accent-foreground transition-[filter,transform,scale] hover:brightness-105 active:scale-[0.98]">
         Open <CornerDownLeft className="size-3.5" />
       </button>
     </div>

@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { deckSchema, type Deck } from "@/lib/flashcards";
+import { deckSchema, type Deck } from "@/lib/flashcards-schema";
 
 /** A student's flashcard decks, in one SiteFlag row (no schema change). */
 const keyFor = (userId: string) => `flash:${userId}`;

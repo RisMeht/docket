@@ -5,7 +5,8 @@ import { TIERS, type GuideTier } from "@/lib/guide-tiers";
 import useSWR, { useSWRConfig } from "swr";
 import { toast } from "sonner";
 import { AnimatePresence, motion } from "framer-motion";
-import { X, RefreshCw, BellRing, Megaphone, Ban, CheckCircle2, Send, Smartphone, CalendarDays, Link2, KeyRound, Sparkles, Clock, AlertTriangle, Trash2 } from "@/components/icons";
+import { X, RefreshCw, BellRing, Megaphone, Ban, CheckCircle2, Send, Smartphone, CalendarDays, Link2, KeyRound, Clock, AlertTriangle, Trash2 } from "@/components/icons";
+import { AskMark } from "@/components/ui/ask-mark";
 import { fetcher } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { SHOP } from "@/lib/rewards/catalog";
@@ -277,7 +278,7 @@ function DrawerBody({ userId, onClose, onPopup }: { userId: string; onClose: () 
           <Card title="Also">
               <div className="grid grid-cols-2 gap-2 text-[12px] text-foreground-muted">
                 <span className="flex items-center gap-1.5">
-                  <Sparkles className="size-3.5 text-accent" /> {p.ai.d7.requests} AI asks this week
+                  <AskMark className="size-3.5" /> {p.ai.d7.requests} AI asks this week
                 </span>
                 <span className="flex items-center gap-1.5">
                   <Clock className="size-3.5" /> {u.timezone.replace("_", " ")}

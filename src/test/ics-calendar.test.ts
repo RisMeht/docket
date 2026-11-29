@@ -19,6 +19,23 @@ describe("calendar feeds", () => {
     expect(events.find((e) => e.title === "Veterans Day")?.allDay).toBe(true);
     expect(events.filter((e) => e.title === "Advisory")).toHaveLength(3);
   });
+  it("keeps all-day dates and floating times right whatever the server's time zone", () => {
+    const noZone = (...events: string[]) => ["BEGIN:VCALENDAR", "VERSION:2.0", ...events, "END:VCALENDAR"].join("\r\n");
+    const events = parseIcsEvents(noZone(
+      ev("d", ["DTSTART;VALUE=DATE:20261201", "DTEND;VALUE=DATE:20261203", "SUMMARY:Winter concert days"]),
+      ev("r", ["DTSTART;VALUE=DATE:20261102", "DTEND;VALUE=DATE:20261103", "RRULE:FREQ=WEEKLY;COUNT=2", "SUMMARY:Spirit day"]),
+      ev("f", ["DTSTART:20261105T153000", "DTEND:20261105T170000", "SUMMARY:Floating practice"]),
+    ), 120, 60, NOW);
+    const concert = events.find((e) => e.title === "Winter concert days")!;
+    expect([concert.start, concert.end]).toEqual(["2026-12-01", "2026-12-03"]);
+    expect(events.filter((e) => e.title === "Spirit day").map((e) => e.start)).toEqual(["2026-11-02", "2026-11-09"]);
+    // No zone anywhere: a wall-clock time the calendar reads in the student's zone.
+    expect(events.find((e) => e.title === "Floating practice")?.start).toBe("2026-11-05T15:30:00");
+  });
+  it("reads floating times in the feed's own time zone when it names one", () => {
+    const events = parseIcsEvents(cal(ev("f", ["DTSTART:20261105T153000", "DTEND:20261105T170000", "SUMMARY:Floating practice"])), 120, 60, NOW);
+    expect(events[0].start).toBe("2026-11-05T23:30:00.000Z");
+  });
   it("skips one broken event instead of failing the whole calendar", () => {
     const events = parseIcsEvents(cal(
       ev("bad", ["DTSTART;TZID=America/Los_Angeles:20261105T153000", "RRULE:FREQ=WEEKLY;UNTIL=garbage", "SUMMARY:Broken"]),

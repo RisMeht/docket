@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { VERSION } from "@/lib/changelog";
+import { VERSION } from "@/lib/version";
 
 const KEY = "docket-seen-version";
 const EVENT = "docket:seen-version";

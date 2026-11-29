@@ -1,15 +1,15 @@
 "use client";
-import villagePoints from "@/components/scenes/village-points.json";
 
 import { memo, useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { sceneAsset } from "@/lib/theme-scenes";
 import { useTheme, type Scene } from "@/components/theme-provider";
 import { customBackgroundStyle, type ExtractedTheme } from "@/lib/image-theme";
-import { VB_W, VB_H, VIEWBOX, ux, uy, ulen, StaticLayer, Stars, SunBody } from "@/components/scenes/kit";
-import { Landscape, Reflection, ridgeAt, type Ridge } from "@/components/scenes/landscape";
-import { GodRays, Foreground, DistantBirds, Lights, Lighthouse, Cliff, Glow as Emissive } from "@/components/scenes/cinematic";
-import { RacingScene, SynthwaveScene, CityScene, AlpineScene, ReefScene, RainScene, GardenScene } from "@/components/scenes/new-scenes";
+import { VB_W, VB_H, ux, uy, ulen, StaticLayer, Stars, SunBody } from "@/components/scenes/kit";
+import { Landscape } from "@/components/scenes/landscape";
+import { GodRays, Foreground, DistantBirds, Glow as Emissive } from "@/components/scenes/cinematic";
+import { RacingScene, SynthwaveScene, CityScene } from "@/components/scenes/new-scenes";
+import christmasEvePoints from "@/components/scenes/christmas-eve-points.json";
 
 /*
  * Performance model: an SVG that animates any child gets repainted in full
@@ -68,76 +68,11 @@ function Mist({ id, y, width, duration, delay, opacity }: { id: string; y: numbe
   );
 }
 
-/** Night-only glowing dots that drift and pulse. */
-function Fireflies({ seed, count, top, bottom }: { seed: number; count: number; top: number; bottom: number }) {
-  const flies = Array.from({ length: count }, (_, i) => ({
-    x: (i * 131 + seed * 67) % VB_W,
-    y: top + ((i * 71 + seed * 29) % (bottom - top)),
-    d: 5 + ((i * 13) % 7),
-    delay: -((i * 17) % 9),
-  }));
-  return (
-    <div className="scene-stars" aria-hidden="true">
-      {flies.map((f, i) => (
-        <span
-          key={i}
-          className="scene-firefly"
-          style={{ left: ux(f.x), top: uy(f.y), animationDuration: `${f.d}s, ${f.d * 0.45}s`, animationDelay: `${f.delay}s` }}
-        />
-      ))}
-    </div>
-  );
-}
-
 function ShootingStar({ x, y, delay }: { x: number; y: number; delay: number }) {
   return (
     <div className="scene-stars" aria-hidden="true">
       <span className="scene-shooting" style={{ left: ux(x), top: uy(y), animationDelay: `${delay}s` }} />
     </div>
-  );
-}
-
-/** A smooth, evenly-tiling sine-like wave path. `waveLength` must divide
- * evenly into VB_W so a copy shifted left by exactly VB_W lines up with
- * the original — that's what makes the CSS scroll loop seamless. */
-function wavePath(waveLength: number, amplitude: number, baseY: number, phase: 0 | 1 = 0, open = false) {
-  const totalWidth = VB_W * 2;
-  const segments = Math.ceil(totalWidth / waveLength);
-  const flip = phase ? -1 : 1;
-  let d = `M0,${baseY}`;
-  for (let i = 0; i < segments; i++) {
-    const x0 = i * waveLength;
-    const xMid = x0 + waveLength / 2;
-    const xEnd = x0 + waveLength;
-    // Same crest-then-trough every segment, so the shape repeats every
-    // waveLength and the 1440-unit scroll loop lands on an identical frame.
-    const dir = flip;
-    d += ` C ${x0 + waveLength * 0.25},${baseY - amplitude * dir} ${xMid - waveLength * 0.25},${baseY - amplitude * dir} ${xMid},${baseY}`;
-    d += ` C ${xMid + waveLength * 0.25},${baseY + amplitude * dir} ${xEnd - waveLength * 0.25},${baseY + amplitude * dir} ${xEnd},${baseY}`;
-  }
-  if (open) return d;
-  d += ` L ${totalWidth},${VB_H} L 0,${VB_H} Z`;
-  return d;
-}
-
-function WaveLayer({ color, baseY, amplitude, waveLength, duration, opacity = 1 }: { color: string; baseY: number; amplitude: number; waveLength: number; duration: number; opacity?: number }) {
-  return (
-    <svg
-      className="scene-layer scene-wave"
-      viewBox={VIEWBOX}
-      preserveAspectRatio="xMidYMid slice"
-      aria-hidden="true"
-      style={{ animationDuration: `${duration}s`, opacity }}
-    >
-      <path d={wavePath(waveLength, amplitude, baseY)} fill={color} />
-      <path
-        d={wavePath(waveLength, amplitude, baseY, 0, true)}
-        fill="none"
-        stroke="var(--scene-foam, rgba(255,255,255,0.5))"
-        strokeWidth={2.2}
-        strokeLinecap="round"
-      />
-    </svg>
   );
 }
 
@@ -190,363 +125,6 @@ function Atmosphere() {
         </filter>
         <rect width="100%" height="100%" filter="url(#scene-grain-f)" />
       </svg>
-    </>
-  );
-}
-
-/** Twinkling stars, dark mode only. Each is a tiny element of its own so
- * its twinkle is a compositor animation. */
-const CLOUD_SPECS = [
-  { cx: 220, dy: 0, scale: 1, duration: 80, delay: 0 },
-  { cx: 860, dy: 46, scale: 1.3, duration: 105, delay: -35 },
-  { cx: 1500, dy: 14, scale: 0.8, duration: 130, delay: -70 },
-];
-
-const CLOUD_BAND_HEIGHT = 300;
-
-/** One blurred cloud as its own small sprite. The blur lives inside the
- * sprite's SVG, so it's rasterized once and only the sprite's position
- * animates. */
-function Cloud({ id, cx, cy, scale, duration, delay, bandTop }: { id: string; cx: number; cy: number; scale: number; duration: number; delay: number; bandTop: number }) {
-  const pad = 60;
-  const x0 = cx - 101 * scale - pad;
-  const x1 = cx + 112 * scale + pad;
-  const y0 = cy - 27 * scale - pad;
-  const y1 = cy + 24 * scale + pad;
-  const w = x1 - x0;
-  const h = y1 - y0;
-  return (
-    <svg
-      className="scene-sprite scene-cloud"
-      viewBox={`${x0} ${y0} ${w} ${h}`}
-      aria-hidden="true"
-      style={{
-        // Starts fully off the left edge and travels until it's fully past
-        // the right one, so the loop restart is never on screen.
-        left: ux(-w),
-        top: ulen(y0 - bandTop),
-        width: ulen(w),
-        height: ulen(h),
-        ["--travel" as string]: VB_W + w,
-        animationDuration: `${duration}s`,
-        animationDelay: `${delay}s`,
-      }}
-    >
-      <defs>
-        <filter id={id} filterUnits="userSpaceOnUse" x={x0} y={y0} width={w} height={h}>
-          <feGaussianBlur stdDeviation="7" />
-        </filter>
-      </defs>
-      <g fill="#ffffff" filter={`url(#${id})`}>
-        <ellipse cx={cx} cy={cy} rx={80 * scale} ry={24 * scale} />
-        <ellipse cx={cx + 60 * scale} cy={cy - 8 * scale} rx={52 * scale} ry={19 * scale} />
-        <ellipse cx={cx - 55 * scale} cy={cy + 4 * scale} rx={46 * scale} ry={16 * scale} />
-      </g>
-    </svg>
-  );
-}
-
-function Clouds({ id, y }: { id: string; y: number }) {
-  const bandTop = y - 100;
-  return (
-    <div className="scene-clouds" aria-hidden="true" style={{ top: uy(bandTop), height: ulen(CLOUD_BAND_HEIGHT) }}>
-      {CLOUD_SPECS.map((c, i) => (
-        <Cloud key={i} id={`${id}-${i}`} cx={c.cx} cy={y + c.dy} scale={c.scale} duration={c.duration} delay={c.delay} bandTop={bandTop} />
-      ))}
-    </div>
-  );
-}
-
-// Sea cliffs in late-morning light: a headland with a lighthouse, the
-// sun's glitter path on the water, a near cliff edge in the foreground.
-const HEADLAND: [number, number][] = [[860, 590], [905, 560], [930, 528], [968, 506], [1010, 492], [1046, 486], [1080, 489], [1120, 482], [1170, 488], [1220, 476], [1280, 482], [1340, 470], [1400, 476], [1460, 468]];
-const NEAR_CLIFF: [number, number][] = [[-20, 640], [60, 646], [130, 660], [190, 672], [240, 700], [280, 742], [306, 800], [322, 860], [330, 920]];
-
-function OceanScene() {
-  const light = { x: 1080, y: 230 };
-  return (
-    <>
-      <Sky id="ocean-sky" glowX={1080} glowY={430} />
-      <Stars seed={11} bandHeight={480} />
-      <ShootingStar x={300} y={120} delay={-3} />
-      <Clouds id="ocean-cloud" y={140} />
-      <SunGlow id="ocean-sun" cx={1080} cy={230} glowR={170} />
-      <StaticLayer>
-        <SunBody id="ocean-sun" cx={1080} cy={230} r={46} />
-      </StaticLayer>
-      <GodRays id="ocean-rays" x={1080} y={230} count={8} spread={80} length={820} strength={0.75} />
-      <DistantBirds y={300} count={6} duration={140} delay={-40} />
-      <DistantBirds y={230} count={3} duration={170} delay={-110} size={0.8} />
-      <Landscape id="coast-land" light={light} ridges={[{ y: 584, amp: 9, seed: 133, scale: 2.4, color: "var(--land-far, var(--land-1))", haze: 50 }]} />
-      <Cliff id="coast-head" points={HEADLAND} color="var(--land-1)" light={light} bottom={597} />
-      <Lighthouse x={1046} y={487} />
-      <WaveLayer color="var(--scene-wave-1)" baseY={592} amplitude={8} waveLength={480} duration={40} opacity={0.65} />
-      {/* The sun's glitter path across the water. */}
-      <Lights
-        color="#ffffff"
-        twinkle={0.9}
-        points={Array.from({ length: 24 }, (_, i) => [1080 + (((i * 73) % 120) - 60) * (1 + i / 10), 606 + i * 10, 1.1 + (i % 3) * 0.5] as [number, number, number])}
-      />
-      <WaveLayer color="var(--scene-wave-2)" baseY={660} amplitude={14} waveLength={360} duration={26} opacity={0.75} />
-      <WaveLayer color="var(--scene-wave-3)" baseY={750} amplitude={18} waveLength={288} duration={18} />
-      <Cliff id="coast-near" points={NEAR_CLIFF} color="var(--land-2, var(--land-1))" light={light} />
-    </>
-  );
-}
-
-
-// A Firewatch-style evening: layered pine ridges stepping back into haze,
-// light pouring between them, a fire lookout on the far ridge.
-const WOOD: Ridge[] = [
-  { y: 450, amp: 120, seed: 3, sharp: true, scale: 1.4, color: "var(--land-1)", haze: 170, strata: true },
-  { y: 560, amp: 50, seed: 8, scale: 1.2, color: "var(--land-2)", pines: 40, haze: 120 },
-];
-const TOWER = (() => {
-  const at = ridgeAt(WOOD[0]);
-  let best = { x: 400, y: 9999 };
-  for (let x = 240; x <= 640; x += 8) if (at(x) < best.y) best = { x, y: at(x) };
-  return { x: best.x, y: Math.round(best.y) };
-})();
-
-function ForestScene() {
-  return (
-    <>
-      <Sky id="forest-sky" glowX={1040} glowY={430} />
-      <Stars seed={29} bandHeight={420} />
-      <ShootingStar x={200} y={90} delay={-7} />
-      <SunGlow id="forest-sun" cx={1040} cy={300} glowR={210} />
-      <StaticLayer>
-        <SunBody id="forest-sun" cx={1040} cy={300} r={52} />
-      </StaticLayer>
-      <DistantBirds y={250} count={5} duration={150} delay={-30} />
-      <Landscape id="forest-land" light={{ x: 1040, y: 300 }} ridges={WOOD} />
-      {/* Fire lookout on stilts, with a lit cabin window. */}
-      <StaticLayer>
-        <g fill="var(--land-1)" stroke="var(--land-1)" strokeWidth={1.2}>
-          <path d={`M${TOWER.x - 7},${TOWER.y + 4} L${TOWER.x - 4},${TOWER.y - 26} M${TOWER.x + 7},${TOWER.y + 4} L${TOWER.x + 4},${TOWER.y - 26} M${TOWER.x - 6},${TOWER.y - 8} L${TOWER.x + 6},${TOWER.y - 14} M${TOWER.x + 6},${TOWER.y - 8} L${TOWER.x - 6},${TOWER.y - 14}`} fill="none" />
-          <rect x={TOWER.x - 8} y={TOWER.y - 36} width={16} height={10} />
-          <path d={`M${TOWER.x - 10},${TOWER.y - 36} L${TOWER.x},${TOWER.y - 43} L${TOWER.x + 10},${TOWER.y - 36} Z`} />
-        </g>
-      </StaticLayer>
-      <Lights points={[[TOWER.x, TOWER.y - 31, 1.6]]} twinkle={0} />
-      <GodRays id="forest-rays" x={1040} y={300} count={9} spread={110} length={900} />
-      <Mist id="forest-mist-1" y={590} width={1400} duration={70} delay={-15} opacity={0.5} />
-      <Landscape
-        id="forest-land-2"
-        light={{ x: 1040, y: 300 }}
-        ridges={[
-          { y: 660, amp: 40, seed: 14, scale: 1, color: "var(--land-3)", pines: 72, haze: 100 },
-          { y: 760, amp: 34, seed: 21, scale: 0.9, color: "var(--land-4)", pines: 112, haze: 60 },
-        ]}
-      />
-      <Mist id="forest-mist-2" y={750} width={1200} duration={50} delay={-30} opacity={0.32} />
-      <Landscape id="forest-land-3" light={{ x: 1040, y: 300 }} ridges={[{ y: 860, amp: 22, seed: 33, scale: 0.8, color: "var(--land-5)", pines: 190 }]} />
-      <Fireflies seed={5} count={18} top={560} bottom={860} />
-      <Foreground id="forest-fg" kind="pines" seed={7} height={130} />
-    </>
-  );
-}
-
-function BeachScene() {
-  const light = { x: 720, y: 520 };
-  return (
-    <>
-      <Sky id="beach-sky" glowX={720} glowY={560} />
-      <Stars seed={47} bandHeight={360} />
-      <ShootingStar x={1000} y={100} delay={-2} />
-      <Clouds id="beach-cloud" y={110} />
-      <SunGlow id="beach-sun" cx={720} cy={520} glowR={260} />
-      <StaticLayer>
-        <SunBody id="beach-sun" cx={720} cy={520} r={74} />
-      </StaticLayer>
-      <GodRays id="beach-rays" x={720} y={520} count={12} spread={170} length={700} strength={0.85} />
-      <DistantBirds y={300} count={6} duration={130} delay={-20} />
-      <DistantBirds y={380} count={3} duration={180} delay={-90} size={0.7} />
-      <WaveLayer color="var(--scene-wave-1)" baseY={584} amplitude={8} waveLength={480} duration={36} opacity={0.7} />
-      {/* The sun's road across the water. */}
-      <Lights color="#fff6dc" twinkle={0.9} points={Array.from({ length: 26 }, (_, i) => [720 + (((i * 71) % 110) - 55) * (1 + i / 9), 596 + i * 6.5, 1.2 + (i % 3) * 0.6] as [number, number, number])} />
-      <WaveLayer color="var(--scene-wave-2)" baseY={660} amplitude={12} waveLength={360} duration={22} opacity={0.8} />
-      <Landscape
-        id="beach-dunes"
-        light={light}
-        ridges={[
-          {
-            y: 742,
-            amp: 26,
-            seed: 149,
-            scale: 1.6,
-            color: "var(--land-1, var(--land-2))",
-            haze: 60,
-            extra: (at) => (
-              <g fill="var(--land-fg)" opacity={0.75}>
-                {/* Two far palms on the dune crest: specks, not props. */}
-                {[1192, 1214].map((x, i) => {
-                  const y = at(x);
-                  const h = 46 - i * 8;
-                  return (
-                    <g key={x}>
-                      <path d={`M${x},${y} q${4 + i},${-h * 0.5} ${2 + i * 2},${-h}`} stroke="var(--land-fg)" strokeWidth={2.2} fill="none" />
-                      {[-60, -25, 10, 45].map((a) => (
-                        <path key={a} d={`M${x + 2 + i * 2},${Math.round(y - h)} q${Math.round(Math.cos(((a - 90) * Math.PI) / 180) * 9 + a / 6)},${-6} ${Math.round(Math.cos((a * Math.PI) / 180) * 16 * Math.sign(a || 1))},${Math.round(8 + Math.abs(a) / 10)}`} stroke="var(--land-fg)" strokeWidth={2} fill="none" strokeLinecap="round" />
-                      ))}
-                    </g>
-                  );
-                })}
-              </g>
-            ),
-          },
-          { y: 812, amp: 20, seed: 151, scale: 1.8, color: "var(--land-2)", haze: 70 },
-          { y: 868, amp: 14, seed: 153, scale: 1.3, color: "var(--land-3)" },
-        ]}
-      />
-      <Mist id="beach-haze" y={700} width={1500} duration={60} delay={-10} opacity={0.3} />
-      <Foreground id="beach-fg" kind="grass" seed={9} height={90} side="right" />
-    </>
-  );
-}
-
-// Alto-style dusk: a huge low sun, dunes and hills rimmed in gold, the
-// whole sky fanned with light.
-function SunsetScene() {
-  const light = { x: 720, y: 470 };
-  return (
-    <>
-      <Sky id="sunset-sky" glowX={720} glowY={520} />
-      <Stars seed={61} bandHeight={340} />
-      <ShootingStar x={250} y={110} delay={-5} />
-      <SunGlow id="sunset-sun" cx={720} cy={470} glowR={300} />
-      <StaticLayer>
-        <SunBody id="sunset-sun" cx={720} cy={470} r={86} />
-      </StaticLayer>
-      <GodRays id="sunset-rays" x={720} y={470} count={11} spread={150} length={760} strength={0.9} />
-      <DistantBirds y={330} count={7} duration={130} delay={-60} />
-      <DistantBirds y={260} count={4} duration={160} delay={-10} size={0.75} />
-      <Landscape
-        id="dusk-land"
-        light={light}
-        ridges={[
-          { y: 565, amp: 110, seed: 101, sharp: true, scale: 1.5, color: "var(--land-1)", haze: 220, strata: true },
-          { y: 650, amp: 46, seed: 103, scale: 1.7, color: "var(--land-2)", haze: 140 },
-          { y: 730, amp: 40, seed: 105, scale: 1.3, color: "var(--land-3)", haze: 100 },
-          { y: 820, amp: 30, seed: 107, scale: 1.1, color: "var(--land-4)", haze: 60 },
-        ]}
-      />
-      <Mist id="dusk-mist" y={700} width={1500} duration={80} delay={-20} opacity={0.35} />
-      <Foreground id="dusk-fg" kind="grass" seed={3} height={120} />
-    </>
-  );
-}
-
-/** A curtain of aurora light: a wavy lower edge that's brightest, fading
- * upward, broken into soft vertical rays — the way real aurora hangs.
- * The blur and rays are baked into the layer; only the layer's
- * transform/opacity animate (a slow sway and shimmer). */
-function AuroraCurtain({
-  id,
-  baseY,
-  height,
-  amplitude,
-  waveLength,
-  low,
-  high,
-  duration,
-  delay,
-  rayGap = 16,
-}: {
-  id: string;
-  baseY: number;
-  height: number;
-  amplitude: number;
-  waveLength: number;
-  low: string;
-  high: string;
-  duration: number;
-  delay: number;
-  rayGap?: number;
-}) {
-  const x0 = -200;
-  const x1 = VB_W + 200;
-  const steps = 60;
-  const pts: string[] = [];
-  for (let i = 0; i <= steps; i++) {
-    const x = x0 + ((x1 - x0) * i) / steps;
-    const y = baseY + Math.sin((x / waveLength) * Math.PI * 2) * amplitude + Math.sin((x / (waveLength * 0.37)) * Math.PI * 2) * amplitude * 0.35;
-    pts.push(`${x.toFixed(1)},${y.toFixed(1)}`);
-  }
-  const top = pts
-    .slice()
-    .reverse()
-    .map((p) => {
-      const [x, y] = p.split(",").map(Number);
-      return `${x},${(y - height).toFixed(1)}`;
-    });
-  const d = `M${pts.join(" L")} L${top.join(" L")} Z`;
-  return (
-    <svg
-      className="scene-layer scene-curtain"
-      viewBox={VIEWBOX}
-      preserveAspectRatio="xMidYMid slice"
-      aria-hidden="true"
-      style={{ animationDuration: `${duration}s`, animationDelay: `${delay}s`, transformOrigin: `50% ${((baseY / VB_H) * 100).toFixed(0)}%` }}
-    >
-      <defs>
-        <linearGradient id={`${id}-g`} x1="0" y1="1" x2="0" y2="0">
-          <stop offset="0%" stopColor={low} stopOpacity="0" />
-          <stop offset="6%" stopColor={low} stopOpacity="0.95" />
-          <stop offset="30%" stopColor={low} stopOpacity="0.55" />
-          <stop offset="65%" stopColor={high} stopOpacity="0.28" />
-          <stop offset="100%" stopColor={high} stopOpacity="0" />
-        </linearGradient>
-        <pattern id={`${id}-rays`} width={rayGap} height="10" patternUnits="userSpaceOnUse">
-          <rect width={rayGap} height="10" fill="#fff" fillOpacity="0.4" />
-          <rect x={rayGap * 0.2} width={rayGap * 0.35} height="10" fill="#fff" />
-        </pattern>
-        <mask id={`${id}-m`} maskUnits="userSpaceOnUse" x={x0} y="0" width={x1 - x0} height={VB_H}>
-          <rect x={x0} y="0" width={x1 - x0} height={VB_H} fill={`url(#${id}-rays)`} />
-        </mask>
-        <filter id={`${id}-f`} filterUnits="userSpaceOnUse" x={x0} y="0" width={x1 - x0} height={VB_H}>
-          <feGaussianBlur stdDeviation="3.5 7" />
-        </filter>
-      </defs>
-      <g filter={`url(#${id}-f)`}>
-        <path d={d} fill={`url(#${id}-g)`} mask={`url(#${id}-m)`} />
-        <path d={pts.length ? `M${pts.join(" L")}` : ""} fill="none" stroke={low} strokeOpacity="0.9" strokeWidth="5" />
-      </g>
-    </svg>
-  );
-}
-
-const AUR: Ridge[] = [
-  { y: 560, amp: 150, seed: 111, sharp: true, scale: 1.3, color: "var(--land-1)", snowLine: 520, haze: 160, strata: true },
-  { y: 650, amp: 60, seed: 113, sharp: true, scale: 1, color: "var(--land-2)", haze: 110 },
-];
-
-function AuroraScene() {
-  const light = { x: 1200, y: 180 };
-  return (
-    <>
-      <Sky id="aurora-sky" glowX={720} glowY={640} />
-      <Stars seed={83} bandHeight={520} />
-      <ShootingStar x={260} y={80} delay={-1} />
-      <ShootingStar x={900} y={140} delay={-6} />
-      <SunGlow id="aurora-moon" cx={1200} cy={180} glowR={140} />
-      <StaticLayer>
-        <SunBody id="aurora-moon" cx={1200} cy={180} r={40} />
-      </StaticLayer>
-      <AuroraCurtain id="aur-a" baseY={400} height={330} amplitude={46} waveLength={640} low="var(--scene-aurora-1)" high="var(--scene-aurora-3)" duration={16} delay={0} />
-      <AuroraCurtain id="aur-b" baseY={310} height={260} amplitude={36} waveLength={520} low="var(--scene-aurora-2)" high="var(--scene-aurora-3)" duration={21} delay={-7} rayGap={12} />
-      <AuroraCurtain id="aur-c" baseY={480} height={200} amplitude={28} waveLength={760} low="var(--scene-aurora-1)" high="var(--scene-aurora-2)" duration={13} delay={-4} rayGap={20} />
-      <Landscape id="aurora-land" light={light} ridges={AUR} />
-      <Reflection id="aurora-lake" ridges={AUR} light={light} waterline={700} opacity={0.55} />
-      <Landscape id="aurora-shore" light={light} ridges={[{ y: 800, amp: 22, seed: 115, scale: 1.1, color: "var(--land-3)", pines: 64, haze: 50 }]} />
-      {/* A hut on the far shore with one warm window. */}
-      <StaticLayer>
-        <rect x={386} y={772} width={26} height={16} fill="var(--land-3)" />
-        <path d="M382 773 L399 761 L416 773 Z" fill="var(--land-snow)" />
-      </StaticLayer>
-      <Lights points={[[399, 780, 1.8]]} twinkle={0} />
-      <Landscape id="aurora-near" light={light} ridges={[{ y: 870, amp: 18, seed: 117, scale: 1, color: "var(--land-4)", pines: 130 }]} />
-      <Foreground id="aurora-fg" kind="pines" seed={13} height={140} />
     </>
   );
 }
@@ -607,162 +185,6 @@ function DragonScene() {
       />
       <Embers />
       <Foreground id="ember-fg" kind="rocks" seed={21} height={110} />
-    </>
-  );
-}
-
-function SakuraScene() {
-  const light = { x: 380, y: 220 };
-  const petals = Array.from({ length: 16 }, (_, i) => ({
-    left: `${(i * 29 + 5) % 100}%`,
-    size: 7 + (i % 4),
-    duration: 13 + ((i * 5) % 10),
-    delay: -((i * 7) % 18),
-  }));
-  return (
-    <>
-      <Sky id="sakura-sky" glowX={380} glowY={420} />
-      <Stars seed={53} bandHeight={400} />
-      <SunGlow id="sakura-sun" cx={380} cy={220} glowR={190} />
-      <StaticLayer>
-        <SunBody id="sakura-sun" cx={380} cy={220} r={54} />
-      </StaticLayer>
-      <GodRays id="sakura-rays" x={380} y={220} count={7} spread={80} length={760} strength={0.6} />
-      <DistantBirds y={300} count={5} duration={150} delay={-80} />
-      <Landscape
-        id="sakura-land"
-        light={light}
-        ridges={[
-          {
-            y: 600,
-            amp: 30,
-            seed: 81,
-            scale: 2,
-            color: "var(--land-1)",
-            haze: 170,
-            extra: () => (
-              <>
-                {/* A distant snow-capped cone, Fuji-style. */}
-                <path d="M640 610 C760 520 880 380 940 330 L990 330 C1050 380 1170 520 1290 610 Z" fill="var(--land-1)" />
-                <path d="M940 330 C918 352 900 372 884 392 C904 388 914 400 930 394 C946 406 958 392 972 398 C986 390 1000 400 1012 392 C1028 396 1040 390 1048 394 C1032 372 1012 350 990 330 Z" fill="var(--land-snow)" />
-                <path d="M940 330 C900 372 820 470 660 606" fill="none" stroke="var(--land-rim)" strokeWidth={2} opacity={0.7} />
-              </>
-            ),
-          },
-          {
-            y: 680,
-            amp: 34,
-            seed: 83,
-            scale: 1.3,
-            color: "var(--land-2)",
-            haze: 110,
-            extra: (at) => {
-              // A small pagoda on the hill, far off.
-              const x = 520;
-              const y = Math.round(at(x));
-              return (
-                <g fill="var(--land-2)">
-                  {[0, 1, 2, 3].map((k) => (
-                    <g key={k}>
-                      <rect x={x - 7 + k} y={y - 12 - k * 11} width={14 - k * 2} height={9} />
-                      <path d={`M${x - 14 + k * 1.5},${y - 12 - k * 11} Q${x},${y - 18 - k * 11} ${x + 14 - k * 1.5},${y - 12 - k * 11} Z`} />
-                    </g>
-                  ))}
-                  <rect x={x - 1} y={y - 62} width={2} height={14} />
-                </g>
-              );
-            },
-          },
-          { y: 760, amp: 26, seed: 85, scale: 0.16, color: "var(--land-3)", haze: 80 },
-          { y: 850, amp: 22, seed: 87, scale: 0.9, color: "var(--land-4)" },
-        ]}
-      />
-      <Mist id="sakura-mist" y={660} width={1500} duration={80} delay={-30} opacity={0.35} />
-      {petals.map((leaf, i) => (
-        <span
-          key={i}
-          className="scene-leaf"
-          style={{
-            left: leaf.left,
-            width: leaf.size,
-            height: leaf.size * 0.8,
-            background: "var(--scene-petal)",
-            borderRadius: "70% 0 70% 0",
-            animationDuration: `${leaf.duration}s`,
-            animationDelay: `${leaf.delay}s`,
-          }}
-        />
-      ))}
-    </>
-  );
-}
-
-// A humid prehistoric valley: jungle ridges dissolving into steam, a
-// smoking volcano, and a herd of long-necks tiny in the haze for scale.
-function DinoScene() {
-  const light = { x: 1040, y: 230 };
-  const smoke = Array.from({ length: 6 }, (_, i) => ({ size: 40 + i * 6, duration: 9 + (i % 3) * 2, delay: -i * 1.7 }));
-  // Sauropod silhouette at a given spot, small (they're far away).
-  const herd = (at: (x: number) => number) =>
-    [[960, 0.42], [1010, 0.34], [1046, 0.3]].map(([x, k]) => {
-      const y = Math.round(at(x) + 2);
-      return <path key={x} transform={`translate(${x} ${y}) scale(${k})`} d="M0 0 C-2 -18 -10 -34 -6 -62 C-4 -74 6 -78 10 -72 C4 -70 2 -62 4 -50 C8 -38 18 -30 34 -30 C52 -30 66 -24 76 -14 C84 -8 96 -6 110 -10 C98 -2 86 0 78 0 L76 14 L70 14 L68 2 L40 2 L38 14 L32 14 L30 0 Z" fill="var(--land-2)" />;
-    });
-  return (
-    <>
-      <Sky id="dino-sky" glowX={1040} glowY={520} />
-      <Stars seed={71} bandHeight={360} />
-      <SunGlow id="dino-sun" cx={1040} cy={230} glowR={220} />
-      <StaticLayer>
-        <SunBody id="dino-sun" cx={1040} cy={230} r={64} />
-      </StaticLayer>
-      <GodRays id="dino-rays" x={1040} y={230} count={9} spread={100} length={820} strength={0.7} />
-      <DistantBirds y={170} count={3} duration={170} delay={-30} size={1.5} />
-      <Landscape
-        id="dino-far"
-        light={light}
-        ridges={[
-          {
-            y: 560,
-            amp: 70,
-            seed: 61,
-            sharp: true,
-            scale: 1.7,
-            color: "var(--land-1)",
-            haze: 180,
-            strata: true,
-            extra: () => (
-              <>
-                {/* The volcano: a broad cone with a glowing crater. */}
-                <path d="M380 640 C470 560 560 420 604 372 L656 372 C700 420 790 560 880 640 Z" fill="var(--land-1)" />
-                <path d="M604 372 L618 392 L630 380 L644 394 L656 372 Z" fill="var(--scene-sun)" opacity={0.75} />
-                <path d="M656 372 C700 420 790 560 880 640" fill="none" stroke="var(--land-rim)" strokeWidth={2} opacity={0.6} />
-              </>
-            ),
-          },
-        ]}
-      />
-      <div className="absolute inset-0" aria-hidden="true">
-        {smoke.map((p, i) => (
-          <span
-            key={i}
-            className="scene-smoke"
-            style={{ left: ux(630 - p.size / 2), top: uy(360 - p.size / 2), width: ulen(p.size), height: ulen(p.size), animationDuration: `${p.duration}s`, animationDelay: `${p.delay}s` }}
-          />
-        ))}
-      </div>
-      <Landscape id="dino-mid" light={light} ridges={[{ y: 640, amp: 26, seed: 63, scale: 0.18, color: "var(--land-2)", haze: 110, extra: herd }]} />
-      <Mist id="dino-steam" y={660} width={1500} duration={75} delay={-12} opacity={0.5} />
-      <Landscape
-        id="dino-near"
-        light={light}
-        ridges={[
-          { y: 730, amp: 24, seed: 67, scale: 0.24, color: "var(--land-3)", haze: 80 },
-          { y: 830, amp: 22, seed: 71, scale: 0.9, color: "var(--land-4)" },
-        ]}
-      />
-      <Mist id="dino-steam-2" y={800} width={1300} duration={55} delay={-35} opacity={0.3} />
-      <Foreground id="dino-fg" kind="ferns" seed={17} height={130} />
     </>
   );
 }
@@ -889,14 +311,7 @@ export function StaticScene({ scene, className }: { scene: Exclude<Scene, "class
   return (
     <div className={`scene-backdrop scene-contained ${className ?? ""}`} aria-hidden="true">
       <div className="scene-stage">
-        {scene === "ocean" && <OceanScene />}
-        {scene === "forest" && <ForestScene />}
-        {scene === "beach" && <BeachScene />}
-        {scene === "sunset" && <SunsetScene />}
-        {scene === "aurora" && <AuroraScene />}
         {scene === "dragon" && <DragonScene />}
-        {scene === "sakura" && <SakuraScene />}
-        {scene === "dino" && <DinoScene />}
         {scene === "space" && <SpaceScene />}
         <NewScenes scene={scene} />
         <Atmosphere />
@@ -911,10 +326,6 @@ function NewScenes({ scene }: { scene: Scene }) {
       {scene === "racing" && <RacingScene />}
       {scene === "synthwave" && <SynthwaveScene />}
       {scene === "city" && <CityScene />}
-      {scene === "alpine" && <AlpineScene />}
-      {scene === "reef" && <ReefScene />}
-      {scene === "rain" && <RainScene />}
-      {scene === "garden" && <GardenScene />}
     </>
   );
 }
@@ -998,15 +409,8 @@ function SceneLayer({ scene, customTheme, mode, phase, onReady, onDone }: { scen
 const SceneArt = memo(function SceneArt({ scene }: { scene: Exclude<Scene, "classic" | "custom"> }) {
   return (
     <div className="scene-stage">
-      {scene === "village" && <VillageSnow />}
-      {scene === "ocean" && <OceanScene />}
-      {scene === "forest" && <ForestScene />}
-      {scene === "beach" && <BeachScene />}
-      {scene === "sunset" && <SunsetScene />}
-      {scene === "aurora" && <AuroraScene />}
+      {scene === "village" && <ChristmasEveLive />}
       {scene === "dragon" && <DragonScene />}
-      {scene === "sakura" && <SakuraScene />}
-      {scene === "dino" && <DinoScene />}
       {scene === "space" && <SpaceScene />}
       <NewScenes scene={scene} />
     </div>
@@ -1027,7 +431,7 @@ const watchXmas = (cb: () => void) => {
   mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-xmas-scene"] });
   return () => mo.disconnect();
 };
-/** Christmas mode shows the Christmas Eve village over any background. */
+/** Christmas mode shows the Christmas Eve background over any other. */
 function useXmasScene() {
   return useSyncExternalStore(watchXmas, () => document.documentElement.hasAttribute("data-xmas-scene"), () => false);
 }
@@ -1104,89 +508,56 @@ export function SceneBackground() {
   );
 }
 
-/** Winter village (Christmas Eve), alive: twinkling string and tree lights,
- * a glowing star, warm windows and lamps that flicker, chimney smoke,
- * sparkling snow, three depths of snowfall, and at night a shimmering
- * aurora, shooting stars and Santa's sleigh across the moon. Drawn over the
- * painted picture in its own coordinates (cover-fit, like the picture).
- * Everything moves with transform/opacity only; reduced motion and calm
- * mode keep it still (see .vl-* in globals.css). */
-function VillageSnow() {
-  const COLORS = ["#ff5a5a", "#ffd34d", "#4ade80", "#5aa8ff", "#ff6fb5"];
+/** Christmas Eve, alive: three depths of gentle snowfall, twinkling
+ * lights, a breathing star and flickering windows (points from
+ * scripts/themes/christmas-eve.js). Each spark is its own small element over a frame
+ * cover-fit like the picture, animated with transform and opacity only.
+ * Both modes' sparks are here; the layer's data-scene-theme picks one.
+ * Reduced motion and calm mode keep it still (see .xmas-* in themes.css). */
+function ChristmasEveLive() {
   const flakes = (n: number, seedK: number, min: number, max: number) =>
     Array.from({ length: n }, (_, i) => {
       const r = (k: number) => (((i + 1) * 9301 * (k + seedK)) % 997) / 997;
-      return { left: `${r(1) * 100}%`, size: min + r(2) * (max - min), dur: 9 + r(3) * 12, delay: -r(4) * 20, drift: `${(r(5) - 0.5) * 120}px` };
+      return { left: `${r(1) * 100}%`, size: min + r(2) * (max - min), dur: 11 + r(3) * 12, delay: -r(4) * 20, drift: `${(r(5) - 0.5) * 120}px` };
     });
-  const far = flakes(40, 3, 1.5, 3), mid = flakes(26, 7, 3, 5), near = flakes(10, 13, 6, 10);
-  const p = villagePoints as { bulbs: number[][]; tree: number[][]; chimneys: number[][]; windows: number[][]; lamps: number[][]; sparkles: number[][]; star: number[] | null; moon: number[] };
-  const lights = [...p.bulbs, ...p.tree];
-  return (
-    <>
-      <svg className="absolute inset-0 size-full" viewBox="0 0 2560 1600" preserveAspectRatio="xMidYMid slice" aria-hidden>
-        <defs>
-          <linearGradient id="vl-aur" x1="0" x2="1">
-            <stop stopColor="#34d399" stopOpacity="0" />
-            <stop offset=".35" stopColor="#34d399" stopOpacity=".5" />
-            <stop offset=".7" stopColor="#22d3ee" stopOpacity=".35" />
-            <stop offset="1" stopColor="#a78bfa" stopOpacity="0" />
-          </linearGradient>
-        </defs>
-        {/* Night sky: aurora curtains, a shooting star, the sleigh. */}
-        <g className="vl-night">
-          <path className="vl-aurora" d="M-200 330 C300 170 800 420 1300 250 S2200 150 2760 320 L2760 380 C2200 250 1800 360 1300 340 S300 290 -200 430Z" fill="url(#vl-aur)" />
-          <path className="vl-aurora vl-aurora-2" d="M100 210 C600 110 1100 290 1600 160 S2300 110 2760 190 L2760 230 C2200 170 1900 240 1500 235 S700 200 100 270Z" fill="url(#vl-aur)" />
-          <g className="vl-shoot"><path d="M0 0 L-180 70" stroke="url(#vl-aur)" strokeWidth="3" strokeLinecap="round" /><circle r="3.5" fill="#fff" /></g>
-          <g className="vl-shoot vl-shoot-2"><path d="M0 0 L-140 54" stroke="#fff" strokeOpacity=".7" strokeWidth="2.4" strokeLinecap="round" /><circle r="3" fill="#fff" /></g>
-        </g>
-        <g className="vl-sleigh" style={{ ["--my" as string]: `${p.moon[1]}px` }}>
-          <Sleigh />
-        </g>
-        {p.chimneys.map(([x, y], i) => (
-          <g key={`c${i}`} className="vl-smoke" style={{ animationDelay: `${-i * 1.3}s` }}>
-            {[0, 1, 2].map((k) => <circle key={k} className="vl-puff" cx={x} cy={y - 10} r={9 + k * 4} style={{ animationDelay: `${-k * 1.6 - i * 0.9}s` }} />)}
-          </g>
-        ))}
-        {p.windows.map(([x, y, w, h], i) => (
-          <rect key={`w${i}`} className="vl-window" x={x - w / 2 - 6} y={y - h / 2 - 6} width={w + 12} height={h + 12} rx={8} style={{ animationDelay: `${-(i * 1.7) % 7}s`, animationDuration: `${5 + (i % 4)}s` }} />
-        ))}
-        {p.lamps.map(([x, y], i) => <circle key={`l${i}`} className="vl-lamp" cx={x} cy={y} r={60} style={{ animationDelay: `${-i * 0.8}s` }} />)}
-        {lights.map(([x, y, c], i) => (
-          <circle key={`b${i}`} className="vl-bulb" cx={x} cy={y} r={12} fill={COLORS[c]} style={{ animationDelay: `${(i * 0.29) % 2.2}s` }} />
-        ))}
-        {p.star && <circle className="vl-star" cx={p.star[0]} cy={p.star[1]} r={54} fill="#ffe28a" />}
-        {p.sparkles.map(([x, y], i) => (
-          <path key={`s${i}`} className="vl-sparkle" d={`M${x - 7} ${y} H${x + 7} M${x} ${y - 7} V${y + 7}`} style={{ animationDelay: `${-(i * 0.73) % 6}s` }} />
-        ))}
-      </svg>
-      <div className="snow-layer vl-snow-far" style={{ position: "absolute" }}>
-        {far.map((f, i) => <i key={i} style={{ left: f.left, width: f.size, height: f.size, animationDuration: `${f.dur * 1.4}s`, animationDelay: `${f.delay}s`, ["--drift" as string]: f.drift }} />)}
-      </div>
-      <div className="snow-layer" style={{ position: "absolute" }}>
-        {mid.map((f, i) => <i key={i} style={{ left: f.left, width: f.size, height: f.size, animationDuration: `${f.dur}s`, animationDelay: `${f.delay}s`, ["--drift" as string]: f.drift }} />)}
-      </div>
-      <div className="snow-layer vl-snow-near" style={{ position: "absolute" }}>
-        {near.map((f, i) => <i key={i} style={{ left: f.left, width: f.size, height: f.size, animationDuration: `${f.dur * 0.7}s`, animationDelay: `${f.delay}s`, ["--drift" as string]: f.drift }} />)}
-      </div>
-    </>
+  const far = flakes(36, 3, 1.5, 3), mid = flakes(22, 7, 3, 5), near = flakes(8, 13, 6, 9);
+  const snow = (list: typeof far, k: number, cls = "") => (
+    <div className={`snow-layer ${cls}`} style={{ position: "absolute" }}>
+      {list.map((f, i) => <i key={i} style={{ left: f.left, width: f.size, height: f.size, animationDuration: `${f.dur * k}s`, animationDelay: `${f.delay}s`, ["--drift" as string]: f.drift }} />)}
+    </div>
   );
-}
-
-/** Santa's sleigh and three reindeer, as one silhouette (our own drawing). */
-function Sleigh() {
-  const deer = (x: number) => (
-    <g key={x} transform={`translate(${x} 0)`}>
-      <path d="M0 0 q14 -10 34 -4 q8 -10 14 -8 l-2 6 q6 2 4 8 q-10 0 -14 6 q-6 10 -22 8 l-4 14 -4 0 2 -14 q-6 0 -10 -2 l-6 14 -4 0 4 -16 q-4 -4 -2 -12z" />
-      <path d="M44 -12 l-6 -12 m4 8 l6 -8 m-10 4 l-8 -6" stroke="currentColor" strokeWidth="2.4" fill="none" strokeLinecap="round" />
-    </g>
-  );
+  // Lights on the tree and the eaves twinkle, the star breathes, and the
+  // windows and lanterns flicker like candlelight.
+  const COLORS = ["#ff7a72", "#ffd86e", "#fff6e0", "#7ee0a4", "#8cc8ff"];
+  const sparks = (mode: "light" | "dark") => {
+    const p = christmasEvePoints[mode] as { lights: number[][]; windows: number[][]; lanterns: number[][]; star: number[] };
+    const at = (x: number, y: number) => ({ left: `${x * 100}%`, top: `${y * 100}%` });
+    return (
+      <div className={`xmas-frame xmas-sparks-${mode}`}>
+        {/* Lights in five strands and windows in three, each strand one
+            animation (not one per light): see the note in themes.css. */}
+        {[0, 1, 2, 3, 4].map((g) => (
+          <span key={`l${g}`} className="xmas-strand xmas-twinkle" style={{ animationDelay: `${-g * 6.1}s`, animationDuration: `${(2.8 + g * 0.6) * 6}s` }}>
+            {p.lights.map(([x, y, c], i) => i % 5 === g && <i key={i} className="xmas-light" style={{ ...at(x, y), ["--s" as string]: 22, ["--c" as string]: COLORS[c] }} />)}
+          </span>
+        ))}
+        {[0, 1, 2].map((g) => (
+          <span key={`w${g}`} className="xmas-strand xmas-flicker" style={{ animationDelay: `${-g * 7.6}s`, animationDuration: `${(5 + g) * 4}s` }}>
+            {p.windows.map(([x, y], i) => i % 3 === g && <i key={i} className="xmas-glow" style={{ ...at(x, y), ["--s" as string]: 70 }} />)}
+            {g === 0 && p.lanterns.map(([x, y], i) => <i key={`n${i}`} className="xmas-glow" style={{ ...at(x, y), ["--s" as string]: 60 - i * 8 }} />)}
+          </span>
+        ))}
+        <i className="xmas-star" style={{ ...at(p.star[0], p.star[1]), ["--s" as string]: 120 }} />
+      </div>
+    );
+  };
   return (
-    <g className="vl-sleigh-shape" transform="scale(1.4)">
-      <path d="M-6 6 q8 0 10 -12 l40 0 q10 0 12 -10 l6 0 q-2 18 -18 22 l-40 0 q-6 12 -14 8 q12 6 50 0" stroke="currentColor" strokeWidth="3" fill="none" strokeLinecap="round" />
-      <path d="M8 -6 l38 0 q4 -16 -10 -18 l-14 0 q-2 -10 -10 -10 q-6 2 -4 10z" />
-      <circle cx="18" cy="-32" r="6" />
-      <path d="M58 -14 L95 -10 M95 -10 L150 -12 M150 -12 L205 -14" stroke="currentColor" strokeWidth="1.4" opacity=".8" />
-      {[95, 150, 205].map(deer)}
-    </g>
+    <div className="xmas-live absolute inset-0">
+      {sparks("light")}
+      {sparks("dark")}
+      {snow(far, 1.4, "xmas-snow-far")}
+      {snow(mid, 1)}
+      {snow(near, 0.7, "xmas-snow-near")}
+    </div>
   );
 }

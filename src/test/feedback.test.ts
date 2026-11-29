@@ -1,0 +1,49 @@
+import { describe, expect, it } from "vitest";
+import { areaFor, deviceLine, readMeta, splitLegacy, topWishes, wishWords } from "@/lib/feedback";
+import { broadcastIdeas } from "@/lib/broadcast-ideas";
+
+describe("feedback", () => {
+  it("maps pages to parts of Docket", () => {
+    expect(areaFor("/today")).toBe("today");
+    expect(areaFor("/calendar?view=week")).toBe("calendar");
+    expect(areaFor("/rewards?tab=browse")).toBe("rewards");
+    expect(areaFor(null)).toBe("other");
+  });
+
+  it("reads old prefixed reports", () => {
+    expect(splitLegacy("[Guide] [Idea] dark mode")).toEqual({ text: "dark mode", idea: true, guide: true });
+    const m = readMeta(null, { message: "[Idea] x", pageUrl: "/grades", resolvedAt: new Date() });
+    expect(m).toMatchObject({ kind: "idea", area: "grades", status: "fixed" });
+  });
+
+  it("reads stored meta and ignores junk values", () => {
+    const m = readMeta(JSON.stringify({ kind: "bug", severity: "blocking", status: "planned", area: "nope" }), { message: "x", pageUrl: "/inbox", resolvedAt: null });
+    expect(m).toMatchObject({ kind: "bug", severity: "blocking", status: "planned", area: "inbox" });
+    expect(readMeta("{bad", { message: "x", pageUrl: null, resolvedAt: null }).status).toBe("new");
+  });
+
+  it("describes a device", () => {
+    expect(deviceLine({ ua: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Version/17.0 Mobile Safari/604.1", w: 390, h: 844, version: "2.12.0" })).toBe("Safari · iOS · 390×844 · v2.12.0");
+    expect(deviceLine(undefined)).toBeNull();
+  });
+
+  it("groups wishes into themes", () => {
+    expect(wishWords("I want a study timer!")).toEqual(["study", "timer"]);
+    const t = topWishes(["a study timer", "Study planner for tests", "dark mode", "timer for focus"]);
+    expect(t.map((x) => x.word)).toEqual(["study", "timer"]);
+    expect(t[0].count).toBe(2);
+  });
+});
+
+describe("broadcast ideas", () => {
+  const base = { counts: { canvas_stale: 2, dormant14: 0, never_used: 0, no_canvas: 0 }, latestVersion: "2.12.0" };
+  it("suggests a rating check-in when none was sent lately", () => {
+    const ideas = broadcastIdeas({ ...base, now: new Date("2026-11-10T12:00:00"), sent: [] });
+    expect(ideas.map((i) => i.template)).toEqual(["rate", "fix", "release"]);
+  });
+  it("skips what was already sent and caps at three", () => {
+    const now = new Date("2026-12-05T12:00:00");
+    const ideas = broadcastIdeas({ ...base, counts: { ...base.counts, canvas_stale: 0 }, now, sent: [{ kind: "rate", title: "Check-in", createdAt: "2026-12-01" }, { kind: "popup", title: "What's new in Docket 2.12.0", createdAt: "2026-12-01" }] });
+    expect(ideas.map((i) => i.template)).toEqual(["holidays", "finals"]);
+  });
+});

@@ -3,9 +3,10 @@ import { CALM_EASE, MOTION } from "@/lib/motion";
 
 import { useEffect, useState } from "react";
 import { DateTime } from "luxon";
-import { AnimatePresence, motion } from "framer-motion";
-import { Bell, Bug, CalendarRange, ChevronDown, FileText, Layers, Mail, Palette, ShieldCheck, Smartphone, Sparkles, Target, Zap } from "@/components/icons";
-import { BUILD, RELEASES, VERSION, type HighlightIcon, type Release } from "@/lib/changelog";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { Bell, BookOpen, Bug, CalendarRange, ChevronDown, FileText, Flame, GraduationCap, Heart, Layers, Mail, MessageSquare, Palette, Search, ShieldCheck, Smartphone, Sun, Target, Waves, Wrench, Zap, Gift } from "@/components/icons";
+import { IconTile } from "@/components/ui/grouped-list";
+import { BUILD, RELEASES, VERSION, type ChangeTag, type HighlightIcon, type Release, type ReleaseArea } from "@/lib/changelog";
 import { markUpdatesSeen } from "@/lib/use-unseen-update";
 import { openUi } from "@/lib/ui-bus";
 import { cn } from "@/lib/utils";
@@ -13,7 +14,7 @@ import { cn } from "@/lib/utils";
 const ICONS: Record<HighlightIcon, typeof Zap> = {
   zap: Zap,
   phone: Smartphone,
-  sparkles: Sparkles,
+  sparkles: Gift,
   layers: Layers,
   mail: Mail,
   calendar: CalendarRange,
@@ -23,6 +24,15 @@ const ICONS: Record<HighlightIcon, typeof Zap> = {
   palette: Palette,
   bell: Bell,
   file: FileText,
+  today: Sun,
+  companion: Heart,
+  search: Search,
+  grades: GraduationCap,
+  classes: BookOpen,
+  rewards: Flame,
+  motion: Waves,
+  feedback: MessageSquare,
+  fix: Wrench,
 };
 // Each tile gets its own color so the grid reads as a set, not a wall.
 const TINTS = ["#3b82f6", "#a855f7", "#ec4899", "#f59e0b", "#10b981", "#06b6d4"];
@@ -36,12 +46,10 @@ export function WhatsNew() {
   useEffect(() => markUpdatesSeen(), []);
   const [latest, ...older] = RELEASES;
   const [open, setOpen] = useState<string | null>(older[0]?.version ?? null);
-  const covered = new Set(latest.highlights?.map((h) => h.title));
-  void covered;
 
   return (
     <div className="flex flex-col gap-5">
-      <Feature release={latest} />
+      {latest.areas ? <Overhaul release={latest} areas={latest.areas} /> : <Feature release={latest} />}
 
       <section>
         <div className="mb-3 flex items-center justify-between">
@@ -112,7 +120,7 @@ export function WhatsNew() {
         </p>
         <div className="flex items-center gap-2">
           <button onClick={() => openUi("bug-report")} className="glass-control h-8 rounded-full px-3.5 text-[13px] font-semibold text-foreground">
-            Report a bug or request
+            Send feedback
           </button>
           <button onClick={() => openUi("assistant")} className="glass-control h-8 rounded-full px-3.5 text-[13px] font-semibold text-foreground">
             Ask the assistant
@@ -152,7 +160,7 @@ function Feature({ release: r }: { release: Release }) {
       <div className="relative px-6 pb-6 pt-6 sm:px-8 sm:pt-8">
         <div className="flex flex-wrap items-center gap-2">
           <span className="flex items-center gap-1.5 rounded-full bg-accent px-2.5 py-1 text-[12px] font-semibold text-accent-foreground">
-            <Sparkles className="size-3" /> Latest
+            Latest
           </span>
           <span className="text-[13px] font-medium text-foreground-subtle">{fmt(r.date, "LLLL d, yyyy")}</span>
         </div>
@@ -199,5 +207,171 @@ function Feature({ release: r }: { release: Release }) {
         </details>
       </div>
     </motion.section>
+  );
+}
+
+/** The UPDATED / NEW mark. One size and one shape everywhere it appears. */
+function Tag({ tag = "updated" }: { tag?: ChangeTag }) {
+  const isNew = tag === "new";
+  return (
+    <span
+      className="inline-flex h-[18px] shrink-0 items-center rounded-full px-[7px] text-[10px] font-bold leading-none tracking-[0.06em]"
+      style={{
+        background: `color-mix(in srgb, ${isNew ? "#30d158" : "var(--accent)"} 16%, transparent)`,
+        color: isNew ? "color-mix(in srgb, #30d158 72%, var(--foreground))" : "var(--accent)",
+      }}
+    >
+      {isNew ? "NEW" : "UPDATED"}
+    </span>
+  );
+}
+
+/** A big release: a hero with the scale of it, the headline tiles, then
+ * every area that changed as an inset list you can open one by one. */
+function Overhaul({ release: r, areas }: { release: Release; areas: ReleaseArea[] }) {
+  const reduce = useReducedMotion();
+  const [open, setOpen] = useState<Set<number>>(() => new Set());
+  const changes = areas.reduce((n, a) => n + a.changes.length, 0);
+  const firsts = areas.reduce((n, a) => n + a.changes.filter((c) => c.tag === "new").length, 0);
+  const allOpen = open.size === areas.length;
+  const rise = (y: number) => (reduce ? {} : { y });
+  const toggle = (i: number) =>
+    setOpen((prev) => {
+      const next = new Set(prev);
+      if (next.has(i)) next.delete(i);
+      else next.add(i);
+      return next;
+    });
+
+  return (
+    <>
+      <motion.section
+        initial={{ opacity: 0, ...rise(12) }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: MOTION.content / 1000, ease: EASE }}
+        className="glass relative overflow-hidden rounded-[var(--r-xl)]"
+        style={{ position: "relative" }}
+      >
+        <span aria-hidden className="pointer-events-none absolute -right-24 -top-28 size-96 rounded-full opacity-60 blur-3xl" style={{ background: "radial-gradient(circle, color-mix(in srgb, var(--accent) 50%, transparent), transparent 70%)" }} />
+        <span aria-hidden className="pointer-events-none absolute -bottom-32 -left-20 size-80 rounded-full opacity-40 blur-3xl" style={{ background: "radial-gradient(circle, #bf5af2, transparent 70%)" }} />
+
+        <div className="relative px-5 pb-5 pt-6 sm:px-8 sm:pb-7 sm:pt-8">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-full bg-accent px-2.5 py-1 text-[12px] font-semibold text-accent-foreground">Major update</span>
+            <span className="text-[13px] font-medium text-foreground-subtle">{fmt(r.date, "LLLL d, yyyy")}</span>
+          </div>
+
+          <h2 className="mt-5 text-[40px] font-bold leading-none tracking-[-0.04em] text-foreground sm:text-[56px]">{r.name ?? `Docket ${r.version}`}</h2>
+          <p className="mt-2 text-[19px] font-semibold tracking-[-0.02em] text-foreground sm:text-[21px]">{r.title}</p>
+          <p className="mt-3 max-w-[60ch] text-pretty text-[15px] leading-relaxed text-foreground-muted">{r.intro ?? r.summary}</p>
+
+          <dl className="mt-6 grid grid-cols-3 gap-2 sm:max-w-[440px]">
+            {[
+              [areas.length, "areas"],
+              [changes, "changes"],
+              [firsts, "brand new"],
+            ].map(([n, label]) => (
+              <div key={label} className="rounded-[var(--r-md)] bg-[var(--lg-fill-platter)] px-3 py-2.5">
+                <dt className="sr-only">{label}</dt>
+                <dd className="t-rounded t-num text-[24px] font-bold leading-none tracking-[-0.02em] text-foreground">{n}</dd>
+                <dd className="mt-1 whitespace-nowrap text-[12px] font-medium text-foreground-muted">{label}</dd>
+              </div>
+            ))}
+          </dl>
+
+          {r.highlights && (
+            <ul className="mt-6 grid gap-2.5 sm:grid-cols-2">
+              {r.highlights.map((h) => {
+                const Icon = ICONS[h.icon];
+                return (
+                  <li key={h.title} className="flex items-start gap-3 rounded-[var(--r-md)] bg-[var(--lg-fill-platter)] p-3.5">
+                    <Icon className="mt-0.5 size-5 shrink-0 text-accent" />
+                    <span className="min-w-0">
+                      <span className="block text-[15px] font-semibold tracking-[-0.01em] text-foreground">{h.title}</span>
+                      <span className="mt-0.5 block text-[13px] leading-snug text-foreground-muted">{h.text}</span>
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      </motion.section>
+
+      <section aria-labelledby="whats-new-areas">
+        <div className="mb-2 flex items-baseline justify-between gap-3 px-1">
+          <h2 id="whats-new-areas" className="glass-text text-[15px] font-semibold tracking-[-0.01em] text-foreground">
+            Everything that changed
+          </h2>
+          <button
+            onClick={() => setOpen(allOpen ? new Set() : new Set(areas.map((_, i) => i)))}
+            className="glass-text text-[13px] font-semibold text-accent"
+          >
+            {allOpen ? "Collapse all" : "Expand all"}
+          </button>
+        </div>
+
+        <div className="glass overflow-hidden rounded-[var(--r-lg)]" style={{ position: "relative" }}>
+          {areas.map((a, i) => {
+            const Icon = ICONS[a.icon];
+            const isOpen = open.has(i);
+            const id = `whats-new-area-${i}`;
+            return (
+              <motion.div
+                key={a.title}
+                initial={{ opacity: 0, ...rise(4) }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: MOTION.content / 1000, ease: EASE, delay: 0.08 + Math.min(i, 8) * 0.02 }}
+                className={cn(i > 0 && "border-t border-[var(--lg-separator)]")}
+              >
+                <button
+                  onClick={() => toggle(i)}
+                  aria-expanded={isOpen}
+                  aria-controls={id}
+                  className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-overlay-hover sm:px-5"
+                >
+                  <IconTile tile={a.tint}>
+                    <Icon />
+                  </IconTile>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <span className="text-[15px] font-semibold tracking-[-0.01em] text-foreground">{a.title}</span>
+                      <Tag />
+                    </span>
+                    <span className="mt-0.5 block text-[13px] leading-snug text-foreground-muted">{a.summary}</span>
+                  </span>
+                  <span className="t-num hidden shrink-0 text-[13px] text-foreground-subtle sm:block">{a.changes.length}</span>
+                  <ChevronDown className={cn("size-4 shrink-0 text-foreground-subtle transition-transform duration-300", isOpen && "rotate-180 text-foreground")} />
+                </button>
+                <AnimatePresence initial={false}>
+                  {isOpen && (
+                    <motion.div
+                      id={id}
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: "auto", opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={{ duration: MOTION.content / 1000, ease: CALM_EASE }}
+                      className="overflow-hidden"
+                    >
+                      <ul className="flex flex-col gap-3.5 pb-4 pl-[60px] pr-4 sm:pl-[64px] sm:pr-5">
+                        {a.changes.map((c) => (
+                          <li key={c.title}>
+                            <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                              <span className="text-[14px] font-semibold text-foreground">{c.title}</span>
+                              <Tag tag={c.tag} />
+                            </span>
+                            <p className="mt-0.5 text-[14px] leading-relaxed text-foreground-muted">{c.text}</p>
+                          </li>
+                        ))}
+                      </ul>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </motion.div>
+            );
+          })}
+        </div>
+      </section>
+    </>
   );
 }

@@ -177,7 +177,7 @@ function NotesView() {
             onClick={startNew}
             aria-label="New note"
             title="New note"
-            className="glass-tint relative flex size-9 shrink-0 items-center justify-center rounded-full text-accent-foreground transition-[filter,transform] hover:brightness-105 active:scale-[0.98]"
+            className="glass-tint relative flex size-9 shrink-0 items-center justify-center rounded-full text-accent-foreground transition-[filter,transform,scale] hover:brightness-105 active:scale-[0.98]"
           >
             {/* A ripple bursts out and the plus spins each time you start one. */}
             <span key={`burst-${draftN}`} aria-hidden className={cn("pointer-events-none absolute inset-0 rounded-full", draftN > 0 && "note-burst")} />
@@ -235,7 +235,7 @@ function NotesView() {
           </span>
           <button
             onClick={startNew}
-            className="glass-tint mt-2 flex h-11 items-center gap-2 rounded-full px-6 text-[15px] font-semibold text-accent-foreground transition-[filter,transform] hover:brightness-105 active:scale-[0.97]"
+            className="glass-tint mt-2 flex h-11 items-center gap-2 rounded-full px-6 text-[15px] font-semibold text-accent-foreground transition-[filter,transform,scale] hover:brightness-105 active:scale-[0.97]"
           >
             <Plus className="size-4" /> Write your first note
           </button>
@@ -561,7 +561,7 @@ function EditorBody({
                 href={`/flashcards?note=${note.id}`}
                 aria-label="Make flashcards from this note"
                 title="Make flashcards"
-                className="glass-control flex size-9 items-center justify-center rounded-full text-foreground-muted transition-colors hover:text-foreground active:scale-[0.98]"
+                className="glass-control flex size-9 items-center justify-center rounded-full text-foreground-muted transition-[color,background-color,border-color,box-shadow,scale] hover:text-foreground active:scale-[0.98]"
               >
                 <Layers className="size-4" />
               </Link>
@@ -569,7 +569,7 @@ function EditorBody({
                 onClick={() => onTogglePin(note)}
                 aria-label={note.pinned ? "Unpin" : "Pin"}
                 title={note.pinned ? "Unpin" : "Pin"}
-                className={cn("glass-control flex size-9 items-center justify-center rounded-full transition-colors duration-300 active:scale-[0.98]", note.pinned ? "text-warning" : "text-foreground-muted hover:text-foreground")}
+                className={cn("glass-control flex size-9 items-center justify-center rounded-full transition-[color,background-color,border-color,box-shadow,scale] duration-300 active:scale-[0.98]", note.pinned ? "text-warning" : "text-foreground-muted hover:text-foreground")}
               >
                 <motion.span
                   key={note.pinned ? "on" : "off"}
@@ -585,7 +585,7 @@ function EditorBody({
                 onClick={() => onDelete(note.id)}
                 aria-label="Delete note"
                 title="Delete"
-                className="glass-control flex size-9 items-center justify-center rounded-full text-foreground-muted transition-colors hover:text-danger active:scale-[0.98]"
+                className="glass-control flex size-9 items-center justify-center rounded-full text-foreground-muted transition-[color,background-color,border-color,box-shadow,scale] hover:text-danger active:scale-[0.98]"
               >
                 <Trash2 className="size-4" />
               </button>
