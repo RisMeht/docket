@@ -70,6 +70,19 @@ export const LOOKS = {
     },
   },
 
+  orchid: {
+    light: {
+      base: ["#f8eaf3", "#f1e8f8"], angle: 140, blur: 260,
+      lights: [L(0.0, 0.02, 0.48, "#f6b6d8"), L(1.0, 0.04, 0.42, "#d3b6ff", 0.95), L(0.86, 1.04, 0.52, "#f3a9c9", 0.9), L(0.06, 1.02, 0.42, "#ffd0e0", 0.9)],
+      grain: 3.4,
+    },
+    dark: {
+      base: ["#170a17", "#140c20"], angle: 140, blur: 260,
+      lights: [L(0.0, 0.02, 0.48, "#7a1e5c", 0.8), L(1.0, 0.04, 0.4, "#4a2296", 0.7), L(0.86, 1.06, 0.52, "#6e1a4a", 0.75)],
+      vignette: "rgba(0,0,0,0.3)", grain: 3.8,
+    },
+  },
+
   // ── Forms: sculpted shapes with light on their edges ──────────────
   sandstone: {
     light: {

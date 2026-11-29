@@ -3,6 +3,8 @@
 import { useState, type CSSProperties } from "react";
 import { Check, ChevronDown } from "@/components/icons";
 import { cn } from "@/lib/utils";
+import { useTheme } from "@/components/theme-provider";
+import { sceneAsset } from "@/lib/theme-scenes";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
 import { DEFAULT_MATERIAL, MATERIAL_PRESETS, type DisplayPreferences } from "@/lib/display-settings";
 
@@ -27,6 +29,9 @@ function RangeSetting({ label, description, value, min = 0, max = 100, onChange,
 const matchesPreset = (value: DisplayPreferences) => MATERIAL_PRESETS.some((preset) => Object.entries(preset.settings).every(([key, setting]) => value[key as keyof DisplayPreferences] === setting));
 
 export function MaterialControls({ value, update }: { value: DisplayPreferences; update: (patch: Partial<DisplayPreferences>) => void }) {
+  // Each finish is previewed over your own wallpaper.
+  const { scene, theme, customTheme } = useTheme();
+  const picture = scene === "custom" ? (customTheme && !customTheme.css ? `url(${customTheme.image})` : customTheme?.css) : scene === "classic" ? undefined : `url(${sceneAsset(scene, theme)})`;
   const isCustomTint = /^#[0-9a-f]{6}$/i.test(value.glassTint);
   const [fineTune, setFineTune] = useState(() => !matchesPreset(value));
   const activePreset = MATERIAL_PRESETS.find((preset) => Object.entries(preset.settings).every(([key, setting]) => value[key as keyof DisplayPreferences] === setting));
@@ -38,8 +43,7 @@ export function MaterialControls({ value, update }: { value: DisplayPreferences;
       </div>
       <div className="grid grid-cols-2 gap-2.5" role="group" aria-label="Glass presets">
         {MATERIAL_PRESETS.map((preset) => <button key={preset.id} type="button" aria-pressed={activePreset?.id === preset.id} onClick={() => update(preset.settings)} className="studio-preset min-w-0 rounded-[16px] p-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
-          <span aria-hidden className="relative mb-3 flex h-[66px] items-center justify-center overflow-hidden rounded-[10px]" style={{ background: "linear-gradient(145deg,#aec8c0,#dce1d5 48%,#a0b9c6)" }}>
-            <span className="absolute -bottom-5 -left-2 h-16 w-24 rotate-[-20deg] rounded-[50%] bg-[#718f86]/55" />
+          <span aria-hidden className="relative mb-3 flex h-[66px] items-center justify-center overflow-hidden rounded-[10px] bg-cover bg-center" style={{ backgroundColor: "var(--background)", backgroundImage: picture }}>
             <span className="relative flex w-[78%] flex-col gap-1.5 rounded-[9px] px-3 py-2.5" style={{ background: `rgb(var(--material-ground) / ${preset.settings.glassOpacity / 100})`, backdropFilter: `blur(${Math.min(8, preset.settings.glassBlur)}px)`, boxShadow: `inset 0 1px 0 rgb(255 255 255 / ${preset.settings.glassReflections / 100}), 0 5px 12px -6px rgb(25 35 40 / ${preset.settings.glassDepth / 100})` }}>
               <span className="text-[11px] font-semibold text-foreground">Today</span><span className="h-1 w-[70%] rounded-full bg-[#62726b]/25" />
             </span>

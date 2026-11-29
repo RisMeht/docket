@@ -42,7 +42,7 @@ const FEATURES = [
 ] as const;
 
 /** Looks to pick from at the end (more in Customize later). */
-const LOOKS = THEMES.filter((t) => t.featured).map((t) => ({ id: t.id, label: t.name }));
+const LOOKS = THEMES.filter((t) => "featured" in t && t.featured).map((t) => ({ id: t.id, label: t.name }));
 
 const COPY = {
   intro: { title: "Welcome to Docket.", text: "Your Canvas, made calm. Here's what you get. Setup takes about a minute." },

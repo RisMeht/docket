@@ -3,6 +3,12 @@
 ## START HERE (updated Nov 24, 2026)
 **Read this section first. It is current; older sections below are history.**
 
+### Themes and Customize (rebuilt Nov 29, 2026)
+- The wallpaper collection is `src/lib/theme-catalog.ts` (15 themes in Glow, Forms, Places, Quiet). Each picture is painted by `node scripts/theme-wallpapers.mjs` from `scripts/themes/looks.mjs` into `public/themes/<id>-<mode>.webp` (2560x1600) and `-thumb.webp`. Bump `THEME_VERSION` when you repaint one. Accent, `--theme-tint` and first-paint sky per theme live in `src/styles/themes.css`; materials belong to `src/styles/liquid-glass.css`.
+- Retired free scenes move to their nearest theme before paint (`LEGACY_THEME_MAP`, in THEME_INIT_SCRIPT and `resolveScene`). Scenes bought with gems (`EARLIER_THEMES`) still work and show under "Earlier themes" for their owners only. Their assets in `public/scenes/` must stay.
+- Appearance can be Light, Dark or Auto (`docket-appearance` = `auto`, saved on the account as `look.auto`).
+- In Christmas mode the village reads as the current wallpaper in Customize; picking any other wallpaper turns the Christmas background off. The red holiday accent applies only while the village shows.
+
 ### Where the code is and how to ship
 - Work in the worktree **/Users/rismeht30/Developer/docket-usability** (branch `redesign-work`). `/Users/rismeht30/Developer/docket` is the old checkout; its `dev.db` is what `docket-usability/dev.db` symlinks to.
 - **Test site** = branch **`redesign`** (test.docketplanner.me). **Production** = branch **`main`** (docketplanner.me). (`staging` in older notes is no longer used.)

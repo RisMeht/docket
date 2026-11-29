@@ -17,6 +17,8 @@ html[data-scene="meadow"] { --accent: #3b7a37; --accent-hover: color-mix(in srgb
 html[data-theme="dark"][data-scene="meadow"] { --accent: #a3d993; --accent-hover: color-mix(in srgb, #a3d993 85%, white); --accent-soft: color-mix(in srgb, #a3d993 18%, transparent); --accent-ring: color-mix(in srgb, #a3d993 42%, transparent); --accent-foreground: color-mix(in srgb, #a3d993 14%, #0b0b10); --theme-tint: #a3d993; --scene-sky-top: #08110b; --scene-sky-bottom: #0a140f; }
 html[data-scene="prism"] { --accent: #7a4bd8; --accent-hover: color-mix(in srgb, #7a4bd8 86%, black); --accent-soft: color-mix(in srgb, #7a4bd8 13%, transparent); --accent-ring: color-mix(in srgb, #7a4bd8 38%, transparent); --accent-foreground: #ffffff; --theme-tint: #7a4bd8; --scene-sky-top: #f1eef8; --scene-sky-bottom: #eef4f6; }
 html[data-theme="dark"][data-scene="prism"] { --accent: #c6a9ff; --accent-hover: color-mix(in srgb, #c6a9ff 85%, white); --accent-soft: color-mix(in srgb, #c6a9ff 18%, transparent); --accent-ring: color-mix(in srgb, #c6a9ff 42%, transparent); --accent-foreground: color-mix(in srgb, #c6a9ff 14%, #0b0b10); --theme-tint: #c6a9ff; --scene-sky-top: #0b0b16; --scene-sky-bottom: #0c1018; }
+html[data-scene="orchid"] { --accent: #b0347a; --accent-hover: color-mix(in srgb, #b0347a 86%, black); --accent-soft: color-mix(in srgb, #b0347a 13%, transparent); --accent-ring: color-mix(in srgb, #b0347a 38%, transparent); --accent-foreground: #ffffff; --theme-tint: #b0347a; --scene-sky-top: #f8eaf3; --scene-sky-bottom: #f1e8f8; }
+html[data-theme="dark"][data-scene="orchid"] { --accent: #f4a6cf; --accent-hover: color-mix(in srgb, #f4a6cf 85%, white); --accent-soft: color-mix(in srgb, #f4a6cf 18%, transparent); --accent-ring: color-mix(in srgb, #f4a6cf 42%, transparent); --accent-foreground: color-mix(in srgb, #f4a6cf 14%, #0b0b10); --theme-tint: #f4a6cf; --scene-sky-top: #170a17; --scene-sky-bottom: #140c20; }
 html[data-scene="silk"] { --accent: #6a4cc8; --accent-hover: color-mix(in srgb, #6a4cc8 86%, black); --accent-soft: color-mix(in srgb, #6a4cc8 13%, transparent); --accent-ring: color-mix(in srgb, #6a4cc8 38%, transparent); --accent-foreground: #ffffff; --theme-tint: #6a4cc8; --scene-sky-top: #ecefff; --scene-sky-bottom: #f5edf9; }
 html[data-theme="dark"][data-scene="silk"] { --accent: #bba5ff; --accent-hover: color-mix(in srgb, #bba5ff 85%, white); --accent-soft: color-mix(in srgb, #bba5ff 18%, transparent); --accent-ring: color-mix(in srgb, #bba5ff 42%, transparent); --accent-foreground: color-mix(in srgb, #bba5ff 14%, #0b0b10); --theme-tint: #bba5ff; --scene-sky-top: #0b0b1c; --scene-sky-bottom: #130b1d; }
 html[data-scene="sandstone"] { --accent: #a15330; --accent-hover: color-mix(in srgb, #a15330 86%, black); --accent-soft: color-mix(in srgb, #a15330 13%, transparent); --accent-ring: color-mix(in srgb, #a15330 38%, transparent); --accent-foreground: #ffffff; --theme-tint: #a15330; --scene-sky-top: #f7e4d3; --scene-sky-bottom: #efc6aa; }
@@ -35,3 +37,49 @@ html[data-scene="pearl"] { --accent: #3a6cd4; --accent-hover: color-mix(in srgb,
 html[data-theme="dark"][data-scene="pearl"] { --accent: #9fbcff; --accent-hover: color-mix(in srgb, #9fbcff 85%, white); --accent-soft: color-mix(in srgb, #9fbcff 18%, transparent); --accent-ring: color-mix(in srgb, #9fbcff 42%, transparent); --accent-foreground: color-mix(in srgb, #9fbcff 14%, #0b0b10); --theme-tint: #9fbcff; --scene-sky-top: #131316; --scene-sky-bottom: #17171b; }
 html[data-scene="graphite"] { --accent: #3c3f46; --accent-hover: color-mix(in srgb, #3c3f46 86%, black); --accent-soft: color-mix(in srgb, #3c3f46 13%, transparent); --accent-ring: color-mix(in srgb, #3c3f46 38%, transparent); --accent-foreground: #ffffff; --theme-tint: #3c3f46; --scene-sky-top: #e8e9ec; --scene-sky-bottom: #dcdee3; }
 html[data-theme="dark"][data-scene="graphite"] { --accent: #d9dbe0; --accent-hover: color-mix(in srgb, #d9dbe0 85%, white); --accent-soft: color-mix(in srgb, #d9dbe0 18%, transparent); --accent-ring: color-mix(in srgb, #d9dbe0 42%, transparent); --accent-foreground: color-mix(in srgb, #d9dbe0 14%, #0b0b10); --theme-tint: #d9dbe0; --scene-sky-top: #0b0b0d; --scene-sky-bottom: #0f1013; }
+
+/* ── Customize ─────────────────────────────────────────────────────── */
+/* A picture you can pick: a hairline frame that lifts a touch on hover,
+   and a ring in the accent with a little air around it when chosen. */
+.customize-pick { -webkit-tap-highlight-color: transparent; }
+.customize-pick:focus-visible { outline: none; }
+.customize-frame {
+  isolation: isolate;
+  box-shadow: inset 0 0 0 .5px var(--lg-hairline-strong, rgb(0 0 0 / .12)), var(--lg-shadow-1, 0 1px 2px rgb(0 0 0 / .06));
+}
+/* An outline, not a shadow, so the air between ring and picture is clear
+   glass rather than a painted band. */
+.customize-frame { outline: 2px solid transparent; outline-offset: 2.5px; transition: box-shadow var(--m-quick, 180ms) var(--m-ease-out, ease), outline-color var(--m-quick, 180ms) var(--m-ease-out, ease), transform var(--m-spring-dur, 400ms) var(--m-spring, ease); }
+.customize-frame.is-on { outline-color: var(--accent); }
+.customize-pick:focus-visible .customize-frame:not(.is-on) { outline-color: var(--accent-ring); }
+.customize-pick:active .customize-frame { transform: scale(.97); transition-duration: var(--m-quick, 120ms); }
+.customize-picture { transition: transform 600ms var(--m-ease-out, cubic-bezier(.23, 1, .32, 1)); }
+@media (hover: hover) and (pointer: fine) {
+  .customize-pick:hover .customize-picture { transform: scale(1.045); }
+  .customize-pick:hover .customize-frame:not(.is-on) { box-shadow: inset 0 0 0 .5px var(--lg-hairline-strong, rgb(0 0 0 / .16)), var(--lg-shadow-2, 0 4px 12px rgb(0 0 0 / .1)); }
+}
+.customize-empty { background: var(--lg-fill-well); box-shadow: inset 0 0 0 1px var(--lg-hairline-strong, rgb(0 0 0 / .12)); }
+.customize-well { background: var(--lg-fill-well); }
+.customize-check { background: var(--accent); color: var(--accent-foreground); box-shadow: 0 1px 3px rgb(0 0 0 / .25), 0 0 0 1.5px rgb(255 255 255 / .9); }
+
+/* Accent swatches: a glossy dot; chosen ones get the same ringed air. */
+.customize-swatch {
+  outline: 2px solid transparent; outline-offset: 2px;
+  background: radial-gradient(circle at 32% 28%, color-mix(in srgb, var(--swatch) 55%, white), var(--swatch) 68%);
+  box-shadow: inset 0 0 0 .5px rgb(0 0 0 / .12), inset 0 1px 0 rgb(255 255 255 / .35);
+  transition: outline-color var(--m-quick, 180ms) var(--m-ease-out, ease), scale var(--m-quick, 160ms) var(--m-ease-out, ease);
+}
+.customize-swatch:active { scale: .92; }
+.customize-swatch.is-on { outline-color: var(--swatch); }
+label.customize-swatch.is-on { outline-color: var(--foreground); }
+.customize-swatch:focus-visible { outline-color: var(--accent-ring); }
+.customize-swatch-pill { background: var(--lg-fill-control); box-shadow: inset 0 0 0 .5px var(--lg-hairline-strong, rgb(0 0 0 / .12)); transition: box-shadow var(--m-quick, 180ms) ease; }
+.customize-swatch-pill.is-on { box-shadow: inset 0 0 0 1.5px var(--accent); }
+/* The wallpaper's own accent, shown as a dot of it. */
+.customize-wallpaper-dot { background: radial-gradient(circle at 32% 28%, color-mix(in srgb, var(--accent) 50%, white), var(--accent) 70%); box-shadow: inset 0 0 0 .5px rgb(0 0 0 / .12); }
+html[style*="--accent"] .customize-wallpaper-dot { background: conic-gradient(from 200deg, #aebfff, #f8bfe0, #ffc7a6, #a3d9b4, #93dde9, #aebfff); }
+
+@media (prefers-reduced-motion: reduce) {
+  .customize-frame, .customize-picture, .customize-swatch { transition-duration: 1ms; }
+  .customize-pick:hover .customize-picture { transform: none; }
+}

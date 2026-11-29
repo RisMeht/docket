@@ -1,6 +1,6 @@
 import { isThemeId, themeAsset } from './theme-catalog';
 /** Scene assets shared by the gallery, shop and compositor background. */
-export const ATELIER_SCENES = ['paper', 'dunes', 'lagoon', 'moonrise', 'linen', 'porcelain', 'ridgeline', 'tidal', 'cedar', 'cove', 'observatory', 'terrace', 'village'] as const;
+export const ATELIER_SCENES = ['lagoon', 'moonrise', 'cedar', 'cove', 'observatory', 'terrace', 'village'] as const;
 /** Scenes no longer offered: only their owners still see them. */
 export const RETIRED_SCENES = new Set(['cedar', 'cove', 'observatory', 'terrace', 'lagoon', 'moonrise', 'racing', 'city', 'synthwave', 'dragon', 'space', 'dino']);
 /** Bump when a picture is redrawn, so browsers and the service worker fetch
