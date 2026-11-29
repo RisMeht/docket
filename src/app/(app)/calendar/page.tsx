@@ -19,10 +19,15 @@ import { HiddenEventsButton } from "@/components/calendar/hidden-events";
 import { EventDetailDialog, ItemDetails } from "@/components/calendar/event-detail-dialog";
 import { DocketEventDialog } from "@/components/calendar/docket-event-dialog";
 import { AgendaList, useCalendarItems } from "@/components/calendar/calendar-data";
+import { CalendarFilter } from "@/components/calendar/calendar-filter";
+import { ListView } from "@/components/calendar/list-view";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { setCalendarPrefs, useCalendarPrefs, type CalendarView } from "@/lib/calendar-prefs";
+import { monthCapacity } from "@/lib/calendar-layout";
 import { useAssignmentActions, useDocketEvents, useIcsCalendars, useMe } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
 
-type View = "week" | "month" | "day";
+type View = CalendarView;
 const NARROW = "(max-width: 639px)";
 const subscribeNarrow = (listener: () => void) => {
   const query = window.matchMedia(NARROW);
@@ -34,13 +39,19 @@ export default function CalendarPage() {
   const { assignments, timezone, isLoading, toggleComplete } = useAssignmentActions();
   const tz = timezone ?? "America/New_York";
   // Seven columns don't fit a phone, so until the student picks a view,
-  // phones start on a single day and wider screens on the week.
+  // phones start on the List and wider screens on the week. The pick is
+  // remembered on this device.
   // Search opens a date here with ?date=YYYY-MM-DD (read once, on arrival).
   const [linked] = useState(() => (typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("date")));
   const linkedDay = linked && /^\d{4}-\d{2}-\d{2}$/.test(linked) ? linked : null;
-  const [chosenView, setView] = useState<View | null>(linkedDay ? "day" : null);
+  const prefs = useCalendarPrefs();
+  const [chosenView, setChosenView] = useState<View | null>(linkedDay ? "day" : null);
+  const setView = useCallback((v: View) => {
+    setChosenView(v);
+    setCalendarPrefs({ view: v });
+  }, []);
   const narrow = useSyncExternalStore(subscribeNarrow, () => window.matchMedia(NARROW).matches, () => false);
-  const view: View = chosenView ?? (narrow ? "day" : "week");
+  const view: View = chosenView ?? prefs.view ?? (narrow ? "list" : "week");
   // The chosen date is kept as a plain date and rebuilt in the student's
   // timezone every render — building it before the timezone had loaded left
   // the grid on New York time, three hours off the events.
@@ -80,10 +91,26 @@ export default function CalendarPage() {
   const byDay = useCalendarItems({ tz, assignments, onOpenAssignment: openAssignment, onToggleAssignment: toggleComplete, onEditEvent: editEvent });
   // Planned work ("Work on: …") sits on the day you planned it.
   const planned = usePlannedEntries();
+  // What the Show menu can turn off: the kinds on the calendar, and each
+  // linked calendar by name.
+  const { kinds, calendars } = useMemo(() => {
+    const kinds = new Set<string>();
+    const cals = new Map<string, string>();
+    for (const list of byDay.values())
+      for (const i of list) {
+        if (i.kind) kinds.add(i.kind);
+        if (i.kind === "event" && !cals.has(i.source)) cals.set(i.source, i.baseColor ?? i.color);
+      }
+    if (planned.size) kinds.add("plan");
+    return { kinds, calendars: [...cals].map(([name, color]) => ({ name, color })).sort((a, b) => a.name.localeCompare(b.name)) };
+  }, [byDay, planned]);
+  const { off, showDone } = prefs;
   const itemsOn = useCallback((d: DateTime): TimelineItem[] => {
     const key = d.toISODate()!;
-    const base = byDay.get(key) ?? [];
-    const mine = planned.get(key);
+    const shown = (i: TimelineItem) =>
+      !(i.kind && off.includes(i.kind)) && !(i.kind === "event" && off.includes(`cal:${i.source}`)) && (showDone || !i.due?.done);
+    const base = (byDay.get(key) ?? []).filter(shown);
+    const mine = off.includes("plan") ? undefined : planned.get(key);
     if (!mine?.length) return base;
     return [
       ...base,
@@ -95,16 +122,22 @@ export default function CalendarPage() {
         allDay: true,
         color: i.color ?? "var(--accent)",
         source: "Planned in Docket",
+        kind: "plan" as const,
         description: i.due ? `Due ${DateTime.fromISO(i.due).toFormat("cccc, LLL d")}` : null,
       })),
     ];
-  }, [byDay, planned]);
+  }, [byDay, planned, off, showDone]);
   // The hour grid when there's a schedule to put on it: a connected
   // calendar, or any timed events at all (Canvas class meetings, events made
   // in Docket). Only a student with deadlines and nothing timed gets the
   // board, where deadlines read as lists instead of blocks in empty hours.
   const hasTimed = useMemo(() => [...byDay.values()].some((list) => list.some((i) => !i.due && !i.allDay)), [byDay]);
-  const useHourGrid = hasCalendars || hasTimed;
+  const useHourGrid = hasCalendars || hasTimed || prefs.dues === "grid";
+  // Assignments in the hours at their due time, or in the Due lane above.
+  // Automatic: in the hours until a calendar is linked, then in the lane so
+  // classes and deadlines each get their own space.
+  const duesInGrid = prefs.dues === "grid" || (prefs.dues === "auto" && !hasCalendars);
+  const toggleLanes = useCallback(() => setCalendarPrefs({ collapsedLanes: !prefs.collapsedLanes }), [prefs.collapsedLanes]);
   // "Today" in the student's timezone (not the computer's), everywhere.
   const today = DateTime.now().setZone(tz).startOf("day");
   const todayKey = today.toISODate()!;
@@ -119,8 +152,12 @@ export default function CalendarPage() {
     }
     return null;
   }, [byDay, selectedId]);
+  // On narrower screens there's no side panel, so picking a day opens it
+  // in a window instead of doing nothing visible.
+  const [dayDialog, setDayDialog] = useState<string | null>(null);
   function select(item: TimelineItem) {
     setPanelOpen(true);
+    setDayDialog(null);
     setSelectedId(item.id);
     setPanelDayKey((item.due ? item.end : item.start).toISODate()!);
   }
@@ -129,10 +166,14 @@ export default function CalendarPage() {
     setSelectedId(null);
     setPanelDayKey(d.toISODate()!);
   }
+  function pickDay(d: DateTime) {
+    showDay(d);
+    if (!isWide) setDayDialog(d.toISODate()!);
+  }
 
   function move(step: 1 | -1) {
     setDir(step);
-    setAnchor((a) => (view === "month" ? a.plus({ months: step }).startOf("month") : a.plus({ days: view === "week" ? 7 * step : step })));
+    setAnchor((a) => (view === "month" ? a.plus({ months: step }).startOf("month") : a.plus({ days: view === "week" || view === "list" ? 7 * step : step })));
   }
   // "Today" jumps there and selects it: the mini month, the week's
   // highlighted column and the side panel all move to today.
@@ -171,6 +212,10 @@ export default function CalendarPage() {
   const weekStart = anchor.minus({ days: anchor.weekday % 7 });
   const weekDays = useMemo(() => Array.from({ length: 7 }, (_, i) => weekStart.plus({ days: i })), [weekStart]);
   const weekEnd = weekStart.plus({ days: 6 });
+  // The List starts at the anchor's week (today's, at first) and runs two weeks.
+  const listStart = anchor.hasSame(today, "week") && view === "list" ? today : weekStart;
+  const listDays = useMemo(() => Array.from({ length: 14 }, (_, i) => listStart.plus({ days: i })), [listStart]);
+  const listEnd = listStart.plus({ days: 13 });
   const title =
     view === "month"
       ? anchor.toFormat("LLLL yyyy")
@@ -178,8 +223,12 @@ export default function CalendarPage() {
         ? weekEnd.month === weekStart.month
           ? weekStart.toFormat("LLLL yyyy")
           : `${weekStart.toFormat("LLL")} – ${weekEnd.toFormat("LLL yyyy")}`
-        : anchor.toFormat("cccc, LLLL d");
-  const rangeDays = view === "week" ? weekDays : view === "day" ? [anchor] : [];
+        : view === "list"
+          ? listEnd.month === listStart.month
+            ? `${listStart.toFormat("LLLL d")} – ${listEnd.toFormat("d")}`
+            : `${listStart.toFormat("LLL d")} – ${listEnd.toFormat("LLL d")}`
+          : anchor.toFormat("cccc, LLLL d");
+  const rangeDays = view === "week" ? weekDays : view === "day" ? [anchor] : view === "list" ? listDays : [];
   const rangeDue = rangeDays.reduce((n, d) => n + itemsOn(d).filter((i) => i.due && !i.due.done).length, 0);
   const rangeEvents = rangeDays.reduce((n, d) => n + itemsOn(d).filter((i) => !i.due && !i.id.startsWith("plan:")).length, 0);
   const subtitle =
@@ -210,7 +259,9 @@ export default function CalendarPage() {
         subtitle={subtitle || undefined}
         titleKey={`${view}-${anchor.toISODate()}`}
         actions={
-          <>
+          // At most about 60% of the heading, so on a laptop the controls wrap
+          // onto two tidy rows instead of squeezing the month name.
+          <div className="flex max-w-full flex-wrap items-center justify-start gap-2 @min-[36rem]/heading:max-w-[60cqw] @min-[36rem]/heading:justify-end">
             <div className="glass-control flex items-center rounded-full p-0.5">
               <button onClick={() => move(-1)} aria-label="Previous" className="flex size-8 items-center justify-center rounded-full text-foreground-muted transition-colors hover:bg-overlay-hover hover:text-foreground">
                 <ChevronLeft className="size-4" />
@@ -230,8 +281,10 @@ export default function CalendarPage() {
                 { value: "day" as const, label: "Day" },
                 { value: "week" as const, label: "Week" },
                 { value: "month" as const, label: "Month" },
+                { value: "list" as const, label: "List" },
               ]}
             />
+            <CalendarFilter prefs={prefs} calendars={calendars} kinds={kinds} />
             <PlanMenu />
             <button
               onClick={() => newEventAt(null)}
@@ -239,7 +292,7 @@ export default function CalendarPage() {
             >
               <Plus className="size-4" /> Event
             </button>
-          </>
+          </div>
         }
       />
 
@@ -253,20 +306,50 @@ export default function CalendarPage() {
             <div className="glass flex h-[calc(100dvh-17rem)] min-h-[520px] flex-col overflow-hidden rounded-[var(--radius-xl)]">
               <div key={`w-${weekStart.toISODate()}`} className={cn("flex min-h-0 flex-1 flex-col", dir === 1 ? "cal-slide-next" : "cal-slide-prev")}>
                 {useHourGrid ? (
-                  <TimeGrid days={weekDays} itemsOn={itemsOn} tz={tz} onPickDay={showDay} onOpenDay={openDay} onSlot={newEventAt} onOpenEvent={select} selectedId={selectedId} selectedDay={pickedDayKey} duesInGrid={!hasCalendars} />
+                  <TimeGrid
+                    days={weekDays}
+                    itemsOn={itemsOn}
+                    tz={tz}
+                    onPickDay={pickDay}
+                    onOpenDay={openDay}
+                    onSlot={newEventAt}
+                    onOpenEvent={select}
+                    selectedId={selectedId}
+                    selectedDay={pickedDayKey}
+                    duesInGrid={duesInGrid}
+                    collapsedLanes={prefs.collapsedLanes}
+                    onToggleLanes={toggleLanes}
+                  />
                 ) : (
                   // No calendar connected: deadlines as a week board, not an empty hour grid.
-                  <WeekBoard days={weekDays} today={today} itemsOn={itemsOn} onPickDay={showDay} onOpenEvent={select} onAdd={newEventAt} selectedId={selectedId} />
+                  <WeekBoard days={weekDays} today={today} itemsOn={itemsOn} onPickDay={pickDay} onOpenEvent={select} onAdd={newEventAt} selectedId={selectedId} />
                 )}
               </div>
             </div>
           )}
-          {view === "month" && <MonthView anchor={anchor} today={today} itemsOn={itemsOn} dir={dir} onPick={showDay} onOpenDay={openDay} selectedDay={panelDayKey} />}
+          {view === "month" && <MonthView anchor={anchor} today={today} itemsOn={itemsOn} dir={dir} onPick={pickDay} onOpenDay={openDay} selectedDay={panelDayKey} />}
+          {view === "list" && (
+            <div className="glass flex h-[calc(100dvh-17rem)] min-h-[520px] flex-col overflow-hidden rounded-[var(--radius-xl)]">
+              <div key={`l-${listStart.toISODate()}`} className={cn("flex min-h-0 flex-1 flex-col", dir === 1 ? "cal-slide-next" : "cal-slide-prev")}>
+                <ListView start={listStart} today={today} itemsOn={itemsOn} onSelect={select} onOpenDay={openDay} />
+              </div>
+            </div>
+          )}
           {view === "day" && (
             <div className="glass flex h-[calc(100dvh-17rem)] min-h-[520px] flex-col overflow-hidden rounded-[var(--radius-xl)]">
               <div key={`d-${anchor.toISODate()}`} className={cn("flex min-h-0 flex-1 flex-col", dir === 1 ? "cal-slide-next" : "cal-slide-prev")}>
                 {useHourGrid ? (
-                  <TimeGrid days={[anchor]} itemsOn={itemsOn} tz={tz} onSlot={newEventAt} onOpenEvent={select} selectedId={selectedId} duesInGrid={!hasCalendars} />
+                  <TimeGrid
+                    days={[anchor]}
+                    itemsOn={itemsOn}
+                    tz={tz}
+                    onSlot={newEventAt}
+                    onOpenEvent={select}
+                    selectedId={selectedId}
+                    duesInGrid={duesInGrid}
+                    collapsedLanes={prefs.collapsedLanes}
+                    onToggleLanes={toggleLanes}
+                  />
                 ) : (
                   <WeekBoard days={[anchor]} today={today} itemsOn={itemsOn} onOpenEvent={select} onAdd={newEventAt} selectedId={selectedId} />
                 )}
@@ -325,6 +408,17 @@ export default function CalendarPage() {
       <HiddenEventsButton className="mx-auto mt-3 block @min-[67.25rem]/calendar:hidden" />
       {/* Compact calendars open details in a window instead of squeezing the week. */}
       <EventDetailDialog item={!isWide ? selected : null} onClose={() => setSelectedId(null)} />
+      <DayDialog
+        day={dayDialog && !isWide ? DateTime.fromISO(dayDialog, { zone: tz }) : null}
+        today={today}
+        itemsOn={itemsOn}
+        onClose={() => setDayDialog(null)}
+        onSelect={select}
+        onOpenDay={(d) => {
+          setDayDialog(null);
+          openDay(d);
+        }}
+      />
       <DocketEventDialog
         open={eventDialog.open}
         onOpenChange={(open) => {
@@ -440,17 +534,33 @@ function MiniMonth({ month, today, selected, hasItems, onPick, onOpenDay }: { mo
 }
 
 /** The side panel's default: everything on one day, in time order. */
-function DayPanel({ day, today, items, onSelect, onOpenDay }: { day: DateTime; today: DateTime; items: TimelineItem[]; onSelect: (i: TimelineItem) => void; onOpenDay?: () => void }) {
+function DayPanel({
+  day,
+  today,
+  items,
+  onSelect,
+  onOpenDay,
+  title: Title = "h3",
+}: {
+  day: DateTime;
+  today: DateTime;
+  items: TimelineItem[];
+  onSelect: (i: TimelineItem) => void;
+  onOpenDay?: () => void;
+  title?: "h3" | typeof DialogTitle;
+}) {
+  const TitleTag = Title as React.ElementType;
   const events = items.filter((i) => !i.due).length;
   const open = items.filter((i) => i.due && !i.due.done).length;
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex shrink-0 items-start justify-between gap-2 px-4 pb-2 pt-3.5">
+      {/* In a window, keep clear of the close button in the corner. */}
+      <div className={cn("flex shrink-0 items-start justify-between gap-2 px-4 pb-2 pt-3.5", Title !== "h3" && "pr-14")}>
         <div>
-          <h3 className="text-[15px] font-semibold tracking-tight text-foreground">
+          <TitleTag className="text-[15px] font-semibold tracking-tight text-foreground">
             {day.hasSame(today, "day") ? "Today" : day.toFormat("cccc")}
             <span className="ml-1.5 font-normal text-foreground-subtle">{day.toFormat("LLL d")}</span>
-          </h3>
+          </TitleTag>
           <p className="text-[12px] text-foreground-muted">
             {[events && `${events} event${events === 1 ? "" : "s"}`, open && `${open} due`].filter(Boolean).join(" · ") || "Nothing scheduled"}
           </p>
@@ -480,6 +590,20 @@ function DayPanel({ day, today, items, onSelect, onOpenDay }: { day: DateTime; t
   );
 }
 
+/** A day's list in a window, for screens too narrow for the side panel. */
+function DayDialog({ day, today, itemsOn, onClose, onSelect, onOpenDay }: { day: DateTime | null; today: DateTime; itemsOn: (d: DateTime) => TimelineItem[]; onClose: () => void; onSelect: (i: TimelineItem) => void; onOpenDay: (d: DateTime) => void }) {
+  const [last, setLast] = useState<DateTime | null>(day);
+  if (day && last?.toISODate() !== day.toISODate()) setLast(day);
+  const shown = day ?? last;
+  return (
+    <Dialog open={!!day} onOpenChange={(v) => !v && onClose()}>
+      <DialogContent className="flex max-h-[min(640px,calc(100dvh-2rem))] max-w-md flex-col gap-0 overflow-hidden p-0 pt-2">
+        {shown && <DayPanel day={shown} today={today} items={itemsOn(shown)} onSelect={onSelect} onOpenDay={() => onOpenDay(shown)} title={DialogTitle} />}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 /** The month: one surface ruled into days (no floating tiles). Each day
  * shows its first few items on single lines; tap a day to see it in the
  * panel, double-tap to open it. */
@@ -505,6 +629,18 @@ function MonthView({
   const gridStart = monthStart.minus({ days: monthStart.weekday % 7 });
   const weeks = Math.ceil((monthStart.endOf("month").startOf("day").diff(gridStart, "days").days + 1) / 7);
   const days = Array.from({ length: weeks * 7 }, (_, i) => gridStart.plus({ days: i }));
+  // Each day shows as many items as its cell has room for (not a fixed
+  // two or three), so a tall screen shows more and nothing is hidden early.
+  const gridRef = useRef<HTMLDivElement>(null);
+  const [gridH, setGridH] = useState(0);
+  useEffect(() => {
+    const el = gridRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setGridH(el.clientHeight));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const cellH = gridH ? gridH / weeks : weeks > 5 ? 80 : 96;
   return (
     <div className="glass flex h-[calc(100dvh-17rem)] min-h-[520px] flex-col overflow-hidden rounded-[var(--radius-xl)]">
       <div className="grid shrink-0 grid-cols-7 border-b border-border">
@@ -515,6 +651,7 @@ function MonthView({
         ))}
       </div>
       <div
+        ref={gridRef}
         key={`m-${monthStart.toISODate()}`}
         className={cn("grid min-h-0 flex-1 grid-cols-7", dir === 1 ? "cal-slide-next" : "cal-slide-prev")}
         style={{ gridTemplateRows: `repeat(${weeks}, minmax(0, 1fr))` }}
@@ -531,7 +668,8 @@ function MonthView({
           const inMonth = d.month === monthStart.month;
           const isToday = d.hasSame(today, "day");
           const isSel = d.toISODate() === selectedDay;
-          const max = weeks > 5 ? 2 : 3;
+          // The "N classes" line takes a row of its own.
+          const max = monthCapacity(cellH - (meetings.length ? 18 : 0), items.length);
           return (
             <div
               key={d.toISODate()}
@@ -572,7 +710,18 @@ function MonthView({
                     </span>
                   )
                 )}
-                {items.length > max && <span className="px-0.5 text-[11px] font-semibold text-foreground-subtle">+{items.length - max} more</span>}
+                {items.length > max && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onPick(d);
+                    }}
+                    className="self-start rounded-[5px] px-1 text-[11px] font-semibold text-accent transition-colors hover:bg-accent-soft"
+                  >
+                    {items.length - max} more
+                  </button>
+                )}
                 {meetings.length > 0 && <span className="truncate px-0.5 text-[11px] font-medium text-foreground-subtle">{meetings.length} classes</span>}
               </span>
               <span className="flex flex-wrap gap-1 sm:hidden">
