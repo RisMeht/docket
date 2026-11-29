@@ -9,7 +9,7 @@ import { useSyncExternalStore } from "react";
 export type CalendarView = "day" | "week" | "month" | "list";
 /** Where assignments go in Day and Week: the Due lane above the hours, or
  * blocks at their due time. "auto" = in the hours until a calendar is linked. */
-export type DuePlacement = "auto" | "lane" | "grid";
+export type DuePlacement = "auto" | "list" | "lane" | "grid";
 /** Kinds of things the Show menu can turn off. Calendars are turned off by
  * name with a "cal:" prefix. */
 export type ItemKind = "assignment" | "task" | "event" | "canvas" | "docket" | "plan";
@@ -41,7 +41,7 @@ function read(): CalendarPrefs {
     const parsed = text ? (JSON.parse(text) as Partial<CalendarPrefs>) : {};
     cache = {
       view: parsed.view && ["day", "week", "month", "list"].includes(parsed.view) ? parsed.view : null,
-      dues: parsed.dues && ["auto", "lane", "grid"].includes(parsed.dues) ? parsed.dues : "auto",
+      dues: parsed.dues && ["auto", "list", "lane", "grid"].includes(parsed.dues) ? parsed.dues : "auto",
       off: Array.isArray(parsed.off) ? parsed.off.filter((s): s is string => typeof s === "string").slice(0, 60) : [],
       showDone: parsed.showDone !== false,
       collapsedLanes: parsed.collapsedLanes === true,

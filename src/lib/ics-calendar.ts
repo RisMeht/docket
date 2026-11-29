@@ -1,3 +1,4 @@
+import { DateTime } from "luxon";
 import { assertPublicUrl } from "@/lib/net-guard";
 import ical, { type ParameterValue } from "node-ical";
 
@@ -50,11 +51,24 @@ export function googleCalendarIcs(input: string): string | null {
 export interface IcsEvent {
   id: string;
   title: string;
+  /** All-day: a plain date ("2026-12-01", end exclusive). Timed: an ISO
+   * instant, or a wall-clock time with no offset ("2026-12-01T15:30:00")
+   * for a "floating" time the feed didn't tie to a time zone, which the
+   * calendar reads in the student's own time zone. */
   start: string;
   end: string | null;
   allDay: boolean;
   location: string | null;
   description: string | null;
+}
+
+const pad = (n: number) => String(n).padStart(2, "0");
+const localDate = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
+/** The feed's own time zone (X-WR-TIMEZONE), if it names a real one. */
+function feedZone(text: string): string | null {
+  const name = /^X-WR-TIMEZONE:(.+)$/m.exec(text)?.[1]?.trim();
+  return name && DateTime.local().setZone(name).isValid ? name : null;
 }
 
 function textValue(v: ParameterValue | undefined): string | null {
@@ -184,6 +198,18 @@ export function parseIcsEvents(raw: string, daysAhead = 120, daysBack = 60, now 
   const events: IcsEvent[] = [];
 
   const valid = (d: Date | undefined | null): d is Date => d instanceof Date && !Number.isNaN(d.getTime());
+  // The parser turns dates without a zone into this server's local time, so
+  // they're written back out from the local parts: all-day events as plain
+  // dates (Dec 1 stays Dec 1 anywhere), and floating times as wall-clock
+  // times, in the feed's own zone when it names one.
+  const calZone = feedZone(text);
+  const out = (d: Date, allDay: boolean, floating: boolean) => {
+    if (allDay) return localDate(d);
+    if (!floating) return d.toISOString();
+    const wall = `${localDate(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    return calZone ? DateTime.fromISO(wall, { zone: calZone }).toUTC().toISO()! : wall;
+  };
+  const isFloating = (d: Date) => !(d as Date & { tz?: string }).tz;
   for (const key of Object.keys(data)) {
     const e = data[key];
     if (!e || e.type !== "VEVENT" || !valid(e.start)) continue;
@@ -197,13 +223,14 @@ export function parseIcsEvents(raw: string, daysAhead = 120, daysBack = 60, now 
       } catch {
         continue; // malformed RRULE — skip rather than crash the whole feed
       }
+      const floating = isFloating(e.start);
       for (const inst of instances) {
         if (!valid(inst.start)) continue;
         events.push({
           id: `${e.uid ?? key}:${inst.start.toISOString()}`,
           title: textValue(inst.summary) || "(untitled event)",
-          start: inst.start.toISOString(),
-          end: valid(inst.end) ? inst.end.toISOString() : null,
+          start: out(inst.start, inst.isFullDay, floating),
+          end: valid(inst.end) ? out(inst.end, inst.isFullDay, floating) : null,
           allDay: inst.isFullDay,
           location: textValue(inst.event.location),
           description: textValue(inst.event.description)?.slice(0, 2000) ?? null,
@@ -215,8 +242,8 @@ export function parseIcsEvents(raw: string, daysAhead = 120, daysBack = 60, now 
       events.push({
         id: e.uid ?? key,
         title: textValue(e.summary) || "(untitled event)",
-        start: e.start.toISOString(),
-        end: valid(e.end) ? e.end.toISOString() : null,
+        start: out(e.start, Boolean(e.start.dateOnly), isFloating(e.start)),
+        end: valid(e.end) ? out(e.end, Boolean(e.start.dateOnly), isFloating(e.end)) : null,
         allDay: Boolean(e.start.dateOnly),
         location: textValue(e.location),
         description: textValue(e.description)?.slice(0, 2000) ?? null,

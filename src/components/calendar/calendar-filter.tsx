@@ -71,8 +71,11 @@ export function CalendarFilter({ prefs, calendars, kinds }: { prefs: CalendarPre
           <DropdownMenuRadioItem value="auto" onSelect={keep}>
             Automatic
           </DropdownMenuRadioItem>
+          <DropdownMenuRadioItem value="list" onSelect={keep}>
+            In a list beside the week
+          </DropdownMenuRadioItem>
           <DropdownMenuRadioItem value="lane" onSelect={keep}>
-            In a list above the hours
+            In a row above the hours
           </DropdownMenuRadioItem>
           <DropdownMenuRadioItem value="grid" onSelect={keep}>
             In the hours, at their due time
