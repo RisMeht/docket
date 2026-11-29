@@ -61,7 +61,7 @@ export function BiggestWins({ courses, assignments, single = false, model }: { c
     <section className="glass overflow-hidden rounded-[var(--radius-lg)]">
       <header className="flex items-center gap-2 px-5 pb-1 pt-4">
         <TrendingUp className="size-4 text-accent" />
-        <h2 className="text-[17px] font-bold tracking-[-0.01em] text-foreground">What raises your grade most</h2>
+        <h2 className="t-title3 text-foreground">What raises your grade most</h2>
       </header>
       <p className="px-5 text-[13px] text-foreground-muted">How much of the class grade each one is worth, from your teacher&apos;s categories and weights.</p>
       {!data ? (
