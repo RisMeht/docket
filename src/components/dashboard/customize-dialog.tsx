@@ -35,7 +35,7 @@ const SCENE_GROUPS = [
 
 const WIDGET_ROWS: { key: "missingAlerts" | "starred" | "stats" | "progress" | "companion"; label: string; description: string }[] = [
   { key: "progress", label: "Progress", description: "Level, streak and daily quests (Rewards)" },
-  { key: "companion", label: "Companion", description: "Your companion, its perk and a tip for what to do next" },
+  { key: "companion", label: "Companion", description: "Your companion beside What's next, with its perk and gems" },
   { key: "stats", label: "Quick stats", description: "Due today, missing, and completed-this-week counts" },
   { key: "missingAlerts", label: "Missing work", description: "Banner listing overdue submissions" },
   { key: "starred", label: "Starred", description: "Your starred assignments and tasks" },
