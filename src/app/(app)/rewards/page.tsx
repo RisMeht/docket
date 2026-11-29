@@ -6,16 +6,20 @@ import { DateTime } from "luxon";
 import { useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import { ContentTransition } from "@/components/motion/content-transition";
-import { Check, ArrowRight, Crown, Gift, HelpCircle, ShoppingBag, Star, Target, UserRound, Users } from "@/components/icons";
+import { Check, ArrowRight, ChevronLeft, Gift, HelpCircle, Search, ShoppingBag, Star, Target, UserRound, Users } from "@/components/icons";
 import { LoadError } from "@/components/load-error";
 import { LeagueTab } from "@/components/rewards/league-tab";
 import { FriendsTab } from "@/components/rewards/friends-tab";
 import { Advent, HolidayHero, WinterMarket } from "@/components/rewards/holiday-tab";
 import { GuideHub } from "@/components/rewards/guide-hub";
 import { RewardsSettings } from "@/components/rewards/settings-panel";
-import { HowXp, PlayerHeader, ProfilePage, QuestsPage, RailFooter } from "@/components/rewards/home";
+import { HomePage, HowXp, PlayerHeader, RailFooter, YouPage } from "@/components/rewards/home";
+import { Compete } from "@/components/rewards/compete";
+import { FriendQuests } from "@/components/rewards/friend-quests";
 import { Shop, type ShopView } from "@/components/rewards/shop";
 import { PassTab } from "@/components/rewards/pass-tab";
+import { ArtWearerProvider } from "@/components/rewards/item-art";
+import "@/styles/rewards.css";
 import { Collection } from "@/components/rewards/collection";
 import { PageHeading } from "@/components/page-heading";
 import { SlidingSegment } from "@/components/ui/sliding-segment";
@@ -29,46 +33,57 @@ import { useTurnOffRewards } from "@/lib/use-turn-off-rewards";
 import { type BadgeStatus } from "@/lib/rewards/engine";
 import { cn } from "@/lib/utils";
 
-type Tab = "overview" | "pass" | "league" | "shop" | "avatar" | "compete" | "profile" | "celebrate" | "background" | "pet" | "useful" | "sets" | "browse" | "me" | "locker" | "badges" | "history" | "invite" | "refer" | "guide" | "advent" | "market";
+type Tab = "overview" | "pass" | "league" | "shop" | "avatar" | "compete" | "profile" | "celebrate" | "background" | "workspace" | "pet" | "useful" | "sets" | "browse" | "me" | "locker" | "badges" | "history" | "invite" | "refer" | "guide" | "advent" | "market";
 
 /**
- * Rewards is laid out like Duolingo: five places across the top (Quests,
- * League, Shop, Profile, Friends; Holidays joins in season), the pages of
- * each as one row of chips, and a rail on the right with your numbers,
- * league and quests. URLs stay `?tab=<page>` so old links keep working.
+ * Rewards has four places (Home, Shop, You, Friends; Holidays joins in
+ * season). Two of them have a few views as one segmented control (the
+ * Shop's categories, Friends' League / Friends / Contest). Everything
+ * else is a page you drill into from a card and come back from with
+ * Back, the way iOS Settings works, so there is never a second or third
+ * row of chips. URLs stay `?tab=<page>` so old links keep working.
  */
-/** `also`: older tabs that open this page (they stay valid links). */
-type Page = { tab: Tab; label: string; also?: Tab[] };
-type SectionId = "quests" | "league" | "shop" | "profile" | "friends" | "holidays";
-type NavSection = { id: SectionId; label: string; icon: typeof Star; color: string; pages: Page[]; seasonal?: boolean };
-const NAV: NavSection[] = [
-  { id: "quests", label: "Quests", icon: Target, color: "#f59e0b", pages: [{ tab: "overview", label: "Today" }, { tab: "pass", label: "Docket Pass" }] },
-  { id: "league", label: "League", icon: Crown, color: "#eab308", pages: [{ tab: "league", label: "League" }] },
+type View = { tab: Tab; label: string; also?: Tab[] };
+type PlaceId = "home" | "shop" | "you" | "friends" | "holidays";
+type Place = { id: PlaceId; label: string; icon: typeof Star; color: string; root: Tab; views?: View[]; drills?: View[]; seasonal?: boolean };
+const PLACES: Place[] = [
+  { id: "home", label: "Home", icon: Target, color: "#f59e0b", root: "overview", drills: [{ tab: "pass", label: "Docket Pass" }] },
   {
     id: "shop",
     label: "Shop",
     icon: ShoppingBag,
     color: "#ef4444",
-    pages: [
-      { tab: "shop", label: "Home" },
+    root: "shop",
+    views: [
+      { tab: "shop", label: "For you" },
       { tab: "avatar", label: "Avatar" },
-      { tab: "profile", label: "Looks", also: ["celebrate", "background", "pet"] },
+      { tab: "profile", label: "Profile" },
+      { tab: "workspace", label: "Your Docket", also: ["celebrate", "background"] },
+      { tab: "pet", label: "Companions" },
       { tab: "useful", label: "Power-ups" },
-      { tab: "sets", label: "Collections" },
-      { tab: "compete", label: "Compete" },
-      { tab: "browse", label: "Everything" },
     ],
+    drills: [{ tab: "browse", label: "Search the shop" }, { tab: "sets", label: "Collections" }],
   },
-  { id: "profile", label: "Profile", icon: UserRound, color: "#0ea5e9", pages: [{ tab: "me", label: "Overview" }, { tab: "locker", label: "Collection" }, { tab: "badges", label: "Awards" }, { tab: "history", label: "XP history" }] },
-  { id: "friends", label: "Friends", icon: Users, color: "#8b5cf6", pages: [{ tab: "invite", label: "Friends" }, { tab: "refer", label: "Invite" }, { tab: "guide", label: "Docket Guides" }] },
-  { id: "holidays", label: "Holidays", icon: Gift, color: "#dc2626", seasonal: true, pages: [{ tab: "advent", label: "Advent calendar" }, { tab: "market", label: "Winter Market" }] },
+  { id: "you", label: "You", icon: UserRound, color: "#0ea5e9", root: "me", drills: [{ tab: "locker", label: "Collection" }, { tab: "badges", label: "Awards" }, { tab: "history", label: "XP history" }] },
+  {
+    id: "friends",
+    label: "Friends",
+    icon: Users,
+    color: "#8b5cf6",
+    root: "league",
+    views: [{ tab: "league", label: "League" }, { tab: "invite", label: "Friends" }, { tab: "compete", label: "Contest" }],
+    drills: [{ tab: "refer", label: "Invite friends" }, { tab: "guide", label: "Docket Guides" }],
+  },
+  { id: "holidays", label: "Holidays", icon: Gift, color: "#dc2626", seasonal: true, root: "advent", views: [{ tab: "advent", label: "Advent calendar" }, { tab: "market", label: "Winter Market" }] },
 ];
-const TABS = NAV.flatMap((s) => s.pages.flatMap((p) => [p.tab, ...(p.also ?? [])]));
-const SHOP_TABS = new Set<Tab>(["shop", "avatar", "compete", "browse", "sets", "profile", "celebrate", "background", "pet", "useful"]);
-const shopView = (t: Tab): ShopView => (t === "shop" ? "featured" : (t as ShopView));
-const sectionOf = (t: Tab) => NAV.find((s) => s.pages.some((p) => p.tab === t || p.also?.includes(t))) ?? NAV[0];
-/** The chip that is on for a tab (an older tab lights up its page). */
-const chipOf = (t: Tab) => NAV.flatMap((s) => s.pages).find((p) => p.also?.includes(t))?.tab ?? t;
+const allViews = (p: Place) => [...(p.views ?? []), ...(p.drills ?? [])];
+const TABS: Tab[] = PLACES.flatMap((p) => [p.root, ...allViews(p).flatMap((v) => [v.tab, ...(v.also ?? [])])]);
+const SHOP_TABS = new Set<Tab>(["shop", "avatar", "browse", "sets", "profile", "celebrate", "background", "workspace", "pet", "useful"]);
+const shopView = (t: Tab): ShopView => (t === "shop" ? "featured" : t === "celebrate" || t === "background" ? "workspace" : (t as ShopView));
+const placeOf = (t: Tab) => PLACES.find((p) => p.root === t || allViews(p).some((v) => v.tab === t || v.also?.includes(t))) ?? PLACES[0];
+/** The segment that is on for a tab (an older tab lights up its view). */
+const viewOf = (t: Tab) => PLACES.flatMap((p) => p.views ?? []).find((v) => v.tab === t || v.also?.includes(t))?.tab ?? null;
+const drillOf = (t: Tab) => PLACES.flatMap((p) => p.drills ?? []).find((v) => v.tab === t) ?? null;
 const LAST_KEY = "docket-rewards-last";
 type R = ReturnType<typeof useRewards>;
 const EASE = CALM_EASE;
@@ -80,32 +95,38 @@ function Rewards() {
   const params = useSearchParams();
   const asked = params.get("tab");
   const wanted: Tab = TABS.includes(asked as Tab) ? (asked as Tab) : "overview";
+  const [backTo, setBackTo] = useState<Tab | null>(null);
   const setTab = (value: string) => {
     const t = (TABS.includes(value as Tab) ? value : "overview") as Tab;
+    // A drill-in page remembers where it was opened from, for Back.
+    setBackTo(drillOf(t) ? tab : null);
     window.history.pushState(null, "", t === "overview" ? "/rewards" : `/rewards?tab=${t}`);
     try {
-      const last = JSON.parse(sessionStorage.getItem(LAST_KEY) ?? "{}");
-      sessionStorage.setItem(LAST_KEY, JSON.stringify({ ...last, [sectionOf(t).id]: t }));
+      if (!drillOf(t)) {
+        const last = JSON.parse(sessionStorage.getItem(LAST_KEY) ?? "{}");
+        sessionStorage.setItem(LAST_KEY, JSON.stringify({ ...last, [placeOf(t).id]: t }));
+      }
     } catch {}
     // Jump (not glide) back up only if you'd scrolled away.
     const main = document.querySelector("main");
     if (main && main.scrollTop > 160) main.scrollTo({ top: 0 });
   };
-  /** A top tab opens the page you were last on inside it. */
-  const openSection = (sec: NavSection) => {
-    let t: Tab = sec.pages[0].tab;
+  /** A place opens the view you were last on inside it. */
+  const openPlace = (pl: Place) => {
+    let t: Tab = pl.root;
     try {
-      const last = JSON.parse(sessionStorage.getItem(LAST_KEY) ?? "{}")[sec.id];
-      if (sec.pages.some((p) => p.tab === last) && sectionOf(tab).id !== sec.id) t = last;
+      const last = JSON.parse(sessionStorage.getItem(LAST_KEY) ?? "{}")[pl.id];
+      if ((pl.views ?? []).some((v) => v.tab === last) && placeOf(tab).id !== pl.id) t = last;
     } catch {}
     setTab(t);
   };
   const [prefsOpen, setPrefsOpen] = useState(false);
   const [howOpen, setHowOpen] = useState(false);
   const turnOff = useTurnOffRewards();
-  const nav = NAV.filter((sec) => !sec.seasonal || !!r.holiday);
+  const places = PLACES.filter((pl) => !pl.seasonal || !!r.holiday);
   const tab: Tab = !r.holiday && (wanted === "advent" || wanted === "market") ? "overview" : wanted;
-  const section = sectionOf(tab);
+  const place = placeOf(tab);
+  const drill = drillOf(tab);
   const name = me?.user?.name ?? "";
   const initials = (name || "?").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("");
   const chipsRef = useRef<HTMLDivElement>(null);
@@ -137,92 +158,107 @@ function Rewards() {
   if (!r.progress || !r.state) {
     return (
       <div className="mx-auto w-full max-w-[1160px] px-4 pt-5 md:px-8 md:pt-7 @container/rw">
-        <div className="flex gap-6">
-          <div className="flex min-w-0 flex-1 flex-col gap-4">
-            <div className="h-[72px] animate-pulse rounded-[22px] bg-overlay-hover" />
-            <div className="h-44 animate-pulse rounded-[22px] bg-overlay-hover" />
-            <div className="h-72 animate-pulse rounded-[22px] bg-overlay-hover" />
-          </div>
-          <div className="hidden w-[340px] shrink-0 flex-col gap-4 @min-[60rem]/rw:flex">
-            <div className="h-12 animate-pulse rounded-[18px] bg-overlay-hover" />
-            <div className="h-40 animate-pulse rounded-[22px] bg-overlay-hover" />
+        <div className="flex min-w-0 flex-col gap-4">
+          <div className="h-[132px] animate-pulse rounded-[28px] bg-overlay-hover" />
+          <div className="grid gap-4 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+            <div className="h-64 animate-pulse rounded-[28px] bg-overlay-hover" />
+            <div className="h-64 animate-pulse rounded-[28px] bg-overlay-hover" />
           </div>
         </div>
       </div>
     );
   }
 
-  const badgeFor = (id: SectionId) => (id === "holidays" ? (r.holiday?.doors.filter((d) => d.state === "ready").length ?? 0) : 0);
+  const badgeFor = (id: PlaceId) => (id === "holidays" ? (r.holiday?.doors.filter((d) => d.state === "ready").length ?? 0) : 0);
+  const views = place.views ?? [];
+  const back = backTo && placeOf(backTo).id === place.id ? backTo : place.root;
+  const backLabel = viewOf(back) && place.views ? place.views.find((v) => v.tab === viewOf(back))!.label : place.label;
 
   return (
     <div className="rw-root @container/rw mx-auto w-full max-w-[1160px] px-4 pb-16 pt-5 md:px-8 md:pt-7">
-      <div className="flex items-start gap-6">
-        <div className="flex min-w-0 flex-1 flex-col gap-4">
-          {/* The top: your numbers (until the rail has room), then the five
-              places as one sliding glass control, then the pages inside the
-              one you're in. Every label sits on glass. */}
-          <header className="glass rw-card flex flex-col gap-3 p-2">
-            <PlayerHeader r={r} go={setTab} name={name} onSettings={() => setPrefsOpen(true)} />
-            <div className="@container/rwtabs">
-              <SlidingSegment
-                fill
-                label="Rewards"
-                value={section.id}
-                onChange={(id) => openSection(nav.find((s) => s.id === id)!)}
-                className="w-full p-1"
-                itemClassName="px-1 py-1.5 @min-[38rem]/rwtabs:px-3 @min-[38rem]/rwtabs:py-2"
-                options={nav.map((sec) => {
-                  const Icon = sec.icon;
-                  const n = badgeFor(sec.id);
-                  const on = sec.id === section.id;
-                  return {
-                    value: sec.id,
-                    label: (
-                      <span className="relative flex min-w-0 flex-col items-center gap-1 @min-[38rem]/rwtabs:flex-row @min-[38rem]/rwtabs:gap-2">
-                        <Icon className="size-5 shrink-0" weight={on ? "bold" : "linear"} style={on ? { color: sec.color } : undefined} />
-                        <span className="max-w-full truncate text-[11px] font-semibold @min-[38rem]/rwtabs:text-[14px]">{sec.label}</span>
-                        {n > 0 && <span className="absolute -right-2 -top-1.5 grid min-w-[18px] place-items-center rounded-full bg-rose-500 px-1 text-[10px] font-bold leading-[18px] text-white @min-[38rem]/rwtabs:static">{n}</span>}
-                      </span>
-                    ),
-                  };
-                })}
-              />
-            </div>
-            {section.pages.length > 1 && (
-              <div ref={chipsRef} className="-mx-2 overflow-x-auto px-2 [scrollbar-width:none]">
-                <SlidingSegment
-                  label={section.label}
-                  value={chipOf(tab)}
-                  onChange={(t) => setTab(t)}
-                  itemClassName="whitespace-nowrap px-3.5 py-1.5 text-[14px]"
-                  options={section.pages.map((p) => ({ value: p.tab, label: p.label }))}
-                />
-              </div>
-            )}
-          </header>
-
-          <ContentTransition key={tab} id={tab} className="flex flex-col gap-4">
-            {tab === "overview" && <QuestsPage r={r} go={setTab} name={name} />}
-            {tab === "me" && <ProfilePage r={r} go={setTab} name={name} initials={initials} />}
-            {(tab === "advent" || tab === "market") && r.holiday && <HolidayHero r={r} initials={initials} />}
-            {tab === "advent" && r.holiday && <Advent r={r} />}
-            {tab === "market" && r.holiday && <WinterMarket r={r} initials={initials} />}
-            {tab === "badges" && <Badges r={r} />}
-            {tab === "pass" && <PassTab r={r} initials={initials} />}
-            {tab === "history" && <History r={r} />}
-            {tab === "locker" && <Collection r={r} initials={initials} name={name} goShop={() => setTab("shop")} />}
-            {SHOP_TABS.has(tab) && <Shop r={r} initials={initials} name={name} go={setTab} view={shopView(tab)} />}
-            {tab === "league" && <LeagueTab />}
-            {(tab === "invite" || tab === "refer") && <FriendsTab view={tab === "refer" ? "invite" : "friends"} onInvite={() => setTab("refer")} />}
-            {tab === "guide" && <GuideHub embedded />}
-          </ContentTransition>
-
-          <div className="pt-2">
-            <RailFooter openHow={() => setHowOpen(true)} openPrefs={() => setPrefsOpen(true)} turnOff={turnOff} go={setTab} />
+      <div className="flex min-w-0 flex-col gap-4">
+        {/* The top: you and your numbers, then the four places as one
+            sliding glass control. Every label sits on glass. */}
+        <header className="glass rw-card rw-head flex flex-col gap-3 p-2">
+          <PlayerHeader r={r} go={setTab} name={name} onSettings={() => setPrefsOpen(true)} />
+          <div className="@container/rwtabs">
+            <SlidingSegment
+              fill
+              label="Rewards"
+              value={place.id}
+              onChange={(id) => openPlace(places.find((pl) => pl.id === id)!)}
+              className="w-full p-1"
+              itemClassName="px-1 py-1.5 @min-[34rem]/rwtabs:px-3 @min-[34rem]/rwtabs:py-2"
+              options={places.map((pl) => {
+                const Icon = pl.icon;
+                const n = badgeFor(pl.id);
+                const on = pl.id === place.id;
+                return {
+                  value: pl.id,
+                  label: (
+                    <span className="relative flex min-w-0 flex-col items-center gap-1 @min-[34rem]/rwtabs:flex-row @min-[34rem]/rwtabs:gap-2">
+                      <Icon className="size-5 shrink-0 transition-colors duration-300" weight={on ? "bold" : "linear"} style={on ? { color: pl.color } : undefined} />
+                      <span className="max-w-full truncate text-[11px] font-semibold @min-[34rem]/rwtabs:text-[14px]">{pl.label}</span>
+                      {n > 0 && <span className="absolute -right-2 -top-1.5 grid min-w-[18px] place-items-center rounded-full bg-rose-500 px-1 text-[10px] font-bold leading-[18px] text-white @min-[34rem]/rwtabs:static">{n}</span>}
+                    </span>
+                  ),
+                };
+              })}
+            />
           </div>
-        </div>
+        </header>
 
-        {/* The rail: always there on wide screens. */}
+        {/* Inside a place: its views as one control, or Back from a page
+            you drilled into. Never both, never more than one row. */}
+        {drill ? (
+          <div className="flex min-h-11 items-center gap-2">
+            <button type="button" onClick={() => setTab(back)} className="glass-control flex h-10 items-center gap-1 rounded-full pl-2.5 pr-4 text-[14px] font-semibold text-accent transition-transform active:scale-[0.97]">
+              <ChevronLeft className="size-4" weight="bold" />
+              {backLabel}
+            </button>
+            <h1 className="min-w-0 truncate pl-1 text-[20px] font-semibold tracking-[-0.025em] text-foreground">{drill.label}</h1>
+          </div>
+        ) : views.length > 1 ? (
+          <div ref={chipsRef} className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 [scrollbar-width:none] md:-mx-1 md:px-1">
+            <SlidingSegment
+              label={place.label}
+              value={viewOf(tab)}
+              onChange={(t) => setTab(t)}
+              className="glass shrink-0"
+              itemClassName="whitespace-nowrap px-3.5 py-1.5 text-[14px]"
+              options={views.map((v) => ({ value: v.tab, label: v.label }))}
+            />
+            {place.id === "shop" && (
+              <button type="button" onClick={() => setTab("browse")} aria-label="Search the shop" className="glass grid size-10 shrink-0 place-items-center rounded-full text-foreground-muted transition-transform hover:text-foreground active:scale-95">
+                <Search className="size-[18px]" />
+              </button>
+            )}
+          </div>
+        ) : null}
+
+        <ArtWearerProvider value={{ name, avatar: r.avatar, streak: r.progress.streak }}>
+        <ContentTransition key={tab} id={tab} className="flex flex-col gap-4">
+          {tab === "overview" && <HomePage r={r} go={setTab} name={name} />}
+          {tab === "me" && <YouPage r={r} go={setTab} name={name} initials={initials} />}
+          {(tab === "advent" || tab === "market") && r.holiday && <HolidayHero r={r} initials={initials} />}
+          {tab === "advent" && r.holiday && <Advent r={r} />}
+          {tab === "market" && r.holiday && <WinterMarket r={r} initials={initials} />}
+          {tab === "badges" && <Badges r={r} />}
+          {tab === "pass" && <PassTab r={r} initials={initials} />}
+          {tab === "history" && <History r={r} />}
+          {tab === "locker" && <Collection r={r} initials={initials} name={name} goShop={() => setTab("shop")} />}
+          {SHOP_TABS.has(tab) && <Shop r={r} initials={initials} name={name} go={setTab} view={shopView(tab)} />}
+          {tab === "compete" && <Compete r={r} go={setTab} initials={initials} />}
+          {tab === "league" && <LeagueTab />}
+          {tab === "invite" && <FriendQuests onInvite={() => setTab("refer")} />}
+          {(tab === "invite" || tab === "refer") && <FriendsTab view={tab === "refer" ? "invite" : "friends"} onInvite={() => setTab("refer")} />}
+          {tab === "guide" && <GuideHub embedded />}
+        </ContentTransition>
+        </ArtWearerProvider>
+
+        <div className="pt-2">
+          <RailFooter openHow={() => setHowOpen(true)} openPrefs={() => setPrefsOpen(true)} turnOff={turnOff} go={setTab} />
+        </div>
       </div>
 
       <HowXp open={howOpen} onOpenChange={setHowOpen} />

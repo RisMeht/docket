@@ -12,9 +12,8 @@ import { Flame, Gem } from "@/components/rewards/art";
 import { RewardAvatar } from "@/components/rewards/parts";
 import { AvatarArt } from "@/components/rewards/avatar-art";
 import { AvatarStudio } from "@/components/rewards/avatar-studio";
-import { ShopHome } from "@/components/rewards/shop-home";
+import { CollectionsStrip, ShopHome } from "@/components/rewards/shop-home";
 import { ClassCollections } from "@/components/rewards/class-collections";
-import { Compete } from "@/components/rewards/compete";
 import { DEFAULT_AVATAR } from "@/lib/rewards/avatar";
 import { Collapse } from "@/components/motion/presence";
 import { ArtFit, ItemArt, fillsStage, flameVars, nameStyle, rarityClass, rarityName } from "@/components/rewards/item-art";
@@ -79,18 +78,29 @@ export function timeLeft(ms: number): string {
   return d ? `${d}d ${h}h` : h ? `${h}h ${mm}m` : `${mm}m`;
 }
 
-/** 15 kinds of things, shown as 6 groups that say where each one shows up. */
+/** 16 kinds of things, shown as 5 groups that say where each one shows up. */
 const KINDS: { id: string; label: string; hint: string; kinds: ShopItem["kind"][] }[] = [
   { id: "all", label: "Everything", hint: "", kinds: [] },
-  { id: "avatar", label: "Avatar", hint: "Hair, outfits, hats, extras and backgrounds for your avatar. Some can only be earned.", kinds: ["avatar"] },
-  { id: "profile", label: "Your profile", hint: "How you look to friends and in your League: icon, frame, banner, name style, title and streak flame.", kinds: ["icon", "frame", "banner", "namestyle", "title", "flame"] },
-  { id: "celebrate", label: "Celebrations", hint: "What plays when you check something off: an effect on screen and a sound.", kinds: ["effect", "sound"] },
-  { id: "background", label: "Backgrounds", hint: "Your workspace behind everything: a theme scene and a glow that lights your Today card.", kinds: ["theme", "glow"] },
-  { id: "pet", label: "Companions", hint: "A companion that grows as you finish work and pays a real gem perk while it's out with you.", kinds: ["pet"] },
-  { id: "useful", label: "Useful", hint: "Streak freezes, perks and boosts. The only things here that do more than look nice.", kinds: ["freeze", "perk", "boost", "mystery"] },
+  { id: "avatar", label: "Avatar", hint: "Hair, hats, extras and backgrounds for your avatar. Some can only be earned.", kinds: ["avatar"] },
+  { id: "profile", label: "Profile", hint: "How friends and your League see you: your icon and frame, a banner behind your row, your name's color, a title and your streak flame.", kinds: ["frame", "icon", "banner", "namestyle", "title", "flame"] },
+  { id: "workspace", label: "Your Docket", hint: "What you see while you work: the light on your Today card, a scene behind everything, and what plays when you check something off.", kinds: ["glow", "theme", "effect", "sound"] },
+  { id: "pet", label: "Companions", hint: "A companion grows as you finish work and pays a real gem perk while it's out with you.", kinds: ["pet"] },
+  { id: "useful", label: "Power-ups", hint: "Streak freezes, perks and boosts. The only things here that do more than look nice.", kinds: ["freeze", "perk", "boost", "mystery"] },
 ];
-/** The four look groups, one page with a chip each. */
-const LOOKS: ShopView[] = ["profile", "celebrate", "background", "pet"];
+/** What each kind is, in a line, for the section headers. */
+const KIND_HINTS: Partial<Record<ShopItem["kind"], string>> = {
+  frame: "A ring around your avatar",
+  icon: "Shows when your avatar can't",
+  banner: "Behind your row in the League",
+  namestyle: "Your name, in color",
+  title: "A line under your name",
+  flame: "Your streak flame's color",
+  glow: "Light across your Today card",
+  theme: "The scene behind Docket",
+  effect: "Plays when you check something off",
+  sound: "Plays when you check something off",
+  pet: "Out with you on Today",
+};
 const KIND_NAMES: Record<ShopItem["kind"], string> = { avatar: "Avatar", icon: "Icons", frame: "Frames", banner: "Banners", namestyle: "Name styles", title: "Titles", flame: "Streak flames", effect: "Effects", sound: "Sounds", theme: "Themes", glow: "Glows", pet: "Companions", freeze: "Freezes", perk: "Perks", boost: "Boosts", mystery: "Mystery box" };
 const SORTS = { featured: "Featured", rarity: "Rarest first", low: "Price: low to high", high: "Price: high to low" } as const;
 
@@ -104,7 +114,7 @@ function useNow(every = 30_000) {
   return now;
 }
 
-export type ShopView = "featured" | "avatar" | "compete" | "browse" | "sets" | "mine" | "profile" | "celebrate" | "background" | "pet" | "useful";
+export type ShopView = "featured" | "avatar" | "browse" | "sets" | "mine" | "profile" | "workspace" | "pet" | "useful";
 export function Shop({ r, initials, name = "", go, view, mine }: { r: R; initials: string; name?: string; go?: (tab: string) => void; view: ShopView; mine?: React.ReactNode }) {
   const router = useRouter();
   const { scene, setScene, theme } = useTheme();
@@ -202,28 +212,16 @@ export function Shop({ r, initials, name = "", go, view, mine }: { r: R; initial
             <>
               <Featured r={r} market={market} now={now} today={today} earlyHours={earlyHours} tile={tileProps} />
               <AnimatePresence initial={false}>{guide && <GemsGuide key="guide" onClose={() => setGuide(false)} />}</AnimatePresence>
-              {!guide && (
-                <button type="button" onClick={() => setGuide(true)} className="reward-glass flex min-h-11 items-center justify-center gap-2 self-center rounded-full px-5 text-[14px] font-semibold text-foreground-muted hover:text-foreground">
-                  <Gem className="size-4" /> How gems work
-                </button>
-              )}
             </>
           }
         />
       )}
       {view === "avatar" && <AvatarStudio r={r} name={name} />}
-      {view === "compete" && <Compete r={r} go={(t) => go?.(t)} initials={initials} />}
+      {view === "avatar" && <CollectionsStrip r={r} go={(t) => go?.(t)} />}
       {view === "mine" && mine}
       {view === "useful" && <PowerUps r={r} tile={tileProps} now={now} busy={busy} level={level} onBuy={(i) => void buy(i)} />}
-      {LOOKS.includes(view) && (
-        <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 [scrollbar-width:none]">
-          {LOOKS.map((g) => {
-            const k = KINDS.find((x) => x.id === g)!;
-            return <button key={g} type="button" onClick={() => go?.(g)} aria-pressed={view === g} className={cn("reward-glass flex min-h-10 shrink-0 items-center rounded-full px-4 text-[14px] font-semibold", view === g ? "text-accent ring-2 ring-accent" : "text-foreground-muted hover:text-foreground")}>{k.label}</button>;
-          })}
-        </div>
-      )}
-      {(view === "browse" || (view !== "useful" && view !== "avatar" && KINDS.some((k) => k.id === view))) && <Browse key={view} group={view === "browse" ? undefined : view} listed={listed} tile={tileProps} price={price} open={open} soldOut={soldOut} owns={owns} balance={r.balance} level={level} />}
+      {(view === "profile" || view === "workspace" || view === "pet") && <Category key={view} group={view} listed={listed} tile={tileProps} price={price} open={open} soldOut={soldOut} owns={owns} balance={r.balance} level={level} />}
+      {view === "browse" && <Browse listed={listed} tile={tileProps} price={price} open={open} soldOut={soldOut} owns={owns} balance={r.balance} level={level} />}
       {view === "sets" && <ClassCollections r={r} onOpen={setInspect} />}
       {view === "sets" && (
         <SetsView
@@ -575,10 +573,75 @@ export function Collectors({ market, limit = 5 }: { market: Market; limit?: numb
   );
 }
 
+/* ---------------------------------------------------------- Category */
+
+const SHELF = 10;
+/**
+ * One shop category: a line on what it's for, one filter, then a shelf per
+ * kind of piece. Each shelf starts with what you can get next (cheapest
+ * first, the way you'd actually save up) and shows ten until you ask for
+ * the rest, so a category never turns into a wall of 150 tiles.
+ */
+function Category({ group, listed, tile, price, open, soldOut, owns, balance, level }: { group: string; listed: (i: ShopItem) => boolean; tile: TileCtx; price: (i: ShopItem) => number; open: TileCtx["open"]; soldOut: TileCtx["soldOut"]; owns: TileCtx["owns"]; balance: number; level: number }) {
+  const g = KINDS.find((k) => k.id === group)!;
+  const [show, setShow] = useState<"all" | "afford" | "owned">("all");
+  const [more, setMore] = useState<Set<string>>(new Set());
+  const buyable = (i: ShopItem) => !owns(i) && open(i).ok && !soldOut(i) && i.price > 0 && !i.giftOnly && !i.guideOnly && (i.minLevel ?? 0) <= level;
+  const order = (i: ShopItem) => (owns(i) ? 3 : buyable(i) ? 0 : i.giftOnly || i.guideOnly || soldOut(i) || !open(i).ok ? 2 : 1);
+  const shelves = g.kinds.map((kind) => {
+    const all = SHOP.filter(listed).filter((i) => i.kind === kind);
+    const items = all
+      .filter((i) => (show === "owned" ? owns(i) : show === "afford" ? buyable(i) && price(i) <= balance : true))
+      .sort((a, b) => order(a) - order(b) || price(a) - price(b));
+    return { kind, all, items };
+  });
+  const empty = shelves.every((sh) => !sh.items.length);
+  return (
+    <>
+      <div className="flex flex-wrap items-end justify-between gap-3 px-1">
+        <p className="max-w-[60ch] text-[14px] leading-snug text-foreground-muted">{g.hint}</p>
+        <SlidingSegment size="sm" value={show} onChange={setShow} className="glass" options={[{ value: "all", label: "All" }, { value: "afford", label: "Can buy" }, { value: "owned", label: "Owned" }]} />
+      </div>
+      {empty && (
+        <div className="glass rw-card p-8 text-center">
+          <p className="text-[15px] font-semibold text-foreground">{show === "owned" ? "Nothing here yet" : "Nothing you can buy right now"}</p>
+          <p className="mt-1 text-[13px] text-foreground-muted">{show === "owned" ? "Pieces you get show up here." : "Finish a few things to earn more gems."}</p>
+          <button onClick={() => setShow("all")} className="rw-btn rw-btn-ghost mt-4 h-10 text-[14px]">Show everything</button>
+        </div>
+      )}
+      {shelves.map(({ kind, all, items }) => {
+        if (!items.length) return null;
+        const open = more.has(kind);
+        const shown = open ? items : items.slice(0, SHELF);
+        const have = all.filter(owns).length;
+        return (
+          <section key={kind} className="glass rw-card p-3 sm:p-4" aria-labelledby={`shelf-${kind}`}>
+            <div className="mb-3 flex items-baseline justify-between gap-3 px-1">
+              <div className="min-w-0">
+                <h2 id={`shelf-${kind}`} className="text-[18px] font-semibold tracking-[-0.02em] text-foreground">{KIND_NAMES[kind]}</h2>
+                {KIND_HINTS[kind] && <p className="text-[13px] text-foreground-muted">{KIND_HINTS[kind]}</p>}
+              </div>
+              <span className="shrink-0 text-[13px] font-semibold tabular-nums text-foreground-muted">{have} of {all.length} owned</span>
+            </div>
+            <ul className="grid grid-cols-[repeat(auto-fill,minmax(148px,1fr))] gap-2.5">
+              {shown.map((i) => <Tile key={i.id} item={i} ctx={tile} />)}
+            </ul>
+            {items.length > SHELF && (
+              <button type="button" onClick={() => setMore((m) => { const n = new Set(m); if (open) n.delete(kind); else n.add(kind); return n; })} className="hover-surface mx-auto mt-3 flex h-10 items-center gap-1 rounded-full px-4 text-[14px] font-semibold text-accent">
+                {open ? "Show fewer" : `Show all ${items.length}`}
+              </button>
+            )}
+          </section>
+        );
+      })}
+    </>
+  );
+}
+
 /* ------------------------------------------------------------ Browse */
 
 /** A shop category page (`group`), or everything with category chips. */
-function Browse({ group, listed, tile, price, open, soldOut, owns, balance, level }: { group?: string; listed: (i: ShopItem) => boolean; tile: TileCtx; price: (i: ShopItem) => number; open: TileCtx["open"]; soldOut: TileCtx["soldOut"]; owns: TileCtx["owns"]; balance: number; level: number }) {
+function Browse({ group = undefined, listed, tile, price, open, soldOut, owns, balance, level }: { group?: string; listed: (i: ShopItem) => boolean; tile: TileCtx; price: (i: ShopItem) => number; open: TileCtx["open"]; soldOut: TileCtx["soldOut"]; owns: TileCtx["owns"]; balance: number; level: number }) {
   const [picked, setKind] = useState("all");
   const kind = group ?? picked;
   const [sort, setSort] = useState<keyof typeof SORTS>("featured");

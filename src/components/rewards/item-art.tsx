@@ -3,14 +3,15 @@ import { AvatarArt, bustFor } from "@/components/rewards/avatar-art";
 import { Fluent, USEFUL_ART } from "@/components/rewards/fluent";
 import { DEFAULT_AVATAR } from "@/lib/rewards/avatar";
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { createContext, useContext, useLayoutEffect, useRef, useState } from "react";
+import type { AvatarConfig } from "@/lib/rewards/avatar";
 import { Check, Play } from "@/components/icons";
 import { Crystal, Flame } from "@/components/rewards/art";
 import { IconTile, RewardAvatar } from "@/components/rewards/parts";
 import { BANNERS, DARK_BANNERS, FLAME_SKINS, NAME_STYLES, RARITY, rarityOf, type ShopItem } from "@/lib/rewards/catalog";
 import { Pet } from "@/components/rewards/pet";
 import { GlowPreview } from "@/components/rewards/glow-light";
-import { playFx } from "@/lib/rewards/fx";
+import { fxLook, playFx } from "@/lib/rewards/fx";
 import { playRewardSound } from "@/lib/rewards/sounds";
 import { sceneAsset } from "@/lib/theme-scenes";
 import { cn } from "@/lib/utils";
@@ -58,16 +59,81 @@ function TryEffect({ id, size }: { id: string; size: ArtSize }) {
   );
 }
 
+/**
+ * Who the art is about. Pieces are drawn on you where they can be (a frame
+ * around your avatar, a title under your name, your streak in your flame),
+ * so a preview shows what you'd actually get instead of a stock sample.
+ */
+export type ArtWearer = { name: string; avatar: Partial<AvatarConfig> | null; streak: number };
+const ArtWearerContext = createContext<ArtWearer>({ name: "", avatar: null, streak: 0 });
+export const ArtWearerProvider = ArtWearerContext.Provider;
+
+/** A still of an effect: its own colours and shapes bursting out of a check,
+ * so twenty effects no longer look like twenty identical green ticks. */
+function EffectStill({ id, px }: { id: string; px: number }) {
+  const look = fxLook(id);
+  const n = 14;
+  const parts = Array.from({ length: n }, (_, i) => {
+    const a = (i / n) * Math.PI * 2 + (i % 2 ? 0.12 : -0.08);
+    const d = 30 + ((i * 7) % 3) * 6;
+    return { x: 50 + Math.cos(a) * d, y: 50 + Math.sin(a) * d, c: look.colors[i % look.colors.length], s: 3.4 + ((i * 5) % 4) * 0.9, r: (a * 180) / Math.PI };
+  });
+  const mark = (p: (typeof parts)[number], i: number) => {
+    switch (look.shape) {
+      case "star":
+        return <path key={i} d="M0,-1 L0.29,-0.4 L0.95,-0.31 L0.47,0.15 L0.59,0.81 L0,0.5 L-0.59,0.81 L-0.47,0.15 L-0.95,-0.31 L-0.29,-0.4Z" fill={p.c} transform={`translate(${p.x} ${p.y}) scale(${p.s * 1.15}) rotate(${p.r})`} />;
+      case "rect":
+      case "coin":
+        return <rect key={i} x={-p.s * 0.6} y={-p.s * 0.35} width={p.s * 1.2} height={p.s * 0.7} rx={look.shape === "coin" ? p.s * 0.35 : 0.6} fill={p.c} transform={`translate(${p.x} ${p.y}) rotate(${p.r})`} />;
+      case "streak":
+      case "shard":
+        return <rect key={i} x={-p.s * 1.3} y={-0.9} width={p.s * 2.6} height={1.8} rx={0.9} fill={p.c} transform={`translate(${p.x} ${p.y}) rotate(${p.r})`} />;
+      case "petal":
+        return <ellipse key={i} rx={p.s * 0.95} ry={p.s * 0.5} fill={p.c} transform={`translate(${p.x} ${p.y}) rotate(${p.r + 30})`} />;
+      case "bubble":
+        return <circle key={i} cx={p.x} cy={p.y} r={p.s * 0.95} fill="none" stroke={p.c === "#ffffff" ? "#93c5fd" : p.c} strokeWidth={1.1} />;
+      default:
+        return <circle key={i} cx={p.x} cy={p.y} r={p.s * 0.6} fill={p.c} />;
+    }
+  };
+  return (
+    <svg viewBox="0 0 100 100" width={px} height={px} aria-hidden className="art-fx overflow-visible">
+      {look.ring && <circle cx="50" cy="50" r="27" fill="none" stroke={look.ring} strokeOpacity={0.45} strokeWidth={1.5} />}
+      <g className="art-fx-burst">{parts.map(mark)}</g>
+      <circle cx="50" cy="50" r="15" fill="var(--success, #22c55e)" />
+      <path d="M43.5 50.5 L48 55 L57 45.5" fill="none" stroke="#fff" strokeWidth={3.4} strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/** A still of a sound: a little waveform of its own shape. */
+function SoundStill({ id, px }: { id: string; px: number }) {
+  let h = 7;
+  for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const bars = Array.from({ length: 9 }, (_, i) => {
+    h = (h * 1103515245 + 12345) >>> 0;
+    const env = Math.sin(((i + 0.5) / 9) * Math.PI);
+    return 0.25 + env * (0.45 + ((h >>> 8) % 100) / 220);
+  });
+  return (
+    <svg viewBox="0 0 100 100" width={px} height={px} aria-hidden className="art-sound">
+      <circle cx="50" cy="50" r="40" fill="color-mix(in srgb, var(--rar) 16%, transparent)" />
+      {bars.map((b, i) => (
+        <rect key={i} className="art-sound-bar" style={{ animationDelay: `${i * 70}ms` }} x={22 + i * 6.6} y={50 - b * 26} width={3.6} height={b * 52} rx={1.8} fill="var(--rar)" />
+      ))}
+    </svg>
+  );
+}
+
 /** `still` draws effects and sounds as a plain badge, for use inside a
  * card that's already a button (a button can't hold another). */
 export function ItemArt({ item, size = "md", initials = "?", icon = null, theme = "light", still = false }: { item: ShopItem; size?: ArtSize; initials?: string; icon?: string | null; theme?: "light" | "dark"; still?: boolean }) {
   const z = S[size];
+  const me = useContext(ArtWearerContext);
+  const first = me.name.split(" ")[0] || "You";
   if (still && (item.kind === "effect" || item.kind === "sound")) {
-    return (
-      <span className={cn("grid place-items-center rounded-full text-white shadow-md", item.kind === "effect" ? "bg-emerald-500" : "bg-[var(--rar)]", z.play)}>
-        {item.kind === "effect" ? <Check className="size-1/2" weight="bold" /> : <Play className="size-1/2" weight="bold" />}
-      </span>
-    );
+    const px = size === "lg" ? 150 : size === "md" ? 96 : 40;
+    return item.kind === "effect" ? <EffectStill id={item.id} px={px} /> : <SoundStill id={item.id} px={px} />;
   }
   switch (item.kind) {
     case "avatar": {
@@ -79,9 +145,14 @@ export function ItemArt({ item, size = "md", initials = "?", icon = null, theme 
     case "icon":
       return <span className={cn("block", z.icon)}><IconTile id={item.id} /></span>;
     case "frame":
-      return <RewardAvatar initials={initials} icon={icon} frame={item.id} className={z.avatar} />;
+      return <RewardAvatar initials={initials} icon={icon} frame={item.id} avatar={me.avatar} className={size === "lg" ? "size-32" : size === "md" ? "size-[84px]" : z.avatar} />;
     case "flame":
-      return <span style={flameVars(item.id)}><Flame className={z.flame} /></span>;
+      return (
+        <span className="relative inline-flex items-end" style={flameVars(item.id)}>
+          <Flame className={z.flame} />
+          {size !== "sm" && <span className={cn("art-flame-n absolute -bottom-1 left-1/2 -translate-x-1/2 rounded-full px-2 font-semibold tabular-nums", size === "lg" ? "text-[15px]" : "text-[12px]")}>{Math.max(me.streak, 7)}</span>}
+        </span>
+      );
     case "glow":
       return <GlowPreview id={item.id} />;
     case "effect":
@@ -93,7 +164,12 @@ export function ItemArt({ item, size = "md", initials = "?", icon = null, theme 
         </button>
       );
     case "title":
-      return <span className={cn("max-w-[90%] truncate rounded-full bg-surface/90 px-3 py-1 font-semibold text-foreground shadow-sm", z.text)}>{item.name}</span>;
+      return (
+        <span className="art-namecard flex max-w-[92%] flex-col items-center gap-1 text-center">
+          {size !== "sm" && <span className={cn("max-w-full truncate font-semibold tracking-[-0.02em] text-foreground", size === "lg" ? "text-[26px]" : "text-[16px]")}>{first}</span>}
+          <span className={cn("art-title-chip max-w-full truncate rounded-full px-2.5 py-0.5 font-semibold", z.text)}>{item.name}</span>
+        </span>
+      );
     case "theme":
       return <span className="absolute inset-0 block rounded-[inherit] bg-cover bg-center" style={{ backgroundImage: `url(${sceneAsset(item.id.replace("scene-", ""), theme)})` }} />;
     case "banner":
@@ -103,7 +179,7 @@ export function ItemArt({ item, size = "md", initials = "?", icon = null, theme 
         </span>
       );
     case "namestyle":
-      return <span className={cn("font-bold tracking-tight", size === "lg" ? "text-[34px]" : size === "md" ? "text-[20px]" : "text-[13px]")} style={nameStyle(item.id)}>{size === "sm" ? "Aa" : "Your name"}</span>;
+      return <span className={cn("font-bold tracking-tight", size === "lg" ? "text-[34px]" : size === "md" ? "text-[20px]" : "text-[13px]")} style={nameStyle(item.id)}>{size === "sm" ? "Aa" : first}</span>;
     case "pet":
       return <Pet id={item.id} stage="grown" mood="happy" className={size === "lg" ? "size-40" : size === "md" ? "size-24" : "size-10"} />;
     case "boost":

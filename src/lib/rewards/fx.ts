@@ -161,11 +161,34 @@ export const EFFECTS: Record<string, (x: number, y: number) => Shot> = {
   "fx-atoms": (x, y) => ({ particles: [...radial(x, y, 36, { speed: [200, 420], colors: ["#22d3ee", "#a3e635", "#ffffff"], shape: "dot", size: [2.5, 4], drag: 2.4 }), ...radial(x, y, 3, { speed: [10, 30], colors: ["#a3e635"], shape: "glow", size: [30, 44], life: [0.5, 0.8] })], rings: [ring(x, y, "#22d3ee", 220, 2, 0.6), ring(x, y, "#a3e635", 340, 2, 0.7), ring(x, y, "#ffffff", 460, 1.5, 0.8)] }),
   // Stars thrown from a magenta spotlight.
   "fx-spotlight": (x, y) => ({ particles: [...fountain(x, y, 30, { colors: ["#f0abfc", "#ffffff", "#fde68a"], shape: "star", size: [6, 11], speed: [320, 620], spread: 0.8 }), ...radial(x, y, 4, { speed: [10, 40], colors: ["#c026d3"], shape: "glow", size: [40, 56], life: [0.5, 0.8] })], rings: [ring(x, y, "#c026d3", 380, 4, 0.7)], flash: { color: "rgba(192,38,211,0.12)", max: 0.2 } }),
+  // Clear bubbles that float up, wobble and pop in a soft ring.
+  "fx-glass": (x, y) => ({ particles: [...fountain(x, y, 22, { colors: ["rgba(255,255,255,0.9)", "rgba(186,230,253,0.9)", "rgba(221,214,254,0.9)"], shape: "bubble", size: [8, 18], speed: [160, 360], spread: 1.1, g: -90, life: [1.1, 1.7] }), ...radial(x, y, 14, { speed: [120, 260], colors: ["#ffffff", "#e0f2fe"], shape: "dot", size: [2, 3.5], drag: 2.4 })], rings: [ring(x, y, "rgba(255,255,255,0.95)", 240, 2.5, 0.55), ring(x, y, "#bae6fd", 340, 1.5, 0.7)] }),
   // Square pixels in four arcade colors.
   "fx-pixel": (x, y) => ({ particles: radial(x, y, 40, { speed: [220, 480], colors: ["#22d3ee", "#db2777", "#facc15", "#22c55e"], shape: "rect", size: [6, 9], drag: 2.6, g: 300 }), rings: [ring(x, y, "#facc15", 260, 3)] }),
   // Confetti plus party emoji.
   "fx-party": (x, y) => ({ particles: [...fountain(x, y, 60, { colors: CONFETTI, shape: "rect", size: [6, 10], speed: [450, 850], spread: 1.2 }), ...fountain(x, y, 10, { colors: ["#000"], shape: "text", size: [22, 30], texts: ["🎉", "🥳", "✨", "🎊"], speed: [380, 620], spread: 0.8 })], rings: [] }),
 };
+
+/** An effect's colours and main shape, for still previews in the shop
+ * (read once from a sample burst, then cached). */
+const LOOKS = new Map<string, { colors: string[]; shape: Shape; ring: string | null }>();
+export function fxLook(id: string): { colors: string[]; shape: Shape; ring: string | null } {
+  const hit = LOOKS.get(id);
+  if (hit) return hit;
+  const shot = EFFECTS[id]?.(0, 0);
+  const count = new Map<string, number>();
+  const shapes = new Map<Shape, number>();
+  for (const p of shot?.particles ?? []) {
+    if (p.shape === "text" || p.shape === "glow") continue;
+    count.set(p.color, (count.get(p.color) ?? 0) + 1);
+    shapes.set(p.shape, (shapes.get(p.shape) ?? 0) + 1);
+  }
+  const colors = [...count].sort((a, b) => b[1] - a[1]).map(([c]) => c).slice(0, 5);
+  const shape = [...shapes].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "dot";
+  const look = { colors: colors.length ? colors : ["#34d399"], shape, ring: shot?.rings[0]?.color ?? null };
+  LOOKS.set(id, look);
+  return look;
+}
 
 const EVENT = "docket:fx";
 
