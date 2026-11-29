@@ -267,14 +267,14 @@ function Overhaul({ release: r, areas }: { release: Release; areas: ReleaseArea[
 
           <dl className="mt-6 grid grid-cols-3 gap-2 sm:max-w-[440px]">
             {[
-              [areas.length, "areas updated"],
-              [changes, "improvements"],
-              [firsts, "new features"],
+              [areas.length, "areas"],
+              [changes, "changes"],
+              [firsts, "brand new"],
             ].map(([n, label]) => (
               <div key={label} className="rounded-[var(--r-md)] bg-[var(--lg-fill-platter)] px-3 py-2.5">
                 <dt className="sr-only">{label}</dt>
                 <dd className="t-rounded t-num text-[24px] font-bold leading-none tracking-[-0.02em] text-foreground">{n}</dd>
-                <dd className="mt-1 text-[12px] font-medium text-foreground-muted">{label}</dd>
+                <dd className="mt-1 whitespace-nowrap text-[12px] font-medium text-foreground-muted">{label}</dd>
               </div>
             ))}
           </dl>
@@ -334,8 +334,8 @@ function Overhaul({ release: r, areas }: { release: Release; areas: ReleaseArea[
                     <Icon />
                   </IconTile>
                   <span className="min-w-0 flex-1">
-                    <span className="flex items-center gap-2">
-                      <span className="truncate text-[15px] font-semibold tracking-[-0.01em] text-foreground">{a.title}</span>
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <span className="text-[15px] font-semibold tracking-[-0.01em] text-foreground">{a.title}</span>
                       <Tag />
                     </span>
                     <span className="mt-0.5 block text-[13px] leading-snug text-foreground-muted">{a.summary}</span>

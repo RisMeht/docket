@@ -193,10 +193,10 @@ export const RELEASES: Release[] = [
         title: "Speed",
         summary: "Faster pages and pop-ups, and calmer on Chromebooks.",
         changes: [
-          { title: "Instant page switches", text: "Pages start loading when you hover a link, so they're ready by the time you click." },
+          { title: "Faster page switches", text: "Pages start loading when you hover a link, so they're ready by the time you click." },
           { title: "Smoother assistant", text: "The assistant's orb is drawn off to the side, so it never slows the page." },
           { title: "Calmer on Chromebooks", text: "The holiday lights and other looping effects take far less work, so slower laptops stay smooth." },
-          { title: "Faster pop-ups", text: "Windows open about twice as fast, and search about a third faster." },
+          { title: "Faster pop-ups", text: "The task window opens about twice as fast, and search about a third faster." },
           { title: "Lighter first load", text: "Pop-ups you rarely open load after the page, and Docket sends less code to your browser." },
         ],
       },
@@ -220,7 +220,7 @@ export const RELEASES: Release[] = [
         summary: "Steadier Canvas sync.",
         changes: [
           { title: "Dropped classes", text: "Classes you've dropped in Canvas leave Docket on the next sync." },
-          { title: "Steadier full sync", text: "A full sync counts as done before its slow extra pass, so one hiccup no longer shows it as failed." },
+          { title: "Steadier full sync", text: "A full sync shows as finished once your work is in, without waiting on its slow extra pass." },
           { title: "Extension sync", text: "A sync from the Chrome extension that fails no longer stays stuck on Running." },
         ],
       },
