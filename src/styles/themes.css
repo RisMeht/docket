@@ -102,34 +102,80 @@ html[data-theme="dark"][data-scene="village"] { --accent: #f87171; --accent-hove
 .scene-backdrop[data-scene-theme="light"] .xmas-sparks-dark,
 .scene-backdrop[data-scene-theme="dark"] .xmas-sparks-light { display: none; }
 .xmas-frame i { position: absolute; width: calc(var(--s) * var(--u)); height: calc(var(--s) * var(--u)); margin: calc(var(--s) * var(--u) / -2) 0 0 calc(var(--s) * var(--u) / -2); border-radius: 9999px; }
-.xmas-twinkle {
-  opacity: 0; mix-blend-mode: screen;
-  background: radial-gradient(closest-side, #fffaf0, color-mix(in srgb, var(--c) 70%, transparent) 35%, transparent 100%);
-  animation: xmas-twinkle 3.6s ease-in-out infinite;
-}
+.xmas-strand { position: absolute; inset: 0; mix-blend-mode: screen; }
+.xmas-light { background: radial-gradient(closest-side, #fffaf0, color-mix(in srgb, var(--c) 70%, transparent) 35%, transparent 100%); }
+.xmas-glow { background: radial-gradient(closest-side, rgb(255 214 140 / .7), rgb(255 180 90 / 0) 100%); }
+.xmas-twinkle { opacity: .15; animation: xmas-twinkle 21.6s ease-in-out infinite; }
+/* Each light cycles through several twinkles per loop (a long loop, the
+   same tempo). Every time a CSS animation starts a new loop the browser
+   wakes the page and restyles every running animation; with ~170 short
+   loops that happened on nearly every frame, which kept a Chromebook busy
+   doing nothing. Long loops keep the twinkle and drop that cost. */
 @keyframes xmas-twinkle {
-  0%, 100% { opacity: .15; transform: scale(.7); }
-  45% { opacity: 1; transform: scale(1.1); }
-  60% { opacity: .75; transform: scale(.95); }
+  0%, 100% { opacity: .15; }
+  7.5% { opacity: 1; }
+  10% { opacity: 0.75; }
+  16.667% { opacity: .15; }
+  24.167% { opacity: 0.82; }
+  26.667% { opacity: 0.61; }
+  33.333% { opacity: .15; }
+  40.833% { opacity: 0.95; }
+  43.333% { opacity: 0.71; }
+  50% { opacity: .15; }
+  57.5% { opacity: 0.7; }
+  60% { opacity: 0.52; }
+  66.667% { opacity: .15; }
+  74.167% { opacity: 1; }
+  76.667% { opacity: 0.75; }
+  83.333% { opacity: .15; }
+  90.833% { opacity: 0.88; }
+  93.333% { opacity: 0.66; }
 }
-.xmas-flicker {
-  opacity: .5; mix-blend-mode: screen;
-  background: radial-gradient(closest-side, rgb(255 214 140 / .7), rgb(255 180 90 / 0) 100%);
-  animation: xmas-flicker 6s ease-in-out infinite;
-}
+.xmas-flicker { opacity: .5; animation: xmas-flicker 24s ease-in-out infinite; }
 @keyframes xmas-flicker {
-  0%, 100% { opacity: .45; } 20% { opacity: .7; } 24% { opacity: .5; } 50% { opacity: .8; } 70% { opacity: .55; } 74% { opacity: .72; }
+  0%, 100% { opacity: .45; }
+  5% { opacity: 0.7; }
+  6% { opacity: 0.5; }
+  12.5% { opacity: 0.8; }
+  17.5% { opacity: 0.55; }
+  18.5% { opacity: 0.72; }
+  25% { opacity: .45; }
+  28.75% { opacity: 0.62; }
+  34.5% { opacity: 0.78; }
+  35.5% { opacity: 0.56; }
+  41.5% { opacity: 0.74; }
+  47% { opacity: 0.5; }
+  50% { opacity: .45; }
+  56.25% { opacity: 0.75; }
+  57.25% { opacity: 0.52; }
+  63.75% { opacity: 0.7; }
+  70% { opacity: 0.6; }
+  71% { opacity: 0.78; }
+  75% { opacity: .45; }
+  78% { opacity: 0.55; }
+  83.75% { opacity: 0.72; }
+  90% { opacity: 0.5; }
+  91% { opacity: 0.8; }
+  96.5% { opacity: 0.6; }
 }
 .xmas-star {
   mix-blend-mode: screen;
   background: radial-gradient(closest-side, rgb(255 246 214 / .9), rgb(255 214 120 / .35) 40%, rgb(255 214 120 / 0) 100%);
-  animation: xmas-breathe 4.8s ease-in-out infinite;
+  animation: xmas-breathe 19.2s ease-in-out infinite;
 }
-@keyframes xmas-breathe { 0%, 100% { opacity: .55; transform: scale(.9); } 50% { opacity: 1; transform: scale(1.08); } }
-.xmas-sparks-light :is(.xmas-twinkle, .xmas-flicker, .xmas-star) { mix-blend-mode: normal; }
-.xmas-sparks-light .xmas-flicker { opacity: .3; }
+@keyframes xmas-breathe {
+  0%, 100% { opacity: .55; transform: scale(.9); }
+  12.5% { opacity: 1; transform: scale(1.08); }
+  25% { opacity: .55; transform: scale(.9); }
+  37.5% { opacity: 0.9; transform: scale(1.04); }
+  50% { opacity: .55; transform: scale(.9); }
+  62.5% { opacity: 0.96; transform: scale(1.06); }
+  75% { opacity: .55; transform: scale(.9); }
+  87.5% { opacity: 0.86; transform: scale(1.03); }
+}
+.xmas-sparks-light :is(.xmas-strand, .xmas-star) { mix-blend-mode: normal; }
 .xmas-snow-far i { filter: blur(.6px); opacity: .55; }
 .xmas-snow-near i { filter: blur(1.6px); opacity: .8; }
 html[data-perf="lite"] .xmas-snow-far, html[data-perf="lite"] .xmas-snow-near { display: none; }
-@media (prefers-reduced-motion: reduce) { .xmas-frame i { animation: none; opacity: .6; transform: none; } }
-html[data-calm] .xmas-frame i { animation: none; opacity: .6; transform: none; }
+@media (prefers-reduced-motion: reduce) { .xmas-frame :is(.xmas-strand, .xmas-star) { animation: none; opacity: .6; transform: none; } }
+html[data-calm] .xmas-frame :is(.xmas-strand, .xmas-star) { animation: none; opacity: .6; transform: none; }

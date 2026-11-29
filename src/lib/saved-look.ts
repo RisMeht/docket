@@ -11,7 +11,8 @@ import { z } from "zod";
  * (too big); a scene of "custom" isn't restored.
  */
 
-export const LOOK_STORAGE = { theme: "docket-theme", scene: "docket-scene", accent: "docket-accent", still: "docket-still", display: "docket-display", appearance: "docket-appearance" } as const;
+// In its own zod-free file so the browser code that reads it doesn't ship zod.
+export { LOOK_STORAGE } from "@/lib/look-storage";
 
 export const savedLookSchema = z
   .object({

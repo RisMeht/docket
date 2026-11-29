@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { DateTime } from "luxon";
 import { requireUser, handleApiError, jsonError } from "@/lib/api-helpers";
-import { LIMITS, cardSchema, deckSchema, review } from "@/lib/flashcards";
+import { LIMITS, review } from "@/lib/flashcards";
+import { cardSchema, deckSchema } from "@/lib/flashcards-schema";
 import { readDecks, writeDecks } from "@/lib/flashcards-store";
 
 /** The student's flashcard decks. */

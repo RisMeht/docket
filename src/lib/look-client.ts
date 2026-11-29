@@ -1,6 +1,7 @@
 "use client";
 
-import { LOOK_STORAGE, type SavedLook } from "@/lib/saved-look";
+import { LOOK_STORAGE } from "@/lib/look-storage";
+import type { SavedLook } from "@/lib/saved-look";
 
 /** This browser's look, as saved in its storage. */
 export function readLocalLook(): SavedLook {
