@@ -2868,12 +2868,6 @@ html[data-perf="lite"] .scene-picture {
     transform: translateY(0.25em);
   }
 }
-.heading-glow {
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 22%, transparent), transparent);
-}
-:root[data-theme="dark"] .heading-glow {
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 28%, transparent), transparent);
-}
 @media (prefers-reduced-motion: reduce) {
   .heading-in { animation: none; }
 }
@@ -4742,8 +4736,6 @@ html[data-calm] .reward-avatar::before { animation: none; }
   100% { opacity: 0; transform: rotate(var(--a)) translateY(-31px) scale(0.7); }
 }
 
-/* Today card glow (Rewards shop). */
-html[data-glow] .heading-glow { background: var(--glow-bg) !important; opacity: 0.9; }
 
 /* Shop: richer stages */
 .shop-tile[data-kind="perk"] { grid-column: span 2; }
@@ -5029,8 +5021,8 @@ html[data-fx] .check-burst .check-spark { display: none !important; }
    - presses answer with a small scale (scale, not transform, so it never
      fights framer-motion);
    - cards cast a faint shadow instead of a big soft one;
-   - headings lose the blurred accent wash (a bought Today glow still
-     shows, see html[data-glow]);
+   - headings lose the blurred accent wash (a bought glow still shows,
+     see the Glows block);
    - nothing bounces in on page load.
    ============================================================ */
 .glass-tint,
@@ -5069,9 +5061,6 @@ html[data-fx] .check-burst .check-spark { display: none !important; }
 }
 :root:not([data-theme="dark"]) {
   --glass-shadow: 0 1px 2px rgba(15, 15, 15, 0.05), 0 6px 18px -10px rgba(15, 15, 15, 0.14);
-}
-.heading-glow {
-  background: none;
 }
 .new-task-btn {
   animation: none;
@@ -6300,3 +6289,180 @@ html[data-theme="dark"][data-material]:not([data-perf="lite"]):not([data-panels=
   -webkit-backdrop-filter: blur(calc(var(--material-blur) * .85)) saturate(1.5) brightness(.9);
   backdrop-filter: blur(calc(var(--material-blur) * .85)) saturate(1.5) brightness(.9);
 }
+
+/* ============================================================
+   Glows (Rewards shop), redesigned Nov 29. A glow is coloured light on
+   the glass, not a blob in the corner:
+   - .gl-aurora: three soft pools of the glow's colours drifting slowly
+     behind the content (transform only, no blur filter);
+   - .gl-edge: a lit line where the light catches the card's top edge,
+     with a faint wash falling from it;
+   - a soft coloured light cast under the card (box-shadow);
+   - rare glows run a shimmer along the edge, epic and up let a few motes
+     of light rise.
+   Colours come from --gl-1/2/3: on <html> for the equipped glow
+   (xp-watcher.tsx), inline for previews (glow-light.tsx). Earning XP
+   flares it for a moment (html[data-glow-flare]).
+   ============================================================ */
+.glow-light {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  --gl-a: 0.6;
+}
+:root[data-theme="dark"] .glow-light { --gl-a: 0.72; }
+/* On page headings it only shows while a glow is equipped. */
+.page-heading > .glow-light:not([data-tier]) { display: none; }
+html[data-glow] .page-heading > .glow-light:not([data-tier]) { display: block; }
+html[data-glow] .page-heading.has-glow {
+  box-shadow:
+    inset 0 1px 0 0 var(--glass-rim-strong),
+    inset 0 14px 22px -18px var(--glass-highlight),
+    inset 0 -1px 0 0 var(--glass-rim-weak),
+    inset 0 -12px 18px -16px var(--glass-depth),
+    var(--glass-shadow),
+    0 22px 46px -30px color-mix(in srgb, var(--gl-2) 70%, transparent),
+    0 10px 34px -24px color-mix(in srgb, var(--gl-1) 60%, transparent);
+}
+.gl-aurora {
+  position: absolute;
+  inset: -40% -25%;
+  opacity: var(--gl-a);
+  background:
+    radial-gradient(34% 58% at 76% 22%, color-mix(in srgb, var(--gl-1) 70%, transparent), transparent 70%),
+    radial-gradient(30% 50% at 52% 4%, color-mix(in srgb, var(--gl-2) 55%, transparent), transparent 72%),
+    radial-gradient(26% 46% at 94% 64%, color-mix(in srgb, var(--gl-3) 55%, transparent), transparent 72%),
+    radial-gradient(22% 40% at 30% 10%, color-mix(in srgb, var(--gl-3) 28%, transparent), transparent 74%);
+  animation: gl-drift 28s ease-in-out infinite alternate;
+  will-change: transform;
+}
+@keyframes gl-drift {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
+  50% { transform: translate3d(-7%, 4%, 0) rotate(5deg) scale(1.06); }
+  100% { transform: translate3d(-14%, -2%, 0) rotate(-3deg) scale(1); }
+}
+.gl-edge {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 56px;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--gl-2) 16%, transparent), transparent);
+}
+.gl-edge::before {
+  content: "";
+  position: absolute;
+  inset-inline: 6%;
+  top: 0;
+  height: 1.5px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, transparent, var(--gl-1) 30%, var(--gl-2) 58%, var(--gl-3) 82%, transparent);
+  opacity: 0.85;
+}
+/* Rare and up: a bright glint runs along the lit edge every few seconds. */
+.gl-edge::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 26%;
+  height: 2px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, transparent, #fff, transparent);
+  opacity: 0;
+  filter: drop-shadow(0 0 4px var(--gl-1));
+}
+:is(.glow-light[data-tier="shimmer"], .glow-light[data-tier="radiant"], html[data-glow-tier="shimmer"] .glow-light:not([data-tier]), html[data-glow-tier="radiant"] .glow-light:not([data-tier])) .gl-edge::after {
+  animation: gl-glint 7s ease-in-out infinite 1.2s;
+}
+@keyframes gl-glint {
+  0% { opacity: 0; transform: translateX(-30%); }
+  6% { opacity: 0.9; }
+  26% { opacity: 0.9; }
+  32%, 100% { opacity: 0; transform: translateX(400%); }
+}
+/* Epic and up: motes of light rising through the glow. */
+.gl-motes { display: none; }
+:is(.glow-light[data-tier="radiant"], html[data-glow-tier="radiant"] .glow-light:not([data-tier])) .gl-motes {
+  display: block;
+  position: absolute;
+  inset: 0;
+}
+.gl-motes i {
+  position: absolute;
+  bottom: -6px;
+  left: var(--x);
+  width: var(--s, 3px);
+  height: var(--s, 3px);
+  border-radius: 9999px;
+  background: var(--c, var(--gl-1));
+  box-shadow: 0 0 6px 1px var(--c, var(--gl-1));
+  opacity: 0;
+  animation: gl-mote var(--d, 9s) linear infinite var(--w, 0s);
+}
+.gl-motes i:nth-child(1) { --x: 58%; --d: 9s; --w: 0s; }
+.gl-motes i:nth-child(2) { --x: 72%; --d: 11s; --w: 2.4s; --s: 2px; --c: var(--gl-2); }
+.gl-motes i:nth-child(3) { --x: 84%; --d: 8s; --w: 4.1s; --c: var(--gl-3); }
+.gl-motes i:nth-child(4) { --x: 66%; --d: 12s; --w: 6s; --s: 4px; }
+.gl-motes i:nth-child(5) { --x: 92%; --d: 10s; --w: 1.3s; --s: 2px; --c: var(--gl-2); }
+.gl-motes i:nth-child(6) { --x: 46%; --d: 13s; --w: 7.5s; --s: 2px; --c: var(--gl-3); }
+.gl-motes i:nth-child(7) { --x: 78%; --d: 9.5s; --w: 5.2s; }
+@keyframes gl-mote {
+  0% { opacity: 0; transform: translate3d(0, 0, 0); }
+  15% { opacity: 0.9; }
+  70% { opacity: 0.6; }
+  100% { opacity: 0; transform: translate3d(-18px, -150px, 0); }
+}
+/* A short flare when work earns XP. */
+html[data-glow-flare] .page-heading > .glow-light .gl-aurora {
+  animation: gl-drift 28s ease-in-out infinite alternate, gl-flare 1.5s ease-out;
+}
+html[data-glow-flare] .page-heading > .glow-light .gl-edge::before {
+  animation: gl-flare-edge 1.5s ease-out;
+}
+@keyframes gl-flare { 25% { opacity: 1; } }
+@keyframes gl-flare-edge { 20% { opacity: 1; height: 2.5px; } }
+/* Calm mode, reduced motion and weaker devices: the same light, still. */
+html[data-calm] .glow-light .gl-aurora,
+html[data-perf="lite"] .glow-light .gl-aurora,
+html[data-calm] .glow-light .gl-edge::after,
+html[data-perf="lite"] .glow-light .gl-edge::after { animation: none !important; }
+html[data-calm] .gl-motes,
+html[data-perf="lite"] .gl-motes { display: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .gl-aurora, .gl-edge::after, .gl-motes i { animation: none !important; }
+  .gl-motes { display: none !important; }
+}
+
+/* Shop preview of a glow: a tiny Today card lit by it. */
+.glow-preview {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: inherit;
+  background:
+    radial-gradient(80% 70% at 70% 20%, color-mix(in srgb, var(--gl-2) 14%, transparent), transparent 70%),
+    var(--surface);
+}
+.glow-preview-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  width: 78%;
+  border-radius: 14px;
+  padding: 10% 9%;
+  background: var(--surface-glass);
+  border: 1px solid var(--glass-rim-weak);
+  box-shadow: 0 14px 30px -20px color-mix(in srgb, var(--gl-2) 80%, transparent), 0 6px 20px -16px color-mix(in srgb, var(--gl-1) 70%, transparent);
+}
+.glow-preview-card .bar {
+  display: block;
+  height: 6px;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--foreground) 22%, transparent);
+}
+.glow-preview-card .bar + .bar { margin-top: 6px; width: 55%; background: color-mix(in srgb, var(--foreground) 12%, transparent); }
+.glow-preview-card .bar:first-child { width: 72%; height: 8px; background: color-mix(in srgb, var(--foreground) 38%, transparent); }

@@ -7,8 +7,9 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { Check, Play } from "@/components/icons";
 import { Crystal, Flame } from "@/components/rewards/art";
 import { IconTile, RewardAvatar } from "@/components/rewards/parts";
-import { BANNERS, DARK_BANNERS, FLAME_SKINS, GLOWS, NAME_STYLES, RARITY, rarityOf, type ShopItem } from "@/lib/rewards/catalog";
+import { BANNERS, DARK_BANNERS, FLAME_SKINS, NAME_STYLES, RARITY, rarityOf, type ShopItem } from "@/lib/rewards/catalog";
 import { Pet } from "@/components/rewards/pet";
+import { GlowPreview } from "@/components/rewards/glow-light";
 import { playFx } from "@/lib/rewards/fx";
 import { playRewardSound } from "@/lib/rewards/sounds";
 import { sceneAsset } from "@/lib/theme-scenes";
@@ -82,7 +83,7 @@ export function ItemArt({ item, size = "md", initials = "?", icon = null, theme 
     case "flame":
       return <span style={flameVars(item.id)}><Flame className={z.flame} /></span>;
     case "glow":
-      return <span className="absolute inset-0 block rounded-[inherit]" style={{ background: GLOWS[item.id], backgroundColor: "var(--surface)" }} />;
+      return <GlowPreview id={item.id} />;
     case "effect":
       return <TryEffect id={item.id} size={size} />;
     case "sound":

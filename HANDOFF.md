@@ -91,7 +91,7 @@
 
 ### Open requests / next ideas (Rishaan asked for these)
 - **TO DO (asked Nov 25, not started yet):**
-  1. Glows look bad: redesign how glows work or remove them and add shop items that make Docket look amazing.
+  1. ~~Glows look bad~~ Redesigned Nov 29 (Claude, PR into `redesign`): a glow is now light on glass, not a blob in the Today card's corner. `GLOW_LIGHTS` (three colours per glow, catalog.ts) drive `GlowLight` (`components/rewards/glow-light.tsx`): a slow drifting aurora, a lit top edge with a wash under it, a coloured light cast under the card, plus a glint along the edge for Rare and rising motes for Epic and up (`glowTier`). It flares for a moment when work earns XP (`html[data-glow-flare]`, xp-watcher). Still in calm mode, reduced motion and `data-perf=lite`. Shop/Guide art is a tiny Today card lit by the glow (`GlowPreview`); the Rewards profile and Collection cards wear it too. Kept rather than removed because 26 glows are owned and paid for, and Rishaan wants the glass look kept. `GLOWS` gradients remain only for the catalog test.
   2. Companions are useless: make them cool, useful (a real perk) and well displayed.
   3. Rebuild the onboarding tour (13 steps today; make it much better).
   4. Overhaul bug reports and feature requests; add a required announcement pop-up where people must rate Docket 1-5 and name one feature they'd love; plus more broadcast ideas/templates.

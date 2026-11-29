@@ -14,7 +14,8 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { useLeague } from "@/lib/use-league";
 import { useInviteGems } from "@/lib/use-invite-gems";
 import { LEAGUES, RULES, type BadgeStatus } from "@/lib/rewards/engine";
-import { BANNERS, GLOWS, itemById } from "@/lib/rewards/catalog";
+import { BANNERS, itemById } from "@/lib/rewards/catalog";
+import { GlowLight } from "@/components/rewards/glow-light";
 import { nameStyle } from "@/components/rewards/item-art";
 import { moodFor, stageFor } from "@/lib/rewards/pets";
 import { SEASON, passState } from "@/lib/rewards/pass";
@@ -471,7 +472,8 @@ export function ProfilePage({ r, go, name }: { r: R; go: Go; name: string; initi
       {/* Who you are: one card. Your avatar large, name, title, numbers and
           pinned awards, the way a friend sees you. */}
       <section className={cn("glass rw-card relative grid gap-5 overflow-hidden p-4 sm:p-5 @min-[44rem]/rw:grid-cols-[240px_minmax(0,1fr)]", eq.banner && "pt-12 sm:pt-12")}>
-        {eq.banner && <span aria-hidden className="absolute inset-x-0 top-0 h-[84px]" style={{ background: BANNERS[eq.banner] }}>{eq.glow && <span className="absolute inset-0 opacity-70" style={{ background: GLOWS[eq.glow] }} />}</span>}
+        {eq.glow && <GlowLight id={eq.glow} />}
+        {eq.banner && <span aria-hidden className="absolute inset-x-0 top-0 h-[84px]" style={{ background: BANNERS[eq.banner] }} />}
         <div className="relative">
           <button type="button" onClick={() => go("avatar")} className="group block w-full overflow-hidden rounded-[26px] @max-[44rem]/rw:mx-auto @max-[44rem]/rw:max-w-[220px]" aria-label="Dress your avatar">
             <AvatarArt config={r.avatar} className={cn("aspect-square w-full transition-transform duration-300 group-hover:scale-[1.03]", !r.avatar && "opacity-60 grayscale")} />
