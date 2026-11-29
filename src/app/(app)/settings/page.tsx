@@ -5,18 +5,21 @@ import { InstallAppPanel } from "@/components/settings/install-app-panel";
 import { PushSettings } from "@/components/push/push-controls";
 import { AnimatePresence, motion } from "framer-motion";
 import { Collapse } from "@/components/motion/presence";
-import { Suspense, useDeferredValue, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Suspense, useDeferredValue, useEffect, useLayoutEffect, useRef, useState, type ComponentType } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { DateTime } from "luxon";
-import { CheckCircle2, KeyRound, RefreshCw, Unplug, PlayCircle, CalendarDays, Mail, MailWarning, UserRound, BellRing, Layers, Link2, Sparkles, Sun, CalendarRange, Users, Star, Palette } from "@/components/icons";
+import { AlertTriangle, Bug, CheckCircle2, ChevronLeft, ChevronRight, KeyRound, Keyboard, LifeBuoy, Lightbulb, RefreshCw, Unplug, PlayCircle, CalendarDays, Mail, MailWarning, UserRound, BellRing, Layers, Link2, Search, ShieldCheck, Sparkle, Sparkles, Sun, CalendarRange, Users, Star, Palette, X, type IconWeight } from "@/components/icons";
+import { SettingsRow, IconTile } from "@/components/settings/grouped";
+import { GroupedList, GroupedRow } from "@/components/ui/grouped-list";
+import { Monogram } from "@/components/app-shell/monogram";
+import { SECTIONS, sectionFor, searchSettings, type SectionId } from "@/lib/settings-sections";
 import { ExternalCalendarsCard } from "@/components/settings/external-calendars-card";
 import { WorkspacesCard } from "@/components/settings/workspaces-card";
 import { CanvasSyncProgress } from "@/components/canvas/canvas-sync-progress";
 import { CanvasConnectFields } from "@/components/canvas/canvas-connect-fields";
 import { CanvasReadOnlyToggle } from "@/components/canvas/canvas-read-only-toggle";
 import { cn } from "@/lib/utils";
-import { PageHeading } from "@/components/page-heading";
 import { GuideDesk } from "@/components/settings/guide-desk";
 import { DeleteAccount } from "@/components/settings/delete-account";
 import { openUi } from "@/lib/ui-bus";
@@ -201,36 +204,112 @@ function SettingsForm() {
     }
   }
 
-  // The tab you tap shows at once (local state); the URL just remembers it.
-  const [picked, setPicked] = useState<TabId | null>(null);
-  const tab = picked ?? currentTab(searchParams);
-  // The menu pill moves first; the tab's cards render just behind it, in
-  // the background, so building them never stalls the glide.
+  // The section you tap shows at once (local state); the URL remembers it.
+  // "root" is the phone's list of sections (iOS Settings), shown when no
+  // section is open. Wide screens always show a section beside the list.
+  const [picked, setPicked] = useState<SectionId | "root" | null>(null);
+  const fromUrl = searchParams.get("gcal_connected") || searchParams.get("gcal_error") ? "calendars" : sectionFor(searchParams.get("tab"));
+  const explicit = picked === "root" ? null : picked ?? fromUrl;
+  const tab: SectionId = explicit ?? "account";
+  // The list's highlight moves first; the section's cards render just
+  // behind it, in the background, so building them never stalls the glide.
   const shownTab = useDeferredValue(tab);
-  function selectTab(id: TabId) {
+  const pushed = useRef(false);
+  const [jumpTo, setJumpTo] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+
+  // Browser back from a section opened on a phone returns to the list.
+  useEffect(() => {
+    const onPop = () => {
+      pushed.current = false;
+      setPicked(null);
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
+  function selectTab(id: SectionId, anchor?: string) {
+    const url = id === "account" ? "/settings?tab=account" : `/settings?tab=${id}`;
+    // From the phone list, push so Back returns to it; elsewhere replace.
+    if (!explicit && !pushed.current && window.matchMedia("(max-width: 1023px)").matches) {
+      window.history.pushState(null, "", url);
+      pushed.current = true;
+    } else {
+      window.history.replaceState(null, "", url);
+    }
     setPicked(id);
-    window.history.replaceState(null, "", id === "account" ? "/settings" : `/settings?tab=${id}`);
-    document.querySelector("main")?.scrollTo({ top: 0, behavior: "smooth" });
+    setQuery("");
+    setJumpTo(anchor ?? null);
+    if (!anchor) document.querySelector("main")?.scrollTo({ top: 0, behavior: "smooth" });
   }
+  function backToList() {
+    if (pushed.current) {
+      window.history.back();
+      return;
+    }
+    window.history.replaceState(null, "", "/settings");
+    setPicked("root");
+  }
+
+  // A search result scrolls to its card and outlines it for a moment.
+  useEffect(() => {
+    if (!jumpTo || shownTab !== tab) return;
+    const t = window.setTimeout(() => {
+      const el = document.getElementById(jumpTo);
+      if (!el) return;
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+      el.classList.remove("settings-flash");
+      void el.offsetWidth;
+      el.classList.add("settings-flash");
+      window.setTimeout(() => el.classList.remove("settings-flash"), 1700);
+      setJumpTo(null);
+    }, 120);
+    return () => window.clearTimeout(t);
+  }, [jumpTo, shownTab, tab]);
+
   const conn = me?.canvasConnection;
   const canvasState: Status = !me ? "none" : !conn ? "off" : conn.lastSyncStatus === "error" ? "error" : "ok";
   const nameDirty = name.trim() !== "" && name.trim() !== (me?.user?.name ?? "");
+  const section = SECTIONS.find((x) => x.id === shownTab) ?? SECTIONS[0];
+  const look = SECTION_LOOK[section.id];
+  const navProps = { tab, explicit, onSelect: selectTab, canvasState, query, onQuery: setQuery, googleOn: !!me?.googleCalendarConnection, me };
 
   return (
-    <div className="mx-auto w-full max-w-[1080px] px-4 pb-16 pt-5 md:px-8 md:pt-7">
-      <PageHeading
-        title="Settings"
-        subtitle={me?.user ? <p>Signed in as <span className="font-medium text-foreground">{displayEmail(me.user.email)}</span></p> : undefined}
-      />
+    <div className="mx-auto w-full max-w-[1120px] px-4 pb-16 pt-5 md:px-8 md:pt-7">
+      <div className="grid items-start gap-6 lg:grid-cols-[272px_minmax(0,1fr)]">
+        {/* Wide screens: one sticky glass sidebar. Phones: the list is the
+            page until you open a section (then a back button returns). */}
+        <SettingsSidebar {...navProps} className="max-lg:hidden" />
+        <SettingsPhoneList {...navProps} className={cn("lg:hidden", explicit && "hidden")} />
 
-      <div className="mt-5 grid gap-5 lg:grid-cols-[230px_minmax(0,1fr)]">
-        <SettingsNav tab={tab} onSelect={selectTab} canvasState={canvasState} />
+        <div className={cn("min-w-0", !explicit && "max-lg:hidden")}>
+          <motion.div
+            key={shownTab}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: MOTION.content / 1000, ease: EASE }}
+            className="flex flex-col gap-5"
+          >
+            <header className="glass relative flex items-center gap-3.5 overflow-hidden rounded-[var(--radius-xl)] px-4 py-3.5 sm:px-5 sm:py-4">
+              <button
+                type="button"
+                onClick={backToList}
+                aria-label="Back to Settings"
+                className="-ml-1 flex h-9 shrink-0 items-center gap-0.5 rounded-full pl-1 pr-2.5 text-[14px] font-semibold text-accent transition-colors hover:bg-overlay-hover lg:hidden"
+              >
+                <ChevronLeft className="size-5" /> Settings
+              </button>
+              <IconTile icon={look.icon} color={look.color} size="lg" className="max-lg:hidden" />
+              <div className="min-w-0 flex-1 max-lg:text-right">
+                <h1 className="truncate text-[20px] font-semibold leading-tight tracking-[-0.02em] text-foreground sm:text-[24px]">{section.label}</h1>
+                <p className="truncate text-[13px] text-foreground-muted max-lg:hidden">{section.hint}</p>
+              </div>
+              {shownTab === "canvas" && (canvasState === "ok" || canvasState === "error") && <StatusPill state={canvasState} />}
+            </header>
 
-        {/* Each tab's cards animate themselves in; keyed so a switch replays it. */}
-        <div key={shownTab} className="flex min-w-0 flex-col gap-5">
           {shownTab === "account" && (
             <>
-              <Panel icon={UserRound} title="Profile" description="Your name and time zone." index={0}>
+              <Panel id="set-profile" icon={UserRound} title="Profile" description="How Docket greets you, and the clock it plans by.">
                 <div className="divide-y divide-border border-t border-border">
                   <SettingRow label="Name">
                     <form
@@ -273,7 +352,7 @@ function SettingsForm() {
                       </div>
                     )}
                   </SettingRow>
-                  <SettingRow label="Timezone" hint="Decides when something counts as due today, or missing.">
+                  <SettingRow label="Time zone" hint="Decides when something counts as due today, or missing.">
                     <Select value={me?.user?.timezone ?? ""} onValueChange={updateTimezone}>
                       <SelectTrigger>
                         <SelectValue />
@@ -289,12 +368,12 @@ function SettingsForm() {
                   </SettingRow>
                 </div>
               </Panel>
-              <Panel icon={Users} tint="var(--success)" title="Family view" description="A read-only page and weekly email for a parent or guardian." index={1}>
+              <Panel id="set-family" icon={Users} title="Family view" description="A read-only page and weekly email for a parent or guardian.">
                 <FamilyPanel />
               </Panel>
 
               {me?.user && (
-                <Panel icon={UserRound} title="Leave Docket" description="Delete your account and everything in it." index={2}>
+                <Panel id="set-delete" icon={UserRound} title="Leave Docket" description="Delete your account and everything in it. This can't be undone.">
                   <DeleteAccount email={me.user.email} />
                 </Panel>
               )}
@@ -303,13 +382,13 @@ function SettingsForm() {
 
           {shownTab === "notifications" && (
             <>
-              <Panel icon={BellRing} tint="var(--warning)" title="On this device" description="Pings on your phone or computer, even with Docket closed." index={0}>
+              <Panel id="set-push" icon={BellRing} title="On this device" description="Pings on your phone or computer, even with Docket closed.">
                 <PushSettings />
               </Panel>
-              <Panel icon={BellRing} tint="var(--accent)" title="What's worth a ping" description="Applies to pings and the bell." index={1}>
+              <Panel id="set-notify" icon={BellRing} title="What's worth a ping" description="Applies to pings and the bell.">
                 <NotifyPrefsPanel />
               </Panel>
-              <Panel icon={Mail} tint="var(--accent)" title="Email" description="A morning heads-up and a Sunday recap." index={2}>
+              <Panel id="set-email" icon={Mail} title="Email" description="A morning heads-up and a Sunday recap.">
                 <EmailSettings />
               </Panel>
             </>
@@ -320,11 +399,8 @@ function SettingsForm() {
               <Panel
                 id="settings-canvas"
                 icon={Link2}
-                tint="var(--danger)"
-                title="Canvas"
+                title="Your Canvas"
                 description="Docket pulls in your classes, assignments, grades and announcements by itself."
-                index={0}
-                action={canvasState === "ok" || canvasState === "error" ? <StatusPill state={canvasState} /> : undefined}
               >
                 <AnimatePresence mode="popLayout" initial={false}>
                   {conn ? (
@@ -333,7 +409,7 @@ function SettingsForm() {
                         initial={justConnected ? { opacity: 0, y: 10, scale: 0.97 } : false}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         transition={{ duration: MOTION.content / 1000, ease: EASE }}
-                        className="flex items-center gap-3 rounded-[16px] border border-success/20 bg-success-soft/40 p-3.5"
+                        className="glass-control flex items-center gap-3 rounded-[16px] p-3.5"
                       >
                         <motion.span
                           initial={justConnected ? { scale: 0.3, rotate: -30 } : false}
@@ -341,7 +417,7 @@ function SettingsForm() {
                           transition={{ ...CALM_TRANSITION, delay: 0.1 }}
                           className="shrink-0"
                         >
-                          <CheckCircle2 className="size-5 text-success" />
+                          <IconTile icon={conn.lastSyncStatus === "error" ? AlertTriangle : CheckCircle2} color={conn.lastSyncStatus === "error" ? "#E5484D" : "#30A46C"} />
                         </motion.span>
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-[14px] font-semibold text-foreground">{conn.canvasName}</p>
@@ -368,19 +444,19 @@ function SettingsForm() {
                         </div>
                       ) : null}
                       <div className="flex flex-wrap gap-2">
+                        <Button size="sm" variant="secondary" onClick={sync} disabled={syncing}>
+                          <RefreshCw className={syncing ? "animate-spin" : ""} /> {syncing ? "Syncing…" : "Sync now"}
+                        </Button>
                         {!renewing && (
                           <Button size="sm" variant="secondary" onClick={() => setRenewOpen(true)}>
                             <KeyRound /> New token
                           </Button>
                         )}
-                        <Button size="sm" variant="secondary" onClick={sync} disabled={syncing}>
-                          <RefreshCw className={syncing ? "animate-spin" : ""} /> {syncing ? "Syncing…" : "Sync now"}
-                        </Button>
+                        <span className="flex-1" />
                         <Button size="sm" variant="ghost" className="text-danger" onClick={disconnect} disabled={disconnecting}>
                           <Unplug /> Disconnect
                         </Button>
                       </div>
-                      <CanvasReadOnlyToggle />
                     </motion.div>
                   ) : connecting ? (
                     <motion.div key="connecting" {...SWAP}>
@@ -393,23 +469,26 @@ function SettingsForm() {
                   )}
                 </AnimatePresence>
               </Panel>
-
+              {conn && (
+                <Panel icon={ShieldCheck} title="Safety" description="Keep Docket from changing anything on Canvas.">
+                  <CanvasReadOnlyToggle />
+                </Panel>
+              )}
             </>
           )}
 
           {shownTab === "calendars" && (
             <>
               <Panel
+                id="set-gcal"
                 icon={CalendarDays}
-                tint="var(--success)"
                 title="Google Calendar"
                 description="See your schedule next to your homework. Docket doesn't change your events."
-                index={1}
                 action={me?.googleCalendarConnection ? <StatusPill state="ok" /> : undefined}
               >
                 <AnimatePresence mode="popLayout" initial={false}>
                   {me?.googleCalendarConnection ? (
-                    <motion.div key="on" {...SWAP} className="flex flex-wrap items-center justify-between gap-3 rounded-[16px] border border-border bg-overlay-hover/40 p-3.5">
+                    <motion.div key="on" {...SWAP} className="glass-control flex flex-wrap items-center justify-between gap-3 rounded-[16px] p-3.5">
                       <div className="min-w-0">
                         <p className="truncate text-[14px] font-semibold text-foreground">{me.googleCalendarConnection.googleEmail}</p>
                         <p className="text-[12px] text-foreground-subtle">Your primary calendar</p>
@@ -433,61 +512,116 @@ function SettingsForm() {
                 </AnimatePresence>
               </Panel>
 
-              <ExternalCalendarsCard index={1} />
-              <Panel icon={CalendarDays} tint="var(--accent)" title="Your due dates in other calendars" description="Subscribe in Apple, Google or Outlook Calendar to see what's due there." index={2}>
+              <div id="set-ics" className="rounded-[var(--radius-xl)]">
+                <ExternalCalendarsCard index={1} />
+              </div>
+              <Panel id="set-feed" icon={CalendarDays} title="Your due dates in other calendars" description="Subscribe in Apple, Google or Outlook Calendar to see what's due there.">
                 <CalendarFeedPanel />
               </Panel>
-
             </>
           )}
 
           {shownTab === "whatsnew" && <WhatsNew />}
 
-          {shownTab === "app" && (
-            <>
-              <Panel icon={Palette} title="Look" description="Background, colors, glass and what shows on Today." index={0}>
-                <Button variant="secondary" onClick={() => openUi("themes")}>
-                  <Palette /> Customize Docket
+          {shownTab === "appearance" && (
+            <Panel id="set-look" icon={Palette} title="Look" description="Themes, background, glass and what shows on Today all live in one window.">
+              <button
+                type="button"
+                onClick={() => openUi("themes")}
+                className="glass-control group flex w-full items-center gap-4 rounded-[18px] p-3 text-left"
+              >
+                <span aria-hidden className="look-preview relative h-14 w-20 shrink-0 overflow-hidden rounded-[12px]">
+                  <span className="absolute inset-x-2 top-2 h-2 rounded-full bg-white/70" />
+                  <span className="absolute bottom-2 left-2 h-5 w-9 rounded-[6px] bg-white/60" />
+                  <span className="absolute bottom-2 right-2 h-5 w-5 rounded-[6px] bg-white/40" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[15px] font-semibold text-foreground">Customize Docket</span>
+                  <span className="block text-[13px] text-foreground-muted">Pick a theme, change the background, tune the glass.</span>
+                </span>
+                <ChevronRight className="size-4 shrink-0 text-foreground-subtle transition-transform group-hover:translate-x-0.5" />
+              </button>
+              <ChristmasSwitch />
+            </Panel>
+          )}
+
+          {shownTab === "rewards" && (
+            <Panel
+              id="settings-rewards"
+              icon={Sparkles}
+              title="Rewards"
+              description="All optional: turn them off and Docket is just your planner."
+              action={
+                <Button size="sm" variant="ghost" onClick={() => openUi("rewards-tour")}>
+                  How it works
                 </Button>
-                <ChristmasSwitch />
+              }
+            >
+              <RewardsSettings />
+            </Panel>
+          )}
+
+          {shownTab === "workspaces" && (
+            <div id="set-workspaces" className="flex flex-col gap-5 rounded-[var(--radius-xl)]">
+              <WorkspacesCard index={0} />
+            </div>
+          )}
+
+          {shownTab === "help" && (
+            <>
+              <Panel id="set-help" icon={LifeBuoy} title="Get help" description="Not sure where something is? Ask Docket in the corner, or try one of these.">
+                <GroupedList className="-mx-1">
+                  {HELP_ROWS.map((r) => (
+                    <GroupedRow
+                      key={r.title}
+                      icon={<IconTile icon={r.icon} color={r.color} />}
+                      title={r.title}
+                      subtitle={r.subtitle}
+                      trailing={<ChevronRight className="size-3.5 shrink-0 text-foreground-subtle" weight="bold" />}
+                      onClick={r.id === "tour" ? () => startTour() : () => openUi(r.id)}
+                      className={r.id === "shortcuts" ? "max-md:hidden" : undefined}
+                    />
+                  ))}
+                </GroupedList>
               </Panel>
-              <Panel id="settings-rewards" icon={Sparkles} title="Rewards" description="XP, streaks, gems and the shop. All optional: turn them off and Docket is just your planner." index={1}>
-                <RewardsSettings />
-              </Panel>
-              <WorkspacesCard index={2} />
-              <InstallAppPanel index={3} />
-              <Panel icon={PlayCircle} title="Help" description="Not sure where something is? Ask Docket in the corner, or take a quick tour." index={4}>
-                <div className="flex flex-wrap gap-2">
-                  <Button variant="secondary" onClick={() => startTour()}>
-                    <PlayCircle /> Replay the tour
-                  </Button>
-                  <Button variant="ghost" onClick={() => openUi("rewards-tour")}>
-                    How rewards work
-                  </Button>
-                </div>
-              </Panel>
-              {me?.user?.isGuide && <Panel icon={Star} tint="#f59e0b" title="Guide desk" description="Guide benefits and a direct line for your ideas." index={4}><GuideDesk /></Panel>}
+              <div id="set-install" className="rounded-[var(--radius-xl)]">
+                <InstallAppPanel index={1} />
+              </div>
+              {me?.user?.isGuide && <Panel icon={Star} title="Guide desk" description="Guide benefits and a direct line for your ideas."><GuideDesk /></Panel>}
+              <p className="text-center text-[12px] text-foreground-subtle">
+                <span className="glass-text">Docket {VERSION}</span>
+              </p>
             </>
           )}
+          </motion.div>
         </div>
       </div>
     </div>
   );
 }
 
-type TabId = "account" | "canvas" | "calendars" | "notifications" | "app" | "whatsnew";
 type Status = "ok" | "error" | "off" | "none";
 
-const TABS: { id: TabId; label: string; hint: string; icon: typeof UserRound }[] = [
-  { id: "account", label: "Account", hint: "Name, email, family view", icon: UserRound },
-  { id: "canvas", label: "Canvas", hint: "Your school's Canvas", icon: Link2 },
-  { id: "calendars", label: "Calendars", hint: "Google and other calendars", icon: CalendarDays },
-  { id: "notifications", label: "Notifications", hint: "Phone, email, quiet hours", icon: BellRing },
-  { id: "app", label: "Docket", hint: "Look, rewards, help", icon: Layers },
-  { id: "whatsnew", label: "What's new", hint: `Version ${VERSION}`, icon: Sparkles },
+const SECTION_LOOK: Record<SectionId, { icon: ComponentType<{ className?: string; weight?: IconWeight }>; color: string }> = {
+  account: { icon: UserRound, color: "#64748B" },
+  canvas: { icon: Link2, color: "#E5484D" },
+  calendars: { icon: CalendarDays, color: "#30A46C" },
+  notifications: { icon: BellRing, color: "#FF8A00" },
+  appearance: { icon: Palette, color: "#2F7CF6" },
+  rewards: { icon: Sparkles, color: "#A855F7" },
+  workspaces: { icon: Layers, color: "#14B8C9" },
+  help: { icon: LifeBuoy, color: "#5B5BD6" },
+  whatsnew: { icon: Sparkle, color: "#EC4899" },
+};
+
+const GROUP_LABELS = ["Connections", "Docket", "Support"] as const;
+
+const HELP_ROWS: { id: "tour" | "bug-report" | "feature-request" | "shortcuts"; icon: ComponentType<{ className?: string; weight?: IconWeight }>; color: string; title: string; subtitle: string }[] = [
+  { id: "tour", icon: PlayCircle, color: "#007AFF", title: "Replay the tour", subtitle: "A two minute walk through Docket" },
+  { id: "bug-report", icon: Bug, color: "#E5484D", title: "Report a bug", subtitle: "Something broken or confusing" },
+  { id: "feature-request", icon: Lightbulb, color: "#F5A524", title: "Suggest a feature", subtitle: "Tell us what would help" },
+  { id: "shortcuts", icon: Keyboard, color: "#64748B", title: "Keyboard shortcuts", subtitle: "Move faster on a computer" },
 ];
-/** Old links (?tab=connections, help, workspaces) still land somewhere sensible. */
-const TAB_ALIASES: Record<string, TabId> = { connections: "canvas", workspaces: "app", help: "app", rewards: "app" };
 
 const EASE = CALM_EASE;
 const SWAP = {
@@ -497,26 +631,13 @@ const SWAP = {
   transition: { duration: MOTION.content / 1000, ease: EASE },
 } as const;
 
-function currentTab(params: URLSearchParams | ReturnType<typeof useSearchParams>): TabId {
-  const t = params.get("tab");
-  if (params.get("gcal_connected") || params.get("gcal_error")) return "calendars";
-  if (TABS.some((x) => x.id === t)) return t as TabId;
-  if (t && TAB_ALIASES[t]) return TAB_ALIASES[t];
-  return "account";
-}
-
 const displayEmail = (e: string) => (e.endsWith("@docket.local") ? "your Canvas account" : e);
 
 function StatusDot({ state }: { state: Status }) {
   return (
-    <span className="relative flex size-2.5">
+    <span className="relative flex size-2">
       {state === "error" && <span className="absolute inset-0 animate-ping rounded-full bg-danger/60" />}
-      <span
-        className={cn(
-          "relative size-2.5 rounded-full transition-colors duration-500",
-          state === "ok" ? "bg-success" : state === "error" ? "bg-danger" : "bg-foreground-subtle/50"
-        )}
-      />
+      <span className={cn("relative size-2 rounded-full transition-colors duration-500", state === "ok" ? "bg-success" : state === "error" ? "bg-danger" : "bg-foreground-subtle/50")} />
     </span>
   );
 }
@@ -527,90 +648,218 @@ function StatusPill({ state }: { state: "ok" | "error" }) {
       initial={{ opacity: 0, scale: 0.8 }}
       animate={{ opacity: 1, scale: 1 }}
       transition={{ ...CALM_TRANSITION, delay: 0.2 }}
-      className={cn(
-        "flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-semibold",
-        state === "ok" ? "bg-success/12 text-success" : "bg-danger/12 text-danger"
-      )}
+      className={cn("flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-semibold", state === "ok" ? "bg-success/12 text-success" : "bg-danger/12 text-danger")}
     >
       <StatusDot state={state} /> {state === "ok" ? "Connected" : "Needs a fix"}
     </motion.span>
   );
 }
 
-/** Tab menu: a sticky glass list on wide screens, a swipeable row on
- * phones. One pill glides to whichever tab you pick. */
-function SettingsNav({ tab, onSelect, canvasState }: { tab: TabId; onSelect: (id: TabId) => void; canvasState: Status }) {
+type NavProps = {
+  tab: SectionId;
+  explicit: SectionId | null;
+  onSelect: (id: SectionId, anchor?: string) => void;
+  canvasState: Status;
+  query: string;
+  onQuery: (q: string) => void;
+  googleOn: boolean;
+  me: ReturnType<typeof useMe>["data"];
+  className?: string;
+};
+
+/** What each row says under its name: live status where there is one. */
+function useRowDetail(p: NavProps) {
   const unseenUpdate = useUnseenUpdate();
-  const rowRef = useRef<HTMLDivElement>(null);
+  return (id: SectionId): { detail: string; dot?: Status | "new" } => {
+    if (id === "canvas") return { detail: p.canvasState === "ok" ? "Connected" : p.canvasState === "error" ? "Needs a fix" : p.canvasState === "off" ? "Not connected" : "Your school's Canvas", dot: p.canvasState === "error" ? "error" : undefined };
+    if (id === "calendars") return { detail: p.googleOn ? "Google Calendar connected" : "Google and other calendars" };
+    if (id === "whatsnew") return { detail: `Version ${VERSION}`, dot: unseenUpdate ? "new" : undefined };
+    return { detail: SECTIONS.find((s) => s.id === id)?.hint ?? "" };
+  };
+}
+
+function SearchSettings({ query, onQuery, onPick }: { query: string; onQuery: (q: string) => void; onPick: (id: SectionId, anchor?: string) => void }) {
+  const results = searchSettings(query);
+  return (
+    <>
+      <label className="glass-field flex h-9 items-center gap-2 rounded-[11px] px-3">
+        <Search className="size-4 shrink-0 text-foreground-subtle" />
+        <input
+          value={query}
+          onChange={(e) => onQuery(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && results[0]) onPick(results[0].section, results[0].anchor);
+            if (e.key === "Escape") onQuery("");
+          }}
+          placeholder="Search settings"
+          aria-label="Search settings"
+          className="min-w-0 flex-1 bg-transparent text-[14px] text-foreground outline-none placeholder:text-foreground-subtle"
+        />
+        {query && (
+          <button type="button" onClick={() => onQuery("")} aria-label="Clear search" className="rounded-full p-0.5 text-foreground-subtle hover:text-foreground">
+            <X className="size-3.5" />
+          </button>
+        )}
+      </label>
+      <AnimatePresence initial={false}>
+        {query.trim() && (
+          <Collapse key="results">
+            <div className="flex flex-col gap-0.5 pt-2">
+              {results.length === 0 ? (
+                <p className="px-3 py-3 text-[13px] text-foreground-subtle">No settings match &ldquo;{query.trim()}&rdquo;.</p>
+              ) : (
+                results.slice(0, 8).map((r) => {
+                  const look = SECTION_LOOK[r.section];
+                  return (
+                    <SettingsRow
+                      key={`${r.section}-${r.label}`}
+                      icon={look.icon}
+                      color={look.color}
+                      title={r.label}
+                      detail={SECTIONS.find((s) => s.id === r.section)?.label}
+                      onClick={() => onPick(r.section, r.anchor)}
+                    />
+                  );
+                })
+              )}
+            </div>
+          </Collapse>
+        )}
+      </AnimatePresence>
+    </>
+  );
+}
+
+function ProfileCard({ me, onClick, selected }: { me: NavProps["me"]; onClick: () => void; selected?: boolean }) {
+  const user = me?.user;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-current={selected ? "page" : undefined}
+      className={cn("group relative z-[1] flex w-full items-center gap-3 rounded-[14px] p-2 text-left transition-colors duration-200", !selected && "hover:bg-overlay-hover")}
+    >
+      <Monogram name={user?.name || "You"} className="size-11 text-[15px]" />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[15px] font-semibold text-foreground">{user?.name || "Your account"}</span>
+        <span className="block truncate text-[12px] text-foreground-subtle">{user ? displayEmail(user.email) : " "}</span>
+      </span>
+    </button>
+  );
+}
+
+/** Wide screens: one sticky glass column with a highlight that glides to
+ * the open section, like the sidebar of System Settings. */
+function SettingsSidebar(p: NavProps) {
+  const rowDetail = useRowDetail(p);
+  const listRef = useRef<HTMLDivElement>(null);
   const pillRef = useRef<HTMLSpanElement>(null);
   const placed = useRef(false);
+  const searching = !!p.query.trim();
 
-  // One pill glides to the picked tab. Plain transforms (not a shared
-  // layout animation) so the sticky menu can't throw its measurements off.
   useLayoutEffect(() => {
-    const row = rowRef.current;
+    const list = listRef.current;
     const pill = pillRef.current;
-    const el = row?.querySelector<HTMLElement>("[aria-current=page]");
-    if (!row || !pill || !el) return;
+    const el = list?.querySelector<HTMLElement>("[aria-current=page]");
+    if (!list || !pill) return;
+    if (!el || searching) {
+      pill.style.opacity = "0";
+      placed.current = false;
+      return;
+    }
     const place = () => {
       pill.style.transform = `translate(${el.offsetLeft}px, ${el.offsetTop}px)`;
       pill.style.width = `${el.offsetWidth}px`;
       pill.style.height = `${el.offsetHeight}px`;
     };
-    const glide = "transform 460ms cubic-bezier(0.32,0.72,0,1), width 460ms cubic-bezier(0.32,0.72,0,1), height 460ms cubic-bezier(0.32,0.72,0,1)";
+    const glide = "transform 420ms cubic-bezier(0.32,0.72,0,1), height 420ms cubic-bezier(0.32,0.72,0,1), opacity 200ms ease-out";
     pill.style.transition = placed.current ? glide : "none";
     place();
     pill.style.opacity = "1";
     placed.current = true;
-    // Phones: keep the picked tab in view in the swipeable row.
-    if (row.scrollWidth > row.clientWidth) row.scrollTo({ left: el.offsetLeft - (row.clientWidth - el.offsetWidth) / 2, behavior: "smooth" });
-    // The menu changes shape at the wide breakpoint; follow it without gliding.
-    let size = `${row.clientWidth}x${row.clientHeight}`;
     const ro = new ResizeObserver(() => {
-      const next = `${row.clientWidth}x${row.clientHeight}`;
-      if (next === size) return; // the first report just confirms the size
-      size = next;
       pill.style.transition = "none";
       place();
     });
-    ro.observe(row);
+    ro.observe(list);
     return () => ro.disconnect();
-  }, [tab]);
+  }, [p.tab, searching]);
+
   return (
-    <nav className="min-w-0">
-      <div
-        ref={rowRef}
-        className="glass -mx-1 flex gap-1 overflow-x-auto rounded-[var(--radius-xl)] p-1.5 [scrollbar-width:none] lg:mx-0 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:p-2"
-        style={{ position: "sticky", top: "1rem" }}
-      >
-        <span ref={pillRef} aria-hidden className="segment-pill pointer-events-none left-0 top-0 rounded-[14px] opacity-0" style={{ position: "absolute" }} />
-        {TABS.map((t) => {
-          const on = t.id === tab;
-          return (
-            <button
-              key={t.id}
-              onClick={() => onSelect(t.id)}
-              aria-current={on ? "page" : undefined}
-              className={cn(
-                "relative z-[1] flex shrink-0 items-center gap-3 rounded-[14px] px-3 py-2 text-left transition-colors duration-300 lg:py-2.5",
-                on ? "text-foreground" : "text-foreground-muted hover:bg-overlay-hover hover:text-foreground"
-              )}
-            >
-              <t.icon className={cn("relative size-[18px] shrink-0 transition-colors duration-200", on ? "text-accent" : "text-foreground-subtle")} />
-              <span className="relative min-w-0">
-                <span className="flex items-center gap-2 text-[14px] font-semibold">
-                  {t.label}
-                  {t.id === "canvas" && canvasState !== "none" && canvasState !== "ok" && <StatusDot state={canvasState} />}
-                  {t.id === "whatsnew" && unseenUpdate && !on && <span className="size-2 rounded-full bg-accent" />}
-                </span>
-                <span className="hidden text-[12px] text-foreground-subtle lg:block">{t.id === "canvas" ? (canvasState === "ok" ? "Connected" : canvasState === "error" ? "Needs a fix" : canvasState === "off" ? "Not connected" : t.hint) : t.hint}</span>
-              </span>
-            </button>
-          );
-        })}
-      </div>
+    <nav aria-label="Settings" className={cn("glass flex flex-col gap-3 rounded-[var(--radius-xl)] p-3", p.className)} style={{ position: "sticky", top: "1rem" }}>
+      <h1 className="px-2 pt-1 text-[22px] font-semibold tracking-[-0.025em] text-foreground">Settings</h1>
+      <SearchSettings query={p.query} onQuery={p.onQuery} onPick={p.onSelect} />
+      {!searching && (
+        <div ref={listRef} className="relative flex flex-col gap-3">
+          <span ref={pillRef} aria-hidden className="segment-pill pointer-events-none left-0 top-0 rounded-[12px] opacity-0" style={{ position: "absolute" }} />
+          <ProfileCard me={p.me} onClick={() => p.onSelect("account")} selected={p.tab === "account"} />
+          {GROUP_LABELS.map((_, g) => (
+            <div key={g} className="flex flex-col gap-0.5">
+              {SECTIONS.filter((s) => s.group === g && s.id !== "account").map((s) => {
+                const d = rowDetail(s.id);
+                return (
+                  <SettingsRow
+                    key={s.id}
+                    icon={SECTION_LOOK[s.id].icon}
+                    color={SECTION_LOOK[s.id].color}
+                    title={s.label}
+                    selected={p.tab === s.id}
+                    onClick={() => p.onSelect(s.id)}
+                    trailing={d.dot ? <RowDot dot={d.dot} /> : undefined}
+                    className="!min-h-10 !py-1.5"
+                  />
+                );
+              })}
+            </div>
+          ))}
+        </div>
+      )}
     </nav>
   );
+}
+
+/** Phones: the iOS Settings list. Each group is its own glass card. */
+function SettingsPhoneList(p: NavProps) {
+  const rowDetail = useRowDetail(p);
+  const searching = !!p.query.trim();
+  return (
+    <div className={cn("flex flex-col gap-4", p.className)}>
+      <div className="glass flex flex-col gap-3 rounded-[var(--radius-xl)] p-3">
+        <h1 className="px-2 pt-1 text-[28px] font-semibold tracking-[-0.03em] text-foreground">Settings</h1>
+        <SearchSettings query={p.query} onQuery={p.onQuery} onPick={p.onSelect} />
+        {!searching && (
+          <ProfileCard me={p.me} onClick={() => p.onSelect("account")} />
+        )}
+      </div>
+      {!searching &&
+        GROUP_LABELS.map((_, g) => (
+          <GroupedList key={g}>
+            {SECTIONS.filter((s) => s.group === g && s.id !== "account").map((s) => {
+              const d = rowDetail(s.id);
+              return (
+                <GroupedRow
+                  key={s.id}
+                  icon={<IconTile icon={SECTION_LOOK[s.id].icon} color={SECTION_LOOK[s.id].color} />}
+                  title={s.label}
+                  subtitle={d.detail}
+                  onClick={() => p.onSelect(s.id)}
+                  trailing={
+                    <span className="flex shrink-0 items-center gap-2">
+                      {d.dot && <RowDot dot={d.dot} />}
+                      <ChevronRight className="size-3.5 text-foreground-subtle" weight="bold" />
+                    </span>
+                  }
+                />
+              );
+            })}
+          </GroupedList>
+        ))}
+    </div>
+  );
+}
+
+function RowDot({ dot }: { dot: Status | "new" }) {
+  return dot === "new" ? <span className="size-2 shrink-0 rounded-full bg-accent" aria-label="New" /> : <StatusDot state={dot} />;
 }
 
 export default function SettingsPage() {

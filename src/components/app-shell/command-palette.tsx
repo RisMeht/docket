@@ -38,6 +38,8 @@ import {
   Lightbulb,
 } from "@/components/icons";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { IconTile } from "@/components/ui/grouped-list";
+import { LivingOrb } from "@/components/agent/living-orb";
 import { useLastDefined } from "@/lib/use-last-defined";
 import { fetcher } from "@/lib/types";
 import { askDocket, openUi, type UiTarget } from "@/lib/ui-bus";
@@ -138,6 +140,15 @@ const PAGES: PageEntry[] = [
   { group: "action", href: "ui:feature-request", label: "Suggest a feature", icon: Lightbulb, keywords: "idea feature request wish suggest feedback add" },
 ];
 const JUMP = ["/today", "/calendar", "/inbox", "/grades", "/today?tab=missing", "/notes"];
+// Apple system colours, one per place, so the row reads like a dock.
+const JUMP_TINT: Record<string, string> = {
+  "/today": "#ff9f0a",
+  "/calendar": "#ff453a",
+  "/inbox": "#0a84ff",
+  "/grades": "#30d158",
+  "/today?tab=missing": "#ff375f",
+  "/notes": "#ffcc00",
+};
 
 const SCOPES: { key: Scope; label: string }[] = [
   { key: "all", label: "All" },
@@ -279,6 +290,16 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
         .slice(0, 3),
     [assignments]
   );
+  // What to offer to ask, from what's actually on their plate.
+  const missingCount = useMemo(() => assignments.filter((a) => a.status === "missing" && !a.hidden).length, [assignments]);
+  const smart = useMemo(() => {
+    const out: string[] = [];
+    if (missingCount > 0) out.push(missingCount === 1 ? "How do I catch up on my missing work?" : `Which of my ${missingCount} missing assignments first?`);
+    if (nextUp[0]) out.push(`Help me start ${nextUp[0].name}`);
+    out.push("What should I work on tonight?");
+    for (const fallback of SUGGESTIONS) if (out.length < 3 && !out.includes(fallback)) out.push(fallback);
+    return out.slice(0, 3);
+  }, [missingCount, nextUp]);
   const preview = results.find((r) => r.key === selected) ?? null;
   const { toggle: toggleTheme } = useTheme();
 
@@ -454,7 +475,12 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
           {/* The field. */}
           {/* The same dark bar the assistant uses, so asking feels continuous. */}
           <div className="ask-bar shrink-0">
-            <span aria-hidden className="relative z-[1] grid size-11 shrink-0 place-items-center text-foreground-muted"><Search className="size-5" /></span>
+            {/* The magnifier becomes the orb as soon as what you type reads
+                like a question: Enter or Tab will ask, not search. */}
+            <span aria-hidden className="search-lead relative z-[1] grid size-11 shrink-0 place-items-center text-foreground-muted" data-ask={looksLikeQuestion || undefined}>
+              <Search className="search-lead-icon size-5" />
+              <LivingOrb state="idle" className="search-lead-orb size-8" />
+            </span>
               <Command.Input
                 autoFocus
                 value={query}
@@ -513,11 +539,21 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
                         <div className="grid grid-cols-3 gap-2 px-1.5 pb-1 sm:grid-cols-6">
                           {JUMP.map((href) => PAGES.find((p) => p.href === href)!).map((p) => (
                             <Command.Item key={p.href} value={`go:${p.href}`} onSelect={() => go(p.href)} className="search-tile">
-                              <p.icon className="size-5" />
-                              <span className="text-[12px] font-semibold">{p.label}</span>
+                              <IconTile tile={JUMP_TINT[p.href]} size="lg"><p.icon weight="bold" /></IconTile>
+                              <span className="text-[12px] font-medium text-foreground">{p.label}</span>
                             </Command.Item>
                           ))}
                         </div>
+                      </Command.Group>
+                      <Command.Group heading="Ask Docket">
+                        {smart.map((text) => (
+                          <Command.Item key={text} value={`suggest:${text}`} onSelect={() => ask(text)} className="search-item">
+                            <span aria-hidden className="search-ask-mark flex size-8 shrink-0 items-center justify-center rounded-[10px]">
+                              <Sparkles className="size-4" weight="bold" />
+                            </span>
+                            <ItemText title={text} />
+                          </Command.Item>
+                        ))}
                       </Command.Group>
                       {nextUp.length > 0 && (
                         <Command.Group heading="Up next">
@@ -543,15 +579,6 @@ export function CommandPalette({ open, onOpenChange, onQuickAdd }: Props) {
                           ))}
                         </Command.Group>
                       )}
-                      <Command.Group heading="Ask Docket">
-                        <div className="flex flex-wrap gap-1.5 px-1.5 pb-1">
-                          {SUGGESTIONS.map((s) => (
-                            <Command.Item key={s} value={`suggest:${s}`} onSelect={() => ask(s)} className="search-chip">
-                              <Sparkles className="size-3.5 text-accent" /> {s}
-                            </Command.Item>
-                          ))}
-                        </div>
-                      </Command.Group>
                       <Command.Group heading="Actions">
                         <Command.Item
                           value="act:task"

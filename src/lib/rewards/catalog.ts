@@ -69,8 +69,14 @@ export const RARITY: Record<Rarity, { label: string; color: string; points: numb
   mythic: { label: "Mythic", color: "#e11d48", points: 100 },
 };
 
-/** Previous unlocks remain usable in the locker, but leave the new catalogue. */
-export const RETIRED_SHOP_ITEMS = new Set(["icon-runner", "icon-pin", "icon-flag", "icon-clock"]);
+/** Previous unlocks remain usable in the locker, but leave the new catalogue.
+ * Nov 29, 2026: near-duplicates left the shop so each piece earns its
+ * place (Ember looked like Flame, Ocean like Blue flame, Toxic like
+ * Emerald, Shadow like Violet, Mint ring like Sky ring, Pastel like the
+ * new Bubbles). Anyone who owns one keeps it and can still wear it. */
+export const RETIRED_SHOP_ITEMS = new Set(["icon-runner", "icon-pin", "icon-flag", "icon-clock", "icon-ember", "flame-ocean", "flame-toxic", "flame-shadow", "frame-mint", "frame-candy", "fx-pastel"]);
+/** Still sold (not retired). */
+export const forSale = (i: ShopItem) => !RETIRED_SHOP_ITEMS.has(i.id);
 
 /** Profile icon tiles: a gradient disc with a glyph, or custom art. */
 export const ICON_STYLES: Record<string, { glyph: string; from: string; to: string; art?: "gem" | "flame" | "crystal" | "compass" | "peak" | "satellite" | "book" | "botanical" | "aperture" | "lantern" | HolidayArt }> = {
@@ -132,6 +138,7 @@ export const ICON_STYLES: Record<string, { glyph: string; from: string; to: stri
   "icon-mic": { glyph: "Mic", from: "#f0abfc", to: "#86198f" },
   "icon-lotus": { glyph: "Flower2", from: "#fbcfe8", to: "#0f766e" },
   "icon-arcade": { glyph: "Sparkle", from: "#22d3ee", to: "#db2777" },
+  "icon-glass": { glyph: "Sparkle", from: "#e0f2fe", to: "#93c5fd" },
   "icon-comet": { glyph: "Sparkles", from: "#1e3a8a", to: "#020617", art: "gem" },
 };
 
@@ -162,6 +169,7 @@ export const FLAME_SKINS: Record<string, { c: string; b: string; a: string; end:
   "flame-polaraurora": { c: "#ecfeff", b: "#34d399", a: "#a5f3fc", end: "#4c1d95" },
   "flame-candle": { c: "#fffbeb", b: "#fbbf24", a: "#fef3c7", end: "#92400e" },
   "flame-plasma": { c: "#f5f3ff", b: "#22d3ee", a: "#e879f9", end: "#4c1d95" },
+  "flame-glass": { c: "#ffffff", b: "#bae6fd", a: "#38bdf8", end: "#1e3a8a" },
   "flame-goldenhour": { c: "#fff7ed", b: "#fb923c", a: "#fde68a", end: "#7e22ce" },
   "flame-neonpink": { c: "#fdf4ff", b: "#ec4899", a: "#f0abfc", end: "#581c87" },
   "flame-koi": { c: "#ffffff", b: "#fb923c", a: "#fed7aa", end: "#b91c1c" },
@@ -197,6 +205,7 @@ export const GLOW_LIGHTS: Record<string, [string, string, string]> = {
   "glow-polar": ["#34d399", "#1d4ed8", "#22d3ee"],
   "glow-lamplight": ["#fde68a", "#16a34a", "#f59e0b"],
   "glow-reactor": ["#bef264", "#0d9488", "#4ade80"],
+  "glow-glass": ["#fefce8", "#bae6fd", "#ddd6fe"],
   "glow-goldenhour": ["#fdba74", "#f472b6", "#9333ea"],
   "glow-stage": ["#f0abfc", "#c026d3", "#818cf8"],
   "glow-pond": ["#99f6e4", "#0f766e", "#fbcfe8"],
@@ -236,6 +245,7 @@ export const GLOWS: Record<string, string> = {
   "glow-polar": "radial-gradient(circle at 70% 30%, rgba(52,211,153,0.55), rgba(30,58,138,0.55) 45%, rgba(15,23,42,0.35) 66%, transparent 78%)",
   "glow-lamplight": "radial-gradient(circle at 72% 30%, rgba(253,230,138,0.7), rgba(21,128,61,0.35) 45%, rgba(120,53,15,0.25) 66%, transparent 78%)",
   "glow-reactor": "radial-gradient(circle at 70% 30%, rgba(190,242,100,0.75), rgba(13,148,136,0.4) 45%, transparent 74%)",
+  "glow-glass": "radial-gradient(circle at 70% 30%, rgba(254,252,232,0.8), rgba(186,230,253,0.45) 45%, transparent 74%)",
   "glow-goldenhour": "radial-gradient(circle at 72% 28%, rgba(253,186,116,0.75), rgba(244,114,182,0.4) 45%, rgba(126,34,206,0.25) 66%, transparent 78%)",
   "glow-stage": "radial-gradient(circle at 70% 30%, rgba(240,171,252,0.75), rgba(192,38,211,0.45) 45%, rgba(46,16,101,0.3) 66%, transparent 78%)",
   "glow-pond": "radial-gradient(circle at 70% 30%, rgba(153,246,228,0.7), rgba(15,118,110,0.45) 45%, rgba(251,207,232,0.2) 66%, transparent 78%)",
@@ -526,6 +536,7 @@ export const SETS: ItemSet[] = [
   { id: "stage", name: "Encore", tagline: "Spotlights, neon and one more song", color: "#c026d3", reward: "title-platinum" },
   { id: "koi", name: "Koi Pond", tagline: "Jade, lotus and very still water", color: "#0f766e", reward: "title-zenmaster" },
   { id: "arcade", name: "Arcade", tagline: "Pixels, CRT glow and a new high score", color: "#db2777", reward: "title-finalboss" },
+  { id: "glass", name: "Liquid Glass", tagline: "Clear glass, daylight and a soft bright ring", color: "#38bdf8", reward: "title-glassblower" },
 ];
 export const setById = (id: string | undefined) => SETS.find((x) => x.id === id);
 
@@ -572,6 +583,14 @@ const SET_ITEMS: ShopItem[] = [
   { id: "glow-crt", kind: "glow", name: "CRT", desc: "Blue-green screen glow", price: 300, minLevel: 3, rarity: "rare", set: "arcade" },
   { id: "fx-pixel", kind: "effect", name: "Pixel burst", desc: "Square pixels pop out", price: 900, minLevel: 6, rarity: "epic", set: "arcade" },
   { id: "title-highscore", kind: "title", name: "High score", desc: "Top of the board", price: 300, minLevel: 3, rarity: "rare", set: "arcade" },
+  // Liquid Glass (Nov 29, 2026): made for Docket's glass look
+  { id: "icon-glass", kind: "icon", name: "Glass marble", desc: "A clear marble holding the sky", price: 320, minLevel: 3, rarity: "rare", set: "glass" },
+  { id: "frame-glass", kind: "frame", name: "Liquid glass", desc: "A thick clear rim with light running round it", price: 900, minLevel: 6, rarity: "epic", set: "glass" },
+  { id: "flame-glass", kind: "flame", name: "Clear flame", desc: "Ice white with a blue heart", price: 950, minLevel: 6, rarity: "epic", set: "glass" },
+  { id: "glow-glass", kind: "glow", name: "Daylight", desc: "Morning light through a window", price: 300, minLevel: 3, rarity: "rare", set: "glass" },
+  { id: "fx-glass", kind: "effect", name: "Bubbles", desc: "Clear bubbles float up and pop", price: 900, minLevel: 6, rarity: "epic", set: "glass" },
+  { id: "sound-glass", kind: "sound", name: "Crystal", desc: "A fingertip on a glass rim", price: 350, minLevel: 3, rarity: "rare", set: "glass" },
+  { id: "title-clearhead", kind: "title", name: "Clear head", desc: "Nothing on your mind but the next thing", price: 120, rarity: "common", set: "glass" },
   // Set rewards: free when the set is complete
   { id: "title-headlibrarian", kind: "title", name: "Head librarian", desc: "Complete the Study Hall set", price: 0, rarity: "legendary", setReward: "study" },
   { id: "title-nobel", kind: "title", name: "Nobel material", desc: "Complete the Lab Coat set", price: 0, rarity: "legendary", setReward: "lab" },
@@ -579,7 +598,9 @@ const SET_ITEMS: ShopItem[] = [
   { id: "title-platinum", kind: "title", name: "Platinum record", desc: "Complete the Encore set", price: 0, rarity: "legendary", setReward: "stage" },
   { id: "title-zenmaster", kind: "title", name: "Zen master", desc: "Complete the Koi Pond set", price: 0, rarity: "legendary", setReward: "koi" },
   { id: "title-finalboss", kind: "title", name: "Final boss", desc: "Complete the Arcade set", price: 0, rarity: "legendary", setReward: "arcade" },
+  { id: "title-glassblower", kind: "title", name: "Glassblower", desc: "Complete the Liquid Glass set", price: 0, rarity: "legendary", setReward: "glass" },
   // Standalone showpieces
+  { id: "frame-prismglass", kind: "frame", name: "Prism glass", desc: "Clear glass that splits the light into color", price: 2400, minLevel: 10, rarity: "legendary" },
   { id: "frame-eclipse", kind: "frame", name: "Eclipse", desc: "A black sun with a gold corona", price: 2600, minLevel: 12, rarity: "legendary" },
   { id: "icon-comet", kind: "icon", name: "Comet", desc: "A streak of white across deep blue", price: 2000, minLevel: 10, rarity: "legendary" },
   { id: "title-untouchable", kind: "title", name: "Untouchable", desc: "Nobody's catching you", price: 2200, minLevel: 12, rarity: "legendary" },
@@ -867,7 +888,7 @@ export const OFFER_COUNT = 6;
 const OFFER_CUTS = [0.1, 0.15, 0.2, 0.25, 0.3, 0.4];
 const LOOK_KINDS = ["icon", "frame", "effect", "flame", "glow", "sound", "title", "banner", "namestyle", "pet"];
 export function offersFor(userId: string, day: string): { id: string; off: number; price: number }[] {
-  const ok = (i: ShopItem) => i.price >= 100 && !i.pass && !i.drop && !i.guideOnly && !i.giftOnly && !i.referral && !i.badge && !i.holiday && !i.subject;
+  const ok = (i: ShopItem) => forSale(i) && i.price >= 100 && !i.pass && !i.drop && !i.guideOnly && !i.giftOnly && !i.referral && !i.badge && !i.holiday && !i.subject;
   const ranked = (kinds: string[]) => SHOP.filter((i) => kinds.includes(i.kind) && ok(i)).map((i) => ({ i, h: hash(`${userId}:${day}:${i.id}`) })).sort((a, b) => a.h - b.h);
   const avatar = ranked(["avatar"]).slice(0, 2);
   const looks = ranked(LOOK_KINDS);
@@ -904,6 +925,7 @@ export function inRotation(i: ShopItem, day: string): boolean {
  * the server. Level and gems are checked separately. */
 export function availability(i: ShopItem, day: string, opts: { now?: number; earlyHours?: number; guide?: boolean; userId?: string | null } = {}): { ok: true } | { ok: false; reason: string } {
   const now = opts.now ?? Date.now();
+  if (!forSale(i)) return { ok: false, reason: "No longer sold" };
   if (i.drop) {
     const d = dropById(i.drop);
     if (!d || now >= dropEnd(d)) return { ok: false, reason: "Gone for good" };
@@ -938,7 +960,7 @@ export function rarityOf(item: ShopItem): Rarity | "guide" | "gift" {
 
 /** Cosmetics a mystery box can give (never drop pieces). */
 export const MYSTERY_POOL = (): ShopItem[] =>
-  SHOP.filter((i) => ["icon", "frame", "effect", "flame", "glow", "sound", "title", "banner", "namestyle"].includes(i.kind) && i.price > 0 && !i.drop && !i.pass && !i.guideOnly && !i.giftOnly && !i.referral && !i.badge);
+  SHOP.filter((i) => ["icon", "frame", "effect", "flame", "glow", "sound", "title", "banner", "namestyle"].includes(i.kind) && forSale(i) && i.price > 0 && !i.drop && !i.pass && !i.guideOnly && !i.giftOnly && !i.referral && !i.badge);
 
 /** The mystery box's published odds, by rarity. */
 export const MYSTERY_ODDS: Partial<Record<Rarity, number>> = { common: 50, rare: 32, epic: 14, legendary: 4 };
